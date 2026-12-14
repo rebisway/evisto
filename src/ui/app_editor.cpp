@@ -1,6 +1,6 @@
 // Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Creation mode: panel of the slides and widgets, widget window, Ctrl+Shift drags on the wheel, undo history
+// Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "ui/app.h"
 #include "common/i18n.h"
@@ -469,6 +469,27 @@ namespace ui
 				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
 		};
 
+		// creation mode: a press on a widget becomes a grab once the mouse moves; a press without move stays a click
+		if (_pending_grab)
+		{
+			if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+			{
+				_pending_grab = 0;
+				return false;
+			}
+			if (!ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+				return false;
+			_slide = _pending_slide;
+			_widget = _pending_widget;
+			_grab = _pending_grab;
+			_pending_grab = 0;
+			if (!selected_widget())
+				return _grab = 0, false;
+			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
+			_grab_frame = selected_widget()->frame;
+			_pressed = _dragged = false;				// no pan of the view
+		}
+
 		if (_grab)
 		{
 			model::Widget* widget = selected_widget();
@@ -501,7 +522,7 @@ namespace ui
 		}
 
 		const bool modifiers = (io.KeyCtrl && io.KeyShift) || _script_grab;
-		if (!modifiers || io.WantCaptureMouse)
+		if ((!modifiers && !_editing) || io.WantCaptureMouse)
 			return false;
 
 		// over the selected widget: its edges resize it, its inside moves it
@@ -518,6 +539,24 @@ namespace ui
 				if (!edges)
 					edges = Move;
 			}
+		}
+		if (!modifiers)
+		{
+			set_cursor(edges);
+			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+				return false;
+			int slide = _slide, widget = _widget;
+			if (!edges)
+			{
+				const ImVec2 world = _camera.to_world(io.MousePos);
+				slide = _wheel.slide_at(world);
+				widget = slide >= 0 ? _wheel.widget_at(_presentation, slide, world) : -1;
+				if (widget < 0)
+					return false;
+				edges = Move;
+			}
+			_pending_grab = edges, _pending_slide = slide, _pending_widget = widget;
+			return false;
 		}
 		set_cursor(edges ? edges : Move);
 		if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
@@ -608,7 +647,7 @@ namespace ui
 		_presentation.read(root);
 		_modified = true;
 		_changed = false;
-		_grab = 0;
+		_grab = _pending_grab = 0;
 		if (_slide >= (int)_presentation.slides.size())
 			_slide = _widget = -1;
 		else if (_slide >= 0 && _widget >= (int)_presentation.slides[_slide].widgets.size())

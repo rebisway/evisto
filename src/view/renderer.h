@@ -40,6 +40,8 @@ namespace view
 		void draw(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p, Textures& textures, uint32_t background);
 		// Light theme: dark grey slides become light, light grey texts and titles become dark; coloured ones stay
 		void set_light(bool light) { _light = light; }
+		// The widget which has the focus is drawn above the other widgets of its slide (-1: none)
+		void set_focus(int slide, int widget) { _focus_slide = slide, _focus_widget = widget; }
 
 	private:
 		// A colour of the presentation as drawn: in the light theme a grey as light (or dark) as `dark_default` becomes `light_default`
@@ -63,6 +65,7 @@ namespace view
 
 		Fonts _fonts;
 		bool _light = false;
+		int _focus_slide = -1, _focus_widget = -1;
 		// parsed markdown of the text widgets drawn lately, by widget
 		struct Markdown
 		{

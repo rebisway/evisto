@@ -9,12 +9,18 @@
     <ProjectGuid>{B1E31474-795E-4BC3-8835-CDD509BEF285}</ProjectGuid>
     <RootNamespace>rondo</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
-    <!-- Sibling projects: Dear ImGui 1.92 (from binote) and a prebuilt GLFW (from openpostpro) -->
-    <ImGuiDir>$(SolutionDir)..\binote\third\imgui-1.92.1</ImGuiDir>
-    <ThirdPartyDir>$(SolutionDir)..\openpostpro\openpostpro</ThirdPartyDir>
-    <!-- imgui-md, imgui-prose and Hunspell (from binote); Python 3.12 headers and python3.lib (from openpostpro) -->
-    <BinoteDir>$(SolutionDir)..\binote</BinoteDir>
-    <HunspellDir>$(BinoteDir)\binote-app\third\hunspell</HunspellDir>
+    <!-- Libraries: in third\ when the repository is cloned with its submodules, else in the sibling folders -->
+    <ImGuiAppDir Condition="Exists('$(ProjectDir)third\imgui-app\README.md')">$(ProjectDir)third\imgui-app</ImGuiAppDir>
+    <ImGuiAppDir Condition="'$(ImGuiAppDir)'==''">$(ProjectDir)..\imgui-app</ImGuiAppDir>
+    <WidgetsDir Condition="Exists('$(ProjectDir)third\imgui-widgets\README.md')">$(ProjectDir)third\imgui-widgets</WidgetsDir>
+    <WidgetsDir Condition="'$(WidgetsDir)'==''">$(ProjectDir)..\imgui-widgets</WidgetsDir>
+    <GrammarEngineDir Condition="Exists('$(ProjectDir)third\grammar-engine\README.md')">$(ProjectDir)third\grammar-engine</GrammarEngineDir>
+    <GrammarEngineDir Condition="'$(GrammarEngineDir)'==''">$(ProjectDir)..\grammar-engine</GrammarEngineDir>
+    <!-- Dear ImGui 1.92 and GLFW come with imgui-app -->
+    <ImGuiDir>$(ImGuiAppDir)\third\imgui</ImGuiDir>
+    <GlfwDir>$(ImGuiAppDir)\third\glfw</GlfwDir>
+    <HunspellDir>$(ProjectDir)third\hunspell</HunspellDir>
+    <PythonDir>$(ProjectDir)third\python</PythonDir>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Label="Configuration">
@@ -34,14 +40,14 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;$(SolutionDir)..\imgui-app\include;$(SolutionDir)..\imgui-app\src;$(SolutionDir)..\imgui-app\third;$(SolutionDir)..\imgui-widgets\include;$(ImGuiDir);$(ImGuiDir)\backends;$(BinoteDir)\imgui-prose\include;$(BinoteDir)\imgui-md\include;$(BinoteDir)\imgui-md\third\md4c;$(HunspellDir);$(ThirdPartyDir)\src\third;$(ThirdPartyDir)\src\third\python\313;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;HUNSPELL_STATIC;RONDO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DisableSpecificWarnings>4244;4267;4996;4305</DisableSpecificWarnings>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>$(ThirdPartyDir)\lib\glfw\glfw3.lib;opengl32.lib;gdi32.lib;shell32.lib;user32.lib;ole32.lib;comdlg32.lib;advapi32.lib;$(ThirdPartyDir)\lib\python\python3.lib;delayimp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(GlfwDir)\lib-vc-x64\glfw3.lib;opengl32.lib;gdi32.lib;shell32.lib;user32.lib;ole32.lib;comdlg32.lib;advapi32.lib;$(PythonDir)\lib\python3.lib;delayimp.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <DelayLoadDLLs>python3.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
@@ -50,7 +56,7 @@
 xcopy /E /I /Y /Q /D "$(ProjectDir)lang" "$(OutDir)lang" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)dict" "$(OutDir)dict" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)icons" "$(OutDir)icons" &gt;nul
-if exist "$(BinoteDir)\grammar-engine\grammar_engine" xcopy /E /I /Y /Q /D "$(BinoteDir)\grammar-engine\grammar_engine" "$(OutDir)grammar-engine" &gt;nul</Command>
+if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEngineDir)\grammar_engine" "$(OutDir)grammar-engine" &gt;nul</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -69,9 +75,9 @@ if exist "$(BinoteDir)\grammar-engine\grammar_engine" xcopy /E /I /Y /Q /D "$(Bi
     <ClCompile Include="src\analysis\pygrammar.cpp" />
     <ClCompile Include="src\analysis\spell.cpp" />
     <ClCompile Include="src\ui\prose_field.cpp" />
-    <ClCompile Include="$(BinoteDir)\imgui-prose\src\imgui_prose.cpp" />
-    <ClCompile Include="$(BinoteDir)\imgui-md\src\imgui_md.cpp" />
-    <ClCompile Include="$(BinoteDir)\imgui-md\third\md4c\md4c.c"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
+    <ClCompile Include="$(WidgetsDir)\imgui-prose\src\imgui_prose.cpp" />
+    <ClCompile Include="$(WidgetsDir)\imgui-md\src\imgui_md.cpp" />
+    <ClCompile Include="$(WidgetsDir)\imgui-md\third\md4c\md4c.c"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="src\ui\app_presenter.cpp" />
     <ClCompile Include="src\ui\app_about.cpp" />
     <ClCompile Include="src\ui\app_links.cpp" />
@@ -100,10 +106,10 @@ if exist "$(BinoteDir)\grammar-engine\grammar_engine" xcopy /E /I /Y /Q /D "$(Bi
     <ClCompile Include="src\view\renderer.cpp" />
     <ClCompile Include="src\view\textures.cpp" />
     <ClCompile Include="src\view\wheel.cpp" />
-    <ClCompile Include="..\imgui-app\src\imgui_app.cpp" />
-    <ClCompile Include="..\imgui-app\src\bridge.cpp" />
-    <ClCompile Include="..\imgui-app\src\platform.cpp" />
-    <ClCompile Include="..\imgui-widgets\src\imgui_widgets.cpp"><ObjectFileName>$(IntDir)imgui_widgets_library.obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(ImGuiAppDir)\src\imgui_app.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\src\bridge.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />
+    <ClCompile Include="$(WidgetsDir)\src\imgui_widgets.cpp"><ObjectFileName>$(IntDir)imgui_widgets_library.obj</ObjectFileName></ClCompile>
     <ClCompile Include="$(ImGuiDir)\imgui.cpp" />
     <ClCompile Include="$(ImGuiDir)\imgui_draw.cpp" />
     <ClCompile Include="$(ImGuiDir)\imgui_tables.cpp" />

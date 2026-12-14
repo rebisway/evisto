@@ -32,7 +32,7 @@ Oubliez le défilement de diapos. Ici, la caméra se déplace : les flèches mè
 1. Lancez `rondo.exe`, ou installez-le avec `Rondo-<version>-setup.exe`.
 2. Avec **Fichier > Ouvrir**, choisissez le dossier [`samples/welcome`](samples/welcome) : une visite de Rondo, faite avec Rondo (en anglais).
 3. **Origine** affiche la vue d'ensemble et les **flèches** font avancer l'exposé. La **molette** zoome, un **glisser** déplace la vue.
-4. **Ctrl+E** passe en mode création : un panneau liste les diapos et leurs éléments, une fenêtre affiche les propriétés de l'élément choisi. **Ctrl+Maj+glisser** déplace ou redimensionne un élément directement sur la roue.
+4. **Ctrl+E** passe en mode création : un panneau liste les diapos et leurs éléments, une fenêtre affiche les propriétés de l'élément choisi. Un **glisser** sur un élément le déplace, un glisser sur les bords de l'élément choisi le redimensionne.
 5. **Ctrl+P** ouvre l'écran présentateur, sur le second écran s'il y en a un.
 
 Une présentation est un dossier qui contient `presentation.json` et un dossier `assets` pour les images. Tous les chemins sont relatifs : le dossier se déplace, se copie ou se zippe sans rien casser.
@@ -48,7 +48,7 @@ Une présentation est un dossier qui contient `presentation.json` et un dossier 
 | Clic | Cadre une diapo, ou un élément si la diapo est déjà grande |
 | Alt+clic | Suit le lien d'un élément |
 | Ctrl+E | Mode création |
-| Ctrl+Maj+glisser | Déplace ou redimensionne un élément |
+| Glisser en mode création (Ctrl+Maj+glisser sinon) | Déplace ou redimensionne un élément |
 | Ctrl+P | Écran présentateur |
 | Ctrl+L | Journal |
 | Ctrl+Z / Ctrl+Y | Annuler / rétablir |
@@ -57,23 +57,24 @@ Une présentation est un dossier qui contient `presentation.json` et un dossier 
 
 Rondo est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW et OpenGL 3. Il est développé sous Windows ; le code est portable sous Linux et macOS, qui ne sont pas encore testés.
 
-On le compile avec Visual Studio (ouvrir `rondo.sln`) ou avec CMake :
+Clonez le dépôt avec ses sous-modules, puis compilez avec Visual Studio (ouvrir `rondo.sln`) ou avec CMake :
 
 ```
+git clone --recursive https://github.com/rebisway/rondo.git
+cd rondo
 cmake -S . -B build
 cmake --build build --config Release
 ```
 
-La compilation cherche ses voisins dans le dossier parent :
+Trois bibliothèques arrivent en sous-modules dans `third/` :
 
-| Dossier | Ce que Rondo y prend |
+| Sous-module | Ce que Rondo y prend |
 | --- | --- |
-| `../imgui-app` | Fenêtre, polices, boucle principale, pont de test, couche système |
-| `../imgui-widgets` | Formulaires de propriétés |
-| `../binote` | Dear ImGui 1.92.1, `imgui-md`, `imgui-prose`, Hunspell, `grammar-engine` |
-| `../openpostpro` | GLFW précompilé et les en-têtes de Python (Windows) |
+| [imgui-app](https://github.com/rebisway/imgui-app) | Fenêtre, boucle principale, polices, pont de test, couche système ; Dear ImGui 1.92.1 et GLFW sont inclus |
+| [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Formulaires de propriétés, le rendu Markdown `imgui-md`, l'éditeur de texte `imgui-prose` |
+| [grammar-engine](https://github.com/rebisway/grammar-engine) | Le correcteur de grammaire, en Python |
 
-Ces chemins se changent avec `IMGUI_APP_IMGUI_DIR`, `IMGUI_APP_GLFW_DIR` et `RONDO_BINOTE_DIR` (CMake), ou `ImGuiDir`, `ThirdPartyDir` et `BinoteDir` (Visual Studio).
+Si un sous-module manque, la compilation prend le dossier du même nom à côté de `rondo` (`../imgui-app`...) : pratique pour travailler en même temps sur une bibliothèque et sur Rondo. Hunspell et les en-têtes de Python sont aussi dans `third/`.
 
 **Python 3.12 ou plus est facultatif.** Il n'est chargé que lorsque le correcteur de grammaire en a besoin ; sans lui, Rondo se rabat sur un jeu de règles plus réduit, écrit en C++. La compilation copie le paquet `grammar-engine` à côté de l'exécutable.
 
@@ -94,10 +95,11 @@ iscc installer\rondo.iss
 | `lang` | Langues de l'interface (anglais, français) |
 | `samples` | Présentation d'exemple |
 | `installer` | Script Inno Setup |
+| `third` | Sous-modules, Hunspell, en-têtes de Python |
 | `tools` | Générateur de l'icône |
 
 ## Licence
 
-Rondo est un logiciel libre sous licence **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur propre licence : Dear ImGui, GLFW, md4c, stb (MIT, zlib, domaine public), imgui-md, imgui-prose et grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), le lexique de Grammalecte (MPL 2.0), les polices DejaVu et Roboto.
+Rondo est un logiciel libre sous licence **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur propre licence : Dear ImGui, GLFW, md4c, stb (MIT, zlib, domaine public), imgui-md, imgui-prose et grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), les en-têtes de CPython (licence PSF), le lexique de Grammalecte (MPL 2.0), les polices DejaVu et Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)

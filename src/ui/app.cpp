@@ -221,6 +221,7 @@ namespace ui
 
 		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + vp->WorkSize.y));
 		_renderer.set_light(_prefs.light_theme);
+		_renderer.set_focus(_slide, _widget);
 		_renderer.draw(dl, _camera, _wheel, _presentation, _textures, _prefs.background);
 		if (_editing || _grab)
 			draw_selection(dl);

@@ -100,7 +100,7 @@ namespace pygrammar
 	{
 		std::string dir = platform::executable_folder();
 		for (int up = 0; up < 5; up++, dir = platform::combine(dir, ".."))
-			for (const char* name : { "grammar-engine", "binote/grammar-engine" })
+			for (const char* name : { "grammar-engine", "third/grammar-engine" })
 			{
 				const std::string c = platform::combine(dir, name);
 				if (platform::exists(platform::combine(c, "bridge.py")))

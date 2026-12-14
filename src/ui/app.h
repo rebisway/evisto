@@ -91,7 +91,8 @@ namespace ui
 		void editor_panel();
 		// Properties of the selected widget, by type
 		void widget_window();
-		// Ctrl+Shift+left drag on the wheel: moves the widget under the mouse, or resizes the selected one by its edges.
+		// Left drag on the wheel in creation mode (Ctrl+Shift+left drag elsewhere): moves the widget under the mouse, or resizes the
+		// selected one by its edges.
 		// Returns true when it took the mouse this frame.
 		bool edit_input();
 		// Outline and handles of the selected widget
@@ -142,9 +143,12 @@ namespace ui
 		float _panel_width = 340.0f;
 		bool _show_widget = false;
 		view::FontCache _font_cache;
-		// grab of a widget by Ctrl+Shift: bits of the edges that follow the mouse, all four = a move
+		// grab of a widget (plain drag in creation mode, Ctrl+Shift drag elsewhere): bits of the edges that follow the mouse,
+		// all four = a move
 		enum Edge { Left = 1, Right = 2, Top = 4, Bottom = 8, Move = 15 };
 		int _grab = 0;
+		// creation mode: button pressed on a widget, which is grabbed once the mouse moves past the drag threshold
+		int _pending_grab = 0, _pending_slide = -1, _pending_widget = -1;
 		ImVec2 _grab_mouse{ 0.0f, 0.0f };
 		model::Rect _grab_frame;
 		bool _script_grab = false;

@@ -246,8 +246,13 @@ namespace view
 		// nothing of the slide goes beyond its square; mask_outside covers the rest outside the disc
 		dl->PushClipRect(a, b, true);
 		const model::Slide& slide = p.slides[index];
-		for (const auto& w : slide.widgets)
+		const int count = (int)slide.widgets.size();
+		const int focus = index == _focus_slide && _focus_widget < count ? _focus_widget : -1;
+		for (int k = 0; k < count; k++)
 		{
+			// in the order of the slide, the focused widget last: it comes in front of the ones it overlaps
+			const int n = focus < 0 ? k : k < focus ? k : k + 1 < count ? k + 1 : focus;
+			const auto& w = slide.widgets[n];
 			const ImVec2 lo = wheel.widget_min(index, w->frame), hi = wheel.widget_max(index, w->frame);
 			if (outside(cam.to_screen(lo), cam.to_screen(hi), cam.viewport_pos(), cam.viewport_size()) && w->type() != model::WidgetType::Image)
 				continue;										// an image may be rotated or distorted beyond its frame

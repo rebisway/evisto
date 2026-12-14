@@ -32,7 +32,7 @@ There is no "next slide" in the usual sense. The camera flies: the arrow keys gl
 1. Run `rondo.exe`, or install it with `Rondo-<version>-setup.exe`.
 2. **File > Open** and pick the folder [`samples/welcome`](samples/welcome): it is a short tour of Rondo, made with Rondo.
 3. Press **Home** for the overview and the **arrow keys** to move along the talk. Use the **mouse wheel** to zoom and **drag** to move around.
-4. **Ctrl+E** switches the creation mode: a panel lists the slides and their widgets, and a window holds the properties of the selected widget. **Ctrl+Shift+drag** moves or resizes a widget directly on the wheel.
+4. **Ctrl+E** switches the creation mode: a panel lists the slides and their widgets, and a window holds the properties of the selected widget. **Drag** a widget to move it, or the edges of the selected one to resize it.
 5. **Ctrl+P** opens the presenter screen, on the second monitor when there is one.
 
 A presentation is a folder: `presentation.json` and an `assets` folder for the images. All paths are relative, so you can move, copy or zip the folder.
@@ -48,7 +48,7 @@ A presentation is a folder: `presentation.json` and an `assets` folder for the i
 | Click | Frame a slide, or a widget when the slide is already large |
 | Alt+click | Follow the link of a widget |
 | Ctrl+E | Creation mode |
-| Ctrl+Shift+drag | Move or resize a widget |
+| Drag in creation mode (Ctrl+Shift+drag otherwise) | Move or resize a widget |
 | Ctrl+P | Presenter screen |
 | Ctrl+L | Log |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
@@ -57,23 +57,24 @@ A presentation is a folder: `presentation.json` and an `assets` folder for the i
 
 Rondo is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW and OpenGL 3. It is developed on Windows; the code is portable to Linux and macOS, which are not tested yet.
 
-It builds with Visual Studio (open `rondo.sln`) or with CMake:
+Clone it with its submodules, then build with Visual Studio (open `rondo.sln`) or with CMake:
 
 ```
+git clone --recursive https://github.com/rebisway/rondo.git
+cd rondo
 cmake -S . -B build
 cmake --build build --config Release
 ```
 
-The build looks for its neighbours in the parent folder:
+Three libraries come as submodules in `third/`:
 
-| Folder | What Rondo takes from it |
+| Submodule | What Rondo takes from it |
 | --- | --- |
-| `../imgui-app` | Window, fonts, main loop, test bridge, platform layer |
-| `../imgui-widgets` | Property forms |
-| `../binote` | Dear ImGui 1.92.1, `imgui-md`, `imgui-prose`, Hunspell, `grammar-engine` |
-| `../openpostpro` | Prebuilt GLFW and the Python headers (Windows) |
+| [imgui-app](https://github.com/rebisway/imgui-app) | Window, main loop, fonts, test bridge, platform layer; it includes Dear ImGui 1.92.1 and GLFW |
+| [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Property forms, the Markdown renderer `imgui-md`, the text editor `imgui-prose` |
+| [grammar-engine](https://github.com/rebisway/grammar-engine) | The grammar checker, in Python |
 
-The paths can be changed with `IMGUI_APP_IMGUI_DIR`, `IMGUI_APP_GLFW_DIR` and `RONDO_BINOTE_DIR` (CMake), or `ImGuiDir`, `ThirdPartyDir` and `BinoteDir` (Visual Studio).
+When a submodule is missing, the build takes the folder of the same name beside `rondo` (`../imgui-app`...), which is handy to work on a library and on Rondo at the same time. Hunspell and the Python headers are in `third/` too.
 
 **Python 3.12 or later is optional.** It is loaded the first time the grammar checker needs it; without it, a smaller set of rules written in C++ is used. The build copies the `grammar-engine` package beside the executable.
 
@@ -94,10 +95,11 @@ iscc installer\rondo.iss
 | `lang` | Interface languages (English, French) |
 | `samples` | Sample presentation |
 | `installer` | Inno Setup script |
+| `third` | Submodules, Hunspell, Python headers |
 | `tools` | Generator of the icon |
 
 ## License
 
-Rondo is free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). The third party components keep their own licenses: Dear ImGui, GLFW, md4c, stb (MIT, zlib, public domain), imgui-md, imgui-prose and grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), the lexicon of Grammalecte (MPL 2.0), the fonts DejaVu and Roboto.
+Rondo is free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). The third party components keep their own licenses: Dear ImGui, GLFW, md4c, stb (MIT, zlib, public domain), imgui-md, imgui-prose and grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), the headers of CPython (PSF license), the lexicon of Grammalecte (MPL 2.0), the fonts DejaVu and Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)

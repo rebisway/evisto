@@ -11,27 +11,27 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 	set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-# Sibling projects: Dear ImGui 1.92 (dynamic font sizes, needed to zoom text), imgui-app, imgui-widgets
-set(IMGUI_APP_IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../binote/third/imgui-1.92.1" CACHE PATH "Dear ImGui folder")
-if(WIN32)
-	set(IMGUI_APP_GLFW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../openpostpro/openpostpro" CACHE PATH "Folder with a prebuilt GLFW")
-endif()
-add_subdirectory(../imgui-app imgui-app)
-add_subdirectory(../imgui-widgets imgui-widgets)
+# Libraries: in third/ when the repository is cloned with its submodules, else in the sibling folders.
+# imgui-app brings Dear ImGui 1.92 (dynamic font sizes, needed to zoom text) and GLFW; imgui-widgets brings imgui_md and imgui_prose.
+foreach(lib imgui-app imgui-widgets grammar-engine)
+	string(TOUPPER "RONDO_${lib}_DIR" var)
+	string(REPLACE "-" "_" var "${var}")
+	if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third/${lib}/README.md)
+		set(${var} "${CMAKE_CURRENT_SOURCE_DIR}/third/${lib}" CACHE PATH "Folder of ${lib}")
+	else()
+		set(${var} "${CMAKE_CURRENT_SOURCE_DIR}/../${lib}" CACHE PATH "Folder of ${lib}")
+	endif()
+endforeach()
+add_subdirectory(${RONDO_IMGUI_APP_DIR} imgui-app)
+add_subdirectory(${RONDO_IMGUI_WIDGETS_DIR} imgui-widgets)
 
-# From binote: the markdown renderer (imgui-md), the prose editor (imgui-prose) and Hunspell; grammar-engine and its lexicon are found at run time
-set(RONDO_BINOTE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../binote" CACHE PATH "Folder of binote")
-file(GLOB HUNSPELL_SOURCES ${RONDO_BINOTE_DIR}/binote-app/third/hunspell/*.cxx)
+file(GLOB HUNSPELL_SOURCES third/hunspell/*.cxx)
 add_library(hunspell STATIC ${HUNSPELL_SOURCES})
 target_compile_definitions(hunspell PUBLIC HUNSPELL_STATIC)
-target_include_directories(hunspell PUBLIC ${RONDO_BINOTE_DIR}/binote-app/third/hunspell)
+target_include_directories(hunspell PUBLIC third/hunspell)
 if(MSVC)
 	target_compile_options(hunspell PRIVATE /w)
 endif()
-add_library(imgui_md STATIC ${RONDO_BINOTE_DIR}/imgui-md/src/imgui_md.cpp ${RONDO_BINOTE_DIR}/imgui-md/third/md4c/md4c.c)
-target_include_directories(imgui_md PUBLIC ${RONDO_BINOTE_DIR}/imgui-md/include ${IMGUI_APP_IMGUI_DIR} PRIVATE ${RONDO_BINOTE_DIR}/imgui-md/third/md4c)
-add_library(imgui_prose STATIC ${RONDO_BINOTE_DIR}/imgui-prose/src/imgui_prose.cpp)
-target_include_directories(imgui_prose PUBLIC ${RONDO_BINOTE_DIR}/imgui-prose/include ${IMGUI_APP_IMGUI_DIR})
 
 add_executable(rondo
 	src/main.cpp
@@ -68,9 +68,9 @@ endif()
 
 # Python 3.12 or later for grammar-engine, optional at run time: stable ABI; on Windows python3.dll is loaded on first use
 if(WIN32)
-	if(EXISTS ${IMGUI_APP_GLFW_DIR}/lib/python/python3.lib)
-		target_include_directories(rondo PRIVATE ${IMGUI_APP_GLFW_DIR}/src/third/python/313)
-		target_link_libraries(rondo PRIVATE ${IMGUI_APP_GLFW_DIR}/lib/python/python3.lib delayimp)
+	if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+		target_include_directories(rondo PRIVATE third/python/include)
+		target_link_libraries(rondo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third/python/lib/python3.lib delayimp)
 		target_link_options(rondo PRIVATE /DELAYLOAD:python3.dll)
 		target_compile_definitions(rondo PRIVATE RONDO_PYTHON)
 	endif()
@@ -93,7 +93,7 @@ add_custom_command(TARGET rondo POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/dict $<TARGET_FILE_DIR:rondo>/dict
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/icons $<TARGET_FILE_DIR:rondo>/icons)
 # the Python package of grammar-engine (with its lexicons in data/), flat beside the executable
-if(EXISTS ${RONDO_BINOTE_DIR}/grammar-engine/grammar_engine)
+if(EXISTS ${RONDO_GRAMMAR_ENGINE_DIR}/grammar_engine)
 	add_custom_command(TARGET rondo POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${RONDO_BINOTE_DIR}/grammar-engine/grammar_engine $<TARGET_FILE_DIR:rondo>/grammar-engine)
+		COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${RONDO_GRAMMAR_ENGINE_DIR}/grammar_engine $<TARGET_FILE_DIR:rondo>/grammar-engine)
 endif()

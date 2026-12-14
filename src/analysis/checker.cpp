@@ -29,7 +29,7 @@ namespace analysis
 		const std::string file = language.substr(0, 2) + ".lex";
 		std::string dir = platform::executable_folder();
 		for (int up = 0; up < 5; up++, dir = platform::combine(dir, ".."))
-			for (const char* sub : { "grammar-engine/data", "grammar-engine/grammar_engine/data", "binote/grammar-engine/grammar_engine/data" })
+			for (const char* sub : { "grammar-engine/data", "grammar-engine/grammar_engine/data", "third/grammar-engine/grammar_engine/data" })
 			{
 				const std::string path = platform::combine(platform::combine(dir, sub), file);
 				if (platform::exists(path))
