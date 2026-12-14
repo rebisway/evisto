@@ -20,6 +20,7 @@
 	"highlight_frame_color": "#5AA0FFFF",
 	"highlight_glow": 0,
 	"highlight_glow_color": "#FFC84AFF",
+	"slide_numbers": true,
 	"transition": "fly",
 	"transition_duration": 0.699999988,
 	"slides": [
@@ -30,6 +31,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Rondo",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -63,6 +65,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Markdown",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -87,6 +90,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "More Markdown",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -120,6 +124,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Code",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -151,6 +156,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Languages",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -198,6 +204,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Images",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -236,6 +243,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "On the table",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -294,6 +302,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Layouts",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -319,6 +328,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Highlight",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -363,6 +373,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Transitions",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -397,6 +408,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Shapes",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -501,6 +513,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Live Python",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -523,6 +536,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Links",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -575,6 +589,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Presenter screen",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -599,6 +614,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Writing",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -623,6 +639,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Thank you",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,

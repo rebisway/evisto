@@ -86,6 +86,7 @@ namespace model
 					widget->link = (LinkKind)k;
 			widget->target = value.str("target");
 			widget->tooltip = value.str("tooltip");
+			widget->focusable = value.flag("focus", true);
 			widget->read(value);
 			return widget;
 		}
@@ -108,6 +109,8 @@ namespace model
 		}
 		if (!tooltip.empty())
 			value.set("tooltip", tooltip);
+		if (!focusable)
+			value.set("focus", false);
 		write(value);
 		return value;
 	}

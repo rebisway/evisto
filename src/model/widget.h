@@ -57,6 +57,8 @@ namespace model
 		// run in the folder of the presentation
 		std::string target;
 		std::string tooltip;						// shown when the mouse rests on the widget; empty = none
+		// false: not a step of the talk (a title, a decoration): the arrows skip it and a click on it frames its slide
+		bool focusable = true;
 
 	protected:
 		virtual void read(const json::Value& value) = 0;

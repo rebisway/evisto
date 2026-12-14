@@ -160,6 +160,35 @@ namespace ui
 			_show_history = !_show_history, _scroll_steps = true;
 	}
 
+	// The example presentations: the folders of "samples" beside the executable, else up the tree (run from a build
+	// folder of the sources), sorted by name
+	static std::vector<std::string> example_folders()
+	{
+		static std::vector<std::string> found;
+		static bool searched = false;
+		if (searched)
+			return found;
+		searched = true;
+		const std::string exe = platform::executable_folder();
+		for (const char* up : { "samples", "../samples", "../../samples", "../../../samples" })
+		{
+			const std::string root = platform::combine(exe, up);
+			if (!platform::exists(root))
+				continue;
+			std::error_code error;
+			const std::u8string root8(root.begin(), root.end());
+			for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(root8), error))
+				if (entry.is_directory(error) && std::filesystem::exists(entry.path() / "presentation.json", error))
+				{
+					const std::u8string folder = entry.path().generic_u8string();
+					found.push_back(std::string(folder.begin(), folder.end()));
+				}
+			std::sort(found.begin(), found.end());
+			break;
+		}
+		return found;
+	}
+
 	void App::menu_bar()
 	{
 		if (!ImGui::BeginMainMenuBar())
@@ -256,6 +285,15 @@ namespace ui
 		}
 		if (ImGui::BeginMenu(TR("MENU_HELP")))
 		{
+			const std::vector<std::string> examples = example_folders();
+			if (ImGui::BeginMenu(TR("MENU_EXAMPLES"), !examples.empty()))
+			{
+				for (const std::string& folder : examples)
+					if (ImGui::MenuItem(folder.substr(folder.find_last_of('/') + 1).c_str()))
+						request(Pending::Open, folder);
+				ImGui::EndMenu();
+			}
+			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_ABOUT")))
 				_open_about = true;
 			ImGui::EndMenu();
@@ -357,7 +395,10 @@ namespace ui
 		if (ImGui::GetIO().KeyAlt && widget_under(screen, &link_slide, &link_widget) && activate(link_slide, link_widget))
 			return;
 		const bool large = _layout.diameter * _camera.scale() >= (float)_prefs.slide_click_threshold;
-		go_to(slide, large ? _layout.widget_at(_presentation, slide, world) : -1);
+		int widget = large ? _layout.widget_at(_presentation, slide, world) : -1;
+		if (widget >= 0 && !_editing && !_presentation.slides[slide].widgets[widget]->focusable)
+			widget = -1;										// a title or a decoration frames its slide
+		go_to(slide, widget);
 	}
 
 	bool App::draw_transition(ImDrawList* dl)
@@ -473,24 +514,29 @@ namespace ui
 			widget = -1;
 			return true;
 		}
-		if (dir > 0)
+		// the widgets that take no focus are not steps
+		auto skip = [&](int s, int w) { return w >= 0 && !_presentation.slides[s].widgets[w]->focusable; };
+		do
 		{
-			if (widget + 1 < (int)_presentation.slides[slide].widgets.size())
-				widget++;
-			else if (slide + 1 < count)
-				slide++, widget = -1;
+			if (dir > 0)
+			{
+				if (widget + 1 < (int)_presentation.slides[slide].widgets.size())
+					widget++;
+				else if (slide + 1 < count)
+					slide++, widget = -1;
+				else
+					return false;								// end of the presentation
+			}
 			else
-				return false;									// end of the presentation
-		}
-		else
-		{
-			if (widget >= 0)
-				widget--;										// back to the previous widget, or to the whole slide
-			else if (slide > 0)
-				slide--, widget = (int)_presentation.slides[slide].widgets.size() - 1;
-			else
-				return false;
-		}
+			{
+				if (widget >= 0)
+					widget--;									// back to the previous widget, or to the whole slide
+				else if (slide > 0)
+					slide--, widget = (int)_presentation.slides[slide].widgets.size() - 1;
+				else
+					return false;
+			}
+		} while (skip(slide, widget));
 		return true;
 	}
 
@@ -668,6 +714,9 @@ namespace ui
 					_presentation.ring = (float)ring, touch();
 				w::row(TR("PROP_RING_COLOR"));
 				if (color_edit("##ring_color", _presentation.ring_color))
+					touch();
+				w::row(TR("PROP_SLIDE_NUMBERS"));
+				if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
 					touch();
 				// steps
 				w::row(TR("PROP_TRANSITION"));

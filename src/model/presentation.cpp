@@ -94,6 +94,7 @@ namespace model
 		p.highlight_frame_color = color_from_text(root.str("highlight_frame_color"), p.highlight_frame_color);
 		p.highlight_glow = (float)root.num("highlight_glow", p.highlight_glow);
 		p.highlight_glow_color = color_from_text(root.str("highlight_glow_color"), p.highlight_glow_color);
+		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
 		p.transition = transition_from_name(root.str("transition"), p.transition);
 		if (p.transition == Transition::Default)
 			p.transition = Transition::Fly;
@@ -167,6 +168,7 @@ namespace model
 			.set("highlight_dim", highlight_dim).set("highlight_shadow", highlight_shadow)
 			.set("highlight_frame", highlight_frame).set("highlight_frame_color", color_to_text(highlight_frame_color))
 			.set("highlight_glow", highlight_glow).set("highlight_glow_color", color_to_text(highlight_glow_color))
+			.set("slide_numbers", slide_numbers)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration);
 		json::Value slides_value = json::Value::array();
 		for (const Slide& s : slides)

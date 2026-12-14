@@ -295,10 +295,20 @@ namespace ui
 			for (int i = 0; i < (int)widgets.size(); i++)
 			{
 				const std::string label = std::to_string(i + 1) + "  " + widget_label(*widgets[i]) + "##w" + std::to_string(i);
+				// a widget that is not a step of the talk is greyed
+				const bool step = widgets[i]->focusable;
+				if (!step)
+					ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 				if (ImGui::Selectable(label.c_str(), i == _widget))
 				{
 					go_to(_slide, i);
 					_show_widget = true;
+				}
+				if (!step)
+				{
+					ImGui::PopStyleColor();
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_OFF"));
 				}
 			}
 		ImGui::EndChild();
@@ -502,6 +512,11 @@ namespace ui
 			w::row(TR("PROP_TRANSITION"));
 			if (transition_combo("##widget_transition", widget->transition, true))
 				touch();
+			w::row(TR("PROP_FOCUSABLE"));
+			if (ImGui::Checkbox("##focusable", &widget->focusable))
+				touch();
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
 			w::end_form();
 		}
 		ImGui::End();

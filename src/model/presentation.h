@@ -67,6 +67,7 @@ namespace model
 		uint32_t highlight_frame_color = 0x5AA0FFFF;
 		float highlight_glow = 0.0f;				// size of the glow around the widget, fraction of the mean of its sides; 0 = none
 		uint32_t highlight_glow_color = 0xFFC84AFF;	// golden
+		bool slide_numbers = true;					// number of each slide at the bottom of it
 		Transition transition = Transition::Fly;	// of the steps that have none of their own (never Default)
 		float transition_duration = 0.7f;			// seconds, of the fade and the page; the flight follows the preferences
 		std::vector<Slide> slides;

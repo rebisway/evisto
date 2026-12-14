@@ -94,7 +94,8 @@ namespace ui
 			_export->steps.push_back({ s, -1 });
 			if (!slides_only)
 				for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
-					_export->steps.push_back({ s, k });
+					if (_presentation.slides[s].widgets[k]->focusable)
+						_export->steps.push_back({ s, k });
 		}
 	}
 

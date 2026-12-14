@@ -54,6 +54,7 @@ Copy-Item "$bin\rondo.exe", 'LICENSE' $stage
 foreach ($dir in 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
 	Copy-Item -Recurse "$bin\$dir" "$stage\$dir"
 }
+Copy-Item -Recurse 'samples' "$stage\samples"						# from the sources: a build folder may hold edited copies
 Get-ChildItem -Recurse -Directory -Filter '__pycache__' $stage | Remove-Item -Recurse -Force
 $zip = "dist\$name-win64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }

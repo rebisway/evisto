@@ -1,0 +1,235 @@
+{
+	"format": 1,
+	"title": "Python cheat sheet",
+	"language": "en_US",
+	"layout": "grid",
+	"columns": 3,
+	"spacing": 1.08000004,
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#1E2128FF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 4,
+	"slide_border_color": "#FFC84A80",
+	"ring": 0,
+	"ring_color": "#454B5AFF",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.600000024,
+	"highlight_frame": 6,
+	"highlight_frame_color": "#FFC84AFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"slide_numbers": true,
+	"transition": "fade",
+	"transition_duration": 0.699999988,
+	"slides": [
+		{
+			"title": "Strings",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Strings",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "s = \"Rondo\"\nlen(s)            # 5\ns.upper()         # \"RONDO\"\ns[1:3]            # \"on\"\nf\"{s} {2 + 2}\"     # \"Rondo 4\"\n\", \".join([\"a\", \"b\"])\n\"a,b\".split(\",\")",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Lists",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Lists",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "xs = [3, 1, 2]\nxs.append(4)\nxs.sort()         # [1, 2, 3, 4]\nxs[-1]            # 4\nxs[1:]            # [2, 3, 4]\n[x * x for x in xs]\nsum(xs), max(xs)",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Dictionaries",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Dictionaries",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "ages = {\"ana\": 31, \"bo\": 25}\nages[\"cy\"] = 40\nages.get(\"dan\", 0)\nfor name, age in ages.items():\n    print(name, age)\n\"bo\" in ages      # True",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Loops",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Loops",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "for i in range(3):\n    print(i)\n\nfor i, x in enumerate(\"ab\"):\n    print(i, x)\n\nwhile n > 0:\n    n //= 2",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Functions",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Functions",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "def area(w, h=1):\n    \"\"\"Area of a rectangle.\"\"\"\n    return w * h\n\narea(3)           # 3\narea(3, h=2)      # 6\nsquare = lambda x: x * x",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Classes",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Classes",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "class Point:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n\n    def norm(self):\n        return (self.x**2 + self.y**2) ** 0.5\n\nPoint(3, 4).norm() # 5.0",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Files",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Files",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "with open(\"notes.txt\") as f:\n    for line in f:\n        print(line.strip())\n\nwith open(\"out.txt\", \"w\") as f:\n    f.write(\"hello\\n\")",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Errors",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Errors",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "try:\n    n = int(text)\nexcept ValueError:\n    n = 0\nfinally:\n    print(\"done\")\n\nraise ValueError(\"bad\")",
+					"language": "python",
+					"size": 40
+				}
+			]
+		},
+		{
+			"title": "Modules",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Modules",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
+					"code": "import math\nmath.sqrt(2)\n\nfrom random import choice\nchoice([\"a\", \"b\"])\n\nimport statistics as st\nst.mean([1, 2, 3])",
+					"language": "python",
+					"size": 40
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,536 @@
+{
+	"format": 1,
+	"title": "A short history of computing",
+	"language": "en_US",
+	"layout": "line",
+	"columns": 0,
+	"spacing": 1.14999998,
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#23262EFF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 6,
+	"slide_border_color": "#3A4050FF",
+	"ring": 40,
+	"ring_color": "#5AA0FF60",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.600000024,
+	"highlight_frame": 6,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"slide_numbers": true,
+	"transition": "page",
+	"transition_duration": 0.699999988,
+	"slides": [
+		{
+			"title": "Computing",
+			"notes": "The line layout reads like a timeline: one slide after another, left to right.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 200, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "A short history\nof computing",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 520, "w": 900, "h": 300},
+					"markdown": "Seven dates, from gears to pockets.\n\nUse **→** to walk along the line, **Home** to see it whole.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 200, "y": 900, "w": 800, "h": 80},
+					"focus": false,
+					"shape": "arrow",
+					"fill": "#00000000",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 10,
+					"radius": 0
+				}
+			]
+		},
+		{
+			"title": "1837",
+			"notes": "1837: The Analytical Engine.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 70, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "1837",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 120,
+					"color": "#E8A33DFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 230, "w": 1000, "h": 90},
+					"focus": false,
+					"markdown": "## The Analytical Engine",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 330, "w": 600, "h": 10},
+					"focus": false,
+					"shape": "line",
+					"fill": "#00000000",
+					"stroke": "#E8A33DFF",
+					"stroke_width": 6,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 380, "w": 960, "h": 420},
+					"markdown": "Charles Babbage designs a mechanical computer driven by punched cards. **Ada Lovelace** writes what is often called the first program, for Bernoulli numbers.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 120, "y": 850, "w": 960, "h": 230},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#E8A33D22",
+					"stroke": "#E8A33DFF",
+					"stroke_width": 4,
+					"radius": 20
+				},
+				{
+					"type": "text",
+					"frame": {"x": 160, "y": 880, "w": 880, "h": 180},
+					"markdown": "*A machine that was never finished, but already had a store and a mill: memory and processor.*",
+					"font": "",
+					"size": 32,
+					"color": "#C8CDDAFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "1936",
+			"notes": "1936: The Turing machine.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 70, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "1936",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 120,
+					"color": "#C77DFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 230, "w": 1000, "h": 90},
+					"focus": false,
+					"markdown": "## The Turing machine",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 330, "w": 600, "h": 10},
+					"focus": false,
+					"shape": "line",
+					"fill": "#00000000",
+					"stroke": "#C77DFFFF",
+					"stroke_width": 6,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 380, "w": 960, "h": 420},
+					"markdown": "Alan Turing describes an abstract machine that reads and writes symbols on an endless tape. It defines what **computable** means.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 120, "y": 850, "w": 960, "h": 230},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#C77DFF22",
+					"stroke": "#C77DFFFF",
+					"stroke_width": 4,
+					"radius": 20
+				},
+				{
+					"type": "text",
+					"frame": {"x": 160, "y": 880, "w": 880, "h": 180},
+					"markdown": "*Every computer since is, in theory, a Turing machine with a finite tape.*",
+					"font": "",
+					"size": 32,
+					"color": "#C8CDDAFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "1945",
+			"notes": "1945: ENIAC.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 70, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "1945",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 120,
+					"color": "#5AA0FFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 230, "w": 1000, "h": 90},
+					"focus": false,
+					"markdown": "## ENIAC",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 330, "w": 600, "h": 10},
+					"focus": false,
+					"shape": "line",
+					"fill": "#00000000",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 380, "w": 960, "h": 420},
+					"markdown": "One of the first electronic general-purpose computers: 18,000 vacuum tubes, 30 tonnes, programmed by plugging cables.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 120, "y": 850, "w": 960, "h": 230},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#5AA0FF22",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 4,
+					"radius": 20
+				},
+				{
+					"type": "text",
+					"frame": {"x": 160, "y": 880, "w": 880, "h": 180},
+					"markdown": "*The idea of the **stored program**, code kept in memory like data, follows within a few years.*",
+					"font": "",
+					"size": 32,
+					"color": "#C8CDDAFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "1971",
+			"notes": "1971: The microprocessor.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 70, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "1971",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 120,
+					"color": "#4CC38AFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 230, "w": 1000, "h": 90},
+					"focus": false,
+					"markdown": "## The microprocessor",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 330, "w": 600, "h": 10},
+					"focus": false,
+					"shape": "line",
+					"fill": "#00000000",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 380, "w": 960, "h": 420},
+					"markdown": "A whole processor on a single chip of silicon. Computers start to shrink from rooms to desks.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 120, "y": 850, "w": 960, "h": 230},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#4CC38A22",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 4,
+					"radius": 20
+				},
+				{
+					"type": "text",
+					"frame": {"x": 160, "y": 880, "w": 880, "h": 180},
+					"markdown": "*Transistor counts then double roughly every two years for decades.*",
+					"font": "",
+					"size": 32,
+					"color": "#C8CDDAFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "1981",
+			"notes": "1981: The personal computer.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 70, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "1981",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 120,
+					"color": "#F06E64FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 230, "w": 1000, "h": 90},
+					"focus": false,
+					"markdown": "## The personal computer",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 330, "w": 600, "h": 10},
+					"focus": false,
+					"shape": "line",
+					"fill": "#00000000",
+					"stroke": "#F06E64FF",
+					"stroke_width": 6,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 380, "w": 960, "h": 420},
+					"markdown": "Computers enter homes and offices: a keyboard, a screen, floppy disks, and spreadsheets that sell machines.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 120, "y": 850, "w": 960, "h": 230},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#F06E6422",
+					"stroke": "#F06E64FF",
+					"stroke_width": 4,
+					"radius": 20
+				},
+				{
+					"type": "text",
+					"frame": {"x": 160, "y": 880, "w": 880, "h": 180},
+					"markdown": "*The graphical interface and the mouse follow a few years later.*",
+					"font": "",
+					"size": 32,
+					"color": "#C8CDDAFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "1991",
+			"notes": "1991: The World Wide Web.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 70, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "1991",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 120,
+					"color": "#FFC84AFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 230, "w": 1000, "h": 90},
+					"focus": false,
+					"markdown": "## The World Wide Web",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 330, "w": 600, "h": 10},
+					"focus": false,
+					"shape": "line",
+					"fill": "#00000000",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 380, "w": 960, "h": 420},
+					"markdown": "Pages linked by addresses, read with a browser over the Internet. Anyone can publish.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 120, "y": 850, "w": 960, "h": 230},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#FFC84A22",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 4,
+					"radius": 20
+				},
+				{
+					"type": "text",
+					"frame": {"x": 160, "y": 880, "w": 880, "h": 180},
+					"markdown": "*HTML, HTTP and URLs are still the base of the web.*",
+					"font": "",
+					"size": 32,
+					"color": "#C8CDDAFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "2007",
+			"notes": "2007: The smartphone.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 70, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "2007",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 120,
+					"color": "#7FD4E8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 230, "w": 1000, "h": 90},
+					"focus": false,
+					"markdown": "## The smartphone",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 330, "w": 600, "h": 10},
+					"focus": false,
+					"shape": "line",
+					"fill": "#00000000",
+					"stroke": "#7FD4E8FF",
+					"stroke_width": 6,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 380, "w": 960, "h": 420},
+					"markdown": "A computer in every pocket: touch screen, sensors, permanent connection and app stores.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 120, "y": 850, "w": 960, "h": 230},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#7FD4E822",
+					"stroke": "#7FD4E8FF",
+					"stroke_width": 4,
+					"radius": 20
+				},
+				{
+					"type": "text",
+					"frame": {"x": 160, "y": 880, "w": 880, "h": 180},
+					"markdown": "*Today more people reach the Internet through a phone than through a computer.*",
+					"font": "",
+					"size": 32,
+					"color": "#C8CDDAFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "And next?",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "And next?",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 500, "w": 900, "h": 400},
+					"markdown": "- computers that learn from examples\n- quantum computers for a few hard problems\n- computing that disappears into objects",
+					"font": "",
+					"size": 42,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				}
+			]
+		}
+	]
+}

@@ -2,38 +2,65 @@
 
 *Version française : [README.fr.md](README.fr.md).*
 
-**Rondo is a desktop presentation tool where your talk is one big picture: the slides sit as discs on a wheel, and you zoom from the whole talk down to a single sentence.**
+**Rondo is a desktop presentation tool where your talk is one big picture: the slides sit on a wheel, a line, a grid or a table, and the camera flies and zooms from the whole talk down to a single sentence.**
 
-There is no "next slide" in the usual sense. The camera flies: the arrow keys glide from a slide to its first element, to the next one, then on to the next disc of the wheel. Zoom out at any moment and the audience sees where they are in the story.
+There is no "next slide" in the usual sense. The arrow keys glide from a slide to each of its elements, then on to the next slide. Zoom out at any moment and the audience sees where they are in the story.
 
 ![The wheel of a talk](docs/images/overview.png)
 
 ## What it does
 
-- **A wheel instead of a deck**, or an S path, a line, a grid, or slides placed by hand; discs, squares, or bare elements laid on a table.
-- **Camera moves** from step to step: flight, cross-fade or sliding page; the focused element stands out with a veil, a shadow, a frame or a glow.
-- **Text sharp at any zoom** (Markdown, floating images), **code** with its colours, **images** cropped and put in perspective, **shapes** and freehand **drawing**.
-- **Live Python**: script widgets draw controls and plots in the slide, under control (risk review, trust by hash, step-by-step test).
-- **Presenter screen**, **PDF export**, **history** of changes and versions, **copy and paste** between windows, spelling and grammar checks, links that open a page, a file or a demo.
-- **Three themes** (dark, medium, light) and an interface in several languages.
+**Present**
+- **A layout for each talk**: a wheel, a timeline, an S path, a grid, or slides placed by hand. Slides are discs, squares, or nothing at all: then the elements lie like papers on a table, turned at any angle.
+- **Camera moves**: a flight, a cross-fade or a sliding page, for the whole talk, a slide or one element. The focused element stands out with a veil, a shadow, a frame or a glow.
+- **Steps you choose**: any element can be left out of the steps (a title, a decoration); the arrows skip it. Slide numbers can be hidden.
+- **Presenter screen** on a second monitor: timer, clock, current and next step, notes.
+- **Live demos**: Alt+click on an element opens a page or a file, or runs a command.
+
+**Create**
+- **Text sharp at any zoom**: Markdown with headings, lists, tables, quotes, links, floating images. Small details can hide in a corner and appear when you zoom in.
+- **Code** with its colours (10 languages), **images** cropped and put in perspective, **shapes** and freehand **drawing**.
+- **Creation mode**: drag, resize and turn elements on the slides; undo, named history of changes, versions kept on disk, copy and paste between windows.
+- **Spelling and grammar** checked as you type.
+
+**Live Python**
+- Script elements draw buttons, sliders, lists, text fields and curves in the slide, at every frame: quizzes, simulations, polls, plots driven by the audience.
+- Under control: scripts of a presentation you open stay disabled until you review them; trust by SHA-256; pause and step-by-step test with the values of the variables.
+
+**Everywhere**
+- **PDF export** (one page per step or per slide), **three themes** (dark, medium, light), interface in **7 languages** (English, French, German, Spanish, Italian, Dutch, Brazilian Portuguese).
+
+| Timeline, roadmap, cheat sheet, table | Live Python |
+| --- | --- |
+| ![Layouts](docs/images/layouts.png) | ![Live Python](docs/images/python.png) |
 
 | Markdown, floating images | Code |
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
-| Creation mode, light theme | Presenter screen |
+| Creation mode, medium theme, testing a script | Presenter screen |
 | --- | --- |
-| ![Creation mode](docs/images/editor-light.png) | ![Presenter screen](docs/images/presenter.png) |
+| ![Creation mode](docs/images/editor-medium.png) | ![Presenter screen](docs/images/presenter.png) |
 
 ## Quick start
 
-1. Run `rondo.exe`, or install it with `Rondo-<version>-setup.exe`.
-2. **File > Open** and pick the folder [`samples/welcome`](samples/welcome): it is a tour of Rondo, made with Rondo, with an example of each feature.
-3. Press **Home** for the overview and the **arrow keys** to move along the talk. Use the **mouse wheel** to zoom and **drag** to move around.
-4. **Ctrl+E** switches the creation mode: a panel lists the slides and their widgets, and a window holds the properties of the selected widget. **Drag** a widget to move it, or the edges of the selected one to resize it.
-5. **Ctrl+P** opens the presenter screen, on the second monitor when there is one.
+1. Run `rondo.exe`, or install it with `Rondo-<version>-setup.exe`. The first start asks for the language and tells whether Python was found.
+2. **Help > Examples > welcome**: a tour of Rondo, made with Rondo. The examples are installed in `samples` beside `rondo.exe`.
+3. **Home** shows the whole talk, the **arrow keys** move along it, the **mouse wheel** zooms and a **drag** moves the view.
+4. **Ctrl+E** switches the creation mode, **Ctrl+P** opens the presenter screen.
 
 A presentation is a folder: `presentation.json` and an `assets` folder for the images. All paths are relative, so you can move, copy or zip the folder.
+
+## Examples
+
+| Folder | Layout | Content |
+| --- | --- | --- |
+| [`welcome`](samples/welcome) | wheel | a tour of every function |
+| [`timeline`](samples/timeline) | line, square slides | a short history of computing |
+| [`roadmap`](samples/roadmap) | S path | the steps of a product, with a live budget |
+| [`cheatsheet`](samples/cheatsheet) | grid | Python in nine cards of code |
+| [`trip`](samples/trip) | free, no slide shape | a trip planner laid on a table: map, itinerary, budget, checklist |
+| [`python-examples`](samples/python-examples) | wheel | ten live scripts: quiz, timer, plots, physics, poll... |
 
 ## Documentation
 
@@ -43,8 +70,6 @@ A presentation is a folder: `presentation.json` and an `assets` folder for the i
 | [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | your first live Python scripts, step by step |
 | [Python API](docs/PYTHON-API.en.md) | reference of the functions of the scripts |
 | [Languages](docs/LANGUAGES.md) | the languages of the interface, and how to add one |
-
-Example presentations: [`samples/welcome`](samples/welcome) (a tour of Rondo) and [`samples/python-examples`](samples/python-examples) (ten live scripts).
 
 ## Build
 
@@ -89,8 +114,11 @@ iscc installer\rondo.iss
 | --- | --- |
 | `src/model` | Presentation, slides, widgets, JSON |
 | `src/view` | Camera, layouts, renderer, fonts, textures, syntax highlighting |
-| `src/ui` | Application: navigation, creation mode, presenter screen, links, toolbar, log, preferences |
+| `src/ui` | Application: navigation, creation mode, presenter screen, history, links, toolbar, log, preferences |
 | `src/analysis` | Spelling and grammar |
+| `src/script` | Python: script widgets, risk analysis |
+| `src/export` | PDF export |
+| `src/common` | Languages, log, JSON, SHA-256, utilities |
 | `lang` | Interface languages |
 | `docs` | Manual, script tutorial, Python API, languages |
 | `samples` | Example presentations |

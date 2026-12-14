@@ -1,0 +1,427 @@
+{
+	"format": 1,
+	"title": "Product roadmap",
+	"language": "en_US",
+	"layout": "snake",
+	"columns": 4,
+	"spacing": 1.29999995,
+	"slide_shape": "disc",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#1F2A36FF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 10,
+	"slide_border_color": "#4CC38AFF",
+	"ring": 60,
+	"ring_color": "#4CC38A80",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.600000024,
+	"highlight_frame": 0,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0.0799999982,
+	"highlight_glow_color": "#4CC38AFF",
+	"slide_numbers": true,
+	"transition": "fly",
+	"transition_duration": 0.699999988,
+	"slides": [
+		{
+			"title": "Roadmap",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 330, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Product roadmap",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 80,
+					"color": "#4CC38AFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 520, "w": 900, "h": 300},
+					"markdown": "Eight steps along an S path:\nfour per row, then back.",
+					"font": "",
+					"size": 42,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Idea",
+			"notes": "Step 1: Idea.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "1. Idea",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "Write the problem in one sentence.\n\n- who has it?\n- how do they solve it today?\n- why now?",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Week 1",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Research",
+			"notes": "Step 2: Research.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "2. Research",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "Talk to **ten** people who have the problem.\n\n- listen more than you pitch\n- note their own words",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Weeks 2-3",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Prototype",
+			"notes": "Step 3: Prototype.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "3. Prototype",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "The smallest thing that can be tried.\n\n- paper, a mock-up or a script\n- one hour of work beats one week of slides",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Week 4",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Tests",
+			"notes": "Step 4: Tests.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "4. Tests",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "Watch people use it, without helping.\n\n- where do they stop?\n- what do they expect?",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Week 5",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Decide",
+			"notes": "Step 5: Decide.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "5. Decide",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "Keep, change or drop.\n\n- write down what you learned\n- choose **one** goal for the next step",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Week 6",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Build",
+			"notes": "Step 6: Build.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "6. Build",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "Small steps, each one usable.\n\n- show progress every week\n- cut scope, not quality",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Weeks 7-14",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Launch",
+			"notes": "Step 7: Launch.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "7. Launch",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "Start small, then open.\n\n- a few users first\n- measure the goal chosen at step 5",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Week 15",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Review",
+			"notes": "Step 8: Review.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "8. Review",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 76,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 220, "y": 300, "w": 760, "h": 520},
+					"markdown": "What worked, what did not, what next.\n\n- share it with the team\n- then back to step 1",
+					"font": "",
+					"size": 38,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 860, "w": 260, "h": 110},
+					"shape": "ellipse",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 5,
+					"radius": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 470, "y": 885, "w": 260, "h": 70},
+					"focus": false,
+					"markdown": "Week 16",
+					"font": "",
+					"size": 34,
+					"color": "#4CC38AFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Budget",
+			"notes": "A live script: change the team size and the cost follows.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 150, "w": 1000, "h": 130},
+					"focus": false,
+					"markdown": "Budget",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 180, "y": 300, "w": 840, "h": 640},
+					"code": "# Cost of the roadmap: people x weeks x rate\npeople = 3\nrate = 600          # per person per day\nextra = 5000\n\ndef draw(ui):\n    global people, rate, extra\n    people = ui.slider(\"people\", people, 1, 10)\n    rate = ui.slider(\"daily rate\", rate, 200, 1500)\n    extra = ui.slider(\"other costs\", extra, 0, 50000)\n    weeks = 16\n    total = people * weeks * 5 * rate + extra\n    ui.text(f\"{weeks} weeks: {total:,.0f}\", color=\"#4CC38A\")\n    # cost along the weeks\n    ui.plot([people * w * 5 * rate + extra * w / weeks for w in range(weeks + 1)], color=\"#4CC38A\", height=0.5)\n",
+					"size": 30
+				}
+			]
+		}
+	]
+}

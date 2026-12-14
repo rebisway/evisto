@@ -56,6 +56,7 @@
 xcopy /E /I /Y /Q /D "$(ProjectDir)lang" "$(OutDir)lang" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)dict" "$(OutDir)dict" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)icons" "$(OutDir)icons" &gt;nul
+xcopy /E /I /Y /Q /D "$(ProjectDir)samples" "$(OutDir)samples" &gt;nul
 if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEngineDir)\grammar_engine" "$(OutDir)grammar-engine" &gt;nul</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

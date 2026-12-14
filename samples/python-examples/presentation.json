@@ -20,6 +20,7 @@
 	"highlight_frame_color": "#5AA0FFFF",
 	"highlight_glow": 0,
 	"highlight_glow_color": "#FFC84AFF",
+	"slide_numbers": true,
 	"transition": "fly",
 	"transition_duration": 0.699999988,
 	"slides": [
@@ -30,6 +31,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Python in Rondo",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -54,6 +56,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Hello, button",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -75,6 +78,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Quiz",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -96,6 +100,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Countdown",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -117,6 +122,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Plotter",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -138,6 +144,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Fourier series",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -159,6 +166,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Projectile",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -180,6 +188,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Poll",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -201,6 +210,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Unit converter",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -222,6 +232,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Random draw",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
@@ -243,6 +254,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
 					"markdown": "Bubble sort",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,

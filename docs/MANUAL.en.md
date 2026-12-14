@@ -29,7 +29,7 @@ Rondo is a presentation tool where the whole talk is one picture: the slides sit
 
 **First start.** A window asks for the language of the interface, says whether Python 3.12 or later was found (needed by the scripts of the slides and the advanced grammar checker; a button leads to python.org when it is missing), and whether the last presentation opens at start.
 
-**The demo.** **File > Open** and choose the folder `samples/welcome`: a tour of Rondo, made with Rondo, with an example of each function. `samples/python-examples` holds ten live scripts.
+**The demo.** **Help > Examples > welcome** (or **File > Open** and the folder `samples/welcome` beside `rondo.exe`): a tour of Rondo, made with Rondo, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds ten live scripts.
 
 **A presentation is a folder**: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images). Every path inside is relative: move, copy or zip the folder as you like.
 
@@ -55,7 +55,7 @@ Rondo is a presentation tool where the whole talk is one picture: the slides sit
 | Frame a widget | click it once its slide is large |
 | Follow a link | Alt+click on the widget |
 
-A **step** is a slide, then each of its widgets in turn, then the next slide. The camera goes from one to the next with the **transition** of the target: a flight of the camera, a cross-fade or a sliding page (section 5).
+A **step** is a slide, then each of its widgets in turn (except those that are not steps of the talk, section 6), then the next slide. The camera goes from one to the next with the **transition** of the target: a flight of the camera, a cross-fade or a sliding page (section 5).
 
 The **focused widget stands out**: the rest of the talk fades behind a veil, the widget is lifted on a card with a shadow, and may get a frame or a glow (section 5). A turned widget straightens the camera when it is focused.
 
@@ -96,6 +96,7 @@ The **panel** on the left holds:
 | Colour of the slides, of the title | |
 | Circle of the slides, its colour | the outline of each slide; 0 for none |
 | Link between the slides, its colour | the line joining the slides in order; 0 for none |
+| Slide numbers | the number at the bottom of each slide |
 | Veil, Shadow, Frame, Glow (with their colours) | the highlight of the focused widget; 0 turns an effect off |
 | Transition, Duration | the default transition of the talk |
 
@@ -103,7 +104,7 @@ The **panel** on the left holds:
 
 ## 6. Widgets
 
-Every widget has a frame (X, Y, Width, Height in slide units, the origin at the top left of the slide), an **Angle**, an **Alt+click** action, a **Tooltip** and a **Transition**.
+Every widget has a frame (X, Y, Width, Height in slide units, the origin at the top left of the slide), an **Angle**, an **Alt+click** action, a **Tooltip**, a **Transition** and **Step of the talk**. Untick *Step of the talk* for a title or a decoration: the arrows skip it, a click on it frames its slide, the PDF export gives it no page, and it is greyed in the list of the widgets.
 
 ### Text
 

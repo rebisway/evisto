@@ -329,6 +329,8 @@ namespace view
 				to_imgui(p.slide_border_color), 0.0f, 0, border);
 
 		// number of the slide, discreet, at the bottom of the disc
+		if (!p.slide_numbers)
+			return;
 		char number[16];
 		snprintf(number, sizeof(number), "%d", index + 1);
 		const ImVec2 sc = layout.centers[index];

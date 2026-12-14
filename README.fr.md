@@ -2,38 +2,67 @@
 
 *English version: [README.md](README.md).*
 
-**Rondo est un logiciel de présentation où tout l'exposé tient dans une seule image : les diapos sont des disques posés sur une roue, et l'on zoome de la vue d'ensemble jusqu'à une phrase.**
+**Rondo est un logiciel de présentation où tout l'exposé tient dans une seule image : les diapos sont posées sur une roue, une frise, une grille ou une table, et la caméra vole et zoome de la vue d'ensemble jusqu'à une phrase.**
 
-Oubliez le défilement de diapos. Ici, la caméra se déplace : les flèches mènent d'une diapo à son premier élément, puis au suivant, puis au disque d'après. Un coup de dézoom, et le public voit où il en est dans l'histoire.
+Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de ses éléments, puis à la diapo suivante. Un coup de dézoom, et le public voit où il en est dans l'histoire.
 
 ![La roue d'un exposé](docs/images/overview.png)
 
 ## Ce que fait Rondo
 
-- **Une roue plutôt qu'une pile de diapos**, ou un chemin en S, une frise, une grille, ou des diapos placées à la main ; des disques, des carrés, ou des éléments seuls posés sur une table.
-- **Des mouvements de caméra** d'une étape à l'autre : vol, fondu enchaîné ou page qui glisse ; l'élément actif ressort par un voile, une ombre, un cadre ou un halo.
-- **Un texte net à tous les zooms** (Markdown, images flottantes), du **code** en couleurs, des **images** recadrées et mises en perspective, des **formes** et le **dessin** à main levée.
-- **Python en direct** : des widgets script dessinent contrôles et courbes dans la diapo, sous contrôle (examen des risques, confiance par empreinte, test pas à pas).
-- **Écran présentateur**, **export PDF**, **historique** des modifications et des versions, **copier-coller** entre fenêtres, correction orthographique et grammaticale, liens qui ouvrent une page, un fichier ou une démo.
-- **Trois thèmes** (sombre, intermédiaire, clair) et une interface en plusieurs langues.
+**Présenter**
+- **Une mise en page par exposé** : roue, frise, chemin en S, grille, ou diapos placées à la main. Les diapos sont des disques, des carrés, ou rien du tout : les éléments sont alors posés comme des papiers sur une table, tournés à volonté.
+- **Des mouvements de caméra** : vol, fondu enchaîné ou page qui glisse, pour tout l'exposé, une diapo ou un élément. L'élément actif ressort par un voile, une ombre, un cadre ou un halo.
+- **Des étapes au choix** : tout élément peut être retiré des étapes (un titre, une décoration) ; les flèches le sautent. Les numéros des diapos peuvent être masqués.
+- **Écran présentateur** sur un second écran : chrono, heure, étape en cours et suivante, notes.
+- **Démos en direct** : Alt+clic sur un élément ouvre une page ou un fichier, ou lance une commande.
 
-| Markdown et images flottantes | Code |
+**Créer**
+- **Un texte net à tous les zooms** : Markdown avec titres, listes, tableaux, citations, liens, images flottantes. Des détails peuvent se cacher dans un coin et n'apparaître qu'au zoom.
+- Du **code** en couleurs (10 langages), des **images** recadrées et mises en perspective, des **formes** et le **dessin** à main levée.
+- **Mode création** : glisser, redimensionner et tourner les éléments sur les diapos ; annulation, historique nommé des modifications, versions gardées sur le disque, copier-coller entre fenêtres.
+- **Orthographe et grammaire** vérifiées pendant la frappe.
+
+**Python en direct**
+- Des éléments script dessinent boutons, curseurs, listes, champs de saisie et courbes dans la diapo, à chaque image : quiz, simulations, sondages, courbes pilotées par le public.
+- Sous contrôle : les scripts d'une présentation ouverte restent désactivés jusqu'à leur examen ; confiance par empreinte SHA-256 ; pause et test pas à pas avec les valeurs des variables.
+
+**Partout**
+- **Export PDF** (une page par étape ou par diapo), **trois thèmes** (sombre, intermédiaire, clair), interface en **7 langues** (français, anglais, allemand, espagnol, italien, néerlandais, portugais du Brésil).
+
+| Frise, feuille de route, aide-mémoire, table | Python en direct |
+| --- | --- |
+| ![Mises en page](docs/images/layouts.png) | ![Python en direct](docs/images/python.png) |
+
+| Markdown, images flottantes | Code |
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
-| Mode création, thème clair | Écran présentateur |
+| Mode création, thème intermédiaire, test d'un script | Écran présentateur |
 | --- | --- |
-| ![Mode création](docs/images/editor-light.png) | ![Écran présentateur](docs/images/presenter.png) |
+| ![Mode création](docs/images/editor-medium.png) | ![Écran présentateur](docs/images/presenter.png) |
 
 ## Prise en main
 
-1. Lancez `rondo.exe`, ou installez-le avec `Rondo-<version>-setup.exe`.
-2. Avec **Fichier > Ouvrir**, choisissez le dossier [`samples/welcome`](samples/welcome) : une visite de Rondo, faite avec Rondo, avec un exemple de chaque fonction (en anglais).
-3. **Origine** affiche la vue d'ensemble et les **flèches** font avancer l'exposé. La **molette** zoome, un **glisser** déplace la vue.
-4. **Ctrl+E** passe en mode création : un panneau liste les diapos et leurs éléments, une fenêtre affiche les propriétés de l'élément choisi. Un **glisser** sur un élément le déplace, un glisser sur les bords de l'élément choisi le redimensionne.
-5. **Ctrl+P** ouvre l'écran présentateur, sur le second écran s'il y en a un.
+1. Lancez `rondo.exe`, ou installez-le avec `Rondo-<version>-setup.exe`. Le premier démarrage demande la langue et indique si Python a été trouvé.
+2. **Aide > Exemples > welcome** : une visite de Rondo, faite avec Rondo (en anglais). Les exemples sont installés dans `samples` à côté de `rondo.exe`.
+3. **Origine** affiche tout l'exposé, les **flèches** le parcourent, la **molette** zoome et un **glisser** déplace la vue.
+4. **Ctrl+E** passe en mode création, **Ctrl+P** ouvre l'écran présentateur.
 
 Une présentation est un dossier qui contient `presentation.json` et un dossier `assets` pour les images. Tous les chemins sont relatifs : le dossier se déplace, se copie ou se zippe sans rien casser.
+
+## Exemples
+
+| Dossier | Mise en page | Contenu |
+| --- | --- | --- |
+| [`welcome`](samples/welcome) | roue | une visite de chaque fonction |
+| [`timeline`](samples/timeline) | frise, diapos carrées | une brève histoire de l'informatique |
+| [`roadmap`](samples/roadmap) | chemin en S | les étapes d'un produit, avec un budget en direct |
+| [`cheatsheet`](samples/cheatsheet) | grille | Python en neuf fiches de code |
+| [`trip`](samples/trip) | libre, sans forme de diapo | un voyage préparé sur une table : carte, itinéraire, budget, liste |
+| [`python-examples`](samples/python-examples) | roue | dix scripts en direct : quiz, minuteur, courbes, physique, sondage... |
+
+Les exemples sont en anglais.
 
 ## Documentation
 
@@ -43,8 +72,6 @@ Une présentation est un dossier qui contient `presentation.json` et un dossier 
 | [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | vos premiers scripts Python en direct, pas à pas |
 | [API Python](docs/PYTHON-API.fr.md) | référence des fonctions des scripts |
 | [Langues](docs/LANGUAGES.md) | les langues de l'interface, et comment en ajouter une |
-
-Présentations d'exemple : [`samples/welcome`](samples/welcome) (une visite de Rondo) et [`samples/python-examples`](samples/python-examples) (dix scripts en direct).
 
 ## Compilation
 
@@ -89,8 +116,11 @@ iscc installer\rondo.iss
 | --- | --- |
 | `src/model` | Présentation, diapos, éléments, JSON |
 | `src/view` | Caméra, mises en page, rendu, polices, textures, coloration syntaxique |
-| `src/ui` | Application : navigation, mode création, écran présentateur, liens, barre d'icônes, journal, préférences |
+| `src/ui` | Application : navigation, mode création, écran présentateur, historique, liens, barre d'icônes, journal, préférences |
 | `src/analysis` | Orthographe et grammaire |
+| `src/script` | Python : widgets script, analyse des risques |
+| `src/export` | Export PDF |
+| `src/common` | Langues, journal, JSON, SHA-256, utilitaires |
 | `lang` | Langues de l'interface |
 | `docs` | Mode d'emploi, tutoriel des scripts, API Python, langues |
 | `samples` | Présentations d'exemple |

@@ -29,7 +29,7 @@ Rondo est un outil de présentation où tout l'exposé forme une seule image : l
 
 **Premier démarrage.** Une fenêtre demande la langue de l'interface, indique si Python 3.12 ou plus a été trouvé (il sert aux scripts des diapos et au correcteur grammatical avancé ; un bouton mène à python.org s'il manque), et si la dernière présentation s'ouvre au démarrage.
 
-**La démo.** **Fichier > Ouvrir** et choisissez le dossier `samples/welcome` : une visite de Rondo, faite avec Rondo, avec un exemple de chaque fonction. `samples/python-examples` contient dix scripts en direct.
+**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir** et le dossier `samples/welcome` à côté de `rondo.exe`) : une visite de Rondo, faite avec Rondo, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient dix scripts en direct.
 
 **Une présentation est un dossier** : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images). Tous les chemins y sont relatifs : déplacez, copiez ou compressez le dossier à votre guise.
 
@@ -55,7 +55,7 @@ Rondo est un outil de présentation où tout l'exposé forme une seule image : l
 | Cadrer un widget | cliquer dessus une fois sa diapo grande |
 | Suivre un lien | Alt+clic sur le widget |
 
-Une **étape** est une diapo, puis chacun de ses widgets tour à tour, puis la diapo suivante. La caméra passe de l'une à l'autre avec la **transition** de la cible : un vol de la caméra, un fondu enchaîné ou une page qui glisse (section 5).
+Une **étape** est une diapo, puis chacun de ses widgets tour à tour (sauf ceux qui ne sont pas des étapes de l'exposé, section 6), puis la diapo suivante. La caméra passe de l'une à l'autre avec la **transition** de la cible : un vol de la caméra, un fondu enchaîné ou une page qui glisse (section 5).
 
 Le **widget actif est mis en valeur** : le reste de l'exposé s'efface derrière un voile, le widget est posé sur une carte avec une ombre, et peut recevoir un cadre ou un halo (section 5). Un widget tourné redresse la caméra quand il est actif.
 
@@ -96,6 +96,7 @@ Le **panneau** de gauche contient :
 | Couleur des diapos, du titre | |
 | Cercle des diapos, sa couleur | le contour de chaque diapo ; 0 pour aucun |
 | Lien entre les diapos, sa couleur | le trait qui relie les diapos dans l'ordre ; 0 pour aucun |
+| Numéros des diapos | le numéro en bas de chaque diapo |
 | Voile, Ombre, Cadre, Halo (avec leurs couleurs) | la mise en valeur du widget actif ; 0 désactive un effet |
 | Transition, Durée | la transition par défaut de l'exposé |
 
@@ -103,7 +104,7 @@ Le **panneau** de gauche contient :
 
 ## 6. Les widgets
 
-Chaque widget a un cadre (X, Y, Largeur, Hauteur en unités de diapo, l'origine en haut à gauche de la diapo), un **Angle**, une action **Alt+clic**, une **Infobulle** et une **Transition**.
+Chaque widget a un cadre (X, Y, Largeur, Hauteur en unités de diapo, l'origine en haut à gauche de la diapo), un **Angle**, une action **Alt+clic**, une **Infobulle**, une **Transition** et **Étape de l'exposé**. Décochez *Étape de l'exposé* pour un titre ou une décoration : les flèches le sautent, un clic dessus cadre sa diapo, l'export PDF ne lui donne pas de page, et il est grisé dans la liste des widgets.
 
 ### Texte
 
