@@ -1,0 +1,383 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Live scripts of the slides: each script widget large enough and upright on screen gets an ImGui window over its
+// panel, at the zoom of the camera, in which its Python code draws. Scripts run once allowed; their risks are read from
+// their syntax tree, and one frame of a script can be recorded to be read step by step.
+
+#include "ui/app.h"
+#include "script/pyscript.h"
+#include "imgui_internal.h"
+#include "common/i18n.h"
+#include "common/logger.h"
+#include "common/sha256.h"
+#include <filesystem>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <sstream>
+
+namespace ui
+{
+	void App::script_windows()
+	{
+		_script_hover = false;
+		if (_transition.kind != model::Transition::Fly)
+			return;												// the views of a fade or a page are pictures
+		ImFont* font = _window.font("text");
+		const ImGuiStyle& style = ImGui::GetStyle();
+		const float base = ImGui::GetFontSize();
+		const ImVec2 vp = _camera.viewport_pos(), vs = _camera.viewport_size();
+		const float camera_degrees = _camera.angle() * 180.0f / 3.14159265f;
+		const float scale = _camera.scale();
+		// another widget highlighted: the controls fade with the rest
+		const bool veiled = !_editing && _widget >= 0 && _presentation.highlight_dim > 0.0f;
+
+		for (int i = 0; i < (int)_presentation.slides.size() && i < (int)_layout.centers.size(); i++)
+		{
+			const auto& widgets = _presentation.slides[i].widgets;
+			for (int k = 0; k < (int)widgets.size(); k++)
+			{
+				if (widgets[k]->type() != model::WidgetType::Script)
+					continue;
+				const auto& w = static_cast<const model::ScriptWidget&>(*widgets[k]);
+				// upright on screen: the controls of ImGui cannot turn
+				const float net = std::remainder(w.angle + camera_degrees, 360.0f);
+				if (std::fabs(net) > 0.5f)
+					continue;
+				const float px = w.size * scale;
+				const ImVec2 size(w.frame.w * scale, w.frame.h * scale);
+				if (px < 7.0f || size.y < px * 1.5f)
+					continue;
+				const ImVec2 c = _camera.to_screen(_layout.widget_center(i, w.frame));
+				const ImVec2 lo(c.x - size.x * 0.5f, c.y - size.y * 0.5f), hi(lo.x + size.x, lo.y + size.y);
+				if (hi.x < vp.x || hi.y < vp.y || lo.x > vp.x + vs.x || lo.y > vp.y + vs.y)
+					continue;
+
+				const float f = px / base;
+				char id[48];
+				std::snprintf(id, sizeof(id), "##script%p", (const void*)&w);
+				ImGui::SetNextWindowPos(lo);
+				ImGui::SetNextWindowSize(size);
+				ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(px * 0.5f, px * 0.4f));
+				ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+				ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground
+					| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav
+					| ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar;
+				if (_editing)
+					flags |= ImGuiWindowFlags_NoInputs;					// creation mode: the widget is moved, not used
+				const bool open = ImGui::Begin(id, nullptr, flags);
+				ImGui::PopStyleVar(2);
+				if (open)
+				{
+					ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());	// under the panels of the interface
+					ImGui::PushClipRect(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), true);
+					ImGui::PushFont(font, px);
+					ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x * f, style.FramePadding.y * f));
+					ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(style.ItemSpacing.x * f, style.ItemSpacing.y * f));
+					ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(style.ItemInnerSpacing.x * f, style.ItemInnerSpacing.y * f));
+					ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, style.FrameRounding * f);
+					ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, style.GrabMinSize * f);
+					ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, style.GrabRounding * f);
+					const bool faded = veiled && !(_slide == i && _widget == k);
+					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, faded ? 1.0f - _presentation.highlight_dim * 0.8f : 1.0f);
+					std::string error;
+					char name[48];
+					std::snprintf(name, sizeof(name), "slide %d, element %d", i + 1, k + 1);
+					if (!_scripts_allowed)
+					{
+						ImGui::TextWrapped("%s", TR("SCRIPT_LOCKED"));
+						if (!_editing && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
+							_open_scripts_dialog = true;
+					}
+					else if (!pyscript::draw(&w, name, w.code, error))
+					{
+						ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 110, 100, 255));
+						ImGui::PushFont(_window.font("mono"), px * 0.6f);
+						ImGui::TextWrapped("%s", error.c_str());
+						ImGui::PopFont();
+						ImGui::PopStyleColor();
+					}
+					ImGui::PopStyleVar(7);
+					ImGui::PopFont();
+					ImGui::PopClipRect();
+					// over the window but not over a control: the view takes the mouse (zoom, click)
+					if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive())
+						_script_hover = true;
+				}
+				ImGui::End();
+			}
+		}
+	}
+
+	std::string App::scripts_hash() const
+	{
+		std::string all;
+		for (const auto& slide : _presentation.slides)
+			for (const auto& w : slide.widgets)
+				if (w->type() == model::WidgetType::Script)
+					all += static_cast<const model::ScriptWidget&>(*w).code, all += '\0';
+		return sha256::hex(all);
+	}
+
+	// The scripts as they are now, allowed for good (the prefs are saved by the caller)
+	void App::trust_scripts()
+	{
+		if (!_scripts_allowed || !_scripts_trusted || script_count() == 0)
+			return;
+		const std::string hash = scripts_hash();
+		if (_prefs.trusts(hash))
+			return;
+		std::string title = _presentation.title;
+		if (title.empty())
+		{
+			const std::u8string name = std::filesystem::u8path(_presentation.folder()).filename().u8string();
+			title.assign(name.begin(), name.end());
+		}
+		_prefs.trust(hash, title);
+		Logger::log("Scripts trusted: " + hash);
+	}
+
+	int App::script_count() const
+	{
+		int n = 0;
+		for (const auto& slide : _presentation.slides)
+			for (const auto& w : slide.widgets)
+				n += w->type() == model::WidgetType::Script;
+		return n;
+	}
+
+	const std::vector<pyscript::Finding>& App::script_findings(const std::string& code)
+	{
+		auto it = _findings.find(code);
+		if (it != _findings.end())
+			return it->second;
+		if (_findings.size() > 64)
+			_findings.clear();								// codes typed one key after another
+		std::vector<pyscript::Finding> found;
+		std::string error;
+		if (!pyscript::analyze(code, found, error))
+			found.push_back({ 0, 1, "unavailable", error });
+		return _findings[code] = std::move(found);
+	}
+
+	static ImVec4 risk_color(int level)
+	{
+		return level >= 2 ? ImVec4(0.95f, 0.42f, 0.38f, 1.0f) : level == 1 ? ImVec4(1.0f, 0.75f, 0.3f, 1.0f) : ImVec4(0.45f, 0.8f, 0.5f, 1.0f);
+	}
+
+	static const char* risk_key(int level)
+	{
+		return level >= 2 ? "RISK_HIGH" : level == 1 ? "RISK_MEDIUM" : "RISK_NONE";
+	}
+
+	void App::findings_list(const std::vector<pyscript::Finding>& findings)
+	{
+		if (findings.empty())
+		{
+			ImGui::TextColored(risk_color(0), "%s", TR("RISK_NOTHING"));
+			return;
+		}
+		ImGui::PushTextWrapPos(0.0f);
+		for (const pyscript::Finding& f : findings)
+		{
+			std::string key = "RISK_" + f.kind;
+			std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+			const std::string text = i18n::fmt(TR(key.c_str()), f.detail.c_str());
+			if (f.line > 0)
+				ImGui::TextColored(risk_color(f.level), "%s %d : %s", TR("SCRIPT_LINE"), f.line, text.c_str());
+			else
+				ImGui::TextColored(risk_color(f.level), "%s", text.c_str());
+		}
+		ImGui::PopTextWrapPos();
+	}
+
+	// Every script of the presentation with its risks and its code, to allow them or keep them disabled
+	void App::scripts_dialog()
+	{
+		if (_open_scripts_dialog)
+		{
+			_open_scripts_dialog = false;
+			ImGui::OpenPopup("###scripts");
+		}
+		const ImGuiViewport* vp = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		ImGui::SetNextWindowSize(ImVec2(std::min(ImGui::GetFontSize() * 40.0f, vp->WorkSize.x * 0.9f), std::min(ImGui::GetFontSize() * 30.0f, vp->WorkSize.y * 0.85f)), ImGuiCond_Appearing);
+		const std::string title = std::string(TR("SCRIPTS_TITLE")) + "###scripts";
+		if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_NoSavedSettings))
+		{
+			_close_scripts_dialog = false;
+			return;
+		}
+		// answered by a test script, or another presentation without scripts opened meanwhile
+		if (_close_scripts_dialog || script_count() == 0)
+		{
+			_close_scripts_dialog = false;
+			ImGui::CloseCurrentPopup();
+		}
+		const int count = script_count();
+		ImGui::TextWrapped("%s", i18n::fmt(TR(_scripts_allowed ? "SCRIPTS_INTRO_ALLOWED" : "SCRIPTS_INTRO"), std::to_string(count).c_str()).c_str());
+		ImGui::PushStyleColor(ImGuiCol_Text, risk_color(1));
+		ImGui::TextWrapped("%s", TR("SCRIPTS_WARNING"));
+		ImGui::PopStyleColor();
+		ImGui::Spacing();
+
+		const float buttons = ImGui::GetFrameHeightWithSpacing() * (_scripts_allowed ? 1.0f : 2.0f) + ImGui::GetStyle().ItemSpacing.y;
+		ImGui::BeginChild("##list", ImVec2(0.0f, -buttons), ImGuiChildFlags_Borders);
+		for (int i = 0; i < (int)_presentation.slides.size(); i++)
+		{
+			const auto& widgets = _presentation.slides[i].widgets;
+			for (int k = 0; k < (int)widgets.size(); k++)
+			{
+				if (widgets[k]->type() != model::WidgetType::Script)
+					continue;
+				const auto& sc = static_cast<const model::ScriptWidget&>(*widgets[k]);
+				const std::vector<pyscript::Finding>& found = script_findings(sc.code);
+				const int level = std::max(pyscript::risk(found), 0);
+				ImGui::PushID(widgets[k].get());
+				ImGui::PushStyleColor(ImGuiCol_Text, risk_color(level));
+				const std::string head = i18n::fmt(TR("SCRIPTS_ITEM"), std::to_string(i + 1).c_str(), std::to_string(k + 1).c_str(), TR(risk_key(level)));
+				const bool open = ImGui::TreeNodeEx("##item", level > 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0, "%s", head.c_str());
+				ImGui::PopStyleColor();
+				if (open)
+				{
+					findings_list(found);
+					if (ImGui::TreeNode(TR("SCRIPTS_CODE")))
+					{
+						ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
+						std::istringstream lines(sc.code);
+						std::string line;
+						for (int n = 1; std::getline(lines, line); n++)
+							ImGui::Text("%3d  %s", n, line.c_str());
+						ImGui::PopFont();
+						ImGui::TreePop();
+					}
+					ImGui::TreePop();
+				}
+				ImGui::PopID();
+			}
+		}
+		ImGui::EndChild();
+
+		if (!_scripts_allowed)
+		{
+			ImGui::Checkbox(TR("SCRIPTS_TRUST"), &_trust_scripts_choice);
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("SCRIPTS_TRUST_TIP"));
+			if (ImGui::Button(TR("BTN_ALLOW_SCRIPTS")))
+			{
+				_scripts_allowed = true;
+				Logger::warning("Scripts allowed for " + _presentation.folder());
+				if (_trust_scripts_choice)
+				{
+					_scripts_trusted = true;
+					trust_scripts();
+					save_preferences();
+				}
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(TR("BTN_KEEP_DISABLED")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+				ImGui::CloseCurrentPopup();
+		}
+		else
+		{
+			if (ImGui::Button(TR("BTN_DISABLE_SCRIPTS")))
+			{
+				_scripts_allowed = false;
+				pyscript::forget_all();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(TR("BTN_CLOSE")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+				ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndPopup();
+	}
+
+	void App::script_test(model::ScriptWidget& script)
+	{
+		const void* key = &script;
+		findings_list(script_findings(script.code));
+		if (!_scripts_allowed)
+		{
+			ImGui::TextDisabled("%s", TR("SCRIPT_LOCKED"));
+			if (ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
+				_open_scripts_dialog = true;
+			return;
+		}
+		const bool paused = pyscript::paused(key);
+		if (ImGui::Button(TR(paused ? "BTN_SCRIPT_RESUME" : "BTN_SCRIPT_PAUSE")))
+			pyscript::set_paused(key, !paused);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_SCRIPT_PAUSE_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_SCRIPT_RECORD")))
+		{
+			pyscript::record(key);
+			_step_key = key;
+			_step = 0;
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_SCRIPT_RECORD_TIP"));
+		if (pyscript::recording(key))
+			ImGui::TextDisabled("%s", TR("SCRIPT_RECORDING"));
+
+		const std::vector<pyscript::Step>* steps = _step_key == key ? pyscript::steps(key) : nullptr;
+		if (!steps)
+			return;
+		const int n = (int)steps->size();
+		_step = std::clamp(_step, 0, n - 1);
+		if (ImGui::ArrowButton("##previous", ImGuiDir_Left) && _step > 0)
+			_step--;
+		ImGui::SameLine();
+		if (ImGui::ArrowButton("##next", ImGuiDir_Right) && _step < n - 1)
+			_step++;
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		int shown = _step + 1;
+		const std::string format = "%d / " + std::to_string(n);
+		if (ImGui::SliderInt("##step", &shown, 1, n, format.c_str()))
+			_step = shown - 1;
+		const pyscript::Step& step = (*steps)[_step];
+		ImGui::Text("%s", i18n::fmt(TR("SCRIPT_STEP"), std::to_string(step.line).c_str(), step.function.c_str()).c_str());
+
+		// the line run, between its neighbours
+		ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
+		std::istringstream lines(script.code);
+		std::string line;
+		for (int l = 1; std::getline(lines, line); l++)
+		{
+			if (l < step.line - 2 || l > step.line + 2)
+				continue;
+			if (l == step.line)
+				ImGui::TextColored(risk_color(1), "> %3d  %s", l, line.c_str());
+			else
+				ImGui::TextDisabled("  %3d  %s", l, line.c_str());
+		}
+		ImGui::PopFont();
+
+		// the values at that moment: the locals of the function, then the globals of the script
+		if (ImGui::BeginTable("##values", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp))
+		{
+			ImGui::TableSetupColumn(TR("SCRIPT_NAME"), ImGuiTableColumnFlags_WidthStretch, 0.35f);
+			ImGui::TableSetupColumn(TR("SCRIPT_VALUE"), ImGuiTableColumnFlags_WidthStretch, 0.65f);
+			ImGui::TableHeadersRow();
+			auto rows = [](const std::vector<std::pair<std::string, std::string>>& values, bool global) {
+				for (const auto& v : values)
+				{
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					if (global)
+						ImGui::TextDisabled("%s", v.first.c_str());
+					else
+						ImGui::TextUnformatted(v.first.c_str());
+					ImGui::TableNextColumn();
+					ImGui::TextWrapped("%s", v.second.c_str());
+				}
+			};
+			rows(step.locals, false);
+			rows(step.globals, true);
+			ImGui::EndTable();
+		}
+	}
+}

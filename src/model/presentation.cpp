@@ -19,9 +19,27 @@ namespace model
 		Slide copy;
 		copy.title = title;
 		copy.notes = notes;
+		copy.x = x, copy.y = y, copy.placed = placed;
+		copy.transition = transition;
 		for (const auto& w : widgets)
 			copy.widgets.push_back(w->clone());
 		return copy;
+	}
+
+	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free" };
+	static const char* const shape_names[] = { "disc", "square", "none" };
+
+	const char* Presentation::layout_name(LayoutKind kind) { return layout_names[(int)kind]; }
+	const char* Presentation::shape_name(SlideShape shape) { return shape_names[(int)shape]; }
+
+	// Index of a name in a list, `fallback` when unknown (a newer version may add names)
+	template <size_t N>
+	static int index_of(const std::string& name, const char* const (&names)[N], int fallback)
+	{
+		for (size_t i = 0; i < N; i++)
+			if (name == names[i])
+				return (int)i;
+		return fallback;
 	}
 
 	std::string Presentation::path_of(const std::string& relative) const
@@ -58,6 +76,10 @@ namespace model
 		p.title = root.str("title");
 		if (!root.str("language").empty())
 			p.language = root.str("language");
+		p.layout = (LayoutKind)index_of(root.str("layout"), layout_names, (int)LayoutKind::Wheel);
+		p.layout_columns = (int)root.num("columns", 0);
+		p.layout_spacing = (float)root.num("spacing", p.layout_spacing);
+		p.slide_shape = (SlideShape)index_of(root.str("slide_shape"), shape_names, (int)SlideShape::Disc);
 		p.slide_diameter = (float)root.num("slide_diameter", p.slide_diameter);
 		p.wheel_radius = (float)root.num("wheel_radius", p.wheel_radius);
 		p.slide_color = color_from_text(root.str("slide_color"), p.slide_color);
@@ -66,16 +88,46 @@ namespace model
 		p.slide_border_color = color_from_text(root.str("slide_border_color"), p.slide_border_color);
 		p.ring = (float)root.num("ring", p.ring);
 		p.ring_color = color_from_text(root.str("ring_color"), p.ring_color);
+		p.highlight_dim = (float)root.num("highlight_dim", p.highlight_dim);
+		p.highlight_shadow = (float)root.num("highlight_shadow", p.highlight_shadow);
+		p.highlight_frame = (float)root.num("highlight_frame", p.highlight_frame);
+		p.highlight_frame_color = color_from_text(root.str("highlight_frame_color"), p.highlight_frame_color);
+		p.highlight_glow = (float)root.num("highlight_glow", p.highlight_glow);
+		p.highlight_glow_color = color_from_text(root.str("highlight_glow_color"), p.highlight_glow_color);
+		p.transition = transition_from_name(root.str("transition"), p.transition);
+		if (p.transition == Transition::Default)
+			p.transition = Transition::Fly;
+		p.transition_duration = (float)root.num("transition_duration", p.transition_duration);
 		for (const json::Value& s : root.get("slides").items)
-		{
-			Slide slide;
-			slide.title = s.str("title");
-			slide.notes = s.str("notes");
-			for (const json::Value& w : s.get("widgets").items)
-				if (auto widget = Widget::from_json(w))			// an unknown type (newer version) is skipped
-					slide.widgets.push_back(std::move(widget));
-			p.slides.push_back(std::move(slide));
-		}
+			p.slides.push_back(Slide::from_json(s));
+	}
+
+	Slide Slide::from_json(const json::Value& s)
+	{
+		Slide slide;
+		slide.title = s.str("title");
+		slide.notes = s.str("notes");
+		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
+		slide.placed = s.get("x").type == json::Value::Number && s.get("y").type == json::Value::Number;
+		slide.x = (float)s.num("x", 0.0), slide.y = (float)s.num("y", 0.0);
+		for (const json::Value& w : s.get("widgets").items)
+			if (auto widget = Widget::from_json(w))			// an unknown type (newer version) is skipped
+				slide.widgets.push_back(std::move(widget));
+		return slide;
+	}
+
+	json::Value Slide::to_json() const
+	{
+		json::Value list = json::Value::array();
+		for (const auto& w : widgets)
+			list.add(w->to_json());
+		json::Value slide = json::Value::object().set("title", title).set("notes", notes);
+		if (placed)
+			slide.set("x", x).set("y", y);
+		if (transition != Transition::Default)
+			slide.set("transition", transition_name(transition));
+		slide.set("widgets", std::move(list));
+		return slide;
 	}
 
 	std::string Presentation::import_asset(const std::string& source, std::string& error)
@@ -106,18 +158,19 @@ namespace model
 	json::Value Presentation::to_json() const
 	{
 		json::Value root = json::Value::object();
-		root.set("format", format_version).set("title", title).set("language", language).set("slide_diameter", slide_diameter)
+		root.set("format", format_version).set("title", title).set("language", language)
+			.set("layout", layout_name(layout)).set("columns", layout_columns).set("spacing", layout_spacing)
+			.set("slide_shape", shape_name(slide_shape)).set("slide_diameter", slide_diameter)
 			.set("wheel_radius", wheel_radius).set("slide_color", color_to_text(slide_color)).set("title_color", color_to_text(title_color))
 			.set("slide_border", slide_border).set("slide_border_color", color_to_text(slide_border_color))
-			.set("ring", ring).set("ring_color", color_to_text(ring_color));
+			.set("ring", ring).set("ring_color", color_to_text(ring_color))
+			.set("highlight_dim", highlight_dim).set("highlight_shadow", highlight_shadow)
+			.set("highlight_frame", highlight_frame).set("highlight_frame_color", color_to_text(highlight_frame_color))
+			.set("highlight_glow", highlight_glow).set("highlight_glow_color", color_to_text(highlight_glow_color))
+			.set("transition", transition_name(transition)).set("transition_duration", transition_duration);
 		json::Value slides_value = json::Value::array();
 		for (const Slide& s : slides)
-		{
-			json::Value widgets = json::Value::array();
-			for (const auto& w : s.widgets)
-				widgets.add(w->to_json());
-			slides_value.add(json::Value::object().set("title", s.title).set("notes", s.notes).set("widgets", std::move(widgets)));
-		}
+			slides_value.add(s.to_json());
 		root.set("slides", std::move(slides_value));
 		return root;
 	}

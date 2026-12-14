@@ -1,0 +1,63 @@
+# Release of Rondo for Windows: Release build of the Visual Studio solution, installer (Inno Setup) and portable zip.
+# Usage: powershell -ExecutionPolicy Bypass -File tools\release.ps1 [-SkipBuild]
+# Output: dist\Rondo-<version>-setup.exe and dist\Rondo-<version>-win64.zip; the version is read from src\common\version.h.
+param([switch]$SkipBuild)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+
+$match = Select-String -Path 'src\common\version.h' -Pattern '#define RONDO_VERSION "([^"]+)"'
+if (-not $match) { throw 'RONDO_VERSION not found in src\common\version.h' }
+$version = $match.Matches[0].Groups[1].Value
+Write-Host "== Rondo $version"
+
+# the libraries: submodules in third\, else the sibling folders
+foreach ($lib in 'imgui-app', 'imgui-widgets', 'grammar-engine') {
+	if (-not (Test-Path "third\$lib\README.md") -and -not (Test-Path "..\$lib\README.md")) {
+		throw "$lib is missing: run git submodule update --init"
+	}
+}
+
+if (-not $SkipBuild) {
+	$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+	if (-not (Test-Path $vswhere)) { throw 'Visual Studio not found (vswhere.exe)' }
+	# -latest may return nothing while an installation is being updated: take every installation, the most recent first
+	$msbuild = & $vswhere -all -prerelease -sort -find 'MSBuild\**\Bin\MSBuild.exe' | Where-Object { $_ -notmatch '\\arm64\\|\\amd64\\' } | Select-Object -First 1
+	if (-not $msbuild) { throw 'MSBuild not found' }
+	Write-Host '== Build (Release x64)'
+	& $msbuild rondo.sln /p:Configuration=Release /p:Platform=x64 /m /v:m /nologo
+	if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE)" }
+}
+
+$bin = 'bin\Release'
+foreach ($item in 'rondo.exe', 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
+	if (-not (Test-Path "$bin\$item")) { throw "$bin\$item is missing" }
+}
+New-Item -ItemType Directory -Force dist | Out-Null
+
+# Installer
+$iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
+	Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6 not found (ISCC.exe)' }
+Write-Host '== Installer'
+& $iscc /Q "/DAppVersion=$version" installer\rondo.iss
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
+
+# Portable zip: the files of the installer, in a folder Rondo-<version>; the data folder (preferences, log) is created at run time
+Write-Host '== Zip'
+$name = "Rondo-$version"
+$stage = Join-Path $env:TEMP "rondo-release\$name"
+if (Test-Path (Split-Path $stage)) { Remove-Item -Recurse -Force (Split-Path $stage) }
+New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item "$bin\rondo.exe", 'LICENSE' $stage
+foreach ($dir in 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
+	Copy-Item -Recurse "$bin\$dir" "$stage\$dir"
+}
+Get-ChildItem -Recurse -Directory -Filter '__pycache__' $stage | Remove-Item -Recurse -Force
+$zip = "dist\$name-win64.zip"
+if (Test-Path $zip) { Remove-Item -Force $zip }
+Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+Remove-Item -Recurse -Force (Split-Path $stage)
+
+Get-ChildItem dist | Where-Object { $_.Name -like "$name*" } | ForEach-Object { '{0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }

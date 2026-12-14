@@ -1,6 +1,7 @@
 // Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Camera over the world of the wheel: a world point at the centre of the screen and a scale (pixels per world unit).
+// Camera over the world of the slides: a world point at the centre of the screen, a scale (pixels per world unit) and an
+// angle (the world turns on screen around the centre of the viewport).
 // Moves to a target are animated: the centre is interpolated in screen space and the scale geometrically, so a zoom
 // feels uniform whatever its depth.
 
@@ -16,6 +17,7 @@ namespace view
 	{
 		ImVec2 center{ 0.0f, 0.0f };				// world point shown at the centre of the screen
 		float scale = 1.0f;							// pixels per world unit
+		float angle = 0.0f;							// radians, clockwise on screen: the world is shown turned by it
 	};
 
 	class Camera
@@ -33,6 +35,10 @@ namespace view
 		ImVec2 to_world(const ImVec2& screen) const;
 		float scale() const { return _view.scale; }
 		const View& view() const { return _view; }
+		float angle() const { return _view.angle; }
+		// The same view without its angle, over a square viewport with the same centre that covers the real viewport
+		// whatever the angle: what is drawn with it, then turned around the centre, fills the real viewport
+		Camera upright() const;
 		// The view a move ends on (the current view when nothing moves)
 		const View& target() const { return _animating ? _to : _view; }
 
@@ -44,8 +50,9 @@ namespace view
 
 		// Animated move to a view, over `duration` seconds (0 = immediate)
 		void move_to(const View& v, double duration);
-		// The view that shows a world rectangle whole, leaving `margin` (fraction of the screen) on each side
-		View fit(const ImVec2& world_min, const ImVec2& world_max, float margin) const;
+		// The view that shows a world rectangle whole, leaving `margin` (fraction of the screen) on each side; a rectangle
+		// turned by `degrees` (clockwise, around its centre; min and max are its corners before the turn) is shown upright
+		View fit(const ImVec2& world_min, const ImVec2& world_max, float margin, float degrees = 0.0f) const;
 		// Advances the animation to time `now` (seconds)
 		void update(double now);
 		bool animating() const { return _animating; }

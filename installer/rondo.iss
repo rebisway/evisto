@@ -1,8 +1,11 @@
 ; Inno Setup script of Rondo. Build: iscc installer\rondo.iss  (writes dist\Rondo-<version>-setup.exe)
-; The folder bin\Release must hold a Release build of the Visual Studio solution. AppVersion follows src\common\version.h.
+; The folder bin\Release must hold a Release build of the Visual Studio solution. tools\release.ps1 builds it and passes
+; /DAppVersion=<version of src\common\version.h>; the value below is used when iscc is run by hand.
 
 #define AppName "Rondo"
-#define AppVersion "0.6.0"
+#ifndef AppVersion
+  #define AppVersion "0.6.0"
+#endif
 #define AppPublisher "Thomas Gourgnier"
 #define AppURL "https://www.rebisway.com"
 

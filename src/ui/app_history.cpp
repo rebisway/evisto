@@ -1,0 +1,513 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// History of the presentation: the steps of undo and redo, each named by what it changed, and the versions kept on disk
+// (at each save, every two minutes of changes, before a restore), in a window with two tabs. Also the clipboard of
+// slides and widgets, shared with the other instances through the clipboard of the system.
+
+#include "ui/app.h"
+#include "common/i18n.h"
+#include "common/logger.h"
+#include "common/sha256.h"
+#include "imgui_app_platform.h"
+#include <algorithm>
+#include <ctime>
+#include <filesystem>
+#include <functional>
+
+namespace ui
+{
+	namespace platform = imgui_app::platform;
+
+	static constexpr size_t max_versions = 100;
+	static constexpr double version_interval = 120.0;		// seconds of changes between two automatic versions
+	static constexpr const char* clipboard_tag = "RONDO-CLIPBOARD 1";
+
+	static std::string now_text(const char* format)
+	{
+		const std::time_t now = std::time(nullptr);
+		char text[32];
+		std::strftime(text, sizeof(text), format, std::localtime(&now));
+		return text;
+	}
+
+	// ---- What changed between two states ----
+
+	static std::string widget_name(const json::Value& w)
+	{
+		std::string key = "WIDGET_" + w.str("type");
+		std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+		return TR(key.c_str());
+	}
+
+	// Common start and end of two lists of JSON values: what lies between them changed
+	template <typename Same>
+	static void middle(size_t na, size_t nb, Same same, size_t& start, size_t& end_a, size_t& end_b)
+	{
+		start = 0;
+		while (start < na && start < nb && same(start, start))
+			start++;
+		end_a = na, end_b = nb;
+		while (end_a > start && end_b > start && same(end_a - 1, end_b - 1))
+			end_a--, end_b--;
+	}
+
+	static void slide_differences(const json::Value& a, const json::Value& b, int number, std::vector<std::string>& out)
+	{
+		const std::string n = std::to_string(number);
+		if (a.str("title") != b.str("title") || a.str("notes") != b.str("notes") || a.str("transition") != b.str("transition")
+			|| a.num("x") != b.num("x") || a.num("y") != b.num("y"))
+			out.push_back(i18n::fmt(TR("HIST_SLIDE_CHANGED"), n.c_str(), b.str("title").c_str()));
+		const auto& wa = a.get("widgets").items;
+		const auto& wb = b.get("widgets").items;
+		size_t start, end_a, end_b;
+		middle(wa.size(), wb.size(), [&](size_t i, size_t j) { return json::dump(wa[i], false) == json::dump(wb[j], false); }, start, end_a, end_b);
+		for (size_t i = start, j = start; i < end_a || j < end_b; i++, j++)
+		{
+			if (i < end_a && j < end_b)
+			{
+				// moved or resized only, or changed
+				bool moved = true;
+				for (const auto& m : wb[j].members)
+					if (m.first != "frame" && m.first != "angle" && json::dump(m.second, false) != json::dump(wa[i].get(m.first.c_str()), false))
+						moved = false;
+				out.push_back(i18n::fmt(TR(moved ? "HIST_WIDGET_MOVED" : "HIST_WIDGET_CHANGED"), n.c_str(), widget_name(wb[j]).c_str()));
+			}
+			else if (j < end_b)
+				out.push_back(i18n::fmt(TR("HIST_WIDGET_ADDED"), n.c_str(), widget_name(wb[j]).c_str()));
+			else
+				out.push_back(i18n::fmt(TR("HIST_WIDGET_REMOVED"), n.c_str(), widget_name(wa[i]).c_str()));
+		}
+	}
+
+	std::vector<std::string> App::differences(const std::string& before, const std::string& after) const
+	{
+		std::vector<std::string> out;
+		json::Value a, b;
+		if (!json::parse(before, a) || !json::parse(after, b))
+			return out;
+		for (const auto& m : b.members)
+			if (m.first != "slides" && json::dump(m.second, false) != json::dump(a.get(m.first.c_str()), false))
+			{
+				out.push_back(TR("HIST_PROPERTIES"));
+				break;
+			}
+		const auto& sa = a.get("slides").items;
+		const auto& sb = b.get("slides").items;
+		size_t start, end_a, end_b;
+		middle(sa.size(), sb.size(), [&](size_t i, size_t j) { return json::dump(sa[i], false) == json::dump(sb[j], false); }, start, end_a, end_b);
+		const size_t changed = std::min(end_a, end_b) - start;
+		for (size_t k = 0; k < changed; k++)
+			slide_differences(sa[start + k], sb[start + k], (int)(start + k + 1), out);
+		for (size_t j = start + changed; j < end_b; j++)
+			out.push_back(i18n::fmt(TR("HIST_SLIDE_ADDED"), std::to_string(j + 1).c_str(), sb[j].str("title").c_str()));
+		for (size_t i = start + changed; i < end_a; i++)
+			out.push_back(i18n::fmt(TR("HIST_SLIDE_REMOVED"), std::to_string(i + 1).c_str(), sa[i].str("title").c_str()));
+		return out;
+	}
+
+	std::string App::change_label(const std::string& before, const std::string& after) const
+	{
+		if (!_next_label.empty())
+			return _next_label;
+		const std::vector<std::string> list = differences(before, after);
+		if (list.empty())
+			return TR("HIST_CHANGE");
+		return list.size() == 1 ? list[0] : list[0] + i18n::fmt(TR("HIST_MORE"), std::to_string(list.size() - 1).c_str());
+	}
+
+	// ---- Steps of undo ----
+
+	void App::reset_history()
+	{
+		_undo.clear();
+		_redo.clear();
+		_state = json::dump(_presentation.to_json(), false);
+		_state_label = TR(_presentation.folder().empty() ? "HIST_NEW" : "HIST_OPENED");
+		_state_time = now_text("%H:%M:%S");
+		_changed = false;
+		_next_label.clear();
+	}
+
+	void App::commit()
+	{
+		_changed = false;
+		std::string state = json::dump(_presentation.to_json(), false);
+		if (state == _state)
+		{
+			_next_label.clear();
+			return;
+		}
+		const std::string label = change_label(_state, state);
+		_next_label.clear();
+		_undo.push_back({ std::move(_state), std::move(_state_label), std::move(_state_time) });
+		if (_undo.size() > max_undo)
+			_undo.erase(_undo.begin());
+		_redo.clear();
+		_state = std::move(state);
+		_state_label = label;
+		_state_time = now_text("%H:%M:%S");
+	}
+
+	void App::undo()
+	{
+		if (_changed)
+			commit();
+		if (_undo.empty())
+			return;
+		_redo.push_back({ std::move(_state), std::move(_state_label), std::move(_state_time) });
+		_state = std::move(_undo.back().state), _state_label = std::move(_undo.back().label), _state_time = std::move(_undo.back().time);
+		_undo.pop_back();
+		restore(_state);
+	}
+
+	void App::redo()
+	{
+		if (_redo.empty())
+			return;
+		_undo.push_back({ std::move(_state), std::move(_state_label), std::move(_state_time) });
+		_state = std::move(_redo.back().state), _state_label = std::move(_redo.back().label), _state_time = std::move(_redo.back().time);
+		_redo.pop_back();
+		restore(_state);
+	}
+
+	std::string App::undo_label() const
+	{
+		return _undo.empty() ? std::string() : _state_label;
+	}
+
+	std::string App::redo_label() const
+	{
+		return _redo.empty() ? std::string() : _redo.back().label;
+	}
+
+	// ---- Versions on disk ----
+
+	std::string App::versions_folder() const
+	{
+		if (_presentation.folder().empty())
+			return "";
+		return platform::combine(platform::combine(platform::data_folder("Rondo"), "history"), sha256::hex(_presentation.folder()).substr(0, 16));
+	}
+
+	void App::add_version(const char* kind)
+	{
+		const std::string folder = versions_folder();
+		if (folder.empty())
+			return;
+		const std::string text = json::dump(_presentation.to_json()) + "\n";
+		std::vector<std::string> files = platform::list_files(folder);
+		std::string latest;
+		if (!files.empty() && platform::read_text(platform::combine(folder, files.back()), latest) && latest == text)
+			return;
+		const std::string name = now_text("%Y%m%d-%H%M%S") + "_" + kind + ".json";
+		if (!platform::write_text(platform::combine(folder, name), text))
+		{
+			Logger::error("cannot write the version " + name);
+			return;
+		}
+		files.push_back(name);
+		std::error_code ec;
+		for (size_t i = 0; files.size() - i > max_versions; i++)
+			std::filesystem::remove(std::filesystem::u8path(platform::combine(folder, files[i])), ec);
+		_versions_dirty = true;
+	}
+
+	void App::version_tick()
+	{
+		const double now = ImGui::GetTime();
+		if (!_modified)
+			_version_due = now + version_interval;
+		else if (now > _version_due)
+		{
+			add_version("auto");
+			_version_due = now + version_interval;
+		}
+	}
+
+	// "20261214-220503_save.json" as "14/12/2026 22:05:03 - save"
+	static std::string version_label(const std::string& file)
+	{
+		if (file.size() < 17)
+			return file;
+		const std::string kind = file.substr(16, file.rfind('.') - 16);
+		std::string key = "VERSION_" + kind;
+		std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+		return file.substr(6, 2) + "/" + file.substr(4, 2) + "/" + file.substr(0, 4) + "  " + file.substr(9, 2) + ":" + file.substr(11, 2)
+			+ ":" + file.substr(13, 2) + "  -  " + TR(key.c_str());
+	}
+
+	void App::restore_version(const std::string& file)
+	{
+		std::string text;
+		json::Value root;
+		if (!platform::read_text(platform::combine(versions_folder(), file), text) || !json::parse(text, root))
+		{
+			status(TR("MSG_VERSION_FAILED"), true);
+			return;
+		}
+		if (_changed)
+			commit();
+		add_version("restore");								// the state left can be taken back from the versions too
+		_presentation.read(root);
+		restore(json::dump(_presentation.to_json(), false));
+		_next_label = i18n::fmt(TR("HIST_VERSION_RESTORED"), version_label(file).c_str());
+		touch();
+		commit();
+		_versions_dirty = true;
+		status(_state_label);
+	}
+
+	// ---- Window ----
+
+	void App::history_window()
+	{
+		if (!_show_history)
+			return;
+		const ImGuiViewport* vp = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - 30.0f, vp->WorkPos.y + 60.0f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
+		ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 30.0f, ImGui::GetFontSize() * 28.0f), ImGuiCond_FirstUseEver);
+		const std::string title = std::string(TR("DLG_HISTORY")) + "###history";
+		if (!ImGui::Begin(title.c_str(), &_show_history))
+		{
+			ImGui::End();
+			return;
+		}
+		if (ImGui::BeginTabBar("##tabs"))
+		{
+			if (ImGui::BeginTabItem(TR("HIST_STEPS")))
+			{
+				history_steps();
+				ImGui::EndTabItem();
+			}
+			if (ImGui::BeginTabItem(TR("HIST_VERSIONS")))
+			{
+				history_versions();
+				ImGui::EndTabItem();
+			}
+			ImGui::EndTabBar();
+		}
+		ImGui::End();
+	}
+
+	// Oldest first: the steps that undo reaches, the present one, then those that redo reaches; a click goes there
+	void App::history_steps()
+	{
+		if (_changed && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+			commit();
+		ImGui::TextDisabled("%s", TR("HIST_STEPS_HELP"));
+		ImGui::BeginChild("##steps", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+		const int present = (int)_undo.size(), count = present + 1 + (int)_redo.size();
+		int target = -1;
+		for (int i = 0; i < count; i++)
+		{
+			const Step* s = i < present ? &_undo[i] : nullptr;
+			const std::string& label = s ? s->label : i == present ? _state_label : _redo[_redo.size() - 1 - (i - present - 1)].label;
+			const std::string& time = s ? s->time : i == present ? _state_time : _redo[_redo.size() - 1 - (i - present - 1)].time;
+			ImGui::PushID(i);
+			if (i > present)
+				ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+			if (ImGui::Selectable((time + "   " + label).c_str(), i == present))
+				target = i;
+			if (i > present)
+				ImGui::PopStyleColor();
+			if (i == present && _scroll_steps)
+				ImGui::SetScrollHereY(0.5f), _scroll_steps = false;
+			ImGui::PopID();
+		}
+		ImGui::EndChild();
+		for (; target >= 0 && target < (int)_undo.size(); )
+			undo();
+		while (target > (int)_undo.size() && !_redo.empty())
+			redo();
+	}
+
+	// Newest first; the chosen one shows what restoring it would change
+	void App::history_versions()
+	{
+		const std::string folder = versions_folder();
+		if (folder.empty())
+		{
+			ImGui::TextWrapped("%s", TR("HIST_NO_FOLDER"));
+			return;
+		}
+		if (_versions_dirty || _versions_folder != folder)
+		{
+			_versions = platform::list_files(folder);
+			std::reverse(_versions.begin(), _versions.end());
+			_versions_folder = folder;
+			_versions_dirty = false;
+			_version_selected = -1;
+		}
+		if (_versions.empty())
+		{
+			ImGui::TextWrapped("%s", TR("HIST_NO_VERSION"));
+			return;
+		}
+		const float bottom = ImGui::GetFontSize() * 9.0f;
+		ImGui::BeginChild("##versions", ImVec2(0.0f, -bottom), ImGuiChildFlags_Borders);
+		for (int i = 0; i < (int)_versions.size(); i++)
+			if (ImGui::Selectable(version_label(_versions[i]).c_str(), i == _version_selected))
+			{
+				_version_selected = i;
+				std::string text;
+				json::Value root;
+				_version_changes.clear();
+				if (platform::read_text(platform::combine(folder, _versions[i]), text) && json::parse(text, root))
+					_version_changes = differences(json::dump(_presentation.to_json(), false), json::dump(root, false));
+			}
+		ImGui::EndChild();
+		if (_version_selected < 0)
+		{
+			ImGui::TextDisabled("%s", TR("HIST_CHOOSE_VERSION"));
+			return;
+		}
+		ImGui::BeginChild("##changes", ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing()));
+		if (_version_changes.empty())
+			ImGui::TextDisabled("%s", TR("HIST_SAME"));
+		else
+		{
+			ImGui::TextUnformatted(TR("HIST_RESTORE_CHANGES"));
+			for (const std::string& c : _version_changes)
+				ImGui::BulletText("%s", c.c_str());
+		}
+		ImGui::EndChild();
+		ImGui::BeginDisabled(_version_changes.empty());
+		if (ImGui::Button(TR("BTN_RESTORE_VERSION")))
+			restore_version(_versions[_version_selected]);
+		ImGui::EndDisabled();
+	}
+
+	// ---- Clipboard ----
+
+	// Every string of a JSON value, to find and rename the files of the assets it uses
+	static void visit_strings(json::Value& v, const std::function<void(std::string&)>& f)
+	{
+		if (v.type == json::Value::String)
+			f(v.string);
+		for (auto& i : v.items)
+			visit_strings(i, f);
+		for (auto& m : v.members)
+			visit_strings(m.second, f);
+	}
+
+	static bool has_script(const json::Value& v)
+	{
+		if (v.str("type") == "script")
+			return true;
+		for (const auto& w : v.get("widgets").items)
+			if (w.str("type") == "script")
+				return true;
+		return false;
+	}
+
+	// RONDO-CLIPBOARD 1, the kind (widget or slide), the folder of the presentation it comes from, then its JSON
+	void App::copy_selection(bool cut)
+	{
+		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
+			return;
+		model::Slide& slide = _presentation.slides[_slide];
+		const bool widget = _widget >= 0 && _widget < (int)slide.widgets.size();
+		const json::Value value = widget ? slide.widgets[_widget]->to_json() : slide.to_json();
+		const std::string text = std::string(clipboard_tag) + "\n" + (widget ? "widget" : "slide") + "\n" + _presentation.folder() + "\n" + json::dump(value, false);
+		ImGui::SetClipboardText(text.c_str());
+		status(TR(widget ? "MSG_WIDGET_COPIED" : "MSG_SLIDE_COPIED"));
+		if (!cut)
+			return;
+		if (widget)
+		{
+			slide.widgets.erase(slide.widgets.begin() + _widget);
+			_widget = -1;
+		}
+		else
+		{
+			_presentation.slides.erase(_presentation.slides.begin() + _slide);
+			_slide = std::min(_slide, (int)_presentation.slides.size() - 1);
+		}
+		touch();
+	}
+
+	void App::paste()
+	{
+		const char* clip = ImGui::GetClipboardText();
+		const std::vector<std::string> lines = platform::split_lines(clip ? clip : "");
+		if (lines.size() < 4 || lines[0] != clipboard_tag)
+			return;
+		const bool widget = lines[1] == "widget";
+		const std::string& source = lines[2];
+		std::string body;
+		for (size_t i = 3; i < lines.size(); i++)
+			body += lines[i] + "\n";
+		json::Value value;
+		if (!json::parse(body, value))
+			return;
+		if (widget && (_slide < 0 || _slide >= (int)_presentation.slides.size()))
+		{
+			status(TR("MSG_PASTE_SLIDE_FIRST"), true);
+			return;
+		}
+
+		// the files of the assets come along from another presentation
+		const std::string target = _presentation.folder();
+		if (!source.empty() && source != target)
+		{
+			bool missing = false;
+			visit_strings(value, [&](std::string& s) {
+				if (s.rfind(std::string(model::Presentation::assets_folder) + "/", 0) != 0 || !platform::exists(platform::combine(source, s)))
+					return;
+				if (target.empty())
+				{
+					missing = true;
+					return;
+				}
+				std::string error;
+				const std::string copied = _presentation.import_asset(platform::combine(source, s), error);
+				if (copied.empty())
+					Logger::error(error);
+				else
+					s = copied;
+			});
+			if (missing)
+				status(TR("MSG_PASTE_SAVE_FIRST"), true);
+			// scripts of another presentation wait for a review, like the ones of a presentation opened
+			if (has_script(value))
+			{
+				_scripts_allowed = _scripts_trusted = false;
+				_open_scripts_dialog = true;
+			}
+		}
+
+		if (widget)
+		{
+			auto w = model::Widget::from_json(value);
+			if (!w)
+				return;
+			auto& widgets = _presentation.slides[_slide].widgets;
+			// a copy over its original is moved a little, to be seen
+			for (const auto& other : widgets)
+				if (other->frame.x == w->frame.x && other->frame.y == w->frame.y)
+				{
+					w->frame.x += 20.0f, w->frame.y += 20.0f;
+					break;
+				}
+			const int at = _widget >= 0 && _widget < (int)widgets.size() ? _widget + 1 : (int)widgets.size();
+			widgets.insert(widgets.begin() + at, std::move(w));
+			_widget = at;
+		}
+		else
+		{
+			model::Slide slide = model::Slide::from_json(value);
+			slide.placed = false;
+			const int at = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _slide + 1 : (int)_presentation.slides.size();
+			_presentation.slides.insert(_presentation.slides.begin() + at, std::move(slide));
+			_slide = at, _widget = -1;
+		}
+		touch();
+		status(TR("MSG_PASTED"));
+	}
+
+	bool App::clipboard_has_content() const
+	{
+		const char* clip = ImGui::GetClipboardText();
+		return clip && std::string_view(clip).substr(0, std::char_traits<char>::length(clipboard_tag)) == clipboard_tag;
+	}
+}

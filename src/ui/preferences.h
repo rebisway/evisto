@@ -26,14 +26,26 @@ namespace ui
 		bool presenter_screen = false;
 		bool light_theme = false;
 		bool show_toolbar = true;
+		bool welcome_done = false;					// the window of the first start was answered
+		bool reopen_last = true;					// the last presentation opens at start, when none is given
+		bool log_docked = true;					// the log: a panel along the bottom of the window, or a free window
+		float log_height = 220.0f;				// of the docked panel, pixels
 		bool spell_check = true;					// red wavy underlines in the text fields
 		bool grammar_check = true;					// blue wavy underlines
 		std::string grammar_ignored;				// grammar rules turned off, separated by commas				// second window with the notes, next widget and timer
 		std::vector<std::string> recent;			// folders of the presentations opened lately, most recent first
+		// Scripts allowed for good: the SHA-256 of the scripts of a presentation, with its title and the date
+		struct TrustedScripts
+		{
+			std::string hash, title, date;
+		};
+		std::vector<TrustedScripts> trusted_scripts;
 
 		bool load(const std::string& path);
 		bool save(const std::string& path) const;
 		void add_recent(const std::string& folder);
+		bool trusts(const std::string& hash) const;
+		void trust(const std::string& hash, const std::string& title);
 	};
 
 	// Window of the preferences; returns true when a value changed (the caller saves). `open` is cleared when the window is closed.

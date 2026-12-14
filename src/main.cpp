@@ -3,6 +3,8 @@
 // Start: log, preferences, language, window. Usage: rondo [--script FILE] [FOLDER]
 
 #include "analysis/pygrammar.h"
+#include "script/pyhost.h"
+#include "script/pyscript.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app.h"
@@ -39,7 +41,9 @@ int main(int argc, char** argv)
 	const int code = imgui_app::run(config, [&](imgui_app::Window& window) {
 		return std::make_unique<ui::App>(window, prefs, prefs_path, folder);
 	});
+	pyscript::clear();
 	pygrammar::finalize();
+	pyhost::finalize();
 	Logger::stop();
 	return code;
 }

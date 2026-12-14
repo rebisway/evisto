@@ -1,6 +1,7 @@
 // Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/widget.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <iterator>
@@ -26,7 +27,7 @@ namespace model
 		return text.size() == 7 ? (value << 8) | 0xFF : value;
 	}
 
-	static const char* type_names[] = { "text", "image", "code" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -40,11 +41,27 @@ namespace model
 		case WidgetType::Text: return std::make_unique<TextWidget>();
 		case WidgetType::Image: return std::make_unique<ImageWidget>();
 		case WidgetType::Code: return std::make_unique<CodeWidget>();
+		case WidgetType::Shape: return std::make_unique<ShapeWidget>();
+		case WidgetType::Script: return std::make_unique<ScriptWidget>();
 		}
 		return nullptr;
 	}
 
 	static const char* link_names[] = { "none", "url", "file", "command" };
+	static const char* transition_names[] = { "default", "fly", "fade", "page" };
+
+	const char* transition_name(Transition t)
+	{
+		return transition_names[(int)t];
+	}
+
+	Transition transition_from_name(const std::string& name, Transition fallback)
+	{
+		for (int i = 0; i < (int)std::size(transition_names); i++)
+			if (name == transition_names[i])
+				return (Transition)i;
+		return fallback;
+	}
 
 	const char* link_name(LinkKind kind)
 	{
@@ -61,6 +78,8 @@ namespace model
 			std::unique_ptr<Widget> widget = create((WidgetType)i);
 			const json::Value& f = value.get("frame");
 			widget->frame = { (float)f.num("x"), (float)f.num("y"), (float)f.num("w", 400), (float)f.num("h", 300) };
+			widget->angle = (float)value.num("angle", 0.0);
+			widget->transition = transition_from_name(value.str("transition"), Transition::Default);
 			const std::string link = value.str("link");
 			for (int k = 0; k < (int)std::size(link_names); k++)
 				if (link == link_names[k])
@@ -78,6 +97,10 @@ namespace model
 		json::Value value = json::Value::object();
 		value.set("type", type_name(type()));
 		value.set("frame", json::Value::object().set("x", frame.x).set("y", frame.y).set("w", frame.w).set("h", frame.h));
+		if (angle != 0.0f)
+			value.set("angle", angle);
+		if (transition != Transition::Default)
+			value.set("transition", transition_name(transition));
 		if (link != LinkKind::None)
 		{
 			value.set("link", link_name(link));
@@ -148,5 +171,55 @@ namespace model
 	void CodeWidget::write(json::Value& value) const
 	{
 		value.set("code", code).set("language", language).set("size", size);
+	}
+	// ---- Shape ----
+
+	static const char* shape_names[] = { "rectangle", "ellipse", "line", "arrow", "double_arrow", "freehand" };
+
+	const char* ShapeWidget::kind_name(Kind k)
+	{
+		return shape_names[(int)k];
+	}
+
+	void ShapeWidget::read(const json::Value& value)
+	{
+		const std::string k = value.str("shape");
+		for (int i = 0; i < (int)std::size(shape_names); i++)
+			if (k == shape_names[i])
+				kind = (Kind)i;
+		fill = color_from_text(value.str("fill"), fill);
+		stroke = color_from_text(value.str("stroke"), stroke);
+		stroke_width = (float)value.num("stroke_width", stroke_width);
+		radius = (float)value.num("radius", radius);
+		points.clear();
+		for (const json::Value& p : value.get("points").items)
+			if (p.items.size() == 2)
+				points.push_back({ (float)p.items[0].number, (float)p.items[1].number });
+	}
+
+	void ShapeWidget::write(json::Value& value) const
+	{
+		value.set("shape", shape_names[(int)kind]).set("fill", color_to_text(fill)).set("stroke", color_to_text(stroke))
+			.set("stroke_width", stroke_width).set("radius", radius);
+		if (kind == Kind::Freehand)
+		{
+			// pairs [x, y], rounded: a drawing has many points
+			json::Value list = json::Value::array();
+			for (const Point& p : points)
+				list.add(json::Value::array().add(json::Value::of(std::round(p.x * 10000.0) / 10000.0)).add(json::Value::of(std::round(p.y * 10000.0) / 10000.0)));
+			value.set("points", std::move(list));
+		}
+	}
+	// ---- Script ----
+
+	void ScriptWidget::read(const json::Value& value)
+	{
+		code = value.str("code");
+		size = (float)value.num("size", size);
+	}
+
+	void ScriptWidget::write(json::Value& value) const
+	{
+		value.set("code", code).set("size", size);
 	}
 }

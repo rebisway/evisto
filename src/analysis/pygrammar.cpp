@@ -16,19 +16,8 @@
 #	include <windows.h>
 #endif
 
-#ifdef RONDO_PYTHON
-#	ifdef _DEBUG
-#		undef _DEBUG
-#		define RONDO_RESTORE_DEBUG
-#	endif
-#	ifndef Py_LIMITED_API
-#		define Py_LIMITED_API 0x030C0000
-#	endif
-#	include <Python.h>
-#	ifdef RONDO_RESTORE_DEBUG
-#		define _DEBUG
-#	endif
-#endif
+#include "script/pyhost.h"
+#include "script/python_api.h"
 
 namespace fs = std::filesystem;
 namespace platform = imgui_app::platform;
@@ -63,36 +52,10 @@ namespace pygrammar
 
 	void finalize() {}
 #else
-	static bool g_initialized = false;
 	static bool g_tried = false;
 	static PyObject* g_bridge = nullptr;
 	static std::function<bool(const std::string&)> g_known;
 
-#ifdef _WIN32
-	// The folder of a Python 3.12 or later: registry of the user then of the machine, else the PATH
-	static std::wstring find_python_folder()
-	{
-		static const wchar_t* versions[] = { L"3.15", L"3.14", L"3.13", L"3.12" };
-		static const HKEY roots[] = { HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE };
-		for (const wchar_t* v : versions)
-			for (HKEY root : roots)
-			{
-				const std::wstring key = std::wstring(L"SOFTWARE\\Python\\PythonCore\\") + v + L"\\InstallPath";
-				wchar_t buf[MAX_PATH] = {};
-				DWORD size = sizeof(buf) - sizeof(wchar_t);
-				if (RegGetValueW(root, key.c_str(), nullptr, RRF_RT_REG_SZ, nullptr, buf, &size) == ERROR_SUCCESS && buf[0])
-				{
-					std::error_code ec;
-					if (fs::exists(fs::path(buf) / L"python3.dll", ec))
-						return fs::path(buf).wstring();
-				}
-			}
-		wchar_t found[MAX_PATH] = {};
-		if (SearchPathW(nullptr, L"python3.dll", nullptr, MAX_PATH, found, nullptr))
-			return fs::path(found).parent_path().wstring();
-		return L"";
-	}
-#endif
 
 	// The engine: the package itself beside the executable (flat), else a source tree of grammar-engine up the folders,
 	// which holds the package in grammar_engine/
@@ -117,29 +80,10 @@ namespace pygrammar
 		return "";
 	}
 
-	// Python 3.12 or later, loaded the first time (on Windows python3.dll is delay loaded)
 	static bool initialize()
 	{
-		if (g_initialized)
-			return true;
-		if (std::getenv("RONDO_NO_PYTHON"))
-			return fail("Python is disabled (RONDO_NO_PYTHON)");
-#ifdef _WIN32
-		const std::wstring folder = find_python_folder();
-		if (folder.empty())
-			return fail("Python 3.12 or later was not found");
-		SetDllDirectoryW(folder.c_str());
-		_wputenv_s(L"PYTHONHOME", folder.c_str());
-		_wputenv_s(L"PYTHONUTF8", L"1");
-		if (!LoadLibraryW((fs::path(folder) / L"python3.dll").c_str()))
-			return fail("python3.dll cannot be loaded");
-#endif
-		Py_Initialize();
-		if (!Py_IsInitialized())
-			return fail("Python failed to initialize");
-		g_initialized = true;
-		Logger::log(std::string("Python ") + Py_GetVersion());
-		return true;
+		std::string error;
+		return pyhost::initialize(error) || fail(error);
 	}
 
 	static void insert_path(const std::string& folder)
@@ -242,12 +186,8 @@ namespace pygrammar
 
 	void finalize()
 	{
-		if (g_initialized)
-		{
+		if (pyhost::initialized())
 			Py_CLEAR(g_bridge);
-			Py_Finalize();
-		}
-		g_initialized = false;
 	}
 #endif
 }

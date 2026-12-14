@@ -15,10 +15,32 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
-	static constexpr size_t max_undo = 200;
 	static constexpr float handle_tolerance = 6.0f;		// pixels around an edge of the selected widget that grab it
 	static constexpr float min_widget_size = 10.0f;		// slide units
 	static const ImU32 selection_color = IM_COL32(90, 160, 255, 255);
+	static constexpr float knob_distance = 28.0f;		// pixels from the top edge of the selected widget to its rotation knob
+	static constexpr float knob_radius = 5.0f;
+	static constexpr float pi = 3.14159265358979f;
+
+	// Vector turned by `degrees` (clockwise on screen)
+	static ImVec2 turned(const ImVec2& v, float degrees)
+	{
+		const float a = degrees * pi / 180.0f, c = std::cos(a), s = std::sin(a);
+		return ImVec2(v.x * c - v.y * s, v.x * s + v.y * c);
+	}
+
+	// Angle in (-180, 180]
+	static float wrapped_degrees(float a)
+	{
+		a = std::fmod(a + 180.0f, 360.0f);
+		return (a <= 0.0f ? a + 360.0f : a) - 180.0f;
+	}
+
+	static const char* shape_key(model::ShapeWidget::Kind k)
+	{
+		static const char* keys[] = { "SHAPE_RECTANGLE", "SHAPE_ELLIPSE", "SHAPE_LINE", "SHAPE_ARROW", "SHAPE_DOUBLE_ARROW", "SHAPE_FREEHAND" };
+		return keys[(int)k];
+	}
 
 	static const char* type_key(model::WidgetType t)
 	{
@@ -27,6 +49,8 @@ namespace ui
 		case model::WidgetType::Text: return "WIDGET_TEXT";
 		case model::WidgetType::Image: return "WIDGET_IMAGE";
 		case model::WidgetType::Code: return "WIDGET_CODE";
+		case model::WidgetType::Shape: return "WIDGET_SHAPE";
+		case model::WidgetType::Script: return "WIDGET_SCRIPT";
 		}
 		return "";
 	}
@@ -40,6 +64,8 @@ namespace ui
 		case model::WidgetType::Text: excerpt = static_cast<const model::TextWidget&>(widget).markdown; break;
 		case model::WidgetType::Image: excerpt = platform::file_name(static_cast<const model::ImageWidget&>(widget).file); break;
 		case model::WidgetType::Code: excerpt = static_cast<const model::CodeWidget&>(widget).code; break;
+		case model::WidgetType::Shape: excerpt = TR(shape_key(static_cast<const model::ShapeWidget&>(widget).kind)); break;
+		case model::WidgetType::Script: excerpt = static_cast<const model::ScriptWidget&>(widget).code; break;
 		}
 		excerpt = excerpt.substr(0, excerpt.find('\n'));
 		if (excerpt.size() > 40)
@@ -53,10 +79,10 @@ namespace ui
 	}
 
 	// Colour picker on a 0xRRGGBBAA value
-	static bool color_edit(const char* id, uint32_t& rgba)
+	static bool color_edit(const char* id, uint32_t& rgba, ImGuiColorEditFlags flags = 0)
 	{
 		float c[4] = { (rgba >> 24 & 0xFF) / 255.0f, (rgba >> 16 & 0xFF) / 255.0f, (rgba >> 8 & 0xFF) / 255.0f, (rgba & 0xFF) / 255.0f };
-		if (!ImGui::ColorEdit4(id, c, ImGuiColorEditFlags_AlphaBar))
+		if (!ImGui::ColorEdit4(id, c, ImGuiColorEditFlags_AlphaBar | flags))
 			return false;
 		auto byte = [](float v) { return (uint32_t)std::clamp((int)(v * 255.0f + 0.5f), 0, 255); };
 		rgba = byte(c[0]) << 24 | byte(c[1]) << 16 | byte(c[2]) << 8 | byte(c[3]);
@@ -64,6 +90,19 @@ namespace ui
 	}
 
 	// Number field on a float
+	// Combo of the transitions; `with_default` offers "as the slide / presentation" first
+	static bool transition_combo(const char* id, model::Transition& t, bool with_default)
+	{
+		const char* names[] = { TR("TRANSITION_DEFAULT"), TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE") };
+		const int first = with_default ? 0 : 1;
+		int k = (int)t - first;
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (!ImGui::Combo(id, &k, names + first, IM_ARRAYSIZE(names) - first))
+			return false;
+		t = (model::Transition)(k + first);
+		return true;
+	}
+
 	static bool number(const char* id, float& value, float speed, double lo, double hi, const char* format = "%.0f", const char* unit = nullptr)
 	{
 		double v = value;
@@ -103,8 +142,9 @@ namespace ui
 	{
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos(vp->WorkPos);
-		ImGui::SetNextWindowSize(ImVec2(_panel_width, vp->WorkSize.y), ImGuiCond_Appearing);
-		ImGui::SetNextWindowSizeConstraints(ImVec2(220.0f, vp->WorkSize.y), ImVec2(vp->WorkSize.x * 0.5f, vp->WorkSize.y));
+		const float height = vp->WorkSize.y - log_dock_height();
+		ImGui::SetNextWindowSize(ImVec2(_panel_width, height), ImGuiCond_Appearing);
+		ImGui::SetNextWindowSizeConstraints(ImVec2(220.0f, height), ImVec2(vp->WorkSize.x * 0.5f, height));
 		if (!ImGui::Begin("###editor", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse))
 		{
 			ImGui::End();
@@ -114,7 +154,7 @@ namespace ui
 		auto& slides = _presentation.slides;
 		const bool has_slide = _slide >= 0 && _slide < (int)slides.size();
 		// framing needs the places of the slides after the change
-		auto frame_slide = [&](int s) { _wheel = view::Wheel::compute(_presentation); go_to(s, -1); };
+		auto frame_slide = [&](int s) { _layout = view::Layout::compute(_presentation); go_to(s, -1); };
 
 		// slides
 		ImGui::SeparatorText(TR("PROP_SLIDES"));
@@ -175,6 +215,9 @@ namespace ui
 			w::row(TR("PROP_NOTES"));
 			if (_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 6.0f), &_checker, false))
 				touch();
+			w::row(TR("PROP_TRANSITION"));
+			if (transition_combo("##slide_transition", slide.transition, true))
+				touch();
 			w::end_form();
 		}
 
@@ -188,6 +231,39 @@ namespace ui
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CODE")))
 			add_widget(model::WidgetType::Code);
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_SCRIPT")))
+		{
+			if (script_count() == 0)
+				_scripts_allowed = _scripts_trusted = true;	// the first script of the presentation is the user's
+			add_widget(model::WidgetType::Script);
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_SCRIPT_TIP"));
+		if (ImGui::Button(TR("BTN_ADD_SHAPE")))
+			ImGui::OpenPopup("##shapes");
+		if (ImGui::BeginPopup("##shapes"))
+		{
+			for (int k = 0; k < (int)model::ShapeWidget::Kind::Freehand; k++)
+				if (ImGui::MenuItem(TR(shape_key((model::ShapeWidget::Kind)k))))
+					add_widget(model::WidgetType::Shape, (model::ShapeWidget::Kind)k);
+			ImGui::EndPopup();
+		}
+		// the pen: on, a drag on a slide draws
+		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_drawing ? ImGuiCol_ButtonActive : ImGuiCol_Button));
+		if (ImGui::Button(TR("BTN_PEN")))
+			_drawing = !_drawing, _stroke.clear();
+		ImGui::PopStyleColor();
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_PEN_TIP"));
+		if (_drawing)
+		{
+			ImGui::SameLine();
+			color_edit("##pen_color", _pen_color, ImGuiColorEditFlags_NoInputs);
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 4.0f);
+			ImGui::DragFloat("##pen_width", &_pen_width, 0.2f, 1.0f, 200.0f, "%.0f");
+		}
 		auto& widgets = slide.widgets;
 		const bool has_widget = _widget >= 0 && _widget < (int)widgets.size();
 		ImGui::BeginDisabled(!has_widget);
@@ -256,6 +332,9 @@ namespace ui
 			if (number("##w", f.w, 1.0f, min_widget_size, 1e5)) touch();
 			w::row(TR("PROP_HEIGHT"));
 			if (number("##h", f.h, 1.0f, min_widget_size, 1e5)) touch();
+			w::row(TR("PROP_ANGLE"));
+			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
+				touch();
 
 			switch (widget->type())
 			{
@@ -316,6 +395,54 @@ namespace ui
 					img.corners = {}, touch();
 				break;
 			}
+			case model::WidgetType::Shape:
+			{
+				auto& s = static_cast<model::ShapeWidget&>(*widget);
+				using Kind = model::ShapeWidget::Kind;
+				w::row(TR("PROP_SHAPE"));
+				const char* kinds[] = { TR("SHAPE_RECTANGLE"), TR("SHAPE_ELLIPSE"), TR("SHAPE_LINE"), TR("SHAPE_ARROW"),
+					TR("SHAPE_DOUBLE_ARROW"), TR("SHAPE_FREEHAND") };
+				int kind = (int)s.kind;
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				// a free drawing keeps its kind: its points make no other shape
+				ImGui::BeginDisabled(s.kind == Kind::Freehand);
+				if (ImGui::Combo("##shape_kind", &kind, kinds, IM_ARRAYSIZE(kinds) - 1))
+					s.kind = (Kind)kind, touch();
+				ImGui::EndDisabled();
+				const bool closed = s.kind == Kind::Rectangle || s.kind == Kind::Ellipse;
+				if (closed)
+				{
+					w::row(TR("PROP_FILL"));
+					if (color_edit("##fill", s.fill)) touch();
+				}
+				w::row(TR("PROP_STROKE"));
+				if (color_edit("##stroke", s.stroke)) touch();
+				w::row(TR("PROP_STROKE_WIDTH"));
+				if (number("##stroke_width", s.stroke_width, 0.2f, 0.0, 500.0, "%.1f")) touch();
+				if (s.kind == Kind::Rectangle)
+				{
+					w::row(TR("PROP_RADIUS"));
+					if (number("##radius", s.radius, 0.5f, 0.0, 5000.0, "%.0f")) touch();
+				}
+				break;
+			}
+			case model::WidgetType::Script:
+			{
+				auto& sc = static_cast<model::ScriptWidget&>(*widget);
+				w::row(TR("PROP_CODE"));
+				ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
+				_code_field.set_language("python");
+				if (_code_field.edit("##script", sc.code, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 16.0f), nullptr, false))
+					touch();
+				ImGui::PopFont();
+				w::row(TR("PROP_SIZE"));
+				if (number("##size", sc.size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
+				w::row("");
+				ImGui::TextDisabled("%s", TR("SCRIPT_HELP"));
+				w::row(TR("PROP_TEST"));
+				script_test(sc);
+				break;
+			}
 			case model::WidgetType::Code:
 			{
 				auto& c = static_cast<model::CodeWidget&>(*widget);
@@ -372,6 +499,9 @@ namespace ui
 			w::row(TR("PROP_TOOLTIP"));
 			if (w::input("##tooltip", widget->tooltip, TR("PROP_TOOLTIP_HINT")))
 				touch();
+			w::row(TR("PROP_TRANSITION"));
+			if (transition_combo("##widget_transition", widget->transition, true))
+				touch();
 			w::end_form();
 		}
 		ImGui::End();
@@ -379,7 +509,7 @@ namespace ui
 
 	// ---- Widgets ----
 
-	void App::add_widget(model::WidgetType type)
+	void App::add_widget(model::WidgetType type, model::ShapeWidget::Kind shape)
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
 		{
@@ -411,6 +541,29 @@ namespace ui
 			static_cast<model::CodeWidget&>(*widget).code = "// code";
 			f.w = d * 0.6f, f.h = d * 0.35f;
 			break;
+		case model::WidgetType::Script:
+			static_cast<model::ScriptWidget&>(*widget).code =
+				"import math\n\n"
+				"freq = 1.0\n"
+				"animate = True\n\n"
+				"def draw(ui):\n"
+				"    global freq, animate\n"
+				"    freq = ui.slider(\"Frequency\", freq, 0.2, 5.0)\n"
+				"    animate = ui.checkbox(\"Animate\", animate)\n"
+				"    t = ui.time() if animate else 0.0\n"
+				"    xs = [i / 50 * math.pi for i in range(101)]\n"
+				"    ui.plot([math.sin(freq * x + t) for x in xs], xs)\n";
+			f.w = d * 0.6f, f.h = d * 0.5f;
+			break;
+		case model::WidgetType::Shape:
+		{
+			auto& s = static_cast<model::ShapeWidget&>(*widget);
+			s.kind = shape;
+			const bool line = shape == model::ShapeWidget::Kind::Line || shape == model::ShapeWidget::Kind::Arrow
+				|| shape == model::ShapeWidget::Kind::DoubleArrow;
+			f.w = d * 0.4f, f.h = line ? d * 0.06f : d * 0.25f;
+			break;
+		}
 		}
 		f.x = (d - f.w) * 0.5f;
 		f.y = (d - f.h) * 0.5f;
@@ -446,9 +599,73 @@ namespace ui
 
 	// ---- Drags on the wheel ----
 
+	bool App::pen_input()
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		if (!_drawing || !_editing)
+		{
+			_stroke.clear();
+			return false;
+		}
+		if (_stroke.empty())
+		{
+			if (io.WantCaptureMouse || !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+				return false;
+			// a stroke starts on a slide
+			const ImVec2 world = _camera.to_world(io.MousePos);
+			_stroke_slide = _layout.slide_at(world);
+			if (_stroke_slide < 0)
+				return false;
+			_stroke.push_back(world);
+			_pressed = _dragged = false;				// no pan of the view
+			return true;
+		}
+		if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
+		{
+			// a new point once the mouse has moved by two pixels
+			const ImVec2 world = _camera.to_world(io.MousePos), last = _camera.to_screen(_stroke.back());
+			if ((io.MousePos.x - last.x) * (io.MousePos.x - last.x) + (io.MousePos.y - last.y) * (io.MousePos.y - last.y) >= 4.0f)
+				_stroke.push_back(world);
+			ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
+			return true;
+		}
+		finish_stroke();
+		return true;
+	}
+
+	void App::finish_stroke()
+	{
+		std::vector<ImVec2> stroke;
+		stroke.swap(_stroke);
+		if (stroke.size() < 2 || _stroke_slide < 0 || _stroke_slide >= (int)_presentation.slides.size())
+			return;
+		// the frame holds the stroke and its width; the points become fractions of it
+		const float pad = _pen_width * 0.5f;
+		ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
+		for (const ImVec2& p : stroke)
+			lo = ImVec2(std::min(lo.x, p.x), std::min(lo.y, p.y)), hi = ImVec2(std::max(hi.x, p.x), std::max(hi.y, p.y));
+		lo = ImVec2(lo.x - pad, lo.y - pad), hi = ImVec2(hi.x + pad, hi.y + pad);
+		auto shape = std::make_unique<model::ShapeWidget>();
+		shape->kind = model::ShapeWidget::Kind::Freehand;
+		shape->stroke = _pen_color;
+		shape->stroke_width = _pen_width;
+		shape->fill = 0;
+		const ImVec2 origin = _layout.slide_min(_stroke_slide);
+		shape->frame = { lo.x - origin.x, lo.y - origin.y, hi.x - lo.x, hi.y - lo.y };
+		for (const ImVec2& p : stroke)
+			shape->points.push_back({ (p.x - lo.x) / (hi.x - lo.x), (p.y - lo.y) / (hi.y - lo.y) });
+		auto& widgets = _presentation.slides[_stroke_slide].widgets;
+		widgets.push_back(std::move(shape));
+		_slide = _stroke_slide;
+		_widget = (int)widgets.size() - 1;
+		touch();
+	}
+
 	bool App::edit_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
+		if (pen_input())
+			return true;
 		if (_editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && selected_widget())
 		{
 			_presentation.slides[_slide].widgets.erase(_presentation.slides[_slide].widgets.begin() + _widget);
@@ -459,6 +676,8 @@ namespace ui
 		auto set_cursor = [](int edges) {
 			if (edges == Move)
 				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			else if (edges == Rotate)
+				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 			else if (edges == (Left | Top) || edges == (Right | Bottom))
 				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNWSE);
 			else if (edges == (Right | Top) || edges == (Left | Bottom))
@@ -483,11 +702,34 @@ namespace ui
 			_widget = _pending_widget;
 			_grab = _pending_grab;
 			_pending_grab = 0;
-			if (!selected_widget())
-				return _grab = 0, false;
 			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
-			_grab_frame = selected_widget()->frame;
 			_pressed = _dragged = false;				// no pan of the view
+			if (_grab == SlideMove)
+			{
+				if (_slide < 0 || _slide >= (int)_presentation.slides.size())
+					return _grab = 0, false;
+				_grab_slide = _layout.centers[_slide];
+			}
+			else if (!selected_widget())
+				return _grab = 0, false;
+			else
+				_grab_frame = selected_widget()->frame, _grab_angle = selected_widget()->angle;
+		}
+
+		if (_grab == SlideMove)
+		{
+			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || !ImGui::IsMouseDown(ImGuiMouseButton_Left))
+			{
+				_grab = 0;
+				return true;
+			}
+			model::Slide& s = _presentation.slides[_slide];
+			const ImVec2 w0 = _camera.to_world(_grab_mouse), w1 = _camera.to_world(io.MousePos);
+			const float x = _grab_slide.x + w1.x - w0.x, y = _grab_slide.y + w1.y - w0.y;
+			if (!s.placed || x != s.x || y != s.y)
+				s.x = x, s.y = y, s.placed = true, touch();
+			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			return true;
 		}
 
 		if (_grab)
@@ -498,25 +740,43 @@ namespace ui
 				_grab = 0;
 				return true;
 			}
-			const float dx = (io.MousePos.x - _grab_mouse.x) / _camera.scale(), dy = (io.MousePos.y - _grab_mouse.y) / _camera.scale();
+			const ImVec2 w0 = _camera.to_world(_grab_mouse), w1 = _camera.to_world(io.MousePos);
+			const float dx = w1.x - w0.x, dy = w1.y - w0.y;			// world units, which are slide units
 			model::Rect f = _grab_frame;
-			if (_grab == Move)
+			float angle = _grab_angle;
+			if (_grab == Rotate)
+			{
+				// the knob points from the centre to the mouse; Shift snaps to 15 degrees
+				const ImVec2 c = _layout.widget_center(_slide, f);
+				angle = std::atan2(w1.y - c.y, w1.x - c.x) * 180.0f / pi + 90.0f;
+				if (io.KeyShift)
+					angle = std::round(angle / 15.0f) * 15.0f;
+				angle = wrapped_degrees(angle);
+			}
+			else if (_grab == Move)
 				f.x += dx, f.y += dy;
 			else
 			{
-				// the opposite edge stays in place, also when the size reaches its minimum
+				// in the axes of the widget, from its centre; the opposite edge stays in place, also at the minimum size
+				const ImVec2 d = turned(ImVec2(dx, dy), -_grab_angle);
+				float l = -f.w * 0.5f, r = f.w * 0.5f, t = -f.h * 0.5f, b = f.h * 0.5f;
 				if (_grab & Left)
-					f.x = std::min(f.x + dx, f.x + f.w - min_widget_size), f.w = _grab_frame.x + _grab_frame.w - f.x;
+					l = std::min(l + d.x, r - min_widget_size);
 				if (_grab & Right)
-					f.w = std::max(f.w + dx, min_widget_size);
+					r = std::max(r + d.x, l + min_widget_size);
 				if (_grab & Top)
-					f.y = std::min(f.y + dy, f.y + f.h - min_widget_size), f.h = _grab_frame.y + _grab_frame.h - f.y;
+					t = std::min(t + d.y, b - min_widget_size);
 				if (_grab & Bottom)
-					f.h = std::max(f.h + dy, min_widget_size);
+					b = std::max(b + d.y, t + min_widget_size);
+				// the centre moves by the shift of the middle of the edges, turned back to the slide
+				const ImVec2 shift = turned(ImVec2((l + r) * 0.5f, (t + b) * 0.5f), _grab_angle);
+				const float cx = f.x + f.w * 0.5f + shift.x, cy = f.y + f.h * 0.5f + shift.y;
+				f.w = r - l, f.h = b - t;
+				f.x = cx - f.w * 0.5f, f.y = cy - f.h * 0.5f;
 			}
 			model::Rect& current = widget->frame;
-			if (f.x != current.x || f.y != current.y || f.w != current.w || f.h != current.h)
-				current = f, touch();
+			if (f.x != current.x || f.y != current.y || f.w != current.w || f.h != current.h || angle != widget->angle)
+				current = f, widget->angle = angle, touch();
 			set_cursor(_grab);
 			return true;
 		}
@@ -525,19 +785,28 @@ namespace ui
 		if ((!modifiers && !_editing) || io.WantCaptureMouse)
 			return false;
 
-		// over the selected widget: its edges resize it, its inside moves it
+		// over the selected widget: its knob turns it, its edges resize it, its inside moves it
 		int edges = 0;
 		if (model::Widget* widget = selected_widget())
 		{
-			const ImVec2 a = _camera.to_screen(_wheel.widget_min(_slide, widget->frame)), b = _camera.to_screen(_wheel.widget_max(_slide, widget->frame));
 			const ImVec2 m = io.MousePos;
-			const float t = handle_tolerance;
-			if (m.x >= a.x - t && m.x <= b.x + t && m.y >= a.y - t && m.y <= b.y + t)
+			const ImVec2 knob = knob_position(*widget);
+			if ((m.x - knob.x) * (m.x - knob.x) + (m.y - knob.y) * (m.y - knob.y) <= (knob_radius + 3.0f) * (knob_radius + 3.0f))
+				edges = Rotate;
+			else
 			{
-				edges |= std::fabs(m.x - a.x) <= t ? Left : std::fabs(m.x - b.x) <= t ? Right : 0;
-				edges |= std::fabs(m.y - a.y) <= t ? Top : std::fabs(m.y - b.y) <= t ? Bottom : 0;
-				if (!edges)
-					edges = Move;
+				// the mouse in the axes of the widget, in pixels from its centre
+				const float s = _camera.scale();
+				const ImVec2 c = _layout.widget_center(_slide, widget->frame), w = _camera.to_world(m);
+				const ImVec2 local = turned(ImVec2((w.x - c.x) * s, (w.y - c.y) * s), -widget->angle);
+				const float hw = widget->frame.w * 0.5f * s, hh = widget->frame.h * 0.5f * s, t = handle_tolerance;
+				if (std::fabs(local.x) <= hw + t && std::fabs(local.y) <= hh + t)
+				{
+					edges |= std::fabs(local.x + hw) <= t ? Left : std::fabs(local.x - hw) <= t ? Right : 0;
+					edges |= std::fabs(local.y + hh) <= t ? Top : std::fabs(local.y - hh) <= t ? Bottom : 0;
+					if (!edges)
+						edges = Move;
+				}
 			}
 		}
 		if (!modifiers)
@@ -549,11 +818,17 @@ namespace ui
 			if (!edges)
 			{
 				const ImVec2 world = _camera.to_world(io.MousePos);
-				slide = _wheel.slide_at(world);
-				widget = slide >= 0 ? _wheel.widget_at(_presentation, slide, world) : -1;
+				slide = _layout.slide_at(world);
+				widget = slide >= 0 ? _layout.widget_at(_presentation, slide, world) : -1;
 				if (widget < 0)
-					return false;
-				edges = Move;
+				{
+					// free layout: the slide itself moves
+					if (slide < 0 || _presentation.layout != model::LayoutKind::Free)
+						return false;
+					edges = SlideMove;
+				}
+				else
+					edges = Move;
 			}
 			_pending_grab = edges, _pending_slide = slide, _pending_widget = widget;
 			return false;
@@ -565,8 +840,8 @@ namespace ui
 			{
 				// another widget: it becomes the selection and moves
 				const ImVec2 world = _camera.to_world(io.MousePos);
-				const int slide = _wheel.slide_at(world);
-				const int widget = slide >= 0 ? _wheel.widget_at(_presentation, slide, world) : -1;
+				const int slide = _layout.slide_at(world);
+				const int widget = slide >= 0 ? _layout.widget_at(_presentation, slide, world) : -1;
 				if (widget < 0)
 					return true;
 				_slide = slide;
@@ -576,68 +851,53 @@ namespace ui
 			_grab = edges;
 			_grab_mouse = io.MousePos;
 			_grab_frame = selected_widget()->frame;
+			_grab_angle = selected_widget()->angle;
 		}
 		return true;
 	}
 
+	ImVec2 App::knob_position(const model::Widget& widget) const
+	{
+		ImVec2 k[4];
+		_layout.widget_corners(_slide, widget, k);
+		const ImVec2 a = _camera.to_screen(k[0]), b = _camera.to_screen(k[1]), d = _camera.to_screen(k[3]);
+		// beyond the middle of the top edge, away from the bottom one
+		const ImVec2 up(a.x - d.x, a.y - d.y);
+		const float len = std::max(std::sqrt(up.x * up.x + up.y * up.y), 1e-3f);
+		return ImVec2((a.x + b.x) * 0.5f + up.x / len * knob_distance, (a.y + b.y) * 0.5f + up.y / len * knob_distance);
+	}
+
 	void App::draw_selection(ImDrawList* dl)
 	{
+		// the stroke of the pen, as it is drawn
+		if (_stroke.size() >= 2)
+		{
+			std::vector<ImVec2> pts;
+			for (const ImVec2& p : _stroke)
+				pts.push_back(_camera.to_screen(p));
+			const uint32_t c = _pen_color;
+			dl->AddPolyline(pts.data(), (int)pts.size(), IM_COL32(c >> 24 & 0xFF, c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF), ImDrawFlags_None,
+				std::max(_pen_width * _camera.scale(), 1.0f));
+		}
 		model::Widget* widget = selected_widget();
 		if (!widget)
 			return;
-		const ImVec2 a = _camera.to_screen(_wheel.widget_min(_slide, widget->frame)), b = _camera.to_screen(_wheel.widget_max(_slide, widget->frame));
-		dl->AddRect(a, b, selection_color, 0.0f, 0, 1.5f);
+		ImVec2 k[4];
+		_layout.widget_corners(_slide, *widget, k);
+		for (ImVec2& p : k)
+			p = _camera.to_screen(p);
+		dl->AddPolyline(k, 4, selection_color, ImDrawFlags_Closed, 1.5f);
 		const float h = 3.5f;
-		const ImVec2 points[8] = { a, ImVec2((a.x + b.x) * 0.5f, a.y), ImVec2(b.x, a.y), ImVec2(b.x, (a.y + b.y) * 0.5f), b,
-			ImVec2((a.x + b.x) * 0.5f, b.y), ImVec2(a.x, b.y), ImVec2(a.x, (a.y + b.y) * 0.5f) };
+		auto mid = [](const ImVec2& p, const ImVec2& q) { return ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f); };
+		const ImVec2 points[8] = { k[0], mid(k[0], k[1]), k[1], mid(k[1], k[2]), k[2], mid(k[2], k[3]), k[3], mid(k[3], k[0]) };
 		for (const ImVec2& p : points)
 			dl->AddRectFilled(ImVec2(p.x - h, p.y - h), ImVec2(p.x + h, p.y + h), selection_color);
+		const ImVec2 knob = knob_position(*widget);
+		dl->AddLine(points[1], knob, selection_color, 1.5f);
+		dl->AddCircleFilled(knob, knob_radius, selection_color);
 	}
 
 	// ---- History ----
-
-	void App::reset_history()
-	{
-		_undo.clear();
-		_redo.clear();
-		_state = json::dump(_presentation.to_json(), false);
-		_changed = false;
-	}
-
-	void App::commit()
-	{
-		_changed = false;
-		std::string state = json::dump(_presentation.to_json(), false);
-		if (state == _state)
-			return;
-		_undo.push_back(std::move(_state));
-		if (_undo.size() > max_undo)
-			_undo.erase(_undo.begin());
-		_redo.clear();
-		_state = std::move(state);
-	}
-
-	void App::undo()
-	{
-		if (_changed)
-			commit();
-		if (_undo.empty())
-			return;
-		_redo.push_back(std::move(_state));
-		_state = std::move(_undo.back());
-		_undo.pop_back();
-		restore(_state);
-	}
-
-	void App::redo()
-	{
-		if (_redo.empty())
-			return;
-		_undo.push_back(std::move(_state));
-		_state = std::move(_redo.back());
-		_redo.pop_back();
-		restore(_state);
-	}
 
 	void App::restore(const std::string& state)
 	{

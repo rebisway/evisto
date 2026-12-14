@@ -7,6 +7,9 @@
 #include "imgui_widgets.h"
 #include <GLFW/glfw3.h>
 #include <cfloat>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -25,6 +28,16 @@ namespace ui
 		return IM_COL32(rgba >> 24 & 0xFF, rgba >> 16 & 0xFF, rgba >> 8 & 0xFF, rgba & 0xFF);
 	}
 
+	// Whole file as text; false when it cannot be read
+	static bool read_text(const std::string& path, std::string& out)
+	{
+		std::ifstream f(std::filesystem::u8path(path), std::ios::binary);
+		if (!f)
+			return false;
+		out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+		return true;
+	}
+
 	// Colour picker on a 0xRRGGBBAA value
 	static bool color_edit(const char* id, uint32_t& rgba)
 	{
@@ -41,8 +54,13 @@ namespace ui
 	{
 		set_icon(_window.handle());
 		apply_theme();
-		if (!folder.empty())
-			open(folder);
+		// the folder given, else the last presentation when the preferences ask for it
+		std::string start = folder;
+		if (start.empty() && _prefs.reopen_last && !_prefs.recent.empty()
+			&& platform::exists(platform::combine(_prefs.recent.front(), model::Presentation::file_name)))
+			start = _prefs.recent.front();
+		if (!start.empty())
+			open(start);
 		_editing = _presentation.folder().empty();	// a new document opens in creation mode
 		reset_history();
 		update_title();
@@ -58,7 +76,10 @@ namespace ui
 		}
 
 		shortcuts();
+		version_tick();
+		export_step();
 		canvas();
+		script_windows();
 		menu_bar();
 		toolbar();
 		if (_editing)
@@ -88,6 +109,9 @@ namespace ui
 		unsaved_popup();
 		log_window();
 		links_ui();
+		scripts_dialog();
+		welcome_window();
+		history_window();
 		about_window();
 		presenter();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
@@ -123,7 +147,15 @@ namespace ui
 				undo();
 			if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y) || ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z))
 				redo();
+			if (_editing && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C))
+				copy_selection(false);
+			if (_editing && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_X))
+				copy_selection(true);
+			if (_editing && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_V))
+				paste();
 		}
+		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_H))
+			_show_history = !_show_history, _scroll_steps = true;
 	}
 
 	void App::menu_bar()
@@ -150,21 +182,44 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_SAVE_AS"), "Ctrl+Shift+S"))
 				save_as();
 			ImGui::Separator();
+			if (ImGui::BeginMenu(TR("MENU_EXPORT_PDF"), !_export))
+			{
+				if (ImGui::MenuItem(TR("MENU_EXPORT_STEPS")))
+					export_pdf("", false);
+				if (ImGui::MenuItem(TR("MENU_EXPORT_SLIDES")))
+					export_pdf("", true);
+				ImGui::EndMenu();
+			}
+			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_QUIT")))
 				glfwSetWindowShouldClose(_window.handle(), GLFW_TRUE);
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu(TR("MENU_EDIT")))
 		{
-			if (ImGui::MenuItem(TR("MENU_UNDO"), "Ctrl+Z", false, !_undo.empty()))
+			const std::string undo_text = _undo.empty() ? std::string(TR("MENU_UNDO")) : std::string(TR("MENU_UNDO")) + " : " + undo_label();
+			const std::string redo_text = _redo.empty() ? std::string(TR("MENU_REDO")) : std::string(TR("MENU_REDO")) + " : " + redo_label();
+			if (ImGui::MenuItem((undo_text + "###undo").c_str(), "Ctrl+Z", false, !_undo.empty()))
 				undo();
-			if (ImGui::MenuItem(TR("MENU_REDO"), "Ctrl+Y", false, !_redo.empty()))
+			if (ImGui::MenuItem((redo_text + "###redo").c_str(), "Ctrl+Y", false, !_redo.empty()))
 				redo();
+			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _show_history))
+				_show_history = !_show_history, _scroll_steps = true;
+			ImGui::Separator();
+			const bool selection = _editing && _slide >= 0;
+			if (ImGui::MenuItem(TR("MENU_CUT"), "Ctrl+X", false, selection))
+				copy_selection(true);
+			if (ImGui::MenuItem(TR("MENU_COPY"), "Ctrl+C", false, selection))
+				copy_selection(false);
+			if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, _editing && clipboard_has_content()))
+				paste();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_CREATION_MODE"), "Ctrl+E", _editing))
 				_editing = !_editing;
 			if (ImGui::MenuItem(TR("MENU_PROPERTIES"), nullptr, _show_properties))
 				_show_properties = !_show_properties;
+			if (ImGui::MenuItem(TR("MENU_SCRIPTS"), nullptr, false, script_count() > 0))
+				_open_scripts_dialog = true;
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_PREFERENCES"), "Ctrl+,", _show_preferences))
 				_show_preferences = !_show_preferences;
@@ -209,8 +264,9 @@ namespace ui
 
 		// below the menu bar, right of the panel of the creation mode
 		const float panel = _editing ? std::min(_panel_width, vp->WorkSize.x * 0.5f) : 0.0f;
-		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel, vp->WorkSize.y));
-		_wheel = view::Wheel::compute(_presentation);
+		const float height = vp->WorkSize.y - log_dock_height();
+		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel, height));
+		_layout = view::Layout::compute(_presentation);
 		if (_fit_pending)
 		{
 			overview(false);
@@ -219,10 +275,11 @@ namespace ui
 		canvas_input();
 		_camera.update(ImGui::GetTime());
 
-		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + vp->WorkSize.y));
+		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + height));
 		_renderer.set_light(_prefs.light_theme);
-		_renderer.set_focus(_slide, _widget);
-		_renderer.draw(dl, _camera, _wheel, _presentation, _textures, _prefs.background);
+		_renderer.set_focus(_slide, _widget, !_editing);
+		if (!draw_transition(dl))
+			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
 		if (_editing || _grab)
 			draw_selection(dl);
 		dl->PopClipRect();
@@ -233,7 +290,7 @@ namespace ui
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		const bool grabbing = edit_input();
-		if (!io.WantCaptureMouse)
+		if (!io.WantCaptureMouse || _script_hover)
 		{
 			if (io.MouseWheel != 0.0f)
 				_camera.move_to(_camera.zoomed_at(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel)), wheel_zoom_duration);
@@ -279,15 +336,80 @@ namespace ui
 	void App::click(const ImVec2& screen)
 	{
 		const ImVec2 world = _camera.to_world(screen);
-		const int slide = _wheel.slide_at(world);
+		const int slide = _layout.slide_at(world);
 		if (slide < 0)
+		{
+			// outside the slides: no more focus, back to the whole view
+			_slide = _widget = -1;
+			overview(true);
 			return;
+		}
 		// Alt+click (AltGr too) on a linked widget follows its link instead of framing it
 		int link_slide, link_widget;
 		if (ImGui::GetIO().KeyAlt && widget_under(screen, &link_slide, &link_widget) && activate(link_slide, link_widget))
 			return;
-		const bool large = _wheel.diameter * _camera.scale() >= (float)_prefs.slide_click_threshold;
-		go_to(slide, large ? _wheel.widget_at(_presentation, slide, world) : -1);
+		const bool large = _layout.diameter * _camera.scale() >= (float)_prefs.slide_click_threshold;
+		go_to(slide, large ? _layout.widget_at(_presentation, slide, world) : -1);
+	}
+
+	bool App::draw_transition(ImDrawList* dl)
+	{
+		using model::Transition;
+		if (_transition.kind == Transition::Fly)
+			return false;
+		const double now = ImGui::GetTime();
+		if (_transition.start < 0.0)
+			_transition.start = now;
+		const float t = (float)std::clamp((now - _transition.start) / std::max(_transition.duration, 1e-3), 0.0, 1.0);
+		if (t >= 1.0f)
+		{
+			_transition.kind = Transition::Fly;
+			return false;
+		}
+		const float e = t * t * (3.0f - 2.0f * t);
+		view::Camera old = _camera;
+		old.set(_transition.from);
+		const ImVec2 vp = _camera.viewport_pos(), vs = _camera.viewport_size();
+
+		// one view, on its own background, shifted by dx pixels, faded to `alpha`
+		auto layer = [&](view::Camera cam, float dx, float alpha, bool highlight) {
+			cam.set_viewport(ImVec2(vp.x + dx, vp.y), vs);
+			const int vtx0 = dl->VtxBuffer.Size;
+			dl->AddRectFilled(ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y), to_imgui(_prefs.background));
+			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+			if (alpha < 1.0f)
+				for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
+				{
+					ImU32& c = dl->VtxBuffer[i].col;
+					c = (c & ~IM_COL32_A_MASK) | ((ImU32)((c >> IM_COL32_A_SHIFT & 0xFF) * alpha) << IM_COL32_A_SHIFT);
+				}
+		};
+		// the shadow the page on top casts at its right edge
+		auto page_edge = [&](float dx) {
+			const float x = vp.x + dx + vs.x, w = std::max(vs.x * 0.03f, 12.0f);
+			dl->AddRectFilledMultiColor(ImVec2(x, vp.y), ImVec2(x + w, vp.y + vs.y), IM_COL32(0, 0, 0, 110), IM_COL32(0, 0, 0, 0),
+				IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 110));
+		};
+		if (_transition.kind == Transition::Fade)
+		{
+			layer(old, 0.0f, 1.0f, false);
+			layer(_camera, 0.0f, e, true);
+		}
+		else if (_transition.forward)
+		{
+			// the old page goes away to the left and uncovers the new one
+			layer(_camera, 0.0f, 1.0f, true);
+			layer(old, -e * vs.x, 1.0f, false);
+			page_edge(-e * vs.x);
+		}
+		else
+		{
+			// going back: the previous page comes back from the left over the current one
+			layer(old, 0.0f, 1.0f, false);
+			layer(_camera, -(1.0f - e) * vs.x, 1.0f, true);
+			page_edge(-(1.0f - e) * vs.x);
+		}
+		return true;
 	}
 
 	void App::go_to(int slide, int widget)
@@ -297,15 +419,36 @@ namespace ui
 		const auto& widgets = _presentation.slides[slide].widgets;
 		if (widget >= (int)widgets.size())
 			widget = -1;
+		// the transition of the step: of the widget, else of the slide, else of the presentation; none in creation mode
+		model::Transition kind = widget >= 0 ? widgets[widget]->transition : model::Transition::Default;
+		if (kind == model::Transition::Default)
+			kind = _presentation.slides[slide].transition;
+		if (kind == model::Transition::Default)
+			kind = _presentation.transition;
+		const bool forward = slide > _slide || (slide == _slide && widget > _widget);
+		const bool same = slide == _slide && widget == _widget;
 		_slide = slide;
 		_widget = widget;
-		ImVec2 lo = _wheel.slide_min(slide), hi = _wheel.slide_max(slide);
+		ImVec2 lo = _layout.slide_min(slide), hi = _layout.slide_max(slide);
+		float angle = 0.0f;
 		if (widget >= 0)
 		{
-			lo = _wheel.widget_min(slide, widgets[widget]->frame);
-			hi = _wheel.widget_max(slide, widgets[widget]->frame);
+			lo = _layout.widget_min(slide, widgets[widget]->frame);
+			hi = _layout.widget_max(slide, widgets[widget]->frame);
+			angle = widgets[widget]->angle;				// a turned widget is shown upright
 		}
-		_camera.move_to(_camera.fit(lo, hi, (float)_prefs.frame_margin), _prefs.animation_duration);
+		const view::View target = _camera.fit(lo, hi, (float)_prefs.frame_margin, angle);
+		if (kind == model::Transition::Fly || _editing || same)
+		{
+			_camera.move_to(target, _prefs.animation_duration);
+			return;
+		}
+		_transition.kind = kind;
+		_transition.from = _camera.view();
+		_transition.start = -1.0;
+		_transition.duration = _presentation.transition_duration;
+		_transition.forward = forward;
+		_camera.set(target);
 	}
 
 	bool App::neighbour(int dir, int& slide, int& widget) const
@@ -371,7 +514,24 @@ namespace ui
 
 	void App::overview(bool animated)
 	{
-		_camera.move_to(_camera.fit(_wheel.bounds_min, _wheel.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0);
+		_camera.move_to(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0);
+	}
+
+	void App::set_layout(model::LayoutKind kind)
+	{
+		if (kind == _presentation.layout)
+			return;
+		// the free layout starts from the places of the current one
+		if (kind == model::LayoutKind::Free)
+			for (size_t i = 0; i < _presentation.slides.size() && i < _layout.centers.size(); i++)
+			{
+				model::Slide& s = _presentation.slides[i];
+				s.x = _layout.centers[i].x, s.y = _layout.centers[i].y, s.placed = true;
+			}
+		_presentation.layout = kind;
+		_layout = view::Layout::compute(_presentation);
+		touch();
+		overview(true);
 	}
 
 	void App::status_bar()
@@ -379,7 +539,7 @@ namespace ui
 		if (_status.empty() || ImGui::GetTime() - _status_time > status_duration)
 			return;
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
-		const ImVec2 pos(vp->Pos.x + 12.0f, vp->Pos.y + vp->Size.y - ImGui::GetTextLineHeight() - 10.0f);
+		const ImVec2 pos(vp->Pos.x + 12.0f, vp->Pos.y + vp->Size.y - log_dock_height() - ImGui::GetTextLineHeight() - 10.0f);
 		ImGui::GetForegroundDrawList()->AddText(pos, _status_error ? (_prefs.light_theme ? IM_COL32(190, 40, 30, 255) : IM_COL32(240, 110, 100, 255)) : ImGui::GetColorU32(ImGuiCol_Text, 0.8f), _status.c_str());
 	}
 
@@ -404,13 +564,43 @@ namespace ui
 					languages = Spell::languages();
 				if (w::combo("##language", languages, _presentation.language))
 					touch();
+				w::row(TR("PROP_LAYOUT"));
+				const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE") };
+				int layout = (int)_presentation.layout;
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo("##layout", &layout, layouts, IM_ARRAYSIZE(layouts)))
+					set_layout((model::LayoutKind)layout);
+				const model::LayoutKind kind = _presentation.layout;
+				if (kind == model::LayoutKind::Snake || kind == model::LayoutKind::Grid)
+				{
+					double columns = _presentation.layout_columns;
+					w::row(TR("PROP_COLUMNS"));
+					if (w::number("##columns", columns, 0.1f, 0.0, 100.0, columns > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
+						_presentation.layout_columns = (int)columns, touch();
+				}
+				if (kind != model::LayoutKind::Free)
+				{
+					double spacing = _presentation.layout_spacing;
+					w::row(TR("PROP_SPACING"));
+					if (w::number("##spacing", spacing, 0.01f, 0.5, 10.0, "%.2f"))
+						_presentation.layout_spacing = (float)spacing, touch();
+				}
+				w::row(TR("PROP_SLIDE_SHAPE"));
+				const char* shapes[] = { TR("SHAPE_DISC"), TR("SHAPE_SQUARE"), TR("SHAPE_NONE") };
+				int shape = (int)_presentation.slide_shape;
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo("##shape", &shape, shapes, IM_ARRAYSIZE(shapes)))
+					_presentation.slide_shape = (model::SlideShape)shape, touch();
 				w::row(TR("PROP_SLIDE_DIAMETER"));
 				if (w::number("##diameter", diameter, 1.0f, 100.0, 10000.0, "%.0f"))
 					_presentation.slide_diameter = (float)diameter, touch();
-				double radius = _presentation.wheel_radius;
-				w::row(TR("PROP_WHEEL_RADIUS"));
-				if (w::number("##radius", radius, 10.0f, 0.0, 1e6, radius > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
-					_presentation.wheel_radius = (float)radius, touch();
+				if (kind == model::LayoutKind::Wheel)
+				{
+					double radius = _presentation.wheel_radius;
+					w::row(TR("PROP_WHEEL_RADIUS"));
+					if (w::number("##radius", radius, 10.0f, 0.0, 1e6, radius > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
+						_presentation.wheel_radius = (float)radius, touch();
+				}
 				w::row(TR("PROP_SLIDE_COLOR"));
 				if (color_edit("##slide_color", _presentation.slide_color))
 					touch();
@@ -430,6 +620,38 @@ namespace ui
 					_presentation.ring = (float)ring, touch();
 				w::row(TR("PROP_RING_COLOR"));
 				if (color_edit("##ring_color", _presentation.ring_color))
+					touch();
+				// steps
+				w::row(TR("PROP_TRANSITION"));
+				const char* transitions[] = { TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE") };
+				int transition = std::max((int)_presentation.transition - 1, 0);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo("##transition", &transition, transitions, IM_ARRAYSIZE(transitions)))
+					_presentation.transition = (model::Transition)(transition + 1), touch();
+				double duration = _presentation.transition_duration;
+				w::row(TR("PROP_TRANSITION_DURATION"));
+				if (w::number("##transition_duration", duration, 0.01f, 0.05, 5.0, "%.2f s"))
+					_presentation.transition_duration = (float)duration, touch();
+				// highlight of the focused widget
+				double dim = _presentation.highlight_dim * 100.0, shadow = _presentation.highlight_shadow * 100.0, frame = _presentation.highlight_frame;
+				w::row(TR("PROP_HIGHLIGHT_DIM"));
+				if (w::number("##hl_dim", dim, 0.5f, 0.0, 100.0, dim > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
+					_presentation.highlight_dim = (float)dim / 100.0f, touch();
+				w::row(TR("PROP_HIGHLIGHT_SHADOW"));
+				if (w::number("##hl_shadow", shadow, 0.5f, 0.0, 100.0, shadow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
+					_presentation.highlight_shadow = (float)shadow / 100.0f, touch();
+				w::row(TR("PROP_HIGHLIGHT_FRAME"));
+				if (w::number("##hl_frame", frame, 0.2f, 0.0, 200.0, frame > 0.0 ? "%.0f" : TR("PROP_NONE")))
+					_presentation.highlight_frame = (float)frame, touch();
+				w::row(TR("PROP_HIGHLIGHT_FRAME_COLOR"));
+				if (color_edit("##hl_frame_color", _presentation.highlight_frame_color))
+					touch();
+				double glow = _presentation.highlight_glow * 100.0;
+				w::row(TR("PROP_HIGHLIGHT_GLOW"));
+				if (w::number("##hl_glow", glow, 0.2f, 0.0, 50.0, glow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
+					_presentation.highlight_glow = (float)glow / 100.0f, touch();
+				w::row(TR("PROP_HIGHLIGHT_GLOW_COLOR"));
+				if (color_edit("##hl_glow_color", _presentation.highlight_glow_color))
 					touch();
 				w::end_form();
 			}
@@ -533,6 +755,9 @@ namespace ui
 		_fit_pending = true;
 		_slide = _widget = -1;
 		_links_trusted = _trust_choice = false;
+		_scripts_allowed = _scripts_trusted = true;	// its scripts are the user's
+		pyscript::forget_all();
+		_step_key = nullptr;
 		reset_history();
 		_modified = false;
 		status(TR("MSG_NEW"));
@@ -558,10 +783,20 @@ namespace ui
 		_fit_pending = true;
 		_slide = _widget = -1;
 		_links_trusted = _trust_choice = false;
+		pyscript::forget_all();
+		_step_key = nullptr;
+		// scripts known by their hash run at once; the others wait for the review
+		_scripts_trusted = script_count() == 0 || _prefs.trusts(scripts_hash());
+		_scripts_allowed = _scripts_trusted;
+		_open_scripts_dialog = !_scripts_allowed;
+		_trust_scripts_choice = false;
+		if (script_count() > 0 && _scripts_trusted)
+			Logger::log("Scripts trusted: " + scripts_hash());
 		reset_history();
 		_modified = false;
 		_prefs.add_recent(folder);
 		save_preferences();
+		add_version("open");							// a change made outside Rondo becomes a version
 		Logger::log("Opened " + folder);
 		status(i18n::fmt(TR("MSG_OPENED"), folder.c_str()));
 		return true;
@@ -579,6 +814,8 @@ namespace ui
 			return false;
 		}
 		_modified = false;
+		trust_scripts();
+		add_version("save");
 		status(i18n::fmt(TR("MSG_SAVED"), _presentation.folder().c_str()));
 		return true;
 	}
@@ -603,6 +840,8 @@ namespace ui
 		}
 		_modified = false;
 		_prefs.add_recent(folder);
+		trust_scripts();
+		add_version("save");
 		save_preferences();
 		status(i18n::fmt(TR("MSG_SAVED"), folder.c_str()));
 		return true;
@@ -662,7 +901,7 @@ namespace ui
 			if (folder.empty() || !_presentation.save(folder, error))
 				std::printf("save failed: %s\n", error.c_str());
 			else
-				_modified = false;
+				_modified = false, add_version("save");
 		}
 		else if (name == "title")
 			_presentation.title = arg, touch();
@@ -677,7 +916,7 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Code; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Script; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));
@@ -712,6 +951,107 @@ namespace ui
 			set_light_theme(arg == "light");
 		else if (name == "about")
 			_open_about = true;
+		else if (name == "layout" && !arg.empty())
+		{
+			for (int k = 0; k <= (int)model::LayoutKind::Free; k++)
+				if (arg == model::Presentation::layout_name((model::LayoutKind)k))
+					set_layout((model::LayoutKind)k);
+		}
+		else if (name == "shape" && !arg.empty())
+		{
+			for (int k = 0; k <= (int)model::SlideShape::None; k++)
+				if (arg == model::Presentation::shape_name((model::SlideShape)k))
+					_presentation.slide_shape = (model::SlideShape)k, touch();
+		}
+		else if (name == "angle" && args.size() >= 4)
+		{
+			const int s = std::atoi(args[1].c_str()), k = std::atoi(args[2].c_str()) - 1;
+			if (s >= 1 && s <= (int)_presentation.slides.size() && k >= 0 && k < (int)_presentation.slides[s - 1].widgets.size())
+				_presentation.slides[s - 1].widgets[k]->angle = (float)std::atof(args[3].c_str()), touch();
+		}
+		else if (name == "highlight" && args.size() >= 4)
+		{
+			_presentation.highlight_dim = (float)std::atof(args[1].c_str());
+			_presentation.highlight_shadow = (float)std::atof(args[2].c_str());
+			_presentation.highlight_frame = (float)std::atof(args[3].c_str());
+			if (args.size() > 4)
+				_presentation.highlight_glow = (float)std::atof(args[4].c_str());
+			touch();
+		}
+		else if (name == "transition" && !arg.empty())
+		{
+			const model::Transition t = model::transition_from_name(arg, _presentation.transition);
+			if (t != model::Transition::Default)
+				_presentation.transition = t;
+			if (args.size() > 2)
+				_presentation.transition_duration = (float)std::atof(args[2].c_str());
+			touch();
+		}
+		else if (name == "exportpdf" && !arg.empty())
+			export_pdf(arg, args.size() > 2 && args[2] == "slides");
+		else if (name == "addshape" && args.size() >= 7)
+		{
+			// addshape SLIDE KIND X Y W H [ANGLE]
+			const int s = std::atoi(arg.c_str()) - 1;
+			if (s >= 0 && s < (int)_presentation.slides.size())
+			{
+				auto shape = std::make_unique<model::ShapeWidget>();
+				for (int k = 0; k <= (int)model::ShapeWidget::Kind::Freehand; k++)
+					if (args[2] == model::ShapeWidget::kind_name((model::ShapeWidget::Kind)k))
+						shape->kind = (model::ShapeWidget::Kind)k;
+				shape->frame = { (float)std::atof(args[3].c_str()), (float)std::atof(args[4].c_str()), (float)std::atof(args[5].c_str()), (float)std::atof(args[6].c_str()) };
+				if (args.size() > 7)
+					shape->angle = (float)std::atof(args[7].c_str());
+				_presentation.slides[s].widgets.push_back(std::move(shape));
+				touch();
+			}
+		}
+		else if (name == "scriptcode" && args.size() >= 4)
+		{
+			const int s = std::atoi(arg.c_str()) - 1, k = std::atoi(args[2].c_str()) - 1;
+			std::string code;
+			if (s >= 0 && s < (int)_presentation.slides.size() && k >= 0 && k < (int)_presentation.slides[s].widgets.size()
+				&& _presentation.slides[s].widgets[k]->type() == model::WidgetType::Script && read_text(args[3], code))
+				static_cast<model::ScriptWidget&>(*_presentation.slides[s].widgets[k]).code = code, touch();
+		}
+		else if (name == "scripts")
+		{
+			if (arg == "allow" || arg == "deny" || arg == "trust")
+			{
+				_scripts_allowed = arg != "deny", _open_scripts_dialog = false, _close_scripts_dialog = true;
+				if (arg == "trust")
+					_scripts_trusted = true, trust_scripts(), save_preferences();
+			}
+			else
+				_open_scripts_dialog = true;
+		}
+		else if (name == "scriptrecord" && args.size() >= 3)
+		{
+			const int s = std::atoi(arg.c_str()) - 1, k = std::atoi(args[2].c_str()) - 1;
+			if (s >= 0 && s < (int)_presentation.slides.size() && k >= 0 && k < (int)_presentation.slides[s].widgets.size())
+			{
+				_step_key = _presentation.slides[s].widgets[k].get();
+				_step = 0;
+				pyscript::record(_step_key);
+			}
+		}
+		else if (name == "historywindow")
+			_show_history = !_show_history, _scroll_steps = true;
+		else if (name == "copy" || name == "cut")
+			copy_selection(name == "cut");
+		else if (name == "paste")
+			paste();
+		else if (name == "welcome")
+		{
+			_prefs.welcome_done = arg == "done";
+			save_preferences();
+		}
+		else if (name == "scriptstep" && !arg.empty())
+			_step = std::atoi(arg.c_str()) - 1;
+		else if (name == "pen")
+			_drawing = !_drawing;
+		else if (name == "columns" && !arg.empty())
+			_presentation.layout_columns = std::atoi(arg.c_str()), touch();
 		else if (name == "presenter")
 			toggle_presenter();
 		else if (name == "presentershot" && !arg.empty())

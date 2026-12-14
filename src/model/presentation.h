@@ -14,16 +14,27 @@
 
 namespace model
 {
+	// Where the slides go: on a wheel around the title, along an S path, on a line, on a grid, or where the author puts them
+	enum class LayoutKind { Wheel, Snake, Line, Grid, Free };
+	// What is drawn under the widgets of a slide; with None only the widgets are seen
+	enum class SlideShape { Disc, Square, None };
+
 	struct Slide
 	{
 		std::string title;
 		std::string notes;							// speaker notes, shown on the presenter screen only
+		// centre in world units, used by the free layout once the slide was placed
+		float x = 0.0f, y = 0.0f;
+		bool placed = false;
+		Transition transition = Transition::Default;	// to reach the slide, and its widgets that have none
 		std::vector<std::unique_ptr<Widget>> widgets;	// in navigation order
 
 		Slide() = default;
 		Slide(Slide&&) = default;
 		Slide& operator=(Slide&&) = default;
 		Slide clone() const;
+		static Slide from_json(const json::Value& value);
+		json::Value to_json() const;
 	};
 
 	class Presentation
@@ -35,16 +46,33 @@ namespace model
 
 		std::string title;
 		std::string language = "fr";				// of the texts, for spelling and grammar: "fr", "en_US"...
-		// A slide is a disc; widgets are placed in the square around it (slide units, origin at its top left corner)
+		LayoutKind layout = LayoutKind::Wheel;
+		int layout_columns = 0;						// slides per row of the S path and of the grid; 0 = automatic
+		float layout_spacing = 1.25f;				// distance between the centres of neighbour slides, in diameters
+		SlideShape slide_shape = SlideShape::Disc;
+		// Widgets are placed in the square around a slide (slide units, origin at its top left corner)
 		float slide_diameter = 1200.0f;
 		float wheel_radius = 0.0f;					// distance from the centre of the wheel to the centre of a slide; 0 = automatic
 		uint32_t slide_color = 0x2A2E38FF;			// background of the slides, 0xRRGGBBAA
 		uint32_t title_color = 0xEBEBF0FF;			// title of the presentation, at the centre of the wheel
 		float slide_border = 8.0f;					// width of the circle drawn around each slide, slide units; 0 = none
 		uint32_t slide_border_color = 0x000000FF;
-		float ring = 28.0f;							// width of the circle linking the slides through their centres; 0 = none
+		float ring = 28.0f;							// width of the link between the slides, along the layout; 0 = none
 		uint32_t ring_color = 0x454B5AFF;
+		// Highlight of the focused widget, outside the creation mode: the rest is dimmed, the widget lifted on a card
+		// with a shadow, and framed
+		float highlight_dim = 0.5f;					// opacity of the veil over the rest, 0..1; 0 = none
+		float highlight_shadow = 0.6f;				// strength of the card and its shadow, 0..1; 0 = none
+		float highlight_frame = 0.0f;				// width of the frame, slide units; 0 = none
+		uint32_t highlight_frame_color = 0x5AA0FFFF;
+		float highlight_glow = 0.0f;				// size of the glow around the widget, fraction of the mean of its sides; 0 = none
+		uint32_t highlight_glow_color = 0xFFC84AFF;	// golden
+		Transition transition = Transition::Fly;	// of the steps that have none of their own (never Default)
+		float transition_duration = 0.7f;			// seconds, of the fade and the page; the flight follows the preferences
 		std::vector<Slide> slides;
+
+		static const char* layout_name(LayoutKind kind);
+		static const char* shape_name(SlideShape shape);
 
 		// Folder of the presentation; empty while it was never saved
 		const std::string& folder() const { return _folder; }

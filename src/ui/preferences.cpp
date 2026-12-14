@@ -7,6 +7,7 @@
 #include "imgui_widgets.h"
 #include "model/widget.h"
 #include <algorithm>
+#include <ctime>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
@@ -29,6 +30,10 @@ namespace ui
 		presenter_screen = root.flag("presenter_screen", presenter_screen);
 		light_theme = root.flag("light_theme", light_theme);
 		show_toolbar = root.flag("show_toolbar", show_toolbar);
+		welcome_done = root.flag("welcome_done", welcome_done);
+		reopen_last = root.flag("reopen_last", reopen_last);
+		log_docked = root.flag("log_docked", log_docked);
+		log_height = (float)root.num("log_height", log_height);
 		spell_check = root.flag("spell_check", spell_check);
 		grammar_check = root.flag("grammar_check", grammar_check);
 		grammar_ignored = root.str("grammar_ignored");
@@ -36,6 +41,10 @@ namespace ui
 		for (const json::Value& r : root.get("recent").items)
 			if (r.type == json::Value::String && (int)recent.size() < max_recent)
 				recent.push_back(r.string);
+		trusted_scripts.clear();
+		for (const json::Value& t : root.get("trusted_scripts").items)
+			if (t.type == json::Value::Object && t.str("hash").size() == 64)
+				trusted_scripts.push_back({ t.str("hash"), t.str("title"), t.str("date") });
 		return true;
 	}
 
@@ -44,13 +53,36 @@ namespace ui
 		json::Value r = json::Value::array();
 		for (const std::string& folder : recent)
 			r.add(json::Value::of(folder));
+		json::Value trusted = json::Value::array();
+		for (const TrustedScripts& t : trusted_scripts)
+		{
+			json::Value item = json::Value::object();
+			item.set("hash", t.hash).set("title", t.title).set("date", t.date);
+			trusted.add(std::move(item));
+		}
 		json::Value root = json::Value::object();
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
-			.set("presenter_screen", presenter_screen).set("light_theme", light_theme).set("show_toolbar", show_toolbar).set("spell_check", spell_check).set("grammar_check", grammar_check)
-			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r));
+			.set("presenter_screen", presenter_screen).set("light_theme", light_theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("log_docked", log_docked).set("log_height", log_height).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
+			.set("trusted_scripts", std::move(trusted));
 		return platform::write_text(path, json::dump(root) + "\n");
+	}
+
+	bool Preferences::trusts(const std::string& hash) const
+	{
+		return std::any_of(trusted_scripts.begin(), trusted_scripts.end(), [&](const TrustedScripts& t) { return t.hash == hash; });
+	}
+
+	void Preferences::trust(const std::string& hash, const std::string& title)
+	{
+		if (trusts(hash))
+			return;
+		const std::time_t now = std::time(nullptr);
+		char date[16];
+		std::strftime(date, sizeof(date), "%Y-%m-%d", std::localtime(&now));
+		trusted_scripts.push_back({ hash, title, date });
 	}
 
 	void Preferences::add_recent(const std::string& folder)
@@ -127,6 +159,8 @@ namespace ui
 					prefs.frame_margin = margin / 100.0;
 					changed = true;
 				}
+				w::row(TR("PREF_REOPEN_LAST"));
+				changed |= ImGui::Checkbox("##reopen", &prefs.reopen_last);
 				w::row(TR("PREF_PRESENTER_SCREEN"));
 				changed |= ImGui::Checkbox("##presenter", &prefs.presenter_screen);
 				w::row(TR("PREF_SPELL_CHECK"));
@@ -138,6 +172,27 @@ namespace ui
 				if (ImGui::Button(TR("BTN_RESTORE_RULES")))
 					prefs.grammar_ignored.clear(), changed = true;
 				ImGui::EndDisabled();
+				// scripts allowed for good, each one revoked by its button
+				w::row(TR("PREF_TRUSTED_SCRIPTS"));
+				if (prefs.trusted_scripts.empty())
+					ImGui::TextDisabled("%s", TR("PREF_TRUSTED_NONE"));
+				for (size_t i = 0; i < prefs.trusted_scripts.size(); i++)
+				{
+					const Preferences::TrustedScripts& t = prefs.trusted_scripts[i];
+					ImGui::PushID((int)i);
+					if (ImGui::SmallButton(TR("BTN_REVOKE")))
+					{
+						prefs.trusted_scripts.erase(prefs.trusted_scripts.begin() + i);
+						changed = true;
+						ImGui::PopID();
+						break;
+					}
+					ImGui::SameLine();
+					ImGui::Text("%s  %s", t.date.c_str(), t.title.empty() ? "-" : t.title.c_str());
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("SHA-256 %s", t.hash.c_str());
+					ImGui::PopID();
+				}
 				w::end_form();
 			}
 		}

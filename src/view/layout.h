@@ -1,0 +1,61 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Place of the slides in the world, in world units (y goes down), computed from the layout of the presentation: a wheel
+// centred on (0, 0) with slide 1 at the top and the next ones clockwise, an S path, a line, a grid, or the positions given
+// by the author. Also the link drawn between consecutive slides and the place of the title.
+
+#pragma once
+#ifndef _LAYOUT_H
+#define _LAYOUT_H
+
+#include "imgui.h"
+#include "model/presentation.h"
+#include <vector>
+
+namespace view
+{
+	// Piece of the link between two slides: a segment from a to b, or an arc of centre c and radius r from angle a0 to a1
+	// (radians, screen orientation: clockwise when y goes down)
+	struct LinkPiece
+	{
+		bool arc = false;
+		ImVec2 a{ 0.0f, 0.0f }, b{ 0.0f, 0.0f };
+		ImVec2 c{ 0.0f, 0.0f };
+		float r = 0.0f, a0 = 0.0f, a1 = 0.0f;
+	};
+
+	struct Layout
+	{
+		model::LayoutKind kind = model::LayoutKind::Wheel;
+		model::SlideShape shape = model::SlideShape::Disc;
+		float radius = 0.0f;						// wheel: from the centre of the wheel to the centre of a slide
+		float diameter = 0.0f;						// of a slide
+		std::vector<ImVec2> centers;				// centre of each slide
+		ImVec2 bounds_min{ 0.0f, 0.0f }, bounds_max{ 0.0f, 0.0f };	// slides and title
+		// title: centre, width available and largest text size
+		ImVec2 title_center{ 0.0f, 0.0f };
+		float title_room = 0.0f, title_size = 0.0f;
+		// link between consecutive slides, already cut at the edge of the slides when they hide it
+		std::vector<LinkPiece> links;
+		bool links_over_slides = false;				// discs: drawn after the slides, over the corners which mask the widgets
+
+		static Layout compute(const model::Presentation& p);
+
+		// Square around a slide: the frame of reference of its widgets
+		ImVec2 slide_min(int i) const { return ImVec2(centers[i].x - diameter * 0.5f, centers[i].y - diameter * 0.5f); }
+		ImVec2 slide_max(int i) const { return ImVec2(centers[i].x + diameter * 0.5f, centers[i].y + diameter * 0.5f); }
+		// World rectangle of a widget frame
+		ImVec2 widget_min(int slide, const model::Rect& r) const { const ImVec2 o = slide_min(slide); return ImVec2(o.x + r.x, o.y + r.y); }
+		ImVec2 widget_max(int slide, const model::Rect& r) const { const ImVec2 o = slide_min(slide); return ImVec2(o.x + r.x + r.w, o.y + r.y + r.h); }
+		// Centre of a widget frame, and its corners turned by the angle of the widget (top left, top right, bottom right,
+		// bottom left), in world units
+		ImVec2 widget_center(int slide, const model::Rect& r) const { const ImVec2 o = slide_min(slide); return ImVec2(o.x + r.x + r.w * 0.5f, o.y + r.y + r.h * 0.5f); }
+		void widget_corners(int slide, const model::Widget& w, ImVec2 out[4]) const;
+		// Slide holding a world point (its disc, or its square for the other shapes), the last one first; -1 if none
+		int slide_at(const ImVec2& world) const;
+		// Widget of a slide whose frame holds a world point, the last drawn (the top one) first; -1 if none
+		int widget_at(const model::Presentation& p, int slide, const ImVec2& world) const;
+	};
+}
+
+#endif

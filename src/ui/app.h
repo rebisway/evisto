@@ -10,11 +10,14 @@
 #include "imgui_app.h"
 #include "model/presentation.h"
 #include "ui/preferences.h"
+#include "script/pyscript.h"
 #include "ui/prose_field.h"
 #include "view/camera.h"
 #include "view/renderer.h"
 #include "view/textures.h"
-#include "view/wheel.h"
+#include "view/layout.h"
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -32,6 +35,13 @@ namespace ui
 		// | edit (creation mode on/off) | select SLIDE [WIDGET] | widget (properties window) | undo | redo
 		// | editgrab (the next drags act as Ctrl+Shift drags) | presenter (presenter screen on/off)
 		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
+		// | layout wheel|snake|line|grid|free | shape disc|square|none | columns N
+		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW] (veil, shadow, glow 0..1, frame width)
+		// | transition fly|fade|page [SECONDS] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide)
+		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
+		// | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
+		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
+		// | welcome show|done | historywindow | copy | cut | paste
 		bool command(const std::vector<std::string>& args) override;
 
 	private:
@@ -47,6 +57,8 @@ namespace ui
 		void apply_theme();
 		// Animated move to the whole wheel
 		void overview(bool animated);
+		// Changes the layout; the free layout keeps the places the slides have in the current one
+		void set_layout(model::LayoutKind kind);
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
 		void click(const ImVec2& screen);
 		// Animated move to a slide (widget -1: the whole slide) or one of its widgets; it becomes the current position
@@ -72,6 +84,9 @@ namespace ui
 		void toolbar();
 		// The log file, read again when it changes; filter, errors only, clear
 		void log_window();
+		void log_contents(bool docked);
+		// Height taken at the bottom of the window by the docked log; 0 when it is free or hidden
+		float log_dock_height() const;
 
 		// ---- Icon and About box (app_about.cpp) ----
 		static void set_icon(GLFWwindow* window);
@@ -97,9 +112,22 @@ namespace ui
 		bool edit_input();
 		// Outline and handles of the selected widget
 		void draw_selection(ImDrawList* dl);
+		// Screen position of the rotation knob of a widget of the selected slide
+		ImVec2 knob_position(const model::Widget& widget) const;
 		model::Widget* selected_widget();
 		// New widget of a type on the selected slide, centred; images ask for a file
-		void add_widget(model::WidgetType type);
+		// `shape`: the kind of a new shape widget
+		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle);
+		// Pen of the creation mode: a drag on a slide draws a free shape
+		bool _drawing = false;
+		uint32_t _pen_color = 0xFFC84AFF;
+		float _pen_width = 10.0f;					// slide units
+		std::vector<ImVec2> _stroke;				// world points of the stroke being drawn
+		int _stroke_slide = -1;
+		// Handles the pen; true when it took the mouse
+		bool pen_input();
+		// Ends the stroke: a freehand shape widget on its slide
+		void finish_stroke();
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
 		std::string import_image();
 		// Undo history: snapshots of the presentation as JSON. A change is recorded once no field is being edited, so a drag
@@ -131,7 +159,7 @@ namespace ui
 		bool _modified = false;
 
 		view::Camera _camera;
-		view::Wheel _wheel;
+		view::Layout _layout;
 		view::Textures _textures;
 		view::Renderer _renderer;
 		bool _fit_pending = true;					// show the whole wheel once the viewport is known
@@ -147,13 +175,65 @@ namespace ui
 		// all four = a move
 		enum Edge { Left = 1, Right = 2, Top = 4, Bottom = 8, Move = 15 };
 		int _grab = 0;
+		// A fade or a page running between two views (the camera is already on the new one)
+		struct TransitionState
+		{
+			model::Transition kind = model::Transition::Fly;	// Fly: none running
+			view::View from;
+			double start = -1.0, duration = 0.0;	// start < 0: begins at the next frame
+			bool forward = true;					// page: the old view leaves to the left; back: the new one comes from the left
+		} _transition;
+		// Draws the transition running, or the view alone; returns false when none runs
+		bool draw_transition(ImDrawList* dl);
 		// creation mode: button pressed on a widget, which is grabbed once the mouse moves past the drag threshold
 		int _pending_grab = 0, _pending_slide = -1, _pending_widget = -1;
+		// free layout, creation mode: a drag on a slide outside its widgets moves the slide
+		static constexpr int SlideMove = 16;
+		// the knob above the selected widget turns it
+		static constexpr int Rotate = 32;
+		ImVec2 _grab_slide{ 0.0f, 0.0f };			// centre of the slide when its grab began
 		ImVec2 _grab_mouse{ 0.0f, 0.0f };
 		model::Rect _grab_frame;
+		float _grab_angle = 0.0f;					// degrees, angle of the widget when its grab began
 		bool _script_grab = false;
-		std::vector<std::string> _undo, _redo;
+		// Steps of undo: a state of the presentation, named by the change which led to it
+		struct Step
+		{
+			std::string state, label, time;
+		};
+		static constexpr size_t max_undo = 200;
+		std::vector<Step> _undo, _redo;
 		std::string _state;							// the presentation as recorded last
+		std::string _state_label, _state_time;
+		std::string _next_label;					// name of the next step, instead of the one found by comparing
+		// Changes from one JSON state to another, one line each
+		std::vector<std::string> differences(const std::string& before, const std::string& after) const;
+		std::string change_label(const std::string& before, const std::string& after) const;
+		std::string undo_label() const;
+		std::string redo_label() const;
+		// Versions on disk, in the data folder: history/<hash of the folder of the presentation>/<date>_<kind>.json
+		std::string versions_folder() const;
+		void add_version(const char* kind);
+		void version_tick();
+		void restore_version(const std::string& file);
+		double _version_due = 0.0;
+		// Window of the history: steps and versions
+		void history_window();
+		// First start: language of the interface, Python found or not, reopening of the last presentation
+		void welcome_window();
+		void history_steps();
+		void history_versions();
+		bool _show_history = false;
+		bool _scroll_steps = true;
+		std::vector<std::string> _versions;			// files, newest first
+		std::string _versions_folder;
+		bool _versions_dirty = true;
+		int _version_selected = -1;
+		std::vector<std::string> _version_changes;
+		// Clipboard of slides and widgets, through the one of the system (other instances included)
+		void copy_selection(bool cut);
+		void paste();
+		bool clipboard_has_content() const;
 		bool _changed = false;						// changed since the last record
 		imgui_app::SecondWindow _presenter;
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
@@ -168,6 +248,37 @@ namespace ui
 		bool _show_preferences = false;
 		bool _show_properties = false;
 		bool _open_about = false;
+		// Windows of the live scripts, over their widgets
+		void script_windows();
+		bool _script_hover = false;					// last frame: the mouse over a script window but none of its controls
+		// Scripts run only once allowed: a presentation opened has them disabled until its scripts are reviewed
+		bool _scripts_allowed = true;
+		bool _open_scripts_dialog = false;
+		bool _close_scripts_dialog = false;			// answered by a test script
+		// The scripts are the user's or known by their hash: a save records the hash of their new version
+		bool _scripts_trusted = true;
+		bool _trust_scripts_choice = false;			// check box of the dialog
+		// SHA-256 of the code of every script, in their order
+		std::string scripts_hash() const;
+		void trust_scripts();
+		void scripts_dialog();
+		int script_count() const;
+		// Risks of a code, cached by code
+		const std::vector<pyscript::Finding>& script_findings(const std::string& code);
+		std::map<std::string, std::vector<pyscript::Finding>> _findings;
+		void findings_list(const std::vector<pyscript::Finding>& findings);
+		// Test section of the properties of a script: risks, pause, recording read step by step
+		void script_test(model::ScriptWidget& script);
+		const void* _step_key = nullptr;			// the script whose recording is read
+		int _step = 0;
+		// PDF export running: one page drawn per frame
+		struct Export;
+		std::shared_ptr<Export> _export;			// shared: the type is complete in app_export.cpp only
+		// Asks where to write when `path` is empty; `slides_only`: a page per slide instead of a page per step
+		void export_pdf(const std::string& path, bool slides_only);
+		void export_step();
+		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when OpenGL cannot
+		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);
 		bool _show_log = false;
 		std::vector<std::string> _log_lines;
 		ImGuiTextFilter _log_filter;

@@ -51,6 +51,13 @@ add_executable(rondo
 	src/ui/app_about.cpp
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp
+	src/ui/app_export.cpp
+	src/export/pdf.cpp
+	src/ui/app_script.cpp
+	src/ui/app_history.cpp
+	src/script/pyhost.cpp
+	src/common/sha256.cpp
+	src/script/pyscript.cpp
 	src/ui/preferences.cpp
 	src/ui/prose_field.cpp
 	src/view/camera.cpp
@@ -58,7 +65,7 @@ add_executable(rondo
 	src/view/highlight.cpp
 	src/view/renderer.cpp
 	src/view/textures.cpp
-	src/view/wheel.cpp)
+	src/view/layout.cpp)
 target_include_directories(rondo PRIVATE src)
 target_link_libraries(rondo PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 

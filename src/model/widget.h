@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace model
 {
@@ -22,12 +23,18 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code };
+	enum class WidgetType { Text, Image, Code, Shape, Script };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
 	enum class LinkKind { None, Url, File, Command };
 	const char* link_name(LinkKind kind);
+
+	// How the view reaches a step of the talk: the camera flies there, the new view fades in over the old one, or the
+	// old view slides away like a page and uncovers the new one. Default: the one of the slide, then of the presentation.
+	enum class Transition { Default, Fly, Fade, Page };
+	const char* transition_name(Transition t);
+	Transition transition_from_name(const std::string& name, Transition fallback);
 
 	class Widget
 	{
@@ -43,6 +50,8 @@ namespace model
 		json::Value to_json() const;
 
 		Rect frame{ 0.0f, 0.0f, 400.0f, 300.0f };
+		float angle = 0.0f;							// degrees, clockwise, around the centre of the frame
+		Transition transition = Transition::Default;	// to reach this widget
 		LinkKind link = LinkKind::None;
 		// Url: address; File: path, relative to the folder of the presentation or absolute; Command: command line,
 		// run in the folder of the presentation
@@ -101,6 +110,42 @@ namespace model
 		std::string code;
 		std::string language;						// name of the colouring (cpp, python...)
 		float size = 32.0f;							// slide units
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A drawn shape filling its frame. Lines and arrows cross the frame from the middle of its left edge to the middle
+	// of its right edge (the angle of the widget points them anywhere); a free drawing is a stroke through its points.
+	class ShapeWidget : public Widget
+	{
+	public:
+		enum class Kind { Rectangle, Ellipse, Line, Arrow, DoubleArrow, Freehand };
+		WidgetType type() const override { return WidgetType::Shape; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<ShapeWidget>(*this); }
+		static const char* kind_name(Kind k);
+
+		Kind kind = Kind::Rectangle;
+		uint32_t fill = 0x5AA0FF40;					// 0xRRGGBBAA; alpha 0 = no fill (closed shapes only)
+		uint32_t stroke = 0x5AA0FFFF;
+		float stroke_width = 8.0f;					// slide units; 0 = no outline
+		float radius = 0.0f;						// rounded corners of the rectangle, slide units
+		std::vector<Point> points;					// free drawing, as fractions of the frame
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+	// Python code drawing live controls and plots in the slide (see script/pyscript.h)
+	class ScriptWidget : public Widget
+	{
+	public:
+		WidgetType type() const override { return WidgetType::Script; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<ScriptWidget>(*this); }
+
+		std::string code;
+		float size = 22.0f;							// of the text of the controls, slide units
 
 	protected:
 		void read(const json::Value& value) override;

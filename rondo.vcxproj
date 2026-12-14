@@ -82,6 +82,13 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_about.cpp" />
     <ClCompile Include="src\ui\app_links.cpp" />
     <ClCompile Include="src\ui\app_tools.cpp" />
+    <ClCompile Include="src\ui\app_export.cpp" />
+    <ClCompile Include="src\export\pdf.cpp" />
+    <ClCompile Include="src\ui\app_script.cpp" />
+    <ClCompile Include="src\ui\app_history.cpp" />
+    <ClCompile Include="src\script\pyhost.cpp" />
+    <ClCompile Include="src\common\sha256.cpp" />
+    <ClCompile Include="src\script\pyscript.cpp" />
     <ClCompile Include="src\view\highlight.cpp" />
     <ClCompile Include="$(HunspellDir)\affentry.cxx"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="$(HunspellDir)\affixmgr.cxx"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
@@ -105,7 +112,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\view\fonts.cpp" />
     <ClCompile Include="src\view\renderer.cpp" />
     <ClCompile Include="src\view\textures.cpp" />
-    <ClCompile Include="src\view\wheel.cpp" />
+    <ClCompile Include="src\view\layout.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\imgui_app.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\bridge.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />
@@ -117,6 +124,11 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(ImGuiDir)\backends\imgui_impl_glfw.cpp" />
     <ClCompile Include="$(ImGuiDir)\backends\imgui_impl_opengl3.cpp" />
     <ClInclude Include="src\analysis\checker.h" />
+    <ClInclude Include="src\export\pdf.h" />
+    <ClInclude Include="src\script\pyhost.h" />
+    <ClInclude Include="src\common\sha256.h" />
+    <ClInclude Include="src\script\pyscript.h" />
+    <ClInclude Include="src\script\python_api.h" />
     <ClInclude Include="src\analysis\grammar.h" />
     <ClInclude Include="src\analysis\lexicon.h" />
     <ClInclude Include="src\analysis\pygrammar.h" />
@@ -136,7 +148,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\view\highlight.h" />
     <ClInclude Include="src\view\renderer.h" />
     <ClInclude Include="src\view\textures.h" />
-    <ClInclude Include="src\view\wheel.h" />
+    <ClInclude Include="src\view\layout.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="lang\fr-fr.txt" />

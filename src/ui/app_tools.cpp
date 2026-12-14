@@ -7,6 +7,8 @@
 #include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "imgui_internal.h"
+#include "script/pyhost.h"
+#include <algorithm>
 #include <filesystem>
 
 namespace platform = imgui_app::platform;
@@ -126,14 +128,49 @@ namespace ui
 		}
 
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y - 20.0f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 1.0f));
-		ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * 0.7f, vp->WorkSize.y * 0.35f), ImGuiCond_FirstUseEver);
-		const std::string title = std::string(TR("DLG_LOG")) + "###log";
-		if (!ImGui::Begin(title.c_str(), &_show_log))
+		if (_prefs.log_docked)
 		{
+			// a panel along the bottom of the window, in front of the others, whose top edge resizes it
+			const float h = log_dock_height();
+			ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x, vp->WorkPos.y + vp->WorkSize.y - h));
+			ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x, h));
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+			ImGui::Begin("###log_dock", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
+				| ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse);
+			ImGui::PopStyleVar();
+			ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+			const ImVec2 top = ImGui::GetCursorScreenPos();
+			ImGui::SetCursorScreenPos(ImVec2(top.x, ImGui::GetWindowPos().y));
+			ImGui::InvisibleButton("##splitter", ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetStyle().WindowPadding.y));
+			if (ImGui::IsItemHovered() || ImGui::IsItemActive())
+				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+			if (ImGui::IsItemActive())
+				_prefs.log_height = std::clamp(_prefs.log_height - ImGui::GetIO().MouseDelta.y, ImGui::GetFrameHeight() * 3.0f, vp->WorkSize.y * 0.8f);
+			if (ImGui::IsItemDeactivated())
+				save_preferences();
+			ImGui::SetCursorScreenPos(top);
+			log_contents(true);
 			ImGui::End();
 			return;
 		}
+		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y - 20.0f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 1.0f));
+		ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * 0.7f, vp->WorkSize.y * 0.35f), ImGuiCond_FirstUseEver);
+		const std::string title = std::string(TR("DLG_LOG")) + "###log";
+		if (ImGui::Begin(title.c_str(), &_show_log))
+			log_contents(false);
+		ImGui::End();
+	}
+
+	float App::log_dock_height() const
+	{
+		if (!_show_log || !_prefs.log_docked)
+			return 0.0f;
+		return std::min(_prefs.log_height, ImGui::GetMainViewport()->WorkSize.y * 0.8f);
+	}
+
+	// Buttons, filter and lines of the log, in the free window or the docked panel
+	void App::log_contents(bool docked)
+	{
 		if (ImGui::Button(TR("LOG_CLEAR")))
 		{
 			Logger::clear();
@@ -145,6 +182,24 @@ namespace ui
 		_log_filter.Draw(TR("LOG_FILTER"), ImGui::GetFontSize() * 16.0f);
 		ImGui::SameLine();
 		ImGui::Checkbox(TR("LOG_ERRORS_ONLY"), &_log_errors_only);
+		// right: the arrow docks the log at the bottom (down) or frees it (up); the docked panel has its close button
+		const float arrow = ImGui::GetFrameHeight();
+		const char* close = TR("BTN_CLOSE");
+		const float right = arrow + (docked ? ImGui::CalcTextSize(close).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x : 0.0f);
+		ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - right));
+		if (ImGui::ArrowButton("##dock", docked ? ImGuiDir_Up : ImGuiDir_Down))
+		{
+			_prefs.log_docked = !docked;
+			save_preferences();
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR(docked ? "LOG_FREE" : "LOG_DOCK"));
+		if (docked)
+		{
+			ImGui::SameLine();
+			if (ImGui::Button(close))
+				_show_log = false;
+		}
 		ImGui::Separator();
 
 		ImGui::BeginChild("##log_text", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
@@ -170,6 +225,58 @@ namespace ui
 		ImGui::PopFont();
 		ImGui::PopStyleVar();
 		ImGui::EndChild();
-		ImGui::End();
+	}
+
+	void App::welcome_window()
+	{
+		if (_prefs.welcome_done)
+			return;
+		if (!ImGui::IsPopupOpen("###welcome"))
+			ImGui::OpenPopup("###welcome");
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		const std::string title = std::string(TR("WELCOME_TITLE")) + "###welcome";
+		if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+			return;
+		const float wrap = ImGui::GetFontSize() * 34.0f;
+		ImGui::PushTextWrapPos(wrap);
+		ImGui::TextUnformatted(TR("WELCOME_TEXT"));
+		ImGui::Spacing();
+		ImGui::SeparatorText(TR("PREF_LANGUAGE"));
+		for (const auto& lang : i18n::languages())
+			if (ImGui::RadioButton(lang.second.c_str(), i18n::current() == lang.first))
+			{
+				_prefs.language = lang.first;
+				i18n::load(lang.first);
+			}
+
+		// Python, looked for once: the scripts of the slides and the grammar engine need it
+		ImGui::SeparatorText("Python");
+		static int found = -1;
+		static std::string reason;
+		if (found < 0)
+			found = pyhost::initialize(reason) ? 1 : 0;
+		if (found)
+			ImGui::TextColored(ImVec4(0.45f, 0.8f, 0.5f, 1.0f), "%s", i18n::fmt(TR("WELCOME_PYTHON_FOUND"), pyhost::version().c_str()).c_str());
+		else
+		{
+			ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WELCOME_PYTHON_MISSING"));
+			ImGui::TextDisabled("%s", reason.c_str());
+			if (ImGui::Button(TR("WELCOME_PYTHON_DOWNLOAD")))
+				platform::open_with_system("https://www.python.org/downloads/");
+		}
+
+		ImGui::SeparatorText(TR("WELCOME_START"));
+		ImGui::Checkbox(TR("PREF_REOPEN_LAST"), &_prefs.reopen_last);
+		ImGui::PopTextWrapPos();
+		ImGui::Spacing();
+		const float width = ImGui::GetFontSize() * 7.0f;
+		ImGui::SetCursorPosX((ImGui::GetWindowContentRegionMax().x - width) * 0.5f);
+		if (ImGui::Button("OK", ImVec2(width, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Enter))
+		{
+			_prefs.welcome_done = true;
+			save_preferences();
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndPopup();
 	}
 }

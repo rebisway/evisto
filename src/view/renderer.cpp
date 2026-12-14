@@ -132,6 +132,8 @@ namespace view
 					if (k.x != 0.0f || k.y != 0.0f)
 						return true;
 			}
+			if (w->angle != 0.0f)
+				return true;
 			const model::Rect& f = w->frame;
 			for (const ImVec2 k : { ImVec2(f.x, f.y), ImVec2(f.x + f.w, f.y), ImVec2(f.x + f.w, f.y + f.h), ImVec2(f.x, f.y + f.h) })
 				if ((k.x - r) * (k.x - r) + (k.y - r) * (k.y - r) > r * r)
@@ -140,18 +142,68 @@ namespace view
 		return false;
 	}
 
+	// Geometry added to the draw list since `vtx0` turned by `angle` (radians, clockwise) around `c`
+	static void turn_vertices(ImDrawList* dl, int vtx0, const ImVec2& c, float angle)
+	{
+		const float cs = std::cos(angle), sn = std::sin(angle);
+		for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
+		{
+			ImVec2& v = dl->VtxBuffer[i].pos;
+			const float x = v.x - c.x, y = v.y - c.y;
+			v = ImVec2(c.x + x * cs - y * sn, c.y + x * sn + y * cs);
+		}
+	}
+
+	// Draws with `draw` and turns the result by `angle` around `c`. The clip rectangles of the draw list stay upright, so the
+	// geometry is drawn unclipped (beyond the clipping its own pieces do on the CPU) and then clipped by `clip`, which
+	// should hold the turned result.
+	template <typename F>
+	static void turned(ImDrawList* dl, const ImVec2& c, float angle, const ImVec4& clip, F&& draw)
+	{
+		dl->PushClipRect(ImVec2(-1e7f, -1e7f), ImVec2(1e7f, 1e7f), false);
+		const int vtx0 = dl->VtxBuffer.Size, cmd0 = dl->CmdBuffer.Size - 1;
+		draw();
+		turn_vertices(dl, vtx0, c, angle);
+		for (int i = cmd0; i < dl->CmdBuffer.Size; i++)
+			dl->CmdBuffer[i].ClipRect = clip;
+		dl->PopClipRect();
+	}
+
 	Renderer::~Renderer()
 	{
 		for (auto& m : _markdown)
 			ImGuiMd::DestroyDocument(m.second.doc);
 	}
 
-	void Renderer::draw(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p, Textures& textures, uint32_t background)
+	void Renderer::draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
+		bool highlight)
 	{
-		draw_title(dl, cam, wheel, p);
-		for (int i = 0; i < (int)wheel.centers.size(); i++)
-			draw_slide(dl, cam, wheel, p, i, textures, to_imgui(background));
-		draw_ring(dl, cam, wheel, p);
+		if (cam.angle() != 0.0f)
+		{
+			// drawn upright over a square that covers the viewport whatever the angle, then turned
+			const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
+			const ImVec4 clip(std::max(vp.x, dl->GetClipRectMin().x), std::max(vp.y, dl->GetClipRectMin().y),
+				std::min(vp.x + vs.x, dl->GetClipRectMax().x), std::min(vp.y + vs.y, dl->GetClipRectMax().y));
+			turned(dl, ImVec2(vp.x + vs.x * 0.5f, vp.y + vs.y * 0.5f), cam.angle(), clip,
+				[&] { draw_world(dl, cam.upright(), layout, p, textures, background, highlight); });
+		}
+		else
+			draw_world(dl, cam, layout, p, textures, background, highlight);
+	}
+
+	void Renderer::draw_world(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
+		bool highlight)
+	{
+		_highlighting = highlight;
+		draw_title(dl, cam, layout, p);
+		if (!layout.links_over_slides)
+			draw_links(dl, cam, layout, p);
+		for (int i = 0; i < (int)layout.centers.size(); i++)
+			draw_slide(dl, cam, layout, p, i, textures, _background = to_imgui(background));
+		if (layout.links_over_slides)
+			draw_links(dl, cam, layout, p);
+		if (highlight)
+			draw_highlight(dl, cam, layout, p, textures);
 		// the widgets not drawn for a while (off screen, deleted) give back their parsed text
 		static constexpr int keep_ticks = 600;
 		if (++_tick % 60 == 0)
@@ -190,60 +242,67 @@ namespace view
 		return to_imgui(swap ? (light_default & ~0xFFu) | (rgba & 0xFFu) : rgba);
 	}
 
-	void Renderer::draw_title(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p)
+	void Renderer::draw_title(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p)
 	{
 		if (p.title.empty() || !_fonts.text)
 			return;
-		const float room = std::max(wheel.radius - wheel.diameter * 0.5f, wheel.diameter * 0.25f) * 2.0f * 0.85f;
+		const float room = layout.title_room;
+		const ImVec2 c = layout.title_center;
 		const float unit_width = _fonts.text->CalcTextSizeA(100.0f, FLT_MAX, 0.0f, p.title.c_str()).x / 100.0f;
-		const float size = std::min(wheel.diameter * 0.25f, room / std::max(unit_width, 1e-3f));
-		draw_lines(dl, cam, _fonts.text, size, ImVec2(-room * 0.5f, -size * 0.65f), ImVec2(room * 0.5f, size * 0.75f),
+		const float size = std::min(layout.title_size, room / std::max(unit_width, 1e-3f));
+		draw_lines(dl, cam, _fonts.text, size, ImVec2(c.x - room * 0.5f, c.y - size * 0.65f), ImVec2(c.x + room * 0.5f, c.y + size * 0.75f),
 			themed(p.title_color, default_title, light_title), p.title.c_str(), false, 1);
 	}
 
-	void Renderer::draw_ring(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p)
+	void Renderer::draw_links(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p)
 	{
-		const int n = (int)wheel.centers.size();
 		const float width = p.ring * cam.scale();
-		if (width < 0.5f || n < 2)
+		if (width < 0.5f || layout.links.empty())
 			return;
-		// the wheel is centred on the world origin; nothing to draw when the viewport is wholly outside the ring or inside its hole
-		const ImVec2 c = cam.to_screen(ImVec2(0.0f, 0.0f));
-		const float r = wheel.radius * cam.scale();
-		const ImVec2 lo = cam.viewport_pos(), hi(lo.x + cam.viewport_size().x, lo.y + cam.viewport_size().y);
-		const float nx = std::clamp(c.x, lo.x, hi.x) - c.x, ny = std::clamp(c.y, lo.y, hi.y) - c.y;
-		const float fx = std::max(std::abs(lo.x - c.x), std::abs(hi.x - c.x)), fy = std::max(std::abs(lo.y - c.y), std::abs(hi.y - c.y));
-		if (std::sqrt(nx * nx + ny * ny) > r + width || std::sqrt(fx * fx + fy * fy) < r - width)
-			return;
-		// arcs from the edge of a slide to the edge of the next one: drawn over the corners which mask the widgets, never over a slide.
-		// The circle meets the disc of a slide (centred on it) at half the angle 2 asin(d / 4R) on each side of its centre.
-		const float step = 2.0f * pi / n;
-		const float half = 2.0f * std::asin(std::min(1.0f, wheel.diameter / (4.0f * wheel.radius)));
-		if (step <= 2.0f * half)
-			return;												// the slides touch: no gap to link
 		const ImU32 col = themed(p.ring_color, default_ring, light_ring);
-		const int segments = std::max(4, circle_segments(r) / n);
-		for (int i = 0; i < n; i++)
+		const ImVec2 lo = cam.viewport_pos(), hi(lo.x + cam.viewport_size().x, lo.y + cam.viewport_size().y);
+		for (const LinkPiece& piece : layout.links)
 		{
-			// slide i is at angle i * step clockwise from the top: screen angle i * step - pi/2 (y goes down)
-			const float a0 = i * step - pi * 0.5f + half, a1 = (i + 1) * step - pi * 0.5f - half;
-			dl->PathArcTo(c, r, a0, a1, segments);
+			if (!piece.arc)
+			{
+				const ImVec2 a = cam.to_screen(piece.a), b = cam.to_screen(piece.b);
+				if (std::max(a.x, b.x) + width < lo.x || std::min(a.x, b.x) - width > hi.x || std::max(a.y, b.y) + width < lo.y || std::min(a.y, b.y) - width > hi.y)
+					continue;
+				dl->AddLine(a, b, col, width);
+				continue;
+			}
+			// nothing to draw when the viewport is wholly outside the circle of the arc or inside its hole
+			const ImVec2 c = cam.to_screen(piece.c);
+			const float r = piece.r * cam.scale();
+			const float nx = std::clamp(c.x, lo.x, hi.x) - c.x, ny = std::clamp(c.y, lo.y, hi.y) - c.y;
+			const float fx = std::max(std::abs(lo.x - c.x), std::abs(hi.x - c.x)), fy = std::max(std::abs(lo.y - c.y), std::abs(hi.y - c.y));
+			if (std::sqrt(nx * nx + ny * ny) > r + width || std::sqrt(fx * fx + fy * fy) < r - width)
+				continue;
+			const int segments = std::max(4, (int)(circle_segments(r) * std::fabs(piece.a1 - piece.a0) / (2.0f * pi)));
+			dl->PathArcTo(c, r, piece.a0, piece.a1, segments);
 			dl->PathStroke(col, ImDrawFlags_None, width);
 		}
 	}
 
-	void Renderer::draw_slide(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p, int index, Textures& textures,
+	void Renderer::draw_slide(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, Textures& textures,
 		ImU32 background)
 	{
-		const ImVec2 a = cam.to_screen(wheel.slide_min(index)), b = cam.to_screen(wheel.slide_max(index));
+		const ImVec2 a = cam.to_screen(layout.slide_min(index)), b = cam.to_screen(layout.slide_max(index));
 		if (outside(a, b, cam.viewport_pos(), cam.viewport_size()))
 			return;
-		const ImVec2 center = cam.to_screen(wheel.centers[index]);
-		const float r = wheel.diameter * 0.5f * cam.scale();
+		const ImVec2 center = cam.to_screen(layout.centers[index]);
+		const float r = layout.diameter * 0.5f * cam.scale();
 		const ImU32 color = themed(p.slide_color, default_slide, light_slide);
-		disc(dl, cam, center, r, color);
+		const model::SlideShape shape = layout.shape;
+		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
+		if (shape == model::SlideShape::Disc)
+			disc(dl, cam, center, r, color);
+		else if (shape == model::SlideShape::Square)
+			// clamped to the viewport: at a strong zoom the square is far larger than the screen
+			dl->AddRectFilled(ImVec2(std::max(a.x, vp.x - 1.0f), std::max(a.y, vp.y - 1.0f)),
+				ImVec2(std::min(b.x, vp.x + vs.x + 1.0f), std::min(b.y, vp.y + vs.y + 1.0f)), color);
 
-		// nothing of the slide goes beyond its square; mask_outside covers the rest outside the disc
+		// nothing of the slide goes beyond its square; for a disc, mask_outside covers the rest outside it
 		dl->PushClipRect(a, b, true);
 		const model::Slide& slide = p.slides[index];
 		const int count = (int)slide.widgets.size();
@@ -252,42 +311,272 @@ namespace view
 		{
 			// in the order of the slide, the focused widget last: it comes in front of the ones it overlaps
 			const int n = focus < 0 ? k : k < focus ? k : k + 1 < count ? k + 1 : focus;
-			const auto& w = slide.widgets[n];
-			const ImVec2 lo = wheel.widget_min(index, w->frame), hi = wheel.widget_max(index, w->frame);
-			if (outside(cam.to_screen(lo), cam.to_screen(hi), cam.viewport_pos(), cam.viewport_size()) && w->type() != model::WidgetType::Image)
-				continue;										// an image may be rotated or distorted beyond its frame
-			switch (w->type())
-			{
-			case model::WidgetType::Text:
-			{
-				draw_markdown(dl, cam, static_cast<const model::TextWidget&>(*w), lo, hi, p, textures);
-				break;
-			}
-			case model::WidgetType::Image:
-				draw_image(dl, cam, lo, hi, static_cast<const model::ImageWidget&>(*w), p, textures);
-				break;
-			case model::WidgetType::Code:
-			{
-				draw_code(dl, cam, static_cast<const model::CodeWidget&>(*w), lo, hi);
-				break;
-			}
-			}
+			if (_highlighting && index == _hl_slide && n == _hl_widget && _hl_amount > 0.0f)
+				continue;										// drawn above the veil by draw_highlight
+			draw_placed(dl, cam, layout, p, index, n, textures);
 		}
 		dl->PopClipRect();
-		if (overflows(slide, wheel.diameter))
+		if (shape == model::SlideShape::None)
+			return;												// only the widgets
+		if (shape == model::SlideShape::Disc && overflows(slide, layout.diameter))
 			mask_outside(dl, cam, center, r, background, color);
-		// circle around the slide, inside its disc (thinner than half a pixel: not drawn)
+		// edge of the slide, inside it (thinner than half a pixel: not drawn)
 		const float border = p.slide_border * cam.scale();
-		if (border >= 0.5f)
+		if (border >= 0.5f && shape == model::SlideShape::Disc)
 			dl->AddCircle(center, r - border * 0.5f, to_imgui(p.slide_border_color), circle_segments(r), border);
+		else if (border >= 0.5f)
+			dl->AddRect(ImVec2(a.x + border * 0.5f, a.y + border * 0.5f), ImVec2(b.x - border * 0.5f, b.y - border * 0.5f),
+				to_imgui(p.slide_border_color), 0.0f, 0, border);
 
 		// number of the slide, discreet, at the bottom of the disc
 		char number[16];
 		snprintf(number, sizeof(number), "%d", index + 1);
-		const ImVec2 sc = wheel.centers[index];
-		const float ns = wheel.diameter * 0.035f, y = sc.y + wheel.diameter * 0.5f - ns * 2.2f;
+		const ImVec2 sc = layout.centers[index];
+		const float ns = layout.diameter * 0.035f, y = sc.y + layout.diameter * 0.5f - ns * 2.2f;
 		draw_lines(dl, cam, _fonts.text, ns, ImVec2(sc.x - ns * 3.0f, y), ImVec2(sc.x + ns * 3.0f, y + ns * 1.4f),
 			IM_COL32(150, 155, 170, 160), number, false, 1);
+	}
+
+	void Renderer::draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n,
+		Textures& textures)
+	{
+		const auto& w = p.slides[index].widgets[n];
+		const ImVec2 lo = layout.widget_min(index, w->frame), hi = layout.widget_max(index, w->frame);
+		if (w->angle == 0.0f)
+		{
+			if (outside(cam.to_screen(lo), cam.to_screen(hi), cam.viewport_pos(), cam.viewport_size()) && w->type() != model::WidgetType::Image)
+				return;											// an image may be rotated or distorted beyond its frame
+			draw_widget(dl, cam, *w, lo, hi, p, textures);
+			return;
+		}
+		// turned widget: drawn upright around its centre, then turned; clipped by the box of its turned frame
+		ImVec2 corners[4];
+		layout.widget_corners(index, *w, corners);
+		ImVec2 bmin(FLT_MAX, FLT_MAX), bmax(-FLT_MAX, -FLT_MAX);
+		for (const ImVec2& q : corners)
+		{
+			const ImVec2 s = cam.to_screen(q);
+			bmin = ImVec2(std::min(bmin.x, s.x), std::min(bmin.y, s.y)), bmax = ImVec2(std::max(bmax.x, s.x), std::max(bmax.y, s.y));
+		}
+		if (outside(bmin, bmax, cam.viewport_pos(), cam.viewport_size()) && w->type() != model::WidgetType::Image)
+			return;
+		const ImVec2 cmin = dl->GetClipRectMin(), cmax = dl->GetClipRectMax();
+		const ImVec4 clip(std::max(bmin.x, cmin.x), std::max(bmin.y, cmin.y), std::min(bmax.x, cmax.x), std::min(bmax.y, cmax.y));
+		turned(dl, cam.to_screen(layout.widget_center(index, w->frame)), w->angle * pi / 180.0f,
+			w->type() == model::WidgetType::Image ? ImVec4(cmin.x, cmin.y, cmax.x, cmax.y) : clip,
+			[&] { draw_widget(dl, cam, *w, lo, hi, p, textures); });
+	}
+
+	void Renderer::set_focus(int slide, int widget, bool highlight)
+	{
+		_focus_slide = slide, _focus_widget = widget;
+		// the highlight fades in on the focused widget, and out when the focus goes (or the widget changes)
+		const float step = ImGui::GetIO().DeltaTime / highlight_fade;
+		const bool wanted = highlight && slide >= 0 && widget >= 0;
+		if (wanted && (slide != _hl_slide || widget != _hl_widget))
+		{
+			if (_hl_amount <= 0.0f)
+				_hl_slide = slide, _hl_widget = widget;
+			else
+				_hl_amount = std::max(0.0f, _hl_amount - step * 2.0f);	// the previous one goes first, quickly
+			return;
+		}
+		_hl_amount = std::clamp(_hl_amount + (wanted ? step : -step), 0.0f, 1.0f);
+	}
+
+	void Renderer::draw_highlight(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures)
+	{
+		if (_hl_amount <= 0.0f || _hl_slide < 0 || _hl_slide >= (int)p.slides.size() || _hl_slide >= (int)layout.centers.size()
+			|| _hl_widget < 0 || _hl_widget >= (int)p.slides[_hl_slide].widgets.size())
+			return;
+		const float k = _hl_amount * _hl_amount * (3.0f - 2.0f * _hl_amount);	// smooth step
+		const model::Widget& w = *p.slides[_hl_slide].widgets[_hl_widget];
+		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
+
+		// veil over the rest, of the colour of the background
+		const ImU32 bg = _background;
+		if (p.highlight_dim > 0.0f)
+		{
+			const float a = std::clamp(p.highlight_dim, 0.0f, 1.0f) * k * (float)(bg >> IM_COL32_A_SHIFT & 0xFF);
+			dl->AddRectFilled(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), (bg & ~IM_COL32_A_MASK) | ((ImU32)a << IM_COL32_A_SHIFT));
+		}
+
+		// the turned frame, a margin around it (the card), in screen space
+		ImVec2 q[4];
+		layout.widget_corners(_hl_slide, w, q);
+		const ImVec2 c = cam.to_screen(layout.widget_center(_hl_slide, w.frame));
+		const float margin = std::min(w.frame.w, w.frame.h) * 0.04f * cam.scale();
+		auto grown = [&](const ImVec2 src[4], float by, ImVec2 out[4], const ImVec2& offset) {
+			for (int i = 0; i < 4; i++)
+			{
+				const ImVec2 s = cam.to_screen(src[i]);
+				const float dx = s.x - c.x, dy = s.y - c.y, len = std::max(std::sqrt(dx * dx + dy * dy), 1e-3f);
+				// along the diagonal: the corners move out by `by` on both axes of the widget
+				out[i] = ImVec2(s.x + dx / len * by * 1.41421f + offset.x, s.y + dy / len * by * 1.41421f + offset.y);
+			}
+		};
+		if (p.highlight_shadow > 0.0f)
+		{
+			// shadow: layers growing and fading, shifted down; then the card, a little lighter than the slide
+			const float strength = std::clamp(p.highlight_shadow, 0.0f, 1.0f) * k;
+			const float blur = std::max(margin * 3.0f, 2.0f);
+			const ImVec2 shift(0.0f, blur * 0.5f);
+			static constexpr int layers = 10;
+			for (int i = layers; i >= 1; i--)
+			{
+				ImVec2 s[4];
+				grown(q, margin + blur * i / layers, s, shift);
+				dl->AddConvexPolyFilled(s, 4, IM_COL32(0, 0, 0, (int)(255.0f * strength * 0.9f / layers)));
+			}
+			ImVec2 card[4];
+			grown(q, margin, card, ImVec2(0.0f, 0.0f));
+			const ImU32 slide = themed(p.slide_color, default_slide, light_slide);
+			const ImVec4 sc = ImGui::ColorConvertU32ToFloat4(slide);
+			const float lift = _light ? 1.0f : 0.06f;			// a light card stays white, a dark one is raised a little
+			const ImVec4 lifted(std::min(sc.x + lift, 1.0f), std::min(sc.y + lift, 1.0f), std::min(sc.z + lift, 1.0f), k);
+			dl->AddConvexPolyFilled(card, 4, ImGui::ColorConvertFloat4ToU32(lifted));
+		}
+
+		if (p.highlight_glow > 0.0f)
+		{
+			// glow: side by side rings of the colour around the card, more transparent outwards (quadratic falloff)
+			const float size = std::max(std::sqrt(w.frame.w * w.frame.h) * p.highlight_glow * cam.scale(), 2.0f);
+			const ImU32 col = to_imgui(p.highlight_glow_color);
+			const float base = (float)(col >> IM_COL32_A_SHIFT & 0xFF) * k;
+			const int rings = std::clamp((int)(size / 1.5f), 2, 24);
+			const float width = size / rings;
+			for (int i = 0; i < rings; i++)
+			{
+				ImVec2 g[4];
+				grown(q, margin + width * (i + 0.5f), g, ImVec2(0.0f, 0.0f));
+				const float f = 1.0f - (i + 0.5f) / rings;
+				dl->AddPolyline(g, 4, (col & ~IM_COL32_A_MASK) | ((ImU32)(base * 0.85f * f * f) << IM_COL32_A_SHIFT), ImDrawFlags_Closed, width + 0.5f);
+			}
+			if (p.highlight_shadow <= 0.0f)
+			{
+				// without a card the glow would show through a transparent widget: a card of the slide colour holds it
+				ImVec2 card[4];
+				grown(q, margin, card, ImVec2(0.0f, 0.0f));
+				const ImU32 slide = themed(p.slide_color, default_slide, light_slide);
+				dl->AddConvexPolyFilled(card, 4, (slide & ~IM_COL32_A_MASK) | ((ImU32)(255.0f * k) << IM_COL32_A_SHIFT));
+			}
+		}
+
+		// the widget itself, clipped by the viewport only
+		dl->PushClipRect(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), true);
+		draw_placed(dl, cam, layout, p, _hl_slide, _hl_widget, textures);
+		dl->PopClipRect();
+
+		const float frame = p.highlight_frame * cam.scale();
+		if (frame >= 0.5f)
+		{
+			ImVec2 f[4];
+			grown(q, margin + frame * 0.5f, f, ImVec2(0.0f, 0.0f));
+			const ImU32 col = to_imgui(p.highlight_frame_color);
+			const ImU32 faded = (col & ~IM_COL32_A_MASK) | ((ImU32)((col >> IM_COL32_A_SHIFT & 0xFF) * k) << IM_COL32_A_SHIFT);
+			dl->AddPolyline(f, 4, faded, ImDrawFlags_Closed, frame);
+		}
+	}
+
+	void Renderer::draw_widget(ImDrawList* dl, const Camera& cam, const model::Widget& w, const ImVec2& lo, const ImVec2& hi,
+		const model::Presentation& p, Textures& textures)
+	{
+		switch (w.type())
+		{
+		case model::WidgetType::Text:
+			draw_markdown(dl, cam, static_cast<const model::TextWidget&>(w), lo, hi, p, textures);
+			break;
+		case model::WidgetType::Image:
+			draw_image(dl, cam, lo, hi, static_cast<const model::ImageWidget&>(w), p, textures);
+			break;
+		case model::WidgetType::Code:
+			draw_code(dl, cam, static_cast<const model::CodeWidget&>(w), lo, hi);
+			break;
+		case model::WidgetType::Shape:
+			draw_shape(dl, cam, static_cast<const model::ShapeWidget&>(w), lo, hi);
+			break;
+		case model::WidgetType::Script:
+		{
+			// the panel under the live controls, which the application draws in a window of its own; alone where they
+			// are not drawn (export, presenter screen, turned or small widget)
+			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+			const float px = static_cast<const model::ScriptWidget&>(w).size * cam.scale();
+			dl->AddRectFilled(a, b, _light ? IM_COL32(228, 232, 240, 255) : IM_COL32(34, 38, 48, 255), px * 0.3f);
+			break;
+		}
+		}
+	}
+
+	void Renderer::draw_shape(ImDrawList* dl, const Camera& cam, const model::ShapeWidget& s, const ImVec2& lo, const ImVec2& hi)
+	{
+		using Kind = model::ShapeWidget::Kind;
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float width = s.stroke_width * cam.scale();
+		const ImU32 fill = to_imgui(s.fill), stroke = to_imgui(s.stroke);
+		const bool has_fill = (s.fill & 0xFF) != 0, has_stroke = width >= 0.3f && (s.stroke & 0xFF) != 0;
+		const float w = std::max(width, 1.0f);		// thinner strokes are drawn one pixel wide
+		switch (s.kind)
+		{
+		case Kind::Rectangle:
+		{
+			const float rounding = s.radius * cam.scale();
+			if (has_fill)
+				dl->AddRectFilled(a, b, fill, rounding);
+			if (has_stroke)
+			{
+				// the outline stays inside the frame
+				const float h = w * 0.5f;
+				dl->AddRect(ImVec2(a.x + h, a.y + h), ImVec2(b.x - h, b.y - h), stroke, std::max(rounding - h, 0.0f), 0, w);
+			}
+			break;
+		}
+		case Kind::Ellipse:
+		{
+			const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f), r((b.x - a.x) * 0.5f, (b.y - a.y) * 0.5f);
+			const int segments = circle_segments(std::max(r.x, r.y));
+			if (has_fill)
+				dl->AddEllipseFilled(c, r, fill, 0.0f, segments);
+			if (has_stroke)
+				dl->AddEllipse(c, ImVec2(std::max(r.x - w * 0.5f, 0.5f), std::max(r.y - w * 0.5f, 0.5f)), stroke, 0.0f, segments, w);
+			break;
+		}
+		case Kind::Line:
+		case Kind::Arrow:
+		case Kind::DoubleArrow:
+		{
+			const float y = (a.y + b.y) * 0.5f;
+			// heads: as long as three strokes are wide, at most a third of the line
+			const float head = std::min(std::max(w * 3.5f, 6.0f), (b.x - a.x) / 3.0f), half = head * 0.6f;
+			float x0 = a.x, x1 = b.x;
+			const ImU32 col = (s.stroke & 0xFF) ? stroke : fill;
+			if (s.kind != Kind::Line)
+			{
+				dl->AddTriangleFilled(ImVec2(b.x, y), ImVec2(b.x - head, y - half), ImVec2(b.x - head, y + half), col);
+				x1 = b.x - head * 0.9f;
+			}
+			if (s.kind == Kind::DoubleArrow)
+			{
+				dl->AddTriangleFilled(ImVec2(a.x, y), ImVec2(a.x + head, y + half), ImVec2(a.x + head, y - half), col);
+				x0 = a.x + head * 0.9f;
+			}
+			dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), col, w);
+			break;
+		}
+		case Kind::Freehand:
+		{
+			if (s.points.size() < 2 || !has_stroke)
+				break;
+			std::vector<ImVec2> pts(s.points.size());
+			for (size_t i = 0; i < pts.size(); i++)
+				pts[i] = ImVec2(a.x + (b.x - a.x) * s.points[i].x, a.y + (b.y - a.y) * s.points[i].y);
+			dl->AddPolyline(pts.data(), (int)pts.size(), stroke, ImDrawFlags_None, w);
+			// round joins and ends for thick strokes
+			if (w > 3.0f)
+				for (const ImVec2& p : pts)
+					dl->AddCircleFilled(p, w * 0.5f, stroke, std::clamp((int)w, 8, 24));
+			break;
+		}
+		}
 	}
 
 	void Renderer::draw_lines(ImDrawList* dl, const Camera& cam, ImFont* font, float size, const ImVec2& lo, const ImVec2& hi,

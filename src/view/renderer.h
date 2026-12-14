@@ -13,7 +13,7 @@
 #include "view/fonts.h"
 #include "view/highlight.h"
 #include "view/textures.h"
-#include "view/wheel.h"
+#include "view/layout.h"
 #include <string>
 #include <unordered_map>
 
@@ -37,20 +37,44 @@ namespace view
 		Renderer& operator=(const Renderer&) = delete;
 
 		// `background` (0xRRGGBBAA) is the colour behind the wheel: it masks what widgets put outside the disc of their slide
-		void draw(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p, Textures& textures, uint32_t background);
+		// `highlight` false: without the highlight of the focused widget (previews of the presenter screen)
+		void draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
+			bool highlight = true);
 		// Light theme: dark grey slides become light, light grey texts and titles become dark; coloured ones stay
 		void set_light(bool light) { _light = light; }
 		// The widget which has the focus is drawn above the other widgets of its slide (-1: none)
-		void set_focus(int slide, int widget) { _focus_slide = slide, _focus_widget = widget; }
+		// The focused widget, drawn last of its slide; with `highlight`, the highlight of the presentation fades in on it.
+		// Call once per frame of the main view.
+		void set_focus(int slide, int widget, bool highlight);
+		// The focus and its highlight as they stand, to draw another view (export) and come back
+		struct FocusState { int slide, widget, hl_slide, hl_widget; float hl_amount; };
+		FocusState focus_state() const { return { _focus_slide, _focus_widget, _hl_slide, _hl_widget, _hl_amount }; }
+		void restore_focus(const FocusState& s) { _focus_slide = s.slide, _focus_widget = s.widget, _hl_slide = s.hl_slide, _hl_widget = s.hl_widget, _hl_amount = s.hl_amount; }
+		// Focus at once, with its highlight whole (no fade)
+		void show_focus(int slide, int widget, bool highlight)
+		{
+			_focus_slide = slide, _focus_widget = widget;
+			_hl_slide = slide, _hl_widget = widget, _hl_amount = highlight && widget >= 0 ? 1.0f : 0.0f;
+		}
 
 	private:
 		// A colour of the presentation as drawn: in the light theme a grey as light (or dark) as `dark_default` becomes `light_default`
 		ImU32 themed(uint32_t rgba, uint32_t dark_default, uint32_t light_default) const;
 
-		void draw_title(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p);
+		void draw_title(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
 		// Circle linking the slides through their centres, drawn between them
-		void draw_ring(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p);
-		void draw_slide(ImDrawList* dl, const Camera& cam, const Wheel& wheel, const model::Presentation& p, int index, Textures& textures,
+		void draw_links(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
+		void draw_world(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
+			bool highlight);
+		// Widget `n` of a slide where the layout puts it, turned if it is
+		void draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n, Textures& textures);
+		// Veil, card, shadow and frame of the highlighted widget, and the widget over them
+		void draw_highlight(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures);
+		void draw_shape(ImDrawList* dl, const Camera& cam, const model::ShapeWidget& s, const ImVec2& lo, const ImVec2& hi);
+		// One widget in its frame [lo, hi] (world units), upright
+		void draw_widget(ImDrawList* dl, const Camera& cam, const model::Widget& w, const ImVec2& lo, const ImVec2& hi,
+			const model::Presentation& p, Textures& textures);
+		void draw_slide(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, Textures& textures,
 			ImU32 background);
 		// Lines of text in a world rectangle; `size` is the font size in world units
 		void draw_lines(ImDrawList* dl, const Camera& cam, ImFont* font, float size, const ImVec2& world_min, const ImVec2& world_max,
@@ -66,6 +90,11 @@ namespace view
 		Fonts _fonts;
 		bool _light = false;
 		int _focus_slide = -1, _focus_widget = -1;
+		static constexpr float highlight_fade = 0.35f;	// seconds
+		int _hl_slide = -1, _hl_widget = -1;			// the highlighted widget
+		float _hl_amount = 0.0f;						// 0..1, how far its highlight has faded in
+		ImU32 _background = 0;
+		bool _highlighting = true;						// the frame being drawn shows the highlight
 		// parsed markdown of the text widgets drawn lately, by widget
 		struct Markdown
 		{

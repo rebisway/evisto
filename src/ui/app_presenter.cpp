@@ -171,21 +171,22 @@ namespace ui
 		view::Camera cam;
 		cam.set_viewport(a, ImVec2(b.x - a.x, b.y - a.y));
 		const bool valid = slide >= 0 && slide < (int)_presentation.slides.size();
-		const ImVec2 lo = valid ? _wheel.slide_min(slide) : _wheel.bounds_min, hi = valid ? _wheel.slide_max(slide) : _wheel.bounds_max;
+		const ImVec2 lo = valid ? _layout.slide_min(slide) : _layout.bounds_min, hi = valid ? _layout.slide_max(slide) : _layout.bounds_max;
 		cam.set(cam.fit(lo, hi, 0.03f));
 		// the next position is a widget: it is framed itself, as the audience will see it
 		const auto* widgets = valid ? &_presentation.slides[slide].widgets : nullptr;
 		const bool has_widget = widgets && widget >= 0 && widget < (int)widgets->size();
 		if (has_widget && !highlight)
-			cam.set(cam.fit(_wheel.widget_min(slide, (*widgets)[widget]->frame), _wheel.widget_max(slide, (*widgets)[widget]->frame), 0.05f));
+			cam.set(cam.fit(_layout.widget_min(slide, (*widgets)[widget]->frame), _layout.widget_max(slide, (*widgets)[widget]->frame), 0.05f,
+				(*widgets)[widget]->angle));
 
 		dl->PushClipRect(a, b, true);
-		_renderer.draw(dl, cam, _wheel, _presentation, _textures, _prefs.background);
+		_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
 		// the current widget, outlined on its whole slide
 		if (has_widget && highlight)
 		{
 			const model::Rect& f = (*widgets)[widget]->frame;
-			dl->AddRect(cam.to_screen(_wheel.widget_min(slide, f)), cam.to_screen(_wheel.widget_max(slide, f)), highlight_color, 0.0f, 0, 2.0f);
+			dl->AddRect(cam.to_screen(_layout.widget_min(slide, f)), cam.to_screen(_layout.widget_max(slide, f)), highlight_color, 0.0f, 0, 2.0f);
 		}
 		dl->PopClipRect();
 	}
