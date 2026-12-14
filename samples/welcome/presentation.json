@@ -1,0 +1,300 @@
+{
+ "format": 1,
+ "title": "A tour of Rondo",
+ "language": "en_US",
+ "slide_diameter": 1200,
+ "slides": [
+  {
+   "title": "Welcome",
+   "notes": "Introduce the idea: the whole talk is one picture.\nZoom out at the end to show the path.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 150,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Rondo",
+     "size": 84,
+     "color": "#FFFFFFFF",
+     "align": "center",
+     "font": "DejaVuSans-Bold.ttf"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 170,
+      "y": 300,
+      "w": 860,
+      "h": 560
+     },
+     "markdown": "<img src=\"assets/rondo.png\" align=\"right\" width=\"34%\">Every slide is a **disc on a wheel**. Zoom out to see the whole talk, click a slide to frame it, click again to focus on a single element.\n\nThe arrow keys walk through the slides *and* their elements, in order.",
+     "size": 40,
+     "color": "#D8DCE4FF",
+     "align": "left"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 420,
+      "y": 1010,
+      "w": 360,
+      "h": 40
+     },
+     "markdown": "Zoom in: small details can hide here.",
+     "size": 9,
+     "color": "#FFCC66FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "Markdown",
+   "notes": "Text is laid out once: it wraps at the same words at any zoom.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 150,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Markdown",
+     "size": 84,
+     "color": "#FFFFFFFF",
+     "align": "center",
+     "font": "DejaVuSans-Bold.ttf"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 150,
+      "y": 290,
+      "w": 900,
+      "h": 700
+     },
+     "markdown": "## Rich text\n\n<img src=\"assets/chart.png\" align=\"left\" width=\"38%\">Headings, **bold**, *italic*, `inline code` and [links](https://example.com). Images float on the left or the right and the text flows around them, then takes the whole width again below.\n\n- lists and quotes\n- ~~strikethrough~~, tables\n\n> Sharp at any zoom level.",
+     "size": 36,
+     "color": "#D8DCE4FF",
+     "align": "left"
+    }
+   ]
+  },
+  {
+   "title": "Code",
+   "notes": "Ten languages are coloured.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 150,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Code",
+     "size": 84,
+     "color": "#FFFFFFFF",
+     "align": "center",
+     "font": "DejaVuSans-Bold.ttf"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 140,
+      "y": 300,
+      "w": 420,
+      "h": 500
+     },
+     "markdown": "Source code keeps its **syntax colours** and its layout.\n\nPick a language and a size; the colours follow the light or dark theme.",
+     "size": 36,
+     "color": "#D8DCE4FF",
+     "align": "left"
+    },
+    {
+     "type": "code",
+     "frame": {
+      "x": 600,
+      "y": 290,
+      "w": 480,
+      "h": 470
+     },
+     "language": "python",
+     "size": 26,
+     "code": "# Fibonacci numbers\ndef fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        yield a\n        a, b = b, a + b\n\nprint(list(fib(10)))"
+    }
+   ]
+  },
+  {
+   "title": "Images",
+   "notes": "Crop, rotate, perspective.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 150,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Images",
+     "size": 84,
+     "color": "#FFFFFFFF",
+     "align": "center",
+     "font": "DejaVuSans-Bold.ttf"
+    },
+    {
+     "type": "image",
+     "frame": {
+      "x": 230,
+      "y": 300,
+      "w": 740,
+      "h": 480
+     },
+     "file": "assets/chart.png",
+     "crop": {
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     },
+     "rotation": -4,
+     "corners": [
+      {
+       "x": 0.03,
+       "y": 0.0
+      },
+      {
+       "x": -0.02,
+       "y": 0.05
+      },
+      {
+       "x": 0.0,
+       "y": -0.03
+      },
+      {
+       "x": 0.0,
+       "y": 0.0
+      }
+     ],
+     "tooltip": "Images can be cropped, rotated and put in perspective"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 250,
+      "y": 830,
+      "w": 700,
+      "h": 90
+     },
+     "markdown": "Crop, rotate, put in perspective.",
+     "size": 36,
+     "color": "#D8DCE4FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "Presenter",
+   "notes": "Show the second screen: timer, clock, current and next steps, these notes.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 150,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Presenter screen",
+     "size": 84,
+     "color": "#FFFFFFFF",
+     "align": "center",
+     "font": "DejaVuSans-Bold.ttf"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 300,
+      "w": 800,
+      "h": 600
+     },
+     "markdown": "On a second monitor:\n\n- elapsed time and clock\n- the current step and the **next** one\n- your notes, in large type\n\nThe audience only sees the wheel.",
+     "size": 40,
+     "color": "#D8DCE4FF",
+     "align": "left"
+    }
+   ]
+  },
+  {
+   "title": "Writing",
+   "notes": "Spelling with Hunspell, grammar with grammar-engine.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 150,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Writing",
+     "size": 84,
+     "color": "#FFFFFFFF",
+     "align": "center",
+     "font": "DejaVuSans-Bold.ttf"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 300,
+      "w": 800,
+      "h": 600
+     },
+     "markdown": "While you write, **spelling** and **grammar** are checked as you type, with suggestions on right click.\n\nWidgets can open a web page, a file or run a demo with **Alt+click**, and show a tooltip.",
+     "size": 40,
+     "color": "#D8DCE4FF",
+     "align": "left"
+    }
+   ]
+  },
+  {
+   "title": "Thanks",
+   "notes": "Questions.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 150,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Thank you",
+     "size": 84,
+     "color": "#FFFFFFFF",
+     "align": "center",
+     "font": "DejaVuSans-Bold.ttf"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 420,
+      "w": 800,
+      "h": 200
+     },
+     "markdown": "Questions?",
+     "size": 72,
+     "color": "#FFCC66FF",
+     "align": "center"
+    }
+   ]
+  }
+ ]
+}

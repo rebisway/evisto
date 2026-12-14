@@ -1,0 +1,186 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The application: menu, files of the presentation, preferences, and the commands of the test scripts
+
+#pragma once
+#ifndef _APP_H
+#define _APP_H
+
+#include "analysis/checker.h"
+#include "imgui_app.h"
+#include "model/presentation.h"
+#include "ui/preferences.h"
+#include "ui/prose_field.h"
+#include "view/camera.h"
+#include "view/renderer.h"
+#include "view/textures.h"
+#include "view/wheel.h"
+#include <string>
+#include <vector>
+
+namespace ui
+{
+	class App : public imgui_app::Application
+	{
+	public:
+		// `folder`: presentation to open at the start, may be empty
+		App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder);
+
+		void frame() override;
+		// Script commands: new | open FOLDER | save [FOLDER] | title TEXT | add_slide [TITLE] | add_widget SLIDE TYPE
+		// | prefs | lang CODE | dump | overview | view CX CY SCALE | zoom FACTOR | next | prev | goto SLIDE [WIDGET]
+		// | edit (creation mode on/off) | select SLIDE [WIDGET] | widget (properties window) | undo | redo
+		// | editgrab (the next drags act as Ctrl+Shift drags) | presenter (presenter screen on/off)
+		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
+		bool command(const std::vector<std::string>& args) override;
+
+	private:
+		// What waits for the answer to "save the changes?"
+		enum class Pending { None, New, Open, Quit };
+
+		void shortcuts();
+		void menu_bar();
+		void canvas();
+		void canvas_input();
+		// Light or dark interface (and the default background of the wheel with it)
+		void set_light_theme(bool light);
+		void apply_theme();
+		// Animated move to the whole wheel
+		void overview(bool animated);
+		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
+		void click(const ImVec2& screen);
+		// Animated move to a slide (widget -1: the whole slide) or one of its widgets; it becomes the current position
+		void go_to(int slide, int widget);
+		// One step along the presentation: each slide whole, then its widgets in order, then the next slide. `dir` is +1 or -1.
+		void step(int dir);
+		// The position one step away from the current one; false at the ends
+		bool neighbour(int dir, int& slide, int& widget) const;
+		void status_bar();
+		void properties_window();
+		void unsaved_popup();
+
+		// ---- Links and tooltips of the widgets (app_links.cpp) ----
+		// The widget under a screen point, when its slide is large enough on screen to aim at widgets
+		const model::Widget* widget_under(const ImVec2& screen, int* slide, int* widget) const;
+		// Follows the link of a widget (a file or a command asks first); false when it has none
+		bool activate(int slide, int widget);
+		void run_link(const model::Widget& w);
+		// Tooltip of the widget under the mouse, confirmation box
+		void links_ui();
+
+		// ---- Bar of icons and log (app_tools.cpp) ----
+		void toolbar();
+		// The log file, read again when it changes; filter, errors only, clear
+		void log_window();
+
+		// ---- Icon and About box (app_about.cpp) ----
+		static void set_icon(GLFWwindow* window);
+		void about_window();
+
+		// ---- Presenter screen (app_presenter.cpp) ----
+		// Opens or closes the second window as the preferences ask, and draws it
+		void presenter();
+		void toggle_presenter();
+		// Contents of the second window: timer, current and next positions, notes
+		void presenter_ui();
+		// The wheel in a rectangle of the second window, framed on a slide (widget -1) or a widget
+		void presenter_view(const char* label, const ImVec2& pos, const ImVec2& size, int slide, int widget, bool highlight);
+
+		// ---- Creation mode (app_editor.cpp) ----
+		// Left panel: slides, then the widgets of the selected slide
+		void editor_panel();
+		// Properties of the selected widget, by type
+		void widget_window();
+		// Ctrl+Shift+left drag on the wheel: moves the widget under the mouse, or resizes the selected one by its edges.
+		// Returns true when it took the mouse this frame.
+		bool edit_input();
+		// Outline and handles of the selected widget
+		void draw_selection(ImDrawList* dl);
+		model::Widget* selected_widget();
+		// New widget of a type on the selected slide, centred; images ask for a file
+		void add_widget(model::WidgetType type);
+		// Asks for an image file and copies it into the assets; empty if cancelled or failed
+		std::string import_image();
+		// Undo history: snapshots of the presentation as JSON. A change is recorded once no field is being edited, so a drag
+		// or a typed text makes one step.
+		void reset_history();
+		void commit();
+		void undo();
+		void redo();
+		void restore(const std::string& state);
+
+		// Runs `action` now, or after the user answered the unsaved changes popup
+		void request(Pending action, const std::string& folder = "");
+		void run_pending();
+		void new_presentation();
+		bool open(const std::string& folder);
+		bool save();
+		bool save_as();
+		void ask_open();
+
+		void touch();								// the presentation changed
+		void status(const std::string& text, bool error = false);
+		void update_title();
+		void save_preferences();
+
+		imgui_app::Window& _window;
+		Preferences& _prefs;
+		std::string _prefs_path;
+		model::Presentation _presentation;
+		bool _modified = false;
+
+		view::Camera _camera;
+		view::Wheel _wheel;
+		view::Textures _textures;
+		view::Renderer _renderer;
+		bool _fit_pending = true;					// show the whole wheel once the viewport is known
+		bool _pressed = false;						// left button went down on the wheel
+		bool _dragged = false;						// ... and moved beyond the drag threshold: a pan, not a click
+		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
+
+		bool _editing = false;						// creation mode: panel of the slides and widget window
+		float _panel_width = 340.0f;
+		bool _show_widget = false;
+		view::FontCache _font_cache;
+		// grab of a widget by Ctrl+Shift: bits of the edges that follow the mouse, all four = a move
+		enum Edge { Left = 1, Right = 2, Top = 4, Bottom = 8, Move = 15 };
+		int _grab = 0;
+		ImVec2 _grab_mouse{ 0.0f, 0.0f };
+		model::Rect _grab_frame;
+		bool _script_grab = false;
+		std::vector<std::string> _undo, _redo;
+		std::string _state;							// the presentation as recorded last
+		bool _changed = false;						// changed since the last record
+		imgui_app::SecondWindow _presenter;
+		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
+		bool _presenter_failed = false;				// the second window could not be created: not retried
+		analysis::Checker _checker;
+		ProseField _markdown_field, _notes_field, _code_field;
+		bool text_editing() const;					// typing in a field: the shortcuts of the wheel and of the history are off
+
+		Pending _pending = Pending::None;
+		std::string _pending_folder;
+		bool _show_unsaved = false;
+		bool _show_preferences = false;
+		bool _show_properties = false;
+		bool _open_about = false;
+		bool _show_log = false;
+		std::vector<std::string> _log_lines;
+		ImGuiTextFilter _log_filter;
+		double _log_checked = 0.0;					// ImGui time the file was looked at last
+		long long _log_stamp = -1;					// write time of the file when it was read
+		bool _log_scroll = false, _log_errors_only = false;
+		bool _links_trusted = false;				// files and commands of this presentation run without asking, until another is opened
+		bool _trust_choice = false;					// check box of the confirmation
+		bool _open_confirm = false;
+		int _confirm_slide = -1, _confirm_widget = -1;					// the About box opens at the next frame
+		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit
+
+		std::string _status;
+		bool _status_error = false;
+		double _status_time = 0.0;
+		std::string _shown_title;					// title last given to the window
+	};
+}
+
+#endif

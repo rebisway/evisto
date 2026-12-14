@@ -1,0 +1,38 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Images as OpenGL textures, loaded on first use and kept until cleared. Textures have mipmaps: an image stays smooth
+// when the wheel is seen from far away.
+
+#pragma once
+#ifndef _TEXTURES_H
+#define _TEXTURES_H
+
+#include "imgui.h"
+#include <map>
+#include <string>
+
+namespace view
+{
+	struct Texture
+	{
+		unsigned int id = 0;						// 0 = the file could not be read
+		int width = 0, height = 0;
+		bool valid() const { return id != 0; }
+		ImTextureRef ref() const { return ImTextureRef((ImTextureID)(intptr_t)id); }
+	};
+
+	class Textures
+	{
+	public:
+		~Textures() { clear(); }
+		// Texture of an image file (absolute path); a failed load is remembered and not retried
+		const Texture& get(const std::string& path);
+		// Deletes every texture (needs the OpenGL context)
+		void clear();
+
+	private:
+		std::map<std::string, Texture> _cache;
+	};
+}
+
+#endif

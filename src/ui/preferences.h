@@ -1,0 +1,43 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Settings of the user, kept in preferences.json of the data folder, and their window
+
+#pragma once
+#ifndef _PREFERENCES_H
+#define _PREFERENCES_H
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace ui
+{
+	struct Preferences
+	{
+		static constexpr int max_recent = 10;
+
+		std::string language;						// empty = language of the system
+		float ui_font_size = 16.0f;					// pixels; applied at the next start
+		uint32_t background = 0x1A1C22FF;			// 0xRRGGBBAA behind the wheel
+		double animation_duration = 0.6;			// seconds of a camera move
+		double zoom_step = 1.2;						// factor of one wheel notch or one +/- key
+		double slide_click_threshold = 400.0;		// pixels: a slide narrower than this on screen is framed whole on click
+		double frame_margin = 0.05;					// fraction of the screen left around a framed slide or widget
+		bool presenter_screen = false;
+		bool light_theme = false;
+		bool show_toolbar = true;
+		bool spell_check = true;					// red wavy underlines in the text fields
+		bool grammar_check = true;					// blue wavy underlines
+		std::string grammar_ignored;				// grammar rules turned off, separated by commas				// second window with the notes, next widget and timer
+		std::vector<std::string> recent;			// folders of the presentations opened lately, most recent first
+
+		bool load(const std::string& path);
+		bool save(const std::string& path) const;
+		void add_recent(const std::string& folder);
+	};
+
+	// Window of the preferences; returns true when a value changed (the caller saves). `open` is cleared when the window is closed.
+	bool preferences_window(Preferences& prefs, bool& open);
+}
+
+#endif

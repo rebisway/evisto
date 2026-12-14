@@ -1,0 +1,8 @@
+CLAUDE.md
+state.md
+build/
+build-vs/
+bin/
+*.user
+.vs/
+dist/

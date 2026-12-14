@@ -1,0 +1,131 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Links of the widgets: Alt+click opens a URL, opens a file or runs a command; tooltips of the widgets.
+// A file or a command comes from the presentation, which may come from someone else: it is confirmed first, once per opening.
+
+#include "ui/app.h"
+#include "common/i18n.h"
+#include "common/logger.h"
+#include "imgui_app_platform.h"
+
+namespace platform = imgui_app::platform;
+
+namespace ui
+{
+	const model::Widget* App::widget_under(const ImVec2& screen, int* slide_out, int* widget_out) const
+	{
+		const ImVec2 world = _camera.to_world(screen);
+		const int slide = _wheel.slide_at(world);
+		if (slide < 0 || _wheel.diameter * _camera.scale() < (float)_prefs.slide_click_threshold)
+			return nullptr;
+		const int widget = _wheel.widget_at(_presentation, slide, world);
+		if (widget < 0)
+			return nullptr;
+		if (slide_out)
+			*slide_out = slide;
+		if (widget_out)
+			*widget_out = widget;
+		return _presentation.slides[slide].widgets[widget].get();
+	}
+
+	bool App::activate(int slide, int widget)
+	{
+		if (slide < 0 || slide >= (int)_presentation.slides.size() || widget < 0 || widget >= (int)_presentation.slides[slide].widgets.size())
+			return false;
+		const model::Widget& w = *_presentation.slides[slide].widgets[widget];
+		if (w.link == model::LinkKind::None || w.target.empty())
+			return false;
+		if (w.link != model::LinkKind::Url && !_links_trusted)
+		{
+			_confirm_slide = slide;
+			_confirm_widget = widget;
+			_open_confirm = true;
+			return true;
+		}
+		run_link(w);
+		return true;
+	}
+
+	void App::run_link(const model::Widget& w)
+	{
+		bool ok = false;
+		switch (w.link)
+		{
+		case model::LinkKind::Url:
+			ok = platform::open_with_system(w.target);
+			break;
+		case model::LinkKind::File:
+		{
+			const bool absolute = w.target.size() > 1 && (w.target[0] == '/' || w.target[0] == '\\' || w.target[1] == ':');
+			ok = platform::open_with_system(absolute || _presentation.folder().empty() ? w.target : _presentation.path_of(w.target));
+			break;
+		}
+		case model::LinkKind::Command:
+			ok = platform::launch(w.target, _presentation.folder());
+			break;
+		default:
+			return;
+		}
+		Logger::log(std::string("link ") + model::link_name(w.link) + ": " + w.target + (ok ? "" : " (failed)"));
+		if (!ok)
+			status(i18n::fmt(TR("MSG_LINK_FAILED"), w.target.c_str()), true);
+	}
+
+	void App::links_ui()
+	{
+		// tooltip of the widget under the mouse; with Alt held, a linked widget shows the hand
+		const ImGuiIO& io = ImGui::GetIO();
+		if (!io.WantCaptureMouse && _grab == 0 && !_pressed && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId))
+			if (const model::Widget* w = widget_under(io.MousePos, nullptr, nullptr))
+			{
+				const bool linked = w->link != model::LinkKind::None && !w->target.empty();
+				if (linked && io.KeyAlt)
+					ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+				if (!w->tooltip.empty() || (linked && io.KeyAlt))
+				{
+					ImGui::BeginTooltip();
+					if (!w->tooltip.empty())
+						ImGui::TextUnformatted(w->tooltip.c_str());
+					if (linked)
+						ImGui::TextDisabled("Alt+%s : %s", TR("LINK_CLICK"), w->target.c_str());
+					ImGui::EndTooltip();
+				}
+			}
+
+		// confirmation of a file or a command
+		if (_open_confirm)
+		{
+			_open_confirm = false;
+			ImGui::OpenPopup("###link_confirm");
+		}
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		const std::string title = std::string(TR("LINK_CONFIRM_TITLE")) + "###link_confirm";
+		if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+			return;
+		const bool valid = _confirm_slide >= 0 && _confirm_slide < (int)_presentation.slides.size()
+			&& _confirm_widget >= 0 && _confirm_widget < (int)_presentation.slides[_confirm_slide].widgets.size();
+		if (!valid)
+		{
+			ImGui::CloseCurrentPopup();
+			ImGui::EndPopup();
+			return;
+		}
+		const model::Widget& w = *_presentation.slides[_confirm_slide].widgets[_confirm_widget];
+		ImGui::TextUnformatted(TR(w.link == model::LinkKind::Command ? "LINK_CONFIRM_COMMAND" : "LINK_CONFIRM_FILE"));
+		ImGui::PushTextWrapPos(ImGui::GetFontSize() * 36.0f);
+		ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.4f, 1.0f), "%s", w.target.c_str());
+		ImGui::PopTextWrapPos();
+		ImGui::Checkbox(TR("LINK_TRUST"), &_trust_choice);
+		ImGui::Spacing();
+		if (ImGui::Button(TR("BTN_RUN")) || ImGui::IsKeyPressed(ImGuiKey_Enter))
+		{
+			_links_trusted = _trust_choice;
+			run_link(w);
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_CANCEL")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+	}
+}

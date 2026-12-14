@@ -1,0 +1,53 @@
+; Inno Setup script of Rondo. Build: iscc installer\rondo.iss  (writes dist\Rondo-<version>-setup.exe)
+; The folder bin\Release must hold a Release build of the Visual Studio solution. AppVersion follows src\common\version.h.
+
+#define AppName "Rondo"
+#define AppVersion "0.6.0"
+#define AppPublisher "Thomas Gourgnier"
+#define AppURL "https://www.rebisway.com"
+
+[Setup]
+AppId={{4E8C2B71-93D5-4A6F-B0E2-5C7D1F9A3E64}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppPublisher={#AppPublisher}
+AppPublisherURL={#AppURL}
+DefaultDirName={autopf}\{#AppName}
+DefaultGroupName={#AppName}
+UninstallDisplayIcon={app}\rondo.exe
+LicenseFile=..\LICENSE
+OutputDir=..\dist
+OutputBaseFilename=Rondo-{#AppVersion}-setup
+Compression=lzma2/ultra
+SolidCompression=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+; per-user install by default: the preferences and the log go in the data folder beside the executable, which must be writable
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+WizardStyle=modern
+SetupIconFile=..\icons\rondo.ico
+
+[Languages]
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "..\bin\Release\rondo.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\Release\dict\*"; DestDir: "{app}\dict"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\bin\Release\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\bin\Release\icons\*"; DestDir: "{app}\icons"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\bin\Release\lang\*"; DestDir: "{app}\lang"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\bin\Release\grammar-engine\*"; DestDir: "{app}\grammar-engine"; Excludes: "__pycache__"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\{#AppName}"; Filename: "{app}\rondo.exe"
+Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\rondo.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\rondo.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

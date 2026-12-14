@@ -1,0 +1,192 @@
+// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Presenter screen: a second window (another monitor when there is one) with the timer, the current and next positions
+// and the notes of the slide. Its keys move along the presentation as those of the main window do.
+
+#include "ui/app.h"
+#include "common/i18n.h"
+#include "common/logger.h"
+#include <GLFW/glfw3.h>
+#include <cstdio>
+#include <ctime>
+
+namespace ui
+{
+	static const ImU32 highlight_color = IM_COL32(90, 160, 255, 255);
+
+	static ImU32 to_imgui(uint32_t rgba)
+	{
+		return IM_COL32(rgba >> 24 & 0xFF, rgba >> 16 & 0xFF, rgba >> 8 & 0xFF, rgba & 0xFF);
+	}
+
+	void App::toggle_presenter()
+	{
+		_prefs.presenter_screen = !_presenter.is_open();
+		_presenter_failed = false;
+		save_preferences();
+	}
+
+	void App::presenter()
+	{
+		if (_presenter.close_requested())
+		{
+			_presenter.close();
+			_prefs.presenter_screen = false;
+			save_preferences();
+		}
+		if (!_prefs.presenter_screen)
+		{
+			_presenter.close();
+			return;
+		}
+		if (!_presenter.is_open())
+		{
+			if (_presenter_failed)
+				return;
+			// another monitor when there is one: the main window shows the slides to the audience
+			const int monitor = imgui_app::SecondWindow::monitor_count() > 1 ? 1 : -1;
+			if (!_presenter.open(_window, TR("MENU_PRESENTER"), monitor))
+			{
+				_presenter_failed = true;
+				Logger::error("cannot create the presenter window");
+				status(TR("MSG_PRESENTER_FAILED"), true);
+				return;
+			}
+			set_icon(_presenter.handle());
+			_talk_start = glfwGetTime();
+		}
+		_presenter.frame([this] { presenter_ui(); });
+	}
+
+	void App::presenter_ui()
+	{
+		const ImGuiViewport* vp = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(vp->Pos);
+		ImGui::SetNextWindowSize(vp->Size);
+		ImGui::Begin("##presenter", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings
+			| ImGuiWindowFlags_NoBringToFrontOnFocus);
+
+		// keys of the presenter: the same steps as in the main window
+		if (!ImGui::GetIO().WantTextInput)
+		{
+			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown) || ImGui::IsKeyPressed(ImGuiKey_Space))
+				step(1);
+			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_PageUp))
+				step(-1);
+			if (ImGui::IsKeyPressed(ImGuiKey_Home, false))
+				overview(true);
+		}
+
+		// top bar: elapsed time, clock, position, buttons
+		const float base = ImGui::GetFontSize();
+		const int elapsed = (int)(glfwGetTime() - _talk_start);
+		char timer[32];
+		std::snprintf(timer, sizeof(timer), "%d:%02d:%02d", elapsed / 3600, elapsed / 60 % 60, elapsed % 60);
+		const std::time_t now = std::time(nullptr);
+		std::tm local{};
+#ifdef _WIN32
+		localtime_s(&local, &now);
+#else
+		localtime_r(&now, &local);
+#endif
+		char clock[16];
+		std::strftime(clock, sizeof(clock), "%H:%M", &local);
+		ImGui::PushFont(nullptr, base * 2.2f);
+		ImGui::TextUnformatted(timer);
+		ImGui::SameLine(0.0f, base * 2.0f);
+		ImGui::TextDisabled("%s", clock);
+		ImGui::PopFont();
+		ImGui::SameLine(0.0f, base * 2.0f);
+		ImGui::BeginGroup();
+		const int count = (int)_presentation.slides.size();
+		if (_slide >= 0 && _slide < count)
+		{
+			const int widgets = (int)_presentation.slides[_slide].widgets.size();
+			ImGui::Text("%s", i18n::fmt(TR("PRESENTER_POSITION"), _slide + 1, count).c_str());
+			if (_widget >= 0)
+				ImGui::TextDisabled("%s", i18n::fmt(TR("PRESENTER_WIDGET"), _widget + 1, widgets).c_str());
+		}
+		else
+			ImGui::TextDisabled("%s", TR("PRESENTER_OVERVIEW"));
+		ImGui::EndGroup();
+		ImGui::SameLine(0.0f, base * 2.0f);
+		if (ImGui::ArrowButton("##previous", ImGuiDir_Left))
+			step(-1);
+		ImGui::SameLine();
+		if (ImGui::ArrowButton("##next", ImGuiDir_Right))
+			step(1);
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_OVERVIEW")))
+			overview(true);
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_RESET_TIMER")))
+			_talk_start = glfwGetTime();
+		ImGui::Separator();
+
+		// current position on the left, next one and the notes on the right
+		const ImVec2 area_pos = ImGui::GetCursorScreenPos();
+		const ImVec2 area = ImGui::GetContentRegionAvail();
+		const float gap = base;
+		const float left_w = area.x * 0.58f, right_w = area.x - left_w - gap;
+		presenter_view(TR("PRESENTER_CURRENT"), area_pos, ImVec2(left_w, area.y), _slide, _widget, true);
+
+		int next_slide = -1, next_widget = -1;
+		const ImVec2 next_pos(area_pos.x + left_w + gap, area_pos.y);
+		const float next_h = area.y * 0.45f;
+		if (neighbour(1, next_slide, next_widget))
+			presenter_view(TR("PRESENTER_NEXT"), next_pos, ImVec2(right_w, next_h), next_slide, next_widget, false);
+		else
+		{
+			ImGui::SetCursorScreenPos(next_pos);
+			ImGui::TextDisabled("%s", TR("PRESENTER_END"));
+		}
+
+		// notes of the current slide, large
+		const ImVec2 notes_pos(next_pos.x, next_pos.y + next_h + gap);
+		ImGui::SetCursorScreenPos(notes_pos);
+		ImGui::BeginChild("##notes", ImVec2(right_w, area.y - next_h - gap), ImGuiChildFlags_Borders);
+		ImGui::TextDisabled("%s", TR("PRESENTER_NOTES"));
+		ImGui::PushFont(nullptr, base * 1.5f);
+		const std::string notes = _slide >= 0 && _slide < count ? _presentation.slides[_slide].notes : std::string();
+		if (notes.empty())
+			ImGui::TextDisabled("%s", TR("PRESENTER_NO_NOTES"));
+		else
+			ImGui::TextWrapped("%s", notes.c_str());
+		ImGui::PopFont();
+		ImGui::EndChild();
+		ImGui::End();
+	}
+
+	void App::presenter_view(const char* label, const ImVec2& pos, const ImVec2& size, int slide, int widget, bool highlight)
+	{
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		const float label_h = ImGui::GetTextLineHeightWithSpacing();
+		dl->AddText(pos, ImGui::GetColorU32(ImGuiCol_TextDisabled), label);
+		const ImVec2 a(pos.x, pos.y + label_h), b(pos.x + size.x, pos.y + size.y);
+		if (b.x - a.x < 10.0f || b.y - a.y < 10.0f)
+			return;
+		dl->AddRectFilled(a, b, to_imgui(_prefs.background));
+
+		// a camera of its own, framed at once on the slide (whole) or on the wheel when there is no position yet
+		view::Camera cam;
+		cam.set_viewport(a, ImVec2(b.x - a.x, b.y - a.y));
+		const bool valid = slide >= 0 && slide < (int)_presentation.slides.size();
+		const ImVec2 lo = valid ? _wheel.slide_min(slide) : _wheel.bounds_min, hi = valid ? _wheel.slide_max(slide) : _wheel.bounds_max;
+		cam.set(cam.fit(lo, hi, 0.03f));
+		// the next position is a widget: it is framed itself, as the audience will see it
+		const auto* widgets = valid ? &_presentation.slides[slide].widgets : nullptr;
+		const bool has_widget = widgets && widget >= 0 && widget < (int)widgets->size();
+		if (has_widget && !highlight)
+			cam.set(cam.fit(_wheel.widget_min(slide, (*widgets)[widget]->frame), _wheel.widget_max(slide, (*widgets)[widget]->frame), 0.05f));
+
+		dl->PushClipRect(a, b, true);
+		_renderer.draw(dl, cam, _wheel, _presentation, _textures, _prefs.background);
+		// the current widget, outlined on its whole slide
+		if (has_widget && highlight)
+		{
+			const model::Rect& f = (*widgets)[widget]->frame;
+			dl->AddRect(cam.to_screen(_wheel.widget_min(slide, f)), cam.to_screen(_wheel.widget_max(slide, f)), highlight_color, 0.0f, 0, 2.0f);
+		}
+		dl->PopClipRect();
+	}
+}
