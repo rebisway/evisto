@@ -1,0 +1,235 @@
+# Mode d'emploi de Rondo
+
+*English version: [MANUAL.en.md](MANUAL.en.md).*
+
+Rondo est un outil de présentation où tout l'exposé forme une seule image : les diapos sont posées sur une roue (ou une autre mise en page), et la caméra vole et zoome de l'exposé entier jusqu'à une seule phrase. Ce mode d'emploi décrit chaque fonction. Les scripts ont leurs propres pages : le [tutoriel](SCRIPT-TUTORIAL.fr.md) et la [référence de l'API](PYTHON-API.fr.md).
+
+## Sommaire
+
+1. [Premiers pas](#1-premiers-pas)
+2. [La fenêtre](#2-la-fenêtre)
+3. [Présenter](#3-présenter)
+4. [Le mode création](#4-le-mode-création)
+5. [La présentation et ses diapos](#5-la-présentation-et-ses-diapos)
+6. [Les widgets](#6-les-widgets)
+7. [Liens et infobulles](#7-liens-et-infobulles)
+8. [Aide à l'écriture](#8-aide-à-lécriture)
+9. [L'écran présentateur](#9-lécran-présentateur)
+10. [Export PDF](#10-export-pdf)
+11. [Historique et versions](#11-historique-et-versions)
+12. [Copier-coller](#12-copier-coller)
+13. [Scripts Python](#13-scripts-python)
+14. [Thèmes et préférences](#14-thèmes-et-préférences)
+15. [Fichiers et dossiers](#15-fichiers-et-dossiers)
+16. [Raccourcis](#16-raccourcis)
+
+## 1. Premiers pas
+
+**Installer.** Lancez `Rondo-<version>-setup.exe`, ou décompressez l'archive portable où vous voulez et lancez `rondo.exe`.
+
+**Premier démarrage.** Une fenêtre demande la langue de l'interface, indique si Python 3.12 ou plus a été trouvé (il sert aux scripts des diapos et au correcteur grammatical avancé ; un bouton mène à python.org s'il manque), et si la dernière présentation s'ouvre au démarrage.
+
+**La démo.** **Fichier > Ouvrir** et choisissez le dossier `samples/welcome` : une visite de Rondo, faite avec Rondo, avec un exemple de chaque fonction. `samples/python-examples` contient dix scripts en direct.
+
+**Une présentation est un dossier** : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images). Tous les chemins y sont relatifs : déplacez, copiez ou compressez le dossier à votre guise.
+
+## 2. La fenêtre
+
+- **Barre de menus** : Fichier, Édition, Affichage, Aide.
+- **Barre d'icônes** (Affichage > Barre d'icônes) : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, précédent, suivant, zoom arrière, zoom avant, écran présentateur, thème (lune, demi-disque, soleil : un clic passe au thème suivant), journal, préférences. Chaque icône donne son raccourci dans son infobulle.
+- **La vue** : la présentation elle-même, sur la couleur de fond des préférences.
+- **Le panneau du mode création** à gauche (Ctrl+E), et la **fenêtre du widget** sélectionné.
+- **Le journal** (Ctrl+L) : messages de Rondo, des scripts et erreurs. La flèche à sa droite l'ancre en bas de la fenêtre ou le libère en fenêtre ; son bord haut redimensionne le panneau ancré. **Effacer**, un filtre, et *Erreurs et avertissements seulement*.
+- **La ligne d'état** en bas à gauche : le résultat de la dernière action.
+
+## 3. Présenter
+
+| Action | Comment |
+|---|---|
+| Étape suivante | → , Espace, Page suivante |
+| Étape précédente | ← , Page précédente |
+| Tout l'exposé | Origine, ou un clic hors des diapos |
+| Zoomer | molette, + et -, vers la souris |
+| Se déplacer | glisser avec le bouton gauche |
+| Cadrer une diapo | cliquer dessus quand elle est petite à l'écran |
+| Cadrer un widget | cliquer dessus une fois sa diapo grande |
+| Suivre un lien | Alt+clic sur le widget |
+
+Une **étape** est une diapo, puis chacun de ses widgets tour à tour, puis la diapo suivante. La caméra passe de l'une à l'autre avec la **transition** de la cible : un vol de la caméra, un fondu enchaîné ou une page qui glisse (section 5).
+
+Le **widget actif est mis en valeur** : le reste de l'exposé s'efface derrière un voile, le widget est posé sur une carte avec une ombre, et peut recevoir un cadre ou un halo (section 5). Un widget tourné redresse la caméra quand il est actif.
+
+**Détails cachés.** Le texte garde les mêmes retours à la ligne à tous les zooms : une petite note dans un coin reste illisible de loin et apparaît quand on zoome.
+
+## 4. Le mode création
+
+**Ctrl+E**, l'icône crayon ou **Édition > Mode création**. Une nouvelle présentation s'ouvre dans ce mode.
+
+Le **panneau** de gauche contient :
+
+- la **liste des diapos** : Ajouter, Dupliquer, Supprimer, ▲ ▼ pour l'ordre ; un clic choisit une diapo et la cadre ;
+- la **diapo** : son titre, ses notes (pour l'écran présentateur), sa transition ;
+- les **widgets** de la diapo : + Texte, + Image, + Code, + Script, + Forme, le **Crayon**, Dupliquer, Supprimer, ▲ ▼ (l'ordre est celui des étapes et du dessin : le dernier est au-dessus). Un clic sur un widget le sélectionne et ouvre sa fenêtre.
+
+**Sur la vue** :
+
+- **glissez** un widget pour le déplacer ; glissez un bord ou un coin du widget sélectionné pour le redimensionner ;
+- la **poignée** au-dessus du widget sélectionné le fait tourner ; avec **Maj**, par pas de 15° ;
+- dans la mise en page **Libre**, glissez une diapo par sa partie vide pour la déplacer ;
+- **Suppr** supprime le widget sélectionné ;
+- hors du mode création, **Ctrl+Maj+glisser** déplace aussi un widget.
+
+**Annuler et rétablir** : Ctrl+Z, Ctrl+Y (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé. Un champ de texte en cours de frappe a sa propre annulation.
+
+## 5. La présentation et ses diapos
+
+**Édition > Propriétés de la présentation** règle tout l'exposé :
+
+| Propriété | Effet |
+|---|---|
+| Titre | affiché au centre de la roue et dans la barre de titre |
+| Langue des textes | langue de la correction orthographique et grammaticale |
+| Mise en page | **Roue** (diapo 1 en haut, sens horaire), **Chemin en S**, **Frise**, **Grille**, **Libre** (vous placez les diapos) |
+| Diapos par rangée, Espacement | pour le chemin en S et la grille ; espacement en diamètres de diapo |
+| Forme des diapos | **Disque**, **Carré**, ou **Aucune** : seuls les widgets se voient, comme des documents posés sur une table |
+| Diamètre des diapos, Rayon de la roue | tailles en unités de présentation ; le rayon est automatique par défaut |
+| Couleur des diapos, du titre | |
+| Cercle des diapos, sa couleur | le contour de chaque diapo ; 0 pour aucun |
+| Lien entre les diapos, sa couleur | le trait qui relie les diapos dans l'ordre ; 0 pour aucun |
+| Voile, Ombre, Cadre, Halo (avec leurs couleurs) | la mise en valeur du widget actif ; 0 désactive un effet |
+| Transition, Durée | la transition par défaut de l'exposé |
+
+**Transitions.** *Vol de la caméra* déplace la caméra ; *Fondu enchaîné* fait apparaître la nouvelle vue sur l'ancienne ; *Page qui glisse* fait glisser l'ancienne vue (vers la gauche en avançant, vers la droite en reculant). Une diapo ou un widget peut choisir sa propre transition ; *Par défaut* prend celle de la diapo, puis celle de la présentation.
+
+## 6. Les widgets
+
+Chaque widget a un cadre (X, Y, Largeur, Hauteur en unités de diapo, l'origine en haut à gauche de la diapo), un **Angle**, une action **Alt+clic**, une **Infobulle** et une **Transition**.
+
+### Texte
+
+Du Markdown, net à tous les zooms :
+
+- titres `#`, `##`… ; **gras** `**…**`, *italique* `*…*`, `code en ligne` ;
+- listes avec `-` ou `1.`, citations avec `>`, tableaux avec `|`, liens `[texte](url)` ;
+- un trait horizontal `---`.
+
+Propriétés : police (du dossier `fonts`), taille, couleur, alignement. **Images flottantes** : **Insérer une image...** copie une image dans les assets et l'insère dans le texte ; son `align="left"` ou `"right"` la fait flotter et le texte l'entoure, sa largeur se donne en pixels ou en %.
+
+### Image
+
+Un fichier des assets (PNG, JPEG, BMP, GIF, TGA), choisi avec **Choisir...** (la présentation doit d'abord être enregistrée : l'image est copiée dans son dossier). **Recadrage** en garde une partie (fractions x, y, l, h), **Rotation** la tourne dans son cadre, et les quatre **coins** se déplacent pour la mettre en perspective (**Annuler la perspective** la remet à plat).
+
+### Code
+
+Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, SQL. Propriétés : langage, taille, le code lui-même (police à chasse fixe).
+
+### Forme
+
+**+ Forme** donne un rectangle, une ellipse, une ligne, une flèche ou une double flèche. Propriétés : type, remplissage (formes fermées), couleur et épaisseur du trait, rayon des coins (rectangles).
+
+**Le crayon** (bouton **Crayon**, avec sa couleur et son épaisseur) : en mode création, dessinez à main levée sur une diapo ; chaque trait devient une forme *Dessin* qui se déplace, se redimensionne, tourne et change de couleur comme les autres.
+
+### Script
+
+Du code Python qui dessine des contrôles et des courbes en direct : voir la section 13.
+
+## 7. Liens et infobulles
+
+**Alt+clic** sur un widget exécute son action :
+
+- **Ouvrir une adresse web** ;
+- **Ouvrir un fichier**, relatif au dossier de la présentation, avec le programme que choisit le système ;
+- **Lancer une commande**, dans le dossier de la présentation (démarrer la démo dont vous parlez).
+
+Un fichier ou une commande demande d'abord confirmation, car une présentation peut venir de quelqu'un d'autre ; *Ne plus demander pour cette présentation* lui fait confiance jusqu'à sa fermeture. Une **infobulle** s'affiche quand la souris s'arrête sur le widget.
+
+## 8. Aide à l'écriture
+
+Les champs de texte soulignent les fautes d'orthographe en rouge (dictionnaires Hunspell) et les problèmes de grammaire en bleu ([grammar-engine](https://github.com/rebisway/grammar-engine) avec Python, un jeu de règles plus réduit sans lui). Un clic droit donne les suggestions et peut ignorer une règle ; **Préférences > Règles de grammaire ignorées > Toutes les rétablir** les ramène. Les deux corrections se désactivent dans les préférences. La langue est celle de la présentation.
+
+## 9. L'écran présentateur
+
+**Ctrl+P**, ou **Affichage > Écran présentateur**. Sur un deuxième écran s'il y en a un (sinon dans une fenêtre), il montre le chronomètre, l'heure, l'étape en cours, la suivante et les notes de la diapo en gros caractères. Le public ne voit que la fenêtre principale. **Préférences > Écran présentateur** l'ouvre avec chaque présentation.
+
+## 10. Export PDF
+
+**Fichier > Exporter en PDF** :
+
+- **Une page par étape** : chaque étape de l'exposé, telle que le public la voit ;
+- **Une page par diapo** : chaque diapo cadrée entière.
+
+Les pages sont des images de 1920×1080 (format large). Le texte du PDF n'est pas sélectionnable. Les scripts n'y montrent que leur panneau.
+
+## 11. Historique et versions
+
+**Ctrl+H** ou **Édition > Historique** ouvre une fenêtre à deux onglets.
+
+- **Modifications** : chaque changement de la session, nommé d'après ce qu'il a changé (*Diapo 3 : ajout, Texte*, *Propriétés de la présentation*…). Un clic sur une étape y ramène ; les étapes suivantes restent accessibles tant que rien d'autre ne change.
+- **Versions** : des copies de la présentation gardées sur le disque, hors de son dossier : à chaque enregistrement, toutes les deux minutes de modifications, à chaque ouverture (ce qui capte un changement fait hors de Rondo) et avant chaque restauration ; les 100 dernières sont gardées. Choisissez une version pour voir ce que sa restauration changerait, puis **Restaurer cette version**. Une restauration est elle-même une modification : Ctrl+Z l'annule.
+
+## 12. Copier-coller
+
+En mode création, **Ctrl+C**, **Ctrl+X** et **Ctrl+V** (ou le menu Édition) copient, coupent et collent le widget sélectionné, ou la diapo sélectionnée quand aucun widget ne l'est. Un widget se colle dans la diapo sélectionnée, une diapo après la diapo sélectionnée.
+
+Le presse-papiers est celui du système : copiez dans une fenêtre de Rondo et collez dans une autre. Les images utilisées par le contenu collé sont copiées dans les assets de la présentation cible (qui doit être enregistrée). Un script collé depuis une autre présentation désactive les scripts jusqu'à leur examen.
+
+## 13. Scripts Python
+
+Un **widget script** (**+ Script**) contient du code Python qui dessine, à chaque image, du texte, des boutons, des curseurs, des cases à cocher, des listes, des champs de saisie, des barres de progression et des courbes. Il faut Python 3.12 ou plus. Le champ **Code** contient le code, **Taille** la taille de son texte ; la section **Test** montre les risques repérés dans le code, met l'animation en pause et enregistre une image pour la parcourir pas à pas.
+
+**Sécurité.** Un script s'exécute avec vos droits. Les scripts d'une présentation que vous ouvrez restent désactivés tant que vous ne les autorisez pas dans la fenêtre **Scripts Python** (aussi **Édition > Scripts Python…**), qui liste chaque script avec ses risques et son code. *Toujours autoriser ces scripts tant qu'ils ne changent pas* les retient par leur empreinte SHA-256 ; **Préférences > Scripts de confiance** les liste et les retire.
+
+Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonction est dans la [référence de l'API](PYTHON-API.fr.md).
+
+## 14. Thèmes et préférences
+
+**Thèmes** : sombre, intermédiaire (gris) et clair, par l'icône de la barre, **Affichage > Thème** ou les préférences. Les fenêtres se détachent toujours du fond de la présentation. Une couleur de fond que vous avez choisie est gardée quand le thème change.
+
+**Préférences** (Ctrl+, ou **Édition > Préférences**) :
+
+| Préférence | Effet |
+|---|---|
+| Langue | de l'interface ; *Langue du système* suit Windows |
+| Taille du texte de l'interface | appliquée au prochain démarrage |
+| Couleur du fond | derrière les diapos |
+| Durée des déplacements | de la caméra, en secondes |
+| Pas du zoom | facteur d'un cran de molette ou d'un + / - |
+| Seuil de clic sur une diapo | sous ce diamètre à l'écran, un clic cadre la diapo entière ; au-dessus, il cadre le widget |
+| Thème | sombre, intermédiaire, clair |
+| Marge autour du cadrage | espace laissé autour d'une diapo ou d'un widget cadré |
+| Rouvrir la dernière présentation au démarrage | quand Rondo démarre sans dossier |
+| Écran présentateur | s'ouvre avec chaque présentation |
+| Correction orthographique, grammaticale | les soulignements des champs de texte |
+| Règles de grammaire ignorées | rétablit les règles désactivées depuis un menu |
+| Scripts de confiance | les scripts autorisés pour de bon, chacun avec **Retirer** |
+
+## 15. Fichiers et dossiers
+
+| Où | Quoi |
+|---|---|
+| dossier de la présentation | `presentation.json`, `assets/` |
+| `data/` à côté de `rondo.exe` | `preferences.json`, `log.txt`, `history/` (les versions, un dossier par présentation), `grammar/` (langues ajoutées au moteur de grammaire) |
+| `lang/` à côté de `rondo.exe` | les langues de l'interface : un fichier `code.txt` chacune, voir [LANGUAGES.md](LANGUAGES.md) |
+| `fonts/` à côté de `rondo.exe` | les polices proposées aux widgets texte |
+
+## 16. Raccourcis
+
+| Touche | Action |
+|---|---|
+| → / Espace / Page suivante | étape suivante |
+| ← / Page précédente | étape précédente |
+| Origine | vue d'ensemble |
+| Molette, + / - | zoom |
+| Clic | cadrer une diapo ou un widget ; hors des diapos, la vue d'ensemble |
+| Alt+clic | suivre le lien d'un widget |
+| Ctrl+Maj+glisser | déplacer un widget hors du mode création |
+| Maj en tournant | pas de 15° |
+| Suppr | supprimer le widget sélectionné (mode création) |
+| Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Maj+S | nouveau, ouvrir, enregistrer, enregistrer sous |
+| Ctrl+E | mode création |
+| Ctrl+P | écran présentateur |
+| Ctrl+L | journal |
+| Ctrl+H | historique |
+| Ctrl+Z / Ctrl+Y | annuler / rétablir |
+| Ctrl+C / Ctrl+X / Ctrl+V | copier / couper / coller (mode création) |
+| Ctrl+, | préférences |

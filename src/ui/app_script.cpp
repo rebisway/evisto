@@ -160,8 +160,11 @@ namespace ui
 		return _findings[code] = std::move(found);
 	}
 
+	// Red, orange, green, darker on the light windows of the light theme
 	static ImVec4 risk_color(int level)
 	{
+		if (ImGui::GetStyleColorVec4(ImGuiCol_WindowBg).x > 0.5f)
+			return level >= 2 ? ImVec4(0.70f, 0.12f, 0.10f, 1.0f) : level == 1 ? ImVec4(0.60f, 0.35f, 0.0f, 1.0f) : ImVec4(0.10f, 0.45f, 0.18f, 1.0f);
 		return level >= 2 ? ImVec4(0.95f, 0.42f, 0.38f, 1.0f) : level == 1 ? ImVec4(1.0f, 0.75f, 0.3f, 1.0f) : ImVec4(0.45f, 0.8f, 0.5f, 1.0f);
 	}
 

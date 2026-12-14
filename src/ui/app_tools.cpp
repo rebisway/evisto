@@ -86,9 +86,11 @@ namespace ui
 			if (icon_button("\xE2\x97\xAB", TR("TIP_PRESENTER"), _presenter.is_open()))			// square with a vertical bisector
 				toggle_presenter();
 			ImGui::SameLine();
-			if (icon_button(_prefs.light_theme ? "\xE2\x98\xBE" : "\xE2\x98\x80", TR("TIP_THEME"), _prefs.light_theme))	// moon / sun
+			// the glyph of the theme shown (moon, half disc, sun); a click goes to the next one
+			static const char* glyphs[] = { "\xE2\x98\xBE", "\xE2\x97\x90", "\xE2\x98\x80" };
+			if (icon_button(glyphs[std::clamp(_prefs.theme, 0, 2)], TR("TIP_THEME")))
 			{
-				set_light_theme(!_prefs.light_theme);
+				set_theme((_prefs.theme + 1) % 3);
 				save_preferences();
 			}
 			ImGui::SameLine();
@@ -205,7 +207,7 @@ namespace ui
 		ImGui::BeginChild("##log_text", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 1.0f));
 		ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
-		const bool light = _prefs.light_theme;
+		const bool light = _prefs.light();
 		const ImVec4 error_col = light ? ImVec4(0.75f, 0.12f, 0.10f, 1.0f) : ImVec4(0.95f, 0.45f, 0.40f, 1.0f);
 		const ImVec4 warning_col = light ? ImVec4(0.65f, 0.42f, 0.0f, 1.0f) : ImVec4(0.95f, 0.75f, 0.35f, 1.0f);
 		const ImVec4 success_col = light ? ImVec4(0.10f, 0.50f, 0.20f, 1.0f) : ImVec4(0.50f, 0.85f, 0.55f, 1.0f);
@@ -256,10 +258,10 @@ namespace ui
 		if (found < 0)
 			found = pyhost::initialize(reason) ? 1 : 0;
 		if (found)
-			ImGui::TextColored(ImVec4(0.45f, 0.8f, 0.5f, 1.0f), "%s", i18n::fmt(TR("WELCOME_PYTHON_FOUND"), pyhost::version().c_str()).c_str());
+			ImGui::TextColored(_prefs.light() ? ImVec4(0.10f, 0.45f, 0.18f, 1.0f) : ImVec4(0.45f, 0.8f, 0.5f, 1.0f), "%s", i18n::fmt(TR("WELCOME_PYTHON_FOUND"), pyhost::version().c_str()).c_str());
 		else
 		{
-			ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WELCOME_PYTHON_MISSING"));
+			ImGui::TextColored(_prefs.light() ? ImVec4(0.60f, 0.35f, 0.0f, 1.0f) : ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WELCOME_PYTHON_MISSING"));
 			ImGui::TextDisabled("%s", reason.c_str());
 			if (ImGui::Button(TR("WELCOME_PYTHON_DOWNLOAD")))
 				platform::open_with_system("https://www.python.org/downloads/");

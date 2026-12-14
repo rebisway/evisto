@@ -53,7 +53,7 @@ namespace ui
 		void canvas();
 		void canvas_input();
 		// Light or dark interface (and the default background of the wheel with it)
-		void set_light_theme(bool light);
+		void set_theme(int theme);
 		void apply_theme();
 		// Animated move to the whole wheel
 		void overview(bool animated);

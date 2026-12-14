@@ -10,23 +10,12 @@ Oubliez le défilement de diapos. Ici, la caméra se déplace : les flèches mè
 
 ## Ce que fait Rondo
 
-- **Une roue plutôt qu'une pile de diapos.** La diapo 1 est en haut, les suivantes tournent dans le sens des aiguilles d'une montre autour du titre de l'exposé, reliées par un cercle. Un clic sur une diapo lointaine la cadre en entier ; un second clic sur un élément zoome dessus ; un clic hors des diapos revient à l'ensemble de l'exposé.
-- **D'autres mises en page.** La roue est proposée par défaut, mais les diapos peuvent aussi suivre un chemin en S, une frise ou une grille, ou se poser là où vous les faites glisser. Une diapo est un disque, un carré, ou rien du tout : on ne voit alors que ses éléments, comme des documents posés sur une table. Les éléments peuvent être tournés selon n'importe quel angle ; la caméra tourne avec eux quand elle zoome sur l'un d'eux.
-- **L'élément actif ressort.** Le reste de l'exposé s'estompe, l'élément se soulève sur une carte avec une ombre et peut recevoir un cadre ou un halo de n'importe quelle couleur ; chaque effet se règle dans les propriétés de la présentation.
-- **Formes et dessins.** Rectangles, ellipses, lignes et flèches, avec remplissage, trait et coins arrondis ; en mode création, le **crayon** dessine à main levée sur une diapo.
-- **Python en direct.** Un widget script exécute du code Python qui dessine contrôles et courbes dans la diapo à chaque image : texte, boutons, curseurs, cases à cocher, listes, champs de saisie, barres de progression et courbes. Ses variables globales gardent son état et `print()` écrit dans le journal. Il faut Python 3.12 ou plus ; l'export PDF et l'écran présentateur n'en montrent que le panneau.
-- **Scripts sous contrôle.** Les scripts d'une présentation ouverte restent désactivés tant que vous ne les autorisez pas ; autorisés pour de bon, ils sont reconnus par leur empreinte SHA-256 et s'exécutent d'office tant qu'ils ne changent pas (les préférences les listent et les retirent). Leur examen liste les risques lus dans le code sans l'exécuter : modules système, fichiers, code dynamique, mécanismes internes de Python. En mode création, un script peut être mis en pause (animation figée) et une de ses images enregistrée, pour la parcourir ligne par ligne avec les valeurs de ses variables. Le journal s'ancre en bas de la fenêtre ou reste libre.
-- **Historique.** Chaque modification est nommée (diapo ajoutée, élément déplacé…) et toute étape se retrouve d'un clic. Des versions de la présentation sont gardées à part, à chaque enregistrement et toutes les deux minutes de modifications ; l'historique montre ce que la restauration d'une version changerait, et la restauration s'annule elle-même.
-- **Premier démarrage.** Une fenêtre demande la langue, dit si Python est trouvé et si la dernière présentation s'ouvre au démarrage.
-- **Des transitions.** La caméra vole d'une étape à l'autre, ou la nouvelle vue apparaît en fondu, ou l'ancienne s'en va comme une page ; pour tout l'exposé, une diapo ou un seul élément.
-- **Un texte net à tous les zooms.** Les textes sont écrits en Markdown : titres, gras, italique, listes, citations, tableaux, liens, code. Les images se placent à gauche ou à droite et le texte les contourne. Les lignes se coupent toujours aux mêmes mots, de loin comme de près. On peut donc cacher de petits détails qui n'apparaissent qu'en zoomant.
-- **Du code en couleurs.** C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell et SQL sont colorés.
-- **Des images retouchables.** Recadrage, rotation, et perspective en déplaçant les coins.
-- **Un écran présentateur.** Sur le second écran s'affichent le chrono, l'heure, l'étape en cours, la suivante et vos notes en gros caractères. Le public, lui, ne voit que la roue.
-- **Export PDF.** **Fichier > Exporter en PDF** écrit une page par étape, ou une page par diapo, dessinées comme le public les voit (1920×1080, pages au format large), pour envoyer l'exposé à qui n'a pas Rondo.
-- **Une aide à l'écriture.** L'orthographe (Hunspell) et la grammaire ([grammar-engine](https://github.com/rebisway/grammar-engine)) sont vérifiées pendant la frappe, avec des suggestions au clic droit.
-- **Des démos en direct.** Un Alt+clic sur un élément ouvre une page web ou un fichier, ou lance une commande, par exemple la démo dont vous parlez. Chaque élément peut aussi afficher une infobulle. Rondo demande confirmation avant d'ouvrir un fichier ou de lancer une commande, car une présentation peut venir de n'importe qui.
-- **Clair ou sombre.** L'interface et les diapos changent ensemble, et les couleurs choisies à la main ne bougent pas.
+- **Une roue plutôt qu'une pile de diapos**, ou un chemin en S, une frise, une grille, ou des diapos placées à la main ; des disques, des carrés, ou des éléments seuls posés sur une table.
+- **Des mouvements de caméra** d'une étape à l'autre : vol, fondu enchaîné ou page qui glisse ; l'élément actif ressort par un voile, une ombre, un cadre ou un halo.
+- **Un texte net à tous les zooms** (Markdown, images flottantes), du **code** en couleurs, des **images** recadrées et mises en perspective, des **formes** et le **dessin** à main levée.
+- **Python en direct** : des widgets script dessinent contrôles et courbes dans la diapo, sous contrôle (examen des risques, confiance par empreinte, test pas à pas).
+- **Écran présentateur**, **export PDF**, **historique** des modifications et des versions, **copier-coller** entre fenêtres, correction orthographique et grammaticale, liens qui ouvrent une page, un fichier ou une démo.
+- **Trois thèmes** (sombre, intermédiaire, clair) et une interface en plusieurs langues.
 
 | Markdown et images flottantes | Code |
 | --- | --- |
@@ -46,23 +35,16 @@ Oubliez le défilement de diapos. Ici, la caméra se déplace : les flèches mè
 
 Une présentation est un dossier qui contient `presentation.json` et un dossier `assets` pour les images. Tous les chemins sont relatifs : le dossier se déplace, se copie ou se zippe sans rien casser.
 
-## Raccourcis
+## Documentation
 
-| Touche | Action |
-| --- | --- |
-| → / Espace / Page suivante | Étape suivante (la diapo, puis chacun de ses éléments) |
-| ← / Page précédente | Étape précédente |
-| Origine | Vue d'ensemble de l'exposé |
-| Molette, + / - | Zoom |
-| Clic | Cadre une diapo, ou un élément si la diapo est déjà grande ; hors des diapos, revient à la vue d'ensemble |
-| Alt+clic | Suit le lien d'un élément |
-| Ctrl+E | Mode création |
-| Glisser en mode création (Ctrl+Maj+glisser sinon) | Déplace ou redimensionne un élément ; la poignée au-dessus le fait tourner (Maj : pas de 15°) |
-| Ctrl+P | Écran présentateur |
-| Ctrl+L | Journal |
-| Ctrl+Z / Ctrl+Y | Annuler / rétablir |
-| Ctrl+H | Historique : modifications et versions |
-| Ctrl+C / Ctrl+X / Ctrl+V | Copier, couper, coller l'élément ou la diapo choisie (aussi entre deux fenêtres de Rondo) |
+| | |
+|---|---|
+| [Mode d'emploi](docs/MANUAL.fr.md) | chaque fonction, les préférences et les raccourcis |
+| [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | vos premiers scripts Python en direct, pas à pas |
+| [API Python](docs/PYTHON-API.fr.md) | référence des fonctions des scripts |
+| [Langues](docs/LANGUAGES.md) | les langues de l'interface, et comment en ajouter une |
+
+Présentations d'exemple : [`samples/welcome`](samples/welcome) (une visite de Rondo) et [`samples/python-examples`](samples/python-examples) (dix scripts en direct).
 
 ## Compilation
 
@@ -109,8 +91,9 @@ iscc installer\rondo.iss
 | `src/view` | Caméra, mises en page, rendu, polices, textures, coloration syntaxique |
 | `src/ui` | Application : navigation, mode création, écran présentateur, liens, barre d'icônes, journal, préférences |
 | `src/analysis` | Orthographe et grammaire |
-| `lang` | Langues de l'interface (anglais, français) |
-| `samples` | Présentation d'exemple |
+| `lang` | Langues de l'interface |
+| `docs` | Mode d'emploi, tutoriel des scripts, API Python, langues |
+| `samples` | Présentations d'exemple |
 | `installer` | Script Inno Setup |
 | `third` | Sous-modules, Hunspell, en-têtes de Python |
 | `tools` | Script de version, générateur de l'icône |

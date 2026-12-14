@@ -1,0 +1,261 @@
+{
+	"format": 1,
+	"title": "Python examples",
+	"language": "en_US",
+	"layout": "wheel",
+	"columns": 0,
+	"spacing": 1.25,
+	"slide_shape": "disc",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#2A2E38FF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 8,
+	"slide_border_color": "#000000FF",
+	"ring": 28,
+	"ring_color": "#454B5AFF",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.600000024,
+	"highlight_frame": 0,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"transition": "fly",
+	"transition_duration": 0.699999988,
+	"slides": [
+		{
+			"title": "Python in Rondo",
+			"notes": "Ten script widgets to read, run and change. Select one in creation mode (Ctrl+E) to see its code.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Python in Rondo",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 300, "w": 800, "h": 600},
+					"markdown": "Each slide of this wheel holds a **script widget**: Python code that draws live controls and plots.\n\n- Open the creation mode (**Ctrl+E**) and select a script to read and change its code.\n- `print()` writes to the log (**Ctrl+L**).\n- The **Test** section pauses a script or records one frame, to read it step by step.\n\nTutorial: `docs/SCRIPT-TUTORIAL.en.md`\n\nReference: `docs/PYTHON-API.en.md`",
+					"font": "",
+					"size": 34,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "Hello, button",
+			"notes": "The smallest live script: a variable that keeps its value, a button that changes it.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Hello, button",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "# A global variable keeps its value from one frame to the next\nclicks = 0\n\ndef draw(ui):\n    global clicks\n    ui.text(\"Python draws this widget at every frame.\")\n    if ui.button(\"Click me\"):\n        clicks += 1\n        print(\"clicked\", clicks)      # goes to the log (Ctrl+L)\n    ui.same_line()\n    ui.text(f\"{clicks} click(s)\")\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Quiz",
+			"notes": "A question, a list of answers and a check button.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Quiz",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "QUESTIONS = [\n    (\"Which planet is the largest?\", [\"Mars\", \"Jupiter\", \"Venus\"], 1),\n    (\"How many sides has a hexagon?\", [\"5\", \"6\", \"8\"], 1),\n    (\"Which gas do plants take in?\", [\"Oxygen\", \"Nitrogen\", \"Carbon dioxide\"], 2),\n]\nnumber = 0\nchoice = 0\nchecked = False\nscore = 0\n\ndef draw(ui):\n    global number, choice, checked, score\n    question, answers, right = QUESTIONS[number]\n    ui.text(f\"Question {number + 1} / {len(QUESTIONS)}\", color=\"#8C96AA\")\n    ui.text(question)\n    choice = ui.combo(\"##answer\", choice, answers)\n    if not checked and ui.button(\"Check\"):\n        checked = True\n        score += choice == right\n    if checked:\n        ok = choice == right\n        ui.text(\"Right!\" if ok else f\"No: {answers[right]}\", color=\"#5AC85A\" if ok else \"#F06E64\")\n        if number + 1 < len(QUESTIONS):\n            if ui.button(\"Next\"):\n                number, choice, checked = number + 1, 0, False\n        else:\n            ui.text(f\"Score: {score} / {len(QUESTIONS)}\", color=\"#FFC84A\")\n            if ui.button(\"Again\"):\n                number, choice, checked, score = 0, 0, False, 0\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Countdown",
+			"notes": "A timer for an exercise: start, pause, reset.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Countdown",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "minutes = 2\nstart = None          # ui.time() when started\nspent = 0.0           # seconds counted before the last start\n\ndef draw(ui):\n    global minutes, start, spent\n    total = minutes * 60.0\n    running = start is not None\n    elapsed = spent + (ui.time() - start if running else 0.0)\n    left = max(0.0, total - elapsed)\n    if not running:\n        minutes = ui.slider(\"minutes\", minutes, 1, 20)\n    if ui.button(\"Pause\" if running else \"Start\"):\n        if running:\n            spent, start = elapsed, None\n        else:\n            start = ui.time()\n    ui.same_line()\n    if ui.button(\"Reset\"):\n        start, spent = None, 0.0\n    ui.text(f\"{int(left) // 60}:{int(left) % 60:02d}\", color=\"#F06E64\" if left < 10 else \"#FFC84A\")\n    ui.progress(left / total)\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Plotter",
+			"notes": "Choose a function and its parameters; the curve follows.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Plotter",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "import math\n\nFUNCTIONS = {\n    \"a sin(bx)\": lambda x, a, b: a * math.sin(b * x),\n    \"a x^2 + b x\": lambda x, a, b: a * x * x + b * x,\n    \"a exp(-x^2 / b)\": lambda x, a, b: a * math.exp(-x * x / max(b, 0.01)),\n    \"a / (1 + |bx|)\": lambda x, a, b: a / (1 + abs(b * x)),\n}\nnames = list(FUNCTIONS)\nkind = 0\na, b = 1.0, 1.0\n\ndef draw(ui):\n    global kind, a, b\n    kind = ui.combo(\"function\", kind, names)\n    a = ui.slider(\"a\", a, -3.0, 3.0)\n    b = ui.slider(\"b\", b, 0.1, 5.0)\n    f = FUNCTIONS[names[kind]]\n    xs = [-5 + i / 20 for i in range(201)]\n    ui.plot([f(x, a, b) for x in xs], xs, color=\"#5AA0FF\", height=0.45)\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Fourier series",
+			"notes": "A square wave built from its first harmonics; animate to watch the terms come.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Fourier series",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "import math\n\nterms = 3\nanimate = False\n\ndef draw(ui):\n    global terms, animate\n    animate = ui.checkbox(\"add the terms one by one\", animate)\n    if animate:\n        terms = 1 + int(ui.time() * 2) % 25\n    else:\n        terms = ui.slider(\"terms\", terms, 1, 25)\n    ui.text(f\"sum of the first {terms} odd harmonics: (4/pi) sin(kx)/k\")\n    xs = [i / 100 * 2 * math.pi for i in range(201)]\n    ys = [4 / math.pi * sum(math.sin((2 * k + 1) * x) / (2 * k + 1) for k in range(terms)) for x in xs]\n    ui.plot(ys, xs, color=\"#FFC84A\", height=0.42)\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Projectile",
+			"notes": "Angle and speed of a throw; the flight is drawn as it goes.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Projectile",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "import math\n\nG = 9.81\nangle = 45\nspeed = 20.0\nlaunched = None\n\ndef draw(ui):\n    global angle, speed, launched\n    angle = ui.slider(\"angle (deg)\", angle, 5, 85)\n    speed = ui.slider(\"speed (m/s)\", speed, 5.0, 40.0)\n    rad = math.radians(angle)\n    flight = 2 * speed * math.sin(rad) / G\n    reach = speed * speed * math.sin(2 * rad) / G\n    top = (speed * math.sin(rad)) ** 2 / (2 * G)\n    if ui.button(\"Throw\"):\n        launched = ui.time()\n    t_end = flight if launched is None else min(flight, ui.time() - launched)\n    n = max(2, int(60 * t_end / flight))\n    ts = [t_end * i / n for i in range(n + 1)]\n    xs = [speed * math.cos(rad) * t for t in ts]\n    ys = [speed * math.sin(rad) * t - G * t * t / 2 for t in ts]\n    ui.text(f\"reach {reach:.1f} m, height {top:.1f} m, flight {flight:.2f} s\")\n    ui.plot(ys, xs, color=\"#5AC85A\", height=0.38)\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Poll",
+			"notes": "A show of hands: one button per answer, the results as bars.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Poll",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "OPTIONS = [\"Python\", \"C++\", \"Rust\", \"JavaScript\"]\nvotes = [0] * len(OPTIONS)\n\ndef draw(ui):\n    ui.text(\"Your favourite language?\")\n    for i, name in enumerate(OPTIONS):\n        if ui.button(f\"{name}##vote{i}\"):\n            votes[i] += 1\n        if i < len(OPTIONS) - 1:\n            ui.same_line()\n    ui.separator()\n    total = max(1, sum(votes))\n    for name, count in zip(OPTIONS, votes):\n        ui.progress(count / total, f\"{name}: {count}\")\n    if ui.button(\"Clear\"):\n        votes[:] = [0] * len(OPTIONS)\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Unit converter",
+			"notes": "Type a value, choose the units.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Unit converter",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "UNITS = {\n    \"length\": {\"m\": 1.0, \"km\": 1000.0, \"cm\": 0.01, \"inch\": 0.0254, \"foot\": 0.3048, \"mile\": 1609.344},\n    \"mass\": {\"kg\": 1.0, \"g\": 0.001, \"pound\": 0.45359237, \"ounce\": 0.028349523},\n    \"speed\": {\"m/s\": 1.0, \"km/h\": 1 / 3.6, \"mph\": 0.44704, \"knot\": 0.514444},\n}\nkinds = list(UNITS)\nkind = 0\ntext = \"1\"\nsource, target = 0, 1\n\ndef draw(ui):\n    global kind, text, source, target\n    kind = ui.combo(\"quantity\", kind, kinds)\n    units = UNITS[kinds[kind]]\n    names = list(units)\n    source = min(source, len(names) - 1)\n    target = min(target, len(names) - 1)\n    text = ui.input(\"value\", text)\n    source = ui.combo(\"from\", source, names)\n    target = ui.combo(\"to\", target, names)\n    try:\n        value = float(text.replace(\",\", \".\"))\n    except ValueError:\n        ui.text(\"Type a number\", color=\"#F06E64\")\n        return\n    result = value * units[names[source]] / units[names[target]]\n    ui.text(f\"{value:g} {names[source]} = {result:.6g} {names[target]}\", color=\"#FFC84A\")\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Random draw",
+			"notes": "Pick a name, roll dice, or watch the law of large numbers.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Random draw",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "import random, statistics\n\nnames = \"Alice, Bruno, Chloe, David, Emma\"\npicked = \"\"\nrolls = []\n\ndef draw(ui):\n    global names, picked, rolls\n    names = ui.input(\"names\", names)\n    if ui.button(\"Pick one\"):\n        people = [n.strip() for n in names.split(\",\") if n.strip()]\n        picked = random.choice(people) if people else \"\"\n    ui.same_line()\n    ui.text(picked, color=\"#FFC84A\")\n    ui.separator()\n    if ui.button(\"Roll 100 dice\"):\n        rolls += [random.randint(1, 6) for _ in range(100)]\n    ui.same_line()\n    if ui.button(\"Clear##rolls\"):\n        rolls = []\n    if rolls:\n        means = []\n        total = 0\n        for i, r in enumerate(rolls, 1):\n            total += r\n            means.append(total / i)\n        ui.text(f\"{len(rolls)} rolls, mean {statistics.mean(rolls):.3f} (expected 3.5)\")\n        ui.plot(means, color=\"#5AA0FF\", height=0.3)\n",
+					"size": 30
+				}
+			]
+		},
+		{
+			"title": "Bubble sort",
+			"notes": "Bubble sort, one swap per tick; the curve is the list.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"markdown": "Bubble sort",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 640},
+					"code": "import random\n\nvalues = []\ni = j = 0\nlast = 0.0\nspeed = 20\n\ndef shuffle():\n    global values, i, j\n    values = random.sample(range(1, 41), 40)\n    i = j = 0\n\nshuffle()\n\ndef step():\n    global i, j\n    if i >= len(values) - 1:\n        return False\n    if values[j] > values[j + 1]:\n        values[j], values[j + 1] = values[j + 1], values[j]\n    j += 1\n    if j >= len(values) - 1 - i:\n        i, j = i + 1, 0\n    return True\n\ndef draw(ui):\n    global last, speed\n    speed = ui.slider(\"steps per second\", speed, 1, 200)\n    if ui.button(\"Shuffle\"):\n        shuffle()\n    done = i >= len(values) - 1\n    ui.same_line()\n    ui.text(\"sorted\" if done else f\"pass {i + 1}\", color=\"#5AC85A\" if done else \"#8C96AA\")\n    now = ui.time()\n    while not done and now - last > 1.0 / speed:\n        last += 1.0 / speed\n        if last < now - 1.0:\n            last = now\n        done = not step()\n    ui.plot(values, color=\"#FFC84A\", height=0.42)\n",
+					"size": 30
+				}
+			]
+		}
+	]
+}

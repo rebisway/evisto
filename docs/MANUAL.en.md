@@ -1,0 +1,235 @@
+# Rondo user manual
+
+*Version française : [MANUAL.fr.md](MANUAL.fr.md).*
+
+Rondo is a presentation tool where the whole talk is one picture: the slides sit on a wheel (or another layout), and the camera flies and zooms from the whole talk down to a single sentence. This manual describes every function. Scripts have their own pages: the [tutorial](SCRIPT-TUTORIAL.en.md) and the [API reference](PYTHON-API.en.md).
+
+## Contents
+
+1. [Getting started](#1-getting-started)
+2. [The window](#2-the-window)
+3. [Giving a talk](#3-giving-a-talk)
+4. [The creation mode](#4-the-creation-mode)
+5. [The presentation and its slides](#5-the-presentation-and-its-slides)
+6. [Widgets](#6-widgets)
+7. [Links and tooltips](#7-links-and-tooltips)
+8. [Writing help](#8-writing-help)
+9. [The presenter screen](#9-the-presenter-screen)
+10. [PDF export](#10-pdf-export)
+11. [History and versions](#11-history-and-versions)
+12. [Copy and paste](#12-copy-and-paste)
+13. [Python scripts](#13-python-scripts)
+14. [Themes and preferences](#14-themes-and-preferences)
+15. [Files and folders](#15-files-and-folders)
+16. [Keys](#16-keys)
+
+## 1. Getting started
+
+**Install.** Run `Rondo-<version>-setup.exe`, or unzip the portable archive anywhere and run `rondo.exe`.
+
+**First start.** A window asks for the language of the interface, says whether Python 3.12 or later was found (needed by the scripts of the slides and the advanced grammar checker; a button leads to python.org when it is missing), and whether the last presentation opens at start.
+
+**The demo.** **File > Open** and choose the folder `samples/welcome`: a tour of Rondo, made with Rondo, with an example of each function. `samples/python-examples` holds ten live scripts.
+
+**A presentation is a folder**: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images). Every path inside is relative: move, copy or zip the folder as you like.
+
+## 2. The window
+
+- **Menu bar**: File, Edit, View, Help.
+- **Bar of icons** (View > Bar of icons): new, open, save, undo, redo, creation mode, overview, previous, next, zoom out, zoom in, presenter screen, theme (moon, half disc, sun: a click goes to the next theme), log, preferences. Each icon gives its key in its tooltip.
+- **The view**: the presentation itself, on the background colour of the preferences.
+- **Panel of the creation mode** on the left (Ctrl+E), and the **widget window** for the selected widget.
+- **Log** (Ctrl+L): messages of Rondo, of the scripts and errors. The arrow on its right docks it at the bottom of the window or frees it as a window; its top edge resizes the docked panel. **Clear**, a filter, and *Errors and warnings only*.
+- **Status line** at the bottom left: the result of the last action.
+
+## 3. Giving a talk
+
+| Action | How |
+|---|---|
+| Next step | → , Space, Page Down |
+| Previous step | ← , Page Up |
+| Whole talk | Home, or a click outside the slides |
+| Zoom | mouse wheel, + and -, toward the mouse |
+| Move around | drag with the left button |
+| Frame a slide | click it while it is small on screen |
+| Frame a widget | click it once its slide is large |
+| Follow a link | Alt+click on the widget |
+
+A **step** is a slide, then each of its widgets in turn, then the next slide. The camera goes from one to the next with the **transition** of the target: a flight of the camera, a cross-fade or a sliding page (section 5).
+
+The **focused widget stands out**: the rest of the talk fades behind a veil, the widget is lifted on a card with a shadow, and may get a frame or a glow (section 5). A turned widget straightens the camera when it is focused.
+
+**Hidden details.** Text keeps the same line breaks at every zoom, so a tiny note in a corner stays unreadable from afar and appears when you zoom in.
+
+## 4. The creation mode
+
+**Ctrl+E**, the pencil icon or **Edit > Creation mode**. A new presentation opens in this mode.
+
+The **panel** on the left holds:
+
+- the **list of the slides**: Add, Duplicate, Delete, ▲ ▼ to reorder; a click selects a slide and frames it;
+- the **slide**: its title, its notes (for the presenter screen), its transition;
+- the **widgets** of the slide: + Text, + Image, + Code, + Script, + Shape, the **Pen**, Duplicate, Delete, ▲ ▼ (the order is the order of the steps and of the drawing: the last one is on top). A click on a widget selects it and opens its window.
+
+**On the view**:
+
+- **drag** a widget to move it; drag an edge or a corner of the selected one to resize it;
+- the **knob** above the selected widget turns it; with **Shift**, by steps of 15°;
+- in the **Free** layout, drag a slide by its empty part to move it;
+- **Delete** removes the selected widget;
+- outside the creation mode, **Ctrl+Shift+drag** moves a widget as well.
+
+**Undo and redo**: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z). The Edit menu tells what will be undone. A text field being typed in has its own undo.
+
+## 5. The presentation and its slides
+
+**Edit > Presentation properties** sets the whole talk:
+
+| Property | Effect |
+|---|---|
+| Title | shown at the centre of the wheel and in the title bar |
+| Language of the texts | language of the spelling and grammar checks |
+| Layout | **Wheel** (slide 1 at the top, clockwise), **S path**, **Line**, **Grid**, **Free** (you place the slides) |
+| Slides per row, Spacing | for the S path and the grid; spacing in slide diameters |
+| Shape of the slides | **Disc**, **Square**, or **None**: only the widgets are seen, like documents on a table |
+| Diameter of the slides, Radius of the wheel | sizes in presentation units; the radius is automatic by default |
+| Colour of the slides, of the title | |
+| Circle of the slides, its colour | the outline of each slide; 0 for none |
+| Link between the slides, its colour | the line joining the slides in order; 0 for none |
+| Veil, Shadow, Frame, Glow (with their colours) | the highlight of the focused widget; 0 turns an effect off |
+| Transition, Duration | the default transition of the talk |
+
+**Transitions.** *Camera flight* moves the camera; *Cross-fade* shows the new view over the old one; *Sliding page* slides the old view away (forward to the left, backward to the right). A slide or a widget may choose its own transition; *Default* takes the one of the slide, then of the presentation.
+
+## 6. Widgets
+
+Every widget has a frame (X, Y, Width, Height in slide units, the origin at the top left of the slide), an **Angle**, an **Alt+click** action, a **Tooltip** and a **Transition**.
+
+### Text
+
+Markdown, drawn sharp at any zoom:
+
+- headings `#`, `##`…; **bold** `**…**`, *italic* `*…*`, `inline code`;
+- lists with `-` or `1.`, quotes with `>`, tables with `|`, links `[text](url)`;
+- a horizontal rule `---`.
+
+Properties: font (from the `fonts` folder), size, colour, alignment. **Floating images**: **Insert an image...** copies an image into the assets and inserts it in the text; its `align="left"` or `"right"` floats it and the text flows around it, its width is given in pixels or in %.
+
+### Image
+
+A file of the assets (PNG, JPEG, BMP, GIF, TGA), chosen with **Choose...** (the presentation must be saved first: the image is copied into its folder). **Crop** keeps a part of it (fractions x, y, w, h), **Rotation** turns it inside its frame, and the four **corners** move to put it in perspective (**Reset the perspective** undoes it).
+
+### Code
+
+Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, SQL. Properties: language, size, the code itself (mono font).
+
+### Shape
+
+**+ Shape** gives a rectangle, an ellipse, a line, an arrow or a double arrow. Properties: kind, fill (closed shapes), stroke colour and width, corner radius (rectangles).
+
+**The pen** (button **Pen**, with its colour and width): in creation mode, draw freehand on a slide; each stroke becomes a *Drawing* shape that can be moved, resized, turned and recoloured like the others.
+
+### Script
+
+Python code that draws live controls and plots: see section 13.
+
+## 7. Links and tooltips
+
+**Alt+click** on a widget runs its action:
+
+- **Open a web address**;
+- **Open a file**, relative to the folder of the presentation, with the program the system chooses;
+- **Run a command**, in the folder of the presentation (start the demo you are talking about).
+
+A file or a command asks for confirmation first, since a presentation may come from someone else; *Do not ask again for this presentation* trusts it until it is closed. A **tooltip** is shown when the mouse rests on the widget.
+
+## 8. Writing help
+
+The text fields underline spelling mistakes in red (Hunspell dictionaries) and grammar issues in blue ([grammar-engine](https://github.com/rebisway/grammar-engine) with Python, a smaller set of rules without it). A right click gives the suggestions and can ignore a rule; **Preferences > Ignored grammar rules > Restore them all** brings them back. Both checks can be turned off in the preferences. The language is the one of the presentation.
+
+## 9. The presenter screen
+
+**Ctrl+P**, or **View > Presenter screen**. On a second monitor when there is one (or in a window), it shows the timer, the clock, the current step, the next one and the notes of the slide in large type. The audience only sees the main window. **Preferences > Presenter screen** opens it with each presentation.
+
+## 10. PDF export
+
+**File > Export as PDF**:
+
+- **One page per step**: every step of the talk, as the audience sees it;
+- **One page per slide**: each slide framed whole.
+
+Pages are 1920×1080 pictures (widescreen). The text of the PDF is not selectable. Scripts show their panel only.
+
+## 11. History and versions
+
+**Ctrl+H** or **Edit > History** opens a window with two tabs.
+
+- **Changes**: every change of this session, named after what it changed (*Slide 3: element added*, *Properties of the presentation*…). A click on a step goes back to it; the later steps stay within reach until something else changes.
+- **Versions**: copies of the presentation kept on disk, outside its folder: at each save, every two minutes of changes, at each opening (which catches a change made outside Rondo) and before each restore; the 100 latest are kept. Choose a version to see what restoring it would change, then **Restore this version**. A restore is itself a change: Ctrl+Z undoes it.
+
+## 12. Copy and paste
+
+In creation mode, **Ctrl+C**, **Ctrl+X** and **Ctrl+V** (or the Edit menu) copy, cut and paste the selected widget, or the selected slide when no widget is selected. A widget is pasted into the selected slide, a slide after the selected one.
+
+The clipboard is the one of the system: copy in one window of Rondo and paste in another. The images used by the pasted content are copied into the assets of the target presentation (which must be saved). A script pasted from another presentation disables the scripts until you review them.
+
+## 13. Python scripts
+
+A **script widget** (**+ Script**) holds Python code that draws, at each frame, text, buttons, sliders, check boxes, lists, text fields, progress bars and curves. It needs Python 3.12 or later. The **Code** field holds the code, **Size** the size of its text; the **Test** section shows the risks found in the code, pauses the animation and records one frame to read it step by step.
+
+**Security.** A script runs with your rights. The scripts of a presentation you open stay disabled until you allow them in the **Python scripts** window (also **Edit > Python scripts…**), which lists each script with its risks and its code. *Always allow these scripts while they do not change* remembers them by their SHA-256 hash; **Preferences > Trusted scripts** lists and revokes them.
+
+Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function is in the [API reference](PYTHON-API.en.md).
+
+## 14. Themes and preferences
+
+**Themes**: dark, medium (grey) and light, from the icon of the bar, **View > Theme** or the preferences. The windows always stand apart from the background of the presentation. A background colour you chose yourself is kept when the theme changes.
+
+**Preferences** (Ctrl+, or **Edit > Preferences**):
+
+| Preference | Effect |
+|---|---|
+| Language | of the interface; *Language of the system* follows Windows |
+| Size of the interface text | applied at the next start |
+| Background colour | behind the slides |
+| Duration of the moves | of the camera, in seconds |
+| Zoom step | factor of one notch of the wheel or one + / - |
+| Slide click threshold | below this diameter on screen, a click frames the slide whole; above, it frames the widget |
+| Theme | dark, medium, light |
+| Margin around the framing | space left around a framed slide or widget |
+| Reopen the last presentation at start | when Rondo starts without a folder |
+| Presenter screen | opens with each presentation |
+| Spelling check, Grammar check | the underlines of the text fields |
+| Ignored grammar rules | restores the rules turned off from a menu |
+| Trusted scripts | the scripts allowed for good, each with **Revoke** |
+
+## 15. Files and folders
+
+| Where | What |
+|---|---|
+| folder of the presentation | `presentation.json`, `assets/` |
+| `data/` beside `rondo.exe` | `preferences.json`, `log.txt`, `history/` (the versions, one folder per presentation), `grammar/` (languages added to the grammar engine) |
+| `lang/` beside `rondo.exe` | the languages of the interface: one `code.txt` file each, see [LANGUAGES.md](LANGUAGES.md) |
+| `fonts/` beside `rondo.exe` | the fonts offered to the text widgets |
+
+## 16. Keys
+
+| Key | Action |
+|---|---|
+| → / Space / Page Down | next step |
+| ← / Page Up | previous step |
+| Home | overview |
+| Mouse wheel, + / - | zoom |
+| Click | frame a slide or a widget; outside the slides, the overview |
+| Alt+click | follow the link of a widget |
+| Ctrl+Shift+drag | move a widget outside the creation mode |
+| Shift while turning | steps of 15° |
+| Delete | delete the selected widget (creation mode) |
+| Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Shift+S | new, open, save, save as |
+| Ctrl+E | creation mode |
+| Ctrl+P | presenter screen |
+| Ctrl+L | log |
+| Ctrl+H | history |
+| Ctrl+Z / Ctrl+Y | undo / redo |
+| Ctrl+C / Ctrl+X / Ctrl+V | copy / cut / paste (creation mode) |
+| Ctrl+, | preferences |

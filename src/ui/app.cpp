@@ -6,6 +6,7 @@
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include <GLFW/glfw3.h>
+#include <algorithm>
 #include <cfloat>
 #include <filesystem>
 #include <fstream>
@@ -53,7 +54,7 @@ namespace ui
 		: _window(window), _prefs(prefs), _prefs_path(prefs_path), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })
 	{
 		set_icon(_window.handle());
-		apply_theme();
+		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		// the folder given, else the last presentation when the preferences ask for it
 		std::string start = folder;
 		if (start.empty() && _prefs.reopen_last && !_prefs.recent.empty()
@@ -96,13 +97,14 @@ namespace ui
 		}
 		status_bar();
 		properties_window();
-		const bool light = _prefs.light_theme;
+		const int theme = _prefs.theme;
 		if (preferences_window(_prefs, _show_preferences))
 		{
-			if (_prefs.light_theme != light)
+			if (_prefs.theme != theme)
 			{
-				_prefs.light_theme = light;
-				set_light_theme(!light);
+				const int chosen = _prefs.theme;
+				_prefs.theme = theme;
+				set_theme(chosen);
 			}
 			save_preferences();
 		}
@@ -239,10 +241,16 @@ namespace ui
 			}
 			if (ImGui::MenuItem(TR("MENU_LOG"), "Ctrl+L", _show_log))
 				_show_log = !_show_log;
-			if (ImGui::MenuItem(TR("MENU_LIGHT_THEME"), nullptr, _prefs.light_theme))
+			if (ImGui::BeginMenu(TR("MENU_THEME")))
 			{
-				set_light_theme(!_prefs.light_theme);
-				save_preferences();
+				static const char* keys[] = { "THEME_DARK", "THEME_MEDIUM", "THEME_LIGHT" };
+				for (int t = 0; t < 3; t++)
+					if (ImGui::MenuItem(TR(keys[t]), nullptr, _prefs.theme == t))
+					{
+						set_theme(t);
+						save_preferences();
+					}
+				ImGui::EndMenu();
 			}
 			ImGui::EndMenu();
 		}
@@ -276,7 +284,7 @@ namespace ui
 		_camera.update(ImGui::GetTime());
 
 		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + height));
-		_renderer.set_light(_prefs.light_theme);
+		_renderer.set_light(_prefs.light());
 		_renderer.set_focus(_slide, _widget, !_editing);
 		if (!draw_transition(dl))
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
@@ -493,22 +501,61 @@ namespace ui
 			go_to(slide, widget);
 	}
 
-	// Light and dark backgrounds of the wheel: the default of one theme becomes the default of the other, a chosen colour stays
-	static constexpr uint32_t dark_background = 0x1A1C22FF, light_background = 0xDDE1E8FF;
+	// Backgrounds of the wheel of each theme: the default of one theme becomes the default of the other, a chosen colour stays
+	static constexpr uint32_t theme_backgrounds[3] = { 0x16181DFF, 0x2B2F37FF, 0xD5D9E0FF };
+	// defaults of earlier versions, replaced the same way
+	static constexpr uint32_t old_backgrounds[] = { 0x1A1C22FF, 0x353942FF, 0xC9CED6FF, 0xDDE1E8FF };
 
-	void App::set_light_theme(bool light)
+	void App::set_theme(int theme)
 	{
-		if (light && _prefs.background == dark_background)
-			_prefs.background = light_background;
-		else if (!light && _prefs.background == light_background)
-			_prefs.background = dark_background;
-		_prefs.light_theme = light;
+		theme = std::clamp(theme, 0, 2);
+		bool is_default = false;
+		for (uint32_t b : theme_backgrounds)
+			is_default |= _prefs.background == b;
+		for (uint32_t b : old_backgrounds)
+			is_default |= _prefs.background == b;
+		if (is_default)
+			_prefs.background = theme_backgrounds[theme];
+		_prefs.theme = theme;
 		apply_theme();
+	}
+
+	// The windows stand apart from the background of the presentation: lighter in the dark and medium themes, a mid grey
+	// (never white) in the light one, with fields of a third tone
+	static imgui_app::Theme theme_of(int theme)
+	{
+		imgui_app::Theme t;
+		if (theme == 0)
+		{
+			t.window_bg = ImVec4(0.150f, 0.160f, 0.186f, 1.0f), t.child_bg = ImVec4(0.168f, 0.179f, 0.207f, 1.0f);
+			t.popup_bg = ImVec4(0.172f, 0.183f, 0.212f, 0.98f), t.menu_bg = ImVec4(0.125f, 0.134f, 0.157f, 1.0f);
+			t.border = ImVec4(0.27f, 0.29f, 0.34f, 1.0f);
+			t.frame = ImVec4(0.215f, 0.230f, 0.265f, 1.0f), t.frame_hovered = ImVec4(0.255f, 0.275f, 0.318f, 1.0f), t.frame_active = ImVec4(0.290f, 0.315f, 0.365f, 1.0f);
+			t.tab = ImVec4(0.190f, 0.205f, 0.240f, 1.0f);
+		}
+		else if (theme == 1)
+		{
+			t.window_bg = ImVec4(0.262f, 0.276f, 0.306f, 1.0f), t.child_bg = ImVec4(0.282f, 0.297f, 0.329f, 1.0f);
+			t.popup_bg = ImVec4(0.288f, 0.303f, 0.336f, 0.98f), t.menu_bg = ImVec4(0.228f, 0.241f, 0.268f, 1.0f);
+			t.border = ImVec4(0.40f, 0.42f, 0.47f, 1.0f);
+			t.frame = ImVec4(0.340f, 0.358f, 0.398f, 1.0f), t.frame_hovered = ImVec4(0.385f, 0.406f, 0.452f, 1.0f), t.frame_active = ImVec4(0.425f, 0.450f, 0.502f, 1.0f);
+			t.tab = ImVec4(0.305f, 0.321f, 0.357f, 1.0f);
+		}
+		else
+		{
+			t = imgui_app::Theme::light_theme();
+			t.window_bg = ImVec4(0.720f, 0.735f, 0.765f, 1.0f), t.child_bg = ImVec4(0.690f, 0.706f, 0.738f, 1.0f);
+			t.popup_bg = ImVec4(0.760f, 0.773f, 0.800f, 0.98f), t.menu_bg = ImVec4(0.665f, 0.682f, 0.715f, 1.0f);
+			t.border = ImVec4(0.540f, 0.560f, 0.600f, 1.0f);
+			t.frame = ImVec4(0.820f, 0.830f, 0.852f, 1.0f), t.frame_hovered = ImVec4(0.780f, 0.805f, 0.855f, 1.0f), t.frame_active = ImVec4(0.730f, 0.770f, 0.845f, 1.0f);
+			t.tab = ImVec4(0.660f, 0.676f, 0.710f, 1.0f);
+		}
+		return t;
 	}
 
 	void App::apply_theme()
 	{
-		imgui_app::apply_theme(_prefs.light_theme ? imgui_app::Theme::light_theme() : imgui_app::Theme());
+		imgui_app::apply_theme(theme_of(_prefs.theme));
 		_presenter.set_style(ImGui::GetStyle());
 	}
 
@@ -539,8 +586,9 @@ namespace ui
 		if (_status.empty() || ImGui::GetTime() - _status_time > status_duration)
 			return;
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
-		const ImVec2 pos(vp->Pos.x + 12.0f, vp->Pos.y + vp->Size.y - log_dock_height() - ImGui::GetTextLineHeight() - 10.0f);
-		ImGui::GetForegroundDrawList()->AddText(pos, _status_error ? (_prefs.light_theme ? IM_COL32(190, 40, 30, 255) : IM_COL32(240, 110, 100, 255)) : ImGui::GetColorU32(ImGuiCol_Text, 0.8f), _status.c_str());
+		const float panel = _editing ? std::min(_panel_width, vp->WorkSize.x * 0.5f) : 0.0f;		// right of the panel of the creation mode
+		const ImVec2 pos(vp->Pos.x + panel + 12.0f, vp->Pos.y + vp->Size.y - log_dock_height() - ImGui::GetTextLineHeight() - 10.0f);
+		ImGui::GetForegroundDrawList()->AddText(pos, _status_error ? (_prefs.light() ? IM_COL32(190, 40, 30, 255) : IM_COL32(240, 110, 100, 255)) : ImGui::GetColorU32(ImGuiCol_Text, 0.8f), _status.c_str());
 	}
 
 	// Title, size of the slides and list of the slides (the creation mode will replace it)
@@ -948,7 +996,7 @@ namespace ui
 		else if (name == "logwindow")
 			_show_log = !_show_log;
 		else if (name == "theme" && !arg.empty())
-			set_light_theme(arg == "light");
+			set_theme(arg == "light" ? 2 : arg == "medium" ? 1 : 0);
 		else if (name == "about")
 			_open_about = true;
 		else if (name == "layout" && !arg.empty())

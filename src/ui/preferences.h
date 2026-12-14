@@ -18,13 +18,14 @@ namespace ui
 
 		std::string language;						// empty = language of the system
 		float ui_font_size = 16.0f;					// pixels; applied at the next start
-		uint32_t background = 0x1A1C22FF;			// 0xRRGGBBAA behind the wheel
+		uint32_t background = 0x16181DFF;			// 0xRRGGBBAA behind the wheel
 		double animation_duration = 0.6;			// seconds of a camera move
 		double zoom_step = 1.2;						// factor of one wheel notch or one +/- key
 		double slide_click_threshold = 400.0;		// pixels: a slide narrower than this on screen is framed whole on click
 		double frame_margin = 0.05;					// fraction of the screen left around a framed slide or widget
 		bool presenter_screen = false;
-		bool light_theme = false;
+		int theme = 0;								// 0 dark, 1 medium, 2 light
+		bool light() const { return theme == 2; }
 		bool show_toolbar = true;
 		bool welcome_done = false;					// the window of the first start was answered
 		bool reopen_last = true;					// the last presentation opens at start, when none is given

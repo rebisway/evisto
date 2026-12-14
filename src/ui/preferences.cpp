@@ -28,7 +28,7 @@ namespace ui
 		slide_click_threshold = std::clamp(root.num("slide_click_threshold", slide_click_threshold), 0.0, 10000.0);
 		frame_margin = std::clamp(root.num("frame_margin", frame_margin), 0.0, 0.4);
 		presenter_screen = root.flag("presenter_screen", presenter_screen);
-		light_theme = root.flag("light_theme", light_theme);
+		theme = std::clamp((int)root.num("theme", root.flag("light_theme") ? 2.0 : 0.0), 0, 2);	// light_theme: before version 3
 		show_toolbar = root.flag("show_toolbar", show_toolbar);
 		welcome_done = root.flag("welcome_done", welcome_done);
 		reopen_last = root.flag("reopen_last", reopen_last);
@@ -64,7 +64,7 @@ namespace ui
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
-			.set("presenter_screen", presenter_screen).set("light_theme", light_theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("log_docked", log_docked).set("log_height", log_height).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("log_docked", log_docked).set("log_height", log_height).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
 		return platform::write_text(path, json::dump(root) + "\n");
@@ -151,8 +151,9 @@ namespace ui
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", TR("PREF_SLIDE_CLICK_THRESHOLD_TIP"));
 				double margin = prefs.frame_margin * 100.0;
-				w::row(TR("PREF_LIGHT_THEME"));
-				changed |= ImGui::Checkbox("##light", &prefs.light_theme);
+				w::row(TR("PREF_THEME"));
+				const std::vector<std::string> themes = { TR("THEME_DARK"), TR("THEME_MEDIUM"), TR("THEME_LIGHT") };
+				changed |= w::combo("##theme", themes, prefs.theme);
 				w::row(TR("PREF_FRAME_MARGIN"));
 				if (w::number("##margin", margin, 0.1f, 0.0, 40.0, "%.0f", "%%"))
 				{

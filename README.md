@@ -10,23 +10,12 @@ There is no "next slide" in the usual sense. The camera flies: the arrow keys gl
 
 ## What it does
 
-- **A wheel instead of a deck.** Slide 1 sits at the top and the others follow clockwise around the title of the talk. A circle links them. Click a small slide to frame it whole; click again on an element to focus on it; click outside the slides to see the whole talk again.
-- **Other layouts.** The wheel is the default; the slides can also follow an S path, a line or a grid, or go wherever you drag them. A slide is a disc, a square, or nothing at all: then only its elements are seen, like documents laid on a table. Elements can be turned at any angle; the camera turns with them when it focuses on one.
-- **The focused element stands out.** The rest of the talk fades, the element is lifted on a card with a shadow, and may get a frame or a glow of any colour; each effect is set in the properties of the presentation.
-- **Shapes and drawings.** Rectangles, ellipses, lines and arrows, with their fill, stroke and rounded corners; in creation mode the **pen** draws freehand on a slide.
-- **Live Python.** A script widget runs Python code that draws controls and plots in the slide at each frame: text, buttons, sliders, checkboxes, lists, text fields, progress bars and curves. Its global variables keep its state and `print()` writes to the log. It needs Python 3.12 or later; the PDF export and the presenter screen show its panel only.
-- **Scripts under control.** The scripts of a presentation you open stay disabled until you allow them; allowed for good, they are known by their SHA-256 hash and run at once while they do not change (Preferences list them and revoke them). Their review lists the risks read from the code without running it: system modules, files, dynamic code, Python internals. In creation mode, a script can be paused (its animation frozen) and one of its frames recorded, to be read line by line with the values of its variables. The log can be docked at the bottom of the window or left free.
-- **History.** Each change is named (slide added, element moved…) and any step can be reached again with a click. Versions of the presentation are kept apart from it, at each save and every two minutes of changes; the history shows what restoring one would change, and the restore can itself be undone.
-- **First start.** A window asks for the language, says whether Python was found, and whether the last presentation opens at start.
-- **Transitions.** The camera flies from step to step, or the new view fades in, or the old one slides away like a page; for the whole talk, a slide or a single element.
-- **Text that stays sharp at any zoom.** Text widgets are Markdown: headings, bold and italic, lists, quotes, tables, links, inline code. Images float on the left or the right, and the text flows around them. A paragraph wraps at the same words whether you look at it from afar or from very close, so tiny details can hide in a slide and appear when you zoom in.
-- **Code with its colours.** Code widgets highlight C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell and SQL.
-- **Images you can shape.** You can crop them, rotate them and put them in perspective by moving their corners.
-- **A presenter screen.** On a second monitor you get the timer, the clock, the current step, the next one and your notes in large type. The audience only sees the wheel.
-- **PDF export.** **File > Export as PDF** writes one page per step, or one page per slide, drawn as the audience sees them (1920×1080, widescreen pages), to send the talk to people who do not have Rondo.
-- **Writing help.** Spelling (Hunspell) and grammar ([grammar-engine](https://github.com/rebisway/grammar-engine)) are checked as you type, with suggestions on right click.
-- **Live demos.** Alt+click on a widget can open a web page or a file, or run a command, such as starting the demo you are talking about. A widget can also show a tooltip. Files and commands ask for confirmation first, since a presentation may come from someone else.
-- **Light or dark.** The interface and the slides switch together. Colours you chose yourself are kept.
+- **A wheel instead of a deck**, or an S path, a line, a grid, or slides placed by hand; discs, squares, or bare elements laid on a table.
+- **Camera moves** from step to step: flight, cross-fade or sliding page; the focused element stands out with a veil, a shadow, a frame or a glow.
+- **Text sharp at any zoom** (Markdown, floating images), **code** with its colours, **images** cropped and put in perspective, **shapes** and freehand **drawing**.
+- **Live Python**: script widgets draw controls and plots in the slide, under control (risk review, trust by hash, step-by-step test).
+- **Presenter screen**, **PDF export**, **history** of changes and versions, **copy and paste** between windows, spelling and grammar checks, links that open a page, a file or a demo.
+- **Three themes** (dark, medium, light) and an interface in several languages.
 
 | Markdown, floating images | Code |
 | --- | --- |
@@ -46,23 +35,16 @@ There is no "next slide" in the usual sense. The camera flies: the arrow keys gl
 
 A presentation is a folder: `presentation.json` and an `assets` folder for the images. All paths are relative, so you can move, copy or zip the folder.
 
-## Keys
+## Documentation
 
-| Key | Action |
-| --- | --- |
-| → / Space / Page Down | Next step (slide, then each of its widgets) |
-| ← / Page Up | Previous step |
-| Home | Overview of the whole talk |
-| Mouse wheel, + / - | Zoom |
-| Click | Frame a slide, or a widget when the slide is already large; outside the slides, back to the overview |
-| Alt+click | Follow the link of a widget |
-| Ctrl+E | Creation mode |
-| Drag in creation mode (Ctrl+Shift+drag otherwise) | Move or resize a widget; the knob above it turns it (Shift: steps of 15°) |
-| Ctrl+P | Presenter screen |
-| Ctrl+L | Log |
-| Ctrl+Z / Ctrl+Y | Undo / redo |
-| Ctrl+H | History: changes and versions |
-| Ctrl+C / Ctrl+X / Ctrl+V | Copy, cut, paste the selected element or slide (also between two windows of Rondo) |
+| | |
+|---|---|
+| [User manual](docs/MANUAL.en.md) | every function, the preferences and the keys |
+| [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | your first live Python scripts, step by step |
+| [Python API](docs/PYTHON-API.en.md) | reference of the functions of the scripts |
+| [Languages](docs/LANGUAGES.md) | the languages of the interface, and how to add one |
+
+Example presentations: [`samples/welcome`](samples/welcome) (a tour of Rondo) and [`samples/python-examples`](samples/python-examples) (ten live scripts).
 
 ## Build
 
@@ -109,8 +91,9 @@ iscc installer\rondo.iss
 | `src/view` | Camera, layouts, renderer, fonts, textures, syntax highlighting |
 | `src/ui` | Application: navigation, creation mode, presenter screen, links, toolbar, log, preferences |
 | `src/analysis` | Spelling and grammar |
-| `lang` | Interface languages (English, French) |
-| `samples` | Sample presentation |
+| `lang` | Interface languages |
+| `docs` | Manual, script tutorial, Python API, languages |
+| `samples` | Example presentations |
 | `installer` | Inno Setup script |
 | `third` | Submodules, Hunspell, Python headers |
 | `tools` | Release script, generator of the icon |
