@@ -257,7 +257,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 |---|---|
 | → / Space / Page Down | next step |
 | ← / Page Up | previous step |
-| ↓ / ↑ | one level down / up: overview, current slide, widget |
+| ↑ / ↓ | closer / back, one level at a time: overview, current slide, widget |
 | Home or C | overview, centred again |
 | Mouse wheel, + / - | zoom |
 | Click | frame a slide or a widget; outside the slides, the overview |

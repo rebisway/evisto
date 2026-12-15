@@ -75,9 +75,9 @@ namespace ui
 				step(-1);
 			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))
 				overview(true);
-			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
-				change_level(1);
 			if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, false))
+				change_level(1);
+			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
 				change_level(-1);
 			if (_presenting && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 				_stop_presenting = true;

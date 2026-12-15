@@ -456,9 +456,9 @@ namespace ui
 				_camera.move_to(_camera.zoomed_at(center, factor), wheel_zoom_duration);
 			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))
 				overview(true);
-			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
-				change_level(1);
 			if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, false))
+				change_level(1);
+			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
 				change_level(-1);
 			// remote controls send Page Down / Page Up
 			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown) || ImGui::IsKeyPressed(ImGuiKey_Space))

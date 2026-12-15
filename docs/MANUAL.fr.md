@@ -257,7 +257,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 |---|---|
 | → / Espace / Page suivante | étape suivante |
 | ← / Page précédente | étape précédente |
-| ↓ / ↑ | descendre / monter d'un niveau : vue d'ensemble, diapo en cours, widget |
+| ↑ / ↓ | se rapprocher / reculer d'un niveau : vue d'ensemble, diapo en cours, widget |
 | Origine ou C | recentrer la vue d'ensemble |
 | Molette, + / - | zoom |
 | Clic | cadrer une diapo ou un widget ; hors des diapos, la vue d'ensemble |
