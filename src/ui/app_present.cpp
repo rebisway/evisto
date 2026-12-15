@@ -54,7 +54,8 @@ namespace ui
 		glfwFocusWindow(window);
 
 		_presenting = true;
-		_editing = _drawing = false;
+		_editing = false;
+		set_tool(Tool::None);
 		_refit_until = ImGui::GetTime() + refit_time;
 		if (from_start)
 			_slide = _widget = -1;

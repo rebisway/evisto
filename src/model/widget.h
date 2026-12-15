@@ -122,7 +122,7 @@ namespace model
 	};
 
 	// A drawn shape filling its frame. Lines and arrows cross the frame from the middle of its left edge to the middle
-	// of its right edge (the angle of the widget points them anywhere); a free drawing is a stroke through its points.
+	// of its right edge (the angle of the widget points them anywhere); a free shape goes through its points.
 	class ShapeWidget : public Widget
 	{
 	public:
@@ -136,7 +136,9 @@ namespace model
 		uint32_t stroke = 0x5AA0FFFF;
 		float stroke_width = 8.0f;					// slide units; 0 = no outline
 		float radius = 0.0f;						// rounded corners of the rectangle, slide units
-		std::vector<Point> points;					// free drawing, as fractions of the frame
+		std::vector<Point> points;					// free shape, as fractions of the frame
+		bool closed = false;						// free shape: the last point joins the first one, with a fill
+		bool smooth = false;						// free shape: a curve through the points, else straight segments
 
 	protected:
 		void read(const json::Value& value) override;

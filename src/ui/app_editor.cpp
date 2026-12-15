@@ -3,6 +3,7 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "ui/app.h"
+#include "view/path.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -22,12 +23,7 @@ namespace ui
 	static constexpr float knob_radius = 5.0f;
 	static constexpr float pi = 3.14159265358979f;
 
-	// Vector turned by `degrees` (clockwise on screen)
-	static ImVec2 turned(const ImVec2& v, float degrees)
-	{
-		const float a = degrees * pi / 180.0f, c = std::cos(a), s = std::sin(a);
-		return ImVec2(v.x * c - v.y * s, v.x * s + v.y * c);
-	}
+	using view::turned;
 
 	// Angle in (-180, 180]
 	static float wrapped_degrees(float a)
@@ -249,6 +245,14 @@ namespace ui
 			for (int k = 0; k < (int)model::ShapeWidget::Kind::Freehand; k++)
 				if (ImGui::MenuItem(TR(shape_key((model::ShapeWidget::Kind)k))))
 					add_widget(model::WidgetType::Shape, (model::ShapeWidget::Kind)k);
+			ImGui::Separator();
+			// the free shapes are drawn on the slide
+			if (ImGui::MenuItem(TR("SHAPE_POLYGON")))
+				set_tool(Tool::Polygon);
+			if (ImGui::MenuItem(TR("SHAPE_CURVE")))
+				set_tool(Tool::Curve);
+			if (ImGui::MenuItem(TR("SHAPE_PEN")))
+				set_tool(Tool::Pen);
 			ImGui::EndPopup();
 		}
 		ImGui::SameLine();
@@ -257,19 +261,20 @@ namespace ui
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_MEDIA_TIP"));
 		// the pen: on, a drag on a slide draws
-		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_drawing ? ImGuiCol_ButtonActive : ImGuiCol_Button));
+		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
 		if (ImGui::Button(TR("BTN_PEN")))
-			_drawing = !_drawing, _stroke.clear();
+			set_tool(_tool == Tool::Pen ? Tool::None : Tool::Pen);
 		ImGui::PopStyleColor();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_PEN_TIP"));
-		if (_drawing)
+		if (_tool != Tool::None)
 		{
 			ImGui::SameLine();
 			color_edit("##pen_color", _pen_color, ImGuiColorEditFlags_NoInputs);
 			ImGui::SameLine();
 			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 4.0f);
 			ImGui::DragFloat("##pen_width", &_pen_width, 0.2f, 1.0f, 200.0f, "%.0f");
+			ImGui::TextWrapped("%s", TR(_tool == Tool::Pen ? "BTN_PEN_TIP" : "PATH_HELP"));
 		}
 		auto& widgets = slide.widgets;
 		const bool has_widget = _widget >= 0 && _widget < (int)widgets.size();
@@ -503,10 +508,24 @@ namespace ui
 				ImGui::SetNextItemWidth(-FLT_MIN);
 				// a free drawing keeps its kind: its points make no other shape
 				ImGui::BeginDisabled(s.kind == Kind::Freehand);
-				if (ImGui::Combo("##shape_kind", &kind, kinds, IM_ARRAYSIZE(kinds) - 1))
+				if (ImGui::Combo("##shape_kind", &kind, kinds, IM_ARRAYSIZE(kinds) - (s.kind == Kind::Freehand ? 0 : 1)))
 					s.kind = (Kind)kind, touch();
 				ImGui::EndDisabled();
-				const bool closed = s.kind == Kind::Rectangle || s.kind == Kind::Ellipse;
+				if (s.kind == Kind::Freehand)
+				{
+					bool changed = false;
+					w::row(TR("PROP_CLOSED"));
+					changed |= ImGui::Checkbox("##closed", &s.closed);
+					w::row(TR("PROP_SMOOTH"));
+					changed |= ImGui::Checkbox("##smooth", &s.smooth);
+					if (changed)
+					{
+						const model::Rect f = s.frame;
+						fit_points(s, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), local_points(s));
+						touch();
+					}
+				}
+				const bool closed = s.kind == Kind::Rectangle || s.kind == Kind::Ellipse || (s.kind == Kind::Freehand && s.closed);
 				if (closed)
 				{
 					w::row(TR("PROP_FILL"));
@@ -771,79 +790,18 @@ namespace ui
 
 	// ---- Drags on the wheel ----
 
-	bool App::pen_input()
-	{
-		const ImGuiIO& io = ImGui::GetIO();
-		if (!_drawing || !_editing)
-		{
-			_stroke.clear();
-			return false;
-		}
-		if (_stroke.empty())
-		{
-			if (io.WantCaptureMouse || !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-				return false;
-			// a stroke starts on a slide
-			const ImVec2 world = _camera.to_world(io.MousePos);
-			_stroke_slide = _layout.slide_at(world);
-			if (_stroke_slide < 0)
-				return false;
-			_stroke.push_back(world);
-			_pressed = _dragged = false;				// not a click on the view
-			return true;
-		}
-		if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
-		{
-			// a new point once the mouse has moved by two pixels
-			const ImVec2 world = _camera.to_world(io.MousePos), last = _camera.to_screen(_stroke.back());
-			if ((io.MousePos.x - last.x) * (io.MousePos.x - last.x) + (io.MousePos.y - last.y) * (io.MousePos.y - last.y) >= 4.0f)
-				_stroke.push_back(world);
-			ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
-			return true;
-		}
-		finish_stroke();
-		return true;
-	}
-
-	void App::finish_stroke()
-	{
-		std::vector<ImVec2> stroke;
-		stroke.swap(_stroke);
-		if (stroke.size() < 2 || _stroke_slide < 0 || _stroke_slide >= (int)_presentation.slides.size())
-			return;
-		// the frame holds the stroke and its width; the points become fractions of it
-		const float pad = _pen_width * 0.5f;
-		ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
-		for (const ImVec2& p : stroke)
-			lo = ImVec2(std::min(lo.x, p.x), std::min(lo.y, p.y)), hi = ImVec2(std::max(hi.x, p.x), std::max(hi.y, p.y));
-		lo = ImVec2(lo.x - pad, lo.y - pad), hi = ImVec2(hi.x + pad, hi.y + pad);
-		auto shape = std::make_unique<model::ShapeWidget>();
-		shape->kind = model::ShapeWidget::Kind::Freehand;
-		shape->stroke = _pen_color;
-		shape->stroke_width = _pen_width;
-		shape->fill = 0;
-		const ImVec2 origin = _layout.slide_min(_stroke_slide);
-		shape->frame = { lo.x - origin.x, lo.y - origin.y, hi.x - lo.x, hi.y - lo.y };
-		for (const ImVec2& p : stroke)
-			shape->points.push_back({ (p.x - lo.x) / (hi.x - lo.x), (p.y - lo.y) / (hi.y - lo.y) });
-		auto& widgets = _presentation.slides[_stroke_slide].widgets;
-		widgets.push_back(std::move(shape));
-		_slide = _stroke_slide;
-		_widget = (int)widgets.size() - 1;
-		touch();
-	}
-
 	bool App::edit_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		if (pen_input())
-			return true;
-		if (_editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && selected_widget())
+		if (_stroke.empty() && _editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && selected_widget())
 		{
 			_presentation.slides[_slide].widgets.erase(_presentation.slides[_slide].widgets.begin() + _widget);
 			_widget = -1;
 			touch();
 		}
+
+		if (_tool != Tool::None)
+			return tool_input();
 
 		auto set_cursor = [](int edges) {
 			if (edges == Move)
@@ -1041,16 +999,7 @@ namespace ui
 
 	void App::draw_selection(ImDrawList* dl)
 	{
-		// the stroke of the pen, as it is drawn
-		if (_stroke.size() >= 2)
-		{
-			std::vector<ImVec2> pts;
-			for (const ImVec2& p : _stroke)
-				pts.push_back(_camera.to_screen(p));
-			const uint32_t c = _pen_color;
-			dl->AddPolyline(pts.data(), (int)pts.size(), IM_COL32(c >> 24 & 0xFF, c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF), ImDrawFlags_None,
-				std::max(_pen_width * _camera.scale(), 1.0f));
-		}
+		draw_stroke(dl);
 		model::Widget* widget = selected_widget();
 		// the slide: an outline just outside its edge, fainter when the selection is one of its widgets
 		if (_editing && _slide >= 0 && _slide < (int)_layout.centers.size())

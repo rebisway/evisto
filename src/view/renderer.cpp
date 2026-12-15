@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/renderer.h"
+#include "view/path.h"
 #include "imgui_md.h"
 #include <algorithm>
 #include <cfloat>
@@ -673,16 +674,34 @@ namespace view
 		}
 		case Kind::Freehand:
 		{
-			if (s.points.size() < 2 || !has_stroke)
+			if (s.points.size() < 2)
 				break;
 			std::vector<ImVec2> pts(s.points.size());
 			for (size_t i = 0; i < pts.size(); i++)
 				pts[i] = ImVec2(a.x + (b.x - a.x) * s.points[i].x, a.y + (b.y - a.y) * s.points[i].y);
-			dl->AddPolyline(pts.data(), (int)pts.size(), stroke, ImDrawFlags_None, w);
-			// round joins and ends for thick strokes
-			if (w > 3.0f)
-				for (const ImVec2& p : pts)
-					dl->AddCircleFilled(p, w * 0.5f, stroke, std::clamp((int)w, 8, 24));
+			if (s.smooth)
+				pts = smoothed(pts, s.closed);
+			const int count = (int)pts.size();
+			if (s.closed && has_fill && count >= 3)
+				dl->AddConcavePolyFilled(pts.data(), count, fill);
+			if (!has_stroke)
+				break;
+			if (s.smooth || w <= 3.0f)
+			{
+				dl->AddPolyline(pts.data(), count, stroke, s.closed ? ImDrawFlags_Closed : ImDrawFlags_None, w);
+				// round ends for thick strokes
+				if (w > 3.0f && !s.closed)
+					for (const ImVec2& p : { pts.front(), pts.back() })
+						dl->AddCircleFilled(p, w * 0.5f, stroke);
+				break;
+			}
+			// segment by segment with round joins: the mitre of a sharp corner would stick out
+			for (int i = 0; i < count; i++)
+			{
+				if (i + 1 < count || s.closed)
+					dl->AddLine(pts[i], pts[(i + 1) % count], stroke, w);
+				dl->AddCircleFilled(pts[i], w * 0.5f, stroke);
+			}
 			break;
 		}
 		}

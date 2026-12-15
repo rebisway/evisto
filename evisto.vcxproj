@@ -81,6 +81,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(WidgetsDir)\imgui-md\src\imgui_md.cpp" />
     <ClCompile Include="$(WidgetsDir)\imgui-md\third\md4c\md4c.c"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="src\ui\app_presenter.cpp" />
+    <ClCompile Include="src\ui\app_path.cpp" />
     <ClCompile Include="src\ui\app_present.cpp" />
     <ClCompile Include="src\ui\app_about.cpp" />
     <ClCompile Include="src\ui\app_links.cpp" />
@@ -121,6 +122,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\view\renderer.cpp" />
     <ClCompile Include="src\view\textures.cpp" />
     <ClCompile Include="src\view\layout.cpp" />
+    <ClCompile Include="src\view\path.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\imgui_app.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\bridge.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />
@@ -159,6 +161,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\view\renderer.h" />
     <ClInclude Include="src\view\textures.h" />
     <ClInclude Include="src\view\layout.h" />
+    <ClInclude Include="src\view\path.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="lang\fr-fr.txt" />

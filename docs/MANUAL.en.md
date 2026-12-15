@@ -136,9 +136,11 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 
 ### Shape
 
-**+ Shape** gives a rectangle, an ellipse, a line, an arrow or a double arrow. Properties: kind, fill (closed shapes), stroke colour and width, corner radius (rectangles).
+**+ Shape** gives a rectangle, an ellipse, a line, an arrow, a double arrow or a free shape. Properties: kind, fill (closed shapes), stroke colour and width, corner radius (rectangles).
 
-**The pen** (button **Pen**, with its colour and width): in creation mode, draw freehand on a slide; each stroke becomes a *Drawing* shape that can be moved, resized, turned and recoloured like the others.
+**Polygon and curve** (menu **+ Shape**): each click on the slide places a point. A double click or **Enter** finishes, a click on the first point closes the shape, **Backspace** removes the last point, **Escape** cancels. Properties: *Closed* (with a fill) and *Curve* (a curve goes through the points, else straight segments).
+
+**The pen** (button **Pen**, with its colour and width): in creation mode, draw freehand on a slide; each stroke becomes a *Drawing* curve that can be moved, resized, turned and recoloured like the others.
 
 ### Video and sound
 

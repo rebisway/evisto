@@ -1346,7 +1346,7 @@ namespace ui
 		else if (name == "scriptstep" && !arg.empty())
 			_step = std::atoi(arg.c_str()) - 1;
 		else if (name == "pen")
-			_drawing = !_drawing;
+			set_tool(arg == "polygon" ? Tool::Polygon : arg == "curve" ? Tool::Curve : _tool == Tool::Pen ? Tool::None : Tool::Pen);
 		else if (name == "columns" && !arg.empty())
 			_presentation.layout_columns = std::atoi(arg.c_str()), touch();
 		else if (name == "presenter")

@@ -136,9 +136,11 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 
 ### Forme
 
-**+ Forme** donne un rectangle, une ellipse, une ligne, une flèche ou une double flèche. Propriétés : type, remplissage (formes fermées), couleur et épaisseur du trait, rayon des coins (rectangles).
+**+ Forme** donne un rectangle, une ellipse, une ligne, une flèche, une double flèche ou une forme libre. Propriétés : type, remplissage (formes fermées), couleur et épaisseur du trait, rayon des coins (rectangles).
 
-**Le crayon** (bouton **Crayon**, avec sa couleur et son épaisseur) : en mode création, dessinez à main levée sur une diapo ; chaque trait devient une forme *Dessin* qui se déplace, se redimensionne, tourne et change de couleur comme les autres.
+**Polygone et courbe** (menu **+ Forme**) : chaque clic sur la diapo pose un point. Double clic ou **Entrée** termine, un clic sur le premier point ferme la forme, **Retour arrière** enlève le dernier point, **Échap** annule. Propriétés : *Fermée* (avec un remplissage) et *Courbe* (une courbe passe par les points, sinon des segments droits).
+
+**Le crayon** (bouton **Crayon**, avec sa couleur et son épaisseur) : en mode création, dessinez à main levée sur une diapo ; chaque trait devient une courbe *Dessin* qui se déplace, se redimensionne, tourne et change de couleur comme les autres.
 
 ### Vidéo et son
 

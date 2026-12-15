@@ -132,16 +132,27 @@ namespace ui
 		// New widget of a type on the selected slide, centred; images ask for a file
 		// `shape`: the kind of a new shape widget
 		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle);
-		// Pen of the creation mode: a drag on a slide draws a free shape
-		bool _drawing = false;
+		// Tools of the creation mode which draw a free shape on a slide: a drag of the pen, or a click for each point
+		enum class Tool { None, Pen, Polygon, Curve };
+		Tool _tool = Tool::None;
 		uint32_t _pen_color = 0xFFC84AFF;
 		float _pen_width = 10.0f;					// slide units
 		std::vector<ImVec2> _stroke;				// world points of the stroke being drawn
 		int _stroke_slide = -1;
-		// Handles the pen; true when it took the mouse
+		void set_tool(Tool tool);
+		// Handle the tool; true when it took the mouse
+		bool tool_input();
 		bool pen_input();
-		// Ends the stroke: a freehand shape widget on its slide
-		void finish_stroke();
+		bool path_input();
+		// A click there would close the path being drawn
+		bool closes_path(const ImVec2& screen) const;
+		// Ends the stroke: a free shape widget on its slide
+		void finish_stroke(bool smooth, bool closed);
+		void draw_stroke(ImDrawList* dl) const;
+		// Points of a free shape in slide units, in its axes and from its centre
+		static std::vector<ImVec2> local_points(const model::ShapeWidget& shape);
+		// Gives a free shape its points, in its axes and from `center` (slide), and the frame that holds them
+		static void fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points);
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
 		std::string import_image();
 		// Undo history: snapshots of the presentation as JSON. A change is recorded once no field is being edited, so a drag

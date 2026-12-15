@@ -208,6 +208,8 @@ namespace model
 		stroke = color_from_text(value.str("stroke"), stroke);
 		stroke_width = (float)value.num("stroke_width", stroke_width);
 		radius = (float)value.num("radius", radius);
+		closed = value.flag("closed", closed);
+		smooth = value.flag("smooth", smooth);
 		points.clear();
 		for (const json::Value& p : value.get("points").items)
 			if (p.items.size() == 2)
@@ -224,7 +226,7 @@ namespace model
 			json::Value list = json::Value::array();
 			for (const Point& p : points)
 				list.add(json::Value::array().add(json::Value::of(std::round(p.x * 10000.0) / 10000.0)).add(json::Value::of(std::round(p.y * 10000.0) / 10000.0)));
-			value.set("points", std::move(list));
+			value.set("closed", closed).set("smooth", smooth).set("points", std::move(list));
 		}
 	}
 	// ---- Script ----
