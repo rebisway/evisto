@@ -400,30 +400,35 @@ namespace ui
 		return false;
 	}
 
-	// EVISTO-CLIPBOARD 1, the kind (widget or slide), the folder of the presentation it comes from, then its JSON
+	// EVISTO-CLIPBOARD 1, the kind (widget or slide), the folder of the presentation it comes from, then its JSON; several widgets
+	// are a list "widgets"
 	void App::copy_selection(bool cut)
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
 			return;
 		model::Slide& slide = _presentation.slides[_slide];
-		const bool widget = _widget >= 0 && _widget < (int)slide.widgets.size();
-		const json::Value value = widget ? slide.widgets[_widget]->to_json() : slide.to_json();
+		const std::vector<int> selected = selection();
+		const bool widget = !selected.empty();
+		json::Value value;
+		if (selected.size() > 1)
+		{
+			json::Value list = json::Value::array();
+			for (int i : selected)
+				list.add(slide.widgets[i]->to_json());
+			value = json::Value::object();
+			value.set("widgets", std::move(list));
+		}
+		else
+			value = widget ? slide.widgets[selected[0]]->to_json() : slide.to_json();
 		const std::string text = std::string(clipboard_tag) + "\n" + (widget ? "widget" : "slide") + "\n" + _presentation.folder() + "\n" + json::dump(value, false);
 		ImGui::SetClipboardText(text.c_str());
-		status(TR(widget ? "MSG_WIDGET_COPIED" : "MSG_SLIDE_COPIED"));
+		status(selected.size() > 1 ? i18n::fmt(TR("MSG_WIDGETS_COPIED"), (int)selected.size()) : std::string(TR(widget ? "MSG_WIDGET_COPIED" : "MSG_SLIDE_COPIED")));
 		if (!cut)
 			return;
 		if (widget)
-		{
-			slide.widgets.erase(slide.widgets.begin() + _widget);
-			_widget = -1;
-		}
+			delete_selection();
 		else
-		{
-			_presentation.slides.erase(_presentation.slides.begin() + _slide);
-			_slide = std::min(_slide, (int)_presentation.slides.size() - 1);
-		}
-		touch();
+			delete_slide();
 	}
 
 	void App::paste()
@@ -478,20 +483,21 @@ namespace ui
 
 		if (widget)
 		{
-			auto w = model::Widget::from_json(value);
-			if (!w)
+			std::vector<std::unique_ptr<model::Widget>> added;
+			const auto& list = value.get("widgets").items;
+			for (size_t i = 0; i < std::max<size_t>(list.size(), 1); i++)
+				if (auto w = model::Widget::from_json(list.empty() ? value : list[i]))
+					added.push_back(std::move(w));
+			if (added.empty())
 				return;
-			auto& widgets = _presentation.slides[_slide].widgets;
 			// a copy over its original is moved a little, to be seen
-			for (const auto& other : widgets)
-				if (other->frame.x == w->frame.x && other->frame.y == w->frame.y)
-				{
+			bool over = false;
+			for (const auto& other : _presentation.slides[_slide].widgets)
+				over |= other->frame.x == added[0]->frame.x && other->frame.y == added[0]->frame.y;
+			if (over)
+				for (auto& w : added)
 					w->frame.x += 20.0f, w->frame.y += 20.0f;
-					break;
-				}
-			const int at = _widget >= 0 && _widget < (int)widgets.size() ? _widget + 1 : (int)widgets.size();
-			widgets.insert(widgets.begin() + at, std::move(w));
-			_widget = at;
+			insert_widgets(std::move(added));
 		}
 		else
 		{
@@ -499,7 +505,7 @@ namespace ui
 			slide.placed = false;
 			const int at = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _slide + 1 : (int)_presentation.slides.size();
 			_presentation.slides.insert(_presentation.slides.begin() + at, std::move(slide));
-			_slide = at, _widget = -1;
+			select(at, {});
 		}
 		// texts pasted take the style of the same name of this presentation
 		_presentation.apply_styles();

@@ -49,7 +49,7 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 
 ## 3. Giving a talk
 
-**F5** starts the **presentation mode**: the slides alone, full screen, without title bar, menus or panels. The talk starts from the whole view; **Shift+F5** starts from the current step. **Escape** goes back to the window, in creation mode. The pointer disappears when the mouse rests, and comes back as soon as it moves.
+**F5** starts the **presentation mode**: the slides alone, full screen, without title bar, menus or panels. The talk starts from the whole view; **Shift+F5** starts from the current step. **Escape** goes back to the window, in creation mode. The pointer disappears when the mouse rests, and comes back as soon as it moves (delay in the preferences).
 
 | Action | How |
 |---|---|
@@ -76,18 +76,23 @@ The **focused widget stands out**: the rest of the talk fades behind a veil, the
 
 The **panel** on the left holds:
 
-- the **list of the slides**: Add, Duplicate, Delete, ▲ ▼ to reorder; a click selects a slide and frames it;
+- the **list of the slides**: Add, Duplicate, Delete, ▲ ▼ to reorder; a click selects a slide and frames it; drag a thumbnail to move the slide. The bottom edge of the list resizes it;
 - the **slide**: its title, its notes (for the presenter screen), its transition;
-- the **widgets** of the slide: + Text, + Image, + Code, + Script, + Shape, + Video/sound, the **Pen**, Duplicate, Delete, ▲ ▼ (the order is the order of the steps and of the drawing: the last one is on top). A click on a widget selects it and opens its window.
+- the **widgets** of the slide: + Text, + Image, + Code, + Script, + Shape, + Video/sound, the **Pen**, Duplicate, Delete, ▲ ▼ (the order is the order of the steps and of the drawing: the last one is on top). A click on a widget selects it and opens its window; with Ctrl, it is added to the selection; drag it to change the order.
 
 **On the view**:
 
 - a **click** selects a slide or a widget, the view stays in place; a click outside the slides clears the selection;
 - a **double click** frames the slide or the widget; outside the slides it shows the whole talk;
+- a double click (or **Enter**) on a **text**, a code or a closed shape edits its text in place, in Markdown for a text; Escape or a click elsewhere ends it;
+- **several widgets**: Ctrl+click or Shift+click adds or removes a widget, **Shift+drag** from an empty place surrounds the widgets to take, Ctrl+A takes them all. They are moved, copied, duplicated and deleted together; to resize one, select it alone;
+- **Ctrl+G** groups them: a click on one selects them all; **Ctrl+Shift+G** ungroups;
+- **guides** appear when an edge or the centre lines up with another widget or with the centre of the slide, and the widget snaps to them; Ctrl during the drag ignores them;
+- a **right click** opens the menu: add, edit, copy, duplicate, group, order, align and distribute. A widget alone is aligned on the slide, several between them;
 - **drag** a widget to move it; drag an edge or a corner of the selected one to resize it;
 - the **knob** above the selected widget turns it; with **Shift**, by steps of 15°;
 - in the **Free** layout, drag a slide by its empty part to move it;
-- **Delete** removes the selected widget;
+- **Delete** removes the selection;
 - outside the creation mode, **Ctrl+Shift+drag** moves a widget as well.
 
 **Undo and redo**: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z). The Edit menu tells what will be undone. A text field being typed in has its own undo.
@@ -236,6 +241,9 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Slide click threshold | below this diameter on screen, a click frames the slide whole; above, it frames the widget |
 | Theme | dark, medium, light |
 | Margin around the framing | space left around a framed slide or widget |
+| Hide the pointer after | in presentation mode, without moving the mouse; 0: always visible |
+| Alignment guides | the snap of the moved widgets |
+| Size of the slide thumbnails | in the panel of the creation mode; 0: titles only |
 | Reopen the last presentation at start | when Evisto starts without a folder |
 | Presenter screen | opens with each presentation |
 | Spelling check, Grammar check | the underlines of the text fields |
@@ -276,4 +284,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Ctrl+H | history |
 | Ctrl+Z / Ctrl+Y | undo / redo |
 | Ctrl+C / Ctrl+X / Ctrl+V | copy / cut / paste (creation mode) |
+| Ctrl+A / Ctrl+D | select all / duplicate (creation mode) |
+| Ctrl+G / Ctrl+Shift+G | group / ungroup (creation mode) |
+| Enter | edit the text of the selected widget (creation mode) |
 | Ctrl+, | preferences |

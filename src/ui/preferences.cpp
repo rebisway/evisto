@@ -27,6 +27,9 @@ namespace ui
 		zoom_step = std::clamp(root.num("zoom_step", zoom_step), 1.01, 3.0);
 		slide_click_threshold = std::clamp(root.num("slide_click_threshold", slide_click_threshold), 0.0, 10000.0);
 		frame_margin = std::clamp(root.num("frame_margin", frame_margin), 0.0, 0.4);
+		pointer_delay = std::clamp(root.num("pointer_delay", pointer_delay), 0.0, 60.0);
+		snap_guides = root.flag("snap_guides", snap_guides);
+		thumbnail_size = std::clamp(root.num("thumbnail_size", thumbnail_size), 0.0, 300.0);
 		presenter_screen = root.flag("presenter_screen", presenter_screen);
 		theme = std::clamp((int)root.num("theme", root.flag("light_theme") ? 2.0 : 0.0), 0, 2);	// light_theme: before version 3
 		show_toolbar = root.flag("show_toolbar", show_toolbar);
@@ -67,6 +70,7 @@ namespace ui
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
+			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
 			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
@@ -163,6 +167,19 @@ namespace ui
 					prefs.frame_margin = margin / 100.0;
 					changed = true;
 				}
+				auto tip = [](const char* key) {
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR(key));
+				};
+				w::row(TR("PREF_POINTER_DELAY"));
+				changed |= w::number("##pointer", prefs.pointer_delay, 0.05f, 0.0, 60.0, "%.1f", "s");
+				tip("PREF_POINTER_DELAY_TIP");
+				w::row(TR("PREF_SNAP_GUIDES"));
+				changed |= ImGui::Checkbox("##snap", &prefs.snap_guides);
+				tip("PREF_SNAP_GUIDES_TIP");
+				w::row(TR("PREF_THUMBNAILS"));
+				changed |= w::number("##thumbnails", prefs.thumbnail_size, 0.5f, 0.0, 300.0, "%.0f", "px");
+				tip("PREF_THUMBNAILS_TIP");
 				w::row(TR("PREF_REOPEN_LAST"));
 				changed |= ImGui::Checkbox("##reopen", &prefs.reopen_last);
 				w::row(TR("PREF_CHECK_UPDATES"));

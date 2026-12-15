@@ -91,6 +91,7 @@ namespace model
 			widget->target = value.str("target");
 			widget->tooltip = value.str("tooltip");
 			widget->focusable = value.flag("focus", true);
+			widget->group = std::max(0, (int)value.num("group", 0.0));
 			widget->read(value);
 			return widget;
 		}
@@ -115,6 +116,8 @@ namespace model
 			value.set("tooltip", tooltip);
 		if (!focusable)
 			value.set("focus", false);
+		if (group)
+			value.set("group", group);
 		write(value);
 		return value;
 	}

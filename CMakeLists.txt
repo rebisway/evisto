@@ -67,6 +67,7 @@ add_executable(evisto
 	src/drawing/dxf.cpp
 	src/drawing/svg.cpp
 	src/ui/app_drawing.cpp
+	src/ui/app_select.cpp
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	third/implot/implot.cpp

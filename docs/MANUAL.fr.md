@@ -49,7 +49,7 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 
 ## 3. Présenter
 
-**F5** lance le **mode présentation** : les diapos seules, en plein écran, sans barre de titre, menus ni panneaux. L'exposé part de la vue d'ensemble ; **Maj+F5** part de l'étape courante. **Échap** revient à la fenêtre, en mode création. Le pointeur disparaît quand la souris ne bouge plus, et revient au premier mouvement.
+**F5** lance le **mode présentation** : les diapos seules, en plein écran, sans barre de titre, menus ni panneaux. L'exposé part de la vue d'ensemble ; **Maj+F5** part de l'étape courante. **Échap** revient à la fenêtre, en mode création. Le pointeur disparaît quand la souris ne bouge plus, et revient au premier mouvement (délai dans les préférences).
 
 | Action | Comment |
 |---|---|
@@ -76,18 +76,23 @@ Le **widget actif est mis en valeur** : le reste de l'exposé s'efface derrière
 
 Le **panneau** de gauche contient :
 
-- la **liste des diapos** : Ajouter, Dupliquer, Supprimer, ▲ ▼ pour l'ordre ; un clic choisit une diapo et la cadre ;
+- la **liste des diapos** : Ajouter, Dupliquer, Supprimer, ▲ ▼ pour l'ordre ; un clic choisit une diapo et la cadre ; glissez une vignette pour la changer de place. Le bord bas de la liste la redimensionne ;
 - la **diapo** : son titre, ses notes (pour l'écran présentateur), sa transition ;
-- les **widgets** de la diapo : + Texte, + Image, + Code, + Script, + Forme, + Vidéo/son, le **Crayon**, Dupliquer, Supprimer, ▲ ▼ (l'ordre est celui des étapes et du dessin : le dernier est au-dessus). Un clic sur un widget le sélectionne et ouvre sa fenêtre.
+- les **widgets** de la diapo : + Texte, + Image, + Code, + Script, + Forme, + Vidéo/son, le **Crayon**, Dupliquer, Supprimer, ▲ ▼ (l'ordre est celui des étapes et du dessin : le dernier est au-dessus). Un clic sur un widget le sélectionne et ouvre sa fenêtre ; avec Ctrl, il l'ajoute à la sélection ; glissez-le pour changer l'ordre.
 
 **Sur la vue** :
 
 - un **clic** sélectionne une diapo ou un widget sans bouger la vue ; un clic hors des diapos ne sélectionne plus rien ;
 - un **double-clic** cadre la diapo ou le widget ; hors des diapos, il montre tout l'exposé ;
+- un double-clic (ou **Entrée**) sur un **texte**, un code ou une forme pleine modifie son texte sur place, en Markdown pour un texte ; Échap ou un clic ailleurs termine ;
+- **plusieurs widgets** : Ctrl+clic ou Maj+clic ajoute ou retire un widget, **Maj+glisser** depuis un endroit vide entoure les widgets à prendre, Ctrl+A les prend tous. Ils se déplacent, se copient, se dupliquent et se suppriment ensemble ; pour en redimensionner un, sélectionnez-le seul ;
+- **Ctrl+G** les groupe : un clic sur l'un les sélectionne tous ; **Ctrl+Maj+G** dégroupe ;
+- des **guides** apparaissent quand un bord ou le centre s'aligne sur un autre widget ou sur le centre de la diapo, et le widget s'y accroche ; Ctrl pendant le glissement les ignore ;
+- un **clic droit** ouvre le menu : ajouter, modifier, copier, dupliquer, grouper, ordre, aligner et répartir. Un widget seul s'aligne sur la diapo, plusieurs entre eux ;
 - **glissez** un widget pour le déplacer ; glissez un bord ou un coin du widget sélectionné pour le redimensionner ;
 - la **poignée** au-dessus du widget sélectionné le fait tourner ; avec **Maj**, par pas de 15° ;
 - dans la mise en page **Libre**, glissez une diapo par sa partie vide pour la déplacer ;
-- **Suppr** supprime le widget sélectionné ;
+- **Suppr** supprime la sélection ;
 - hors du mode création, **Ctrl+Maj+glisser** déplace aussi un widget.
 
 **Annuler et rétablir** : Ctrl+Z, Ctrl+Y (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé. Un champ de texte en cours de frappe a sa propre annulation.
@@ -236,6 +241,9 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Seuil de clic sur une diapo | sous ce diamètre à l'écran, un clic cadre la diapo entière ; au-dessus, il cadre le widget |
 | Thème | sombre, intermédiaire, clair |
 | Marge autour du cadrage | espace laissé autour d'une diapo ou d'un widget cadré |
+| Masquer le pointeur après | en mode présentation, sans bouger la souris ; 0 : toujours visible |
+| Guides d'alignement | l'accrochage des widgets déplacés |
+| Taille des vignettes des diapos | dans le panneau du mode création ; 0 : les titres seuls |
 | Rouvrir la dernière présentation au démarrage | quand Evisto démarre sans dossier |
 | Écran présentateur | s'ouvre avec chaque présentation |
 | Correction orthographique, grammaticale | les soulignements des champs de texte |
@@ -276,4 +284,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Ctrl+H | historique |
 | Ctrl+Z / Ctrl+Y | annuler / rétablir |
 | Ctrl+C / Ctrl+X / Ctrl+V | copier / couper / coller (mode création) |
+| Ctrl+A / Ctrl+D | tout sélectionner / dupliquer (mode création) |
+| Ctrl+G / Ctrl+Maj+G | grouper / dégrouper (mode création) |
+| Entrée | modifier le texte du widget sélectionné (mode création) |
 | Ctrl+, | préférences |

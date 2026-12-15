@@ -99,7 +99,11 @@ namespace ui
 		if (checker && ImGui::IsMouseClicked(ImGuiMouseButton_Right) && ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()))
 			open_menu(checker, ImGui::GetIO().MousePos);
 		ImGui::PushID(id);
+		if (menu_size > 0.0f)
+			ImGui::PushFont(ImGui::GetIO().FontDefault ? ImGui::GetIO().FontDefault : ImGui::GetIO().Fonts->Fonts[0], menu_size);
 		draw_menus(checker);
+		if (menu_size > 0.0f)
+			ImGui::PopFont();
 		ImGui::PopID();
 
 		return read(text) || changed;

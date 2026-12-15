@@ -130,6 +130,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\drawing\dxf.cpp" />
     <ClCompile Include="src\drawing\svg.cpp" />
     <ClCompile Include="src\ui\app_drawing.cpp" />
+    <ClCompile Include="src\ui\app_select.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\imgui_app.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\bridge.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />

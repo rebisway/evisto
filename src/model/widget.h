@@ -56,6 +56,7 @@ namespace model
 		// Url: address; File: path, relative to the folder of the presentation or absolute; Command: command line,
 		// run in the folder of the presentation
 		std::string target;
+		int group = 0;								// widgets of a slide with the same number are selected and moved together; 0 = none
 		std::string tooltip;						// shown when the mouse rests on the widget; empty = none
 		// false: not a step of the talk (a title, a decoration): the arrows skip it and a click on it frames its slide
 		bool focusable = true;

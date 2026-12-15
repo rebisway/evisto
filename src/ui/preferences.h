@@ -23,6 +23,9 @@ namespace ui
 		double zoom_step = 1.2;						// factor of one wheel notch or one +/- key
 		double slide_click_threshold = 400.0;		// pixels: a slide narrower than this on screen is framed whole on click
 		double frame_margin = 0.05;					// fraction of the screen left around a framed slide or widget
+		double pointer_delay = 2.5;					// seconds without a move before the pointer is hidden during a talk; 0 = never
+		bool snap_guides = true;					// creation mode: a moved widget snaps to the lines of the others
+		double thumbnail_size = 56.0;				// pixels, of the slides in the panel of the creation mode; 0 = titles only
 		bool presenter_screen = false;
 		int theme = 0;								// 0 dark, 1 medium, 2 light
 		bool light() const { return theme == 2; }

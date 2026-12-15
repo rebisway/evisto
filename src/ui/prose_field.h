@@ -32,6 +32,8 @@ namespace ui
 		bool focused() const;
 		// Inserts text at the caret; edit() gives it at its next call
 		void insert(const std::string& text);
+		// Font size of the menus of corrections, for a field in another font than the interface; 0 = the current font
+		float menu_size = 0.0f;
 
 	private:
 		ImGuiProseEditor* _editor;

@@ -23,7 +23,6 @@ namespace ui
 	static constexpr const char* app_name = "Evisto";
 	static constexpr double status_duration = 6.0;		// seconds a message stays in the status bar
 	static constexpr double wheel_zoom_duration = 0.12;	// seconds of the move of one zoom notch: smooth but immediate
-	static constexpr double pointer_delay = 2.5;			// seconds without a move before the pointer is hidden during a talk
 
 	static ImU32 to_imgui(uint32_t rgba)
 	{
@@ -103,6 +102,8 @@ namespace ui
 			_checker.configure(_presentation.language, _prefs.spell_check, _prefs.grammar_check, _prefs.grammar_ignored, i18n::current());
 			editor_panel();
 			widget_window();
+			inline_editor();
+			context_menu();
 			// a grammar rule ignored from a menu of a field
 			if (_checker.ignored_rules() != _prefs.grammar_ignored)
 			{
@@ -191,6 +192,19 @@ namespace ui
 				copy_selection(true);
 			if (_editing && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_V))
 				paste();
+			if (_editing)
+			{
+				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A))
+					select_all();
+				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_D))
+					duplicate_selection();
+				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_G))
+					group_selection(true);
+				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_G))
+					group_selection(false);
+				if (!ImGui::GetIO().WantCaptureKeyboard && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)))
+					edit_inline();
+			}
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_H))
 			_show_history = !_show_history, _scroll_steps = true;
@@ -309,6 +323,10 @@ namespace ui
 				copy_selection(false);
 			if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, _editing && clipboard_has_content()))
 				paste();
+			if (ImGui::MenuItem(TR("MENU_SELECT_ALL"), "Ctrl+A", false, selection))
+				select_all();
+			if (selection)
+				arrange_items();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_CREATION_MODE"), "Ctrl+E", _editing))
 				_editing = !_editing;
@@ -434,7 +452,7 @@ namespace ui
 			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 		if (!_presenting || used)
 			_pointer_time = now;
-		_pointer_hidden = _presenting && now - _pointer_time > pointer_delay;
+		_pointer_hidden = _presenting && _prefs.pointer_delay > 0.0 && now - _pointer_time > _prefs.pointer_delay;
 		if (_pointer_hidden)
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
@@ -461,7 +479,13 @@ namespace ui
 				_camera.pan(io.MouseDelta);
 			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
 			if (!ImGui::IsMouseDown(ImGuiMouseButton_Right))
+			{
 				_panning = false;
+				// a right click without a move: the menu of what is under the mouse
+				const float still = io.MouseDragThreshold;
+				if (_editing && _tool == Tool::None && io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < still * still)
+					context_click(io.MousePos);
+			}
 		}
 		if (_pressed)
 		{
@@ -506,7 +530,7 @@ namespace ui
 		if (slide < 0)
 		{
 			// outside the slides: no more focus, back to the whole view
-			_slide = _widget = -1;
+			select(-1, {});
 			if (!select_only)
 				overview(true);
 			return;
@@ -522,8 +546,16 @@ namespace ui
 		// a click on the media widget already in focus plays or pauses it
 		if (!_editing && widget >= 0 && slide == _slide && widget == _widget && media_toggle(*_presentation.slides[slide].widgets[widget]))
 			return;
-		if (select_only)
-			_slide = slide, _widget = widget;
+		const ImGuiIO& io = ImGui::GetIO();
+		if (select_only && (io.KeyCtrl || io.KeyShift))
+		{
+			if (widget >= 0)
+				toggle_selected(slide, widget);
+		}
+		else if (select_only)
+			select(slide, widget >= 0 ? std::vector<int>{ widget } : std::vector<int>());
+		else if (_editing && widget >= 0 && (select(slide, { widget }), edit_inline()))
+			return;
 		else
 			go_to(slide, widget);
 	}
@@ -615,6 +647,7 @@ namespace ui
 		const bool same = slide == _slide && widget == _widget;
 		_slide = slide;
 		_widget = widget;
+		_more.clear();
 		const view::View target = framing(slide, widget);
 		if (kind == model::Transition::Fly || _editing || same)
 		{
@@ -1353,6 +1386,27 @@ namespace ui
 			_slide = std::atoi(arg.c_str()) - 1;
 			_widget = args.size() > 2 ? std::atoi(args[2].c_str()) - 1 : -1;
 		}
+		else if (name == "selectmany" && args.size() > 2)
+		{
+			std::vector<int> list;
+			for (size_t i = 2; i < args.size(); i++)
+				list.push_back(std::atoi(args[i].c_str()) - 1);
+			select(std::atoi(arg.c_str()) - 1, list);
+		}
+		else if (name == "hold")
+		{
+			ImGuiIO& io = ImGui::GetIO();
+			io.AddKeyEvent(ImGuiMod_Ctrl, arg == "ctrl");
+			io.AddKeyEvent(ImGuiMod_Shift, arg == "shift");
+			io.AddMouseButtonEvent(ImGuiMouseButton_Left, arg == "left");
+			io.AddMouseButtonEvent(ImGuiMouseButton_Right, arg == "right");
+		}
+		else if (name == "align")
+			align_selection((Align)std::clamp(std::atoi(arg.c_str()), 0, 7));
+		else if (name == "order")
+			order_selection((Order)std::clamp(std::atoi(arg.c_str()), 0, 3));
+		else if (name == "edittext")
+			edit_inline();
 		else if (name == "widget")
 			_show_widget = !_show_widget;
 		else if (name == "undo")

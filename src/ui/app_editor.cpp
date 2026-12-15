@@ -26,6 +26,11 @@ namespace ui
 
 	using view::turned;
 
+	static ImU32 to_imgui(uint32_t rgba)
+	{
+		return IM_COL32(rgba >> 24 & 0xFF, rgba >> 16 & 0xFF, rgba >> 8 & 0xFF, rgba & 0xFF);
+	}
+
 	// Angle in (-180, 180]
 	static float wrapped_degrees(float a)
 	{
@@ -42,7 +47,7 @@ namespace ui
 	}
 
 	// Pictures of the kinds of shapes; true when one is picked
-	static bool shape_grid(model::ShapeWidget::Kind& picked)
+	bool App::shape_grid(model::ShapeWidget::Kind& picked)
 	{
 		static constexpr int columns = 5;
 		const float size = ImGui::GetFontSize() * 2.6f;
@@ -151,17 +156,6 @@ namespace ui
 		return true;
 	}
 
-	// Move of an element of a list by one place; returns the new index
-	template <typename T>
-	static int move_item(std::vector<T>& list, int index, int dir)
-	{
-		const int to = index + dir;
-		if (index < 0 || to < 0 || to >= (int)list.size())
-			return index;
-		std::swap(list[index], list[to]);
-		return to;
-	}
-
 	model::Widget* App::selected_widget()
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
@@ -172,7 +166,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _code_field.focused();
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _code_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Panel ----
@@ -193,50 +187,33 @@ namespace ui
 		auto& slides = _presentation.slides;
 		const bool has_slide = _slide >= 0 && _slide < (int)slides.size();
 		// framing needs the places of the slides after the change
-		auto frame_slide = [&](int s) { _layout = view::Layout::compute(_presentation); go_to(s, -1); };
+		auto frame_slide = [&] {
+			_layout = view::Layout::compute(_presentation);
+			if (_slide >= 0)
+				go_to(_slide, -1);
+		};
 
 		// slides
 		ImGui::SeparatorText(TR("PROP_SLIDES"));
 		if (ImGui::Button(TR("BTN_ADD")))
-		{
-			const int at = has_slide ? _slide + 1 : (int)slides.size();
-			slides.insert(slides.begin() + at, model::Slide());
-			touch();
-			frame_slide(at);
-		}
+			add_slide(), frame_slide();
 		ImGui::BeginDisabled(!has_slide);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_DUPLICATE")))
-		{
-			slides.insert(slides.begin() + _slide + 1, slides[_slide].clone());
-			touch();
-			frame_slide(_slide + 1);
-		}
+			duplicate_slide(), frame_slide();
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_DELETE")))
-		{
-			slides.erase(slides.begin() + _slide);
-			touch();
-			if (slides.empty())
-				_slide = _widget = -1;
-			else
-				frame_slide(std::min(_slide, (int)slides.size() - 1));
-		}
+			delete_slide(), frame_slide();
 		ImGui::SameLine();
-		if (ImGui::ArrowButton("##slide_up", ImGuiDir_Up) && _slide > 0)
-			_slide = move_item(slides, _slide, -1), touch(), frame_slide(_slide);
+		if (ImGui::ArrowButton("##slide_up", ImGuiDir_Up))
+			move_slide(_slide, _slide - 1), frame_slide();
 		ImGui::SameLine();
 		if (ImGui::ArrowButton("##slide_down", ImGuiDir_Down))
-			_slide = move_item(slides, _slide, 1), touch(), frame_slide(_slide);
+			move_slide(_slide, _slide + 1), frame_slide();
 		ImGui::EndDisabled();
 
-		if (ImGui::BeginChild("##slides", ImVec2(0.0f, ImGui::GetContentRegionAvail().y * 0.3f), ImGuiChildFlags_Borders))
-			for (int i = 0; i < (int)slides.size(); i++)
-			{
-				const std::string label = std::to_string(i + 1) + "  " + (slides[i].title.empty() ? TR("SLIDE_NO_TITLE") : slides[i].title) + "##s" + std::to_string(i);
-				if (ImGui::Selectable(label.c_str(), i == _slide))
-					go_to(i, -1);
-			}
+		if (ImGui::BeginChild("##slides", ImVec2(0.0f, ImGui::GetContentRegionAvail().y * 0.3f), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeY))
+			slide_list();
 		ImGui::EndChild();
 
 		if (_slide < 0 || _slide >= (int)slides.size())
@@ -272,11 +249,7 @@ namespace ui
 			add_widget(model::WidgetType::Code);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_SCRIPT")))
-		{
-			if (script_count() == 0)
-				_scripts_allowed = _scripts_trusted = true;	// the first script of the presentation is the user's
 			add_widget(model::WidgetType::Script);
-		}
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_SCRIPT_TIP"));
 		if (ImGui::Button(TR("BTN_ADD_SHAPE")))
@@ -329,29 +302,20 @@ namespace ui
 		const bool has_widget = _widget >= 0 && _widget < (int)widgets.size();
 		ImGui::BeginDisabled(!has_widget);
 		if (ImGui::Button(TR("BTN_DUPLICATE##widget")))
-		{
-			auto copy = widgets[_widget]->clone();
-			copy->frame.x += 20.0f;
-			copy->frame.y += 20.0f;
-			widgets.insert(widgets.begin() + _widget + 1, std::move(copy));
-			_widget++;
-			touch();
-		}
+			duplicate_selection();
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_DELETE##widget")))
-		{
-			widgets.erase(widgets.begin() + _widget);
-			_widget = -1;
-			touch();
-		}
+			delete_selection();
 		ImGui::SameLine();
 		if (ImGui::ArrowButton("##widget_up", ImGuiDir_Up))
-			_widget = move_item(widgets, _widget, -1), touch();
+			order_selection(Order::Backward);
 		ImGui::SameLine();
 		if (ImGui::ArrowButton("##widget_down", ImGuiDir_Down))
-			_widget = move_item(widgets, _widget, 1), touch();
+			order_selection(Order::Forward);
 		ImGui::EndDisabled();
 
+		int from = -1, to = -1;
+		const std::vector<int> selected = selection();
 		if (ImGui::BeginChild("##widgets", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders))
 			for (int i = 0; i < (int)widgets.size(); i++)
 			{
@@ -360,11 +324,15 @@ namespace ui
 				const bool step = widgets[i]->focusable;
 				if (!step)
 					ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-				if (ImGui::Selectable(label.c_str(), i == _widget))
+				if (ImGui::Selectable(label.c_str(), std::find(selected.begin(), selected.end(), i) != selected.end()))
 				{
-					go_to(_slide, i);
+					if (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeyShift)
+						toggle_selected(_slide, i);
+					else
+						go_to(_slide, i);
 					_show_widget = true;
 				}
+				reorder_row("EVISTO_WIDGET", i, from, to);
 				if (!step)
 				{
 					ImGui::PopStyleColor();
@@ -373,7 +341,94 @@ namespace ui
 				}
 			}
 		ImGui::EndChild();
+		if (from >= 0)
+			move_widget(from, to);
 		ImGui::End();
+	}
+
+	bool App::reorder_row(const char* type, int index, int& from, int& to)
+	{
+		if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceNoPreviewTooltip))
+		{
+			ImGui::SetDragDropPayload(type, &index, sizeof(index));
+			ImGui::EndDragDropSource();
+		}
+		if (!ImGui::BeginDragDropTarget())
+			return false;
+		bool dropped = false;
+		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(type, ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect))
+		{
+			// a line above or below the row, where the dragged one would go
+			const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+			const bool below = ImGui::GetIO().MousePos.y > (a.y + b.y) * 0.5f;
+			const float y = below ? b.y : a.y;
+			ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, y), ImVec2(b.x, y), selection_color, 2.0f);
+			if (payload->IsDelivery())
+			{
+				from = *(const int*)payload->Data;
+				to = index + (below ? 1 : 0);
+				if (to > from)
+					to--;									// its own place closes
+				dropped = true;
+			}
+		}
+		ImGui::EndDragDropTarget();
+		return dropped;
+	}
+
+	void App::slide_list()
+	{
+		const auto& slides = _presentation.slides;
+		const float thumb = (float)_prefs.thumbnail_size, text_h = ImGui::GetTextLineHeight();
+		const bool pictures = thumb >= 16.0f;
+		int from = -1, to = -1;
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		for (int i = 0; i < (int)slides.size(); i++)
+		{
+			ImGui::PushID(i);
+			const ImVec2 at = ImGui::GetCursorScreenPos();
+			const float row = pictures ? thumb : text_h;
+			if (ImGui::Selectable("##slide", i == _slide, ImGuiSelectableFlags_None, ImVec2(0.0f, row)))
+				go_to(i, -1);
+			const bool visible = ImGui::IsItemVisible();
+			reorder_row("EVISTO_SLIDE", i, from, to);
+			if (visible)
+			{
+				float x = at.x;
+				if (pictures && i < (int)_layout.centers.size())
+				{
+					const ImVec2 a(at.x, at.y), b(at.x + thumb, at.y + thumb);
+					view::Camera cam;
+					cam.set_viewport(a, ImVec2(thumb, thumb));
+					cam.set(cam.fit(_layout.slide_min(i), _layout.slide_max(i), 0.02f));
+					dl->PushClipRect(a, b, true);
+					dl->AddRectFilled(a, b, to_imgui(_prefs.background));
+					_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
+					dl->PopClipRect();
+					x = b.x + ImGui::GetStyle().ItemSpacing.x;
+				}
+				const std::string label = std::to_string(i + 1) + "  " + (slides[i].title.empty() ? TR("SLIDE_NO_TITLE") : slides[i].title);
+				dl->AddText(ImVec2(x, at.y + (row - text_h) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), label.c_str());
+			}
+			ImGui::PopID();
+		}
+		// a drag near the top or the bottom of the list scrolls it
+		const ImGuiPayload* payload = ImGui::GetDragDropPayload();
+		if (payload && payload->IsDataType("EVISTO_SLIDE"))
+		{
+			const float y = ImGui::GetIO().MousePos.y, top = ImGui::GetWindowPos().y, bottom = top + ImGui::GetWindowHeight();
+			const float speed = ImGui::GetIO().DeltaTime * 400.0f;
+			if (y < top + text_h)
+				ImGui::SetScrollY(ImGui::GetScrollY() - speed);
+			else if (y > bottom - text_h)
+				ImGui::SetScrollY(ImGui::GetScrollY() + speed);
+		}
+		if (from >= 0)
+		{
+			move_slide(from, to);
+			_layout = view::Layout::compute(_presentation);
+			go_to(_slide, -1);
+		}
 	}
 
 	// ---- Widget window ----
@@ -468,6 +523,8 @@ namespace ui
 
 	void App::widget_properties(model::Widget& selected)
 	{
+		if (const int count = (int)selection().size(); count > 1)
+			ImGui::TextWrapped("%s", i18n::fmt(TR("MSG_WIDGETS_SELECTED"), count).c_str());
 		model::Widget* widget = &selected;
 		if (w::begin_form("##frame", 130.0f))
 		{
@@ -859,6 +916,8 @@ namespace ui
 			f.w = d * 0.6f, f.h = d * 0.35f;
 			break;
 		case model::WidgetType::Script:
+			if (script_count() == 0)
+				_scripts_allowed = _scripts_trusted = true;	// the first script of the presentation is the user's
 			static_cast<model::ScriptWidget&>(*widget).code =
 				"import math\n\n"
 				"freq = 1.0\n"
@@ -951,12 +1010,9 @@ namespace ui
 		// Delete removes the selected point while the points are edited
 		if (_tool == Tool::None && points_input())
 			return true;
-		if (_stroke.empty() && !edited_points() && _editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && selected_widget())
-		{
-			_presentation.slides[_slide].widgets.erase(_presentation.slides[_slide].widgets.begin() + _widget);
-			_widget = -1;
-			touch();
-		}
+		if (_stroke.empty() && !edited_points() && _editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+			delete_selection();
+		_guides.clear();
 
 		if (_tool != Tool::None)
 			return tool_input();
@@ -986,13 +1042,18 @@ namespace ui
 			}
 			if (!ImGui::IsMouseDragging(ImGuiMouseButton_Left))
 				return false;
-			_slide = _pending_slide;
-			_widget = _pending_widget;
+			if (_pending_grab != Marquee && !(_pending_widget >= 0 && is_selected(_pending_slide, _pending_widget)))
+				select(_pending_slide, _pending_widget >= 0 ? std::vector<int>{ _pending_widget } : std::vector<int>());
 			_grab = _pending_grab;
 			_pending_grab = 0;
 			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
 			_pressed = _dragged = false;				// not a click on the view
-			if (_grab == SlideMove)
+			if (_grab == Marquee)
+			{
+				if (_pending_slide != _slide)
+					select(_pending_slide, {});
+			}
+			else if (_grab == SlideMove)
 			{
 				if (_slide < 0 || _slide >= (int)_presentation.slides.size())
 					return _grab = 0, false;
@@ -1001,7 +1062,14 @@ namespace ui
 			else if (!selected_widget())
 				return _grab = 0, false;
 			else
-				_grab_frame = selected_widget()->frame, _grab_angle = selected_widget()->angle;
+				begin_widget_grab();
+		}
+
+		if (_grab == Marquee)
+		{
+			if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+				end_marquee(), _grab = 0;
+			return true;
 		}
 
 		if (_grab == SlideMove)
@@ -1042,7 +1110,11 @@ namespace ui
 				angle = wrapped_degrees(angle);
 			}
 			else if (_grab == Move)
-				f.x += dx, f.y += dy;
+			{
+				move_grabbed(dx, dy);
+				set_cursor(_grab);
+				return true;
+			}
 			else
 			{
 				// in the axes of the widget, from its centre; the opposite edge stays in place, also at the minimum size
@@ -1061,6 +1133,26 @@ namespace ui
 				const float cx = f.x + f.w * 0.5f + shift.x, cy = f.y + f.h * 0.5f + shift.y;
 				f.w = r - l, f.h = b - t;
 				f.x = cx - f.w * 0.5f, f.y = cy - f.h * 0.5f;
+				// upright: the edge that moves snaps to the lines of the other widgets
+				if (_grab_angle == 0.0f)
+					for (int axis = 0; axis < 2; axis++)
+					{
+						const int low = axis == 0 ? Left : Top, high = axis == 0 ? Right : Bottom;
+						if (!(_grab & (low | high)))
+							continue;
+						float& pos = axis == 0 ? f.x : f.y;
+						float& len = axis == 0 ? f.w : f.h;
+						float edge = _grab & low ? pos : pos + len;
+						const float by = snap(axis, &edge, 1);
+						if (len + (_grab & low ? -by : by) < min_widget_size)
+							continue;
+						edge += by;
+						if (_grab & low)
+							pos += by, len -= by;
+						else
+							len += by;
+						add_guides(axis, &edge, 1, Box{ { f.x, f.y }, { f.x + f.w, f.y + f.h } });
+					}
 			}
 			model::Rect& current = widget->frame;
 			if (f.x != current.x || f.y != current.y || f.w != current.w || f.h != current.h || angle != widget->angle)
@@ -1074,8 +1166,23 @@ namespace ui
 			return false;
 
 		// over the selected widget: its knob turns it, its edges resize it, its inside moves it
-		int edges = 0;
-		if (model::Widget* widget = selected_widget())
+		int edges = 0, over = _widget;
+		const std::vector<int> selected = selection();
+		if (selected.size() > 1 && !edited_points())
+		{
+			// several: they only move, together
+			const ImVec2 world = _camera.to_world(io.MousePos);
+			for (int i : selected)
+			{
+				ImVec2 k[4];
+				_layout.widget_corners(_slide, *_presentation.slides[_slide].widgets[i], k);
+				const ImVec2 u(k[1].x - k[0].x, k[1].y - k[0].y), v(k[3].x - k[0].x, k[3].y - k[0].y), m(world.x - k[0].x, world.y - k[0].y);
+				const float a = m.x * u.x + m.y * u.y, b = m.x * v.x + m.y * v.y;
+				if (a >= 0.0f && b >= 0.0f && a <= u.x * u.x + u.y * u.y && b <= v.x * v.x + v.y * v.y)
+					edges = Move, over = i;
+			}
+		}
+		else if (model::Widget* widget = selected_widget())
 		{
 			const ImVec2 m = io.MousePos;
 			const ImVec2 knob = knob_position(*widget);
@@ -1105,13 +1212,18 @@ namespace ui
 			set_cursor(edges);
 			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 				return false;
-			int slide = _slide, widget = _widget;
+			int slide = _slide, widget = over;
 			if (!edges)
 			{
 				const ImVec2 world = _camera.to_world(io.MousePos);
 				slide = _layout.slide_at(world);
 				widget = slide >= 0 ? _layout.widget_at(_presentation, slide, world) : -1;
-				if (widget < 0)
+				if (widget < 0 && io.KeyShift && (slide >= 0 || _slide >= 0))
+				{
+					edges = Marquee;
+					slide = slide >= 0 ? slide : _slide;
+				}
+				else if (widget < 0)
 				{
 					// free layout: the slide itself moves
 					if (slide < 0 || _presentation.layout != model::LayoutKind::Free)
@@ -1135,14 +1247,12 @@ namespace ui
 				const int widget = slide >= 0 ? _layout.widget_at(_presentation, slide, world) : -1;
 				if (widget < 0)
 					return true;
-				_slide = slide;
-				_widget = widget;
+				select(slide, { widget });
 				edges = Move;
 			}
 			_grab = edges;
 			_grab_mouse = io.MousePos;
-			_grab_frame = selected_widget()->frame;
-			_grab_angle = selected_widget()->angle;
+			begin_widget_grab();
 		}
 		return true;
 	}
@@ -1161,6 +1271,7 @@ namespace ui
 	void App::draw_selection(ImDrawList* dl)
 	{
 		draw_stroke(dl);
+		draw_guides(dl);
 		model::Widget* widget = selected_widget();
 		// the slide: an outline just outside its edge, fainter when the selection is one of its widgets
 		if (_editing && _slide >= 0 && _slide < (int)_layout.centers.size())
@@ -1192,6 +1303,18 @@ namespace ui
 			return;
 		}
 		ImVec2 k[4];
+		const std::vector<int> selected = selection();
+		if (selected.size() > 1)
+		{
+			for (int i : selected)
+			{
+				_layout.widget_corners(_slide, *_presentation.slides[_slide].widgets[i], k);
+				for (ImVec2& p : k)
+					p = _camera.to_screen(p);
+				dl->AddPolyline(k, 4, selection_color, ImDrawFlags_Closed, 1.5f);
+			}
+			return;
+		}
 		_layout.widget_corners(_slide, *widget, k);
 		for (ImVec2& p : k)
 			p = _camera.to_screen(p);
@@ -1218,6 +1341,7 @@ namespace ui
 		_modified = true;
 		_changed = false;
 		_grab = _pending_grab = 0;
+		_more.clear();
 		if (_slide >= (int)_presentation.slides.size())
 			_slide = _widget = -1;
 		else if (_slide >= 0 && _widget >= (int)_presentation.slides[_slide].widgets.size())

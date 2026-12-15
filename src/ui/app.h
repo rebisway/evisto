@@ -28,6 +28,8 @@ namespace ui
 	class App : public imgui_app::Application
 	{
 	public:
+		// Box in slide units, x then y
+		struct Box { float lo[2], hi[2]; };
 		// `folder`: presentation to open at the start, may be empty
 		App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder);
 		~App();
@@ -36,6 +38,8 @@ namespace ui
 		// Script commands: new | open FOLDER | save [FOLDER] | title TEXT | add_slide [TITLE] | add_widget SLIDE TYPE
 		// | prefs | lang CODE | dump | overview | view CX CY SCALE | zoom FACTOR | next | prev | goto SLIDE [WIDGET]
 		// | edit (creation mode on/off) | select SLIDE [WIDGET] | widget (properties window) | undo | redo
+		// | selectmany SLIDE WIDGET... | hold ctrl|shift|left|right|none (kept down for the next commands) | edittext
+		// | align 0..7 | order 0..3 (of the selection, see Align and Order)
 		// | editgrab (the next drags act as Ctrl+Shift drags) | presenter (presenter screen on/off)
 		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
 		// | layout wheel|snake|line|grid|free | shape disc|square|none | columns N
@@ -135,6 +139,66 @@ namespace ui
 		bool edit_input();
 		// Outline and handles of the selected widget
 		void draw_selection(ImDrawList* dl);
+		// Pictures of the kinds of shapes; true when one is picked
+		static bool shape_grid(model::ShapeWidget::Kind& picked);
+
+		// ---- Selection, guides, menu and text on the view (app_select.cpp) ----
+		// Widgets selected on the current slide, in their order: _widget, the ones added to it, and their groups whole
+		std::vector<int> selection() const;
+		bool is_selected(int slide, int widget) const;
+		// Selects widgets of a slide; the last one is the one of the properties (empty: the slide itself)
+		void select(int slide, const std::vector<int>& widgets);
+		void toggle_selected(int slide, int widget);
+		void select_all();
+		void delete_selection();
+		void duplicate_selection();
+		// Puts widgets on the current slide, over the selection, and selects them
+		void insert_widgets(std::vector<std::unique_ptr<model::Widget>> added);
+		void group_selection(bool on);
+		enum class Order { Front, Forward, Backward, Back };
+		void order_selection(Order order);
+		enum class Align { Left, Center, Right, Top, Middle, Bottom, SpreadH, SpreadV };
+		void align_selection(Align align);
+		// They select the slide they leave in place; the view does not move
+		void add_slide();
+		void duplicate_slide();
+		void delete_slide();
+		void move_slide(int from, int to);
+		void move_widget(int from, int to);
+		// Slides of the panel: thumbnails and titles, put in order by a drag
+		void slide_list();
+		// Drag of a row of a list: the row it starts from and the one it is dropped on, when it is
+		bool reorder_row(const char* type, int index, int& from, int& to);
+		std::vector<int> _more;						// selected with _widget, as long as it and the slide are these:
+		int _more_slide = -1, _more_widget = -1;
+		// Widgets that follow the mouse, and their frames at the press
+		std::vector<int> _grab_list;
+		std::vector<model::Rect> _grab_frames;
+		void begin_widget_grab();
+		void move_grabbed(float dx, float dy);
+		// Line shown while a moved edge is on it: axis 0 = vertical, at x = `at`
+		struct Guide { int axis; float at, from, to; };
+		std::vector<Guide> _guides;
+		std::vector<Box> snap_targets() const;
+		// Shift which puts the nearest of some edges on a line of the other widgets or of the slide; 0 when none is close
+		float snap(int axis, const float* edges, int count) const;
+		void add_guides(int axis, const float* edges, int count, const Box& moved);
+		void draw_guides(ImDrawList* dl) const;
+		void end_marquee();
+		void context_click(const ImVec2& screen);
+		void context_menu();
+		void arrange_items();						// group, order, alignment
+		bool _open_context = false;
+		ImVec2 _context_world{ 0.0f, 0.0f };
+		// Text of a widget that can be edited in place, null when it has none
+		static std::string* inline_text(model::Widget& w, float* size = nullptr);
+		bool edit_inline();
+		void inline_editor();
+		ProseField _inline_field;
+		bool _in_place = false;
+		int _inline_focus = 0;						// frames left to give it the focus
+		int _inline_frame = -1;						// frame of the request: the field comes in the next one, the Enter key is not typed in it
+		int _inline_slide = -1, _inline_widget = -1;
 		// Screen position of the rotation knob of a widget of the selected slide
 		ImVec2 knob_position(const model::Widget& widget) const;
 		model::Widget* selected_widget();
@@ -272,6 +336,8 @@ namespace ui
 		static constexpr int SlideMove = 16;
 		// the knob above the selected widget turns it
 		static constexpr int Rotate = 32;
+		// Shift+drag from an empty place: a box that selects the widgets inside
+		static constexpr int Marquee = 128;
 		ImVec2 _grab_slide{ 0.0f, 0.0f };			// centre of the slide when its grab began
 		ImVec2 _grab_mouse{ 0.0f, 0.0f };
 		model::Rect _grab_frame;
