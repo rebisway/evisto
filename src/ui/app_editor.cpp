@@ -1052,6 +1052,28 @@ namespace ui
 				std::max(_pen_width * _camera.scale(), 1.0f));
 		}
 		model::Widget* widget = selected_widget();
+		// the slide: an outline just outside its edge, fainter when the selection is one of its widgets
+		if (_editing && _slide >= 0 && _slide < (int)_layout.centers.size())
+		{
+			const float gap = 4.0f, thickness = 3.0f;			// pixels
+			const ImU32 color = widget ? (selection_color & ~IM_COL32_A_MASK) | (ImU32)110 << IM_COL32_A_SHIFT : selection_color;
+			const float half = _layout.diameter * 0.5f * _camera.scale() + gap;
+			const ImVec2 c = _camera.to_screen(_layout.centers[_slide]);
+			if (_presentation.slide_shape == model::SlideShape::Disc)
+				dl->AddCircle(c, half, color, 0, thickness);
+			else
+			{
+				// the corners follow the angle of the view
+				ImVec2 q[4];
+				const ImVec2 signs[4] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
+				for (int i = 0; i < 4; i++)
+				{
+					const ImVec2 d = turned(ImVec2(signs[i].x * half, signs[i].y * half), _camera.angle() * 180.0f / pi);
+					q[i] = ImVec2(c.x + d.x, c.y + d.y);
+				}
+				dl->AddPolyline(q, 4, color, ImDrawFlags_Closed, thickness);
+			}
+		}
 		if (!widget)
 			return;
 		ImVec2 k[4];
