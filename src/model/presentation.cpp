@@ -2,6 +2,7 @@
 
 #include "model/presentation.h"
 #include "imgui_app_platform.h"
+#include <algorithm>
 #include <filesystem>
 
 namespace platform = imgui_app::platform;
@@ -28,9 +29,11 @@ namespace model
 
 	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free" };
 	static const char* const shape_names[] = { "disc", "square", "none" };
+	static const char* const background_mode_names[] = { "stretch", "fill", "tile", "center" };
 
 	const char* Presentation::layout_name(LayoutKind kind) { return layout_names[(int)kind]; }
 	const char* Presentation::shape_name(SlideShape shape) { return shape_names[(int)shape]; }
+	const char* Presentation::background_mode_name(BackgroundMode mode) { return background_mode_names[(int)mode]; }
 
 	// Index of a name in a list, `fallback` when unknown (a newer version may add names)
 	template <size_t N>
@@ -175,6 +178,9 @@ namespace model
 		p.highlight_glow = (float)root.num("highlight_glow", p.highlight_glow);
 		p.highlight_glow_color = color_from_text(root.str("highlight_glow_color"), p.highlight_glow_color);
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
+		p.background_image = root.str("background_image");
+		p.background_mode = (BackgroundMode)index_of(root.str("background_mode"), background_mode_names, (int)BackgroundMode::Fill);
+		p.background_opacity = std::clamp((float)root.num("background_opacity", 1.0), 0.0f, 1.0f);
 		p.transition = transition_from_name(root.str("transition"), p.transition);
 		if (p.transition == Transition::Default)
 			p.transition = Transition::Fly;
@@ -263,6 +269,8 @@ namespace model
 			.set("highlight_frame", highlight_frame).set("highlight_frame_color", color_to_text(highlight_frame_color))
 			.set("highlight_glow", highlight_glow).set("highlight_glow_color", color_to_text(highlight_glow_color))
 			.set("slide_numbers", slide_numbers)
+			.set("background_image", background_image).set("background_mode", background_mode_names[(int)background_mode])
+			.set("background_opacity", background_opacity)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration);
 		json::Value styles_value = json::Value::array();
 		for (const TextStyle& s : styles)

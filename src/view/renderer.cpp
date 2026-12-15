@@ -318,7 +318,8 @@ namespace view
 		dl->PopClipRect();
 		if (shape == model::SlideShape::None)
 			return;												// only the widgets
-		if (shape == model::SlideShape::Disc && overflows(slide, layout.diameter))
+		// the mask has the colour of the background: over a background image it would show, so overflows stay seen
+		if (shape == model::SlideShape::Disc && p.background_image.empty() && overflows(slide, layout.diameter))
 			mask_outside(dl, cam, center, r, background, color);
 		// edge of the slide, inside it (thinner than half a pixel: not drawn)
 		const float border = p.slide_border * cam.scale();
@@ -478,6 +479,50 @@ namespace view
 			const ImU32 faded = (col & ~IM_COL32_A_MASK) | ((ImU32)((col >> IM_COL32_A_SHIFT & 0xFF) * k) << IM_COL32_A_SHIFT);
 			dl->AddPolyline(f, 4, faded, ImDrawFlags_Closed, frame);
 		}
+	}
+
+	void Renderer::draw_background(ImDrawList* dl, const model::Presentation& p, Textures& textures, const ImVec2& a, const ImVec2& b)
+	{
+		using Mode = model::BackgroundMode;
+		if (p.background_image.empty() || p.background_opacity <= 0.0f)
+			return;
+		const Texture& tex = textures.get(p.path_of(p.background_image));
+		if (!tex.valid())
+			return;
+		const ImU32 tint = IM_COL32(255, 255, 255, (int)(std::clamp(p.background_opacity, 0.0f, 1.0f) * 255.0f + 0.5f));
+		const ImVec2 size(b.x - a.x, b.y - a.y), image((float)tex.width, (float)tex.height);
+		dl->PushClipRect(a, b, true);
+		switch (p.background_mode)
+		{
+		case Mode::Stretch:
+			dl->AddImage(tex.ref(), a, b, ImVec2(0, 0), ImVec2(1, 1), tint);
+			break;
+		case Mode::Fill:
+		{
+			// the smallest scale that covers the rectangle; the image is centred and cropped
+			const float k = std::max(size.x / image.x, size.y / image.y);
+			const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f), h(image.x * k * 0.5f, image.y * k * 0.5f);
+			dl->AddImage(tex.ref(), ImVec2(c.x - h.x, c.y - h.y), ImVec2(c.x + h.x, c.y + h.y), ImVec2(0, 0), ImVec2(1, 1), tint);
+			break;
+		}
+		case Mode::Tile:
+		{
+			// at the size of the image, from the top left corner; at most a few thousand tiles
+			const float step = std::max(image.x, image.y) < 8.0f ? 8.0f / std::max(image.x, image.y) : 1.0f;
+			const ImVec2 t(image.x * step, image.y * step);
+			for (float y = a.y; y < b.y; y += t.y)
+				for (float x = a.x; x < b.x; x += t.x)
+					dl->AddImage(tex.ref(), ImVec2(x, y), ImVec2(x + t.x, y + t.y), ImVec2(0, 0), ImVec2(1, 1), tint);
+			break;
+		}
+		case Mode::Center:
+		{
+			const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f), h(image.x * 0.5f, image.y * 0.5f);
+			dl->AddImage(tex.ref(), ImVec2(c.x - h.x, c.y - h.y), ImVec2(c.x + h.x, c.y + h.y), ImVec2(0, 0), ImVec2(1, 1), tint);
+			break;
+		}
+		}
+		dl->PopClipRect();
 	}
 
 	void Renderer::draw_widget(ImDrawList* dl, const Camera& cam, const model::Widget& w, const ImVec2& lo, const ImVec2& hi,

@@ -18,6 +18,9 @@ namespace model
 	enum class LayoutKind { Wheel, Snake, Line, Grid, Free };
 	// What is drawn under the widgets of a slide; with None only the widgets are seen
 	enum class SlideShape { Disc, Square, None };
+	// How the background image covers the screen: stretched, filled (cropped, proportions kept), tiled, or centred at
+	// its own size
+	enum class BackgroundMode { Stretch, Fill, Tile, Center };
 
 	struct Slide
 	{
@@ -78,6 +81,11 @@ namespace model
 		float highlight_glow = 0.0f;				// size of the glow around the widget, fraction of the mean of its sides; 0 = none
 		uint32_t highlight_glow_color = 0xFFC84AFF;	// golden
 		bool slide_numbers = true;					// number of each slide at the bottom of it
+		// Image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view; empty = the
+		// colour of the background only
+		std::string background_image;				// relative to the folder
+		BackgroundMode background_mode = BackgroundMode::Fill;
+		float background_opacity = 1.0f;			// 0..1, over the colour of the background
 		Transition transition = Transition::Fly;	// of the steps that have none of their own (never Default)
 		float transition_duration = 0.7f;			// seconds, of the fade and the page; the flight follows the preferences
 		std::vector<TextStyle> styles;
@@ -98,6 +106,7 @@ namespace model
 
 		static const char* layout_name(LayoutKind kind);
 		static const char* shape_name(SlideShape shape);
+		static const char* background_mode_name(BackgroundMode mode);
 
 		// Folder of the presentation; empty while it was never saved
 		const std::string& folder() const { return _folder; }

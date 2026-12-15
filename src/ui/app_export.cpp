@@ -153,6 +153,7 @@ namespace ui
 		dl.PushTexture(ImGui::GetIO().Fonts->TexRef);
 		dl.PushClipRect(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
 		dl.AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height), to_imgui(_prefs.background));
+		_renderer.draw_background(&dl, _presentation, _textures, ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
 		const view::Renderer::FocusState focus = _renderer.focus_state();
 		_renderer.show_focus(slide, widget, true);
 		_renderer.draw(&dl, cam, _layout, _presentation, _textures, _prefs.background);

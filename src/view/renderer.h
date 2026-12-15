@@ -52,6 +52,8 @@ namespace view
 
 		// `background` (0xRRGGBBAA) is the colour behind the wheel: it masks what widgets put outside the disc of their slide
 		// `highlight` false: without the highlight of the focused widget (previews of the presenter screen)
+		// The background image of the presentation in the screen rectangle [a, b], fixed: it does not follow the camera
+		void draw_background(ImDrawList* dl, const model::Presentation& p, Textures& textures, const ImVec2& a, const ImVec2& b);
 		void draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
 			bool highlight = true);
 		// Light theme: dark grey slides become light, light grey texts and titles become dark; coloured ones stay

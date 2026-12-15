@@ -351,6 +351,8 @@ namespace ui
 		_camera.update(ImGui::GetTime());
 
 		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + height));
+		_renderer.draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
+			ImVec2(_camera.viewport_pos().x + _camera.viewport_size().x, _camera.viewport_pos().y + _camera.viewport_size().y));
 		_renderer.set_light(_prefs.light());
 		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown);
 		if (!draw_transition(dl))
@@ -457,6 +459,7 @@ namespace ui
 			cam.set_viewport(ImVec2(vp.x + dx, vp.y), vs);
 			const int vtx0 = dl->VtxBuffer.Size;
 			dl->AddRectFilled(ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y), to_imgui(_prefs.background));
+			_renderer.draw_background(dl, _presentation, _textures, ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y));
 			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
 			if (alpha < 1.0f)
 				for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
@@ -752,6 +755,35 @@ namespace ui
 				w::row(TR("PROP_SLIDE_NUMBERS"));
 				if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
 					touch();
+				// image behind the talk, fixed on the screen
+				w::row(TR("PROP_BACKGROUND_IMAGE"));
+				ImGui::TextUnformatted(_presentation.background_image.empty() ? "-" : _presentation.background_image.c_str());
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_BACKGROUND_IMAGE_TIP"));
+				w::row("");
+				if (ImGui::Button(TR("BTN_CHOOSE##background")))
+				{
+					const std::string file = import_image();
+					if (!file.empty())
+						_presentation.background_image = file, touch();
+				}
+				if (!_presentation.background_image.empty())
+				{
+					ImGui::SameLine();
+					if (ImGui::Button(TR("BTN_BACKGROUND_REMOVE")))
+						_presentation.background_image.clear(), touch();
+					w::row(TR("PROP_BACKGROUND_MODE"));
+					const char* modes[] = { TR("BACKGROUND_STRETCH"), TR("BACKGROUND_FILL"), TR("BACKGROUND_TILE"), TR("BACKGROUND_CENTER") };
+					int mode = (int)_presentation.background_mode;
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::Combo("##background_mode", &mode, modes, IM_ARRAYSIZE(modes)))
+						_presentation.background_mode = (model::BackgroundMode)mode, touch();
+					w::row(TR("PROP_BACKGROUND_OPACITY"));
+					float opacity = _presentation.background_opacity * 100.0f;
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::SliderFloat("##background_opacity", &opacity, 0.0f, 100.0f, "%.0f %%"))
+						_presentation.background_opacity = opacity / 100.0f, touch();
+				}
 				// steps
 				w::row(TR("PROP_TRANSITION"));
 				const char* transitions[] = { TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE") };

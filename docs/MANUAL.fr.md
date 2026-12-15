@@ -99,6 +99,7 @@ Le **panneau** de gauche contient :
 | Cercle des diapos, sa couleur | le contour de chaque diapo ; 0 pour aucun |
 | Lien entre les diapos, sa couleur | le trait qui relie les diapos dans l'ordre ; 0 pour aucun |
 | Numéros des diapos | le numéro en bas de chaque diapo |
+| Image de fond | une image derrière l'exposé, fixée à l'écran : elle ne bouge ni avec le zoom ni avec la vue. Étirée, remplie (rognée, proportions gardées), en mosaïque ou centrée à sa taille réelle ; son opacité laisse passer la couleur du fond |
 | Voile, Ombre, Cadre, Halo (avec leurs couleurs) | la mise en valeur du widget actif ; 0 désactive un effet |
 | Transition, Durée | la transition par défaut de l'exposé |
 

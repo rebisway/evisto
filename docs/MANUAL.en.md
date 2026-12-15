@@ -99,6 +99,7 @@ The **panel** on the left holds:
 | Circle of the slides, its colour | the outline of each slide; 0 for none |
 | Link between the slides, its colour | the line joining the slides in order; 0 for none |
 | Slide numbers | the number at the bottom of each slide |
+| Background image | an image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view. Stretched, filled (cropped, proportions kept), tiled, or centred at its own size; its opacity lets the colour of the background through |
 | Veil, Shadow, Frame, Glow (with their colours) | the highlight of the focused widget; 0 turns an effect off |
 | Transition, Duration | the default transition of the talk |
 

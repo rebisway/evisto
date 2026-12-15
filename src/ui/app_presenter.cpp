@@ -166,6 +166,7 @@ namespace ui
 		if (b.x - a.x < 10.0f || b.y - a.y < 10.0f)
 			return;
 		dl->AddRectFilled(a, b, to_imgui(_prefs.background));
+		_renderer.draw_background(dl, _presentation, _textures, a, b);
 
 		// a camera of its own, framed at once on the slide (whole) or on the wheel when there is no position yet
 		view::Camera cam;
