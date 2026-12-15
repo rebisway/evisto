@@ -393,3 +393,6 @@ UPDATE_AVAILABLE=Er is een nieuwe versie van Evisto beschikbaar:
 UPDATE_CURRENT=Gebruikte versie:
 UPDATE_DOWNLOAD=Downloaden
 UPDATE_LATER=Later
+MENU_PRESENT=Presentatie starten
+MENU_PRESENT_HERE=Presenteren vanaf de huidige stap
+TIP_PRESENT=Presentatie op volledig scherm starten (F5). Esc: terug naar de bewerkmodus

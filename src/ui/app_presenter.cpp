@@ -44,7 +44,7 @@ namespace ui
 			if (_presenter_failed)
 				return;
 			// another monitor when there is one: the main window shows the slides to the audience
-			const int monitor = imgui_app::SecondWindow::monitor_count() > 1 ? 1 : -1;
+			const int monitor = imgui_app::SecondWindow::monitor_count() > 1 ? (window_monitor() == 0 ? 1 : 0) : -1;
 			if (!_presenter.open(_window, TR("MENU_PRESENTER"), monitor))
 			{
 				_presenter_failed = true;
@@ -75,6 +75,8 @@ namespace ui
 				step(-1);
 			if (ImGui::IsKeyPressed(ImGuiKey_Home, false))
 				overview(true);
+			if (_presenting && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+				_stop_presenting = true;
 		}
 
 		// top bar: elapsed time, clock, position, buttons

@@ -53,7 +53,7 @@ Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de 
 1. Lancez `evisto.exe`, ou installez-le avec `Evisto-<version>-setup.exe`. Le premier démarrage demande la langue et indique si Python a été trouvé.
 2. **Aide > Exemples > welcome** : une visite d'Evisto, faite avec Evisto (en anglais). Les exemples sont installés dans `samples` à côté de `evisto.exe`.
 3. **Origine** affiche tout l'exposé, les **flèches** le parcourent, la **molette** zoome et un **glisser avec le bouton droit** déplace la vue.
-4. **Ctrl+E** passe en mode création, **Ctrl+P** ouvre l'écran présentateur.
+4. **F5** présente en plein écran, **Échap** revient. **Ctrl+E** passe en mode création, **Ctrl+P** ouvre l'écran présentateur.
 5. **Fichier > Nouveau depuis un modèle** lance votre propre exposé à partir d'un plan : exposé, chronologie, fiches ou sections.
 
 Une présentation est un dossier qui contient `presentation.json` et un dossier `assets` pour les images, les vidéos et les sons. Tous les chemins sont relatifs : le dossier se déplace, se copie ou se zippe sans rien casser.

@@ -44,6 +44,8 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 
 ## 3. Présenter
 
+**F5** lance le **mode présentation** : les diapos seules, en plein écran, sans barre de titre, menus ni panneaux. L'exposé part de la vue d'ensemble ; **Maj+F5** part de l'étape courante. **Échap** revient à la fenêtre, en mode création.
+
 | Action | Comment |
 |---|---|
 | Étape suivante | → , Espace, Page suivante |
@@ -237,6 +239,8 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Maj en tournant | pas de 15° |
 | Suppr | supprimer le widget sélectionné (mode création) |
 | Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Maj+S | nouveau, ouvrir, enregistrer, enregistrer sous |
+| F5 / Maj+F5 | présenter en plein écran, depuis le début / depuis l'étape courante |
+| Échap | quitter la présentation, retour au mode création |
 | Ctrl+E | mode création |
 | Ctrl+P | écran présentateur |
 | Ctrl+L | journal |

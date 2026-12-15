@@ -1,0 +1,92 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
+
+#include "ui/app.h"
+#include <GLFW/glfw3.h>
+#include <algorithm>
+
+namespace ui
+{
+	static constexpr double refit_time = 1.0;			// seconds during which the new size of the window frames the step again
+
+	int App::window_monitor() const
+	{
+		int x, y, w, h, count = 0;
+		glfwGetWindowPos(_window.handle(), &x, &y);
+		glfwGetWindowSize(_window.handle(), &w, &h);
+		GLFWmonitor** monitors = glfwGetMonitors(&count);
+		const int cx = x + w / 2, cy = y + h / 2;
+		for (int i = 0; i < count; i++)
+		{
+			int mx, my;
+			glfwGetMonitorPos(monitors[i], &mx, &my);
+			const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
+			if (mode && cx >= mx && cx < mx + mode->width && cy >= my && cy < my + mode->height)
+				return i;
+		}
+		return 0;
+	}
+
+	void App::start_presenting(bool from_start)
+	{
+		if (_presenting)
+			return;
+		GLFWwindow* window = _window.handle();
+		int count = 0;
+		GLFWmonitor** monitors = glfwGetMonitors(&count);
+		const GLFWvidmode* mode = count > 0 ? glfwGetVideoMode(monitors[window_monitor()]) : nullptr;
+		if (!mode)
+			return;
+		int mx, my;
+		glfwGetMonitorPos(monitors[window_monitor()], &mx, &my);
+
+		// a window without frame covering the monitor, not a full screen of GLFW: that one would stay above the page or the
+		// file opened by a link
+		_window_maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != 0;
+		if (_window_maximized)
+			glfwRestoreWindow(window);
+		glfwGetWindowPos(window, &_window_x, &_window_y);
+		glfwGetWindowSize(window, &_window_w, &_window_h);
+		glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_FALSE);
+		glfwSetWindowPos(window, mx, my);
+		glfwSetWindowSize(window, mode->width, mode->height);
+		glfwFocusWindow(window);
+
+		_presenting = true;
+		_editing = _drawing = false;
+		_refit_until = ImGui::GetTime() + refit_time;
+		if (from_start)
+			_slide = _widget = -1;
+		if (from_start || _slide < 0)
+			overview(false);
+		else
+			_overview_shown = false;
+	}
+
+	void App::stop_presenting()
+	{
+		if (!_presenting)
+			return;
+		GLFWwindow* window = _window.handle();
+		glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_TRUE);
+		glfwSetWindowPos(window, _window_x, _window_y);
+		glfwSetWindowSize(window, _window_w, _window_h);
+		if (_window_maximized)
+			glfwMaximizeWindow(window);
+		_presenting = false;
+		_editing = true;
+		_refit_until = ImGui::GetTime() + refit_time;
+	}
+
+	void App::refit(const ImVec2& previous_size)
+	{
+		const ImVec2 size = _camera.viewport_size();
+		if (ImGui::GetTime() > _refit_until || (size.x == previous_size.x && size.y == previous_size.y))
+			return;
+		if (_overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
+			overview(false);
+		else
+			_camera.set(framing(_slide, _widget));
+	}
+}

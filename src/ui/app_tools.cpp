@@ -84,6 +84,9 @@ namespace ui
 			if (icon_button("\xE2\x8A\x95", TR("TIP_ZOOM_IN")))									// circled plus
 				_camera.move_to(_camera.zoomed_at(center, (float)_prefs.zoom_step), _prefs.animation_duration * 0.3);
 			separator();
+			if (icon_button("\xE2\x96\xA3", TR("TIP_PRESENT")))									// square holding a square
+				start_presenting(true);
+			ImGui::SameLine();
 			if (icon_button("\xE2\x97\xAB", TR("TIP_PRESENTER"), _presenter.is_open()))			// square with a vertical bisector
 				toggle_presenter();
 			ImGui::SameLine();
@@ -166,7 +169,7 @@ namespace ui
 
 	float App::log_dock_height() const
 	{
-		if (!_show_log || !_prefs.log_docked)
+		if (!_show_log || !_prefs.log_docked || _presenting)
 			return 0.0f;
 		return std::min(_prefs.log_height, ImGui::GetMainViewport()->WorkSize.y * 0.8f);
 	}

@@ -393,3 +393,6 @@ UPDATE_AVAILABLE=È disponibile una nuova versione di Evisto:
 UPDATE_CURRENT=Versione in uso:
 UPDATE_DOWNLOAD=Scarica
 UPDATE_LATER=Più tardi
+MENU_PRESENT=Avvia la presentazione
+MENU_PRESENT_HERE=Presenta dal passo corrente
+TIP_PRESENT=Avvia la presentazione a schermo intero (F5). Esc: ritorno alla modalità creazione

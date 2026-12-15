@@ -66,6 +66,7 @@ namespace ui
 		void click(const ImVec2& screen);
 		// Animated move to a slide (widget -1: the whole slide) or one of its widgets; it becomes the current position
 		void go_to(int slide, int widget);
+		view::View framing(int slide, int widget) const;	// the view showing a slide (widget -1) or one of its widgets, upright
 		// One step along the presentation: each slide whole, then its widgets in order, then the next slide. `dir` is +1 or -1.
 		void step(int dir);
 		// The position one step away from the current one; false at the ends
@@ -99,6 +100,10 @@ namespace ui
 		// Opens or closes the second window as the preferences ask, and draws it
 		void presenter();
 		void toggle_presenter();
+		void start_presenting(bool from_start);			// full screen, from the whole talk or from the current step
+		void stop_presenting();							// back to the window, in creation mode
+		void refit(const ImVec2& previous_size);		// frames the current step again after the window changed for the presentation
+		int window_monitor() const;						// index of the monitor holding the centre of the main window
 		// Contents of the second window: timer, current and next positions, notes
 		void presenter_ui();
 		// The wheel in a rectangle of the second window, framed on a slide (widget -1) or a widget
@@ -180,6 +185,11 @@ namespace ui
 		bool _overview_shown = false;				// whole talk shown (Home): the position is kept, without its highlight
 
 		bool _editing = false;						// creation mode: panel of the slides and widget window
+		bool _presenting = false;					// presentation mode: the slides alone, full screen
+		bool _stop_presenting = false;				// asked from the presenter screen, done in the next frame of the main window
+		bool _window_maximized = false;				// the window as it was before the presentation
+		int _window_x = 0, _window_y = 0, _window_w = 0, _window_h = 0;
+		double _refit_until = -1.0;
 		float _panel_width = 340.0f;
 		bool _show_widget = false;
 		view::FontCache _font_cache;

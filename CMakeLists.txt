@@ -48,6 +48,7 @@ add_executable(evisto
 	src/ui/app.cpp
 	src/ui/app_editor.cpp
 	src/ui/app_presenter.cpp
+	src/ui/app_present.cpp
 	src/ui/app_about.cpp
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp

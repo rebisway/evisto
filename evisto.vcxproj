@@ -81,6 +81,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(WidgetsDir)\imgui-md\src\imgui_md.cpp" />
     <ClCompile Include="$(WidgetsDir)\imgui-md\third\md4c\md4c.c"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="src\ui\app_presenter.cpp" />
+    <ClCompile Include="src\ui\app_present.cpp" />
     <ClCompile Include="src\ui\app_about.cpp" />
     <ClCompile Include="src\ui\app_links.cpp" />
     <ClCompile Include="src\ui\app_tools.cpp" />

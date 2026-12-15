@@ -85,8 +85,11 @@ namespace ui
 		media_frame();
 		canvas();
 		script_windows();
-		menu_bar();
-		toolbar();
+		if (!_presenting)
+		{
+			menu_bar();
+			toolbar();
+		}
 		if (_editing)
 		{
 			_checker.configure(_presentation.language, _prefs.spell_check, _prefs.grammar_check, _prefs.grammar_ignored, i18n::current());
@@ -100,9 +103,10 @@ namespace ui
 			}
 		}
 		status_bar();
-		properties_window();
+		if (!_presenting)
+			properties_window();
 		const int theme = _prefs.theme;
-		if (preferences_window(_prefs, _show_preferences))
+		if (!_presenting && preferences_window(_prefs, _show_preferences))
 		{
 			if (_prefs.theme != theme)
 			{
@@ -113,13 +117,15 @@ namespace ui
 			save_preferences();
 		}
 		unsaved_popup();
-		log_window();
+		if (!_presenting)
+			log_window();
 		links_ui();
 		scripts_dialog();
 		welcome_window();
 		update_tick();
 		new_version_window();
-		history_window();
+		if (!_presenting)
+			history_window();
 		about_window();
 		presenter();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
@@ -132,6 +138,21 @@ namespace ui
 
 	void App::shortcuts()
 	{
+		if (_presenting)
+		{
+			// Escape first closes a dialog or leaves a field of a script; the shortcuts of the interface hidden here do nothing
+			const bool taken = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) || ImGui::GetIO().WantTextInput;
+			if (_stop_presenting || (!taken && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
+				stop_presenting();
+			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
+				toggle_presenter();
+			_stop_presenting = false;
+			return;
+		}
+		if (ImGui::IsKeyChordPressed(ImGuiKey_F5))
+			start_presenting(true);
+		if (ImGui::IsKeyChordPressed(ImGuiMod_Shift | ImGuiKey_F5))
+			start_presenting(false);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_N))
 			request(Pending::New);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_O))
@@ -291,6 +312,10 @@ namespace ui
 		{
 			if (ImGui::MenuItem(TR("MENU_OVERVIEW"), TR("KEY_HOME")))
 				overview(true);
+			if (ImGui::MenuItem(TR("MENU_PRESENT"), "F5"))
+				start_presenting(true);
+			if (ImGui::MenuItem(TR("MENU_PRESENT_HERE"), "Shift+F5", false, _slide >= 0))
+				start_presenting(false);
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
 			ImGui::Separator();
@@ -342,6 +367,7 @@ namespace ui
 		// below the menu bar, right of the panel of the creation mode
 		const float panel = _editing ? std::min(_panel_width, vp->WorkSize.x * 0.5f) : 0.0f;
 		const float height = vp->WorkSize.y - log_dock_height();
+		const ImVec2 previous_size = _camera.viewport_size();
 		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel, height));
 		_layout = view::Layout::compute(_presentation);
 		if (_fit_pending)
@@ -349,6 +375,7 @@ namespace ui
 			overview(false);
 			_fit_pending = false;
 		}
+		refit(previous_size);
 		canvas_input();
 		_camera.update(ImGui::GetTime());
 
@@ -505,6 +532,14 @@ namespace ui
 		return true;
 	}
 
+	view::View App::framing(int slide, int widget) const
+	{
+		if (widget < 0 || widget >= (int)_presentation.slides[slide].widgets.size())
+			return _camera.fit(_layout.slide_min(slide), _layout.slide_max(slide), (float)_prefs.frame_margin, 0.0f);
+		const model::Widget& w = *_presentation.slides[slide].widgets[widget];
+		return _camera.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), (float)_prefs.frame_margin, w.angle);
+	}
+
 	void App::go_to(int slide, int widget)
 	{
 		if (slide < 0 || slide >= (int)_presentation.slides.size())
@@ -523,15 +558,7 @@ namespace ui
 		const bool same = slide == _slide && widget == _widget;
 		_slide = slide;
 		_widget = widget;
-		ImVec2 lo = _layout.slide_min(slide), hi = _layout.slide_max(slide);
-		float angle = 0.0f;
-		if (widget >= 0)
-		{
-			lo = _layout.widget_min(slide, widgets[widget]->frame);
-			hi = _layout.widget_max(slide, widgets[widget]->frame);
-			angle = widgets[widget]->angle;				// a turned widget is shown upright
-		}
-		const view::View target = _camera.fit(lo, hi, (float)_prefs.frame_margin, angle);
+		const view::View target = framing(slide, widget);
 		if (kind == model::Transition::Fly || _editing || same)
 		{
 			_camera.move_to(target, _prefs.animation_duration);
@@ -675,7 +702,8 @@ namespace ui
 
 	void App::status_bar()
 	{
-		if (_status.empty() || ImGui::GetTime() - _status_time > status_duration)
+		// during a presentation the audience only sees the errors
+		if (_status.empty() || ImGui::GetTime() - _status_time > status_duration || (_presenting && !_status_error))
 			return;
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		const float panel = _editing ? std::min(_panel_width, vp->WorkSize.x * 0.5f) : 0.0f;		// right of the panel of the creation mode
