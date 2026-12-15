@@ -235,6 +235,9 @@ namespace model
 		for (int i = 0; i < (int)std::size(dash_names); i++)
 			if (d == dash_names[i])
 				dash = (Dash)i;
+		text = value.str("text");
+		text_size = (float)value.num("text_size", text_size);
+		text_color = color_from_text(value.str("text_color"), text_color);
 		sides = (int)value.num("sides", sides);
 		ratio = (float)value.num("ratio", ratio);
 		closed = value.flag("closed", closed);
@@ -250,6 +253,8 @@ namespace model
 		value.set("shape", shape_names[(int)kind]).set("fill", color_to_text(fill)).set("stroke", color_to_text(stroke))
 			.set("stroke_width", stroke_width).set("radius", radius)
 			.set("dash", dash_names[(int)dash]).set("sides", sides).set("ratio", ratio);
+		if (!text.empty())
+			value.set("text", text).set("text_size", text_size).set("text_color", color_to_text(text_color));
 		if (kind == Kind::Freehand)
 		{
 			// pairs [x, y], rounded: a drawing has many points

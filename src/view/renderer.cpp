@@ -621,6 +621,15 @@ namespace view
 	void Renderer::draw_shape(ImDrawList* dl, const Camera& cam, const model::ShapeWidget& s, const ImVec2& lo, const ImVec2& hi)
 	{
 		draw_shape(dl, s, cam.to_screen(lo), cam.to_screen(hi), cam.scale());
+		if (s.text.empty() || !s.is_closed() || s.text_size <= 0.0f || !_fonts.text)
+			return;
+		// centred in its box; a text too high starts at the top of the frame and is cut at its bottom
+		const ImVec4 box = shape_text_box(s);
+		const float w = hi.x - lo.x, h = hi.y - lo.y, left = lo.x + box.x * w, right = lo.x + box.z * w;
+		const float height = _fonts.text->CalcTextSizeA(s.text_size, FLT_MAX, right - left, s.text.c_str()).y * line_spacing;
+		const float top = std::max(lo.y + (box.y + box.w) * 0.5f * h - height * 0.5f, lo.y);
+		draw_lines(dl, cam, _fonts.text, s.text_size, ImVec2(left, top), ImVec2(right, hi.y), themed(s.text_color, default_text, light_text),
+			s.text.c_str(), true, 1);
 	}
 
 	void Renderer::draw_shape(ImDrawList* dl, const model::ShapeWidget& s, const ImVec2& a, const ImVec2& b, float scale)

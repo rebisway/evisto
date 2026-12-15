@@ -202,6 +202,34 @@ namespace view
 		return out;
 	}
 
+	ImVec4 shape_text_box(const model::ShapeWidget& s)
+	{
+		using Kind = model::ShapeWidget::Kind;
+		const float ratio = std::clamp(s.ratio, 0.0f, 1.0f);
+		switch (s.kind)
+		{
+		case Kind::Ellipse:
+		case Kind::Cloud: return ImVec4(0.15f, 0.15f, 0.85f, 0.85f);
+		case Kind::Triangle: return ImVec4(ratio * 0.5f, 0.5f, 0.5f + ratio * 0.5f, 0.97f);
+		case Kind::Diamond: return ImVec4(0.2f, 0.25f, 0.8f, 0.75f);
+		case Kind::Parallelogram:
+		{
+			const float d = std::min(ratio, 0.4f);
+			return ImVec4(d, 0.04f, 1.0f - d, 0.96f);
+		}
+		case Kind::Trapezoid: return ImVec4(ratio * 0.35f, 0.04f, 1.0f - ratio * 0.35f, 0.96f);
+		case Kind::RegularPolygon: return ImVec4(0.14f, 0.18f, 0.86f, 0.82f);
+		case Kind::Star: return ImVec4(0.27f, 0.3f, 0.73f, 0.72f);
+		case Kind::Heart: return ImVec4(0.16f, 0.16f, 0.84f, 0.64f);
+		case Kind::BlockArrow: return ImVec4(0.04f, 0.25f, 0.86f, 0.75f);
+		case Kind::BlockDoubleArrow: return ImVec4(0.14f, 0.25f, 0.86f, 0.75f);
+		case Kind::Chevron: return ImVec4(0.2f, 0.04f, 0.86f, 0.96f);
+		case Kind::Bubble: return ImVec4(0.05f, 0.04f, 0.95f, 0.74f);
+		case Kind::Cylinder: return ImVec4(0.05f, std::min(ratio, 0.8f), 0.95f, 1.0f - ratio * 0.15f);
+		default: return ImVec4(0.04f, 0.04f, 0.96f, 0.96f);
+		}
+	}
+
 	static Points without_duplicates(const Points& points, bool closed)
 	{
 		Points out;

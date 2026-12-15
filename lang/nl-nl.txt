@@ -434,3 +434,5 @@ PROP_DASH=Lijnstijl
 DASH_SOLID=Doorlopend
 DASH_DASHED=Streepjes
 DASH_DOTTED=Puntjes
+PROP_SHAPE_TEXT=Tekst
+PROP_TEXT_COLOR=Tekstkleur

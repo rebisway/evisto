@@ -434,3 +434,5 @@ PROP_DASH=Estilo del trazo
 DASH_SOLID=Continuo
 DASH_DASHED=Guiones
 DASH_DOTTED=Puntos
+PROP_SHAPE_TEXT=Texto
+PROP_TEXT_COLOR=Color del texto

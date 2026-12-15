@@ -434,3 +434,5 @@ PROP_DASH=Style du trait
 DASH_SOLID=Continu
 DASH_DASHED=Tirets
 DASH_DOTTED=Points
+PROP_SHAPE_TEXT=Texte
+PROP_TEXT_COLOR=Couleur du texte

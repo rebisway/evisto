@@ -152,6 +152,9 @@ namespace model
 		// 0..1, what it means depends on the kind: place of the top of the triangle or of the tip of the bubble, slant of the
 		// parallelogram and the trapezoid, inner radius of the star, width of the cross, length of the heads, rim of the cylinder
 		float ratio = 0.5f;
+		std::string text;							// centred in the closed shapes, wrapped
+		float text_size = 40.0f;					// slide units
+		uint32_t text_color = 0xFFFFFFFF;
 		std::vector<Point> points;					// free shape, as fractions of the frame
 		bool closed = false;						// free shape: the last point joins the first one, with a fill
 		bool smooth = false;						// free shape: a curve through the points, else straight segments

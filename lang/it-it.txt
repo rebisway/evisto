@@ -434,3 +434,5 @@ PROP_DASH=Stile del tratto
 DASH_SOLID=Continuo
 DASH_DASHED=Tratteggiato
 DASH_DOTTED=Punteggiato
+PROP_SHAPE_TEXT=Testo
+PROP_TEXT_COLOR=Colore del testo

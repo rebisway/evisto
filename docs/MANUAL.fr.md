@@ -143,6 +143,8 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 
 **+ Forme** montre les formes en images : rectangle, ellipse, ligne, flèches, triangle, losange, parallélogramme, trapèze, polygone régulier, étoile, croix, flèches pleines, chevron, bulle, nuage, cœur, cylindre, accolade ; puis les formes libres. Propriétés : type, remplissage (formes fermées), couleur, épaisseur et style du trait (continu, tirets, points), rayon des coins (rectangle, bulle), nombre de côtés ou de branches, et **Proportion** : pointe du triangle ou de la bulle, pente du trapèze, creux de l'étoile, largeur de la croix, longueur des pointes des flèches...
 
+**Texte** : écrit au centre des formes fermées, avec sa taille et sa couleur ; il passe à la ligne tout seul. Pour du gras, des listes ou des images, posez plutôt un widget texte sur la forme.
+
 **Convertir en points** transforme un polygone ou une ellipse en forme libre du même aspect, dont les points se modifient à la souris.
 
 **Polygone et courbe** (menu **+ Forme**) : chaque clic sur la diapo pose un point. Double clic ou **Entrée** termine, un clic sur le premier point ferme la forme, **Retour arrière** enlève le dernier point, **Échap** annule. Propriétés : *Fermée* (avec un remplissage) et *Courbe* (une courbe passe par les points, sinon des segments droits).

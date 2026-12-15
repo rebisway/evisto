@@ -434,3 +434,5 @@ PROP_DASH=Linienart
 DASH_SOLID=Durchgezogen
 DASH_DASHED=Gestrichelt
 DASH_DOTTED=Gepunktet
+PROP_SHAPE_TEXT=Text
+PROP_TEXT_COLOR=Textfarbe

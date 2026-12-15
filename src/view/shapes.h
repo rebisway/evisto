@@ -22,6 +22,9 @@ namespace view
 	// contour, the others are lines inside it. Empty for the lines, the arrows and the free shapes.
 	std::vector<Outline> shape_outlines(const model::ShapeWidget& shape, const ImVec2& a, const ImVec2& b, float scale);
 
+	// Rectangle for the text of a shape, as fractions of its frame: left, top, right, bottom
+	ImVec4 shape_text_box(const model::ShapeWidget& shape);
+
 	// Any simple polygon, whatever its direction. `smooth_edge` = antialiased, useless under a stroke: it moves the points by
 	// half a pixel, which opens thin gaps at the sharp corners
 	void fill_path(ImDrawList* dl, std::vector<ImVec2> points, ImU32 color, bool smooth_edge);

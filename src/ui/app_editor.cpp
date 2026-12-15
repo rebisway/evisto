@@ -93,7 +93,14 @@ namespace ui
 		case model::WidgetType::Text: excerpt = static_cast<const model::TextWidget&>(widget).markdown; break;
 		case model::WidgetType::Image: excerpt = platform::file_name(static_cast<const model::ImageWidget&>(widget).file); break;
 		case model::WidgetType::Code: excerpt = static_cast<const model::CodeWidget&>(widget).code; break;
-		case model::WidgetType::Shape: excerpt = TR(shape_key(static_cast<const model::ShapeWidget&>(widget).kind).c_str()); break;
+		case model::WidgetType::Shape:
+		{
+			const auto& shape = static_cast<const model::ShapeWidget&>(widget);
+			excerpt = TR(shape_key(shape.kind).c_str());
+			if (!shape.text.empty())
+				excerpt += ": " + shape.text;
+			break;
+		}
 		case model::WidgetType::Script: excerpt = static_cast<const model::ScriptWidget&>(widget).code; break;
 		case model::WidgetType::Media: excerpt = platform::file_name(static_cast<const model::MediaWidget&>(widget).file); break;
 		}
@@ -589,6 +596,18 @@ namespace ui
 						const model::Rect f = s.frame;
 						fit_points(s, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), local_points(s));
 						touch();
+					}
+				}
+				if (s.is_closed())
+				{
+					w::row(TR("PROP_SHAPE_TEXT"));
+					if (_markdown_field.edit("##shape_text", s.text, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 4.0f), &_checker, false)) touch();
+					if (!s.text.empty())
+					{
+						w::row(TR("PROP_SIZE"));
+						if (number("##text_size", s.text_size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
+						w::row(TR("PROP_TEXT_COLOR"));
+						if (color_edit("##text_color", s.text_color)) touch();
 					}
 				}
 				if (s.is_closed())
