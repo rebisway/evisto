@@ -32,6 +32,7 @@ namespace ui
 		show_toolbar = root.flag("show_toolbar", show_toolbar);
 		welcome_done = root.flag("welcome_done", welcome_done);
 		reopen_last = root.flag("reopen_last", reopen_last);
+		check_updates = root.flag("check_updates", check_updates);
 		log_docked = root.flag("log_docked", log_docked);
 		log_height = (float)root.num("log_height", log_height);
 		spell_check = root.flag("spell_check", spell_check);
@@ -64,7 +65,7 @@ namespace ui
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
-			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("log_docked", log_docked).set("log_height", log_height).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("log_docked", log_docked).set("log_height", log_height).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
 		return platform::write_text(path, json::dump(root) + "\n");
@@ -162,6 +163,10 @@ namespace ui
 				}
 				w::row(TR("PREF_REOPEN_LAST"));
 				changed |= ImGui::Checkbox("##reopen", &prefs.reopen_last);
+				w::row(TR("PREF_CHECK_UPDATES"));
+				changed |= ImGui::Checkbox("##updates", &prefs.check_updates);
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PREF_CHECK_UPDATES_TIP"));
 				w::row(TR("PREF_PRESENTER_SCREEN"));
 				changed |= ImGui::Checkbox("##presenter", &prefs.presenter_screen);
 				w::row(TR("PREF_SPELL_CHECK"));

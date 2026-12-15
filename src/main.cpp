@@ -39,7 +39,10 @@ int main(int argc, char** argv)
 	const std::string folder = rest.empty() ? std::string() : rest[0];
 
 	const int code = imgui_app::run(config, [&](imgui_app::Window& window) {
-		return std::make_unique<ui::App>(window, prefs, prefs_path, folder);
+		auto app = std::make_unique<ui::App>(window, prefs, prefs_path, folder);
+		if (config.script.empty())
+			app->ask_for_updates();				// never during the test scripts
+		return app;
 	});
 	pyscript::clear();
 	pygrammar::finalize();

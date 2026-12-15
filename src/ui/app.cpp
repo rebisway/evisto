@@ -117,6 +117,8 @@ namespace ui
 		links_ui();
 		scripts_dialog();
 		welcome_window();
+		update_tick();
+		new_version_window();
 		history_window();
 		about_window();
 		presenter();

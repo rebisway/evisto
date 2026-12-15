@@ -59,6 +59,7 @@ add_executable(rondo
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
+	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	third/implot/implot.cpp
 	third/implot/implot_items.cpp

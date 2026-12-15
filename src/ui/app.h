@@ -9,6 +9,7 @@
 #include "analysis/checker.h"
 #include "imgui_app.h"
 #include "media/player.h"
+#include "common/update_check.h"
 #include "model/presentation.h"
 #include "ui/preferences.h"
 #include "script/pyscript.h"
@@ -279,6 +280,15 @@ namespace ui
 		void media_properties(model::MediaWidget& m);
 		// Asks for a video or sound file and copies it into the assets; empty if cancelled or failed
 		std::string import_media();
+		// Is there a newer version? Asked in the background, never during a test script (app_tools.cpp)
+	public:
+		void ask_for_updates();
+	private:
+		update::Check _update;
+		bool _updates_allowed = false;				// false while a test script runs
+		std::string _new_version;					// a newer release, until the window is closed
+		void update_tick();
+		void new_version_window();
 		// Windows of the live scripts, over their widgets
 		void script_windows();
 		bool _script_hover = false;					// last frame: the mouse over a script window but none of its controls

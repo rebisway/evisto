@@ -5,6 +5,7 @@
 #include "ui/app.h"
 #include "common/i18n.h"
 #include "common/logger.h"
+#include "common/version.h"
 #include "imgui_app_platform.h"
 #include "imgui_internal.h"
 #include "script/pyhost.h"
@@ -269,6 +270,9 @@ namespace ui
 
 		ImGui::SeparatorText(TR("WELCOME_START"));
 		ImGui::Checkbox(TR("PREF_REOPEN_LAST"), &_prefs.reopen_last);
+		ImGui::Checkbox(TR("PREF_CHECK_UPDATES"), &_prefs.check_updates);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PREF_CHECK_UPDATES_TIP"));
 		ImGui::PopTextWrapPos();
 		ImGui::Spacing();
 		const float width = ImGui::GetFontSize() * 7.0f;
@@ -278,7 +282,61 @@ namespace ui
 			_prefs.welcome_done = true;
 			save_preferences();
 			ImGui::CloseCurrentPopup();
+			if (_updates_allowed)
+				ask_for_updates();
 		}
 		ImGui::EndPopup();
+	}
+
+	// The latest version is asked in the background: the application never waits for the network
+	void App::ask_for_updates()
+	{
+		_updates_allowed = true;
+		if (_prefs.check_updates && _prefs.welcome_done)	// at the first start the preference is chosen in the welcome window
+			_update.start();
+	}
+
+	void App::update_tick()
+	{
+		std::string version, error;
+		if (!_update.finished(version, error))
+			return;
+		// without a network nothing is shown: the log tells why
+		if (version.empty())
+			Logger::log("Update check: " + error);
+		else if (update::newer(version, RONDO_VERSION))
+		{
+			_new_version = version;
+			Logger::log("Update check: version " + version + " is available");
+		}
+		else
+			Logger::log(std::string("Update check: version ") + RONDO_VERSION + " is up to date (latest release " + version + ")");
+	}
+
+	void App::new_version_window()
+	{
+		if (_new_version.empty())
+			return;
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		bool open = true;
+		const std::string title = std::string(TR("UPDATE_TITLE")) + "###new_version";
+		if (ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize
+			| ImGuiWindowFlags_NoSavedSettings))
+		{
+			ImGui::Text("%s %s", TR("UPDATE_AVAILABLE"), _new_version.c_str());
+			ImGui::Text("%s %s", TR("UPDATE_CURRENT"), RONDO_VERSION);
+			ImGui::Spacing();
+			if (ImGui::Button(TR("UPDATE_DOWNLOAD")))
+			{
+				platform::open_with_system(update::latest_release);
+				open = false;
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(TR("UPDATE_LATER")))
+				open = false;
+		}
+		ImGui::End();
+		if (!open)
+			_new_version.clear();
 	}
 }
