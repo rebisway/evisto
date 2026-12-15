@@ -453,6 +453,35 @@ namespace ui
 		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame
 		// takes its proportions; false if cancelled or failed
 		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
+		// Reads a CSV file and proposes tables and charts (app_data.cpp)
+		struct DataImport
+		{
+			std::string source, text;				// path of the file, its content
+			data::Table table;
+			std::string error;
+			model::DataWidget draft;				// the widget as it will be
+			std::vector<model::DataWidget> proposals;
+			bool edited = false;					// the window changes the selected widget
+			bool busy = false;						// a list or a field was in use in the last frame: Escape only leaves that
+			int last_header = 1;					// to put back the titles where they were
+		};
+		std::unique_ptr<DataImport> _import;		// null while the window is closed
+		bool _edit_data = false;					// asked for: opened at the end of the frame
+		void open_import(std::string source = "");	// asks for the file when `source` is empty
+		void edit_data();
+		void read_import(bool fresh);
+		void import_columns();
+		void import_window();
+		void accept_import();
+		ImVec2 import_size() const;
+		std::string import_data_file(const std::string& source);
+		// Takes the file again from where it came, or another one chosen by the user with `ask`
+		void reload_data(model::DataWidget& d, bool ask);
+		void data_properties(model::DataWidget& d);
+		// Files dropped on the window
+		void accept_drops();
+		void drop_file(const std::string& path);
+		void handle_drops();
 		// Code of a SVG drawing, copied from a text: it becomes a file of the assets and a new drawing on the slide
 		static bool is_svg(const std::string& text);
 		void paste_svg(const std::string& code);

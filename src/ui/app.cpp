@@ -55,6 +55,7 @@ namespace ui
 		: _window(window), _prefs(prefs), _prefs_path(prefs_path), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })
 	{
 		set_icon(_window.handle());
+		accept_drops();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
@@ -145,6 +146,10 @@ namespace ui
 		if (!_presenting)
 			history_window();
 		script_editor();
+		handle_drops();
+		if (_edit_data)
+			_edit_data = false, edit_data();
+		import_window();
 		about_window();
 		presenter();
 		hide_pointer();
@@ -1287,7 +1292,7 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Drawing; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Data; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));
@@ -1296,6 +1301,8 @@ namespace ui
 		}
 		else if (name == "import" && !arg.empty())
 			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, arg);
+		else if (name == "drop" && !arg.empty())
+			drop_file(arg);
 		else if (name == "split")
 			split_drawing();
 		else if (name == "prefs")

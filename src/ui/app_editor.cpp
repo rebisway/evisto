@@ -3,6 +3,7 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "ui/app.h"
+#include "ui/fields.h"
 #include "view/path.h"
 #include "view/shapes.h"
 #include "common/i18n.h"
@@ -88,6 +89,7 @@ namespace ui
 		case model::WidgetType::Script: return "WIDGET_SCRIPT";
 		case model::WidgetType::Media: return "WIDGET_MEDIA";
 		case model::WidgetType::Drawing: return "WIDGET_DRAWING";
+		case model::WidgetType::Data: return "WIDGET_DATA";
 		}
 		return "";
 	}
@@ -112,6 +114,12 @@ namespace ui
 		case model::WidgetType::Script: excerpt = static_cast<const model::ScriptWidget&>(widget).code; break;
 		case model::WidgetType::Media: excerpt = platform::file_name(static_cast<const model::MediaWidget&>(widget).file); break;
 		case model::WidgetType::Drawing: excerpt = platform::file_name(static_cast<const model::DrawingWidget&>(widget).file); break;
+		case model::WidgetType::Data:
+		{
+			const auto& d = static_cast<const model::DataWidget&>(widget);
+			excerpt = d.title.empty() ? platform::file_name(d.file) : d.title;
+			break;
+		}
 		}
 		excerpt = excerpt.substr(0, excerpt.find('\n'));
 		if (excerpt.size() > 40)
@@ -124,8 +132,7 @@ namespace ui
 		return std::string(TR(type_key(widget.type()))) + (excerpt.empty() ? "" : " - " + excerpt);
 	}
 
-	// Colour picker on a 0xRRGGBBAA value
-	static bool color_edit(const char* id, uint32_t& rgba, ImGuiColorEditFlags flags = 0)
+	bool color_edit(const char* id, uint32_t& rgba, ImGuiColorEditFlags flags)
 	{
 		float c[4] = { (rgba >> 24 & 0xFF) / 255.0f, (rgba >> 16 & 0xFF) / 255.0f, (rgba >> 8 & 0xFF) / 255.0f, (rgba & 0xFF) / 255.0f };
 		if (!ImGui::ColorEdit4(id, c, ImGuiColorEditFlags_AlphaBar | flags))
@@ -136,7 +143,7 @@ namespace ui
 	}
 
 	// Colour behind a picture; alpha 0 = transparent
-	static bool background_rows(uint32_t& color)
+	bool background_rows(uint32_t& color)
 	{
 		bool changed = false, on = (color & 0xFF) != 0;
 		w::row(TR("PROP_BACKGROUND_COLOR"));
@@ -167,7 +174,7 @@ namespace ui
 	}
 
 	// Number field on a float
-	static bool number(const char* id, float& value, float speed, double lo, double hi, const char* format = "%.0f", const char* unit = nullptr)
+	bool number(const char* id, float& value, float speed, double lo, double hi, const char* format, const char* unit)
 	{
 		double v = value;
 		if (!w::number(id, v, speed, lo, hi, format, unit))
@@ -381,6 +388,11 @@ namespace ui
 			add_widget(model::WidgetType::Drawing);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_DRAWING_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_DATA")))
+			open_import();
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_DATA_TIP"));
 		ImGui::SameLine();
 		// the pen: on, a drag on a slide draws
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
@@ -931,6 +943,9 @@ namespace ui
 			case model::WidgetType::Media:
 				media_properties(static_cast<model::MediaWidget&>(*widget));
 				break;
+			case model::WidgetType::Data:
+				data_properties(static_cast<model::DataWidget&>(*widget));
+				break;
 			case model::WidgetType::Drawing:
 			{
 				auto& d = static_cast<model::DrawingWidget&>(*widget);
@@ -1130,6 +1145,9 @@ namespace ui
 			f.h = tex.valid() ? f.w * tex.height / std::max(tex.width, 1) : f.w;
 			break;
 		}
+		case model::WidgetType::Data:
+			open_import(file);										// the widget comes once its window is accepted
+			return;
 		case model::WidgetType::Drawing:
 			if (!import_drawing(static_cast<model::DrawingWidget&>(*widget), file))
 				return;

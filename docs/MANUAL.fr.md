@@ -35,6 +35,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `shapes` | formes, connecteurs, dessin à main levée, SVG et DXF |
+| `data` | des tableaux et des graphiques tirés de fichiers CSV |
 | `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
 | `interactive` | géométrie, physique, fractales et deux jeux |
 | `python-examples` | des scripts courts pour apprendre |
@@ -199,6 +200,23 @@ Sélectionnez plusieurs formes fermées, faites un clic droit et choisissez **Co
 **+ SVG/DXF** importe une illustration ou un plan technique avec ses couleurs, net à tous les zooms. Vous pouvez aussi copier du code SVG depuis une page web ou un éditeur et le coller sur une diapo avec **Ctrl+V**.
 
 Donnez-lui une couleur de fond, ou utilisez **Une seule couleur** pour l'accorder à vos diapos. **Séparer en formes** le transforme en formes et en textes que vous modifiez un par un.
+
+### Des données depuis un fichier CSV
+
+Déposez un fichier `.csv` sur une diapo, ou cliquez sur **+ Données** : Evisto le lit et vous propose les tableaux et les graphiques qui lui conviennent.
+
+![Essai des propositions sur un fichier CSV, puis insertion](images/data-import.gif)
+
+1. **Vérifiez les colonnes.** Evisto repère la ligne des titres, les unités, les dates et l'écriture des nombres. Tout se corrige en haut de la fenêtre, et les titres et unités se modifient juste au-dessus des valeurs.
+2. **Choisissez une proposition** : barres, barres empilées, courbe, aire, nuage de points, secteurs ou tableau.
+3. **Ajustez.** Choisissez la colonne des **abscisses**, une ou plusieurs colonnes pour les **ordonnées**, les couleurs et les titres. L'aperçu suit.
+4. Cliquez sur **Insérer**.
+
+Tous ces réglages restent disponibles dans les propriétés du widget. Un double-clic dessus rouvre ses données et ses colonnes.
+
+Le fichier est copié dans votre présentation : vos graphiques voyagent avec elle. Quand les chiffres changent, **Recharger** reprend le fichier d'origine et garde tous vos réglages.
+
+![L'exemple data : barres, courbes, secteurs, nuage de points et tableau](images/data.png)
 
 ## 8. Des diapos interactives
 

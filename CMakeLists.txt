@@ -66,10 +66,13 @@ add_executable(evisto
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
 	src/common/zip.cpp
+	src/data/table.cpp
 	src/drawing/drawing.cpp
 	src/drawing/dxf.cpp
 	src/drawing/svg.cpp
+	src/ui/app_data.cpp
 	src/ui/app_drawing.cpp
+	src/view/data_view.cpp
 	src/ui/app_select.cpp
 	src/ui/app_shapes.cpp
 	src/common/update_check.cpp

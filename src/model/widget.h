@@ -8,6 +8,7 @@
 #define _WIDGET_H
 
 #include "common/json.h"
+#include "data/table.h"
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -23,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -239,6 +240,49 @@ namespace model
 		uint32_t background = 0;					// 0xRRGGBBAA, behind the drawing; alpha 0 = transparent
 		uint32_t tint = 0;							// 0xRRGGBBAA, the only colour of the drawing; alpha 0 = its own colours
 		float line_width = 2.0f;					// of the lines without a width (DXF), slide units
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// The content of a CSV file of the assets folder, as a table or a chart
+	class DataWidget : public Widget
+	{
+	public:
+		enum class View { Table, Line, Area, Bars, Scatter, Pie };
+		static constexpr int views = 6;
+		static const char* view_name(View v);
+		WidgetType type() const override { return WidgetType::Data; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<DataWidget>(*this); }
+
+		std::string file;							// relative to the folder of the presentation
+		data::Format format;						// how the file is read
+		// Name and unit of the columns as shown; the ones of the file beyond the end of the list
+		struct Names { std::string name, unit; };
+		std::vector<Names> columns;
+
+		View view = View::Table;
+		int x = -1;									// column of the abscissas or of the categories; -1 = the number of the row
+		struct Series
+		{
+			int column = 0;
+			uint32_t color = 0;						// 0xRRGGBBAA; alpha 0 = the next one of the palette
+		};
+		std::vector<Series> y;						// the curves; the first one only for a pie; the columns shown of a table, none = all
+		std::string title, x_title, y_title;		// the titles of the axes are made from the columns when empty
+		float size = 30.0f;							// of the text, slide units
+		uint32_t color = 0xFFFFFFFF;				// of the text
+		uint32_t background = 0;					// 0xRRGGBBAA; alpha 0 = transparent
+		bool grid = true, legend = true;
+		bool markers = false;						// a dot on each point of a curve
+		bool values = false;						// the numbers on the bars
+		bool stacked = false;						// the bars of a row one on the other
+		bool own_range = false;						// ordinates from y_min to y_max instead of the range of the data
+		float y_min = 0.0f, y_max = 100.0f;
+
+		// Name and unit of a column of the table read from the file
+		Names names(const data::Table& table, int column) const;
 
 	protected:
 		void read(const json::Value& value) override;

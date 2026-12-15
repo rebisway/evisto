@@ -51,6 +51,9 @@ namespace ui
 		for (const json::Value& t : root.get("trusted_scripts").items)
 			if (t.type == json::Value::Object && t.str("hash").size() == 64)
 				trusted_scripts.push_back({ t.str("hash"), t.str("title"), t.str("date") });
+		data_sources.clear();
+		for (const json::Value& s : root.get("data_sources").items)
+			data_sources.push_back({ s.str("file"), s.str("source") });
 		return true;
 	}
 
@@ -74,6 +77,10 @@ namespace ui
 			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
+		json::Value sources = json::Value::array();
+		for (const auto& [file, source] : data_sources)
+			sources.add(json::Value::object().set("file", file).set("source", source));
+		root.set("data_sources", std::move(sources));
 		return platform::write_text(path, json::dump(root) + "\n");
 	}
 
@@ -91,6 +98,22 @@ namespace ui
 		char date[16];
 		std::strftime(date, sizeof(date), "%Y-%m-%d", std::localtime(&now));
 		trusted_scripts.push_back({ hash, title, date });
+	}
+
+	void Preferences::remember_source(const std::string& key, const std::string& path)
+	{
+		data_sources.erase(std::remove_if(data_sources.begin(), data_sources.end(), [&](const auto& s) { return s.first == key; }), data_sources.end());
+		data_sources.insert(data_sources.begin(), { key, path });
+		if ((int)data_sources.size() > max_sources)
+			data_sources.resize(max_sources);
+	}
+
+	std::string Preferences::source_of(const std::string& key) const
+	{
+		for (const auto& [file, source] : data_sources)
+			if (file == key)
+				return source;
+		return "";
 	}
 
 	void Preferences::add_recent(const std::string& folder)

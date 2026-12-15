@@ -35,6 +35,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
+| `data` | tables and charts made from CSV files |
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
 | `interactive` | geometry, physics, fractals and two games |
 | `python-examples` | short scripts to learn from |
@@ -199,6 +200,23 @@ Select several closed shapes, right-click and choose **Combine the shapes**: joi
 **+ SVG/DXF** imports an illustration or a technical drawing with its colours, sharp at any zoom. You can also copy SVG code from a web page or an editor and paste it onto a slide with **Ctrl+V**.
 
 Give it a background colour, or use **One colour** to match it to your slides. **Split into shapes** turns it into separate shapes and texts that you can edit one by one.
+
+### Data from a CSV file
+
+Drop a `.csv` file on a slide, or click **+ Data**: Evisto reads it and suggests the tables and charts that suit it.
+
+![Trying the suggestions on a CSV file, then inserting one](images/data-import.gif)
+
+1. **Check the columns.** Evisto finds the line that holds the titles, the units, the dates and the way numbers are written. Change any of these at the top of the window, and rename columns or units directly above the values.
+2. **Pick a suggestion**: bars, stacked bars, line, area, scatter plot, pie or table.
+3. **Adjust it.** Choose the column for the **abscissa**, one or more for the **ordinates**, the colours and the titles. The preview follows.
+4. Click **Insert**.
+
+Everything stays adjustable in the properties of the widget. Double-click it to come back to its data and columns.
+
+The file is copied into your presentation, so your charts travel with it. When the figures change, **Reload** takes the original file again and keeps all your settings.
+
+![The data example: bars, curves, pie, scatter plot and table](images/data.png)
 
 ## 8. Interactive slides
 

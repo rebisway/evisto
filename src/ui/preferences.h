@@ -47,6 +47,12 @@ namespace ui
 			std::string hash, title, date;
 		};
 		std::vector<TrustedScripts> trusted_scripts;
+		// Where the data files of the presentations came from, most recent first. Kept here and not in the presentation, which may be given
+		// to others.
+		static constexpr int max_sources = 100;
+		std::vector<std::pair<std::string, std::string>> data_sources;	// presentation|file of its assets, path
+		void remember_source(const std::string& key, const std::string& path);
+		std::string source_of(const std::string& key) const;		// empty when unknown
 
 		bool load(const std::string& path);
 		bool save(const std::string& path) const;

@@ -42,6 +42,9 @@ namespace view
 		float progress = -1.0f;
 	};
 
+	// One line of text at `px` pixels from `pos`, sharp at any size, clipped to `frame` (screen)
+	void draw_text(ImDrawList* dl, ImFont* font, float px, const ImVec2& pos, ImU32 col, const char* b, const char* e, const ImVec4& frame);
+
 	class Renderer
 	{
 	public:
@@ -54,7 +57,9 @@ namespace view
 		std::function<bool(const std::string& text, std::string& out)> fill_text;
 		// Content of a SVG or DXF file (absolute path), read once; null when it cannot be
 		const drawing::Drawing* drawing(const std::string& path);
-		void clear_drawings() { _drawings.clear(); }
+		void clear_drawings() { _drawings.clear(); _tables.clear(); }
+		// Content of a CSV file (absolute path), read once for each format; null when it cannot be
+		const data::Table* table(const std::string& path, const data::Format& format);
 		~Renderer();
 		Renderer(const Renderer&) = delete;
 		Renderer& operator=(const Renderer&) = delete;
@@ -111,6 +116,8 @@ namespace view
 		void draw_code(ImDrawList* dl, const Camera& cam, const model::CodeWidget& c, const ImVec2& world_min, const ImVec2& world_max);
 		void draw_drawing(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DrawingWidget& w,
 			const model::Presentation& p);
+		void draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DataWidget& w,
+			const model::Presentation& p);
 		void draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::MediaWidget& m);
 		void draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ImageWidget& img,
 			const model::Presentation& p, Textures& textures);
@@ -141,6 +148,7 @@ namespace view
 		};
 		std::unordered_map<const model::Widget*, Code> _code;
 		std::unordered_map<std::string, std::unique_ptr<drawing::Drawing>> _drawings;	// by path
+		std::unordered_map<std::string, std::unique_ptr<data::Table>> _tables;			// by path and format
 	};
 }
 

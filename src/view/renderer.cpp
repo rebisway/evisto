@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/renderer.h"
+#include "view/data_view.h"
 #include "view/path.h"
 #include "view/shapes.h"
 #include "common/logger.h"
@@ -40,7 +41,7 @@ namespace view
 
 	// One line of text at `px` pixels, clipped to `frame` (screen). The glyphs are laid out at raster_size(px) around `pos`
 	// and their vertices scaled to px.
-	static void text_px(ImDrawList* dl, ImFont* font, float px, const ImVec2& pos, ImU32 col, const char* b, const char* e, const ImVec4& frame)
+	void draw_text(ImDrawList* dl, ImFont* font, float px, const ImVec2& pos, ImU32 col, const char* b, const char* e, const ImVec4& frame)
 	{
 		// the frame clips the text, with some room on the sides: glyphs overhang their advance a little, and ImGui
 		// truncates the position to whole pixels
@@ -587,6 +588,9 @@ namespace view
 		case model::WidgetType::Drawing:
 			draw_drawing(dl, cam, lo, hi, static_cast<const model::DrawingWidget&>(w), p);
 			break;
+		case model::WidgetType::Data:
+			draw_data_widget(dl, cam, lo, hi, static_cast<const model::DataWidget&>(w), p);
+			break;
 		}
 	}
 
@@ -815,7 +819,7 @@ namespace view
 						dl->AddRectFilled(ImVec2(std::max(pos.x, clip.x), pos.y + px * 0.35f),
 							ImVec2(std::min(pos.x + w * cam.scale(), clip.z), pos.y + px * 0.75f), bar);
 					else
-						text_px(dl, font, px, pos, col, ls, le, clip);
+						draw_text(dl, font, px, pos, col, ls, le, clip);
 				}
 				y += size * line_spacing;
 				// the spaces at a wrap do not start the next line
@@ -969,7 +973,7 @@ namespace view
 						dl->AddRectFilled(ImVec2(std::max(at.x, clip.x), at.y + px * 0.35f), ImVec2(std::min(at.x + w, clip.z), at.y + px * 0.75f), bar);
 					}
 					else
-						text_px(dl, font, px, at, col, text + pos, text + end, clip);
+						draw_text(dl, font, px, at, col, text + pos, text + end, clip);
 					pos = end;
 				}
 			}
@@ -992,6 +996,38 @@ namespace view
 			d.reset();
 		}
 		return (_drawings[path] = std::move(d)).get();
+	}
+
+	const data::Table* Renderer::table(const std::string& path, const data::Format& f)
+	{
+		const std::string key = path + '|' + f.separator + f.decimal + std::to_string(f.header) + '|' + std::to_string(f.units) + '|' + std::to_string(f.day_first);
+		auto it = _tables.find(key);
+		if (it != _tables.end())
+			return it->second.get();
+		auto t = std::make_unique<data::Table>();
+		std::string error;
+		if (!data::load(path, f, *t, error))
+		{
+			Logger::error("Data " + path + ": " + error);
+			t.reset();
+		}
+		return (_tables[key] = std::move(t)).get();
+	}
+
+	void Renderer::draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::DataWidget& w,
+		const model::Presentation& p)
+	{
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const data::Table* t = w.file.empty() ? nullptr : table(p.path_of(w.file), w.format);
+		if (t)
+		{
+			draw_data(dl, _fonts.text, w, *t, a, b, cam.scale(), themed(w.color, default_text, light_text), _light);
+			return;
+		}
+		const ImU32 c = IM_COL32(150, 155, 170, 120);
+		dl->AddRect(a, b, c);
+		dl->AddLine(a, b, c);
+		dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), c);
 	}
 
 	// Part of a path at the scale of the screen: the points too close to the previous one are dropped. Long paths are drawn in

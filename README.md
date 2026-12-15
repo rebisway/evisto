@@ -23,11 +23,14 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 
 - **Write directly on the slide**, in Markdown, with lists, tables, images that text flows around, and spelling and grammar checked as you type.
 - **Draw**: ready-made shapes, freehand strokes, connectors that follow your boxes, shapes to combine, SVG and DXF drawings to import.
+- **Turn a CSV file into a chart**: drop it on a slide, pick one of the suggested tables or charts, choose the axes, units and titles.
 - **Show** code in colour, images in perspective, videos and sounds.
 - **Arrange** everything with guides, groups and alignment. Hide a slide for later, or lock a finished one.
 - **Go back** whenever you like: every change has a name, and earlier versions are kept for you.
 
 ![Moving a shape on a slide, with the alignment guides](docs/images/editing.gif)
+
+![A CSV file turned into a chart](docs/images/data-import.gif)
 
 | Creation mode | Shapes and connectors |
 | --- | --- |
@@ -83,6 +86,7 @@ All of them are in the **Help > Examples** menu.
 | [`cheatsheet`](samples/cheatsheet) | Python in nine cards |
 | [`trip`](samples/trip) | a trip planned on a table: map, itinerary, budget, checklist |
 | [`shapes`](samples/shapes) | shapes, connectors, freehand drawing, SVG and DXF |
+| [`data`](samples/data) | tables and charts made from CSV files |
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
 | [`python-examples`](samples/python-examples) | eleven short scripts to learn from |

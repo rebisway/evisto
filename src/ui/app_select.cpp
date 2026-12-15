@@ -589,6 +589,8 @@ namespace ui
 				edit_inline();
 			if (s.size() == 1 && selected_widget()->type() == model::WidgetType::Script && ImGui::MenuItem(TR("MENU_EDIT_CODE"), TR("KEY_ENTER")))
 				open_script_editor();
+			if (s.size() == 1 && !all_locked && selected_widget()->type() == model::WidgetType::Data && ImGui::MenuItem(TR("DATA_EDIT"), TR("KEY_ENTER")))
+				_edit_data = true;
 			if (ImGui::MenuItem(TR("MENU_FRAME")))
 				go_to(_slide, _widget);
 			ImGui::Separator();
@@ -623,6 +625,8 @@ namespace ui
 					add_widget(model::WidgetType::Media);
 				if (ImGui::MenuItem(TR("BTN_ADD_DRAWING")))
 					add_widget(model::WidgetType::Drawing);
+				if (ImGui::MenuItem(TR("BTN_ADD_DATA")))
+					open_import();
 				model::Widget* added = selected_widget();
 				if (added && _presentation.slides[_slide].widgets.size() > count)
 				{
@@ -767,6 +771,11 @@ namespace ui
 		if (_editing && !_presenting && widget && widget->type() == model::WidgetType::Script)
 		{
 			open_script_editor();
+			return true;
+		}
+		if (_editing && !_presenting && widget && widget->type() == model::WidgetType::Data && !is_locked(_slide, _widget))
+		{
+			_edit_data = true;
 			return true;
 		}
 		float size = 0.0f;

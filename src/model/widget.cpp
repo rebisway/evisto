@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -47,6 +47,7 @@ namespace model
 		case WidgetType::Script: return std::make_unique<ScriptWidget>();
 		case WidgetType::Media: return std::make_unique<MediaWidget>();
 		case WidgetType::Drawing: return std::make_unique<DrawingWidget>();
+		case WidgetType::Data: return std::make_unique<DataWidget>();
 		}
 		return nullptr;
 	}
@@ -381,5 +382,89 @@ namespace model
 			value.set("background", color_to_text(background));
 		if (tint & 0xFF)
 			value.set("tint", color_to_text(tint));
+	}
+
+	// ---- Data ----
+
+	static const char* view_names[] = { "table", "line", "area", "bars", "scatter", "pie" };
+
+	const char* DataWidget::view_name(View v)
+	{
+		return view_names[(int)v];
+	}
+
+	DataWidget::Names DataWidget::names(const data::Table& table, int column) const
+	{
+		if (column >= 0 && column < (int)columns.size())
+			return columns[column];
+		return column >= 0 && column < (int)table.columns.size() ? Names{ table.columns[column].name, table.columns[column].unit } : Names{};
+	}
+
+	void DataWidget::read(const json::Value& value)
+	{
+		file = value.str("file");
+		const std::string separator = value.str("separator"), decimal = value.str("decimal");
+		format.separator = separator.empty() ? 0 : separator[0];
+		format.decimal = decimal.empty() ? 0 : decimal[0];
+		format.header = std::max((int)value.num("header", -1.0), -1);
+		format.units = (int)value.num("units_row", -1.0);
+		format.day_first = (int)value.num("day_first", -1.0);
+		columns.clear();
+		for (const json::Value& c : value.get("columns").items)
+			columns.push_back({ c.str("name"), c.str("unit") });
+		const std::string name = value.str("view");
+		for (int i = 0; i < views; i++)
+			if (name == view_names[i])
+				view = (View)i;
+		x = std::max((int)value.num("x_column", -1.0), -1);
+		y.clear();
+		for (const json::Value& s : value.get("series").items)
+			y.push_back({ std::max((int)s.num("column"), 0), color_from_text(s.str("color"), 0) });
+		title = value.str("title"), x_title = value.str("x_title"), y_title = value.str("y_title");
+		size = std::clamp((float)value.num("size", size), 1.0f, 1000.0f);
+		color = color_from_text(value.str("color"), color);
+		background = color_from_text(value.str("background"), background);
+		grid = value.flag("grid", grid), legend = value.flag("legend", legend);
+		markers = value.flag("markers", markers), values = value.flag("values", values), stacked = value.flag("stacked", stacked);
+		const json::Value& range = value.get("range");
+		own_range = range.items.size() == 2;
+		if (own_range)
+			y_min = (float)range.items[0].number, y_max = (float)range.items[1].number;
+	}
+
+	void DataWidget::write(json::Value& value) const
+	{
+		value.set("file", file);
+		if (format.separator)
+			value.set("separator", std::string(1, format.separator));
+		if (format.decimal)
+			value.set("decimal", std::string(1, format.decimal));
+		value.set("header", format.header).set("units_row", format.units).set("day_first", format.day_first);
+		json::Value list = json::Value::array();
+		for (const Names& c : columns)
+			list.add(json::Value::object().set("name", c.name).set("unit", c.unit));
+		value.set("columns", std::move(list)).set("view", view_name(view)).set("x_column", x);
+		json::Value series = json::Value::array();
+		for (const Series& s : y)
+		{
+			json::Value item = json::Value::object();
+			item.set("column", s.column);
+			if (s.color & 0xFF)
+				item.set("color", color_to_text(s.color));
+			series.add(std::move(item));
+		}
+		value.set("series", std::move(series));
+		if (!title.empty())
+			value.set("title", title);
+		if (!x_title.empty())
+			value.set("x_title", x_title);
+		if (!y_title.empty())
+			value.set("y_title", y_title);
+		value.set("size", size).set("color", color_to_text(color));
+		if (background & 0xFF)
+			value.set("background", color_to_text(background));
+		value.set("grid", grid).set("legend", legend).set("markers", markers).set("values", values).set("stacked", stacked);
+		if (own_range)
+			value.set("range", json::Value::array().add(json::Value::of((double)y_min)).add(json::Value::of((double)y_max)));
 	}
 }
