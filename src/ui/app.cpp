@@ -352,7 +352,7 @@ namespace ui
 
 		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + height));
 		_renderer.set_light(_prefs.light());
-		_renderer.set_focus(_slide, _widget, !_editing);
+		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown);
 		if (!draw_transition(dl))
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
 		if (_editing || _grab)
@@ -497,6 +497,7 @@ namespace ui
 	{
 		if (slide < 0 || slide >= (int)_presentation.slides.size())
 			return;
+		_overview_shown = false;
 		const auto& widgets = _presentation.slides[slide].widgets;
 		if (widget >= (int)widgets.size())
 			widget = -1;
@@ -640,6 +641,7 @@ namespace ui
 	void App::overview(bool animated)
 	{
 		_camera.move_to(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0);
+		_overview_shown = true;
 	}
 
 	void App::set_layout(model::LayoutKind kind)
