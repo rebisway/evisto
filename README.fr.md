@@ -6,7 +6,7 @@
 
 Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de ses éléments, puis à la diapo suivante. Un coup de dézoom, et le public voit où il en est dans l'histoire.
 
-![La roue d'un exposé](docs/images/overview.png)
+![La caméra vole de l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
 
 ## Ce que fait Rondo
 
@@ -44,14 +44,19 @@ Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de 
 | --- | --- |
 | ![Mode création](docs/images/editor-medium.png) | ![Écran présentateur](docs/images/presenter.png) |
 
+| Graphiques dans un script | Un nouvel exposé depuis un modèle |
+| --- | --- |
+| ![Graphiques](docs/images/charts.gif) | ![Modèle](docs/images/template.png) |
+
 ## Prise en main
 
 1. Lancez `rondo.exe`, ou installez-le avec `Rondo-<version>-setup.exe`. Le premier démarrage demande la langue et indique si Python a été trouvé.
 2. **Aide > Exemples > welcome** : une visite de Rondo, faite avec Rondo (en anglais). Les exemples sont installés dans `samples` à côté de `rondo.exe`.
 3. **Origine** affiche tout l'exposé, les **flèches** le parcourent, la **molette** zoome et un **glisser** déplace la vue.
 4. **Ctrl+E** passe en mode création, **Ctrl+P** ouvre l'écran présentateur.
+5. **Fichier > Nouveau depuis un modèle** lance votre propre exposé à partir d'un plan : exposé, chronologie, fiches ou sections.
 
-Une présentation est un dossier qui contient `presentation.json` et un dossier `assets` pour les images. Tous les chemins sont relatifs : le dossier se déplace, se copie ou se zippe sans rien casser.
+Une présentation est un dossier qui contient `presentation.json` et un dossier `assets` pour les images, les vidéos et les sons. Tous les chemins sont relatifs : le dossier se déplace, se copie ou se zippe sans rien casser.
 
 ## Exemples
 
@@ -98,6 +103,8 @@ Trois bibliothèques arrivent en sous-modules dans `third/` :
 
 Si un sous-module manque, la compilation prend le dossier du même nom à côté de `rondo` (`../imgui-app`...) : pratique pour travailler en même temps sur une bibliothèque et sur Rondo. Hunspell, ImPlot et les en-têtes de Python sont aussi dans `third/`.
 
+**La vidéo et le son** passent par Media Foundation, fourni avec Windows : rien à installer. Sous Linux et macOS, les éléments média affichent une carte à la place, en attendant un lecteur basé sur FFmpeg.
+
 **Python 3.12 ou plus est facultatif.** Il n'est chargé que lorsque le correcteur de grammaire en a besoin ; sans lui, Rondo se rabat sur un jeu de règles plus réduit, écrit en C++. La compilation copie le paquet `grammar-engine` à côté de l'exécutable.
 
 Un script prépare une version pour Windows : compilation Release de la solution, installateur ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) et zip portable, dans `dist/`, avec la version de `src/common/version.h` (`-SkipBuild` garde la compilation existante) :
@@ -120,7 +127,8 @@ iscc installer\rondo.iss
 | `src/view` | Caméra, mises en page, rendu, polices, textures, coloration syntaxique |
 | `src/ui` | Application : navigation, mode création, écran présentateur, historique, liens, barre d'icônes, journal, préférences |
 | `src/analysis` | Orthographe et grammaire |
-| `src/script` | Python : widgets script, analyse des risques |
+| `src/script` | Python : widgets script, graphiques, analyse des risques |
+| `src/media` | Lecture de la vidéo et du son (Media Foundation sous Windows) |
 | `src/export` | Export PDF |
 | `src/common` | Langues, journal, JSON, SHA-256, utilitaires |
 | `lang` | Langues de l'interface |
@@ -128,7 +136,7 @@ iscc installer\rondo.iss
 | `samples` | Présentations d'exemple |
 | `templates` | Plans pour une nouvelle présentation |
 | `installer` | Script Inno Setup |
-| `third` | Sous-modules, Hunspell, en-têtes de Python |
+| `third` | Sous-modules, Hunspell, ImPlot, en-têtes de Python |
 | `tools` | Script de version, générateur de l'icône |
 
 ## Licence

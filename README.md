@@ -6,7 +6,7 @@
 
 There is no "next slide" in the usual sense. The arrow keys glide from a slide to each of its elements, then on to the next slide. Zoom out at any moment and the audience sees where they are in the story.
 
-![The wheel of a talk](docs/images/overview.png)
+![The camera flies from the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
 
 ## What it does
 
@@ -44,14 +44,19 @@ There is no "next slide" in the usual sense. The arrow keys glide from a slide t
 | --- | --- |
 | ![Creation mode](docs/images/editor-medium.png) | ![Presenter screen](docs/images/presenter.png) |
 
+| Charts in a script | A new talk from a template |
+| --- | --- |
+| ![Charts](docs/images/charts.gif) | ![Template](docs/images/template.png) |
+
 ## Quick start
 
 1. Run `rondo.exe`, or install it with `Rondo-<version>-setup.exe`. The first start asks for the language and tells whether Python was found.
 2. **Help > Examples > welcome**: a tour of Rondo, made with Rondo. The examples are installed in `samples` beside `rondo.exe`.
 3. **Home** shows the whole talk, the **arrow keys** move along it, the **mouse wheel** zooms and a **drag** moves the view.
 4. **Ctrl+E** switches the creation mode, **Ctrl+P** opens the presenter screen.
+5. **File > New from a template** starts your own talk from an outline: talk, timeline, cards or sections.
 
-A presentation is a folder: `presentation.json` and an `assets` folder for the images. All paths are relative, so you can move, copy or zip the folder.
+A presentation is a folder: `presentation.json` and an `assets` folder for the images, videos and sounds. All paths are relative, so you can move, copy or zip the folder.
 
 ## Examples
 
@@ -96,6 +101,8 @@ Three libraries come as submodules in `third/`:
 
 When a submodule is missing, the build takes the folder of the same name beside `rondo` (`../imgui-app`...), which is handy to work on a library and on Rondo at the same time. Hunspell, ImPlot and the Python headers are in `third/` too.
 
+**Video and sound** use Media Foundation, part of Windows: nothing to install. On Linux and macOS, media elements show a card instead, until a player based on FFmpeg is added.
+
 **Python 3.12 or later is optional.** It is loaded the first time the grammar checker needs it; without it, a smaller set of rules written in C++ is used. The build copies the `grammar-engine` package beside the executable.
 
 One script makes a release for Windows: the Release build of the solution, the installer ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) and a portable zip, in `dist/`, with the version of `src/common/version.h` (`-SkipBuild` keeps the current build):
@@ -118,7 +125,8 @@ iscc installer\rondo.iss
 | `src/view` | Camera, layouts, renderer, fonts, textures, syntax highlighting |
 | `src/ui` | Application: navigation, creation mode, presenter screen, history, links, toolbar, log, preferences |
 | `src/analysis` | Spelling and grammar |
-| `src/script` | Python: script widgets, risk analysis |
+| `src/script` | Python: script widgets, charts, risk analysis |
+| `src/media` | Playback of video and sound (Media Foundation on Windows) |
 | `src/export` | PDF export |
 | `src/common` | Languages, log, JSON, SHA-256, utilities |
 | `lang` | Interface languages |
@@ -126,7 +134,7 @@ iscc installer\rondo.iss
 | `samples` | Example presentations |
 | `templates` | Outlines for a new presentation |
 | `installer` | Inno Setup script |
-| `third` | Submodules, Hunspell, Python headers |
+| `third` | Submodules, Hunspell, ImPlot, Python headers |
 | `tools` | Release script, generator of the icon |
 
 ## License

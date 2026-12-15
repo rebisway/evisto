@@ -547,7 +547,7 @@
 				{
 					"type": "text",
 					"frame": {"x": 180, "y": 300, "w": 840, "h": 480},
-					"markdown": "- **Text styles**: Heading, Body, Note... Change one text and every text of its style follows.\n- **Templates**: *File > New from template* starts a talk, a timeline, a grid or sections.\n- **Video and sound**: a media widget plays when it becomes the active step; a click pauses it.\n- **Charts** in Python scripts: lines, bars, scatter, areas and pies.",
+					"markdown": "- **Text styles**: Heading, Body, Note... Change one text and every text of its style follows.\n- **Templates**: *File > New from a template* starts a talk, a timeline, a grid or sections.\n- **Video and sound**: a media widget plays when it becomes the active step; a click pauses it.\n- **Charts** in Python scripts: lines, bars, scatter, areas and pies.",
 					"font": "",
 					"size": 36,
 					"color": "#D8DCE4FF",
