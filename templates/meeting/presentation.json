@@ -1,0 +1,283 @@
+{
+	"format": 1,
+	"title": "{{TPL_MEETING_TITLE}}",
+	"language": "{{TEMPLATE_LANGUAGE}}",
+	"layout": "grid",
+	"columns": 3,
+	"slide_shape": "square",
+	"styles": [
+		{
+			"name": "{{STYLE_TITLE}}",
+			"font": "",
+			"size": 88,
+			"color": "#FFFFFFFF",
+			"align": "center"
+		},
+		{
+			"name": "{{STYLE_BODY}}",
+			"font": "",
+			"size": 48,
+			"color": "#FFFFFFFF",
+			"align": "left"
+		},
+		{
+			"name": "{{STYLE_NOTE}}",
+			"font": "",
+			"size": 34,
+			"color": "#AAB0BCFF",
+			"align": "center"
+		}
+	],
+	"script_data": "{\"actions\": {\"done\": 1, \"total\": 3}}",
+	"slides": [
+		{
+			"title": "{{TPL_MEETING_TITLE}}",
+			"notes": "{{TPL_NOTES}}",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 120,
+						"y": 350,
+						"w": 960,
+						"h": 300
+					},
+					"markdown": "{{TPL_MEETING_TITLE}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 480,
+						"y": 700,
+						"w": 240,
+						"h": 10
+					},
+					"shape": "line",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 760,
+						"w": 800,
+						"h": 120
+					},
+					"markdown": "{{TPL_SUBTITLE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		},
+		{
+			"title": "{{TPL_MEETING_AGENDA}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_MEETING_AGENDA}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_AGENDA_TABLE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_DISCUSSION}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_DISCUSSION}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_DISCUSSION_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_DECISIONS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_DECISIONS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_DECISIONS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_ACTIONS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_ACTIONS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 90,
+						"y": 270,
+						"w": 1020,
+						"h": 850
+					},
+					"code": "# The list is saved with the presentation; the last slide shows how many actions are done\nrows = ui.data.setdefault(\"tasks\", [\n    [\"{{TPL_TASK}} 1\", \"{{TPL_NAME}}\", \"\", True], [\"{{TPL_TASK}} 2\", \"{{TPL_NAME}}\", \"\", False], [\"{{TPL_TASK}} 3\", \"{{TPL_NAME}}\", \"\", False]])\n\ndef draw(ui):\n    ui.table(\"tasks\", [\"{{TPL_TASK}}\", \"{{TPL_WHO}}\", \"{{TPL_DUE}}\", \"{{TPL_DONE}}\"], rows, edit=True,\n             new_row=[\"\", \"\", \"\", False], widths=[4, 2, 2, 1.2])\n    ui.data[\"actions\"] = {\"done\": sum(r[3] for r in rows), \"total\": len(rows)}\n",
+					"size": 36
+				}
+			]
+		},
+		{
+			"title": "{{TPL_NEXT_MEETING}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_NEXT_MEETING}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 380,
+						"w": 900,
+						"h": 120
+					},
+					"markdown": "{{TPL_NEXT_MEETING_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 250,
+						"y": 640,
+						"w": 700,
+						"h": 260
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "{{TPL_ACTIONS_LEFT}}\n{{actions.done|1}} / {{actions.total|3}}",
+					"text_size": 56
+				}
+			]
+		}
+	]
+}

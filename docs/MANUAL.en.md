@@ -39,7 +39,21 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `interactive` | geometry, physics, fractals and two games |
 | `python-examples` | short scripts to learn from |
 
-To start your own talk, choose **File > New from a template**: *Talk*, *Timeline*, *Cards* or *Sections*.
+To start your own talk, choose **File > New from a template** and replace the texts with yours:
+
+| Template | Ready for you |
+|---|---|
+| **Talk**, **Sections**, **Timeline**, **Cards** | a simple outline for each layout |
+| **Pitch** | problem, solution, market, key figures, team, request |
+| **Project** | goals, schedule, live budget, risks, next steps |
+| **Report** | key figures, a chart that follows its table, highlights |
+| **Meeting** | agenda, decisions, and a list of actions that counts what is done |
+| **Lesson** | goals, idea, example, exercise and a quiz |
+| **Quiz** | your questions, the score and an encouraging word |
+| **SWOT analysis** | strengths, weaknesses, opportunities, threats |
+| **Mind map** | one idea and six branches that stay connected when you move them |
+
+![Pitch, project, report, meeting, lesson and mind map](images/templates.png)
 
 ## 2. Finding your way around
 

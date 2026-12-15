@@ -1,0 +1,348 @@
+{
+	"format": 1,
+	"title": "{{TPL_REPORT_TITLE}}",
+	"language": "{{TEMPLATE_LANGUAGE}}",
+	"layout": "grid",
+	"columns": 3,
+	"slide_shape": "square",
+	"styles": [
+		{
+			"name": "{{STYLE_TITLE}}",
+			"font": "",
+			"size": 88,
+			"color": "#FFFFFFFF",
+			"align": "center"
+		},
+		{
+			"name": "{{STYLE_BODY}}",
+			"font": "",
+			"size": 48,
+			"color": "#FFFFFFFF",
+			"align": "left"
+		},
+		{
+			"name": "{{STYLE_NOTE}}",
+			"font": "",
+			"size": 34,
+			"color": "#AAB0BCFF",
+			"align": "center"
+		}
+	],
+	"slides": [
+		{
+			"title": "{{TPL_REPORT_TITLE}}",
+			"notes": "{{TPL_NOTES}}",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 120,
+						"y": 350,
+						"w": 960,
+						"h": 300
+					},
+					"markdown": "{{TPL_REPORT_TITLE}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 480,
+						"y": 700,
+						"w": 240,
+						"h": 10
+					},
+					"shape": "line",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 760,
+						"w": 800,
+						"h": 120
+					},
+					"markdown": "{{TPL_SUBTITLE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		},
+		{
+			"title": "{{TPL_FIGURES}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_FIGURES}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 120,
+						"y": 270,
+						"w": 380,
+						"h": 230
+					},
+					"shape": "rectangle",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "120",
+					"text_size": 88
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 550,
+						"y": 348,
+						"w": 530,
+						"h": 150
+					},
+					"markdown": "{{TPL_FIGURE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 120,
+						"y": 560,
+						"w": 380,
+						"h": 230
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "+25 %",
+					"text_size": 88
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 550,
+						"y": 638,
+						"w": 530,
+						"h": 150
+					},
+					"markdown": "{{TPL_FIGURE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 120,
+						"y": 850,
+						"w": 380,
+						"h": 230
+					},
+					"shape": "rectangle",
+					"fill": "#FFC84A40",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "4.8",
+					"text_size": 88
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 550,
+						"y": 928,
+						"w": 530,
+						"h": 150
+					},
+					"markdown": "{{TPL_FIGURE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}",
+					"focus": false
+				}
+			]
+		},
+		{
+			"title": "{{TPL_TREND}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_TREND}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 110,
+						"y": 250,
+						"w": 980,
+						"h": 880
+					},
+					"code": "# Click a cell to change it: the curve follows, and the figures are saved with the presentation\nrows = ui.data.setdefault(\"trend\", [[\"1\", 12.0], [\"2\", 19.0], [\"3\", 15.0], [\"4\", 24.0]])\n\ndef draw(ui):\n    if ui.begin_chart(\"{{TPL_TREND}}\", height=0.5, x_label=\"{{TPL_PERIOD}}\", legend=False):\n        xs = list(range(1, len(rows) + 1))\n        values = [r[1] for r in rows]\n        ui.shade(\"{{TPL_RESULT}}\", values, xs, color=\"#5AA0FF\")\n        ui.line(\"{{TPL_RESULT}}\", values, xs, color=\"#5AA0FF\", width=4, markers=True)\n        ui.end_chart()\n    ui.table(\"trend\", [\"{{TPL_PERIOD}}\", \"{{TPL_RESULT}}\"], rows, edit=True,\n             new_row=[str(len(rows) + 1), 0.0], format=\"%.1f\")\n",
+					"size": 36
+				}
+			]
+		},
+		{
+			"title": "{{TPL_HIGHLIGHTS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_HIGHLIGHTS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_HIGHLIGHTS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_RISKS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_RISKS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_RISKS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_NEXT_STEPS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_NEXT_STEPS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_NEXT_STEPS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}

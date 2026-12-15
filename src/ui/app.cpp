@@ -1144,7 +1144,8 @@ namespace ui
 		};
 	}
 
-	// Replaces each {{KEY}} of a JSON text by the translation of the key, escaped for a JSON string
+	// Replaces each {{KEY}} of a JSON text by the translation of the key, escaped for a JSON string. A name that is not
+	// in capitals is a field filled by a script: it stays.
 	static std::string translated(const std::string& text)
 	{
 		std::string out;
@@ -1154,7 +1155,14 @@ namespace ui
 			const size_t close = text.find("}}", open + 2);
 			if (close == std::string::npos)
 				break;
-			const std::string quoted = json::quote(i18n::tr(text.substr(open + 2, close - open - 2)));
+			const std::string key = text.substr(open + 2, close - open - 2);
+			if (key.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
+			{
+				out.append(text, done, open + 2 - done);
+				done = open + 2;
+				continue;
+			}
+			const std::string quoted = json::quote(i18n::tr(key));
 			out.append(text, done, open - done);
 			out.append(quoted, 1, quoted.size() - 2);
 			done = close + 2;

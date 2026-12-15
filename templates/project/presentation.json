@@ -1,0 +1,384 @@
+{
+	"format": 1,
+	"title": "{{TPL_PROJECT_TITLE}}",
+	"language": "{{TEMPLATE_LANGUAGE}}",
+	"layout": "snake",
+	"columns": 3,
+	"slide_shape": "square",
+	"styles": [
+		{
+			"name": "{{STYLE_TITLE}}",
+			"font": "",
+			"size": 88,
+			"color": "#FFFFFFFF",
+			"align": "center"
+		},
+		{
+			"name": "{{STYLE_BODY}}",
+			"font": "",
+			"size": 48,
+			"color": "#FFFFFFFF",
+			"align": "left"
+		},
+		{
+			"name": "{{STYLE_NOTE}}",
+			"font": "",
+			"size": 34,
+			"color": "#AAB0BCFF",
+			"align": "center"
+		}
+	],
+	"slides": [
+		{
+			"title": "{{TPL_PROJECT_TITLE}}",
+			"notes": "{{TPL_NOTES}}",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 120,
+						"y": 350,
+						"w": 960,
+						"h": 300
+					},
+					"markdown": "{{TPL_PROJECT_TITLE}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 480,
+						"y": 700,
+						"w": 240,
+						"h": 10
+					},
+					"shape": "line",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 760,
+						"w": 800,
+						"h": 120
+					},
+					"markdown": "{{TPL_SUBTITLE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		},
+		{
+			"title": "{{TPL_GOALS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_GOALS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_GOALS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_SCHEDULE}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_SCHEDULE}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 110,
+						"y": 270,
+						"w": 590,
+						"h": 140
+					},
+					"shape": "chevron",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"text": "{{TPL_PHASE_1}}",
+					"text_size": 46,
+					"ratio": 0.18
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 700,
+						"y": 305,
+						"w": 200,
+						"h": 70
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 240,
+						"y": 470,
+						"w": 590,
+						"h": 140
+					},
+					"shape": "chevron",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"text": "{{TPL_PHASE_2}}",
+					"text_size": 46,
+					"ratio": 0.18
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 830,
+						"y": 505,
+						"w": 200,
+						"h": 70
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 370,
+						"y": 670,
+						"w": 590,
+						"h": 140
+					},
+					"shape": "chevron",
+					"fill": "#FFC84A40",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"text": "{{TPL_PHASE_3}}",
+					"text_size": 46,
+					"ratio": 0.18
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 960,
+						"y": 705,
+						"w": 200,
+						"h": 70
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 500,
+						"y": 870,
+						"w": 590,
+						"h": 140
+					},
+					"shape": "chevron",
+					"fill": "#F07A6A40",
+					"stroke": "#F07A6AFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"text": "{{TPL_PHASE_4}}",
+					"text_size": 46,
+					"ratio": 0.18
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 1090,
+						"y": 905,
+						"w": 110,
+						"h": 70
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		},
+		{
+			"title": "{{TPL_BUDGET}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_BUDGET}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 110,
+						"y": 250,
+						"w": 980,
+						"h": 880
+					},
+					"code": "# Click a cell to change it: the total and the chart follow, and the figures are saved with the presentation\nrows = ui.data.setdefault(\"budget\", [\n    [\"{{TPL_ITEM_1}}\", 5000.0, 3200.0], [\"{{TPL_ITEM_2}}\", 1500.0, 1800.0], [\"{{TPL_ITEM_3}}\", 2000.0, 600.0]])\n\ndef draw(ui):\n    ui.table(\"budget\", [\"{{TPL_ITEM}}\", \"{{TPL_PLANNED}}\", \"{{TPL_SPENT}}\"], rows, edit=True,\n             new_row=[\"\", 0.0, 0.0], widths=[3, 2, 2], format=\"%.0f\")\n    planned, spent = sum(r[1] for r in rows), sum(r[2] for r in rows)\n    ui.spacing()\n    ui.progress(min(spent / planned, 1) if planned else 0, f\"{spent:.0f} / {planned:.0f}\")\n    ui.spacing()\n    if ui.begin_chart(\"{{TPL_BUDGET}}\", height=0.4):\n        n = range(len(rows))\n        ui.bars(\"{{TPL_PLANNED}}\", [r[1] for r in rows], [i + 0.8 for i in n], width=0.38)\n        ui.bars(\"{{TPL_SPENT}}\", [r[2] for r in rows], [i + 1.2 for i in n], width=0.38)\n        ui.end_chart()\n",
+					"size": 36
+				}
+			]
+		},
+		{
+			"title": "{{TPL_RISKS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_RISKS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_RISKS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_NEXT_STEPS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 50,
+						"y": 80,
+						"w": 1100,
+						"h": 130
+					},
+					"markdown": "{{TPL_NEXT_STEPS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 750
+					},
+					"markdown": "{{TPL_NEXT_STEPS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}

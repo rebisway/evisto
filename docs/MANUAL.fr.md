@@ -39,7 +39,21 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `interactive` | géométrie, physique, fractales et deux jeux |
 | `python-examples` | des scripts courts pour apprendre |
 
-Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un modèle** : *Exposé*, *Chronologie*, *Fiches* ou *Sections*.
+Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un modèle** et remplacez les textes par les vôtres :
+
+| Modèle | Ce qui vous attend |
+|---|---|
+| **Exposé**, **Sections**, **Chronologie**, **Fiches** | un plan simple pour chaque mise en page |
+| **Pitch** | problème, solution, marché, chiffres clés, équipe, besoins |
+| **Projet** | objectifs, calendrier, budget en direct, risques, prochaines étapes |
+| **Rapport d'activité** | chiffres clés, graphique qui suit son tableau, temps forts |
+| **Réunion** | ordre du jour, décisions, et une liste d'actions qui compte ce qui est fait |
+| **Leçon** | objectifs, idée, exemple, exercice et quiz |
+| **Quiz** | vos questions, le score et un mot d'encouragement |
+| **Analyse SWOT** | forces, faiblesses, opportunités, menaces |
+| **Carte d'idées** | une idée et six branches qui restent reliées quand vous les déplacez |
+
+![Pitch, projet, rapport, réunion, leçon et carte d'idées](images/templates.png)
 
 ## 2. Se repérer
 

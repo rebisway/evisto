@@ -37,6 +37,10 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
+Douze modèles vous donnent une longueur d'avance : pitch, projet, rapport, réunion, leçon, quiz, carte d'idées et d'autres.
+
+![Pitch, projet, rapport, réunion, leçon et carte d'idées](docs/images/templates.png)
+
 ## Interagir
 
 Quelques lignes de **Python** dans une diapo, et elle prend vie : le public bouge un curseur, répond à un quiz, déforme un triangle ou joue à un jeu.

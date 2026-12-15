@@ -37,6 +37,10 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
+Twelve templates give you a head start: pitch, project, report, meeting, lesson, quiz, mind map and more.
+
+![Pitch, project, report, meeting, lesson and mind map](docs/images/templates.png)
+
 ## Interact
 
 Put a few lines of **Python** in a slide and it comes to life: the audience moves a slider, answers a quiz, drags a triangle or plays a game.

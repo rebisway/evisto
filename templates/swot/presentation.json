@@ -1,0 +1,186 @@
+{
+	"format": 1,
+	"title": "{{TPL_SWOT_TITLE}}",
+	"language": "{{TEMPLATE_LANGUAGE}}",
+	"layout": "grid",
+	"columns": 2,
+	"slide_shape": "square",
+	"styles": [
+		{
+			"name": "{{STYLE_TITLE}}",
+			"font": "",
+			"size": 88,
+			"color": "#FFFFFFFF",
+			"align": "center"
+		},
+		{
+			"name": "{{STYLE_BODY}}",
+			"font": "",
+			"size": 48,
+			"color": "#FFFFFFFF",
+			"align": "left"
+		},
+		{
+			"name": "{{STYLE_NOTE}}",
+			"font": "",
+			"size": 34,
+			"color": "#AAB0BCFF",
+			"align": "center"
+		}
+	],
+	"ring": 0,
+	"slides": [
+		{
+			"title": "{{TPL_STRENGTHS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {
+						"x": 60,
+						"y": 60,
+						"w": 1080,
+						"h": 200
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "{{TPL_STRENGTHS}}",
+					"text_size": 88,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 340,
+						"w": 900,
+						"h": 700
+					},
+					"markdown": "{{TPL_STRENGTHS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_WEAKNESSES}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {
+						"x": 60,
+						"y": 60,
+						"w": 1080,
+						"h": 200
+					},
+					"shape": "rectangle",
+					"fill": "#FFC84A40",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "{{TPL_WEAKNESSES}}",
+					"text_size": 88,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 340,
+						"w": 900,
+						"h": 700
+					},
+					"markdown": "{{TPL_WEAKNESSES_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_OPPORTUNITIES}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {
+						"x": 60,
+						"y": 60,
+						"w": 1080,
+						"h": 200
+					},
+					"shape": "rectangle",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "{{TPL_OPPORTUNITIES}}",
+					"text_size": 88,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 340,
+						"w": 900,
+						"h": 700
+					},
+					"markdown": "{{TPL_OPPORTUNITIES_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_THREATS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {
+						"x": 60,
+						"y": 60,
+						"w": 1080,
+						"h": 200
+					},
+					"shape": "rectangle",
+					"fill": "#F07A6A40",
+					"stroke": "#F07A6AFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "{{TPL_THREATS}}",
+					"text_size": 88,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 340,
+						"w": 900,
+						"h": 700
+					},
+					"markdown": "{{TPL_THREATS_TEXT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}
