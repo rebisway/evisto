@@ -6,7 +6,7 @@
 #ifndef _VERSION_H
 #define _VERSION_H
 
-#define RONDO_VERSION "0.6.0"
+#define RONDO_VERSION "1.0.0"
 #define RONDO_AUTHOR "Thomas Gourgnier"
 #define RONDO_URL "www.rebisway.com"
 

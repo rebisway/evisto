@@ -4,7 +4,7 @@
 
 #define AppName "Rondo"
 #ifndef AppVersion
-  #define AppVersion "0.6.0"
+  #define AppVersion "1.0.0"
 #endif
 #define AppPublisher "Thomas Gourgnier"
 #define AppURL "https://www.rebisway.com"

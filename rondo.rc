@@ -3,8 +3,8 @@ IDI_ICON1 ICON "icons\\rondo.ico"
 
 // Name shown by Windows (Open with, task manager, properties of the file)
 1 VERSIONINFO
- FILEVERSION 0,6,0,0
- PRODUCTVERSION 0,6,0,0
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
  FILEOS 0x4L
  FILETYPE 0x1L
 BEGIN
@@ -14,12 +14,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Thomas Gourgnier"
             VALUE "FileDescription", "Rondo"
-            VALUE "FileVersion", "0.6.0"
+            VALUE "FileVersion", "1.0.0"
             VALUE "InternalName", "rondo"
             VALUE "LegalCopyright", "Copyright (C) 2026 Thomas Gourgnier"
             VALUE "OriginalFilename", "rondo.exe"
             VALUE "ProductName", "Rondo"
-            VALUE "ProductVersion", "0.6.0"
+            VALUE "ProductVersion", "1.0.0"
         END
     END
     BLOCK "VarFileInfo"
