@@ -29,7 +29,7 @@ Rondo is a presentation tool where the whole talk is one picture: the slides sit
 
 **First start.** A window asks for the language of the interface, says whether Python 3.12 or later was found (needed by the scripts of the slides and the advanced grammar checker; a button leads to python.org when it is missing), and whether the last presentation opens at start.
 
-**The demo.** **Help > Examples > welcome** (or **File > Open** and the folder `samples/welcome` beside `rondo.exe`): a tour of Rondo, made with Rondo, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds ten live scripts.
+**The demo.** **Help > Examples > welcome** (or **File > Open** and the folder `samples/welcome` beside `rondo.exe`): a tour of Rondo, made with Rondo, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds eleven live scripts.
 
 **A presentation is a folder**: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images). Every path inside is relative: move, copy or zip the folder as you like.
 
@@ -65,11 +65,13 @@ The **focused widget stands out**: the rest of the talk fades behind a veil, the
 
 **Ctrl+E**, the pencil icon or **Edit > Creation mode**. A new presentation opens in this mode.
 
+**Templates.** **File > New from a template** starts from a ready outline, in the language of the interface: *Talk* (wheel), *Timeline* (line), *Cards* (grid), *Sections* (S path). The result is a new, unsaved presentation. A template is a folder of `templates` beside `rondo.exe` holding a `presentation.json`, where `{{KEY}}` is replaced by the translation of the key: add your own folders there.
+
 The **panel** on the left holds:
 
 - the **list of the slides**: Add, Duplicate, Delete, ▲ ▼ to reorder; a click selects a slide and frames it;
 - the **slide**: its title, its notes (for the presenter screen), its transition;
-- the **widgets** of the slide: + Text, + Image, + Code, + Script, + Shape, the **Pen**, Duplicate, Delete, ▲ ▼ (the order is the order of the steps and of the drawing: the last one is on top). A click on a widget selects it and opens its window.
+- the **widgets** of the slide: + Text, + Image, + Code, + Script, + Shape, + Video/sound, the **Pen**, Duplicate, Delete, ▲ ▼ (the order is the order of the steps and of the drawing: the last one is on top). A click on a widget selects it and opens its window.
 
 **On the view**:
 
@@ -116,6 +118,8 @@ Markdown, drawn sharp at any zoom:
 
 Properties: font (from the `fonts` folder), size, colour, alignment. **Floating images**: **Insert an image...** copies an image into the assets and inserts it in the text; its `align="left"` or `"right"` floats it and the text flows around it, its width is given in pixels or in %.
 
+**Text styles.** A style is a name for a font, a size, a colour and an alignment shared by several texts; a new presentation has *Title*, *Body* and *Note*. Choose one in **Style**; changing the font, size, colour or alignment of a styled text updates the style and every text that uses it. **New style** makes one from the current text, **Rename** and **Delete** act on the chosen one (the texts keep their look). *(none)* detaches a text.
+
 ### Image
 
 A file of the assets (PNG, JPEG, BMP, GIF, TGA), chosen with **Choose...** (the presentation must be saved first: the image is copied into its folder). **Crop** keeps a part of it (fractions x, y, w, h), **Rotation** turns it inside its frame, and the four **corners** move to put it in perspective (**Reset the perspective** undoes it).
@@ -129,6 +133,10 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 **+ Shape** gives a rectangle, an ellipse, a line, an arrow or a double arrow. Properties: kind, fill (closed shapes), stroke colour and width, corner radius (rectangles).
 
 **The pen** (button **Pen**, with its colour and width): in creation mode, draw freehand on a slide; each stroke becomes a *Drawing* shape that can be moved, resized, turned and recoloured like the others.
+
+### Video and sound
+
+**+ Video/sound** copies a file into the assets (MP4, MOV, WMV, AVI, MKV, WebM, MP3, WAV, M4A, AAC, WMA, FLAC; what plays depends on the codecs of Windows). **Plays by itself** starts it when it becomes the active step and pauses it when the talk moves on; during the talk, a click on the active widget plays or pauses it. **Loop**, **Volume** and, in creation mode, **Playback** with a position slider. Windows only.
 
 ### Script
 
@@ -176,7 +184,7 @@ The clipboard is the one of the system: copy in one window of Rondo and paste in
 
 ## 13. Python scripts
 
-A **script widget** (**+ Script**) holds Python code that draws, at each frame, text, buttons, sliders, check boxes, lists, text fields, progress bars and curves. It needs Python 3.12 or later. The **Code** field holds the code, **Size** the size of its text; the **Test** section shows the risks found in the code, pauses the animation and records one frame to read it step by step.
+A **script widget** (**+ Script**) holds Python code that draws, at each frame, text, buttons, sliders, check boxes, lists, text fields, progress bars, curves and charts. It needs Python 3.12 or later. The **Code** field holds the code, **Size** the size of its text; the **Test** section shows the risks found in the code, pauses the animation and records one frame to read it step by step.
 
 **Security.** A script runs with your rights. The scripts of a presentation you open stay disabled until you allow them in the **Python scripts** window (also **Edit > Python scripts…**), which lists each script with its risks and its code. *Always allow these scripts while they do not change* remembers them by their SHA-256 hash; **Preferences > Trusted scripts** lists and revokes them.
 

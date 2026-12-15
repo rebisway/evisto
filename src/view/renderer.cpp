@@ -506,6 +506,68 @@ namespace view
 			dl->AddRectFilled(a, b, _light ? IM_COL32(228, 232, 240, 255) : IM_COL32(34, 38, 48, 255), px * 0.3f);
 			break;
 		}
+		case model::WidgetType::Media:
+			draw_media(dl, cam, lo, hi, static_cast<const model::MediaWidget&>(w));
+			break;
+		}
+	}
+
+	// A video: its current frame fitted in the frame; a sound, or a video not loaded yet: a card with a note or a play
+	// sign and the name of the file. A thin bar shows the progress; a play sign shows a video paused.
+	void Renderer::draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::MediaWidget& m)
+	{
+		const MediaView v = media_view ? media_view(m) : MediaView();
+		const ImVec2 fa = cam.to_screen(lo), fb = cam.to_screen(hi);
+		ImVec2 a = fa, b = fb;
+		float inset = 0.0f;							// the bar stays inside the rounded corners of the card
+		const ImU32 ink = _light ? IM_COL32(60, 66, 80, 255) : IM_COL32(200, 205, 218, 255);
+		if (v.texture && v.width > 0 && v.height > 0)
+		{
+			// the picture keeps its proportions, centred in the frame
+			const float aspect = (float)v.width / (float)v.height, fw = fb.x - fa.x, fh = fb.y - fa.y;
+			const ImVec2 size = fw / std::max(fh, 1e-3f) > aspect ? ImVec2(fh * aspect, fh) : ImVec2(fw, fw / aspect);
+			const ImVec2 c((fa.x + fb.x) * 0.5f, (fa.y + fb.y) * 0.5f);
+			a = ImVec2(c.x - size.x * 0.5f, c.y - size.y * 0.5f), b = ImVec2(c.x + size.x * 0.5f, c.y + size.y * 0.5f);
+			dl->AddImage(ImTextureRef((ImTextureID)(intptr_t)v.texture), a, b);
+		}
+		else
+		{
+			const float r = std::min(fb.x - fa.x, fb.y - fa.y);
+			inset = r * 0.05f;
+			dl->AddRectFilled(fa, fb, _light ? IM_COL32(222, 226, 234, 255) : IM_COL32(34, 38, 48, 255), r * 0.05f);
+			if (r > 24.0f && _fonts.text)
+			{
+				const bool bad = v.failed || m.file.empty();
+				const char* sign = bad ? "!" : "\xE2\x99\xAA";	// note
+				const float s = r * 0.35f;
+				const ImVec2 ts = _fonts.text->CalcTextSizeA(s, FLT_MAX, 0.0f, sign);
+				const ImVec2 c((fa.x + fb.x) * 0.5f, (fa.y + fb.y) * 0.5f);
+				dl->AddText(_fonts.text, s, ImVec2(c.x - ts.x * 0.5f, c.y - ts.y * 0.6f), bad ? IM_COL32(235, 105, 95, 255) : ink, sign);
+				const std::string name = m.file.substr(m.file.find_last_of("/\\") + 1);
+				const float ns = r * 0.08f;
+				if (ns >= 5.0f && !name.empty())
+				{
+					const ImVec2 nsz = _fonts.text->CalcTextSizeA(ns, FLT_MAX, 0.0f, name.c_str());
+					const ImVec4 clip(fa.x, fa.y, fb.x, fb.y);
+					dl->AddText(_fonts.text, ns, ImVec2(c.x - nsz.x * 0.5f, c.y + s * 0.45f), ink, name.c_str(), nullptr, 0.0f, &clip);
+				}
+			}
+		}
+		const float h = b.y - a.y, bar = std::max(h * 0.012f, 2.0f);
+		if (v.progress >= 0.0f && h > 30.0f)
+		{
+			const float x0 = a.x + inset, x1 = b.x - inset, y1 = b.y - inset * 0.5f;
+			dl->AddRectFilled(ImVec2(x0, y1 - bar), ImVec2(x1, y1), IM_COL32(0, 0, 0, 110));
+			dl->AddRectFilled(ImVec2(x0, y1 - bar), ImVec2(x0 + (x1 - x0) * std::clamp(v.progress, 0.0f, 1.0f), y1), IM_COL32(90, 160, 255, 230));
+		}
+		if (v.texture && !v.playing && h > 40.0f)
+		{
+			// paused: a play sign in a disc
+			const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+			const float rr = std::min(b.x - a.x, h) * 0.09f;
+			dl->AddCircleFilled(c, rr, IM_COL32(0, 0, 0, 120));
+			dl->AddTriangleFilled(ImVec2(c.x - rr * 0.35f, c.y - rr * 0.5f), ImVec2(c.x - rr * 0.35f, c.y + rr * 0.5f), ImVec2(c.x + rr * 0.55f, c.y),
+				IM_COL32(255, 255, 255, 220));
 		}
 	}
 

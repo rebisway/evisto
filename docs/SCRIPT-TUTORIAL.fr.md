@@ -2,7 +2,7 @@
 
 *English version: [SCRIPT-TUTORIAL.en.md](SCRIPT-TUTORIAL.en.md).*
 
-En une demi-heure, ce tutoriel mène d'une diapo vide à une courbe animée que le public peut manipuler. Chaque étape ajoute une idée. La liste complète des fonctions est dans la [référence de l'API](PYTHON-API.fr.md) ; dix scripts achevés sont dans la présentation `samples/python-examples` (**Fichier > Ouvrir**).
+En une demi-heure, ce tutoriel mène d'une diapo vide à une courbe animée que le public peut manipuler. Chaque étape ajoute une idée. La liste complète des fonctions est dans la [référence de l'API](PYTHON-API.fr.md) ; onze scripts achevés sont dans la présentation `samples/python-examples` (**Fichier > Ouvrir**).
 
 Il faut Python 3.12 ou plus (python.org). La fenêtre du premier démarrage de Rondo indique s'il a été trouvé.
 
@@ -86,6 +86,18 @@ def draw(ui):
 
 Les intervalles suivent les données. `height=0.3` aplatit la courbe, `color="#5AC85A"` change sa couleur.
 
+Pour des axes gradués, plusieurs séries et une légende, ouvrez un graphique puis fermez-le :
+
+```python
+def draw(ui):
+    if ui.begin_chart("Visiteurs", x_label="jour"):
+        ui.bars("cette semaine", [12, 19, 15, 24, 31])
+        ui.line("semaine passée", [10, 14, 16, 18, 22], markers=True)
+        ui.end_chart()
+```
+
+`ui.scatter`, `ui.shade` et `ui.pie` complètent l'ensemble. Pour montrer une vidéo ou jouer un son, aucun script : utilisez **+ Vidéo/son** en mode création.
+
 ## 6. Animer avec le temps
 
 `ui.time()` donne des secondes. Mettez-le dans la formule et la courbe bouge :
@@ -140,5 +152,6 @@ Ouvrez `samples/python-examples` et lisez les scripts. Chacun montre un procéd�
 | Unit converter | saisie de texte, conversion, message d'erreur |
 | Random draw | `random` et `statistics`, une moyenne qui se stabilise |
 | Bubble sort | un algorithme exécuté pas à pas à vitesse réglable |
+| Graphiques | courbes, barres, points et camembert choisis dans une liste |
 
 La [référence de l'API](PYTHON-API.fr.md) donne ensuite chaque fonction, ses arguments et ses limites.

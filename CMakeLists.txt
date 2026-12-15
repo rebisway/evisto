@@ -54,10 +54,14 @@ add_executable(rondo
 	src/ui/app_export.cpp
 	src/export/pdf.cpp
 	src/ui/app_script.cpp
+	src/ui/app_media.cpp
+	src/media/player.cpp
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
 	src/script/pyscript.cpp
+	third/implot/implot.cpp
+	third/implot/implot_items.cpp
 	src/ui/preferences.cpp
 	src/ui/prose_field.cpp
 	src/view/camera.cpp
@@ -66,7 +70,7 @@ add_executable(rondo
 	src/view/renderer.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp)
-target_include_directories(rondo PRIVATE src)
+target_include_directories(rondo PRIVATE src third/implot)
 target_link_libraries(rondo PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 
 if(WIN32)
@@ -99,7 +103,8 @@ add_custom_command(TARGET rondo POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/lang $<TARGET_FILE_DIR:rondo>/lang
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/dict $<TARGET_FILE_DIR:rondo>/dict
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/icons $<TARGET_FILE_DIR:rondo>/icons
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/samples $<TARGET_FILE_DIR:rondo>/samples)
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/samples $<TARGET_FILE_DIR:rondo>/samples
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/templates $<TARGET_FILE_DIR:rondo>/templates)
 # the Python package of grammar-engine (with its lexicons in data/), flat beside the executable
 if(EXISTS ${RONDO_GRAMMAR_ENGINE_DIR}/grammar_engine)
 	add_custom_command(TARGET rondo POST_BUILD

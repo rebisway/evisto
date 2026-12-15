@@ -1,0 +1,241 @@
+{
+	"format": 1,
+	"title": "{{TPL_TIMELINE_TITLE}}",
+	"language": "{{TEMPLATE_LANGUAGE}}",
+	"layout": "line",
+	"columns": 0,
+	"slide_shape": "square",
+	"styles": [
+		{
+			"name": "{{STYLE_TITLE}}",
+			"font": "",
+			"size": 88,
+			"color": "#FFFFFFFF",
+			"align": "center"
+		},
+		{
+			"name": "{{STYLE_BODY}}",
+			"font": "",
+			"size": 48,
+			"color": "#FFFFFFFF",
+			"align": "left"
+		},
+		{
+			"name": "{{STYLE_NOTE}}",
+			"font": "",
+			"size": 34,
+			"color": "#AAB0BCFF",
+			"align": "center"
+		}
+	],
+	"slides": [
+		{
+			"title": "{{TPL_STEP}} 1",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_STEP}} 1",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_EVENT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 300,
+						"y": 850,
+						"w": 600,
+						"h": 100
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_STEP}} 2",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_STEP}} 2",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_EVENT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 300,
+						"y": 850,
+						"w": 600,
+						"h": 100
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_STEP}} 3",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_STEP}} 3",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_EVENT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 300,
+						"y": 850,
+						"w": 600,
+						"h": 100
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_STEP}} 4",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_STEP}} 4",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_EVENT}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 300,
+						"y": 850,
+						"w": 600,
+						"h": 100
+					},
+					"markdown": "{{TPL_DATE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}"
+				}
+			]
+		}
+	]
+}

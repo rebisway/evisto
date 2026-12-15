@@ -4,6 +4,8 @@
 #include "script/pyhost.h"
 #include "script/python_api.h"
 #include "imgui.h"
+#include "implot.h"
+#include "implot_internal.h"
 #include "common/logger.h"
 #include <algorithm>
 #include <cfloat>
@@ -257,6 +259,282 @@ namespace pyscript
 		return none();
 	}
 
+	// ---- Charts (ImPlot): begin_chart(), series, end_chart() ----
+
+	static bool g_chart = false;				// a chart is open: series go into it
+	static ImPlotStyle g_chart_style;			// the style before the chart, scaled to the font of the script meanwhile
+
+	// "#RRGGBB" or "#RRGGBBAA"; false for none or another text
+	static bool parse_color(const char* text, ImVec4& out)
+	{
+		unsigned r = 0, g = 0, b = 0, a = 255;
+		if (!text || std::sscanf(text, "#%02x%02x%02x", &r, &g, &b) != 3)
+			return false;
+		if (std::strlen(text) >= 9)
+			std::sscanf(text + 7, "%02x", &a);
+		out = ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f);
+		return true;
+	}
+
+	// The sizes of ImPlot are in pixels: they follow the font of the script, which follows the zoom
+	static float chart_scale()
+	{
+		return ImGui::GetFontSize() / 16.0f;
+	}
+
+	static void begin_chart_style()
+	{
+		if (!ImPlot::GetCurrentContext())
+			ImPlot::CreateContext();
+		g_chart_style = ImPlot::GetStyle();
+		ImPlotStyle& s = ImPlot::GetStyle();
+		const float k = chart_scale();
+		for (ImVec2* v : { &s.PlotPadding, &s.LabelPadding, &s.LegendPadding, &s.LegendInnerPadding, &s.LegendSpacing,
+				&s.MajorTickLen, &s.MinorTickLen, &s.MajorTickSize, &s.MinorTickSize, &s.MajorGridSize, &s.MinorGridSize, &s.PlotMinSize })
+			v->x *= k, v->y *= k;
+		s.PlotBorderSize *= k;
+	}
+
+	static void close_chart()
+	{
+		if (!g_chart)
+			return;
+		ImPlot::EndPlot();
+		ImPlot::GetStyle() = g_chart_style;
+		g_chart = false;
+	}
+
+	// (low, high) of a range argument; false for None
+	static bool read_range(PyObject* o, double& lo, double& hi)
+	{
+		if (!o || is_none(o))
+			return false;
+		if (!PyArg_ParseTuple(o, "dd", &lo, &hi))
+		{
+			PyErr_Clear();
+			return false;
+		}
+		return true;
+	}
+
+	// The flags and the size of a chart on the width of the widget; NoInputs: the wheel and the drag stay to the camera
+	static bool open_plot(const char* title, double height, ImPlotFlags flags)
+	{
+		const float w = ImGui::GetContentRegionAvail().x, h = std::max(w * (float)height, ImGui::GetFontSize() * 4.0f);
+		flags |= ImPlotFlags_NoInputs | ImPlotFlags_NoMenus | ImPlotFlags_NoBoxSelect | ImPlotFlags_NoMouseText;
+		if (!title || !*title)
+			flags |= ImPlotFlags_NoTitle;
+		begin_chart_style();
+		const std::string id = title && *title ? std::string(title) : "##chart";
+		if (!ImPlot::BeginPlot(id.c_str(), ImVec2(w, h), flags))
+		{
+			ImPlot::GetStyle() = g_chart_style;
+			return false;
+		}
+		g_chart = true;
+		return true;
+	}
+
+	// begin_chart(title=None, height=0.5, x_label=None, y_label=None, legend=True, equal=False, x_range=None, y_range=None)
+	static PyObject* ui_begin_chart(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "title", "height", "x_label", "y_label", "legend", "equal", "x_range", "y_range", nullptr };
+		const char* title = nullptr;
+		const char* x_label = nullptr;
+		const char* y_label = nullptr;
+		double height = 0.5;
+		int legend = 1, equal = 0;
+		PyObject* x_range = nullptr;
+		PyObject* y_range = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|zdzzppOO", (char**)keywords, &title, &height, &x_label, &y_label,
+				&legend, &equal, &x_range, &y_range))
+			return nullptr;
+		close_chart();									// a chart left open by the script
+		ImPlotFlags flags = (legend ? 0 : ImPlotFlags_NoLegend) | (equal ? ImPlotFlags_Equal : 0);
+		if (!open_plot(title, height, flags))
+			return PyBool_FromLong(0);
+		double x0, x1, y0, y1;
+		const bool fixed_x = read_range(x_range, x0, x1), fixed_y = read_range(y_range, y0, y1);
+		ImPlot::SetupAxes(x_label, y_label, fixed_x ? 0 : ImPlotAxisFlags_AutoFit, fixed_y ? 0 : ImPlotAxisFlags_AutoFit);
+		if (fixed_x)
+			ImPlot::SetupAxisLimits(ImAxis_X1, x0, x1, ImPlotCond_Always);
+		if (fixed_y)
+			ImPlot::SetupAxisLimits(ImAxis_Y1, y0, y1, ImPlotCond_Always);
+		ImPlot::SetupLegend(ImPlotLocation_NorthEast);
+		return PyBool_FromLong(1);
+	}
+
+	static PyObject* ui_end_chart(PyObject*, PyObject*)
+	{
+		close_chart();
+		return none();
+	}
+
+	// The values of a series and their positions; positions 0, 1, 2... when there are none or not as many
+	static bool read_series(PyObject* ys_obj, PyObject* xs_obj, std::vector<double>& ys, std::vector<double>& xs)
+	{
+		if (!read_numbers(ys_obj, ys) || (xs_obj && !is_none(xs_obj) && !read_numbers(xs_obj, xs)))
+			return false;
+		if (xs.size() != ys.size())
+		{
+			xs.resize(ys.size());
+			for (size_t i = 0; i < xs.size(); i++)
+				xs[i] = (double)i;
+		}
+		return true;
+	}
+
+	// line(label, ys, xs=None, color=None, width=2, markers=False)
+	static PyObject* ui_line(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "label", "ys", "xs", "color", "width", "markers", nullptr };
+		const char* label = nullptr;
+		PyObject* ys_obj = nullptr;
+		PyObject* xs_obj = nullptr;
+		const char* color = nullptr;
+		double width = 2.0;
+		int markers = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sO|Ozdp", (char**)keywords, &label, &ys_obj, &xs_obj, &color, &width, &markers))
+			return nullptr;
+		std::vector<double> ys, xs;
+		if (!read_series(ys_obj, xs_obj, ys, xs))
+			return nullptr;
+		if (!g_chart)
+			return none();
+		ImPlotSpec spec;
+		parse_color(color, spec.LineColor);
+		spec.LineWeight = (float)width * chart_scale();
+		if (markers)
+			spec.Marker = ImPlotMarker_Circle, spec.MarkerSize = 3.0f * chart_scale();
+		ImPlot::PlotLine(label, xs.data(), ys.data(), (int)ys.size(), spec);
+		return none();
+	}
+
+	// scatter(label, ys, xs=None, color=None, size=4)
+	static PyObject* ui_scatter(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "label", "ys", "xs", "color", "size", nullptr };
+		const char* label = nullptr;
+		PyObject* ys_obj = nullptr;
+		PyObject* xs_obj = nullptr;
+		const char* color = nullptr;
+		double size = 4.0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sO|Ozd", (char**)keywords, &label, &ys_obj, &xs_obj, &color, &size))
+			return nullptr;
+		std::vector<double> ys, xs;
+		if (!read_series(ys_obj, xs_obj, ys, xs))
+			return nullptr;
+		if (!g_chart)
+			return none();
+		ImPlotSpec spec;
+		spec.Marker = ImPlotMarker_Circle;
+		spec.MarkerSize = (float)size * chart_scale();
+		if (parse_color(color, spec.LineColor))
+			spec.MarkerFillColor = spec.LineColor;
+		ImPlot::PlotScatter(label, xs.data(), ys.data(), (int)ys.size(), spec);
+		return none();
+	}
+
+	// bars(label, values, positions=None, color=None, width=0.67, horizontal=False)
+	static PyObject* ui_bars(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "label", "values", "positions", "color", "width", "horizontal", nullptr };
+		const char* label = nullptr;
+		PyObject* ys_obj = nullptr;
+		PyObject* xs_obj = nullptr;
+		const char* color = nullptr;
+		double width = 0.67;
+		int horizontal = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sO|Ozdp", (char**)keywords, &label, &ys_obj, &xs_obj, &color, &width, &horizontal))
+			return nullptr;
+		std::vector<double> ys, xs;
+		if (!read_series(ys_obj, xs_obj, ys, xs))
+			return nullptr;
+		if (!g_chart)
+			return none();
+		ImPlotSpec spec;
+		if (parse_color(color, spec.FillColor))
+			spec.LineColor = spec.FillColor;
+		if (horizontal)
+			spec.Flags = ImPlotBarsFlags_Horizontal;
+		ImPlot::PlotBars(label, xs.data(), ys.data(), (int)ys.size(), width, spec);
+		return none();
+	}
+
+	// shade(label, ys, xs=None, color=None, base=0, alpha=0.35): the area between the curve and the line y = base
+	static PyObject* ui_shade(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "label", "ys", "xs", "color", "base", "alpha", nullptr };
+		const char* label = nullptr;
+		PyObject* ys_obj = nullptr;
+		PyObject* xs_obj = nullptr;
+		const char* color = nullptr;
+		double base = 0.0, alpha = 0.35;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sO|Ozdd", (char**)keywords, &label, &ys_obj, &xs_obj, &color, &base, &alpha))
+			return nullptr;
+		std::vector<double> ys, xs;
+		if (!read_series(ys_obj, xs_obj, ys, xs))
+			return nullptr;
+		if (!g_chart)
+			return none();
+		ImPlotSpec spec;
+		parse_color(color, spec.FillColor);
+		spec.FillAlpha = (float)alpha;
+		ImPlot::PlotShaded(label, xs.data(), ys.data(), (int)ys.size(), base, spec);
+		return none();
+	}
+
+	// pie(labels, values, title=None, height=0.5, format="%.0f"): a chart of its own
+	static PyObject* ui_pie(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "labels", "values", "title", "height", "format", nullptr };
+		PyObject* labels_obj = nullptr;
+		PyObject* values_obj = nullptr;
+		const char* title = nullptr;
+		const char* format = "%.0f";
+		double height = 0.5;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|zds", (char**)keywords, &labels_obj, &values_obj, &title, &height, &format))
+			return nullptr;
+		std::vector<double> values;
+		if (!read_numbers(values_obj, values))
+			return nullptr;
+		std::vector<std::string> names;
+		PyObject* it = PyObject_GetIter(labels_obj);
+		if (!it)
+			return nullptr;
+		while (PyObject* item = PyIter_Next(it))
+		{
+			PyObject* s = PyObject_Str(item);
+			const char* c = s ? PyUnicode_AsUTF8AndSize(s, nullptr) : nullptr;
+			names.push_back(c ? c : "");
+			Py_XDECREF(s);
+			Py_DECREF(item);
+		}
+		Py_DECREF(it);
+		names.resize(values.size());
+		std::vector<const char*> ids;
+		for (const std::string& n : names)
+			ids.push_back(n.c_str());
+		close_chart();
+		// a round pie: x spans the shape of the plot area of the previous frame (ImPlot keeps it), y spans 0..1
+		const ImPlotPlot* previous = ImPlot::GetCurrentContext() ? ImPlot::GetPlot(title && *title ? title : "##chart") : nullptr;
+		double aspect = 1.5;
+		if (previous && previous->PlotRect.GetHeight() > 1.0f)
+			aspect = previous->PlotRect.GetWidth() / previous->PlotRect.GetHeight();
+		if (!open_plot(title, height, 0))
+			return none();
+		ImPlot::SetupAxes(nullptr, nullptr, ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_NoDecorations);
+		ImPlot::SetupAxesLimits(0.5 - 0.5 * aspect, 0.5 + 0.5 * aspect, 0.0, 1.0, ImPlotCond_Always);
+		ImPlot::SetupLegend(ImPlotLocation_East, ImPlotLegendFlags_Outside);
+		double total = 0.0;
+		for (double v : values)
+			total += std::max(v, 0.0);
+		if (total > 0.0)									// an empty pie draws nothing
+			ImPlot::PlotPieChart(ids.data(), values.data(), (int)values.size(), 0.5, 0.5, 0.42, format);
+		close_chart();
+		return none();
+	}
+
 	static PyObject* ui_same_line(PyObject*, PyObject*)
 	{
 		ImGui::SameLine();
@@ -314,6 +592,14 @@ namespace pyscript
 		{ "input", ui_input, METH_VARARGS, "input(label, text) -> the text" },
 		{ "progress", (PyCFunction)(void (*)(void))ui_progress, METH_VARARGS | METH_KEYWORDS, "progress(fraction, text=None)" },
 		{ "plot", (PyCFunction)(void (*)(void))ui_plot, METH_VARARGS | METH_KEYWORDS, "plot(ys, xs=None, color=None, height=0.5)" },
+		{ "begin_chart", (PyCFunction)(void (*)(void))ui_begin_chart, METH_VARARGS | METH_KEYWORDS,
+			"begin_chart(title=None, height=0.5, x_label=None, y_label=None, legend=True, equal=False, x_range=None, y_range=None)" },
+		{ "end_chart", ui_end_chart, METH_NOARGS, "closes the chart opened by begin_chart" },
+		{ "line", (PyCFunction)(void (*)(void))ui_line, METH_VARARGS | METH_KEYWORDS, "line(label, ys, xs=None, color=None, width=2, markers=False)" },
+		{ "scatter", (PyCFunction)(void (*)(void))ui_scatter, METH_VARARGS | METH_KEYWORDS, "scatter(label, ys, xs=None, color=None, size=4)" },
+		{ "bars", (PyCFunction)(void (*)(void))ui_bars, METH_VARARGS | METH_KEYWORDS, "bars(label, values, positions=None, color=None, width=0.67, horizontal=False)" },
+		{ "shade", (PyCFunction)(void (*)(void))ui_shade, METH_VARARGS | METH_KEYWORDS, "shade(label, ys, xs=None, color=None, base=0, alpha=0.35)" },
+		{ "pie", (PyCFunction)(void (*)(void))ui_pie, METH_VARARGS | METH_KEYWORDS, "pie(labels, values, title=None, height=0.5, format=\"%.0f\")" },
 		{ "same_line", ui_same_line, METH_NOARGS, "the next item on the same line" },
 		{ "separator", ui_separator, METH_NOARGS, "a horizontal line" },
 		{ "spacing", ui_spacing, METH_NOARGS, "some vertical space" },
@@ -600,6 +886,7 @@ def record(fn, arg, limit):
 			else
 				s.error = exception_text(), ok = false;			// the code stays: the error shows until it changes
 		}
+		close_chart();											// forgotten, or left open by an error
 		g_current = nullptr;
 		if (ok)
 			return true;
@@ -633,6 +920,8 @@ def record(fn, arg, limit):
 	void clear()
 	{
 		forget_all();
+		if (ImPlot::GetCurrentContext())
+			ImPlot::DestroyContext();
 		if (pyhost::initialized())
 		{
 			Py_CLEAR(g_ui);

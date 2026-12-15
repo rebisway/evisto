@@ -29,7 +29,7 @@ Rondo est un outil de présentation où tout l'exposé forme une seule image : l
 
 **Premier démarrage.** Une fenêtre demande la langue de l'interface, indique si Python 3.12 ou plus a été trouvé (il sert aux scripts des diapos et au correcteur grammatical avancé ; un bouton mène à python.org s'il manque), et si la dernière présentation s'ouvre au démarrage.
 
-**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir** et le dossier `samples/welcome` à côté de `rondo.exe`) : une visite de Rondo, faite avec Rondo, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient dix scripts en direct.
+**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir** et le dossier `samples/welcome` à côté de `rondo.exe`) : une visite de Rondo, faite avec Rondo, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient onze scripts en direct.
 
 **Une présentation est un dossier** : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images). Tous les chemins y sont relatifs : déplacez, copiez ou compressez le dossier à votre guise.
 
@@ -65,11 +65,13 @@ Le **widget actif est mis en valeur** : le reste de l'exposé s'efface derrière
 
 **Ctrl+E**, l'icône crayon ou **Édition > Mode création**. Une nouvelle présentation s'ouvre dans ce mode.
 
+**Modèles.** **Fichier > Nouveau depuis un modèle** part d'un plan tout prêt, dans la langue de l'interface : *Exposé* (roue), *Chronologie* (ligne), *Fiches* (grille), *Sections* (chemin en S). Le résultat est une nouvelle présentation non enregistrée. Un modèle est un dossier de `templates` à côté de `rondo.exe` contenant un `presentation.json`, où `{{CLE}}` est remplacé par la traduction de la clé : ajoutez-y les vôtres.
+
 Le **panneau** de gauche contient :
 
 - la **liste des diapos** : Ajouter, Dupliquer, Supprimer, ▲ ▼ pour l'ordre ; un clic choisit une diapo et la cadre ;
 - la **diapo** : son titre, ses notes (pour l'écran présentateur), sa transition ;
-- les **widgets** de la diapo : + Texte, + Image, + Code, + Script, + Forme, le **Crayon**, Dupliquer, Supprimer, ▲ ▼ (l'ordre est celui des étapes et du dessin : le dernier est au-dessus). Un clic sur un widget le sélectionne et ouvre sa fenêtre.
+- les **widgets** de la diapo : + Texte, + Image, + Code, + Script, + Forme, + Vidéo/son, le **Crayon**, Dupliquer, Supprimer, ▲ ▼ (l'ordre est celui des étapes et du dessin : le dernier est au-dessus). Un clic sur un widget le sélectionne et ouvre sa fenêtre.
 
 **Sur la vue** :
 
@@ -116,6 +118,8 @@ Du Markdown, net à tous les zooms :
 
 Propriétés : police (du dossier `fonts`), taille, couleur, alignement. **Images flottantes** : **Insérer une image...** copie une image dans les assets et l'insère dans le texte ; son `align="left"` ou `"right"` la fait flotter et le texte l'entoure, sa largeur se donne en pixels ou en %.
 
+**Styles de texte.** Un style nomme une police, une taille, une couleur et un alignement partagés par plusieurs textes ; une nouvelle présentation a *Titre*, *Corps* et *Note*. Choisissez-en un dans **Style** ; changer la police, la taille, la couleur ou l'alignement d'un texte stylé met à jour le style et tous les textes qui l'utilisent. **Nouveau style** en crée un depuis le texte courant, **Renommer** et **Supprimer** agissent sur le style choisi (les textes gardent leur aspect). *(aucun)* détache un texte.
+
 ### Image
 
 Un fichier des assets (PNG, JPEG, BMP, GIF, TGA), choisi avec **Choisir...** (la présentation doit d'abord être enregistrée : l'image est copiée dans son dossier). **Recadrage** en garde une partie (fractions x, y, l, h), **Rotation** la tourne dans son cadre, et les quatre **coins** se déplacent pour la mettre en perspective (**Annuler la perspective** la remet à plat).
@@ -129,6 +133,10 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 **+ Forme** donne un rectangle, une ellipse, une ligne, une flèche ou une double flèche. Propriétés : type, remplissage (formes fermées), couleur et épaisseur du trait, rayon des coins (rectangles).
 
 **Le crayon** (bouton **Crayon**, avec sa couleur et son épaisseur) : en mode création, dessinez à main levée sur une diapo ; chaque trait devient une forme *Dessin* qui se déplace, se redimensionne, tourne et change de couleur comme les autres.
+
+### Vidéo et son
+
+**+ Vidéo/son** copie un fichier dans les assets (MP4, MOV, WMV, AVI, MKV, WebM, MP3, WAV, M4A, AAC, WMA, FLAC ; ce qui se lit dépend des codecs de Windows). **Lecture auto.** le lance quand il devient l'étape active et le met en pause quand l'exposé avance ; pendant l'exposé, un clic sur le widget actif lit ou met en pause. **En boucle**, **Volume** et, en mode création, **Lecture** avec un curseur de position. Windows seulement.
 
 ### Script
 
@@ -176,7 +184,7 @@ Le presse-papiers est celui du système : copiez dans une fenêtre de Rondo et c
 
 ## 13. Scripts Python
 
-Un **widget script** (**+ Script**) contient du code Python qui dessine, à chaque image, du texte, des boutons, des curseurs, des cases à cocher, des listes, des champs de saisie, des barres de progression et des courbes. Il faut Python 3.12 ou plus. Le champ **Code** contient le code, **Taille** la taille de son texte ; la section **Test** montre les risques repérés dans le code, met l'animation en pause et enregistre une image pour la parcourir pas à pas.
+Un **widget script** (**+ Script**) contient du code Python qui dessine, à chaque image, du texte, des boutons, des curseurs, des cases à cocher, des listes, des champs de saisie, des barres de progression, des courbes et des graphiques. Il faut Python 3.12 ou plus. Le champ **Code** contient le code, **Taille** la taille de son texte ; la section **Test** montre les risques repérés dans le code, met l'animation en pause et enregistre une image pour la parcourir pas à pas.
 
 **Sécurité.** Un script s'exécute avec vos droits. Les scripts d'une présentation que vous ouvrez restent désactivés tant que vous ne les autorisez pas dans la fenêtre **Scripts Python** (aussi **Édition > Scripts Python…**), qui liste chaque script avec ses risques et son code. *Toujours autoriser ces scripts tant qu'ils ne changent pas* les retient par leur empreinte SHA-256 ; **Préférences > Scripts de confiance** les liste et les retire.
 

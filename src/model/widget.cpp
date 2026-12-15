@@ -1,6 +1,7 @@
 // Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/widget.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -27,7 +28,8 @@ namespace model
 		return text.size() == 7 ? (value << 8) | 0xFF : value;
 	}
 
-	static const char* type_names[] = { "text", "image", "code", "shape", "script" };
+	static const char* align_names[] = { "left", "center", "right" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -43,6 +45,7 @@ namespace model
 		case WidgetType::Code: return std::make_unique<CodeWidget>();
 		case WidgetType::Shape: return std::make_unique<ShapeWidget>();
 		case WidgetType::Script: return std::make_unique<ScriptWidget>();
+		case WidgetType::Media: return std::make_unique<MediaWidget>();
 		}
 		return nullptr;
 	}
@@ -117,24 +120,35 @@ namespace model
 
 	// ---- Text ----
 
-	static const char* align_names[] = { "left", "center", "right" };
+	const char* TextWidget::align_name(Align a)
+	{
+		return align_names[(int)a];
+	}
 
-	void TextWidget::read(const json::Value& value)
+	TextWidget::Align TextWidget::align_from_name(const std::string& name, Align fallback)
+	{
+		for (int i = 0; i < (int)std::size(align_names); i++)
+			if (name == align_names[i])
+				return (Align)i;
+		return fallback;
+	}
+
+		void TextWidget::read(const json::Value& value)
 	{
 		markdown = value.str("markdown");
+		style = value.str("style");
 		font = value.str("font");
 		size = (float)value.num("size", size);
 		color = color_from_text(value.str("color"), color);
-		const std::string a = value.str("align");
-		for (int i = 0; i < (int)std::size(align_names); i++)
-			if (a == align_names[i])
-				align = (Align)i;
+		align = align_from_name(value.str("align"), align);
 	}
 
 	void TextWidget::write(json::Value& value) const
 	{
 		value.set("markdown", markdown).set("font", font).set("size", size).set("color", color_to_text(color))
 			.set("align", align_names[(int)align]);
+		if (!style.empty())
+			value.set("style", style);
 	}
 
 	// ---- Image ----
@@ -224,5 +238,18 @@ namespace model
 	void ScriptWidget::write(json::Value& value) const
 	{
 		value.set("code", code).set("size", size);
+	}
+
+	void MediaWidget::read(const json::Value& value)
+	{
+		file = value.str("file");
+		autoplay = value.flag("autoplay", autoplay);
+		loop = value.flag("loop", loop);
+		volume = std::clamp((float)value.num("volume", volume), 0.0f, 1.0f);
+	}
+
+	void MediaWidget::write(json::Value& value) const
+	{
+		value.set("file", file).set("autoplay", autoplay).set("loop", loop).set("volume", volume);
 	}
 }

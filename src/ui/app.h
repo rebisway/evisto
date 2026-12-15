@@ -8,6 +8,7 @@
 
 #include "analysis/checker.h"
 #include "imgui_app.h"
+#include "media/player.h"
 #include "model/presentation.h"
 #include "ui/preferences.h"
 #include "script/pyscript.h"
@@ -41,12 +42,13 @@ namespace ui
 		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
 		// | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
-		// | welcome show|done | historywindow | copy | cut | paste
+		// | welcome show|done | historywindow | copy | cut | paste | template NAME
+		// | style new|apply|size|rename|delete SLIDE WIDGET [VALUE] (style of a text widget)
 		bool command(const std::vector<std::string>& args) override;
 
 	private:
 		// What waits for the answer to "save the changes?"
-		enum class Pending { None, New, Open, Quit };
+		enum class Pending { None, New, Template, Open, Quit };
 
 		void shortcuts();
 		void menu_bar();
@@ -106,6 +108,9 @@ namespace ui
 		void editor_panel();
 		// Properties of the selected widget, by type
 		void widget_window();
+		// Rows of the style of a text: choice, new from the text, rename, delete
+		void style_rows(model::TextWidget& text);
+		char _style_name[128] = {};					// name typed in the rename box
 		// Left drag on the wheel in creation mode (Ctrl+Shift+left drag elsewhere): moves the widget under the mouse, or resizes the
 		// selected one by its edges.
 		// Returns true when it took the mouse this frame.
@@ -142,6 +147,10 @@ namespace ui
 		void request(Pending action, const std::string& folder = "");
 		void run_pending();
 		void new_presentation();
+		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
+		void new_from_template(const std::string& folder);
+		// Title, body and note, named in the language of the interface
+		void default_styles();
 		bool open(const std::string& folder);
 		bool save();
 		bool save_as();
@@ -248,6 +257,27 @@ namespace ui
 		bool _show_preferences = false;
 		bool _show_properties = false;
 		bool _open_about = false;
+		// Media widgets (app_media.cpp): a player per widget, the one of the active step playing during the talk
+		struct MediaEntry
+		{
+			std::string file;						// the player is replaced when the widget gets another file
+			std::unique_ptr<media::Player> player;	// null when the file cannot be played
+			std::string error;
+			bool reported = false;					// error written to the log
+			double used = 0.0;						// last time drawn or asked for
+		};
+		std::map<const model::MediaWidget*, MediaEntry> _media;
+		const model::MediaWidget* _media_focus = nullptr;
+		// Player of a widget; opened when `open`, else only one already there
+		media::Player* media_player(const model::MediaWidget& m, bool open);
+		view::MediaView media_view(const model::MediaWidget& m);
+		void media_frame();
+		void media_clear();
+		// Plays or pauses a media widget; false for another widget
+		bool media_toggle(const model::Widget& widget);
+		void media_properties(model::MediaWidget& m);
+		// Asks for a video or sound file and copies it into the assets; empty if cancelled or failed
+		std::string import_media();
 		// Windows of the live scripts, over their widgets
 		void script_windows();
 		bool _script_hover = false;					// last frame: the mouse over a script window but none of its controls

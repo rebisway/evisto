@@ -20,11 +20,13 @@ There is no "next slide" in the usual sense. The arrow keys glide from a slide t
 **Create**
 - **Text sharp at any zoom**: Markdown with headings, lists, tables, quotes, links, floating images. Small details can hide in a corner and appear when you zoom in.
 - **Code** with its colours (10 languages), **images** cropped and put in perspective, **shapes** and freehand **drawing**.
+- **Video and sound** in the slides (Windows), played when their step comes.
+- **Templates** to start a talk, and **text styles** changed in one place for every text.
 - **Creation mode**: drag, resize and turn elements on the slides; undo, named history of changes, versions kept on disk, copy and paste between windows.
 - **Spelling and grammar** checked as you type.
 
 **Live Python**
-- Script elements draw buttons, sliders, lists, text fields and curves in the slide, at every frame: quizzes, simulations, polls, plots driven by the audience.
+- Script elements draw buttons, sliders, lists, text fields, curves and charts (lines, bars, points, areas, pies) in the slide, at every frame: quizzes, simulations, polls, plots driven by the audience.
 - Under control: scripts of a presentation you open stay disabled until you review them; trust by SHA-256; pause and step-by-step test with the values of the variables.
 
 **Everywhere**
@@ -60,7 +62,7 @@ A presentation is a folder: `presentation.json` and an `assets` folder for the i
 | [`roadmap`](samples/roadmap) | S path | the steps of a product, with a live budget |
 | [`cheatsheet`](samples/cheatsheet) | grid | Python in nine cards of code |
 | [`trip`](samples/trip) | free, no slide shape | a trip planner laid on a table: map, itinerary, budget, checklist |
-| [`python-examples`](samples/python-examples) | wheel | ten live scripts: quiz, timer, plots, physics, poll... |
+| [`python-examples`](samples/python-examples) | wheel | eleven live scripts: quiz, charts, timer, plots, physics, poll... |
 
 ## Documentation
 
@@ -92,7 +94,7 @@ Three libraries come as submodules in `third/`:
 | [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Property forms, the Markdown renderer `imgui-md`, the text editor `imgui-prose` |
 | [grammar-engine](https://github.com/rebisway/grammar-engine) | The grammar checker, in Python |
 
-When a submodule is missing, the build takes the folder of the same name beside `rondo` (`../imgui-app`...), which is handy to work on a library and on Rondo at the same time. Hunspell and the Python headers are in `third/` too.
+When a submodule is missing, the build takes the folder of the same name beside `rondo` (`../imgui-app`...), which is handy to work on a library and on Rondo at the same time. Hunspell, ImPlot and the Python headers are in `third/` too.
 
 **Python 3.12 or later is optional.** It is loaded the first time the grammar checker needs it; without it, a smaller set of rules written in C++ is used. The build copies the `grammar-engine` package beside the executable.
 
@@ -122,12 +124,13 @@ iscc installer\rondo.iss
 | `lang` | Interface languages |
 | `docs` | Manual, script tutorial, Python API, languages |
 | `samples` | Example presentations |
+| `templates` | Outlines for a new presentation |
 | `installer` | Inno Setup script |
 | `third` | Submodules, Hunspell, Python headers |
 | `tools` | Release script, generator of the icon |
 
 ## License
 
-Rondo is free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). The third party components keep their own licenses: Dear ImGui, GLFW, md4c, stb (MIT, zlib, public domain), imgui-md, imgui-prose and grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), the headers of CPython (PSF license), the lexicon of Grammalecte (MPL 2.0), the fonts DejaVu and Roboto.
+Rondo is free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). The third party components keep their own licenses: Dear ImGui, ImPlot, GLFW, md4c, stb (MIT, zlib, public domain), imgui-md, imgui-prose and grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), the headers of CPython (PSF license), the lexicon of Grammalecte (MPL 2.0), the fonts DejaVu and Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)

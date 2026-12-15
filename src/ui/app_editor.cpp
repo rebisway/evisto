@@ -51,6 +51,7 @@ namespace ui
 		case model::WidgetType::Code: return "WIDGET_CODE";
 		case model::WidgetType::Shape: return "WIDGET_SHAPE";
 		case model::WidgetType::Script: return "WIDGET_SCRIPT";
+		case model::WidgetType::Media: return "WIDGET_MEDIA";
 		}
 		return "";
 	}
@@ -66,6 +67,7 @@ namespace ui
 		case model::WidgetType::Code: excerpt = static_cast<const model::CodeWidget&>(widget).code; break;
 		case model::WidgetType::Shape: excerpt = TR(shape_key(static_cast<const model::ShapeWidget&>(widget).kind)); break;
 		case model::WidgetType::Script: excerpt = static_cast<const model::ScriptWidget&>(widget).code; break;
+		case model::WidgetType::Media: excerpt = platform::file_name(static_cast<const model::MediaWidget&>(widget).file); break;
 		}
 		excerpt = excerpt.substr(0, excerpt.find('\n'));
 		if (excerpt.size() > 40)
@@ -249,6 +251,11 @@ namespace ui
 					add_widget(model::WidgetType::Shape, (model::ShapeWidget::Kind)k);
 			ImGui::EndPopup();
 		}
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_MEDIA")))
+			add_widget(model::WidgetType::Media);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_MEDIA_TIP"));
 		// the pen: on, a drag on a slide draws
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_drawing ? ImGuiCol_ButtonActive : ImGuiCol_Button));
 		if (ImGui::Button(TR("BTN_PEN")))
@@ -364,18 +371,21 @@ namespace ui
 				}
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", TR("BTN_INSERT_IMAGE_TIP"));
+				style_rows(t);
+				// the look of a styled text is the one of its style: a change goes to all its texts
+				auto restyle = [&] { _presentation.update_style(t); touch(); };
 				w::row(TR("PROP_FONT"));
 				if (w::combo("##font", view::FontCache::available(_presentation), t.font, TR("FONT_DEFAULT")))
-					touch();
+					restyle();
 				w::row(TR("PROP_SIZE"));
-				if (number("##size", t.size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
+				if (number("##size", t.size, 0.5f, 1.0, 5000.0, "%.1f")) restyle();
 				w::row(TR("PROP_COLOR"));
-				if (color_edit("##color", t.color)) touch();
+				if (color_edit("##color", t.color)) restyle();
 				const std::vector<std::string> aligns = { TR("ALIGN_LEFT"), TR("ALIGN_CENTER"), TR("ALIGN_RIGHT") };
 				int align = (int)t.align;
 				w::row(TR("PROP_ALIGN"));
 				if (w::combo("##align", aligns, align) && align >= 0)
-					t.align = (model::TextWidget::Align)align, touch();
+					t.align = (model::TextWidget::Align)align, restyle();
 				break;
 			}
 			case model::WidgetType::Image:
@@ -453,6 +463,9 @@ namespace ui
 				script_test(sc);
 				break;
 			}
+			case model::WidgetType::Media:
+				media_properties(static_cast<model::MediaWidget&>(*widget));
+				break;
 			case model::WidgetType::Code:
 			{
 				auto& c = static_cast<model::CodeWidget&>(*widget);
@@ -522,6 +535,65 @@ namespace ui
 		ImGui::End();
 	}
 
+	// ---- Text styles ----
+
+	void App::style_rows(model::TextWidget& text)
+	{
+		w::row(TR("PROP_STYLE"));
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::BeginCombo("##style", text.style.empty() ? TR("STYLE_NONE") : text.style.c_str()))
+		{
+			if (ImGui::Selectable(TR("STYLE_NONE"), text.style.empty()))
+				text.style.clear(), touch();
+			for (const model::TextStyle& s : _presentation.styles)
+				if (ImGui::Selectable(s.name.c_str(), s.name == text.style))
+				{
+					text.style = s.name;
+					_presentation.apply_styles();
+					touch();
+				}
+			ImGui::EndCombo();
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PROP_STYLE_TIP"));
+		w::row("");
+		if (ImGui::Button(TR("BTN_STYLE_NEW")))
+		{
+			_presentation.add_style(text, TR("STYLE_DEFAULT_NAME"));
+			touch();
+		}
+		w::row("");
+		ImGui::BeginDisabled(text.style.empty());
+		if (ImGui::Button(TR("BTN_STYLE_RENAME")))
+		{
+			snprintf(_style_name, sizeof(_style_name), "%s", text.style.c_str());
+			ImGui::OpenPopup("##rename_style");
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_DELETE##style")))
+		{
+			_presentation.remove_style(text.style);
+			touch();
+		}
+		ImGui::EndDisabled();
+		if (ImGui::BeginPopup("##rename_style"))
+		{
+			if (ImGui::IsWindowAppearing())
+				ImGui::SetKeyboardFocusHere();
+			const bool entered = ImGui::InputText("##style_name", _style_name, sizeof(_style_name), ImGuiInputTextFlags_EnterReturnsTrue);
+			const bool valid = text.style == _style_name || (_style_name[0] && !_presentation.style(_style_name));
+			ImGui::BeginDisabled(!valid);
+			if (ImGui::Button("OK") || (entered && valid))
+			{
+				if (_presentation.rename_style(text.style, _style_name))
+					touch();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndDisabled();
+			ImGui::EndPopup();
+		}
+	}
+
 	// ---- Widgets ----
 
 	void App::add_widget(model::WidgetType type, model::ShapeWidget::Kind shape)
@@ -570,6 +642,15 @@ namespace ui
 				"    ui.plot([math.sin(freq * x + t) for x in xs], xs)\n";
 			f.w = d * 0.6f, f.h = d * 0.5f;
 			break;
+		case model::WidgetType::Media:
+		{
+			auto& m = static_cast<model::MediaWidget&>(*widget);
+			m.file = import_media();
+			if (m.file.empty())
+				return;
+			f.w = d * 0.6f, f.h = f.w * 9.0f / 16.0f;		// the video is fitted in its frame, centred
+			break;
+		}
 		case model::WidgetType::Shape:
 		{
 			auto& s = static_cast<model::ShapeWidget&>(*widget);
@@ -916,6 +997,7 @@ namespace ui
 
 	void App::restore(const std::string& state)
 	{
+		media_clear();									// the widgets are replaced
 		json::Value root;
 		if (!json::parse(state, root))
 			return;

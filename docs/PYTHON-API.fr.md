@@ -2,7 +2,7 @@
 
 *English version: [PYTHON-API.en.md](PYTHON-API.en.md).*
 
-Nouveau venu ? Commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; dix scripts achevés sont dans la présentation `samples/python-examples`.
+Nouveau venu ? Commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; onze scripts achevés sont dans la présentation `samples/python-examples`.
 
 Cette page s'adresse à qui écrit un **widget script** : du code Python, rangé dans la présentation, qui dessine des contrôles et des courbes en direct dans une diapo. Elle décrit chaque fonction du module `ui`, la vie d'un script, les règles de sécurité et les outils de test, avec des exemples. La démo (`samples/welcome`, diapo *Live Python*) sert d'implémentation de référence. Le mode d'emploi est dans [MANUAL.fr.md](MANUAL.fr.md).
 
@@ -160,6 +160,45 @@ def draw(ui):
     ui.plot([math.sin(x + ui.time()) for x in xs], xs, color="#5AA0FF")
 ```
 
+### `ui.begin_chart(title=None, height=0.5, x_label=None, y_label=None, legend=True, equal=False, x_range=None, y_range=None) -> bool`
+
+Ouvre un graphique avec axes gradués et légende, sur toute la largeur du widget (ImPlot). Les séries qui suivent y sont tracées, jusqu'à `ui.end_chart()`.
+
+| Argument | Type | Rôle |
+|---|---|---|
+| `title` | `str` ou `None` | au-dessus du graphique ; deux graphiques d'un script ont besoin de titres différents |
+| `height` | `float` | hauteur en fraction de la largeur |
+| `x_label`, `y_label` | `str` ou `None` | noms des axes |
+| `legend` | `bool` | affiche les noms des séries |
+| `equal` | `bool` | même unité sur les deux axes |
+| `x_range`, `y_range` | `(bas, haut)` ou `None` | bornes fixes ; `None` suit les données |
+
+Le graphique ne prend pas la souris : la molette et le glissement restent à la vue.
+
+| Série | Trace |
+|---|---|
+| `ui.line(label, ys, xs=None, color=None, width=2, markers=False)` | une courbe |
+| `ui.scatter(label, ys, xs=None, color=None, size=4)` | des points |
+| `ui.bars(label, values, positions=None, color=None, width=0.67, horizontal=False)` | des barres |
+| `ui.shade(label, ys, xs=None, color=None, base=0, alpha=0.35)` | l'aire entre la courbe et `y = base` |
+
+`label` nomme la série dans la légende ; des séries de même nom partagent une couleur. Sans `xs`, ou avec une autre longueur, les positions sont 0, 1, 2… `color` est `"#RRGGBB"` ou `"#RRGGBBAA"` ; par défaut chaque série prend la couleur suivante.
+
+```python
+import math
+
+def draw(ui):
+    xs = [i / 20 for i in range(127)]
+    if ui.begin_chart("Ondes", x_label="x", y_range=(-1.2, 1.2)):
+        ui.line("sinus", [math.sin(x + ui.time()) for x in xs], xs)
+        ui.line("cosinus", [math.cos(x + ui.time()) for x in xs], xs)
+        ui.end_chart()
+```
+
+### `ui.pie(labels, values, title=None, height=0.5, format="%.0f")`
+
+Un camembert, complet à lui seul (sans `begin_chart`), avec sa légende à droite. `format` écrit la valeur de chaque part, façon printf : un seul nombre, par exemple `"%.1f"` ou `"%.0f %%"`.
+
 ### `ui.time() -> float`
 
 Secondes d'animation du script. Le compte part du premier script dessiné depuis le lancement de Rondo, et il est figé tant que le script est en pause (section 6). Servez-vous-en pour animer.
@@ -276,6 +315,7 @@ def draw(ui):
 
 ## 8. Limites
 
+- Les vidéos et les sons ne se pilotent pas depuis un script : ce sont des **widgets média** (voir le [mode d'emploi](MANUAL.fr.md#6-les-widgets)).
 - Les contrôles ne tournent pas : un widget script n'est actif que s'il est droit à l'écran.
 - L'état est perdu à la fermeture de la présentation ou quand son code change.
 - Une image enregistre 2000 lignes au plus ; une compréhension de liste compte une ligne par élément.

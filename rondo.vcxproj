@@ -40,7 +40,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;HUNSPELL_STATIC;RONDO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DisableSpecificWarnings>4244;4267;4996;4305</DisableSpecificWarnings>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
@@ -57,6 +57,7 @@ xcopy /E /I /Y /Q /D "$(ProjectDir)lang" "$(OutDir)lang" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)dict" "$(OutDir)dict" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)icons" "$(OutDir)icons" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)samples" "$(OutDir)samples" &gt;nul
+xcopy /E /I /Y /Q /D "$(ProjectDir)templates" "$(OutDir)templates" &gt;nul
 if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEngineDir)\grammar_engine" "$(OutDir)grammar-engine" &gt;nul</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -86,10 +87,14 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_export.cpp" />
     <ClCompile Include="src\export\pdf.cpp" />
     <ClCompile Include="src\ui\app_script.cpp" />
+    <ClCompile Include="src\ui\app_media.cpp" />
+    <ClCompile Include="src\media\player.cpp" />
     <ClCompile Include="src\ui\app_history.cpp" />
     <ClCompile Include="src\script\pyhost.cpp" />
     <ClCompile Include="src\common\sha256.cpp" />
     <ClCompile Include="src\script\pyscript.cpp" />
+    <ClCompile Include="third\implot\implot.cpp" />
+    <ClCompile Include="third\implot\implot_items.cpp" />
     <ClCompile Include="src\view\highlight.cpp" />
     <ClCompile Include="$(HunspellDir)\affentry.cxx"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="$(HunspellDir)\affixmgr.cxx"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
@@ -127,6 +132,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\analysis\checker.h" />
     <ClInclude Include="src\export\pdf.h" />
     <ClInclude Include="src\script\pyhost.h" />
+    <ClInclude Include="src\media\player.h" />
     <ClInclude Include="src\common\sha256.h" />
     <ClInclude Include="src\script\pyscript.h" />
     <ClInclude Include="src\script\python_api.h" />

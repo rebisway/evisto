@@ -2,7 +2,7 @@
 
 *Version française : [SCRIPT-TUTORIAL.fr.md](SCRIPT-TUTORIAL.fr.md).*
 
-In half an hour, this tutorial takes you from an empty slide to an animated plot that the audience can play with. Each step adds one idea. The full list of functions is in the [API reference](PYTHON-API.en.md); ten finished scripts are in the presentation `samples/python-examples` (**File > Open**).
+In half an hour, this tutorial takes you from an empty slide to an animated plot that the audience can play with. Each step adds one idea. The full list of functions is in the [API reference](PYTHON-API.en.md); eleven finished scripts are in the presentation `samples/python-examples` (**File > Open**).
 
 You need Python 3.12 or later (python.org). The first start window of Rondo tells whether it was found.
 
@@ -86,6 +86,18 @@ def draw(ui):
 
 The ranges follow the data. `height=0.3` makes the plot flatter, `color="#5AC85A"` changes its colour.
 
+For graduated axes, several series and a legend, open a chart and close it:
+
+```python
+def draw(ui):
+    if ui.begin_chart("Visitors", x_label="day"):
+        ui.bars("this week", [12, 19, 15, 24, 31])
+        ui.line("last week", [10, 14, 16, 18, 22], markers=True)
+        ui.end_chart()
+```
+
+`ui.scatter`, `ui.shade` and `ui.pie` complete the set. To show a video or play a sound, no script is needed: use **+ Video/sound** in creation mode.
+
 ## 6. Animate with time
 
 `ui.time()` gives seconds. Put it in the formula and the curve moves:
@@ -140,5 +152,6 @@ Open `samples/python-examples` and read the scripts. Each one shows a pattern:
 | Unit converter | text input, conversion, error message |
 | Random draw | `random` and `statistics`, a running mean |
 | Bubble sort | an algorithm run step by step at a set speed |
+| Charts | lines, bars, scatter and pie chosen in a list |
 
 Then the [API reference](PYTHON-API.en.md) gives every function, its arguments and its limits.

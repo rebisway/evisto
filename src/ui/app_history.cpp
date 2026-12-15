@@ -501,6 +501,8 @@ namespace ui
 			_presentation.slides.insert(_presentation.slides.begin() + at, std::move(slide));
 			_slide = at, _widget = -1;
 		}
+		// texts pasted take the style of the same name of this presentation
+		_presentation.apply_styles();
 		touch();
 		status(TR("MSG_PASTED"));
 	}

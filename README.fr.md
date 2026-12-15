@@ -20,11 +20,13 @@ Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de 
 **Créer**
 - **Un texte net à tous les zooms** : Markdown avec titres, listes, tableaux, citations, liens, images flottantes. Des détails peuvent se cacher dans un coin et n'apparaître qu'au zoom.
 - Du **code** en couleurs (10 langages), des **images** recadrées et mises en perspective, des **formes** et le **dessin** à main levée.
+- **Vidéo et son** dans les diapos (Windows), lus quand leur étape arrive.
+- Des **modèles** pour démarrer un exposé, et des **styles de texte** modifiés en un seul endroit.
 - **Mode création** : glisser, redimensionner et tourner les éléments sur les diapos ; annulation, historique nommé des modifications, versions gardées sur le disque, copier-coller entre fenêtres.
 - **Orthographe et grammaire** vérifiées pendant la frappe.
 
 **Python en direct**
-- Des éléments script dessinent boutons, curseurs, listes, champs de saisie et courbes dans la diapo, à chaque image : quiz, simulations, sondages, courbes pilotées par le public.
+- Des éléments script dessinent boutons, curseurs, listes, champs de saisie, courbes et graphiques (courbes, barres, points, aires, camemberts) dans la diapo, à chaque image : quiz, simulations, sondages, courbes pilotées par le public.
 - Sous contrôle : les scripts d'une présentation ouverte restent désactivés jusqu'à leur examen ; confiance par empreinte SHA-256 ; pause et test pas à pas avec les valeurs des variables.
 
 **Partout**
@@ -60,7 +62,7 @@ Une présentation est un dossier qui contient `presentation.json` et un dossier 
 | [`roadmap`](samples/roadmap) | chemin en S | les étapes d'un produit, avec un budget en direct |
 | [`cheatsheet`](samples/cheatsheet) | grille | Python en neuf fiches de code |
 | [`trip`](samples/trip) | libre, sans forme de diapo | un voyage préparé sur une table : carte, itinéraire, budget, liste |
-| [`python-examples`](samples/python-examples) | roue | dix scripts en direct : quiz, minuteur, courbes, physique, sondage... |
+| [`python-examples`](samples/python-examples) | roue | onze scripts en direct : quiz, graphiques, minuteur, courbes, physique, sondage... |
 
 Les exemples sont en anglais.
 
@@ -94,7 +96,7 @@ Trois bibliothèques arrivent en sous-modules dans `third/` :
 | [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Formulaires de propriétés, le rendu Markdown `imgui-md`, l'éditeur de texte `imgui-prose` |
 | [grammar-engine](https://github.com/rebisway/grammar-engine) | Le correcteur de grammaire, en Python |
 
-Si un sous-module manque, la compilation prend le dossier du même nom à côté de `rondo` (`../imgui-app`...) : pratique pour travailler en même temps sur une bibliothèque et sur Rondo. Hunspell et les en-têtes de Python sont aussi dans `third/`.
+Si un sous-module manque, la compilation prend le dossier du même nom à côté de `rondo` (`../imgui-app`...) : pratique pour travailler en même temps sur une bibliothèque et sur Rondo. Hunspell, ImPlot et les en-têtes de Python sont aussi dans `third/`.
 
 **Python 3.12 ou plus est facultatif.** Il n'est chargé que lorsque le correcteur de grammaire en a besoin ; sans lui, Rondo se rabat sur un jeu de règles plus réduit, écrit en C++. La compilation copie le paquet `grammar-engine` à côté de l'exécutable.
 
@@ -124,12 +126,13 @@ iscc installer\rondo.iss
 | `lang` | Langues de l'interface |
 | `docs` | Mode d'emploi, tutoriel des scripts, API Python, langues |
 | `samples` | Présentations d'exemple |
+| `templates` | Plans pour une nouvelle présentation |
 | `installer` | Script Inno Setup |
 | `third` | Sous-modules, Hunspell, en-têtes de Python |
 | `tools` | Script de version, générateur de l'icône |
 
 ## Licence
 
-Rondo est un logiciel libre sous licence **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur propre licence : Dear ImGui, GLFW, md4c, stb (MIT, zlib, domaine public), imgui-md, imgui-prose et grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), les en-têtes de CPython (licence PSF), le lexique de Grammalecte (MPL 2.0), les polices DejaVu et Roboto.
+Rondo est un logiciel libre sous licence **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur propre licence : Dear ImGui, ImPlot, GLFW, md4c, stb (MIT, zlib, domaine public), imgui-md, imgui-prose et grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), les en-têtes de CPython (licence PSF), le lexique de Grammalecte (MPL 2.0), les polices DejaVu et Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)

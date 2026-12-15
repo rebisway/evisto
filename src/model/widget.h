@@ -23,7 +23,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -70,10 +70,13 @@ namespace model
 	{
 	public:
 		enum class Align { Left, Center, Right };
+		static const char* align_name(Align a);
+		static Align align_from_name(const std::string& name, Align fallback);
 		WidgetType type() const override { return WidgetType::Text; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<TextWidget>(*this); }
 
 		std::string markdown;
+		std::string style;							// name of a text style of the presentation; empty = none
 		std::string font;							// file of the fonts folder; empty = default font
 		float size = 48.0f;							// slide units
 		uint32_t color = 0xFFFFFFFF;
@@ -148,6 +151,23 @@ namespace model
 
 		std::string code;
 		float size = 22.0f;							// of the text of the controls, slide units
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A video or a sound (see media/player.h); during the talk it plays while it is the active step
+	class MediaWidget : public Widget
+	{
+	public:
+		WidgetType type() const override { return WidgetType::Media; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<MediaWidget>(*this); }
+
+		std::string file;							// relative to the folder of the presentation
+		bool autoplay = true;						// plays when it becomes the active step, pauses when the talk moves on
+		bool loop = false;
+		float volume = 1.0f;						// 0..1
 
 	protected:
 		void read(const json::Value& value) override;

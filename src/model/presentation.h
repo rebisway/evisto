@@ -37,6 +37,16 @@ namespace model
 		json::Value to_json() const;
 	};
 
+	// A named look shared by texts. The widgets of a style hold a copy of its values, kept equal to it
+	struct TextStyle
+	{
+		std::string name;							// unique in the presentation
+		std::string font;							// file of the fonts folder; empty = default font
+		float size = 48.0f;							// slide units
+		uint32_t color = 0xFFFFFFFF;
+		TextWidget::Align align = TextWidget::Align::Left;
+	};
+
 	class Presentation
 	{
 	public:
@@ -70,7 +80,21 @@ namespace model
 		bool slide_numbers = true;					// number of each slide at the bottom of it
 		Transition transition = Transition::Fly;	// of the steps that have none of their own (never Default)
 		float transition_duration = 0.7f;			// seconds, of the fade and the page; the flight follows the preferences
+		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;
+
+		// Null when there is no style of that name
+		TextStyle* style(const std::string& name);
+		// Gives every styled text the values of its style; a name without a style is dropped
+		void apply_styles();
+		// New style from the look of a text, named "base" or "base 2"...; the text takes it
+		void add_style(TextWidget& from, const std::string& base);
+		// The style of a text takes its look, and so do all the texts of the style
+		void update_style(const TextWidget& from);
+		// False when the new name is empty or taken
+		bool rename_style(const std::string& name, const std::string& new_name);
+		// The texts of the style keep their look
+		void remove_style(const std::string& name);
 
 		static const char* layout_name(LayoutKind kind);
 		static const char* shape_name(SlideShape shape);

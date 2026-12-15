@@ -14,6 +14,7 @@
 #include "view/highlight.h"
 #include "view/textures.h"
 #include "view/layout.h"
+#include <functional>
 #include <string>
 #include <unordered_map>
 
@@ -28,10 +29,23 @@ namespace view
 		FontCache* cache = nullptr;					// fonts chosen by the text widgets
 	};
 
+	// What the application knows of a media widget: the texture of its current frame (0: none yet, or a sound), the
+	// state of the playback; progress < 0 while the duration is unknown
+	struct MediaView
+	{
+		unsigned texture = 0;
+		int width = 0, height = 0;
+		bool playing = false;
+		bool failed = false;						// the file cannot be played
+		float progress = -1.0f;
+	};
+
 	class Renderer
 	{
 	public:
 		explicit Renderer(const Fonts& fonts) : _fonts(fonts) {}
+		// Gives the state of a media widget; without it, media widgets are drawn as their card
+		std::function<MediaView(const model::MediaWidget&)> media_view;
 		~Renderer();
 		Renderer(const Renderer&) = delete;
 		Renderer& operator=(const Renderer&) = delete;
@@ -84,6 +98,7 @@ namespace view
 			const model::Presentation& p, Textures& textures);
 		// Code with syntax colours, one line per source line, clipped to the frame
 		void draw_code(ImDrawList* dl, const Camera& cam, const model::CodeWidget& c, const ImVec2& world_min, const ImVec2& world_max);
+		void draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::MediaWidget& m);
 		void draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ImageWidget& img,
 			const model::Presentation& p, Textures& textures);
 

@@ -1,0 +1,255 @@
+{
+	"format": 1,
+	"title": "{{TPL_GRID_TITLE}}",
+	"language": "{{TEMPLATE_LANGUAGE}}",
+	"layout": "grid",
+	"columns": 3,
+	"slide_shape": "square",
+	"styles": [
+		{
+			"name": "{{STYLE_TITLE}}",
+			"font": "",
+			"size": 88,
+			"color": "#FFFFFFFF",
+			"align": "center"
+		},
+		{
+			"name": "{{STYLE_BODY}}",
+			"font": "",
+			"size": 48,
+			"color": "#FFFFFFFF",
+			"align": "left"
+		},
+		{
+			"name": "{{STYLE_NOTE}}",
+			"font": "",
+			"size": 34,
+			"color": "#AAB0BCFF",
+			"align": "center"
+		}
+	],
+	"slides": [
+		{
+			"title": "{{TPL_TOPIC}} 1",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_TOPIC}} 1",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_TOPIC}} 2",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_TOPIC}} 2",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_TOPIC}} 3",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_TOPIC}} 3",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_TOPIC}} 4",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_TOPIC}} 4",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_TOPIC}} 5",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_TOPIC}} 5",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		},
+		{
+			"title": "{{TPL_TOPIC}} 6",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 190,
+						"w": 800,
+						"h": 220
+					},
+					"markdown": "{{TPL_TOPIC}} 6",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 210,
+						"y": 450,
+						"w": 780,
+						"h": 360
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}

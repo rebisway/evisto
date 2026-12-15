@@ -42,6 +42,86 @@ namespace model
 		return fallback;
 	}
 
+	// Calls f on every text widget of the slides
+	template <typename F>
+	static void for_each_text(std::vector<Slide>& slides, F f)
+	{
+		for (Slide& s : slides)
+			for (auto& w : s.widgets)
+				if (w->type() == WidgetType::Text)
+					f(static_cast<TextWidget&>(*w));
+	}
+
+	static void apply(const TextStyle& style, TextWidget& text)
+	{
+		text.font = style.font;
+		text.size = style.size;
+		text.color = style.color;
+		text.align = style.align;
+	}
+
+	TextStyle* Presentation::style(const std::string& name)
+	{
+		for (TextStyle& s : styles)
+			if (s.name == name)
+				return &s;
+		return nullptr;
+	}
+
+	void Presentation::apply_styles()
+	{
+		for_each_text(slides, [&](TextWidget& t) {
+			if (t.style.empty())
+				return;
+			if (const TextStyle* s = style(t.style))
+				apply(*s, t);
+			else
+				t.style.clear();
+		});
+	}
+
+	void Presentation::add_style(TextWidget& from, const std::string& base)
+	{
+		std::string name = base;
+		for (int i = 2; style(name); i++)
+			name = base + " " + std::to_string(i);
+		styles.push_back({ name, from.font, from.size, from.color, from.align });
+		from.style = name;
+	}
+
+	void Presentation::update_style(const TextWidget& from)
+	{
+		TextStyle* s = style(from.style);
+		if (!s)
+			return;
+		s->font = from.font, s->size = from.size, s->color = from.color, s->align = from.align;
+		apply_styles();
+	}
+
+	bool Presentation::rename_style(const std::string& name, const std::string& new_name)
+	{
+		TextStyle* s = style(name);
+		if (!s || new_name.empty() || style(new_name))
+			return false;
+		const std::string old = s->name;			// `name` may refer to the string changed below
+		for_each_text(slides, [&](TextWidget& t) {
+			if (t.style == old)
+				t.style = new_name;
+		});
+		s->name = new_name;
+		return true;
+	}
+
+	void Presentation::remove_style(const std::string& name)
+	{
+		const std::string old = name;				// `name` may refer to a string cleared below
+		for_each_text(slides, [&](TextWidget& t) {
+			if (t.style == old)
+				t.style.clear();
+		});
+		std::erase_if(styles, [&](const TextStyle& s) { return s.name == old; });
+	}
+
 	std::string Presentation::path_of(const std::string& relative) const
 	{
 		return platform::combine(_folder, relative);
@@ -99,8 +179,22 @@ namespace model
 		if (p.transition == Transition::Default)
 			p.transition = Transition::Fly;
 		p.transition_duration = (float)root.num("transition_duration", p.transition_duration);
+		p.styles.clear();
+		for (const json::Value& v : root.get("styles").items)
+		{
+			TextStyle s;
+			s.name = v.str("name");
+			if (s.name.empty() || p.style(s.name))
+				continue;
+			s.font = v.str("font");
+			s.size = (float)v.num("size", s.size);
+			s.color = color_from_text(v.str("color"), s.color);
+			s.align = TextWidget::align_from_name(v.str("align"), s.align);
+			p.styles.push_back(std::move(s));
+		}
 		for (const json::Value& s : root.get("slides").items)
 			p.slides.push_back(Slide::from_json(s));
+		p.apply_styles();
 	}
 
 	Slide Slide::from_json(const json::Value& s)
@@ -170,6 +264,11 @@ namespace model
 			.set("highlight_glow", highlight_glow).set("highlight_glow_color", color_to_text(highlight_glow_color))
 			.set("slide_numbers", slide_numbers)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration);
+		json::Value styles_value = json::Value::array();
+		for (const TextStyle& s : styles)
+			styles_value.add(json::Value::object().set("name", s.name).set("font", s.font).set("size", s.size)
+				.set("color", color_to_text(s.color)).set("align", TextWidget::align_name(s.align)));
+		root.set("styles", std::move(styles_value));
 		json::Value slides_value = json::Value::array();
 		for (const Slide& s : slides)
 			slides_value.add(s.to_json());
@@ -182,6 +281,7 @@ namespace model
 		// saved elsewhere: the assets go along
 		if (!_folder.empty() && folder != _folder && platform::is_directory(path_of(assets_folder)))
 		{
+			platform::make_directories(folder);		// the copy below does not create the parents
 			std::error_code ec;
 			std::filesystem::copy(fs_path(path_of(assets_folder)), fs_path(platform::combine(folder, assets_folder)),
 				std::filesystem::copy_options::recursive | std::filesystem::copy_options::skip_existing, ec);

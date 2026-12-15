@@ -54,6 +54,7 @@ namespace ui
 		: _window(window), _prefs(prefs), _prefs_path(prefs_path), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })
 	{
 		set_icon(_window.handle());
+		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		// the folder given, else the last presentation when the preferences ask for it
 		std::string start = folder;
@@ -63,6 +64,8 @@ namespace ui
 		if (!start.empty())
 			open(start);
 		_editing = _presentation.folder().empty();	// a new document opens in creation mode
+		if (_presentation.folder().empty())
+			default_styles();
 		reset_history();
 		update_title();
 	}
@@ -79,6 +82,7 @@ namespace ui
 		shortcuts();
 		version_tick();
 		export_step();
+		media_frame();
 		canvas();
 		script_windows();
 		menu_bar();
@@ -160,19 +164,15 @@ namespace ui
 			_show_history = !_show_history, _scroll_steps = true;
 	}
 
-	// The example presentations: the folders of "samples" beside the executable, else up the tree (run from a build
-	// folder of the sources), sorted by name
-	static std::vector<std::string> example_folders()
+	// The presentations delivered: the folders of `name` ("samples" or "templates") beside the executable, else up the
+	// tree (run from a build folder of the sources), sorted by name
+	static std::vector<std::string> delivered_folders(const std::string& name)
 	{
-		static std::vector<std::string> found;
-		static bool searched = false;
-		if (searched)
-			return found;
-		searched = true;
+		std::vector<std::string> found;
 		const std::string exe = platform::executable_folder();
-		for (const char* up : { "samples", "../samples", "../../samples", "../../../samples" })
+		for (const char* up : { "", "../", "../../", "../../../" })
 		{
-			const std::string root = platform::combine(exe, up);
+			const std::string root = platform::combine(exe, up + name);
 			if (!platform::exists(root))
 				continue;
 			std::error_code error;
@@ -189,6 +189,28 @@ namespace ui
 		return found;
 	}
 
+	static const std::vector<std::string>& example_folders()
+	{
+		static const std::vector<std::string> found = delivered_folders("samples");
+		return found;
+	}
+
+	static const std::vector<std::string>& template_folders()
+	{
+		static const std::vector<std::string> found = delivered_folders("templates");
+		return found;
+	}
+
+	// Name shown for a template: the key TEMPLATE_<FOLDER>, else the folder itself
+	static std::string template_label(const std::string& folder)
+	{
+		const std::string name = folder.substr(folder.find_last_of('/') + 1);
+		std::string key = "TEMPLATE_" + name;
+		std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+		const std::string label = i18n::tr(key);
+		return label == key ? name : label;
+	}
+
 	void App::menu_bar()
 	{
 		if (!ImGui::BeginMainMenuBar())
@@ -197,6 +219,13 @@ namespace ui
 		{
 			if (ImGui::MenuItem(TR("MENU_NEW"), "Ctrl+N"))
 				request(Pending::New);
+			if (ImGui::BeginMenu(TR("MENU_NEW_TEMPLATE"), !template_folders().empty()))
+			{
+				for (const std::string& folder : template_folders())
+					if (ImGui::MenuItem(template_label(folder).c_str()))
+						request(Pending::Template, folder);
+				ImGui::EndMenu();
+			}
 			if (ImGui::MenuItem(TR("MENU_OPEN"), "Ctrl+O"))
 				ask_open();
 			if (ImGui::BeginMenu(TR("MENU_RECENT"), !_prefs.recent.empty()))
@@ -285,7 +314,7 @@ namespace ui
 		}
 		if (ImGui::BeginMenu(TR("MENU_HELP")))
 		{
-			const std::vector<std::string> examples = example_folders();
+			const std::vector<std::string>& examples = example_folders();
 			if (ImGui::BeginMenu(TR("MENU_EXAMPLES"), !examples.empty()))
 			{
 				for (const std::string& folder : examples)
@@ -398,6 +427,9 @@ namespace ui
 		int widget = large ? _layout.widget_at(_presentation, slide, world) : -1;
 		if (widget >= 0 && !_editing && !_presentation.slides[slide].widgets[widget]->focusable)
 			widget = -1;										// a title or a decoration frames its slide
+		// a click on the media widget already in focus plays or pauses it
+		if (!_editing && widget >= 0 && slide == _slide && widget == _widget && media_toggle(*_presentation.slides[slide].widgets[widget]))
+			return;
 		go_to(slide, widget);
 	}
 
@@ -835,6 +867,7 @@ namespace ui
 		switch (action)
 		{
 		case Pending::New: new_presentation(); break;
+		case Pending::Template: new_from_template(_pending_folder); break;
 		case Pending::Open: open(_pending_folder); break;
 		case Pending::Quit:
 			_quit_confirmed = true;
@@ -846,6 +879,7 @@ namespace ui
 
 	void App::new_presentation()
 	{
+		media_clear();
 		_presentation = model::Presentation();
 		_editing = true;
 		_textures.clear();
@@ -855,9 +889,55 @@ namespace ui
 		_scripts_allowed = _scripts_trusted = true;	// its scripts are the user's
 		pyscript::forget_all();
 		_step_key = nullptr;
+		default_styles();
 		reset_history();
 		_modified = false;
 		status(TR("MSG_NEW"));
+	}
+
+	void App::default_styles()
+	{
+		using Align = model::TextWidget::Align;
+		_presentation.styles = {
+			{ TR("STYLE_TITLE"), "", 88.0f, 0xFFFFFFFF, Align::Center },
+			{ TR("STYLE_BODY"), "", 48.0f, 0xFFFFFFFF, Align::Left },
+			{ TR("STYLE_NOTE"), "", 34.0f, 0xAAB0BCFF, Align::Center },
+		};
+	}
+
+	// Replaces each {{KEY}} of a JSON text by the translation of the key, escaped for a JSON string
+	static std::string translated(const std::string& text)
+	{
+		std::string out;
+		size_t done = 0;
+		for (size_t open; (open = text.find("{{", done)) != std::string::npos;)
+		{
+			const size_t close = text.find("}}", open + 2);
+			if (close == std::string::npos)
+				break;
+			const std::string quoted = json::quote(i18n::tr(text.substr(open + 2, close - open - 2)));
+			out.append(text, done, open - done);
+			out.append(quoted, 1, quoted.size() - 2);
+			done = close + 2;
+		}
+		return out.append(text, done);
+	}
+
+	void App::new_from_template(const std::string& folder)
+	{
+		const std::string path = platform::combine(folder, model::Presentation::file_name);
+		std::string text;
+		json::Value root;
+		if (!read_text(path, text) || !json::parse(translated(text), root) || root.type != json::Value::Object)
+		{
+			Logger::error("invalid template " + path);
+			status(i18n::fmt(TR("MSG_OPEN_FAILED"), folder.c_str()), true);
+			return;
+		}
+		// a new document, without a folder: the template is never written
+		new_presentation();
+		_presentation.read(root);
+		reset_history();
 	}
 
 	void App::ask_open()
@@ -876,6 +956,7 @@ namespace ui
 			status(i18n::fmt(TR("MSG_OPEN_FAILED"), folder.c_str()), true);
 			return false;
 		}
+		media_clear();
 		_textures.clear();
 		_fit_pending = true;
 		_slide = _widget = -1;
@@ -989,6 +1070,32 @@ namespace ui
 		const std::string arg = args.size() > 1 ? args[1] : std::string();
 		if (name == "new")
 			new_presentation();
+		else if (name == "template" && !arg.empty())
+		{
+			for (const std::string& folder : template_folders())
+				if (folder.substr(folder.find_last_of('/') + 1) == arg)
+					new_from_template(folder);
+		}
+		else if (name == "style" && args.size() >= 4)
+		{
+			const int s = std::atoi(args[2].c_str()) - 1, k = std::atoi(args[3].c_str()) - 1;
+			if (s < 0 || s >= (int)_presentation.slides.size() || k < 0 || k >= (int)_presentation.slides[s].widgets.size()
+				|| _presentation.slides[s].widgets[k]->type() != model::WidgetType::Text)
+				return std::printf("no text widget %s %s\n", args[2].c_str(), args[3].c_str()), true;
+			auto& t = static_cast<model::TextWidget&>(*_presentation.slides[s].widgets[k]);
+			const std::string value = args.size() > 4 ? args[4] : std::string();
+			if (arg == "new")
+				_presentation.add_style(t, value.empty() ? std::string(TR("STYLE_DEFAULT_NAME")) : value);
+			else if (arg == "apply")
+				t.style = value, _presentation.apply_styles();
+			else if (arg == "size")
+				t.size = (float)std::atof(value.c_str()), _presentation.update_style(t);
+			else if (arg == "rename")
+				_presentation.rename_style(t.style, value);
+			else if (arg == "delete")
+				_presentation.remove_style(t.style);
+			touch();
+		}
 		else if (name == "open" && !arg.empty())
 			open(arg);
 		else if (name == "save")
@@ -1013,7 +1120,7 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Script; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Media; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));

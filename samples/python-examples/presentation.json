@@ -268,6 +268,38 @@
 					"size": 30
 				}
 			]
+		},
+		{
+			"title": "Charts",
+			"notes": "begin_chart, line, shade, bars, scatter, pie: charts with axes and a legend.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 150,
+						"w": 800,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "Charts",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 150,
+						"y": 290,
+						"w": 900,
+						"h": 640
+					},
+					"code": "import math\n\nview = 0\namplitude = 1.0\nsales = [12, 19, 15, 24, 31, 28]\n\ndef draw(ui):\n    global view, amplitude\n    view = ui.combo(\"Chart\", view, [\"Lines\", \"Bars\", \"Pie\"])\n    if view == 0:\n        amplitude = ui.slider(\"Amplitude\", amplitude, 0.2, 2.0)\n        xs = [i / 20 for i in range(127)]\n        if ui.begin_chart(height=0.55, x_label=\"x\", y_range=(-2.1, 2.1)):\n            ui.shade(\"sine\", [amplitude * math.sin(x + ui.time()) for x in xs], xs)\n            ui.line(\"sine\", [amplitude * math.sin(x + ui.time()) for x in xs], xs)\n            ui.line(\"cosine\", [amplitude * math.cos(x + ui.time()) for x in xs], xs, color=\"#FFC84A\")\n            ui.end_chart()\n    elif view == 1:\n        if ui.begin_chart(\"Sales\", height=0.55, x_label=\"month\", legend=False):\n            ui.bars(\"sales\", sales, positions=[1, 2, 3, 4, 5, 6])\n            ui.scatter(\"points\", sales, [1, 2, 3, 4, 5, 6], color=\"#FFC84A\")\n            ui.end_chart()\n    else:\n        ui.pie([\"Python\", \"C++\", \"Rust\", \"Other\"], [45, 30, 15, 10], height=0.6, format=\"%.0f %%\")\n",
+					"size": 30
+				}
+			]
 		}
 	]
 }

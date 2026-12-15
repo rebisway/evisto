@@ -2,7 +2,7 @@
 
 *Version française : [PYTHON-API.fr.md](PYTHON-API.fr.md).*
 
-New to scripts? Start with the [tutorial](SCRIPT-TUTORIAL.en.md); ten finished scripts are in the presentation `samples/python-examples`.
+New to scripts? Start with the [tutorial](SCRIPT-TUTORIAL.en.md); eleven finished scripts are in the presentation `samples/python-examples`.
 
 This is the reference for anyone who writes a **script widget**: Python code, stored in the presentation, that draws live controls and plots inside a slide. It lists every function of the `ui` module, the life cycle of a script, the security rules and the test tools, with examples. The demo (`samples/welcome`, slide *Live Python*) is the reference implementation. The user manual is in [MANUAL.en.md](MANUAL.en.md).
 
@@ -160,6 +160,45 @@ def draw(ui):
     ui.plot([math.sin(x + ui.time()) for x in xs], xs, color="#5AA0FF")
 ```
 
+### `ui.begin_chart(title=None, height=0.5, x_label=None, y_label=None, legend=True, equal=False, x_range=None, y_range=None) -> bool`
+
+Opens a chart with graduated axes and a legend, on the whole width of the widget (ImPlot). The series that follow go into it, until `ui.end_chart()`.
+
+| Argument | Type | Meaning |
+|---|---|---|
+| `title` | `str` or `None` | above the chart; two charts of one script need different titles |
+| `height` | `float` | height as a fraction of the width |
+| `x_label`, `y_label` | `str` or `None` | names of the axes |
+| `legend` | `bool` | shows the names of the series |
+| `equal` | `bool` | same unit on both axes |
+| `x_range`, `y_range` | `(low, high)` or `None` | fixed bounds; `None` follows the data |
+
+The chart takes no mouse input: the wheel and the drag stay to the view.
+
+| Series | Draws |
+|---|---|
+| `ui.line(label, ys, xs=None, color=None, width=2, markers=False)` | a curve |
+| `ui.scatter(label, ys, xs=None, color=None, size=4)` | points |
+| `ui.bars(label, values, positions=None, color=None, width=0.67, horizontal=False)` | bars |
+| `ui.shade(label, ys, xs=None, color=None, base=0, alpha=0.35)` | the area between the curve and `y = base` |
+
+`label` names the series in the legend; series with the same label share a colour. Without `xs`, or with another length, the positions are 0, 1, 2… `color` is `"#RRGGBB"` or `"#RRGGBBAA"`; by default each series takes the next colour.
+
+```python
+import math
+
+def draw(ui):
+    xs = [i / 20 for i in range(127)]
+    if ui.begin_chart("Waves", x_label="x", y_range=(-1.2, 1.2)):
+        ui.line("sine", [math.sin(x + ui.time()) for x in xs], xs)
+        ui.line("cosine", [math.cos(x + ui.time()) for x in xs], xs)
+        ui.end_chart()
+```
+
+### `ui.pie(labels, values, title=None, height=0.5, format="%.0f")`
+
+A pie chart, complete by itself (no `begin_chart`), with its legend on the right. `format` writes the value of each part, printf style: one number, for example `"%.1f"` or `"%.0f %%"`.
+
 ### `ui.time() -> float`
 
 Seconds of animation of the script. It counts from the first script drawn since Rondo started, and it is frozen while the script is paused (section 6). Use it to animate.
@@ -276,6 +315,7 @@ def draw(ui):
 
 ## 8. Limits
 
+- Videos and sounds are not driven by scripts: they are **media widgets** (see the [manual](MANUAL.en.md#6-widgets)).
 - Controls cannot turn: a script widget is live only while it is upright on screen.
 - The state is lost when the presentation is closed or its code changes.
 - One frame records at most 2000 lines; a list comprehension counts one line per item.
