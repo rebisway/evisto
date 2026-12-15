@@ -29,7 +29,7 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 
 **Premier démarrage.** Une fenêtre demande la langue de l'interface, indique si Python 3.12 ou plus a été trouvé (il sert aux scripts des diapos et au correcteur grammatical avancé ; un bouton mène à python.org s'il manque), et si la dernière présentation s'ouvre au démarrage.
 
-**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir un dossier** et le dossier `samples/welcome` à côté de `evisto.exe`) : une visite d'Evisto, faite avec Evisto, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient onze scripts en direct.
+**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir un dossier** et le dossier `samples/welcome` à côté de `evisto.exe`) : une visite d'Evisto, faite avec Evisto, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `shapes` montre toutes les formes et les dessins SVG et DXF, `python-examples` contient onze scripts en direct.
 
 **Une présentation est un fichier `.evo` ou un dossier.** Les deux contiennent la même chose : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images, les vidéos, les sons).
 

@@ -67,6 +67,7 @@ Une présentation est un seul fichier `.evo`, facile à partager, ou un dossier.
 | [`roadmap`](samples/roadmap) | chemin en S | les étapes d'un produit, avec un budget en direct |
 | [`cheatsheet`](samples/cheatsheet) | grille | Python en neuf fiches de code |
 | [`trip`](samples/trip) | libre, sans forme de diapo | un voyage préparé sur une table : carte, itinéraire, budget, liste |
+| [`shapes`](samples/shapes) | grille | les formes, les traits, les formes libres, les dessins SVG et DXF |
 | [`python-examples`](samples/python-examples) | roue | onze scripts en direct : quiz, graphiques, minuteur, courbes, physique, sondage... |
 
 Les exemples sont en anglais.

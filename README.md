@@ -67,6 +67,7 @@ A presentation is one `.evo` file, easy to share, or a folder. Both hold `presen
 | [`roadmap`](samples/roadmap) | S path | the steps of a product, with a live budget |
 | [`cheatsheet`](samples/cheatsheet) | grid | Python in nine cards of code |
 | [`trip`](samples/trip) | free, no slide shape | a trip planner laid on a table: map, itinerary, budget, checklist |
+| [`shapes`](samples/shapes) | grid | the shapes, the strokes, the free shapes, SVG and DXF drawings |
 | [`python-examples`](samples/python-examples) | wheel | eleven live scripts: quiz, charts, timer, plots, physics, poll... |
 
 ## Documentation

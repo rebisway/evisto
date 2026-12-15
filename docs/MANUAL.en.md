@@ -29,7 +29,7 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 
 **First start.** A window asks for the language of the interface, says whether Python 3.12 or later was found (needed by the scripts of the slides and the advanced grammar checker; a button leads to python.org when it is missing), and whether the last presentation opens at start.
 
-**The demo.** **Help > Examples > welcome** (or **File > Open a folder** and the folder `samples/welcome` beside `evisto.exe`): a tour of Evisto, made with Evisto, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds eleven live scripts.
+**The demo.** **Help > Examples > welcome** (or **File > Open a folder** and the folder `samples/welcome` beside `evisto.exe`): a tour of Evisto, made with Evisto, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `shapes` shows all the shapes and the SVG and DXF drawings, `python-examples` holds eleven live scripts.
 
 **A presentation is a `.evo` file or a folder.** Both hold the same things: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images, the videos, the sounds).
 
