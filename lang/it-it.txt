@@ -406,3 +406,5 @@ SHAPE_PEN=Disegno a mano libera
 PROP_CLOSED=Chiusa
 PROP_SMOOTH=Curva
 PATH_HELP=Clic per posare i punti. Doppio clic o Invio: terminare; clic sul primo punto: chiudere; Backspace: togliere l'ultimo; Esc: annullare.
+PROP_POINTS=Modificare i punti
+POINTS_HELP=Trascinare un punto per spostarlo, un cerchietto per aggiungerne uno; Canc toglie il punto scelto; Esc termina.

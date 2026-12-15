@@ -1,3 +1,5 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
 #include "ui/app.h"
 #include "view/path.h"
 #include <algorithm>
@@ -9,6 +11,7 @@ namespace ui
 {
 	static constexpr float close_distance = 10.0f;		// pixels around the first point that close the path
 	static constexpr float stroke_tolerance = 1.2f;		// pixels between a stroke of the pen and its simplified points
+	static constexpr float point_radius = 5.0f;			// pixels
 
 	static float distance(const ImVec2& a, const ImVec2& b)
 	{
@@ -186,6 +189,164 @@ namespace ui
 			const float r = i == 0 && closes ? 7.0f : 4.0f;
 			dl->AddCircleFilled(placed[i], r, IM_COL32_WHITE);
 			dl->AddCircle(placed[i], r, IM_COL32(90, 160, 255, 255), 0, 1.5f);
+		}
+	}
+
+	// ---- Edition of the points ----
+
+	model::ShapeWidget* App::edited_points()
+	{
+		model::Widget* widget = _edit_points && _editing && _slide == _points_slide && _widget == _points_widget ? selected_widget() : nullptr;
+		if (!widget || widget->type() != model::WidgetType::Shape || static_cast<model::ShapeWidget*>(widget)->kind != model::ShapeWidget::Kind::Freehand)
+		{
+			_edit_points = false;
+			if (_grab == PointGrab)
+				_grab = 0;
+			return nullptr;
+		}
+		auto* shape = static_cast<model::ShapeWidget*>(widget);
+		if (_point >= (int)shape->points.size())			// after an undo
+			_point = -1, _grab = _grab == PointGrab ? 0 : _grab;
+		return shape;
+	}
+
+	void App::edit_points(bool on)
+	{
+		_edit_points = on;
+		_points_slide = _slide, _points_widget = _widget;
+		_point = -1;
+	}
+
+	void App::point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const
+	{
+		const ImVec2 c = _layout.widget_center(_slide, shape.frame);
+		auto screen = [&](const ImVec2& p) {
+			const ImVec2 d = view::turned(p, shape.angle);
+			return _camera.to_screen(ImVec2(c.x + d.x, c.y + d.y));
+		};
+		const std::vector<ImVec2> local = local_points(shape);
+		const int n = (int)local.size(), segments = shape.closed ? n : n - 1;
+		points.clear(), middles.clear();
+		for (const ImVec2& p : local)
+			points.push_back(screen(p));
+		std::vector<int> starts;
+		const std::vector<ImVec2> curve = shape.smooth ? view::smoothed(local, shape.closed, &starts) : std::vector<ImVec2>();
+		for (int i = 0; i < segments; i++)
+		{
+			const ImVec2 a = local[i], b = local[(i + 1) % n];
+			if (!shape.smooth)
+				middles.push_back(screen(ImVec2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f)));
+			else
+				middles.push_back(screen(curve[(starts[i] + (i + 1 < (int)starts.size() ? starts[i + 1] : (int)curve.size())) / 2]));
+		}
+	}
+
+	// A new point is offered between two points far enough from each other on the screen
+	static bool has_middle(const std::vector<ImVec2>& points, size_t i)
+	{
+		return distance(points[i], points[(i + 1) % points.size()]) >= 36.0f;
+	}
+
+	bool App::points_input()
+	{
+		model::ShapeWidget* shape = edited_points();
+		if (!shape)
+			return false;
+		const ImGuiIO& io = ImGui::GetIO();
+		const ImVec2 origin = _layout.slide_min(_slide);
+		const model::Rect f = shape->frame;
+		const ImVec2 center(f.x + f.w * 0.5f, f.y + f.h * 0.5f);		// in the slide
+		const ImVec2 world = _camera.to_world(io.MousePos);
+		const ImVec2 mouse = view::turned(ImVec2(world.x - origin.x - center.x, world.y - origin.y - center.y), -shape->angle);
+		std::vector<ImVec2> local = local_points(*shape);
+
+		if (_grab == PointGrab)
+		{
+			if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || _point < 0)
+			{
+				_grab = 0;
+				return true;
+			}
+			const ImVec2 p(mouse.x + _point_offset.x, mouse.y + _point_offset.y);
+			// under half a pixel: the mouse has not moved
+			if (distance(p, local[_point]) * _camera.scale() > 0.5f)
+			{
+				local[_point] = p;
+				fit_points(*shape, center, local);
+				touch();
+			}
+			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			return true;
+		}
+
+		if (!text_editing())
+		{
+			if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+			{
+				_edit_points = false;
+				return false;
+			}
+			// a shape keeps what it needs to be seen
+			if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && _point >= 0 && local.size() > (shape->closed ? 3u : 2u))
+			{
+				local.erase(local.begin() + _point);
+				_point = -1;
+				fit_points(*shape, center, local);
+				touch();
+				return false;
+			}
+		}
+		if (io.WantCaptureMouse)
+			return false;
+
+		std::vector<ImVec2> points, middles;
+		point_handles(*shape, points, middles);
+		// the nearest handle; a point wins over the middle of a segment
+		int point = -1, middle = -1;
+		float best = point_radius + 4.0f;
+		for (size_t i = 0; i < points.size(); i++)
+			if (const float d = distance(points[i], io.MousePos); d <= best)
+				best = d, point = (int)i;
+		if (point < 0)
+			for (size_t i = 0; i < middles.size(); i++)
+				if (const float d = distance(middles[i], io.MousePos); d <= best && has_middle(points, i))
+					best = d, middle = (int)i;
+		if (point < 0 && middle < 0)
+			return false;
+		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+		if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+			return false;
+		if (point < 0)
+		{
+			point = middle + 1;
+			local.insert(local.begin() + point, mouse);
+			fit_points(*shape, center, local);
+			touch();
+			_point_offset = ImVec2(0.0f, 0.0f);
+		}
+		else
+			_point_offset = ImVec2(local[point].x - mouse.x, local[point].y - mouse.y);
+		_point = point;
+		_grab = PointGrab;
+		_pressed = _dragged = false;
+		return true;
+	}
+
+	void App::draw_points(ImDrawList* dl)
+	{
+		std::vector<ImVec2> points, middles;
+		point_handles(*edited_points(), points, middles);
+		const ImU32 color = IM_COL32(90, 160, 255, 255);
+		for (size_t i = 0; i < middles.size(); i++)
+			if (has_middle(points, i))
+			{
+				dl->AddCircleFilled(middles[i], 3.5f, IM_COL32(20, 24, 32, 200));
+				dl->AddCircle(middles[i], 3.5f, color, 0, 1.5f);
+			}
+		for (int i = 0; i < (int)points.size(); i++)
+		{
+			dl->AddCircleFilled(points[i], point_radius, i == _point ? color : IM_COL32_WHITE);
+			dl->AddCircle(points[i], point_radius, i == _point ? IM_COL32_WHITE : color, 0, 1.5f);
 		}
 	}
 }

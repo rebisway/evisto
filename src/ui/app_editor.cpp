@@ -514,6 +514,12 @@ namespace ui
 				if (s.kind == Kind::Freehand)
 				{
 					bool changed = false;
+					w::row(TR("PROP_POINTS"));
+					bool points = edited_points() != nullptr;
+					if (ImGui::Checkbox("##points", &points))
+						edit_points(points);
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("POINTS_HELP"));
 					w::row(TR("PROP_CLOSED"));
 					changed |= ImGui::Checkbox("##closed", &s.closed);
 					w::row(TR("PROP_SMOOTH"));
@@ -793,7 +799,10 @@ namespace ui
 	bool App::edit_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		if (_stroke.empty() && _editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && selected_widget())
+		// Delete removes the selected point while the points are edited
+		if (_tool == Tool::None && points_input())
+			return true;
+		if (_stroke.empty() && !edited_points() && _editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && selected_widget())
 		{
 			_presentation.slides[_slide].widgets.erase(_presentation.slides[_slide].widgets.begin() + _widget);
 			_widget = -1;
@@ -921,7 +930,8 @@ namespace ui
 		{
 			const ImVec2 m = io.MousePos;
 			const ImVec2 knob = knob_position(*widget);
-			if ((m.x - knob.x) * (m.x - knob.x) + (m.y - knob.y) * (m.y - knob.y) <= (knob_radius + 3.0f) * (knob_radius + 3.0f))
+			const bool points = edited_points() != nullptr;		// in place of the knob and of the edges
+			if (!points && (m.x - knob.x) * (m.x - knob.x) + (m.y - knob.y) * (m.y - knob.y) <= (knob_radius + 3.0f) * (knob_radius + 3.0f))
 				edges = Rotate;
 			else
 			{
@@ -929,11 +939,13 @@ namespace ui
 				const float s = _camera.scale();
 				const ImVec2 c = _layout.widget_center(_slide, widget->frame), w = _camera.to_world(m);
 				const ImVec2 local = turned(ImVec2((w.x - c.x) * s, (w.y - c.y) * s), -widget->angle);
-				const float hw = widget->frame.w * 0.5f * s, hh = widget->frame.h * 0.5f * s, t = handle_tolerance;
+				const float hw = widget->frame.w * 0.5f * s, hh = widget->frame.h * 0.5f * s, t = points ? 0.0f : handle_tolerance;
 				if (std::fabs(local.x) <= hw + t && std::fabs(local.y) <= hh + t)
 				{
-					edges |= std::fabs(local.x + hw) <= t ? Left : std::fabs(local.x - hw) <= t ? Right : 0;
-					edges |= std::fabs(local.y + hh) <= t ? Top : std::fabs(local.y - hh) <= t ? Bottom : 0;
+					if (!points)
+						edges |= std::fabs(local.x + hw) <= t ? Left : std::fabs(local.x - hw) <= t ? Right : 0;
+					if (!points)
+						edges |= std::fabs(local.y + hh) <= t ? Top : std::fabs(local.y - hh) <= t ? Bottom : 0;
 					if (!edges)
 						edges = Move;
 				}
@@ -1025,6 +1037,11 @@ namespace ui
 		}
 		if (!widget)
 			return;
+		if (edited_points())
+		{
+			draw_points(dl);
+			return;
+		}
 		ImVec2 k[4];
 		_layout.widget_corners(_slide, *widget, k);
 		for (ImVec2& p : k)

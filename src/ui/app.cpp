@@ -1345,6 +1345,8 @@ namespace ui
 		}
 		else if (name == "scriptstep" && !arg.empty())
 			_step = std::atoi(arg.c_str()) - 1;
+		else if (name == "points")
+			edit_points(!_edit_points);
 		else if (name == "pen")
 			set_tool(arg == "polygon" ? Tool::Polygon : arg == "curve" ? Tool::Curve : _tool == Tool::Pen ? Tool::None : Tool::Pen);
 		else if (name == "columns" && !arg.empty())

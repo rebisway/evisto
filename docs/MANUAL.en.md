@@ -140,6 +140,8 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 
 **Polygon and curve** (menu **+ Shape**): each click on the slide places a point. A double click or **Enter** finishes, a click on the first point closes the shape, **Backspace** removes the last point, **Escape** cancels. Properties: *Closed* (with a fill) and *Curve* (a curve goes through the points, else straight segments).
 
+**Edit the points** (check box in the properties of a free shape): drag a point to move it, a small circle between two points to add one; **Delete** removes the selected point, **Escape** ends.
+
 **The pen** (button **Pen**, with its colour and width): in creation mode, draw freehand on a slide; each stroke becomes a *Drawing* curve that can be moved, resized, turned and recoloured like the others.
 
 ### Video and sound

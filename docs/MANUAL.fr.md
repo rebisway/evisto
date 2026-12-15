@@ -140,6 +140,8 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 
 **Polygone et courbe** (menu **+ Forme**) : chaque clic sur la diapo pose un point. Double clic ou **Entrée** termine, un clic sur le premier point ferme la forme, **Retour arrière** enlève le dernier point, **Échap** annule. Propriétés : *Fermée* (avec un remplissage) et *Courbe* (une courbe passe par les points, sinon des segments droits).
 
+**Modifier les points** (case des propriétés d'une forme libre) : glissez un point pour le déplacer, un petit rond entre deux points pour en ajouter un ; **Suppr** enlève le point choisi, **Échap** termine.
+
 **Le crayon** (bouton **Crayon**, avec sa couleur et son épaisseur) : en mode création, dessinez à main levée sur une diapo ; chaque trait devient une courbe *Dessin* qui se déplace, se redimensionne, tourne et change de couleur comme les autres.
 
 ### Vidéo et son

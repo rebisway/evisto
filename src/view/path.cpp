@@ -1,3 +1,5 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
 #include "view/path.h"
 #include <algorithm>
 #include <cmath>

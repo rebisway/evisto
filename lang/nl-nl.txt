@@ -406,3 +406,5 @@ SHAPE_PEN=Tekening uit de vrije hand
 PROP_CLOSED=Gesloten
 PROP_SMOOTH=Kromme
 PATH_HELP=Klik om de punten te plaatsen. Dubbelklik of Enter: voltooien; klik op het eerste punt: sluiten; Backspace: laatste verwijderen; Esc: annuleren.
+PROP_POINTS=Punten bewerken
+POINTS_HELP=Sleep een punt om het te verplaatsen, een klein rondje om er een toe te voegen; Delete verwijdert het gekozen punt; Esc beëindigt.

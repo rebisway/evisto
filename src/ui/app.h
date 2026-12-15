@@ -149,6 +149,20 @@ namespace ui
 		// Ends the stroke: a free shape widget on its slide
 		void finish_stroke(bool smooth, bool closed);
 		void draw_stroke(ImDrawList* dl) const;
+		// Edition of the points of the selected free shape, in place of its frame
+		bool _edit_points = false;
+		int _points_slide = -1, _points_widget = -1;	// the shape edited: another selection ends the edition
+		int _point = -1;								// selected point
+		ImVec2 _point_offset{ 0.0f, 0.0f };				// from the mouse to the grabbed point, in the axes of the shape
+		static constexpr int PointGrab = 64;			// value of _grab while a point follows the mouse
+		// The shape whose points are edited, null when none
+		model::ShapeWidget* edited_points();
+		void edit_points(bool on);
+		// Where the points, and the places that would take a new one between two of them, are on the screen
+		void point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const;
+		// Handles the points; true when it took the mouse
+		bool points_input();
+		void draw_points(ImDrawList* dl);
 		// Points of a free shape in slide units, in its axes and from its centre
 		static std::vector<ImVec2> local_points(const model::ShapeWidget& shape);
 		// Gives a free shape its points, in its axes and from `center` (slide), and the frame that holds them
