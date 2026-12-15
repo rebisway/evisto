@@ -54,7 +54,7 @@ namespace view
 		// Slide holding a world point (its disc, or its square for the other shapes), the last one first; -1 if none
 		int slide_at(const ImVec2& world) const;
 		// Widget of a slide whose frame holds a world point, the last drawn (the top one) first; -1 if none
-		int widget_at(const model::Presentation& p, int slide, const ImVec2& world) const;
+		int widget_at(const model::Presentation& p, int slide, const ImVec2& world, bool connectors = true) const;
 	};
 }
 

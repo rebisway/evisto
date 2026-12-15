@@ -32,6 +32,11 @@ namespace view
 	// Stroke with round joins at the corners: the mitre of a sharp one would stick out
 	void stroke_path(ImDrawList* dl, const std::vector<ImVec2>& points, bool closed, ImU32 color, float width,
 		model::ShapeWidget::Dash dash = model::ShapeWidget::Dash::Solid);
+
+	// Open path with the heads of the shape at its ends, which the stroke does not go beyond
+	void stroke_with_heads(ImDrawList* dl, std::vector<ImVec2> points, const model::ShapeWidget& shape, ImU32 color, float width);
+	// Widest of the two heads for a stroke of this width; 0 without head
+	float head_width(const model::ShapeWidget& shape, float width);
 }
 
 #endif

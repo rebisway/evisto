@@ -131,6 +131,21 @@ namespace ui
 					next++;
 				w->group = it.first->second;
 			}
+		// so are their numbers: a connector follows the copies, or stays in place when its widgets were not copied
+		std::map<int, int> ids;
+		next = 1;
+		for (const auto& w : widgets)
+			next = std::max(next, w->id + 1);
+		for (auto& w : added)
+			if (w->id)
+				w->id = ids[w->id] = next++;
+		for (auto& w : added)
+			if (model::is_connector(*w))
+				for (auto& end : static_cast<model::ShapeWidget&>(*w).ends)
+				{
+					const auto it = ids.find(end.id);
+					end.id = it == ids.end() ? 0 : it->second;
+				}
 		const std::vector<int> s = selection();
 		const int at = s.empty() ? (int)widgets.size() : s.back() + 1;
 		std::vector<int> inserted;
@@ -147,8 +162,7 @@ namespace ui
 		for (int i : selection())
 		{
 			copies.push_back(_presentation.slides[_slide].widgets[i]->clone());
-			copies.back()->frame.x += 20.0f;
-			copies.back()->frame.y += 20.0f;
+			shift_widget(*copies.back(), 20.0f, 20.0f);
 		}
 		if (!copies.empty())
 			insert_widgets(std::move(copies));
@@ -216,10 +230,14 @@ namespace ui
 
 	void App::align_selection(Align align)
 	{
-		const std::vector<int> s = selection();
+		std::vector<int> s = selection();
 		if (s.empty())
 			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
+		// the connectors follow
+		s.erase(std::remove_if(s.begin(), s.end(), [&](int i) { return model::is_connector(*widgets[i]); }), s.end());
+		if (s.empty())
+			return;
 		// a group moves as one
 		std::vector<std::vector<int>> units;
 		for (int i : s)
@@ -280,7 +298,7 @@ namespace ui
 		std::vector<Box> out;
 		const auto& widgets = _presentation.slides[_slide].widgets;
 		for (int i = 0; i < (int)widgets.size(); i++)
-			if (std::find(_grab_list.begin(), _grab_list.end(), i) == _grab_list.end())
+			if (!model::is_connector(*widgets[i]) && std::find(_grab_list.begin(), _grab_list.end(), i) == _grab_list.end())
 				out.push_back(box_of(*widgets[i]));
 		// the slide: its centre, and its edges when it is a square
 		const float d = _presentation.slide_diameter, m = _presentation.slide_shape == model::SlideShape::Square ? 0.0f : d * 0.5f;
@@ -330,6 +348,8 @@ namespace ui
 			if (_grab_list[k] >= (int)widgets.size())
 				return;
 			model::Widget& w = *widgets[_grab_list[k]];
+			if (model::is_connector(w))
+				continue;
 			const model::Rect now = w.frame;
 			w.frame = _grab_frames[k];
 			const Box b = box_of(w);
@@ -338,20 +358,33 @@ namespace ui
 				box.lo[a] = std::min(box.lo[a], b.lo[a]), box.hi[a] = std::max(box.hi[a], b.hi[a]);
 		}
 		float by[2] = { dx, dy };
-		for (int a = 0; a < 2; a++)
+		const bool snaps = box.lo[0] <= box.hi[0];				// not for connectors alone
+		for (int a = 0; a < 2 && snaps; a++)
 		{
 			box.lo[a] += by[a], box.hi[a] += by[a];
 			const float edges[3] = { box.lo[a], (box.lo[a] + box.hi[a]) * 0.5f, box.hi[a] };
 			const float s = snap(a, edges, 3);
 			by[a] += s, box.lo[a] += s, box.hi[a] += s;
 		}
-		for (int a = 0; a < 2; a++)
+		for (int a = 0; a < 2 && snaps; a++)
 		{
 			const float edges[3] = { box.lo[a], (box.lo[a] + box.hi[a]) * 0.5f, box.hi[a] };
 			add_guides(a, edges, 3, box);
 		}
 		for (size_t k = 0; k < _grab_list.size() && k < _grab_frames.size(); k++)
 		{
+			if (model::is_connector(*widgets[_grab_list[k]]))
+			{
+				// its free ends only: the others follow their widgets
+				auto& ends = static_cast<model::ShapeWidget&>(*widgets[_grab_list[k]]).ends;
+				for (int i = 0; i < 2; i++)
+				{
+					const model::Point p{ _grab_ends[k][i].x + by[0], _grab_ends[k][i].y + by[1] };
+					if (!ends[i].id && (p.x != ends[i].at.x || p.y != ends[i].at.y))
+						ends[i].at = p, moved = true;
+				}
+				continue;
+			}
 			model::Rect& f = widgets[_grab_list[k]]->frame;
 			const float x = _grab_frames[k].x + by[0], y = _grab_frames[k].y + by[1];
 			moved |= x != f.x || y != f.y;
@@ -368,8 +401,16 @@ namespace ui
 		_grab_angle = w.angle;
 		_grab_list = _grab == Move && !edited_points() ? selection() : std::vector<int>{ _widget };
 		_grab_frames.clear();
+		_grab_ends.clear();
 		for (int i : _grab_list)
-			_grab_frames.push_back(_presentation.slides[_slide].widgets[i]->frame);
+		{
+			const model::Widget& g = *_presentation.slides[_slide].widgets[i];
+			_grab_frames.push_back(g.frame);
+			_grab_ends.emplace_back();
+			if (model::is_connector(g))
+				for (int k = 0; k < 2; k++)
+					_grab_ends.back()[k] = static_cast<const model::ShapeWidget&>(g).ends[k].at;
+		}
 	}
 
 	void App::end_marquee()
@@ -527,6 +568,8 @@ namespace ui
 					}
 					ImGui::EndMenu();
 				}
+				if (ImGui::MenuItem(TR("SHAPE_CONNECTOR")))
+					set_tool(Tool::Connector);
 				if (ImGui::MenuItem(TR("BTN_ADD_MEDIA")))
 					add_widget(model::WidgetType::Media);
 				if (ImGui::MenuItem(TR("BTN_ADD_DRAWING")))
@@ -567,6 +610,11 @@ namespace ui
 		}
 		if (!s.empty())
 			arrange_items();
+		ImGui::Separator();
+		if (slide && ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _show_widget))
+			toggle_properties();
+		if (s.empty() && ImGui::MenuItem(TR("MENU_PROPERTIES"), nullptr, _show_properties))
+			_show_properties = !_show_properties;
 		ImGui::EndPopup();
 	}
 
@@ -583,6 +631,20 @@ namespace ui
 			group_selection(true);
 		if (ImGui::MenuItem(TR("MENU_UNGROUP"), "Ctrl+Shift+G", false, grouped))
 			group_selection(false);
+		const int linkable = (int)std::count_if(s.begin(), s.end(), [&](int i) { return !model::is_connector(*widgets[i]); });
+		if (ImGui::MenuItem(TR("MENU_CONNECT"), nullptr, false, linkable > 1))
+		{
+			connect_selection();
+			return;
+		}
+		if (ImGui::BeginMenu(TR("MENU_COMBINE"), selected_shapes().size() > 1))
+		{
+			static const char* keys[] = { "COMBINE_UNION", "COMBINE_DIFFERENCE", "COMBINE_INTERSECTION", "COMBINE_EXCLUSION" };
+			for (int i = 0; i < 4; i++)
+				if (ImGui::MenuItem(TR(keys[i])))
+					combine_selection((view::Boolean)i);
+			ImGui::EndMenu();
+		}
 		if (ImGui::BeginMenu(TR("MENU_ORDER")))
 		{
 			static const char* keys[] = { "ORDER_FRONT", "ORDER_FORWARD", "ORDER_BACKWARD", "ORDER_BACK" };

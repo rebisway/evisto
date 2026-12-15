@@ -434,6 +434,11 @@ namespace ui
 	void App::paste()
 	{
 		const char* clip = ImGui::GetClipboardText();
+		if (clip && is_svg(clip))
+		{
+			paste_svg(clip);
+			return;
+		}
 		const std::vector<std::string> lines = platform::split_lines(clip ? clip : "");
 		if (lines.size() < 4 || lines[0] != clipboard_tag)
 			return;
@@ -496,7 +501,7 @@ namespace ui
 				over |= other->frame.x == added[0]->frame.x && other->frame.y == added[0]->frame.y;
 			if (over)
 				for (auto& w : added)
-					w->frame.x += 20.0f, w->frame.y += 20.0f;
+					shift_widget(*w, 20.0f, 20.0f);
 			insert_widgets(std::move(added));
 		}
 		else
@@ -516,6 +521,6 @@ namespace ui
 	bool App::clipboard_has_content() const
 	{
 		const char* clip = ImGui::GetClipboardText();
-		return clip && std::string_view(clip).substr(0, std::char_traits<char>::length(clipboard_tag)) == clipboard_tag;
+		return clip && (is_svg(clip) || std::string_view(clip).substr(0, std::char_traits<char>::length(clipboard_tag)) == clipboard_tag);
 	}
 }

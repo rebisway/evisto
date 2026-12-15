@@ -371,4 +371,103 @@ namespace view
 		if (!closed)
 			cap(p[last]);
 	}
+
+	// ---- Heads ----
+
+	using Head = model::ShapeWidget::Head;
+
+	static constexpr float head_aspect = 1.2f;			// width of a head over its length
+
+	static float head_length(const model::ShapeWidget& s, float width)
+	{
+		return std::max(width * 3.5f, 6.0f) * s.head_size;
+	}
+
+	float head_width(const model::ShapeWidget& s, float width)
+	{
+		return s.has_heads() && (s.heads[0] != Head::None || s.heads[1] != Head::None) ? head_length(s, width) * head_aspect : 0.0f;
+	}
+
+	// Takes a length off the end of a path; returns the point where it ends then
+	static ImVec2 shorten(Points& p, float length)
+	{
+		while (p.size() > 1)
+		{
+			const ImVec2 a = p[p.size() - 2], b = p.back();
+			const float d = std::hypot(b.x - a.x, b.y - a.y);
+			if (d > length)
+			{
+				p.back() = ImVec2(b.x + (a.x - b.x) * length / d, b.y + (a.y - b.y) * length / d);
+				break;
+			}
+			if (p.size() == 2)
+			{
+				p.back() = a;
+				break;
+			}
+			length -= d;
+			p.pop_back();
+		}
+		return p.back();
+	}
+
+	void stroke_with_heads(ImDrawList* dl, std::vector<ImVec2> path, const model::ShapeWidget& s, ImU32 color, float width)
+	{
+		path = without_duplicates(path, false);
+		if (path.size() < 2)
+			return;
+		float total = 0.0f;
+		for (size_t i = 1; i < path.size(); i++)
+			total += std::hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+		const float length = std::min(head_length(s, width), total / 3.0f), half = length * head_aspect * 0.5f;
+		for (int end = 1; end >= 0; end--)
+		{
+			if (s.heads[end] != Head::None)
+			{
+				if (end == 0)
+					std::reverse(path.begin(), path.end());
+				// the head looks along the part of the path it covers
+				const ImVec2 tip = path.back();
+				Points rest = path;
+				const ImVec2 back = shorten(rest, length);
+				const float d = std::max(std::hypot(tip.x - back.x, tip.y - back.y), 1e-3f);
+				const ImVec2 u((tip.x - back.x) / d, (tip.y - back.y) / d);
+				auto at = [&](float along, float across) { return ImVec2(tip.x - u.x * along - u.y * across, tip.y - u.y * along + u.x * across); };
+				float covered = length * 0.9f;				// of the stroke, replaced by the head
+				switch (s.heads[end])
+				{
+				case Head::Triangle:
+					dl->AddTriangleFilled(tip, at(length, half), at(length, -half), color);
+					break;
+				case Head::Stealth:
+					fill_path(dl, { tip, at(length, half), at(length * 0.7f, 0.0f), at(length, -half) }, color, true);
+					covered = length * 0.65f;
+					break;
+				case Head::Open:
+					stroke_path(dl, { at(length, half), tip, at(length, -half) }, false, color, width);
+					covered = 0.0f;
+					break;
+				case Head::Circle:
+					dl->AddCircleFilled(at(half * 0.8f, 0.0f), half * 0.8f, color);
+					covered = half * 0.8f;
+					break;
+				case Head::Diamond:
+					dl->AddQuadFilled(tip, at(half, half * 0.8f), at(half * 2.0f, 0.0f), at(half, -half * 0.8f), color);
+					covered = half;
+					break;
+				case Head::Bar:
+					stroke_path(dl, { at(0.0f, half), at(0.0f, -half) }, false, color, width);
+					covered = 0.0f;
+					break;
+				default:
+					break;
+				}
+				if (covered > 0.0f)
+					shorten(path, covered);
+				if (end == 0)
+					std::reverse(path.begin(), path.end());
+			}
+		}
+		stroke_path(dl, path, false, color, width, s.dash);
+	}
 }

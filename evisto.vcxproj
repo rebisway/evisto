@@ -125,12 +125,15 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\view\textures.cpp" />
     <ClCompile Include="src\view\layout.cpp" />
     <ClCompile Include="src\view\path.cpp" />
+    <ClCompile Include="src\view\polygon.cpp" />
+    <ClCompile Include="src\view\connector.cpp" />
     <ClCompile Include="src\view\shapes.cpp" />
     <ClCompile Include="src\drawing\drawing.cpp" />
     <ClCompile Include="src\drawing\dxf.cpp" />
     <ClCompile Include="src\drawing\svg.cpp" />
     <ClCompile Include="src\ui\app_drawing.cpp" />
     <ClCompile Include="src\ui\app_select.cpp" />
+    <ClCompile Include="src\ui\app_shapes.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\imgui_app.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\bridge.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />

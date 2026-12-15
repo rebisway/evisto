@@ -174,7 +174,7 @@ namespace view
 			out[k] = ImVec2(c.x + local[k].x * cs - local[k].y * sn, c.y + local[k].x * sn + local[k].y * cs);
 	}
 
-	int Layout::widget_at(const model::Presentation& p, int slide, const ImVec2& world) const
+	int Layout::widget_at(const model::Presentation& p, int slide, const ImVec2& world, bool connectors) const
 	{
 		const auto& widgets = p.slides[slide].widgets;
 		for (int i = (int)widgets.size() - 1; i >= 0; i--)
@@ -182,6 +182,23 @@ namespace view
 			// the point in the axes of the widget, from its centre
 			const model::Widget& w = *widgets[i];
 			const ImVec2 c = widget_center(slide, w.frame);
+			if (model::is_connector(w))
+			{
+				// its frame holds what it goes around: only its line counts
+				const auto& s = static_cast<const model::ShapeWidget&>(w);
+				const ImVec2 o = widget_min(slide, w.frame);
+				const float reach = std::max(s.stroke_width * 0.5f, 12.0f);
+				for (size_t k = 1; connectors && k < s.points.size(); k++)
+				{
+					const ImVec2 p0(o.x + s.points[k - 1].x * w.frame.w, o.y + s.points[k - 1].y * w.frame.h);
+					const ImVec2 p1(o.x + s.points[k].x * w.frame.w, o.y + s.points[k].y * w.frame.h);
+					const float ux = p1.x - p0.x, uy = p1.y - p0.y, vx = world.x - p0.x, vy = world.y - p0.y;
+					const float t = std::clamp((vx * ux + vy * uy) / std::max(ux * ux + uy * uy, 1e-6f), 0.0f, 1.0f);
+					if (std::hypot(vx - ux * t, vy - uy * t) <= reach)
+						return i;
+				}
+				continue;
+			}
 			const float a = -w.angle * pi / 180.0f, cs = std::cos(a), sn = std::sin(a);
 			const float dx = world.x - c.x, dy = world.y - c.y;
 			const float lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;

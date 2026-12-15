@@ -98,4 +98,22 @@ namespace view
 		}
 		return out;
 	}
+
+	std::vector<std::vector<ImVec2>> split_contours(const std::vector<ImVec2>& points, const std::vector<int>& breaks, bool smooth)
+	{
+		std::vector<std::vector<ImVec2>> out;
+		size_t start = 0;
+		for (size_t k = 0; k <= breaks.size(); k++)
+		{
+			const size_t end = std::min(k < breaks.size() ? (size_t)breaks[k] : points.size(), points.size());
+			if (end > start)
+			{
+				out.emplace_back(points.begin() + start, points.begin() + end);
+				if (smooth)
+					out.back() = smoothed(out.back(), true);
+			}
+			start = std::max(start, end);
+		}
+		return out;
+	}
 }

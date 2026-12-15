@@ -4,6 +4,7 @@
 #include "view/path.h"
 #include "view/shapes.h"
 #include "common/logger.h"
+#include "drawing/drawing.h"
 #include "imgui_md.h"
 #include <algorithm>
 #include <cfloat>
@@ -694,26 +695,10 @@ namespace view
 		case Kind::DoubleArrow:
 		{
 			const float y = (a.y + b.y) * 0.5f;
-			// heads: as long as three strokes are wide, at most a third of the line
-			const float head = std::min(std::max(w * 3.5f, 6.0f), (b.x - a.x) / 3.0f), half = head * 0.6f;
-			float x0 = a.x, x1 = b.x;
-			const ImU32 col = (s.stroke & 0xFF) ? stroke : fill;
-			if (s.kind != Kind::Line)
-			{
-				dl->AddTriangleFilled(ImVec2(b.x, y), ImVec2(b.x - head, y - half), ImVec2(b.x - head, y + half), col);
-				x1 = b.x - head * 0.9f;
-			}
-			if (s.kind == Kind::DoubleArrow)
-			{
-				dl->AddTriangleFilled(ImVec2(a.x, y), ImVec2(a.x + head, y + half), ImVec2(a.x + head, y - half), col);
-				x0 = a.x + head * 0.9f;
-			}
-			if (solid)
-				dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), col, w);
-			else
-				stroke_path(dl, { ImVec2(x0, y), ImVec2(x1, y) }, false, col, w, s.dash);
+			stroke_with_heads(dl, { ImVec2(a.x, y), ImVec2(b.x, y) }, s, (s.stroke & 0xFF) ? stroke : fill, w);
 			break;
 		}
+		case Kind::Connector:
 		case Kind::Freehand:
 		{
 			if (s.points.size() < 2)
@@ -721,12 +706,37 @@ namespace view
 			std::vector<ImVec2> pts(s.points.size());
 			for (size_t i = 0; i < pts.size(); i++)
 				pts[i] = ImVec2(a.x + (b.x - a.x) * s.points[i].x, a.y + (b.y - a.y) * s.points[i].y);
-			if (s.smooth)
-				pts = smoothed(pts, s.closed);
-			if (s.closed && has_fill)
-				fill_path(dl, pts, fill, !has_stroke);
+			if (!s.is_closed())
+			{
+				if (has_stroke)
+					stroke_with_heads(dl, s.smooth ? smoothed(pts, false) : pts, s, stroke, w);
+				break;
+			}
+			const std::vector<std::vector<ImVec2>> contours = split_contours(pts, s.breaks, s.smooth);
+			if (has_fill && contours.size() == 1)
+				fill_path(dl, contours[0], fill, !has_stroke);
+			else if (has_fill)
+			{
+				// holes are reached by a cut which takes no room
+				drawing::Path path;
+				path.even_odd = true;
+				for (const auto& c : contours)
+				{
+					path.contours.emplace_back();
+					for (const ImVec2& q : c)
+						path.contours.back().points.push_back({ q.x, q.y });
+				}
+				for (const drawing::Outline& o : drawing::outlines(path))
+				{
+					std::vector<ImVec2> q;
+					for (const drawing::Vec& v : o.points)
+						q.push_back(ImVec2((float)v.x, (float)v.y));
+					fill_path(dl, q, fill, false);
+				}
+			}
 			if (has_stroke)
-				stroke_path(dl, pts, s.closed, stroke, w, s.dash);
+				for (const auto& c : contours)
+					stroke_path(dl, c, true, stroke, w, s.dash);
 			break;
 		}
 		default:

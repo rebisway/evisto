@@ -91,6 +91,7 @@ namespace model
 			widget->target = value.str("target");
 			widget->tooltip = value.str("tooltip");
 			widget->focusable = value.flag("focus", true);
+			widget->id = std::max(0, (int)value.num("id", 0.0));
 			widget->group = std::max(0, (int)value.num("group", 0.0));
 			widget->read(value);
 			return widget;
@@ -116,6 +117,8 @@ namespace model
 			value.set("tooltip", tooltip);
 		if (!focusable)
 			value.set("focus", false);
+		if (id)
+			value.set("id", id);
 		if (group)
 			value.set("group", group);
 		write(value);
@@ -197,7 +200,20 @@ namespace model
 
 	static const char* shape_names[] = { "rectangle", "ellipse", "line", "arrow", "double_arrow",
 		"triangle", "diamond", "parallelogram", "trapezoid", "regular_polygon", "star", "cross", "block_arrow",
-		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace", "freehand" };
+		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace", "freehand", "connector" };
+	static const char* head_names[] = { "none", "triangle", "stealth", "open", "circle", "diamond", "bar" };
+	static const char* route_names[] = { "straight", "elbow", "curve" };
+	static const char* side_names[] = { "auto", "left", "right", "top", "bottom" };
+
+	// Value of an enumeration from its name, `fallback` when it is unknown
+	template <typename T, size_t N>
+	static T from_name(const char* (&names)[N], const std::string& name, T fallback)
+	{
+		for (size_t i = 0; i < N; i++)
+			if (name == names[i])
+				return (T)i;
+		return fallback;
+	}
 
 	static const char* dash_names[] = { "solid", "dashed", "dotted" };
 
@@ -209,6 +225,8 @@ namespace model
 	void ShapeWidget::set_kind(Kind k)
 	{
 		kind = k;
+		heads[0] = k == Kind::DoubleArrow ? Head::Triangle : Head::None;
+		heads[1] = k == Kind::DoubleArrow || k == Kind::Arrow || k == Kind::Connector ? Head::Triangle : Head::None;
 		switch (k)
 		{
 		case Kind::RegularPolygon: sides = 6; break;
@@ -250,6 +268,26 @@ namespace model
 		for (const json::Value& p : value.get("points").items)
 			if (p.items.size() == 2)
 				points.push_back({ (float)p.items[0].number, (float)p.items[1].number });
+		breaks.clear();
+		for (const json::Value& b : value.get("breaks").items)
+		{
+			// increasing, a contour being three points at least
+			const int at = (int)b.number, last = breaks.empty() ? 0 : breaks.back();
+			if (at >= last + 3 && at + 3 <= (int)points.size())
+				breaks.push_back(at);
+		}
+		heads[0] = from_name(head_names, value.str("head_start"), heads[0]);
+		heads[1] = from_name(head_names, value.str("head_end"), heads[1]);
+		head_size = std::clamp((float)value.num("head_size", head_size), 0.1f, 20.0f);
+		route = from_name(route_names, value.str("route"), route);
+		const char* keys[2] = { "from", "to" };
+		for (int i = 0; i < 2; i++)
+		{
+			const json::Value& e = value.get(keys[i]);
+			ends[i].id = (int)e.num("id", 0.0);
+			ends[i].side = from_name(side_names, e.str("side"), Side::Auto);
+			ends[i].at = { (float)e.num("x", 0.0), (float)e.num("y", 0.0) };
+		}
 	}
 
 	void ShapeWidget::write(json::Value& value) const
@@ -266,6 +304,28 @@ namespace model
 			for (const Point& p : points)
 				list.add(json::Value::array().add(json::Value::of(std::round(p.x * 10000.0) / 10000.0)).add(json::Value::of(std::round(p.y * 10000.0) / 10000.0)));
 			value.set("closed", closed).set("smooth", smooth).set("points", std::move(list));
+			if (!breaks.empty())
+			{
+				json::Value starts = json::Value::array();
+				for (int b : breaks)
+					starts.add(json::Value::of((double)b));
+				value.set("breaks", std::move(starts));
+			}
+		}
+		if (has_heads())
+			value.set("head_start", head_names[(int)heads[0]]).set("head_end", head_names[(int)heads[1]]).set("head_size", head_size);
+		if (kind == Kind::Connector)
+		{
+			value.set("route", route_names[(int)route]);
+			const char* keys[2] = { "from", "to" };
+			for (int i = 0; i < 2; i++)
+			{
+				json::Value e = json::Value::object();
+				if (ends[i].id)
+					e.set("id", ends[i].id).set("side", side_names[(int)ends[i].side]);
+				e.set("x", ends[i].at.x).set("y", ends[i].at.y);
+				value.set(keys[i], std::move(e));
+			}
 		}
 	}
 	// ---- Script ----

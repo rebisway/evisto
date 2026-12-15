@@ -16,4 +16,7 @@ namespace view
 	// Curve through the points (centripetal Catmull-Rom: no loop nor cusp between two points), as a polyline.
 	// `starts`, when given, receives the index in the result of each of the points.
 	std::vector<ImVec2> smoothed(const std::vector<ImVec2>& points, bool closed, std::vector<int>* starts = nullptr);
+
+	// Closed contours of a free shape, the ones after the first starting at the indices `breaks`; curves when `smooth`
+	std::vector<std::vector<ImVec2>> split_contours(const std::vector<ImVec2>& points, const std::vector<int>& breaks, bool smooth);
 }

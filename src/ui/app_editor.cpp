@@ -4,6 +4,7 @@
 
 #include "ui/app.h"
 #include "view/path.h"
+#include "view/shapes.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -166,7 +167,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _code_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Panel ----
@@ -270,6 +271,8 @@ namespace ui
 				set_tool(Tool::Curve);
 			if (ImGui::MenuItem(TR("SHAPE_PEN")))
 				set_tool(Tool::Pen);
+			if (ImGui::MenuItem(TR("SHAPE_CONNECTOR")))
+				set_tool(Tool::Connector);
 			ImGui::EndPopup();
 		}
 		ImGui::SameLine();
@@ -289,7 +292,9 @@ namespace ui
 		ImGui::PopStyleColor();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_PEN_TIP"));
-		if (_tool != Tool::None)
+		if (_tool == Tool::Connector)
+			ImGui::TextWrapped("%s", TR("CONNECTOR_HELP"));
+		else if (_tool != Tool::None)
 		{
 			ImGui::SameLine();
 			color_edit("##pen_color", _pen_color, ImGuiColorEditFlags_NoInputs);
@@ -438,6 +443,7 @@ namespace ui
 		if (!_show_widget)
 			return;
 		model::Widget* widget = selected_widget();
+		model::Slide* slide = _slide >= 0 && _slide < (int)_presentation.slides.size() ? &_presentation.slides[_slide] : nullptr;
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		if (_prefs.widget_docked)
 		{
@@ -466,22 +472,27 @@ namespace ui
 			{
 				if (widget)
 					widget_properties(*widget);
+				else if (slide)
+					slide_properties(*slide);
 				else
-					ImGui::TextDisabled("%s", TR("MSG_SELECT_WIDGET"));
+					ImGui::TextDisabled("%s", TR("MSG_SELECT_SLIDE"));
 			}
 			ImGui::EndChild();
 			ImGui::End();
 			return;
 		}
-		if (!widget)
+		if (!slide)
 			return;
 		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - 20.0f, vp->WorkPos.y + 20.0f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
 		ImGui::SetNextWindowSize(ImVec2(440.0f, 560.0f), ImGuiCond_FirstUseEver);
-		const std::string title = std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type())) + "###widget";
+		const std::string title = properties_title() + "###widget";
 		if (ImGui::Begin(title.c_str(), &_show_widget))
 		{
 			widget_header(false);
-			widget_properties(*widget);
+			if (widget)
+				widget_properties(*widget);
+			else
+				slide_properties(*slide);
 		}
 		ImGui::End();
 	}
@@ -493,13 +504,53 @@ namespace ui
 		return std::min(_prefs.widget_width, ImGui::GetMainViewport()->WorkSize.x * 0.4f);
 	}
 
+	std::string App::properties_title()
+	{
+		if (const model::Widget* widget = selected_widget())
+			return std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type()));
+		return _slide < 0 ? std::string(TR("PANEL_PROPERTIES")) : std::string(TR("DLG_SLIDE")) + " " + std::to_string(_slide + 1);
+	}
+
+	void App::toggle_properties()
+	{
+		_show_widget = !(_editing && _show_widget);
+		if (_show_widget)
+			_editing = true;
+	}
+
+	void App::slide_properties(model::Slide& slide)
+	{
+		if (!w::begin_form("##slide_properties", 130.0f))
+			return;
+		w::row(TR("PROP_TITLE"));
+		if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
+			touch();
+		if (_presentation.layout == model::LayoutKind::Free && slide.placed)
+		{
+			w::row("X");
+			if (number("##x", slide.x, 1.0f, -1e6, 1e6)) touch();
+			w::row("Y");
+			if (number("##y", slide.y, 1.0f, -1e6, 1e6)) touch();
+		}
+		w::row(TR("PROP_TRANSITION"));
+		if (transition_combo("##transition", slide.transition, true))
+			touch();
+		w::row(TR("PROP_NOTES"));
+		const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ImGui::GetTextLineHeight() * 8.0f);
+		if (_slide_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
+			touch();
+		w::end_form();
+		// shape, colour and size are common to all the slides
+		if (ImGui::Button(TR("MENU_PROPERTIES"), ImVec2(-FLT_MIN, 0.0f)))
+			_show_properties = true;
+	}
+
 	void App::widget_header(bool docked)
 	{
-		const model::Widget* widget = selected_widget();
 		if (docked)
 		{
 			ImGui::AlignTextToFramePadding();
-			ImGui::TextUnformatted(widget ? (std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type()))).c_str() : TR("DLG_WIDGET"));
+			ImGui::TextUnformatted(properties_title().c_str());
 			ImGui::SameLine();
 		}
 		// right: the arrow docks the properties on the right or frees them; the docked panel has its close button
@@ -529,6 +580,7 @@ namespace ui
 		if (w::begin_form("##frame", 130.0f))
 		{
 			model::Rect& f = widget->frame;
+			ImGui::BeginDisabled(model::is_connector(*widget));		// its ends decide
 			w::row("X");
 			if (number("##x", f.x, 1.0f, -1e5, 1e5)) touch();
 			w::row("Y");
@@ -540,6 +592,7 @@ namespace ui
 			w::row(TR("PROP_ANGLE"));
 			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
 				touch();
+			ImGui::EndDisabled();
 
 			bool split = false;
 			switch (widget->type())
@@ -611,7 +664,7 @@ namespace ui
 				w::row(TR("PROP_SHAPE"));
 				ImGui::SetNextItemWidth(-FLT_MIN);
 				// a free shape keeps its kind: its points make no other shape
-				ImGui::BeginDisabled(s.kind == Kind::Freehand);
+				ImGui::BeginDisabled(s.kind == Kind::Freehand || s.kind == Kind::Connector);
 				if (ImGui::BeginCombo("##shape_kind", TR(shape_key(s.kind).c_str()), ImGuiComboFlags_HeightLargest))
 				{
 					Kind kind = s.kind;
@@ -690,6 +743,52 @@ namespace ui
 				ImGui::SetNextItemWidth(-FLT_MIN);
 				if (ImGui::Combo("##dash", &dash, dashes, IM_ARRAYSIZE(dashes)))
 					s.dash = (model::ShapeWidget::Dash)dash, touch();
+				if (s.kind == Kind::Connector)
+				{
+					w::row(TR("PROP_ROUTE"));
+					const std::vector<std::string> routes = { TR("ROUTE_STRAIGHT"), TR("ROUTE_ELBOW"), TR("ROUTE_CURVE") };
+					int route = (int)s.route;
+					if (w::combo("##route", routes, route))
+						s.route = (model::ShapeWidget::Route)route, touch();
+				}
+				if (s.has_heads())
+				{
+					const std::vector<std::string> names = { TR("HEAD_NONE"), TR("HEAD_TRIANGLE"), TR("HEAD_STEALTH"), TR("HEAD_OPEN"), TR("HEAD_CIRCLE"), TR("HEAD_DIAMOND"), TR("HEAD_BAR") };
+					bool changed = false;
+					for (int i = 0; i < 2; i++)
+					{
+						w::row(TR(i == 0 ? "PROP_HEAD_START" : "PROP_HEAD_END"));
+						int head = (int)s.heads[i];
+						if (w::combo(i == 0 ? "##head0" : "##head1", names, head))
+							s.heads[i] = (model::ShapeWidget::Head)head, changed = true;
+					}
+					if (s.heads[0] != model::ShapeWidget::Head::None || s.heads[1] != model::ShapeWidget::Head::None)
+					{
+						w::row(TR("PROP_HEAD_SIZE"));
+						changed |= number("##head_size", s.head_size, 0.01f, 0.1, 20.0, "%.2f", "x");
+					}
+					if (changed)
+					{
+						// the frame cuts what goes beyond it once it is turned
+						const model::Rect f = s.frame;
+						const float least = view::head_width(s, s.stroke_width);
+						if (s.kind == Kind::Freehand)
+							fit_points(s, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), local_points(s));
+						else if (s.kind != Kind::Connector && f.h < least)
+							s.frame.y -= (least - f.h) * 0.5f, s.frame.h = least;
+						touch();
+					}
+				}
+				if (s.is_closed())
+				{
+					w::row(TR("PROP_GROW"));
+					number("##grow", _grow_by, 0.5f, -2000.0, 2000.0, "%.0f");
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("PROP_GROW_TIP"));
+					w::row("");
+					if (ImGui::Button(TR("BTN_GROW"), ImVec2(-FLT_MIN, 0.0f)))
+						grow_shape(s, _grow_by);
+				}
 				if (s.kind == Kind::Rectangle || s.kind == Kind::Bubble)
 				{
 					w::row(TR("PROP_RADIUS"));
@@ -1020,7 +1119,7 @@ namespace ui
 		auto set_cursor = [](int edges) {
 			if (edges == Move)
 				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
-			else if (edges == Rotate)
+			else if (edges == Rotate || edges == EndGrab)
 				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 			else if (edges == (Left | Top) || edges == (Right | Bottom))
 				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNWSE);
@@ -1085,6 +1184,12 @@ namespace ui
 			if (!s.placed || x != s.x || y != s.y)
 				s.x = x, s.y = y, s.placed = true, touch();
 			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			return true;
+		}
+
+		if (_grab == EndGrab)
+		{
+			drag_end();
 			return true;
 		}
 
@@ -1182,7 +1287,15 @@ namespace ui
 					edges = Move, over = i;
 			}
 		}
-		else if (model::Widget* widget = selected_widget())
+		else if (model::Widget* widget = selected_widget(); widget && model::is_connector(*widget))
+		{
+			const int end = end_handle(static_cast<model::ShapeWidget&>(*widget), io.MousePos);
+			if (end >= 0)
+				_connector_end = end, edges = EndGrab;
+			else if (_layout.widget_at(_presentation, _slide, _camera.to_world(io.MousePos)) == _widget)
+				edges = Move;
+		}
+		else if (widget)
 		{
 			const ImVec2 m = io.MousePos;
 			const ImVec2 knob = knob_position(*widget);
@@ -1272,6 +1385,7 @@ namespace ui
 	{
 		draw_stroke(dl);
 		draw_guides(dl);
+		draw_targets(dl);
 		model::Widget* widget = selected_widget();
 		// the slide: an outline just outside its edge, fainter when the selection is one of its widgets
 		if (_editing && _slide >= 0 && _slide < (int)_layout.centers.size())
@@ -1313,6 +1427,11 @@ namespace ui
 					p = _camera.to_screen(p);
 				dl->AddPolyline(k, 4, selection_color, ImDrawFlags_Closed, 1.5f);
 			}
+			return;
+		}
+		if (model::is_connector(*widget))
+		{
+			draw_connector(dl, static_cast<const model::ShapeWidget&>(*widget));
 			return;
 		}
 		_layout.widget_corners(_slide, *widget, k);

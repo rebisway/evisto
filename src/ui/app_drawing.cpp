@@ -62,6 +62,24 @@ namespace ui
 		return true;
 	}
 
+	bool App::is_svg(const std::string& text)
+	{
+		// its element comes first, or after a declaration, a document type and comments
+		const size_t start = text.find_first_not_of(" \t\r\n\xEF\xBB\xBF"), svg = text.find("<svg");
+		return start != std::string::npos && svg != std::string::npos && (svg == start || text.compare(start, 2, "<?") == 0 || text.compare(start, 2, "<!") == 0);
+	}
+
+	void App::paste_svg(const std::string& code)
+	{
+		const std::string file = platform::combine(new_work_folder(), "drawing.svg");
+		if (!platform::write_text(file, code))
+		{
+			status(i18n::fmt(TR("MSG_IMPORT_FAILED"), file.c_str()), true);
+			return;
+		}
+		add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, file);
+	}
+
 	void App::split_drawing()
 	{
 		model::Widget* selected = selected_widget();

@@ -43,7 +43,7 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 - **Menu bar**: File, Edit, View, Help.
 - **Bar of icons** (View > Bar of icons): new, open, save, undo, redo, creation mode, overview, previous, next, zoom out, zoom in, presenter screen, theme (moon, half disc, sun: a click goes to the next theme), log, preferences. Each icon gives its key in its tooltip.
 - **The view**: the presentation itself, on the background colour of the preferences.
-- **Panel of the creation mode** on the left (Ctrl+E), and the **properties of the selected widget**, docked on the right. The arrow at the top of the panel frees them in a window or docks them again; its left edge resizes it.
+- **Panel of the creation mode** on the left (Ctrl+E), and the **properties** of the selected widget, or of the slide when no widget is selected, docked on the right (**View > Properties**, **F4** or right click). The arrow at the top of the panel frees them in a window or docks them again; its left edge resizes it.
 - **Log** (Ctrl+L): messages of Evisto, of the scripts and errors. The arrow on its right docks it at the bottom of the window or frees it as a window; its top edge resizes the docked panel. **Clear**, a filter, and *Errors and warnings only*.
 - **Status line** at the bottom left: the result of the last action.
 
@@ -150,6 +150,12 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 
 **Text**: written in the centre of the closed shapes, with its size and colour; it wraps by itself. For bold text, lists or images, put a text widget over the shape instead.
 
+**Heads** (lines, arrows, connectors, open free shapes): one at the start, one at the end: triangle, stealth, open, circle, diamond, bar or none; their size follows the width of the stroke.
+
+**Connector** (menu **+ Shape**): drag from a widget to another one; the line then follows both widgets when they move. Near the middle of a side (a white dot), the end is attached to that side, else it takes the best one; outside the widgets, it stays free. Drag an end to attach it elsewhere. **Connect**, in the right-click menu, joins the selected widgets, each to the next one. The path is straight, bent or curved.
+
+**Combine the shapes** (right click, several closed shapes selected): union, difference (the lowest one without the others), intersection, exclusion. The result is a free shape, which may have holes, with the look of the lowest one. **Offset the outline**, in the properties, grows a shape by a distance, or shrinks it when negative.
+
 **Convert to points** turns a polygon or an ellipse into a free shape of the same look, whose points are edited with the mouse.
 
 **Polygon and curve** (menu **+ Shape**): each click on the slide places a point. A double click or **Enter** finishes, a click on the first point closes the shape, **Backspace** removes the last point, **Escape** cancels. Properties: *Closed* (with a fill) and *Curve* (a curve goes through the points, else straight segments).
@@ -166,6 +172,8 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 - **DXF** (text, not binary): lines, polylines, circles, arcs, ellipses, splines, hatches, texts, blocks and dimensions, with the colours and the dashes of the layers. White becomes dark in the light theme. Pattern hatches are shown as a veil.
 
 Properties: **One colour** replaces all those of the drawing (ticked at once for an all black drawing, which would not be seen on a dark slide); **Thin lines** is the width of the lines that have none in the file.
+
+**SVG code**: copy `<svg ...>` code from an editor or a page, then **Ctrl+V** on a slide: it becomes a drawing, saved in `assets`.
 
 **Split into shapes** replaces the drawing by free shapes and texts, which can be edited one by one (400 at most). Gradients become plain colours. These elements are not steps of the talk; tick *Step of the talk* for those that should be.
 
@@ -276,6 +284,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Shift while turning | steps of 15° |
 | Delete | delete the selected widget (creation mode) |
 | Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Shift+S | new, open, save, save as |
+| F4 | properties of the widget or of the slide |
 | F5 / Shift+F5 | present full screen, from the start / from the current step |
 | Escape | leave the presentation, back to the creation mode |
 | Ctrl+E | creation mode |

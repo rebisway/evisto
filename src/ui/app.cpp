@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "view/connector.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -140,7 +141,10 @@ namespace ui
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
 		if (_changed && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+		{
+			route_connectors();
 			commit();
+		}
 		update_title();
 	}
 
@@ -159,6 +163,8 @@ namespace ui
 			_stop_presenting = false;
 			return;
 		}
+		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
+			toggle_properties();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F5))
 			start_presenting(true);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Shift | ImGuiKey_F5))
@@ -350,6 +356,8 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
 			ImGui::Separator();
+			if (ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _editing && _show_widget))
+				toggle_properties();
 			if (ImGui::MenuItem(TR("MENU_TOOLBAR"), nullptr, _prefs.show_toolbar))
 			{
 				_prefs.show_toolbar = !_prefs.show_toolbar;
@@ -415,6 +423,7 @@ namespace ui
 		}
 		refit(previous_size);
 		canvas_input();
+		route_connectors();
 		_camera.update(ImGui::GetTime());
 
 		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + height));
@@ -427,6 +436,12 @@ namespace ui
 		if (_editing || _grab)
 			draw_selection(dl);
 		dl->PopClipRect();
+	}
+
+	void App::route_connectors()
+	{
+		for (model::Slide& slide : _presentation.slides)
+			view::route_connectors(slide);
 	}
 
 	ImVec2 App::view_center() const
@@ -1321,7 +1336,7 @@ namespace ui
 				auto shape = std::make_unique<model::ShapeWidget>();
 				for (int k = 0; k <= (int)model::ShapeWidget::Kind::Freehand; k++)
 					if (args[2] == model::ShapeWidget::kind_name((model::ShapeWidget::Kind)k))
-						shape->kind = (model::ShapeWidget::Kind)k;
+						shape->set_kind((model::ShapeWidget::Kind)k);
 				shape->frame = { (float)std::atof(args[3].c_str()), (float)std::atof(args[4].c_str()), (float)std::atof(args[5].c_str()), (float)std::atof(args[6].c_str()) };
 				if (args.size() > 7)
 					shape->angle = (float)std::atof(args[7].c_str());
@@ -1401,6 +1416,27 @@ namespace ui
 			io.AddMouseButtonEvent(ImGuiMouseButton_Left, arg == "left");
 			io.AddMouseButtonEvent(ImGuiMouseButton_Right, arg == "right");
 		}
+		else if (name == "combine")
+			combine_selection((view::Boolean)std::clamp(std::atoi(arg.c_str()), 0, 3));
+		else if (name == "grow" && selected_shapes().size() == 1)
+			grow_shape(static_cast<model::ShapeWidget&>(*selected_widget()), (float)std::atof(arg.c_str()));
+		else if (name == "connect" && !selection().empty())
+			connect_selection();
+		else if ((name == "route" || name == "heads") && selected_widget() && selected_widget()->type() == model::WidgetType::Shape)
+		{
+			for (int i : selection())
+				if (auto& w = *_presentation.slides[_slide].widgets[i]; w.type() == model::WidgetType::Shape)
+				{
+					auto& s = static_cast<model::ShapeWidget&>(w);
+					if (name == "route")
+						s.route = (model::ShapeWidget::Route)std::clamp(std::atoi(arg.c_str()), 0, 2);
+					else if (args.size() > 2)
+						s.heads[0] = (model::ShapeWidget::Head)std::clamp(std::atoi(arg.c_str()), 0, 6), s.heads[1] = (model::ShapeWidget::Head)std::clamp(std::atoi(args[2].c_str()), 0, 6);
+				}
+			touch();
+		}
+		else if (name == "connector")
+			set_tool(Tool::Connector);
 		else if (name == "align")
 			align_selection((Align)std::clamp(std::atoi(arg.c_str()), 0, 7));
 		else if (name == "order")
@@ -1408,7 +1444,7 @@ namespace ui
 		else if (name == "edittext")
 			edit_inline();
 		else if (name == "widget")
-			_show_widget = !_show_widget;
+			toggle_properties();
 		else if (name == "undo")
 			undo();
 		else if (name == "redo")

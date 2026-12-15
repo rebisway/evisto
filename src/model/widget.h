@@ -56,6 +56,7 @@ namespace model
 		// Url: address; File: path, relative to the folder of the presentation or absolute; Command: command line,
 		// run in the folder of the presentation
 		std::string target;
+		int id = 0;									// names the widget in its slide once a connector is attached to it; 0 = none
 		int group = 0;								// widgets of a slide with the same number are selected and moved together; 0 = none
 		std::string tooltip;						// shown when the mouse rests on the widget; empty = none
 		// false: not a step of the talk (a title, a decoration): the arrows skip it and a click on it frames its slide
@@ -132,13 +133,14 @@ namespace model
 			Rectangle, Ellipse, Line, Arrow, DoubleArrow,
 			Triangle, Diamond, Parallelogram, Trapezoid, RegularPolygon, Star, Cross, BlockArrow,
 			BlockDoubleArrow, Chevron, Bubble, Cloud, Heart, Cylinder, Brace,
-			Freehand						// last: it is drawn by hand, not picked
+			Freehand,						// from here: drawn on the slide, not picked
+			Connector
 		};
 		WidgetType type() const override { return WidgetType::Shape; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ShapeWidget>(*this); }
 		static const char* kind_name(Kind k);
 		// Has an inside to fill
-		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace; }
+		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Connector && kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace; }
 		// Takes another kind, with its usual proportions
 		void set_kind(Kind k);
 
@@ -159,11 +161,35 @@ namespace model
 		std::vector<Point> points;					// free shape, as fractions of the frame
 		bool closed = false;						// free shape: the last point joins the first one, with a fill
 		bool smooth = false;						// free shape: a curve through the points, else straight segments
+		std::vector<int> breaks;					// closed free shape with holes or separate parts: where its other contours start in points
+
+		// What ends a line: an arrow, a connector or an open free shape
+		enum class Head { None, Triangle, Stealth, Open, Circle, Diamond, Bar };
+		Head heads[2] = { Head::None, Head::None };	// at the start, at the end
+		float head_size = 1.0f;						// 1 = in proportion to the stroke
+		bool has_heads() const { return kind == Kind::Line || kind == Kind::Arrow || kind == Kind::DoubleArrow || kind == Kind::Connector || (kind == Kind::Freehand && !closed); }
+
+		// Connector: its points and its frame are computed from its ends (see view/connector.h)
+		enum class Route { Straight, Elbow, Curve };
+		enum class Side { Auto, Left, Right, Top, Bottom };
+		struct End
+		{
+			int id = 0;								// of the widget it is attached to; 0 = free, at its place
+			Side side = Side::Auto;
+			Point at;								// slide units
+		};
+		Route route = Route::Straight;
+		End ends[2];
 
 	protected:
 		void read(const json::Value& value) override;
 		void write(json::Value& value) const override;
 	};
+	inline bool is_connector(const Widget& w)
+	{
+		return w.type() == WidgetType::Shape && static_cast<const ShapeWidget&>(w).kind == ShapeWidget::Kind::Connector;
+	}
+
 	// Python code drawing live controls and plots in the slide (see script/pyscript.h)
 	class ScriptWidget : public Widget
 	{

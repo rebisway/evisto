@@ -22,10 +22,14 @@ namespace ui
 	void App::fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points)
 	{
 		// a curve goes beyond its points: the frame holds what is drawn, with the width of the stroke
-		const float pad = std::max(shape.stroke_width * 0.5f, 5.0f);
+		const float pad = std::max(shape.stroke_width * 0.5f + view::head_width(shape, shape.stroke_width) * 0.5f, 5.0f);
 		ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
-		for (const ImVec2& p : shape.smooth ? view::smoothed(points, shape.closed) : points)
-			lo = ImVec2(std::min(lo.x, p.x), std::min(lo.y, p.y)), hi = ImVec2(std::max(hi.x, p.x), std::max(hi.y, p.y));
+		if (!shape.closed)
+			shape.breaks.clear();
+		for (const auto& contour : shape.closed ? view::split_contours(points, shape.breaks, shape.smooth)
+			: std::vector<std::vector<ImVec2>>{ shape.smooth ? view::smoothed(points, false) : points })
+			for (const ImVec2& p : contour)
+				lo = ImVec2(std::min(lo.x, p.x), std::min(lo.y, p.y)), hi = ImVec2(std::max(hi.x, p.x), std::max(hi.y, p.y));
 		lo = ImVec2(lo.x - pad, lo.y - pad), hi = ImVec2(hi.x + pad, hi.y + pad);
 		const float w = hi.x - lo.x, h = hi.y - lo.y;
 		// the frame turns around its own centre, which follows the points
@@ -100,7 +104,7 @@ namespace ui
 			_stroke.clear();
 			return false;
 		}
-		return _tool == Tool::Pen ? pen_input() : path_input();
+		return _tool == Tool::Pen ? pen_input() : _tool == Tool::Connector ? connector_input() : path_input();
 	}
 
 	bool App::pen_input()
@@ -269,27 +273,40 @@ namespace ui
 			return _camera.to_screen(ImVec2(c.x + d.x, c.y + d.y));
 		};
 		const std::vector<ImVec2> local = local_points(shape);
-		const int n = (int)local.size(), segments = shape.closed ? n : n - 1;
 		points.clear(), middles.clear();
 		for (const ImVec2& p : local)
 			points.push_back(screen(p));
-		std::vector<int> starts;
-		const std::vector<ImVec2> curve = shape.smooth ? view::smoothed(local, shape.closed, &starts) : std::vector<ImVec2>();
-		for (int i = 0; i < segments; i++)
+		for (const auto& contour : shape.closed ? view::split_contours(local, shape.breaks, false) : std::vector<std::vector<ImVec2>>{ local })
 		{
-			const ImVec2 a = local[i], b = local[(i + 1) % n];
-			if (!shape.smooth)
-				middles.push_back(screen(ImVec2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f)));
-			else
-				middles.push_back(screen(curve[(starts[i] + (i + 1 < (int)starts.size() ? starts[i + 1] : (int)curve.size())) / 2]));
+			const int n = (int)contour.size(), segments = shape.closed ? n : n - 1;
+			std::vector<int> starts;
+			const std::vector<ImVec2> curve = shape.smooth ? view::smoothed(contour, shape.closed, &starts) : std::vector<ImVec2>();
+			for (int i = 0; i < segments; i++)
+			{
+				const ImVec2 a = contour[i], b = contour[(i + 1) % n];
+				if (!shape.smooth)
+					middles.push_back(screen(ImVec2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f)));
+				else
+					middles.push_back(screen(curve[(starts[i] + (i + 1 < (int)starts.size() ? starts[i + 1] : (int)curve.size())) / 2]));
+			}
 		}
 	}
 
 	// A new point is offered between two points far enough from each other on the screen
-	static bool has_middle(const std::vector<ImVec2>& points, size_t i)
+	static bool has_middle(const std::vector<ImVec2>& points, const std::vector<int>& breaks, size_t i)
 	{
-		return distance(points[i], points[(i + 1) % points.size()]) >= 36.0f;
+		const auto after = std::upper_bound(breaks.begin(), breaks.end(), (int)i);
+		const size_t start = after == breaks.begin() ? 0 : (size_t)*(after - 1), end = after == breaks.end() ? points.size() : (size_t)*after;
+		return distance(points[i], points[i + 1 < end ? i + 1 : start]) >= 36.0f;
 	}
+
+	// Number of points of the contour of a point
+	static size_t contour_size(const model::ShapeWidget& shape, int point)
+	{
+		const auto after = std::upper_bound(shape.breaks.begin(), shape.breaks.end(), point);
+		return (after == shape.breaks.end() ? shape.points.size() : (size_t)*after) - (after == shape.breaks.begin() ? 0 : (size_t)*(after - 1));
+	}
+
 
 	bool App::points_input()
 	{
@@ -331,8 +348,10 @@ namespace ui
 				return false;
 			}
 			// a shape keeps what it needs to be seen
-			if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && _point >= 0 && local.size() > (shape->closed ? 3u : 2u))
+			if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && _point >= 0 && contour_size(*shape, _point) > (shape->closed ? 3u : 2u))
 			{
+				for (int& b : shape->breaks)
+					b -= b > _point;
 				local.erase(local.begin() + _point);
 				_point = -1;
 				fit_points(*shape, center, local);
@@ -353,7 +372,7 @@ namespace ui
 				best = d, point = (int)i;
 		if (point < 0)
 			for (size_t i = 0; i < middles.size(); i++)
-				if (const float d = distance(middles[i], io.MousePos); d <= best && has_middle(points, i))
+				if (const float d = distance(middles[i], io.MousePos); d <= best && has_middle(points, shape->breaks, i))
 					best = d, middle = (int)i;
 		if (point < 0 && middle < 0)
 			return false;
@@ -363,6 +382,9 @@ namespace ui
 		if (point < 0)
 		{
 			point = middle + 1;
+			// the last segment of a contour: the point goes at its end, before the next contour
+			for (int& b : shape->breaks)
+				b += b >= point;
 			local.insert(local.begin() + point, mouse);
 			fit_points(*shape, center, local);
 			touch();
@@ -382,7 +404,7 @@ namespace ui
 		point_handles(*edited_points(), points, middles);
 		const ImU32 color = IM_COL32(90, 160, 255, 255);
 		for (size_t i = 0; i < middles.size(); i++)
-			if (has_middle(points, i))
+			if (has_middle(points, edited_points()->breaks, i))
 			{
 				dl->AddCircleFilled(middles[i], 3.5f, IM_COL32(20, 24, 32, 200));
 				dl->AddCircle(middles[i], 3.5f, color, 0, 1.5f);

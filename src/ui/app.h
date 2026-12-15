@@ -18,6 +18,8 @@
 #include "view/renderer.h"
 #include "view/textures.h"
 #include "view/layout.h"
+#include "view/polygon.h"
+#include <array>
 #include <map>
 #include <memory>
 #include <string>
@@ -39,6 +41,7 @@ namespace ui
 		// | prefs | lang CODE | dump | overview | view CX CY SCALE | zoom FACTOR | next | prev | goto SLIDE [WIDGET]
 		// | edit (creation mode on/off) | select SLIDE [WIDGET] | widget (properties window) | undo | redo
 		// | selectmany SLIDE WIDGET... | hold ctrl|shift|left|right|none (kept down for the next commands) | edittext
+		// | combine 0..3 (see view::Boolean) | grow DISTANCE | connect (the selection) | route 0..2 | heads START END | connector (tool)
 		// | align 0..7 | order 0..3 (of the selection, see Align and Order)
 		// | editgrab (the next drags act as Ctrl+Shift drags) | presenter (presenter screen on/off)
 		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
@@ -126,7 +129,10 @@ namespace ui
 		// Left panel: slides, then the widgets of the selected slide
 		void editor_panel();
 		// Properties of the selected widget, by type
-		void widget_window();							// properties of the selected widget: docked on the right, or free
+		void widget_window();							// properties of the selected widget, or of the slide: docked on the right, or free
+		void slide_properties(model::Slide& slide);
+		std::string properties_title();
+		void toggle_properties();						// shown in creation mode only, which it starts
 		void widget_header(bool docked);				// its button to dock or free it
 		void widget_properties(model::Widget& widget);
 		float widget_dock_width() const;				// 0 when it is not docked or not shown
@@ -174,6 +180,7 @@ namespace ui
 		// Widgets that follow the mouse, and their frames at the press
 		std::vector<int> _grab_list;
 		std::vector<model::Rect> _grab_frames;
+		std::vector<std::array<model::Point, 2>> _grab_ends;	// of the connectors among them
 		void begin_widget_grab();
 		void move_grabbed(float dx, float dy);
 		// Line shown while a moved edge is on it: axis 0 = vertical, at x = `at`
@@ -207,7 +214,7 @@ namespace ui
 		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle,
 			const std::string& file = "");
 		// Tools of the creation mode which draw a free shape on a slide: a drag of the pen, or a click for each point
-		enum class Tool { None, Pen, Polygon, Curve };
+		enum class Tool { None, Pen, Polygon, Curve, Connector };
 		Tool _tool = Tool::None;
 		uint32_t _pen_color = 0xFFC84AFF;
 		float _pen_width = 10.0f;					// slide units
@@ -245,6 +252,29 @@ namespace ui
 		void convert_to_points(model::ShapeWidget& shape);
 		// Gives a free shape its points, in its axes and from `center` (slide), and the frame that holds them
 		static void fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points);
+
+		// ---- Operations on shapes, connectors (app_shapes.cpp) ----
+		std::vector<int> selected_shapes() const;		// the closed ones of the selection
+		// The selected shapes become one, in place of the lowest
+		void combine_selection(view::Boolean operation);
+		void grow_shape(model::ShapeWidget& shape, float by);	// shrinks when negative
+		// Makes it a free shape of these contours (slide units)
+		static void set_contours(model::ShapeWidget& shape, const view::Contours& contours);
+		float _grow_by = 20.0f;
+		// Number naming a widget, given when it has none
+		int widget_id(int slide, int widget);
+		void connect_selection();						// each selected widget to the next one
+		model::ShapeWidget::End end_at(int slide, const ImVec2& world);
+		bool connector_input();							// the tool: a press starts a connector
+		void drag_end();
+		int end_handle(const model::ShapeWidget& connector, const ImVec2& screen) const;	// 0, 1, or -1
+		void draw_connector(ImDrawList* dl, const model::ShapeWidget& connector) const;
+		void draw_targets(ImDrawList* dl) const;		// where the widget under the mouse can be attached
+		static void shift_widget(model::Widget& w, float dx, float dy);
+		void route_connectors();						// after any change of the widgets they follow (app.cpp)
+		int _connector_end = 0;							// end that follows the mouse
+		bool _connector_new = false;
+
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
 		std::string import_image();
 		// Undo history: snapshots of the presentation as JSON. A change is recorded once no field is being edited, so a drag
@@ -338,6 +368,7 @@ namespace ui
 		static constexpr int Rotate = 32;
 		// Shift+drag from an empty place: a box that selects the widgets inside
 		static constexpr int Marquee = 128;
+		static constexpr int EndGrab = 256;			// an end of a connector follows the mouse
 		ImVec2 _grab_slide{ 0.0f, 0.0f };			// centre of the slide when its grab began
 		ImVec2 _grab_mouse{ 0.0f, 0.0f };
 		model::Rect _grab_frame;
@@ -386,7 +417,7 @@ namespace ui
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
 		bool _presenter_failed = false;				// the second window could not be created: not retried
 		analysis::Checker _checker;
-		ProseField _markdown_field, _notes_field, _code_field;
+		ProseField _markdown_field, _notes_field, _slide_notes_field, _code_field;
 		bool text_editing() const;					// typing in a field: the shortcuts of the wheel and of the history are off
 
 		Pending _pending = Pending::None;
@@ -419,6 +450,9 @@ namespace ui
 		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame
 		// takes its proportions; false if cancelled or failed
 		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
+		// Code of a SVG drawing, copied from a text: it becomes a file of the assets and a new drawing on the slide
+		static bool is_svg(const std::string& text);
+		void paste_svg(const std::string& code);
 		// Replaces the selected drawing by one shape or text for each of its parts
 		void split_drawing();
 		// Is there a newer version? Asked in the background, never during a test script (app_tools.cpp)

@@ -43,7 +43,7 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 - **Barre de menus** : Fichier, Édition, Affichage, Aide.
 - **Barre d'icônes** (Affichage > Barre d'icônes) : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, précédent, suivant, zoom arrière, zoom avant, écran présentateur, thème (lune, demi-disque, soleil : un clic passe au thème suivant), journal, préférences. Chaque icône donne son raccourci dans son infobulle.
 - **La vue** : la présentation elle-même, sur la couleur de fond des préférences.
-- **Le panneau du mode création** à gauche (Ctrl+E), et les **propriétés du widget** sélectionné, ancrées à droite. La flèche en haut du panneau les libère dans une fenêtre ou les ancre à nouveau ; son bord gauche le redimensionne.
+- **Le panneau du mode création** à gauche (Ctrl+E), et les **propriétés** du widget sélectionné, ou de la diapo quand aucun widget ne l'est, ancrées à droite (**Affichage > Propriétés**, **F4** ou clic droit). La flèche en haut du panneau les libère dans une fenêtre ou les ancre à nouveau ; son bord gauche le redimensionne.
 - **Le journal** (Ctrl+L) : messages d'Evisto, des scripts et erreurs. La flèche à sa droite l'ancre en bas de la fenêtre ou le libère en fenêtre ; son bord haut redimensionne le panneau ancré. **Effacer**, un filtre, et *Erreurs et avertissements seulement*.
 - **La ligne d'état** en bas à gauche : le résultat de la dernière action.
 
@@ -150,6 +150,12 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 
 **Texte** : écrit au centre des formes fermées, avec sa taille et sa couleur ; il passe à la ligne tout seul. Pour du gras, des listes ou des images, posez plutôt un widget texte sur la forme.
 
+**Pointes** (lignes, flèches, connecteurs, formes libres ouvertes) : une au départ, une à l'arrivée, au choix : triangle, effilée, ouverte, rond, losange, barre ou aucune ; leur taille suit l'épaisseur du trait.
+
+**Connecteur** (menu **+ Forme**) : glissez d'un widget à un autre ; la ligne suit ensuite les deux widgets quand ils bougent. Près du milieu d'un côté (un point blanc), le bout s'attache à ce côté, sinon il choisit le meilleur ; hors d'un widget, il reste libre. Glissez un bout pour le rattacher ailleurs. **Relier**, au clic droit, joint les widgets sélectionnés, chacun au suivant. Tracé droit, coudé ou courbe.
+
+**Combiner les formes** (clic droit, plusieurs formes fermées sélectionnées) : union, différence (la plus basse moins les autres), intersection, exclusion. Le résultat est une forme libre, qui peut avoir des trous, avec l'aspect de la plus basse. **Décaler le contour**, dans les propriétés, agrandit une forme d'une distance, ou la réduit si elle est négative.
+
 **Convertir en points** transforme un polygone ou une ellipse en forme libre du même aspect, dont les points se modifient à la souris.
 
 **Polygone et courbe** (menu **+ Forme**) : chaque clic sur la diapo pose un point. Double clic ou **Entrée** termine, un clic sur le premier point ferme la forme, **Retour arrière** enlève le dernier point, **Échap** annule. Propriétés : *Fermée* (avec un remplissage) et *Courbe* (une courbe passe par les points, sinon des segments droits).
@@ -166,6 +172,8 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 - **DXF** (texte, pas binaire) : lignes, polylignes, cercles, arcs, ellipses, splines, hachures, textes, blocs et cotes, avec les couleurs et les pointillés des calques. Le blanc devient sombre dans le thème clair. Les hachures à motif sont montrées par un voile.
 
 Propriétés : **Une seule couleur** remplace toutes celles du dessin (cochée d'office pour un dessin tout noir, invisible sur une diapo sombre) ; **Traits fins** donne l'épaisseur des traits qui n'en ont pas dans le fichier.
+
+**Code SVG** : copiez du code `<svg ...>` depuis un éditeur ou une page, puis **Ctrl+V** sur une diapo : il devient un dessin, enregistré dans `assets`.
 
 **Séparer en formes** remplace le dessin par des formes libres et des textes, modifiables un par un (400 au plus). Les dégradés deviennent des couleurs unies. Ces éléments ne sont pas des étapes de l'exposé ; cochez *Étape de l'exposé* pour ceux qui doivent l'être.
 
@@ -276,6 +284,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Maj en tournant | pas de 15° |
 | Suppr | supprimer le widget sélectionné (mode création) |
 | Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Maj+S | nouveau, ouvrir, enregistrer, enregistrer sous |
+| F4 | propriétés du widget ou de la diapo |
 | F5 / Maj+F5 | présenter en plein écran, depuis le début / depuis l'étape courante |
 | Échap | quitter la présentation, retour au mode création |
 | Ctrl+E | mode création |
