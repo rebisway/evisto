@@ -450,11 +450,14 @@ namespace ui
 	{
 		const ImVec2 world = _camera.to_world(screen);
 		const int slide = _layout.slide_at(world);
+		// in creation mode a click only selects, the view stays in place; a double click frames
+		const bool select_only = _editing && ImGui::GetIO().MouseClickedLastCount[ImGuiMouseButton_Left] < 2;
 		if (slide < 0)
 		{
 			// outside the slides: no more focus, back to the whole view
 			_slide = _widget = -1;
-			overview(true);
+			if (!select_only)
+				overview(true);
 			return;
 		}
 		// Alt+click (AltGr too) on a linked widget follows its link instead of framing it
@@ -468,7 +471,10 @@ namespace ui
 		// a click on the media widget already in focus plays or pauses it
 		if (!_editing && widget >= 0 && slide == _slide && widget == _widget && media_toggle(*_presentation.slides[slide].widgets[widget]))
 			return;
-		go_to(slide, widget);
+		if (select_only)
+			_slide = slide, _widget = widget;
+		else
+			go_to(slide, widget);
 	}
 
 	bool App::draw_transition(ImDrawList* dl)

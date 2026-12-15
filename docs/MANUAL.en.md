@@ -77,6 +77,8 @@ The **panel** on the left holds:
 
 **On the view**:
 
+- a **click** selects a slide or a widget, the view stays in place; a click outside the slides clears the selection;
+- a **double click** frames the slide or the widget; outside the slides it shows the whole talk;
 - **drag** a widget to move it; drag an edge or a corner of the selected one to resize it;
 - the **knob** above the selected widget turns it; with **Shift**, by steps of 15°;
 - in the **Free** layout, drag a slide by its empty part to move it;
@@ -233,6 +235,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Home | overview |
 | Mouse wheel, + / - | zoom |
 | Click | frame a slide or a widget; outside the slides, the overview |
+| Click / double click in creation mode | select / frame |
 | Alt+click | follow the link of a widget |
 | Right-button drag | move the view |
 | Ctrl+Shift+drag | move a widget outside the creation mode |

@@ -77,6 +77,8 @@ Le **panneau** de gauche contient :
 
 **Sur la vue** :
 
+- un **clic** sélectionne une diapo ou un widget sans bouger la vue ; un clic hors des diapos ne sélectionne plus rien ;
+- un **double-clic** cadre la diapo ou le widget ; hors des diapos, il montre tout l'exposé ;
 - **glissez** un widget pour le déplacer ; glissez un bord ou un coin du widget sélectionné pour le redimensionner ;
 - la **poignée** au-dessus du widget sélectionné le fait tourner ; avec **Maj**, par pas de 15° ;
 - dans la mise en page **Libre**, glissez une diapo par sa partie vide pour la déplacer ;
@@ -233,6 +235,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Origine | vue d'ensemble |
 | Molette, + / - | zoom |
 | Clic | cadrer une diapo ou un widget ; hors des diapos, la vue d'ensemble |
+| Clic / double-clic en mode création | sélectionner / cadrer |
 | Alt+clic | suivre le lien d'un widget |
 | Glisser avec le bouton droit | déplacer la vue |
 | Ctrl+Maj+glisser | déplacer un widget hors du mode création |
