@@ -1,42 +1,29 @@
-# Tutorial: your first live scripts
+# Tutorial: bring a slide to life
 
 *Version française : [SCRIPT-TUTORIAL.fr.md](SCRIPT-TUTORIAL.fr.md).*
 
-In half an hour, this tutorial takes you from an empty slide to an animated plot that the audience can play with. Each step adds one idea. The full list of functions is in the [API reference](PYTHON-API.en.md); eleven finished scripts are in the presentation `samples/python-examples` (**File > Open**).
+In this tutorial you will build a button, a curve that moves, a quiz that fills in another slide, a triangle you can drag and a tiny game. Each step takes a few lines of Python and adds a single idea.
 
-You need Python 3.12 or later (python.org). The first start window of Evisto tells whether it was found.
+You need Python 3.12 or later, from [python.org](https://www.python.org). When you want more detail, the [API reference](PYTHON-API.en.md) describes every function.
 
-## 1. Add a script widget
+![The triangle from step 6, with a few more lines drawn on it](images/canvas.gif)
 
-1. Open or create a presentation, and press **Ctrl+E** for the creation mode.
-2. Select a slide in the list on the left.
-3. Click **+ Script**. A widget appears with a sample script: a slider, a check box and a moving sine.
-4. The window of the widget opens (later, a click on the widget in the **Widgets** list of the panel opens it again). The **Code** field holds the script; **Size** sets the size of its text.
+## 1. Add a script to a slide
 
-Change a number in the code: the widget runs the new code at once.
+1. Press **Ctrl+E** to enter creation mode and select a slide.
+2. Click **+ Script**. A small example appears on the slide, with a slider and a moving wave.
+3. Look at the **Code** field in the properties. Change a number: the slide follows immediately.
 
-## 2. Hello
-
-Replace the whole code by:
-
-```python
-def draw(ui):
-    ui.text("Hello from Python!")
-```
-
-`draw(ui)` is the only thing Evisto asks for. It is called at every frame (about 60 times a second) while the widget is on screen. Each call to a function of `ui` draws something now, under the previous one.
-
-Add a colour and a second line:
+Now replace all the code with this:
 
 ```python
 def draw(ui):
     ui.text("Hello from Python!", color="#FFC84A")
-    ui.text("This line is drawn again at every frame.")
 ```
 
-## 3. Keep a state: a button
+That is a complete script. Evisto calls `draw` about 60 times a second, and each `ui` function draws something, from top to bottom.
 
-Variables written at the top of the code keep their value from one frame to the next. To change one inside `draw`, declare it `global`.
+## 2. Make a button
 
 ```python
 clicks = 0
@@ -46,112 +33,151 @@ def draw(ui):
     if ui.button("Click me"):
         clicks += 1
     ui.same_line()
-    ui.text(f"{clicks} click(s)")
+    ui.text(f"{clicks} clicks")
 ```
 
-`ui.button` returns `True` on the frame of the click. `ui.same_line()` puts the next item on the same line.
+`clicks` lives outside `draw`, so it keeps its value from one frame to the next. The word `global` allows `draw` to change it.
 
-Leave the creation mode (**Ctrl+E**) to click: in creation mode a click selects and moves the widget instead.
+Press **Ctrl+E** to leave creation mode, then click the button.
 
-## 4. A value the audience sets: the slider
+## 3. Let the audience choose
 
-Controls return the value the user left in them. Store it back in your variable:
+Give a control its current value, and keep the one it returns:
 
 ```python
 speed = 1.0
 
 def draw(ui):
     global speed
-    speed = ui.slider("speed", speed, 0.0, 5.0)
-    ui.text(f"speed is {speed:.2f}")
+    speed = ui.slider("Speed", speed, 0.0, 5.0)
+    ui.text(f"Speed: {speed:.1f} km/h")
 ```
 
-The type of the value chooses the slider: `1.0` gives decimals, `1` gives whole numbers. The same pattern works for `ui.checkbox`, `ui.combo` and `ui.input`.
+Check boxes, lists, radio buttons and text fields all work this way.
 
-## 5. A plot
-
-`ui.plot(ys, xs)` draws a curve on the width of the widget:
+## 4. Draw a curve that moves
 
 ```python
 import math
 
-freq = 1.0
+frequency = 1.0
 
 def draw(ui):
-    global freq
-    freq = ui.slider("frequency", freq, 0.2, 5.0)
-    xs = [i / 50 * math.pi for i in range(101)]
-    ui.plot([math.sin(freq * x) for x in xs], xs)
-```
-
-The ranges follow the data. `height=0.3` makes the plot flatter, `color="#5AC85A"` changes its colour.
-
-For graduated axes, several series and a legend, open a chart and close it:
-
-```python
-def draw(ui):
-    if ui.begin_chart("Visitors", x_label="day"):
-        ui.bars("this week", [12, 19, 15, 24, 31])
-        ui.line("last week", [10, 14, 16, 18, 22], markers=True)
+    global frequency
+    frequency = ui.slider("Frequency", frequency, 0.2, 5.0)
+    xs = [i / 20 for i in range(127)]
+    if ui.begin_chart("Wave", y_range=(-1.2, 1.2)):
+        ui.line("sine", [math.sin(frequency * x + ui.time()) for x in xs], xs)
         ui.end_chart()
 ```
 
-`ui.scatter`, `ui.shade` and `ui.pie` complete the set. To show a video or play a sound, no script is needed: use **+ Video/sound** in creation mode.
+`ui.time()` counts the seconds: adding it to the formula sets the wave in motion. Replace `ui.line` with `ui.bars`, `ui.scatter` or `ui.shade` to see the other kinds of charts.
 
-## 6. Animate with time
+## 5. Fill in another slide
 
-`ui.time()` gives seconds. Put it in the formula and the curve moves:
+Here is a quiz with a single question:
+
+```python
+answer = -1
+
+def draw(ui):
+    global answer
+    answer = ui.radio("Which planet is the largest?", answer, ["Mars", "Jupiter", "Venus"])
+    if answer >= 0 and ui.button("Check"):
+        ui.shared["quiz"] = {"score": 1 if answer == 1 else 0}
+        ui.goto("Results")
+```
+
+`ui.shared` passes values to the rest of the presentation. Create a second slide called *Results* and write this in a text:
+
+```
+Your score: {{quiz.score|take the quiz first}}
+```
+
+Then add a shape that says *Well done!* and type `quiz.score >= 1` in its **Shown if** property. Answer the quiz: the score is filled in, and the shape appears only for the right answer.
+
+To keep the answers when the presentation is saved, use `ui.data` instead of `ui.shared`.
+
+![The quiz from the forms example](images/quiz.gif)
+
+## 6. Drag a triangle
+
+A canvas is a drawing area with its own coordinates:
 
 ```python
 import math
 
-freq = 1.0
-moving = True
+A, B, C = (-4, -3), (5, -3), (-1, 4)
 
 def draw(ui):
-    global freq, moving
-    freq = ui.slider("frequency", freq, 0.2, 5.0)
-    moving = ui.checkbox("animate", moving)
-    t = ui.time() if moving else 0.0
-    xs = [i / 50 * math.pi for i in range(101)]
-    ui.plot([math.sin(freq * x + t) for x in xs], xs, color="#FFC84A")
+    global A, B, C
+    ui.begin_canvas((-8, 8), (-6, 6), grid=True)
+    ui.polygon([A, B, C], fill="#5AA0FF40", color="#5AA0FF")
+    A = ui.point("A", A)
+    B = ui.point("B", B)
+    C = ui.point("C", C)
+    ui.end_canvas()
+    perimeter = math.dist(A, B) + math.dist(B, C) + math.dist(C, A)
+    ui.shared["perimeter"] = perimeter
 ```
 
-Keep `draw` light: it runs 60 times a second. Compute what does not change once, at the top of the code.
+`ui.point` returns the new position of a point when someone drags it. Everything else follows, because the drawing is redone at every frame. Write `{{perimeter:.1f}}` in a text to display the result.
 
-## 7. When something goes wrong
+## 7. Make a tiny game
 
-Make a mistake on purpose: write `ui.plot(ys)` with `ys` undefined. The widget turns into a red message with the Python traceback: the line and the name at fault. The same message is written once in the log (**Ctrl+L**). Fix the code: the script runs again at once.
+Catch the falling ball with the arrow keys:
 
-Three tools help to understand a script, in the **Test** section of its window (creation mode):
+```python
+import random
 
-- **`print()`** writes to the log, with the slide and the element in front. Print in a branch that does not run at every frame (after a click), or the log fills fast.
-- **Pause** freezes `ui.time()`: the animation stops on one picture while the controls keep working.
-- **Record a frame** records the next run of `draw` line by line. Move through the steps with the arrows: you see the line run and the value of each variable at that moment, locals in white, globals in grey.
+basket, ball, score = 0.0, [0.0, 10.0], 0
 
-## 8. Share it safely
+def draw(ui):
+    global basket, score
+    if ui.key_down("left"):
+        basket -= 12 * ui.dt()
+    if ui.key_down("right"):
+        basket += 12 * ui.dt()
+    ball[1] -= 6 * ui.dt()
+    if ball[1] < 0:
+        if abs(ball[0] - basket) < 1.5:
+            score += 1
+            ui.beep(880)
+        else:
+            score = 0
+            ui.beep(200, wave="square")
+        ball[:] = [random.uniform(-8, 8), 10.0]
+    ui.text(f"Score: {score}")
+    ui.begin_canvas((-10, 10), (-1, 10), background="#12151C")
+    ui.circle(ball, 0.4, fill="#FFC84A")
+    ui.segment((basket - 1.5, 0), (basket + 1.5, 0), width=10)
+    ui.end_canvas()
+```
 
-A script can do anything a program can do on a computer. When you open a presentation that holds scripts, Evisto keeps them disabled and shows them with what it finds risky: system modules, files, dynamic code. Your own scripts run without asking. To give a presentation to someone:
+`ui.dt()` is the time since the previous frame, so the game runs at the same pace on every computer. **Page Down** takes you to the next slide whenever you have had enough.
 
-- use the modules of the safe list (`math`, `random`, `statistics`, `datetime`, `json`…): the review then shows *no risk found*;
-- tell them to tick *Always allow these scripts while they do not change*, so that they are asked only once.
+![Falling blocks and a brick breaker, from the interactive example](images/games.gif)
 
-## 9. Going further
+## 8. Find a mistake
 
-Open `samples/python-examples` and read the scripts. Each one shows a pattern:
+When something is wrong, the message appears right in the slide, with the number of the line. Correct the code and the script starts again.
 
-| Slide | Pattern |
+The **Test** section of the properties helps you understand what happens:
+
+- **Pause** freezes the animation.
+- **Record a frame** lets you go through the code line by line and see the value of each variable.
+- `print(...)` writes to the log; open it with **Ctrl+L**.
+
+## 9. Share your presentation
+
+When someone opens your presentation, Evisto shows them its scripts and asks for their agreement. Scripts that use only everyday modules, such as `math`, `random` or `datetime`, are reported as free of risk, which makes the decision easy.
+
+## Where to go next
+
+Open these presentations from **Help > Examples** and borrow whatever you like:
+
+| Example | Ideas to pick up |
 |---|---|
-| Hello, button | state in a global, `print` to the log |
-| Quiz | a small state machine: question, check, next |
-| Countdown | time measured from a click, pause and resume |
-| Plotter | a dictionary of functions chosen in a list |
-| Fourier series | a parameter driven by the time or by the user |
-| Projectile | physics, and a curve that grows while it is drawn |
-| Poll | one button per answer, results as progress bars |
-| Unit converter | text input, conversion, error message |
-| Random draw | `random` and `statistics`, a running mean |
-| Bubble sort | an algorithm run step by step at a set speed |
-| Charts | lines, bars, scatter and pie chosen in a list |
-
-Then the [API reference](PYTHON-API.en.md) gives every function, its arguments and its limits.
+| `python-examples` | short scripts: countdown, converter, poll, sorting, charts |
+| `forms` | tables, dates, saved answers, results on another slide |
+| `interactive` | geometry, physics, fractals, games |

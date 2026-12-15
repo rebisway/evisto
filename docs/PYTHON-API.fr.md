@@ -1,188 +1,185 @@
-# Référence de l'API des scripts Python
+# Référence de l'API Python
 
 *English version: [PYTHON-API.en.md](PYTHON-API.en.md).*
 
-Nouveau venu ? Commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; onze scripts achevés sont dans la présentation `samples/python-examples`.
+Cette page décrit tout ce qu'un script peut faire dans une diapo. Si vous n'en avez jamais écrit, commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.md). Pour des scripts complets et prêts à l'emploi, ouvrez les exemples `forms`, `interactive` et `python-examples` depuis le menu **Aide**.
 
-Cette page s'adresse à qui écrit un **widget script** : du code Python, rangé dans la présentation, qui dessine des contrôles et des courbes en direct dans une diapo. Elle décrit chaque fonction du module `ui`, la vie d'un script, les règles de sécurité et les outils de test, avec des exemples. La démo (`samples/welcome`, diapo *Live Python*) sert d'implémentation de référence. Le mode d'emploi est dans [MANUAL.fr.md](MANUAL.fr.md).
+![Un triangle dont on déplace les sommets](images/canvas.gif)
 
-## 0. Conventions
+## Sommaire
 
-| Élément | Règle |
-|---|---|
-| Python | 3.12 ou plus, installé sur l'ordinateur (python.org). Sans lui, le widget montre son panneau et une erreur |
-| Où vit le code | dans `presentation.json`, dans le widget (`"type": "script"`, `"code"`) ; il s'édite dans le champ **Code** de la fenêtre du widget, en mode création |
-| Point d'entrée | le code définit une fonction `draw(ui)` |
-| `ui` | le module `evisto_ui`, aussi disponible sous le nom global `ui` |
-| Taille du texte | le champ **Taille** du widget (unités de diapo) : contrôles et textes suivent cette taille et le zoom |
-| Sortie | `print()` écrit dans le journal d'Evisto (**Affichage > Journal**, Ctrl+L), précédé de la diapo et de l'élément |
-| Erreurs | affichées en rouge dans le widget, avec la trace Python ; écrites aussi une fois dans le journal |
-| Encodage | les chaînes sont en UTF-8 |
-| Couleurs | chaînes `"#RRGGBB"`, par exemple `"#FFC84A"` |
+1. [Comment fonctionne un script](#1-comment-fonctionne-un-script)
+2. [Texte et mise en page](#2-texte-et-mise-en-page)
+3. [Contrôles](#3-contrôles)
+4. [Formulaires](#4-formulaires)
+5. [Enregistrer et partager des données](#5-enregistrer-et-partager-des-données)
+6. [Graphiques](#6-graphiques)
+7. [Dessiner dans un repère](#7-dessiner-dans-un-repère)
+8. [Temps et animation](#8-temps-et-animation)
+9. [Se déplacer dans l'exposé](#9-se-déplacer-dans-lexposé)
+10. [Clavier et son](#10-clavier-et-son)
+11. [Tester](#11-tester)
+12. [Sécurité](#12-sécurité)
 
-### Qui appelle qui
+## 1. Comment fonctionne un script
 
-```
-Evisto (C++)  ->  votre code (une fois)  ->  draw(ui) à chaque image  ->  ui.* (ImGui, dessiné aussitôt)
-```
+Il faut Python 3.12 ou plus récent, et une fonction, `draw(ui)` :
 
-Les fonctions de `ui` travaillent en **mode immédiat** : chaque appel dessine son contrôle tout de suite, dans l'ordre, de haut en bas, et renvoie la valeur que l'utilisateur y a laissée. Il n'y a ni objet à créer ni fonction de rappel à enregistrer ; l'état vit dans vos propres variables.
+```python
+clics = 0
 
-## 1. Vie d'un script
-
-```
-la présentation est ouverte         scripts désactivés tant qu'ils ne sont pas autorisés (section 5)
-le widget devient visible           le code s'exécute une fois dans ses propres globales : imports, variables, fonctions
-à chaque image (environ 60/s)       draw(ui) est appelée tant que le widget est à l'écran
-le code change                      les globales sont effacées, le code s'exécute de nouveau
-la présentation est fermée          tout état est effacé
+def draw(ui):
+    global clics
+    if ui.button("Cliquez"):
+        clics += 1
+    ui.text(f"{clics} clics")
 ```
 
-- **État.** Les variables du module gardent leur valeur d'une image à l'autre. Déclarez-les `global` dans `draw` pour les modifier. Chaque widget a ses propres globales : deux widgets script ne partagent pas leurs variables.
-- **Quand `draw` est appelée.** Seulement quand le widget est visible, droit à l'écran (ni lui ni la caméra ne sont tournés), assez grand (texte d'au moins 7 pixels) et pendant les transitions *vol*. Sinon la diapo montre le panneau vide. L'export PDF et l'écran présentateur ne montrent eux aussi que le panneau.
-- **Mode création.** Le script s'exécute mais ses contrôles ne prennent pas la souris : un clic sélectionne et déplace le widget.
-- **Coût.** `draw` s'exécute à chaque image : gardez-la courte (quelques millisecondes). Calculez les données lourdes une fois, au niveau du module ou quand une valeur change.
+Evisto exécute le code une fois, puis appelle `draw` environ 60 fois par seconde tant que le script est à l'écran. Chaque fonction de `ui` dessine aussitôt quelque chose, sous l'élément précédent, et les contrôles renvoient leur valeur du moment. Pas d'objets à créer, pas d'événements à brancher.
+
+Quelques règles à connaître dès le départ :
+
+- **Les variables déclarées hors de `draw`** gardent leur valeur d'une image à l'autre. Déclarez-les `global` pour les modifier. Chaque script a ses propres variables.
+- **Le libellé** identifie un contrôle : il doit donc être unique dans un script. Ce qui suit `##` reste caché : `"OK##1"` et `"OK##2"` affichent tous deux *OK*, et `"##nom"` n'affiche rien.
+- **Les couleurs** s'écrivent `"#RRVVBB"`, ou `"#RRVVBBAA"` dans les graphiques et les dessins pour ajouter de la transparence.
+- **La vitesse compte.** Gardez `draw` léger et préparez les gros calculs une fois pour toutes, en dehors.
+- **En mode création**, la souris sélectionne et déplace le script. Appuyez sur **Ctrl+E** pour quitter ce mode et utiliser ses contrôles.
+
+La taille du texte et de tous les contrôles vient de la propriété **Taille** du script.
 
 ## 2. Texte et mise en page
 
-### `ui.text(text, color=None)`
-
-Un paragraphe, coupé à la largeur du widget.
-
-| Argument | Type | Sens |
-|---|---|---|
-| `text` | `str` | le texte |
-| `color` | `str` ou `None` | `"#RRGGBB"` ; `None` garde la couleur du thème |
+| Fonction | Ce qu'elle fait |
+|---|---|
+| `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
+| `ui.same_line()` | place l'élément suivant sur la même ligne |
+| `ui.separator()` | trace une ligne horizontale |
+| `ui.spacing()` | laisse un peu d'espace vertical |
+| `ui.begin_columns(widths)` | commence des colonnes : un nombre, ou des largeurs relatives comme `[3, 1]` |
+| `ui.next_column()` | passe à la colonne suivante |
+| `ui.end_columns()` | termine les colonnes |
 
 ```python
-ui.text("Résultats", color="#FFC84A")
+def draw(ui):
+    ui.begin_columns([2, 1])
+    ui.text("Cette colonne est deux fois plus large.")
+    ui.next_column()
+    ui.text("Que celle-ci.", color="#FFC84A")
+    ui.end_columns()
 ```
-
-### `ui.same_line()`
-
-Le contrôle suivant se place sur la même ligne que le précédent.
-
-### `ui.separator()`
-
-Un trait horizontal.
-
-### `ui.spacing()`
-
-Un peu d'espace vertical.
 
 ## 3. Contrôles
 
-Chaque contrôle prend un **libellé**, affiché à droite du contrôle (curseurs, listes, champs) ou à l'intérieur (boutons). Deux contrôles d'un même script ne doivent pas avoir le même libellé : ajoutez un suffixe caché avec `##`, comme `"OK##1"` et `"OK##2"`. Un libellé qui commence par `##` n'est pas affiché du tout.
+Donnez à un contrôle sa valeur actuelle et gardez celle qu'il renvoie.
 
-### `ui.button(label) -> bool`
-
-Un bouton. Renvoie `True` à l'image où il est cliqué.
+| Fonction | Renvoie |
+|---|---|
+| `ui.button(label)` | `True` quand on clique dessus |
+| `ui.checkbox(label, value)` | `True` ou `False` |
+| `ui.slider(label, value, low, high)` | la valeur : des entiers si vous donnez un `int`, des décimales si vous donnez un `float` |
+| `ui.combo(label, index, items)` | l'indice choisi dans une liste déroulante |
+| `ui.radio(label, index, items, inline=False)` | l'indice choisi ; donnez -1 pour commencer sans réponse |
+| `ui.input(label, text)` | le texte saisi sur une ligne |
+| `ui.progress(fraction, text=None)` | rien : dessine une barre remplie de 0 à 1 |
 
 ```python
-clicks = 0
+onde, pas = 0, 10
 
 def draw(ui):
-    global clicks
-    if ui.button("Cliquez"):
-        clicks += 1
-    ui.same_line()
-    ui.text(f"{clicks} clics")
+    global onde, pas
+    onde = ui.combo("Onde", onde, ["sinus", "carré", "triangle"])
+    pas = ui.slider("Pas", pas, 1, 50)
+    ui.progress(pas / 50, f"{pas} sur 50")
 ```
 
-### `ui.slider(label, value, low, high) -> int | float`
+## 4. Formulaires
 
-Un curseur entre `low` et `high`. Une valeur `int` donne un curseur entier et renvoie un `int` ; une valeur `float` renvoie un `float`.
+![Un devis, un quiz, les résultats d'un questionnaire et un bilan](images/forms.png)
 
-| Argument | Type | Sens |
+### `ui.number(label, value, low=None, high=None, step=None, format="%.2f")`
+
+Un nombre à saisir, maintenu entre `low` et `high`. `step` ajoute des boutons - et +. Un `int` reste un `int`.
+
+### `ui.date(label, value, days=None)`
+
+Une date écrite `"2026-01-15"`, avec un calendrier pour la choisir. `days` reçoit sept noms courts, à partir du lundi : `["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"]` pour un calendrier en français.
+
+### `ui.text_area(label, text, lines=4)`
+
+Un champ de texte sur plusieurs lignes.
+
+### `ui.table(label, columns, rows, edit=False, new_row=None, widths=None, format="%.2f")`
+
+Un tableau. `rows` est une liste de listes, et chaque cellule prend la forme qui convient à sa valeur : texte, nombre ou case à cocher.
+
+| Argument | Rôle |
+|---|---|
+| `edit` | `True` pour rendre toutes les colonnes modifiables, ou la liste des indices de colonnes |
+| `new_row` | la ligne ajoutée par le bouton **+** ; ajoute aussi un bouton **x** pour retirer une ligne |
+| `widths` | les largeurs relatives des colonnes |
+| `format` | l'écriture des nombres décimaux |
+
+Le tableau modifie directement `rows`, et renvoie alors `True`.
+
+```python
+lignes = [["Conception", 2, 450.0], ["Formation", 1, 600.0]]
+
+def draw(ui):
+    ui.table("devis", ["Article", "Jours", "Prix"], lignes, edit=True,
+             new_row=["", 1, 0.0], widths=[3, 1, 1.5])
+    total = sum(jours * prix for _, jours, prix in lignes)
+    ui.text(f"Total : {total:.2f} €", color="#FFC84A")
+```
+
+## 5. Enregistrer et partager des données
+
+Deux dictionnaires sont communs à tous les scripts d'une présentation :
+
+| Dictionnaire | Sa durée de vie | À utiliser pour |
 |---|---|---|
-| `label` | `str` | le libellé, à droite |
-| `value` | `int` ou `float` | la valeur actuelle |
-| `low`, `high` | nombres | les bornes |
+| `ui.data` | enregistré avec la présentation | réponses, devis, meilleurs scores |
+| `ui.shared` | jusqu'à la fermeture de la présentation | résultats transmis à d'autres diapos |
+
+`ui.data` contient tout ce qui s'écrit en JSON : textes, nombres, booléens, listes et dictionnaires.
 
 ```python
-freq = 1.5
-steps = 10
+reponses = ui.data.setdefault("reponses", [])
+nom = ""
 
 def draw(ui):
-    global freq, steps
-    freq = ui.slider("Fréquence", freq, 0.2, 5.0)
-    steps = ui.slider("Pas", steps, 1, 50)
+    global nom
+    nom = ui.input("Votre nom", nom)
+    if ui.button("Envoyer") and nom:
+        reponses.append(nom)
+        nom = ""
+    ui.shared["participants"] = len(reponses)
+    ui.text(", ".join(reponses))
 ```
 
-### `ui.checkbox(label, value) -> bool`
+### Remplir d'autres diapos
 
-Une case à cocher ; renvoie son état.
+N'importe quel texte ou forme peut afficher ces valeurs entre doubles accolades : `{{participants}}`, `{{reponses.0}}` pour le premier élément d'une liste, `{{quiz.score}}` pour une valeur rangée dans un dictionnaire. Evisto cherche d'abord dans `ui.shared`, puis dans `ui.data`.
 
-### `ui.combo(label, index, items) -> int`
+| Écrit dans le texte | Affiché |
+|---|---|
+| `{{total:.2f}}` | deux décimales |
+| `{{total:d}}` | un nombre entier |
+| `{{taux:.1%}}` | un pourcentage |
+| `{{nom\|à compléter}}` | le texte après la barre, en attendant la valeur |
 
-Une liste déroulante. `items` est un itérable quelconque (chaque élément est affiché avec `str()`) ; renvoie l'indice choisi.
+Les mêmes noms servent dans la propriété **Visible si** d'un widget, avec des conditions comme `quiz`, `!quiz`, `quiz.score >= 3` ou `ville == Paris`. Le [manuel](MANUAL.fr.md#8-des-diapos-interactives) montre comment s'en servir.
 
-```python
-shape = 0
+## 6. Graphiques
 
-def draw(ui):
-    global shape
-    shape = ui.combo("Onde", shape, ["sinus", "carré", "dents de scie"])
-```
-
-### `ui.input(label, text) -> str`
-
-Un champ de saisie d'une ligne (jusqu'à 1023 octets) ; renvoie son texte.
-
-### `ui.progress(fraction, text=None)`
-
-Une barre de progression remplie à `fraction` (de 0 à 1), avec un texte facultatif à l'intérieur.
-
-```python
-ui.progress(0.65, "65 %")
-```
-
-## 4. Courbes et temps
+![Barres, courbes, points et camembert](images/charts.gif)
 
 ### `ui.plot(ys, xs=None, color=None, height=0.5)`
 
-Une courbe sur toute la largeur du widget, avec l'axe `y = 0` quand il est dans l'intervalle, et le minimum et le maximum écrits à gauche.
+La façon la plus rapide de tracer une courbe. `height` est une fraction de la largeur.
 
-| Argument | Type | Sens |
-|---|---|---|
-| `ys` | itérable de nombres | les valeurs (au moins deux) |
-| `xs` | itérable de nombres ou `None` | les abscisses ; `None`, ou une longueur différente de `ys`, donne 0, 1, 2… |
-| `color` | `str` ou `None` | `"#RRGGBB"`, bleu par défaut |
-| `height` | `float` | hauteur en fraction de la largeur (au moins deux lignes de texte) |
+### `ui.begin_chart(...)` et `ui.end_chart()`
 
-Les intervalles sont calculés à partir des données à chaque appel.
-
-```python
-import math
-
-def draw(ui):
-    xs = [i / 50 * math.pi for i in range(101)]
-    ui.plot([math.sin(x + ui.time()) for x in xs], xs, color="#5AA0FF")
-```
-
-### `ui.begin_chart(title=None, height=0.5, x_label=None, y_label=None, legend=True, equal=False, x_range=None, y_range=None) -> bool`
-
-Ouvre un graphique avec axes gradués et légende, sur toute la largeur du widget (ImPlot). Les séries qui suivent y sont tracées, jusqu'à `ui.end_chart()`.
-
-| Argument | Type | Rôle |
-|---|---|---|
-| `title` | `str` ou `None` | au-dessus du graphique ; deux graphiques d'un script ont besoin de titres différents |
-| `height` | `float` | hauteur en fraction de la largeur |
-| `x_label`, `y_label` | `str` ou `None` | noms des axes |
-| `legend` | `bool` | affiche les noms des séries |
-| `equal` | `bool` | même unité sur les deux axes |
-| `x_range`, `y_range` | `(bas, haut)` ou `None` | bornes fixes ; `None` suit les données |
-
-Le graphique ne prend pas la souris : la molette et le glissement restent à la vue.
-
-| Série | Trace |
-|---|---|
-| `ui.line(label, ys, xs=None, color=None, width=2, markers=False)` | une courbe |
-| `ui.scatter(label, ys, xs=None, color=None, size=4)` | des points |
-| `ui.bars(label, values, positions=None, color=None, width=0.67, horizontal=False)` | des barres |
-| `ui.shade(label, ys, xs=None, color=None, base=0, alpha=0.35)` | l'aire entre la courbe et `y = base` |
-
-`label` nomme la série dans la légende ; des séries de même nom partagent une couleur. Sans `xs`, ou avec une autre longueur, les positions sont 0, 1, 2… `color` est `"#RRGGBB"` ou `"#RRGGBBAA"` ; par défaut chaque série prend la couleur suivante.
+Un graphique complet, avec des axes et une légende. Ajoutez autant de séries que vous voulez entre les deux appels.
 
 ```python
 import math
@@ -195,129 +192,206 @@ def draw(ui):
         ui.end_chart()
 ```
 
+`begin_chart` accepte ces arguments :
+
+| Argument | Rôle |
+|---|---|
+| `title=None` | affiché au-dessus du graphique ; prenez-en un différent pour chaque graphique d'un script |
+| `height=0.5` | en fraction de la largeur |
+| `x_label=None`, `y_label=None` | les noms des axes |
+| `legend=True` | affiche les noms des séries |
+| `equal=False` | prend la même échelle sur les deux axes |
+| `x_range=None`, `y_range=None` | des limites fixes, sous la forme `(bas, haut)` ; sinon elles suivent les données |
+
+| Série | Ce qu'elle dessine |
+|---|---|
+| `ui.line(label, ys, xs=None, color=None, width=2, markers=False)` | une courbe |
+| `ui.scatter(label, ys, xs=None, color=None, size=4)` | des points |
+| `ui.bars(label, values, positions=None, color=None, width=0.67, horizontal=False)` | des barres |
+| `ui.shade(label, ys, xs=None, color=None, base=0, alpha=0.35)` | une aire colorée |
+
 ### `ui.pie(labels, values, title=None, height=0.5, format="%.0f")`
 
-Un camembert, complet à lui seul (sans `begin_chart`), avec sa légende à droite. `format` écrit la valeur de chaque part, façon printf : un seul nombre (`%f`, `%e` ou `%g`), par exemple `"%.1f"` ou `"%.0f %%"` ; tout autre format lève `ValueError`.
+Un camembert avec sa légende, en un seul appel. `format` règle l'écriture des valeurs, par exemple `"%.0f %%"`.
 
-### `ui.time() -> float`
+## 7. Dessiner dans un repère
 
-Secondes d'animation du script. Le compte part du premier script dessiné depuis le lancement d'Evisto, et il est figé tant que le script est en pause (section 6). Servez-vous-en pour animer.
+![Pendule, orbites, interférences, lentille, ensemble de Julia et planche de Galton](images/interactive.png)
 
-### `ui.log(*values)` et `print(*values)`
-
-Écrit les valeurs, séparées par des espaces, sur une ligne du journal. Dans un script, `print` est `ui.log`.
-
-## 5. Sécurité
-
-Un script est un programme Python : une fois autorisé, **il s'exécute avec vos droits** et peut lire, modifier ou effacer vos fichiers, ou accéder au réseau. C'est pourquoi Evisto n'exécute jamais les scripts d'une présentation que vous ouvrez avant que vous ne les autorisiez.
-
-- **À l'ouverture.** Quand une présentation contient des scripts, ils restent désactivés et la fenêtre **Scripts Python** s'ouvre. Elle liste chaque script avec ses risques et son code. Choisissez **Autoriser les scripts** ou **Laisser désactivés**. La fenêtre se rouvre par **Édition > Scripts Python…**.
-- **Confiance durable.** La case *Toujours autoriser ces scripts tant qu'ils ne changent pas* garde l'empreinte SHA-256 des scripts dans vos préférences. La fois suivante, ils s'exécutent aussitôt, tant que pas un caractère d'aucun script n'a changé. **Préférences > Scripts de confiance** liste ces empreintes et permet de les retirer.
-- **Vos propres scripts.** Une nouvelle présentation, et le premier script ajouté à une présentation qui n'en avait pas, sont de confiance : ils sont à vous. Enregistrer une présentation de confiance enregistre l'empreinte de sa nouvelle version.
-- **Scripts collés.** Un script collé depuis une autre présentation désactive les scripts et ouvre leur examen.
-
-### Analyse de risque
-
-L'examen lit l'arbre syntaxique du code, **sans l'exécuter** :
-
-| Niveau | Repéré |
-|---|---|
-| élevé (rouge) | import d'un module système : `os`, `sys`, `subprocess`, `shutil`, `socket`, `ctypes`, `pathlib`, `urllib`, `http`, `requests`, `pickle`, `importlib`, `threading`, `multiprocessing`, `tempfile`, `glob`, `io`, `webbrowser`, `sqlite3`, `zipfile`, `asyncio`… |
-| élevé | `open()` : lecture ou écriture de fichiers |
-| élevé | `exec`, `eval`, `compile`, `__import__`, `input`, `breakpoint` : code dynamique |
-| élevé | tout nom ou attribut en `__…__` (sauf `__name__`) : mécanismes internes de Python, le moyen habituel de contourner une analyse |
-| à vérifier (orange) | un module hors de la liste sûre |
-| à vérifier | `getattr`, `setattr`, `delattr`, `globals`, `vars`, `locals`, `type`, `object`, `memoryview` : accès dynamique |
-| élevé | une erreur de syntaxe |
-
-Modules sûrs : `math`, `cmath`, `random`, `statistics`, `time`, `datetime`, `calendar`, `itertools`, `functools`, `collections`, `fractions`, `decimal`, `colorsys`, `string`, `re`, `json`, `bisect`, `heapq`, `operator`, `dataclasses`, `enum`, `typing`, `textwrap`, `numbers`, `copy`.
-
-L'analyse ne repère que ce qui est écrit en clair : un code obscurci peut passer. Elle aide à lire un script, ce n'est **pas un bac à sable**. N'autorisez que les présentations de confiance.
-
-## 6. Tester un script
-
-En mode création, sélectionnez le widget script : la section **Test** de sa fenêtre donne :
-
-- **Les risques** repérés dans le code, mis à jour pendant la frappe.
-- **Pause / Reprendre.** Fige `ui.time()` : l'animation s'arrête sur une image, les contrôles restent utilisables. Reprendre repart de là où elle s'était arrêtée.
-- **Enregistrer une image.** La prochaine exécution de `draw(ui)` est enregistrée ligne par ligne (2000 lignes au plus), avec la valeur des variables à chaque ligne. Les flèches et le curseur parcourent les étapes : la ligne exécutée s'affiche entre ses voisines, puis un tableau des variables locales (noms en blanc) et des globales du script (noms en gris). Les valeurs sont données par `repr()`, coupées à 120 caractères. Le widget doit être visible pour que l'enregistrement ait lieu.
-- **Le journal** (Ctrl+L) donne le chargement de chaque script, ses lignes `print` et la trace de sa première erreur. Il s'ancre en bas de la fenêtre (flèche à sa droite) ou reste libre.
-
-Une erreur reste affichée jusqu'à ce que le code change : corrigez le code et le script repart aussitôt.
-
-## 7. Exemples
-
-### Compteur et quiz
-
-```python
-answer = 0
-checked = False
-
-def draw(ui):
-    global answer, checked
-    ui.text("Quelle est la plus grosse planète ?")
-    answer = ui.combo("##planète", answer, ["Mars", "Jupiter", "Vénus"])
-    if ui.button("Vérifier"):
-        checked = True
-    if checked:
-        ok = answer == 1
-        ui.text("Bravo !" if ok else "Essayez encore", color="#5AC85A" if ok else "#F06E64")
-```
-
-### Compte à rebours
-
-```python
-total = 60.0
-start = None
-
-def draw(ui):
-    global start
-    if ui.button("Démarrer##minuteur"):
-        start = ui.time()
-    left = total if start is None else max(0.0, total - (ui.time() - start))
-    ui.progress(left / total, f"{left:.0f} s")
-```
-
-### Courbe d'une fonction et ses paramètres
+La zone de dessin a ses propres coordonnées : x va vers la droite et y vers le haut, comme en mathématiques. Un point est un couple `(x, y)`. Les tailles et les épaisseurs sont dans les unités de la diapo.
 
 ```python
 import math
 
-a, b = 1.0, 0.0
-log_scale = False
+A, B, C = (-4, -3), (5, -3), (-1, 4)
 
 def draw(ui):
-    global a, b, log_scale
-    a = ui.slider("a", a, -3.0, 3.0)
-    b = ui.slider("b", b, -3.0, 3.0)
-    log_scale = ui.checkbox("log", log_scale)
-    xs = [i / 20 for i in range(1, 101)]
-    ys = [a * x * x + b * x for x in xs]
-    if log_scale:
-        ys = [math.log10(abs(y) + 1e-9) for y in ys]
-    ui.plot(ys, xs, color="#FFC84A", height=0.45)
+    global A, B, C
+    ui.begin_canvas((-8, 8), (-6, 6), grid=True)
+    ui.polygon([A, B, C], fill="#5AA0FF40", color="#5AA0FF")
+    ui.angle(B, A, C, color="#FFC84A")
+    A = ui.point("A", A)
+    B = ui.point("B", B)
+    C = ui.point("C", C)
+    ui.label(f"AB = {math.dist(A, B):.1f}", ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - 0.6))
+    ui.end_canvas()
 ```
 
-### Échantillon aléatoire
+### Ouvrir une zone de dessin
+
+`ui.begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)`
+
+| Argument | Rôle |
+|---|---|
+| `x_range`, `y_range` | la partie du plan à montrer |
+| `height` | en fraction de la largeur ; par défaut, la zone remplit le reste du widget |
+| `grid`, `axes` | dessine une grille, ou des axes gradués |
+| `background` | une couleur de fond |
+| `equal` | garde les cercles bien ronds ; mettez `False` pour étirer le dessin sur toute la zone |
+| `mouse` | permet à `ui.mouse()` de suivre le pointeur |
+
+Fermez-la avec `ui.end_canvas()`. Entre les deux, `ui.view()` renvoie la partie visible sous la forme `(x0, x1, y0, y1)`.
+
+### Les figures
+
+| Fonction | Ce qu'elle dessine |
+|---|---|
+| `ui.segment(a, b, color=None, width=2, dashed=False)` | un segment |
+| `ui.straight(a, b, color=None, width=2, dashed=False)` | la droite entière passant par deux points |
+| `ui.arrow(a, b, color=None, width=2)` | une flèche |
+| `ui.polyline(points, color=None, width=2, closed=False, dashed=False)` | un tracé passant par plusieurs points |
+| `ui.polygon(points, fill=None, color=None, width=2)` | un polygone rempli |
+| `ui.circle(center, radius, color=None, width=2, fill=None, dashed=False)` | un cercle |
+| `ui.arc(center, radius, start, end, color=None, width=2)` | un arc, avec des angles en radians |
+| `ui.angle(a, vertex, b, color=None, size=1, text=None)` | la marque d'un angle ; un angle droit reçoit un carré |
+| `ui.dot(p, color=None, size=4, label=None)` | un point, avec un nom si vous voulez |
+| `ui.label(text, p, color=None, size=1, align="center")` | un texte ; `align` vaut `"left"`, `"center"` ou `"right"` |
+| `ui.cells(values, columns, palette, low=None, high=None)` | une grille de cases colorées |
+
+`ui.cells` convient aux images et aux plateaux de jeu. `values` donne, ligne par ligne en partant du haut, l'indice de chaque couleur dans `palette` ; -1 laisse la case vide. `low` et `high` sont les coins inférieur gauche et supérieur droit de la grille, qui remplit sinon toute la zone. Pour une grande grille, donnez des `bytes` : c'est la forme la plus rapide.
+
+### La souris
+
+- `ui.point(label, p, color=None, size=7)` dessine un point que l'on peut déplacer, et renvoie sa nouvelle position.
+- `ui.mouse()` renvoie `(x, y, appuyé)` tant que le pointeur survole une zone ouverte avec `mouse=True`, et `None` sinon.
 
 ```python
-import random, statistics
-
-values = [random.gauss(0, 1) for _ in range(200)]
+trace = []
 
 def draw(ui):
-    global values
-    if ui.button("Nouvel échantillon"):
-        values = [random.gauss(0, 1) for _ in range(200)]
-    ui.text(f"moyenne {statistics.mean(values):+.3f}   écart type {statistics.stdev(values):.3f}")
-    ui.plot(sorted(values))
+    ui.begin_canvas((-10, 10), (-10, 10), background="#12151C", mouse=True)
+    m = ui.mouse()
+    if m and m[2]:
+        trace.append((m[0], m[1]))
+    ui.polyline(trace, "#FFC84A", 3)
+    ui.end_canvas()
 ```
 
-## 8. Limites
+## 8. Temps et animation
 
-- Les vidéos et les sons ne se pilotent pas depuis un script : ce sont des **widgets média** (voir le [mode d'emploi](MANUAL.fr.md#6-les-widgets)).
-- Les contrôles ne tournent pas : un widget script n'est actif que s'il est droit à l'écran.
-- L'état est perdu à la fermeture de la présentation ou quand son code change.
-- Une image enregistre 2000 lignes au plus ; une compréhension de liste compte une ligne par élément.
-- `ui.input` contient 1023 octets au plus.
-- Pas de bac à sable : voir la section 5.
+![Un pendule double et une planète en orbite](images/physics.gif)
+
+- `ui.time()` donne le temps en secondes. Utilisez-le quand une position ne dépend que du temps.
+- `ui.dt()` donne le temps écoulé depuis l'image précédente. Utilisez-le pour faire avancer une simulation au même rythme sur tous les ordinateurs.
+
+Les deux s'arrêtent quand le script est en pause.
+
+```python
+y, vitesse = 8.0, 0.0
+
+def draw(ui):
+    global y, vitesse
+    vitesse -= 9.81 * ui.dt()
+    y += vitesse * ui.dt()
+    if y < 1:
+        y, vitesse = 1.0, abs(vitesse) * 0.9
+    ui.begin_canvas((-5, 5), (0, 10), axes=True)
+    ui.circle((0, y), 1, fill="#F2785C")
+    ui.end_canvas()
+```
+
+## 9. Se déplacer dans l'exposé
+
+| Fonction | Où elle mène |
+|---|---|
+| `ui.goto(slide, element=None)` | à une diapo, désignée par son numéro ou son titre, et à l'un de ses éléments si vous donnez son numéro |
+| `ui.next()`, `ui.previous()` | à l'étape suivante ou précédente |
+| `ui.overview()` | à la vue d'ensemble |
+
+`ui.goto` ouvre aussi une diapo dont la case **Visible** est décochée : un moyen simple de garder une solution ou des détails en réserve.
+
+```python
+def draw(ui):
+    if ui.button("Voir la solution"):
+        ui.goto("Solution")
+```
+
+## 10. Clavier et son
+
+![Des blocs qui tombent et un casse-brique](images/games.gif)
+
+### Les touches
+
+| Fonction | Renvoie |
+|---|---|
+| `ui.key(name, repeat=False)` | `True` quand on appuie sur la touche ; avec `repeat=True`, de nouveau tant qu'on la maintient |
+| `ui.key_down(name)` | `True` aussi longtemps que la touche est enfoncée |
+| `ui.active()` | `True` tant que la diapo du script est celle en cours |
+
+Les noms sont les lettres, les chiffres, `+`, `-`, `left`, `right`, `up`, `down`, `space`, `enter`, `tab`, `backspace`, `delete`, `shift`, `ctrl` et `alt`.
+
+Le script reçoit les touches tant que sa diapo est celle en cours. Une touche qu'il utilise ne fait plus avancer l'exposé ; Page précédente, Page suivante, Origine et Échap restent toujours à vous.
+
+### Les sons
+
+| Fonction | Ce qu'elle joue |
+|---|---|
+| `ui.sound(file, volume=1, loop=False)` | un fichier son de la présentation, par exemple `"assets/cloche.wav"` |
+| `ui.beep(frequency=440, duration=0.15, volume=0.3, wave="sine")` | une seule note |
+| `ui.tune(notes, tempo=120, volume=0.3, wave="square", loop=False)` | une mélodie |
+| `ui.stop_sound()` | arrête les sons du script |
+| `ui.sounding()` | rien : renvoie `True` pendant qu'un son est joué |
+
+Une mélodie est un texte : `"C4 E4:0.5 -:1 G4:2"`. Les notes suivent la notation anglaise (C = do, D = ré, E = mi, F = fa, G = sol, A = la, B = si), suivies de l'octave et de la durée en temps ; `-` est un silence, `#` et `b` sont le dièse et le bémol, et `|` peut séparer les mesures. Les ondes disponibles sont `sine` (sinus), `square` (carré), `triangle` et `noise` (bruit).
+
+Les sons en boucle s'arrêtent quand vous quittez la diapo, et les scripts restent silencieux en mode création.
+
+```python
+x = 0.0
+
+def draw(ui):
+    global x
+    if ui.key_down("left"):
+        x -= 8 * ui.dt()
+    if ui.key_down("right"):
+        x += 8 * ui.dt()
+    if ui.key("space"):
+        ui.tune("C5:0.25 E5:0.25 G5:0.5")
+    ui.begin_canvas((-10, 10), (-5, 5))
+    ui.circle((x, 0), 1, fill="#6FCF97")
+    ui.label("Gauche, Droite, Espace", (0, -4))
+    ui.end_canvas()
+```
+
+## 11. Tester
+
+Modifiez le code dans les propriétés du script : il redémarre à chaque changement. En cas de problème, l'erreur s'affiche dans le widget avec la ligne à corriger.
+
+- `print(...)` ou `ui.log(...)` écrit dans le journal, que **Ctrl+L** ouvre.
+- **Pause**, dans la section **Test**, fige l'animation.
+- **Enregistrer une image** enregistre une exécution de `draw`. Parcourez-la ligne par ligne en observant la valeur de chaque variable.
+
+## 12. Sécurité
+
+Un script s'exécute avec vos droits, comme tout programme de votre ordinateur. C'est pourquoi Evisto vous montre les scripts d'une présentation que vous recevez avant de les lancer. **Autorisez ceux des personnes en qui vous avez confiance.**
+
+Pour vous aider à les lire, la fenêtre **Scripts Python** (aussi dans le menu **Édition**) signale ce qui mérite votre attention :
+
+| Couleur | Ce qu'elle signifie |
+|---|---|
+| rouge | un accès aux fichiers, au système ou au réseau (`open`, `os`, `subprocess`, `socket`...), ou du code fabriqué à la volée (`exec`, `eval`...) |
+| orange | un module qu'Evisto ne connaît pas, ou un accès indirect aux objets (`getattr`, `globals`...) |
+
+Les scripts qui s'appuient sur les modules courants passent sans remarque : `math`, `random`, `statistics`, `time`, `datetime`, `itertools`, `functools`, `collections`, `fractions`, `decimal`, `colorsys`, `string`, `re`, `json`, `dataclasses` et quelques autres.
+
+Cochez **Toujours autoriser ces scripts tant qu'ils ne changent pas** et Evisto retiendra votre choix, jusqu'au moindre caractère modifié. Vous pouvez revenir dessus dans **Préférences > Scripts de confiance**.

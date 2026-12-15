@@ -2,298 +2,346 @@
 
 *Version française : [MANUAL.fr.md](MANUAL.fr.md).*
 
-Evisto is a presentation tool where the whole talk is one picture: the slides sit on a wheel (or another layout), and the camera flies and zooms from the whole talk down to a single sentence. This manual describes every function. Scripts have their own pages: the [tutorial](SCRIPT-TUTORIAL.en.md) and the [API reference](PYTHON-API.en.md).
+With Evisto, your whole talk is a single picture. The slides are arranged on a wheel, a line, a grid or wherever you like, and the camera flies from the big picture down to a single sentence.
+
+![From the whole talk to a slide, then to one of its elements](images/navigation.gif)
+
+This manual follows the way you work: present, create, then bring your slides to life. Python scripts have their own [tutorial](SCRIPT-TUTORIAL.en.md) and [reference](PYTHON-API.en.md).
 
 ## Contents
 
 1. [Getting started](#1-getting-started)
-2. [The window](#2-the-window)
+2. [Finding your way around](#2-finding-your-way-around)
 3. [Giving a talk](#3-giving-a-talk)
-4. [The creation mode](#4-the-creation-mode)
-5. [The presentation and its slides](#5-the-presentation-and-its-slides)
+4. [Creating slides](#4-creating-slides)
+5. [Setting up the presentation](#5-setting-up-the-presentation)
 6. [Widgets](#6-widgets)
-7. [Links and tooltips](#7-links-and-tooltips)
-8. [Writing help](#8-writing-help)
-9. [The presenter screen](#9-the-presenter-screen)
-10. [PDF export](#10-pdf-export)
+7. [Shapes and drawings](#7-shapes-and-drawings)
+8. [Interactive slides](#8-interactive-slides)
+9. [Links and tooltips](#9-links-and-tooltips)
+10. [Spelling and grammar](#10-spelling-and-grammar)
 11. [History and versions](#11-history-and-versions)
-12. [Copy and paste](#12-copy-and-paste)
-13. [Python scripts](#13-python-scripts)
-14. [Themes and preferences](#14-themes-and-preferences)
-15. [Files and folders](#15-files-and-folders)
-16. [Keys](#16-keys)
+12. [Sharing and exporting](#12-sharing-and-exporting)
+13. [Themes and preferences](#13-themes-and-preferences)
+14. [Keyboard and mouse](#14-keyboard-and-mouse)
 
 ## 1. Getting started
 
-**Install.** Run `Evisto-<version>-setup.exe`, or unzip the portable archive anywhere and run `evisto.exe`.
+Run `Evisto-<version>-setup.exe`, or unzip the portable archive and launch `evisto.exe`. The first time, Evisto asks which language you prefer and checks whether Python 3.12 or later is installed. Python powers the interactive slides and the advanced grammar checker; a button takes you to python.org if you need it.
 
-**First start.** A window asks for the language of the interface, says whether Python 3.12 or later was found (needed by the scripts of the slides and the advanced grammar checker; a button leads to python.org when it is missing), and whether the last presentation opens at start.
+The best introduction is the guided tour: **Help > Examples > welcome**. It was made with Evisto and shows a bit of everything. The same menu holds more examples:
 
-**The demo.** **Help > Examples > welcome** (or **File > Open a folder** and the folder `samples/welcome` beside `evisto.exe`): a tour of Evisto, made with Evisto, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `shapes` shows all the shapes and the SVG and DXF drawings, `python-examples` holds eleven live scripts.
+| Example | What you will find |
+|---|---|
+| `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
+| `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
+| `forms` | a quote, a graded quiz, a budget, a survey and its results |
+| `interactive` | geometry, physics, fractals and two games |
+| `python-examples` | short scripts to learn from |
 
-**A presentation is a `.evo` file or a folder.** Both hold the same things: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images, the videos, the sounds).
+To start your own talk, choose **File > New from a template**: *Talk*, *Timeline*, *Cards* or *Sections*.
 
-- **`.evo` file** (the default, **Save as...**): everything in one file, easy to send. It is an ordinary zip archive. When it is opened, Evisto extracts it into a temporary folder, deleted on exit; each save writes the file again (4 GB at most).
-- **Folder** (**Save in a folder...**): handy to change the files with other tools, to follow the versions with git, or for large videos, which are not copied at each save.
+## 2. Finding your way around
 
-**Open...** takes a `.evo` file or the `presentation.json` of a folder; **Open a folder...** takes the folder. These two save commands switch from one mode to the other: `presentation.json` and `assets/` follow, the other files of the folder do not. So put the documents opened by your links in `assets/`.
+- **Toolbar**: new, open, save, undo, redo, creation mode, overview, previous and next step, zoom, presenter screen, theme, log and preferences. Hover over an icon to see its shortcut.
+- **View**: your presentation, in the middle of the window.
+- **Creation panel**, on the left: the list of slides, then the widgets of the current slide. **Ctrl+E** shows or hides it.
+- **Properties**, on the right: the settings of whatever is selected, whether a widget, a slide or the whole presentation. **F4** shows or hides them. The arrow at the top turns the panel into a floating window.
+- **Log**: messages from Evisto and from your scripts. **Ctrl+L** opens it.
 
-## 2. The window
-
-- **Menu bar**: File, Edit, View, Help.
-- **Bar of icons** (View > Bar of icons): new, open, save, undo, redo, creation mode, overview, previous, next, zoom out, zoom in, presenter screen, theme (moon, half disc, sun: a click goes to the next theme), log, preferences. Each icon gives its key in its tooltip.
-- **The view**: the presentation itself, on the background colour of the preferences.
-- **Panel of the creation mode** on the left (Ctrl+E), and the **properties** of the selected widget, of the slide when no widget is selected, or of the presentation after a click outside the slides, docked on the right (**View > Properties**, **F4** or right click). The arrow at the top of the panel frees them in a window or docks them again; its left edge resizes it.
-- **Log** (Ctrl+L): messages of Evisto, of the scripts and errors. The arrow on its right docks it at the bottom of the window or frees it as a window; its top edge resizes the docked panel. **Clear**, a filter, and *Errors and warnings only*.
-- **Status line** at the bottom left: the result of the last action.
+![Creation mode: slides and widgets on the left, properties on the right](images/editor-medium.png)
 
 ## 3. Giving a talk
 
-**F5** starts the **presentation mode**: the slides alone, full screen, without title bar, menus or panels. The talk starts from the whole view; **Shift+F5** starts from the current step. **Escape** goes back to the window, in creation mode. The pointer disappears when the mouse rests, and comes back as soon as it moves (delay in the preferences).
+Press **F5** to present full screen from the beginning, or **Shift+F5** to start where you are. **Escape** brings you back to the window.
 
-| Action | How |
+The arrow keys do most of the work. **→** moves to the next step: a slide, then each of its widgets in turn, then the next slide. **←** goes back. A remote control works the same way.
+
+At any moment you can step back and show the audience where they are:
+
+| To... | Do this |
 |---|---|
-| Next step | → , Space, Page Down |
-| Previous step | ← , Page Up |
-| Whole talk | Home, or a click outside the slides |
-| Zoom | mouse wheel, + and -, toward the mouse |
-| Move around | drag with the right button |
-| Frame a slide | click it while it is small on screen |
-| Frame a widget | click it once its slide is large |
-| Follow a link | Alt+click on the widget |
+| show the whole talk | press **Home** or **C**, or click outside the slides |
+| zoom in or out one level | press **↑** or **↓** |
+| zoom freely | turn the mouse wheel |
+| move the view | drag with the right button |
+| go straight to a slide or a widget | click it |
+| open the link of a widget | **Alt+click** it |
 
-A **step** is a slide, then each of its widgets in turn (except those that are not steps of the talk, section 6), then the next slide. The camera goes from one to the next with the **transition** of the target: a flight of the camera, a cross-fade or a sliding page (section 5).
+The current widget stands out while the rest fades into the background. Text stays sharp however far you zoom, so you can tuck a footnote into a corner and reveal it when the question comes up.
 
-The **focused widget stands out**: the rest of the talk fades behind a veil, the widget is lifted on a card with a shadow, and may get a frame or a glow (section 5). A turned widget straightens the camera when it is focused.
+### The presenter screen
 
-**Hidden details.** Text keeps the same line breaks at every zoom, so a tiny note in a corner stays unreadable from afar and appears when you zoom in.
+**Ctrl+P** opens a second window for you alone, on the other monitor when there is one. It shows the elapsed time, the clock, the current step, the next one and your notes in large type.
 
-## 4. The creation mode
+![The presenter screen](images/presenter.png)
 
-**Ctrl+E**, the pencil icon or **Edit > Creation mode**. A new presentation opens in this mode.
+## 4. Creating slides
 
-**Templates.** **File > New from a template** starts from a ready outline, in the language of the interface: *Talk* (wheel), *Timeline* (line), *Cards* (grid), *Sections* (S path). The result is a new, unsaved presentation. A template is a folder of `templates` beside `evisto.exe` holding a `presentation.json`, where `{{KEY}}` is replaced by the translation of the key: add your own folders there.
+Press **Ctrl+E** to enter creation mode. In the panel on the left, add a slide, then add text, images, code, shapes, drawings, videos or scripts to it.
 
-The **panel** on the left holds:
+![Moving a shape: the guides show when it lines up with the others](images/editing.gif)
 
-- the **list of the slides**: Add, Duplicate, Delete, ▲ ▼ to reorder; a click selects a slide and frames it; drag a thumbnail to move the slide. The bottom edge of the list resizes it;
-- the **slide**: its title, its notes (for the presenter screen), its transition;
-- the **widgets** of the slide: + Text, + Image, + Code, + Script, + Shape, + Video/sound, the **Pen**, Duplicate, Delete, ▲ ▼ (the order is the order of the steps and of the drawing: the last one is on top). A click on a widget selects it and opens its window; with Ctrl, it is added to the selection; drag it to change the order.
+### Selecting and moving
 
-**On the view**:
+- **Click** to select, **double-click** to zoom in on a slide or a widget.
+- **Drag** a widget to move it, or drag its edges and corners to resize it. The round handle above it rotates it; hold **Shift** to turn by steps of 15°.
+- Pink **guides** appear when the widget lines up with another one or with the centre of the slide, and it snaps into place. Hold **Ctrl** to move freely.
+- Double-click a text, a piece of code or a closed shape, or press **Enter**, to **type directly on the slide**. Press **Escape** when you are done.
 
-- a **click** selects a slide or a widget, the view stays in place; a click outside the slides clears the selection;
-- a **double click** frames the slide or the widget; outside the slides it shows the whole talk;
-- a double click (or **Enter**) on a **text**, a code or a closed shape edits its text in place, in Markdown for a text; Escape or a click elsewhere ends it;
-- **several widgets**: Ctrl+click or Shift+click adds or removes a widget, **Shift+drag** from an empty place surrounds the widgets to take, Ctrl+A takes them all. They are moved, copied, duplicated and deleted together; to resize one, select it alone;
-- **Ctrl+G** groups them: a click on one selects them all; **Ctrl+Shift+G** ungroups;
-- **guides** appear when an edge or the centre lines up with another widget or with the centre of the slide, and the widget snaps to them; Ctrl during the drag ignores them;
-- a **right click** opens the menu: add, edit, copy, duplicate, group, order, align and distribute. A widget alone is aligned on the slide, several between them;
-- **drag** a widget to move it; drag an edge or a corner of the selected one to resize it;
-- the **knob** above the selected widget turns it; with **Shift**, by steps of 15°;
-- in the **Free** layout, drag a slide by its empty part to move it;
-- **Delete** removes the selection;
-- outside the creation mode, **Ctrl+Shift+drag** moves a widget as well.
+### Working with several widgets
 
-**Undo and redo**: Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z). The Edit menu tells what will be undone. A text field being typed in has its own undo.
+Hold **Ctrl** or **Shift** and click to add widgets to the selection, or hold **Shift** and drag around them. **Ctrl+A** selects everything on the slide.
 
-## 5. The presentation and its slides
+From there, move, copy, duplicate or delete them together. **Ctrl+G** groups them so that one click selects them all, and **Ctrl+Shift+G** separates them again. The right-click menu also lets you align them, space them evenly and choose which ones are in front.
 
-**Edit > Presentation properties**, or the properties panel when nothing is selected, sets the whole talk:
+### Showing, hiding and locking
 
-| Property | Effect |
+Every slide and every widget has two switches, in its properties, in the right-click menu and in the lists of the panel, where an eye and a padlock appear as you hover:
+
+- **Visible**: untick it to keep something aside. It stays faintly visible while you work and disappears during the talk and from the PDF. This is ideal for a backup slide: the arrows skip it, and a script button can still open it.
+- **Locked**: tick it to protect something you have finished. You can still select and copy it, and a background or a logo stays put while you work around it. Locking a slide protects everything on it.
+
+![The second slide is hidden, the selected shape is locked](images/visible-locked.png)
+
+### Organising the slides
+
+Drag the thumbnails to reorder the slides, and drag the widgets in their list to change the order in which they are shown. The same order decides which widget is in front.
+
+Each slide has a title, notes for the presenter screen and a transition. Untick **Step of the talk** on a title or a decoration, and the arrows will go straight to what matters.
+
+## 5. Setting up the presentation
+
+Click outside the slides with the properties open, or choose **Edit > Presentation properties**.
+
+![Timeline, roadmap, cheat sheet and free layout](images/layouts.png)
+
+| Setting | What it does |
 |---|---|
-| Title | shown at the centre of the wheel and in the title bar |
-| Language of the texts | language of the spelling and grammar checks |
-| Layout | **Wheel** (slide 1 at the top, clockwise), **S path**, **Line**, **Grid**, **Free** (you place the slides) |
-| Slides per row, Spacing | for the S path and the grid; spacing in slide diameters |
-| Shape of the slides | **Disc**, **Square**, or **None**: only the widgets are seen, like documents on a table |
-| Diameter of the slides, Radius of the wheel | sizes in presentation units; the radius is automatic by default |
-| Colour of the slides, of the title | |
-| Circle of the slides, its colour | the outline of each slide; 0 for none |
-| Link between the slides, its colour | the line joining the slides in order; 0 for none |
-| Link the slides | Free layout only, off by default: the links go under the slides |
-| Slide numbers | the number at the bottom of each slide |
-| Background image | an image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view. Stretched, filled (cropped, proportions kept), tiled, or centred at its own size; its opacity lets the colour of the background through |
-| Veil, Shadow, Frame, Glow (with their colours) | the highlight of the focused widget; 0 turns an effect off |
-| Transition, Duration | the default transition of the talk |
+| **Title** | appears in the middle of the wheel and in the title bar |
+| **Language of the texts** | used by the spelling and grammar checkers |
+| **Layout** | a wheel, an S-shaped path, a line, a grid, or free placement with the mouse |
+| **Shape of the slides** | discs, squares, or none: the widgets then lie like papers on a table |
+| **Colours, outline, numbers** | the look of the slides |
+| **Link between the slides** | the line that joins them in order |
+| **Background image** | stays still behind the talk, with adjustable opacity |
+| **Veil, shadow, frame, glow** | how the current widget stands out |
+| **Transition** | a camera flight, a cross-fade or a sliding page |
 
-**Transitions.** *Camera flight* moves the camera; *Cross-fade* shows the new view over the old one; *Sliding page* slides the old view away (forward to the left, backward to the right). A slide or a widget may choose its own transition; *Default* takes the one of the slide, then of the presentation.
+A slide or a widget can have its own transition; otherwise it uses the one of the presentation.
 
 ## 6. Widgets
 
-Every widget has a frame (X, Y, Width, Height in slide units, the origin at the top left of the slide), an **Angle**, an **Alt+click** action, a **Tooltip**, a **Transition** and **Step of the talk**. Untick *Step of the talk* for a title or a decoration: the arrows skip it, a click on it frames its slide, the PDF export gives it no page, and it is greyed in the list of the widgets.
-
 ### Text
 
-Markdown, drawn sharp at any zoom:
+Text is written in Markdown: `# Title`, `**bold**`, `*italic*`, `` `code` ``, lists with `-` or `1.`, quotes with `>`, tables with `|`, links with `[text](address)`.
 
-- headings `#`, `##`…; **bold** `**…**`, *italic* `*…*`, `inline code`;
-- lists with `-` or `1.`, quotes with `>`, tables with `|`, links `[text](url)`;
-- a horizontal rule `---`.
+![Markdown on a slide](images/markdown.png)
 
-Properties: font (from the `fonts` folder), size, colour, alignment. **Floating images**: **Insert an image...** copies an image into the assets and inserts it in the text; its `align="left"` or `"right"` floats it and the text flows around it, its width is given in pixels or in %.
+**Insert an image...** places a picture inside the text, which flows around it. Set its side with `align="left"` or `align="right"`, and its width in pixels or percent.
 
-**Text styles.** A style is a name for a font, a size, a colour and an alignment shared by several texts; a new presentation has *Title*, *Body* and *Note*. Choose one in **Style**; changing the font, size, colour or alignment of a styled text updates the style and every text that uses it. **New style** makes one from the current text, **Rename** and **Delete** act on the chosen one (the texts keep their look). *(none)* detaches a text.
+**Styles** keep your talk consistent. Give a text the style *Title*, *Body* or *Note*, or create your own. Change the font, size or colour of one text and every text with the same style follows.
 
 ### Image
 
-A file of the assets (PNG, JPEG, BMP, GIF, TGA), chosen with **Choose...** (the presentation must be saved first: the image is copied into its folder). **Crop** keeps a part of it (fractions x, y, w, h), **Rotation** turns it inside its frame, and the four **corners** move to put it in perspective (**Reset the perspective** undoes it). **Background colour** fills the transparent parts of the image; unticked, they show the slide.
+PNG, JPEG, BMP, GIF and TGA images are copied into the presentation. You can crop them, rotate them, or drag their four corners to put them in perspective. Give a transparent image a **background colour**, or let the slide show through.
 
 ### Code
 
-Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, SQL. Properties: language, size, the code itself (mono font).
+Choose the language and Evisto colours the code: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell or SQL.
 
-### Shape
-
-**+ Shape** shows the shapes as pictures: rectangle, ellipse, line, arrows, triangle, diamond, parallelogram, trapezoid, regular polygon, star, cross, block arrows, chevron, speech bubble, cloud, heart, cylinder, brace; then the free shapes. Properties: kind, fill (closed shapes), stroke colour, width and style (solid, dashed, dotted), corner radius (rectangle, bubble), number of sides or branches, and **Proportion**: top of the triangle or tip of the bubble, slant of the trapezoid, hollow of the star, width of the cross, length of the arrow heads...
-
-**Text**: written in the centre of the closed shapes, with its size and colour; it wraps by itself. For bold text, lists or images, put a text widget over the shape instead.
-
-**Heads** (lines, arrows, connectors, open free shapes): one at the start, one at the end: triangle, stealth, open, circle, diamond, bar or none; their size follows the width of the stroke.
-
-**Connector** (menu **+ Shape**): drag from a widget to another one; the line then follows both widgets when they move. Near the middle of a side (a white dot), the end is attached to that side, else it takes the best one; outside the widgets, it stays free. Drag an end to attach it elsewhere. **Connect**, in the right-click menu, joins the selected widgets, each to the next one. The path is straight, bent or curved.
-
-**Combine the shapes** (right click, several closed shapes selected): union, difference (the lowest one without the others), intersection, exclusion. The result is a free shape, which may have holes, with the look of the lowest one. **Offset the outline**, in the properties, grows a shape by a distance, or shrinks it when negative.
-
-**Convert to points** turns a polygon or an ellipse into a free shape of the same look, whose points are edited with the mouse.
-
-**Polygon and curve** (menu **+ Shape**): each click on the slide places a point. A double click or **Enter** finishes, a click on the first point closes the shape, **Backspace** removes the last point, **Escape** cancels. Properties: *Closed* (with a fill) and *Curve* (a curve goes through the points, else straight segments).
-
-**Edit the points** (check box in the properties of a free shape): drag a point to move it, a small circle between two points to add one; **Delete** removes the selected point, **Escape** ends.
-
-**The pen** (button **Pen**, with its colour and width): in creation mode, draw freehand on a slide; each stroke becomes a *Drawing* curve that can be moved, resized, turned and recoloured like the others.
-
-### SVG or DXF drawing
-
-**+ SVG/DXF** copies a drawing into the assets and puts it on the slide as a single element, sharp at any zoom, with its colours.
-
-- **SVG**: paths, holes, gradients, transparency, simple style sheets, texts (in the font of Evisto). Ignored: clips, masks, filters, embedded images; a pattern becomes grey. A compressed SVG (`.svgz`) is not read.
-- **DXF** (text, not binary): lines, polylines, circles, arcs, ellipses, splines, hatches, texts, blocks and dimensions, with the colours and the dashes of the layers. White becomes dark in the light theme. Pattern hatches are shown as a veil.
-
-Properties: **Background colour** puts a colour behind the drawing, transparent otherwise; **One colour** replaces all those of the drawing (ticked at once for an all black drawing, which would not be seen on a dark slide); **Thin lines** is the width of the lines that have none in the file.
-
-**SVG code**: copy `<svg ...>` code from an editor or a page, then **Ctrl+V** on a slide: it becomes a drawing, saved in `assets`.
-
-**Split into shapes** replaces the drawing by free shapes and texts, which can be edited one by one (400 at most). Gradients become plain colours. These elements are not steps of the talk; tick *Step of the talk* for those that should be.
+![Code on a slide](images/code.png)
 
 ### Video and sound
 
-**+ Video/sound** copies a file into the assets (MP4, MOV, WMV, AVI, MKV, WebM, MP3, WAV, M4A, AAC, WMA, FLAC; what plays depends on the codecs of Windows). **Plays by itself** starts it when it becomes the active step and pauses it when the talk moves on; during the talk, a click on the active widget plays or pauses it. **Loop**, **Volume** and, in creation mode, **Playback** with a position slider. Windows only.
+Add a video or a sound, and it plays by itself when its step comes, then pauses when you move on. Click it to pause or resume. You can also set its volume and make it loop. Evisto plays the formats supported by Windows, including MP4, MOV, WebM, MP3, WAV and FLAC.
 
-### Script
+## 7. Shapes and drawings
 
-Python code that draws live controls and plots: see section 13.
+![Line styles, and text inside shapes joined by arrows](images/shapes.png)
 
-## 7. Links and tooltips
+### Ready-made shapes
 
-**Alt+click** on a widget runs its action:
+**+ Shape** offers rectangles, ellipses, arrows, stars, speech bubbles, clouds, cylinders and many more. Set the fill, the outline and the rounded corners, and type text inside closed shapes. **Proportion** adjusts what makes each shape special: the points of a star, the tip of a bubble, the head of an arrow.
 
-- **Open a web address**;
-- **Open a file**, relative to the folder of the presentation, with the program the system chooses;
-- **Run a command**, in the folder of the presentation (start the demo you are talking about).
+### Arrows and connectors
 
-A file or a command asks for confirmation first, since a presentation may come from someone else; *Do not ask again for this presentation* trusts it until it is closed. A **tooltip** is shown when the mouse rests on the widget.
+Lines can end with a triangle, an open arrow, a circle, a diamond or a bar, at either end.
 
-## 8. Writing help
+A **connector** stays attached to the widgets it joins. Choose it in **+ Shape**, then drag from one widget to another: when you move them, the line follows. Aim at the white dot in the middle of a side to attach it there. To join several widgets at once, select them, right-click and choose **Connect**. Connectors can be straight, bent or curved.
 
-The text fields underline spelling mistakes in red (Hunspell dictionaries) and grammar issues in blue ([grammar-engine](https://github.com/rebisway/grammar-engine) with Python, a smaller set of rules without it). A right click gives the suggestions and can ignore a rule; **Preferences > Ignored grammar rules > Restore them all** brings them back. Both checks can be turned off in the preferences. The language is the one of the presentation.
+### Drawing your own
 
-## 9. The presenter screen
+- **Pen**: draw freehand, directly on the slide.
+- **Polygon** and **Curve**: click to place each point, then double-click or press **Enter** to finish. Click the first point to close the shape.
+- **Edit the points**: drag a point to move it, drag the small circle between two points to add one, press **Delete** to remove one. **Convert to points** lets you do the same with a polygon or an ellipse.
 
-**Ctrl+P**, or **View > Presenter screen**. On a second monitor when there is one (or in a window), it shows the timer, the clock, the current step, the next one and the notes of the slide in large type. The audience only sees the main window. **Preferences > Presenter screen** opens it with each presentation.
+### Combining shapes
 
-## 10. PDF export
+Select several closed shapes, right-click and choose **Combine the shapes**: join them, cut one out of another, keep what they share or keep what they do not. **Offset the outline** makes a shape thicker or thinner all around.
 
-**File > Export as PDF**:
+### SVG and DXF drawings
 
-- **One page per step**: every step of the talk, as the audience sees it;
-- **One page per slide**: each slide framed whole.
+**+ SVG/DXF** imports an illustration or a technical drawing with its colours, sharp at any zoom. You can also copy SVG code from a web page or an editor and paste it onto a slide with **Ctrl+V**.
 
-Pages are 1920×1080 pictures (widescreen). The text of the PDF is not selectable. Scripts show their panel only.
+Give it a background colour, or use **One colour** to match it to your slides. **Split into shapes** turns it into separate shapes and texts that you can edit one by one.
+
+## 8. Interactive slides
+
+A **script** is a short Python program that lives in a slide. It can show buttons, sliders, forms, tables, charts and moving drawings, and your audience can play with them.
+
+![A quiz fills in the summary slide and chooses the badge](images/quiz.gif)
+
+### What you can make
+
+- **Forms**: quotes, quizzes, budgets, surveys. What people type is saved with the presentation.
+- **Charts** that follow your data as it changes.
+- **Geometry** with points to drag, **physics** simulations, probability experiments.
+- **Games**, with the keyboard, the mouse and sound.
+
+| Forms | Geometry, physics and more |
+|---|---|
+| ![Quote, quiz, survey results and summary](images/forms.png) | ![Pendulum, orbits, interference, lens, Julia set, Galton board](images/interactive.png) |
+
+Open the `forms` and `interactive` examples, allow the scripts, leave creation mode with **Ctrl+E** and try them. Feel free to copy a script into your own slides. To write one, start with the [tutorial](SCRIPT-TUTORIAL.en.md).
+
+### Showing a result on another slide
+
+A value calculated by a script can appear in any text or shape, anywhere in the presentation. Write its name between double braces:
+
+```
+Right answers: {{quiz.score|none yet}}
+To pay: {{quote.total:.2f}} €
+```
+
+The text after `|` is shown until the value exists. `:.2f` keeps two decimals, `:d` rounds to a whole number and `:.1%` displays a percentage.
+
+### Showing a widget at the right moment
+
+Fill in **Shown if** in the properties of a widget, and it appears only when the condition is true:
+
+| Condition | The widget appears... |
+|---|---|
+| `quiz` | once the quiz has been finished |
+| `!quiz` | until the quiz has been finished |
+| `quiz.score >= 3` | from three right answers |
+| `city == Paris` | when the answer is Paris |
+
+This is how a single slide can congratulate one person and encourage another. In creation mode, every widget stays visible so that you can edit it.
+
+### Allowing scripts
+
+A script is a real program and runs with your rights, so Evisto asks before running the ones you receive. It shows the code of each script and points out anything that deserves attention, such as access to files or to the network. Allow the scripts of people you trust, and tick **Always allow these scripts while they do not change** to be asked only once. Your own scripts run straight away.
+
+### Testing a script
+
+In creation mode, the **Test** section of a script lets you pause its animation or record one frame, then follow it line by line with the value of every variable.
+
+## 9. Links and tooltips
+
+Give a widget an action and **Alt+click** it during the talk to:
+
+- open a web page;
+- open a file, for example a spreadsheet kept in the folder of the presentation;
+- run a command, such as the demo you are about to show.
+
+Evisto asks for confirmation before opening a file or running a command. A **tooltip** shows a short text when the mouse rests on the widget.
+
+## 10. Spelling and grammar
+
+Spelling mistakes are underlined in red and grammar issues in blue as you type. Right-click to see the suggestions or to ignore a rule. Choose the language of your texts in the presentation properties, and turn either checker on or off in the preferences.
 
 ## 11. History and versions
 
-**Ctrl+H** or **Edit > History** opens a window with two tabs.
+**Ctrl+Z** undoes and **Ctrl+Y** redoes. To go further back, **Ctrl+H** opens the history:
 
-- **Changes**: every change of this session, named after what it changed (*Slide 3: element added*, *Properties of the presentation*…). A click on a step goes back to it; the later steps stay within reach until something else changes.
-- **Versions**: copies of the presentation kept on disk, outside its folder: at each save, every two minutes of changes, at each opening (which catches a change made outside Evisto) and before each restore; the 100 latest are kept. Choose a version to see what restoring it would change, then **Restore this version**. A restore is itself a change: Ctrl+Z undoes it.
+- **Changes** lists everything you did in this session, by name. Click a line to return to it.
+- **Versions** keeps the last 100 states of the presentation, saved as you work. Select one to see what would change, then click **Restore this version**.
 
-## 12. Copy and paste
+What has been typed into forms is kept when you undo a change or restore a version.
 
-In creation mode, **Ctrl+C**, **Ctrl+X** and **Ctrl+V** (or the Edit menu) copy, cut and paste the selected widget, or the selected slide when no widget is selected. A widget is pasted into the selected slide, a slide after the selected one.
+## 12. Sharing and exporting
 
-The clipboard is the one of the system: copy in one window of Evisto and paste in another. The images used by the pasted content are copied into the assets of the target presentation (which must be saved). A script pasted from another presentation disables the scripts until you review them.
+**One file.** By default, a presentation is a single `.evo` file that contains its images, videos and sounds, ready to send. It is an ordinary zip archive.
 
-## 13. Python scripts
+**A folder.** **File > Save in a folder...** keeps the same content as separate files, which is handy with git or with large videos. Put the documents opened by your links in its `assets` folder, so that they travel with the presentation.
 
-A **script widget** (**+ Script**) holds Python code that draws, at each frame, text, buttons, sliders, check boxes, lists, text fields, progress bars, curves and charts. It needs Python 3.12 or later. The **Code** field holds the code, **Size** the size of its text; the **Test** section shows the risks found in the code, pauses the animation and records one frame to read it step by step.
+**A PDF.** **File > Export as PDF** gives you one page per step, as the audience sees it, or one page per slide.
 
-**Security.** A script runs with your rights. The scripts of a presentation you open stay disabled until you allow them in the **Python scripts** window (also **Edit > Python scripts…**), which lists each script with its risks and its code. *Always allow these scripts while they do not change* remembers them by their SHA-256 hash; **Preferences > Trusted scripts** lists and revokes them.
+**Copy and paste.** Copy widgets or whole slides from one window of Evisto and paste them into another. Their images follow.
 
-Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function is in the [API reference](PYTHON-API.en.md).
+## 13. Themes and preferences
 
-## 14. Themes and preferences
+Choose between the dark, medium and light themes with the icon in the toolbar.
 
-**Themes**: dark, medium (grey) and light, from the icon of the bar, **View > Theme** or the preferences. The windows always stand apart from the background of the presentation. A background colour you chose yourself is kept when the theme changes.
-
-**Preferences** (Ctrl+, or **Edit > Preferences**):
-
-| Preference | Effect |
+| Dark | Light |
 |---|---|
-| Language | of the interface; *Language of the system* follows Windows |
-| Size of the interface text | applied at the next start |
-| Background colour | behind the slides |
-| Duration of the moves | of the camera, in seconds |
-| Zoom step | factor of one notch of the wheel or one + / - |
-| Slide click threshold | below this diameter on screen, a click frames the slide whole; above, it frames the widget |
-| Theme | dark, medium, light |
-| Margin around the framing | space left around a framed slide or widget |
-| Hide the pointer after | in presentation mode, without moving the mouse; 0: always visible |
-| Alignment guides | the snap of the moved widgets |
-| Size of the slide thumbnails | in the panel of the creation mode; 0: titles only |
-| Reopen the last presentation at start | when Evisto starts without a folder |
-| Presenter screen | opens with each presentation |
-| Spelling check, Grammar check | the underlines of the text fields |
-| Ignored grammar rules | restores the rules turned off from a menu |
-| Trusted scripts | the scripts allowed for good, each with **Revoke** |
+| ![Dark theme](images/overview.png) | ![Light theme](images/overview-light.png) |
 
-## 15. Files and folders
+**Ctrl+,** opens the preferences:
 
-| Where | What |
+| Preference | What it changes |
 |---|---|
-| `.evo` file or folder of the presentation | `presentation.json`, `assets/` |
-| `data/` beside `evisto.exe` | `preferences.json`, `log.txt`, `history/` (the versions, one folder per presentation), `grammar/` (languages added to the grammar engine) |
-| `lang/` beside `evisto.exe` | the languages of the interface: one `code.txt` file each, see [LANGUAGES.md](LANGUAGES.md) |
-| `fonts/` beside `evisto.exe` | the fonts offered to the text widgets |
+| **Language** | the language of the interface |
+| **Size of the interface text** | applied the next time Evisto starts |
+| **Background colour** | the colour behind the slides |
+| **Duration of the moves** | how long a camera flight takes |
+| **Zoom step** | how far one notch of the wheel zooms |
+| **Slide click threshold** | the size from which a click aims at a widget rather than the whole slide |
+| **Margin around the framing** | the space left around what you zoom in on |
+| **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
+| **Alignment guides** | turns the guides on or off |
+| **Size of the slide thumbnails** | in the creation panel; 0 shows the titles only |
+| **Reopen the last presentation at start** | picks up where you left off |
+| **Presenter screen** | opens it with every presentation |
+| **Spelling check, Grammar check** | turns them on or off, and restores the rules you ignored |
+| **Trusted scripts** | the scripts you always allow, which you can revoke |
 
-## 16. Keys
+You can also add your own material next to `evisto.exe`: fonts in `fonts`, templates in `templates`, interface languages in `lang` ([how to](LANGUAGES.md)). Your preferences and versions are kept in `data`.
+
+## 14. Keyboard and mouse
+
+### Presenting
 
 | Key | Action |
 |---|---|
-| → / Space / Page Down | next step |
-| ← / Page Up | previous step |
-| ↑ / ↓ | closer / back, one level at a time: overview, current slide, widget |
-| Home or C | overview, centred again |
-| Mouse wheel, + / - | zoom |
-| Click | frame a slide or a widget; outside the slides, the overview |
-| Click / double click in creation mode | select / frame |
-| Alt+click | follow the link of a widget |
-| Right-button drag | move the view |
-| Ctrl+Shift+drag | move a widget outside the creation mode |
-| Shift while turning | steps of 15° |
-| Delete | delete the selected widget (creation mode) |
-| Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Shift+S | new, open, save, save as |
-| F4 | properties of the widget, the slide or the presentation |
-| F5 / Shift+F5 | present full screen, from the start / from the current step |
-| Escape | leave the presentation, back to the creation mode |
-| Ctrl+E | creation mode |
-| Ctrl+P | presenter screen |
-| Ctrl+L | log |
-| Ctrl+H | history |
-| Ctrl+Z / Ctrl+Y | undo / redo |
-| Ctrl+C / Ctrl+X / Ctrl+V | copy / cut / paste (creation mode) |
-| Ctrl+A / Ctrl+D | select all / duplicate (creation mode) |
-| Ctrl+G / Ctrl+Shift+G | group / ungroup (creation mode) |
-| Enter | edit the text of the selected widget (creation mode) |
-| Ctrl+, | preferences |
+| **→**, **Space**, **Page Down** | next step |
+| **←**, **Page Up** | previous step |
+| **↑** / **↓** | closer / further back |
+| **Home**, **C** | whole talk |
+| **+** / **-**, mouse wheel | zoom |
+| right-button drag | move the view |
+| **Alt+click** | follow a link |
+| **F5** / **Shift+F5** | present from the start / from here |
+| **Escape** | leave the full screen |
+| **Ctrl+P** | presenter screen |
+
+When a script uses the arrows or the space bar, for example in a game, **Page Up**, **Page Down**, **Home** and **Escape** always stay available to run the talk.
+
+### Creating
+
+| Key | Action |
+|---|---|
+| **Ctrl+E** | creation mode |
+| **F4** | properties |
+| click / double-click | select / zoom in |
+| **Enter** | edit the text |
+| **Ctrl+click**, **Shift+drag** | select several widgets |
+| **Ctrl+A** | select all |
+| **Ctrl+C**, **Ctrl+X**, **Ctrl+V** | copy, cut, paste |
+| **Ctrl+D** | duplicate |
+| **Delete** | delete |
+| **Ctrl+G** / **Ctrl+Shift+G** | group / ungroup |
+| **Shift** while rotating | steps of 15° |
+| **Ctrl** while dragging | ignore the guides |
+| **Ctrl+Z** / **Ctrl+Y** | undo / redo |
+
+### Files and windows
+
+| Key | Action |
+|---|---|
+| **Ctrl+N**, **Ctrl+O** | new, open |
+| **Ctrl+S**, **Ctrl+Shift+S** | save, save as |
+| **Ctrl+H** | history |
+| **Ctrl+L** | log |
+| **Ctrl+,** | preferences |

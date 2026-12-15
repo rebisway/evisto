@@ -2,86 +2,99 @@
 
 *English version: [README.md](README.md).*
 
-**Evisto est un logiciel de présentation où tout l'exposé tient dans une seule image : les diapos sont posées sur une roue, une frise, une grille ou une table, et la caméra vole et zoome de la vue d'ensemble jusqu'à une phrase.**
+**Tout votre exposé dans une seule image.** Evisto dispose vos diapos sur une roue, une frise, une grille ou là où vous voulez, et la caméra vole de la vue d'ensemble jusqu'à une simple phrase.
 
-Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de ses éléments, puis à la diapo suivante. Un coup de dézoom, et le public voit où il en est dans l'histoire.
+![De l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
 
-![La caméra vole de l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
+Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment, et votre public voit où il en est dans l'histoire.
 
-## Ce que fait Evisto
+## Présenter
 
-**Présenter**
-- **Une mise en page par exposé** : roue, frise, chemin en S, grille, ou diapos placées à la main. Les diapos sont des disques, des carrés, ou rien du tout : les éléments sont alors posés comme des papiers sur une table, tournés à volonté.
-- **Des mouvements de caméra** : vol, fondu enchaîné ou page qui glisse, pour tout l'exposé, une diapo ou un élément. L'élément actif ressort par un voile, une ombre, un cadre ou un halo.
-- **Des étapes au choix** : tout élément peut être retiré des étapes (un titre, une décoration) ; les flèches le sautent. Les numéros des diapos peuvent être masqués.
-- **Écran présentateur** sur un second écran : chrono, heure, étape en cours et suivante, notes.
-- **Démos en direct** : Alt+clic sur un élément ouvre une page ou un fichier, ou lance une commande.
+- **Donnez une forme à votre exposé** : une roue, une frise, un chemin sinueux, une grille, ou des papiers éparpillés sur une table.
+- **Déplacez-vous en douceur** : vols de caméra, fondus enchaînés ou pages qui glissent, avec un texte net quel que soit le zoom.
+- **Gardez vos notes pour vous** : l'écran présentateur affiche le temps, la prochaine étape et vos notes.
+- **Passez à la démo** : Alt+clic ouvre une page web ou un fichier, ou lance une commande.
 
-**Créer**
-- **Un texte net à tous les zooms** : Markdown avec titres, listes, tableaux, citations, liens, images flottantes. Des détails peuvent se cacher dans un coin et n'apparaître qu'au zoom.
-- Du **code** en couleurs (10 langages), des **images** recadrées et mises en perspective, des **formes** le **dessin** à main levée, et les dessins **SVG** et **DXF** importés avec leurs couleurs.
-- **Vidéo et son** dans les diapos (Windows), lus quand leur étape arrive.
-- Des **modèles** pour démarrer un exposé, et des **styles de texte** modifiés en un seul endroit.
-- **Mode création** : glisser, redimensionner et tourner les éléments sur les diapos ; annulation, historique nommé des modifications, versions gardées sur le disque, copier-coller entre fenêtres.
-- **Orthographe et grammaire** vérifiées pendant la frappe.
-
-**Python en direct**
-- Des éléments script dessinent boutons, curseurs, listes, champs de saisie, courbes et graphiques (courbes, barres, points, aires, camemberts) dans la diapo, à chaque image : quiz, simulations, sondages, courbes pilotées par le public.
-- Sous contrôle : les scripts d'une présentation ouverte restent désactivés jusqu'à leur examen ; confiance par empreinte SHA-256 ; pause et test pas à pas avec les valeurs des variables.
-
-**Partout**
-- **Export PDF** (une page par étape ou par diapo), **trois thèmes** (sombre, intermédiaire, clair), interface en **7 langues** (français, anglais, allemand, espagnol, italien, néerlandais, portugais du Brésil).
-
-| Frise, feuille de route, aide-mémoire, table | Python en direct |
+| Frise, feuille de route, aide-mémoire, placement libre | Écran présentateur |
 | --- | --- |
-| ![Mises en page](docs/images/layouts.png) | ![Python en direct](docs/images/python.png) |
+| ![Mises en page](docs/images/layouts.png) | ![Écran présentateur](docs/images/presenter.png) |
 
-| Markdown, images flottantes | Code |
+## Créer
+
+- **Écrivez directement sur la diapo**, en Markdown, avec des listes, des tableaux, des images que le texte contourne, et une correction de l'orthographe et de la grammaire pendant la frappe.
+- **Dessinez** : formes prêtes à l'emploi, tracés à main levée, connecteurs qui suivent vos cadres, formes à combiner, dessins SVG et DXF à importer.
+- **Montrez** du code en couleurs, des images en perspective, des vidéos et des sons.
+- **Organisez** le tout avec les guides, les groupes et l'alignement. Gardez une diapo en réserve, ou verrouillez celle qui est terminée.
+- **Revenez en arrière** quand vous voulez : chaque modification porte un nom, et les versions précédentes sont conservées.
+
+![Une forme que l'on déplace sur une diapo, avec les guides d'alignement](docs/images/editing.gif)
+
+| Mode création | Formes et connecteurs |
+| --- | --- |
+| ![Mode création](docs/images/editor-medium.png) | ![Formes](docs/images/shapes.png) |
+
+| Markdown | Code |
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
-| Mode création, thème intermédiaire, test d'un script | Écran présentateur |
-| --- | --- |
-| ![Mode création](docs/images/editor-medium.png) | ![Écran présentateur](docs/images/presenter.png) |
+## Interagir
 
-| Graphiques dans un script | Un nouvel exposé depuis un modèle |
+Quelques lignes de **Python** dans une diapo, et elle prend vie : le public bouge un curseur, répond à un quiz, déforme un triangle ou joue à un jeu.
+
+| Déplacez les sommets | Observez la physique à l'œuvre |
 | --- | --- |
-| ![Graphiques](docs/images/charts.gif) | ![Modèle](docs/images/template.png) |
+| ![Un triangle et ses droites remarquables](docs/images/canvas.gif) | ![Un pendule double et une orbite](docs/images/physics.gif) |
+
+| Répondez à un quiz, voyez le résultat sur une autre diapo | Jouez au clavier, et avec du son |
+| --- | --- |
+| ![Quiz et bilan](docs/images/quiz.gif) | ![Blocs qui tombent et casse-brique](docs/images/games.gif) |
+
+| Formulaires : devis, quiz, questionnaire | Des graphiques qui suivent vos données |
+| --- | --- |
+| ![Formulaires](docs/images/forms.png) | ![Graphiques](docs/images/charts.gif) |
+
+Les réponses sont enregistrées avec la présentation, et les résultats peuvent remplir les textes d'autres diapos. Evisto vous montre les scripts que vous recevez et les lance une fois que vous êtes d'accord.
+
+## Partager
+
+Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF. L'interface existe en trois thèmes et sept langues : français, anglais, allemand, espagnol, italien, néerlandais et portugais du Brésil.
 
 ## Prise en main
 
-1. Lancez `evisto.exe`, ou installez-le avec `Evisto-<version>-setup.exe`. Le premier démarrage demande la langue et indique si Python a été trouvé.
-2. **Aide > Exemples > welcome** : une visite d'Evisto, faite avec Evisto (en anglais). Les exemples sont installés dans `samples` à côté de `evisto.exe`.
-3. **Origine** affiche tout l'exposé, les **flèches** le parcourent, la **molette** zoome et un **glisser avec le bouton droit** déplace la vue.
-4. **F5** présente en plein écran, **Échap** revient. **Ctrl+E** passe en mode création, **Ctrl+P** ouvre l'écran présentateur.
-5. **Fichier > Nouveau depuis un modèle** lance votre propre exposé à partir d'un plan : exposé, chronologie, fiches ou sections.
+1. Installez Evisto avec `Evisto-<version>-setup.exe`, ou décompressez la version portable et lancez `evisto.exe`.
+2. Ouvrez **Aide > Exemples > welcome** pour une visite guidée (en anglais).
+3. Parcourez l'exposé avec les **flèches**, affichez-le en entier avec **Origine** et zoomez avec la **molette**.
+4. Appuyez sur **F5** pour présenter en plein écran, sur **Échap** pour revenir.
+5. Choisissez **Fichier > Nouveau depuis un modèle** et appuyez sur **Ctrl+E** pour créer votre propre exposé.
 
 ## Exemples
 
-| Dossier | Mise en page | Contenu |
-| --- | --- | --- |
-| [`welcome`](samples/welcome) | roue | une visite de chaque fonction |
-| [`timeline`](samples/timeline) | frise, diapos carrées | une brève histoire de l'informatique |
-| [`roadmap`](samples/roadmap) | chemin en S | les étapes d'un produit, avec un budget en direct |
-| [`cheatsheet`](samples/cheatsheet) | grille | Python en neuf fiches de code |
-| [`trip`](samples/trip) | libre, sans forme de diapo | un voyage préparé sur une table : carte, itinéraire, budget, liste |
-| [`shapes`](samples/shapes) | grille | les formes, les traits, les formes libres, les dessins SVG et DXF |
-| [`python-examples`](samples/python-examples) | roue | onze scripts en direct : quiz, graphiques, minuteur, courbes, physique, sondage... |
+Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 
-Les exemples sont en anglais.
+| Exemple | Ce qu'il montre |
+| --- | --- |
+| [`welcome`](samples/welcome) | une visite guidée d'Evisto |
+| [`timeline`](samples/timeline) | une brève histoire de l'informatique, sur une frise |
+| [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
+| [`cheatsheet`](samples/cheatsheet) | Python en neuf fiches |
+| [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
+| [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |
+| [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
+| [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
+| [`python-examples`](samples/python-examples) | onze scripts courts pour apprendre |
 
 ## Documentation
 
 | | |
 |---|---|
-| [Mode d'emploi](docs/MANUAL.fr.md) | chaque fonction, les préférences et les raccourcis |
-| [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | vos premiers scripts Python en direct, pas à pas |
-| [API Python](docs/PYTHON-API.fr.md) | référence des fonctions des scripts |
-| [Langues](docs/LANGUAGES.md) | les langues de l'interface, et comment en ajouter une |
+| [Manuel](docs/MANUAL.fr.md) | présenter, créer, partager |
+| [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | donner vie à une diapo, pas à pas |
+| [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions offertes aux scripts |
+| [Langues](docs/LANGUAGES.md) | traduire l'interface |
 
 ## Compilation
 
-Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW et OpenGL 3. Il est développé sous Windows ; le code est portable sous Linux et macOS.
+Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW et OpenGL 3. Il est développé sous Windows.
 
 Clonez le dépôt avec ses sous-modules, puis compilez avec Visual Studio (ouvrir `evisto.sln`) ou avec CMake :
 
@@ -100,11 +113,11 @@ Trois bibliothèques arrivent en sous-modules dans `third/` :
 | [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Formulaires de propriétés, le rendu Markdown `imgui-md`, l'éditeur de texte `imgui-prose` |
 | [grammar-engine](https://github.com/rebisway/grammar-engine) | Le correcteur de grammaire, en Python |
 
-Si un sous-module manque, la compilation prend le dossier du même nom à côté de `evisto` (`../imgui-app`...) : pratique pour travailler en même temps sur une bibliothèque et sur Evisto. Hunspell, ImPlot et les en-têtes de Python sont aussi dans `third/`.
+Pour travailler en même temps sur l'une de ces bibliothèques et sur Evisto, placez-la dans un dossier du même nom à côté de `evisto` (`../imgui-app`...) et laissez le sous-module de côté. Hunspell, ImPlot et les en-têtes de Python sont aussi dans `third/`.
 
-**La vidéo et le son** passent par Media Foundation, fourni avec Windows : rien à installer. Sous Linux et macOS, les éléments média affichent une carte à la place, en attendant un lecteur basé sur FFmpeg.
+**La vidéo et le son** passent par Media Foundation et XAudio2, tous deux fournis avec Windows.
 
-**Python 3.12 ou plus est facultatif.** Il n'est chargé que lorsque le correcteur de grammaire en a besoin ; sans lui, Evisto se rabat sur un jeu de règles plus réduit, écrit en C++. La compilation copie le paquet `grammar-engine` à côté de l'exécutable.
+**Python 3.12 ou plus récent** anime les widgets script et le correcteur grammatical complet. Evisto le charge à la demande, et la compilation copie le paquet `grammar-engine` à côté de l'exécutable.
 
 Un script prépare une version pour Windows : compilation Release de la solution, installateur ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) et zip portable, dans `dist/`, avec la version de `src/common/version.h` (`-SkipBuild` garde la compilation existante) :
 
@@ -122,12 +135,12 @@ iscc installer\evisto.iss
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/model` | Présentation, diapos, éléments, JSON |
+| `src/model` | Présentation, diapos, widgets, champs remplis par les scripts, JSON |
 | `src/view` | Caméra, mises en page, rendu, polices, textures, coloration syntaxique |
 | `src/ui` | Application : navigation, mode création, écran présentateur, historique, liens, barre d'icônes, journal, préférences |
 | `src/analysis` | Orthographe et grammaire |
-| `src/script` | Python : widgets script, graphiques, analyse des risques |
-| `src/media` | Lecture de la vidéo et du son (Media Foundation sous Windows) |
+| `src/script` | Python : widgets script, formulaires, dessin, graphiques, touches et sons, analyse des risques |
+| `src/media` | La vidéo (Media Foundation) et les sons des scripts (XAudio2) |
 | `src/export` | Export PDF |
 | `src/common` | Langues, journal, JSON, SHA-256, utilitaires |
 | `lang` | Langues de l'interface |

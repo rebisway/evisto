@@ -1,299 +1,347 @@
-# Mode d'emploi d'Evisto
+# Manuel d'Evisto
 
 *English version: [MANUAL.en.md](MANUAL.en.md).*
 
-Evisto est un outil de présentation où tout l'exposé forme une seule image : les diapos sont posées sur une roue (ou une autre mise en page), et la caméra vole et zoome de l'exposé entier jusqu'à une seule phrase. Ce mode d'emploi décrit chaque fonction. Les scripts ont leurs propres pages : le [tutoriel](SCRIPT-TUTORIAL.fr.md) et la [référence de l'API](PYTHON-API.fr.md).
+Avec Evisto, tout votre exposé tient dans une seule image. Les diapos sont disposées sur une roue, une frise, une grille ou là où vous voulez, et la caméra vole de la vue d'ensemble jusqu'à une simple phrase.
+
+![De l'exposé entier à une diapo, puis à l'un de ses éléments](images/navigation.gif)
+
+Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie à vos diapos. Les scripts Python ont leur propre [tutoriel](SCRIPT-TUTORIAL.fr.md) et leur [référence](PYTHON-API.fr.md).
 
 ## Sommaire
 
-1. [Premiers pas](#1-premiers-pas)
-2. [La fenêtre](#2-la-fenêtre)
+1. [Bien démarrer](#1-bien-démarrer)
+2. [Se repérer](#2-se-repérer)
 3. [Présenter](#3-présenter)
-4. [Le mode création](#4-le-mode-création)
-5. [La présentation et ses diapos](#5-la-présentation-et-ses-diapos)
+4. [Créer des diapos](#4-créer-des-diapos)
+5. [Régler la présentation](#5-régler-la-présentation)
 6. [Les widgets](#6-les-widgets)
-7. [Liens et infobulles](#7-liens-et-infobulles)
-8. [Aide à l'écriture](#8-aide-à-lécriture)
-9. [L'écran présentateur](#9-lécran-présentateur)
-10. [Export PDF](#10-export-pdf)
+7. [Formes et dessins](#7-formes-et-dessins)
+8. [Des diapos interactives](#8-des-diapos-interactives)
+9. [Liens et infobulles](#9-liens-et-infobulles)
+10. [Orthographe et grammaire](#10-orthographe-et-grammaire)
 11. [Historique et versions](#11-historique-et-versions)
-12. [Copier-coller](#12-copier-coller)
-13. [Scripts Python](#13-scripts-python)
-14. [Thèmes et préférences](#14-thèmes-et-préférences)
-15. [Fichiers et dossiers](#15-fichiers-et-dossiers)
-16. [Raccourcis](#16-raccourcis)
+12. [Partager et exporter](#12-partager-et-exporter)
+13. [Thèmes et préférences](#13-thèmes-et-préférences)
+14. [Clavier et souris](#14-clavier-et-souris)
 
-## 1. Premiers pas
+## 1. Bien démarrer
 
-**Installer.** Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable où vous voulez et lancez `evisto.exe`.
+Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvrez `evisto.exe`. La première fois, Evisto vous demande votre langue et vérifie si Python 3.12 ou plus récent est installé. Python anime les diapos interactives et le correcteur grammatical avancé ; un bouton vous mène à python.org si besoin.
 
-**Premier démarrage.** Une fenêtre demande la langue de l'interface, indique si Python 3.12 ou plus a été trouvé (il sert aux scripts des diapos et au correcteur grammatical avancé ; un bouton mène à python.org s'il manque), et si la dernière présentation s'ouvre au démarrage.
+Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welcome**. Elle a été faite avec Evisto et montre un peu de tout. Le même menu propose d'autres exemples :
 
-**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir un dossier** et le dossier `samples/welcome` à côté de `evisto.exe`) : une visite d'Evisto, faite avec Evisto, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `shapes` montre toutes les formes et les dessins SVG et DXF, `python-examples` contient onze scripts en direct.
+| Exemple | Ce que vous y trouverez |
+|---|---|
+| `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
+| `shapes` | formes, connecteurs, dessin à main levée, SVG et DXF |
+| `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
+| `interactive` | géométrie, physique, fractales et deux jeux |
+| `python-examples` | des scripts courts pour apprendre |
 
-**Une présentation est un fichier `.evo` ou un dossier.** Les deux contiennent la même chose : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images, les vidéos, les sons).
+Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un modèle** : *Exposé*, *Chronologie*, *Fiches* ou *Sections*.
 
-- **Fichier `.evo`** (par défaut, **Enregistrer sous...**) : tout en un seul fichier, facile à envoyer. C'est une archive zip ordinaire. À l'ouverture, Evisto l'extrait dans un dossier temporaire, effacé à la fermeture ; chaque enregistrement réécrit le fichier (4 Go au plus).
-- **Dossier** (**Enregistrer dans un dossier...**) : pratique pour modifier les fichiers avec d'autres outils, suivre les versions avec git, ou pour de grosses vidéos, qui ne sont pas recopiées à chaque enregistrement.
+## 2. Se repérer
 
-**Ouvrir...** prend un fichier `.evo` ou le `presentation.json` d'un dossier ; **Ouvrir un dossier...** prend le dossier. On passe d'un mode à l'autre avec ces deux commandes d'enregistrement : `presentation.json` et `assets/` suivent, pas les autres fichiers du dossier. Mettez donc dans `assets/` les documents que vos liens ouvrent.
+- **La barre d'icônes** : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, étape précédente et suivante, zoom, écran présentateur, thème, journal et préférences. Passez la souris sur une icône pour voir son raccourci.
+- **La vue** : votre présentation, au centre de la fenêtre.
+- **Le panneau de création**, à gauche : la liste des diapos, puis les widgets de la diapo en cours. **Ctrl+E** l'affiche ou le masque.
+- **Les propriétés**, à droite : les réglages de ce qui est sélectionné, que ce soit un widget, une diapo ou toute la présentation. **F4** les affiche ou les masque. La flèche en haut du panneau le détache dans une fenêtre.
+- **Le journal** : les messages d'Evisto et de vos scripts. **Ctrl+L** l'ouvre.
 
-## 2. La fenêtre
-
-- **Barre de menus** : Fichier, Édition, Affichage, Aide.
-- **Barre d'icônes** (Affichage > Barre d'icônes) : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, précédent, suivant, zoom arrière, zoom avant, écran présentateur, thème (lune, demi-disque, soleil : un clic passe au thème suivant), journal, préférences. Chaque icône donne son raccourci dans son infobulle.
-- **La vue** : la présentation elle-même, sur la couleur de fond des préférences.
-- **Le panneau du mode création** à gauche (Ctrl+E), et les **propriétés** du widget sélectionné, de la diapo quand aucun widget ne l'est, ou de la présentation après un clic dans le vide, ancrées à droite (**Affichage > Propriétés**, **F4** ou clic droit). La flèche en haut du panneau les libère dans une fenêtre ou les ancre à nouveau ; son bord gauche le redimensionne.
-- **Le journal** (Ctrl+L) : messages d'Evisto, des scripts et erreurs. La flèche à sa droite l'ancre en bas de la fenêtre ou le libère en fenêtre ; son bord haut redimensionne le panneau ancré. **Effacer**, un filtre, et *Erreurs et avertissements seulement*.
-- **La ligne d'état** en bas à gauche : le résultat de la dernière action.
+![Le mode création : diapos et widgets à gauche, propriétés à droite](images/editor-medium.png)
 
 ## 3. Présenter
 
-**F5** lance le **mode présentation** : les diapos seules, en plein écran, sans barre de titre, menus ni panneaux. L'exposé part de la vue d'ensemble ; **Maj+F5** part de l'étape courante. **Échap** revient à la fenêtre, en mode création. Le pointeur disparaît quand la souris ne bouge plus, et revient au premier mouvement (délai dans les préférences).
+Appuyez sur **F5** pour présenter en plein écran depuis le début, ou sur **Maj+F5** pour partir de l'endroit où vous êtes. **Échap** vous ramène à la fenêtre.
 
-| Action | Comment |
+Les flèches font l'essentiel du travail. **→** passe à l'étape suivante : une diapo, puis chacun de ses widgets, puis la diapo d'après. **←** revient en arrière. Une télécommande fonctionne de la même façon.
+
+À tout moment, vous pouvez prendre du recul et montrer au public où il en est :
+
+| Pour... | Faites ceci |
 |---|---|
-| Étape suivante | → , Espace, Page suivante |
-| Étape précédente | ← , Page précédente |
-| Tout l'exposé | Origine, ou un clic hors des diapos |
-| Zoomer | molette, + et -, vers la souris |
-| Se déplacer | glisser avec le bouton droit |
-| Cadrer une diapo | cliquer dessus quand elle est petite à l'écran |
-| Cadrer un widget | cliquer dessus une fois sa diapo grande |
-| Suivre un lien | Alt+clic sur le widget |
+| montrer tout l'exposé | appuyez sur **Origine** ou **C**, ou cliquez en dehors des diapos |
+| vous rapprocher ou vous éloigner d'un niveau | appuyez sur **↑** ou **↓** |
+| zoomer librement | tournez la molette |
+| déplacer la vue | glissez avec le bouton droit |
+| aller droit à une diapo ou à un widget | cliquez dessus |
+| ouvrir le lien d'un widget | **Alt+clic** |
 
-Une **étape** est une diapo, puis chacun de ses widgets tour à tour (sauf ceux qui ne sont pas des étapes de l'exposé, section 6), puis la diapo suivante. La caméra passe de l'une à l'autre avec la **transition** de la cible : un vol de la caméra, un fondu enchaîné ou une page qui glisse (section 5).
+Le widget en cours ressort pendant que le reste s'estompe. Le texte reste net quel que soit le zoom : glissez une note dans un coin et dévoilez-la quand la question se pose.
 
-Le **widget actif est mis en valeur** : le reste de l'exposé s'efface derrière un voile, le widget est posé sur une carte avec une ombre, et peut recevoir un cadre ou un halo (section 5). Un widget tourné redresse la caméra quand il est actif.
+### L'écran présentateur
 
-**Détails cachés.** Le texte garde les mêmes retours à la ligne à tous les zooms : une petite note dans un coin reste illisible de loin et apparaît quand on zoome.
+**Ctrl+P** ouvre une seconde fenêtre rien que pour vous, sur l'autre écran s'il y en a un. Elle affiche le temps écoulé, l'heure, l'étape en cours, la suivante et vos notes en grands caractères.
 
-## 4. Le mode création
+![L'écran présentateur](images/presenter.png)
 
-**Ctrl+E**, l'icône crayon ou **Édition > Mode création**. Une nouvelle présentation s'ouvre dans ce mode.
+## 4. Créer des diapos
 
-**Modèles.** **Fichier > Nouveau depuis un modèle** part d'un plan tout prêt, dans la langue de l'interface : *Exposé* (roue), *Chronologie* (ligne), *Fiches* (grille), *Sections* (chemin en S). Le résultat est une nouvelle présentation non enregistrée. Un modèle est un dossier de `templates` à côté de `evisto.exe` contenant un `presentation.json`, où `{{CLE}}` est remplacé par la traduction de la clé : ajoutez-y les vôtres.
+Appuyez sur **Ctrl+E** pour passer en mode création. Dans le panneau de gauche, ajoutez une diapo, puis garnissez-la de textes, d'images, de code, de formes, de dessins, de vidéos ou de scripts.
 
-Le **panneau** de gauche contient :
+![Une forme que l'on déplace : les guides signalent les alignements](images/editing.gif)
 
-- la **liste des diapos** : Ajouter, Dupliquer, Supprimer, ▲ ▼ pour l'ordre ; un clic choisit une diapo et la cadre ; glissez une vignette pour la changer de place. Le bord bas de la liste la redimensionne ;
-- la **diapo** : son titre, ses notes (pour l'écran présentateur), sa transition ;
-- les **widgets** de la diapo : + Texte, + Image, + Code, + Script, + Forme, + Vidéo/son, le **Crayon**, Dupliquer, Supprimer, ▲ ▼ (l'ordre est celui des étapes et du dessin : le dernier est au-dessus). Un clic sur un widget le sélectionne et ouvre sa fenêtre ; avec Ctrl, il l'ajoute à la sélection ; glissez-le pour changer l'ordre.
+### Sélectionner et déplacer
 
-**Sur la vue** :
+- **Cliquez** pour sélectionner, **double-cliquez** pour zoomer sur une diapo ou un widget.
+- **Glissez** un widget pour le déplacer, ou tirez sur ses bords et ses coins pour le redimensionner. La poignée ronde au-dessus le fait tourner ; avec **Maj**, il tourne par pas de 15°.
+- Des **guides** roses apparaissent quand le widget s'aligne sur un autre ou sur le centre de la diapo, et il s'y accroche. Maintenez **Ctrl** pour le déplacer librement.
+- Double-cliquez sur un texte, du code ou une forme fermée, ou appuyez sur **Entrée**, pour **écrire directement sur la diapo**. Appuyez sur **Échap** quand vous avez fini.
 
-- un **clic** sélectionne une diapo ou un widget sans bouger la vue ; un clic hors des diapos ne sélectionne plus rien ;
-- un **double-clic** cadre la diapo ou le widget ; hors des diapos, il montre tout l'exposé ;
-- un double-clic (ou **Entrée**) sur un **texte**, un code ou une forme pleine modifie son texte sur place, en Markdown pour un texte ; Échap ou un clic ailleurs termine ;
-- **plusieurs widgets** : Ctrl+clic ou Maj+clic ajoute ou retire un widget, **Maj+glisser** depuis un endroit vide entoure les widgets à prendre, Ctrl+A les prend tous. Ils se déplacent, se copient, se dupliquent et se suppriment ensemble ; pour en redimensionner un, sélectionnez-le seul ;
-- **Ctrl+G** les groupe : un clic sur l'un les sélectionne tous ; **Ctrl+Maj+G** dégroupe ;
-- des **guides** apparaissent quand un bord ou le centre s'aligne sur un autre widget ou sur le centre de la diapo, et le widget s'y accroche ; Ctrl pendant le glissement les ignore ;
-- un **clic droit** ouvre le menu : ajouter, modifier, copier, dupliquer, grouper, ordre, aligner et répartir. Un widget seul s'aligne sur la diapo, plusieurs entre eux ;
-- **glissez** un widget pour le déplacer ; glissez un bord ou un coin du widget sélectionné pour le redimensionner ;
-- la **poignée** au-dessus du widget sélectionné le fait tourner ; avec **Maj**, par pas de 15° ;
-- dans la mise en page **Libre**, glissez une diapo par sa partie vide pour la déplacer ;
-- **Suppr** supprime la sélection ;
-- hors du mode création, **Ctrl+Maj+glisser** déplace aussi un widget.
+### Travailler sur plusieurs widgets
 
-**Annuler et rétablir** : Ctrl+Z, Ctrl+Y (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé. Un champ de texte en cours de frappe a sa propre annulation.
+Maintenez **Ctrl** ou **Maj** en cliquant pour ajouter des widgets à la sélection, ou glissez avec **Maj** pour les entourer. **Ctrl+A** sélectionne toute la diapo.
 
-## 5. La présentation et ses diapos
+Vous pouvez alors les déplacer, les copier, les dupliquer ou les supprimer ensemble. **Ctrl+G** les groupe, pour les reprendre tous d'un seul clic, et **Ctrl+Maj+G** les sépare. Le menu du clic droit permet aussi de les aligner, de les espacer régulièrement et de choisir lesquels passent devant.
 
-**Édition > Propriétés de la présentation**, ou le panneau des propriétés quand rien n'est sélectionné, règle tout l'exposé :
+### Afficher, masquer, verrouiller
 
-| Propriété | Effet |
+Chaque diapo et chaque widget a deux réglages, dans ses propriétés, dans le menu du clic droit et dans les listes du panneau, où un œil et un cadenas apparaissent au passage de la souris :
+
+- **Visible** : décochez-le pour garder quelque chose en réserve. L'élément reste visible en transparence pendant que vous travaillez, et disparaît de l'exposé et du PDF. C'est idéal pour une diapo de secours : les flèches la sautent, et le bouton d'un script peut toujours l'ouvrir.
+- **Verrouillé** : cochez-le pour protéger ce qui est terminé. Vous pouvez encore le sélectionner et le copier, et un fond ou un logo reste en place pendant que vous travaillez autour. Verrouiller une diapo protège tout son contenu.
+
+![La deuxième diapo est masquée, la forme sélectionnée est verrouillée](images/visible-locked.png)
+
+### Organiser les diapos
+
+Glissez les vignettes pour changer l'ordre des diapos, et glissez les widgets dans leur liste pour changer l'ordre dans lequel ils sont montrés. Ce même ordre décide de ce qui passe devant.
+
+Chaque diapo a un titre, des notes pour l'écran présentateur et une transition. Décochez **Étape de l'exposé** pour un titre ou une décoration, et les flèches iront droit à l'essentiel.
+
+## 5. Régler la présentation
+
+Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Édition > Propriétés de la présentation**.
+
+![Frise, feuille de route, aide-mémoire et placement libre](images/layouts.png)
+
+| Réglage | Son rôle |
 |---|---|
-| Titre | affiché au centre de la roue et dans la barre de titre |
-| Langue des textes | langue de la correction orthographique et grammaticale |
-| Mise en page | **Roue** (diapo 1 en haut, sens horaire), **Chemin en S**, **Frise**, **Grille**, **Libre** (vous placez les diapos) |
-| Diapos par rangée, Espacement | pour le chemin en S et la grille ; espacement en diamètres de diapo |
-| Forme des diapos | **Disque**, **Carré**, ou **Aucune** : seuls les widgets se voient, comme des documents posés sur une table |
-| Diamètre des diapos, Rayon de la roue | tailles en unités de présentation ; le rayon est automatique par défaut |
-| Couleur des diapos, du titre | |
-| Cercle des diapos, sa couleur | le contour de chaque diapo ; 0 pour aucun |
-| Lien entre les diapos, sa couleur | le trait qui relie les diapos dans l'ordre ; 0 pour aucun |
-| Relier les diapos | mise en page Libre seulement, désactivé par défaut : les traits passent sous les diapos |
-| Numéros des diapos | le numéro en bas de chaque diapo |
-| Image de fond | une image derrière l'exposé, fixée à l'écran : elle ne bouge ni avec le zoom ni avec la vue. Étirée, remplie (rognée, proportions gardées), en mosaïque ou centrée à sa taille réelle ; son opacité laisse passer la couleur du fond |
-| Voile, Ombre, Cadre, Halo (avec leurs couleurs) | la mise en valeur du widget actif ; 0 désactive un effet |
-| Transition, Durée | la transition par défaut de l'exposé |
+| **Titre** | s'affiche au centre de la roue et dans la barre de titre |
+| **Langue des textes** | celle des correcteurs d'orthographe et de grammaire |
+| **Mise en page** | une roue, un chemin en S, une frise, une grille, ou un placement libre à la souris |
+| **Forme des diapos** | disques, carrés, ou aucune : les widgets sont alors posés comme des papiers sur une table |
+| **Couleurs, contour, numéros** | l'aspect des diapos |
+| **Lien entre les diapos** | le trait qui les relie dans l'ordre |
+| **Image de fond** | reste immobile derrière l'exposé, avec une opacité réglable |
+| **Voile, ombre, cadre, halo** | la façon dont le widget en cours ressort |
+| **Transition** | un vol de caméra, un fondu enchaîné ou une page qui glisse |
 
-**Transitions.** *Vol de la caméra* déplace la caméra ; *Fondu enchaîné* fait apparaître la nouvelle vue sur l'ancienne ; *Page qui glisse* fait glisser l'ancienne vue (vers la gauche en avançant, vers la droite en reculant). Une diapo ou un widget peut choisir sa propre transition ; *Par défaut* prend celle de la diapo, puis celle de la présentation.
+Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de la présentation qui s'applique.
 
 ## 6. Les widgets
 
-Chaque widget a un cadre (X, Y, Largeur, Hauteur en unités de diapo, l'origine en haut à gauche de la diapo), un **Angle**, une action **Alt+clic**, une **Infobulle**, une **Transition** et **Étape de l'exposé**. Décochez *Étape de l'exposé* pour un titre ou une décoration : les flèches le sautent, un clic dessus cadre sa diapo, l'export PDF ne lui donne pas de page, et il est grisé dans la liste des widgets.
-
 ### Texte
 
-Du Markdown, net à tous les zooms :
+Le texte s'écrit en Markdown : `# Titre`, `**gras**`, `*italique*`, `` `code` ``, listes avec `-` ou `1.`, citations avec `>`, tableaux avec `|`, liens avec `[texte](adresse)`.
 
-- titres `#`, `##`… ; **gras** `**…**`, *italique* `*…*`, `code en ligne` ;
-- listes avec `-` ou `1.`, citations avec `>`, tableaux avec `|`, liens `[texte](url)` ;
-- un trait horizontal `---`.
+![Du Markdown sur une diapo](images/markdown.png)
 
-Propriétés : police (du dossier `fonts`), taille, couleur, alignement. **Images flottantes** : **Insérer une image...** copie une image dans les assets et l'insère dans le texte ; son `align="left"` ou `"right"` la fait flotter et le texte l'entoure, sa largeur se donne en pixels ou en %.
+**Insérer une image...** place une image dans le texte, qui s'écoule autour. Choisissez son côté avec `align="left"` ou `align="right"`, et sa largeur en pixels ou en pourcentage.
 
-**Styles de texte.** Un style nomme une police, une taille, une couleur et un alignement partagés par plusieurs textes ; une nouvelle présentation a *Titre*, *Corps* et *Note*. Choisissez-en un dans **Style** ; changer la police, la taille, la couleur ou l'alignement d'un texte stylé met à jour le style et tous les textes qui l'utilisent. **Nouveau style** en crée un depuis le texte courant, **Renommer** et **Supprimer** agissent sur le style choisi (les textes gardent leur aspect). *(aucun)* détache un texte.
+Les **styles** gardent votre exposé homogène. Donnez à un texte le style *Titre*, *Corps* ou *Note*, ou créez les vôtres. Changez la police, la taille ou la couleur d'un texte, et tous ceux du même style suivent.
 
 ### Image
 
-Un fichier des assets (PNG, JPEG, BMP, GIF, TGA), choisi avec **Choisir...** (la présentation doit d'abord être enregistrée : l'image est copiée dans son dossier). **Recadrage** en garde une partie (fractions x, y, l, h), **Rotation** la tourne dans son cadre, et les quatre **coins** se déplacent pour la mettre en perspective (**Annuler la perspective** la remet à plat). **Couleur de fond** remplit les parties transparentes de l'image ; décochée, elles laissent voir la diapo.
+Les images PNG, JPEG, BMP, GIF et TGA sont copiées dans la présentation. Vous pouvez les recadrer, les faire tourner, ou déplacer leurs quatre coins pour les mettre en perspective. Donnez une **couleur de fond** à une image transparente, ou laissez la diapo apparaître derrière.
 
 ### Code
 
-Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, SQL. Propriétés : langage, taille, le code lui-même (police à chasse fixe).
+Choisissez le langage et Evisto colore le code : C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell ou SQL.
 
-### Forme
-
-**+ Forme** montre les formes en images : rectangle, ellipse, ligne, flèches, triangle, losange, parallélogramme, trapèze, polygone régulier, étoile, croix, flèches pleines, chevron, bulle, nuage, cœur, cylindre, accolade ; puis les formes libres. Propriétés : type, remplissage (formes fermées), couleur, épaisseur et style du trait (continu, tirets, points), rayon des coins (rectangle, bulle), nombre de côtés ou de branches, et **Proportion** : pointe du triangle ou de la bulle, pente du trapèze, creux de l'étoile, largeur de la croix, longueur des pointes des flèches...
-
-**Texte** : écrit au centre des formes fermées, avec sa taille et sa couleur ; il passe à la ligne tout seul. Pour du gras, des listes ou des images, posez plutôt un widget texte sur la forme.
-
-**Pointes** (lignes, flèches, connecteurs, formes libres ouvertes) : une au départ, une à l'arrivée, au choix : triangle, effilée, ouverte, rond, losange, barre ou aucune ; leur taille suit l'épaisseur du trait.
-
-**Connecteur** (menu **+ Forme**) : glissez d'un widget à un autre ; la ligne suit ensuite les deux widgets quand ils bougent. Près du milieu d'un côté (un point blanc), le bout s'attache à ce côté, sinon il choisit le meilleur ; hors d'un widget, il reste libre. Glissez un bout pour le rattacher ailleurs. **Relier**, au clic droit, joint les widgets sélectionnés, chacun au suivant. Tracé droit, coudé ou courbe.
-
-**Combiner les formes** (clic droit, plusieurs formes fermées sélectionnées) : union, différence (la plus basse moins les autres), intersection, exclusion. Le résultat est une forme libre, qui peut avoir des trous, avec l'aspect de la plus basse. **Décaler le contour**, dans les propriétés, agrandit une forme d'une distance, ou la réduit si elle est négative.
-
-**Convertir en points** transforme un polygone ou une ellipse en forme libre du même aspect, dont les points se modifient à la souris.
-
-**Polygone et courbe** (menu **+ Forme**) : chaque clic sur la diapo pose un point. Double clic ou **Entrée** termine, un clic sur le premier point ferme la forme, **Retour arrière** enlève le dernier point, **Échap** annule. Propriétés : *Fermée* (avec un remplissage) et *Courbe* (une courbe passe par les points, sinon des segments droits).
-
-**Modifier les points** (case des propriétés d'une forme libre) : glissez un point pour le déplacer, un petit rond entre deux points pour en ajouter un ; **Suppr** enlève le point choisi, **Échap** termine.
-
-**Le crayon** (bouton **Crayon**, avec sa couleur et son épaisseur) : en mode création, dessinez à main levée sur une diapo ; chaque trait devient une courbe *Dessin* qui se déplace, se redimensionne, tourne et change de couleur comme les autres.
-
-### Dessin SVG ou DXF
-
-**+ SVG/DXF** copie un dessin dans les assets et le pose en un seul élément, net à tout zoom, avec ses couleurs.
-
-- **SVG** : tracés, trous, dégradés, transparences, feuilles de style simples, textes (dans la police d'Evisto). Ignorés : découpes, masques, filtres, images incorporées ; un motif devient gris. Un SVG compressé (`.svgz`) n'est pas lu.
-- **DXF** (texte, pas binaire) : lignes, polylignes, cercles, arcs, ellipses, splines, hachures, textes, blocs et cotes, avec les couleurs et les pointillés des calques. Le blanc devient sombre dans le thème clair. Les hachures à motif sont montrées par un voile.
-
-Propriétés : **Couleur de fond** met une couleur derrière le dessin, transparent sinon ; **Une seule couleur** remplace toutes celles du dessin (cochée d'office pour un dessin tout noir, invisible sur une diapo sombre) ; **Traits fins** donne l'épaisseur des traits qui n'en ont pas dans le fichier.
-
-**Code SVG** : copiez du code `<svg ...>` depuis un éditeur ou une page, puis **Ctrl+V** sur une diapo : il devient un dessin, enregistré dans `assets`.
-
-**Séparer en formes** remplace le dessin par des formes libres et des textes, modifiables un par un (400 au plus). Les dégradés deviennent des couleurs unies. Ces éléments ne sont pas des étapes de l'exposé ; cochez *Étape de l'exposé* pour ceux qui doivent l'être.
+![Du code sur une diapo](images/code.png)
 
 ### Vidéo et son
 
-**+ Vidéo/son** copie un fichier dans les assets (MP4, MOV, WMV, AVI, MKV, WebM, MP3, WAV, M4A, AAC, WMA, FLAC ; ce qui se lit dépend des codecs de Windows). **Lecture auto.** le lance quand il devient l'étape active et le met en pause quand l'exposé avance ; pendant l'exposé, un clic sur le widget actif lit ou met en pause. **En boucle**, **Volume** et, en mode création, **Lecture** avec un curseur de position. Windows seulement.
+Ajoutez une vidéo ou un son : il démarre tout seul quand vient son étape, et se met en pause quand vous avancez. Cliquez dessus pour l'arrêter ou le relancer. Vous pouvez aussi régler son volume et le faire tourner en boucle. Evisto lit les formats pris en charge par Windows, dont MP4, MOV, WebM, MP3, WAV et FLAC.
 
-### Script
+## 7. Formes et dessins
 
-Du code Python qui dessine des contrôles et des courbes en direct : voir la section 13.
+![Styles de trait, et textes dans des formes reliées par des flèches](images/shapes.png)
 
-## 7. Liens et infobulles
+### Les formes prêtes à l'emploi
 
-**Alt+clic** sur un widget exécute son action :
+**+ Forme** propose rectangles, ellipses, flèches, étoiles, bulles, nuages, cylindres et bien d'autres. Réglez le remplissage, le contour et l'arrondi des coins, et écrivez dans les formes fermées. **Proportion** ajuste ce qui fait le caractère de chaque forme : les branches d'une étoile, la pointe d'une bulle, la tête d'une flèche.
 
-- **Ouvrir une adresse web** ;
-- **Ouvrir un fichier**, relatif au dossier de la présentation, avec le programme que choisit le système ;
-- **Lancer une commande**, dans le dossier de la présentation (démarrer la démo dont vous parlez).
+### Flèches et connecteurs
 
-Un fichier ou une commande demande d'abord confirmation, car une présentation peut venir de quelqu'un d'autre ; *Ne plus demander pour cette présentation* lui fait confiance jusqu'à sa fermeture. Une **infobulle** s'affiche quand la souris s'arrête sur le widget.
+Une ligne peut se terminer, à chaque bout, par un triangle, une flèche ouverte, un rond, un losange ou une barre.
 
-## 8. Aide à l'écriture
+Un **connecteur** reste attaché aux widgets qu'il relie. Choisissez-le dans **+ Forme**, puis glissez d'un widget à l'autre : quand vous les déplacez, le trait suit. Visez le point blanc au milieu d'un côté pour l'y accrocher. Pour relier plusieurs widgets d'un coup, sélectionnez-les, faites un clic droit et choisissez **Relier**. Le tracé peut être droit, coudé ou courbe.
 
-Les champs de texte soulignent les fautes d'orthographe en rouge (dictionnaires Hunspell) et les problèmes de grammaire en bleu ([grammar-engine](https://github.com/rebisway/grammar-engine) avec Python, un jeu de règles plus réduit sans lui). Un clic droit donne les suggestions et peut ignorer une règle ; **Préférences > Règles de grammaire ignorées > Toutes les rétablir** les ramène. Les deux corrections se désactivent dans les préférences. La langue est celle de la présentation.
+### Dessiner soi-même
 
-## 9. L'écran présentateur
+- **Crayon** : dessinez à main levée, directement sur la diapo.
+- **Polygone** et **Courbe** : cliquez pour poser chaque point, puis double-cliquez ou appuyez sur **Entrée** pour finir. Un clic sur le premier point ferme la forme.
+- **Modifier les points** : glissez un point pour le déplacer, glissez le petit rond entre deux points pour en ajouter un, appuyez sur **Suppr** pour en retirer un. **Convertir en points** permet de faire de même avec un polygone ou une ellipse.
 
-**Ctrl+P**, ou **Affichage > Écran présentateur**. Sur un deuxième écran s'il y en a un (sinon dans une fenêtre), il montre le chronomètre, l'heure, l'étape en cours, la suivante et les notes de la diapo en gros caractères. Le public ne voit que la fenêtre principale. **Préférences > Écran présentateur** l'ouvre avec chaque présentation.
+### Combiner des formes
 
-## 10. Export PDF
+Sélectionnez plusieurs formes fermées, faites un clic droit et choisissez **Combiner les formes** : réunissez-les, découpez-en une dans l'autre, gardez ce qu'elles ont en commun ou ce qui les distingue. **Décaler le contour** épaissit ou amincit une forme sur tout son pourtour.
 
-**Fichier > Exporter en PDF** :
+### Dessins SVG et DXF
 
-- **Une page par étape** : chaque étape de l'exposé, telle que le public la voit ;
-- **Une page par diapo** : chaque diapo cadrée entière.
+**+ SVG/DXF** importe une illustration ou un plan technique avec ses couleurs, net à tous les zooms. Vous pouvez aussi copier du code SVG depuis une page web ou un éditeur et le coller sur une diapo avec **Ctrl+V**.
 
-Les pages sont des images de 1920×1080 (format large). Le texte du PDF n'est pas sélectionnable. Les scripts n'y montrent que leur panneau.
+Donnez-lui une couleur de fond, ou utilisez **Une seule couleur** pour l'accorder à vos diapos. **Séparer en formes** le transforme en formes et en textes que vous modifiez un par un.
+
+## 8. Des diapos interactives
+
+Un **script** est un petit programme Python qui vit dans une diapo. Il peut afficher des boutons, des curseurs, des formulaires, des tableaux, des graphiques et des dessins animés, et votre public peut jouer avec.
+
+![Un quiz remplit la diapo de bilan et choisit le badge](images/quiz.gif)
+
+### Ce que vous pouvez faire
+
+- Des **formulaires** : devis, quiz, budgets, questionnaires. Ce que l'on y saisit est enregistré avec la présentation.
+- Des **graphiques** qui suivent vos données quand elles changent.
+- De la **géométrie** avec des points à déplacer, des simulations de **physique**, des expériences de probabilités.
+- Des **jeux**, au clavier, à la souris et avec du son.
+
+| Formulaires | Géométrie, physique et plus |
+|---|---|
+| ![Devis, quiz, résultats du questionnaire et bilan](images/forms.png) | ![Pendule, orbites, interférences, lentille, ensemble de Julia, planche de Galton](images/interactive.png) |
+
+Ouvrez les exemples `forms` et `interactive`, autorisez les scripts, quittez le mode création avec **Ctrl+E** et essayez-les. N'hésitez pas à copier un script dans vos diapos. Pour écrire le vôtre, commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.md).
+
+### Afficher un résultat sur une autre diapo
+
+Une valeur calculée par un script peut apparaître dans n'importe quel texte ou forme de la présentation. Écrivez son nom entre doubles accolades :
+
+```
+Bonnes réponses : {{quiz.score|pas encore}}
+À payer : {{quote.total:.2f}} €
+```
+
+Le texte après `|` s'affiche en attendant la valeur. `:.2f` garde deux décimales, `:d` arrondit à l'entier et `:.1%` affiche un pourcentage.
+
+### Afficher un widget au bon moment
+
+Remplissez **Visible si** dans les propriétés d'un widget : il n'apparaît que lorsque la condition est vraie.
+
+| Condition | Le widget apparaît... |
+|---|---|
+| `quiz` | une fois le quiz terminé |
+| `!quiz` | tant que le quiz n'est pas terminé |
+| `quiz.score >= 3` | à partir de trois bonnes réponses |
+| `city == Paris` | quand la réponse est Paris |
+
+Une même diapo peut ainsi féliciter l'un et encourager l'autre. En mode création, tous les widgets restent visibles pour que vous puissiez les modifier.
+
+### Autoriser les scripts
+
+Un script est un vrai programme, qui s'exécute avec vos droits : Evisto vous demande donc votre accord avant de lancer ceux que vous recevez. Il montre le code de chaque script et signale ce qui mérite votre attention, comme l'accès aux fichiers ou au réseau. Autorisez les scripts des personnes en qui vous avez confiance, et cochez **Toujours autoriser ces scripts tant qu'ils ne changent pas** pour que la question ne soit posée qu'une fois. Vos propres scripts démarrent tout de suite.
+
+### Tester un script
+
+En mode création, la section **Test** d'un script permet de mettre son animation en pause ou d'enregistrer une image, puis de la suivre ligne par ligne avec la valeur de chaque variable.
+
+## 9. Liens et infobulles
+
+Donnez une action à un widget ; pendant l'exposé, **Alt+clic** permet de :
+
+- ouvrir une page web ;
+- ouvrir un fichier, par exemple un tableur rangé dans le dossier de la présentation ;
+- lancer une commande, comme la démo que vous allez montrer.
+
+Evisto demande confirmation avant d'ouvrir un fichier ou de lancer une commande. Une **infobulle** affiche un court texte quand la souris s'arrête sur le widget.
+
+## 10. Orthographe et grammaire
+
+Pendant la frappe, les fautes d'orthographe sont soulignées en rouge et les erreurs de grammaire en bleu. Un clic droit donne les suggestions ou permet d'ignorer une règle. Choisissez la langue de vos textes dans les propriétés de la présentation ; chaque correcteur s'active ou se désactive dans les préférences.
 
 ## 11. Historique et versions
 
-**Ctrl+H** ou **Édition > Historique** ouvre une fenêtre à deux onglets.
+**Ctrl+Z** annule et **Ctrl+Y** rétablit. Pour remonter plus loin, **Ctrl+H** ouvre l'historique :
 
-- **Modifications** : chaque changement de la session, nommé d'après ce qu'il a changé (*Diapo 3 : ajout, Texte*, *Propriétés de la présentation*…). Un clic sur une étape y ramène ; les étapes suivantes restent accessibles tant que rien d'autre ne change.
-- **Versions** : des copies de la présentation gardées sur le disque, hors de son dossier : à chaque enregistrement, toutes les deux minutes de modifications, à chaque ouverture (ce qui capte un changement fait hors d'Evisto) et avant chaque restauration ; les 100 dernières sont gardées. Choisissez une version pour voir ce que sa restauration changerait, puis **Restaurer cette version**. Une restauration est elle-même une modification : Ctrl+Z l'annule.
+- **Modifications** énumère tout ce que vous avez fait pendant la session. Cliquez sur une ligne pour y revenir.
+- **Versions** garde les 100 derniers états de la présentation, enregistrés au fil de votre travail. Choisissez-en un pour voir ce qui changerait, puis cliquez sur **Restaurer cette version**.
 
-## 12. Copier-coller
+Les réponses saisies dans les formulaires sont conservées quand vous annulez une modification ou restaurez une version.
 
-En mode création, **Ctrl+C**, **Ctrl+X** et **Ctrl+V** (ou le menu Édition) copient, coupent et collent le widget sélectionné, ou la diapo sélectionnée quand aucun widget ne l'est. Un widget se colle dans la diapo sélectionnée, une diapo après la diapo sélectionnée.
+## 12. Partager et exporter
 
-Le presse-papiers est celui du système : copiez dans une fenêtre d'Evisto et collez dans une autre. Les images utilisées par le contenu collé sont copiées dans les assets de la présentation cible (qui doit être enregistrée). Un script collé depuis une autre présentation désactive les scripts jusqu'à leur examen.
+**Un fichier.** Par défaut, une présentation est un seul fichier `.evo` qui contient ses images, ses vidéos et ses sons, prêt à être envoyé. C'est une archive zip ordinaire.
 
-## 13. Scripts Python
+**Un dossier.** **Fichier > Enregistrer dans un dossier...** garde le même contenu sous forme de fichiers séparés, ce qui est pratique avec git ou de grosses vidéos. Rangez dans son dossier `assets` les documents ouverts par vos liens, pour qu'ils voyagent avec la présentation.
 
-Un **widget script** (**+ Script**) contient du code Python qui dessine, à chaque image, du texte, des boutons, des curseurs, des cases à cocher, des listes, des champs de saisie, des barres de progression, des courbes et des graphiques. Il faut Python 3.12 ou plus. Le champ **Code** contient le code, **Taille** la taille de son texte ; la section **Test** montre les risques repérés dans le code, met l'animation en pause et enregistre une image pour la parcourir pas à pas.
+**Un PDF.** **Fichier > Exporter en PDF** crée une page par étape, telle que le public la voit, ou une page par diapo.
 
-**Sécurité.** Un script s'exécute avec vos droits. Les scripts d'une présentation que vous ouvrez restent désactivés tant que vous ne les autorisez pas dans la fenêtre **Scripts Python** (aussi **Édition > Scripts Python…**), qui liste chaque script avec ses risques et son code. *Toujours autoriser ces scripts tant qu'ils ne changent pas* les retient par leur empreinte SHA-256 ; **Préférences > Scripts de confiance** les liste et les retire.
+**Copier-coller.** Copiez des widgets ou des diapos entières d'une fenêtre d'Evisto et collez-les dans une autre. Leurs images suivent.
 
-Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonction est dans la [référence de l'API](PYTHON-API.fr.md).
+## 13. Thèmes et préférences
 
-## 14. Thèmes et préférences
+Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la barre.
 
-**Thèmes** : sombre, intermédiaire (gris) et clair, par l'icône de la barre, **Affichage > Thème** ou les préférences. Les fenêtres se détachent toujours du fond de la présentation. Une couleur de fond que vous avez choisie est gardée quand le thème change.
-
-**Préférences** (Ctrl+, ou **Édition > Préférences**) :
-
-| Préférence | Effet |
+| Sombre | Clair |
 |---|---|
-| Langue | de l'interface ; *Langue du système* suit Windows |
-| Taille du texte de l'interface | appliquée au prochain démarrage |
-| Couleur du fond | derrière les diapos |
-| Durée des déplacements | de la caméra, en secondes |
-| Pas du zoom | facteur d'un cran de molette ou d'un + / - |
-| Seuil de clic sur une diapo | sous ce diamètre à l'écran, un clic cadre la diapo entière ; au-dessus, il cadre le widget |
-| Thème | sombre, intermédiaire, clair |
-| Marge autour du cadrage | espace laissé autour d'une diapo ou d'un widget cadré |
-| Masquer le pointeur après | en mode présentation, sans bouger la souris ; 0 : toujours visible |
-| Guides d'alignement | l'accrochage des widgets déplacés |
-| Taille des vignettes des diapos | dans le panneau du mode création ; 0 : les titres seuls |
-| Rouvrir la dernière présentation au démarrage | quand Evisto démarre sans dossier |
-| Écran présentateur | s'ouvre avec chaque présentation |
-| Correction orthographique, grammaticale | les soulignements des champs de texte |
-| Règles de grammaire ignorées | rétablit les règles désactivées depuis un menu |
-| Scripts de confiance | les scripts autorisés pour de bon, chacun avec **Retirer** |
+| ![Thème sombre](images/overview.png) | ![Thème clair](images/overview-light.png) |
 
-## 15. Fichiers et dossiers
+**Ctrl+,** ouvre les préférences :
 
-| Où | Quoi |
+| Préférence | Ce qu'elle change |
 |---|---|
-| fichier `.evo` ou dossier de la présentation | `presentation.json`, `assets/` |
-| `data/` à côté de `evisto.exe` | `preferences.json`, `log.txt`, `history/` (les versions, un dossier par présentation), `grammar/` (langues ajoutées au moteur de grammaire) |
-| `lang/` à côté de `evisto.exe` | les langues de l'interface : un fichier `code.txt` chacune, voir [LANGUAGES.md](LANGUAGES.md) |
-| `fonts/` à côté de `evisto.exe` | les polices proposées aux widgets texte |
+| **Langue** | la langue de l'interface |
+| **Taille du texte de l'interface** | appliquée au prochain démarrage |
+| **Couleur du fond** | la couleur derrière les diapos |
+| **Durée des déplacements** | le temps d'un vol de caméra |
+| **Pas du zoom** | l'effet d'un cran de molette |
+| **Seuil de clic sur une diapo** | la taille à partir de laquelle un clic vise un widget plutôt que la diapo entière |
+| **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
+| **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
+| **Guides d'alignement** | active ou désactive les guides |
+| **Taille des vignettes des diapos** | dans le panneau de création ; 0 ne montre que les titres |
+| **Rouvrir la dernière présentation au démarrage** | reprend là où vous en étiez |
+| **Écran présentateur** | l'ouvre avec chaque présentation |
+| **Correction orthographique, Correction grammaticale** | les active ou les désactive, et rétablit les règles ignorées |
+| **Scripts de confiance** | les scripts que vous autorisez toujours, et que vous pouvez retirer |
 
-## 16. Raccourcis
+Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des polices dans `fonts`, des modèles dans `templates`, des langues d'interface dans `lang` ([mode d'emploi](LANGUAGES.md)). Vos préférences et vos versions sont rangées dans `data`.
+
+## 14. Clavier et souris
+
+### Présenter
 
 | Touche | Action |
 |---|---|
-| → / Espace / Page suivante | étape suivante |
-| ← / Page précédente | étape précédente |
-| ↑ / ↓ | se rapprocher / reculer d'un niveau : vue d'ensemble, diapo en cours, widget |
-| Origine ou C | recentrer la vue d'ensemble |
-| Molette, + / - | zoom |
-| Clic | cadrer une diapo ou un widget ; hors des diapos, la vue d'ensemble |
-| Clic / double-clic en mode création | sélectionner / cadrer |
-| Alt+clic | suivre le lien d'un widget |
-| Glisser avec le bouton droit | déplacer la vue |
-| Ctrl+Maj+glisser | déplacer un widget hors du mode création |
-| Maj en tournant | pas de 15° |
-| Suppr | supprimer le widget sélectionné (mode création) |
-| Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Maj+S | nouveau, ouvrir, enregistrer, enregistrer sous |
-| F4 | propriétés du widget, de la diapo ou de la présentation |
-| F5 / Maj+F5 | présenter en plein écran, depuis le début / depuis l'étape courante |
-| Échap | quitter la présentation, retour au mode création |
-| Ctrl+E | mode création |
-| Ctrl+P | écran présentateur |
-| Ctrl+L | journal |
-| Ctrl+H | historique |
-| Ctrl+Z / Ctrl+Y | annuler / rétablir |
-| Ctrl+C / Ctrl+X / Ctrl+V | copier / couper / coller (mode création) |
-| Ctrl+A / Ctrl+D | tout sélectionner / dupliquer (mode création) |
-| Ctrl+G / Ctrl+Maj+G | grouper / dégrouper (mode création) |
-| Entrée | modifier le texte du widget sélectionné (mode création) |
-| Ctrl+, | préférences |
+| **→**, **Espace**, **Page suivante** | étape suivante |
+| **←**, **Page précédente** | étape précédente |
+| **↑** / **↓** | se rapprocher / prendre du recul |
+| **Origine**, **C** | tout l'exposé |
+| **+** / **-**, molette | zoomer |
+| glisser avec le bouton droit | déplacer la vue |
+| **Alt+clic** | suivre un lien |
+| **F5** / **Maj+F5** | présenter depuis le début / d'ici |
+| **Échap** | quitter le plein écran |
+| **Ctrl+P** | écran présentateur |
+
+Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemple, **Page précédente**, **Page suivante**, **Origine** et **Échap** restent toujours disponibles pour mener l'exposé.
+
+### Créer
+
+| Touche | Action |
+|---|---|
+| **Ctrl+E** | mode création |
+| **F4** | propriétés |
+| clic / double-clic | sélectionner / zoomer |
+| **Entrée** | modifier le texte |
+| **Ctrl+clic**, **Maj+glisser** | sélectionner plusieurs widgets |
+| **Ctrl+A** | tout sélectionner |
+| **Ctrl+C**, **Ctrl+X**, **Ctrl+V** | copier, couper, coller |
+| **Ctrl+D** | dupliquer |
+| **Suppr** | supprimer |
+| **Ctrl+G** / **Ctrl+Maj+G** | grouper / dégrouper |
+| **Maj** pendant une rotation | pas de 15° |
+| **Ctrl** pendant un déplacement | ignorer les guides |
+| **Ctrl+Z** / **Ctrl+Y** | annuler / rétablir |
+
+### Fichiers et fenêtres
+
+| Touche | Action |
+|---|---|
+| **Ctrl+N**, **Ctrl+O** | nouveau, ouvrir |
+| **Ctrl+S**, **Ctrl+Maj+S** | enregistrer, enregistrer sous |
+| **Ctrl+H** | historique |
+| **Ctrl+L** | journal |
+| **Ctrl+,** | préférences |

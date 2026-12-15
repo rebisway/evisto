@@ -2,84 +2,99 @@
 
 *Version française : [README.fr.md](README.fr.md).*
 
-**Evisto is a desktop presentation tool where your talk is one big picture: the slides sit on a wheel, a line, a grid or a table, and the camera flies and zooms from the whole talk down to a single sentence.**
+**Your whole talk in a single picture.** Evisto arranges your slides on a wheel, a line, a grid or wherever you like, and the camera flies from the big picture down to a single sentence.
 
-There is no "next slide" in the usual sense. The arrow keys glide from a slide to each of its elements, then on to the next slide. Zoom out at any moment and the audience sees where they are in the story.
+![From the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
 
-![The camera flies from the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
+The arrow keys take you from one idea to the next. Step back at any moment, and your audience sees where they are in the story.
 
-## What it does
+## Present
 
-**Present**
-- **A layout for each talk**: a wheel, a timeline, an S path, a grid, or slides placed by hand. Slides are discs, squares, or nothing at all: then the elements lie like papers on a table, turned at any angle.
-- **Camera moves**: a flight, a cross-fade or a sliding page, for the whole talk, a slide or one element. The focused element stands out with a veil, a shadow, a frame or a glow.
-- **Steps you choose**: any element can be left out of the steps (a title, a decoration); the arrows skip it. Slide numbers can be hidden.
-- **Presenter screen** on a second monitor: timer, clock, current and next step, notes.
-- **Live demos**: Alt+click on an element opens a page or a file, or runs a command.
+- **Choose the shape of your talk**: a wheel, a timeline, a winding path, a grid, or papers scattered on a table.
+- **Move with ease**: smooth flights, cross-fades or sliding pages, and text that stays sharp however far you zoom.
+- **Keep your notes to yourself**: the presenter screen shows the time, the next step and your notes.
+- **Switch to a live demo**: Alt+click opens a web page or a file, or runs a command.
 
-**Create**
-- **Text sharp at any zoom**: Markdown with headings, lists, tables, quotes, links, floating images. Small details can hide in a corner and appear when you zoom in.
-- **Code** with its colours (10 languages), **images** cropped and put in perspective, **shapes** freehand **drawing**, and **SVG** and **DXF** drawings imported with their colours.
-- **Video and sound** in the slides (Windows), played when their step comes.
-- **Templates** to start a talk, and **text styles** changed in one place for every text.
-- **Creation mode**: drag, resize and turn elements on the slides; undo, named history of changes, versions kept on disk, copy and paste between windows.
-- **Spelling and grammar** checked as you type.
-
-**Live Python**
-- Script elements draw buttons, sliders, lists, text fields, curves and charts (lines, bars, points, areas, pies) in the slide, at every frame: quizzes, simulations, polls, plots driven by the audience.
-- Under control: scripts of a presentation you open stay disabled until you review them; trust by SHA-256; pause and step-by-step test with the values of the variables.
-
-**Everywhere**
-- **PDF export** (one page per step or per slide), **three themes** (dark, medium, light), interface in **7 languages** (English, French, German, Spanish, Italian, Dutch, Brazilian Portuguese).
-
-| Timeline, roadmap, cheat sheet, table | Live Python |
+| Timeline, roadmap, cheat sheet, free layout | Presenter screen |
 | --- | --- |
-| ![Layouts](docs/images/layouts.png) | ![Live Python](docs/images/python.png) |
+| ![Layouts](docs/images/layouts.png) | ![Presenter screen](docs/images/presenter.png) |
 
-| Markdown, floating images | Code |
+## Create
+
+- **Write directly on the slide**, in Markdown, with lists, tables, images that text flows around, and spelling and grammar checked as you type.
+- **Draw**: ready-made shapes, freehand strokes, connectors that follow your boxes, shapes to combine, SVG and DXF drawings to import.
+- **Show** code in colour, images in perspective, videos and sounds.
+- **Arrange** everything with guides, groups and alignment. Hide a slide for later, or lock a finished one.
+- **Go back** whenever you like: every change has a name, and earlier versions are kept for you.
+
+![Moving a shape on a slide, with the alignment guides](docs/images/editing.gif)
+
+| Creation mode | Shapes and connectors |
+| --- | --- |
+| ![Creation mode](docs/images/editor-medium.png) | ![Shapes](docs/images/shapes.png) |
+
+| Markdown | Code |
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
-| Creation mode, medium theme, testing a script | Presenter screen |
-| --- | --- |
-| ![Creation mode](docs/images/editor-medium.png) | ![Presenter screen](docs/images/presenter.png) |
+## Interact
 
-| Charts in a script | A new talk from a template |
+Put a few lines of **Python** in a slide and it comes to life: the audience moves a slider, answers a quiz, drags a triangle or plays a game.
+
+| Drag the corners | Watch physics at work |
 | --- | --- |
-| ![Charts](docs/images/charts.gif) | ![Template](docs/images/template.png) |
+| ![A triangle and its remarkable lines](docs/images/canvas.gif) | ![A double pendulum and an orbit](docs/images/physics.gif) |
+
+| Answer a quiz, see the result on another slide | Play with the keyboard, and with sound |
+| --- | --- |
+| ![Quiz and summary](docs/images/quiz.gif) | ![Falling blocks and brick breaker](docs/images/games.gif) |
+
+| Forms: quote, quiz, survey | Charts that follow your data |
+| --- | --- |
+| ![Forms](docs/images/forms.png) | ![Charts](docs/images/charts.gif) |
+
+Answers are saved with the presentation, and results can fill in the texts of other slides. Evisto shows you the scripts you receive and runs them once you agree.
+
+## Share
+
+Send a single `.evo` file with everything inside, or export a PDF. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
 
 ## Quick start
 
-1. Run `evisto.exe`, or install it with `Evisto-<version>-setup.exe`. The first start asks for the language and tells whether Python was found.
-2. **Help > Examples > welcome**: a tour of Evisto, made with Evisto. The examples are installed in `samples` beside `evisto.exe`.
-3. **Home** shows the whole talk, the **arrow keys** move along it, the **mouse wheel** zooms and a **right-button drag** moves the view.
-4. **F5** presents full screen, **Escape** comes back. **Ctrl+E** switches the creation mode, **Ctrl+P** opens the presenter screen.
-5. **File > New from a template** starts your own talk from an outline: talk, timeline, cards or sections.
+1. Install Evisto with `Evisto-<version>-setup.exe`, or unzip the portable version and run `evisto.exe`.
+2. Open **Help > Examples > welcome** for a guided tour.
+3. Press the **arrow keys** to move along the talk, **Home** to see it all, and turn the **mouse wheel** to zoom.
+4. Press **F5** to present full screen, **Escape** to come back.
+5. Choose **File > New from a template** and press **Ctrl+E** to create your own.
 
 ## Examples
 
-| Folder | Layout | Content |
-| --- | --- | --- |
-| [`welcome`](samples/welcome) | wheel | a tour of every function |
-| [`timeline`](samples/timeline) | line, square slides | a short history of computing |
-| [`roadmap`](samples/roadmap) | S path | the steps of a product, with a live budget |
-| [`cheatsheet`](samples/cheatsheet) | grid | Python in nine cards of code |
-| [`trip`](samples/trip) | free, no slide shape | a trip planner laid on a table: map, itinerary, budget, checklist |
-| [`shapes`](samples/shapes) | grid | the shapes, the strokes, the free shapes, SVG and DXF drawings |
-| [`python-examples`](samples/python-examples) | wheel | eleven live scripts: quiz, charts, timer, plots, physics, poll... |
+All of them are in the **Help > Examples** menu.
+
+| Example | What it shows |
+| --- | --- |
+| [`welcome`](samples/welcome) | a guided tour of Evisto |
+| [`timeline`](samples/timeline) | a short history of computing, along a line |
+| [`roadmap`](samples/roadmap) | the steps of a product, with a live budget |
+| [`cheatsheet`](samples/cheatsheet) | Python in nine cards |
+| [`trip`](samples/trip) | a trip planned on a table: map, itinerary, budget, checklist |
+| [`shapes`](samples/shapes) | shapes, connectors, freehand drawing, SVG and DXF |
+| [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
+| [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
+| [`python-examples`](samples/python-examples) | eleven short scripts to learn from |
 
 ## Documentation
 
 | | |
 |---|---|
-| [User manual](docs/MANUAL.en.md) | every function, the preferences and the keys |
-| [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | your first live Python scripts, step by step |
-| [Python API](docs/PYTHON-API.en.md) | reference of the functions of the scripts |
-| [Languages](docs/LANGUAGES.md) | the languages of the interface, and how to add one |
+| [User manual](docs/MANUAL.en.md) | present, create, share |
+| [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | bring a slide to life, step by step |
+| [Python API](docs/PYTHON-API.en.md) | every function available to scripts |
+| [Languages](docs/LANGUAGES.md) | translate the interface |
 
 ## Build
 
-Evisto is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW and OpenGL 3. It is developed on Windows; the code is portable to Linux and macOS.
+Evisto is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW and OpenGL 3. It is developed on Windows.
 
 Clone it with its submodules, then build with Visual Studio (open `evisto.sln`) or with CMake:
 
@@ -98,11 +113,11 @@ Three libraries come as submodules in `third/`:
 | [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Property forms, the Markdown renderer `imgui-md`, the text editor `imgui-prose` |
 | [grammar-engine](https://github.com/rebisway/grammar-engine) | The grammar checker, in Python |
 
-When a submodule is missing, the build takes the folder of the same name beside `evisto` (`../imgui-app`...), which is handy to work on a library and on Evisto at the same time. Hunspell, ImPlot and the Python headers are in `third/` too.
+To work on one of these libraries and on Evisto at the same time, place it in a folder of the same name beside `evisto` (`../imgui-app`...) and leave the submodule out. Hunspell, ImPlot and the Python headers are in `third/` too.
 
-**Video and sound** use Media Foundation, part of Windows: nothing to install. On Linux and macOS, media elements show a card instead, until a player based on FFmpeg is added.
+**Video and sound** use Media Foundation and XAudio2, both part of Windows.
 
-**Python 3.12 or later is optional.** It is loaded the first time the grammar checker needs it; without it, a smaller set of rules written in C++ is used. The build copies the `grammar-engine` package beside the executable.
+**Python 3.12 or later** powers the script widgets and the full grammar checker. Evisto loads it on demand, and the build copies the `grammar-engine` package beside the executable.
 
 One script makes a release for Windows: the Release build of the solution, the installer ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) and a portable zip, in `dist/`, with the version of `src/common/version.h` (`-SkipBuild` keeps the current build):
 
@@ -120,12 +135,12 @@ iscc installer\evisto.iss
 
 | Folder | Content |
 | --- | --- |
-| `src/model` | Presentation, slides, widgets, JSON |
+| `src/model` | Presentation, slides, widgets, fields filled in by scripts, JSON |
 | `src/view` | Camera, layouts, renderer, fonts, textures, syntax highlighting |
 | `src/ui` | Application: navigation, creation mode, presenter screen, history, links, toolbar, log, preferences |
 | `src/analysis` | Spelling and grammar |
-| `src/script` | Python: script widgets, charts, risk analysis |
-| `src/media` | Playback of video and sound (Media Foundation on Windows) |
+| `src/script` | Python: script widgets, forms, canvas, charts, keys and sounds, risk analysis |
+| `src/media` | Video (Media Foundation) and the sounds of scripts (XAudio2) |
 | `src/export` | PDF export |
 | `src/common` | Languages, log, JSON, SHA-256, utilities |
 | `lang` | Interface languages |
