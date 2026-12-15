@@ -38,7 +38,7 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 - **Barre de menus** : Fichier, Édition, Affichage, Aide.
 - **Barre d'icônes** (Affichage > Barre d'icônes) : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, précédent, suivant, zoom arrière, zoom avant, écran présentateur, thème (lune, demi-disque, soleil : un clic passe au thème suivant), journal, préférences. Chaque icône donne son raccourci dans son infobulle.
 - **La vue** : la présentation elle-même, sur la couleur de fond des préférences.
-- **Le panneau du mode création** à gauche (Ctrl+E), et la **fenêtre du widget** sélectionné.
+- **Le panneau du mode création** à gauche (Ctrl+E), et les **propriétés du widget** sélectionné, ancrées à droite. La flèche en haut du panneau les libère dans une fenêtre ou les ancre à nouveau ; son bord gauche le redimensionne.
 - **Le journal** (Ctrl+L) : messages d'Evisto, des scripts et erreurs. La flèche à sa droite l'ancre en bas de la fenêtre ou le libère en fenêtre ; son bord haut redimensionne le panneau ancré. **Effacer**, un filtre, et *Erreurs et avertissements seulement*.
 - **La ligne d'état** en bas à gauche : le résultat de la dernière action.
 

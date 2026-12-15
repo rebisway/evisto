@@ -35,6 +35,8 @@ namespace ui
 		check_updates = root.flag("check_updates", check_updates);
 		log_docked = root.flag("log_docked", log_docked);
 		log_height = (float)root.num("log_height", log_height);
+		widget_docked = root.flag("widget_docked", widget_docked);
+		widget_width = (float)root.num("widget_width", widget_width);
 		spell_check = root.flag("spell_check", spell_check);
 		grammar_check = root.flag("grammar_check", grammar_check);
 		grammar_ignored = root.str("grammar_ignored");
@@ -65,7 +67,7 @@ namespace ui
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
-			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("log_docked", log_docked).set("log_height", log_height).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
 		return platform::write_text(path, json::dump(root) + "\n");

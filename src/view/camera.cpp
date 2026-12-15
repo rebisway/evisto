@@ -73,6 +73,12 @@ namespace view
 		set(v);
 	}
 
+	void Camera::rescale(float factor)
+	{
+		for (View* v : { &_view, &_from, &_to })
+			v->scale = clamp_scale(v->scale * factor);
+	}
+
 	View Camera::zoomed_at(const ImVec2& screen, float factor) const
 	{
 		// from where a running move goes, so repeated notches add up

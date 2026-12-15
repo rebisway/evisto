@@ -396,3 +396,6 @@ UPDATE_LATER=Later
 MENU_PRESENT=Presentatie starten
 MENU_PRESENT_HERE=Presenteren vanaf de huidige stap
 TIP_PRESENT=Presentatie op volledig scherm starten (F5). Esc: terug naar de bewerkmodus
+WIDGET_DOCK=Eigenschappen rechts in het venster vastzetten
+WIDGET_FREE=Eigenschappen in een los venster
+MSG_SELECT_WIDGET=Selecteer een widget

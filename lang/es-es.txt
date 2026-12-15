@@ -396,3 +396,6 @@ UPDATE_LATER=Más tarde
 MENU_PRESENT=Iniciar la presentación
 MENU_PRESENT_HERE=Presentar desde el paso actual
 TIP_PRESENT=Iniciar la presentación a pantalla completa (F5). Esc: volver al modo creación
+WIDGET_DOCK=Acoplar las propiedades a la derecha de la ventana
+WIDGET_FREE=Propiedades en una ventana libre
+MSG_SELECT_WIDGET=Seleccione un widget

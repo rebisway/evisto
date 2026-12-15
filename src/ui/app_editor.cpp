@@ -326,18 +326,95 @@ namespace ui
 
 	void App::widget_window()
 	{
-		model::Widget* widget = selected_widget();
-		if (!widget || !_show_widget)
+		if (!_show_widget)
 			return;
+		model::Widget* widget = selected_widget();
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - 20.0f, vp->WorkPos.y + 20.0f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
-		ImGui::SetNextWindowSize(ImVec2(440.0f, 560.0f), ImGuiCond_FirstUseEver);
-		const std::string title = std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type())) + "###widget";
-		if (!ImGui::Begin(title.c_str(), &_show_widget))
+		if (_prefs.widget_docked)
 		{
+			// the panel stays without a selection, so that the view keeps its place; its left edge resizes it
+			const float width = widget_dock_width();
+			ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - width, vp->WorkPos.y));
+			ImGui::SetNextWindowSize(ImVec2(width, vp->WorkSize.y - log_dock_height()));
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+			ImGui::Begin("###widget_dock", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
+				| ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar
+				| ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBringToFrontOnFocus);
+			ImGui::PopStyleVar();
+			const ImVec2 start = ImGui::GetCursorScreenPos();
+			ImGui::SetCursorScreenPos(ImVec2(ImGui::GetWindowPos().x, start.y));
+			ImGui::InvisibleButton("##splitter", ImVec2(ImGui::GetStyle().WindowPadding.x, ImGui::GetContentRegionAvail().y));
+			if (ImGui::IsItemHovered() || ImGui::IsItemActive())
+				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+			if (ImGui::IsItemActive() && !ImGui::IsItemActivated())
+				_prefs.widget_width = std::clamp(width - ImGui::GetIO().MouseDelta.x, 260.0f, std::max(260.0f, vp->WorkSize.x * 0.4f));
+			if (ImGui::IsItemDeactivated())
+				save_preferences();
+			ImGui::SetCursorScreenPos(start);
+			widget_header(true);
+			ImGui::Separator();
+			if (ImGui::BeginChild("##properties"))
+			{
+				if (widget)
+					widget_properties(*widget);
+				else
+					ImGui::TextDisabled("%s", TR("MSG_SELECT_WIDGET"));
+			}
+			ImGui::EndChild();
 			ImGui::End();
 			return;
 		}
+		if (!widget)
+			return;
+		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - 20.0f, vp->WorkPos.y + 20.0f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
+		ImGui::SetNextWindowSize(ImVec2(440.0f, 560.0f), ImGuiCond_FirstUseEver);
+		const std::string title = std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type())) + "###widget";
+		if (ImGui::Begin(title.c_str(), &_show_widget))
+		{
+			widget_header(false);
+			widget_properties(*widget);
+		}
+		ImGui::End();
+	}
+
+	float App::widget_dock_width() const
+	{
+		if (!_editing || !_show_widget || !_prefs.widget_docked || _presenting)
+			return 0.0f;
+		return std::min(_prefs.widget_width, ImGui::GetMainViewport()->WorkSize.x * 0.4f);
+	}
+
+	void App::widget_header(bool docked)
+	{
+		const model::Widget* widget = selected_widget();
+		if (docked)
+		{
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextUnformatted(widget ? (std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type()))).c_str() : TR("DLG_WIDGET"));
+			ImGui::SameLine();
+		}
+		// right: the arrow docks the properties on the right or frees them; the docked panel has its close button
+		const char* close = TR("BTN_CLOSE");
+		const float right = ImGui::GetFrameHeight() + (docked ? ImGui::CalcTextSize(close).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x : 0.0f);
+		ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - right));
+		if (ImGui::ArrowButton("##dock", docked ? ImGuiDir_Left : ImGuiDir_Right))
+		{
+			_prefs.widget_docked = !docked;
+			save_preferences();
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR(docked ? "WIDGET_FREE" : "WIDGET_DOCK"));
+		if (docked)
+		{
+			ImGui::SameLine();
+			if (ImGui::Button(close))
+				_show_widget = false;
+		}
+	}
+
+	void App::widget_properties(model::Widget& selected)
+	{
+		model::Widget* widget = &selected;
 		if (w::begin_form("##frame", 130.0f))
 		{
 			model::Rect& f = widget->frame;
@@ -532,7 +609,6 @@ namespace ui
 				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
 			w::end_form();
 		}
-		ImGui::End();
 	}
 
 	// ---- Text styles ----

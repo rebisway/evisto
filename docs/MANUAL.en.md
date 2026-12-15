@@ -38,7 +38,7 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 - **Menu bar**: File, Edit, View, Help.
 - **Bar of icons** (View > Bar of icons): new, open, save, undo, redo, creation mode, overview, previous, next, zoom out, zoom in, presenter screen, theme (moon, half disc, sun: a click goes to the next theme), log, preferences. Each icon gives its key in its tooltip.
 - **The view**: the presentation itself, on the background colour of the preferences.
-- **Panel of the creation mode** on the left (Ctrl+E), and the **widget window** for the selected widget.
+- **Panel of the creation mode** on the left (Ctrl+E), and the **properties of the selected widget**, docked on the right. The arrow at the top of the panel frees them in a window or docks them again; its left edge resizes it.
 - **Log** (Ctrl+L): messages of Evisto, of the scripts and errors. The arrow on its right docks it at the bottom of the window or frees it as a window; its top edge resizes the docked panel. **Clear**, a filter, and *Errors and warnings only*.
 - **Status line** at the bottom left: the result of the last action.
 

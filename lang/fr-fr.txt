@@ -396,3 +396,6 @@ UPDATE_LATER=Plus tard
 MENU_PRESENT=Lancer la présentation
 MENU_PRESENT_HERE=Présenter à partir de l'étape courante
 TIP_PRESENT=Lancer la présentation en plein écran (F5). Échap : retour au mode création
+WIDGET_DOCK=Ancrer les propriétés à droite de la fenêtre
+WIDGET_FREE=Propriétés dans une fenêtre libre
+MSG_SELECT_WIDGET=Sélectionnez un widget

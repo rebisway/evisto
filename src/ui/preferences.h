@@ -32,6 +32,8 @@ namespace ui
 		bool check_updates = true;					// at start, the latest release is asked to the page of the project
 		bool log_docked = true;					// the log: a panel along the bottom of the window, or a free window
 		float log_height = 220.0f;				// of the docked panel, pixels
+		bool widget_docked = true;				// the properties of the widget: a panel along the right of the window, or a free window
+		float widget_width = 400.0f;			// of the docked panel, pixels
 		bool spell_check = true;					// red wavy underlines in the text fields
 		bool grammar_check = true;					// blue wavy underlines
 		std::string grammar_ignored;				// grammar rules turned off, separated by commas				// second window with the notes, next widget and timer

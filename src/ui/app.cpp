@@ -368,7 +368,14 @@ namespace ui
 		const float panel = _editing ? std::min(_panel_width, vp->WorkSize.x * 0.5f) : 0.0f;
 		const float height = vp->WorkSize.y - log_dock_height();
 		const ImVec2 previous_size = _camera.viewport_size();
-		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel, height));
+		const float dock = widget_dock_width();
+		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel - dock, height));
+		// the docked properties appear, disappear or change width: the view keeps showing what it showed
+		if (dock != _dock_width)
+		{
+			_camera.rescale((vp->WorkSize.x - panel - dock) / (vp->WorkSize.x - panel - _dock_width));
+			_dock_width = dock;
+		}
 		_layout = view::Layout::compute(_presentation);
 		if (_fit_pending)
 		{

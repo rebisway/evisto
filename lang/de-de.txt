@@ -396,3 +396,6 @@ UPDATE_LATER=Später
 MENU_PRESENT=Präsentation starten
 MENU_PRESENT_HERE=Ab dem aktuellen Schritt präsentieren
 TIP_PRESENT=Präsentation im Vollbild starten (F5). Esc: zurück zum Bearbeitungsmodus
+WIDGET_DOCK=Eigenschaften rechts im Fenster andocken
+WIDGET_FREE=Eigenschaften in einem freien Fenster
+MSG_SELECT_WIDGET=Wählen Sie ein Widget aus

@@ -45,6 +45,8 @@ namespace view
 		// Immediate changes (they stop any animation)
 		void set(const View& v);
 		void pan(const ImVec2& screen_delta);
+		// Scales the view and the move under way around the centre, without stopping it: for a viewport that changes size
+		void rescale(float factor);
 		// The target view zoomed by `factor`, keeping in place the world point under `screen`
 		View zoomed_at(const ImVec2& screen, float factor) const;
 

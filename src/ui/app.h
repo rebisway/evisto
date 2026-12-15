@@ -113,7 +113,10 @@ namespace ui
 		// Left panel: slides, then the widgets of the selected slide
 		void editor_panel();
 		// Properties of the selected widget, by type
-		void widget_window();
+		void widget_window();							// properties of the selected widget: docked on the right, or free
+		void widget_header(bool docked);				// its button to dock or free it
+		void widget_properties(model::Widget& widget);
+		float widget_dock_width() const;				// 0 when it is not docked or not shown
 		// Rows of the style of a text: choice, new from the text, rename, delete
 		void style_rows(model::TextWidget& text);
 		char _style_name[128] = {};					// name typed in the rename box
@@ -192,6 +195,7 @@ namespace ui
 		double _refit_until = -1.0;
 		float _panel_width = 340.0f;
 		bool _show_widget = false;
+		float _dock_width = 0.0f;					// of the docked properties in the last frame
 		view::FontCache _font_cache;
 		// grab of a widget (plain drag in creation mode, Ctrl+Shift drag elsewhere): bits of the edges that follow the mouse,
 		// all four = a move

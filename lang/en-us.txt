@@ -396,3 +396,6 @@ UPDATE_LATER=Later
 MENU_PRESENT=Start the presentation
 MENU_PRESENT_HERE=Present from the current step
 TIP_PRESENT=Start the presentation, full screen (F5). Escape: back to the creation mode
+WIDGET_DOCK=Dock the properties on the right of the window
+WIDGET_FREE=Properties in a free window
+MSG_SELECT_WIDGET=Select a widget
