@@ -158,6 +158,18 @@ namespace view
 		}
 	}
 
+	// What is drawn in creation mode only, seen through
+	static constexpr float unseen_alpha = 0.3f;
+
+	static void fade_vertices(ImDrawList* dl, int vtx0)
+	{
+		for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
+		{
+			ImU32& c = dl->VtxBuffer[i].col;
+			c = (c & ~IM_COL32_A_MASK) | (ImU32)((c >> IM_COL32_A_SHIFT) * unseen_alpha) << IM_COL32_A_SHIFT;
+		}
+	}
+
 	// Draws with `draw` and turns the result by `angle` around `c`. The clip rectangles of the draw list stay upright, so the
 	// geometry is drawn unclipped (beyond the clipping its own pieces do on the CPU) and then clipped by `clip`, which
 	// should hold the turned result.
@@ -203,7 +215,15 @@ namespace view
 		if (!layout.links_over_slides)
 			draw_links(dl, cam, layout, p);
 		for (int i = 0; i < (int)layout.centers.size(); i++)
-			draw_slide(dl, cam, layout, p, i, textures, _background = to_imgui(background));
+		{
+			_background = to_imgui(background);
+			if (p.slides[i].hidden)
+				continue;
+			const int vtx0 = dl->VtxBuffer.Size;
+			draw_slide(dl, cam, layout, p, i, textures, _background);
+			if (!p.slides[i].visible)
+				fade_vertices(dl, vtx0);
+		}
 		if (layout.links_over_slides)
 			draw_links(dl, cam, layout, p);
 		if (highlight)
@@ -317,7 +337,10 @@ namespace view
 			const int n = focus < 0 ? k : k < focus ? k : k + 1 < count ? k + 1 : focus;
 			if (_highlighting && index == _hl_slide && n == _hl_widget && _hl_amount > 0.0f)
 				continue;										// drawn above the veil by draw_highlight
+			const int vtx0 = dl->VtxBuffer.Size;
 			draw_placed(dl, cam, layout, p, index, n, textures);
+			if (!slide.widgets[n]->visible)
+				fade_vertices(dl, vtx0);
 		}
 		dl->PopClipRect();
 		if (shape == model::SlideShape::None)
@@ -348,6 +371,8 @@ namespace view
 		Textures& textures)
 	{
 		const auto& w = p.slides[index].widgets[n];
+		if (w->hidden)
+			return;
 		const ImVec2 lo = layout.widget_min(index, w->frame), hi = layout.widget_max(index, w->frame);
 		if (w->angle == 0.0f)
 		{
@@ -394,7 +419,7 @@ namespace view
 	void Renderer::draw_highlight(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures)
 	{
 		if (_hl_amount <= 0.0f || _hl_slide < 0 || _hl_slide >= (int)p.slides.size() || _hl_slide >= (int)layout.centers.size()
-			|| _hl_widget < 0 || _hl_widget >= (int)p.slides[_hl_slide].widgets.size())
+			|| _hl_widget < 0 || _hl_widget >= (int)p.slides[_hl_slide].widgets.size() || p.slides[_hl_slide].widgets[_hl_widget]->hidden)
 			return;
 		const float k = _hl_amount * _hl_amount * (3.0f - 2.0f * _hl_amount);	// smooth step
 		const model::Widget& w = *p.slides[_hl_slide].widgets[_hl_widget];
@@ -628,13 +653,15 @@ namespace view
 		draw_shape(dl, s, cam.to_screen(lo), cam.to_screen(hi), cam.scale());
 		if (s.text.empty() || !s.is_closed() || s.text_size <= 0.0f || !_fonts.text)
 			return;
+		std::string filled;
+		const char* text = fill_text && fill_text(s.text, filled) ? filled.c_str() : s.text.c_str();
 		// centred in its box; a text too high starts at the top of the frame and is cut at its bottom
 		const ImVec4 box = shape_text_box(s);
 		const float w = hi.x - lo.x, h = hi.y - lo.y, left = lo.x + box.x * w, right = lo.x + box.z * w;
-		const float height = _fonts.text->CalcTextSizeA(s.text_size, FLT_MAX, right - left, s.text.c_str()).y * line_spacing;
+		const float height = _fonts.text->CalcTextSizeA(s.text_size, FLT_MAX, right - left, text).y * line_spacing;
 		const float top = std::max(lo.y + (box.y + box.w) * 0.5f * h - height * 0.5f, lo.y);
 		draw_lines(dl, cam, _fonts.text, s.text_size, ImVec2(left, top), ImVec2(right, hi.y), themed(s.text_color, default_text, light_text),
-			s.text.c_str(), true, 1);
+			text, true, 1);
 	}
 
 	void Renderer::draw_shape(ImDrawList* dl, const model::ShapeWidget& s, const ImVec2& a, const ImVec2& b, float scale)
@@ -824,11 +851,13 @@ namespace view
 		if (t.markdown.empty() || t.size <= 0.0f)
 			return;
 		Markdown& m = _markdown[&t];
-		if (!m.doc || m.text != t.markdown)
+		std::string filled;
+		const std::string& source = fill_text && fill_text(t.markdown, filled) ? filled : t.markdown;
+		if (!m.doc || m.text != source)
 		{
 			if (!m.doc)
 				m.doc = ImGuiMd::CreateDocument();
-			m.text = t.markdown;
+			m.text = source;
 			ImGuiMd::SetText(m.doc, m.text.data(), m.text.data() + m.text.size());
 		}
 		m.tick = _tick;

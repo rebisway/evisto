@@ -91,10 +91,12 @@ namespace ui
 		_export->steps.push_back({ -1, -1 });
 		for (int s = 0; s < (int)_presentation.slides.size(); s++)
 		{
+			if (!_presentation.slides[s].visible)
+				continue;
 			_export->steps.push_back({ s, -1 });
 			if (!slides_only)
 				for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
-					if (_presentation.slides[s].widgets[k]->focusable)
+					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; w.focusable && w.visible && _fields.holds(w.visible_if))
 						_export->steps.push_back({ s, k });
 		}
 	}
@@ -156,7 +158,9 @@ namespace ui
 		_renderer.draw_background(&dl, _presentation, _textures, ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
 		const view::Renderer::FocusState focus = _renderer.focus_state();
 		_renderer.show_focus(slide, widget, true);
+		update_hidden(true);							// as in the talk, also from the creation mode
 		_renderer.draw(&dl, cam, _layout, _presentation, _textures, _prefs.background);
+		update_hidden(!_editing);
 		_renderer.restore_focus(focus);
 
 		ImDrawData data;

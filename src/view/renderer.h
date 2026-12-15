@@ -50,6 +50,8 @@ namespace view
 		explicit Renderer(const Fonts& fonts) : _fonts(fonts) {}
 		// Gives the state of a media widget; without it, media widgets are drawn as their card
 		std::function<MediaView(const model::MediaWidget&)> media_view;
+		// Replaces the {{names}} of a text by the values of the scripts; false when there is none
+		std::function<bool(const std::string& text, std::string& out)> fill_text;
 		// Content of a SVG or DXF file (absolute path), read once; null when it cannot be
 		const drawing::Drawing* drawing(const std::string& path);
 		void clear_drawings() { _drawings.clear(); }

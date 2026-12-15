@@ -248,7 +248,9 @@ namespace ui
 		if (_changed)
 			commit();
 		add_version("restore");								// the state left can be taken back from the versions too
+		const std::string data = _presentation.script_data;
 		_presentation.read(root);
+		_presentation.script_data = data;
 		restore(json::dump(_presentation.to_json(), false));
 		_next_label = i18n::fmt(TR("HIST_VERSION_RESTORED"), version_label(file).c_str());
 		touch();

@@ -141,6 +141,13 @@ PROP_LINK=Alt+klik
 PROP_TARGET=Doel
 PROP_TOOLTIP=Tooltip
 PROP_TOOLTIP_HINT=Tekst die bij aanwijzen verschijnt
+PROP_VISIBLE=Zichtbaar
+PROP_VISIBLE_TIP=Uit: niet getoond of bezocht tijdens de presentatie, vaag in de ontwerpmodus
+PROP_LOCKED=Vergrendeld
+PROP_LOCKED_TIP=Aan: niet te verplaatsen, wijzigen of verwijderen in de ontwerpmodus
+MSG_LOCKED=Dit element of deze dia is vergrendeld
+PROP_VISIBLE_IF=Zichtbaar als
+PROP_VISIBLE_IF_HINT=altijd; of naam, !naam, score >= 10
 LINK_NONE=Geen actie
 LINK_URL=Webadres openen
 LINK_FILE=Bestand openen

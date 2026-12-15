@@ -141,6 +141,13 @@ PROP_LINK=Alt+clic
 PROP_TARGET=Destino
 PROP_TOOLTIP=Información
 PROP_TOOLTIP_HINT=Texto mostrado al pasar el ratón
+PROP_VISIBLE=Visible
+PROP_VISIBLE_TIP=Sin marcar: no se muestra ni se recorre durante la charla, atenuado en modo creación
+PROP_LOCKED=Bloqueado
+PROP_LOCKED_TIP=Marcado: no se mueve, modifica ni elimina en modo creación
+MSG_LOCKED=Este elemento o esta diapositiva está bloqueado
+PROP_VISIBLE_IF=Visible si
+PROP_VISIBLE_IF_HINT=siempre; o nombre, !nombre, score >= 10
 LINK_NONE=Ninguna acción
 LINK_URL=Abrir una dirección web
 LINK_FILE=Abrir un archivo

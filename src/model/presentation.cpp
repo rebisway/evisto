@@ -22,6 +22,7 @@ namespace model
 		copy.notes = notes;
 		copy.x = x, copy.y = y, copy.placed = placed;
 		copy.transition = transition;
+		copy.visible = visible, copy.locked = locked;
 		for (const auto& w : widgets)
 			copy.widgets.push_back(w->clone());
 		return copy;
@@ -186,6 +187,7 @@ namespace model
 		if (p.transition == Transition::Default)
 			p.transition = Transition::Fly;
 		p.transition_duration = (float)root.num("transition_duration", p.transition_duration);
+		p.script_data = root.str("script_data");
 		p.styles.clear();
 		for (const json::Value& v : root.get("styles").items)
 		{
@@ -210,6 +212,8 @@ namespace model
 		slide.title = s.str("title");
 		slide.notes = s.str("notes");
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
+		slide.visible = s.flag("visible", true);
+		slide.locked = s.flag("locked", false);
 		slide.placed = s.get("x").type == json::Value::Number && s.get("y").type == json::Value::Number;
 		slide.x = (float)s.num("x", 0.0), slide.y = (float)s.num("y", 0.0);
 		for (const json::Value& w : s.get("widgets").items)
@@ -226,6 +230,10 @@ namespace model
 		json::Value slide = json::Value::object().set("title", title).set("notes", notes);
 		if (placed)
 			slide.set("x", x).set("y", y);
+		if (!visible)
+			slide.set("visible", false);
+		if (locked)
+			slide.set("locked", true);
 		if (transition != Transition::Default)
 			slide.set("transition", transition_name(transition));
 		slide.set("widgets", std::move(list));
@@ -273,6 +281,9 @@ namespace model
 			.set("background_image", background_image).set("background_mode", background_mode_names[(int)background_mode])
 			.set("background_opacity", background_opacity)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration);
+		// a text: every number is read back as it was
+		if (!script_data.empty())
+			root.set("script_data", script_data);
 		json::Value styles_value = json::Value::array();
 		for (const TextStyle& s : styles)
 			styles_value.add(json::Value::object().set("name", s.name).set("font", s.font).set("size", s.size)

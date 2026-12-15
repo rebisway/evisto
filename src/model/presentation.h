@@ -29,6 +29,9 @@ namespace model
 		// centre in world units, used by the free layout once the slide was placed
 		float x = 0.0f, y = 0.0f;
 		bool placed = false;
+		bool visible = true;						// false: skipped by the talk, where only a jump by a script shows it
+		bool locked = false;						// creation mode: neither it nor its widgets change
+		bool hidden = false;						// not saved: not shown now
 		Transition transition = Transition::Default;	// to reach the slide, and its widgets that have none
 		std::vector<std::unique_ptr<Widget>> widgets;	// in navigation order
 
@@ -89,6 +92,7 @@ namespace model
 		float background_opacity = 1.0f;			// 0..1, over the colour of the background
 		Transition transition = Transition::Fly;	// of the steps that have none of their own (never Default)
 		float transition_duration = 0.7f;			// seconds, of the fade and the page; the flight follows the preferences
+		std::string script_data;					// what its scripts keep (ui.data), as JSON; empty = nothing
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;
 

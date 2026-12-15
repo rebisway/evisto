@@ -59,6 +59,8 @@ add_executable(evisto
 	src/ui/app_script.cpp
 	src/ui/app_media.cpp
 	src/media/player.cpp
+	src/media/sound.cpp
+	src/model/fields.cpp
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
@@ -71,6 +73,9 @@ add_executable(evisto
 	src/ui/app_shapes.cpp
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
+	src/script/pyui_canvas.cpp
+	src/script/pyui_forms.cpp
+	src/script/pyui_play.cpp
 	third/implot/implot.cpp
 	third/implot/implot_items.cpp
 	src/ui/preferences.cpp

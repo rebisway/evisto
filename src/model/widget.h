@@ -61,6 +61,11 @@ namespace model
 		std::string tooltip;						// shown when the mouse rests on the widget; empty = none
 		// false: not a step of the talk (a title, a decoration): the arrows skip it and a click on it frames its slide
 		bool focusable = true;
+		bool visible = true;						// false: neither drawn nor reached during the talk
+		bool locked = false;						// creation mode: selected, but not moved, edited or deleted
+		// Condition on the values of the scripts (model::Fields) to show the widget out of creation mode; empty = always
+		std::string visible_if;
+		bool hidden = false;						// not saved: not shown now, from `visible` and the condition
 
 	protected:
 		virtual void read(const json::Value& value) = 0;

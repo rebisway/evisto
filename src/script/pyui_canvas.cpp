@@ -1,0 +1,601 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// evisto_ui: a canvas with coordinates of its own (y up), its figures and the points dragged with the mouse
+
+#include "script/pyui.h"
+
+#ifdef EVISTO_PYTHON
+#include "view/shapes.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+namespace pyscript
+{
+	#define KEYWORDS(f) (PyCFunction)(void (*)(void))f, METH_VARARGS | METH_KEYWORDS
+
+	static constexpr double pi = 3.14159265358979;
+
+	struct Vec { double x = 0.0, y = 0.0; };
+
+	static struct
+	{
+		bool open = false;
+		ImVec2 a, z;							// screen
+		double x0 = 0.0, y1 = 0.0;				// coordinates of the top left corner
+		double kx = 1.0, ky = 1.0;				// pixels per unit
+		bool hovered = false, held = false;		// the whole canvas, when it takes the mouse
+		ImVec2 cursor;							// where the layout goes on
+
+		ImVec2 at(const Vec& p) const
+		{
+			// far points stay within the precision of a float
+			const double x = a.x + (p.x - x0) * kx, y = a.y + (y1 - p.y) * ky;
+			return ImVec2((float)std::clamp(x, -1e6, 1e6), (float)std::clamp(y, -1e6, 1e6));
+		}
+		Vec from(const ImVec2& s) const { return { x0 + (s.x - a.x) / kx, y1 - (s.y - a.y) / ky }; }
+	} g;
+	static ImVec2 g_drag;						// from the point grabbed to the mouse
+
+	static bool finite(const Vec& p) { return std::isfinite(p.x) && std::isfinite(p.y); }
+
+	// The widths are given as on a chart: they follow the font of the script
+	static float pixels(double width) { return (float)width * ImGui::GetFontSize() / 16.0f; }
+
+	static ImU32 color_of(const char* text, ImGuiCol fallback = ImGuiCol_Text)
+	{
+		ImVec4 c;
+		return parse_color(text, c) ? ImGui::GetColorU32(c) : ImGui::GetColorU32(fallback);
+	}
+
+	static bool ready()
+	{
+		if (!g.open)
+			value_error("no canvas is open: begin_canvas() first");
+		return g.open;
+	}
+
+	static bool read_point(PyObject* o, Vec& p)
+	{
+		std::vector<double> v;
+		if (!read_numbers(o, v))
+			return false;
+		if (v.size() != 2)
+			return value_error("a point is a pair (x, y)"), false;
+		p = { v[0], v[1] };
+		return true;
+	}
+
+	static bool read_points(PyObject* o, std::vector<ImVec2>& out)
+	{
+		PyObject* it = PyObject_GetIter(o);
+		if (!it)
+			return false;
+		bool ok = true;
+		while (PyObject* item = ok ? PyIter_Next(it) : nullptr)
+		{
+			Vec p;
+			ok = read_point(item, p);
+			Py_DECREF(item);
+			if (ok && finite(p))
+				out.push_back(g.at(p));
+		}
+		Py_DECREF(it);
+		return ok && !PyErr_Occurred();
+	}
+
+	static void stroke(const std::vector<ImVec2>& points, bool closed, ImU32 color, double width, bool dashed)
+	{
+		if (points.size() > 1 && width > 0.0)
+			view::stroke_path(ImGui::GetWindowDrawList(), points, closed, color, std::max(pixels(width), 1.0f),
+				dashed ? model::ShapeWidget::Dash::Dashed : model::ShapeWidget::Dash::Solid);
+	}
+
+	// ---- Canvas ----
+
+	void close_canvas()
+	{
+		if (!g.open)
+			return;
+		ImGui::PopClipRect();
+		g.open = false;
+		ImGui::SetCursorScreenPos(g.cursor);
+		ImGui::Dummy(ImVec2(0.0f, 0.0f));
+	}
+
+	// 1, 2 or 5 times a power of ten, at least `least`
+	static double round_step(double least)
+	{
+		const double p = std::pow(10.0, std::floor(std::log10(least))), m = least / p;
+		return p * (m <= 1.0 ? 1.0 : m <= 2.0 ? 2.0 : m <= 5.0 ? 5.0 : 10.0);
+	}
+
+	static void draw_grid(bool grid, bool axes)
+	{
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		const float size = ImGui::GetFontSize() * 0.7f;
+		const ImU32 thin = ImGui::GetColorU32(ImGuiCol_Text, 0.1f), strong = ImGui::GetColorU32(ImGuiCol_Text, 0.45f), text = ImGui::GetColorU32(ImGuiCol_Text, 0.6f);
+		const ImVec2 origin = g.at({ 0.0, 0.0 });
+		const float line = std::max(pixels(1.0), 1.0f);
+		for (int axis = 0; axis < 2; axis++)
+		{
+			const double k = axis ? g.ky : g.kx, lo = axis ? g.y1 - (g.z.y - g.a.y) / k : g.x0, hi = axis ? g.y1 : g.x0 + (g.z.x - g.a.x) / k;
+			const double step = round_step(size * 3.5 / k);
+			for (double i = std::ceil(lo / step); i * step <= hi; i += 1.0)
+			{
+				const ImVec2 p = g.at(axis ? Vec{ 0.0, i * step } : Vec{ i * step, 0.0 });
+				if (grid)
+					dl->AddLine(axis ? ImVec2(g.a.x, p.y) : ImVec2(p.x, g.a.y), axis ? ImVec2(g.z.x, p.y) : ImVec2(p.x, g.z.y), thin, line);
+				if (!axes || i == 0.0)
+					continue;
+				char label[32];
+				std::snprintf(label, sizeof(label), "%.6g", i * step);
+				const ImVec2 t = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.0f, label);
+				// beside its axis, which stays on the border when it is out of the view
+				const float x = std::clamp(origin.x, g.a.x + t.x + size * 0.6f, g.z.x), y = std::clamp(origin.y, g.a.y, g.z.y - t.y * 1.2f);
+				dl->AddText(nullptr, size, axis ? ImVec2(x - t.x - size * 0.3f, p.y - t.y * 0.5f) : ImVec2(p.x - t.x * 0.5f, y + size * 0.15f), text, label);
+			}
+		}
+		if (axes)
+		{
+			dl->AddLine(ImVec2(g.a.x, origin.y), ImVec2(g.z.x, origin.y), strong, line);
+			dl->AddLine(ImVec2(origin.x, g.a.y), ImVec2(origin.x, g.z.y), strong, line);
+		}
+	}
+
+	// begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)
+	static PyObject* ui_begin_canvas(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "x_range", "y_range", "height", "grid", "axes", "background", "equal", "mouse", nullptr };
+		PyObject* x_range = nullptr;
+		PyObject* y_range = nullptr;
+		PyObject* height_obj = nullptr;
+		const char* background = nullptr;
+		int grid = 0, axes = 0, equal = 1, mouse = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OOOppzpp", (char**)keywords, &x_range, &y_range, &height_obj, &grid, &axes, &background, &equal, &mouse))
+			return nullptr;
+		close_canvas();									// a canvas left open by the script
+		double x0 = -10.0, x1 = 10.0, y0 = 0.0, y1 = 0.0;
+		read_range(x_range, x0, x1);
+		const bool has_y = read_range(y_range, y0, y1);
+		if (!(x1 > x0) || (has_y && !(y1 > y0)) || !std::isfinite(x1 - x0) || !std::isfinite(y1 - y0))
+			return value_error("a range is (low, high), with low < high");
+		const ImVec2 room = ImGui::GetContentRegionAvail();
+		const float w = std::max(room.x, 1.0f), line = ImGui::GetFontSize();
+		float h = room.y;								// down to the bottom of the widget
+		if (height_obj && !is_none(height_obj))
+		{
+			h = w * (float)PyFloat_AsDouble(height_obj);
+			if (PyErr_Occurred())
+				return nullptr;
+		}
+		h = std::max(h, line * 2.0f);
+		g.a = ImGui::GetCursorScreenPos(), g.z = ImVec2(g.a.x + w, g.a.y + h);
+		g.kx = w / (x1 - x0);
+		g.ky = !equal && has_y ? h / (y1 - y0) : g.kx;
+		if (equal && has_y)
+			g.kx = g.ky = std::min(g.kx, h / (y1 - y0));	// both ranges are in view, centred
+		g.x0 = (x0 + x1) * 0.5 - w * 0.5 / g.kx;
+		g.y1 = (y0 + y1) * 0.5 + h * 0.5 / g.ky;
+		g.hovered = g.held = false;
+		if (mouse)
+		{
+			ImGui::SetNextItemAllowOverlap();				// the points come first
+			ImGui::InvisibleButton("##canvas", ImVec2(w, h));
+			g.hovered = ImGui::IsItemHovered(), g.held = ImGui::IsItemActive();
+		}
+		else
+			ImGui::Dummy(ImVec2(w, h));
+		g.cursor = ImGui::GetCursorScreenPos();
+		g.open = true;
+		ImGui::PushClipRect(g.a, g.z, true);
+		ImVec4 c;
+		if (parse_color(background, c))
+			ImGui::GetWindowDrawList()->AddRectFilled(g.a, g.z, ImGui::GetColorU32(c), ImGui::GetStyle().FrameRounding);
+		if (grid || axes)
+			draw_grid(grid != 0, axes != 0);
+		return none();
+	}
+
+	static PyObject* ui_end_canvas(PyObject*, PyObject*)
+	{
+		close_canvas();
+		return none();
+	}
+
+	// view() -> (x0, x1, y0, y1), what the canvas shows
+	static PyObject* ui_view(PyObject*, PyObject*)
+	{
+		if (!ready())
+			return nullptr;
+		const Vec p = g.from(g.a), q = g.from(g.z);
+		return Py_BuildValue("(dddd)", p.x, q.x, q.y, p.y);
+	}
+
+	// ---- Figures ----
+
+	// segment(a, b, color=None, width=2, dashed=False)
+	static PyObject* ui_segment(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "a", "b", "color", "width", "dashed", nullptr };
+		PyObject *a_obj = nullptr, *b_obj = nullptr;
+		const char* color = nullptr;
+		double width = 2.0;
+		int dashed = 0;
+		Vec a, b;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|zdp", (char**)keywords, &a_obj, &b_obj, &color, &width, &dashed)
+			|| !ready() || !read_point(a_obj, a) || !read_point(b_obj, b))
+			return nullptr;
+		if (finite(a) && finite(b))
+			stroke({ g.at(a), g.at(b) }, false, color_of(color), width, dashed != 0);
+		return none();
+	}
+
+	// straight(a, b, color=None, width=2, dashed=False): the whole line through two points
+	static PyObject* ui_straight(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "a", "b", "color", "width", "dashed", nullptr };
+		PyObject *a_obj = nullptr, *b_obj = nullptr;
+		const char* color = nullptr;
+		double width = 2.0;
+		int dashed = 0;
+		Vec a, b;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|zdp", (char**)keywords, &a_obj, &b_obj, &color, &width, &dashed)
+			|| !ready() || !read_point(a_obj, a) || !read_point(b_obj, b))
+			return nullptr;
+		const double ux = (b.x - a.x) * g.kx, uy = (a.y - b.y) * g.ky, d = std::hypot(ux, uy);
+		if (!std::isfinite(d) || d < 1e-9 || !finite(a))
+			return none();
+		// around the point of the line nearest to the centre of the canvas
+		const double px = g.a.x + (a.x - g.x0) * g.kx, py = g.a.y + (g.y1 - a.y) * g.ky, cx = (g.a.x + g.z.x) * 0.5, cy = (g.a.y + g.z.y) * 0.5;
+		const double t = ((cx - px) * ux + (cy - py) * uy) / (d * d), reach = (g.z.x - g.a.x + g.z.y - g.a.y) / d;
+		auto on = [&](double s) { return ImVec2((float)std::clamp(px + ux * s, -1e6, 1e6), (float)std::clamp(py + uy * s, -1e6, 1e6)); };
+		stroke({ on(t - reach), on(t + reach) }, false, color_of(color), width, dashed != 0);
+		return none();
+	}
+
+	// polyline(points, color=None, width=2, closed=False, dashed=False)
+	static PyObject* ui_polyline(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "points", "color", "width", "closed", "dashed", nullptr };
+		PyObject* points_obj = nullptr;
+		const char* color = nullptr;
+		double width = 2.0;
+		int closed = 0, dashed = 0;
+		std::vector<ImVec2> points;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|zdpp", (char**)keywords, &points_obj, &color, &width, &closed, &dashed)
+			|| !ready() || !read_points(points_obj, points))
+			return nullptr;
+		stroke(points, closed != 0, color_of(color), width, dashed != 0);
+		return none();
+	}
+
+	// polygon(points, fill=None, color=None, width=2)
+	static PyObject* ui_polygon(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "points", "fill", "color", "width", nullptr };
+		PyObject* points_obj = nullptr;
+		const char* fill = nullptr;
+		const char* color = nullptr;
+		double width = 2.0;
+		std::vector<ImVec2> points;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|zzd", (char**)keywords, &points_obj, &fill, &color, &width)
+			|| !ready() || !read_points(points_obj, points))
+			return nullptr;
+		if (fill && points.size() > 2)
+			view::fill_path(ImGui::GetWindowDrawList(), points, color_of(fill), true);
+		if (color || !fill)
+			stroke(points, true, color_of(color), width, false);
+		return none();
+	}
+
+	static std::vector<ImVec2> arc_points(const Vec& c, double rx, double ry, double from, double to)
+	{
+		const double size = std::max(rx, ry), turn = std::fabs(to - from);
+		const int n = (int)std::clamp(turn * std::sqrt(std::max(size, 1.0)) * 1.2, 8.0, 720.0);
+		const ImVec2 o = g.at(c);
+		std::vector<ImVec2> out;
+		for (int i = 0; i <= n; i++)
+		{
+			const double t = from + (to - from) * i / n;
+			out.push_back(ImVec2(o.x + (float)(rx * std::cos(t)), o.y - (float)(ry * std::sin(t))));
+		}
+		return out;
+	}
+
+	// circle(center, radius, color=None, width=2, fill=None, dashed=False)
+	static PyObject* ui_circle(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "center", "radius", "color", "width", "fill", "dashed", nullptr };
+		PyObject* c_obj = nullptr;
+		double r = 1.0, width = 2.0;
+		const char* color = nullptr;
+		const char* fill = nullptr;
+		int dashed = 0;
+		Vec c;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "Od|zdzp", (char**)keywords, &c_obj, &r, &color, &width, &fill, &dashed)
+			|| !ready() || !read_point(c_obj, c))
+			return nullptr;
+		r = std::fabs(r);
+		if (!finite(c) || !std::isfinite(r) || r * g.kx > 1e6)
+			return none();
+		std::vector<ImVec2> points = arc_points(c, r * g.kx, r * g.ky, 0.0, 2.0 * pi);
+		points.pop_back();
+		if (fill)
+			view::fill_path(ImGui::GetWindowDrawList(), points, color_of(fill), true);
+		if (color || !fill)
+			stroke(points, true, color_of(color), width, dashed != 0);
+		return none();
+	}
+
+	// arc(center, radius, start, end, color=None, width=2): counterclockwise, in radians
+	static PyObject* ui_arc(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "center", "radius", "start", "end", "color", "width", nullptr };
+		PyObject* c_obj = nullptr;
+		double r = 1.0, from = 0.0, to = 0.0, width = 2.0;
+		const char* color = nullptr;
+		Vec c;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "Oddd|zd", (char**)keywords, &c_obj, &r, &from, &to, &color, &width)
+			|| !ready() || !read_point(c_obj, c))
+			return nullptr;
+		r = std::fabs(r);
+		if (finite(c) && std::isfinite(r) && std::isfinite(to - from) && r * g.kx < 1e6)
+			stroke(arc_points(c, r * g.kx, r * g.ky, from, to), false, color_of(color), width, false);
+		return none();
+	}
+
+	static void label_at(const ImVec2& p, const char* text, ImU32 color, float size, const ImVec2& anchor)
+	{
+		const ImVec2 t = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+		ImGui::GetWindowDrawList()->AddText(nullptr, size, ImVec2(p.x - t.x * anchor.x, p.y - t.y * anchor.y), color, text);
+	}
+
+	// angle(a, vertex, b, color=None, size=1, text=None): the mark of the angle, a square when it is right
+	static PyObject* ui_angle(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "a", "vertex", "b", "color", "size", "text", nullptr };
+		PyObject *a_obj = nullptr, *v_obj = nullptr, *b_obj = nullptr;
+		const char* color = nullptr;
+		const char* text = nullptr;
+		double size = 1.0;
+		Vec a, v, b;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OOO|zdz", (char**)keywords, &a_obj, &v_obj, &b_obj, &color, &size, &text)
+			|| !ready() || !read_point(a_obj, a) || !read_point(v_obj, v) || !read_point(b_obj, b))
+			return nullptr;
+		const double a0 = std::atan2((a.y - v.y) * g.ky, (a.x - v.x) * g.kx), a1 = std::atan2((b.y - v.y) * g.ky, (b.x - v.x) * g.kx);
+		const double turn = std::remainder(a1 - a0, 2.0 * pi);
+		if (!std::isfinite(turn) || !finite(v))
+			return none();
+		const double r = ImGui::GetFontSize() * 0.9 * size;
+		const ImVec2 o = g.at(v);
+		auto at = [&](double t, double d) { return ImVec2(o.x + (float)(d * std::cos(t)), o.y - (float)(d * std::sin(t))); };
+		if (std::fabs(std::fabs(turn) - pi * 0.5) < 1e-3)
+			stroke({ at(a0, r * 0.75), at(a0 + turn * 0.5, r * 0.75 * std::sqrt(2.0)), at(a1, r * 0.75) }, false, color_of(color), 2.0, false);
+		else
+			stroke(arc_points(v, r, r, a0, a0 + turn), false, color_of(color), 2.0, false);
+		if (text)
+			label_at(at(a0 + turn * 0.5, r + ImGui::GetFontSize() * 0.9), text, color_of(color), ImGui::GetFontSize() * 0.8f, ImVec2(0.5f, 0.5f));
+		return none();
+	}
+
+	// arrow(a, b, color=None, width=2)
+	static PyObject* ui_arrow(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "a", "b", "color", "width", nullptr };
+		PyObject *a_obj = nullptr, *b_obj = nullptr;
+		const char* color = nullptr;
+		double width = 2.0;
+		Vec a, b;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|zd", (char**)keywords, &a_obj, &b_obj, &color, &width)
+			|| !ready() || !read_point(a_obj, a) || !read_point(b_obj, b))
+			return nullptr;
+		if (!finite(a) || !finite(b))
+			return none();
+		model::ShapeWidget s;
+		s.set_kind(model::ShapeWidget::Kind::Arrow);
+		view::stroke_with_heads(ImGui::GetWindowDrawList(), { g.at(a), g.at(b) }, s, color_of(color), std::max(pixels(width), 1.0f));
+		return none();
+	}
+
+	// label(text, p, color=None, size=1, align="center"): center, left, right, above or below the point
+	static PyObject* ui_label(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "text", "p", "color", "size", "align", nullptr };
+		const char* text = nullptr;
+		PyObject* p_obj = nullptr;
+		const char* color = nullptr;
+		const char* align = "center";
+		double size = 1.0;
+		Vec p;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sO|zds", (char**)keywords, &text, &p_obj, &color, &size, &align)
+			|| !ready() || !read_point(p_obj, p))
+			return nullptr;
+		const float px = ImGui::GetFontSize() * (float)std::clamp(size, 0.1, 20.0), gap = px * 0.4f;
+		ImVec2 at = g.at(p), anchor(0.5f, 0.5f);
+		if (!std::strcmp(align, "left"))
+			anchor.x = 1.0f, at.x -= gap;
+		else if (!std::strcmp(align, "right"))
+			anchor.x = 0.0f, at.x += gap;
+		else if (!std::strcmp(align, "above"))
+			anchor.y = 1.0f, at.y -= gap;
+		else if (!std::strcmp(align, "below"))
+			anchor.y = 0.0f, at.y += gap;
+		else if (std::strcmp(align, "center"))
+			return value_error("align is center, left, right, above or below");
+		if (finite(p))
+			label_at(at, text, color_of(color), px, anchor);
+		return none();
+	}
+
+	// dot(p, color=None, size=4, label=None)
+	static PyObject* ui_dot(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "p", "color", "size", "label", nullptr };
+		PyObject* p_obj = nullptr;
+		const char* color = nullptr;
+		const char* label = nullptr;
+		double size = 4.0;
+		Vec p;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|zdz", (char**)keywords, &p_obj, &color, &size, &label)
+			|| !ready() || !read_point(p_obj, p))
+			return nullptr;
+		if (!finite(p))
+			return none();
+		const ImVec2 c = g.at(p);
+		const float r = pixels(size);
+		ImGui::GetWindowDrawList()->AddCircleFilled(c, r, color_of(color));
+		if (label)
+			label_at(ImVec2(c.x + r * 1.3f, c.y - r * 0.8f), label, color_of(color), ImGui::GetFontSize(), ImVec2(0.0f, 1.0f));
+		return none();
+	}
+
+	// cells(values, columns, palette, low=None, high=None): a grid of coloured cells, the first row on top, between two
+	// corners or on the whole canvas. A value is an index in the palette; out of it, the cell is not drawn.
+	static PyObject* ui_cells(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "values", "columns", "palette", "low", "high", nullptr };
+		PyObject *values_obj = nullptr, *palette_obj = nullptr, *lo_obj = nullptr, *hi_obj = nullptr;
+		int columns = 0;
+		std::vector<std::string> palette;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OiO|OO", (char**)keywords, &values_obj, &columns, &palette_obj, &lo_obj, &hi_obj)
+			|| !ready() || !read_texts(palette_obj, palette))
+			return nullptr;
+		if (columns < 1)
+			return value_error("columns is at least 1");
+		Vec lo = g.from(ImVec2(g.a.x, g.z.y)), hi = g.from(ImVec2(g.z.x, g.a.y));
+		if ((lo_obj && !is_none(lo_obj) && !read_point(lo_obj, lo)) || (hi_obj && !is_none(hi_obj) && !read_point(hi_obj, hi)))
+			return nullptr;
+		std::vector<int> values;
+		char* bytes = nullptr;
+		Py_ssize_t size = 0;
+		if (PyBytes_Check(values_obj))
+		{
+			if (PyBytes_AsStringAndSize(values_obj, &bytes, &size) < 0)
+				return nullptr;
+			values.reserve((size_t)size);
+			for (Py_ssize_t i = 0; i < size; i++)
+				values.push_back((unsigned char)bytes[i]);
+		}
+		else
+		{
+			std::vector<double> v;
+			if (!read_numbers(values_obj, v))
+				return nullptr;
+			for (double d : v)
+				values.push_back(d >= 0.0 && d < 1e6 ? (int)d : -1);
+		}
+		std::vector<ImU32> colors;
+		for (const std::string& c : palette)
+			colors.push_back(color_of(c.c_str()));
+		const int rows = ((int)values.size() + columns - 1) / columns;
+		if (!rows || !finite(lo) || !finite(hi))
+			return none();
+		const ImVec2 a = g.at({ lo.x, hi.y }), z = g.at({ hi.x, lo.y });
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		// on whole pixels, so that the cells leave no line between them
+		auto px = [&](int c) { return std::round(a.x + (z.x - a.x) * c / columns); };
+		auto py = [&](int r) { return std::round(a.y + (z.y - a.y) * r / rows); };
+		for (int r = 0; r < rows; r++)
+			for (int c = 0; c < columns;)
+			{
+				const size_t i = (size_t)r * columns + c;
+				if (i >= values.size())
+					break;
+				int n = 1;									// cells of the same colour side by side make one rectangle
+				while (c + n < columns && i + n < values.size() && values[i + n] == values[i])
+					n++;
+				if (values[i] >= 0 && values[i] < (int)colors.size())
+					dl->AddRectFilled(ImVec2(px(c), py(r)), ImVec2(px(c + n), py(r + 1)), colors[values[i]]);
+				c += n;
+			}
+		return none();
+	}
+
+	// ---- Mouse ----
+
+	// point(label, p, color=None, size=7) -> (x, y): a point dragged with the mouse
+	static PyObject* ui_point(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "label", "p", "color", "size", nullptr };
+		const char* label = nullptr;
+		PyObject* p_obj = nullptr;
+		const char* color = nullptr;
+		double size = 7.0;
+		Vec p;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sO|zd", (char**)keywords, &label, &p_obj, &color, &size)
+			|| !ready() || !read_point(p_obj, p))
+			return nullptr;
+		if (!finite(p))
+			return Py_BuildValue("(dd)", p.x, p.y);
+		ImVec2 c = g.at(p);
+		const float r = pixels(size), reach = std::max(r * 1.5f, ImGui::GetFontSize() * 0.6f);
+		const ImVec2 former = ImGui::GetCursorScreenPos();
+		ImGui::SetCursorScreenPos(ImVec2(c.x - reach, c.y - reach));
+		ImGui::InvisibleButton(label, ImVec2(reach * 2.0f, reach * 2.0f));
+		const bool active = ImGui::IsItemActive(), lit = active || ImGui::IsItemHovered();
+		const ImVec2 mouse = ImGui::GetIO().MousePos;
+		if (ImGui::IsItemActivated())
+			g_drag = ImVec2(mouse.x - c.x, mouse.y - c.y);
+		else if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f))
+		{
+			c = ImVec2(std::clamp(mouse.x - g_drag.x, g.a.x, g.z.x), std::clamp(mouse.y - g_drag.y, g.a.y, g.z.y));
+			p = g.from(c);
+		}
+		if (lit)
+			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+		ImGui::SetCursorScreenPos(former);
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		ImVec4 rgb;
+		const ImU32 ink = parse_color(color, rgb) ? ImGui::GetColorU32(rgb) : ImGui::GetColorU32(ImVec4(0.35f, 0.63f, 1.0f, 1.0f));
+		if (lit)
+			dl->AddCircleFilled(c, r * 1.9f, (ink & ~IM_COL32_A_MASK) | (ImU32)70 << IM_COL32_A_SHIFT);
+		dl->AddCircleFilled(c, r, ink);
+		dl->AddCircle(c, r, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 1.0f)), 0, std::max(pixels(1.5), 1.0f));
+		const char* end = std::strstr(label, "##");
+		const std::string shown = end ? std::string(label, end) : std::string(label);
+		if (!shown.empty())
+			label_at(ImVec2(c.x + r * 1.3f, c.y - r * 0.9f), shown.c_str(), color_of(nullptr), ImGui::GetFontSize(), ImVec2(0.0f, 1.0f));
+		return Py_BuildValue("(dd)", p.x, p.y);
+	}
+
+	// mouse() -> (x, y, pressed) over a canvas opened with mouse=True, else None
+	static PyObject* ui_mouse(PyObject*, PyObject*)
+	{
+		if (!ready())
+			return nullptr;
+		if (!g.hovered && !g.held)
+			return none();
+		const Vec p = g.from(ImGui::GetIO().MousePos);
+		PyObject* held = PyBool_FromLong(g.held);
+		return Py_BuildValue("(ddN)", p.x, p.y, held);
+	}
+
+	PyMethodDef* canvas_methods()
+	{
+		static PyMethodDef methods[] = {
+			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
+				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
+			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
+			{ "view", ui_view, METH_NOARGS, "view() -> (x0, x1, y0, y1), what the canvas shows" },
+			{ "segment", KEYWORDS(ui_segment), "segment(a, b, color=None, width=2, dashed=False)" },
+			{ "straight", KEYWORDS(ui_straight), "straight(a, b, color=None, width=2, dashed=False): the line through two points" },
+			{ "polyline", KEYWORDS(ui_polyline), "polyline(points, color=None, width=2, closed=False, dashed=False)" },
+			{ "polygon", KEYWORDS(ui_polygon), "polygon(points, fill=None, color=None, width=2)" },
+			{ "circle", KEYWORDS(ui_circle), "circle(center, radius, color=None, width=2, fill=None, dashed=False)" },
+			{ "arc", KEYWORDS(ui_arc), "arc(center, radius, start, end, color=None, width=2), in radians" },
+			{ "angle", KEYWORDS(ui_angle), "angle(a, vertex, b, color=None, size=1, text=None)" },
+			{ "arrow", KEYWORDS(ui_arrow), "arrow(a, b, color=None, width=2)" },
+			{ "label", KEYWORDS(ui_label), "label(text, p, color=None, size=1, align=\"center\")" },
+			{ "dot", KEYWORDS(ui_dot), "dot(p, color=None, size=4, label=None)" },
+			{ "cells", KEYWORDS(ui_cells), "cells(values, columns, palette, low=None, high=None)" },
+			{ "point", KEYWORDS(ui_point), "point(label, p, color=None, size=7) -> (x, y), dragged with the mouse" },
+			{ "mouse", ui_mouse, METH_NOARGS, "mouse() -> (x, y, pressed), or None" },
+			{ nullptr, nullptr, 0, nullptr }
+		};
+		return methods;
+	}
+}
+#endif

@@ -87,9 +87,11 @@ namespace ui
 	void App::combine_selection(view::Boolean operation)
 	{
 		const std::vector<int> s = selected_shapes();
-		if (s.size() < 2)
+		if (s.size() < 2 || refuse_locked(_slide))
 			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
+		if (std::any_of(s.begin(), s.end(), [&](int i) { return widgets[i]->locked; }))
+			return status(TR("MSG_LOCKED"), true);
 		std::vector<view::Contours> shapes;
 		for (int i : s)
 			shapes.push_back(contours_of(static_cast<const Shape&>(*widgets[i])));
@@ -141,6 +143,8 @@ namespace ui
 
 	void App::connect_selection()
 	{
+		if (refuse_locked(_slide))
+			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
 		std::vector<int> s = selection(), added;
 		s.erase(std::remove_if(s.begin(), s.end(), [&](int i) { return model::is_connector(*widgets[i]); }), s.end());
@@ -192,7 +196,7 @@ namespace ui
 			return false;
 		const ImVec2 world = _camera.to_world(io.MousePos);
 		const int slide = _layout.slide_at(world);
-		if (slide < 0)
+		if (slide < 0 || refuse_locked(slide))
 			return false;
 		// its second end follows the mouse until the button is released
 		auto c = new_connector();

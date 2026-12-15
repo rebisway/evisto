@@ -165,6 +165,8 @@ namespace ui
 		_slide = _widget = -1;
 		_links_trusted = _trust_choice = false;
 		pyscript::forget_all();
+		pyscript::set_data(_presentation.script_data);
+		_scripts_used = false;
 		_step_key = nullptr;
 		// scripts known by their hash run at once; the others wait for the review
 		_scripts_trusted = script_count() == 0 || _prefs.trusts(scripts_hash());
@@ -230,6 +232,7 @@ namespace ui
 
 	bool App::save_to(const std::string& path)
 	{
+		keep_script_data(true);
 		const bool archive = is_archive(path);
 		const std::string former = _presentation.folder();
 		// a file already has its working folder; a folder is copied into one

@@ -25,6 +25,9 @@ namespace ui
 	void App::script_windows()
 	{
 		_script_hover = false;
+		media::sound::update();
+		pyscript::set_muted(_editing);
+		const bool keyboard = !_editing && !ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 		if (_transition.kind != model::Transition::Fly)
 			return;												// the views of a fade or a page are pictures
 		ImFont* font = _window.font("text");
@@ -38,10 +41,12 @@ namespace ui
 
 		for (int i = 0; i < (int)_presentation.slides.size() && i < (int)_layout.centers.size(); i++)
 		{
+			if (_presentation.slides[i].hidden)
+				continue;
 			const auto& widgets = _presentation.slides[i].widgets;
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
-				if (widgets[k]->type() != model::WidgetType::Script)
+				if (widgets[k]->type() != model::WidgetType::Script || widgets[k]->hidden)
 					continue;
 				const auto& w = static_cast<const model::ScriptWidget&>(*widgets[k]);
 				// upright on screen: the controls of ImGui cannot turn
@@ -85,7 +90,11 @@ namespace ui
 					ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, style.GrabMinSize * f);
 					ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, style.GrabRounding * f);
 					const bool faded = veiled && !(_slide == i && _widget == k);
-					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, faded ? 1.0f - _presentation.highlight_dim * 0.8f : 1.0f);
+					const bool seen = w.visible && _presentation.slides[i].visible;
+					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - _presentation.highlight_dim * 0.8f : 1.0f) * (seen || !_editing ? 1.0f : 0.3f));
+					pyscript::set_active(keyboard && _slide == i && !_overview_shown);
+					if (!_editing && _slide == i && !_overview_shown)
+						media::sound::keep(&w);
 					std::string error;
 					char name[48];
 					std::snprintf(name, sizeof(name), "slide %d, element %d", i + 1, k + 1);
@@ -103,6 +112,12 @@ namespace ui
 						ImGui::PopFont();
 						ImGui::PopStyleColor();
 					}
+					if (!_editing && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+					{
+						// a press that comes at once on a control (touch screen) was taken by the view first
+						_scripts_used = true;
+						_pressed = _dragged = false;
+					}
 					ImGui::PopStyleVar(7);
 					ImGui::PopFont();
 					ImGui::PopClipRect();
@@ -112,6 +127,81 @@ namespace ui
 				}
 				ImGui::End();
 			}
+		}
+	}
+
+	void App::keep_script_data(bool now)
+	{
+		// not while the examples only fill their first values
+		if (pyscript::data_changed(_presentation.script_data, now))
+			_modified |= _scripts_used;
+	}
+
+	void App::update_fields()
+	{
+		// ten times a second: the values are read again as a whole
+		const double now = ImGui::GetTime();
+		if (_fields_time < 0.0 || now - _fields_time > 0.1)
+		{
+			_fields_time = now;
+			bool used = false;
+			for (const auto& slide : _presentation.slides)
+				for (const auto& w : slide.widgets)
+				{
+					used |= !w->visible_if.empty();
+					if (w->type() == model::WidgetType::Text)
+						used |= static_cast<const model::TextWidget&>(*w).markdown.find("{{") != std::string::npos;
+					else if (w->type() == model::WidgetType::Shape)
+						used |= static_cast<const model::ShapeWidget&>(*w).text.find("{{") != std::string::npos;
+				}
+			std::string data, shared;
+			if (used)
+			{
+				// before any script runs: the values saved with the presentation
+				if (!pyscript::values(data, shared))
+					data = _presentation.script_data;
+				_fields.set(data, shared);
+			}
+		}
+		update_hidden(!_editing);
+	}
+
+	void App::update_hidden(bool talk)
+	{
+		for (int i = 0; i < (int)_presentation.slides.size(); i++)
+		{
+			model::Slide& slide = _presentation.slides[i];
+			slide.hidden = talk && !slide.visible && i != _slide;
+			for (auto& w : slide.widgets)
+				w->hidden = talk && (!w->visible || (!w->visible_if.empty() && !_fields.holds(w->visible_if)));
+		}
+	}
+
+	void App::script_requests()
+	{
+		keep_script_data(false);
+		pyscript::Move move;
+		if (!pyscript::take_move(move) || _editing)
+			return;
+		_fields_time = -1.0;									// the slide reached shows the last values
+		switch (move.kind)
+		{
+		case pyscript::Move::Next: step(1); break;
+		case pyscript::Move::Previous: step(-1); break;
+		case pyscript::Move::Overview: overview(true); break;
+		default:
+			if (move.slide <= 0)
+			{
+				const auto& slides = _presentation.slides;
+				const auto it = std::find_if(slides.begin(), slides.end(), [&](const model::Slide& s) { return s.title == move.title; });
+				if (it == slides.end())
+				{
+					Logger::error("ui.goto: no slide \"" + move.title + "\"");
+					return;
+				}
+				move.slide = (int)(it - slides.begin()) + 1;
+			}
+			go_to(move.slide - 1, move.element - 1);
 		}
 	}
 

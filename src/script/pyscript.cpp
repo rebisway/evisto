@@ -2,7 +2,7 @@
 
 #include "script/pyscript.h"
 #include "script/pyhost.h"
-#include "script/python_api.h"
+#include "script/pyui.h"
 #include "imgui.h"
 #include "implot.h"
 #include "implot_internal.h"
@@ -27,6 +27,14 @@ namespace pyscript
 	void forget(const void*) {}
 	void forget_all() {}
 	void clear() {}
+	void set_data(const std::string&) {}
+	bool data_changed(std::string&, bool) { return false; }
+	bool take_move(Move&) { return false; }
+	bool values(std::string&, std::string&) { return false; }
+	void set_active(bool) {}
+	void set_muted(bool) {}
+	void set_files(std::function<std::string(const std::string&)>) {}
+	bool key_claimed(int) { return false; }
 
 	bool analyze(const std::string&, std::vector<Finding>& findings, std::string& error)
 	{
@@ -45,13 +53,12 @@ namespace pyscript
 
 	static double g_start = -1.0;				// time() counts from the first script drawn
 
-	// None without Py_None: python3.dll is delay loaded, which allows functions only, not data
-	static PyObject* none()
+	PyObject* none()
 	{
 		return Py_BuildValue("");
 	}
 
-	static bool is_none(PyObject* o)
+	bool is_none(PyObject* o)
 	{
 		PyObject* n = none();
 		const bool same = o == n;
@@ -59,8 +66,7 @@ namespace pyscript
 		return same;
 	}
 
-	// Width of a control whose label is drawn on its right: the room left by the label ("##..." hides it)
-	static void control_width(const char* label)
+	void control_width(const char* label)
 	{
 		const bool hidden = label[0] == '#' && label[1] == '#';
 		const float avail = ImGui::GetContentRegionAvail().x;
@@ -137,18 +143,8 @@ namespace pyscript
 		if (!PyArg_ParseTuple(args, "siO", &label, &index, &items))
 			return nullptr;
 		std::vector<std::string> names;
-		PyObject* it = PyObject_GetIter(items);
-		if (!it)
+		if (!read_texts(items, names))
 			return nullptr;
-		while (PyObject* item = PyIter_Next(it))
-		{
-			PyObject* s = PyObject_Str(item);
-			const char* c = s ? PyUnicode_AsUTF8AndSize(s, nullptr) : nullptr;
-			names.push_back(c ? c : "");
-			Py_XDECREF(s);
-			Py_DECREF(item);
-		}
-		Py_DECREF(it);
 		control_width(label);
 		const char* preview = index >= 0 && index < (int)names.size() ? names[index].c_str() : "";
 		if (ImGui::BeginCombo(label, preview))
@@ -168,11 +164,10 @@ namespace pyscript
 		const char* text = nullptr;
 		if (!PyArg_ParseTuple(args, "ss", &label, &text))
 			return nullptr;
-		char buf[1024];
-		std::snprintf(buf, sizeof(buf), "%s", text);
+		std::string s = text;
 		control_width(label);
-		ImGui::InputText(label, buf, sizeof(buf));
-		return PyUnicode_FromString(buf);
+		input_string(label, s);
+		return PyUnicode_FromString(s.c_str());
 	}
 
 	// progress(fraction, text=None)
@@ -187,7 +182,7 @@ namespace pyscript
 		return none();
 	}
 
-	static bool read_numbers(PyObject* seq, std::vector<double>& out)
+	bool read_numbers(PyObject* seq, std::vector<double>& out)
 	{
 		PyObject* it = PyObject_GetIter(seq);
 		if (!it)
@@ -195,6 +190,23 @@ namespace pyscript
 		while (PyObject* item = PyIter_Next(it))
 		{
 			out.push_back(PyFloat_AsDouble(item));
+			Py_DECREF(item);
+		}
+		Py_DECREF(it);
+		return !PyErr_Occurred();
+	}
+
+	bool read_texts(PyObject* seq, std::vector<std::string>& out)
+	{
+		PyObject* it = PyObject_GetIter(seq);
+		if (!it)
+			return false;
+		while (PyObject* item = PyIter_Next(it))
+		{
+			PyObject* s = PyObject_Str(item);
+			const char* c = s ? PyUnicode_AsUTF8AndSize(s, nullptr) : nullptr;
+			out.push_back(c ? c : "");
+			Py_XDECREF(s);
 			Py_DECREF(item);
 		}
 		Py_DECREF(it);
@@ -264,8 +276,7 @@ namespace pyscript
 	static bool g_chart = false;				// a chart is open: series go into it
 	static ImPlotStyle g_chart_style;			// the style before the chart, scaled to the font of the script meanwhile
 
-	// "#RRGGBB" or "#RRGGBBAA"; false for none or another text
-	static bool parse_color(const char* text, ImVec4& out)
+	bool parse_color(const char* text, ImVec4& out)
 	{
 		unsigned r = 0, g = 0, b = 0, a = 255;
 		if (!text || std::sscanf(text, "#%02x%02x%02x", &r, &g, &b) != 3)
@@ -305,7 +316,7 @@ namespace pyscript
 	}
 
 	// (low, high) of a range argument; false for None
-	static bool read_range(PyObject* o, double& lo, double& hi)
+	bool read_range(PyObject* o, double& lo, double& hi)
 	{
 		if (!o || is_none(o))
 			return false;
@@ -485,7 +496,7 @@ namespace pyscript
 	}
 
 	// Raises ValueError (PyExc_ValueError is data of the delay-loaded library: out of reach)
-	static PyObject* value_error(const char* message)
+	PyObject* value_error(const char* message)
 	{
 		if (PyObject* builtins = PyImport_ImportModule("builtins"))
 		{
@@ -500,7 +511,7 @@ namespace pyscript
 	}
 
 	// A printf format given by a script reads one double and nothing else: at most one %f, %e or %g, of a small width
-	static bool is_number_format(const char* f)
+	bool is_number_format(const char* f)
 	{
 		int numbers = 0;
 		for (; *f; f++)
@@ -542,24 +553,14 @@ namespace pyscript
 		if (!read_numbers(values_obj, values))
 			return nullptr;
 		std::vector<std::string> names;
-		PyObject* it = PyObject_GetIter(labels_obj);
-		if (!it)
+		if (!read_texts(labels_obj, names))
 			return nullptr;
-		while (PyObject* item = PyIter_Next(it))
-		{
-			PyObject* s = PyObject_Str(item);
-			const char* c = s ? PyUnicode_AsUTF8AndSize(s, nullptr) : nullptr;
-			names.push_back(c ? c : "");
-			Py_XDECREF(s);
-			Py_DECREF(item);
-		}
-		Py_DECREF(it);
 		names.resize(values.size());
 		std::vector<const char*> ids;
 		for (const std::string& n : names)
 			ids.push_back(n.c_str());
 		close_chart();
-		// a round pie: x spans the shape of the plot area of the previous frame (ImPlot keeps it), y spans 0..1
+		// a round pie: the axes span the shape of the plot area of the previous frame (ImPlot keeps it)
 		const ImPlotPlot* previous = ImPlot::GetCurrentContext() ? ImPlot::GetPlot(title && *title ? title : "##chart") : nullptr;
 		double aspect = 1.5;
 		if (previous && previous->PlotRect.GetHeight() > 1.0f)
@@ -567,7 +568,8 @@ namespace pyscript
 		if (!open_plot(title, height, 0))
 			return none();
 		ImPlot::SetupAxes(nullptr, nullptr, ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_NoDecorations);
-		ImPlot::SetupAxesLimits(0.5 - 0.5 * aspect, 0.5 + 0.5 * aspect, 0.0, 1.0, ImPlotCond_Always);
+		const double half_x = 0.5 * std::max(aspect, 1.0), half_y = 0.5 * std::max(1.0 / aspect, 1.0);
+		ImPlot::SetupAxesLimits(0.5 - half_x, 0.5 + half_x, 0.5 - half_y, 0.5 + half_y, ImPlotCond_Always);
 		ImPlot::SetupLegend(ImPlotLocation_East, ImPlotLegendFlags_Outside);
 		double total = 0.0;
 		for (double v : values)
@@ -597,10 +599,65 @@ namespace pyscript
 	}
 
 	static double script_time();
+	static double script_step();
 
 	static PyObject* ui_time(PyObject*, PyObject*)
 	{
 		return PyFloat_FromDouble(script_time());
+	}
+
+	static PyObject* ui_dt(PyObject*, PyObject*)
+	{
+		return PyFloat_FromDouble(script_step());
+	}
+
+	// ---- Moves of the view ----
+
+	static Move g_move;
+
+	// goto(slide, element=None): a number from 1, or the title of the slide
+	static PyObject* ui_goto(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "slide", "element", nullptr };
+		PyObject* slide = nullptr;
+		PyObject* element = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|O", (char**)keywords, &slide, &element))
+			return nullptr;
+		Move move;
+		move.kind = Move::Slide;
+		if (PyUnicode_Check(slide))
+		{
+			const char* title = PyUnicode_AsUTF8AndSize(slide, nullptr);
+			if (!title)
+				return nullptr;
+			move.title = title;
+		}
+		else
+			move.slide = (int)PyLong_AsLong(slide);
+		if (element && !is_none(element))
+			move.element = (int)PyLong_AsLong(element);
+		if (PyErr_Occurred())
+			return nullptr;
+		g_move = move;
+		return none();
+	}
+
+	static PyObject* ui_next(PyObject*, PyObject*)
+	{
+		g_move = { Move::Next };
+		return none();
+	}
+
+	static PyObject* ui_previous(PyObject*, PyObject*)
+	{
+		g_move = { Move::Previous };
+		return none();
+	}
+
+	static PyObject* ui_overview(PyObject*, PyObject*)
+	{
+		g_move = { Move::Overview };
+		return none();
 	}
 
 	static std::string g_name;					// of the script being run, for print()
@@ -647,12 +704,22 @@ namespace pyscript
 		{ "separator", ui_separator, METH_NOARGS, "a horizontal line" },
 		{ "spacing", ui_spacing, METH_NOARGS, "some vertical space" },
 		{ "time", ui_time, METH_NOARGS, "seconds of animation of the script (frozen while it is paused)" },
+		{ "dt", ui_dt, METH_NOARGS, "seconds since the previous frame of the script, 0.1 at most; 0 while it is paused" },
+		{ "goto", (PyCFunction)(void (*)(void))ui_goto, METH_VARARGS | METH_KEYWORDS, "goto(slide, element=None): a number from 1, or a title" },
+		{ "next", ui_next, METH_NOARGS, "the next step of the talk" },
+		{ "previous", ui_previous, METH_NOARGS, "the previous step of the talk" },
+		{ "overview", ui_overview, METH_NOARGS, "the whole view" },
 		{ "log", ui_print, METH_VARARGS, "log(*values): a line in the log of the application" },
 		{ nullptr, nullptr, 0, nullptr }
 	};
 
 	static PyModuleDef g_module = { PyModuleDef_HEAD_INIT, "evisto_ui", "Controls of an Evisto slide", -1, g_methods };
 	static PyObject* g_ui = nullptr;
+
+	// ui.data, saved with the presentation, and ui.shared, for the session: dictionaries common to its scripts
+	static std::string g_data;					// ui.data as it was read last
+	static bool g_data_new = true;				// the dictionaries are made again before the next script
+	static double g_data_time = 0.0;
 
 	// ---- Scripts ----
 
@@ -665,11 +732,18 @@ namespace pyscript
 		bool reported = false;				// the error went to the log
 		double shift = 0.0;					// time spent paused
 		double paused_since = -1.0;
+		double last_time = -1.0, step = 0.0;	// script_time() of the last draw, and since the one before
 		int record_limit = 0;				// > 0: the next draw is recorded
 		std::vector<Step> steps;
 	};
 	static std::map<const void*, Script> g_scripts;
 	static Script* g_current = nullptr;
+	static const void* g_current_key = nullptr;
+	static bool g_muted = false;
+
+	const void* current_script() { return g_current_key; }
+	bool muted() { return g_muted; }
+	void set_muted(bool muted) { g_muted = muted; }
 
 	static double script_time()
 	{
@@ -677,6 +751,11 @@ namespace pyscript
 		if (!g_current)
 			return now - g_start;
 		return (g_current->paused_since >= 0.0 ? g_current->paused_since : now) - g_start - g_current->shift;
+	}
+
+	static double script_step()
+	{
+		return g_current ? g_current->step : 0.0;
 	}
 
 	// The exception raised, as Python prints it
@@ -711,7 +790,10 @@ namespace pyscript
 
 	// Helpers written in Python: the risk analysis on the syntax tree, and the recording of a call line by line
 	static const char* g_tools_source = R"PY(
-import ast, sys
+import ast, json, sys
+
+def dump(d):
+    return json.dumps(d, default=str, skipkeys=True)
 
 SAFE = {'math', 'cmath', 'random', 'statistics', 'time', 'datetime', 'calendar', 'itertools', 'functools',
         'collections', 'fractions', 'decimal', 'colorsys', 'string', 're', 'json', 'bisect', 'heapq', 'operator',
@@ -832,6 +914,93 @@ def record(fn, arg, limit):
 		return out;
 	}
 
+	// A function of the module json called on one object; null with a Python exception
+	static PyObject* json_call(const char* function, PyObject* argument)
+	{
+		PyObject* module = PyImport_ImportModule("json");
+		PyObject* r = module && argument ? PyObject_CallMethod(module, function, "O", argument) : nullptr;
+		Py_XDECREF(module);
+		return r;
+	}
+
+	static void make_data()
+	{
+		g_data_new = false;
+		PyObject* text = g_data.empty() ? nullptr : PyUnicode_FromString(g_data.c_str());
+		PyObject* data = text ? json_call("loads", text) : nullptr;
+		Py_XDECREF(text);
+		PyErr_Clear();
+		if (!data || !PyDict_Check(data))
+		{
+			Py_XDECREF(data);
+			data = PyDict_New();
+		}
+		PyObject* shared = PyDict_New();
+		PyObject_SetAttrString(g_ui, "data", data);
+		PyObject_SetAttrString(g_ui, "shared", shared);
+		Py_XDECREF(data);
+		Py_XDECREF(shared);
+	}
+
+	void set_data(const std::string& json)
+	{
+		g_data = json;
+		g_data_new = true;
+	}
+
+	bool data_changed(std::string& json, bool now)
+	{
+		static std::string failure;
+		if (!g_ui || g_data_new || (!now && ImGui::GetTime() - g_data_time < 0.5))
+			return false;
+		g_data_time = ImGui::GetTime();
+		PyObject* data = PyObject_GetAttrString(g_ui, "data");
+		PyObject* text = data && PyDict_Check(data) ? json_call("dumps", data) : nullptr;
+		Py_XDECREF(data);
+		if (!text)
+		{
+			const std::string error = PyErr_Occurred() ? exception_text() : "ui.data is no longer a dictionary";
+			if (error != failure)
+				Logger::error("ui.data cannot be saved: " + error);
+			failure = error;
+			return false;
+		}
+		failure.clear();
+		json = to_string(text);
+		Py_DECREF(text);
+		if (json == g_data || (g_data.empty() && json == "{}"))
+			return false;
+		g_data = json;
+		return true;
+	}
+
+	bool values(std::string& data, std::string& shared)
+	{
+		std::string error;
+		if (!g_ui || g_data_new || !tools(error))
+			return false;
+		const char* names[] = { "data", "shared" };
+		std::string* out[] = { &data, &shared };
+		PyObject* dump = PyDict_GetItemString(g_tools, "dump");					// borrowed
+		for (int i = 0; i < 2; i++)
+		{
+			PyObject* d = PyObject_GetAttrString(g_ui, names[i]);
+			PyObject* text = d && dump ? PyObject_CallFunctionObjArgs(dump, d, nullptr) : nullptr;
+			*out[i] = to_string(text);
+			Py_XDECREF(text);
+			Py_XDECREF(d);
+			PyErr_Clear();
+		}
+		return true;
+	}
+
+	bool take_move(Move& move)
+	{
+		move = g_move;
+		g_move = Move();
+		return move.kind != Move::None;
+	}
+
 	static bool load(Script& s, const std::string& name, const std::string& code)
 	{
 		Py_CLEAR(s.globals);
@@ -844,9 +1013,14 @@ def record(fn, arg, limit):
 			g_ui = PyModule_Create(&g_module);
 			if (!g_ui)
 				return s.error = exception_text(), false;
+			PyModule_AddFunctions(g_ui, form_methods());
+			PyModule_AddFunctions(g_ui, canvas_methods());
+			PyModule_AddFunctions(g_ui, play_methods());
 			PyDict_SetItemString(PyImport_GetModuleDict(), "evisto_ui", g_ui);
 			PyDict_SetItemString(PyImport_GetModuleDict(), "rondo_ui", g_ui);		// name used by the scripts written for version 1.0
 		}
+		if (g_data_new)
+			make_data();
 		// a module of its own: exec(compile(code, "<script>", "exec"), globals), with print() to the log
 		s.globals = PyDict_New();
 		PyDict_SetItemString(s.globals, "__builtins__", PyEval_GetBuiltins());
@@ -915,10 +1089,14 @@ def record(fn, arg, limit):
 		if (g_start < 0.0)
 			g_start = ImGui::GetTime();
 		Script& s = g_scripts[key];
+		g_current_key = key;
 		if (!s.globals || s.code != code)
 			load(s, name, code);
 		g_name = name;
 		g_current = &s;
+		const double time = script_time();
+		s.step = s.last_time < 0.0 ? 0.0 : std::clamp(time - s.last_time, 0.0, 0.1);
+		s.last_time = time;
 		bool ok = s.error.empty();
 		if (ok && s.record_limit > 0)
 			ok = run_recorded(s);
@@ -930,6 +1108,8 @@ def record(fn, arg, limit):
 			else
 				s.error = exception_text(), ok = false;			// the code stays: the error shows until it changes
 		}
+		close_canvas();
+		close_columns();
 		close_chart();											// forgotten, or left open by an error
 		g_current = nullptr;
 		if (ok)

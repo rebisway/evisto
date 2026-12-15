@@ -63,6 +63,28 @@ namespace ui
 		return out;
 	}
 
+	bool App::is_locked(int slide, int widget) const
+	{
+		if (slide < 0 || slide >= (int)_presentation.slides.size())
+			return false;
+		const model::Slide& s = _presentation.slides[slide];
+		return s.locked || (widget >= 0 && widget < (int)s.widgets.size() && s.widgets[widget]->locked);
+	}
+
+	std::vector<int> App::free_selection() const
+	{
+		std::vector<int> s = selection();
+		s.erase(std::remove_if(s.begin(), s.end(), [&](int i) { return is_locked(_slide, i); }), s.end());
+		return s;
+	}
+
+	bool App::refuse_locked(int slide)
+	{
+		if (is_locked(slide))
+			return status(TR("MSG_LOCKED"), true), true;
+		return false;
+	}
+
 	bool App::is_selected(int slide, int widget) const
 	{
 		if (slide != _slide)
@@ -105,7 +127,9 @@ namespace ui
 
 	void App::delete_selection()
 	{
-		const std::vector<int> s = selection();
+		const std::vector<int> s = free_selection();
+		if (s.size() < selection().size())
+			status(TR("MSG_LOCKED"), true);
 		if (s.empty())
 			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
@@ -117,6 +141,10 @@ namespace ui
 
 	void App::insert_widgets(std::vector<std::unique_ptr<model::Widget>> added)
 	{
+		if (refuse_locked(_slide))
+			return;
+		for (auto& w : added)
+			w->locked = false;
 		auto& widgets = _presentation.slides[_slide].widgets;
 		// the groups of the copies are not the ones of their originals
 		int next = 1;
@@ -171,7 +199,7 @@ namespace ui
 	void App::group_selection(bool on)
 	{
 		const std::vector<int> s = selection();
-		if (s.empty() || (on && s.size() < 2))
+		if (s.empty() || (on && s.size() < 2) || refuse_locked(_slide))
 			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
 		int group = 0;
@@ -187,7 +215,7 @@ namespace ui
 	void App::order_selection(Order order)
 	{
 		const std::vector<int> s = selection();
-		if (s.empty())
+		if (s.empty() || refuse_locked(_slide))
 			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
 		const int n = (int)widgets.size();
@@ -230,7 +258,7 @@ namespace ui
 
 	void App::align_selection(Align align)
 	{
-		std::vector<int> s = selection();
+		std::vector<int> s = free_selection();
 		if (s.empty())
 			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
@@ -399,7 +427,7 @@ namespace ui
 		const model::Widget& w = *selected_widget();
 		_grab_frame = w.frame;
 		_grab_angle = w.angle;
-		_grab_list = _grab == Move && !edited_points() ? selection() : std::vector<int>{ _widget };
+		_grab_list = _grab == Move && !edited_points() ? free_selection() : std::vector<int>{ _widget };
 		_grab_frames.clear();
 		_grab_ends.clear();
 		for (int i : _grab_list)
@@ -475,7 +503,7 @@ namespace ui
 	void App::delete_slide()
 	{
 		auto& slides = _presentation.slides;
-		if (_slide < 0 || _slide >= (int)slides.size())
+		if (_slide < 0 || _slide >= (int)slides.size() || refuse_locked(_slide))
 			return;
 		slides.erase(slides.begin() + _slide);
 		select(std::min(_slide, (int)slides.size() - 1), {});
@@ -498,6 +526,8 @@ namespace ui
 
 	void App::move_widget(int from, int to)
 	{
+		if (refuse_locked(_slide))
+			return;
 		auto& widgets = _presentation.slides[_slide].widgets;
 		const int n = (int)widgets.size();
 		if (from < 0 || from >= n || to < 0 || to >= n || from == to)
@@ -535,10 +565,11 @@ namespace ui
 		if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 			ImGui::CloseCurrentPopup();
 		const std::vector<int> s = selection();
+		const bool locked = is_locked(_slide), all_locked = !s.empty() && free_selection().empty();
 		const bool slide = _slide >= 0 && _slide < (int)_presentation.slides.size();
 		if (!s.empty())
 		{
-			if (s.size() == 1 && inline_text(*selected_widget()) && ImGui::MenuItem(TR("MENU_EDIT_TEXT"), TR("KEY_ENTER")))
+			if (s.size() == 1 && !all_locked && inline_text(*selected_widget()) && ImGui::MenuItem(TR("MENU_EDIT_TEXT"), TR("KEY_ENTER")))
 				edit_inline();
 			if (ImGui::MenuItem(TR("MENU_FRAME")))
 				go_to(_slide, _widget);
@@ -546,7 +577,7 @@ namespace ui
 		}
 		else if (slide)
 		{
-			if (ImGui::BeginMenu(TR("MENU_ADD")))
+			if (ImGui::BeginMenu(TR("MENU_ADD"), !locked))
 			{
 				// the new widget comes under the mouse
 				const size_t count = _presentation.slides[_slide].widgets.size();
@@ -589,7 +620,7 @@ namespace ui
 		}
 		if (slide)
 		{
-			if (ImGui::MenuItem(TR("MENU_CUT"), "Ctrl+X"))
+			if (ImGui::MenuItem(TR("MENU_CUT"), "Ctrl+X", false, !locked && !all_locked))
 				copy_selection(true);
 			if (ImGui::MenuItem(TR("MENU_COPY"), "Ctrl+C"))
 				copy_selection(false);
@@ -602,13 +633,25 @@ namespace ui
 		{
 			if (ImGui::MenuItem(TR("BTN_DUPLICATE"), s.empty() ? nullptr : "Ctrl+D"))
 				s.empty() ? duplicate_slide() : duplicate_selection();
-			if (ImGui::MenuItem(TR("BTN_DELETE"), s.empty() ? nullptr : TR("KEY_DELETE")))
+			if (ImGui::MenuItem(TR("BTN_DELETE"), s.empty() ? nullptr : TR("KEY_DELETE"), false, !locked && !all_locked))
 				s.empty() ? delete_slide() : delete_selection();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_SELECT_ALL"), "Ctrl+A"))
 				select_all();
+			// the new state is the opposite of the one of the widget of the properties
+			model::Slide& shown = _presentation.slides[_slide];
+			bool visible = s.empty() ? shown.visible : selected_widget()->visible, lock = s.empty() ? shown.locked : selected_widget()->locked;
+			const bool see = ImGui::MenuItem(TR("PROP_VISIBLE"), nullptr, &visible), hold = ImGui::MenuItem(TR("PROP_LOCKED"), nullptr, &lock);
+			if (see || hold)
+			{
+				if (s.empty())
+					shown.visible = visible, shown.locked = lock;
+				for (int i : s)
+					(see ? shown.widgets[i]->visible : shown.widgets[i]->locked) = see ? visible : lock;
+				touch();
+			}
 		}
-		if (!s.empty())
+		if (!s.empty() && !locked && !all_locked)
 			arrange_items();
 		ImGui::Separator();
 		if (slide && ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _show_widget))
@@ -703,7 +746,7 @@ namespace ui
 	{
 		model::Widget* widget = selected_widget();
 		float size = 0.0f;
-		if (!_editing || _presenting || !widget || _tool != Tool::None || edited_points() || !inline_text(*widget, &size))
+		if (!_editing || _presenting || !widget || is_locked(_slide, _widget) || _tool != Tool::None || edited_points() || !inline_text(*widget, &size))
 			return false;
 		if (size * _camera.scale() < min_edit_pixels)
 			go_to(_slide, _widget);

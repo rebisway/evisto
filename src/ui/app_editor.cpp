@@ -188,6 +188,79 @@ namespace ui
 		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || (_in_place && _inline_field.focused());
 	}
 
+	// ---- Visible, locked ----
+
+	static void draw_eye(ImDrawList* dl, const ImVec2& c, float r, ImU32 color, bool open)
+	{
+		dl->PathArcTo(ImVec2(c.x, c.y + r * 0.75f), r * 1.25f, -2.5f, -0.64f, 12);
+		dl->PathArcTo(ImVec2(c.x, c.y - r * 0.75f), r * 1.25f, 0.64f, 2.5f, 12);
+		dl->PathStroke(color, ImDrawFlags_Closed, 1.3f);
+		if (open)
+			dl->AddCircleFilled(c, r * 0.33f, color);
+		else
+			dl->AddLine(ImVec2(c.x - r * 0.8f, c.y + r * 0.8f), ImVec2(c.x + r * 0.8f, c.y - r * 0.8f), color, 1.5f);
+	}
+
+	static void draw_padlock(ImDrawList* dl, const ImVec2& c, float r, ImU32 color, bool closed)
+	{
+		dl->AddRectFilled(ImVec2(c.x - r * 0.7f, c.y - r * 0.1f), ImVec2(c.x + r * 0.7f, c.y + r * 0.9f), color, r * 0.15f);
+		const float x = closed ? c.x : c.x + r * 0.55f;			// open: the shackle aside
+		dl->PathArcTo(ImVec2(x, c.y - r * 0.4f), r * 0.42f, -3.14159265f, 0.0f, 10);
+		if (closed)
+			dl->PathLineTo(ImVec2(x + r * 0.42f, c.y));
+		dl->PathLineTo(ImVec2(x + r * 0.42f, c.y - r * (closed ? 0.0f : 0.4f)));
+		dl->PathStroke(color, ImDrawFlags_None, 1.5f);
+		dl->AddLine(ImVec2(x - r * 0.42f, c.y - r * 0.4f), ImVec2(x - r * 0.42f, c.y), color, 1.5f);
+	}
+
+	bool App::row_flags(bool& visible, bool& locked)
+	{
+		const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+		const bool row = ImGui::IsMouseHoveringRect(a, b);
+		const float size = ImGui::GetTextLineHeight();
+		const ImVec2 after = ImGui::GetCursorScreenPos();
+		bool changed = false;
+		for (int k = 0; k < 2; k++)
+		{
+			// in the usual state, only under the mouse
+			const bool usual = k == 0 ? visible : !locked;
+			const ImVec2 at(b.x - size * (k == 0 ? 2.3f : 1.1f), (a.y + b.y - size) * 0.5f);
+			ImGui::SetCursorScreenPos(at);
+			ImGui::PushID(k);
+			if (ImGui::InvisibleButton("##flag", ImVec2(size, size)))
+				(k == 0 ? visible : locked) ^= true, changed = true;
+			const bool hovered = ImGui::IsItemHovered();
+			if (hovered)
+				ImGui::SetTooltip("%s", TR(k == 0 ? "PROP_VISIBLE_TIP" : "PROP_LOCKED_TIP"));
+			ImGui::PopID();
+			if (usual && !row)
+				continue;
+			const ImU32 color = ImGui::GetColorU32(usual && !hovered ? ImGuiCol_TextDisabled : ImGuiCol_Text);
+			const ImVec2 c(at.x + size * 0.5f, at.y + size * 0.5f);
+			k == 0 ? draw_eye(ImGui::GetWindowDrawList(), c, size * 0.42f, color, visible) : draw_padlock(ImGui::GetWindowDrawList(), c, size * 0.42f, color, locked);
+		}
+		ImGui::SetCursorScreenPos(after);
+		ImGui::Dummy(ImVec2(0.0f, 0.0f));
+		ImGui::SetCursorScreenPos(after);
+		if (changed)
+			touch();
+		return changed;
+	}
+
+	void App::lock_rows(bool& visible, bool& locked)
+	{
+		w::row(TR("PROP_VISIBLE"));
+		if (ImGui::Checkbox("##visible", &visible))
+			touch();
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PROP_VISIBLE_TIP"));
+		w::row(TR("PROP_LOCKED"));
+		if (ImGui::Checkbox("##locked", &locked))
+			touch();
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PROP_LOCKED_TIP"));
+	}
+
 	// ---- Panel ----
 
 	void App::editor_panel()
@@ -242,6 +315,7 @@ namespace ui
 			return;
 		}
 		model::Slide& slide = slides[_slide];
+		ImGui::BeginDisabled(slide.locked);
 		if (w::begin_form("##slide", 70.0f))
 		{
 			w::row(TR("PROP_TITLE"));
@@ -255,9 +329,11 @@ namespace ui
 				touch();
 			w::end_form();
 		}
+		ImGui::EndDisabled();
 
 		// widgets of the slide, in navigation order
 		ImGui::SeparatorText(TR("PANEL_WIDGETS"));
+		ImGui::BeginDisabled(slide.locked);
 		if (ImGui::Button(TR("BTN_ADD_TEXT")))
 			add_widget(model::WidgetType::Text);
 		ImGui::SameLine();
@@ -322,7 +398,8 @@ namespace ui
 			ImGui::TextWrapped("%s", TR(_tool == Tool::Pen ? "BTN_PEN_TIP" : "PATH_HELP"));
 		}
 		auto& widgets = slide.widgets;
-		const bool has_widget = _widget >= 0 && _widget < (int)widgets.size();
+		ImGui::EndDisabled();
+		const bool has_widget = _widget >= 0 && _widget < (int)widgets.size() && !slide.locked;
 		ImGui::BeginDisabled(!has_widget);
 		if (ImGui::Button(TR("BTN_DUPLICATE##widget")))
 			duplicate_selection();
@@ -344,7 +421,8 @@ namespace ui
 			{
 				const std::string label = std::to_string(i + 1) + "  " + widget_label(*widgets[i]) + "##w" + std::to_string(i);
 				// a widget that is not a step of the talk is greyed
-				const bool step = widgets[i]->focusable;
+				const bool step = widgets[i]->focusable && widgets[i]->visible;
+				ImGui::SetNextItemAllowOverlap();
 				if (!step)
 					ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 				if (ImGui::Selectable(label.c_str(), std::find(selected.begin(), selected.end(), i) != selected.end()))
@@ -359,9 +437,12 @@ namespace ui
 				if (!step)
 				{
 					ImGui::PopStyleColor();
-					if (ImGui::IsItemHovered())
+					if (ImGui::IsItemHovered() && !widgets[i]->focusable)
 						ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_OFF"));
 				}
+				ImGui::PushID(i);
+				row_flags(widgets[i]->visible, widgets[i]->locked);
+				ImGui::PopID();
 			}
 		ImGui::EndChild();
 		if (from >= 0)
@@ -401,7 +482,7 @@ namespace ui
 
 	void App::slide_list()
 	{
-		const auto& slides = _presentation.slides;
+		auto& slides = _presentation.slides;
 		const float thumb = (float)_prefs.thumbnail_size, text_h = ImGui::GetTextLineHeight();
 		const bool pictures = thumb >= 16.0f;
 		int from = -1, to = -1;
@@ -411,10 +492,12 @@ namespace ui
 			ImGui::PushID(i);
 			const ImVec2 at = ImGui::GetCursorScreenPos();
 			const float row = pictures ? thumb : text_h;
+			ImGui::SetNextItemAllowOverlap();
 			if (ImGui::Selectable("##slide", i == _slide, ImGuiSelectableFlags_None, ImVec2(0.0f, row)))
 				go_to(i, -1);
 			const bool visible = ImGui::IsItemVisible();
 			reorder_row("EVISTO_SLIDE", i, from, to);
+			row_flags(slides[i].visible, slides[i].locked);
 			if (visible)
 			{
 				float x = at.x;
@@ -431,7 +514,7 @@ namespace ui
 					x = b.x + ImGui::GetStyle().ItemSpacing.x;
 				}
 				const std::string label = std::to_string(i + 1) + "  " + (slides[i].title.empty() ? TR("SLIDE_NO_TITLE") : slides[i].title);
-				dl->AddText(ImVec2(x, at.y + (row - text_h) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), label.c_str());
+				dl->AddText(ImVec2(x, at.y + (row - text_h) * 0.5f), ImGui::GetColorU32(slides[i].visible ? ImGuiCol_Text : ImGuiCol_TextDisabled), label.c_str());
 			}
 			ImGui::PopID();
 		}
@@ -540,6 +623,8 @@ namespace ui
 	{
 		if (!w::begin_form("##slide_properties", 130.0f))
 			return;
+		lock_rows(slide.visible, slide.locked);
+		ImGui::BeginDisabled(slide.locked);
 		w::row(TR("PROP_TITLE"));
 		if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
 			touch();
@@ -557,6 +642,7 @@ namespace ui
 		const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ImGui::GetTextLineHeight() * 8.0f);
 		if (_slide_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
 			touch();
+		ImGui::EndDisabled();
 		w::end_form();
 		// shape, colour and size are common to all the slides
 		if (ImGui::Button(TR("MENU_PROPERTIES"), ImVec2(-FLT_MIN, 0.0f)))
@@ -598,6 +684,9 @@ namespace ui
 		if (w::begin_form("##frame", 130.0f))
 		{
 			model::Rect& f = widget->frame;
+			lock_rows(widget->visible, widget->locked);
+			const bool locked = is_locked(_slide, _widget);
+			ImGui::BeginDisabled(locked);
 			ImGui::BeginDisabled(model::is_connector(*widget));		// its ends decide
 			w::row("X");
 			if (number("##x", f.x, 1.0f, -1e5, 1e5)) touch();
@@ -923,6 +1012,9 @@ namespace ui
 			w::row(TR("PROP_TOOLTIP"));
 			if (w::input("##tooltip", widget->tooltip, TR("PROP_TOOLTIP_HINT")))
 				touch();
+			w::row(TR("PROP_VISIBLE_IF"));
+			if (w::input("##visible_if", widget->visible_if, TR("PROP_VISIBLE_IF_HINT")))
+				touch();
 			w::row(TR("PROP_TRANSITION"));
 			if (transition_combo("##widget_transition", widget->transition, true))
 				touch();
@@ -931,6 +1023,7 @@ namespace ui
 				touch();
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
+			ImGui::EndDisabled();
 			w::end_form();
 			if (split)
 				split_drawing();						// the widget is gone after that
@@ -1005,6 +1098,8 @@ namespace ui
 			status(TR("MSG_SELECT_SLIDE"), true);
 			return;
 		}
+		if (refuse_locked(_slide))
+			return;
 		std::unique_ptr<model::Widget> widget = model::Widget::create(type);
 		const float d = _presentation.slide_diameter;
 		model::Rect& f = widget->frame;
@@ -1165,6 +1260,8 @@ namespace ui
 				select(_pending_slide, _pending_widget >= 0 ? std::vector<int>{ _pending_widget } : std::vector<int>());
 			_grab = _pending_grab;
 			_pending_grab = 0;
+			if (_grab != Marquee && (_grab == Move ? free_selection().empty() : is_locked(_pending_slide, _grab == SlideMove ? -1 : _widget)))
+				return _grab = 0, false;
 			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
 			_pressed = _dragged = false;				// not a click on the view
 			if (_grab == Marquee)
@@ -1310,12 +1407,12 @@ namespace ui
 		else if (model::Widget* widget = selected_widget(); widget && model::is_connector(*widget))
 		{
 			const int end = end_handle(static_cast<model::ShapeWidget&>(*widget), io.MousePos);
-			if (end >= 0)
+			if (end >= 0 && !is_locked(_slide, _widget))
 				_connector_end = end, edges = EndGrab;
 			else if (_layout.widget_at(_presentation, _slide, _camera.to_world(io.MousePos)) == _widget)
 				edges = Move;
 		}
-		else if (widget)
+		else if (widget && !is_locked(_slide, _widget))
 		{
 			const ImVec2 m = io.MousePos;
 			const ImVec2 knob = knob_position(*widget);
@@ -1383,6 +1480,8 @@ namespace ui
 				select(slide, { widget });
 				edges = Move;
 			}
+			if (edges == Move ? free_selection().empty() : is_locked(_slide, _widget))
+				return true;
 			_grab = edges;
 			_grab_mouse = io.MousePos;
 			begin_widget_grab();
@@ -1458,6 +1557,8 @@ namespace ui
 		for (ImVec2& p : k)
 			p = _camera.to_screen(p);
 		dl->AddPolyline(k, 4, selection_color, ImDrawFlags_Closed, 1.5f);
+		if (is_locked(_slide, _widget))
+			return;											// no handle
 		const float h = 3.5f;
 		auto mid = [](const ImVec2& p, const ImVec2& q) { return ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f); };
 		const ImVec2 points[8] = { k[0], mid(k[0], k[1]), k[1], mid(k[1], k[2]), k[2], mid(k[2], k[3]), k[3], mid(k[3], k[0]) };
@@ -1476,7 +1577,9 @@ namespace ui
 		json::Value root;
 		if (!json::parse(state, root))
 			return;
+		const std::string data = _presentation.script_data;
 		_presentation.read(root);
+		_presentation.script_data = data;				// what was typed in the forms is not undone
 		_modified = true;
 		_changed = false;
 		_grab = _pending_grab = 0;

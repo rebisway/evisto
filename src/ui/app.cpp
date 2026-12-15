@@ -55,6 +55,8 @@ namespace ui
 		: _window(window), _prefs(prefs), _prefs_path(prefs_path), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })
 	{
 		set_icon(_window.handle());
+		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		remove_work_folders(false);						// left by a crash
@@ -75,12 +77,15 @@ namespace ui
 	App::~App()
 	{
 		media_clear();									// the players hold their files open
+		media::sound::close();
 		remove_work_folders(true);
 	}
 
 	void App::frame()
 	{
 		// closing the window with unsaved changes: ask first
+		if (glfwWindowShouldClose(_window.handle()))
+			keep_script_data(true);
 		if (glfwWindowShouldClose(_window.handle()) && _modified && !_quit_confirmed)
 		{
 			glfwSetWindowShouldClose(_window.handle(), GLFW_FALSE);
@@ -91,8 +96,10 @@ namespace ui
 		version_tick();
 		export_step();
 		media_frame();
+		update_fields();
 		canvas();
 		script_windows();
+		script_requests();
 		if (!_presenting)
 		{
 			menu_bar();
@@ -515,23 +522,25 @@ namespace ui
 		}
 		if (!io.WantCaptureKeyboard && !io.KeyCtrl)
 		{
+			// not the keys a script of the slide uses
+			auto pressed = [](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && ImGui::IsKeyPressed(key, repeat); };
 			float factor = 1.0f;
-			if (ImGui::IsKeyPressed(ImGuiKey_Equal) || ImGui::IsKeyPressed(ImGuiKey_KeypadAdd))
+			if (pressed(ImGuiKey_Equal) || pressed(ImGuiKey_KeypadAdd))
 				factor = (float)_prefs.zoom_step;
-			if (ImGui::IsKeyPressed(ImGuiKey_Minus) || ImGui::IsKeyPressed(ImGuiKey_KeypadSubtract))
+			if (pressed(ImGuiKey_Minus) || pressed(ImGuiKey_KeypadSubtract))
 				factor = 1.0f / (float)_prefs.zoom_step;
 			if (factor != 1.0f)
 				_camera.move_to(_camera.zoomed_at(zoom_point(), factor), wheel_zoom_duration);
-			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))
+			if (pressed(ImGuiKey_Home, false) || pressed(ImGuiKey_C, false))
 				overview(true);
-			if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, false))
+			if (pressed(ImGuiKey_UpArrow, false))
 				change_level(1);
-			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
+			if (pressed(ImGuiKey_DownArrow, false))
 				change_level(-1);
 			// remote controls send Page Down / Page Up
-			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown) || ImGui::IsKeyPressed(ImGuiKey_Space))
+			if (pressed(ImGuiKey_RightArrow) || pressed(ImGuiKey_PageDown) || pressed(ImGuiKey_Space))
 				step(1);
-			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_PageUp))
+			if (pressed(ImGuiKey_LeftArrow) || pressed(ImGuiKey_PageUp))
 				step(-1);
 		}
 	}
@@ -689,10 +698,16 @@ namespace ui
 			// first step: the first slide, or the last one going back
 			slide = dir > 0 ? 0 : count - 1;
 			widget = -1;
+			while (_presentation.slides[slide].hidden)
+			{
+				slide += dir;
+				if (slide < 0 || slide >= count)
+					return false;
+			}
 			return true;
 		}
-		// the widgets that take no focus are not steps
-		auto skip = [&](int s, int w) { return w >= 0 && !_presentation.slides[s].widgets[w]->focusable; };
+		// the hidden slides and the widgets that take no focus are not steps
+		auto skip = [&](int s, int w) { return _presentation.slides[s].hidden || w >= 0 && (!_presentation.slides[s].widgets[w]->focusable || _presentation.slides[s].widgets[w]->hidden); };
 		do
 		{
 			if (dir > 0)
@@ -741,12 +756,14 @@ namespace ui
 		{
 			if (on_slide && _widget >= 0)
 				_level_slide = _slide, _level_widget = _widget;
-			return go_to(on_slide ? _slide : 0, -1);
+			if (on_slide)
+				return go_to(_slide, -1);
+			return step(1);									// the first slide of the talk
 		}
 		if (_widget >= 0)
 			return go_to(_slide, _widget);						// framed again after a move of the view
 		const auto& widgets = _presentation.slides[_slide].widgets;
-		auto is_step = [&](int i) { return i >= 0 && i < (int)widgets.size() && widgets[i]->focusable; };
+		auto is_step = [&](int i) { return i >= 0 && i < (int)widgets.size() && widgets[i]->focusable && !widgets[i]->hidden; };
 		int widget = _level_slide == _slide && is_step(_level_widget) ? _level_widget : 0;
 		while (widget < (int)widgets.size() && !is_step(widget))
 			widget++;
@@ -1069,6 +1086,7 @@ namespace ui
 
 	void App::request(Pending action, const std::string& folder)
 	{
+		keep_script_data(true);
 		_pending = action;
 		_pending_folder = folder;
 		if (_modified)
@@ -1107,6 +1125,8 @@ namespace ui
 		_links_trusted = _trust_choice = false;
 		_scripts_allowed = _scripts_trusted = true;	// its scripts are the user's
 		pyscript::forget_all();
+		pyscript::set_data("");
+		_scripts_used = false;
 		_step_key = nullptr;
 		default_styles();
 		reset_history();
@@ -1156,6 +1176,7 @@ namespace ui
 		// a new document, without a folder: the template is never written
 		new_presentation();
 		_presentation.read(root);
+		pyscript::set_data(_presentation.script_data);
 		reset_history();
 	}
 

@@ -141,6 +141,13 @@ PROP_LINK=Alt+clic
 PROP_TARGET=Cible
 PROP_TOOLTIP=Infobulle
 PROP_TOOLTIP_HINT=Texte affiché au survol
+PROP_VISIBLE=Visible
+PROP_VISIBLE_TIP=Décoché : ni affiché ni parcouru pendant l'exposé, estompé en mode création
+PROP_LOCKED=Verrouillé
+PROP_LOCKED_TIP=Coché : ni déplacé, ni modifié, ni supprimé en mode création
+MSG_LOCKED=Élément ou diapo verrouillé
+PROP_VISIBLE_IF=Visible si
+PROP_VISIBLE_IF_HINT=toujours ; ou nom, !nom, score >= 10
 LINK_NONE=Aucune action
 LINK_URL=Ouvrir une adresse web
 LINK_FILE=Ouvrir un fichier

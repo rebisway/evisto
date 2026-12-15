@@ -92,12 +92,17 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_script.cpp" />
     <ClCompile Include="src\ui\app_media.cpp" />
     <ClCompile Include="src\media\player.cpp" />
+    <ClCompile Include="src\media\sound.cpp" />
+    <ClCompile Include="src\model\fields.cpp" />
+    <ClCompile Include="src\script\pyui_play.cpp" />
     <ClCompile Include="src\ui\app_history.cpp" />
     <ClCompile Include="src\script\pyhost.cpp" />
     <ClCompile Include="src\common\sha256.cpp" />
     <ClCompile Include="src\common\zip.cpp" />
     <ClCompile Include="src\common\update_check.cpp" />
     <ClCompile Include="src\script\pyscript.cpp" />
+    <ClCompile Include="src\script\pyui_canvas.cpp" />
+    <ClCompile Include="src\script\pyui_forms.cpp" />
     <ClCompile Include="third\implot\implot.cpp" />
     <ClCompile Include="third\implot\implot_items.cpp" />
     <ClCompile Include="src\view\highlight.cpp" />
@@ -165,6 +170,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\common\json.h" />
     <ClInclude Include="src\model\presentation.h" />
     <ClInclude Include="src\model\widget.h" />
+    <ClInclude Include="src\model\fields.h" />
+    <ClInclude Include="src\media\sound.h" />
     <ClInclude Include="src\ui\app.h" />
     <ClInclude Include="src\ui\preferences.h" />
     <ClInclude Include="src\view\camera.h" />

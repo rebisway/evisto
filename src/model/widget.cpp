@@ -91,6 +91,9 @@ namespace model
 			widget->target = value.str("target");
 			widget->tooltip = value.str("tooltip");
 			widget->focusable = value.flag("focus", true);
+			widget->visible_if = value.str("visible_if");
+			widget->visible = value.flag("visible", true);
+			widget->locked = value.flag("locked", false);
 			widget->id = std::max(0, (int)value.num("id", 0.0));
 			widget->group = std::max(0, (int)value.num("group", 0.0));
 			widget->read(value);
@@ -117,6 +120,12 @@ namespace model
 			value.set("tooltip", tooltip);
 		if (!focusable)
 			value.set("focus", false);
+		if (!visible_if.empty())
+			value.set("visible_if", visible_if);
+		if (!visible)
+			value.set("visible", false);
+		if (locked)
+			value.set("locked", true);
 		if (id)
 			value.set("id", id);
 		if (group)

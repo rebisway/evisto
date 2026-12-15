@@ -37,6 +37,7 @@ namespace view
 		float title_room = 0.0f, title_size = 0.0f;
 		// link between consecutive slides, already cut at the edge of the slides when they hide it
 		std::vector<LinkPiece> links;
+		std::vector<char> hidden;					// by slide: not shown, so not under the mouse
 		bool links_over_slides = false;				// discs: drawn after the slides, over the corners which mask the widgets
 
 		static Layout compute(const model::Presentation& p);

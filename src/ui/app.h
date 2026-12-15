@@ -11,6 +11,8 @@
 #include "media/player.h"
 #include "common/update_check.h"
 #include "model/presentation.h"
+#include "model/fields.h"
+#include "media/sound.h"
 #include "ui/preferences.h"
 #include "script/pyscript.h"
 #include "ui/prose_field.h"
@@ -467,6 +469,21 @@ namespace ui
 		void new_version_window();
 		// Windows of the live scripts, over their widgets
 		void script_windows();
+		void update_hidden(bool talk);				// what is shown now; `talk`: as the audience sees it
+		// Creation mode: the slide, or one of its widgets, is locked (the widgets of a locked slide are)
+		bool is_locked(int slide, int widget = -1) const;
+		std::vector<int> free_selection() const;	// the selection without its locked widgets
+		bool refuse_locked(int slide);				// says so when the slide is locked
+		// An eye and a padlock at the right end of a row of a list; true when one was clicked
+		bool row_flags(bool& visible, bool& locked);
+		void lock_rows(bool& visible, bool& locked);	// the same in a form
+		void update_fields();						// values of the scripts shown by the texts, widgets shown under a condition
+		model::Fields _fields;
+		double _fields_time = -1.0;
+		void script_requests();						// moves of the view and data of the scripts
+		// Takes ui.data into the presentation
+		void keep_script_data(bool now);
+		bool _scripts_used = false;					// a control was used: the data that changes is the work of the user
 		bool _script_hover = false;					// last frame: the mouse over a script window but none of its controls
 		// Scripts run only once allowed: a presentation opened has them disabled until its scripts are reviewed
 		bool _scripts_allowed = true;

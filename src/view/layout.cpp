@@ -55,6 +55,8 @@ namespace view
 		const bool cut = p.slide_shape != model::SlideShape::Square;
 		const float cut_len = cut ? d * 0.5f : 0.0f;
 		const int n = (int)p.slides.size();
+		for (const model::Slide& s : p.slides)
+			l.hidden.push_back(s.hidden);
 
 		switch (p.layout)
 		{
@@ -157,6 +159,8 @@ namespace view
 		const float h = diameter * 0.5f;
 		for (int i = (int)centers.size() - 1; i >= 0; i--)
 		{
+			if (i < (int)hidden.size() && hidden[i])
+				continue;
 			const float dx = p.x - centers[i].x, dy = p.y - centers[i].y;
 			if (shape == model::SlideShape::Disc ? dx * dx + dy * dy <= h * h : std::fabs(dx) <= h && std::fabs(dy) <= h)
 				return i;
@@ -181,6 +185,8 @@ namespace view
 		{
 			// the point in the axes of the widget, from its centre
 			const model::Widget& w = *widgets[i];
+			if (w.hidden)
+				continue;
 			const ImVec2 c = widget_center(slide, w.frame);
 			if (model::is_connector(w))
 			{

@@ -115,6 +115,7 @@ namespace ui
 
 	void App::media_clear()
 	{
+		media::sound::stop_all();
 		_media.clear();
 		_media_focus = nullptr;
 	}

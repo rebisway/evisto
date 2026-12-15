@@ -193,6 +193,8 @@ namespace ui
 		stroke.swap(_stroke);
 		if (stroke.size() < 2 || _stroke_slide < 0 || _stroke_slide >= (int)_presentation.slides.size())
 			return;
+		if (refuse_locked(_stroke_slide))
+			return;
 		auto shape = std::make_unique<model::ShapeWidget>();
 		shape->kind = model::ShapeWidget::Kind::Freehand;
 		shape->smooth = smooth;
@@ -245,7 +247,7 @@ namespace ui
 	model::ShapeWidget* App::edited_points()
 	{
 		model::Widget* widget = _edit_points && _editing && _slide == _points_slide && _widget == _points_widget ? selected_widget() : nullptr;
-		if (!widget || widget->type() != model::WidgetType::Shape || static_cast<model::ShapeWidget*>(widget)->kind != model::ShapeWidget::Kind::Freehand)
+		if (!widget || widget->type() != model::WidgetType::Shape || static_cast<model::ShapeWidget*>(widget)->kind != model::ShapeWidget::Kind::Freehand || is_locked(_slide, _widget))
 		{
 			_edit_points = false;
 			if (_grab == PointGrab)

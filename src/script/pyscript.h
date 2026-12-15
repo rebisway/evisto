@@ -2,10 +2,11 @@
 
 // Scripts of the slides: Python code that defines draw(ui), called at each frame while its widget is shown, inside an
 // ImGui window. `ui` is the module evisto_ui, whose functions draw at once (immediate mode): text, button, slider,
-// checkbox, combo, input, progress, plot, same_line, separator, spacing, time. The globals of a script live as long
+// checkbox, input... (docs/PYTHON-API.en.md). The globals of a script live as long
 // as its code does not change: they hold its state. print() writes to the log.
 
 #pragma once
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -22,6 +23,37 @@ namespace pyscript
 	void forget_all();
 	// Every script and the module, before Python goes
 	void clear();
+
+	// ---- Data of the scripts ----
+
+	// ui.data of the presentation just opened, as JSON, before its scripts run; ui.shared starts empty
+	void set_data(const std::string& json);
+	// True with the new JSON when a script changed ui.data; looked at twice a second, or now
+	bool data_changed(std::string& json, bool now);
+
+	// ui.data and ui.shared as they are now, as JSON; false before the first script runs
+	bool values(std::string& data, std::string& shared);
+
+	// ---- Place of the next script drawn ----
+
+	// Its slide is the one shown: it reads the keyboard
+	void set_active(bool active);
+	// No sound in creation mode
+	void set_muted(bool muted);
+	// How the name of a file of the presentation becomes its path
+	void set_files(std::function<std::string(const std::string&)> path_of);
+	// A script asked for this ImGuiKey at this frame or the last one: it does not move the talk
+	bool key_claimed(int key);
+
+	// Move of the view asked by a script since the last call
+	struct Move
+	{
+		enum Kind { None, Slide, Next, Previous, Overview } kind = None;
+		int slide = 0;					// from 1; 0 = by its title
+		std::string title;
+		int element = 0;				// from 1; 0 = the whole slide
+	};
+	bool take_move(Move& move);
 
 	// ---- Risks, read from the syntax tree without running the code ----
 
