@@ -23,6 +23,7 @@
 	"slide_numbers": true,
 	"transition": "fly",
 	"transition_duration": 0.699999988,
+	"styles": [],
 	"slides": [
 		{
 			"title": "Welcome",
@@ -526,6 +527,41 @@
 					"tooltip": "Python 3.12 or later draws these controls at each frame",
 					"code": "import math\n\nfreq = 1.5\nanimate = True\nshape = 0\nclicks = 0\n\ndef draw(ui):\n    global freq, animate, shape, clicks\n    ui.text(\"A live plot, computed in Python\", color=\"#FFC84A\")\n    freq = ui.slider(\"Frequency\", freq, 0.2, 5.0)\n    shape = ui.combo(\"Wave\", shape, [\"sine\", \"square\", \"saw\"])\n    animate = ui.checkbox(\"Animate\", animate)\n    ui.same_line()\n    if ui.button(\"Click me\"):\n        clicks += 1\n    ui.same_line()\n    ui.text(f\"{clicks} clicks\")\n    t = ui.time() if animate else 0.0\n    xs = [i / 100 * 4 * math.pi for i in range(201)]\n    def f(x):\n        v = math.sin(freq * x + t)\n        if shape == 1:\n            return 1.0 if v >= 0 else -1.0\n        if shape == 2:\n            return ((freq * x + t) / math.pi) % 2 - 1\n        return v\n    ui.plot([f(x) for x in xs], xs, height=0.45)\n",
 					"size": 24
+				}
+			]
+		},
+		{
+			"title": "Styles, templates, media",
+			"notes": "Text styles, templates, videos and sounds, charts in scripts.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
+					"focus": false,
+					"markdown": "Styles and media",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 180, "y": 300, "w": 840, "h": 480},
+					"markdown": "- **Text styles**: Heading, Body, Note... Change one text and every text of its style follows.\n- **Templates**: *File > New from template* starts a talk, a timeline, a grid or sections.\n- **Video and sound**: a media widget plays when it becomes the active step; a click pauses it.\n- **Charts** in Python scripts: lines, bars, scatter, areas and pies.",
+					"font": "",
+					"size": 36,
+					"color": "#D8DCE4FF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 240, "y": 820, "w": 720, "h": 120},
+					"transition": "fade",
+					"markdown": "See the Live Python examples (Help > Examples) for the charts.",
+					"font": "",
+					"size": 34,
+					"color": "#D8DCE4FF",
+					"align": "center"
 				}
 			]
 		},
