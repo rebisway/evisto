@@ -20,7 +20,7 @@ namespace ui
 {
 	// Height in pixels of the text of a live script: under the first one only its panel is drawn, under the second one its
 	// controls are drawn but do not take the mouse
-	static constexpr float min_script_px = 2.0f, min_usable_px = 7.0f;
+	static constexpr float min_script_px = 0.4f, min_usable_px = 7.0f;
 
 	void App::script_windows()
 	{

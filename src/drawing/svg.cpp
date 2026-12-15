@@ -384,7 +384,7 @@ namespace drawing
 				_width = box[2], _height = box[3];
 			else
 				_width = length(svg->attribute("width"), 0.0, 16.0, 1000.0), _height = length(svg->attribute("height"), 0.0, 16.0, 1000.0);
-			_tolerance = std::max(std::max(_width, _height), 1e-6) * 1e-4;
+			_tolerance = std::max(std::max(_width, _height), 1e-6) * 2e-5;
 			State state;
 			apply_style(*svg, state);
 			for (const Node& n : svg->children)
