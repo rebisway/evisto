@@ -600,6 +600,12 @@ namespace ui
 				if (color_edit("##stroke", s.stroke)) touch();
 				w::row(TR("PROP_STROKE_WIDTH"));
 				if (number("##stroke_width", s.stroke_width, 0.2f, 0.0, 500.0, "%.1f")) touch();
+				w::row(TR("PROP_DASH"));
+				const char* dashes[] = { TR("DASH_SOLID"), TR("DASH_DASHED"), TR("DASH_DOTTED") };
+				int dash = (int)s.dash;
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo("##dash", &dash, dashes, IM_ARRAYSIZE(dashes)))
+					s.dash = (model::ShapeWidget::Dash)dash, touch();
 				if (s.kind == Kind::Rectangle || s.kind == Kind::Bubble)
 				{
 					w::row(TR("PROP_RADIUS"));

@@ -141,7 +141,7 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 
 ### Forme
 
-**+ Forme** montre les formes en images : rectangle, ellipse, ligne, flèches, triangle, losange, parallélogramme, trapèze, polygone régulier, étoile, croix, flèches pleines, chevron, bulle, nuage, cœur, cylindre, accolade ; puis les formes libres. Propriétés : type, remplissage (formes fermées), couleur et épaisseur du trait, rayon des coins (rectangle, bulle), nombre de côtés ou de branches, et **Proportion** : pointe du triangle ou de la bulle, pente du trapèze, creux de l'étoile, largeur de la croix, longueur des pointes des flèches...
+**+ Forme** montre les formes en images : rectangle, ellipse, ligne, flèches, triangle, losange, parallélogramme, trapèze, polygone régulier, étoile, croix, flèches pleines, chevron, bulle, nuage, cœur, cylindre, accolade ; puis les formes libres. Propriétés : type, remplissage (formes fermées), couleur, épaisseur et style du trait (continu, tirets, points), rayon des coins (rectangle, bulle), nombre de côtés ou de branches, et **Proportion** : pointe du triangle ou de la bulle, pente du trapèze, creux de l'étoile, largeur de la croix, longueur des pointes des flèches...
 
 **Convertir en points** transforme un polygone ou une ellipse en forme libre du même aspect, dont les points se modifient à la souris.
 

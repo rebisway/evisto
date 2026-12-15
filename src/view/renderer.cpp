@@ -630,10 +630,26 @@ namespace view
 		const ImU32 fill = to_imgui(s.fill), stroke = to_imgui(s.stroke);
 		const bool has_fill = (s.fill & 0xFF) != 0, has_stroke = width >= 0.3f && (s.stroke & 0xFF) != 0;
 		const float w = std::max(width, 1.0f);		// thinner strokes are drawn one pixel wide
+		auto outline = [&] {
+			// the stroke stays inside the frame
+			const float h = has_stroke ? std::min(w, std::min(b.x - a.x, b.y - a.y)) * 0.5f : 0.0f;
+			const std::vector<Outline> outlines = shape_outlines(s, ImVec2(a.x + h, a.y + h), ImVec2(b.x - h, b.y - h), scale);
+			if (has_fill && outlines[0].closed)
+				fill_path(dl, outlines[0].points, fill, !has_stroke || s.dash != model::ShapeWidget::Dash::Solid);
+			if (has_stroke)
+				for (const Outline& o : outlines)
+					stroke_path(dl, o.points, o.closed, stroke, w, s.dash);
+		};
+		const bool solid = s.dash == model::ShapeWidget::Dash::Solid;
 		switch (s.kind)
 		{
 		case Kind::Rectangle:
 		{
+			if (!solid)
+			{
+				outline();
+				break;
+			}
 			const float rounding = s.radius * scale;
 			if (has_fill)
 				dl->AddRectFilled(a, b, fill, rounding);
@@ -647,6 +663,11 @@ namespace view
 		}
 		case Kind::Ellipse:
 		{
+			if (!solid)
+			{
+				outline();
+				break;
+			}
 			const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f), r((b.x - a.x) * 0.5f, (b.y - a.y) * 0.5f);
 			const int segments = circle_segments(std::max(r.x, r.y));
 			if (has_fill)
@@ -674,7 +695,10 @@ namespace view
 				dl->AddTriangleFilled(ImVec2(a.x, y), ImVec2(a.x + head, y + half), ImVec2(a.x + head, y - half), col);
 				x0 = a.x + head * 0.9f;
 			}
-			dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), col, w);
+			if (solid)
+				dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), col, w);
+			else
+				stroke_path(dl, { ImVec2(x0, y), ImVec2(x1, y) }, false, col, w, s.dash);
 			break;
 		}
 		case Kind::Freehand:
@@ -689,21 +713,12 @@ namespace view
 			if (s.closed && has_fill)
 				fill_path(dl, pts, fill, !has_stroke);
 			if (has_stroke)
-				stroke_path(dl, pts, s.closed, stroke, w);
+				stroke_path(dl, pts, s.closed, stroke, w, s.dash);
 			break;
 		}
 		default:
-		{
-			// the stroke stays inside the frame
-			const float h = has_stroke ? std::min(w, std::min(b.x - a.x, b.y - a.y)) * 0.5f : 0.0f;
-			const std::vector<Outline> outlines = shape_outlines(s, ImVec2(a.x + h, a.y + h), ImVec2(b.x - h, b.y - h), scale);
-			if (has_fill && outlines[0].closed)
-				fill_path(dl, outlines[0].points, fill, !has_stroke);
-			if (has_stroke)
-				for (const Outline& o : outlines)
-					stroke_path(dl, o.points, o.closed, stroke, w);
+			outline();
 			break;
-		}
 		}
 	}
 

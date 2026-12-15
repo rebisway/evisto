@@ -430,3 +430,7 @@ PROP_BRANCHES=Branches
 PROP_RATIO=Proportion
 BTN_TO_POINTS=Convert to points
 BTN_TO_POINTS_TIP=Becomes a free shape of the same look, whose points are edited with the mouse
+PROP_DASH=Stroke style
+DASH_SOLID=Solid
+DASH_DASHED=Dashed
+DASH_DOTTED=Dotted

@@ -27,7 +27,8 @@ namespace view
 	void fill_path(ImDrawList* dl, std::vector<ImVec2> points, ImU32 color, bool smooth_edge);
 
 	// Stroke with round joins at the corners: the mitre of a sharp one would stick out
-	void stroke_path(ImDrawList* dl, const std::vector<ImVec2>& points, bool closed, ImU32 color, float width);
+	void stroke_path(ImDrawList* dl, const std::vector<ImVec2>& points, bool closed, ImU32 color, float width,
+		model::ShapeWidget::Dash dash = model::ShapeWidget::Dash::Solid);
 }
 
 #endif

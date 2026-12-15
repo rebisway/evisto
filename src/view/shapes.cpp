@@ -243,8 +243,61 @@ namespace view
 		dl->Flags = flags;
 	}
 
-	void stroke_path(ImDrawList* dl, const std::vector<ImVec2>& path, bool closed, ImU32 color, float width)
+	// Dashes and gaps proportional to the width, stretched so that a closed path joins up and an open one ends with a dash
+	static void stroke_dashes(ImDrawList* dl, Points p, bool closed, ImU32 color, float width, bool dots)
 	{
+		static constexpr int max_dashes = 2000;
+		p = without_duplicates(p, closed);
+		if (p.size() < 2)
+			return;
+		if (closed)
+			p.push_back(p[0]);
+		float total = 0.0f;
+		for (size_t i = 1; i < p.size(); i++)
+			total += std::hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+		// the round ends add a width to a dash and take it from the gap
+		float on = dots ? 0.0f : width * 2.0f, period = dots ? width * 2.0f : width * 5.0f;
+		const int count = std::clamp((int)std::lround((closed ? total : total - on) / period), 1, max_dashes);
+		period = (closed ? total : std::max(total - on, 0.0f)) / count;
+		on = std::min(on, period * 0.5f);
+
+		size_t i = 1;										// segment p[i - 1] p[i], which starts at the length `at`
+		float at = 0.0f, length = std::hypot(p[1].x - p[0].x, p[1].y - p[0].y);
+		// moves on to a length along the path, adds the corners passed to `passed`
+		auto advance = [&](float to, Points* passed) {
+			while (to > at + length && i + 1 < p.size())
+			{
+				if (passed)
+					passed->push_back(p[i]);
+				at += length;
+				i++;
+				length = std::hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+			}
+			const float t = std::clamp((to - at) / length, 0.0f, 1.0f);
+			return ImVec2(p[i - 1].x + (p[i].x - p[i - 1].x) * t, p[i - 1].y + (p[i].y - p[i - 1].y) * t);
+		};
+		for (int k = 0; k < count + (closed ? 0 : 1); k++)
+		{
+			const ImVec2 start = advance(k * period, nullptr);
+			if (dots)
+			{
+				dl->AddCircleFilled(start, std::max(width * 0.5f, 0.7f), color);
+				continue;
+			}
+			Points piece{ start };
+			const ImVec2 end = advance(k * period + on, &piece);
+			piece.push_back(end);
+			stroke_path(dl, piece, false, color, width);
+		}
+	}
+
+	void stroke_path(ImDrawList* dl, const std::vector<ImVec2>& path, bool closed, ImU32 color, float width, model::ShapeWidget::Dash dash)
+	{
+		if (dash != model::ShapeWidget::Dash::Solid)
+		{
+			stroke_dashes(dl, path, closed, color, width, dash == model::ShapeWidget::Dash::Dotted);
+			return;
+		}
 		Points p = without_duplicates(path, closed);
 		int n = (int)p.size();
 		if (n < 2)

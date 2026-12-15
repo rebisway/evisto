@@ -195,6 +195,8 @@ namespace model
 		"triangle", "diamond", "parallelogram", "trapezoid", "regular_polygon", "star", "cross", "block_arrow",
 		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace", "freehand" };
 
+	static const char* dash_names[] = { "solid", "dashed", "dotted" };
+
 	const char* ShapeWidget::kind_name(Kind k)
 	{
 		return shape_names[(int)k];
@@ -229,6 +231,10 @@ namespace model
 		stroke = color_from_text(value.str("stroke"), stroke);
 		stroke_width = (float)value.num("stroke_width", stroke_width);
 		radius = (float)value.num("radius", radius);
+		const std::string d = value.str("dash");
+		for (int i = 0; i < (int)std::size(dash_names); i++)
+			if (d == dash_names[i])
+				dash = (Dash)i;
 		sides = (int)value.num("sides", sides);
 		ratio = (float)value.num("ratio", ratio);
 		closed = value.flag("closed", closed);
@@ -243,7 +249,7 @@ namespace model
 	{
 		value.set("shape", shape_names[(int)kind]).set("fill", color_to_text(fill)).set("stroke", color_to_text(stroke))
 			.set("stroke_width", stroke_width).set("radius", radius)
-			.set("sides", sides).set("ratio", ratio);
+			.set("dash", dash_names[(int)dash]).set("sides", sides).set("ratio", ratio);
 		if (kind == Kind::Freehand)
 		{
 			// pairs [x, y], rounded: a drawing has many points

@@ -430,3 +430,7 @@ PROP_BRANCHES=Branches
 PROP_RATIO=Proportion
 BTN_TO_POINTS=Convertir en points
 BTN_TO_POINTS_TIP=Devient une forme libre du même aspect, dont les points se modifient à la souris
+PROP_DASH=Style du trait
+DASH_SOLID=Continu
+DASH_DASHED=Tirets
+DASH_DOTTED=Points

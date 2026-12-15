@@ -145,6 +145,8 @@ namespace model
 		uint32_t fill = 0x5AA0FF40;					// 0xRRGGBBAA; alpha 0 = no fill (closed shapes only)
 		uint32_t stroke = 0x5AA0FFFF;
 		float stroke_width = 8.0f;					// slide units; 0 = no outline
+		enum class Dash { Solid, Dashed, Dotted };
+		Dash dash = Dash::Solid;					// of the stroke
 		float radius = 0.0f;						// rounded corners of the rectangle and of the bubble, slide units
 		int sides = 5;								// of the regular polygon; branches of the star
 		// 0..1, what it means depends on the kind: place of the top of the triangle or of the tip of the bubble, slant of the

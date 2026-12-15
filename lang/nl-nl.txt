@@ -430,3 +430,7 @@ PROP_BRANCHES=Punten
 PROP_RATIO=Verhouding
 BTN_TO_POINTS=Omzetten in punten
 BTN_TO_POINTS_TIP=Wordt een vrije vorm met hetzelfde uiterlijk, waarvan de punten met de muis worden bewerkt
+PROP_DASH=Lijnstijl
+DASH_SOLID=Doorlopend
+DASH_DASHED=Streepjes
+DASH_DOTTED=Puntjes

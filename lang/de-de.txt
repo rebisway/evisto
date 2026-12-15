@@ -430,3 +430,7 @@ PROP_BRANCHES=Zacken
 PROP_RATIO=Proportion
 BTN_TO_POINTS=In Punkte umwandeln
 BTN_TO_POINTS_TIP=Wird eine freie Form mit gleichem Aussehen, deren Punkte mit der Maus bearbeitet werden
+PROP_DASH=Linienart
+DASH_SOLID=Durchgezogen
+DASH_DASHED=Gestrichelt
+DASH_DOTTED=Gepunktet
