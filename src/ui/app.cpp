@@ -375,16 +375,23 @@ namespace ui
 				_camera.move_to(_camera.zoomed_at(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel)), wheel_zoom_duration);
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing)
 				_pressed = true, _dragged = false;
+			if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !grabbing)
+				_panning = true;
+		}
+		// the right button moves the view
+		if (_panning)
+		{
+			// the delta of the frame of the press belongs to the move before it
+			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Right) && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f))
+				_camera.pan(io.MouseDelta);
+			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			if (!ImGui::IsMouseDown(ImGuiMouseButton_Right))
+				_panning = false;
 		}
 		if (_pressed)
 		{
-			if (!_dragged && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
-			{
+			if (ImGui::IsMouseDragging(ImGuiMouseButton_Left))
 				_dragged = true;
-				_camera.pan(ImGui::GetMouseDragDelta(ImGuiMouseButton_Left));	// the move below the threshold too
-			}
-			else if (_dragged && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f))
-				_camera.pan(io.MouseDelta);
 			if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
 			{
 				if (!_dragged)

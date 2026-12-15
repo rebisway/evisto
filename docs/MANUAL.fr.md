@@ -50,7 +50,7 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 | Étape précédente | ← , Page précédente |
 | Tout l'exposé | Origine, ou un clic hors des diapos |
 | Zoomer | molette, + et -, vers la souris |
-| Se déplacer | glisser avec le bouton gauche |
+| Se déplacer | glisser avec le bouton droit |
 | Cadrer une diapo | cliquer dessus quand elle est petite à l'écran |
 | Cadrer un widget | cliquer dessus une fois sa diapo grande |
 | Suivre un lien | Alt+clic sur le widget |
@@ -232,6 +232,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Molette, + / - | zoom |
 | Clic | cadrer une diapo ou un widget ; hors des diapos, la vue d'ensemble |
 | Alt+clic | suivre le lien d'un widget |
+| Glisser avec le bouton droit | déplacer la vue |
 | Ctrl+Maj+glisser | déplacer un widget hors du mode création |
 | Maj en tournant | pas de 15° |
 | Suppr | supprimer le widget sélectionné (mode création) |

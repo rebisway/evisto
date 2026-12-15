@@ -174,7 +174,8 @@ namespace ui
 		view::Renderer _renderer;
 		bool _fit_pending = true;					// show the whole wheel once the viewport is known
 		bool _pressed = false;						// left button went down on the wheel
-		bool _dragged = false;						// ... and moved beyond the drag threshold: a pan, not a click
+		bool _dragged = false;						// ... and moved beyond the drag threshold: not a click
+		bool _panning = false;						// right button went down on the wheel: the view follows the mouse
 		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
 		bool _overview_shown = false;				// whole talk shown (Home): the position is kept, without its highlight
 

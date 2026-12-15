@@ -50,7 +50,7 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 | Previous step | ← , Page Up |
 | Whole talk | Home, or a click outside the slides |
 | Zoom | mouse wheel, + and -, toward the mouse |
-| Move around | drag with the left button |
+| Move around | drag with the right button |
 | Frame a slide | click it while it is small on screen |
 | Frame a widget | click it once its slide is large |
 | Follow a link | Alt+click on the widget |
@@ -232,6 +232,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Mouse wheel, + / - | zoom |
 | Click | frame a slide or a widget; outside the slides, the overview |
 | Alt+click | follow the link of a widget |
+| Right-button drag | move the view |
 | Ctrl+Shift+drag | move a widget outside the creation mode |
 | Shift while turning | steps of 15° |
 | Delete | delete the selected widget (creation mode) |

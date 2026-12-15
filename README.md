@@ -52,7 +52,7 @@ There is no "next slide" in the usual sense. The arrow keys glide from a slide t
 
 1. Run `evisto.exe`, or install it with `Evisto-<version>-setup.exe`. The first start asks for the language and tells whether Python was found.
 2. **Help > Examples > welcome**: a tour of Evisto, made with Evisto. The examples are installed in `samples` beside `evisto.exe`.
-3. **Home** shows the whole talk, the **arrow keys** move along it, the **mouse wheel** zooms and a **drag** moves the view.
+3. **Home** shows the whole talk, the **arrow keys** move along it, the **mouse wheel** zooms and a **right-button drag** moves the view.
 4. **Ctrl+E** switches the creation mode, **Ctrl+P** opens the presenter screen.
 5. **File > New from a template** starts your own talk from an outline: talk, timeline, cards or sections.
 

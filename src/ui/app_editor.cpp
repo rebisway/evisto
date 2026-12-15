@@ -713,7 +713,7 @@ namespace ui
 			if (_stroke_slide < 0)
 				return false;
 			_stroke.push_back(world);
-			_pressed = _dragged = false;				// no pan of the view
+			_pressed = _dragged = false;				// not a click on the view
 			return true;
 		}
 		if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
@@ -799,7 +799,7 @@ namespace ui
 			_grab = _pending_grab;
 			_pending_grab = 0;
 			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
-			_pressed = _dragged = false;				// no pan of the view
+			_pressed = _dragged = false;				// not a click on the view
 			if (_grab == SlideMove)
 			{
 				if (_slide < 0 || _slide >= (int)_presentation.slides.size())
