@@ -399,3 +399,4 @@ TIP_PRESENT=Präsentation im Vollbild starten (F5). Esc: zurück zum Bearbeitung
 WIDGET_DOCK=Eigenschaften rechts im Fenster andocken
 WIDGET_FREE=Eigenschaften in einem freien Fenster
 MSG_SELECT_WIDGET=Wählen Sie ein Widget aus
+PROP_FREE_LINKS=Folien verbinden

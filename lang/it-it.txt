@@ -399,3 +399,4 @@ TIP_PRESENT=Avvia la presentazione a schermo intero (F5). Esc: ritorno alla moda
 WIDGET_DOCK=Aggancia le proprietà a destra della finestra
 WIDGET_FREE=Proprietà in una finestra libera
 MSG_SELECT_WIDGET=Selezionare un widget
+PROP_FREE_LINKS=Collegare le diapositive

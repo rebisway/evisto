@@ -72,6 +72,7 @@ namespace model
 		uint32_t slide_border_color = 0x000000FF;
 		float ring = 28.0f;							// width of the link between the slides, along the layout; 0 = none
 		uint32_t ring_color = 0x454B5AFF;
+		bool free_links = false;					// the free layout draws the links too: slides placed by hand rarely follow a path
 		// Highlight of the focused widget, outside the creation mode: the rest is dimmed, the widget lifted on a card
 		// with a shadow, and framed
 		float highlight_dim = 0.5f;					// opacity of the veil over the rest, 0..1; 0 = none

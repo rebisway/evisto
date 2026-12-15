@@ -795,13 +795,22 @@ namespace ui
 				w::row(TR("PROP_SLIDE_BORDER_COLOR"));
 				if (color_edit("##border_color", _presentation.slide_border_color))
 					touch();
-				double ring = _presentation.ring;
-				w::row(TR("PROP_RING"));
-				if (w::number("##ring", ring, 0.2f, 0.0, 1000.0, ring > 0.0 ? "%.0f" : TR("PROP_NONE")))
-					_presentation.ring = (float)ring, touch();
-				w::row(TR("PROP_RING_COLOR"));
-				if (color_edit("##ring_color", _presentation.ring_color))
-					touch();
+				if (_presentation.layout == model::LayoutKind::Free)
+				{
+					w::row(TR("PROP_FREE_LINKS"));
+					if (ImGui::Checkbox("##free_links", &_presentation.free_links))
+						touch();
+				}
+				if (_presentation.layout != model::LayoutKind::Free || _presentation.free_links)
+				{
+					double ring = _presentation.ring;
+					w::row(TR("PROP_RING"));
+					if (w::number("##ring", ring, 0.2f, 0.0, 1000.0, ring > 0.0 ? "%.0f" : TR("PROP_NONE")))
+						_presentation.ring = (float)ring, touch();
+					w::row(TR("PROP_RING_COLOR"));
+					if (color_edit("##ring_color", _presentation.ring_color))
+						touch();
+				}
 				w::row(TR("PROP_SLIDE_NUMBERS"));
 				if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
 					touch();

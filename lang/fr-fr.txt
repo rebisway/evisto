@@ -399,3 +399,4 @@ TIP_PRESENT=Lancer la présentation en plein écran (F5). Échap : retour au mod
 WIDGET_DOCK=Ancrer les propriétés à droite de la fenêtre
 WIDGET_FREE=Propriétés dans une fenêtre libre
 MSG_SELECT_WIDGET=Sélectionnez un widget
+PROP_FREE_LINKS=Relier les diapos

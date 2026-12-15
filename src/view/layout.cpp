@@ -121,8 +121,11 @@ namespace view
 				last = s.placed ? ImVec2(s.x, s.y) : ImVec2(last.x + gap, last.y);
 				l.centers.push_back(last);
 			}
-			for (int i = 0; i + 1 < n; i++)
-				add_segment(l.links, l.centers[i], l.centers[i + 1], cut_len);
+			// from centre to centre under the slides: a link may cross others on its way
+			l.links_over_slides = false;
+			if (p.free_links)
+				for (int i = 0; i + 1 < n; i++)
+					add_segment(l.links, l.centers[i], l.centers[i + 1], p.slide_shape == model::SlideShape::None ? cut_len : 0.0f);
 			break;
 		}
 		}

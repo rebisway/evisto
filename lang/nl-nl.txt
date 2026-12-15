@@ -399,3 +399,4 @@ TIP_PRESENT=Presentatie op volledig scherm starten (F5). Esc: terug naar de bewe
 WIDGET_DOCK=Eigenschappen rechts in het venster vastzetten
 WIDGET_FREE=Eigenschappen in een los venster
 MSG_SELECT_WIDGET=Selecteer een widget
+PROP_FREE_LINKS=Dia's verbinden

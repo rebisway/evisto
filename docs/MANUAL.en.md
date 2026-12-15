@@ -102,6 +102,7 @@ The **panel** on the left holds:
 | Colour of the slides, of the title | |
 | Circle of the slides, its colour | the outline of each slide; 0 for none |
 | Link between the slides, its colour | the line joining the slides in order; 0 for none |
+| Link the slides | Free layout only, off by default: the links go under the slides |
 | Slide numbers | the number at the bottom of each slide |
 | Background image | an image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view. Stretched, filled (cropped, proportions kept), tiled, or centred at its own size; its opacity lets the colour of the background through |
 | Veil, Shadow, Frame, Glow (with their colours) | the highlight of the focused widget; 0 turns an effect off |
