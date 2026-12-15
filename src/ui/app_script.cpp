@@ -130,7 +130,7 @@ namespace ui
 		std::string title = _presentation.title;
 		if (title.empty())
 		{
-			const std::u8string name = std::filesystem::u8path(_presentation.folder()).filename().u8string();
+			const std::u8string name = std::filesystem::u8path(document()).filename().u8string();
 			title.assign(name.begin(), name.end());
 		}
 		_prefs.trust(hash, title);
@@ -269,7 +269,7 @@ namespace ui
 			if (ImGui::Button(TR("BTN_ALLOW_SCRIPTS")))
 			{
 				_scripts_allowed = true;
-				Logger::warning("Scripts allowed for " + _presentation.folder());
+				Logger::warning("Scripts allowed for " + document());
 				if (_trust_scripts_choice)
 				{
 					_scripts_trusted = true;

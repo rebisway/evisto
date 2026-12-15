@@ -111,6 +111,8 @@ namespace model
 
 		// Folder of the presentation; empty while it was never saved
 		const std::string& folder() const { return _folder; }
+		// Changes the folder without writing anything
+		void use_folder(const std::string& folder) { _folder = folder; }
 		// Absolute path of a file referenced relative to the folder
 		std::string path_of(const std::string& relative) const;
 

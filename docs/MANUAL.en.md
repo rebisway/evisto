@@ -29,9 +29,14 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 
 **First start.** A window asks for the language of the interface, says whether Python 3.12 or later was found (needed by the scripts of the slides and the advanced grammar checker; a button leads to python.org when it is missing), and whether the last presentation opens at start.
 
-**The demo.** **Help > Examples > welcome** (or **File > Open** and the folder `samples/welcome` beside `evisto.exe`): a tour of Evisto, made with Evisto, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds eleven live scripts.
+**The demo.** **Help > Examples > welcome** (or **File > Open a folder** and the folder `samples/welcome` beside `evisto.exe`): a tour of Evisto, made with Evisto, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds eleven live scripts.
 
-**A presentation is a folder**: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images). Every path inside is relative: move, copy or zip the folder as you like.
+**A presentation is a `.evo` file or a folder.** Both hold the same things: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images, the videos, the sounds).
+
+- **`.evo` file** (the default, **Save as...**): everything in one file, easy to send. It is an ordinary zip archive. When it is opened, Evisto extracts it into a temporary folder, deleted on exit; each save writes the file again (4 GB at most).
+- **Folder** (**Save in a folder...**): handy to change the files with other tools, to follow the versions with git, or for large videos, which are not copied at each save.
+
+**Open...** takes a `.evo` file or the `presentation.json` of a folder; **Open a folder...** takes the folder. These two save commands switch from one mode to the other: `presentation.json` and `assets/` follow, the other files of the folder do not. So put the documents opened by your links in `assets/`.
 
 ## 2. The window
 
@@ -226,7 +231,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 
 | Where | What |
 |---|---|
-| folder of the presentation | `presentation.json`, `assets/` |
+| `.evo` file or folder of the presentation | `presentation.json`, `assets/` |
 | `data/` beside `evisto.exe` | `preferences.json`, `log.txt`, `history/` (the versions, one folder per presentation), `grammar/` (languages added to the grammar engine) |
 | `lang/` beside `evisto.exe` | the languages of the interface: one `code.txt` file each, see [LANGUAGES.md](LANGUAGES.md) |
 | `fonts/` beside `evisto.exe` | the fonts offered to the text widgets |

@@ -56,7 +56,7 @@ There is no "next slide" in the usual sense. The arrow keys glide from a slide t
 4. **F5** presents full screen, **Escape** comes back. **Ctrl+E** switches the creation mode, **Ctrl+P** opens the presenter screen.
 5. **File > New from a template** starts your own talk from an outline: talk, timeline, cards or sections.
 
-A presentation is a folder: `presentation.json` and an `assets` folder for the images, videos and sounds. All paths are relative, so you can move, copy or zip the folder.
+A presentation is one `.evo` file, easy to share, or a folder. Both hold `presentation.json` and an `assets` folder for the images, videos and sounds; the file is an ordinary zip. All paths are relative, so you can move or copy the presentation.
 
 ## Examples
 

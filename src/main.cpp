@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Start: log, preferences, language, window. Usage: evisto [--script FILE] [FOLDER]
+// Start: log, preferences, language, window. Usage: evisto [--script FILE] [FILE.evo | FOLDER]
 
 #include "analysis/pygrammar.h"
 #include "script/pyhost.h"
@@ -13,8 +13,45 @@
 
 namespace platform = imgui_app::platform;
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shellapi.h>
+
+// The arguments in UTF-8: argv has them in the ANSI code page, which loses characters of the paths
+static std::vector<std::string> utf8_arguments()
+{
+	std::vector<std::string> out;
+	int count = 0;
+	if (LPWSTR* args = CommandLineToArgvW(GetCommandLineW(), &count))
+	{
+		for (int i = 0; i < count; i++)
+		{
+			const int size = WideCharToMultiByte(CP_UTF8, 0, args[i], -1, nullptr, 0, nullptr, nullptr);
+			std::string s(size > 0 ? size : 1, '\0');
+			WideCharToMultiByte(CP_UTF8, 0, args[i], -1, s.data(), size, nullptr, nullptr);
+			s.pop_back();							// the final NUL
+			out.push_back(std::move(s));
+		}
+		LocalFree(args);
+	}
+	return out;
+}
+#endif
+
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
+	std::vector<std::string> arguments = utf8_arguments();
+	std::vector<char*> pointers;
+	for (std::string& s : arguments)
+		pointers.push_back(s.data());
+	if (!pointers.empty())
+		argc = (int)pointers.size(), argv = pointers.data();
+#endif
 	const std::string data = platform::data_folder("Evisto");
 	Logger::start(platform::combine(data, "log.txt"));
 

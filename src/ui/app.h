@@ -30,6 +30,7 @@ namespace ui
 	public:
 		// `folder`: presentation to open at the start, may be empty
 		App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder);
+		~App();
 
 		void frame() override;
 		// Script commands: new | open FOLDER | save [FOLDER] | title TEXT | add_slide [TITLE] | add_widget SLIDE TYPE
@@ -185,10 +186,23 @@ namespace ui
 		void new_from_template(const std::string& folder);
 		// Title, body and note, named in the language of the interface
 		void default_styles();
-		bool open(const std::string& folder);
+		// Opens a folder, its presentation.json, or a file .evo
+		bool open(const std::string& path);
+		// Saves where the presentation is, else asks for a file
 		bool save();
 		bool save_as();
+		bool save_as_folder();
+		bool save_to(const std::string& path);			// a file when the name ends with .evo, else a folder
 		void ask_open();
+		void ask_open_folder();
+		static bool can_open(const std::string& path);
+		// What the user sees as the presentation: its file, or its folder; empty while it was never saved
+		const std::string& document() const;
+		std::string _archive;						// path of the file; empty when the presentation is a folder
+		// New empty folder for the content of a file
+		static std::string new_work_folder();
+		// Deletes the folders of the processes that have ended, and the ones of this process if `own`
+		static void remove_work_folders(bool own);
 
 		void touch();								// the presentation changed
 		void status(const std::string& text, bool error = false);

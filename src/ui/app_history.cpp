@@ -186,7 +186,7 @@ namespace ui
 	{
 		if (_presentation.folder().empty())
 			return "";
-		return platform::combine(platform::combine(platform::data_folder("Evisto"), "history"), sha256::hex(_presentation.folder()).substr(0, 16));
+		return platform::combine(platform::combine(platform::data_folder("Evisto"), "history"), sha256::hex(document()).substr(0, 16));
 	}
 
 	void App::add_version(const char* kind)

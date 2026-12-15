@@ -54,6 +54,7 @@ add_executable(evisto
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp
 	src/ui/app_export.cpp
+	src/ui/app_file.cpp
 	src/export/pdf.cpp
 	src/ui/app_script.cpp
 	src/ui/app_media.cpp
@@ -61,6 +62,7 @@ add_executable(evisto
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
+	src/common/zip.cpp
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	third/implot/implot.cpp

@@ -87,6 +87,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_links.cpp" />
     <ClCompile Include="src\ui\app_tools.cpp" />
     <ClCompile Include="src\ui\app_export.cpp" />
+    <ClCompile Include="src\ui\app_file.cpp" />
     <ClCompile Include="src\export\pdf.cpp" />
     <ClCompile Include="src\ui\app_script.cpp" />
     <ClCompile Include="src\ui\app_media.cpp" />
@@ -94,6 +95,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_history.cpp" />
     <ClCompile Include="src\script\pyhost.cpp" />
     <ClCompile Include="src\common\sha256.cpp" />
+    <ClCompile Include="src\common\zip.cpp" />
     <ClCompile Include="src\common\update_check.cpp" />
     <ClCompile Include="src\script\pyscript.cpp" />
     <ClCompile Include="third\implot\implot.cpp" />
@@ -139,6 +141,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\media\player.h" />
     <ClInclude Include="src\common\update_check.h" />
     <ClInclude Include="src\common\sha256.h" />
+    <ClInclude Include="src\common\zip.h" />
     <ClInclude Include="src\script\pyscript.h" />
     <ClInclude Include="src\script\python_api.h" />
     <ClInclude Include="src\analysis\grammar.h" />

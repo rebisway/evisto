@@ -56,10 +56,11 @@ namespace ui
 		set_icon(_window.handle());
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
-		// the folder given, else the last presentation when the preferences ask for it
+		remove_work_folders(false);						// left by a crash
+		// the document given, else the last presentation when the preferences ask for it
 		std::string start = folder;
 		if (start.empty() && _prefs.reopen_last && !_prefs.recent.empty()
-			&& platform::exists(platform::combine(_prefs.recent.front(), model::Presentation::file_name)))
+			&& can_open(_prefs.recent.front()))
 			start = _prefs.recent.front();
 		if (!start.empty())
 			open(start);
@@ -68,6 +69,12 @@ namespace ui
 			default_styles();
 		reset_history();
 		update_title();
+	}
+
+	App::~App()
+	{
+		media_clear();									// the players hold their files open
+		remove_work_folders(true);
 	}
 
 	void App::frame()
@@ -251,6 +258,8 @@ namespace ui
 			}
 			if (ImGui::MenuItem(TR("MENU_OPEN"), "Ctrl+O"))
 				ask_open();
+			if (ImGui::MenuItem(TR("MENU_OPEN_FOLDER")))
+				ask_open_folder();
 			if (ImGui::BeginMenu(TR("MENU_RECENT"), !_prefs.recent.empty()))
 			{
 				const std::vector<std::string> recent = _prefs.recent;	// opening reorders the list
@@ -264,6 +273,8 @@ namespace ui
 				save();
 			if (ImGui::MenuItem(TR("MENU_SAVE_AS"), "Ctrl+Shift+S"))
 				save_as();
+			if (ImGui::MenuItem(TR("MENU_SAVE_FOLDER")))
+				save_as_folder();
 			ImGui::Separator();
 			if (ImGui::BeginMenu(TR("MENU_EXPORT_PDF"), !_export))
 			{
@@ -974,6 +985,7 @@ namespace ui
 	{
 		media_clear();
 		_presentation = model::Presentation();
+		_archive.clear();
 		_editing = true;
 		_textures.clear();
 		_fit_pending = true;
@@ -1033,91 +1045,6 @@ namespace ui
 		reset_history();
 	}
 
-	void App::ask_open()
-	{
-		const std::string folder = platform::open_folder_dialog();
-		if (!folder.empty())
-			request(Pending::Open, folder);
-	}
-
-	bool App::open(const std::string& folder)
-	{
-		std::string error;
-		if (!_presentation.load(folder, error))
-		{
-			Logger::error(error);
-			status(i18n::fmt(TR("MSG_OPEN_FAILED"), folder.c_str()), true);
-			return false;
-		}
-		media_clear();
-		_textures.clear();
-		_fit_pending = true;
-		_slide = _widget = -1;
-		_links_trusted = _trust_choice = false;
-		pyscript::forget_all();
-		_step_key = nullptr;
-		// scripts known by their hash run at once; the others wait for the review
-		_scripts_trusted = script_count() == 0 || _prefs.trusts(scripts_hash());
-		_scripts_allowed = _scripts_trusted;
-		_open_scripts_dialog = !_scripts_allowed;
-		_trust_scripts_choice = false;
-		if (script_count() > 0 && _scripts_trusted)
-			Logger::log("Scripts trusted: " + scripts_hash());
-		reset_history();
-		_modified = false;
-		_prefs.add_recent(folder);
-		save_preferences();
-		add_version("open");							// a change made outside Evisto becomes a version
-		Logger::log("Opened " + folder);
-		status(i18n::fmt(TR("MSG_OPENED"), folder.c_str()));
-		return true;
-	}
-
-	bool App::save()
-	{
-		if (_presentation.folder().empty())
-			return save_as();
-		std::string error;
-		if (!_presentation.save(_presentation.folder(), error))
-		{
-			Logger::error(error);
-			status(i18n::fmt(TR("MSG_SAVE_FAILED"), _presentation.folder().c_str()), true);
-			return false;
-		}
-		_modified = false;
-		trust_scripts();
-		add_version("save");
-		status(i18n::fmt(TR("MSG_SAVED"), _presentation.folder().c_str()));
-		return true;
-	}
-
-	bool App::save_as()
-	{
-		const std::string folder = platform::open_folder_dialog();
-		if (folder.empty())
-			return false;
-		// never overwrite another presentation
-		if (folder != _presentation.folder() && platform::exists(platform::combine(folder, model::Presentation::file_name)))
-		{
-			status(i18n::fmt(TR("MSG_FOLDER_HAS_PRESENTATION"), folder.c_str()), true);
-			return false;
-		}
-		std::string error;
-		if (!_presentation.save(folder, error))
-		{
-			Logger::error(error);
-			status(i18n::fmt(TR("MSG_SAVE_FAILED"), folder.c_str()), true);
-			return false;
-		}
-		_modified = false;
-		_prefs.add_recent(folder);
-		trust_scripts();
-		add_version("save");
-		save_preferences();
-		status(i18n::fmt(TR("MSG_SAVED"), folder.c_str()));
-		return true;
-	}
-
 	// ---- State ----
 
 	void App::touch()
@@ -1139,7 +1066,7 @@ namespace ui
 		if (!_presentation.title.empty())
 			title += " - " + _presentation.title;
 		else if (!_presentation.folder().empty())
-			title += " - " + platform::file_name(_presentation.folder());
+			title += " - " + platform::file_name(document());
 		if (_modified)
 			title += " *";
 		if (title != _shown_title)
@@ -1193,12 +1120,9 @@ namespace ui
 			open(arg);
 		else if (name == "save")
 		{
-			std::string error;
-			const std::string folder = arg.empty() ? _presentation.folder() : arg;
-			if (folder.empty() || !_presentation.save(folder, error))
-				std::printf("save failed: %s\n", error.c_str());
-			else
-				_modified = false, add_version("save");
+			const std::string path = arg.empty() ? document() : arg;
+			if (path.empty() || !save_to(path))
+				std::printf("save failed\n");
 		}
 		else if (name == "title")
 			_presentation.title = arg, touch();

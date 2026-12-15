@@ -29,9 +29,14 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 
 **Premier démarrage.** Une fenêtre demande la langue de l'interface, indique si Python 3.12 ou plus a été trouvé (il sert aux scripts des diapos et au correcteur grammatical avancé ; un bouton mène à python.org s'il manque), et si la dernière présentation s'ouvre au démarrage.
 
-**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir** et le dossier `samples/welcome` à côté de `evisto.exe`) : une visite d'Evisto, faite avec Evisto, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient onze scripts en direct.
+**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir un dossier** et le dossier `samples/welcome` à côté de `evisto.exe`) : une visite d'Evisto, faite avec Evisto, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient onze scripts en direct.
 
-**Une présentation est un dossier** : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images). Tous les chemins y sont relatifs : déplacez, copiez ou compressez le dossier à votre guise.
+**Une présentation est un fichier `.evo` ou un dossier.** Les deux contiennent la même chose : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images, les vidéos, les sons).
+
+- **Fichier `.evo`** (par défaut, **Enregistrer sous...**) : tout en un seul fichier, facile à envoyer. C'est une archive zip ordinaire. À l'ouverture, Evisto l'extrait dans un dossier temporaire, effacé à la fermeture ; chaque enregistrement réécrit le fichier (4 Go au plus).
+- **Dossier** (**Enregistrer dans un dossier...**) : pratique pour modifier les fichiers avec d'autres outils, suivre les versions avec git, ou pour de grosses vidéos, qui ne sont pas recopiées à chaque enregistrement.
+
+**Ouvrir...** prend un fichier `.evo` ou le `presentation.json` d'un dossier ; **Ouvrir un dossier...** prend le dossier. On passe d'un mode à l'autre avec ces deux commandes d'enregistrement : `presentation.json` et `assets/` suivent, pas les autres fichiers du dossier. Mettez donc dans `assets/` les documents que vos liens ouvrent.
 
 ## 2. La fenêtre
 
@@ -226,7 +231,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 
 | Où | Quoi |
 |---|---|
-| dossier de la présentation | `presentation.json`, `assets/` |
+| fichier `.evo` ou dossier de la présentation | `presentation.json`, `assets/` |
 | `data/` à côté de `evisto.exe` | `preferences.json`, `log.txt`, `history/` (les versions, un dossier par présentation), `grammar/` (langues ajoutées au moteur de grammaire) |
 | `lang/` à côté de `evisto.exe` | les langues de l'interface : un fichier `code.txt` chacune, voir [LANGUAGES.md](LANGUAGES.md) |
 | `fonts/` à côté de `evisto.exe` | les polices proposées aux widgets texte |

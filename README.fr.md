@@ -56,7 +56,7 @@ Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de 
 4. **F5** présente en plein écran, **Échap** revient. **Ctrl+E** passe en mode création, **Ctrl+P** ouvre l'écran présentateur.
 5. **Fichier > Nouveau depuis un modèle** lance votre propre exposé à partir d'un plan : exposé, chronologie, fiches ou sections.
 
-Une présentation est un dossier qui contient `presentation.json` et un dossier `assets` pour les images, les vidéos et les sons. Tous les chemins sont relatifs : le dossier se déplace, se copie ou se zippe sans rien casser.
+Une présentation est un seul fichier `.evo`, facile à partager, ou un dossier. Les deux contiennent `presentation.json` et un dossier `assets` pour les images, les vidéos et les sons ; le fichier est un zip ordinaire. Tous les chemins sont relatifs : la présentation se déplace et se copie sans rien casser.
 
 ## Exemples
 

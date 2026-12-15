@@ -31,6 +31,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 WizardStyle=modern
+; the .evo files open with Evisto
+ChangesAssociations=yes
 SetupIconFile=..\icons\evisto.ico
 
 [Languages]
@@ -63,6 +65,12 @@ Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{group}\{#AppName}"; Filename: "{app}\evisto.exe"
 Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\evisto.exe"; Tasks: desktopicon
+
+[Registry]
+Root: HKA; Subkey: "Software\Classes\.evo"; ValueType: string; ValueName: ""; ValueData: "Evisto.Presentation"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Evisto.Presentation"; ValueType: string; ValueName: ""; ValueData: "Evisto"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Evisto.Presentation\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\evisto.exe,0"
+Root: HKA; Subkey: "Software\Classes\Evisto.Presentation\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\evisto.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\evisto.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
