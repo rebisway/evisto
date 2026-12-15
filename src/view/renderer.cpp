@@ -3,6 +3,7 @@
 #include "view/renderer.h"
 #include "view/path.h"
 #include "view/shapes.h"
+#include "common/logger.h"
 #include "imgui_md.h"
 #include <algorithm>
 #include <cfloat>
@@ -556,6 +557,9 @@ namespace view
 		case model::WidgetType::Media:
 			draw_media(dl, cam, lo, hi, static_cast<const model::MediaWidget&>(w));
 			break;
+		case model::WidgetType::Drawing:
+			draw_drawing(dl, cam, lo, hi, static_cast<const model::DrawingWidget&>(w), p);
+			break;
 		}
 	}
 
@@ -934,6 +938,137 @@ namespace view
 
 	// The cropped image is fitted into the frame (aspect kept), its corners moved by the perspective offsets, then rotated
 	// around the centre of the frame
+	const drawing::Drawing* Renderer::drawing(const std::string& path)
+	{
+		const auto it = _drawings.find(path);
+		if (it != _drawings.end())
+			return it->second.get();
+		auto d = std::make_unique<drawing::Drawing>();
+		std::string error;
+		if (!drawing::load(path, *d, error))
+		{
+			Logger::error("Drawing " + path + ": " + error);
+			d.reset();
+		}
+		return (_drawings[path] = std::move(d)).get();
+	}
+
+	// Part of a path at the scale of the screen: the points too close to the previous one are dropped. Long paths are drawn in
+	// pieces, the indices of a draw command being 16 bits wide.
+	static void stroke_contour(ImDrawList* dl, const std::vector<ImVec2>& points, bool closed, ImU32 color, float width, bool dashed)
+	{
+		static constexpr size_t piece = 4000;
+		if (dashed || points.size() <= piece)
+			return stroke_path(dl, points, closed, color, width, dashed ? model::ShapeWidget::Dash::Dashed : model::ShapeWidget::Dash::Solid);
+		for (size_t i = 0; i + 1 < points.size(); i += piece - 1)
+		{
+			std::vector<ImVec2> part(points.begin() + i, points.begin() + std::min(i + piece, points.size()));
+			if (closed && i + piece >= points.size())
+				part.push_back(points[0]);
+			stroke_path(dl, part, false, color, width);
+		}
+	}
+
+	void Renderer::draw_drawing(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::DrawingWidget& w,
+		const model::Presentation& p)
+	{
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const drawing::Drawing* d = w.file.empty() ? nullptr : drawing(p.path_of(w.file));
+		if (!d)
+		{
+			const ImU32 c = IM_COL32(150, 155, 170, 120);
+			dl->AddRect(a, b, c);
+			dl->AddLine(a, b, c);
+			dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), c);
+			return;
+		}
+		const double k = std::min((b.x - a.x) / d->width, (b.y - a.y) / d->height);
+		const double ox = (a.x + b.x - d->width * k) * 0.5, oy = (a.y + b.y - d->height * k) * 0.5;
+		auto place = [&](double x, double y) { return ImVec2((float)(ox + x * k), (float)(oy + y * k)); };
+		auto shown = [&](uint32_t c) {
+			if (w.tint & 0xFF)
+				return (themed(w.tint, 0xFFFFFFFF, 0x1E2230FF) & ~IM_COL32_A_MASK) | (ImU32)((c & 0xFF) * (w.tint & 0xFF) / 255) << IM_COL32_A_SHIFT;
+			// white of a technical drawing: the colour opposed to the background
+			return d->technical && c >> 8 == 0xFFFFFF ? themed(c, 0xFFFFFFFF, 0x1E2230FF) : to_imgui(c);
+		};
+		const ImVec2 clip0 = dl->GetClipRectMin(), clip1 = dl->GetClipRectMax();
+		const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
+		std::vector<ImVec2> points;
+		for (const drawing::Item& item : d->items)
+		{
+			if (item.is_label)
+			{
+				const drawing::Label& l = item.label;
+				const float px = (float)(l.size * k);
+				if (px < 2.0f)
+					continue;
+				const float glyph = std::min(px, max_glyph_px), f = px / glyph;
+				const ImVec2 at = place(l.position.x, l.position.y);
+				const float width = _fonts.text->CalcTextSizeA(glyph, FLT_MAX, 0.0f, l.text.c_str()).x;
+				const ImVec2 pos(at.x - width * l.anchor * 0.5f, at.y - _fonts.text->GetFontBaked(glyph)->Ascent);
+				const int first = dl->VtxBuffer.Size;
+				dl->PushClipRect(ImVec2(-1e7f, -1e7f), ImVec2(1e7f, 1e7f), false);
+				dl->AddText(_fonts.text, glyph, pos, shown(l.color), l.text.c_str());
+				dl->PopClipRect();
+				for (int i = first; i < dl->VtxBuffer.Size && f != 1.0f; i++)
+				{
+					ImVec2& v = dl->VtxBuffer[i].pos;
+					v = ImVec2(at.x + (v.x - at.x) * f, at.y + (v.y - at.y) * f);
+				}
+				if (l.angle != 0.0)
+					turn_vertices(dl, first, at, (float)l.angle * pi / 180.0f);
+				continue;
+			}
+			const drawing::Path& path = item.path;
+			const float width = (path.stroke & 0xFF) == 0 ? 0.0f : path.width > 0.0 ? (float)(path.width * k) : w.line_width * cam.scale();
+			const ImVec2 pa = place(path.lo.x, path.lo.y), pb = place(path.hi.x, path.hi.y);
+			const float margin = width * 0.5f + 1.0f;
+			if (pb.x + margin < clip0.x || pb.y + margin < clip0.y || pa.x - margin > clip1.x || pa.y - margin > clip1.y)
+				continue;
+			for (size_t i = 0; i < path.triangles.size();)
+			{
+				const int n = (int)std::min<size_t>(path.triangles.size() - i, 30000);
+				dl->PrimReserve(n, n);
+				const unsigned base = dl->_VtxCurrentIdx;
+				for (int j = 0; j < n; j++, i++)
+				{
+					const drawing::Vertex& v = path.triangles[i];
+					dl->PrimWriteVtx(place(v.x, v.y), uv, shown(v.color));
+					dl->PrimWriteIdx((ImDrawIdx)(base + j));
+				}
+			}
+			// the edge of the fill is softened by a thin line of its colour, unless a stroke covers it
+			const bool soften = !path.triangles.empty() && width < 1.5f && (path.fill.color & 0xFF) > 250;
+			if (width <= 0.0f && !soften)
+				continue;
+			for (const drawing::Contour& c : path.contours)
+			{
+				points.clear();
+				for (size_t i = 0; i < c.points.size(); i++)
+				{
+					const ImVec2 q = place(c.points[i].x, c.points[i].y);
+					if (points.empty() || i + 1 == c.points.size() || std::hypot(q.x - points.back().x, q.y - points.back().y) > 0.7f)
+						points.push_back(q);
+				}
+				if (soften && path.fill.kind == drawing::Paint::Kind::Solid)
+					stroke_contour(dl, points, true, shown(path.fill.color), 1.0f, false);
+				else if (soften)
+					for (size_t i = 0; i < points.size(); i++)
+					{
+						const ImVec2 q = points[i], r = points[(i + 1) % points.size()];
+						dl->AddLine(q, r, shown(path.fill.at({ ((q.x + r.x) * 0.5 - ox) / k, ((q.y + r.y) * 0.5 - oy) / k })), 1.0f);
+					}
+				if (width <= 0.0f)
+					continue;
+				// a line thinner than a pixel fades
+				ImU32 color = shown(path.stroke);
+				if (width < 1.0f)
+					color = (color & ~IM_COL32_A_MASK) | (ImU32)((color >> IM_COL32_A_SHIFT & 0xFF) * std::max(width, 0.3f)) << IM_COL32_A_SHIFT;
+				stroke_contour(dl, points, c.closed, color, std::max(width, 1.0f), path.dashed && width > 0.3f);
+			}
+		}
+	}
+
 	void Renderer::draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ImageWidget& img,
 		const model::Presentation& p, Textures& textures)
 	{

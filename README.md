@@ -19,7 +19,7 @@ There is no "next slide" in the usual sense. The arrow keys glide from a slide t
 
 **Create**
 - **Text sharp at any zoom**: Markdown with headings, lists, tables, quotes, links, floating images. Small details can hide in a corner and appear when you zoom in.
-- **Code** with its colours (10 languages), **images** cropped and put in perspective, **shapes** and freehand **drawing**.
+- **Code** with its colours (10 languages), **images** cropped and put in perspective, **shapes** freehand **drawing**, and **SVG** and **DXF** drawings imported with their colours.
 - **Video and sound** in the slides (Windows), played when their step comes.
 - **Templates** to start a talk, and **text styles** changed in one place for every text.
 - **Creation mode**: drag, resize and turn elements on the slides; undo, named history of changes, versions kept on disk, copy and paste between windows.

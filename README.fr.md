@@ -19,7 +19,7 @@ Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de 
 
 **Créer**
 - **Un texte net à tous les zooms** : Markdown avec titres, listes, tableaux, citations, liens, images flottantes. Des détails peuvent se cacher dans un coin et n'apparaître qu'au zoom.
-- Du **code** en couleurs (10 langages), des **images** recadrées et mises en perspective, des **formes** et le **dessin** à main levée.
+- Du **code** en couleurs (10 langages), des **images** recadrées et mises en perspective, des **formes** le **dessin** à main levée, et les dessins **SVG** et **DXF** importés avec leurs couleurs.
 - **Vidéo et son** dans les diapos (Windows), lus quand leur étape arrive.
 - Des **modèles** pour démarrer un exposé, et des **styles de texte** modifiés en un seul endroit.
 - **Mode création** : glisser, redimensionner et tourner les éléments sur les diapos ; annulation, historique nommé des modifications, versions gardées sur le disque, copier-coller entre fenêtres.

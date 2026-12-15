@@ -160,6 +160,7 @@ namespace ui
 		_archive = archive ? target : std::string();
 		media_clear();
 		_textures.clear();
+		_renderer.clear_drawings();
 		_fit_pending = true;
 		_slide = _widget = -1;
 		_links_trusted = _trust_choice = false;

@@ -63,6 +63,10 @@ add_executable(evisto
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
 	src/common/zip.cpp
+	src/drawing/drawing.cpp
+	src/drawing/dxf.cpp
+	src/drawing/svg.cpp
+	src/ui/app_drawing.cpp
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	third/implot/implot.cpp

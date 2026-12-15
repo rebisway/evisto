@@ -23,7 +23,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -189,6 +189,22 @@ namespace model
 		bool autoplay = true;						// plays when it becomes the active step, pauses when the talk moves on
 		bool loop = false;
 		float volume = 1.0f;						// 0..1
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A SVG or DXF file of the assets folder, sharp at any zoom (see drawing/drawing.h), fitted in the frame
+	class DrawingWidget : public Widget
+	{
+	public:
+		WidgetType type() const override { return WidgetType::Drawing; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<DrawingWidget>(*this); }
+
+		std::string file;							// relative to the folder of the presentation
+		uint32_t tint = 0;							// 0xRRGGBBAA, the only colour of the drawing; alpha 0 = its own colours
+		float line_width = 2.0f;					// of the lines without a width (DXF), slide units
 
 	protected:
 		void read(const json::Value& value) override;

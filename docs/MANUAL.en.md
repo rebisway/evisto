@@ -153,6 +153,17 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 
 **The pen** (button **Pen**, with its colour and width): in creation mode, draw freehand on a slide; each stroke becomes a *Drawing* curve that can be moved, resized, turned and recoloured like the others.
 
+### SVG or DXF drawing
+
+**+ SVG/DXF** copies a drawing into the assets and puts it on the slide as a single element, sharp at any zoom, with its colours.
+
+- **SVG**: paths, holes, gradients, transparency, simple style sheets, texts (in the font of Evisto). Ignored: clips, masks, filters, embedded images; a pattern becomes grey. A compressed SVG (`.svgz`) is not read.
+- **DXF** (text, not binary): lines, polylines, circles, arcs, ellipses, splines, hatches, texts, blocks and dimensions, with the colours and the dashes of the layers. White becomes dark in the light theme. Pattern hatches are shown as a veil.
+
+Properties: **One colour** replaces all those of the drawing (ticked at once for an all black drawing, which would not be seen on a dark slide); **Thin lines** is the width of the lines that have none in the file.
+
+**Split into shapes** replaces the drawing by free shapes and texts, which can be edited one by one (400 at most). Gradients become plain colours. These elements are not steps of the talk; tick *Step of the talk* for those that should be.
+
 ### Video and sound
 
 **+ Video/sound** copies a file into the assets (MP4, MOV, WMV, AVI, MKV, WebM, MP3, WAV, M4A, AAC, WMA, FLAC; what plays depends on the codecs of Windows). **Plays by itself** starts it when it becomes the active step and pauses it when the talk moves on; during the talk, a click on the active widget plays or pauses it. **Loop**, **Volume** and, in creation mode, **Playback** with a position slider. Windows only.

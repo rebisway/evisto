@@ -988,6 +988,7 @@ namespace ui
 		_archive.clear();
 		_editing = true;
 		_textures.clear();
+		_renderer.clear_drawings();
 		_fit_pending = true;
 		_slide = _widget = -1;
 		_links_trusted = _trust_choice = false;
@@ -1137,13 +1138,17 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Media; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Drawing; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));
 					touch();
 				}
 		}
+		else if (name == "import" && !arg.empty())
+			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, arg);
+		else if (name == "split")
+			split_drawing();
 		else if (name == "prefs")
 			_show_preferences = !_show_preferences;
 		else if (name == "properties")

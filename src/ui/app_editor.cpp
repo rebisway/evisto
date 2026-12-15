@@ -80,6 +80,7 @@ namespace ui
 		case model::WidgetType::Shape: return "WIDGET_SHAPE";
 		case model::WidgetType::Script: return "WIDGET_SCRIPT";
 		case model::WidgetType::Media: return "WIDGET_MEDIA";
+		case model::WidgetType::Drawing: return "WIDGET_DRAWING";
 		}
 		return "";
 	}
@@ -103,6 +104,7 @@ namespace ui
 		}
 		case model::WidgetType::Script: excerpt = static_cast<const model::ScriptWidget&>(widget).code; break;
 		case model::WidgetType::Media: excerpt = platform::file_name(static_cast<const model::MediaWidget&>(widget).file); break;
+		case model::WidgetType::Drawing: excerpt = platform::file_name(static_cast<const model::DrawingWidget&>(widget).file); break;
 		}
 		excerpt = excerpt.substr(0, excerpt.find('\n'));
 		if (excerpt.size() > 40)
@@ -302,6 +304,11 @@ namespace ui
 			add_widget(model::WidgetType::Media);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_MEDIA_TIP"));
+		if (ImGui::Button(TR("BTN_ADD_DRAWING")))
+			add_widget(model::WidgetType::Drawing);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_DRAWING_TIP"));
+		ImGui::SameLine();
 		// the pen: on, a drag on a slide draws
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
 		if (ImGui::Button(TR("BTN_PEN")))
@@ -477,6 +484,7 @@ namespace ui
 			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
 				touch();
 
+			bool split = false;
 			switch (widget->type())
 			{
 			case model::WidgetType::Text:
@@ -652,6 +660,37 @@ namespace ui
 			case model::WidgetType::Media:
 				media_properties(static_cast<model::MediaWidget&>(*widget));
 				break;
+			case model::WidgetType::Drawing:
+			{
+				auto& d = static_cast<model::DrawingWidget&>(*widget);
+				w::row(TR("PROP_FILE"));
+				ImGui::TextUnformatted(d.file.empty() ? "-" : d.file.c_str());
+				w::row("");
+				if (ImGui::Button(TR("BTN_CHOOSE")) && import_drawing(d))
+					touch();
+				w::row(TR("PROP_ONE_COLOR"));
+				bool one = (d.tint & 0xFF) != 0;
+				if (ImGui::Checkbox("##one_color", &one))
+					d.tint = one ? 0xFFFFFFFF : 0, touch();
+				if (one)
+				{
+					w::row(TR("PROP_COLOR"));
+					if (color_edit("##tint", d.tint))
+					{
+						d.tint |= 1;									// fully transparent would mean its own colours
+						touch();
+					}
+				}
+				w::row(TR("PROP_THIN_LINES"));
+				if (number("##line_width", d.line_width, 0.05f, 0.1, 100.0, "%.1f")) touch();
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_THIN_LINES_TIP"));
+				w::row("");
+				split = ImGui::Button(TR("BTN_SPLIT_DRAWING"), ImVec2(-FLT_MIN, 0.0f));
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("BTN_SPLIT_DRAWING_TIP"));
+				break;
+			}
 			case model::WidgetType::Code:
 			{
 				auto& c = static_cast<model::CodeWidget&>(*widget);
@@ -717,6 +756,8 @@ namespace ui
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
 			w::end_form();
+			if (split)
+				split_drawing();						// the widget is gone after that
 		}
 	}
 
@@ -781,7 +822,7 @@ namespace ui
 
 	// ---- Widgets ----
 
-	void App::add_widget(model::WidgetType type, model::ShapeWidget::Kind shape)
+	void App::add_widget(model::WidgetType type, model::ShapeWidget::Kind shape, const std::string& file)
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
 		{
@@ -809,6 +850,10 @@ namespace ui
 			f.h = tex.valid() ? f.w * tex.height / std::max(tex.width, 1) : f.w;
 			break;
 		}
+		case model::WidgetType::Drawing:
+			if (!import_drawing(static_cast<model::DrawingWidget&>(*widget), file))
+				return;
+			break;
 		case model::WidgetType::Code:
 			static_cast<model::CodeWidget&>(*widget).code = "// code";
 			f.w = d * 0.6f, f.h = d * 0.35f;

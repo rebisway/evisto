@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -46,6 +46,7 @@ namespace model
 		case WidgetType::Shape: return std::make_unique<ShapeWidget>();
 		case WidgetType::Script: return std::make_unique<ScriptWidget>();
 		case WidgetType::Media: return std::make_unique<MediaWidget>();
+		case WidgetType::Drawing: return std::make_unique<DrawingWidget>();
 		}
 		return nullptr;
 	}
@@ -288,5 +289,19 @@ namespace model
 	void MediaWidget::write(json::Value& value) const
 	{
 		value.set("file", file).set("autoplay", autoplay).set("loop", loop).set("volume", volume);
+	}
+
+	void DrawingWidget::read(const json::Value& value)
+	{
+		file = value.str("file");
+		tint = color_from_text(value.str("tint"), tint);
+		line_width = std::max((float)value.num("line_width", line_width), 0.0f);
+	}
+
+	void DrawingWidget::write(json::Value& value) const
+	{
+		value.set("file", file).set("line_width", line_width);
+		if (tint & 0xFF)
+			value.set("tint", color_to_text(tint));
 	}
 }

@@ -132,7 +132,8 @@ namespace ui
 		model::Widget* selected_widget();
 		// New widget of a type on the selected slide, centred; images ask for a file
 		// `shape`: the kind of a new shape widget
-		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle);
+		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle,
+			const std::string& file = "");
 		// Tools of the creation mode which draw a free shape on a slide: a drag of the pen, or a click for each point
 		enum class Tool { None, Pen, Polygon, Curve };
 		Tool _tool = Tool::None;
@@ -338,6 +339,11 @@ namespace ui
 		void media_properties(model::MediaWidget& m);
 		// Asks for a video or sound file and copies it into the assets; empty if cancelled or failed
 		std::string import_media();
+		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame
+		// takes its proportions; false if cancelled or failed
+		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
+		// Replaces the selected drawing by one shape or text for each of its parts
+		void split_drawing();
 		// Is there a newer version? Asked in the background, never during a test script (app_tools.cpp)
 	public:
 		void ask_for_updates();

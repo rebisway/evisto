@@ -153,6 +153,17 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 
 **Le crayon** (bouton **Crayon**, avec sa couleur et son épaisseur) : en mode création, dessinez à main levée sur une diapo ; chaque trait devient une courbe *Dessin* qui se déplace, se redimensionne, tourne et change de couleur comme les autres.
 
+### Dessin SVG ou DXF
+
+**+ SVG/DXF** copie un dessin dans les assets et le pose en un seul élément, net à tout zoom, avec ses couleurs.
+
+- **SVG** : tracés, trous, dégradés, transparences, feuilles de style simples, textes (dans la police d'Evisto). Ignorés : découpes, masques, filtres, images incorporées ; un motif devient gris. Un SVG compressé (`.svgz`) n'est pas lu.
+- **DXF** (texte, pas binaire) : lignes, polylignes, cercles, arcs, ellipses, splines, hachures, textes, blocs et cotes, avec les couleurs et les pointillés des calques. Le blanc devient sombre dans le thème clair. Les hachures à motif sont montrées par un voile.
+
+Propriétés : **Une seule couleur** remplace toutes celles du dessin (cochée d'office pour un dessin tout noir, invisible sur une diapo sombre) ; **Traits fins** donne l'épaisseur des traits qui n'en ont pas dans le fichier.
+
+**Séparer en formes** remplace le dessin par des formes libres et des textes, modifiables un par un (400 au plus). Les dégradés deviennent des couleurs unies. Ces éléments ne sont pas des étapes de l'exposé ; cochez *Étape de l'exposé* pour ceux qui doivent l'être.
+
 ### Vidéo et son
 
 **+ Vidéo/son** copie un fichier dans les assets (MP4, MOV, WMV, AVI, MKV, WebM, MP3, WAV, M4A, AAC, WMA, FLAC ; ce qui se lit dépend des codecs de Windows). **Lecture auto.** le lance quand il devient l'étape active et le met en pause quand l'exposé avance ; pendant l'exposé, un clic sur le widget actif lit ou met en pause. **En boucle**, **Volume** et, en mode création, **Lecture** avec un curseur de position. Windows seulement.

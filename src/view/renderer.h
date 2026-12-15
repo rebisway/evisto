@@ -8,6 +8,7 @@
 #define _RENDERER_H
 
 #include "imgui.h"
+#include "drawing/drawing.h"
 #include "model/presentation.h"
 #include "view/camera.h"
 #include "view/fonts.h"
@@ -15,6 +16,7 @@
 #include "view/textures.h"
 #include "view/layout.h"
 #include <functional>
+#include <memory>
 #include <string>
 #include <unordered_map>
 
@@ -48,6 +50,9 @@ namespace view
 		explicit Renderer(const Fonts& fonts) : _fonts(fonts) {}
 		// Gives the state of a media widget; without it, media widgets are drawn as their card
 		std::function<MediaView(const model::MediaWidget&)> media_view;
+		// Content of a SVG or DXF file (absolute path), read once; null when it cannot be
+		const drawing::Drawing* drawing(const std::string& path);
+		void clear_drawings() { _drawings.clear(); }
 		~Renderer();
 		Renderer(const Renderer&) = delete;
 		Renderer& operator=(const Renderer&) = delete;
@@ -102,6 +107,8 @@ namespace view
 			const model::Presentation& p, Textures& textures);
 		// Code with syntax colours, one line per source line, clipped to the frame
 		void draw_code(ImDrawList* dl, const Camera& cam, const model::CodeWidget& c, const ImVec2& world_min, const ImVec2& world_max);
+		void draw_drawing(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DrawingWidget& w,
+			const model::Presentation& p);
 		void draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::MediaWidget& m);
 		void draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ImageWidget& img,
 			const model::Presentation& p, Textures& textures);
@@ -131,6 +138,7 @@ namespace view
 			int tick = 0;							// draw call that used it last
 		};
 		std::unordered_map<const model::Widget*, Code> _code;
+		std::unordered_map<std::string, std::unique_ptr<drawing::Drawing>> _drawings;	// by path
 	};
 }
 
