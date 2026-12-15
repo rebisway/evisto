@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Spelling (Hunspell)
 
@@ -15,7 +15,7 @@ namespace platform = imgui_app::platform;
 // Folder of the data of the user
 static std::string data_path()
 {
-	return platform::data_folder("Rondo");
+	return platform::data_folder("Evisto");
 }
 
 Spell::Spell() {}

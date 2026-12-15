@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Presenter screen: a second window (another monitor when there is one) with the timer, the current and next positions
 // and the notes of the slide. Its keys move along the presentation as those of the main window do.

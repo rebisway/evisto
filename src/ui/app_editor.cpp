@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 

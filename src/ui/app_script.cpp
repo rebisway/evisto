@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Live scripts of the slides: each script widget large enough and upright on screen gets an ImGui window over its
 // panel, at the zoom of the camera, in which its Python code draws. Scripts run once allowed; their risks are read from

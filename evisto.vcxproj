@@ -7,7 +7,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <ProjectGuid>{B1E31474-795E-4BC3-8835-CDD509BEF285}</ProjectGuid>
-    <RootNamespace>rondo</RootNamespace>
+    <RootNamespace>evisto</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <!-- Libraries: in third\ when the repository is cloned with its submodules, else in the sibling folders -->
     <ImGuiAppDir Condition="Exists('$(ProjectDir)third\imgui-app\README.md')">$(ProjectDir)third\imgui-app</ImGuiAppDir>
@@ -34,14 +34,14 @@
   <PropertyGroup>
     <OutDir>$(SolutionDir)bin\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)build-vs\obj\$(Configuration)\</IntDir>
-    <TargetName>rondo</TargetName>
+    <TargetName>evisto</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;HUNSPELL_STATIC;RONDO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;HUNSPELL_STATIC;EVISTO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DisableSpecificWarnings>4244;4267;4996;4305</DisableSpecificWarnings>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -166,6 +166,6 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ItemGroup>
-    <ResourceCompile Include="rondo.rc" />
+    <ResourceCompile Include="evisto.rc" />
   </ItemGroup>
 </Project>

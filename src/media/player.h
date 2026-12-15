@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Playback of a video or sound file. Windows: Media Foundation (its media engine decodes, plays the sound and keeps the
 // clock); the frames are copied into an OpenGL texture. Other systems: not available yet (FFmpeg planned).

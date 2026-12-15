@@ -4,7 +4,7 @@
 
 In half an hour, this tutorial takes you from an empty slide to an animated plot that the audience can play with. Each step adds one idea. The full list of functions is in the [API reference](PYTHON-API.en.md); eleven finished scripts are in the presentation `samples/python-examples` (**File > Open**).
 
-You need Python 3.12 or later (python.org). The first start window of Rondo tells whether it was found.
+You need Python 3.12 or later (python.org). The first start window of Evisto tells whether it was found.
 
 ## 1. Add a script widget
 
@@ -24,7 +24,7 @@ def draw(ui):
     ui.text("Hello from Python!")
 ```
 
-`draw(ui)` is the only thing Rondo asks for. It is called at every frame (about 60 times a second) while the widget is on screen. Each call to a function of `ui` draws something now, under the previous one.
+`draw(ui)` is the only thing Evisto asks for. It is called at every frame (about 60 times a second) while the widget is on screen. Each call to a function of `ui` draws something now, under the previous one.
 
 Add a colour and a second line:
 
@@ -131,7 +131,7 @@ Three tools help to understand a script, in the **Test** section of its window (
 
 ## 8. Share it safely
 
-A script can do anything a program can do on a computer. When you open a presentation that holds scripts, Rondo keeps them disabled and shows them with what it finds risky: system modules, files, dynamic code. Your own scripts run without asking. To give a presentation to someone:
+A script can do anything a program can do on a computer. When you open a presentation that holds scripts, Evisto keeps them disabled and shows them with what it finds risky: system modules, files, dynamic code. Your own scripts run without asking. To give a presentation to someone:
 
 - use the modules of the safe list (`math`, `random`, `statistics`, `datetime`, `json`…): the review then shows *no risk found*;
 - tell them to tick *Always allow these scripts while they do not change*, so that they are asked only once.

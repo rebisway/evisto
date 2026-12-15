@@ -1,16 +1,16 @@
-# Release of Rondo for Windows: Release build of the Visual Studio solution, installer (Inno Setup) and portable zip.
+# Release of Evisto for Windows: Release build of the Visual Studio solution, installer (Inno Setup) and portable zip.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\release.ps1 [-SkipBuild]
-# Output: dist\Rondo-<version>-setup.exe and dist\Rondo-<version>-win64.zip; the version is read from src\common\version.h.
+# Output: dist\Evisto-<version>-setup.exe and dist\Evisto-<version>-win64.zip; the version is read from src\common\version.h.
 param([switch]$SkipBuild)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-$match = Select-String -Path 'src\common\version.h' -Pattern '#define RONDO_VERSION "([^"]+)"'
-if (-not $match) { throw 'RONDO_VERSION not found in src\common\version.h' }
+$match = Select-String -Path 'src\common\version.h' -Pattern '#define EVISTO_VERSION "([^"]+)"'
+if (-not $match) { throw 'EVISTO_VERSION not found in src\common\version.h' }
 $version = $match.Matches[0].Groups[1].Value
-Write-Host "== Rondo $version"
+Write-Host "== Evisto $version"
 
 # the libraries: submodules in third\, else the sibling folders
 foreach ($lib in 'imgui-app', 'imgui-widgets', 'grammar-engine') {
@@ -26,12 +26,12 @@ if (-not $SkipBuild) {
 	$msbuild = & $vswhere -all -prerelease -sort -find 'MSBuild\**\Bin\MSBuild.exe' | Where-Object { $_ -notmatch '\\arm64\\|\\amd64\\' } | Select-Object -First 1
 	if (-not $msbuild) { throw 'MSBuild not found' }
 	Write-Host '== Build (Release x64)'
-	& $msbuild rondo.sln /p:Configuration=Release /p:Platform=x64 /m /v:m /nologo
+	& $msbuild evisto.sln /p:Configuration=Release /p:Platform=x64 /m /v:m /nologo
 	if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE)" }
 }
 
 $bin = 'bin\Release'
-foreach ($item in 'rondo.exe', 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
+foreach ($item in 'evisto.exe', 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
 	if (-not (Test-Path "$bin\$item")) { throw "$bin\$item is missing" }
 }
 New-Item -ItemType Directory -Force dist | Out-Null
@@ -41,16 +41,16 @@ $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\I
 	Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 not found (ISCC.exe)' }
 Write-Host '== Installer'
-& $iscc /Q "/DAppVersion=$version" installer\rondo.iss
+& $iscc /Q "/DAppVersion=$version" installer\evisto.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
 
-# Portable zip: the files of the installer, in a folder Rondo-<version>; the data folder (preferences, log) is created at run time
+# Portable zip: the files of the installer, in a folder Evisto-<version>; the data folder (preferences, log) is created at run time
 Write-Host '== Zip'
-$name = "Rondo-$version"
-$stage = Join-Path $env:TEMP "rondo-release\$name"
+$name = "Evisto-$version"
+$stage = Join-Path $env:TEMP "evisto-release\$name"
 if (Test-Path (Split-Path $stage)) { Remove-Item -Recurse -Force (Split-Path $stage) }
 New-Item -ItemType Directory -Force $stage | Out-Null
-Copy-Item "$bin\rondo.exe", 'LICENSE' $stage
+Copy-Item "$bin\evisto.exe", 'LICENSE' $stage
 foreach ($dir in 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
 	Copy-Item -Recurse "$bin\$dir" "$stage\$dir"
 }

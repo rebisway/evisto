@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Icon of the windows and the About box
 
@@ -16,10 +16,10 @@ namespace ui
 {
 	static std::string icon_file(int size)
 	{
-		return platform::combine(platform::combine(platform::executable_folder(), "icons"), "rondo-" + std::to_string(size) + ".png");
+		return platform::combine(platform::combine(platform::executable_folder(), "icons"), "evisto-" + std::to_string(size) + ".png");
 	}
 
-	// On Windows the executable takes its icon from rondo.rc; the window needs its own, as on Linux
+	// On Windows the executable takes its icon from evisto.rc; the window needs its own, as on Linux
 	void App::set_icon(GLFWwindow* window)
 	{
 		std::vector<unsigned char*> pixels;
@@ -61,13 +61,13 @@ namespace ui
 		ImGui::BeginGroup();
 		ImGui::Spacing();
 		ImGui::PushFont(nullptr, base * 1.8f);
-		ImGui::TextUnformatted("Rondo");
+		ImGui::TextUnformatted("Evisto");
 		ImGui::PopFont();
-		ImGui::Text("%s", i18n::fmt(TR("ABOUT_VERSION"), RONDO_VERSION, __DATE__).c_str());
+		ImGui::Text("%s", i18n::fmt(TR("ABOUT_VERSION"), EVISTO_VERSION, __DATE__).c_str());
 		ImGui::EndGroup();
 		ImGui::Spacing();
 		ImGui::PushTextWrapPos(base * 30.0f);
-		ImGui::Text("\xC2\xA9 2026 %s - %s", RONDO_AUTHOR, RONDO_URL);
+		ImGui::Text("\xC2\xA9 2026 %s - %s", EVISTO_AUTHOR, EVISTO_URL);
 		ImGui::TextDisabled("%s", TR("ABOUT_LICENSE"));
 		ImGui::Separator();
 		ImGui::TextUnformatted(TR("ABOUT_COMPONENTS"));

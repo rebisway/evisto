@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fonts of the text widgets, loaded on first use. A name is a file of the fonts folder of the program ("DejaVuSans.ttf")
 // or of the assets of the presentation ("assets/title.otf").

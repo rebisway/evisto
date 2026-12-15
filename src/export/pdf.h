@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Minimal PDF writer: one image per page, each page the size of its image. The images are kept as JPEG
 // (DCTDecode), so the file is written without any other encoding.

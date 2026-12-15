@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Widgets: the pieces of a slide (text, image, code). A widget has a frame in slide units (origin at the top left
 // of the slide) and the properties of its type. Each type reads and writes its own JSON members.

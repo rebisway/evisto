@@ -1,8 +1,8 @@
-# Rondo
+# Evisto
 
 *Version française : [README.fr.md](README.fr.md).*
 
-**Rondo is a desktop presentation tool where your talk is one big picture: the slides sit on a wheel, a line, a grid or a table, and the camera flies and zooms from the whole talk down to a single sentence.**
+**Evisto is a desktop presentation tool where your talk is one big picture: the slides sit on a wheel, a line, a grid or a table, and the camera flies and zooms from the whole talk down to a single sentence.**
 
 There is no "next slide" in the usual sense. The arrow keys glide from a slide to each of its elements, then on to the next slide. Zoom out at any moment and the audience sees where they are in the story.
 
@@ -50,8 +50,8 @@ There is no "next slide" in the usual sense. The arrow keys glide from a slide t
 
 ## Quick start
 
-1. Run `rondo.exe`, or install it with `Rondo-<version>-setup.exe`. The first start asks for the language and tells whether Python was found.
-2. **Help > Examples > welcome**: a tour of Rondo, made with Rondo. The examples are installed in `samples` beside `rondo.exe`.
+1. Run `evisto.exe`, or install it with `Evisto-<version>-setup.exe`. The first start asks for the language and tells whether Python was found.
+2. **Help > Examples > welcome**: a tour of Evisto, made with Evisto. The examples are installed in `samples` beside `evisto.exe`.
 3. **Home** shows the whole talk, the **arrow keys** move along it, the **mouse wheel** zooms and a **drag** moves the view.
 4. **Ctrl+E** switches the creation mode, **Ctrl+P** opens the presenter screen.
 5. **File > New from a template** starts your own talk from an outline: talk, timeline, cards or sections.
@@ -80,26 +80,26 @@ A presentation is a folder: `presentation.json` and an `assets` folder for the i
 
 ## Build
 
-Rondo is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW and OpenGL 3. It is developed on Windows; the code is portable to Linux and macOS, which are not tested yet.
+Evisto is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW and OpenGL 3. It is developed on Windows; the code is portable to Linux and macOS, which are not tested yet.
 
-Clone it with its submodules, then build with Visual Studio (open `rondo.sln`) or with CMake:
+Clone it with its submodules, then build with Visual Studio (open `evisto.sln`) or with CMake:
 
 ```
-git clone --recursive https://github.com/rebisway/rondo.git
-cd rondo
+git clone --recursive https://github.com/rebisway/evisto.git
+cd evisto
 cmake -S . -B build
 cmake --build build --config Release
 ```
 
 Three libraries come as submodules in `third/`:
 
-| Submodule | What Rondo takes from it |
+| Submodule | What Evisto takes from it |
 | --- | --- |
 | [imgui-app](https://github.com/rebisway/imgui-app) | Window, main loop, fonts, test bridge, platform layer; it includes Dear ImGui 1.92.1 and GLFW |
 | [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Property forms, the Markdown renderer `imgui-md`, the text editor `imgui-prose` |
 | [grammar-engine](https://github.com/rebisway/grammar-engine) | The grammar checker, in Python |
 
-When a submodule is missing, the build takes the folder of the same name beside `rondo` (`../imgui-app`...), which is handy to work on a library and on Rondo at the same time. Hunspell, ImPlot and the Python headers are in `third/` too.
+When a submodule is missing, the build takes the folder of the same name beside `evisto` (`../imgui-app`...), which is handy to work on a library and on Evisto at the same time. Hunspell, ImPlot and the Python headers are in `third/` too.
 
 **Video and sound** use Media Foundation, part of Windows: nothing to install. On Linux and macOS, media elements show a card instead, until a player based on FFmpeg is added.
 
@@ -114,7 +114,7 @@ powershell -ExecutionPolicy Bypass -File tools\release.ps1
 The installer alone, after a Release build:
 
 ```
-iscc installer\rondo.iss
+iscc installer\evisto.iss
 ```
 
 ## Layout of the repository
@@ -139,6 +139,6 @@ iscc installer\rondo.iss
 
 ## License
 
-Rondo is free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). The third party components keep their own licenses: Dear ImGui, ImPlot, GLFW, md4c, stb (MIT, zlib, public domain), imgui-md, imgui-prose and grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), the headers of CPython (PSF license), the lexicon of Grammalecte (MPL 2.0), the fonts DejaVu and Roboto.
+Evisto is free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). The third party components keep their own licenses: Dear ImGui, ImPlot, GLFW, md4c, stb (MIT, zlib, public domain), imgui-md, imgui-prose and grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), the headers of CPython (PSF license), the lexicon of Grammalecte (MPL 2.0), the fonts DejaVu and Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)

@@ -1,6 +1,6 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Start: log, preferences, language, window. Usage: rondo [--script FILE] [FOLDER]
+// Start: log, preferences, language, window. Usage: evisto [--script FILE] [FOLDER]
 
 #include "analysis/pygrammar.h"
 #include "script/pyhost.h"
@@ -15,7 +15,7 @@ namespace platform = imgui_app::platform;
 
 int main(int argc, char** argv)
 {
-	const std::string data = platform::data_folder("Rondo");
+	const std::string data = platform::data_folder("Evisto");
 	Logger::start(platform::combine(data, "log.txt"));
 
 	ui::Preferences prefs;
@@ -24,7 +24,7 @@ int main(int argc, char** argv)
 	i18n::load(prefs.language);
 
 	imgui_app::Config config;
-	config.title = "Rondo";
+	config.title = "Evisto";
 	config.ini_file = platform::combine(data, "imgui.ini");
 	const std::string fonts = platform::combine(platform::executable_folder(), "fonts");
 	// "ui" for the interface; "text" and "mono" are drawn on the slides at any size (dynamic font sizes of ImGui 1.92)

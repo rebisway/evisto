@@ -1,7 +1,7 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Scripts of the slides: Python code that defines draw(ui), called at each frame while its widget is shown, inside an
-// ImGui window. `ui` is the module rondo_ui, whose functions draw at once (immediate mode): text, button, slider,
+// ImGui window. `ui` is the module evisto_ui, whose functions draw at once (immediate mode): text, button, slider,
 // checkbox, combo, input, progress, plot, same_line, separator, spacing, time. The globals of a script live as long
 // as its code does not change: they hold its state. print() writes to the log.
 

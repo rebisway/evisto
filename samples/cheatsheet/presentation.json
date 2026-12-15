@@ -41,7 +41,7 @@
 				{
 					"type": "code",
 					"frame": {"x": 80, "y": 220, "w": 1040, "h": 900},
-					"code": "s = \"Rondo\"\nlen(s)            # 5\ns.upper()         # \"RONDO\"\ns[1:3]            # \"on\"\nf\"{s} {2 + 2}\"     # \"Rondo 4\"\n\", \".join([\"a\", \"b\"])\n\"a,b\".split(\",\")",
+					"code": "s = \"Evisto\"\nlen(s)            # 6\ns.upper()         # \"EVISTO\"\ns[1:3]            # \"vi\"\nf\"{s} {2 + 2}\"     # \"Evisto 4\"\n\", \".join([\"a\", \"b\"])\n\"a,b\".split(\",\")",
 					"language": "python",
 					"size": 40
 				}

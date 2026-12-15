@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Is there a newer version? The address of the latest release of the project redirects to the page of its tag
 // (".../releases/tag/V1.3.0"): only this redirection is read. Nothing about the user nor the computer is sent.
@@ -12,7 +12,7 @@
 
 namespace update
 {
-	constexpr const char* latest_release = "https://github.com/rebisway/rondo/releases/latest";
+	constexpr const char* latest_release = "https://github.com/rebisway/evisto/releases/latest";
 
 	// "1.3.0" from the address of a tag, empty if the address is not the one of a version
 	std::string version_of(const std::string& address);

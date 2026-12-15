@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "script/pyhost.h"
 #include "script/python_api.h"
@@ -17,7 +17,7 @@ namespace fs = std::filesystem;
 
 namespace pyhost
 {
-#ifndef RONDO_PYTHON
+#ifndef EVISTO_PYTHON
 	bool initialize(std::string& error)
 	{
 		error = "Built without Python";
@@ -68,8 +68,8 @@ namespace pyhost
 	{
 		if (g_initialized)
 			return true;
-		if (std::getenv("RONDO_NO_PYTHON"))
-			return error = "Python is disabled (RONDO_NO_PYTHON)", false;
+		if (std::getenv("EVISTO_NO_PYTHON"))
+			return error = "Python is disabled (EVISTO_NO_PYTHON)", false;
 #ifdef _WIN32
 		const std::wstring folder = find_python_folder();
 		if (folder.empty())

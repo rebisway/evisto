@@ -13,9 +13,9 @@ Cette page s'adresse à qui écrit un **widget script** : du code Python, rangé
 | Python | 3.12 ou plus, installé sur l'ordinateur (python.org). Sans lui, le widget montre son panneau et une erreur |
 | Où vit le code | dans `presentation.json`, dans le widget (`"type": "script"`, `"code"`) ; il s'édite dans le champ **Code** de la fenêtre du widget, en mode création |
 | Point d'entrée | le code définit une fonction `draw(ui)` |
-| `ui` | le module `rondo_ui`, aussi disponible sous le nom global `ui` |
+| `ui` | le module `evisto_ui`, aussi disponible sous le nom global `ui` |
 | Taille du texte | le champ **Taille** du widget (unités de diapo) : contrôles et textes suivent cette taille et le zoom |
-| Sortie | `print()` écrit dans le journal de Rondo (**Affichage > Journal**, Ctrl+L), précédé de la diapo et de l'élément |
+| Sortie | `print()` écrit dans le journal d'Evisto (**Affichage > Journal**, Ctrl+L), précédé de la diapo et de l'élément |
 | Erreurs | affichées en rouge dans le widget, avec la trace Python ; écrites aussi une fois dans le journal |
 | Encodage | les chaînes sont en UTF-8 |
 | Couleurs | chaînes `"#RRGGBB"`, par exemple `"#FFC84A"` |
@@ -23,7 +23,7 @@ Cette page s'adresse à qui écrit un **widget script** : du code Python, rangé
 ### Qui appelle qui
 
 ```
-Rondo (C++)  ->  votre code (une fois)  ->  draw(ui) à chaque image  ->  ui.* (ImGui, dessiné aussitôt)
+Evisto (C++)  ->  votre code (une fois)  ->  draw(ui) à chaque image  ->  ui.* (ImGui, dessiné aussitôt)
 ```
 
 Les fonctions de `ui` travaillent en **mode immédiat** : chaque appel dessine son contrôle tout de suite, dans l'ordre, de haut en bas, et renvoie la valeur que l'utilisateur y a laissée. Il n'y a ni objet à créer ni fonction de rappel à enregistrer ; l'état vit dans vos propres variables.
@@ -201,7 +201,7 @@ Un camembert, complet à lui seul (sans `begin_chart`), avec sa légende à droi
 
 ### `ui.time() -> float`
 
-Secondes d'animation du script. Le compte part du premier script dessiné depuis le lancement de Rondo, et il est figé tant que le script est en pause (section 6). Servez-vous-en pour animer.
+Secondes d'animation du script. Le compte part du premier script dessiné depuis le lancement d'Evisto, et il est figé tant que le script est en pause (section 6). Servez-vous-en pour animer.
 
 ### `ui.log(*values)` et `print(*values)`
 
@@ -209,7 +209,7 @@ Secondes d'animation du script. Le compte part du premier script dessiné depuis
 
 ## 5. Sécurité
 
-Un script est un programme Python : une fois autorisé, **il s'exécute avec vos droits** et peut lire, modifier ou effacer vos fichiers, ou accéder au réseau. C'est pourquoi Rondo n'exécute jamais les scripts d'une présentation que vous ouvrez avant que vous ne les autorisiez.
+Un script est un programme Python : une fois autorisé, **il s'exécute avec vos droits** et peut lire, modifier ou effacer vos fichiers, ou accéder au réseau. C'est pourquoi Evisto n'exécute jamais les scripts d'une présentation que vous ouvrez avant que vous ne les autorisiez.
 
 - **À l'ouverture.** Quand une présentation contient des scripts, ils restent désactivés et la fenêtre **Scripts Python** s'ouvre. Elle liste chaque script avec ses risques et son code. Choisissez **Autoriser les scripts** ou **Laisser désactivés**. La fenêtre se rouvre par **Édition > Scripts Python…**.
 - **Confiance durable.** La case *Toujours autoriser ces scripts tant qu'ils ne changent pas* garde l'empreinte SHA-256 des scripts dans vos préférences. La fois suivante, ils s'exécutent aussitôt, tant que pas un caractère d'aucun script n'a changé. **Préférences > Scripts de confiance** liste ces empreintes et permet de les retirer.

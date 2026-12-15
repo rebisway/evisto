@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Camera over the world of the slides: a world point at the centre of the screen, a scale (pixels per world unit) and an
 // angle (the world turns on screen around the centre of the viewport).

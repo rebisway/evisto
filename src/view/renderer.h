@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Draws the wheel: title at the centre, slides and their widgets, through the camera. Text is laid out in world units
 // (its line breaks do not depend on the zoom) and drawn at the size it has on screen.

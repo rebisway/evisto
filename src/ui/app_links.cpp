@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Links of the widgets: Alt+click opens a URL, opens a file or runs a command; tooltips of the widgets.
 // A file or a command comes from the presentation, which may come from someone else: it is confirmed first, once per opening.

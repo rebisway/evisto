@@ -1,8 +1,8 @@
-# Rondo user manual
+# Evisto user manual
 
 *Version française : [MANUAL.fr.md](MANUAL.fr.md).*
 
-Rondo is a presentation tool where the whole talk is one picture: the slides sit on a wheel (or another layout), and the camera flies and zooms from the whole talk down to a single sentence. This manual describes every function. Scripts have their own pages: the [tutorial](SCRIPT-TUTORIAL.en.md) and the [API reference](PYTHON-API.en.md).
+Evisto is a presentation tool where the whole talk is one picture: the slides sit on a wheel (or another layout), and the camera flies and zooms from the whole talk down to a single sentence. This manual describes every function. Scripts have their own pages: the [tutorial](SCRIPT-TUTORIAL.en.md) and the [API reference](PYTHON-API.en.md).
 
 ## Contents
 
@@ -25,11 +25,11 @@ Rondo is a presentation tool where the whole talk is one picture: the slides sit
 
 ## 1. Getting started
 
-**Install.** Run `Rondo-<version>-setup.exe`, or unzip the portable archive anywhere and run `rondo.exe`.
+**Install.** Run `Evisto-<version>-setup.exe`, or unzip the portable archive anywhere and run `evisto.exe`.
 
 **First start.** A window asks for the language of the interface, says whether Python 3.12 or later was found (needed by the scripts of the slides and the advanced grammar checker; a button leads to python.org when it is missing), and whether the last presentation opens at start.
 
-**The demo.** **Help > Examples > welcome** (or **File > Open** and the folder `samples/welcome` beside `rondo.exe`): a tour of Rondo, made with Rondo, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds eleven live scripts.
+**The demo.** **Help > Examples > welcome** (or **File > Open** and the folder `samples/welcome` beside `evisto.exe`): a tour of Evisto, made with Evisto, with an example of each function. The other folders of `samples` show the other layouts: `timeline` (line), `roadmap` (S path), `cheatsheet` (grid), `trip` (free, no slide shape); `python-examples` holds eleven live scripts.
 
 **A presentation is a folder**: `presentation.json` (the text, the slides, the widgets) and `assets/` (the images). Every path inside is relative: move, copy or zip the folder as you like.
 
@@ -39,7 +39,7 @@ Rondo is a presentation tool where the whole talk is one picture: the slides sit
 - **Bar of icons** (View > Bar of icons): new, open, save, undo, redo, creation mode, overview, previous, next, zoom out, zoom in, presenter screen, theme (moon, half disc, sun: a click goes to the next theme), log, preferences. Each icon gives its key in its tooltip.
 - **The view**: the presentation itself, on the background colour of the preferences.
 - **Panel of the creation mode** on the left (Ctrl+E), and the **widget window** for the selected widget.
-- **Log** (Ctrl+L): messages of Rondo, of the scripts and errors. The arrow on its right docks it at the bottom of the window or frees it as a window; its top edge resizes the docked panel. **Clear**, a filter, and *Errors and warnings only*.
+- **Log** (Ctrl+L): messages of Evisto, of the scripts and errors. The arrow on its right docks it at the bottom of the window or frees it as a window; its top edge resizes the docked panel. **Clear**, a filter, and *Errors and warnings only*.
 - **Status line** at the bottom left: the result of the last action.
 
 ## 3. Giving a talk
@@ -65,7 +65,7 @@ The **focused widget stands out**: the rest of the talk fades behind a veil, the
 
 **Ctrl+E**, the pencil icon or **Edit > Creation mode**. A new presentation opens in this mode.
 
-**Templates.** **File > New from a template** starts from a ready outline, in the language of the interface: *Talk* (wheel), *Timeline* (line), *Cards* (grid), *Sections* (S path). The result is a new, unsaved presentation. A template is a folder of `templates` beside `rondo.exe` holding a `presentation.json`, where `{{KEY}}` is replaced by the translation of the key: add your own folders there.
+**Templates.** **File > New from a template** starts from a ready outline, in the language of the interface: *Talk* (wheel), *Timeline* (line), *Cards* (grid), *Sections* (S path). The result is a new, unsaved presentation. A template is a folder of `templates` beside `evisto.exe` holding a `presentation.json`, where `{{KEY}}` is replaced by the translation of the key: add your own folders there.
 
 The **panel** on the left holds:
 
@@ -175,13 +175,13 @@ Pages are 1920×1080 pictures (widescreen). The text of the PDF is not selectabl
 **Ctrl+H** or **Edit > History** opens a window with two tabs.
 
 - **Changes**: every change of this session, named after what it changed (*Slide 3: element added*, *Properties of the presentation*…). A click on a step goes back to it; the later steps stay within reach until something else changes.
-- **Versions**: copies of the presentation kept on disk, outside its folder: at each save, every two minutes of changes, at each opening (which catches a change made outside Rondo) and before each restore; the 100 latest are kept. Choose a version to see what restoring it would change, then **Restore this version**. A restore is itself a change: Ctrl+Z undoes it.
+- **Versions**: copies of the presentation kept on disk, outside its folder: at each save, every two minutes of changes, at each opening (which catches a change made outside Evisto) and before each restore; the 100 latest are kept. Choose a version to see what restoring it would change, then **Restore this version**. A restore is itself a change: Ctrl+Z undoes it.
 
 ## 12. Copy and paste
 
 In creation mode, **Ctrl+C**, **Ctrl+X** and **Ctrl+V** (or the Edit menu) copy, cut and paste the selected widget, or the selected slide when no widget is selected. A widget is pasted into the selected slide, a slide after the selected one.
 
-The clipboard is the one of the system: copy in one window of Rondo and paste in another. The images used by the pasted content are copied into the assets of the target presentation (which must be saved). A script pasted from another presentation disables the scripts until you review them.
+The clipboard is the one of the system: copy in one window of Evisto and paste in another. The images used by the pasted content are copied into the assets of the target presentation (which must be saved). A script pasted from another presentation disables the scripts until you review them.
 
 ## 13. Python scripts
 
@@ -207,7 +207,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Slide click threshold | below this diameter on screen, a click frames the slide whole; above, it frames the widget |
 | Theme | dark, medium, light |
 | Margin around the framing | space left around a framed slide or widget |
-| Reopen the last presentation at start | when Rondo starts without a folder |
+| Reopen the last presentation at start | when Evisto starts without a folder |
 | Presenter screen | opens with each presentation |
 | Spelling check, Grammar check | the underlines of the text fields |
 | Ignored grammar rules | restores the rules turned off from a menu |
@@ -218,9 +218,9 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Where | What |
 |---|---|
 | folder of the presentation | `presentation.json`, `assets/` |
-| `data/` beside `rondo.exe` | `preferences.json`, `log.txt`, `history/` (the versions, one folder per presentation), `grammar/` (languages added to the grammar engine) |
-| `lang/` beside `rondo.exe` | the languages of the interface: one `code.txt` file each, see [LANGUAGES.md](LANGUAGES.md) |
-| `fonts/` beside `rondo.exe` | the fonts offered to the text widgets |
+| `data/` beside `evisto.exe` | `preferences.json`, `log.txt`, `history/` (the versions, one folder per presentation), `grammar/` (languages added to the grammar engine) |
+| `lang/` beside `evisto.exe` | the languages of the interface: one `code.txt` file each, see [LANGUAGES.md](LANGUAGES.md) |
+| `fonts/` beside `evisto.exe` | the fonts offered to the text widgets |
 
 ## 16. Keys
 

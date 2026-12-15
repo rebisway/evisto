@@ -1,8 +1,8 @@
-# Mode d'emploi de Rondo
+# Mode d'emploi d'Evisto
 
 *English version: [MANUAL.en.md](MANUAL.en.md).*
 
-Rondo est un outil de présentation où tout l'exposé forme une seule image : les diapos sont posées sur une roue (ou une autre mise en page), et la caméra vole et zoome de l'exposé entier jusqu'à une seule phrase. Ce mode d'emploi décrit chaque fonction. Les scripts ont leurs propres pages : le [tutoriel](SCRIPT-TUTORIAL.fr.md) et la [référence de l'API](PYTHON-API.fr.md).
+Evisto est un outil de présentation où tout l'exposé forme une seule image : les diapos sont posées sur une roue (ou une autre mise en page), et la caméra vole et zoome de l'exposé entier jusqu'à une seule phrase. Ce mode d'emploi décrit chaque fonction. Les scripts ont leurs propres pages : le [tutoriel](SCRIPT-TUTORIAL.fr.md) et la [référence de l'API](PYTHON-API.fr.md).
 
 ## Sommaire
 
@@ -25,11 +25,11 @@ Rondo est un outil de présentation où tout l'exposé forme une seule image : l
 
 ## 1. Premiers pas
 
-**Installer.** Lancez `Rondo-<version>-setup.exe`, ou décompressez l'archive portable où vous voulez et lancez `rondo.exe`.
+**Installer.** Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable où vous voulez et lancez `evisto.exe`.
 
 **Premier démarrage.** Une fenêtre demande la langue de l'interface, indique si Python 3.12 ou plus a été trouvé (il sert aux scripts des diapos et au correcteur grammatical avancé ; un bouton mène à python.org s'il manque), et si la dernière présentation s'ouvre au démarrage.
 
-**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir** et le dossier `samples/welcome` à côté de `rondo.exe`) : une visite de Rondo, faite avec Rondo, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient onze scripts en direct.
+**La démo.** **Aide > Exemples > welcome** (ou **Fichier > Ouvrir** et le dossier `samples/welcome` à côté de `evisto.exe`) : une visite d'Evisto, faite avec Evisto, avec un exemple de chaque fonction. Les autres dossiers de `samples` montrent les autres mises en page : `timeline` (frise), `roadmap` (chemin en S), `cheatsheet` (grille), `trip` (libre, sans forme de diapo) ; `python-examples` contient onze scripts en direct.
 
 **Une présentation est un dossier** : `presentation.json` (le texte, les diapos, les widgets) et `assets/` (les images). Tous les chemins y sont relatifs : déplacez, copiez ou compressez le dossier à votre guise.
 
@@ -39,7 +39,7 @@ Rondo est un outil de présentation où tout l'exposé forme une seule image : l
 - **Barre d'icônes** (Affichage > Barre d'icônes) : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, précédent, suivant, zoom arrière, zoom avant, écran présentateur, thème (lune, demi-disque, soleil : un clic passe au thème suivant), journal, préférences. Chaque icône donne son raccourci dans son infobulle.
 - **La vue** : la présentation elle-même, sur la couleur de fond des préférences.
 - **Le panneau du mode création** à gauche (Ctrl+E), et la **fenêtre du widget** sélectionné.
-- **Le journal** (Ctrl+L) : messages de Rondo, des scripts et erreurs. La flèche à sa droite l'ancre en bas de la fenêtre ou le libère en fenêtre ; son bord haut redimensionne le panneau ancré. **Effacer**, un filtre, et *Erreurs et avertissements seulement*.
+- **Le journal** (Ctrl+L) : messages d'Evisto, des scripts et erreurs. La flèche à sa droite l'ancre en bas de la fenêtre ou le libère en fenêtre ; son bord haut redimensionne le panneau ancré. **Effacer**, un filtre, et *Erreurs et avertissements seulement*.
 - **La ligne d'état** en bas à gauche : le résultat de la dernière action.
 
 ## 3. Présenter
@@ -65,7 +65,7 @@ Le **widget actif est mis en valeur** : le reste de l'exposé s'efface derrière
 
 **Ctrl+E**, l'icône crayon ou **Édition > Mode création**. Une nouvelle présentation s'ouvre dans ce mode.
 
-**Modèles.** **Fichier > Nouveau depuis un modèle** part d'un plan tout prêt, dans la langue de l'interface : *Exposé* (roue), *Chronologie* (ligne), *Fiches* (grille), *Sections* (chemin en S). Le résultat est une nouvelle présentation non enregistrée. Un modèle est un dossier de `templates` à côté de `rondo.exe` contenant un `presentation.json`, où `{{CLE}}` est remplacé par la traduction de la clé : ajoutez-y les vôtres.
+**Modèles.** **Fichier > Nouveau depuis un modèle** part d'un plan tout prêt, dans la langue de l'interface : *Exposé* (roue), *Chronologie* (ligne), *Fiches* (grille), *Sections* (chemin en S). Le résultat est une nouvelle présentation non enregistrée. Un modèle est un dossier de `templates` à côté de `evisto.exe` contenant un `presentation.json`, où `{{CLE}}` est remplacé par la traduction de la clé : ajoutez-y les vôtres.
 
 Le **panneau** de gauche contient :
 
@@ -175,13 +175,13 @@ Les pages sont des images de 1920×1080 (format large). Le texte du PDF n'est pa
 **Ctrl+H** ou **Édition > Historique** ouvre une fenêtre à deux onglets.
 
 - **Modifications** : chaque changement de la session, nommé d'après ce qu'il a changé (*Diapo 3 : ajout, Texte*, *Propriétés de la présentation*…). Un clic sur une étape y ramène ; les étapes suivantes restent accessibles tant que rien d'autre ne change.
-- **Versions** : des copies de la présentation gardées sur le disque, hors de son dossier : à chaque enregistrement, toutes les deux minutes de modifications, à chaque ouverture (ce qui capte un changement fait hors de Rondo) et avant chaque restauration ; les 100 dernières sont gardées. Choisissez une version pour voir ce que sa restauration changerait, puis **Restaurer cette version**. Une restauration est elle-même une modification : Ctrl+Z l'annule.
+- **Versions** : des copies de la présentation gardées sur le disque, hors de son dossier : à chaque enregistrement, toutes les deux minutes de modifications, à chaque ouverture (ce qui capte un changement fait hors d'Evisto) et avant chaque restauration ; les 100 dernières sont gardées. Choisissez une version pour voir ce que sa restauration changerait, puis **Restaurer cette version**. Une restauration est elle-même une modification : Ctrl+Z l'annule.
 
 ## 12. Copier-coller
 
 En mode création, **Ctrl+C**, **Ctrl+X** et **Ctrl+V** (ou le menu Édition) copient, coupent et collent le widget sélectionné, ou la diapo sélectionnée quand aucun widget ne l'est. Un widget se colle dans la diapo sélectionnée, une diapo après la diapo sélectionnée.
 
-Le presse-papiers est celui du système : copiez dans une fenêtre de Rondo et collez dans une autre. Les images utilisées par le contenu collé sont copiées dans les assets de la présentation cible (qui doit être enregistrée). Un script collé depuis une autre présentation désactive les scripts jusqu'à leur examen.
+Le presse-papiers est celui du système : copiez dans une fenêtre d'Evisto et collez dans une autre. Les images utilisées par le contenu collé sont copiées dans les assets de la présentation cible (qui doit être enregistrée). Un script collé depuis une autre présentation désactive les scripts jusqu'à leur examen.
 
 ## 13. Scripts Python
 
@@ -207,7 +207,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Seuil de clic sur une diapo | sous ce diamètre à l'écran, un clic cadre la diapo entière ; au-dessus, il cadre le widget |
 | Thème | sombre, intermédiaire, clair |
 | Marge autour du cadrage | espace laissé autour d'une diapo ou d'un widget cadré |
-| Rouvrir la dernière présentation au démarrage | quand Rondo démarre sans dossier |
+| Rouvrir la dernière présentation au démarrage | quand Evisto démarre sans dossier |
 | Écran présentateur | s'ouvre avec chaque présentation |
 | Correction orthographique, grammaticale | les soulignements des champs de texte |
 | Règles de grammaire ignorées | rétablit les règles désactivées depuis un menu |
@@ -218,9 +218,9 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Où | Quoi |
 |---|---|
 | dossier de la présentation | `presentation.json`, `assets/` |
-| `data/` à côté de `rondo.exe` | `preferences.json`, `log.txt`, `history/` (les versions, un dossier par présentation), `grammar/` (langues ajoutées au moteur de grammaire) |
-| `lang/` à côté de `rondo.exe` | les langues de l'interface : un fichier `code.txt` chacune, voir [LANGUAGES.md](LANGUAGES.md) |
-| `fonts/` à côté de `rondo.exe` | les polices proposées aux widgets texte |
+| `data/` à côté de `evisto.exe` | `preferences.json`, `log.txt`, `history/` (les versions, un dossier par présentation), `grammar/` (langues ajoutées au moteur de grammaire) |
+| `lang/` à côté de `evisto.exe` | les langues de l'interface : un fichier `code.txt` chacune, voir [LANGUAGES.md](LANGUAGES.md) |
+| `fonts/` à côté de `evisto.exe` | les polices proposées aux widgets texte |
 
 ## 16. Raccourcis
 

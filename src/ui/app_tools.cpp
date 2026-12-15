@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Bar of icons under the menu bar, and the window of the log
 
@@ -304,13 +304,13 @@ namespace ui
 		// without a network nothing is shown: the log tells why
 		if (version.empty())
 			Logger::log("Update check: " + error);
-		else if (update::newer(version, RONDO_VERSION))
+		else if (update::newer(version, EVISTO_VERSION))
 		{
 			_new_version = version;
 			Logger::log("Update check: version " + version + " is available");
 		}
 		else
-			Logger::log(std::string("Update check: version ") + RONDO_VERSION + " is up to date (latest release " + version + ")");
+			Logger::log(std::string("Update check: version ") + EVISTO_VERSION + " is up to date (latest release " + version + ")");
 	}
 
 	void App::new_version_window()
@@ -324,7 +324,7 @@ namespace ui
 			| ImGuiWindowFlags_NoSavedSettings))
 		{
 			ImGui::Text("%s %s", TR("UPDATE_AVAILABLE"), _new_version.c_str());
-			ImGui::Text("%s %s", TR("UPDATE_CURRENT"), RONDO_VERSION);
+			ImGui::Text("%s %s", TR("UPDATE_CURRENT"), EVISTO_VERSION);
 			ImGui::Spacing();
 			if (ImGui::Button(TR("UPDATE_DOWNLOAD")))
 			{

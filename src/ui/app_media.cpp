@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Media widgets: one player per widget, opened when the widget is seen large enough, closed when it has not been seen
 // for a while. During the talk a media widget plays while it is the active step.

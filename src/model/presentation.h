@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // A presentation is a folder: presentation.json (title, slides, widgets) and assets/ (images and other files,
 // referenced by paths relative to the folder, so the folder can be moved or copied).

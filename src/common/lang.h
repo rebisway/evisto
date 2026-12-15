@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // String resources of a language. A language file (lang/<code>.txt) holds one KEY=value per line;
 // escapes \n, \t and \\ are decoded. The key "@lang" is the name of the language written in that language.

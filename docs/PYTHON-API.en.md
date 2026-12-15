@@ -13,9 +13,9 @@ This is the reference for anyone who writes a **script widget**: Python code, st
 | Python | 3.12 or later, installed on the computer (python.org). Without it, the widget shows its panel and an error |
 | Where the code lives | in `presentation.json`, in the widget (`"type": "script"`, `"code"`); edited in the **Code** field of the widget window, in creation mode |
 | Entry point | the code defines a function `draw(ui)` |
-| `ui` | the module `rondo_ui`, also available as the global name `ui` |
+| `ui` | the module `evisto_ui`, also available as the global name `ui` |
 | Text size | the **Size** field of the widget (slide units): every control and text scales with it and with the zoom |
-| Output | `print()` writes to the log of Rondo (**View > Log**, Ctrl+L), prefixed by the slide and the element |
+| Output | `print()` writes to the log of Evisto (**View > Log**, Ctrl+L), prefixed by the slide and the element |
 | Errors | shown in red inside the widget, with the Python traceback; also written once to the log |
 | Encoding | strings are UTF-8 |
 | Colours | `"#RRGGBB"` strings, for example `"#FFC84A"` |
@@ -23,7 +23,7 @@ This is the reference for anyone who writes a **script widget**: Python code, st
 ### Who calls whom
 
 ```
-Rondo (C++)  ->  your code (once)  ->  draw(ui) at each frame  ->  ui.* (ImGui, drawn at once)
+Evisto (C++)  ->  your code (once)  ->  draw(ui) at each frame  ->  ui.* (ImGui, drawn at once)
 ```
 
 The functions of `ui` work in **immediate mode**: each call draws its control now, in order, from top to bottom, and returns the value the user left in it. There are no objects to create or callbacks to register; the state lives in your own variables.
@@ -201,7 +201,7 @@ A pie chart, complete by itself (no `begin_chart`), with its legend on the right
 
 ### `ui.time() -> float`
 
-Seconds of animation of the script. It counts from the first script drawn since Rondo started, and it is frozen while the script is paused (section 6). Use it to animate.
+Seconds of animation of the script. It counts from the first script drawn since Evisto started, and it is frozen while the script is paused (section 6). Use it to animate.
 
 ### `ui.log(*values)` and `print(*values)`
 
@@ -209,7 +209,7 @@ Writes the values, separated by spaces, as one line of the log. `print` is `ui.l
 
 ## 5. Security
 
-A script is a Python program: once allowed, **it runs with your rights** and can read, change or delete your files, or use the network. Rondo therefore never runs the scripts of a presentation you open until you allow them.
+A script is a Python program: once allowed, **it runs with your rights** and can read, change or delete your files, or use the network. Evisto therefore never runs the scripts of a presentation you open until you allow them.
 
 - **On opening.** When a presentation contains scripts, they stay disabled and the **Python scripts** window opens. It lists each script with its risks and its code. Choose **Allow the scripts** or **Keep them disabled**. The window can be opened again from **Edit > Python scripts…**.
 - **Trust for good.** The box *Always allow these scripts while they do not change* keeps the SHA-256 hash of the scripts in your preferences. The next time, they run at once, as long as not one character of any script has changed. **Preferences > Trusted scripts** lists these hashes and revokes them.

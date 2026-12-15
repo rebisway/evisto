@@ -4,7 +4,7 @@
 
 En une demi-heure, ce tutoriel mène d'une diapo vide à une courbe animée que le public peut manipuler. Chaque étape ajoute une idée. La liste complète des fonctions est dans la [référence de l'API](PYTHON-API.fr.md) ; onze scripts achevés sont dans la présentation `samples/python-examples` (**Fichier > Ouvrir**).
 
-Il faut Python 3.12 ou plus (python.org). La fenêtre du premier démarrage de Rondo indique s'il a été trouvé.
+Il faut Python 3.12 ou plus (python.org). La fenêtre du premier démarrage d'Evisto indique s'il a été trouvé.
 
 ## 1. Ajouter un widget script
 
@@ -24,7 +24,7 @@ def draw(ui):
     ui.text("Bonjour depuis Python !")
 ```
 
-`draw(ui)` est la seule chose que Rondo demande. Elle est appelée à chaque image (environ 60 fois par seconde) tant que le widget est à l'écran. Chaque appel à une fonction de `ui` dessine quelque chose tout de suite, sous le précédent.
+`draw(ui)` est la seule chose qu'Evisto demande. Elle est appelée à chaque image (environ 60 fois par seconde) tant que le widget est à l'écran. Chaque appel à une fonction de `ui` dessine quelque chose tout de suite, sous le précédent.
 
 Ajoutez une couleur et une deuxième ligne :
 
@@ -131,7 +131,7 @@ Trois outils aident à comprendre un script, dans la section **Test** de sa fen�
 
 ## 8. Partager sans risque
 
-Un script peut faire tout ce qu'un programme peut faire sur un ordinateur. Quand vous ouvrez une présentation qui contient des scripts, Rondo les garde désactivés et les montre avec ce qu'il juge risqué : modules système, fichiers, code dynamique. Vos propres scripts s'exécutent sans question. Pour donner une présentation à quelqu'un :
+Un script peut faire tout ce qu'un programme peut faire sur un ordinateur. Quand vous ouvrez une présentation qui contient des scripts, Evisto les garde désactivés et les montre avec ce qu'il juge risqué : modules système, fichiers, code dynamique. Vos propres scripts s'exécutent sans question. Pour donner une présentation à quelqu'un :
 
 - servez-vous des modules de la liste sûre (`math`, `random`, `statistics`, `datetime`, `json`…) : l'examen affiche alors *aucun risque repéré* ;
 - dites-lui de cocher *Toujours autoriser ces scripts tant qu'ils ne changent pas*, pour qu'on ne lui pose la question qu'une fois.

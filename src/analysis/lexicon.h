@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Lexicon of the grammar checker: every inflected form of a language with its analyses, as Universal Dependencies features
 // (part of speech, gender, number, person, verb form). The file is made by tools/build_lexicon.py from the lexicon of Grammalecte (MPL 2.0).

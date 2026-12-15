@@ -1,6 +1,6 @@
-# Rondo - presentation on a wheel of slides (Dear ImGui, OpenGL, GLFW)
+# Evisto - presentation on a wheel of slides (Dear ImGui, OpenGL, GLFW)
 cmake_minimum_required(VERSION 3.16)
-project(rondo LANGUAGES C CXX)
+project(evisto LANGUAGES C CXX)
 if(MSVC)
 	add_compile_options(/MP)				# the files of a target compile in parallel
 endif()
@@ -14,7 +14,7 @@ endif()
 # Libraries: in third/ when the repository is cloned with its submodules, else in the sibling folders.
 # imgui-app brings Dear ImGui 1.92 (dynamic font sizes, needed to zoom text) and GLFW; imgui-widgets brings imgui_md and imgui_prose.
 foreach(lib imgui-app imgui-widgets grammar-engine)
-	string(TOUPPER "RONDO_${lib}_DIR" var)
+	string(TOUPPER "EVISTO_${lib}_DIR" var)
 	string(REPLACE "-" "_" var "${var}")
 	if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third/${lib}/README.md)
 		set(${var} "${CMAKE_CURRENT_SOURCE_DIR}/third/${lib}" CACHE PATH "Folder of ${lib}")
@@ -22,8 +22,8 @@ foreach(lib imgui-app imgui-widgets grammar-engine)
 		set(${var} "${CMAKE_CURRENT_SOURCE_DIR}/../${lib}" CACHE PATH "Folder of ${lib}")
 	endif()
 endforeach()
-add_subdirectory(${RONDO_IMGUI_APP_DIR} imgui-app)
-add_subdirectory(${RONDO_IMGUI_WIDGETS_DIR} imgui-widgets)
+add_subdirectory(${EVISTO_IMGUI_APP_DIR} imgui-app)
+add_subdirectory(${EVISTO_IMGUI_WIDGETS_DIR} imgui-widgets)
 
 file(GLOB HUNSPELL_SOURCES third/hunspell/*.cxx)
 add_library(hunspell STATIC ${HUNSPELL_SOURCES})
@@ -33,7 +33,7 @@ if(MSVC)
 	target_compile_options(hunspell PRIVATE /w)
 endif()
 
-add_executable(rondo
+add_executable(evisto
 	src/main.cpp
 	src/analysis/checker.cpp
 	src/analysis/grammar.cpp
@@ -71,43 +71,43 @@ add_executable(rondo
 	src/view/renderer.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp)
-target_include_directories(rondo PRIVATE src third/implot)
-target_link_libraries(rondo PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
+target_include_directories(evisto PRIVATE src third/implot)
+target_link_libraries(evisto PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 
 if(WIN32)
-	target_sources(rondo PRIVATE rondo.rc)
+	target_sources(evisto PRIVATE evisto.rc)
 endif()
 
 # Python 3.12 or later for grammar-engine, optional at run time: stable ABI; on Windows python3.dll is loaded on first use
 if(WIN32)
 	if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-		target_include_directories(rondo PRIVATE third/python/include)
-		target_link_libraries(rondo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third/python/lib/python3.lib delayimp)
-		target_link_options(rondo PRIVATE /DELAYLOAD:python3.dll)
-		target_compile_definitions(rondo PRIVATE RONDO_PYTHON)
+		target_include_directories(evisto PRIVATE third/python/include)
+		target_link_libraries(evisto PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third/python/lib/python3.lib delayimp)
+		target_link_options(evisto PRIVATE /DELAYLOAD:python3.dll)
+		target_compile_definitions(evisto PRIVATE EVISTO_PYTHON)
 	endif()
 else()
 	find_package(Python3 3.12 COMPONENTS Development.Embed)
 	if(Python3_Development.Embed_FOUND)
-		target_link_libraries(rondo PRIVATE Python3::Python)
-		target_compile_definitions(rondo PRIVATE RONDO_PYTHON)
+		target_link_libraries(evisto PRIVATE Python3::Python)
+		target_compile_definitions(evisto PRIVATE EVISTO_PYTHON)
 	endif()
 endif()
 if(MSVC)
-	target_compile_options(rondo PRIVATE /utf-8 /W3 /wd4244 /wd4267 /wd4996)
-	target_compile_definitions(rondo PRIVATE _CRT_SECURE_NO_WARNINGS)
+	target_compile_options(evisto PRIVATE /utf-8 /W3 /wd4244 /wd4267 /wd4996)
+	target_compile_definitions(evisto PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
 # Resources beside the executable
-add_custom_command(TARGET rondo POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/fonts $<TARGET_FILE_DIR:rondo>/fonts
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/lang $<TARGET_FILE_DIR:rondo>/lang
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/dict $<TARGET_FILE_DIR:rondo>/dict
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/icons $<TARGET_FILE_DIR:rondo>/icons
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/samples $<TARGET_FILE_DIR:rondo>/samples
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/templates $<TARGET_FILE_DIR:rondo>/templates)
+add_custom_command(TARGET evisto POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/fonts $<TARGET_FILE_DIR:evisto>/fonts
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/lang $<TARGET_FILE_DIR:evisto>/lang
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/dict $<TARGET_FILE_DIR:evisto>/dict
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/icons $<TARGET_FILE_DIR:evisto>/icons
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/samples $<TARGET_FILE_DIR:evisto>/samples
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/templates $<TARGET_FILE_DIR:evisto>/templates)
 # the Python package of grammar-engine (with its lexicons in data/), flat beside the executable
-if(EXISTS ${RONDO_GRAMMAR_ENGINE_DIR}/grammar_engine)
-	add_custom_command(TARGET rondo POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${RONDO_GRAMMAR_ENGINE_DIR}/grammar_engine $<TARGET_FILE_DIR:rondo>/grammar-engine)
+if(EXISTS ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine)
+	add_custom_command(TARGET evisto POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine $<TARGET_FILE_DIR:evisto>/grammar-engine)
 endif()

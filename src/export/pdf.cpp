@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "export/pdf.h"
 #include <cstdio>
@@ -80,7 +80,7 @@ namespace exporter
 			kids += std::to_string(4 + i * 3) + " 0 R ";
 		object("<< /Type /Catalog /Pages 2 0 R >>");
 		object("<< /Type /Pages /Count " + std::to_string(n) + " /Kids [ " + kids + "] >>");
-		object("<< /Title " + pdf_text(title) + " /Producer (Rondo) >>");
+		object("<< /Title " + pdf_text(title) + " /Producer (Evisto) >>");
 		char buffer[256];
 		for (int i = 0; i < n; i++)
 		{

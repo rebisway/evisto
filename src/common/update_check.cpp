@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "common/update_check.h"
 #include <memory>
@@ -73,7 +73,7 @@ std::string update::redirection(const std::string& address, std::string& error)
 	}
 
 	std::string result;
-	HINTERNET session = WinHttpOpen(L"Rondo", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+	HINTERNET session = WinHttpOpen(L"Evisto", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
 	HINTERNET connection = session ? WinHttpConnect(session, host, parts.nPort, 0) : NULL;
 	HINTERNET request = connection ? WinHttpOpenRequest(connection, L"HEAD", path, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
 		parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0) : NULL;
@@ -105,7 +105,7 @@ std::string update::redirection(const std::string& address, std::string& error)
 std::string update::redirection(const std::string& address, std::string& error)
 {
 	// curl is on almost every Linux: no library to link. The address is a constant of the application.
-	const std::string command = "curl --silent --head --max-time 10 --user-agent Rondo '" + address + "' 2>/dev/null";
+	const std::string command = "curl --silent --head --max-time 10 --user-agent Evisto '" + address + "' 2>/dev/null";
 	std::string result;
 	if (FILE* pipe = popen(command.c_str(), "r"))
 	{

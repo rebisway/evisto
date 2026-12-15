@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Grammar engine written in Python: loading of Python (stable ABI) and calls to grammar_engine.bridge
 
@@ -38,7 +38,7 @@ namespace pygrammar
 		return g_error;
 	}
 
-#ifndef RONDO_PYTHON
+#ifndef EVISTO_PYTHON
 	bool available(const std::function<bool(const std::string&)>&)
 	{
 		g_error = "Built without Python";
@@ -152,7 +152,7 @@ namespace pygrammar
 			return fail("grammar_engine cannot be loaded");
 		}
 		// languages added by the user, and the spelling dictionary of the application
-		const std::string user = platform::combine(platform::data_folder("Rondo"), "grammar");
+		const std::string user = platform::combine(platform::data_folder("Evisto"), "grammar");
 		platform::make_directories(user);
 		PyObject* r = PyObject_CallMethod(g_bridge, "configure", "s", ("[" + json::quote(user) + "]").c_str());
 		Py_XDECREF(r);

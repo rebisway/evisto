@@ -1,7 +1,7 @@
-# Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+# Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Draws the icon of the application: slides as discs around a wheel, the first one at the top highlighted.
-# Writes icons/rondo-{16,32,48,256}.png and icons/rondo.ico. Needs Pillow.
+# Writes icons/evisto-{16,32,48,256}.png and icons/evisto.ico. Needs Pillow.
 
 import math
 import os
@@ -46,8 +46,8 @@ def main():
     images = {}
     for size in (16, 32, 48, 256):
         images[size] = draw(size)
-        images[size].save(os.path.join(OUT, "rondo-%d.png" % size))
-    images[256].save(os.path.join(OUT, "rondo.ico"), sizes=[(16, 16), (32, 32), (48, 48), (256, 256)],
+        images[size].save(os.path.join(OUT, "evisto-%d.png" % size))
+    images[256].save(os.path.join(OUT, "evisto.ico"), sizes=[(16, 16), (32, 32), (48, 48), (256, 256)],
                      append_images=[images[16], images[32], images[48]])
 
 

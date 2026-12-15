@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Languages of the interface. The code only knows English keys (MENU_FILE, BTN_SAVE...); every language has its
 // file in the lang folder. A key missing from a file is shown as the key itself.

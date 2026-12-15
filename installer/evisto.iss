@@ -1,10 +1,10 @@
-; Inno Setup script of Rondo. Build: iscc installer\rondo.iss  (writes dist\Rondo-<version>-setup.exe)
+; Inno Setup script of Evisto. Build: iscc installer\evisto.iss  (writes dist\Evisto-<version>-setup.exe)
 ; The folder bin\Release must hold a Release build of the Visual Studio solution. tools\release.ps1 builds it and passes
 ; /DAppVersion=<version of src\common\version.h>; the value below is used when iscc is run by hand.
 
-#define AppName "Rondo"
+#define AppName "Evisto"
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #define AppPublisher "Thomas Gourgnier"
 #define AppURL "https://www.rebisway.com"
@@ -17,10 +17,12 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
-UninstallDisplayIcon={app}\rondo.exe
+; same AppId as Rondo 1.0: the setup updates it in its own folder (the data folder is kept), with a new group in the start menu
+UsePreviousGroup=no
+UninstallDisplayIcon={app}\evisto.exe
 LicenseFile=..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=Rondo-{#AppVersion}-setup
+OutputBaseFilename=Evisto-{#AppVersion}-setup
 Compression=lzma2/ultra
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -29,7 +31,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 WizardStyle=modern
-SetupIconFile=..\icons\rondo.ico
+SetupIconFile=..\icons\evisto.ico
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
@@ -38,8 +40,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+; What Rondo 1.0 left under its former name
+[InstallDelete]
+Type: files; Name: "{app}\rondo.exe"
+Type: files; Name: "{app}\icons\rondo*"
+Type: files; Name: "{app}\samples\welcome\assets\rondo.png"
+Type: files; Name: "{autodesktop}\Rondo.lnk"
+Type: filesandordirs; Name: "{autoprograms}\Rondo"
+
 [Files]
-Source: "..\bin\Release\rondo.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\Release\evisto.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\Release\dict\*"; DestDir: "{app}\dict"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\bin\Release\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\bin\Release\icons\*"; DestDir: "{app}\icons"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -50,9 +60,9 @@ Source: "..\bin\Release\grammar-engine\*"; DestDir: "{app}\grammar-engine"; Excl
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\rondo.exe"
+Name: "{group}\{#AppName}"; Filename: "{app}\evisto.exe"
 Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\rondo.exe"; Tasks: desktopicon
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\evisto.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\rondo.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\evisto.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

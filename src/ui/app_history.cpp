@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // History of the presentation: the steps of undo and redo, each named by what it changed, and the versions kept on disk
 // (at each save, every two minutes of changes, before a restore), in a window with two tabs. Also the clipboard of
@@ -20,7 +20,7 @@ namespace ui
 
 	static constexpr size_t max_versions = 100;
 	static constexpr double version_interval = 120.0;		// seconds of changes between two automatic versions
-	static constexpr const char* clipboard_tag = "RONDO-CLIPBOARD 1";
+	static constexpr const char* clipboard_tag = "EVISTO-CLIPBOARD 1";
 
 	static std::string now_text(const char* format)
 	{
@@ -186,7 +186,7 @@ namespace ui
 	{
 		if (_presentation.folder().empty())
 			return "";
-		return platform::combine(platform::combine(platform::data_folder("Rondo"), "history"), sha256::hex(_presentation.folder()).substr(0, 16));
+		return platform::combine(platform::combine(platform::data_folder("Evisto"), "history"), sha256::hex(_presentation.folder()).substr(0, 16));
 	}
 
 	void App::add_version(const char* kind)
@@ -400,7 +400,7 @@ namespace ui
 		return false;
 	}
 
-	// RONDO-CLIPBOARD 1, the kind (widget or slide), the folder of the presentation it comes from, then its JSON
+	// EVISTO-CLIPBOARD 1, the kind (widget or slide), the folder of the presentation it comes from, then its JSON
 	void App::copy_selection(bool cut)
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size())

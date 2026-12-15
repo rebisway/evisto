@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Place of the slides in the world, in world units (y goes down), computed from the layout of the presentation: a wheel
 // centred on (0, 0) with slide 1 at the top and the next ones clockwise, an S path, a line, a grid, or the positions given

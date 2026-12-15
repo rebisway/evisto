@@ -21,9 +21,9 @@ The language is chosen at the first start and in **Preferences > Language**. *La
    - `\n`, a line break;
    - the names of code (`draw(ui)`, `ui.time()`, `align="left"`) and of keys (`Ctrl+E`).
 4. Save in UTF-8, without BOM. The fonts cover the Latin alphabets (up to U+017F) and typographic punctuation; other scripts need another font.
-5. Copy the file into `lang/` beside `rondo.exe` and choose the language in the preferences: no build is needed.
+5. Copy the file into `lang/` beside `evisto.exe` and choose the language in the preferences: no build is needed.
 
-A key missing from a file is shown as its name: compare the keys with `en-us.txt` after each new version of Rondo.
+A key missing from a file is shown as its name: compare the keys with `en-us.txt` after each new version of Evisto.
 
 ## Ajouter une langue
 
@@ -34,6 +34,6 @@ A key missing from a file is shown as its name: compare the keys with `en-us.txt
    - `\n`, un retour à la ligne ;
    - les noms de code (`draw(ui)`, `ui.time()`, `align="left"`) et de touches (`Ctrl+E`).
 4. Enregistrez en UTF-8, sans BOM. Les polices couvrent les alphabets latins (jusqu'à U+017F) et la ponctuation typographique ; d'autres écritures demandent une autre police.
-5. Copiez le fichier dans `lang/` à côté de `rondo.exe` et choisissez la langue dans les préférences : aucune compilation n'est nécessaire.
+5. Copiez le fichier dans `lang/` à côté de `evisto.exe` et choisissez la langue dans les préférences : aucune compilation n'est nécessaire.
 
-Une clé absente d'un fichier s'affiche sous son nom : comparez les clés avec `en-us.txt` à chaque nouvelle version de Rondo.
+Une clé absente d'un fichier s'affiche sous son nom : comparez les clés avec `en-us.txt` à chaque nouvelle version d'Evisto.

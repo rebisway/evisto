@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Images as OpenGL textures, loaded on first use and kept until cleared. Textures have mipmaps: an image stays smooth
 // when the wheel is seen from far away.

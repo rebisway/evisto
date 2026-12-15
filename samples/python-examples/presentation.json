@@ -25,14 +25,14 @@
 	"transition_duration": 0.699999988,
 	"slides": [
 		{
-			"title": "Python in Rondo",
+			"title": "Python in Evisto",
 			"notes": "Ten script widgets to read, run and change. Select one in creation mode (Ctrl+E) to see its code.",
 			"widgets": [
 				{
 					"type": "text",
 					"frame": {"x": 200, "y": 150, "w": 800, "h": 120},
 					"focus": false,
-					"markdown": "Python in Rondo",
+					"markdown": "Python in Evisto",
 					"font": "DejaVuSans-Bold.ttf",
 					"size": 84,
 					"color": "#FFFFFFFF",

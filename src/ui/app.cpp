@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
 #include "common/i18n.h"
@@ -20,7 +20,7 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
-	static constexpr const char* app_name = "Rondo";
+	static constexpr const char* app_name = "Evisto";
 	static constexpr double status_duration = 6.0;		// seconds a message stays in the status bar
 	static constexpr double wheel_zoom_duration = 0.12;	// seconds of the move of one zoom notch: smooth but immediate
 
@@ -1010,7 +1010,7 @@ namespace ui
 		_modified = false;
 		_prefs.add_recent(folder);
 		save_preferences();
-		add_version("open");							// a change made outside Rondo becomes a version
+		add_version("open");							// a change made outside Evisto becomes a version
 		Logger::log("Opened " + folder);
 		status(i18n::fmt(TR("MSG_OPENED"), folder.c_str()));
 		return true;

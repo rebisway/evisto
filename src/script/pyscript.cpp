@@ -1,4 +1,4 @@
-// Rondo - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "script/pyscript.h"
 #include "script/pyhost.h"
@@ -17,7 +17,7 @@
 
 namespace pyscript
 {
-#ifndef RONDO_PYTHON
+#ifndef EVISTO_PYTHON
 	bool draw(const void*, const std::string&, const std::string&, std::string& error)
 	{
 		error = "Built without Python";
@@ -41,7 +41,7 @@ namespace pyscript
 	bool recording(const void*) { return false; }
 	const std::vector<Step>* steps(const void*) { return nullptr; }
 #else
-	// ---- The module rondo_ui: ImGui seen from Python ----
+	// ---- The module evisto_ui: ImGui seen from Python ----
 
 	static double g_start = -1.0;				// time() counts from the first script drawn
 
@@ -608,7 +608,7 @@ namespace pyscript
 		{ nullptr, nullptr, 0, nullptr }
 	};
 
-	static PyModuleDef g_module = { PyModuleDef_HEAD_INIT, "rondo_ui", "Controls of a Rondo slide", -1, g_methods };
+	static PyModuleDef g_module = { PyModuleDef_HEAD_INIT, "evisto_ui", "Controls of an Evisto slide", -1, g_methods };
 	static PyObject* g_ui = nullptr;
 
 	// ---- Scripts ----
@@ -672,7 +672,7 @@ import ast, sys
 
 SAFE = {'math', 'cmath', 'random', 'statistics', 'time', 'datetime', 'calendar', 'itertools', 'functools',
         'collections', 'fractions', 'decimal', 'colorsys', 'string', 're', 'json', 'bisect', 'heapq', 'operator',
-        'dataclasses', 'enum', 'typing', 'textwrap', 'numbers', 'copy', 'rondo_ui'}
+        'dataclasses', 'enum', 'typing', 'textwrap', 'numbers', 'copy', 'evisto_ui', 'rondo_ui'}
 SYSTEM = {'os', 'sys', 'subprocess', 'shutil', 'socket', 'ctypes', 'pathlib', 'urllib', 'http', 'ftplib', 'smtplib',
           'requests', 'importlib', 'pickle', 'marshal', 'shelve', 'multiprocessing', 'threading', 'signal', 'winreg',
           '_winapi', 'msvcrt', 'nt', 'posix', 'tempfile', 'glob', 'io', 'builtins', 'code', 'codeop', 'runpy',
@@ -801,7 +801,8 @@ def record(fn, arg, limit):
 			g_ui = PyModule_Create(&g_module);
 			if (!g_ui)
 				return s.error = exception_text(), false;
-			PyDict_SetItemString(PyImport_GetModuleDict(), "rondo_ui", g_ui);
+			PyDict_SetItemString(PyImport_GetModuleDict(), "evisto_ui", g_ui);
+			PyDict_SetItemString(PyImport_GetModuleDict(), "rondo_ui", g_ui);		// name used by the scripts written for version 1.0
 		}
 		// a module of its own: exec(compile(code, "<script>", "exec"), globals), with print() to the log
 		s.globals = PyDict_New();
