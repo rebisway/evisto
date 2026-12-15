@@ -18,6 +18,10 @@
 
 namespace ui
 {
+	// Height in pixels of the text of a live script: under the first one only its panel is drawn, under the second one its
+	// controls are drawn but do not take the mouse
+	static constexpr float min_script_px = 2.0f, min_usable_px = 7.0f;
+
 	void App::script_windows()
 	{
 		_script_hover = false;
@@ -46,7 +50,7 @@ namespace ui
 					continue;
 				const float px = w.size * scale;
 				const ImVec2 size(w.frame.w * scale, w.frame.h * scale);
-				if (px < 7.0f || size.y < px * 1.5f)
+				if (px < min_script_px || size.y < px * 1.5f)
 					continue;
 				const ImVec2 c = _camera.to_screen(_layout.widget_center(i, w.frame));
 				const ImVec2 lo(c.x - size.x * 0.5f, c.y - size.y * 0.5f), hi(lo.x + size.x, lo.y + size.y);
@@ -60,13 +64,15 @@ namespace ui
 				ImGui::SetNextWindowSize(size);
 				ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(px * 0.5f, px * 0.4f));
 				ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+				ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
 				ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground
 					| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav
 					| ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar;
-				if (_editing)
-					flags |= ImGuiWindowFlags_NoInputs;					// creation mode: the widget is moved, not used
+				// creation mode: the widget is moved, not used; too small to be used: a click frames the slide
+				if (_editing || px < min_usable_px)
+					flags |= ImGuiWindowFlags_NoInputs;
 				const bool open = ImGui::Begin(id, nullptr, flags);
-				ImGui::PopStyleVar(2);
+				ImGui::PopStyleVar(3);
 				if (open)
 				{
 					ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());	// under the panels of the interface
