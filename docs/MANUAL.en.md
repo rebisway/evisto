@@ -247,9 +247,23 @@ This is how a single slide can congratulate one person and encourage another. In
 
 A script is a real program and runs with your rights, so Evisto asks before running the ones you receive. It shows the code of each script and points out anything that deserves attention, such as access to files or to the network. Allow the scripts of people you trust, and tick **Always allow these scripts while they do not change** to be asked only once. Your own scripts run straight away.
 
-### Testing a script
+### Writing and testing a script
 
-In creation mode, the **Test** section of a script lets you pause its animation or record one frame, then follow it line by line with the value of every variable.
+Double-click a script in creation mode, or select it and press **Enter**, to open the script editor. The slide follows as you type.
+
+![The script editor, going through a script line by line](images/script-editor.png)
+
+- The list at the top takes you from one script of the presentation to another.
+- The line to correct is underlined in red. Rest the mouse on it to read the message, or click the message at the bottom to go to the line.
+- **Pause** freezes the animation.
+- **Record a frame** records one run of the script. Follow it with the arrows: the current line is highlighted, with the value of every variable beside it.
+
+| Key | Action |
+|---|---|
+| **Enter** | new line, with the right indentation |
+| **Tab** / **Shift+Tab** | indent / unindent the selected lines |
+| **Ctrl+K** | turn the lines into comments, and back |
+| **Ctrl+Z** / **Ctrl+Y** | undo / redo |
 
 ## 9. Links and tooltips
 

@@ -51,6 +51,7 @@ namespace ui
 			end_a--, end_b--;
 	}
 
+	// Describes in words what has changed between two states of a slide
 	static void slide_differences(const json::Value& a, const json::Value& b, int number, std::vector<std::string>& out)
 	{
 		const std::string n = std::to_string(number);
@@ -105,6 +106,7 @@ namespace ui
 		return out;
 	}
 
+	// Name of a step of undo: the one announced by the action, otherwise its first difference
 	std::string App::change_label(const std::string& before, const std::string& after) const
 	{
 		if (!_next_label.empty())
@@ -128,6 +130,7 @@ namespace ui
 		_next_label.clear();
 	}
 
+	// Adds a step of undo if the presentation differs from the last state
 	void App::commit()
 	{
 		_changed = false;
@@ -148,6 +151,7 @@ namespace ui
 		_state_time = now_text("%H:%M:%S");
 	}
 
+	// A change still in progress is first made a step of its own
 	void App::undo()
 	{
 		if (_changed)
@@ -189,6 +193,7 @@ namespace ui
 		return platform::combine(platform::combine(platform::data_folder("Evisto"), "history"), sha256::hex(document()).substr(0, 16));
 	}
 
+	// Keeps a dated copy of the presentation, unless it equals the latest one. `kind` tells what caused it
 	void App::add_version(const char* kind)
 	{
 		const std::string folder = versions_folder();
@@ -212,6 +217,7 @@ namespace ui
 		_versions_dirty = true;
 	}
 
+	// Regular automatic version, only while there are unsaved changes
 	void App::version_tick()
 	{
 		const double now = ImGui::GetTime();
@@ -236,6 +242,7 @@ namespace ui
 			+ ":" + file.substr(13, 2) + "  -  " + TR(key.c_str());
 	}
 
+	// Goes back to a version, as a step that can be undone
 	void App::restore_version(const std::string& file)
 	{
 		std::string text;
@@ -392,6 +399,7 @@ namespace ui
 			visit_strings(m.second, f);
 	}
 
+	// True for the JSON of a script, or of a slide that holds one
 	static bool has_script(const json::Value& v)
 	{
 		if (v.str("type") == "script")
@@ -433,6 +441,7 @@ namespace ui
 			delete_slide();
 	}
 
+	// Pastes widgets, slides or SVG code. The files are copied too when they come from another presentation
 	void App::paste()
 	{
 		const char* clip = ImGui::GetClipboardText();

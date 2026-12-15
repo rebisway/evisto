@@ -420,7 +420,7 @@ namespace ui
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
 		bool _presenter_failed = false;				// the second window could not be created: not retried
 		analysis::Checker _checker;
-		ProseField _markdown_field, _notes_field, _slide_notes_field, _code_field;
+		ProseField _markdown_field, _notes_field, _slide_notes_field, _code_field, _script_field;
 		bool text_editing() const;					// typing in a field: the shortcuts of the wheel and of the history are off
 
 		Pending _pending = Pending::None;
@@ -502,7 +502,12 @@ namespace ui
 		std::map<std::string, std::vector<pyscript::Finding>> _findings;
 		void findings_list(const std::vector<pyscript::Finding>& findings);
 		// Test section of the properties of a script: risks, pause, recording read step by step
-		void script_test(model::ScriptWidget& script);
+		void script_test(model::ScriptWidget& script, bool with_code = true);	// with_code: the lines around the step
+		// Window of the code of the selected script, with its errors and its test (app_script_editor.cpp)
+		void script_editor();
+		void open_script_editor();
+		bool _show_script_editor = false;
+		int _script_editor_focus = 0;				// frames for which the code asks for the keyboard
 		const void* _step_key = nullptr;			// the script whose recording is read
 		int _step = 0;
 		// PDF export running: one page drawn per frame

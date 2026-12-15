@@ -58,6 +58,114 @@ namespace ui
 		ImGuiProse::Replace(_editor, caret, caret, text.c_str(), text.c_str() + text.size());
 	}
 
+	std::pair<int, int> ProseField::caret() const
+	{
+		const ImGuiProsePos p = ImGuiProse::GetCaret(_editor);
+		return { p.Line, p.Column + 1 };
+	}
+
+	void ProseField::go_to_line(int line)
+	{
+		int len = 0;
+		line = std::clamp(line, 1, ImGuiProse::GetLineCount(_editor));
+		const char* s = ImGuiProse::GetLine(_editor, line, &len);
+		int col = 0;
+		while (col < len && s[col] == ' ')
+			col++;
+		ImGuiProse::SetCaret(_editor, ImGuiProsePos(line, col));
+	}
+
+	// The keys that follow the indentation of code: Enter keeps it (one more level after a colon in Python), Tab and
+	// Shift+Tab move the lines selected, Backspace goes back one level, Ctrl+K comments (Ctrl+/ too: no such key on many layouts). True when the key was handled:
+	// the editor must not see it in this frame.
+	bool ProseField::code_keys()
+	{
+		static constexpr int tab = 4;
+		const ImGuiIO& io = ImGui::GetIO();
+		for (const ImWchar c : io.InputQueueCharacters)
+			if (c >= 0x20 && c != 0x7F && c != '/')
+				return false;									// typed in the same frame: nothing must be lost
+		const bool ctrl = io.KeyCtrl && !io.KeyAlt;
+		ImGuiProsePos a, b;
+		const bool selected = ImGuiProse::GetSelection(_editor, &a, &b);
+		if (!selected)
+			a = b = ImGuiProse::GetCaret(_editor);
+		auto line_text = [&](int line) {
+			int len = 0;
+			const char* s = ImGuiProse::GetLine(_editor, line, &len);
+			return std::string(s, (size_t)len);
+		};
+		auto indent_of = [](const std::string& s) { return (int)std::min(s.find_first_not_of(' '), s.size()); };
+
+		if (!ctrl && (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)))
+		{
+			const std::string before = line_text(a.Line).substr(0, (size_t)a.Column);
+			int indent = indent_of(before);
+			const size_t last = before.find_last_not_of(' ');
+			if (_language == "python" && last != std::string::npos)
+			{
+				const std::string code = before.substr((size_t)indent, last + 1 - (size_t)indent);
+				if (code.back() == ':' && code[0] != '#')
+					indent += tab;
+				else if (code == "return" || code.rfind("return ", 0) == 0 || code == "pass" || code == "break" || code == "continue")
+					indent = std::max(indent - tab, 0);			// nothing runs after it in this block
+			}
+			const std::string text = "\n" + std::string((size_t)indent, ' ');
+			ImGuiProse::Replace(_editor, a, b, text.c_str());
+			return true;
+		}
+		if (!selected && !ctrl && ImGui::IsKeyPressed(ImGuiKey_Backspace))
+		{
+			const int indent = indent_of(line_text(a.Line).substr(0, (size_t)a.Column));
+			if (indent != a.Column || a.Column < 2)
+				return false;
+			ImGuiProse::Replace(_editor, ImGuiProsePos(a.Line, (a.Column - 1) / tab * tab), a, "");
+			return true;
+		}
+		const bool move = !ctrl && ImGui::IsKeyPressed(ImGuiKey_Tab) && (io.KeyShift || (selected && a.Line != b.Line));
+		const bool comment = ctrl && _language == "python" && (ImGui::IsKeyPressed(ImGuiKey_K, false) || ImGui::IsKeyPressed(ImGuiKey_Slash, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadDivide, false));
+		if (!move && !comment)
+			return false;
+		// a selection that ends before the first character of a line does not hold this line
+		const int first = a.Line, end = b.Line > a.Line && b.Column == 0 ? b.Line - 1 : b.Line;
+		bool all_commented = true;
+		int least = 1000;
+		for (int l = first; l <= end; l++)
+		{
+			const std::string s = line_text(l);
+			const int indent = indent_of(s);
+			if (indent == (int)s.size())
+				continue;
+			least = std::min(least, indent);
+			all_commented = all_commented && s[indent] == '#';
+		}
+		std::string text;
+		for (int l = first; l <= end; l++)
+		{
+			std::string s = line_text(l);
+			const int indent = indent_of(s);
+			if (indent < (int)s.size())
+			{
+				if (comment && all_commented)
+					s.erase((size_t)indent, s.compare((size_t)indent, 2, "# ") == 0 ? 2 : 1);
+				else if (comment)
+					s.insert((size_t)least, "# ");
+				else if (io.KeyShift)
+					s.erase(0, (size_t)std::min(indent, tab));
+				else
+					s.insert(0, (size_t)tab, ' ');
+			}
+			text += (l > first ? "\n" : "") + s;
+		}
+		const int before = (int)line_text(first).size(), width = (int)line_text(end).size();
+		ImGuiProse::Replace(_editor, ImGuiProsePos(first, 0), ImGuiProsePos(end, width), text.c_str());
+		if (selected)
+			ImGuiProse::SetSelection(_editor, ImGuiProsePos(first, 0), ImGuiProse::GetCaret(_editor));
+		else
+			ImGuiProse::SetCaret(_editor, ImGuiProsePos(first, std::max(a.Column + (int)text.size() - before, 0)));
+		return true;
+	}
+
 	// The text of the editor into `text` when the editor changed since it was read last
 	bool ProseField::read(std::string& text)
 	{
@@ -87,6 +195,8 @@ namespace ui
 			_marked_version = -1;
 		}
 		_markdown = markdown;
+		const bool handled = !_language.empty() && !view.read_only && focused() && code_keys();
+		changed |= handled && read(text);
 		mark(checker);
 
 		ImGuiProseConfig config;
@@ -95,7 +205,23 @@ namespace ui
 		config.HighlightCaretParagraph = false;
 		config.Padding = ImGui::GetStyle().FramePadding.x;
 		config.LineSpacing = 1.2f;
+		config.ReadOnly = view.read_only || handled;
+		if (view.on)
+		{
+			config.ShowLineNumbers = true;
+			config.WordWrap = false;
+			config.HighlightLine = view.current;
+			if (view.current != _shown_current && view.current > 0)
+				ImGuiProse::ScrollToLine(_editor, view.current);
+			_shown_current = view.current;
+		}
 		ImGuiProse::Render(_editor, id, config, size);
+		if (view.error > 0 && ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
+		{
+			ImGuiProsePos pos;
+			if (ImGuiProse::GetPositionFromScreen(_editor, ImGui::GetIO().MousePos, &pos) && pos.Line == view.error)
+				ImGui::SetTooltip("%s", view.message.c_str());
+		}
 		if (checker && ImGui::IsMouseClicked(ImGuiMouseButton_Right) && ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()))
 			open_menu(checker, ImGui::GetIO().MousePos);
 		ImGui::PushID(id);
@@ -116,11 +242,12 @@ namespace ui
 		const int checker_version = checker ? checker->version() : -1;
 		const ImVec4 bg = ImGui::GetStyleColorVec4(ImGuiCol_FrameBg);
 		const bool light = bg.x + bg.y + bg.z > 1.5f;		// colours of the syntax for the background of the field
-		if (version == _marked_version && checker_version == _marked_checker && light == _marked_light)
+		if (version == _marked_version && checker_version == _marked_checker && light == _marked_light && view.error == _marked_error)
 			return;
 		_marked_version = version;
 		_marked_checker = checker_version;
 		_marked_light = light;
+		_marked_error = view.error;
 		std::vector<ImGuiProseSpan> spans;
 		if (!_language.empty())
 		{
@@ -162,6 +289,18 @@ namespace ui
 					spans.push_back(ImGuiProseSpan(i, is.start, is.end, grammar_color, ImGuiProseSpanKind_Squiggle));
 			}
 		}
+		if (view.error > 0 && view.error <= ImGuiProse::GetLineCount(_editor))
+		{
+			int len = 0;
+			const char* s = ImGuiProse::GetLine(_editor, view.error, &len);
+			int start = 0;
+			while (start < len && s[start] == ' ')
+				start++;
+			spans.push_back(ImGuiProseSpan(view.error, -1, -1, IM_COL32(230, 60, 60, 40)));
+			if (len > start)
+				spans.push_back(ImGuiProseSpan(view.error, start, len, spelling_color, ImGuiProseSpanKind_Squiggle));
+		}
+		ImGuiProse::SetGutterMarks(_editor, &view.error, view.error > 0 ? 1 : 0);
 		ImGuiProse::SetSpans(_editor, spans.data(), (int)spans.size());
 	}
 
@@ -213,6 +352,7 @@ namespace ui
 			}
 	}
 
+	// Menus of a misspelled word and of a grammar issue. True when the text has changed
 	bool ProseField::draw_menus(analysis::Checker* checker)
 	{
 		bool changed = false;

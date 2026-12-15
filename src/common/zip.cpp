@@ -38,6 +38,7 @@ namespace zip
 		return fs::path(std::u8string(utf8.begin(), utf8.end()));
 	}
 
+	// CRC-32 of the ZIP format, continued from `crc` (0 at the start)
 	static uint32_t crc32(uint32_t crc, const char* data, size_t size)
 	{
 		static const std::array<uint32_t, 256> table = [] {
@@ -66,6 +67,7 @@ namespace zip
 
 	// ---- Writing ----
 
+	// Files whose content is already compressed: they are stored as they are
 	static bool is_compressed(const std::string& name)
 	{
 		std::string ext = name.substr(std::min(name.rfind('.'), name.size()));
@@ -91,6 +93,7 @@ namespace zip
 		return s + e.name;
 	}
 
+	// Writes every file of the folder into `target`; the caller renames it once complete
 	static bool write_archive(const fs::path& folder, const fs::path& target, std::string& error)
 	{
 		std::ofstream out(target, std::ios::binary | std::ios::trunc);
@@ -209,6 +212,7 @@ namespace zip
 
 	// ---- Reading ----
 
+	// Reads the central directory, found from the end of the file. False when the archive is damaged
 	static bool read_directory(std::ifstream& in, uint64_t length, std::vector<Entry>& entries)
 	{
 		// the end record is followed by a comment of 64 KB at most
@@ -263,6 +267,7 @@ namespace zip
 		return true;
 	}
 
+	// Writes one entry to `target` and checks its size and CRC
 	static bool extract(std::ifstream& in, uint64_t length, const Entry& e, const fs::path& target)
 	{
 		char header[local_size];

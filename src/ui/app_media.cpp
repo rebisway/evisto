@@ -60,6 +60,7 @@ namespace ui
 		return e.player.get();
 	}
 
+	// State of a video or a sound for the renderer; the file is only opened when the widget is large enough on screen
 	view::MediaView App::media_view(const model::MediaWidget& m)
 	{
 		view::MediaView v;

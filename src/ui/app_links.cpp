@@ -46,6 +46,7 @@ namespace ui
 		return true;
 	}
 
+	// Follows a link once it has been confirmed
 	void App::run_link(const model::Widget& w)
 	{
 		bool ok = false;

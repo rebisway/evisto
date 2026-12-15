@@ -215,6 +215,7 @@ namespace ui
 		return true;
 	}
 
+	// Moves an end of a connector: it sticks to the widget under the mouse, otherwise it stays free
 	void App::drag_end()
 	{
 		model::Widget* widget = selected_widget();
@@ -252,6 +253,7 @@ namespace ui
 		return -1;
 	}
 
+	// Handles of the two ends, filled when attached to a widget
 	void App::draw_connector(ImDrawList* dl, const Shape& c) const
 	{
 		const ImVec2 o = _layout.slide_min(_slide);

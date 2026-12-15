@@ -12,7 +12,7 @@ You need Python 3.12 or later, from [python.org](https://www.python.org). When y
 
 1. Press **Ctrl+E** to enter creation mode and select a slide.
 2. Click **+ Script**. A small example appears on the slide, with a slider and a moving wave.
-3. Look at the **Code** field in the properties. Change a number: the slide follows immediately.
+3. Double-click it to open the script editor. Change a number: the slide follows immediately.
 
 Now replace all the code with this:
 
@@ -160,9 +160,11 @@ def draw(ui):
 
 ## 8. Find a mistake
 
-When something is wrong, the message appears right in the slide, with the number of the line. Correct the code and the script starts again.
+When something is wrong, the editor underlines the line in red and shows the message at the bottom. Correct the code and the script starts again.
 
-The **Test** section of the properties helps you understand what happens:
+![The script editor](images/script-editor.png)
+
+The left side of the editor helps you understand what happens:
 
 - **Pause** freezes the animation.
 - **Record a frame** lets you go through the code line by line and see the value of each variable.

@@ -41,6 +41,7 @@ namespace view
 		links.push_back(s);
 	}
 
+	// Places the slides, the links between them and the title, in the units of the presentation
 	Layout Layout::compute(const model::Presentation& p)
 	{
 		using model::LayoutKind;
@@ -168,6 +169,7 @@ namespace view
 		return -1;
 	}
 
+	// Corners of a widget with its rotation, from the top left one, clockwise
 	void Layout::widget_corners(int slide, const model::Widget& w, ImVec2 out[4]) const
 	{
 		const ImVec2 c = widget_center(slide, w.frame);

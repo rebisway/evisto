@@ -46,6 +46,7 @@ namespace view
 		return it->second ? it->second : fallback;
 	}
 
+	// Bold or italic file of the same family, found by its name; null when there is none
 	ImFont* FontCache::variant(const std::string& name, Style style, const model::Presentation& p)
 	{
 		const std::string base_name = name.empty() ? "DejaVuSans.ttf" : name;

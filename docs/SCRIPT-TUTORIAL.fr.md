@@ -12,7 +12,7 @@ Il vous faut Python 3.12 ou plus récent, à télécharger sur [python.org](http
 
 1. Appuyez sur **Ctrl+E** pour passer en mode création et sélectionnez une diapo.
 2. Cliquez sur **+ Script**. Un petit exemple apparaît sur la diapo, avec un curseur et une onde qui bouge.
-3. Regardez le champ **Code** dans les propriétés. Changez un nombre : la diapo suit aussitôt.
+3. Double-cliquez dessus pour ouvrir l'éditeur de scripts. Changez un nombre : la diapo suit aussitôt.
 
 Remplacez maintenant tout le code par celui-ci :
 
@@ -160,9 +160,11 @@ def draw(ui):
 
 ## 8. Trouver une erreur
 
-En cas d'erreur, le message s'affiche directement dans la diapo, avec le numéro de la ligne. Corrigez le code et le script repart.
+En cas d'erreur, l'éditeur souligne la ligne en rouge et affiche le message en bas. Corrigez le code et le script repart.
 
-La section **Test** des propriétés vous aide à comprendre ce qui se passe :
+![L'éditeur de scripts](images/script-editor.png)
+
+La partie gauche de l'éditeur vous aide à comprendre ce qui se passe :
 
 - **Pause** fige l'animation.
 - **Enregistrer une image** permet de parcourir le code ligne par ligne et de voir la valeur de chaque variable.

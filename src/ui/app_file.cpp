@@ -35,6 +35,7 @@ namespace ui
 		return std::string(s.begin(), s.end());
 	}
 
+	// True for a path that ends with ".evo", in any case
 	static bool has_extension(const std::string& path)
 	{
 		const size_t n = std::string(extension).size();
@@ -61,6 +62,7 @@ namespace ui
 #endif
 	}
 
+	// Whether a process still exists: the working folders of the others can be deleted
 	static bool is_running(long process)
 	{
 #ifdef _WIN32
@@ -192,6 +194,7 @@ namespace ui
 		return document().empty() ? save_as() : save_to(document());
 	}
 
+	// Asks for a file and saves there. False when cancelled or failed
 	bool App::save_as()
 	{
 		std::string name = _presentation.title;
@@ -216,6 +219,7 @@ namespace ui
 		return !file.empty() && save_to(file);
 	}
 
+	// Same as save_as() for a presentation kept as a folder
 	bool App::save_as_folder()
 	{
 		const std::string folder = platform::open_folder_dialog();

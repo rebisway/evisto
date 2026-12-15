@@ -62,6 +62,7 @@ namespace analysis
 		}
 	}
 
+	// Reads the rules ignored for the current language and empties the cache: every paragraph is checked again
 	void Checker::reset_grammar()
 	{
 		_cache.clear();

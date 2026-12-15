@@ -10,6 +10,7 @@ namespace model
 		return a == std::string::npos ? "" : s.substr(a, b - a + 1);
 	}
 
+	// A value as a text shows it: lists are joined by commas, objects stay in JSON
 	static std::string shown(const json::Value& v)
 	{
 		char n[48];
@@ -63,6 +64,7 @@ namespace model
 		read(shared, _shared_text, _shared);
 	}
 
+	// Value at a path such as "quote.lines.0", in ui.shared first, then in ui.data; null when there is none
 	const json::Value* Fields::find(const std::string& path) const
 	{
 		for (const json::Value* v : { &_shared, &_data })
@@ -129,6 +131,7 @@ namespace model
 		return replaced;
 	}
 
+	// Whether a value counts as true in a condition, with the rules of Python
 	static bool truth(const json::Value& v)
 	{
 		switch (v.type)

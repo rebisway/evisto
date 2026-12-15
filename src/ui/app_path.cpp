@@ -107,6 +107,7 @@ namespace ui
 		return _tool == Tool::Pen ? pen_input() : _tool == Tool::Connector ? connector_input() : path_input();
 	}
 
+	// Freehand stroke, from the press to the release. True while it uses the mouse
 	bool App::pen_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
@@ -137,6 +138,7 @@ namespace ui
 		return true;
 	}
 
+	// Line or curve placed click by click. True when it uses the mouse
 	bool App::path_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
@@ -215,6 +217,7 @@ namespace ui
 		touch();
 	}
 
+	// Preview of the stroke or of the path being drawn
 	void App::draw_stroke(ImDrawList* dl) const
 	{
 		if (_stroke.empty())
@@ -400,6 +403,7 @@ namespace ui
 		return true;
 	}
 
+	// Handles of the points being edited, with the smaller ones that insert a point
 	void App::draw_points(ImDrawList* dl)
 	{
 		std::vector<ImVec2> points, middles;

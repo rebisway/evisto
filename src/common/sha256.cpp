@@ -21,6 +21,7 @@ namespace sha256
 		return (x >> n) | (x << (32 - n));
 	}
 
+	// One 64-byte block of the message into the state (FIPS 180-4)
 	static void block(uint32_t h[8], const unsigned char* p)
 	{
 		uint32_t w[64];

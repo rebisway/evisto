@@ -55,6 +55,7 @@ namespace pyscript
 		return &it->second;
 	}
 
+	// True when `state` holds for one of the keys with this name. The key is then reserved: it no longer moves the slides
 	template <typename F> static PyObject* any_key(const char* name, F&& state)
 	{
 		const std::vector<ImGuiKey>* keys = read_key(name);
@@ -70,6 +71,7 @@ namespace pyscript
 		return PyBool_FromLong(on);
 	}
 
+	// key(name, repeat=False) -> bool
 	static PyObject* ui_key(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "name", "repeat", nullptr };
@@ -98,6 +100,7 @@ namespace pyscript
 		return std::isfinite(v) ? (float)std::clamp(v, 0.0, 1.0) : 0.0f;
 	}
 
+	// sound(file, volume=1, loop=False)
 	static PyObject* ui_sound(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "file", "volume", "loop", nullptr };
@@ -124,6 +127,7 @@ namespace pyscript
 		return value_error("wave must be sine, square, triangle or noise"), false;
 	}
 
+	// beep(frequency=440, duration=0.15, volume=0.3, wave="sine")
 	static PyObject* ui_beep(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "frequency", "duration", "volume", "wave", nullptr };
@@ -173,6 +177,7 @@ namespace pyscript
 		}
 	}
 
+	// tune(notes, tempo=120, volume=0.3, wave="square", loop=False)
 	static PyObject* ui_tune(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "notes", "tempo", "volume", "wave", "loop", nullptr };

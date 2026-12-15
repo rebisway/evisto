@@ -25,6 +25,7 @@ namespace ui
 		return { { cx - hw, cy - hh }, { cx + hw, cy + hh } };
 	}
 
+	// Box around several widgets
 	static App::Box box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices)
 	{
 		App::Box all{ { FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX } };
@@ -100,6 +101,7 @@ namespace ui
 		_more = widgets;
 	}
 
+	// Ctrl+click or Shift+click: adds the widget to the selection or takes it out
 	void App::toggle_selected(int slide, int widget)
 	{
 		std::vector<int> s = slide == _slide ? selection() : std::vector<int>();
@@ -125,6 +127,7 @@ namespace ui
 		select(_slide, all);
 	}
 
+	// The locked widgets stay, with a message
 	void App::delete_selection()
 	{
 		const std::vector<int> s = free_selection();
@@ -184,6 +187,7 @@ namespace ui
 		touch();
 	}
 
+	// The copies are slightly shifted, to be seen
 	void App::duplicate_selection()
 	{
 		std::vector<std::unique_ptr<model::Widget>> copies;
@@ -196,6 +200,7 @@ namespace ui
 			insert_widgets(std::move(copies));
 	}
 
+	// Groups the selected widgets, or ungroups them
 	void App::group_selection(bool on)
 	{
 		const std::vector<int> s = selection();
@@ -212,6 +217,7 @@ namespace ui
 		touch();
 	}
 
+	// Moves the selected widgets to the front or to the back; their relative order is kept
 	void App::order_selection(Order order)
 	{
 		const std::vector<int> s = selection();
@@ -256,6 +262,7 @@ namespace ui
 		touch();
 	}
 
+	// Aligns or distributes the selection; a widget alone is aligned on the slide
 	void App::align_selection(Align align)
 	{
 		std::vector<int> s = free_selection();
@@ -321,6 +328,7 @@ namespace ui
 
 	// ---- Guides ----
 
+	// Boxes on which a move can snap: the other widgets and the slide
 	std::vector<App::Box> App::snap_targets() const
 	{
 		std::vector<Box> out;
@@ -347,6 +355,7 @@ namespace ui
 		return by;
 	}
 
+	// Adds the guide lines of the edges that have snapped
 	void App::add_guides(int axis, const float* edges, int count, const Box& moved)
 	{
 		if (!_prefs.snap_guides || ImGui::GetIO().KeyCtrl)
@@ -365,6 +374,7 @@ namespace ui
 					}
 	}
 
+	// Moves the grabbed widgets by a distance since the press, with snapping
 	void App::move_grabbed(float dx, float dy)
 	{
 		auto& widgets = _presentation.slides[_slide].widgets;
@@ -422,6 +432,7 @@ namespace ui
 			touch();
 	}
 
+	// Keeps the places of the widgets at the press, from which the move is computed
 	void App::begin_widget_grab()
 	{
 		const model::Widget& w = *selected_widget();
@@ -441,6 +452,7 @@ namespace ui
 		}
 	}
 
+	// End of the selection rectangle
 	void App::end_marquee()
 	{
 		if (_slide < 0 || _slide >= (int)_layout.centers.size())
@@ -459,6 +471,7 @@ namespace ui
 		select(_slide, s);
 	}
 
+	// Guide lines and selection rectangle
 	void App::draw_guides(ImDrawList* dl) const
 	{
 		static const ImU32 color = IM_COL32(255, 90, 170, 255);
@@ -510,6 +523,7 @@ namespace ui
 		touch();
 	}
 
+	// Moves a slide to another place in the list
 	void App::move_slide(int from, int to)
 	{
 		auto& slides = _presentation.slides;
@@ -524,6 +538,7 @@ namespace ui
 		touch();
 	}
 
+	// Moves a widget in the list, that is, in the order of drawing
 	void App::move_widget(int from, int to)
 	{
 		if (refuse_locked(_slide))
@@ -542,6 +557,7 @@ namespace ui
 
 	// ---- Context menu ----
 
+	// Right click: selects what is under the mouse, then opens the menu
 	void App::context_click(const ImVec2& screen)
 	{
 		const ImVec2 world = _camera.to_world(screen);
@@ -571,6 +587,8 @@ namespace ui
 		{
 			if (s.size() == 1 && !all_locked && inline_text(*selected_widget()) && ImGui::MenuItem(TR("MENU_EDIT_TEXT"), TR("KEY_ENTER")))
 				edit_inline();
+			if (s.size() == 1 && selected_widget()->type() == model::WidgetType::Script && ImGui::MenuItem(TR("MENU_EDIT_CODE"), TR("KEY_ENTER")))
+				open_script_editor();
 			if (ImGui::MenuItem(TR("MENU_FRAME")))
 				go_to(_slide, _widget);
 			ImGui::Separator();
@@ -742,9 +760,15 @@ namespace ui
 		}
 	}
 
+	// Opens the editor of the selected widget: over it for a text, in a window for a script. False if it has none
 	bool App::edit_inline()
 	{
 		model::Widget* widget = selected_widget();
+		if (_editing && !_presenting && widget && widget->type() == model::WidgetType::Script)
+		{
+			open_script_editor();
+			return true;
+		}
 		float size = 0.0f;
 		if (!_editing || _presenting || !widget || is_locked(_slide, _widget) || _tool != Tool::None || edited_points() || !inline_text(*widget, &size))
 			return false;
@@ -757,6 +781,7 @@ namespace ui
 		return true;
 	}
 
+	// Text edited directly on the slide
 	void App::inline_editor()
 	{
 		if (!_in_place || _inline_frame == ImGui::GetFrameCount())

@@ -269,6 +269,7 @@ namespace ui
 		return level >= 2 ? "RISK_HIGH" : level == 1 ? "RISK_MEDIUM" : "RISK_NONE";
 	}
 
+	// What the analysis of a script has found, one line each, coloured by risk
 	void App::findings_list(const std::vector<pyscript::Finding>& findings)
 	{
 		if (findings.empty())
@@ -393,7 +394,7 @@ namespace ui
 		ImGui::EndPopup();
 	}
 
-	void App::script_test(model::ScriptWidget& script)
+	void App::script_test(model::ScriptWidget& script, bool with_code)
 	{
 		const void* key = &script;
 		findings_list(script_findings(script.code));
@@ -442,7 +443,7 @@ namespace ui
 
 		// the line run, between its neighbours
 		ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
-		std::istringstream lines(script.code);
+		std::istringstream lines(with_code ? script.code : std::string());
 		std::string line;
 		for (int l = 1; std::getline(lines, line); l++)
 		{

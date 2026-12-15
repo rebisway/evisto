@@ -17,6 +17,8 @@ namespace pyscript
 	// name: of the script in the log. False with the message (traceback) in `error` when Python is missing or the
 	// script fails; the loading and the first report of each error go to the log.
 	bool draw(const void* key, const std::string& name, const std::string& code, std::string& error);
+	// Line of the script at fault in its last error (0 when it runs or has no line), with the last line of the message
+	int error_line(const void* key, std::string& message);
 	// The script of a widget no longer shown or deleted: its state goes
 	void forget(const void* key);
 	// Every script (another presentation, scripts disabled)

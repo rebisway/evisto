@@ -57,6 +57,7 @@ namespace pyscript
 		return g.open;
 	}
 
+	// Reads a pair (x, y); on failure a Python error is set
 	static bool read_point(PyObject* o, Vec& p)
 	{
 		std::vector<double> v;
@@ -68,6 +69,7 @@ namespace pyscript
 		return true;
 	}
 
+	// Reads a sequence of pairs into points of the screen; the points at infinity are left out
 	static bool read_points(PyObject* o, std::vector<ImVec2>& out)
 	{
 		PyObject* it = PyObject_GetIter(o);
@@ -95,6 +97,7 @@ namespace pyscript
 
 	// ---- Canvas ----
 
+	// Closes the canvas, also when the script has failed to do it
 	void close_canvas()
 	{
 		if (!g.open)
@@ -112,6 +115,7 @@ namespace pyscript
 		return p * (m <= 1.0 ? 1.0 : m <= 2.0 ? 2.0 : m <= 5.0 ? 5.0 : 10.0);
 	}
 
+	// Lines and axes of the canvas, with rounded graduations
 	static void draw_grid(bool grid, bool axes)
 	{
 		ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -291,6 +295,7 @@ namespace pyscript
 		return none();
 	}
 
+	// Arc from an angle to another, with more segments as it gets larger; the radii are in pixels
 	static std::vector<ImVec2> arc_points(const Vec& c, double rx, double ry, double from, double to)
 	{
 		const double size = std::max(rx, ry), turn = std::fabs(to - from);

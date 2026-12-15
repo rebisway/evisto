@@ -14,6 +14,7 @@ namespace view
 
 	static constexpr float stub = 40.0f;			// slide units: a bent connector leaves its widget by at least that
 
+	// Outline of a widget around its centre, before its rotation
 	static std::vector<ImVec2> outline(const model::Widget& w)
 	{
 		const float hw = w.frame.w * 0.5f, hh = w.frame.h * 0.5f;
@@ -60,6 +61,7 @@ namespace view
 		return ImVec2(c.x + d.x * best, c.y + d.y * best);
 	}
 
+	// Direction in which a connector leaves a side; zero for an automatic side
 	ImVec2 side_direction(Side side)
 	{
 		switch (side)
@@ -107,6 +109,7 @@ namespace view
 		return { p, a, h0 ? ImVec2(a.x, b.y) : ImVec2(b.x, a.y), b, q };
 	}
 
+	// Bezier curve from p, left towards u, to q, reached from the side v
 	static std::vector<ImVec2> curve(const ImVec2& p, const ImVec2& u, const ImVec2& q, const ImVec2& v)
 	{
 		static constexpr int steps = 64;
@@ -121,6 +124,7 @@ namespace view
 		return out;
 	}
 
+	// Computes the path of a connector, then the frame that holds it. The ends attached to a deleted widget become free
 	static void route(model::Slide& slide, Shape& s)
 	{
 		const model::Widget* widget[2] = {};

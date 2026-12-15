@@ -81,6 +81,7 @@ namespace ui
 		remove_work_folders(true);
 	}
 
+	// One frame: keyboard, background work, drawing of the slides, then the windows of the interface
 	void App::frame()
 	{
 		// closing the window with unsaved changes: ask first
@@ -143,6 +144,7 @@ namespace ui
 		new_version_window();
 		if (!_presenting)
 			history_window();
+		script_editor();
 		about_window();
 		presenter();
 		hide_pointer();
@@ -157,6 +159,7 @@ namespace ui
 
 	// ---- Interface ----
 
+	// Shortcuts of the interface; a presentation only keeps Escape and the presenter screen
 	void App::shortcuts()
 	{
 		if (_presenting)
@@ -1046,6 +1049,7 @@ namespace ui
 		}
 	}
 
+	// Asks what to do with the changes before an action that would lose them
 	void App::unsaved_popup()
 	{
 		const char* id = "###unsaved";
@@ -1095,6 +1099,7 @@ namespace ui
 			run_pending();
 	}
 
+	// Runs the action that was waiting for the answer about the unsaved changes
 	void App::run_pending()
 	{
 		const Pending action = _pending;
@@ -1112,6 +1117,7 @@ namespace ui
 		}
 	}
 
+	// Replaces the presentation by an empty one and resets everything attached to the former one
 	void App::new_presentation()
 	{
 		media_clear();
@@ -1203,6 +1209,7 @@ namespace ui
 		_status_time = ImGui::GetTime();
 	}
 
+	// Title of the window: name of the presentation, with a star while it has unsaved changes
 	void App::update_title()
 	{
 		std::string title = app_name;
@@ -1405,6 +1412,8 @@ namespace ui
 				pyscript::record(_step_key);
 			}
 		}
+		else if (name == "scripteditor")
+			_show_script_editor ? (void)(_show_script_editor = false) : open_script_editor();
 		else if (name == "historywindow")
 			_show_history = !_show_history, _scroll_steps = true;
 		else if (name == "copy" || name == "cut")

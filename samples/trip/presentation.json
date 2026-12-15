@@ -95,7 +95,7 @@
 				{
 					"type": "script",
 					"frame": {"x": 150, "y": 200, "w": 900, "h": 760},
-					"code": "# Budget of the trip, per person\nnights = 7\nhotel = 90\nfood = 40\ntransport = 180\n\ndef draw(ui):\n    global nights, hotel, food, transport\n    nights = ui.slider(\"nights\", nights, 1, 21)\n    hotel = ui.slider(\"hotel per night\", hotel, 30, 300)\n    food = ui.slider(\"food per day\", food, 10, 120)\n    transport = ui.slider(\"transport\", transport, 0, 800)\n    total = nights * (hotel + food) + transport\n    ui.text(f\"Total: {total} per person\", color=\"#E8A33D\")\n    ui.progress(min(1.0, total / 2000), f\"{total / 2000:.0%} of a 2000 budget\")\n",
+					"code": "# Budget of the trip, per person\nnights = 7\nhotel = 90\nfood = 40\ntransport = 180\n\ndef draw(ui):\n    global nights, hotel, food, transport\n    # Each slider shows the value and returns the new one\n    nights = ui.slider(\"nights\", nights, 1, 21)\n    hotel = ui.slider(\"hotel per night\", hotel, 30, 300)\n    food = ui.slider(\"food per day\", food, 10, 120)\n    transport = ui.slider(\"transport\", transport, 0, 800)\n    # a hotel and the meals for every night, then the journey\n    total = nights * (hotel + food) + transport\n    ui.text(f\"Total: {total} per person\", color=\"#E8A33D\")\n    # the bar stops at 100 %, the text does not\n    ui.progress(min(1.0, total / 2000), f\"{total / 2000:.0%} of a 2000 budget\")\n",
 					"size": 30
 				}
 			]
@@ -109,7 +109,7 @@
 				{
 					"type": "script",
 					"frame": {"x": 200, "y": 180, "w": 800, "h": 800},
-					"code": "ITEMS = [\"passport\", \"charger\", \"swimsuit\", \"walking shoes\", \"sun cream\", \"rain jacket\", \"book\"]\npacked = [False] * len(ITEMS)\n\ndef draw(ui):\n    for i, item in enumerate(ITEMS):\n        packed[i] = ui.checkbox(item, packed[i])\n    done = sum(packed)\n    ui.separator()\n    ui.progress(done / len(ITEMS), f\"{done} / {len(ITEMS)} packed\")\n",
+					"code": "# A check list: one box per item\nITEMS = [\"passport\", \"charger\", \"swimsuit\", \"walking shoes\", \"sun cream\", \"rain jacket\", \"book\"]\n# packed[i] is True when the item i is in the bag\npacked = [False] * len(ITEMS)\n\ndef draw(ui):\n    for i, item in enumerate(ITEMS):\n        packed[i] = ui.checkbox(item, packed[i])\n    # True counts for 1\n    done = sum(packed)\n    ui.separator()\n    ui.progress(done / len(ITEMS), f\"{done} / {len(ITEMS)} packed\")\n",
 					"size": 32
 				}
 			]

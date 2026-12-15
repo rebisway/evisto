@@ -82,6 +82,7 @@ namespace ui
 		return std::any_of(trusted_scripts.begin(), trusted_scripts.end(), [&](const TrustedScripts& t) { return t.hash == hash; });
 	}
 
+	// Remembers a script accepted by the user, by the hash of its code
 	void Preferences::trust(const std::string& hash, const std::string& title)
 	{
 		if (trusts(hash))

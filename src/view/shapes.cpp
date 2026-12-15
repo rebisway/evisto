@@ -66,6 +66,7 @@ namespace view
 		return out;
 	}
 
+	// Parametric curve of a heart
 	static Points heart(float w, float h)
 	{
 		Points out;
@@ -230,6 +231,7 @@ namespace view
 		}
 	}
 
+	// Points too close to the former one give joins in wrong directions
 	static Points without_duplicates(const Points& points, bool closed)
 	{
 		Points out;
@@ -319,6 +321,7 @@ namespace view
 		}
 	}
 
+	// Line of constant width: the curves are smooth and the corners sharp
 	void stroke_path(ImDrawList* dl, const std::vector<ImVec2>& path, bool closed, ImU32 color, float width, model::ShapeWidget::Dash dash)
 	{
 		if (dash != model::ShapeWidget::Dash::Solid)

@@ -375,10 +375,12 @@ def draw(ui):
 
 ## 11. Tester
 
-Modifiez le code dans les propriétés du script : il redémarre à chaque changement. En cas de problème, l'erreur s'affiche dans le widget avec la ligne à corriger.
+Double-cliquez sur le script en mode création pour ouvrir l'[éditeur de scripts](MANUAL.fr.md#écrire-et-tester-un-script). Le script redémarre à chaque changement, et la ligne à corriger est soulignée en rouge.
+
+![L'éditeur de scripts](images/script-editor.png)
 
 - `print(...)` ou `ui.log(...)` écrit dans le journal, que **Ctrl+L** ouvre.
-- **Pause**, dans la section **Test**, fige l'animation.
+- **Pause** fige l'animation.
 - **Enregistrer une image** enregistre une exécution de `draw`. Parcourez-la ligne par ligne en observant la valeur de chaque variable.
 
 ## 12. Sécurité

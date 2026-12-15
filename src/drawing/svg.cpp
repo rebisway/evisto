@@ -32,6 +32,7 @@ namespace drawing
 		}
 	};
 
+	// Text with its XML entities replaced
 	static std::string decoded(const std::string& s)
 	{
 		std::string out;
@@ -227,6 +228,7 @@ namespace drawing
 		return v;
 	}
 
+	// The "transform" attribute: a list of operations, combined from left to right
 	static Matrix transform(const std::string& s)
 	{
 		Matrix m;
@@ -261,6 +263,7 @@ namespace drawing
 		return m;
 	}
 
+	// The colours of SVG that have a name
 	static const std::map<std::string, uint32_t>& color_names()
 	{
 		static const std::map<std::string, uint32_t> names = [] {

@@ -24,6 +24,7 @@ namespace pyscript
 		return false;
 	}
 
+	int error_line(const void*, std::string&) { return 0; }
 	void forget(const void*) {}
 	void forget_all() {}
 	void clear() {}
@@ -75,6 +76,7 @@ namespace pyscript
 		ImGui::SetNextItemWidth(std::max(avail - text, avail * 0.4f));
 	}
 
+	// text(text, color=None)
 	static PyObject* ui_text(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "text", "color", nullptr };
@@ -123,6 +125,7 @@ namespace pyscript
 		return PyFloat_FromDouble(v);
 	}
 
+	// checkbox(label, value) -> the value
 	static PyObject* ui_checkbox(PyObject*, PyObject* args)
 	{
 		const char* label = nullptr;
@@ -293,6 +296,7 @@ namespace pyscript
 		return ImGui::GetFontSize() / 16.0f;
 	}
 
+	// Gives ImPlot the scale of the slide: its sizes are in pixels. The former style is put back after the chart
 	static void begin_chart_style()
 	{
 		if (!ImPlot::GetCurrentContext())
@@ -875,6 +879,7 @@ def record(fn, arg, limit):
 )PY";
 	static PyObject* g_tools = nullptr;			// globals of the helpers
 
+	// Loads the Python functions used by the module (analysis, recording) on first use
 	static bool tools(std::string& error)
 	{
 		if (g_tools)
@@ -923,6 +928,7 @@ def record(fn, arg, limit):
 		return r;
 	}
 
+	// Creates ui.data from the JSON kept in the presentation, and an empty ui.shared
 	static void make_data()
 	{
 		g_data_new = false;
@@ -1121,6 +1127,21 @@ def record(fn, arg, limit):
 		}
 		error = s.error;
 		return false;
+	}
+
+	int error_line(const void* key, std::string& message)
+	{
+		const auto it = g_scripts.find(key);
+		if (it == g_scripts.end() || it->second.error.empty())
+			return 0;
+		// the innermost frame of the traceback that belongs to the script
+		const std::string& e = it->second.error;
+		static const std::string place = "File \"<script>\", line ";
+		const size_t at = e.rfind(place);
+		const size_t last = e.find_last_not_of("\r\n");
+		const size_t start = last == std::string::npos ? last : e.rfind('\n', last);
+		message = last == std::string::npos ? e : e.substr(start == std::string::npos ? 0 : start + 1, last - (start == std::string::npos ? 0 : start + 1) + 1);
+		return at == std::string::npos ? 0 : std::atoi(e.c_str() + at + place.size());
 	}
 
 	void forget(const void* key)

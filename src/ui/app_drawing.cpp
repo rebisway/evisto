@@ -69,6 +69,7 @@ namespace ui
 		return start != std::string::npos && svg != std::string::npos && (svg == start || text.compare(start, 2, "<?") == 0 || text.compare(start, 2, "<!") == 0);
 	}
 
+	// SVG code from the clipboard, saved as a file then added as a drawing
 	void App::paste_svg(const std::string& code)
 	{
 		const std::string file = platform::combine(new_work_folder(), "drawing.svg");

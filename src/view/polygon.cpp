@@ -48,6 +48,7 @@ namespace view
 		}
 	}
 
+	// Cuts the edges where they meet, so that they only touch at their ends
 	static std::vector<Edge> cut(const std::vector<Edge>& edges)
 	{
 		std::vector<std::vector<std::pair<double, Point>>> cuts(edges.size());
@@ -201,6 +202,7 @@ namespace view
 		return out;
 	}
 
+	// Edges of a closed contour, rounded to the grid; those without length are dropped
 	static void add_edges(std::vector<Edge>& edges, const std::vector<ImVec2>& contour, int shape)
 	{
 		for (size_t i = 0; i < contour.size(); i++)

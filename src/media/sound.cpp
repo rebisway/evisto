@@ -83,6 +83,7 @@ namespace media::sound
 		T* operator->() const { return p; }
 	};
 
+	// Decodes a sound file with Media Foundation into 16-bit samples at the rate of the engine
 	static void read_samples(const std::string& path, std::vector<int16_t>& out, HRESULT& hr)
 	{
 		std::wstring wide(MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, nullptr, 0), L'\0');
@@ -116,6 +117,7 @@ namespace media::sound
 		}
 	}
 
+	// Samples of a sound file; empty, with a line in the log, when it cannot be read
 	static PcmPtr decode(const std::string& path)
 	{
 		auto pcm = std::make_shared<Pcm>();
@@ -137,6 +139,7 @@ namespace media::sound
 		return pcm;
 	}
 
+	// Creates the voice and starts it from its first sample
 	static bool begin(Voice& v)
 	{
 		WAVEFORMATEX f{};
@@ -160,6 +163,7 @@ namespace media::sound
 		return v.voice = nullptr, false;
 	}
 
+	// Stops and removes the voices for which `gone` is true
 	template <typename F> static void drop(F&& gone)
 	{
 		for (size_t i = g_voices.size(); i-- > 0;)
@@ -201,6 +205,7 @@ namespace media::sound
 		g_voices.push_back(std::move(v));
 	}
 
+	// Synthesizes the notes into samples, then plays them. A looping tune called at every frame is only started once
 	void play_notes(const void* owner, const std::vector<Note>& notes, Wave wave, float volume, bool loop)
 	{
 		std::string key = "notes " + std::to_string((int)wave);

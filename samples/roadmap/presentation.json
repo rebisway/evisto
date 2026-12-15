@@ -418,7 +418,7 @@
 				{
 					"type": "script",
 					"frame": {"x": 180, "y": 300, "w": 840, "h": 640},
-					"code": "# Cost of the roadmap: people x weeks x rate\npeople = 3\nrate = 600          # per person per day\nextra = 5000\n\ndef draw(ui):\n    global people, rate, extra\n    people = ui.slider(\"people\", people, 1, 10)\n    rate = ui.slider(\"daily rate\", rate, 200, 1500)\n    extra = ui.slider(\"other costs\", extra, 0, 50000)\n    weeks = 16\n    total = people * weeks * 5 * rate + extra\n    ui.text(f\"{weeks} weeks: {total:,.0f}\", color=\"#4CC38A\")\n    # cost along the weeks\n    ui.plot([people * w * 5 * rate + extra * w / weeks for w in range(weeks + 1)], color=\"#4CC38A\", height=0.5)\n",
+					"code": "# Cost of the roadmap: people x weeks x rate\npeople = 3\nrate = 600          # per person per day\nextra = 5000\n\ndef draw(ui):\n    global people, rate, extra\n    # Each slider shows the value and returns the new one\n    people = ui.slider(\"people\", people, 1, 10)\n    rate = ui.slider(\"daily rate\", rate, 200, 1500)\n    extra = ui.slider(\"other costs\", extra, 0, 50000)\n    weeks = 16\n    # five working days a week\n    total = people * weeks * 5 * rate + extra\n    ui.text(f\"{weeks} weeks: {total:,.0f}\", color=\"#4CC38A\")\n    # cost along the weeks\n    ui.plot([people * w * 5 * rate + extra * w / weeks for w in range(weeks + 1)], color=\"#4CC38A\", height=0.5)\n",
 					"size": 30
 				}
 			]

@@ -76,6 +76,7 @@ namespace ui
 		return done;
 	}
 
+	// Translation key of the name of a type
 	static const char* type_key(model::WidgetType t)
 	{
 		switch (t)
@@ -185,11 +186,12 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Visible, locked ----
 
+	// Icon of the visibility in the lists, crossed out when hidden
 	static void draw_eye(ImDrawList* dl, const ImVec2& c, float r, ImU32 color, bool open)
 	{
 		dl->PathArcTo(ImVec2(c.x, c.y + r * 0.75f), r * 1.25f, -2.5f, -0.64f, 12);
@@ -201,6 +203,7 @@ namespace ui
 			dl->AddLine(ImVec2(c.x - r * 0.8f, c.y + r * 0.8f), ImVec2(c.x + r * 0.8f, c.y - r * 0.8f), color, 1.5f);
 	}
 
+	// Icon of the lock in the lists
 	static void draw_padlock(ImDrawList* dl, const ImVec2& c, float r, ImU32 color, bool closed)
 	{
 		dl->AddRectFilled(ImVec2(c.x - r * 0.7f, c.y - r * 0.1f), ImVec2(c.x + r * 0.7f, c.y + r * 0.9f), color, r * 0.15f);
@@ -676,6 +679,7 @@ namespace ui
 		}
 	}
 
+	// Properties of the selected widget: its frame, what its type has, then its link and its conditions
 	void App::widget_properties(model::Widget& selected)
 	{
 		if (const int count = (int)selection().size(); count > 1)
@@ -913,6 +917,9 @@ namespace ui
 				if (_code_field.edit("##script", sc.code, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 16.0f), nullptr, false))
 					touch();
 				ImGui::PopFont();
+				w::row("");
+				if (ImGui::Button(TR("BTN_SCRIPT_EDITOR"), ImVec2(-FLT_MIN, 0.0f)))
+					open_script_editor();
 				w::row(TR("PROP_SIZE"));
 				if (number("##size", sc.size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
 				w::row("");
@@ -1091,6 +1098,8 @@ namespace ui
 
 	// ---- Widgets ----
 
+	// Adds a widget with the defaults of its type in the middle of the slide and selects it. `file` is already chosen for
+	// a pasted or dropped picture
 	void App::add_widget(model::WidgetType type, model::ShapeWidget::Kind shape, const std::string& file)
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
@@ -1571,6 +1580,7 @@ namespace ui
 
 	// ---- History ----
 
+	// Puts back a state of the history; the selection is kept when it still exists
 	void App::restore(const std::string& state)
 	{
 		media_clear();									// the widgets are replaced

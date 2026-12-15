@@ -57,6 +57,7 @@ add_executable(evisto
 	src/ui/app_file.cpp
 	src/export/pdf.cpp
 	src/ui/app_script.cpp
+	src/ui/app_script_editor.cpp
 	src/ui/app_media.cpp
 	src/media/player.cpp
 	src/media/sound.cpp

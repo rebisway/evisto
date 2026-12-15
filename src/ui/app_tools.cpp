@@ -299,6 +299,7 @@ namespace ui
 			_update.start();
 	}
 
+	// Answer of the update check that runs in the background
 	void App::update_tick()
 	{
 		std::string version, error;

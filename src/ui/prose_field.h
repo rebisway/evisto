@@ -30,6 +30,19 @@ namespace ui
 		// Code: colours of its syntax (view::highlight languages); empty for none
 		void set_language(const std::string& language);
 		bool focused() const;
+		// Line (from 1) and column (from 1) of the caret
+		std::pair<int, int> caret() const;
+		// The caret at the start of a line, in view
+		void go_to_line(int line);
+		// Code in a window of its own
+		struct CodeView
+		{
+			bool on = false;							// line numbers, long lines not wrapped
+			bool read_only = false;
+			int current = 0;							// line run by a test, highlighted; 0 = none
+			int error = 0;								// line underlined in red, with its message on hover; 0 = none
+			std::string message;
+		} view;
 		// Inserts text at the caret; edit() gives it at its next call
 		void insert(const std::string& text);
 		// Font size of the menus of corrections, for a field in another font than the interface; 0 = the current font
@@ -51,7 +64,9 @@ namespace ui
 		grammar::Issue _issue;
 		std::string _message;
 
+		int _marked_error = 0, _shown_current = 0;
 		bool read(std::string& text);
+		bool code_keys();
 		void mark(analysis::Checker* checker);
 		void open_menu(analysis::Checker* checker, ImVec2 mouse);
 		bool draw_menus(analysis::Checker* checker);

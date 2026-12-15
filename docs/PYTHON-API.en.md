@@ -375,10 +375,12 @@ def draw(ui):
 
 ## 11. Testing
 
-Edit the code in the properties of the script: it restarts as soon as you change it. If something goes wrong, the error appears in the widget with the line to fix.
+Double-click the script in creation mode to open the [script editor](MANUAL.en.md#writing-and-testing-a-script). The script restarts as soon as you change it, and the line to fix is underlined in red.
+
+![The script editor](images/script-editor.png)
 
 - `print(...)` or `ui.log(...)` writes to the log, which **Ctrl+L** opens.
-- **Pause**, in the **Test** section, freezes the animation.
+- **Pause** freezes the animation.
 - **Record a frame** records one run of `draw`. Step through it line by line and watch the value of each variable.
 
 ## 12. Security

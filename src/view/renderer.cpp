@@ -266,6 +266,7 @@ namespace view
 		return to_imgui(swap ? (light_default & ~0xFFu) | (rgba & 0xFFu) : rgba);
 	}
 
+	// Title of the presentation, made smaller when it is too wide
 	void Renderer::draw_title(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p)
 	{
 		if (p.title.empty() || !_fonts.text)
@@ -833,6 +834,7 @@ namespace view
 		Textures* textures;
 	};
 
+	// Picture of a Markdown text, looked for in the folder of the presentation; never from the network
 	static ImTextureID markdown_image(const char* url, ImVec2* size, void* user)
 	{
 		const MarkdownImages& m = *(const MarkdownImages*)user;

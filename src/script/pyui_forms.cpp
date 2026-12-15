@@ -93,6 +93,7 @@ namespace pyscript
 
 	// ---- Fields ----
 
+	// Lets ImGui grow the std::string it edits
 	static int resize_string(ImGuiInputTextCallbackData* data)
 	{
 		if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
@@ -301,6 +302,7 @@ namespace pyscript
 
 	// ---- Table ----
 
+	// str(o); empty on failure
 	static std::string text_of(PyObject* o)
 	{
 		PyObject* s = PyObject_Str(o);

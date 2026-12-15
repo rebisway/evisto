@@ -90,6 +90,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_file.cpp" />
     <ClCompile Include="src\export\pdf.cpp" />
     <ClCompile Include="src\ui\app_script.cpp" />
+    <ClCompile Include="src\ui\app_script_editor.cpp" />
     <ClCompile Include="src\ui\app_media.cpp" />
     <ClCompile Include="src\media\player.cpp" />
     <ClCompile Include="src\media\sound.cpp" />

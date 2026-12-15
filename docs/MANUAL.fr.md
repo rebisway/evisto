@@ -247,9 +247,23 @@ Une même diapo peut ainsi féliciter l'un et encourager l'autre. En mode créat
 
 Un script est un vrai programme, qui s'exécute avec vos droits : Evisto vous demande donc votre accord avant de lancer ceux que vous recevez. Il montre le code de chaque script et signale ce qui mérite votre attention, comme l'accès aux fichiers ou au réseau. Autorisez les scripts des personnes en qui vous avez confiance, et cochez **Toujours autoriser ces scripts tant qu'ils ne changent pas** pour que la question ne soit posée qu'une fois. Vos propres scripts démarrent tout de suite.
 
-### Tester un script
+### Écrire et tester un script
 
-En mode création, la section **Test** d'un script permet de mettre son animation en pause ou d'enregistrer une image, puis de la suivre ligne par ligne avec la valeur de chaque variable.
+En mode création, double-cliquez sur un script, ou sélectionnez-le et appuyez sur **Entrée**, pour ouvrir l'éditeur de scripts. La diapo suit pendant que vous écrivez.
+
+![L'éditeur de scripts, pendant un parcours ligne par ligne](images/script-editor.png)
+
+- La liste du haut vous fait passer d'un script de la présentation à un autre.
+- La ligne à corriger est soulignée en rouge. Arrêtez la souris dessus pour lire le message, ou cliquez sur le message en bas pour aller à la ligne.
+- **Pause** fige l'animation.
+- **Enregistrer une image** enregistre une exécution du script. Parcourez-la avec les flèches : la ligne en cours est surlignée, avec la valeur de chaque variable à côté.
+
+| Touche | Action |
+|---|---|
+| **Entrée** | nouvelle ligne, avec la bonne indentation |
+| **Tab** / **Maj+Tab** | décaler les lignes sélectionnées vers la droite / la gauche |
+| **Ctrl+K** | mettre les lignes en commentaire, ou les rétablir |
+| **Ctrl+Z** / **Ctrl+Y** | annuler / rétablir |
 
 ## 9. Liens et infobulles
 

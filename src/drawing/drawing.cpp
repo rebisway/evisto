@@ -32,6 +32,7 @@ namespace drawing
 
 	// ---- Colours ----
 
+	// Colour between a (t = 0) and b (t = 1), channel by channel
 	static uint32_t mix(uint32_t a, uint32_t b, double t)
 	{
 		uint32_t out = 0;
@@ -43,6 +44,7 @@ namespace drawing
 		return out;
 	}
 
+	// Colour of the paint at a point of the drawing
 	uint32_t Paint::at(const Vec& p) const
 	{
 		if (kind == Kind::None || kind == Kind::Solid || stops.empty())
@@ -271,6 +273,7 @@ namespace drawing
 
 	// ---- Polygons ----
 
+	// Point in polygon, by the parity of the edges crossed on one side
 	static bool contains(const std::vector<Vec>& polygon, const Vec& p)
 	{
 		bool in = false;
@@ -283,6 +286,7 @@ namespace drawing
 		return in;
 	}
 
+	// The filled areas of a path: each outer ring, with the holes it contains
 	std::vector<Outline> outlines(const Path& path)
 	{
 		struct Ring
