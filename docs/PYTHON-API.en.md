@@ -197,7 +197,7 @@ def draw(ui):
 
 ### `ui.pie(labels, values, title=None, height=0.5, format="%.0f")`
 
-A pie chart, complete by itself (no `begin_chart`), with its legend on the right. `format` writes the value of each part, printf style: one number, for example `"%.1f"` or `"%.0f %%"`.
+A pie chart, complete by itself (no `begin_chart`), with its legend on the right. `format` writes the value of each part, printf style: one number (`%f`, `%e` or `%g`), for example `"%.1f"` or `"%.0f %%"`; any other format raises `ValueError`.
 
 ### `ui.time() -> float`
 

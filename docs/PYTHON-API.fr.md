@@ -197,7 +197,7 @@ def draw(ui):
 
 ### `ui.pie(labels, values, title=None, height=0.5, format="%.0f")`
 
-Un camembert, complet à lui seul (sans `begin_chart`), avec sa légende à droite. `format` écrit la valeur de chaque part, façon printf : un seul nombre, par exemple `"%.1f"` ou `"%.0f %%"`.
+Un camembert, complet à lui seul (sans `begin_chart`), avec sa légende à droite. `format` écrit la valeur de chaque part, façon printf : un seul nombre (`%f`, `%e` ou `%g`), par exemple `"%.1f"` ou `"%.0f %%"` ; tout autre format lève `ValueError`.
 
 ### `ui.time() -> float`
 

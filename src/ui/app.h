@@ -70,6 +70,12 @@ namespace ui
 		view::View framing(int slide, int widget) const;	// the view showing a slide (widget -1) or one of its widgets, upright
 		// One step along the presentation: each slide whole, then its widgets in order, then the next slide. `dir` is +1 or -1.
 		void step(int dir);
+		// Centre of the part of the window that shows the slides
+		ImVec2 view_center() const;
+		// Fixed point of a zoom with the keys: the mouse when it is over the slides, else the centre of the view
+		ImVec2 zoom_point() const;
+		// During the presentation mode, the pointer goes away when the mouse rests
+		void hide_pointer();
 		// Closer (1, up arrow): from the overview to the current slide, then to its last seen widget, or its first one; back (-1, down arrow)
 		void change_level(int dir);
 		// The position one step away from the current one; false at the ends
@@ -236,6 +242,8 @@ namespace ui
 
 		bool _editing = false;						// creation mode: panel of the slides and widget window
 		bool _presenting = false;					// presentation mode: the slides alone, full screen
+		double _pointer_time = 0.0;					// last use of the mouse, see hide_pointer
+		bool _pointer_hidden = false;
 		bool _stop_presenting = false;				// asked from the presenter screen, done in the next frame of the main window
 		bool _window_maximized = false;				// the window as it was before the presentation
 		int _window_x = 0, _window_y = 0, _window_w = 0, _window_h = 0;

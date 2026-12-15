@@ -49,7 +49,7 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 
 ## 3. Présenter
 
-**F5** lance le **mode présentation** : les diapos seules, en plein écran, sans barre de titre, menus ni panneaux. L'exposé part de la vue d'ensemble ; **Maj+F5** part de l'étape courante. **Échap** revient à la fenêtre, en mode création.
+**F5** lance le **mode présentation** : les diapos seules, en plein écran, sans barre de titre, menus ni panneaux. L'exposé part de la vue d'ensemble ; **Maj+F5** part de l'étape courante. **Échap** revient à la fenêtre, en mode création. Le pointeur disparaît quand la souris ne bouge plus, et revient au premier mouvement.
 
 | Action | Comment |
 |---|---|

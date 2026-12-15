@@ -77,7 +77,7 @@ namespace ui
 			if (icon_button("\xE2\x96\xB6", TR("TIP_NEXT")))									// right triangle
 				step(1);
 			ImGui::SameLine();
-			const ImVec2 center = ImGui::GetMainViewport()->GetWorkCenter();
+			const ImVec2 center = view_center();
 			if (icon_button("\xE2\x8A\x96", TR("TIP_ZOOM_OUT")))								// circled minus
 				_camera.move_to(_camera.zoomed_at(center, 1.0f / (float)_prefs.zoom_step), _prefs.animation_duration * 0.3);
 			ImGui::SameLine();

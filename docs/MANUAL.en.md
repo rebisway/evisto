@@ -49,7 +49,7 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 
 ## 3. Giving a talk
 
-**F5** starts the **presentation mode**: the slides alone, full screen, without title bar, menus or panels. The talk starts from the whole view; **Shift+F5** starts from the current step. **Escape** goes back to the window, in creation mode.
+**F5** starts the **presentation mode**: the slides alone, full screen, without title bar, menus or panels. The talk starts from the whole view; **Shift+F5** starts from the current step. **Escape** goes back to the window, in creation mode. The pointer disappears when the mouse rests, and comes back as soon as it moves.
 
 | Action | How |
 |---|---|

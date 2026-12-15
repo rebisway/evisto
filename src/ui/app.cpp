@@ -23,6 +23,7 @@ namespace ui
 	static constexpr const char* app_name = "Evisto";
 	static constexpr double status_duration = 6.0;		// seconds a message stays in the status bar
 	static constexpr double wheel_zoom_duration = 0.12;	// seconds of the move of one zoom notch: smooth but immediate
+	static constexpr double pointer_delay = 2.5;			// seconds without a move before the pointer is hidden during a talk
 
 	static ImU32 to_imgui(uint32_t rgba)
 	{
@@ -135,6 +136,7 @@ namespace ui
 			history_window();
 		about_window();
 		presenter();
+		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
 		if (_changed && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
 			commit();
@@ -409,6 +411,34 @@ namespace ui
 		dl->PopClipRect();
 	}
 
+	ImVec2 App::view_center() const
+	{
+		const ImVec2 p = _camera.viewport_pos(), s = _camera.viewport_size();
+		return ImVec2(p.x + s.x * 0.5f, p.y + s.y * 0.5f);
+	}
+
+	ImVec2 App::zoom_point() const
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		const ImVec2 p = _camera.viewport_pos(), s = _camera.viewport_size(), m = io.MousePos;
+		const bool over = m.x >= p.x && m.y >= p.y && m.x < p.x + s.x && m.y < p.y + s.y && (!io.WantCaptureMouse || _script_hover);
+		return over && !_pointer_hidden ? m : view_center();
+	}
+
+	void App::hide_pointer()
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		const double now = ImGui::GetTime();
+		// a dialog or a field of a script needs the pointer
+		const bool used = io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f || io.MouseWheel != 0.0f || ImGui::IsAnyMouseDown()
+			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+		if (!_presenting || used)
+			_pointer_time = now;
+		_pointer_hidden = _presenting && now - _pointer_time > pointer_delay;
+		if (_pointer_hidden)
+			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+	}
+
 	// Mouse and keys on the wheel, when no window of the interface takes them
 	void App::canvas_input()
 	{
@@ -446,14 +476,13 @@ namespace ui
 		}
 		if (!io.WantCaptureKeyboard && !io.KeyCtrl)
 		{
-			const ImVec2 center = ImGui::GetMainViewport()->GetWorkCenter();
 			float factor = 1.0f;
 			if (ImGui::IsKeyPressed(ImGuiKey_Equal) || ImGui::IsKeyPressed(ImGuiKey_KeypadAdd))
 				factor = (float)_prefs.zoom_step;
 			if (ImGui::IsKeyPressed(ImGuiKey_Minus) || ImGui::IsKeyPressed(ImGuiKey_KeypadSubtract))
 				factor = 1.0f / (float)_prefs.zoom_step;
 			if (factor != 1.0f)
-				_camera.move_to(_camera.zoomed_at(center, factor), wheel_zoom_duration);
+				_camera.move_to(_camera.zoomed_at(zoom_point(), factor), wheel_zoom_duration);
 			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))
 				overview(true);
 			if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, false))
@@ -1193,7 +1222,7 @@ namespace ui
 		else if (name == "view" && args.size() > 3)
 			_camera.set(view::View{ ImVec2((float)std::atof(args[1].c_str()), (float)std::atof(args[2].c_str())), (float)std::atof(args[3].c_str()) });
 		else if (name == "zoom" && !arg.empty())
-			_camera.move_to(_camera.zoomed_at(ImGui::GetMainViewport()->GetWorkCenter(), (float)std::atof(arg.c_str())), _prefs.animation_duration);
+			_camera.move_to(_camera.zoomed_at(view_center(), (float)std::atof(arg.c_str())), _prefs.animation_duration);
 		else if (name == "level" && !arg.empty())
 			change_level(std::atoi(arg.c_str()));
 		else if (name == "next")

@@ -484,6 +484,47 @@ namespace pyscript
 		return none();
 	}
 
+	// Raises ValueError (PyExc_ValueError is data of the delay-loaded library: out of reach)
+	static PyObject* value_error(const char* message)
+	{
+		if (PyObject* builtins = PyImport_ImportModule("builtins"))
+		{
+			if (PyObject* type = PyObject_GetAttrString(builtins, "ValueError"))
+			{
+				PyErr_SetString(type, message);
+				Py_DECREF(type);
+			}
+			Py_DECREF(builtins);
+		}
+		return nullptr;
+	}
+
+	// A printf format given by a script reads one double and nothing else: at most one %f, %e or %g, of a small width
+	static bool is_number_format(const char* f)
+	{
+		int numbers = 0;
+		for (; *f; f++)
+		{
+			if (*f != '%')
+				continue;
+			if (*++f == '%')
+				continue;
+			while (*f && std::strchr("-+ #0", *f))
+				f++;
+			int digits = 0;
+			for (; *f >= '0' && *f <= '9'; f++)
+				digits++;
+			if (digits > 2)
+				return false;
+			if (*f == '.')
+				for (f++, digits = 0; *f >= '0' && *f <= '9'; f++)
+					digits++;
+			if (digits > 2 || !*f || !std::strchr("fFeEgG", *f) || ++numbers > 1)
+				return false;
+		}
+		return true;
+	}
+
 	// pie(labels, values, title=None, height=0.5, format="%.0f"): a chart of its own
 	static PyObject* ui_pie(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -495,6 +536,8 @@ namespace pyscript
 		double height = 0.5;
 		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|zds", (char**)keywords, &labels_obj, &values_obj, &title, &height, &format))
 			return nullptr;
+		if (!is_number_format(format))
+			return value_error("format takes one number, for example \"%.1f\" or \"%.0f %%\"");
 		std::vector<double> values;
 		if (!read_numbers(values_obj, values))
 			return nullptr;
