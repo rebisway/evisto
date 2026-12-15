@@ -853,177 +853,180 @@ namespace ui
 		ImGui::SetNextWindowPos(ImVec2(20, 40), ImGuiCond_FirstUseEver);
 		ImGui::SetNextWindowSize(ImVec2(520, 420), ImGuiCond_FirstUseEver);
 		if (ImGui::Begin((std::string(TR("DLG_PROPERTIES")) + "###properties").c_str(), &_show_properties))
+			presentation_properties();
+		ImGui::End();
+	}
+
+	void App::presentation_properties()
+	{
+		if (w::begin_form("##presentation", std::min(ImGui::GetContentRegionAvail().x * 0.5f, 200.0f)))
 		{
-			if (w::begin_form("##presentation", 200.0f))
-			{
-				w::row(TR("PROP_TITLE"));
-				if (w::input("##title", _presentation.title))
-					touch();
-				double diameter = _presentation.slide_diameter;
-				w::row(TR("PROP_LANGUAGE_TEXT"));
-				static std::vector<std::string> languages;
-				if (ImGui::IsWindowAppearing() || languages.empty())
-					languages = Spell::languages();
-				if (w::combo("##language", languages, _presentation.language))
-					touch();
-				w::row(TR("PROP_LAYOUT"));
-				const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE") };
-				int layout = (int)_presentation.layout;
-				ImGui::SetNextItemWidth(-FLT_MIN);
-				if (ImGui::Combo("##layout", &layout, layouts, IM_ARRAYSIZE(layouts)))
-					set_layout((model::LayoutKind)layout);
-				const model::LayoutKind kind = _presentation.layout;
-				if (kind == model::LayoutKind::Snake || kind == model::LayoutKind::Grid)
-				{
-					double columns = _presentation.layout_columns;
-					w::row(TR("PROP_COLUMNS"));
-					if (w::number("##columns", columns, 0.1f, 0.0, 100.0, columns > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
-						_presentation.layout_columns = (int)columns, touch();
-				}
-				if (kind != model::LayoutKind::Free)
-				{
-					double spacing = _presentation.layout_spacing;
-					w::row(TR("PROP_SPACING"));
-					if (w::number("##spacing", spacing, 0.01f, 0.5, 10.0, "%.2f"))
-						_presentation.layout_spacing = (float)spacing, touch();
-				}
-				w::row(TR("PROP_SLIDE_SHAPE"));
-				const char* shapes[] = { TR("SHAPE_DISC"), TR("SHAPE_SQUARE"), TR("SHAPE_NONE") };
-				int shape = (int)_presentation.slide_shape;
-				ImGui::SetNextItemWidth(-FLT_MIN);
-				if (ImGui::Combo("##shape", &shape, shapes, IM_ARRAYSIZE(shapes)))
-					_presentation.slide_shape = (model::SlideShape)shape, touch();
-				w::row(TR("PROP_SLIDE_DIAMETER"));
-				if (w::number("##diameter", diameter, 1.0f, 100.0, 10000.0, "%.0f"))
-					_presentation.slide_diameter = (float)diameter, touch();
-				if (kind == model::LayoutKind::Wheel)
-				{
-					double radius = _presentation.wheel_radius;
-					w::row(TR("PROP_WHEEL_RADIUS"));
-					if (w::number("##radius", radius, 10.0f, 0.0, 1e6, radius > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
-						_presentation.wheel_radius = (float)radius, touch();
-				}
-				w::row(TR("PROP_SLIDE_COLOR"));
-				if (color_edit("##slide_color", _presentation.slide_color))
-					touch();
-				w::row(TR("PROP_TITLE_COLOR"));
-				if (color_edit("##title_color", _presentation.title_color))
-					touch();
-				double border = _presentation.slide_border;
-				w::row(TR("PROP_SLIDE_BORDER"));
-				if (w::number("##border", border, 0.2f, 0.0, 500.0, border > 0.0 ? "%.0f" : TR("PROP_NONE")))
-					_presentation.slide_border = (float)border, touch();
-				w::row(TR("PROP_SLIDE_BORDER_COLOR"));
-				if (color_edit("##border_color", _presentation.slide_border_color))
-					touch();
-				if (_presentation.layout == model::LayoutKind::Free)
-				{
-					w::row(TR("PROP_FREE_LINKS"));
-					if (ImGui::Checkbox("##free_links", &_presentation.free_links))
-						touch();
-				}
-				if (_presentation.layout != model::LayoutKind::Free || _presentation.free_links)
-				{
-					double ring = _presentation.ring;
-					w::row(TR("PROP_RING"));
-					if (w::number("##ring", ring, 0.2f, 0.0, 1000.0, ring > 0.0 ? "%.0f" : TR("PROP_NONE")))
-						_presentation.ring = (float)ring, touch();
-					w::row(TR("PROP_RING_COLOR"));
-					if (color_edit("##ring_color", _presentation.ring_color))
-						touch();
-				}
-				w::row(TR("PROP_SLIDE_NUMBERS"));
-				if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
-					touch();
-				// image behind the talk, fixed on the screen
-				w::row(TR("PROP_BACKGROUND_IMAGE"));
-				ImGui::TextUnformatted(_presentation.background_image.empty() ? "-" : _presentation.background_image.c_str());
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PROP_BACKGROUND_IMAGE_TIP"));
-				w::row("");
-				if (ImGui::Button(TR("BTN_CHOOSE##background")))
-				{
-					const std::string file = import_image();
-					if (!file.empty())
-						_presentation.background_image = file, touch();
-				}
-				if (!_presentation.background_image.empty())
-				{
-					ImGui::SameLine();
-					if (ImGui::Button(TR("BTN_BACKGROUND_REMOVE")))
-						_presentation.background_image.clear(), touch();
-					w::row(TR("PROP_BACKGROUND_MODE"));
-					const char* modes[] = { TR("BACKGROUND_STRETCH"), TR("BACKGROUND_FILL"), TR("BACKGROUND_TILE"), TR("BACKGROUND_CENTER") };
-					int mode = (int)_presentation.background_mode;
-					ImGui::SetNextItemWidth(-FLT_MIN);
-					if (ImGui::Combo("##background_mode", &mode, modes, IM_ARRAYSIZE(modes)))
-						_presentation.background_mode = (model::BackgroundMode)mode, touch();
-					w::row(TR("PROP_BACKGROUND_OPACITY"));
-					float opacity = _presentation.background_opacity * 100.0f;
-					ImGui::SetNextItemWidth(-FLT_MIN);
-					if (ImGui::SliderFloat("##background_opacity", &opacity, 0.0f, 100.0f, "%.0f %%"))
-						_presentation.background_opacity = opacity / 100.0f, touch();
-				}
-				// steps
-				w::row(TR("PROP_TRANSITION"));
-				const char* transitions[] = { TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE") };
-				int transition = std::max((int)_presentation.transition - 1, 0);
-				ImGui::SetNextItemWidth(-FLT_MIN);
-				if (ImGui::Combo("##transition", &transition, transitions, IM_ARRAYSIZE(transitions)))
-					_presentation.transition = (model::Transition)(transition + 1), touch();
-				double duration = _presentation.transition_duration;
-				w::row(TR("PROP_TRANSITION_DURATION"));
-				if (w::number("##transition_duration", duration, 0.01f, 0.05, 5.0, "%.2f s"))
-					_presentation.transition_duration = (float)duration, touch();
-				// highlight of the focused widget
-				double dim = _presentation.highlight_dim * 100.0, shadow = _presentation.highlight_shadow * 100.0, frame = _presentation.highlight_frame;
-				w::row(TR("PROP_HIGHLIGHT_DIM"));
-				if (w::number("##hl_dim", dim, 0.5f, 0.0, 100.0, dim > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
-					_presentation.highlight_dim = (float)dim / 100.0f, touch();
-				w::row(TR("PROP_HIGHLIGHT_SHADOW"));
-				if (w::number("##hl_shadow", shadow, 0.5f, 0.0, 100.0, shadow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
-					_presentation.highlight_shadow = (float)shadow / 100.0f, touch();
-				w::row(TR("PROP_HIGHLIGHT_FRAME"));
-				if (w::number("##hl_frame", frame, 0.2f, 0.0, 200.0, frame > 0.0 ? "%.0f" : TR("PROP_NONE")))
-					_presentation.highlight_frame = (float)frame, touch();
-				w::row(TR("PROP_HIGHLIGHT_FRAME_COLOR"));
-				if (color_edit("##hl_frame_color", _presentation.highlight_frame_color))
-					touch();
-				double glow = _presentation.highlight_glow * 100.0;
-				w::row(TR("PROP_HIGHLIGHT_GLOW"));
-				if (w::number("##hl_glow", glow, 0.2f, 0.0, 50.0, glow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
-					_presentation.highlight_glow = (float)glow / 100.0f, touch();
-				w::row(TR("PROP_HIGHLIGHT_GLOW_COLOR"));
-				if (color_edit("##hl_glow_color", _presentation.highlight_glow_color))
-					touch();
-				w::end_form();
-			}
-			ImGui::SeparatorText(TR("PROP_SLIDES"));
-			auto& slides = _presentation.slides;
-			for (int i = 0; i < (int)slides.size(); i++)
-			{
-				ImGui::PushID(i);
-				ImGui::Text("%d", i + 1);
-				ImGui::SameLine(40.0f);
-				ImGui::SetNextItemWidth(-110.0f);
-				if (w::input("##slide_title", slides[i].title, TR("PROP_SLIDE_TITLE_HINT")))
-					touch();
-				ImGui::SameLine();
-				const w::RowAction action = w::row_actions(i, (int)slides.size());
-				ImGui::PopID();
-				if (w::apply(slides, i, action))
-				{
-					touch();
-					break;										// the rows moved: draw again next frame
-				}
-			}
-			if (ImGui::Button(TR("BTN_ADD_SLIDE")))
-			{
-				slides.emplace_back();
+			w::row(TR("PROP_TITLE"));
+			if (w::input("##title", _presentation.title))
 				touch();
+			double diameter = _presentation.slide_diameter;
+			w::row(TR("PROP_LANGUAGE_TEXT"));
+			static std::vector<std::string> languages;
+			if (ImGui::IsWindowAppearing() || languages.empty())
+				languages = Spell::languages();
+			if (w::combo("##language", languages, _presentation.language))
+				touch();
+			w::row(TR("PROP_LAYOUT"));
+			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE") };
+			int layout = (int)_presentation.layout;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::Combo("##layout", &layout, layouts, IM_ARRAYSIZE(layouts)))
+				set_layout((model::LayoutKind)layout);
+			const model::LayoutKind kind = _presentation.layout;
+			if (kind == model::LayoutKind::Snake || kind == model::LayoutKind::Grid)
+			{
+				double columns = _presentation.layout_columns;
+				w::row(TR("PROP_COLUMNS"));
+				if (w::number("##columns", columns, 0.1f, 0.0, 100.0, columns > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
+					_presentation.layout_columns = (int)columns, touch();
+			}
+			if (kind != model::LayoutKind::Free)
+			{
+				double spacing = _presentation.layout_spacing;
+				w::row(TR("PROP_SPACING"));
+				if (w::number("##spacing", spacing, 0.01f, 0.5, 10.0, "%.2f"))
+					_presentation.layout_spacing = (float)spacing, touch();
+			}
+			w::row(TR("PROP_SLIDE_SHAPE"));
+			const char* shapes[] = { TR("SHAPE_DISC"), TR("SHAPE_SQUARE"), TR("SHAPE_NONE") };
+			int shape = (int)_presentation.slide_shape;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::Combo("##shape", &shape, shapes, IM_ARRAYSIZE(shapes)))
+				_presentation.slide_shape = (model::SlideShape)shape, touch();
+			w::row(TR("PROP_SLIDE_DIAMETER"));
+			if (w::number("##diameter", diameter, 1.0f, 100.0, 10000.0, "%.0f"))
+				_presentation.slide_diameter = (float)diameter, touch();
+			if (kind == model::LayoutKind::Wheel)
+			{
+				double radius = _presentation.wheel_radius;
+				w::row(TR("PROP_WHEEL_RADIUS"));
+				if (w::number("##radius", radius, 10.0f, 0.0, 1e6, radius > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
+					_presentation.wheel_radius = (float)radius, touch();
+			}
+			w::row(TR("PROP_SLIDE_COLOR"));
+			if (color_edit("##slide_color", _presentation.slide_color))
+				touch();
+			w::row(TR("PROP_TITLE_COLOR"));
+			if (color_edit("##title_color", _presentation.title_color))
+				touch();
+			double border = _presentation.slide_border;
+			w::row(TR("PROP_SLIDE_BORDER"));
+			if (w::number("##border", border, 0.2f, 0.0, 500.0, border > 0.0 ? "%.0f" : TR("PROP_NONE")))
+				_presentation.slide_border = (float)border, touch();
+			w::row(TR("PROP_SLIDE_BORDER_COLOR"));
+			if (color_edit("##border_color", _presentation.slide_border_color))
+				touch();
+			if (_presentation.layout == model::LayoutKind::Free)
+			{
+				w::row(TR("PROP_FREE_LINKS"));
+				if (ImGui::Checkbox("##free_links", &_presentation.free_links))
+					touch();
+			}
+			if (_presentation.layout != model::LayoutKind::Free || _presentation.free_links)
+			{
+				double ring = _presentation.ring;
+				w::row(TR("PROP_RING"));
+				if (w::number("##ring", ring, 0.2f, 0.0, 1000.0, ring > 0.0 ? "%.0f" : TR("PROP_NONE")))
+					_presentation.ring = (float)ring, touch();
+				w::row(TR("PROP_RING_COLOR"));
+				if (color_edit("##ring_color", _presentation.ring_color))
+					touch();
+			}
+			w::row(TR("PROP_SLIDE_NUMBERS"));
+			if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
+				touch();
+			// image behind the talk, fixed on the screen
+			w::row(TR("PROP_BACKGROUND_IMAGE"));
+			ImGui::TextUnformatted(_presentation.background_image.empty() ? "-" : _presentation.background_image.c_str());
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("PROP_BACKGROUND_IMAGE_TIP"));
+			w::row("");
+			if (ImGui::Button(TR("BTN_CHOOSE##background")))
+			{
+				const std::string file = import_image();
+				if (!file.empty())
+					_presentation.background_image = file, touch();
+			}
+			if (!_presentation.background_image.empty())
+			{
+				ImGui::SameLine();
+				if (ImGui::Button(TR("BTN_BACKGROUND_REMOVE")))
+					_presentation.background_image.clear(), touch();
+				w::row(TR("PROP_BACKGROUND_MODE"));
+				const char* modes[] = { TR("BACKGROUND_STRETCH"), TR("BACKGROUND_FILL"), TR("BACKGROUND_TILE"), TR("BACKGROUND_CENTER") };
+				int mode = (int)_presentation.background_mode;
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo("##background_mode", &mode, modes, IM_ARRAYSIZE(modes)))
+					_presentation.background_mode = (model::BackgroundMode)mode, touch();
+				w::row(TR("PROP_BACKGROUND_OPACITY"));
+				float opacity = _presentation.background_opacity * 100.0f;
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::SliderFloat("##background_opacity", &opacity, 0.0f, 100.0f, "%.0f %%"))
+					_presentation.background_opacity = opacity / 100.0f, touch();
+			}
+			// steps
+			w::row(TR("PROP_TRANSITION"));
+			const char* transitions[] = { TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE") };
+			int transition = std::max((int)_presentation.transition - 1, 0);
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::Combo("##transition", &transition, transitions, IM_ARRAYSIZE(transitions)))
+				_presentation.transition = (model::Transition)(transition + 1), touch();
+			double duration = _presentation.transition_duration;
+			w::row(TR("PROP_TRANSITION_DURATION"));
+			if (w::number("##transition_duration", duration, 0.01f, 0.05, 5.0, "%.2f s"))
+				_presentation.transition_duration = (float)duration, touch();
+			// highlight of the focused widget
+			double dim = _presentation.highlight_dim * 100.0, shadow = _presentation.highlight_shadow * 100.0, frame = _presentation.highlight_frame;
+			w::row(TR("PROP_HIGHLIGHT_DIM"));
+			if (w::number("##hl_dim", dim, 0.5f, 0.0, 100.0, dim > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
+				_presentation.highlight_dim = (float)dim / 100.0f, touch();
+			w::row(TR("PROP_HIGHLIGHT_SHADOW"));
+			if (w::number("##hl_shadow", shadow, 0.5f, 0.0, 100.0, shadow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
+				_presentation.highlight_shadow = (float)shadow / 100.0f, touch();
+			w::row(TR("PROP_HIGHLIGHT_FRAME"));
+			if (w::number("##hl_frame", frame, 0.2f, 0.0, 200.0, frame > 0.0 ? "%.0f" : TR("PROP_NONE")))
+				_presentation.highlight_frame = (float)frame, touch();
+			w::row(TR("PROP_HIGHLIGHT_FRAME_COLOR"));
+			if (color_edit("##hl_frame_color", _presentation.highlight_frame_color))
+				touch();
+			double glow = _presentation.highlight_glow * 100.0;
+			w::row(TR("PROP_HIGHLIGHT_GLOW"));
+			if (w::number("##hl_glow", glow, 0.2f, 0.0, 50.0, glow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
+				_presentation.highlight_glow = (float)glow / 100.0f, touch();
+			w::row(TR("PROP_HIGHLIGHT_GLOW_COLOR"));
+			if (color_edit("##hl_glow_color", _presentation.highlight_glow_color))
+				touch();
+			w::end_form();
+		}
+		ImGui::SeparatorText(TR("PROP_SLIDES"));
+		auto& slides = _presentation.slides;
+		for (int i = 0; i < (int)slides.size(); i++)
+		{
+			ImGui::PushID(i);
+			ImGui::Text("%d", i + 1);
+			ImGui::SameLine(40.0f);
+			ImGui::SetNextItemWidth(-110.0f);
+			if (w::input("##slide_title", slides[i].title, TR("PROP_SLIDE_TITLE_HINT")))
+				touch();
+			ImGui::SameLine();
+			const w::RowAction action = w::row_actions(i, (int)slides.size());
+			ImGui::PopID();
+			if (w::apply(slides, i, action))
+			{
+				touch();
+				break;										// the rows moved: draw again next frame
 			}
 		}
-		ImGui::End();
+		if (ImGui::Button(TR("BTN_ADD_SLIDE")))
+		{
+			slides.emplace_back();
+			touch();
+		}
 	}
 
 	void App::unsaved_popup()

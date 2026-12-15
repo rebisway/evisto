@@ -43,7 +43,7 @@ Evisto is a presentation tool where the whole talk is one picture: the slides si
 - **Menu bar**: File, Edit, View, Help.
 - **Bar of icons** (View > Bar of icons): new, open, save, undo, redo, creation mode, overview, previous, next, zoom out, zoom in, presenter screen, theme (moon, half disc, sun: a click goes to the next theme), log, preferences. Each icon gives its key in its tooltip.
 - **The view**: the presentation itself, on the background colour of the preferences.
-- **Panel of the creation mode** on the left (Ctrl+E), and the **properties** of the selected widget, or of the slide when no widget is selected, docked on the right (**View > Properties**, **F4** or right click). The arrow at the top of the panel frees them in a window or docks them again; its left edge resizes it.
+- **Panel of the creation mode** on the left (Ctrl+E), and the **properties** of the selected widget, of the slide when no widget is selected, or of the presentation after a click outside the slides, docked on the right (**View > Properties**, **F4** or right click). The arrow at the top of the panel frees them in a window or docks them again; its left edge resizes it.
 - **Log** (Ctrl+L): messages of Evisto, of the scripts and errors. The arrow on its right docks it at the bottom of the window or frees it as a window; its top edge resizes the docked panel. **Clear**, a filter, and *Errors and warnings only*.
 - **Status line** at the bottom left: the result of the last action.
 
@@ -99,7 +99,7 @@ The **panel** on the left holds:
 
 ## 5. The presentation and its slides
 
-**Edit > Presentation properties** sets the whole talk:
+**Edit > Presentation properties**, or the properties panel when nothing is selected, sets the whole talk:
 
 | Property | Effect |
 |---|---|
@@ -138,7 +138,7 @@ Properties: font (from the `fonts` folder), size, colour, alignment. **Floating 
 
 ### Image
 
-A file of the assets (PNG, JPEG, BMP, GIF, TGA), chosen with **Choose...** (the presentation must be saved first: the image is copied into its folder). **Crop** keeps a part of it (fractions x, y, w, h), **Rotation** turns it inside its frame, and the four **corners** move to put it in perspective (**Reset the perspective** undoes it).
+A file of the assets (PNG, JPEG, BMP, GIF, TGA), chosen with **Choose...** (the presentation must be saved first: the image is copied into its folder). **Crop** keeps a part of it (fractions x, y, w, h), **Rotation** turns it inside its frame, and the four **corners** move to put it in perspective (**Reset the perspective** undoes it). **Background colour** fills the transparent parts of the image; unticked, they show the slide.
 
 ### Code
 
@@ -171,7 +171,7 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 - **SVG**: paths, holes, gradients, transparency, simple style sheets, texts (in the font of Evisto). Ignored: clips, masks, filters, embedded images; a pattern becomes grey. A compressed SVG (`.svgz`) is not read.
 - **DXF** (text, not binary): lines, polylines, circles, arcs, ellipses, splines, hatches, texts, blocks and dimensions, with the colours and the dashes of the layers. White becomes dark in the light theme. Pattern hatches are shown as a veil.
 
-Properties: **One colour** replaces all those of the drawing (ticked at once for an all black drawing, which would not be seen on a dark slide); **Thin lines** is the width of the lines that have none in the file.
+Properties: **Background colour** puts a colour behind the drawing, transparent otherwise; **One colour** replaces all those of the drawing (ticked at once for an all black drawing, which would not be seen on a dark slide); **Thin lines** is the width of the lines that have none in the file.
 
 **SVG code**: copy `<svg ...>` code from an editor or a page, then **Ctrl+V** on a slide: it becomes a drawing, saved in `assets`.
 
@@ -284,7 +284,7 @@ Learn to write them with the [tutorial](SCRIPT-TUTORIAL.en.md); every function i
 | Shift while turning | steps of 15° |
 | Delete | delete the selected widget (creation mode) |
 | Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Shift+S | new, open, save, save as |
-| F4 | properties of the widget or of the slide |
+| F4 | properties of the widget, the slide or the presentation |
 | F5 / Shift+F5 | present full screen, from the start / from the current step |
 | Escape | leave the presentation, back to the creation mode |
 | Ctrl+E | creation mode |

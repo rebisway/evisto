@@ -505,3 +505,5 @@ COMBINE_EXCLUSION=Ausschluss
 MSG_SHAPES_EMPTY=Von der Form bleibt nichts übrig
 PANEL_PROPERTIES=Eigenschaften
 DLG_SLIDE=Folie
+PROP_BACKGROUND_COLOR=Hintergrundfarbe
+PROP_BACKGROUND_COLOR_TIP=Nicht angekreuzt: der Hintergrund ist transparent

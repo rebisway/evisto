@@ -134,7 +134,24 @@ namespace ui
 		return true;
 	}
 
-	// Number field on a float
+	// Colour behind a picture; alpha 0 = transparent
+	static bool background_rows(uint32_t& color)
+	{
+		bool changed = false, on = (color & 0xFF) != 0;
+		w::row(TR("PROP_BACKGROUND_COLOR"));
+		if (ImGui::Checkbox("##has_background", &on))
+			color = on ? 0xFFFFFFFF : 0, changed = true;
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PROP_BACKGROUND_COLOR_TIP"));
+		if (on)
+		{
+			w::row("");
+			if (color_edit("##background", color))
+				color |= 1, changed = true;				// the field stays while its opacity goes through 0
+		}
+		return changed;
+	}
+
 	// Combo of the transitions; `with_default` offers "as the slide / presentation" first
 	static bool transition_combo(const char* id, model::Transition& t, bool with_default)
 	{
@@ -148,6 +165,7 @@ namespace ui
 		return true;
 	}
 
+	// Number field on a float
 	static bool number(const char* id, float& value, float speed, double lo, double hi, const char* format = "%.0f", const char* unit = nullptr)
 	{
 		double v = value;
@@ -475,14 +493,12 @@ namespace ui
 				else if (slide)
 					slide_properties(*slide);
 				else
-					ImGui::TextDisabled("%s", TR("MSG_SELECT_SLIDE"));
+					presentation_properties();
 			}
 			ImGui::EndChild();
 			ImGui::End();
 			return;
 		}
-		if (!slide)
-			return;
 		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - 20.0f, vp->WorkPos.y + 20.0f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
 		ImGui::SetNextWindowSize(ImVec2(440.0f, 560.0f), ImGuiCond_FirstUseEver);
 		const std::string title = properties_title() + "###widget";
@@ -491,8 +507,10 @@ namespace ui
 			widget_header(false);
 			if (widget)
 				widget_properties(*widget);
-			else
+			else if (slide)
 				slide_properties(*slide);
+			else
+				presentation_properties();
 		}
 		ImGui::End();
 	}
@@ -508,7 +526,7 @@ namespace ui
 	{
 		if (const model::Widget* widget = selected_widget())
 			return std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type()));
-		return _slide < 0 ? std::string(TR("PANEL_PROPERTIES")) : std::string(TR("DLG_SLIDE")) + " " + std::to_string(_slide + 1);
+		return _slide < 0 ? std::string(TR("DLG_PROPERTIES")) : std::string(TR("DLG_SLIDE")) + " " + std::to_string(_slide + 1);
 	}
 
 	void App::toggle_properties()
@@ -642,6 +660,7 @@ namespace ui
 					if (!file.empty())
 						img.file = file, touch();
 				}
+				if (background_rows(img.background)) touch();
 				w::row(TR("PROP_CROP"));
 				if (ImGui::DragFloat4("##crop", &img.crop.x, 0.002f, 0.0f, 1.0f, "%.3f")) touch();
 				w::row(TR("PROP_ROTATION"));
@@ -824,6 +843,7 @@ namespace ui
 				w::row("");
 				if (ImGui::Button(TR("BTN_CHOOSE")) && import_drawing(d))
 					touch();
+				if (background_rows(d.background)) touch();
 				w::row(TR("PROP_ONE_COLOR"));
 				bool one = (d.tint & 0xFF) != 0;
 				if (ImGui::Checkbox("##one_color", &one))

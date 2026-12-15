@@ -505,3 +505,5 @@ COMBINE_EXCLUSION=Esclusione
 MSG_SHAPES_EMPTY=Della forma non resta nulla
 PANEL_PROPERTIES=Proprietà
 DLG_SLIDE=Diapositiva
+PROP_BACKGROUND_COLOR=Colore di sfondo
+PROP_BACKGROUND_COLOR_TIP=Non selezionato: lo sfondo è trasparente

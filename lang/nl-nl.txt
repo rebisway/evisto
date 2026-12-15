@@ -505,3 +505,5 @@ COMBINE_EXCLUSION=Uitsluiting
 MSG_SHAPES_EMPTY=Er blijft niets van de vorm over
 PANEL_PROPERTIES=Eigenschappen
 DLG_SLIDE=Dia
+PROP_BACKGROUND_COLOR=Achtergrondkleur
+PROP_BACKGROUND_COLOR_TIP=Uitgevinkt: de achtergrond is doorzichtig

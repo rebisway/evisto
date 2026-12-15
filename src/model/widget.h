@@ -101,6 +101,7 @@ namespace model
 		float rotation = 0.0f;						// degrees, clockwise
 		// Offsets of the corners (top left, top right, bottom right, bottom left) as fractions of the frame; all zero = no perspective
 		std::array<Point, 4> corners{};
+		uint32_t background = 0;					// 0xRRGGBBAA, behind the image; alpha 0 = transparent
 
 	protected:
 		void read(const json::Value& value) override;
@@ -230,6 +231,7 @@ namespace model
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<DrawingWidget>(*this); }
 
 		std::string file;							// relative to the folder of the presentation
+		uint32_t background = 0;					// 0xRRGGBBAA, behind the drawing; alpha 0 = transparent
 		uint32_t tint = 0;							// 0xRRGGBBAA, the only colour of the drawing; alpha 0 = its own colours
 		float line_width = 2.0f;					// of the lines without a width (DXF), slide units
 

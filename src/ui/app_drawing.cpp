@@ -112,6 +112,15 @@ namespace ui
 			fit_points(*shape, center, path);
 			pieces.push_back(std::move(shape));
 		};
+		if (w.background & 0xFF)
+		{
+			auto back = std::make_unique<model::ShapeWidget>();
+			const float bw = (float)(d->width * k), bh = (float)(d->height * k);
+			back->frame = { center.x - bw * 0.5f, center.y - bh * 0.5f, bw, bh };
+			back->fill = w.background, back->stroke = 0, back->stroke_width = 0.0f, back->radius = 0.0f;
+			back->angle = w.angle;
+			pieces.push_back(std::move(back));
+		}
 		for (const drawing::Item& item : d->items)
 		{
 			if (pieces.size() > max_pieces)

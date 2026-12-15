@@ -170,6 +170,7 @@ namespace model
 		const json::Value& k = value.get("corners");
 		for (size_t i = 0; i < corners.size() && i < k.items.size(); i++)
 			corners[i] = { (float)k.items[i].num("x"), (float)k.items[i].num("y") };
+		background = color_from_text(value.str("background"), background);
 	}
 
 	void ImageWidget::write(json::Value& value) const
@@ -181,6 +182,8 @@ namespace model
 		for (const Point& p : corners)
 			k.add(json::Value::object().set("x", p.x).set("y", p.y));
 		value.set("corners", std::move(k));
+		if (background & 0xFF)
+			value.set("background", color_to_text(background));
 	}
 
 	// ---- Code ----
@@ -357,6 +360,7 @@ namespace model
 	void DrawingWidget::read(const json::Value& value)
 	{
 		file = value.str("file");
+		background = color_from_text(value.str("background"), background);
 		tint = color_from_text(value.str("tint"), tint);
 		line_width = std::max((float)value.num("line_width", line_width), 0.0f);
 	}
@@ -364,6 +368,8 @@ namespace model
 	void DrawingWidget::write(json::Value& value) const
 	{
 		value.set("file", file).set("line_width", line_width);
+		if (background & 0xFF)
+			value.set("background", color_to_text(background));
 		if (tint & 0xFF)
 			value.set("tint", color_to_text(tint));
 	}

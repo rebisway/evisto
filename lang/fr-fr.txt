@@ -505,3 +505,5 @@ COMBINE_EXCLUSION=Exclusion
 MSG_SHAPES_EMPTY=Il ne reste rien de la forme
 PANEL_PROPERTIES=Propriétés
 DLG_SLIDE=Diapo
+PROP_BACKGROUND_COLOR=Couleur de fond
+PROP_BACKGROUND_COLOR_TIP=Décoché : le fond est transparent

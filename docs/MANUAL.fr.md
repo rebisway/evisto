@@ -43,7 +43,7 @@ Evisto est un outil de présentation où tout l'exposé forme une seule image : 
 - **Barre de menus** : Fichier, Édition, Affichage, Aide.
 - **Barre d'icônes** (Affichage > Barre d'icônes) : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, précédent, suivant, zoom arrière, zoom avant, écran présentateur, thème (lune, demi-disque, soleil : un clic passe au thème suivant), journal, préférences. Chaque icône donne son raccourci dans son infobulle.
 - **La vue** : la présentation elle-même, sur la couleur de fond des préférences.
-- **Le panneau du mode création** à gauche (Ctrl+E), et les **propriétés** du widget sélectionné, ou de la diapo quand aucun widget ne l'est, ancrées à droite (**Affichage > Propriétés**, **F4** ou clic droit). La flèche en haut du panneau les libère dans une fenêtre ou les ancre à nouveau ; son bord gauche le redimensionne.
+- **Le panneau du mode création** à gauche (Ctrl+E), et les **propriétés** du widget sélectionné, de la diapo quand aucun widget ne l'est, ou de la présentation après un clic dans le vide, ancrées à droite (**Affichage > Propriétés**, **F4** ou clic droit). La flèche en haut du panneau les libère dans une fenêtre ou les ancre à nouveau ; son bord gauche le redimensionne.
 - **Le journal** (Ctrl+L) : messages d'Evisto, des scripts et erreurs. La flèche à sa droite l'ancre en bas de la fenêtre ou le libère en fenêtre ; son bord haut redimensionne le panneau ancré. **Effacer**, un filtre, et *Erreurs et avertissements seulement*.
 - **La ligne d'état** en bas à gauche : le résultat de la dernière action.
 
@@ -99,7 +99,7 @@ Le **panneau** de gauche contient :
 
 ## 5. La présentation et ses diapos
 
-**Édition > Propriétés de la présentation** règle tout l'exposé :
+**Édition > Propriétés de la présentation**, ou le panneau des propriétés quand rien n'est sélectionné, règle tout l'exposé :
 
 | Propriété | Effet |
 |---|---|
@@ -138,7 +138,7 @@ Propriétés : police (du dossier `fonts`), taille, couleur, alignement. **Image
 
 ### Image
 
-Un fichier des assets (PNG, JPEG, BMP, GIF, TGA), choisi avec **Choisir...** (la présentation doit d'abord être enregistrée : l'image est copiée dans son dossier). **Recadrage** en garde une partie (fractions x, y, l, h), **Rotation** la tourne dans son cadre, et les quatre **coins** se déplacent pour la mettre en perspective (**Annuler la perspective** la remet à plat).
+Un fichier des assets (PNG, JPEG, BMP, GIF, TGA), choisi avec **Choisir...** (la présentation doit d'abord être enregistrée : l'image est copiée dans son dossier). **Recadrage** en garde une partie (fractions x, y, l, h), **Rotation** la tourne dans son cadre, et les quatre **coins** se déplacent pour la mettre en perspective (**Annuler la perspective** la remet à plat). **Couleur de fond** remplit les parties transparentes de l'image ; décochée, elles laissent voir la diapo.
 
 ### Code
 
@@ -171,7 +171,7 @@ Du code avec ses couleurs : C, C++, C#, Java, JavaScript, JSON, Python, Rust, sh
 - **SVG** : tracés, trous, dégradés, transparences, feuilles de style simples, textes (dans la police d'Evisto). Ignorés : découpes, masques, filtres, images incorporées ; un motif devient gris. Un SVG compressé (`.svgz`) n'est pas lu.
 - **DXF** (texte, pas binaire) : lignes, polylignes, cercles, arcs, ellipses, splines, hachures, textes, blocs et cotes, avec les couleurs et les pointillés des calques. Le blanc devient sombre dans le thème clair. Les hachures à motif sont montrées par un voile.
 
-Propriétés : **Une seule couleur** remplace toutes celles du dessin (cochée d'office pour un dessin tout noir, invisible sur une diapo sombre) ; **Traits fins** donne l'épaisseur des traits qui n'en ont pas dans le fichier.
+Propriétés : **Couleur de fond** met une couleur derrière le dessin, transparent sinon ; **Une seule couleur** remplace toutes celles du dessin (cochée d'office pour un dessin tout noir, invisible sur une diapo sombre) ; **Traits fins** donne l'épaisseur des traits qui n'en ont pas dans le fichier.
 
 **Code SVG** : copiez du code `<svg ...>` depuis un éditeur ou une page, puis **Ctrl+V** sur une diapo : il devient un dessin, enregistré dans `assets`.
 
@@ -284,7 +284,7 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 | Maj en tournant | pas de 15° |
 | Suppr | supprimer le widget sélectionné (mode création) |
 | Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Maj+S | nouveau, ouvrir, enregistrer, enregistrer sous |
-| F4 | propriétés du widget ou de la diapo |
+| F4 | propriétés du widget, de la diapo ou de la présentation |
 | F5 / Maj+F5 | présenter en plein écran, depuis le début / depuis l'étape courante |
 | Échap | quitter la présentation, retour au mode création |
 | Ctrl+E | mode création |

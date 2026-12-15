@@ -129,8 +129,9 @@ namespace ui
 		// Left panel: slides, then the widgets of the selected slide
 		void editor_panel();
 		// Properties of the selected widget, by type
-		void widget_window();							// properties of the selected widget, or of the slide: docked on the right, or free
+		void widget_window();							// properties of the selected widget, else of the slide or of the presentation: docked on the right, or free
 		void slide_properties(model::Slide& slide);
+		void presentation_properties();					// in its window, and in the panel when nothing is selected
 		std::string properties_title();
 		void toggle_properties();						// shown in creation mode only, which it starts
 		void widget_header(bool docked);				// its button to dock or free it

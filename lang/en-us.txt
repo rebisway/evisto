@@ -505,3 +505,5 @@ COMBINE_EXCLUSION=Exclusion
 MSG_SHAPES_EMPTY=Nothing is left of the shape
 PANEL_PROPERTIES=Properties
 DLG_SLIDE=Slide
+PROP_BACKGROUND_COLOR=Background colour
+PROP_BACKGROUND_COLOR_TIP=Unticked: the background is transparent

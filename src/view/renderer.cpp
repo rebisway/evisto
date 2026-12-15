@@ -995,6 +995,8 @@ namespace view
 		const double k = std::min((b.x - a.x) / d->width, (b.y - a.y) / d->height);
 		const double ox = (a.x + b.x - d->width * k) * 0.5, oy = (a.y + b.y - d->height * k) * 0.5;
 		auto place = [&](double x, double y) { return ImVec2((float)(ox + x * k), (float)(oy + y * k)); };
+		if (w.background & 0xFF)
+			dl->AddRectFilled(place(0.0, 0.0), place(d->width, d->height), to_imgui(w.background));
 		auto shown = [&](uint32_t c) {
 			if (w.tint & 0xFF)
 				return (themed(w.tint, 0xFFFFFFFF, 0x1E2230FF) & ~IM_COL32_A_MASK) | (ImU32)((c & 0xFF) * (w.tint & 0xFF) / 255) << IM_COL32_A_SHIFT;
@@ -1115,6 +1117,8 @@ namespace view
 			q[i] = cam.to_screen(ImVec2(c.x + d.x * cs - d.y * sn, c.y + d.x * sn + d.y * cs));	// y down: clockwise
 		}
 
+		if (img.background & 0xFF)
+			dl->AddQuadFilled(q[0], q[1], q[2], q[3], to_imgui(img.background));
 		const ImVec2 uv0(img.crop.x, img.crop.y), uv1(img.crop.x + img.crop.w, img.crop.y + img.crop.h);
 		if (!distorted)
 		{

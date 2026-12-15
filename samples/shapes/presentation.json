@@ -2298,6 +2298,7 @@
 					"type": "drawing",
 					"frame": {"x": 790, "y": 260, "w": 300, "h": 560},
 					"file": "assets/rocket.svg",
+					"background": "#FFF3D6FF",
 					"line_width": 2,
 					"tint": "#F07A6AFF"
 				},
@@ -2305,7 +2306,7 @@
 					"type": "text",
 					"frame": {"x": 790, "y": 850, "w": 300, "h": 60},
 					"focus": false,
-					"markdown": "Another one",
+					"markdown": "On a background",
 					"font": "",
 					"size": 30,
 					"color": "#D8DCE4FF",
