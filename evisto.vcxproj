@@ -125,6 +125,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\view\textures.cpp" />
     <ClCompile Include="src\view\layout.cpp" />
     <ClCompile Include="src\view\path.cpp" />
+    <ClCompile Include="src\view\shapes.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\imgui_app.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\bridge.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />
@@ -165,6 +166,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\view\textures.h" />
     <ClInclude Include="src\view\layout.h" />
     <ClInclude Include="src\view\path.h" />
+    <ClInclude Include="src\view\shapes.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="lang\fr-fr.txt" />

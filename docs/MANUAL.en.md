@@ -141,7 +141,9 @@ Code with its colours: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell, 
 
 ### Shape
 
-**+ Shape** gives a rectangle, an ellipse, a line, an arrow, a double arrow or a free shape. Properties: kind, fill (closed shapes), stroke colour and width, corner radius (rectangles).
+**+ Shape** shows the shapes as pictures: rectangle, ellipse, line, arrows, triangle, diamond, parallelogram, trapezoid, regular polygon, star, cross, block arrows, chevron, speech bubble, cloud, heart, cylinder, brace; then the free shapes. Properties: kind, fill (closed shapes), stroke colour and width, corner radius (rectangle, bubble), number of sides or branches, and **Proportion**: top of the triangle or tip of the bubble, slant of the trapezoid, hollow of the star, width of the cross, length of the arrow heads...
+
+**Convert to points** turns a polygon or an ellipse into a free shape of the same look, whose points are edited with the mouse.
 
 **Polygon and curve** (menu **+ Shape**): each click on the slide places a point. A double click or **Enter** finishes, a click on the first point closes the shape, **Backspace** removes the last point, **Escape** cancels. Properties: *Closed* (with a fill) and *Curve* (a curve goes through the points, else straight segments).
 

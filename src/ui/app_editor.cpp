@@ -9,6 +9,7 @@
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 namespace platform = imgui_app::platform;
@@ -32,10 +33,41 @@ namespace ui
 		return (a <= 0.0f ? a + 360.0f : a) - 180.0f;
 	}
 
-	static const char* shape_key(model::ShapeWidget::Kind k)
+	// "SHAPE_" and the name of the kind in capitals
+	static std::string shape_key(model::ShapeWidget::Kind k)
 	{
-		static const char* keys[] = { "SHAPE_RECTANGLE", "SHAPE_ELLIPSE", "SHAPE_LINE", "SHAPE_ARROW", "SHAPE_DOUBLE_ARROW", "SHAPE_FREEHAND" };
-		return keys[(int)k];
+		std::string key = std::string("SHAPE_") + model::ShapeWidget::kind_name(k);
+		std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+		return key;
+	}
+
+	// Pictures of the kinds of shapes; true when one is picked
+	static bool shape_grid(model::ShapeWidget::Kind& picked)
+	{
+		static constexpr int columns = 5;
+		const float size = ImGui::GetFontSize() * 2.6f;
+		bool done = false;
+		for (int k = 0; k < (int)model::ShapeWidget::Kind::Freehand; k++)
+		{
+			if (k % columns)
+				ImGui::SameLine();
+			ImGui::PushID(k);
+			if (ImGui::Selectable("##shape", k == (int)picked, ImGuiSelectableFlags_None, ImVec2(size, size)))
+				picked = (model::ShapeWidget::Kind)k, done = true;
+			const std::string key = shape_key((model::ShapeWidget::Kind)k);
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR(key.c_str()));
+			model::ShapeWidget shape;
+			shape.set_kind((model::ShapeWidget::Kind)k);
+			shape.stroke_width = 2.0f;
+			shape.radius *= 0.15f;
+			const bool brace = shape.kind == model::ShapeWidget::Kind::Brace;
+			const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+			const float mx = size * (brace ? 0.36f : 0.14f), my = size * (shape.kind == model::ShapeWidget::Kind::Star || brace ? 0.14f : shape.kind == model::ShapeWidget::Kind::BlockDoubleArrow ? 0.28f : 0.2f);
+			view::Renderer::draw_shape(ImGui::GetWindowDrawList(), shape, ImVec2(a.x + mx, a.y + my), ImVec2(b.x - mx, b.y - my), 1.0f);
+			ImGui::PopID();
+		}
+		return done;
 	}
 
 	static const char* type_key(model::WidgetType t)
@@ -61,7 +93,7 @@ namespace ui
 		case model::WidgetType::Text: excerpt = static_cast<const model::TextWidget&>(widget).markdown; break;
 		case model::WidgetType::Image: excerpt = platform::file_name(static_cast<const model::ImageWidget&>(widget).file); break;
 		case model::WidgetType::Code: excerpt = static_cast<const model::CodeWidget&>(widget).code; break;
-		case model::WidgetType::Shape: excerpt = TR(shape_key(static_cast<const model::ShapeWidget&>(widget).kind)); break;
+		case model::WidgetType::Shape: excerpt = TR(shape_key(static_cast<const model::ShapeWidget&>(widget).kind).c_str()); break;
 		case model::WidgetType::Script: excerpt = static_cast<const model::ScriptWidget&>(widget).code; break;
 		case model::WidgetType::Media: excerpt = platform::file_name(static_cast<const model::MediaWidget&>(widget).file); break;
 		}
@@ -242,9 +274,12 @@ namespace ui
 			ImGui::OpenPopup("##shapes");
 		if (ImGui::BeginPopup("##shapes"))
 		{
-			for (int k = 0; k < (int)model::ShapeWidget::Kind::Freehand; k++)
-				if (ImGui::MenuItem(TR(shape_key((model::ShapeWidget::Kind)k))))
-					add_widget(model::WidgetType::Shape, (model::ShapeWidget::Kind)k);
+			model::ShapeWidget::Kind kind = model::ShapeWidget::Kind::Freehand;
+			if (shape_grid(kind))
+			{
+				add_widget(model::WidgetType::Shape, kind);
+				ImGui::CloseCurrentPopup();
+			}
 			ImGui::Separator();
 			// the free shapes are drawn on the slide
 			if (ImGui::MenuItem(TR("SHAPE_POLYGON")))
@@ -502,15 +537,40 @@ namespace ui
 				auto& s = static_cast<model::ShapeWidget&>(*widget);
 				using Kind = model::ShapeWidget::Kind;
 				w::row(TR("PROP_SHAPE"));
-				const char* kinds[] = { TR("SHAPE_RECTANGLE"), TR("SHAPE_ELLIPSE"), TR("SHAPE_LINE"), TR("SHAPE_ARROW"),
-					TR("SHAPE_DOUBLE_ARROW"), TR("SHAPE_FREEHAND") };
-				int kind = (int)s.kind;
 				ImGui::SetNextItemWidth(-FLT_MIN);
-				// a free drawing keeps its kind: its points make no other shape
+				// a free shape keeps its kind: its points make no other shape
 				ImGui::BeginDisabled(s.kind == Kind::Freehand);
-				if (ImGui::Combo("##shape_kind", &kind, kinds, IM_ARRAYSIZE(kinds) - (s.kind == Kind::Freehand ? 0 : 1)))
-					s.kind = (Kind)kind, touch();
+				if (ImGui::BeginCombo("##shape_kind", TR(shape_key(s.kind).c_str()), ImGuiComboFlags_HeightLargest))
+				{
+					Kind kind = s.kind;
+					if (shape_grid(kind) && kind != s.kind)
+						s.set_kind(kind), touch();
+					ImGui::EndCombo();
+				}
 				ImGui::EndDisabled();
+				if (can_convert(s))
+				{
+					w::row("");
+					if (ImGui::Button(TR("BTN_TO_POINTS"), ImVec2(-FLT_MIN, 0.0f)))
+						convert_to_points(s);
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("BTN_TO_POINTS_TIP"));
+				}
+				if (s.kind == Kind::RegularPolygon || s.kind == Kind::Star)
+				{
+					w::row(TR(s.kind == Kind::Star ? "PROP_BRANCHES" : "PROP_SIDES"));
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::SliderInt("##sides", &s.sides, 3, 24, "%d", ImGuiSliderFlags_AlwaysClamp)) touch();
+				}
+				const bool has_ratio = s.kind == Kind::Triangle || s.kind == Kind::Parallelogram || s.kind == Kind::Trapezoid || s.kind == Kind::Star
+					|| s.kind == Kind::Cross || s.kind == Kind::BlockArrow || s.kind == Kind::BlockDoubleArrow || s.kind == Kind::Chevron
+					|| s.kind == Kind::Bubble || s.kind == Kind::Cylinder;
+				if (has_ratio)
+				{
+					w::row(TR("PROP_RATIO"));
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::SliderFloat("##ratio", &s.ratio, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) touch();
+				}
 				if (s.kind == Kind::Freehand)
 				{
 					bool changed = false;
@@ -531,8 +591,7 @@ namespace ui
 						touch();
 					}
 				}
-				const bool closed = s.kind == Kind::Rectangle || s.kind == Kind::Ellipse || (s.kind == Kind::Freehand && s.closed);
-				if (closed)
+				if (s.is_closed())
 				{
 					w::row(TR("PROP_FILL"));
 					if (color_edit("##fill", s.fill)) touch();
@@ -541,7 +600,7 @@ namespace ui
 				if (color_edit("##stroke", s.stroke)) touch();
 				w::row(TR("PROP_STROKE_WIDTH"));
 				if (number("##stroke_width", s.stroke_width, 0.2f, 0.0, 500.0, "%.1f")) touch();
-				if (s.kind == Kind::Rectangle)
+				if (s.kind == Kind::Rectangle || s.kind == Kind::Bubble)
 				{
 					w::row(TR("PROP_RADIUS"));
 					if (number("##radius", s.radius, 0.5f, 0.0, 5000.0, "%.0f")) touch();
@@ -755,10 +814,30 @@ namespace ui
 		case model::WidgetType::Shape:
 		{
 			auto& s = static_cast<model::ShapeWidget&>(*widget);
-			s.kind = shape;
-			const bool line = shape == model::ShapeWidget::Kind::Line || shape == model::ShapeWidget::Kind::Arrow
-				|| shape == model::ShapeWidget::Kind::DoubleArrow;
-			f.w = d * 0.4f, f.h = line ? d * 0.06f : d * 0.25f;
+			s.set_kind(shape);
+			using Kind = model::ShapeWidget::Kind;
+			switch (shape)
+			{
+			case Kind::Line:
+			case Kind::Arrow:
+			case Kind::DoubleArrow:
+				f.w = d * 0.4f, f.h = d * 0.06f;
+				break;
+			case Kind::Triangle:
+			case Kind::Diamond:
+			case Kind::RegularPolygon:
+			case Kind::Star:
+			case Kind::Cross:
+			case Kind::Heart:
+				f.w = f.h = d * 0.3f;
+				break;
+			case Kind::Brace:
+				f.w = d * 0.06f, f.h = d * 0.35f;
+				break;
+			default:
+				f.w = d * 0.4f, f.h = d * 0.25f;
+				break;
+			}
 			break;
 		}
 		}

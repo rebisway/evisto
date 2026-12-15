@@ -2,6 +2,7 @@
 
 #include "view/renderer.h"
 #include "view/path.h"
+#include "view/shapes.h"
 #include "imgui_md.h"
 #include <algorithm>
 #include <cfloat>
@@ -619,9 +620,13 @@ namespace view
 
 	void Renderer::draw_shape(ImDrawList* dl, const Camera& cam, const model::ShapeWidget& s, const ImVec2& lo, const ImVec2& hi)
 	{
+		draw_shape(dl, s, cam.to_screen(lo), cam.to_screen(hi), cam.scale());
+	}
+
+	void Renderer::draw_shape(ImDrawList* dl, const model::ShapeWidget& s, const ImVec2& a, const ImVec2& b, float scale)
+	{
 		using Kind = model::ShapeWidget::Kind;
-		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
-		const float width = s.stroke_width * cam.scale();
+		const float width = s.stroke_width * scale;
 		const ImU32 fill = to_imgui(s.fill), stroke = to_imgui(s.stroke);
 		const bool has_fill = (s.fill & 0xFF) != 0, has_stroke = width >= 0.3f && (s.stroke & 0xFF) != 0;
 		const float w = std::max(width, 1.0f);		// thinner strokes are drawn one pixel wide
@@ -629,7 +634,7 @@ namespace view
 		{
 		case Kind::Rectangle:
 		{
-			const float rounding = s.radius * cam.scale();
+			const float rounding = s.radius * scale;
 			if (has_fill)
 				dl->AddRectFilled(a, b, fill, rounding);
 			if (has_stroke)
@@ -681,27 +686,22 @@ namespace view
 				pts[i] = ImVec2(a.x + (b.x - a.x) * s.points[i].x, a.y + (b.y - a.y) * s.points[i].y);
 			if (s.smooth)
 				pts = smoothed(pts, s.closed);
-			const int count = (int)pts.size();
-			if (s.closed && has_fill && count >= 3)
-				dl->AddConcavePolyFilled(pts.data(), count, fill);
-			if (!has_stroke)
-				break;
-			if (s.smooth || w <= 3.0f)
-			{
-				dl->AddPolyline(pts.data(), count, stroke, s.closed ? ImDrawFlags_Closed : ImDrawFlags_None, w);
-				// round ends for thick strokes
-				if (w > 3.0f && !s.closed)
-					for (const ImVec2& p : { pts.front(), pts.back() })
-						dl->AddCircleFilled(p, w * 0.5f, stroke);
-				break;
-			}
-			// segment by segment with round joins: the mitre of a sharp corner would stick out
-			for (int i = 0; i < count; i++)
-			{
-				if (i + 1 < count || s.closed)
-					dl->AddLine(pts[i], pts[(i + 1) % count], stroke, w);
-				dl->AddCircleFilled(pts[i], w * 0.5f, stroke);
-			}
+			if (s.closed && has_fill)
+				fill_path(dl, pts, fill, !has_stroke);
+			if (has_stroke)
+				stroke_path(dl, pts, s.closed, stroke, w);
+			break;
+		}
+		default:
+		{
+			// the stroke stays inside the frame
+			const float h = has_stroke ? std::min(w, std::min(b.x - a.x, b.y - a.y)) * 0.5f : 0.0f;
+			const std::vector<Outline> outlines = shape_outlines(s, ImVec2(a.x + h, a.y + h), ImVec2(b.x - h, b.y - h), scale);
+			if (has_fill && outlines[0].closed)
+				fill_path(dl, outlines[0].points, fill, !has_stroke);
+			if (has_stroke)
+				for (const Outline& o : outlines)
+					stroke_path(dl, o.points, o.closed, stroke, w);
 			break;
 		}
 		}

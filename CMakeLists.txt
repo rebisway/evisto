@@ -75,7 +75,8 @@ add_executable(evisto
 	src/view/renderer.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp
-	src/view/path.cpp)
+	src/view/path.cpp
+	src/view/shapes.cpp)
 target_include_directories(evisto PRIVATE src third/implot)
 target_link_libraries(evisto PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 

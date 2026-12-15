@@ -43,6 +43,8 @@ namespace view
 	class Renderer
 	{
 	public:
+		// A shape filling the rectangle a b of the screen; `scale` = pixels per slide unit
+		static void draw_shape(ImDrawList* dl, const model::ShapeWidget& s, const ImVec2& a, const ImVec2& b, float scale);
 		explicit Renderer(const Fonts& fonts) : _fonts(fonts) {}
 		// Gives the state of a media widget; without it, media widgets are drawn as their card
 		std::function<MediaView(const model::MediaWidget&)> media_view;

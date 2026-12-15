@@ -191,11 +191,32 @@ namespace model
 	}
 	// ---- Shape ----
 
-	static const char* shape_names[] = { "rectangle", "ellipse", "line", "arrow", "double_arrow", "freehand" };
+	static const char* shape_names[] = { "rectangle", "ellipse", "line", "arrow", "double_arrow",
+		"triangle", "diamond", "parallelogram", "trapezoid", "regular_polygon", "star", "cross", "block_arrow",
+		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace", "freehand" };
 
 	const char* ShapeWidget::kind_name(Kind k)
 	{
 		return shape_names[(int)k];
+	}
+
+	void ShapeWidget::set_kind(Kind k)
+	{
+		kind = k;
+		switch (k)
+		{
+		case Kind::RegularPolygon: sides = 6; break;
+		case Kind::Star: sides = 5, ratio = 0.4f; break;
+		case Kind::Parallelogram: ratio = 0.25f; break;
+		case Kind::Trapezoid: ratio = 0.4f; break;
+		case Kind::Cross: ratio = 0.34f; break;
+		case Kind::BlockArrow:
+		case Kind::BlockDoubleArrow: ratio = 0.6f; break;
+		case Kind::Chevron: ratio = 0.4f; break;
+		case Kind::Bubble: ratio = 0.15f, radius = 30.0f; break;
+		case Kind::Cylinder: ratio = 0.3f; break;
+		default: ratio = 0.5f; break;
+		}
 	}
 
 	void ShapeWidget::read(const json::Value& value)
@@ -203,11 +224,13 @@ namespace model
 		const std::string k = value.str("shape");
 		for (int i = 0; i < (int)std::size(shape_names); i++)
 			if (k == shape_names[i])
-				kind = (Kind)i;
+				set_kind((Kind)i);
 		fill = color_from_text(value.str("fill"), fill);
 		stroke = color_from_text(value.str("stroke"), stroke);
 		stroke_width = (float)value.num("stroke_width", stroke_width);
 		radius = (float)value.num("radius", radius);
+		sides = (int)value.num("sides", sides);
+		ratio = (float)value.num("ratio", ratio);
 		closed = value.flag("closed", closed);
 		smooth = value.flag("smooth", smooth);
 		points.clear();
@@ -219,7 +242,8 @@ namespace model
 	void ShapeWidget::write(json::Value& value) const
 	{
 		value.set("shape", shape_names[(int)kind]).set("fill", color_to_text(fill)).set("stroke", color_to_text(stroke))
-			.set("stroke_width", stroke_width).set("radius", radius);
+			.set("stroke_width", stroke_width).set("radius", radius)
+			.set("sides", sides).set("ratio", ratio);
 		if (kind == Kind::Freehand)
 		{
 			// pairs [x, y], rounded: a drawing has many points

@@ -166,6 +166,10 @@ namespace ui
 		void draw_points(ImDrawList* dl);
 		// Points of a free shape in slide units, in its axes and from its centre
 		static std::vector<ImVec2> local_points(const model::ShapeWidget& shape);
+		// Shapes made of few points: the polygons and the ellipse
+		static bool can_convert(const model::ShapeWidget& shape);
+		// Makes it a free shape of the same look, whose points are then edited
+		void convert_to_points(model::ShapeWidget& shape);
 		// Gives a free shape its points, in its axes and from `center` (slide), and the frame that holds them
 		static void fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points);
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed

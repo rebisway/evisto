@@ -2,6 +2,7 @@
 
 #include "ui/app.h"
 #include "view/path.h"
+#include "view/shapes.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -41,6 +42,49 @@ namespace ui
 		for (const model::Point& p : shape.points)
 			points.push_back(ImVec2((p.x - 0.5f) * shape.frame.w, (p.y - 0.5f) * shape.frame.h));
 		return points;
+	}
+
+	bool App::can_convert(const model::ShapeWidget& shape)
+	{
+		using Kind = model::ShapeWidget::Kind;
+		switch (shape.kind)
+		{
+		case Kind::Rectangle: return shape.radius <= 0.0f;
+		case Kind::Ellipse:
+		case Kind::Triangle:
+		case Kind::Diamond:
+		case Kind::Parallelogram:
+		case Kind::Trapezoid:
+		case Kind::RegularPolygon:
+		case Kind::Star:
+		case Kind::Cross:
+		case Kind::BlockArrow:
+		case Kind::BlockDoubleArrow:
+		case Kind::Chevron: return true;
+		default: return false;
+		}
+	}
+
+	void App::convert_to_points(model::ShapeWidget& shape)
+	{
+		const model::Rect f = shape.frame;
+		// along the middle of the stroke, which is drawn inside the frame; from the centre
+		const float w = f.w * 0.5f - shape.stroke_width * 0.5f, h = f.h * 0.5f - shape.stroke_width * 0.5f;
+		std::vector<ImVec2> points;
+		shape.smooth = shape.kind == model::ShapeWidget::Kind::Ellipse;
+		if (shape.smooth)
+			for (int i = 0; i < 8; i++)
+			{
+				const float a = i * 3.14159265f / 4.0f;
+				points.push_back(ImVec2(w * std::cos(a), h * std::sin(a)));
+			}
+		else
+			points = view::shape_outlines(shape, ImVec2(-w, -h), ImVec2(w, h), 1.0f)[0].points;
+		shape.kind = model::ShapeWidget::Kind::Freehand;
+		shape.closed = true;
+		fit_points(shape, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), points);
+		edit_points(true);
+		touch();
 	}
 
 	void App::set_tool(Tool tool)

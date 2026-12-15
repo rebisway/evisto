@@ -1,0 +1,293 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "view/shapes.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+
+namespace view
+{
+	static constexpr float pi = 3.14159265358979f;
+
+	using Points = std::vector<ImVec2>;
+
+	// Arc of ellipse, angles in radians, clockwise on the screen when a1 > a0; both ends included
+	static void add_arc(Points& out, const ImVec2& c, float rx, float ry, float a0, float a1)
+	{
+		const float r = std::max(rx, ry);
+		if (r < 0.01f)
+		{
+			out.push_back(c);
+			return;
+		}
+		const int n = std::clamp((int)(std::fabs(a1 - a0) * std::sqrt(r) * 0.8f), 4, 96);
+		for (int i = 0; i <= n; i++)
+		{
+			const float a = a0 + (a1 - a0) * i / n;
+			out.push_back(ImVec2(c.x + rx * std::cos(a), c.y + ry * std::sin(a)));
+		}
+	}
+
+	// Rounded rectangle, without its bottom edge, from the bottom left corner to the bottom right one
+	static void add_rounded(Points& out, float w, float h, float r)
+	{
+		r = std::clamp(r, 0.0f, std::min(w, h) * 0.5f);
+		add_arc(out, ImVec2(r, h - r), r, r, pi * 0.5f, pi);
+		add_arc(out, ImVec2(r, r), r, r, pi, pi * 1.5f);
+		add_arc(out, ImVec2(w - r, r), r, r, pi * 1.5f, pi * 2.0f);
+		add_arc(out, ImVec2(w - r, h - r), r, r, 0.0f, pi * 0.5f);
+	}
+
+	// Stretches the points so that they fill the rectangle 0 0 w h
+	static void fit(Points& points, float w, float h)
+	{
+		ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
+		for (const ImVec2& p : points)
+			lo = ImVec2(std::min(lo.x, p.x), std::min(lo.y, p.y)), hi = ImVec2(std::max(hi.x, p.x), std::max(hi.y, p.y));
+		for (ImVec2& p : points)
+			p = ImVec2((p.x - lo.x) / (hi.x - lo.x) * w, (p.y - lo.y) / (hi.y - lo.y) * h);
+	}
+
+	// Puffs between points spread around an ellipse
+	static Points cloud(float w, float h)
+	{
+		static const float angles[] = { 0.05f, 0.19f, 0.31f, 0.45f, 0.57f, 0.69f, 0.82f, 0.93f };	// turns, clockwise from the right
+		const int n = IM_ARRAYSIZE(angles);
+		Points out;
+		for (int i = 0; i < n; i++)
+		{
+			const float t0 = angles[i] * 2.0f * pi, t1 = (i + 1 < n ? angles[i + 1] : angles[0] + 1.0f) * 2.0f * pi;
+			const ImVec2 p(std::cos(t0) * w, std::sin(t0) * h), q(std::cos(t1) * w, std::sin(t1) * h);
+			const ImVec2 c((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f);
+			const float r = std::hypot(q.x - p.x, q.y - p.y) * 0.5f, start = std::atan2(p.y - c.y, p.x - c.x);
+			add_arc(out, c, r, r, start, start + pi);
+		}
+		fit(out, w, h);
+		return out;
+	}
+
+	static Points heart(float w, float h)
+	{
+		Points out;
+		const int n = 96;
+		for (int i = 0; i < n; i++)
+		{
+			const float t = 2.0f * pi * i / n, s = std::sin(t);
+			out.push_back(ImVec2(16.0f * s * s * s, -(13.0f * std::cos(t) - 5.0f * std::cos(2.0f * t) - 2.0f * std::cos(3.0f * t) - std::cos(4.0f * t))));
+		}
+		fit(out, w, h);
+		return out;
+	}
+
+	std::vector<Outline> shape_outlines(const model::ShapeWidget& s, const ImVec2& a, const ImVec2& b, float scale)
+	{
+		using Kind = model::ShapeWidget::Kind;
+		const float w = std::max(b.x - a.x, 0.01f), h = std::max(b.y - a.y, 0.01f), cx = w * 0.5f, cy = h * 0.5f;
+		const float ratio = std::clamp(s.ratio, 0.0f, 1.0f);
+		std::vector<Outline> out(1);
+		Points& p = out[0].points;
+		switch (s.kind)
+		{
+		case Kind::Line:
+		case Kind::Arrow:
+		case Kind::DoubleArrow:
+		case Kind::Freehand:
+			return {};
+		case Kind::Rectangle:
+			if (s.radius > 0.0f)
+				add_rounded(p, w, h, s.radius * scale);
+			else
+				p = { { 0, 0 }, { w, 0 }, { w, h }, { 0, h } };
+			break;
+		case Kind::Ellipse:
+			add_arc(p, ImVec2(cx, cy), cx, cy, 0.0f, 2.0f * pi);
+			p.pop_back();
+			break;
+		case Kind::Triangle:
+			p = { { ratio * w, 0 }, { w, h }, { 0, h } };
+			break;
+		case Kind::Diamond:
+			p = { { cx, 0 }, { w, cy }, { cx, h }, { 0, cy } };
+			break;
+		case Kind::Parallelogram:
+		{
+			const float d = ratio * w;
+			p = { { d, 0 }, { w, 0 }, { w - d, h }, { 0, h } };
+			break;
+		}
+		case Kind::Trapezoid:
+		{
+			const float d = ratio * cx;
+			p = { { d, 0 }, { w - d, 0 }, { w, h }, { 0, h } };
+			break;
+		}
+		case Kind::RegularPolygon:
+		case Kind::Star:
+		{
+			const bool star = s.kind == Kind::Star;
+			const int n = std::clamp(s.sides, 3, 60) * (star ? 2 : 1);
+			for (int i = 0; i < n; i++)
+			{
+				const float t = 2.0f * pi * i / n, r = star && i % 2 ? ratio : 1.0f;
+				p.push_back(ImVec2(cx + cx * r * std::sin(t), cy - cy * r * std::cos(t)));
+			}
+			break;
+		}
+		case Kind::Cross:
+		{
+			const float t = ratio * std::min(w, h) * 0.5f, l = cx - t, r = cx + t, u = cy - t, d = cy + t;
+			p = { { l, 0 }, { r, 0 }, { r, u }, { w, u }, { w, d }, { r, d }, { r, h }, { l, h }, { l, d }, { 0, d }, { 0, u }, { l, u } };
+			break;
+		}
+		case Kind::BlockArrow:
+		{
+			const float x = w - std::min(ratio * h, w * 0.75f), u = h * 0.25f, d = h * 0.75f;
+			p = { { 0, u }, { x, u }, { x, 0 }, { w, cy }, { x, h }, { x, d }, { 0, d } };
+			break;
+		}
+		case Kind::BlockDoubleArrow:
+		{
+			const float l = std::min(ratio * h, w * 0.35f), r = w - l, u = h * 0.25f, d = h * 0.75f;
+			p = { { 0, cy }, { l, 0 }, { l, u }, { r, u }, { r, 0 }, { w, cy }, { r, h }, { r, d }, { l, d }, { l, h } };
+			break;
+		}
+		case Kind::Chevron:
+		{
+			const float d = std::min(ratio * h, w);
+			p = { { 0, 0 }, { w - d, 0 }, { w, cy }, { w - d, h }, { 0, h }, { d, cy } };
+			break;
+		}
+		case Kind::Bubble:
+		{
+			// the tail starts from the bottom edge, between the rounded corners, and points to the bottom of the frame
+			const float body = h * 0.78f, r = std::clamp(s.radius * scale, 0.0f, std::min(w, body) * 0.5f);
+			const float base = std::min(w * 0.16f, w - 2.0f * r), x = std::clamp((ratio * 0.6f + 0.2f) * w, r + base * 0.5f, w - r - base * 0.5f);
+			add_rounded(p, w, body, r);
+			p.push_back(ImVec2(x + base * 0.5f, body));
+			p.push_back(ImVec2(ratio * w, h));
+			p.push_back(ImVec2(x - base * 0.5f, body));
+			break;
+		}
+		case Kind::Cloud:
+			p = cloud(w, h);
+			break;
+		case Kind::Heart:
+			p = heart(w, h);
+			break;
+		case Kind::Cylinder:
+		{
+			const float r = ratio * cy;
+			add_arc(p, ImVec2(cx, r), cx, r, pi, 2.0f * pi);
+			add_arc(p, ImVec2(cx, h - r), cx, r, 0.0f, pi);
+			Outline rim;
+			rim.closed = false;
+			add_arc(rim.points, ImVec2(cx, r), cx, r, pi, 0.0f);
+			out.push_back(std::move(rim));
+			break;
+		}
+		case Kind::Brace:
+		{
+			const float r = std::min(cx, h * 0.25f);
+			out[0].closed = false;
+			add_arc(p, ImVec2(w, r), w - cx, r, pi * 1.5f, pi);
+			add_arc(p, ImVec2(0, cy - r), cx, r, 0.0f, pi * 0.5f);
+			add_arc(p, ImVec2(0, cy + r), cx, r, pi * 1.5f, pi * 2.0f);
+			add_arc(p, ImVec2(w, h - r), w - cx, r, pi, pi * 0.5f);
+			break;
+		}
+		}
+		for (Outline& o : out)
+			for (ImVec2& q : o.points)
+				q = ImVec2(q.x + a.x, q.y + a.y);
+		return out;
+	}
+
+	static Points without_duplicates(const Points& points, bool closed)
+	{
+		Points out;
+		for (const ImVec2& p : points)
+			if (out.empty() || std::fabs(p.x - out.back().x) + std::fabs(p.y - out.back().y) > 0.02f)
+				out.push_back(p);
+		while (closed && out.size() > 1 && std::fabs(out[0].x - out.back().x) + std::fabs(out[0].y - out.back().y) <= 0.02f)
+			out.pop_back();
+		return out;
+	}
+
+	void fill_path(ImDrawList* dl, std::vector<ImVec2> points, ImU32 color, bool smooth_edge)
+	{
+		points = without_duplicates(points, true);
+		if (smooth_edge)
+		{
+			// points crowded at a corner would cross each other once moved by half a pixel
+			Points spaced;
+			for (const ImVec2& p : points)
+				if (spaced.empty() || std::hypot(p.x - spaced.back().x, p.y - spaced.back().y) >= 2.0f)
+					spaced.push_back(p);
+			points = std::move(spaced);
+		}
+		if (points.size() < 3)
+			return;
+		// the antialiased edge is outside only when the points turn clockwise
+		float area = 0.0f;
+		for (size_t i = 0; i < points.size(); i++)
+		{
+			const ImVec2 p = points[i], q = points[(i + 1) % points.size()];
+			area += p.x * q.y - q.x * p.y;
+		}
+		if (area < 0.0f)
+			std::reverse(points.begin(), points.end());
+		const ImDrawListFlags flags = dl->Flags;
+		if (!smooth_edge)
+			dl->Flags &= ~ImDrawListFlags_AntiAliasedFill;
+		dl->AddConcavePolyFilled(points.data(), (int)points.size(), color);
+		dl->Flags = flags;
+	}
+
+	void stroke_path(ImDrawList* dl, const std::vector<ImVec2>& path, bool closed, ImU32 color, float width)
+	{
+		Points p = without_duplicates(path, closed);
+		int n = (int)p.size();
+		if (n < 2)
+			return;
+		if (n == 2)
+			closed = false;
+		// a corner turns by more than 25 degrees
+		auto is_corner = [&](int i) {
+			const ImVec2 u = p[(i + n - 1) % n], v = p[i], w = p[(i + 1) % n];
+			const ImVec2 d(v.x - u.x, v.y - u.y), e(w.x - v.x, w.y - v.y);
+			return d.x * e.x + d.y * e.y < 0.906f * std::hypot(d.x, d.y) * std::hypot(e.x, e.y);
+		};
+		if (closed)
+		{
+			int first = 0;
+			while (first < n && !is_corner(first))
+				first++;
+			if (first == n)
+			{
+				dl->AddPolyline(p.data(), n, color, ImDrawFlags_Closed, width);
+				return;
+			}
+			// opened at a corner
+			std::rotate(p.begin(), p.begin() + first, p.end());
+			p.push_back(p[0]);
+		}
+		const int last = (int)p.size() - 1;
+		n = (int)p.size();
+		auto cap = [&](const ImVec2& c) {
+			if (width > 3.0f)
+				dl->AddCircleFilled(c, width * 0.5f, color);
+		};
+		// a polyline from each corner to the next one
+		for (int start = 0; start < last;)
+		{
+			int end = start + 1;
+			while (end < last && !is_corner(end))
+				end++;
+			dl->AddPolyline(&p[start], end - start + 1, color, ImDrawFlags_None, width);
+			cap(p[start]);
+			start = end;
+		}
+		if (!closed)
+			cap(p[last]);
+	}
+}

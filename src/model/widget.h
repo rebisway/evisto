@@ -126,16 +126,30 @@ namespace model
 	class ShapeWidget : public Widget
 	{
 	public:
-		enum class Kind { Rectangle, Ellipse, Line, Arrow, DoubleArrow, Freehand };
+		enum class Kind
+		{
+			Rectangle, Ellipse, Line, Arrow, DoubleArrow,
+			Triangle, Diamond, Parallelogram, Trapezoid, RegularPolygon, Star, Cross, BlockArrow,
+			BlockDoubleArrow, Chevron, Bubble, Cloud, Heart, Cylinder, Brace,
+			Freehand						// last: it is drawn by hand, not picked
+		};
 		WidgetType type() const override { return WidgetType::Shape; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ShapeWidget>(*this); }
 		static const char* kind_name(Kind k);
+		// Has an inside to fill
+		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace; }
+		// Takes another kind, with its usual proportions
+		void set_kind(Kind k);
 
 		Kind kind = Kind::Rectangle;
 		uint32_t fill = 0x5AA0FF40;					// 0xRRGGBBAA; alpha 0 = no fill (closed shapes only)
 		uint32_t stroke = 0x5AA0FFFF;
 		float stroke_width = 8.0f;					// slide units; 0 = no outline
-		float radius = 0.0f;						// rounded corners of the rectangle, slide units
+		float radius = 0.0f;						// rounded corners of the rectangle and of the bubble, slide units
+		int sides = 5;								// of the regular polygon; branches of the star
+		// 0..1, what it means depends on the kind: place of the top of the triangle or of the tip of the bubble, slant of the
+		// parallelogram and the trapezoid, inner radius of the star, width of the cross, length of the heads, rim of the cylinder
+		float ratio = 0.5f;
 		std::vector<Point> points;					// free shape, as fractions of the frame
 		bool closed = false;						// free shape: the last point joins the first one, with a fill
 		bool smooth = false;						// free shape: a curve through the points, else straight segments
