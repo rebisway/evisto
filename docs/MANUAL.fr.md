@@ -257,7 +257,8 @@ Apprenez à les écrire avec le [tutoriel](SCRIPT-TUTORIAL.fr.md) ; chaque fonct
 |---|---|
 | → / Espace / Page suivante | étape suivante |
 | ← / Page précédente | étape précédente |
-| Origine | vue d'ensemble |
+| ↓ / ↑ | descendre / monter d'un niveau : vue d'ensemble, diapo en cours, widget |
+| Origine ou C | recentrer la vue d'ensemble |
 | Molette, + / - | zoom |
 | Clic | cadrer une diapo ou un widget ; hors des diapos, la vue d'ensemble |
 | Clic / double-clic en mode création | sélectionner / cadrer |

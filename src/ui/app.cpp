@@ -454,8 +454,12 @@ namespace ui
 				factor = 1.0f / (float)_prefs.zoom_step;
 			if (factor != 1.0f)
 				_camera.move_to(_camera.zoomed_at(center, factor), wheel_zoom_duration);
-			if (ImGui::IsKeyPressed(ImGuiKey_Home, false))
+			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))
 				overview(true);
+			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
+				change_level(1);
+			if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, false))
+				change_level(-1);
 			// remote controls send Page Down / Page Up
 			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown) || ImGui::IsKeyPressed(ImGuiKey_Space))
 				step(1);
@@ -641,6 +645,35 @@ namespace ui
 		int slide, widget;
 		if (neighbour(dir, slide, widget))
 			go_to(slide, widget);
+	}
+
+	void App::change_level(int dir)
+	{
+		const int count = (int)_presentation.slides.size();
+		if (count == 0)
+			return;
+		const bool on_slide = _slide >= 0 && _slide < count;
+		if (dir < 0)
+		{
+			if (_overview_shown || !on_slide || _widget < 0)
+				return overview(true);
+			_level_slide = _slide, _level_widget = _widget;		// to come back to it
+			return go_to(_slide, -1);
+		}
+		if (_overview_shown || !on_slide)
+		{
+			if (on_slide && _widget >= 0)
+				_level_slide = _slide, _level_widget = _widget;
+			return go_to(on_slide ? _slide : 0, -1);
+		}
+		if (_widget >= 0)
+			return go_to(_slide, _widget);						// framed again after a move of the view
+		const auto& widgets = _presentation.slides[_slide].widgets;
+		auto is_step = [&](int i) { return i >= 0 && i < (int)widgets.size() && widgets[i]->focusable; };
+		int widget = _level_slide == _slide && is_step(_level_widget) ? _level_widget : 0;
+		while (widget < (int)widgets.size() && !is_step(widget))
+			widget++;
+		go_to(_slide, widget < (int)widgets.size() ? widget : -1);
 	}
 
 	// Backgrounds of the wheel of each theme: the default of one theme becomes the default of the other, a chosen colour stays
@@ -1161,6 +1194,8 @@ namespace ui
 			_camera.set(view::View{ ImVec2((float)std::atof(args[1].c_str()), (float)std::atof(args[2].c_str())), (float)std::atof(args[3].c_str()) });
 		else if (name == "zoom" && !arg.empty())
 			_camera.move_to(_camera.zoomed_at(ImGui::GetMainViewport()->GetWorkCenter(), (float)std::atof(arg.c_str())), _prefs.animation_duration);
+		else if (name == "level" && !arg.empty())
+			change_level(std::atoi(arg.c_str()));
 		else if (name == "next")
 			step(1);
 		else if (name == "prev")

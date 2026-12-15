@@ -70,6 +70,8 @@ namespace ui
 		view::View framing(int slide, int widget) const;	// the view showing a slide (widget -1) or one of its widgets, upright
 		// One step along the presentation: each slide whole, then its widgets in order, then the next slide. `dir` is +1 or -1.
 		void step(int dir);
+		// Down (1): from the overview to the current slide, then to its last seen widget, or its first one; up (-1): the way back
+		void change_level(int dir);
 		// The position one step away from the current one; false at the ends
 		bool neighbour(int dir, int& slide, int& widget) const;
 		void status_bar();
@@ -229,6 +231,7 @@ namespace ui
 		bool _dragged = false;						// ... and moved beyond the drag threshold: not a click
 		bool _panning = false;						// right button went down on the wheel: the view follows the mouse
 		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
+		int _level_slide = -1, _level_widget = -1;	// widget left by going up, see change_level
 		bool _overview_shown = false;				// whole talk shown (Home): the position is kept, without its highlight
 
 		bool _editing = false;						// creation mode: panel of the slides and widget window
