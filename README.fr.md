@@ -56,8 +56,6 @@ Oubliez le défilement de diapos. Les flèches mènent d'une diapo à chacun de 
 4. **F5** présente en plein écran, **Échap** revient. **Ctrl+E** passe en mode création, **Ctrl+P** ouvre l'écran présentateur.
 5. **Fichier > Nouveau depuis un modèle** lance votre propre exposé à partir d'un plan : exposé, chronologie, fiches ou sections.
 
-Une présentation est un seul fichier `.evo`, facile à partager, ou un dossier. Les deux contiennent `presentation.json` et un dossier `assets` pour les images, les vidéos et les sons ; le fichier est un zip ordinaire. Tous les chemins sont relatifs : la présentation se déplace et se copie sans rien casser.
-
 ## Exemples
 
 | Dossier | Mise en page | Contenu |
@@ -83,7 +81,7 @@ Les exemples sont en anglais.
 
 ## Compilation
 
-Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW et OpenGL 3. Il est développé sous Windows ; le code est portable sous Linux et macOS, qui ne sont pas encore testés.
+Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW et OpenGL 3. Il est développé sous Windows ; le code est portable sous Linux et macOS.
 
 Clonez le dépôt avec ses sous-modules, puis compilez avec Visual Studio (ouvrir `evisto.sln`) ou avec CMake :
 

@@ -56,8 +56,6 @@ There is no "next slide" in the usual sense. The arrow keys glide from a slide t
 4. **F5** presents full screen, **Escape** comes back. **Ctrl+E** switches the creation mode, **Ctrl+P** opens the presenter screen.
 5. **File > New from a template** starts your own talk from an outline: talk, timeline, cards or sections.
 
-A presentation is one `.evo` file, easy to share, or a folder. Both hold `presentation.json` and an `assets` folder for the images, videos and sounds; the file is an ordinary zip. All paths are relative, so you can move or copy the presentation.
-
 ## Examples
 
 | Folder | Layout | Content |
@@ -81,7 +79,7 @@ A presentation is one `.evo` file, easy to share, or a folder. Both hold `presen
 
 ## Build
 
-Evisto is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW and OpenGL 3. It is developed on Windows; the code is portable to Linux and macOS, which are not tested yet.
+Evisto is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW and OpenGL 3. It is developed on Windows; the code is portable to Linux and macOS.
 
 Clone it with its submodules, then build with Visual Studio (open `evisto.sln`) or with CMake:
 
