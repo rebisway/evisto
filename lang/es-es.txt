@@ -860,3 +860,5 @@ DATA_ROW_ABOVE=Insertar una fila encima
 DATA_ROW_BELOW=Insertar una fila debajo
 DATA_ROW_DELETE=Eliminar la fila
 DATA_TYPED=Escritos en la presentación
+PROP_LOOP_TALK=Volver a empezar al final
+PROP_LOOP_TALK_TIP=Tras el último paso, la presentación vuelve a la primera diapositiva

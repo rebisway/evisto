@@ -77,7 +77,7 @@ Press **F5** to present full screen from the beginning, or **Shift+F5** to start
 
 The arrow keys do most of the work. **→** moves to the next step: a slide, then each of its widgets in turn, then the next slide. **←** goes back. A remote control works the same way.
 
-In a hurry? **Space** goes straight to the next slide.
+In a hurry? **Space** goes straight to the next slide, and **Ctrl+Space** to the previous one.
 
 At any moment you can step back and show the audience where they are:
 
@@ -209,6 +209,7 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 | **Veil, blur, enlargement, shadow, frame, glow** | how the current widget stands out |
 | **Transition** | a camera flight, a cross-fade, a sliding page, a turning card or a zoom through |
 | **Pace** | how the movement starts and ends |
+| **Start again at the end** | after the last step, the talk goes back to the first slide |
 
 A slide or a widget can have its own transition; otherwise it uses the one of the presentation.
 
@@ -534,7 +535,7 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | Key | Action |
 |---|---|
 | **→**, **Page Down** | next step |
-| **Space** | next slide |
+| **Space** / **Ctrl+Space** | next / previous slide |
 | **←**, **Page Up** | previous step |
 | **↑** / **↓** | closer / further back |
 | **Home**, **C** | whole talk |

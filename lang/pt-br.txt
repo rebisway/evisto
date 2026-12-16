@@ -860,3 +860,5 @@ DATA_ROW_ABOVE=Inserir uma linha acima
 DATA_ROW_BELOW=Inserir uma linha abaixo
 DATA_ROW_DELETE=Excluir a linha
 DATA_TYPED=Digitados na apresentação
+PROP_LOOP_TALK=Recomeçar no fim
+PROP_LOOP_TALK_TIP=Depois da última etapa, a apresentação volta ao primeiro slide

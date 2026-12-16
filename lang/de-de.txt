@@ -860,3 +860,5 @@ DATA_ROW_ABOVE=Zeile darüber einfügen
 DATA_ROW_BELOW=Zeile darunter einfügen
 DATA_ROW_DELETE=Zeile löschen
 DATA_TYPED=In der Präsentation eingegeben
+PROP_LOOP_TALK=Am Ende von vorn beginnen
+PROP_LOOP_TALK_TIP=Nach dem letzten Schritt kehrt der Vortrag zur ersten Folie zurück

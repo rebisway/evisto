@@ -860,3 +860,5 @@ DATA_ROW_ABOVE=Inserisci una riga sopra
 DATA_ROW_BELOW=Inserisci una riga sotto
 DATA_ROW_DELETE=Elimina la riga
 DATA_TYPED=Inseriti nella presentazione
+PROP_LOOP_TALK=Ricomincia alla fine
+PROP_LOOP_TALK_TIP=Dopo l'ultimo passo la presentazione torna alla prima diapositiva

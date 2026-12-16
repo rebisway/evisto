@@ -81,7 +81,7 @@ namespace ui
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
 		void click(const ImVec2& screen);
 		// Animated move to a slide (widget -1: the whole slide) or one of its widgets; it becomes the current position
-		void go_to(int slide, int widget);
+		void go_to(int slide, int widget, int dir = 0);	// `dir`: 1 forward, -1 back, 0 = from the order of the slides
 		view::View framing(int slide, int widget) const;	// the view showing a slide (widget -1) or one of its widgets, upright
 		// One step along the presentation: each slide whole, then its widgets in order, then the next slide. `dir` is +1 or -1.
 		void step(int dir);
@@ -92,7 +92,7 @@ namespace ui
 		// During the presentation mode, the pointer goes away when the mouse rests
 		void hide_pointer();
 		// Closer (1, up arrow): from the overview to the current slide, then to its last seen widget, or its first one; back (-1, down arrow)
-		void next_slide();							// whole, skipping the widgets left on this one
+		void jump_slide(int dir);					// the next or previous slide, whole, skipping the widgets left on this one
 		void change_level(int dir);
 		// The position one step away from the current one; false at the ends
 		bool neighbour(int dir, int& slide, int& widget) const;

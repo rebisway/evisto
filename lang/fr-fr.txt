@@ -860,3 +860,5 @@ DATA_ROW_ABOVE=Insérer une ligne au-dessus
 DATA_ROW_BELOW=Insérer une ligne en dessous
 DATA_ROW_DELETE=Supprimer la ligne
 DATA_TYPED=Saisies dans la présentation
+PROP_LOOP_TALK=Reprendre au début à la fin
+PROP_LOOP_TALK_TIP=Après la dernière étape, l'exposé revient à la première diapo

@@ -77,7 +77,7 @@ Appuyez sur **F5** pour présenter en plein écran depuis le début, ou sur **Ma
 
 Les flèches font l'essentiel du travail. **→** passe à l'étape suivante : une diapo, puis chacun de ses widgets, puis la diapo d'après. **←** revient en arrière. Une télécommande fonctionne de la même façon.
 
-Vous êtes pressé ? **Espace** passe directement à la diapo suivante.
+Vous êtes pressé ? **Espace** passe directement à la diapo suivante, et **Ctrl+Espace** à la précédente.
 
 À tout moment, vous pouvez prendre du recul et montrer au public où il en est :
 
@@ -209,6 +209,7 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 | **Voile, flou, agrandissement, ombre, cadre, halo** | la façon dont le widget en cours ressort |
 | **Transition** | un vol de caméra, un fondu enchaîné, une page qui glisse, une carte qui se retourne ou un zoom à travers |
 | **Rythme** | la façon dont le mouvement démarre et s'arrête |
+| **Reprendre au début à la fin** | après la dernière étape, l'exposé revient à la première diapo |
 
 Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de la présentation qui s'applique.
 
@@ -534,7 +535,7 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | Touche | Action |
 |---|---|
 | **→**, **Page suivante** | étape suivante |
-| **Espace** | diapo suivante |
+| **Espace** / **Ctrl+Espace** | diapo suivante / précédente |
 | **←**, **Page précédente** | étape précédente |
 | **↑** / **↓** | se rapprocher / prendre du recul |
 | **Origine**, **C** | tout l'exposé |

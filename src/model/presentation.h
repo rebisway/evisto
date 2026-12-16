@@ -83,6 +83,7 @@ namespace model
 		Highlight highlight;						// of the widgets that have none of their own
 		const Highlight& highlight_of(const Widget& w) const { return w.own_highlight ? w.highlight : highlight; }
 		bool slide_numbers = true;					// number of each slide at the bottom of it
+		bool loop = false;							// the talk starts again after its last step, and goes back before its first one
 		// Image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view; empty = the
 		// colour of the background only
 		std::string background_image;				// relative to the folder

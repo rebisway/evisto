@@ -860,3 +860,5 @@ DATA_ROW_ABOVE=Insert a row above
 DATA_ROW_BELOW=Insert a row below
 DATA_ROW_DELETE=Delete the row
 DATA_TYPED=Typed in the presentation
+PROP_LOOP_TALK=Start again at the end
+PROP_LOOP_TALK_TIP=After the last step, the talk goes back to the first slide

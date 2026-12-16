@@ -621,10 +621,12 @@ namespace ui
 			if (pressed(ImGuiKey_RightArrow) || pressed(ImGuiKey_PageDown))
 				step(1);
 			if (pressed(ImGuiKey_Space))
-				next_slide();
+				jump_slide(1);
 			if (pressed(ImGuiKey_LeftArrow) || pressed(ImGuiKey_PageUp))
 				step(-1);
 		}
+		if (!io.WantCaptureKeyboard && io.KeyCtrl && !io.KeyAlt && !io.KeyShift && !pyscript::key_claimed(ImGuiKey_Space) && ImGui::IsKeyPressed(ImGuiKey_Space))
+			jump_slide(-1);
 	}
 
 	void App::click(const ImVec2& screen)
@@ -820,7 +822,7 @@ namespace ui
 		return v;
 	}
 
-	void App::go_to(int slide, int widget)
+	void App::go_to(int slide, int widget, int dir)
 	{
 		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_playing && !_play_call))
 			return;
@@ -836,7 +838,7 @@ namespace ui
 			kind = _presentation.slides[slide].transition;
 		if (kind == model::Transition::Default)
 			kind = _presentation.transition;
-		const bool forward = slide > _slide || (slide == _slide && widget > _widget);
+		const bool forward = dir ? dir > 0 : slide > _slide || (slide == _slide && widget > _widget);
 		const bool same = slide == _slide && widget == _widget;
 		_slide = slide;
 		_widget = widget;
@@ -877,6 +879,7 @@ namespace ui
 		}
 		// the hidden slides and the widgets that take no focus are not steps
 		auto skip = [&](int s, int w) { return _presentation.slides[s].hidden || w >= 0 && (!_presentation.slides[s].widgets[w]->focusable || _presentation.slides[s].widgets[w]->hidden); };
+		int turns = 0;											// back to the other end: once, all may be hidden
 		do
 		{
 			if (dir > 0)
@@ -885,6 +888,8 @@ namespace ui
 					widget++;
 				else if (slide + 1 < count)
 					slide++, widget = -1;
+				else if (_presentation.loop && turns++ == 0)
+					slide = 0, widget = -1;
 				else
 					return false;								// end of the presentation
 			}
@@ -894,6 +899,8 @@ namespace ui
 					widget--;									// back to the previous widget, or to the whole slide
 				else if (slide > 0)
 					slide--, widget = (int)_presentation.slides[slide].widgets.size() - 1;
+				else if (_presentation.loop && turns++ == 0)
+					slide = count - 1, widget = (int)_presentation.slides[slide].widgets.size() - 1;
 				else
 					return false;
 			}
@@ -910,16 +917,25 @@ namespace ui
 		}
 		int slide, widget;
 		if (neighbour(dir, slide, widget))
-			go_to(slide, widget);
+			go_to(slide, widget, dir);
 	}
 
-	void App::next_slide()
+	void App::jump_slide(int dir)
 	{
 		if (_playing)
-			return step(1);
-		for (int i = _slide + 1; i < (int)_presentation.slides.size(); i++)
+			return step(dir);
+		const int count = (int)_presentation.slides.size();
+		int i = _slide < 0 || _slide >= count ? (dir > 0 ? -1 : count) : _slide;
+		for (int k = 0; k < count; k++)
+		{
+			i += dir;
+			if (_presentation.loop && count > 0)
+				i = (i + count) % count;
+			if (i < 0 || i >= count)
+				return;
 			if (!_presentation.slides[i].hidden)
-				return go_to(i, -1);
+				return go_to(i, -1, dir);
+		}
 	}
 
 	void App::change_level(int dir)
@@ -1194,6 +1210,10 @@ namespace ui
 			w::row(TR("PROP_TRANSITION_CURVE"));
 			if (curve_edit("transition_curve", _presentation.transition_curve))
 				touch();
+			w::row(TR("PROP_LOOP_TALK"));
+			if (ImGui::Checkbox("##loop", &_presentation.loop))
+				touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_LOOP_TALK_TIP"));
 			// opening of the presentation, played here when it changes
 			w::row(TR("PROP_OPENING"));
 			ImGui::SetItemTooltip("%s", TR("PROP_OPENING_TIP"));

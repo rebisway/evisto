@@ -72,7 +72,7 @@ namespace ui
 			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown))
 				step(1);
 			if (ImGui::IsKeyPressed(ImGuiKey_Space))
-				next_slide();
+				jump_slide(ImGui::GetIO().KeyCtrl ? -1 : 1);
 			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_PageUp))
 				step(-1);
 			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))

@@ -176,6 +176,7 @@ namespace model
 		p.highlight.read(root, "highlight_");
 		p.free_links = root.flag("free_links", p.free_links);
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
+		p.loop = root.flag("loop", p.loop);
 		p.background_image = root.str("background_image");
 		p.background_mode = (BackgroundMode)index_of(root.str("background_mode"), background_mode_names, (int)BackgroundMode::Fill);
 		p.background_opacity = std::clamp((float)root.num("background_opacity", 1.0), 0.0f, 1.0f);
@@ -285,6 +286,8 @@ namespace model
 			.set("slide_border", slide_border).set("slide_border_color", color_to_text(slide_border_color))
 			.set("ring", ring).set("ring_color", color_to_text(ring_color));
 		highlight.write(root, "highlight_");
+		if (loop)
+			root.set("loop", true);
 		root.set("free_links", free_links).set("slide_numbers", slide_numbers)
 			.set("background_image", background_image).set("background_mode", background_mode_names[(int)background_mode])
 			.set("background_opacity", background_opacity)
