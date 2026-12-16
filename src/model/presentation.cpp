@@ -168,6 +168,7 @@ namespace model
 		p.wheel_radius = (float)root.num("wheel_radius", p.wheel_radius);
 		p.slide_color = color_from_text(root.str("slide_color"), p.slide_color);
 		p.title_color = color_from_text(root.str("title_color"), p.title_color);
+		p.title_scale = std::clamp((float)root.num("title_scale", p.title_scale), 0.2f, 10.0f);
 		p.slide_border = (float)root.num("slide_border", p.slide_border);
 		p.slide_border_color = color_from_text(root.str("slide_border_color"), p.slide_border_color);
 		p.ring = (float)root.num("ring", p.ring);
@@ -277,6 +278,7 @@ namespace model
 			.set("layout", layout_name(layout)).set("columns", layout_columns).set("spacing", layout_spacing)
 			.set("slide_shape", shape_name(slide_shape)).set("slide_diameter", slide_diameter)
 			.set("wheel_radius", wheel_radius).set("slide_color", color_to_text(slide_color)).set("title_color", color_to_text(title_color))
+				.set("title_scale", title_scale)
 			.set("slide_border", slide_border).set("slide_border_color", color_to_text(slide_border_color))
 			.set("ring", ring).set("ring_color", color_to_text(ring_color))
 			.set("highlight_dim", highlight_dim).set("highlight_shadow", highlight_shadow)

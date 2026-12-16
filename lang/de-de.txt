@@ -42,6 +42,7 @@ PROP_WHEEL_RADIUS=Radius des Rades
 PROP_AUTOMATIC=automatisch
 PROP_SLIDE_COLOR=Farbe der Folien
 PROP_TITLE_COLOR=Farbe des Titels
+PROP_TITLE_SIZE=Größe des Titels
 MENU_UNDO=Rückgängig
 MENU_REDO=Wiederholen
 MENU_CREATION_MODE=Bearbeitungsmodus

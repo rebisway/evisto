@@ -42,6 +42,7 @@ PROP_WHEEL_RADIUS=Raio da roda
 PROP_AUTOMATIC=automático
 PROP_SLIDE_COLOR=Cor dos slides
 PROP_TITLE_COLOR=Cor do título
+PROP_TITLE_SIZE=Tamanho do título
 MENU_UNDO=Desfazer
 MENU_REDO=Refazer
 MENU_CREATION_MODE=Modo de criação

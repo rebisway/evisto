@@ -42,6 +42,7 @@ PROP_WHEEL_RADIUS=Raggio della ruota
 PROP_AUTOMATIC=automatico
 PROP_SLIDE_COLOR=Colore delle diapositive
 PROP_TITLE_COLOR=Colore del titolo
+PROP_TITLE_SIZE=Dimensione del titolo
 MENU_UNDO=Annulla
 MENU_REDO=Ripeti
 MENU_CREATION_MODE=Modalità creazione

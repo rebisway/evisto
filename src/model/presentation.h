@@ -73,7 +73,8 @@ namespace model
 		float wheel_radius = 0.0f;					// distance from the centre of the wheel to the centre of a slide; 0 = automatic
 		uint32_t slide_color = 0x2A2E38FF;			// background of the slides, 0xRRGGBBAA
 		uint32_t title_color = 0xEBEBF0FF;			// title of the presentation, at the centre of the wheel
-		float slide_border = 8.0f;					// width of the circle drawn around each slide, slide units; 0 = none
+		float title_scale = 1.0f;					// size of the title, as a factor of the default size
+		float slide_border = 8.0f;				// width of the circle drawn around each slide, slide units; 0 = none
 		uint32_t slide_border_color = 0x000000FF;
 		float ring = 28.0f;							// width of the link between the slides, along the layout; 0 = none
 		uint32_t ring_color = 0x454B5AFF;

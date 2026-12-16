@@ -1034,6 +1034,10 @@ namespace ui
 			w::row(TR("PROP_TITLE_COLOR"));
 			if (color_edit("##title_color", _presentation.title_color))
 				touch();
+			double title_scale = _presentation.title_scale * 100.0;
+			w::row(TR("PROP_TITLE_SIZE"));
+			if (w::number("##title_size", title_scale, 1.0f, 20.0, 1000.0, "%.0f%%"))
+				_presentation.title_scale = (float)title_scale / 100.0f, touch();
 			double border = _presentation.slide_border;
 			w::row(TR("PROP_SLIDE_BORDER"));
 			if (w::number("##border", border, 0.2f, 0.0, 500.0, border > 0.0 ? "%.0f" : TR("PROP_NONE")))
@@ -1402,6 +1406,8 @@ namespace ui
 		}
 		else if (name == "title")
 			_presentation.title = arg, touch();
+		else if (name == "title_scale" && !arg.empty())
+			_presentation.title_scale = std::clamp((float)std::atof(arg.c_str()), 0.2f, 10.0f), touch();
 		else if (name == "add_slide")
 		{
 			_presentation.slides.emplace_back();

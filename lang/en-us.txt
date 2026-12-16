@@ -42,6 +42,7 @@ PROP_WHEEL_RADIUS=Radius of the wheel
 PROP_AUTOMATIC=automatic
 PROP_SLIDE_COLOR=Colour of the slides
 PROP_TITLE_COLOR=Colour of the title
+PROP_TITLE_SIZE=Size of the title
 MENU_UNDO=Undo
 MENU_REDO=Redo
 MENU_CREATION_MODE=Creation mode

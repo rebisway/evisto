@@ -42,6 +42,7 @@ PROP_WHEEL_RADIUS=Rayon de la roue
 PROP_AUTOMATIC=automatique
 PROP_SLIDE_COLOR=Couleur des diapos
 PROP_TITLE_COLOR=Couleur du titre
+PROP_TITLE_SIZE=Taille du titre
 MENU_UNDO=Annuler
 MENU_REDO=Rétablir
 MENU_CREATION_MODE=Mode création

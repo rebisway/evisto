@@ -42,6 +42,7 @@ PROP_WHEEL_RADIUS=Straal van het wiel
 PROP_AUTOMATIC=automatisch
 PROP_SLIDE_COLOR=Kleur van de dia's
 PROP_TITLE_COLOR=Kleur van de titel
+PROP_TITLE_SIZE=Grootte van de titel
 MENU_UNDO=Ongedaan maken
 MENU_REDO=Opnieuw
 MENU_CREATION_MODE=Bewerkmodus

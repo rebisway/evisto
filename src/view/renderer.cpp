@@ -285,10 +285,10 @@ namespace view
 	{
 		if (p.title.empty() || !_fonts.text)
 			return;
-		const float room = layout.title_room;
+		const float room = layout.title_room * p.title_scale;
 		const ImVec2 c = layout.title_center;
 		const float unit_width = _fonts.text->CalcTextSizeA(100.0f, FLT_MAX, 0.0f, p.title.c_str()).x / 100.0f;
-		const float size = std::min(layout.title_size, room / std::max(unit_width, 1e-3f));
+		const float size = std::min(layout.title_size * p.title_scale, room / std::max(unit_width, 1e-3f));
 		draw_lines(dl, cam, _fonts.text, size, ImVec2(c.x - room * 0.5f, c.y - size * 0.65f), ImVec2(c.x + room * 0.5f, c.y + size * 0.75f),
 			themed(p.title_color, default_title, light_title), p.title.c_str(), false, 1);
 	}

@@ -167,6 +167,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(ImGuiAppDir)\src\vk_memory.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\scene.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\scene_gl.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\src\scene_vk.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\src\spirv.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\third\volk\volk.c"><ObjectFileName>$(IntDir)volk_c.obj</ObjectFileName></ClCompile>
     <ClCompile Include="$(WidgetsDir)\src\imgui_widgets.cpp"><ObjectFileName>$(IntDir)imgui_widgets_library.obj</ObjectFileName></ClCompile>
     <ClCompile Include="$(ImGuiDir)\imgui.cpp" />
