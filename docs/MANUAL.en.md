@@ -346,7 +346,7 @@ Click **+ Data** and choose where your figures come from:
 - **Paste a table**: copy cells in Excel, LibreOffice or Google Sheets first. **Ctrl+V** on a slide does the same.
 - **New table**: type the figures yourself.
 
-Evisto reads them and suggests the tables and charts that suit them.
+Evisto reads them and suggests the tables and charts you can make from them, the most suitable ones first.
 
 ![Trying the suggestions on a CSV file, then inserting one](images/data-import.gif)
 
@@ -464,7 +464,7 @@ Double-click a script in creation mode, or select it and press **Enter**, to ope
 
 ## 9. Links and tooltips
 
-Give a widget an action and **Alt+click** it during the talk to:
+Give a widget a **Link** and **Alt+click** it during the talk to:
 
 - open a web page;
 - open a file, for example a spreadsheet kept in the folder of the presentation;
@@ -473,7 +473,9 @@ Give a widget an action and **Alt+click** it during the talk to:
 
 Evisto asks for confirmation before opening a file or running a command. A **tooltip** shows a short text when the mouse rests on the widget.
 
-**From one presentation to another.** A widget can open another presentation, and so can a whole slide: fill in **Leads to** in its properties. Keep the two files in the same folder and the name is enough: `details.evo`, or `details.evo#3` to arrive on its third slide. During the talk, **Alt+click** it or press **Enter** on that step. When the other presentation ends, the next step brings you back to the slide you left; **Alt+Left** does so at any time. You can build a menu this way, with one slide for each chapter, or keep a detailed version at hand for questions.
+**From one presentation to another.** Press **+ Presentation** and choose a file: Evisto places a button on the slide. To use an image or any other widget instead, choose **Open another presentation** as its **Link**. During the talk, one click opens the other presentation in the same window, full screen if you are presenting, from its beginning and with its opening, as **F5** would. A whole slide can lead there too: fill in **Leads to** in its properties, then click the slide once it is in front of you, or press **Enter**.
+
+Keep the two files in the same folder and the name is enough: `details.evo`, or `details.evo#3` to arrive on its third slide. When the other presentation ends, the next step brings you back to the slide you left; **Alt+Left** does so at any time. You can build a menu this way, with one slide for each chapter, or keep a detailed version at hand for questions.
 
 ## 10. Spelling and grammar
 

@@ -176,10 +176,10 @@ namespace ui
 
 	void App::form_properties(FormWidget& form)
 	{
-		w::row(TR("PROP_SIZE"));
+		label_row("PROP_SIZE");
 		if (number("##form_size", form.size, 0.5f, 1.0, 5000.0, "%.1f"))
 			touch();
-		w::row(TR("PROP_FIELDS"));
+		label_row("PROP_FIELDS");
 		_form_field = std::clamp(_form_field, 0, std::max((int)form.fields.size() - 1, 0));
 		if (ImGui::BeginChild("##fields", ImVec2(-1.0f, ImGui::GetTextLineHeightWithSpacing() * 6.0f), ImGuiChildFlags_Borders))
 			for (int i = 0; i < (int)form.fields.size(); i++)
@@ -219,32 +219,32 @@ namespace ui
 			return;
 
 		Field& f = form.fields[_form_field];
-		w::row(TR("PROP_FIELD_KIND"));
+		label_row("PROP_FIELD_KIND");
 		std::vector<std::string> kinds;
 		for (int k = 0; k < Field::kinds; k++)
 			kinds.push_back(TR(kind_key((Field::Kind)k)));
 		int kind = (int)f.kind;
 		if (w::combo("##field_kind", kinds, kind))
 			f.kind = (Field::Kind)kind, touch();
-		w::row(TR("PROP_FIELD_NAME"));
+		label_row("PROP_FIELD_NAME");
 		std::string name = f.name;
 		if (w::input("##field_name", name) && !name.empty())
 			f.name = free_name(form, name, &f), touch();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("PROP_FIELD_NAME_TIP"));
-		w::row(TR("PROP_FIELD_LABEL"));
+		label_row("PROP_FIELD_LABEL");
 		if (w::input("##field_label", f.label, f.name.c_str()))
 			touch();
 		switch (f.kind)
 		{
 		case Field::Kind::Text:
-			w::row(TR("PROP_FIELD_FIRST"));
+			label_row("PROP_FIELD_FIRST");
 			if (w::input("##field_text", f.text))
 				touch();
 			break;
 		case Field::Kind::Choice:
 		{
-			w::row(TR("PROP_FIELD_OPTIONS"));
+			label_row("PROP_FIELD_OPTIONS");
 			std::string options;
 			for (const std::string& o : f.options)
 				options += (options.empty() ? "" : "\n") + o;
@@ -264,32 +264,32 @@ namespace ui
 				}
 				touch();
 			}
-			w::row(TR("PROP_FIELD_FIRST"));
+			label_row("PROP_FIELD_FIRST");
 			if (w::combo("##field_first", f.options, f.text))
 				touch();
 			break;
 		}
 		case Field::Kind::Number:
 		case Field::Kind::Slider:
-			w::row(TR("PROP_FIELD_MIN"));
+			label_row("PROP_FIELD_MIN");
 			if (w::number("##field_min", f.min, 0.1f, -1e12, 1e12, "%.6g"))
 				touch();
-			w::row(TR("PROP_FIELD_MAX"));
+			label_row("PROP_FIELD_MAX");
 			if (w::number("##field_max", f.max, 0.1f, -1e12, 1e12, "%.6g"))
 				touch();
 			if (f.kind == Field::Kind::Number)
 			{
-				w::row(TR("PROP_FIELD_STEP"));
+				label_row("PROP_FIELD_STEP");
 				if (w::number("##field_step", f.step, 0.01f, 0.0, 1e12, "%.6g"))
 					touch();
 			}
-			w::row(TR("PROP_FIELD_FIRST"));
+			label_row("PROP_FIELD_FIRST");
 			if (w::number("##field_value", f.value, 0.1f, std::min(f.min, f.max), std::max(f.min, f.max), "%.6g"))
 				touch();
 			break;
 		case Field::Kind::Check:
 		{
-			w::row(TR("PROP_FIELD_FIRST"));
+			label_row("PROP_FIELD_FIRST");
 			bool on = f.value != 0.0;
 			if (ImGui::Checkbox("##field_check", &on))
 				f.value = on ? 1.0 : 0.0, touch();

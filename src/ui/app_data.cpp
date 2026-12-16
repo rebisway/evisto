@@ -49,7 +49,7 @@ namespace ui
 	}
 
 	// The views that suit the data, the best one first: curves over dates or growing numbers, bars and pie over names, points for
-	// two measures, the spread of many values, and always the table
+	// two measures, the spread of many values; then the others that can be drawn, and always the table
 	static std::vector<DataWidget> proposals(const data::Table& t)
 	{
 		static constexpr size_t max_curves = 6;
@@ -150,6 +150,26 @@ namespace ui
 			add(View::Box, words, 0, max_curves);
 		if (!scale)
 			add(View::Line, t.size() <= 60 ? x : -1, 0, max_curves);
+		// the rest, for the user to choose from
+		auto more = [&](View view, bool possible, size_t count, bool any_unit = false) {
+			if (possible && std::none_of(out.begin(), out.end(), [&](const DataWidget& d) { return d.view == view; }))
+				add(view, x, 0, count, any_unit);
+		};
+		const bool few = t.size() <= 60, whole = few && positive(1);	// parts of a whole cannot be negative
+		more(View::Area, few, 1);
+		more(View::HBars, few, max_curves);
+		more(View::Pie, whole, 1);
+		more(View::Donut, whole, 1);
+		more(View::Radar, few && t.size() >= 3 && positive(max_curves), max_curves);
+		more(View::Combo, few && measures > 1, max_curves, true);
+		more(View::Waterfall, few, 1);
+		more(View::Funnel, whole, 1);
+		more(View::Treemap, whole, 1);
+		more(View::Heatmap, few && measures > 1, 24);
+		more(View::Scatter, t.size() <= 2000, 1);
+		more(View::Bubble, few && measures > 1, 2, true);
+		more(View::Histogram, t.size() >= 3, 1);
+		more(View::Box, t.size() >= 3, max_curves);
 		DataWidget table;
 		if (numbers.empty())
 			out.insert(out.begin(), table);
@@ -186,7 +206,7 @@ namespace ui
 	{
 		bool changed = false;
 		const float em = ImGui::GetFontSize();
-		w::row(TR("DATA_VIEW"));
+		label_row("DATA_VIEW");
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		if (ImGui::BeginCombo("##view", view_label(d.view)))
 		{
@@ -208,7 +228,7 @@ namespace ui
 		const bool sliced = d.view == View::Pie || d.view == View::Donut || d.view == View::Funnel || d.view == View::Treemap;
 		if (table)
 		{
-			w::row(TR("DATA_COLUMNS"));
+			label_row("DATA_COLUMNS");
 			const std::string shown = d.y.empty() ? std::string(TR("DATA_ALL_COLUMNS")) : std::to_string(d.y.size()) + " / " + std::to_string(t.columns.size());
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::BeginCombo("##shown", shown.c_str(), ImGuiComboFlags_HeightLarge))
@@ -242,11 +262,11 @@ namespace ui
 			const bool named = pie || d.view == View::HBars || d.view == View::Box || d.view == View::Radar || d.view == View::Heatmap;
 			if (d.view != View::Histogram)
 			{
-				w::row(TR(named ? "DATA_NAMES" : "DATA_X"));
+				label_row(named ? "DATA_NAMES" : "DATA_X");
 				ImGui::SetNextItemWidth(-FLT_MIN);
 				changed |= column_combo("##x", d, t, d.x, false);
 			}
-			w::row(TR(named ? "DATA_VALUES" : "DATA_Y"));
+			label_row(named ? "DATA_VALUES" : "DATA_Y");
 			int removed = -1;
 			const size_t count = pie ? std::min<size_t>(d.y.size(), 1) : d.y.size();
 			for (size_t i = 0; i < count; i++)
@@ -289,16 +309,16 @@ namespace ui
 				ImGui::PopStyleColor();
 			}
 		}
-		w::row(TR("PROP_TITLE"));
+		label_row("PROP_TITLE");
 		changed |= w::input("##title", d.title);
 		if (DataWidget::has_axes(d.view))
 		{
-			w::row(TR("DATA_X_TITLE"));
+			label_row("DATA_X_TITLE");
 			const std::string hint = d.x >= 0 && d.view != View::HBars && d.view != View::Box && d.view != View::Histogram ? data::Table::label(d.names(t, d.x).name, d.names(t, d.x).unit) : std::string();
 			changed |= w::input("##x_title", d.x_title, hint.c_str());
-			w::row(TR("DATA_Y_TITLE"));
+			label_row("DATA_Y_TITLE");
 			changed |= w::input("##y_title", d.y_title, d.y.size() == 1 ? data::Table::label(d.names(t, d.y[0].column).name, d.names(t, d.y[0].column).unit).c_str() : "");
-			w::row(TR("DATA_RANGE"));
+			label_row("DATA_RANGE");
 			changed |= ImGui::Checkbox("##own_range", &d.own_range);
 			if (d.own_range)
 			{
@@ -311,7 +331,7 @@ namespace ui
 				}
 			}
 		}
-		w::row(TR("DATA_SHOW"));
+		label_row("DATA_SHOW");
 		if (table || DataWidget::has_axes(d.view) || d.view == View::Radar)
 			changed |= ImGui::Checkbox(TR("DATA_GRID"), &d.grid);
 		if (!table && d.view != View::Histogram && d.view != View::Box && d.view != View::Heatmap && d.view != View::Waterfall && d.view != View::Treemap)
@@ -864,12 +884,18 @@ namespace ui
 		{
 			ImGui::SeparatorText(TR("DATA_PROPOSALS"));
 			const ImVec2 size(em * 7.5f, em * 4.6f);
-			ImGui::BeginChild("##proposals", ImVec2(0.0f, size.y + ImGui::GetTextLineHeightWithSpacing() + ImGui::GetStyle().ScrollbarSize + em * 0.3f), 0, ImGuiWindowFlags_HorizontalScrollbar);
+			// as many per line as the window holds; the others are reached with the wheel
+			const float spacing = ImGui::GetStyle().ItemSpacing.x, line = size.y + ImGui::GetTextLineHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
+			const size_t across = (size_t)std::max(1.0f, (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize + spacing) / (size.x + spacing));
+			const size_t lines = (m.proposals.size() + across - 1) / across;
+			// in a low window one line and the top of the next, so that the settings keep their room
+			const float seen = ImGui::GetContentRegionAvail().y - line * 2.0f > em * 20.0f ? 2.0f : 1.35f;
+			ImGui::BeginChild("##proposals", ImVec2(0.0f, line * std::min((float)lines, seen)));
 			for (size_t i = 0; i < m.proposals.size(); i++)
 			{
 				const DataWidget& p = m.proposals[i];
 				const bool used = p.view == m.draft.view && p.stacked == m.draft.stacked;
-				if (i > 0)
+				if (i % across > 0)
 					ImGui::SameLine();
 				ImGui::PushID((int)i);
 				ImGui::BeginGroup();
@@ -891,7 +917,7 @@ namespace ui
 
 			const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() - ImGui::GetStyle().ItemSpacing.y, em * 8.0f);
 			if (ImGui::BeginChild("##settings", ImVec2(em * 25.0f, height), ImGuiChildFlags_Borders))
-				if (w::begin_form("##view_form", 130.0f))
+				if (w::begin_form("##view_form", label_column()))
 				{
 					view_rows(m.draft, m.table);
 					w::end_form();
@@ -985,7 +1011,7 @@ namespace ui
 
 	void App::data_properties(DataWidget& d)
 	{
-		w::row(TR("PROP_FILE"));
+		label_row("PROP_FILE");
 		ImGui::TextUnformatted(!d.text.empty() ? TR("DATA_TYPED") : d.file.empty() ? "-" : d.file.c_str());
 		w::row("");
 		if (d.file.empty() && d.text.empty())
@@ -1012,9 +1038,9 @@ namespace ui
 			_edit_data = true;										// after the panel: the widget must not change while it is drawn
 		if (view_rows(d, *t))
 			touch();
-		w::row(TR("PROP_SIZE"));
+		label_row("PROP_SIZE");
 		if (number("##size", d.size, 0.5f, 1.0, 1000.0, "%.1f")) touch();
-		w::row(TR("PROP_COLOR"));
+		label_row("PROP_COLOR");
 		if (color_edit("##color", d.color)) touch();
 		if (background_rows(d.background)) touch();
 	}

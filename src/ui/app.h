@@ -37,6 +37,9 @@ struct ImGuiWindow;
 
 namespace ui
 {
+	// Puts the main window where it was the last time, if a monitor still shows its title bar
+	void restore_window(GLFWwindow* window, const Preferences::Placement& placement);
+
 	class App : public imgui_app::Application
 	{
 	public:
@@ -121,7 +124,12 @@ namespace ui
 		void follow(const std::string& target);		// asks first about the unsaved changes
 		void follow_now(const std::string& target);
 		void come_back();
+		void link_order();						// does what follow() or come_back() asked during the last frame
+		Pending _link_order = Pending::None;
+		std::string _link_target;
 		void come_back_now();
+		void add_presentation_button();			// a shape with a text, linked to the presentation chosen
+		std::string presentation_target(const std::string& file) const;	// its name alone when it is beside this one
 		bool opens_row(std::string& target);		// choice of the presentation and of its slide, in a form
 		// Tooltip of the widget under the mouse, confirmation box
 		void links_ui();
@@ -410,6 +418,10 @@ namespace ui
 		double _pointer_time = 0.0;					// last use of the mouse, see hide_pointer
 		bool _pointer_hidden = false;
 		bool _stop_presenting = false;				// asked from the presenter screen, done in the next frame of the main window
+		void follow_window();						// notes where the window is, except while it covers the screen
+		void save_window() const;					// in the preferences, when the window is left
+		bool _keep_window = false;
+		Preferences::Placement _placement;
 		bool _window_maximized = false;				// the window as it was before the presentation
 		int _window_x = 0, _window_y = 0, _window_w = 0, _window_h = 0;
 		double _refit_until = -1.0;
@@ -747,6 +759,7 @@ namespace ui
 		void split_drawing();
 		// Is there a newer version? Asked in the background, never during a test script (app_tools.cpp)
 	public:
+		void keep_window() { _keep_window = true; }		// its place is remembered for the next start
 		void ask_for_updates();
 	private:
 		update::Check _update;

@@ -12,6 +12,60 @@ namespace ui
 	static constexpr double hurry = 0.7;				// part of a flight left to the slides when a step interrupts the opening
 	static constexpr double refit_time = 1.0;			// seconds during which the new size of the window frames the step again
 
+	void restore_window(GLFWwindow* window, const Preferences::Placement& p)
+	{
+		if (p.width < 200 || p.height < 150)
+			return;
+		// the title bar must be within reach: the monitor of the last time may be gone
+		int count = 0;
+		GLFWmonitor** monitors = glfwGetMonitors(&count);
+		for (int i = 0; i < count; i++)
+		{
+			int x, y, w, h;
+			glfwGetMonitorWorkarea(monitors[i], &x, &y, &w, &h);
+			const int seen = std::min(p.x + p.width, x + w) - std::max(p.x, x);
+			if (seen < 100 || p.y < y || p.y > y + h - 50)
+				continue;
+			glfwSetWindowPos(window, p.x, p.y);
+			break;
+		}
+		glfwSetWindowSize(window, p.width, p.height);
+		if (p.maximized)
+			glfwMaximizeWindow(window);
+	}
+
+	void App::follow_window()
+	{
+		GLFWwindow* window = _window.handle();
+		if (!_keep_window || _covers_screen || glfwGetWindowAttrib(window, GLFW_ICONIFIED))
+			return;
+		_placement.maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != 0;
+		if (_placement.maximized && _placement.width > 0)
+			return;											// the place to come back to is the one before
+		if (_placement.maximized)
+		{
+			// maximized from the start: the place comes from the last time, or is the size asked for
+			_placement = _prefs.window;
+			_placement.maximized = true;
+			if (_placement.width <= 0)
+				_placement = { 100, 100, 1280, 800, true };
+			return;
+		}
+		glfwGetWindowPos(window, &_placement.x, &_placement.y);
+		glfwGetWindowSize(window, &_placement.width, &_placement.height);
+	}
+
+	void App::save_window() const
+	{
+		if (!_keep_window || _placement.width <= 0)
+			return;
+		// read again: another window of Evisto may have saved other settings since the start
+		Preferences latest = _prefs;
+		latest.load(_prefs_path);
+		latest.window = _placement;
+		latest.save(_prefs_path);
+	}
+
 	int App::window_monitor() const
 	{
 		int x, y, w, h, count = 0;

@@ -4,6 +4,7 @@
 // for a while. During the talk a media widget plays while it is the active step.
 
 #include "ui/app.h"
+#include "ui/fields.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -138,7 +139,7 @@ namespace ui
 	// Properties of a media widget in the widget window
 	void App::media_properties(model::MediaWidget& m)
 	{
-		w::row(TR("PROP_FILE"));
+		label_row("PROP_FILE");
 		ImGui::TextUnformatted(m.file.empty() ? "-" : m.file.c_str());
 		w::row("");
 		if (ImGui::Button(TR("BTN_CHOOSE")))
@@ -147,22 +148,22 @@ namespace ui
 			if (!file.empty())
 				m.file = file, touch();
 		}
-		w::row(TR("PROP_AUTOPLAY"));
+		label_row("PROP_AUTOPLAY");
 		if (ImGui::Checkbox("##autoplay", &m.autoplay))
 			touch();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("PROP_AUTOPLAY_TIP"));
-		w::row(TR("PROP_LOOP"));
+		label_row("PROP_LOOP");
 		if (ImGui::Checkbox("##loop", &m.loop))
 			touch();
-		w::row(TR("PROP_VOLUME"));
+		label_row("PROP_VOLUME");
 		float volume = m.volume * 100.0f;
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		if (ImGui::SliderFloat("##volume", &volume, 0.0f, 100.0f, "%.0f %%"))
 			m.volume = volume / 100.0f, touch();
 
 		// playback, to try it in creation mode
-		w::row(TR("PROP_PLAYBACK"));
+		label_row("PROP_PLAYBACK");
 		media::Player* p = media_player(m, true);
 		auto it = _media.find(&m);
 		if (!p)

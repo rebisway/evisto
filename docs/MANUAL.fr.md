@@ -235,7 +235,7 @@ Quand l'exposé arrive sur un widget, le reste s'estompe et le widget se détach
 
 ![Un paragraphe devant une diapo floue](images/highlight.png)
 
-Pour donner à un widget son propre effet, cochez **Sa propre mise en valeur** dans ses propriétés. Les mêmes réglages y apparaissent, à partir de ceux de la présentation : un cadre rouge autour d'un avertissement, un flou marqué derrière un chiffre clé.
+Pour donner à un widget son propre effet, cochez **Effet personnalisé** dans ses propriétés. Les mêmes réglages y apparaissent, à partir de ceux de la présentation : un cadre rouge autour d'un avertissement, un flou marqué derrière un chiffre clé.
 
 ### Soigner l'entrée
 
@@ -346,7 +346,7 @@ Cliquez sur **+ Données** et choisissez d'où viennent vos chiffres :
 - **Coller un tableau** : copiez d'abord des cellules dans Excel, LibreOffice ou Google Sheets. **Ctrl+V** sur une diapo fait de même.
 - **Nouveau tableau** : saisissez les chiffres vous-même.
 
-Evisto les lit et vous propose les tableaux et les graphiques qui leur conviennent.
+Evisto les lit et vous propose les tableaux et les graphiques possibles, en commençant par les plus adaptés.
 
 ![Essai des propositions sur un fichier CSV, puis insertion](images/data-import.gif)
 
@@ -464,7 +464,7 @@ En mode création, double-cliquez sur un script, ou sélectionnez-le et appuyez 
 
 ## 9. Liens et infobulles
 
-Donnez une action à un widget ; pendant l'exposé, **Alt+clic** permet de :
+Donnez un **Lien** à un widget ; pendant l'exposé, **Alt+clic** permet de :
 
 - ouvrir une page web ;
 - ouvrir un fichier, par exemple un tableur rangé dans le dossier de la présentation ;
@@ -473,7 +473,9 @@ Donnez une action à un widget ; pendant l'exposé, **Alt+clic** permet de :
 
 Evisto demande confirmation avant d'ouvrir un fichier ou de lancer une commande. Une **infobulle** affiche un court texte quand la souris s'arrête sur le widget.
 
-**D'une présentation à l'autre.** Un widget peut ouvrir une autre présentation, et une diapo entière aussi : remplissez **Mène à** dans ses propriétés. Si les deux fichiers sont dans le même dossier, le nom suffit : `details.evo`, ou `details.evo#3` pour arriver sur sa troisième diapo. Pendant l'exposé, faites **Alt+clic** dessus ou appuyez sur **Entrée** à cette étape. À la fin de l'autre présentation, l'étape suivante vous ramène à la diapo que vous aviez quittée ; **Alt+Gauche** le fait à tout moment. Vous pouvez ainsi construire un menu, avec une diapo par chapitre, ou garder une version détaillée sous la main pour les questions.
+**D'une présentation à l'autre.** Cliquez sur **+ Présentation** et choisissez un fichier : Evisto pose un bouton sur la diapo. Pour utiliser plutôt une image ou un autre widget, choisissez **Ouvrir une autre présentation** comme **Lien**. Pendant l'exposé, un clic ouvre l'autre présentation dans la même fenêtre, en plein écran si vous présentez, depuis son début et avec son ouverture, comme le ferait **F5**. Une diapo entière peut aussi y mener : remplissez **Mène à** dans ses propriétés, puis cliquez sur la diapo une fois qu'elle est devant vous, ou appuyez sur **Entrée**.
+
+Si les deux fichiers sont dans le même dossier, le nom suffit : `details.evo`, ou `details.evo#3` pour arriver sur sa troisième diapo. À la fin de l'autre présentation, l'étape suivante vous ramène à la diapo que vous aviez quittée ; **Alt+Gauche** le fait à tout moment. Vous pouvez ainsi construire un menu, avec une diapo par chapitre, ou garder une version détaillée sous la main pour les questions.
 
 ## 10. Orthographe et grammaire
 

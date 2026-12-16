@@ -3,6 +3,7 @@
 // Camera widgets: the live picture of a camera in a slide. The camera is closed as soon as its slide is left.
 
 #include "ui/app.h"
+#include "ui/fields.h"
 #include "common/i18n.h"
 #include "imgui_app_render.h"
 #include "imgui_widgets.h"
@@ -157,7 +158,7 @@ namespace ui
 
 	void App::camera_properties(model::CameraWidget& c)
 	{
-		w::row(TR("WIDGET_CAMERA"));
+		label_row("WIDGET_CAMERA");
 		if (camera_combo("##device", c.device, _camera_names, TR("CAMERA_DEFAULT")))
 			touch();
 		w::row("");
@@ -166,14 +167,14 @@ namespace ui
 		const auto it = _cameras.find(camera_name(c));
 		if (it != _cameras.end() && !it->second.error.empty())
 			ImGui::TextWrapped("%s", TR(it->second.error.c_str()));
-		w::row(TR("PROP_MIRROR"));
+		label_row("PROP_MIRROR");
 		if (ImGui::Checkbox("##mirror", &c.mirror))
 			touch();
-		w::row(TR("PROP_CIRCLE"));
+		label_row("PROP_CIRCLE");
 		if (ImGui::Checkbox("##circle", &c.circle))
 			touch();
 		auto value = [&](const char* label, const char* id, float& v, float speed, double lo, double hi, const char* format) {
-			w::row(TR(label));
+			label_row(label);
 			double d = v;
 			if (w::number(id, d, speed, lo, hi, format))
 				v = (float)d, touch();

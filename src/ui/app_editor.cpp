@@ -155,7 +155,7 @@ namespace ui
 	bool background_rows(uint32_t& color)
 	{
 		bool changed = false, on = (color & 0xFF) != 0;
-		w::row(TR("PROP_BACKGROUND_COLOR"));
+		label_row("PROP_BACKGROUND_COLOR");
 		if (ImGui::Checkbox("##has_background", &on))
 			color = on ? 0xFFFFFFFF : 0, changed = true;
 		if (ImGui::IsItemHovered())
@@ -188,7 +188,7 @@ namespace ui
 		bool changed = false;
 		auto percent = [&](const char* key, const char* id, float& value, float speed, double hi) {
 			double v = value * 100.0;
-			w::row(TR(key));
+			label_row(key);
 			if (w::number(id, v, speed, 0.0, hi, v > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
 				value = (float)v / 100.0f, changed = true;
 		};
@@ -197,15 +197,40 @@ namespace ui
 		percent("PROP_HIGHLIGHT_ZOOM", "##hl_zoom", h.zoom, 0.1f, model::Highlight::max_zoom * 100.0);
 		percent("PROP_HIGHLIGHT_SHADOW", "##hl_shadow", h.shadow, 0.5f, 100.0);
 		double frame = h.frame;
-		w::row(TR("PROP_HIGHLIGHT_FRAME"));
+		label_row("PROP_HIGHLIGHT_FRAME");
 		if (w::number("##hl_frame", frame, 0.2f, 0.0, 200.0, frame > 0.0 ? "%.0f" : TR("PROP_NONE")))
 			h.frame = (float)frame, changed = true;
-		w::row(TR("PROP_HIGHLIGHT_FRAME_COLOR"));
+		label_row("PROP_HIGHLIGHT_FRAME_COLOR");
 		changed |= color_edit("##hl_frame_color", h.frame_color);
 		percent("PROP_HIGHLIGHT_GLOW", "##hl_glow", h.glow, 0.2f, 50.0);
-		w::row(TR("PROP_HIGHLIGHT_GLOW_COLOR"));
+		label_row("PROP_HIGHLIGHT_GLOW_COLOR");
 		changed |= color_edit("##hl_glow_color", h.glow_color);
 		return changed;
+	}
+
+	float label_column()
+	{
+		return 150.0f * ImGui::GetFontSize() / 16.0f;
+	}
+
+	void label_row(const char* key)
+	{
+		const char* label = TR(key);
+		w::row(label);
+		// the label is still the last item
+		if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+			return;
+		const std::string tip = std::string(key) + "_TIP";
+		const char* text = TR(tip.c_str());
+		const bool explained = tip != text;					// a missing key answers itself
+		if (!explained && ImGui::GetItemRectSize().x <= label_column())
+			return;
+		ImGui::BeginTooltip();
+		ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24.0f);
+		ImGui::TextUnformatted(explained ? text : label);
+		ImGui::PopTextWrapPos();
+		ImGui::EndTooltip();
+		ImGui::SetNextItemWidth(-FLT_MIN);						// asked by the row, and lost to the tooltip
 	}
 
 	// Number field on a float
@@ -294,12 +319,12 @@ namespace ui
 
 	void App::lock_rows(bool& visible, bool& locked)
 	{
-		w::row(TR("PROP_VISIBLE"));
+		label_row("PROP_VISIBLE");
 		if (ImGui::Checkbox("##visible", &visible))
 			touch();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("PROP_VISIBLE_TIP"));
-		w::row(TR("PROP_LOCKED"));
+		label_row("PROP_LOCKED");
 		if (ImGui::Checkbox("##locked", &locked))
 			touch();
 		if (ImGui::IsItemHovered())
@@ -363,15 +388,15 @@ namespace ui
 		ImGui::BeginDisabled(slide.locked);
 		if (w::begin_form("##slide", 70.0f))
 		{
-			w::row(TR("PROP_TITLE"));
+			label_row("PROP_TITLE");
 			if (w::input("##slide_title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
 				touch();
-			w::row(TR("PROP_NOTES"));
+			label_row("PROP_NOTES");
 			if (_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 6.0f), &_checker, false))
 				touch();
 			if (_presentation.layout == model::LayoutKind::Star)
 			{
-				w::row(TR("PROP_CENTER"));
+				label_row("PROP_CENTER");
 				if (ImGui::Checkbox("##slide_center", &slide.center))
 					touch();
 				if (ImGui::IsItemHovered())
@@ -379,7 +404,7 @@ namespace ui
 			}
 			if (slide_place_rows(slide))
 				touch();
-			w::row(TR("PROP_TRANSITION"));
+			label_row("PROP_TRANSITION");
 			if (transition_combo("##slide_transition", slide.transition, true))
 				touch();
 			w::end_form();
@@ -458,6 +483,10 @@ namespace ui
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_CAMERA_TIP"));
 		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_PRESENTATION")))
+			add_presentation_button();
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_PRESENTATION_TIP"));
 		// the pen: on, a drag on a slide draws
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
 		if (ImGui::Button(TR("BTN_PEN")))
@@ -703,16 +732,16 @@ namespace ui
 		bool changed = false;
 		if (_presentation.layout == model::LayoutKind::Tree && &slide != &_presentation.slides[0])
 		{
-			w::row(TR("PROP_LEVEL"));
+			label_row("PROP_LEVEL");
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::InputInt("##level", &slide.level))
 				slide.level = std::clamp(slide.level, 1, 20), changed = true;
 			ImGui::SetItemTooltip("%s", TR("PROP_LEVEL_TIP"));
 		}
-		w::row(TR("PROP_ANGLE"));
+		label_row("PROP_ANGLE");
 		changed |= number("##slide_angle", slide.angle, 0.5f, -360.0, 360.0, "%.1f \xC2\xB0");
 		float percent = slide.scale * 100.0f;
-		w::row(TR("PROP_SLIDE_SCALE"));
+		label_row("PROP_SLIDE_SCALE");
 		if (number("##slide_scale", percent, 1.0f, model::Slide::min_scale * 100.0, model::Slide::max_scale * 100.0, "%.0f %%"))
 			slide.scale = percent / 100.0f, changed = true;
 		return changed;
@@ -720,11 +749,11 @@ namespace ui
 
 	void App::slide_properties(model::Slide& slide)
 	{
-		if (!w::begin_form("##slide_properties", 130.0f))
+		if (!w::begin_form("##slide_properties", label_column()))
 			return;
 		lock_rows(slide.visible, slide.locked);
 		ImGui::BeginDisabled(slide.locked);
-		w::row(TR("PROP_TITLE"));
+		label_row("PROP_TITLE");
 		if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
 			touch();
 		if (_presentation.layout == model::LayoutKind::Free && slide.placed)
@@ -736,7 +765,7 @@ namespace ui
 		}
 		if (_presentation.layout == model::LayoutKind::Star)
 		{
-			w::row(TR("PROP_CENTER"));
+			label_row("PROP_CENTER");
 			if (ImGui::Checkbox("##center", &slide.center))
 				touch();
 			if (ImGui::IsItemHovered())
@@ -744,14 +773,13 @@ namespace ui
 		}
 		if (slide_place_rows(slide))
 			touch();
-		w::row(TR("PROP_TRANSITION"));
+		label_row("PROP_TRANSITION");
 		if (transition_combo("##transition", slide.transition, true))
 			touch();
-		w::row(TR("PROP_OPENS"));
-		ImGui::SetItemTooltip("%s", TR("PROP_OPENS_TIP"));
+		label_row("PROP_OPENS");
 		if (opens_row(slide.opens))
 			touch();
-		w::row(TR("PROP_NOTES"));
+		label_row("PROP_NOTES");
 		const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ImGui::GetTextLineHeight() * 8.0f);
 		if (_slide_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
 			touch();
@@ -795,7 +823,7 @@ namespace ui
 		if (const int count = (int)selection().size(); count > 1)
 			ImGui::TextWrapped("%s", i18n::fmt(TR("MSG_WIDGETS_SELECTED"), count).c_str());
 		model::Widget* widget = &selected;
-		if (w::begin_form("##frame", 130.0f))
+		if (w::begin_form("##frame", label_column()))
 		{
 			model::Rect& f = widget->frame;
 			lock_rows(widget->visible, widget->locked);
@@ -806,11 +834,11 @@ namespace ui
 			if (number("##x", f.x, 1.0f, -1e5, 1e5)) touch();
 			w::row("Y");
 			if (number("##y", f.y, 1.0f, -1e5, 1e5)) touch();
-			w::row(TR("PROP_WIDTH"));
+			label_row("PROP_WIDTH");
 			if (number("##w", f.w, 1.0f, min_widget_size, 1e5)) touch();
-			w::row(TR("PROP_HEIGHT"));
+			label_row("PROP_HEIGHT");
 			if (number("##h", f.h, 1.0f, min_widget_size, 1e5)) touch();
-			w::row(TR("PROP_ANGLE"));
+			label_row("PROP_ANGLE");
 			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
 				touch();
 			ImGui::EndDisabled();
@@ -821,7 +849,7 @@ namespace ui
 			case model::WidgetType::Text:
 			{
 				auto& t = static_cast<model::TextWidget&>(*widget);
-				w::row(TR("PROP_TEXT"));
+				label_row("PROP_TEXT");
 				if (_markdown_field.edit("##markdown", t.markdown, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 10.0f), &_checker, true))
 					touch();
 				w::row("");
@@ -837,16 +865,16 @@ namespace ui
 				style_rows(t);
 				// the look of a styled text is the one of its style: a change goes to all its texts
 				auto restyle = [&] { _presentation.update_style(t); touch(); };
-				w::row(TR("PROP_FONT"));
+				label_row("PROP_FONT");
 				if (w::combo("##font", view::FontCache::available(_presentation), t.font, TR("FONT_DEFAULT")))
 					restyle();
-				w::row(TR("PROP_SIZE"));
+				label_row("PROP_SIZE");
 				if (number("##size", t.size, 0.5f, 1.0, 5000.0, "%.1f")) restyle();
-				w::row(TR("PROP_COLOR"));
+				label_row("PROP_COLOR");
 				if (color_edit("##color", t.color)) restyle();
 				const std::vector<std::string> aligns = { TR("ALIGN_LEFT"), TR("ALIGN_CENTER"), TR("ALIGN_RIGHT") };
 				int align = (int)t.align;
-				w::row(TR("PROP_ALIGN"));
+				label_row("PROP_ALIGN");
 				if (w::combo("##align", aligns, align) && align >= 0)
 					t.align = (model::TextWidget::Align)align, restyle();
 				break;
@@ -854,7 +882,7 @@ namespace ui
 			case model::WidgetType::Image:
 			{
 				auto& img = static_cast<model::ImageWidget&>(*widget);
-				w::row(TR("PROP_FILE"));
+				label_row("PROP_FILE");
 				ImGui::TextUnformatted(img.file.empty() ? "-" : img.file.c_str());
 				w::row("");
 				if (ImGui::Button(TR("BTN_CHOOSE")))
@@ -864,14 +892,14 @@ namespace ui
 						img.file = file, touch();
 				}
 				if (background_rows(img.background)) touch();
-				w::row(TR("PROP_CROP"));
+				label_row("PROP_CROP");
 				if (ImGui::DragFloat4("##crop", &img.crop.x, 0.002f, 0.0f, 1.0f, "%.3f")) touch();
-				w::row(TR("PROP_ROTATION"));
+				label_row("PROP_ROTATION");
 				if (number("##rotation", img.rotation, 0.5f, -360.0, 360.0, "%.1f", "deg")) touch();
 				const char* corner_keys[4] = { "CORNER_TOP_LEFT", "CORNER_TOP_RIGHT", "CORNER_BOTTOM_RIGHT", "CORNER_BOTTOM_LEFT" };
 				for (int i = 0; i < 4; i++)
 				{
-					w::row(TR(corner_keys[i]));
+					label_row(corner_keys[i]);
 					if (ImGui::DragFloat2(("##corner" + std::to_string(i)).c_str(), &img.corners[i].x, 0.002f, -1.0f, 1.0f, "%.3f")) touch();
 				}
 				w::row("");
@@ -883,7 +911,7 @@ namespace ui
 			{
 				auto& s = static_cast<model::ShapeWidget&>(*widget);
 				using Kind = model::ShapeWidget::Kind;
-				w::row(TR("PROP_SHAPE"));
+				label_row("PROP_SHAPE");
 				ImGui::SetNextItemWidth(-FLT_MIN);
 				// a free shape keeps its kind: its points make no other shape
 				ImGui::BeginDisabled(s.kind == Kind::Freehand || s.kind == Kind::Connector);
@@ -905,7 +933,7 @@ namespace ui
 				}
 				if (s.kind == Kind::RegularPolygon || s.kind == Kind::Star)
 				{
-					w::row(TR(s.kind == Kind::Star ? "PROP_BRANCHES" : "PROP_SIDES"));
+					label_row(s.kind == Kind::Star ? "PROP_BRANCHES" : "PROP_SIDES");
 					ImGui::SetNextItemWidth(-FLT_MIN);
 					if (ImGui::SliderInt("##sides", &s.sides, 3, 24, "%d", ImGuiSliderFlags_AlwaysClamp)) touch();
 				}
@@ -914,22 +942,22 @@ namespace ui
 					|| s.kind == Kind::Bubble || s.kind == Kind::Cylinder;
 				if (has_ratio)
 				{
-					w::row(TR("PROP_RATIO"));
+					label_row("PROP_RATIO");
 					ImGui::SetNextItemWidth(-FLT_MIN);
 					if (ImGui::SliderFloat("##ratio", &s.ratio, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) touch();
 				}
 				if (s.kind == Kind::Freehand)
 				{
 					bool changed = false;
-					w::row(TR("PROP_POINTS"));
+					label_row("PROP_POINTS");
 					bool points = edited_points() != nullptr;
 					if (ImGui::Checkbox("##points", &points))
 						edit_points(points);
 					if (ImGui::IsItemHovered())
 						ImGui::SetTooltip("%s", TR("POINTS_HELP"));
-					w::row(TR("PROP_CLOSED"));
+					label_row("PROP_CLOSED");
 					changed |= ImGui::Checkbox("##closed", &s.closed);
-					w::row(TR("PROP_SMOOTH"));
+					label_row("PROP_SMOOTH");
 					changed |= ImGui::Checkbox("##smooth", &s.smooth);
 					if (changed)
 					{
@@ -940,26 +968,26 @@ namespace ui
 				}
 				if (s.is_closed())
 				{
-					w::row(TR("PROP_SHAPE_TEXT"));
+					label_row("PROP_SHAPE_TEXT");
 					if (_markdown_field.edit("##shape_text", s.text, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 4.0f), &_checker, false)) touch();
 					if (!s.text.empty())
 					{
-						w::row(TR("PROP_SIZE"));
+						label_row("PROP_SIZE");
 						if (number("##text_size", s.text_size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
-						w::row(TR("PROP_TEXT_COLOR"));
+						label_row("PROP_TEXT_COLOR");
 						if (color_edit("##text_color", s.text_color)) touch();
 					}
 				}
 				if (s.is_closed())
 				{
-					w::row(TR("PROP_FILL"));
+					label_row("PROP_FILL");
 					if (color_edit("##fill", s.fill)) touch();
 				}
-				w::row(TR("PROP_STROKE"));
+				label_row("PROP_STROKE");
 				if (color_edit("##stroke", s.stroke)) touch();
-				w::row(TR("PROP_STROKE_WIDTH"));
+				label_row("PROP_STROKE_WIDTH");
 				if (number("##stroke_width", s.stroke_width, 0.2f, 0.0, 500.0, "%.1f")) touch();
-				w::row(TR("PROP_DASH"));
+				label_row("PROP_DASH");
 				const char* dashes[] = { TR("DASH_SOLID"), TR("DASH_DASHED"), TR("DASH_DOTTED") };
 				int dash = (int)s.dash;
 				ImGui::SetNextItemWidth(-FLT_MIN);
@@ -967,7 +995,7 @@ namespace ui
 					s.dash = (model::ShapeWidget::Dash)dash, touch();
 				if (s.kind == Kind::Connector)
 				{
-					w::row(TR("PROP_ROUTE"));
+					label_row("PROP_ROUTE");
 					const std::vector<std::string> routes = { TR("ROUTE_STRAIGHT"), TR("ROUTE_ELBOW"), TR("ROUTE_CURVE") };
 					int route = (int)s.route;
 					if (w::combo("##route", routes, route))
@@ -979,14 +1007,14 @@ namespace ui
 					bool changed = false;
 					for (int i = 0; i < 2; i++)
 					{
-						w::row(TR(i == 0 ? "PROP_HEAD_START" : "PROP_HEAD_END"));
+						label_row(i == 0 ? "PROP_HEAD_START" : "PROP_HEAD_END");
 						int head = (int)s.heads[i];
 						if (w::combo(i == 0 ? "##head0" : "##head1", names, head))
 							s.heads[i] = (model::ShapeWidget::Head)head, changed = true;
 					}
 					if (s.heads[0] != model::ShapeWidget::Head::None || s.heads[1] != model::ShapeWidget::Head::None)
 					{
-						w::row(TR("PROP_HEAD_SIZE"));
+						label_row("PROP_HEAD_SIZE");
 						changed |= number("##head_size", s.head_size, 0.01f, 0.1, 20.0, "%.2f", "x");
 					}
 					if (changed)
@@ -1003,7 +1031,7 @@ namespace ui
 				}
 				if (s.is_closed())
 				{
-					w::row(TR("PROP_GROW"));
+					label_row("PROP_GROW");
 					number("##grow", _grow_by, 0.5f, -2000.0, 2000.0, "%.0f");
 					if (ImGui::IsItemHovered())
 						ImGui::SetTooltip("%s", TR("PROP_GROW_TIP"));
@@ -1013,7 +1041,7 @@ namespace ui
 				}
 				if (s.kind == Kind::Rectangle || s.kind == Kind::Bubble)
 				{
-					w::row(TR("PROP_RADIUS"));
+					label_row("PROP_RADIUS");
 					if (number("##radius", s.radius, 0.5f, 0.0, 5000.0, "%.0f")) touch();
 				}
 				break;
@@ -1021,7 +1049,7 @@ namespace ui
 			case model::WidgetType::Script:
 			{
 				auto& sc = static_cast<model::ScriptWidget&>(*widget);
-				w::row(TR("PROP_CODE"));
+				label_row("PROP_CODE");
 				ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
 				_code_field.set_language("python");
 				if (_code_field.edit("##script", sc.code, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 16.0f), nullptr, false))
@@ -1030,11 +1058,11 @@ namespace ui
 				w::row("");
 				if (ImGui::Button(TR("BTN_SCRIPT_EDITOR"), ImVec2(-FLT_MIN, 0.0f)))
 					open_script_editor();
-				w::row(TR("PROP_SIZE"));
+				label_row("PROP_SIZE");
 				if (number("##size", sc.size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
 				w::row("");
 				ImGui::TextDisabled("%s", TR("SCRIPT_HELP"));
-				w::row(TR("PROP_TEST"));
+				label_row("PROP_TEST");
 				script_test(sc);
 				break;
 			}
@@ -1053,7 +1081,7 @@ namespace ui
 				camera_properties(c);
 				if (c.border > 0.0f)
 				{
-					w::row(TR("PROP_COLOR"));
+					label_row("PROP_COLOR");
 					if (color_edit("##border_color", c.border_color)) touch();
 				}
 				break;
@@ -1061,16 +1089,16 @@ namespace ui
 			case model::WidgetType::Qr:
 			{
 				auto& q = static_cast<model::QrWidget&>(*widget);
-				w::row(TR("PROP_QR_TEXT"));
+				label_row("PROP_QR_TEXT");
 				if (w::input("##qr_text", q.text, "https://")) touch();
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", TR("PROP_QR_TEXT_TIP"));
-				w::row(TR("PROP_QR_LEVEL"));
+				label_row("PROP_QR_LEVEL");
 				const std::vector<std::string> levels = { "7 %", "15 %", "25 %", "30 %" };
 				if (w::combo("##qr_level", levels, q.level)) touch();
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", TR("PROP_QR_LEVEL_TIP"));
-				w::row(TR("PROP_COLOR"));
+				label_row("PROP_COLOR");
 				if (color_edit("##qr_color", q.color)) touch();
 				if (background_rows(q.background)) touch();
 				break;
@@ -1078,26 +1106,26 @@ namespace ui
 			case model::WidgetType::Drawing:
 			{
 				auto& d = static_cast<model::DrawingWidget&>(*widget);
-				w::row(TR("PROP_FILE"));
+				label_row("PROP_FILE");
 				ImGui::TextUnformatted(d.file.empty() ? "-" : d.file.c_str());
 				w::row("");
 				if (ImGui::Button(TR("BTN_CHOOSE")) && import_drawing(d))
 					touch();
 				if (background_rows(d.background)) touch();
-				w::row(TR("PROP_ONE_COLOR"));
+				label_row("PROP_ONE_COLOR");
 				bool one = (d.tint & 0xFF) != 0;
 				if (ImGui::Checkbox("##one_color", &one))
 					d.tint = one ? 0xFFFFFFFF : 0, touch();
 				if (one)
 				{
-					w::row(TR("PROP_COLOR"));
+					label_row("PROP_COLOR");
 					if (color_edit("##tint", d.tint))
 					{
 						d.tint |= 1;									// fully transparent would mean its own colours
 						touch();
 					}
 				}
-				w::row(TR("PROP_THIN_LINES"));
+				label_row("PROP_THIN_LINES");
 				if (number("##line_width", d.line_width, 0.05f, 0.1, 100.0, "%.1f")) touch();
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", TR("PROP_THIN_LINES_TIP"));
@@ -1110,17 +1138,17 @@ namespace ui
 			case model::WidgetType::Code:
 			{
 				auto& c = static_cast<model::CodeWidget&>(*widget);
-				w::row(TR("PROP_CODE"));
+				label_row("PROP_CODE");
 				ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
 				_code_field.set_language(c.language);
 				if (_code_field.edit("##code", c.code, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 12.0f), nullptr, false))
 					touch();
 				ImGui::PopFont();
-				w::row(TR("PROP_LANGUAGE"));
+				label_row("PROP_LANGUAGE");
 				static const std::vector<std::string> languages = { "c", "cpp", "csharp", "java", "javascript", "json", "python", "rust", "shell", "sql" };
 				if (w::combo("##language", languages, c.language, "-"))
 					touch();
-				w::row(TR("PROP_SIZE"));
+				label_row("PROP_SIZE");
 				if (number("##size", c.size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
 				break;
 			}
@@ -1128,7 +1156,7 @@ namespace ui
 
 			// Alt+click during the talk, and the tooltip
 			ImGui::Spacing();
-			w::row(TR("PROP_LINK"));
+			label_row("PROP_LINK");
 			int kind = (int)widget->link;
 			static const char* const link_keys[] = { "LINK_NONE", "LINK_URL", "LINK_FILE", "LINK_COMMAND", "LINK_PRESENTATION" };
 			if (w::combo("##link", 5, [](int i) { return TR(link_keys[i]); }, kind))
@@ -1136,9 +1164,10 @@ namespace ui
 				widget->link = (model::LinkKind)kind;
 				touch();
 			}
+			ImGui::SetItemTooltip("%s", TR("PROP_LINK_TIP"));
 			if (widget->link != model::LinkKind::None)
 			{
-				w::row(TR("PROP_TARGET"));
+				label_row("PROP_TARGET");
 				const char* hint = widget->link == model::LinkKind::Url ? "https://..." : widget->link == model::LinkKind::File ? TR("LINK_FILE_HINT") : TR("LINK_COMMAND_HINT");
 				if (widget->link == model::LinkKind::Presentation)
 				{
@@ -1165,23 +1194,23 @@ namespace ui
 				else if (w::input("##target", widget->target, hint))
 					touch();
 			}
-			w::row(TR("PROP_TOOLTIP"));
+			label_row("PROP_TOOLTIP");
 			if (w::input("##tooltip", widget->tooltip, TR("PROP_TOOLTIP_HINT")))
 				touch();
-			w::row(TR("PROP_VISIBLE_IF"));
+			label_row("PROP_VISIBLE_IF");
 			if (w::input("##visible_if", widget->visible_if, TR("PROP_VISIBLE_IF_HINT")))
 				touch();
-			w::row(TR("PROP_TRANSITION"));
+			label_row("PROP_TRANSITION");
 			if (transition_combo("##widget_transition", widget->transition, true))
 				touch();
-			w::row(TR("PROP_FOCUSABLE"));
+			label_row("PROP_FOCUSABLE");
 			if (ImGui::Checkbox("##focusable", &widget->focusable))
 				touch();
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
 			if (widget->focusable)
 			{
-				w::row(TR("PROP_OWN_HIGHLIGHT"));
+				label_row("PROP_OWN_HIGHLIGHT");
 				if (ImGui::Checkbox("##own_highlight", &widget->own_highlight))
 				{
 					if (widget->own_highlight)					// starts from what is seen
@@ -1204,7 +1233,7 @@ namespace ui
 
 	void App::style_rows(model::TextWidget& text)
 	{
-		w::row(TR("PROP_STYLE"));
+		label_row("PROP_STYLE");
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		if (ImGui::BeginCombo("##style", text.style.empty() ? TR("STYLE_NONE") : text.style.c_str()))
 		{

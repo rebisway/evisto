@@ -79,11 +79,18 @@ int main(int argc, char** argv)
 	};
 	config.log = [](const std::string& s) { Logger::warning(s); };
 	std::vector<std::string> rest;
+	const int width = config.width, height = config.height;
 	imgui_app::parse_args(argc, argv, config, rest);
 	const std::string folder = rest.empty() ? std::string() : rest[0];
 
 	const int code = imgui_app::run(config, [&](imgui_app::Window& window) {
+		const bool own_size = config.width != width || config.height != height;	// given on the command line
+		const bool keep = config.script.empty() && !own_size;
+		if (keep)
+			ui::restore_window(window.handle(), prefs.window);
 		auto app = std::make_unique<ui::App>(window, prefs, prefs_path, folder);
+		if (keep)
+			app->keep_window();
 		if (config.script.empty())
 			app->ask_for_updates();				// never during the test scripts
 		return app;

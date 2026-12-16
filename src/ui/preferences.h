@@ -50,6 +50,13 @@ namespace ui
 		bool spell_check = true;					// red wavy underlines in the text fields
 		bool grammar_check = true;					// blue wavy underlines
 		std::string grammar_ignored;				// grammar rules turned off, separated by commas				// second window with the notes, next widget and timer
+		// The main window when it was closed: its place once restored, and whether it was maximized. No width = never saved
+		struct Placement
+		{
+			int x = 0, y = 0, width = 0, height = 0;
+			bool maximized = false;
+		};
+		Placement window;
 		std::vector<std::string> recent;			// folders of the presentations opened lately, most recent first
 		// Scripts allowed for good: the SHA-256 of the scripts of a presentation, with its title and the date
 		struct TrustedScripts

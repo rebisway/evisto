@@ -50,7 +50,8 @@ namespace ui
 	{
 		if (_recording_now || _playing || _movie)
 			return;											// a recording is the one of a single presentation
-		request(Pending::Follow, target);
+		// asked while the slides are drawn: the presentation is replaced at the start of the next frame
+		_link_order = Pending::Follow, _link_target = target;
 	}
 
 	void App::follow_now(const std::string& target)
@@ -74,7 +75,15 @@ namespace ui
 	void App::come_back()
 	{
 		if (!_callers.empty() && !_recording_now && !_playing && !_movie)
-			request(Pending::Back);
+			_link_order = Pending::Back;
+	}
+
+	void App::link_order()
+	{
+		const Pending order = _link_order;
+		_link_order = Pending::None;
+		if (order != Pending::None)
+			request(order, order == Pending::Follow ? _link_target : std::string());
 	}
 
 	void App::come_back_now()
@@ -93,6 +102,32 @@ namespace ui
 		_arrive_slide = std::min(back.slide, (int)_presentation.slides.size() - 1), _arrive_widget = back.widget;
 	}
 
+	// The name alone when the file is in the same folder: both can then be moved together
+	std::string App::presentation_target(const std::string& file) const
+	{
+		const std::string folder = document().empty() ? std::string() : platform::parent_path(document());
+		return !folder.empty() && platform::parent_path(file) == folder ? platform::file_name(file) : file;
+	}
+
+	void App::add_presentation_button()
+	{
+		const std::string file = ask_presentation();
+		if (file.empty())
+			return;
+		const size_t count = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _presentation.slides[_slide].widgets.size() : 0;
+		add_widget(model::WidgetType::Shape);
+		if (_slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].widgets.size() == count)
+			return;
+		auto& button = static_cast<model::ShapeWidget&>(*selected_widget());
+		button.link = model::LinkKind::Presentation;
+		button.target = presentation_target(file);
+		button.text = platform::file_name(file);
+		if (const size_t dot = button.text.rfind('.'); dot != std::string::npos && dot > 0)
+			button.text.resize(dot);
+		button.radius = button.frame.h * 0.2f;
+		button.focusable = false;							// not a step: a click on it opens the other presentation
+	}
+
 	bool App::opens_row(std::string& target)
 	{
 		bool changed = false;
@@ -104,9 +139,7 @@ namespace ui
 			const std::string file = ask_presentation();
 			if (!file.empty())
 			{
-				// the name alone when it is in the same folder: both can then be moved together
-				const std::string folder = document().empty() ? std::string() : platform::parent_path(document());
-				target = !folder.empty() && platform::parent_path(file) == folder ? platform::file_name(file) : file;
+				target = presentation_target(file);
 				changed = true;
 			}
 		}
@@ -186,7 +219,7 @@ namespace ui
 			else if (w)
 			{
 				const bool linked = w->link != model::LinkKind::None && !w->target.empty();
-				if (linked && io.KeyAlt)
+				if (linked && (io.KeyAlt || (!_editing && w->link == model::LinkKind::Presentation)))
 					ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 				if (!w->tooltip.empty() || (linked && io.KeyAlt))
 				{

@@ -15,6 +15,11 @@ namespace ui
 	bool color_edit(const char* id, uint32_t& rgba, ImGuiColorEditFlags flags = 0);
 	// Rows of a form: a box for an optional background, then its colour; alpha 0 = none
 	bool background_rows(uint32_t& color);
+	// Width of the labels of the panels, which follows the size of the text
+	float label_column();
+	// Row of a form named by a key of the language file. Over the label, the text of the key followed by _TIP; without one, the
+	// label itself when the column cuts it
+	void label_row(const char* key);
 	// Number field on a float
 	bool number(const char* id, float& value, float speed, double lo, double hi, const char* format = "%.0f", const char* unit = nullptr);
 }
