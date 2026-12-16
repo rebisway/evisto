@@ -21,6 +21,7 @@ namespace ui
 		uint32_t background = 0x16181DFF;			// 0xRRGGBBAA behind the wheel
 		double animation_duration = 0.6;			// seconds of a camera move
 		double zoom_step = 1.2;						// factor of one wheel notch or one +/- key
+		double zoom_boost = 4.0;					// notches counted for one while Shift is held: fast zoom on large presentations
 		double slide_click_threshold = 400.0;		// pixels: a slide narrower than this on screen is framed whole on click
 		double frame_margin = 0.05;					// fraction of the screen left around a framed slide or widget
 		int png_width = 1920;						// pixels, width of an exported PNG image (16:9)

@@ -428,6 +428,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Couleur du fond** | la couleur derrière les diapos |
 | **Durée des déplacements** | le temps d'un vol de caméra |
 | **Pas du zoom** | l'effet d'un cran de molette |
+| **Zoom rapide** | le nombre de crans comptés pour un tant que **Maj** est maintenue (4 par défaut) |
 | **Seuil de clic sur une diapo** | la taille à partir de laquelle un clic vise un widget plutôt que la diapo entière |
 | **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
 | **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
@@ -459,6 +460,7 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | **↑** / **↓** | se rapprocher / prendre du recul |
 | **Origine**, **C** | tout l'exposé |
 | **+** / **-**, molette | zoomer |
+| **Maj** + molette ou **+** / **-** | zoomer plus vite, pour les grandes présentations ; relâchez Maj pour revenir à la normale |
 | glisser avec le bouton droit | déplacer la vue |
 | **Alt+clic** | suivre un lien |
 | **F5** / **Maj+F5** | présenter depuis le début / d'ici |

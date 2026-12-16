@@ -28,6 +28,7 @@ namespace ui
 		background = model::color_from_text(root.str("background"), background);
 		animation_duration = std::clamp(root.num("animation_duration", animation_duration), 0.0, 5.0);
 		zoom_step = std::clamp(root.num("zoom_step", zoom_step), 1.01, 3.0);
+		zoom_boost = std::clamp(root.num("zoom_boost", zoom_boost), 1.0, 20.0);
 		slide_click_threshold = std::clamp(root.num("slide_click_threshold", slide_click_threshold), 0.0, 10000.0);
 		frame_margin = std::clamp(root.num("frame_margin", frame_margin), 0.0, 0.4);
 		png_width = (int)std::clamp(root.num("png_width", png_width), 320.0, 7680.0);
@@ -82,7 +83,7 @@ namespace ui
 		}
 		json::Value root = json::Value::object();
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
-			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
+			.set("animation_duration", animation_duration).set("zoom_step", zoom_step).set("zoom_boost", zoom_boost)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin).set("png_width", png_width)
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("record_voice", record_voice).set("microphone", microphone)
@@ -190,6 +191,10 @@ namespace ui
 				changed |= w::number("##animation", prefs.animation_duration, 0.01f, 0.0, 5.0, "%.2f", "s");
 				w::row(TR("PREF_ZOOM_STEP"));
 				changed |= w::number("##zoom_step", prefs.zoom_step, 0.005f, 1.01, 3.0, "%.2f", "x");
+				w::row(TR("PREF_ZOOM_BOOST"));
+				changed |= w::number("##zoom_boost", prefs.zoom_boost, 0.1f, 1.0, 20.0, "%.1f", "x");
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PREF_ZOOM_BOOST_TIP"));
 				w::row(TR("PREF_SLIDE_CLICK_THRESHOLD"));
 				changed |= w::number("##threshold", prefs.slide_click_threshold, 1.0f, 0.0, 10000.0, "%.0f", "px");
 				if (ImGui::IsItemHovered())

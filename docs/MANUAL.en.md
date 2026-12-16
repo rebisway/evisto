@@ -428,6 +428,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Background colour** | the colour behind the slides |
 | **Duration of the moves** | how long a camera flight takes |
 | **Zoom step** | how far one notch of the wheel zooms |
+| **Fast zoom** | how many notches count for one while **Shift** is held (4 by default) |
 | **Slide click threshold** | the size from which a click aims at a widget rather than the whole slide |
 | **Margin around the framing** | the space left around what you zoom in on |
 | **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
@@ -459,6 +460,7 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | **↑** / **↓** | closer / further back |
 | **Home**, **C** | whole talk |
 | **+** / **-**, mouse wheel | zoom |
+| **Shift** + wheel or **+** / **-** | zoom faster, for large presentations; release Shift to come back to normal |
 | right-button drag | move the view |
 | **Alt+click** | follow a link |
 | **F5** / **Shift+F5** | present from the start / from here |

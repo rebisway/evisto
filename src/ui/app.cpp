@@ -556,7 +556,7 @@ namespace ui
 		if (!io.WantCaptureMouse || _script_hover)
 		{
 			if (io.MouseWheel != 0.0f)
-				_camera.move_to(_camera.zoomed_at(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel)), wheel_zoom_duration);
+				_camera.move_to(_camera.zoomed_at(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost())), wheel_zoom_duration);
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing && !inking)
 				_pressed = true, _dragged = false;
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !grabbing)
@@ -595,9 +595,9 @@ namespace ui
 			auto pressed = [](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && ImGui::IsKeyPressed(key, repeat); };
 			float factor = 1.0f;
 			if (pressed(ImGuiKey_Equal) || pressed(ImGuiKey_KeypadAdd))
-				factor = (float)_prefs.zoom_step;
+				factor = std::pow((float)_prefs.zoom_step, zoom_boost());
 			if (pressed(ImGuiKey_Minus) || pressed(ImGuiKey_KeypadSubtract))
-				factor = 1.0f / (float)_prefs.zoom_step;
+				factor = 1.0f / std::pow((float)_prefs.zoom_step, zoom_boost());
 			if (factor != 1.0f)
 				_camera.move_to(_camera.zoomed_at(zoom_point(), factor), wheel_zoom_duration);
 			if (pressed(ImGuiKey_Home, false) || pressed(ImGuiKey_C, false))
