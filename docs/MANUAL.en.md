@@ -137,6 +137,14 @@ Rather speak afterwards? Click **Record the narration**: the recorded talk plays
 
 Your words stay with the step they were spoken on, even when you change its duration. The narration is saved with the presentation.
 
+#### Making a video of it
+
+Turn the recorded talk into a video that anyone can watch, on a phone or on a website. Choose **File > Export the recording as a video...**, or **Video...** in the **Recording** window, pick a size (up to 3840 x 2160) and a number of frames per second, then name the file.
+
+![The video being written, with the picture and the time left](images/video.png)
+
+Evisto plays the talk again frame by frame and writes an MP4 file. Everything is in it: the moves of the view, the interactive slides, the videos, the sounds and your voice. **Escape** cancels.
+
 The `timeline` example comes with a recording: open it and press **F6**. During the playback, forms fill in as you filled them, and get their own content back at the end.
 
 ## 4. Creating slides
@@ -399,6 +407,8 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 **PNG images.** **File > Export as PNG images** asks for a folder and writes one image per step, or per slide, plus one of the whole layout. The files are numbered in the order of the talk (`001-overview.png`, `002-slide-1.png`...). The width of the images (1280 to 7680 pixels, always 16:9) is set in the preferences.
 
+**A video.** A recorded talk becomes an MP4 file, with its narration: see [Making a video of it](#making-a-video-of-it).
+
 **Copy and paste.** Copy widgets or whole slides from one window of Evisto and paste them into another. Their images follow.
 
 ## 13. Themes and preferences
@@ -421,6 +431,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Slide click threshold** | the size from which a click aims at a widget rather than the whole slide |
 | **Margin around the framing** | the space left around what you zoom in on |
 | **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
+| **Video size, Video frames per second** | the videos made from your recordings |
 | **Open .evo files with Evisto** | a double click on a presentation opens it in this copy of Evisto |
 | **Let an assistant drive Evisto** | lets an assistant or one of your programs in: see [Working with an assistant](#15-working-with-an-assistant) |
 | **Play recordings in a loop** | starts the talk again at its end |

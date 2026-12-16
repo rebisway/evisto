@@ -137,6 +137,14 @@ Vous préférez parler après coup ? Cliquez sur **Enregistrer la narration** : 
 
 Vos paroles restent attachées à l'étape où vous les avez dites, même si vous changez sa durée. La narration est enregistrée avec la présentation.
 
+#### En faire une vidéo
+
+Transformez l'exposé enregistré en une vidéo que tout le monde peut regarder, sur un téléphone ou sur un site. Choisissez **Fichier > Exporter l'enregistrement en vidéo...**, ou **Vidéo...** dans la fenêtre **Enregistrement**, puis une taille (jusqu'à 3840 x 2160), un nombre d'images par seconde et le nom du fichier.
+
+![La vidéo en cours d'écriture, avec l'image et le temps restant](images/video.png)
+
+Evisto rejoue l'exposé image par image et écrit un fichier MP4. Tout y est : les mouvements de la vue, les diapos interactives, les vidéos, les sons et votre voix. **Échap** annule.
+
 L'exemple `timeline` est livré avec un enregistrement : ouvrez-le et appuyez sur **F6**. Pendant la lecture, les formulaires se remplissent comme vous l'aviez fait, puis retrouvent leur contenu à la fin.
 
 ## 4. Créer des diapos
@@ -399,6 +407,8 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 **Des images PNG.** **Fichier > Exporter en images PNG** demande un dossier et y écrit une image par étape, ou par diapo, plus une de la vue d'ensemble. Les fichiers sont numérotés dans l'ordre de l'exposé (`001-overview.png`, `002-slide-1.png`...). La largeur des images (de 1280 à 7680 pixels, toujours en 16:9) se règle dans les préférences.
 
+**Une vidéo.** Un exposé enregistré devient un fichier MP4, avec sa narration : voir [En faire une vidéo](#en-faire-une-vidéo).
+
 **Copier-coller.** Copiez des widgets ou des diapos entières d'une fenêtre d'Evisto et collez-les dans une autre. Leurs images suivent.
 
 ## 13. Thèmes et préférences
@@ -421,6 +431,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Seuil de clic sur une diapo** | la taille à partir de laquelle un clic vise un widget plutôt que la diapo entière |
 | **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
 | **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
+| **Taille des vidéos, Images par seconde des vidéos** | les vidéos tirées de vos enregistrements |
 | **Ouvrir les fichiers .evo avec Evisto** | un double-clic sur une présentation l'ouvre dans cette copie d'Evisto |
 | **Laisser un assistant piloter Evisto** | ouvre la porte à un assistant ou à l'un de vos programmes : voir [Travailler avec un assistant](#15-travailler-avec-un-assistant) |
 | **Rejouer les enregistrements en boucle** | recommence l'exposé à la fin |

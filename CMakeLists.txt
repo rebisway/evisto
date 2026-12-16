@@ -52,6 +52,7 @@ add_executable(evisto
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
 	src/ui/app_record.cpp
+	src/ui/app_movie.cpp
 	src/ui/app_remote.cpp
 	src/remote/channel.cpp
 	src/remote/mcp.cpp
@@ -68,7 +69,9 @@ add_executable(evisto
 	src/media/player.cpp
 	src/media/sound.cpp
 	src/media/microphone.cpp
+	src/media/encoder.cpp
 	src/common/association.cpp
+	src/media/offline.cpp
 	src/model/fields.cpp
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp

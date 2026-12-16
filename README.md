@@ -73,7 +73,7 @@ Ask your AI assistant for slides and watch them appear: Evisto speaks **MCP**, t
 
 ## Share
 
-Send a single `.evo` file with everything inside, or export a PDF or PNG images. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
+Send a single `.evo` file with everything inside, or export a PDF, PNG images, or a video of your recorded talk with your voice. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
 
 ## Quick start
 
@@ -161,7 +161,7 @@ iscc installer\evisto.iss
 | `src/ui` | Application: navigation, creation mode, presenter screen, history, links, toolbar, log, preferences |
 | `src/analysis` | Spelling and grammar |
 | `src/script` | Python: script widgets, forms, canvas, charts, keys and sounds, risk analysis |
-| `src/media` | Video (Media Foundation) and the sounds of scripts (XAudio2) |
+| `src/media` | Video and its export (Media Foundation) and the sounds of scripts (XAudio2) |
 | `src/export` | PDF export (PNG images: `ui/app_export`) |
 | `src/common` | Languages, log, JSON, SHA-256, utilities |
 | `lang` | Interface languages |

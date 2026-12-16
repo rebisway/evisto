@@ -1230,6 +1230,7 @@ def record(fn, arg, limit):
 
 	void forget_all()
 	{
+		g_start = -1.0;								// time() starts again: a replay shows what was recorded
 		if (!pyhost::initialized())
 			return g_scripts.clear();
 		for (auto& e : g_scripts)

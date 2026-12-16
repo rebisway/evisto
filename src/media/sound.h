@@ -26,6 +26,10 @@ namespace media::sound
 	void keep(const void* owner);
 	// Once a frame: starts the files decoded, drops the sounds finished and the loops no longer kept
 	void update();
+	// Out of real time, for the export of a video: nothing is heard, the sounds move on by mix()
+	void set_offline(bool offline);
+	// Adds the next `frames` samples to `out` (interleaved stereo at 44100 Hz)
+	void mix(float* out, int frames);
 	// Before the end of the application
 	void close();
 }

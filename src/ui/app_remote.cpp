@@ -380,6 +380,8 @@ namespace ui
 		std::string notes;
 		const float side = _presentation.slide_diameter;
 		const int count = (int)_presentation.slides.size();
+		if (_movie)
+			throw Refusal{ "a video is being written: try again later" };
 
 		auto editable = [&] {
 			if (_playing || _recording_now)

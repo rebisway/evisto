@@ -50,6 +50,7 @@ namespace media::sound
 		PcmPtr pcm;									// read by the voice while it plays
 		std::shared_future<PcmPtr> decoding;		// not started while valid
 		IXAudio2SourceVoice* voice = nullptr;
+		size_t next = 0;							// out of real time: sample to mix
 	};
 
 	static IXAudio2* g_engine = nullptr;
@@ -58,10 +59,18 @@ namespace media::sound
 	static std::map<std::string, std::shared_future<PcmPtr>> g_files;
 	static std::map<const void*, Clock::time_point> g_kept;
 
+	static bool g_offline = false;
+	static Clock::time_point g_offline_now;
+
+	static Clock::time_point now()
+	{
+		return g_offline ? g_offline_now : Clock::now();
+	}
+
 	// Without an audio device the sounds are dropped; asked again at each sound, in case one is plugged
 	static bool start()
 	{
-		if (g_master)
+		if (g_master || g_offline)
 			return true;
 		CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 		if (!g_engine && FAILED(XAudio2Create(&g_engine)))
@@ -142,6 +151,8 @@ namespace media::sound
 	// Creates the voice and starts it from its first sample
 	static bool begin(Voice& v)
 	{
+		if (g_offline)
+			return v.next = 0, !v.pcm->samples.empty();
 		WAVEFORMATEX f{};
 		f.wFormatTag = WAVE_FORMAT_PCM;
 		f.nChannels = channels;
@@ -180,7 +191,7 @@ namespace media::sound
 	{
 		if (loop)
 		{
-			g_kept[owner] = Clock::now();
+			g_kept[owner] = now();
 			for (Voice& v : g_voices)
 				if (v.loop && v.owner == owner && v.key == key)
 				{
@@ -271,20 +282,20 @@ namespace media::sound
 	{
 		const auto it = g_kept.find(owner);
 		if (it != g_kept.end())
-			it->second = Clock::now();
+			it->second = now();
 	}
 
 	void update()
 	{
 		if (g_voices.empty())
 			return;
-		const auto now = Clock::now();
+		const auto time = now();
 		drop([&](Voice& v) {
-			if (v.loop && now - g_kept[v.owner] > loop_grace)
+			if (v.loop && time - g_kept[v.owner] > loop_grace)
 				return true;
 			if (v.decoding.valid())
 			{
-				if (v.decoding.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+				if (!g_offline && v.decoding.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
 					return false;
 				v.pcm = v.decoding.get();
 				v.decoding = {};
@@ -292,10 +303,40 @@ namespace media::sound
 					Logger::error("Sound " + v.key + ": " + v.pcm->error);
 				return !begin(v);
 			}
+			if (g_offline)
+				return !v.loop && v.next >= v.pcm->samples.size();
 			XAUDIO2_VOICE_STATE state;
 			v.voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 			return state.BuffersQueued == 0;
 		});
+	}
+
+	void set_offline(bool offline)
+	{
+		stop_all();
+		g_offline = offline;
+		g_offline_now = Clock::now();
+	}
+
+	void mix(float* out, int frames)
+	{
+		for (Voice& v : g_voices)
+		{
+			if (!v.pcm || v.pcm->samples.empty())
+				continue;
+			const std::vector<int16_t>& s = v.pcm->samples;
+			for (int i = 0; i < frames * channels; i++, v.next++)
+			{
+				if (v.next >= s.size())
+				{
+					if (!v.loop)
+						break;
+					v.next = 0;
+				}
+				out[i] += s[v.next] / 32768.0f * v.volume;
+			}
+		}
+		g_offline_now += std::chrono::microseconds((int64_t)frames * 1000000 / rate);
 	}
 
 	void close()
@@ -319,6 +360,8 @@ namespace media::sound
 	void stop_all() {}
 	void keep(const void*) {}
 	void update() {}
+	void set_offline(bool) {}
+	void mix(float*, int) {}
 	void close() {}
 }
 #endif

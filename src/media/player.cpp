@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "media/player.h"
+#include "media/offline.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -264,6 +265,8 @@ namespace media
 	{
 		if (!start(error))
 			return nullptr;
+		if (offline::active())
+			return offline::open(path, error);
 		auto player = std::make_unique<MFPlayer>();
 		if (!player->load(path, error))
 			return nullptr;

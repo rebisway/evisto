@@ -8,6 +8,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_internal.h"
+#include "media/encoder.h"
 #include "imgui_widgets.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -67,17 +68,29 @@ namespace ui
 		hook.UserData = this;
 		hook.Callback = [](ImGuiContext*, ImGuiContextHook* h) { static_cast<App*>(h->UserData)->filter_inputs(); };
 		_input_hook = ImGui::AddContextHook(ImGui::GetCurrentContext(), &hook);
+		ImGuiContextHook drawn;
+		drawn.Type = ImGuiContextHookType_RenderPost;
+		drawn.UserData = this;
+		drawn.Callback = [](ImGuiContext*, ImGuiContextHook* h) {
+			if (App* app = static_cast<App*>(h->UserData); app->_movie)
+				app->movie_picture();
+		};
+		_drawn_hook = ImGui::AddContextHook(ImGui::GetCurrentContext(), &drawn);
 	}
 
 	void App::unhook_inputs()
 	{
-		if (ImGui::GetCurrentContext())
-			ImGui::RemoveContextHook(ImGui::GetCurrentContext(), _input_hook);
+		if (!ImGui::GetCurrentContext())
+			return;
+		ImGui::RemoveContextHook(ImGui::GetCurrentContext(), _input_hook);
+		ImGui::RemoveContextHook(ImGui::GetCurrentContext(), _drawn_hook);
 	}
 
 	// Before each frame, with the events ImGui is about to read
 	void App::filter_inputs()
 	{
+		if (_movie)
+			movie_frame();
 		if (_recording_now)
 			record_inputs();
 		else if (_playing)
@@ -309,10 +322,10 @@ namespace ui
 			}
 			_voice_moved = -voice_settle;
 		}
-		const double now = glfwGetTime(), gap = std::abs(_voice->time() - at);
+		const double now = play_now(), gap = std::abs(_voice->time() - at);
 		if (!_voice->playing())
 		{
-			if (gap > voice_gap * 0.5)
+			if (gap > (_movie ? 0.001 : voice_gap * 0.5))
 				_voice->seek(at), _voice_moved = now;
 			_voice->play();
 		}
@@ -346,7 +359,7 @@ namespace ui
 		_play_moves.clear();
 		_play_time = 0.0;
 		_play_next = 0;
-		_play_clock = glfwGetTime();
+		_play_clock = play_now();
 		_play_moved = -bar_delay;
 		pause_playback(false);
 	}
@@ -417,7 +430,7 @@ namespace ui
 	{
 		ImGuiContext& g = *ImGui::GetCurrentContext();
 		ImGuiIO& io = g.IO;
-		const double now = glfwGetTime();
+		const double now = play_now();
 		// a window being built does not make the talk jump, but the one who speaks does not wait
 		const double elapsed = _dubbing ? now - _play_clock : std::min(now - _play_clock, 0.25);
 		_play_clock = now;
@@ -429,6 +442,14 @@ namespace ui
 			if (std::find(_play_ids.begin(), _play_ids.end(), in.EventId) != _play_ids.end())
 			{
 				kept.push_back(in);
+				continue;
+			}
+			if (_movie)											// only one thing to ask, and nothing of the user in the video
+			{
+				if (in.Type == ImGuiInputEventType_Key && in.Key.Down && in.Key.Key == ImGuiKey_Escape)
+					cancel_movie();
+				else if (in.Type == ImGuiInputEventType_Focus)
+					kept.push_back(in);
 				continue;
 			}
 			bool keep = _play_paused;
@@ -482,11 +503,13 @@ namespace ui
 			return;
 		}
 
-		_play_time += elapsed;
+		_play_time = _movie ? now : _play_time + elapsed;
 		const auto& events = _recording.events;
-		for (; _play_next < events.size() && events[_play_next].time <= _play_time; _play_next++)
+		// a press, the last move and the release take a frame each: in a single one, a control would miss the end of a drag
+		for (bool more = true; more && _play_next < events.size() && events[_play_next].time <= _play_time; _play_next++)
 		{
 			const Event& e = events[_play_next];
+			more = e.kind != Event::Button && !(e.kind == Event::Mouse && !_held_buttons.empty());
 			switch (e.kind)
 			{
 			case Event::Mouse:
@@ -556,6 +579,8 @@ namespace ui
 	{
 		if (!_playing)
 			return;
+		if (movie_ended())
+			return;
 		const PlayOrder order = _play_order;
 		_play_order = PlayOrder::None;
 		switch (order)
@@ -578,7 +603,7 @@ namespace ui
 			if (i < _recording.events.size())
 				play_event(_recording.events[i], false);
 		_play_moves.clear();
-		if (!_play_paused && _play_time >= _recording.duration)
+		if (!_play_paused && !_movie && _play_time >= _recording.duration)
 		{
 			if (_dubbing)
 				return stop_presenting();
@@ -603,7 +628,7 @@ namespace ui
 		release_inputs();
 		_play_moves.clear();
 		_play_time = time;
-		_play_clock = glfwGetTime();
+		_play_clock = play_now();
 		_play_next = 0;
 		while (_play_next < events.size() && events[_play_next].time <= time)
 			_play_next++;
@@ -667,7 +692,7 @@ namespace ui
 				draw_level(dl, ImVec2(m.x, m.y + size.y * 0.3f), ImVec2(m.x + em * 4.0f, m.y + size.y * 0.7f), _microphone.level());
 			return;
 		}
-		if (!_playing || (!_play_paused && glfwGetTime() - _play_moved > bar_delay))
+		if (!_playing || _movie || (!_play_paused && play_now() - _play_moved > bar_delay))
 			return;
 		ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y - em), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
 		ImGui::SetNextWindowBgAlpha(0.92f);
@@ -741,6 +766,12 @@ namespace ui
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_DELETE")))
 			ImGui::OpenPopup("###delete_recording");
+		if (media::Encoder::available())
+		{
+			ImGui::SameLine();
+			if (ImGui::Button(TR("REC_MOVIE")))
+				_open_movie = true;
+		}
 		ImGui::EndDisabled();
 
 		// what would be lost is asked first: the recording is not part of the undo history

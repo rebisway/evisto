@@ -26,6 +26,7 @@ namespace ui
 		int png_width = 1920;						// pixels, width of an exported PNG image (16:9)
 		double pointer_delay = 2.5;					// seconds without a move before the pointer is hidden during a talk; 0 = never
 		bool playback_loop = false;					// a recorded talk starts again at its end
+		int movie_height = 1080, movie_fps = 30;	// of the exported videos
 		bool record_voice = false;					// the microphone is recorded with a talk
 		std::string microphone;						// its id; empty = the one of the system
 		bool playback_pointer = true;				// with the mouse as it moved

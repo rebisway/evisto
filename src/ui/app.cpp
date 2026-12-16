@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "media/encoder.h"
 #include "view/connector.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -80,6 +81,7 @@ namespace ui
 	{
 		unhook_inputs();
 		media_clear();									// the players hold their files open
+		finish_movie(true);
 		_voice.reset();
 		_microphone.stop();
 		media::sound::close();
@@ -89,6 +91,8 @@ namespace ui
 	// One frame: keyboard, background work, drawing of the slides, then the windows of the interface
 	void App::frame()
 	{
+		if (glfwWindowShouldClose(_window.handle()))
+			finish_movie(true);								// the questions below are for the user, not for the video
 		// closing the window with unsaved changes: ask first
 		if (glfwWindowShouldClose(_window.handle()))
 			keep_script_data(true);
@@ -154,6 +158,7 @@ namespace ui
 			history_window();
 		script_editor();
 		recorder_window();
+		movie_window();
 		recorder_overlay();
 		handle_drops();
 		if (_edit_data)
@@ -170,6 +175,7 @@ namespace ui
 			commit();
 		}
 		update_title();
+		movie_overlay();
 		remote_capture();
 	}
 
@@ -347,6 +353,8 @@ namespace ui
 					export_pdf("", true);
 				ImGui::EndMenu();
 			}
+			if (media::Encoder::available() && ImGui::MenuItem(TR("MENU_EXPORT_MOVIE"), nullptr, false, !_export && !_recording.empty()))
+				_open_movie = true;
 			if (ImGui::BeginMenu(TR("MENU_EXPORT_PNG"), !_export))
 			{
 				if (ImGui::MenuItem(TR("MENU_EXPORT_STEPS_PNG")))
@@ -1417,7 +1425,15 @@ namespace ui
 			drop_file(arg);
 		else if (name == "record" && !arg.empty())
 		{
-			if (arg == "test")									// before any use of the microphone
+			if (arg == "movie" && args.size() > 2)				// FILE [HEIGHT] [FPS]
+			{
+				if (args.size() > 3)
+					_prefs.movie_height = std::atoi(args[3].c_str());
+				if (args.size() > 4)
+					_prefs.movie_fps = std::atoi(args[4].c_str());
+				export_movie(args[2]);
+			}
+			else if (arg == "test")									// before any use of the microphone
 				media::Microphone::use_test_signal();
 			else if (arg == "voice" && args.size() > 2)
 				_prefs.record_voice = args[2] == "on";

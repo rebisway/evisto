@@ -73,7 +73,7 @@ Demandez des diapos à votre assistant IA et regardez-les apparaître : Evisto p
 
 ## Partager
 
-Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF ou des images PNG. L'interface existe en trois thèmes et sept langues : français, anglais, allemand, espagnol, italien, néerlandais et portugais du Brésil.
+Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF, des images PNG, ou une vidéo de votre exposé enregistré, avec votre voix. L'interface existe en trois thèmes et sept langues : français, anglais, allemand, espagnol, italien, néerlandais et portugais du Brésil.
 
 ## Prise en main
 
@@ -161,7 +161,7 @@ iscc installer\evisto.iss
 | `src/ui` | Application : navigation, mode création, écran présentateur, historique, liens, barre d'icônes, journal, préférences |
 | `src/analysis` | Orthographe et grammaire |
 | `src/script` | Python : widgets script, formulaires, dessin, graphiques, touches et sons, analyse des risques |
-| `src/media` | La vidéo (Media Foundation) et les sons des scripts (XAudio2) |
+| `src/media` | La vidéo et son export (Media Foundation), et les sons des scripts (XAudio2) |
 | `src/export` | Export PDF (images PNG : `ui/app_export`) |
 | `src/common` | Langues, journal, JSON, SHA-256, utilitaires |
 | `lang` | Langues de l'interface |

@@ -34,6 +34,29 @@ namespace ui
 	{
 		if (_presenting)
 			return;
+		if (!_movie)										// a video is drawn off screen: the window stays as it is
+			cover_screen();
+		if (!_movie && !_covers_screen)
+			return;
+		_presenting = true;
+		_editing = false;
+		set_tool(Tool::None);
+		_refit_until = ImGui::GetTime() + refit_time;
+		if (from_start)
+			_slide = _widget = -1;
+		if (from_start || _slide < 0)
+		{
+			overview(false);
+			begin_opening();
+		}
+		else
+			_overview_shown = false;
+	}
+
+	// A window without frame over the monitor where it is
+	void App::cover_screen()
+	{
+		_covers_screen = false;
 		GLFWwindow* window = _window.handle();
 		int count = 0;
 		GLFWmonitor** monitors = glfwGetMonitors(&count);
@@ -54,20 +77,7 @@ namespace ui
 		glfwSetWindowPos(window, mx, my);
 		glfwSetWindowSize(window, mode->width, mode->height);
 		glfwFocusWindow(window);
-
-		_presenting = true;
-		_editing = false;
-		set_tool(Tool::None);
-		_refit_until = ImGui::GetTime() + refit_time;
-		if (from_start)
-			_slide = _widget = -1;
-		if (from_start || _slide < 0)
-		{
-			overview(false);
-			begin_opening();
-		}
-		else
-			_overview_shown = false;
+		_covers_screen = true;
 	}
 
 	void App::stop_presenting()
@@ -78,11 +88,15 @@ namespace ui
 		stop_playback();
 		_opening.kind = model::Opening::None;
 		GLFWwindow* window = _window.handle();
-		glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_TRUE);
-		glfwSetWindowPos(window, _window_x, _window_y);
-		glfwSetWindowSize(window, _window_w, _window_h);
-		if (_window_maximized)
-			glfwMaximizeWindow(window);
+		if (_covers_screen)
+		{
+			glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_TRUE);
+			glfwSetWindowPos(window, _window_x, _window_y);
+			glfwSetWindowSize(window, _window_w, _window_h);
+			if (_window_maximized)
+				glfwMaximizeWindow(window);
+		}
+		_covers_screen = false;
 		_presenting = false;
 		_editing = true;
 		_refit_until = ImGui::GetTime() + refit_time;

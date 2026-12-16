@@ -124,6 +124,8 @@ namespace ui
 		void presenter();
 		void toggle_presenter();
 		void start_presenting(bool from_start);			// full screen, from the whole talk or from the current step
+		void cover_screen();
+		bool _covers_screen = false;				// the window has the size of the monitor
 		void stop_presenting();							// back to the window, in creation mode
 		void refit(const ImVec2& previous_size);		// frames the current step again after the window changed for the presentation
 		int window_monitor() const;						// index of the monitor holding the centre of the main window
@@ -512,7 +514,7 @@ namespace ui
 		std::vector<int> _recorded_keys;			// down, with their press recorded
 		view::View _last_view;						// the one recorded last
 		bool _view_set = false;						// changed by a step, recorded as such
-		ImGuiID _input_hook = 0;
+		ImGuiID _input_hook = 0, _drawn_hook = 0;
 		void hook_inputs();
 		void unhook_inputs();
 		void filter_inputs();
@@ -564,6 +566,19 @@ namespace ui
 		void start_dubbing();
 		void play_voice();
 		void microphone_choice();
+		// ---- Export of the recording as a video (app_movie.cpp) ----
+		struct Movie;
+		std::shared_ptr<Movie> _movie;				// while a video is being written
+		bool _open_movie = false;
+		double play_now() const;					// clock of the playback: real time, or that of the video
+		void export_movie(const std::string& path = "");	// asks for the file when none is given
+		void finish_movie(bool cancelled);
+		void cancel_movie();
+		bool movie_ended();
+		void movie_frame();
+		void movie_overlay();
+		void movie_picture();
+		void movie_window();
 
 		// Remote control (app_remote.cpp): requests of an assistant or of another program, one at a frame
 		remote::Server _remote;
