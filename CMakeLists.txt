@@ -67,6 +67,7 @@ add_executable(evisto
 	src/ui/app_media.cpp
 	src/media/player.cpp
 	src/media/sound.cpp
+	src/media/microphone.cpp
 	src/model/fields.cpp
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp

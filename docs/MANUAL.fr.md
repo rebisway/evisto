@@ -106,7 +106,7 @@ Les traits restent là où vous les avez faits quand la vue bouge, et le public 
 
 ### Enregistrer un exposé
 
-Enregistrez votre exposé une fois, et Evisto le refait tout seul : sur un stand, sur l'écran d'un hall, ou pour les absents.
+Enregistrez votre exposé une fois, avec votre voix si vous le souhaitez, et Evisto le refait tout seul : sur un stand, sur l'écran d'un hall, ou pour les absents.
 
 ![Un exposé enregistré qui se déroule tout seul, puis mis en pause](images/playback.gif)
 
@@ -128,6 +128,14 @@ Cochez **En boucle** pour recommencer à la fin, et **Montrer le pointeur** pour
 Une étape dure trop longtemps ? La fenêtre **Enregistrement** liste toutes les étapes : tapez une autre **Durée**, et la suite de l'exposé se décale.
 
 ![Les étapes d'un enregistrement et leurs durées](images/recorder.png)
+
+#### Ajouter votre voix
+
+Dans la fenêtre **Enregistrement**, cochez **Enregistrer ma voix**, choisissez votre micro et dites quelques mots : la barre verte montre qu'il vous entend. Votre voix est alors enregistrée avec l'exposé, et l'accompagne à la lecture.
+
+Vous préférez parler après coup ? Cliquez sur **Enregistrer la narration** : l'exposé enregistré se déroule et vous le commentez au fur et à mesure. **Espace** met les deux en pause, le temps de reprendre votre souffle, et **Échap** termine. La prise ne vous plaît pas ? Recommencez la narration, les étapes ne changent pas.
+
+Vos paroles restent attachées à l'étape où vous les avez dites, même si vous changez sa durée. La narration est enregistrée avec la présentation.
 
 L'exemple `timeline` est livré avec un enregistrement : ouvrez-le et appuyez sur **F6**. Pendant la lecture, les formulaires se remplissent comme vous l'aviez fait, puis retrouvent leur contenu à la fin.
 

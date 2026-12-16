@@ -80,6 +80,8 @@ namespace ui
 	{
 		unhook_inputs();
 		media_clear();									// the players hold their files open
+		_voice.reset();
+		_microphone.stop();
 		media::sound::close();
 		remove_work_folders(true);
 	}
@@ -1415,7 +1417,19 @@ namespace ui
 			drop_file(arg);
 		else if (name == "record" && !arg.empty())
 		{
-			if (arg == "start")
+			if (arg == "test")									// before any use of the microphone
+				media::Microphone::use_test_signal();
+			else if (arg == "voice" && args.size() > 2)
+				_prefs.record_voice = args[2] == "on";
+			else if (arg == "dub")
+				start_dubbing();
+			else if (arg == "pause")
+				_play_order = PlayOrder::Toggle;
+			else if (arg == "seek" && args.size() > 2)
+				seek_playback(std::atof(args[2].c_str()));
+			else if (arg == "step" && args.size() > 3)
+				_recording.set_step_duration((size_t)std::atoi(args[2].c_str()), std::atof(args[3].c_str()));
+			else if (arg == "start")
 				start_recording();
 			else if (arg == "play")
 				start_playback();
@@ -1425,6 +1439,8 @@ namespace ui
 				stop_presenting();
 			std::printf("record: %zu events, %.2f s, playing %d paused %d at %.2f, slide %d widget %d\n", _recording.events.size(), _recording.duration,
 				_playing, _play_paused, _play_time, _slide + 1, _widget + 1);
+			std::printf("voice: %.2f s, wanted %.2f, player %.2f playing %d, level %.2f, file %s\n", _recording.voice_duration, _recording.voice_at(_play_time),
+				_voice ? _voice->time() : -1.0, _voice && _voice->playing(), _microphone.level(), _recording.voice_file.c_str());
 		}
 		else if (name == "split")
 			split_drawing();

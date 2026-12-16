@@ -106,7 +106,7 @@ The strokes stay where you drew them when the view moves, and the audience sees 
 
 ### Recording a talk
 
-Record your talk once, and Evisto gives it again by itself: at a stand, on a screen in a hall, or for those who missed it.
+Record your talk once, with your voice if you like, and Evisto gives it again by itself: at a stand, on a screen in a hall, or for those who missed it.
 
 ![A recorded talk playing by itself, then paused](images/playback.gif)
 
@@ -128,6 +128,14 @@ Tick **Loop** to start over at the end, and **Show the pointer** to see the mous
 Stayed too long on a slide? The **Recording** window lists every step: type another **Duration** and the rest of the talk follows.
 
 ![The steps of a recording and their durations](images/recorder.png)
+
+#### Adding your voice
+
+Tick **Record my voice** in the **Recording** window, choose your microphone and say a few words: the green bar shows that it hears you. Your voice is then recorded with the talk, and plays along with it.
+
+Rather speak afterwards? Click **Record the narration**: the recorded talk plays, and you comment on it as it goes. **Space** pauses both while you catch your breath, and **Escape** finishes. Not happy with a take? Record the narration again, the steps stay as they are.
+
+Your words stay with the step they were spoken on, even when you change its duration. The narration is saved with the presentation.
 
 The `timeline` example comes with a recording: open it and press **F6**. During the playback, forms fill in as you filled them, and get their own content back at the end.
 

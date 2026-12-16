@@ -6,6 +6,7 @@
 
 #include "ui/app.h"
 #include "common/i18n.h"
+#include "common/logger.h"
 #include "imgui_internal.h"
 #include "imgui_widgets.h"
 #include <GLFW/glfw3.h>
@@ -23,6 +24,8 @@ namespace ui
 	static constexpr double view_period = 0.05;			// seconds between two recorded places of the view, or of the mouse
 	static constexpr double view_glide = 0.12;			// seconds the playback takes to reach the next one
 	static constexpr double bar_delay = 2.5;			// seconds the bar stays after a move of the mouse
+	static constexpr double voice_gap = 0.15;			// seconds between the narration and the talk before it is moved
+	static constexpr double voice_settle = 0.5;			// seconds left to the player after that
 	static constexpr double restart_after = 2.0;		// "previous" goes back to the start of the step when it is older
 
 	static std::string time_text(double seconds)
@@ -34,6 +37,16 @@ namespace ui
 		else
 			std::snprintf(text, sizeof(text), "%d:%02d", s / 60, s % 60);
 		return text;
+	}
+
+	// Bar of the level of the microphone, on a scale of 50 dB: a normal voice fills two thirds of it
+	static void draw_level(ImDrawList* dl, const ImVec2& a, const ImVec2& b, float level)
+	{
+		const float part = std::clamp(1.0f + std::log10(std::max(level, 1e-5f)) * 0.4f, 0.0f, 1.0f);
+		const float r = (b.y - a.y) * 0.5f;
+		dl->AddRectFilled(a, b, IM_COL32(120, 125, 140, 110), r);
+		if (part > 0.0f)
+			dl->AddRectFilled(a, ImVec2(a.x + std::max((b.x - a.x) * part, r * 2.0f), b.y), level > 0.95f ? IM_COL32(235, 70, 60, 255) : IM_COL32(90, 200, 120, 255), r);
 	}
 
 	static ImGuiKey key_named(const std::string& name)
@@ -110,6 +123,8 @@ namespace ui
 		_recorded_keys.clear();
 		_view_set = true;
 		_recording_now = true;
+		if (_prefs.record_voice)
+			start_voice();
 		Event e;
 		e.kind = Event::Overview;
 		add_event(e);
@@ -123,6 +138,7 @@ namespace ui
 		_recording_now = false;
 		pyscript::set_repeatable(false);
 		_recording.duration = glfwGetTime() - _record_start;
+		finish_voice();
 		_modified = true;
 		_show_recorder = true;
 	}
@@ -236,6 +252,74 @@ namespace ui
 			record_mouse(_mouse_at);
 	}
 
+	// ---- Narration ----
+
+	// The microphone records from now on into a temporary file, copied beside the recording when the presentation is saved
+	void App::start_voice()
+	{
+		_voice_path = new_work_folder() + "/" + model::Recording::voice_name;
+		_microphone.start(_prefs.microphone, _voice_path);
+	}
+
+	void App::finish_voice()
+	{
+		if (!_microphone.running())
+			return;
+		const double seconds = _microphone.stop();
+		const std::string error = _microphone.error();
+		if (seconds > 0.0)
+			_recording.set_voice(_voice_path, seconds), _modified = true;
+		if (!error.empty())
+			status(TR(error.c_str()), true);
+	}
+
+	// The talk plays again while the presenter speaks
+	void App::start_dubbing()
+	{
+		if (!media::Microphone::available())
+			return;
+		start_playback();
+		if (!_playing)
+			return;
+		_dubbing = true;
+		start_voice();
+	}
+
+	// Keeps the narration at the place of the talk: both go on at the same speed, so it is only moved after a jump
+	void App::play_voice()
+	{
+		const double at = _play_paused || _dubbing ? -1.0 : _recording.voice_at(_play_time);
+		if (at < 0.0)
+		{
+			if (_voice && _voice->playing())
+				_voice->pause();
+			return;
+		}
+		if (!_voice)
+		{
+			std::string error;
+			if (_voice_failed)
+				return;
+			_voice = media::Player::open(_recording.voice_file, error);
+			_voice_failed = !_voice;
+			if (!_voice)
+			{
+				Logger::error("Narration: " + error);
+				return;
+			}
+			_voice_moved = -voice_settle;
+		}
+		const double now = glfwGetTime(), gap = std::abs(_voice->time() - at);
+		if (!_voice->playing())
+		{
+			if (gap > voice_gap * 0.5)
+				_voice->seek(at), _voice_moved = now;
+			_voice->play();
+		}
+		else if (gap > voice_gap && now - _voice_moved > voice_settle)
+			_voice->seek(at), _voice_moved = now;
+	}
+
 	// ---- Playback ----
 
 	void App::start_playback()
@@ -274,6 +358,14 @@ namespace ui
 		pause_playback(false);
 		release_inputs();
 		_playing = false;
+		_voice.reset();										// it holds its file open
+		_voice_failed = false;
+		if (_dubbing)
+		{
+			finish_voice();
+			_dubbing = false;
+			_show_recorder = true;
+		}
 		pyscript::set_repeatable(false);
 		_play_moves.clear();
 		ImGui::GetIO().MouseDrawCursor = false;
@@ -286,6 +378,7 @@ namespace ui
 	void App::pause_playback(bool paused)
 	{
 		_play_paused = paused;
+		_microphone.pause(paused);
 		if (paused)
 			release_inputs();
 		for (const model::Slide& slide : _presentation.slides)
@@ -325,7 +418,8 @@ namespace ui
 		ImGuiContext& g = *ImGui::GetCurrentContext();
 		ImGuiIO& io = g.IO;
 		const double now = glfwGetTime();
-		const double elapsed = std::min(now - _play_clock, 0.25);	// a window being built does not make the talk jump
+		// a window being built does not make the talk jump, but the one who speaks does not wait
+		const double elapsed = _dubbing ? now - _play_clock : std::min(now - _play_clock, 0.25);
 		_play_clock = now;
 
 		// the keys and the buttons of the user drive the playback; paused, they also reach the interface
@@ -473,8 +567,11 @@ namespace ui
 			else
 				pause_playback(!_play_paused);
 			break;
-		case PlayOrder::Next: play_step(1); break;
-		case PlayOrder::Previous: play_step(-1); break;
+		case PlayOrder::Next:
+		case PlayOrder::Previous:
+			if (!_dubbing)
+				play_step(order == PlayOrder::Next ? 1 : -1);
+			break;
 		case PlayOrder::None: break;
 		}
 		for (size_t i : _play_moves)
@@ -483,6 +580,8 @@ namespace ui
 		_play_moves.clear();
 		if (!_play_paused && _play_time >= _recording.duration)
 		{
+			if (_dubbing)
+				return stop_presenting();
 			if (_prefs.playback_loop)
 				rewind_playback();
 			else
@@ -491,6 +590,7 @@ namespace ui
 				pause_playback(true);
 			}
 		}
+		play_voice();
 		ImGui::GetIO().MouseDrawCursor = !_play_paused && _prefs.playback_pointer && !_pointer_hidden;
 		if (!_play_paused && !_prefs.playback_pointer)
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
@@ -547,15 +647,24 @@ namespace ui
 	{
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		const float em = ImGui::GetFontSize();
-		if (_recording_now)
+		if (_recording_now || (_dubbing && !_play_paused))
 		{
-			const std::string text = time_text(glfwGetTime() - _record_start);
+			const std::string text = time_text(_dubbing ? _play_time : glfwGetTime() - _record_start);
 			const ImVec2 size = ImGui::CalcTextSize(text.c_str());
-			const ImVec2 b(vp->Pos.x + vp->Size.x - em, vp->Pos.y + em + size.y + em * 0.6f), a(b.x - size.x - em * 2.2f, vp->Pos.y + em);
+			// level of the voice, or why it is not recorded
+			const bool voice = _microphone.running();
+			const std::string error = _microphone.error();
+			const float meter = !voice ? 0.0f : em * 0.6f + (error.empty() ? em * 4.0f : ImGui::CalcTextSize(TR(error.c_str())).x);
+			const ImVec2 b(vp->Pos.x + vp->Size.x - em, vp->Pos.y + em + size.y + em * 0.6f), a(b.x - size.x - em * 2.2f - meter, vp->Pos.y + em);
 			ImDrawList* dl = ImGui::GetForegroundDrawList();
 			dl->AddRectFilled(a, b, IM_COL32(20, 22, 28, 200), em * 0.5f);
 			dl->AddCircleFilled(ImVec2(a.x + em * 0.9f, (a.y + b.y) * 0.5f), em * 0.35f, IM_COL32(235, 70, 60, 255));
 			dl->AddText(ImVec2(a.x + em * 1.6f, a.y + em * 0.3f), IM_COL32(240, 240, 245, 255), text.c_str());
+			const ImVec2 m(b.x - meter, a.y + em * 0.3f);
+			if (voice && !error.empty())
+				dl->AddText(m, IM_COL32(255, 170, 60, 255), TR(error.c_str()));
+			else if (voice)
+				draw_level(dl, ImVec2(m.x, m.y + size.y * 0.3f), ImVec2(m.x + em * 4.0f, m.y + size.y * 0.7f), _microphone.level());
 			return;
 		}
 		if (!_playing || (!_play_paused && glfwGetTime() - _play_moved > bar_delay))
@@ -567,13 +676,16 @@ namespace ui
 			| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | (_play_paused ? 0 : ImGuiWindowFlags_NoInputs);
 		if (ImGui::Begin("##playback", nullptr, flags))
 		{
+			ImGui::BeginDisabled(_dubbing);
 			if (ImGui::ArrowButton("##previous", ImGuiDir_Left))
 				_play_order = PlayOrder::Previous;
+			ImGui::EndDisabled();
 			ImGui::SameLine();
 			const bool ended = _play_time >= _recording.duration;
 			if (ImGui::Button(TR(!_play_paused ? "PLAY_PAUSE" : ended ? "PLAY_AGAIN" : "PLAY_RESUME"), ImVec2(em * 8.0f, 0.0f)))
 				_play_order = PlayOrder::Toggle;
 			ImGui::SameLine();
+			ImGui::BeginDisabled(_dubbing);
 			if (ImGui::ArrowButton("##next", ImGuiDir_Right))
 				_play_order = PlayOrder::Next;
 			ImGui::SameLine();
@@ -584,16 +696,22 @@ namespace ui
 			ImGui::SameLine();
 			if (ImGui::Checkbox(TR("PLAY_LOOP"), &_prefs.playback_loop))
 				save_preferences();
+			ImGui::EndDisabled();
 			ImGui::SameLine();
 			if (ImGui::Button(TR("PLAY_STOP")))
 				_play_order = PlayOrder::Stop;
-			ImGui::TextDisabled("%s", TR(_play_paused ? "PLAY_HINT_PAUSED" : "PLAY_HINT"));
+			if (!_dubbing)
+				ImGui::TextDisabled("%s", TR(_play_paused ? "PLAY_HINT_PAUSED" : "PLAY_HINT"));
 		}
 		ImGui::End();
 	}
 
 	void App::recorder_window()
 	{
+		// the level is only listened to while it can be seen
+		if (!_presenting && _microphone.running() && !(_show_recorder && _prefs.record_voice && _recorder_seen))
+			_microphone.stop();
+		_recorder_seen = false;
 		if (!_show_recorder || _presenting)
 			return;
 		const float em = ImGui::GetFontSize();
@@ -604,7 +722,8 @@ namespace ui
 			ImGui::End();
 			return;
 		}
-		bool record = false;
+		_recorder_seen = true;
+		bool record = false, dub = false;
 		const bool ready = !_presentation.slides.empty() && !_export;
 		ImGui::BeginDisabled(!ready);
 		if (ImGui::Button(TR("REC_START")))
@@ -648,6 +767,42 @@ namespace ui
 		ImGui::SameLine();
 		if (ImGui::Checkbox(TR("REC_POINTER"), &_prefs.playback_pointer))
 			save_preferences();
+		if (media::Microphone::available())
+		{
+			if (ImGui::Checkbox(TR("REC_VOICE"), &_prefs.record_voice))
+				save_preferences();
+			ImGui::SetItemTooltip("%s", TR("REC_VOICE_TIP"));
+			if (_prefs.record_voice)
+				microphone_choice();
+			if (!_recording.empty())
+			{
+				ImGui::AlignTextToFramePadding();
+				if (_recording.voice_duration > 0.0)
+					ImGui::TextUnformatted(i18n::fmt(TR("REC_VOICE_INFO"), time_text(_recording.voice_duration).c_str()).c_str());
+				else
+					ImGui::TextDisabled("%s", TR("REC_VOICE_NONE"));
+				ImGui::SameLine();
+				ImGui::BeginDisabled(!ready);
+				if (ImGui::Button(TR("REC_VOICE_ADD")))
+				{
+					if (_recording.voice_duration > 0.0)
+						ImGui::OpenPopup("###replace_voice");
+					else
+						dub = true;
+				}
+				ImGui::SetItemTooltip("%s", TR("REC_VOICE_ADD_TIP"));
+				ImGui::EndDisabled();
+				if (_recording.voice_duration > 0.0)
+				{
+					ImGui::SameLine();
+					if (ImGui::Button(TR("REC_VOICE_REMOVE")))
+						ImGui::OpenPopup("###delete_voice");
+				}
+				dub |= confirm("###replace_voice", "REC_VOICE_REPLACE", "REC_VOICE_ADD");
+				if (confirm("###delete_voice", "REC_VOICE_DELETE", "BTN_DELETE"))
+					_recording.remove_voice(), _modified = true;
+			}
+		}
 		ImGui::Separator();
 		if (_recording.empty())
 			ImGui::TextWrapped("%s", TR("REC_HELP"));
@@ -702,5 +857,52 @@ namespace ui
 		ImGui::End();
 		if (record)
 			start_recording();
+		else if (dub)
+			start_dubbing();
+	}
+
+	// The device, and its level to check that it hears
+	void App::microphone_choice()
+	{
+		const float em = ImGui::GetFontSize();
+		std::string name = TR("MIC_DEFAULT");
+		if (!_microphones_known)
+			_microphones = media::Microphone::list(), _microphones_known = true;
+		for (const media::MicrophoneInfo& m : _microphones)
+			if (m.id == _prefs.microphone)
+				name = m.name;
+		ImGui::SetNextItemWidth(em * 18.0f);
+		if (ImGui::BeginCombo("##microphone", name.c_str()))
+		{
+			if (ImGui::IsWindowAppearing())
+				_microphones = media::Microphone::list();
+			auto choice = [&](const std::string& id, const std::string& label) {
+				ImGui::PushID(id.c_str());
+				if (ImGui::Selectable(label.c_str(), _prefs.microphone == id) && _prefs.microphone != id)
+				{
+					_prefs.microphone = id;
+					save_preferences();
+					_microphone.stop();						// starts again below with the new one
+				}
+				ImGui::PopID();
+			};
+			choice("", TR("MIC_DEFAULT"));
+			for (const media::MicrophoneInfo& m : _microphones)
+				choice(m.id, m.name);
+			ImGui::EndCombo();
+		}
+		if (!_microphone.running())
+			_microphone.start(_prefs.microphone, "");
+		ImGui::SameLine();
+		const std::string error = _microphone.error();
+		if (!error.empty())
+		{
+			ImGui::TextWrapped("%s", TR(error.c_str()));
+			return;
+		}
+		const ImVec2 p = ImGui::GetCursorScreenPos();
+		const float width = std::max(ImGui::GetContentRegionAvail().x, em), h = ImGui::GetFrameHeight();
+		draw_level(ImGui::GetWindowDrawList(), ImVec2(p.x, p.y + h * 0.35f), ImVec2(p.x + width, p.y + h * 0.65f), _microphone.level());
+		ImGui::Dummy(ImVec2(width, h));
 	}
 }

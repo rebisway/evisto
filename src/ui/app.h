@@ -8,6 +8,7 @@
 
 #include "analysis/checker.h"
 #include "imgui_app.h"
+#include "media/microphone.h"
 #include "media/player.h"
 #include "common/update_check.h"
 #include "model/presentation.h"
@@ -548,6 +549,21 @@ namespace ui
 		void recorder_overlay();
 		void recorder_window();
 		bool _show_recorder = false;
+		// The narration: the microphone recorded with the talk, or while it plays again
+		media::Microphone _microphone;
+		std::vector<media::MicrophoneInfo> _microphones;
+		bool _microphones_known = false;
+		bool _recorder_seen = false;				// its window was drawn at the last frame
+		std::string _voice_path;					// of the file being recorded
+		bool _dubbing = false;						// the talk plays for the one who speaks
+		std::unique_ptr<media::Player> _voice;
+		bool _voice_failed = false;
+		double _voice_moved = 0.0;					// when the player was last sent to another place
+		void start_voice();
+		void finish_voice();
+		void start_dubbing();
+		void play_voice();
+		void microphone_choice();
 
 		// Remote control (app_remote.cpp): requests of an assistant or of another program, one at a frame
 		remote::Server _remote;

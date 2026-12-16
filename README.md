@@ -15,7 +15,7 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 - **Keep your notes to yourself**: the presenter screen shows the time, the next step and your notes.
 - **Draw on the slides** while you talk: pen, highlighter and eraser.
 - **Make an entrance**: the wheel spins and slows down, the timeline glides in, the papers are dealt on the table.
-- **Let it run by itself**: record your talk once, and Evisto gives it again, in a loop if you like.
+- **Let it run by itself**: record your talk once, with your voice, and Evisto gives it again, in a loop if you like.
 - **Switch to a live demo**: Alt+click opens a web page or a file, or runs a command.
 
 | Timeline, roadmap, cheat sheet, free layout | Presenter screen |

@@ -31,6 +31,7 @@ namespace model
 		int a = 0, b = 0;
 		float x = 0.0f, y = 0.0f, size = 0.0f, angle = 0.0f;
 		std::string key;
+		double voice = -1.0;						// of a step: where it starts in the narration; -1: nothing is said
 
 		bool is_step() const { return kind == Step || kind == Overview; }
 		bool is_move() const { return is_step() || kind == View; }
@@ -40,16 +41,25 @@ namespace model
 	{
 	public:
 		static constexpr const char* file_name = "recording.json";	// beside the one of the presentation
+		static constexpr const char* voice_name = "narration.m4a";
 
 		std::vector<RecordedEvent> events;			// by time; the first one is the whole view
 		double duration = 0.0;
 		std::string date;							// local, "2026-12-31 18:30"
 		std::string data;							// ui.data of the scripts when it started, as JSON
+		double voice_duration = 0.0;				// seconds of narration, 0 for none
+		std::string voice_file;						// absolute path, a temporary one until it is saved
 		std::vector<std::string> slides;			// titles at that moment: a slide moved since is found again
 
 		bool empty() const { return events.empty(); }
 		// Time of the step that follows the event `index`, or the end
 		double step_end(size_t index) const;
+		// Place in the narration at a time of the talk, -1 when nothing is said. A step made shorter cuts what was said at its
+		// end, a longer one ends in silence.
+		double voice_at(double time) const;
+		// Takes a narration spoken along with the steps as they are now
+		void set_voice(const std::string& file, double seconds);
+		void remove_voice();
 		// Gives a step another duration: what follows shifts, and what happens during the step is hurried only when it no
 		// longer fits
 		void set_step_duration(size_t index, double seconds);
@@ -57,7 +67,7 @@ namespace model
 		// Reads <folder>/recording.json; empty when there is none or it is damaged
 		void load(const std::string& folder);
 		// Writes it, or deletes it when the recording is empty
-		bool save(const std::string& folder) const;
+		bool save(const std::string& folder);
 	};
 }
 
