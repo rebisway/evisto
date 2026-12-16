@@ -828,3 +828,7 @@ CURVE_SOFT=Suave en ambos extremos
 CURVE_OVERSHOOT=Se pasa y se asienta
 CURVE_CUSTOM=Personalizado
 CURVE_TIP=Ritmo de las transiciones y de los vuelos de cámara durante la charla.\nArrastre los dos tiradores de la curva para darle forma.
+PROP_HIGHLIGHT_BLUR=Desenfoque alrededor del elemento activo
+PROP_HIGHLIGHT_ZOOM=Ampliación del elemento activo
+PROP_OWN_HIGHLIGHT=Su propio realce
+PROP_OWN_HIGHLIGHT_TIP=Cómo destaca este elemento cuando la charla llega a él.\nSin marcar: como en toda la presentación.

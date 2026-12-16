@@ -80,14 +80,8 @@ namespace model
 		float ring = 28.0f;							// width of the link between the slides, along the layout; 0 = none
 		uint32_t ring_color = 0x454B5AFF;
 		bool free_links = false;					// the free layout draws the links too: slides placed by hand rarely follow a path
-		// Highlight of the focused widget, outside the creation mode: the rest is dimmed, the widget lifted on a card
-		// with a shadow, and framed
-		float highlight_dim = 0.5f;					// opacity of the veil over the rest, 0..1; 0 = none
-		float highlight_shadow = 0.6f;				// strength of the card and its shadow, 0..1; 0 = none
-		float highlight_frame = 0.0f;				// width of the frame, slide units; 0 = none
-		uint32_t highlight_frame_color = 0x5AA0FFFF;
-		float highlight_glow = 0.0f;				// size of the glow around the widget, fraction of the mean of its sides; 0 = none
-		uint32_t highlight_glow_color = 0xFFC84AFF;	// golden
+		Highlight highlight;						// of the widgets that have none of their own
+		const Highlight& highlight_of(const Widget& w) const { return w.own_highlight ? w.highlight : highlight; }
 		bool slide_numbers = true;					// number of each slide at the bottom of it
 		// Image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view; empty = the
 		// colour of the background only

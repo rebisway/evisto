@@ -828,3 +828,7 @@ CURVE_SOFT=Soft at both ends
 CURVE_OVERSHOOT=Overshoots, then settles
 CURVE_CUSTOM=Custom
 CURVE_TIP=Pace of the transitions and of the camera flights during the talk.\nDrag the two handles of the curve to shape it.
+PROP_HIGHLIGHT_BLUR=Blur around the active element
+PROP_HIGHLIGHT_ZOOM=Enlargement of the active element
+PROP_OWN_HIGHLIGHT=Its own highlight
+PROP_OWN_HIGHLIGHT_TIP=How this element stands out when the talk reaches it.\nUnticked: as set for the whole presentation.

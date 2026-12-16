@@ -64,6 +64,13 @@ namespace view
 		std::function<CameraView(const model::CameraWidget&)> camera_view;
 		// Replaces the {{names}} of a text by the values of the scripts; false when there is none
 		std::function<bool(const std::string& text, std::string& out)> fill_text;
+		// Draws `scene` (a draw list, and the pixels per pixel of the view in it) as a blurred picture of a view of `size` pixels;
+		// false when it cannot. Without it, the highlight does not blur.
+		struct Picture { ImTextureID texture = 0; ImVec2 uv0, uv1; };
+		using Scene = std::function<void(ImDrawList*, float)>;
+		std::function<bool(const ImVec2& size, float radius, const Scene& scene, Picture& out)> blur;
+		// How many times larger than its frame a widget is shown now, by its highlight
+		float highlight_zoom(const model::Presentation& p, int slide, int widget) const;
 		// Content of a SVG or DXF file (absolute path), read once; null when it cannot be
 		const drawing::Drawing* drawing(const std::string& path);
 		// Dark rectangles of a QR code in modules, kept for the next frames
@@ -114,6 +121,8 @@ namespace view
 		void draw_links(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
 		void draw_world(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
 			bool highlight);
+		// The title, the slides and the links
+		void draw_scene(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background);
 		// Widget `n` of a slide where the layout puts it, turned if it is
 		void draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n, Textures& textures);
 		// Veil, card, shadow and frame of the highlighted widget, and the widget over them
@@ -149,6 +158,8 @@ namespace view
 		int _hl_slide = -1, _hl_widget = -1;			// the highlighted widget
 		float _hl_amount = 0.0f;						// 0..1, how far its highlight has faded in
 		ImU32 _background = 0;
+		float _turn = 0.0f;								// angle the world under way is turned by once drawn
+		ImVec2 _view_size{ 0.0f, 0.0f };				// of the real viewport, smaller than the one of a turned world
 		bool _highlighting = true;						// the frame being drawn shows the highlight
 		// parsed markdown of the text widgets drawn lately, by widget
 		struct Markdown

@@ -213,6 +213,7 @@ namespace view
 	void Renderer::draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
 		bool highlight)
 	{
+		_turn = cam.angle(), _view_size = cam.viewport_size();
 		if (cam.angle() != 0.0f)
 		{
 			// drawn upright over a square that covers the viewport whatever the angle, then turned
@@ -230,23 +231,7 @@ namespace view
 		bool highlight)
 	{
 		_highlighting = highlight;
-		draw_title(dl, cam, layout, p);
-		if (!layout.links_over_slides)
-			draw_links(dl, cam, layout, p);
-		for (int i = 0; i < (int)layout.centers.size(); i++)
-		{
-			_background = to_imgui(background);
-			if (p.slides[i].hidden)
-				continue;
-			const int vtx0 = dl->VtxBuffer.Size;
-			draw_slide(dl, cam, layout, p, i, textures, _background);
-			if (!p.slides[i].visible)
-				fade_vertices(dl, vtx0);
-			if (i < (int)layout.shown.size() && layout.shown[i] < 1.0f)
-				shrink_vertices(dl, vtx0, cam.to_screen(layout.centers[i]), layout.shown[i]);
-		}
-		if (layout.links_over_slides)
-			draw_links(dl, cam, layout, p);
+		draw_scene(dl, cam, layout, p, textures, background);
 		if (highlight)
 			draw_highlight(dl, cam, layout, p, textures);
 		// the widgets not drawn for a while (off screen, deleted) give back their parsed text
@@ -264,6 +249,27 @@ namespace view
 			for (auto it = _code.begin(); it != _code.end(); )
 				it = _tick - it->second.tick > keep_ticks ? _code.erase(it) : std::next(it);
 		}
+	}
+
+	void Renderer::draw_scene(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background)
+	{
+		draw_title(dl, cam, layout, p);
+		if (!layout.links_over_slides)
+			draw_links(dl, cam, layout, p);
+		for (int i = 0; i < (int)layout.centers.size(); i++)
+		{
+			_background = to_imgui(background);
+			if (p.slides[i].hidden)
+				continue;
+			const int vtx0 = dl->VtxBuffer.Size;
+			draw_slide(dl, cam, layout, p, i, textures, _background);
+			if (!p.slides[i].visible)
+				fade_vertices(dl, vtx0);
+			if (i < (int)layout.shown.size() && layout.shown[i] < 1.0f)
+				shrink_vertices(dl, vtx0, cam.to_screen(layout.centers[i]), layout.shown[i]);
+		}
+		if (layout.links_over_slides)
+			draw_links(dl, cam, layout, p);
 	}
 
 	// Title at the centre, on one line, as large as the free space inside the ring of slides allows
@@ -440,20 +446,67 @@ namespace view
 		_hl_amount = std::clamp(_hl_amount + (wanted ? step : -step), 0.0f, 1.0f);
 	}
 
-	void Renderer::draw_highlight(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures)
+	static float smooth(float t) { return t * t * (3.0f - 2.0f * t); }
+
+	float Renderer::highlight_zoom(const model::Presentation& p, int slide, int widget) const
+	{
+		if (_hl_amount <= 0.0f || slide != _hl_slide || widget != _hl_widget || slide < 0 || widget < 0)
+			return 1.0f;
+		return 1.0f + p.highlight_of(*p.slides[slide].widgets[widget]).zoom * smooth(_hl_amount);
+	}
+
+	void Renderer::draw_highlight(ImDrawList* dl, const Camera& base, const Layout& layout, const model::Presentation& p, Textures& textures)
 	{
 		if (_hl_amount <= 0.0f || _hl_slide < 0 || _hl_slide >= (int)p.slides.size() || _hl_slide >= (int)layout.centers.size()
 			|| _hl_widget < 0 || _hl_widget >= (int)p.slides[_hl_slide].widgets.size() || p.slides[_hl_slide].widgets[_hl_widget]->hidden)
 			return;
-		const float k = _hl_amount * _hl_amount * (3.0f - 2.0f * _hl_amount);	// smooth step
+		const float k = smooth(_hl_amount);
 		const model::Widget& w = *p.slides[_hl_slide].widgets[_hl_widget];
-		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
+		const model::Highlight& h = p.highlight_of(w);
+		const ImVec2 vp = base.viewport_pos(), vs = base.viewport_size();
+
+		// the rest again, out of focus, over itself
+		if (h.blur > 0.0f && blur)
+		{
+			const TextTracePause pause;
+			Picture picture;
+			const bool drawn = blur(vs, h.blur * 0.02f * _view_size.y, [&](ImDrawList* list, float res) {
+				Camera small = base;
+				small.set_viewport(ImVec2(0.0f, 0.0f), ImVec2(vs.x * res, vs.y * res));
+				View v = base.view();
+				v.scale *= res;
+				small.set(v);
+				const ImVec2 c(vs.x * res * 0.5f, vs.y * res * 0.5f), half(_view_size.x * res * 0.5f, _view_size.y * res * 0.5f);
+				list->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2(c.x * 2.0f, c.y * 2.0f), _background);
+				auto image = [&] { draw_background(list, p, textures, ImVec2(c.x - half.x, c.y - half.y), ImVec2(c.x + half.x, c.y + half.y)); };
+				if (_turn == 0.0f)
+					image();
+				else										// it stays upright when the picture is turned
+					turned(list, c, -_turn, ImVec4(0.0f, 0.0f, c.x * 2.0f, c.y * 2.0f), image);
+				const uint32_t b = _background;
+				draw_scene(list, small, layout, p, textures, (b & 0xFF) << 24 | (b >> 8 & 0xFF) << 16 | (b >> 16 & 0xFF) << 8 | b >> 24);
+			}, picture);
+			if (drawn)
+				dl->AddImage(picture.texture, vp, ImVec2(vp.x + vs.x, vp.y + vs.y), picture.uv0, picture.uv1, IM_COL32(255, 255, 255, (int)(255.0f * k + 0.5f)));
+		}
+
+		// from here, seen from closer, around the widget
+		Camera cam = base;
+		if (h.zoom > 0.0f)
+		{
+			const ImVec2 at = layout.widget_center(_hl_slide, w.frame);
+			const float f = 1.0f + h.zoom * k;
+			View v = base.view();
+			v.center = ImVec2(at.x + (v.center.x - at.x) / f, at.y + (v.center.y - at.y) / f);
+			v.scale *= f;
+			cam.set(v);
+		}
 
 		// veil over the rest, of the colour of the background
 		const ImU32 bg = _background;
-		if (p.highlight_dim > 0.0f)
+		if (h.dim > 0.0f)
 		{
-			const float a = std::clamp(p.highlight_dim, 0.0f, 1.0f) * k * (float)(bg >> IM_COL32_A_SHIFT & 0xFF);
+			const float a = std::clamp(h.dim, 0.0f, 1.0f) * k * (float)(bg >> IM_COL32_A_SHIFT & 0xFF);
 			dl->AddRectFilled(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), (bg & ~IM_COL32_A_MASK) | ((ImU32)a << IM_COL32_A_SHIFT));
 		}
 
@@ -471,10 +524,10 @@ namespace view
 				out[i] = ImVec2(s.x + dx / len * by * 1.41421f + offset.x, s.y + dy / len * by * 1.41421f + offset.y);
 			}
 		};
-		if (p.highlight_shadow > 0.0f)
+		if (h.shadow > 0.0f)
 		{
 			// shadow: layers growing and fading, shifted down; then the card, a little lighter than the slide
-			const float strength = std::clamp(p.highlight_shadow, 0.0f, 1.0f) * k;
+			const float strength = std::clamp(h.shadow, 0.0f, 1.0f) * k;
 			const float blur = std::max(margin * 3.0f, 2.0f);
 			const ImVec2 shift(0.0f, blur * 0.5f);
 			static constexpr int layers = 10;
@@ -493,11 +546,11 @@ namespace view
 			dl->AddConvexPolyFilled(card, 4, ImGui::ColorConvertFloat4ToU32(lifted));
 		}
 
-		if (p.highlight_glow > 0.0f)
+		if (h.glow > 0.0f)
 		{
 			// glow: side by side rings of the colour around the card, more transparent outwards (quadratic falloff)
-			const float size = std::max(std::sqrt(w.frame.w * w.frame.h) * p.highlight_glow * cam.scale(), 2.0f);
-			const ImU32 col = to_imgui(p.highlight_glow_color);
+			const float size = std::max(std::sqrt(w.frame.w * w.frame.h) * h.glow * cam.scale(), 2.0f);
+			const ImU32 col = to_imgui(h.glow_color);
 			const float base = (float)(col >> IM_COL32_A_SHIFT & 0xFF) * k;
 			const int rings = std::clamp((int)(size / 1.5f), 2, 24);
 			const float width = size / rings;
@@ -508,7 +561,7 @@ namespace view
 				const float f = 1.0f - (i + 0.5f) / rings;
 				dl->AddPolyline(g, 4, (col & ~IM_COL32_A_MASK) | ((ImU32)(base * 0.85f * f * f) << IM_COL32_A_SHIFT), ImDrawFlags_Closed, width + 0.5f);
 			}
-			if (p.highlight_shadow <= 0.0f)
+			if (h.shadow <= 0.0f)
 			{
 				// without a card the glow would show through a transparent widget: a card of the slide colour holds it
 				ImVec2 card[4];
@@ -518,7 +571,7 @@ namespace view
 			}
 		}
 
-		if (TextTrace* trace = TextTrace::current(); trace && (p.highlight_shadow > 0.0f || p.highlight_glow > 0.0f))
+		if (TextTrace* trace = TextTrace::current(); trace && (h.shadow > 0.0f || h.glow > 0.0f))
 		{
 			ImVec2 card[4];
 			grown(q, margin, card, ImVec2(0.0f, 0.0f));
@@ -539,12 +592,12 @@ namespace view
 		draw_placed(dl, cam, layout, p, _hl_slide, _hl_widget, textures);
 		dl->PopClipRect();
 
-		const float frame = p.highlight_frame * cam.scale();
+		const float frame = h.frame * cam.scale();
 		if (frame >= 0.5f)
 		{
 			ImVec2 f[4];
 			grown(q, margin + frame * 0.5f, f, ImVec2(0.0f, 0.0f));
-			const ImU32 col = to_imgui(p.highlight_frame_color);
+			const ImU32 col = to_imgui(h.frame_color);
 			const ImU32 faded = (col & ~IM_COL32_A_MASK) | ((ImU32)((col >> IM_COL32_A_SHIFT & 0xFF) * k) << IM_COL32_A_SHIFT);
 			dl->AddPolyline(f, 4, faded, ImDrawFlags_Closed, frame);
 		}

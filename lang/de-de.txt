@@ -828,3 +828,7 @@ CURVE_SOFT=Weich an beiden Enden
 CURVE_OVERSHOOT=Schwingt über und kommt zur Ruhe
 CURVE_CUSTOM=Eigenes
 CURVE_TIP=Tempo der Übergänge und der Kameraflüge während des Vortrags.\nZiehen Sie die beiden Griffe der Kurve, um sie zu formen.
+PROP_HIGHLIGHT_BLUR=Unschärfe um das aktive Element
+PROP_HIGHLIGHT_ZOOM=Vergrößerung des aktiven Elements
+PROP_OWN_HIGHLIGHT=Eigene Hervorhebung
+PROP_OWN_HIGHLIGHT_TIP=Wie dieses Element hervortritt, wenn der Vortrag es erreicht.\nOhne Haken: wie für die ganze Präsentation eingestellt.

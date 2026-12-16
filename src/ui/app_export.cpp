@@ -189,14 +189,50 @@ namespace ui
 		data.DisplayPos = ImVec2(0.0f, 0.0f);
 		data.DisplaySize = ImVec2((float)width, (float)height);
 		data.FramebufferScale = ImVec2(1.0f, 1.0f);
-		// glyphs baked for this page are uploaded first; when they made the atlas grow, its new texture is not in the list of
-		// ImGui before the end of the frame
-		ImVector<ImTextureData*> textures = ImGui::GetPlatformIO().Textures;
-		if (!textures.contains(ImGui::GetIO().Fonts->TexData))
-			textures.push_back(ImGui::GetIO().Fonts->TexData);
+		// the textures of the atlas itself: the glyphs baked for this page are uploaded first, also when they made it grow. The list
+		// of ImGui is the one of the previous frame until the end of this one, with textures freed since.
+		ImVector<ImTextureData*> textures = ImGui::GetIO().Fonts->TexList;
 		data.Textures = &textures;
 		data.AddDrawList(&dl);
 		target.draw(&data);
+	}
+
+	bool App::blurred(const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out)
+	{
+		const int frame = ImGui::GetFrameCount();
+		// given back a while after their last use
+		std::erase_if(_blurs, [&](const Blur& b) { return b.used < frame - 120; });
+		auto it = std::find_if(_blurs.begin(), _blurs.end(), [&](const Blur& b) { return b.used != frame; });
+		Blur& e = it != _blurs.end() ? *it : _blurs.emplace_back();
+		e.used = frame;
+		// the wider the blur, the smaller the picture can be
+		const float res = radius > 12.0f ? 0.25f : radius > 4.0f ? 0.5f : 1.0f;
+		const int width = std::max((int)std::ceil(size.x * res), 1), height = std::max((int)std::ceil(size.y * res), 1);
+		if (!e.a || width != e.width || height != e.height)
+		{
+			e.a = imgui_app::render::create_target(width, height), e.b = imgui_app::render::create_target(width, height);
+			e.width = width, e.height = height;
+		}
+		if (!e.a || !e.b || !e.a->valid() || !e.b->valid())
+			return false;
+		draw_offscreen(*e.a, width, height, [&](ImDrawList* dl) { scene(dl, res); });
+
+		// each picture is the mean of the other one moved around in a disc: the n-th copy counts for 1 / n
+		auto average = [&](imgui_app::render::Target& from, imgui_app::render::Target& to, float r, float phase) {
+			draw_offscreen(to, width, height, [&](ImDrawList* dl) {
+				static constexpr int copies = 20;
+				for (int i = 0; i < copies; i++)
+				{
+					const float d = r * std::sqrt((float)i / (copies - 1)), angle = phase + (float)i * 2.3999632f;
+					const ImVec2 o(std::cos(angle) * d, std::sin(angle) * d);
+					dl->AddImage(from.texture(), o, ImVec2(o.x + (float)width, o.y + (float)height), from.uv0(), from.uv1(), IM_COL32(255, 255, 255, (255 + i / 2) / (i + 1)));
+				}
+			});
+		};
+		average(*e.a, *e.b, radius * res, 0.0f);
+		average(*e.b, *e.a, radius * res * 0.6f, 1.1f);
+		out = { e.a->texture(), e.a->uv0(), e.a->uv1() };
+		return true;
 	}
 
 	bool App::render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba)
@@ -212,7 +248,9 @@ namespace ui
 		else
 		{
 			const model::Widget& w = *_presentation.slides[slide].widgets[widget];
-			cam.set(cam.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), margin, w.angle));
+			view::View v = cam.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), margin, w.angle);
+			v.scale /= 1.0f + _presentation.highlight_of(w).zoom;
+			cam.set(v);
 		}
 
 		// drawn into a picture of the size of the page, then read back

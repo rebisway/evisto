@@ -37,7 +37,9 @@ namespace ui
 		const float camera_degrees = _camera.angle() * 180.0f / 3.14159265f;
 		const float scale = _camera.scale();
 		// another widget highlighted: the controls fade with the rest
-		const bool veiled = !_editing && _widget >= 0 && _presentation.highlight_dim > 0.0f;
+		const model::Highlight* highlight = !_editing && _slide >= 0 && _slide < (int)_presentation.slides.size() && _widget >= 0
+			&& _widget < (int)_presentation.slides[_slide].widgets.size() ? &_presentation.highlight_of(*_presentation.slides[_slide].widgets[_widget]) : nullptr;
+		const float veil = highlight ? std::clamp(std::max(highlight->dim * 0.8f, highlight->blur * 0.85f), 0.0f, 1.0f) : 0.0f;	// they cannot be blurred
 
 		for (int i = 0; i < (int)_presentation.slides.size() && i < (int)_layout.centers.size(); i++)
 		{
@@ -57,8 +59,9 @@ namespace ui
 					continue;
 				// slide that appears: its controls grow with it
 				const float shown = i < (int)_layout.shown.size() ? _layout.shown[i] : 1.0f;
-				const float px = text_size * scale * shown;
-				const ImVec2 size(w.frame.w * scale * shown, w.frame.h * scale * shown);
+				const float grown = scale * shown * _renderer.highlight_zoom(_presentation, i, k);
+				const float px = text_size * grown;
+				const ImVec2 size(w.frame.w * grown, w.frame.h * grown);
 				if (px < min_script_px || size.y < px * 1.5f)
 					continue;
 				ImVec2 c = _camera.to_screen(_layout.widget_center(i, w.frame));
@@ -95,9 +98,9 @@ namespace ui
 					ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, style.FrameRounding * f);
 					ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, style.GrabMinSize * f);
 					ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, style.GrabRounding * f);
-					const bool faded = veiled && !(_slide == i && _widget == k);
+					const bool faded = highlight && !(_slide == i && _widget == k);
 					const bool seen = w.visible && _presentation.slides[i].visible;
-					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - _presentation.highlight_dim * 0.8f : 1.0f) * (seen || !_editing ? 1.0f : 0.3f) * shown);
+					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - veil : 1.0f) * (seen || !_editing ? 1.0f : 0.3f) * shown);
 					pyscript::set_active(keyboard && _slide == i && !_overview_shown);
 					if (!_editing && _slide == i && !_overview_shown)
 						media::sound::keep(&w);

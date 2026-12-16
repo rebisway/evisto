@@ -206,7 +206,7 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 | **Couleurs, contour, numéros** | l'aspect des diapos |
 | **Lien entre les diapos** | le trait qui les relie dans l'ordre |
 | **Image de fond** | reste immobile derrière l'exposé, avec une opacité réglable |
-| **Voile, ombre, cadre, halo** | la façon dont le widget en cours ressort |
+| **Voile, flou, agrandissement, ombre, cadre, halo** | la façon dont le widget en cours ressort |
 | **Transition** | un vol de caméra, un fondu enchaîné, une page qui glisse, une carte qui se retourne ou un zoom à travers |
 | **Rythme** | la façon dont le mouvement démarre et s'arrête |
 
@@ -217,6 +217,14 @@ Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de l
 Avec **Carte qui se retourne**, l'image pivote et l'étape suivante apparaît au dos. Avec **Zoom à travers**, la vue plonge dans l'étape en cours et ressort sur la suivante. En revenant en arrière, le même mouvement se joue dans l'autre sens.
 
 Le **Rythme** vaut pour toutes les transitions et pour les vols de caméra de l'exposé. Choisissez une courbe toute prête (régulier, accélère, ralentit, doux aux deux bouts, dépasse puis se pose) ou tirez les deux poignées pour dessiner la vôtre. Survolez la courbe : un point se déplace à ce rythme.
+
+### Mettre un widget en valeur
+
+Quand l'exposé arrive sur un widget, le reste s'estompe et le widget se détache sur une carte. Dans les propriétés de la présentation, dosez les effets à votre goût : un **voile** assombrit le reste, le **flou** le met hors de la netteté, l'**agrandissement** rapproche un peu le widget, et une **ombre**, un **cadre** ou un **halo** le souligne.
+
+![Un paragraphe devant une diapo floue](images/highlight.png)
+
+Pour donner à un widget son propre effet, cochez **Sa propre mise en valeur** dans ses propriétés. Les mêmes réglages y apparaissent, à partir de ceux de la présentation : un cadre rouge autour d'un avertissement, un flou marqué derrière un chiffre clé.
 
 ### Soigner l'entrée
 

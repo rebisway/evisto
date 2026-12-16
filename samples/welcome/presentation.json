@@ -353,8 +353,9 @@
 				},
 				{
 					"type": "text",
-					"frame": {"x": 240, "y": 420, "w": 720, "h": 260},
-					"markdown": "The rest of the talk **fades**, the element is lifted on a **card** with a shadow, and may get a **frame** or a **glow** of any colour.",
+					"frame": {"x": 240, "y": 410, "w": 720, "h": 340},
+					"markdown": "The rest of the talk **fades**, the element is lifted on a **card** with a shadow, and may get a **frame** or a **glow** of any colour.\n\nThis element has its own highlight: the rest goes **out of focus** and it grows a little.",
+					"highlight": {"dim": 0.25, "shadow": 0.6, "frame": 0, "frame_color": "#5AA0FFFF", "glow": 0, "glow_color": "#FFC84AFF", "zoom": 0.12, "blur": 0.6},
 					"font": "",
 					"size": 36,
 					"color": "#D8DCE4FF",
@@ -362,7 +363,7 @@
 				},
 				{
 					"type": "text",
-					"frame": {"x": 240, "y": 720, "w": 720, "h": 160},
+					"frame": {"x": 240, "y": 790, "w": 720, "h": 130},
 					"angle": -3,
 					"markdown": "Click outside the slides: the whole talk comes back.",
 					"font": "",

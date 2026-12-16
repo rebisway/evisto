@@ -828,3 +828,7 @@ CURVE_SOFT=Zacht aan beide uiteinden
 CURVE_OVERSHOOT=Schiet door en komt tot rust
 CURVE_CUSTOM=Aangepast
 CURVE_TIP=Tempo van de overgangen en cameravluchten tijdens de presentatie.\nSleep de twee handgrepen van de curve om haar te vormen.
+PROP_HIGHLIGHT_BLUR=Vervaging rond het actieve element
+PROP_HIGHLIGHT_ZOOM=Vergroting van het actieve element
+PROP_OWN_HIGHLIGHT=Eigen nadruk
+PROP_OWN_HIGHLIGHT_TIP=Hoe dit element opvalt wanneer de presentatie het bereikt.\nUitgevinkt: zoals voor de hele presentatie.

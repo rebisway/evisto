@@ -173,12 +173,7 @@ namespace model
 		p.slide_border_color = color_from_text(root.str("slide_border_color"), p.slide_border_color);
 		p.ring = (float)root.num("ring", p.ring);
 		p.ring_color = color_from_text(root.str("ring_color"), p.ring_color);
-		p.highlight_dim = (float)root.num("highlight_dim", p.highlight_dim);
-		p.highlight_shadow = (float)root.num("highlight_shadow", p.highlight_shadow);
-		p.highlight_frame = (float)root.num("highlight_frame", p.highlight_frame);
-		p.highlight_frame_color = color_from_text(root.str("highlight_frame_color"), p.highlight_frame_color);
-		p.highlight_glow = (float)root.num("highlight_glow", p.highlight_glow);
-		p.highlight_glow_color = color_from_text(root.str("highlight_glow_color"), p.highlight_glow_color);
+		p.highlight.read(root, "highlight_");
 		p.free_links = root.flag("free_links", p.free_links);
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
 		p.background_image = root.str("background_image");
@@ -288,11 +283,9 @@ namespace model
 			.set("wheel_radius", wheel_radius).set("slide_color", color_to_text(slide_color)).set("title_color", color_to_text(title_color))
 				.set("title_scale", title_scale)
 			.set("slide_border", slide_border).set("slide_border_color", color_to_text(slide_border_color))
-			.set("ring", ring).set("ring_color", color_to_text(ring_color))
-			.set("highlight_dim", highlight_dim).set("highlight_shadow", highlight_shadow)
-			.set("highlight_frame", highlight_frame).set("highlight_frame_color", color_to_text(highlight_frame_color))
-			.set("highlight_glow", highlight_glow).set("highlight_glow_color", color_to_text(highlight_glow_color))
-			.set("free_links", free_links).set("slide_numbers", slide_numbers)
+			.set("ring", ring).set("ring_color", color_to_text(ring_color));
+		highlight.write(root, "highlight_");
+		root.set("free_links", free_links).set("slide_numbers", slide_numbers)
 			.set("background_image", background_image).set("background_mode", background_mode_names[(int)background_mode])
 			.set("background_opacity", background_opacity)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration)

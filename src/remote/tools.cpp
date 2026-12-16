@@ -49,6 +49,7 @@ A presentation has settings and slides. A slide is a square of 1200 x 1200 units
 - slide_shape: disc (default), square, none. A disc hides its corners: keep what matters within 600 of the centre. Use square for dense slides, charts and dashboards.
 - slide_color, title_color, slide_border (width), slide_border_color, ring (width of the link between slides, 0 = none), ring_color.
 - transition: fly, fade, page, flip, zoom. transition_duration: seconds. transition_curve: [x1, y1, x2, y2], pace of the transitions as a CSS cubic-bezier. opening: none, auto, zoom_out, grow, spin, enter, appear, deal, follow, unfold, drop, gather, tour. opening_duration: seconds.
+- highlight of the current widget during the talk: highlight_dim, highlight_blur, highlight_shadow, highlight_glow (0 to 1), highlight_zoom (0.1 = a tenth larger), highlight_frame (width), highlight_frame_color, highlight_glow_color.
 - styles: [{"name","size","color","align","font"}], used by texts through "style".
 
 ## Slide
@@ -56,7 +57,7 @@ A presentation has settings and slides. A slide is a square of 1200 x 1200 units
 Optional: transition, visible (false = kept in reserve), x and y (layout free), center (layout star). The title is NOT drawn on the slide: add a text widget for it. In the talk, each widget is a step in the order of the list; put "focus": false on titles and decorations so that the arrows skip them.
 
 ## Widgets
-Common: "type", "frame": {"x","y","w","h"}. Optional: angle (degrees), transition, focus, visible_if, tooltip, id (a number, for connectors), link ("url", "file" or "command") with target.
+Common: "type", "frame": {"x","y","w","h"}. Optional: angle (degrees), transition, highlight (its own: {"dim","blur","zoom","shadow","frame","frame_color","glow","glow_color"}), focus, visible_if, tooltip, id (a number, for connectors), link ("url", "file" or "command") with target.
 - text: markdown, size (48 = body, 88 = title, 34 = note), color, align (left, center, right), style. Markdown has headings (#), **bold**, *italic*, lists, tables, quotes, rules. A text is cut at the bottom of its frame: allow about size * 1.4 per line, and size * 0.55 per character in width.
 - shape: shape (rectangle, ellipse, line, arrow, double_arrow, triangle, diamond, parallelogram, trapezoid, regular_polygon, star, cross, block_arrow, block_double_arrow, chevron, bubble, cloud, heart, cylinder, brace, connector), fill, stroke, stroke_width, radius (rounded corners), dash (solid, dashed, dotted), text, text_size, text_color, sides, ratio.
   connector: "from": {"id": 1}, "to": {"id": 2} join the widgets with these ids; route (straight, elbow, curve), head_start and head_end (none, triangle, stealth, open, circle, diamond, bar).

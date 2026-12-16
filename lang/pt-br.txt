@@ -828,3 +828,7 @@ CURVE_SOFT=Suave nas duas pontas
 CURVE_OVERSHOOT=Passa do ponto e se acomoda
 CURVE_CUSTOM=Personalizado
 CURVE_TIP=Ritmo das transições e dos voos de câmera durante a apresentação.\nArraste as duas alças da curva para moldá-la.
+PROP_HIGHLIGHT_BLUR=Desfoque ao redor do elemento ativo
+PROP_HIGHLIGHT_ZOOM=Ampliação do elemento ativo
+PROP_OWN_HIGHLIGHT=Destaque próprio
+PROP_OWN_HIGHLIGHT_TIP=Como este elemento se destaca quando a apresentação chega a ele.\nDesmarcado: como em toda a apresentação.

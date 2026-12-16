@@ -828,3 +828,7 @@ CURVE_SOFT=Morbido ai due estremi
 CURVE_OVERSHOOT=Va oltre, poi si assesta
 CURVE_CUSTOM=Personalizzato
 CURVE_TIP=Ritmo delle transizioni e dei voli della telecamera durante la presentazione.\nTrascinate le due maniglie della curva per modellarla.
+PROP_HIGHLIGHT_BLUR=Sfocatura intorno all'elemento attivo
+PROP_HIGHLIGHT_ZOOM=Ingrandimento dell'elemento attivo
+PROP_OWN_HIGHLIGHT=Evidenziazione propria
+PROP_OWN_HIGHLIGHT_TIP=Come risalta questo elemento quando la presentazione lo raggiunge.\nSenza spunta: come per tutta la presentazione.

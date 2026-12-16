@@ -54,7 +54,7 @@ namespace ui
 		// | editgrab (the next drags act as Ctrl+Shift drags) | presenter (presenter screen on/off)
 		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
 		// | layout wheel|snake|line|grid|free | shape disc|square|none | columns N
-		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW] (veil, shadow, glow 0..1, frame width)
+		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW [ZOOM BLUR]] (fractions, but the width of the frame)
 		// | transition fly|fade|page|flip|zoom [SECONDS [X1 Y1 X2 Y2]] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide) | exportpng FOLDER [slides] [WIDTH]
 		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
 		// | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
@@ -413,6 +413,16 @@ namespace ui
 			std::unique_ptr<imgui_app::render::Target> picture;	// flip, zoom: a whole view as a texture
 			int width = 0, height = 0;				// of the picture
 		} _transition;
+		// Blurred pictures of the highlight; one per use in a frame: the draw lists keep their textures until its end
+		struct Blur
+		{
+			std::unique_ptr<imgui_app::render::Target> a, b;
+			int width = 0, height = 0, used = 0;	// `used`: frame
+		};
+		std::vector<Blur> _blurs;
+		bool blurred(const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out);
+		// The rows of a highlight, inside a form; true when something has changed
+		static bool highlight_rows(model::Highlight& h);
 		// Pace of the moves of the view during the talk
 		Curve talk_curve() const { return _editing ? Curve() : _presentation.transition_curve; }
 		// Draws what `fill` puts in a draw list of width x height into `target`

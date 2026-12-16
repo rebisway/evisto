@@ -124,7 +124,7 @@ namespace ui
 			if ((disc ? std::min(width, height) * 0.7f : width) < size.x || height < size.y * 3.0f)
 				continue;								// too small: a click on the widget starts it
 			// the place turns with the widget, the button stays level
-			const float down = (disc ? std::min(width, height) * 0.35f : height * 0.5f - size.y), angle = widget.angle * 3.14159265f / 180.0f;
+			const float down = (disc ? std::min(width, height) * 0.35f : height * 0.5f - size.y) * _renderer.highlight_zoom(_presentation, _slide, (int)i), angle = widget.angle * 3.14159265f / 180.0f;
 			const ImVec2 c = _camera.to_screen(_layout.widget_center(_slide, widget.frame));
 			const ImVec2 p(c.x - std::sin(angle) * down - bar.x * 0.5f, c.y + std::cos(angle) * down - size.y * 0.5f);
 			if (p.x < view.x || p.y < view.y || p.x + bar.x > view.x + room.x || p.y + size.y > view.y + room.y)

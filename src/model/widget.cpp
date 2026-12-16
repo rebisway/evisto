@@ -92,6 +92,21 @@ namespace model
 		return link_names[(int)kind];
 	}
 
+	void Highlight::read(const json::Value& v, const std::string& prefix)
+	{
+		auto number = [&](const char* name, float& x, float hi) { x = std::clamp((float)v.num((prefix + name).c_str(), x), 0.0f, hi); };
+		number("dim", dim, 1.0f), number("shadow", shadow, 1.0f), number("frame", frame, 200.0f), number("glow", glow, 0.5f);
+		number("zoom", zoom, max_zoom), number("blur", blur, 1.0f);
+		frame_color = color_from_text(v.str((prefix + "frame_color").c_str()), frame_color);
+		glow_color = color_from_text(v.str((prefix + "glow_color").c_str()), glow_color);
+	}
+
+	void Highlight::write(json::Value& v, const std::string& prefix) const
+	{
+		v.set(prefix + "dim", dim).set(prefix + "shadow", shadow).set(prefix + "frame", frame).set(prefix + "frame_color", color_to_text(frame_color))
+			.set(prefix + "glow", glow).set(prefix + "glow_color", color_to_text(glow_color)).set(prefix + "zoom", zoom).set(prefix + "blur", blur);
+	}
+
 	std::unique_ptr<Widget> Widget::from_json(const json::Value& value)
 	{
 		const std::string name = value.str("type");
@@ -104,6 +119,8 @@ namespace model
 			widget->frame = { (float)f.num("x"), (float)f.num("y"), (float)f.num("w", 400), (float)f.num("h", 300) };
 			widget->angle = (float)value.num("angle", 0.0);
 			widget->transition = transition_from_name(value.str("transition"), Transition::Default);
+			if (widget->own_highlight = value.get("highlight").type == json::Value::Object; widget->own_highlight)
+				widget->highlight.read(value.get("highlight"), "");
 			const std::string link = value.str("link");
 			for (int k = 0; k < (int)std::size(link_names); k++)
 				if (link == link_names[k])
@@ -155,6 +172,12 @@ namespace model
 			value.set("angle", angle);
 		if (transition != Transition::Default)
 			value.set("transition", transition_name(transition));
+		if (own_highlight)
+		{
+			json::Value own = json::Value::object();
+			highlight.write(own, "");
+			value.set("highlight", own);
+		}
 		if (link != LinkKind::None)
 		{
 			value.set("link", link_name(link));

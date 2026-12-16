@@ -183,6 +183,31 @@ namespace ui
 		return true;
 	}
 
+	bool App::highlight_rows(model::Highlight& h)
+	{
+		bool changed = false;
+		auto percent = [&](const char* key, const char* id, float& value, float speed, double hi) {
+			double v = value * 100.0;
+			w::row(TR(key));
+			if (w::number(id, v, speed, 0.0, hi, v > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
+				value = (float)v / 100.0f, changed = true;
+		};
+		percent("PROP_HIGHLIGHT_DIM", "##hl_dim", h.dim, 0.5f, 100.0);
+		percent("PROP_HIGHLIGHT_BLUR", "##hl_blur", h.blur, 0.5f, 100.0);
+		percent("PROP_HIGHLIGHT_ZOOM", "##hl_zoom", h.zoom, 0.1f, model::Highlight::max_zoom * 100.0);
+		percent("PROP_HIGHLIGHT_SHADOW", "##hl_shadow", h.shadow, 0.5f, 100.0);
+		double frame = h.frame;
+		w::row(TR("PROP_HIGHLIGHT_FRAME"));
+		if (w::number("##hl_frame", frame, 0.2f, 0.0, 200.0, frame > 0.0 ? "%.0f" : TR("PROP_NONE")))
+			h.frame = (float)frame, changed = true;
+		w::row(TR("PROP_HIGHLIGHT_FRAME_COLOR"));
+		changed |= color_edit("##hl_frame_color", h.frame_color);
+		percent("PROP_HIGHLIGHT_GLOW", "##hl_glow", h.glow, 0.2f, 50.0);
+		w::row(TR("PROP_HIGHLIGHT_GLOW_COLOR"));
+		changed |= color_edit("##hl_glow_color", h.glow_color);
+		return changed;
+	}
+
 	// Number field on a float
 	bool number(const char* id, float& value, float speed, double lo, double hi, const char* format, const char* unit)
 	{
@@ -1116,6 +1141,20 @@ namespace ui
 				touch();
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
+			if (widget->focusable)
+			{
+				w::row(TR("PROP_OWN_HIGHLIGHT"));
+				if (ImGui::Checkbox("##own_highlight", &widget->own_highlight))
+				{
+					if (widget->own_highlight)					// starts from what is seen
+						widget->highlight = _presentation.highlight;
+					touch();
+				}
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_OWN_HIGHLIGHT_TIP"));
+				if (widget->own_highlight && highlight_rows(widget->highlight))
+					touch();
+			}
 			ImGui::EndDisabled();
 			w::end_form();
 			if (split)

@@ -63,6 +63,9 @@ namespace ui
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
+		_renderer.blur = [this](const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out) {
+			return blurred(size, radius, scene, out);
+		};
 		_renderer.camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
@@ -811,7 +814,10 @@ namespace ui
 		if (widget < 0 || widget >= (int)_presentation.slides[slide].widgets.size())
 			return _camera.fit(_layout.slide_min(slide), _layout.slide_max(slide), (float)_prefs.frame_margin, 0.0f);
 		const model::Widget& w = *_presentation.slides[slide].widgets[widget];
-		return _camera.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), (float)_prefs.frame_margin, w.angle);
+		view::View v = _camera.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), (float)_prefs.frame_margin, w.angle);
+		if (!_editing)
+			v.scale /= 1.0f + _presentation.highlight_of(w).zoom;	// room for the widget to grow
+		return v;
 	}
 
 	void App::go_to(int slide, int widget)
@@ -1212,25 +1218,7 @@ namespace ui
 					begin_opening();
 			}
 			// highlight of the focused widget
-			double dim = _presentation.highlight_dim * 100.0, shadow = _presentation.highlight_shadow * 100.0, frame = _presentation.highlight_frame;
-			w::row(TR("PROP_HIGHLIGHT_DIM"));
-			if (w::number("##hl_dim", dim, 0.5f, 0.0, 100.0, dim > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
-				_presentation.highlight_dim = (float)dim / 100.0f, touch();
-			w::row(TR("PROP_HIGHLIGHT_SHADOW"));
-			if (w::number("##hl_shadow", shadow, 0.5f, 0.0, 100.0, shadow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
-				_presentation.highlight_shadow = (float)shadow / 100.0f, touch();
-			w::row(TR("PROP_HIGHLIGHT_FRAME"));
-			if (w::number("##hl_frame", frame, 0.2f, 0.0, 200.0, frame > 0.0 ? "%.0f" : TR("PROP_NONE")))
-				_presentation.highlight_frame = (float)frame, touch();
-			w::row(TR("PROP_HIGHLIGHT_FRAME_COLOR"));
-			if (color_edit("##hl_frame_color", _presentation.highlight_frame_color))
-				touch();
-			double glow = _presentation.highlight_glow * 100.0;
-			w::row(TR("PROP_HIGHLIGHT_GLOW"));
-			if (w::number("##hl_glow", glow, 0.2f, 0.0, 50.0, glow > 0.0 ? "%.0f %%" : TR("PROP_NONE")))
-				_presentation.highlight_glow = (float)glow / 100.0f, touch();
-			w::row(TR("PROP_HIGHLIGHT_GLOW_COLOR"));
-			if (color_edit("##hl_glow_color", _presentation.highlight_glow_color))
+			if (highlight_rows(_presentation.highlight))
 				touch();
 			w::end_form();
 		}
@@ -1616,11 +1604,13 @@ namespace ui
 		}
 		else if (name == "highlight" && args.size() >= 4)
 		{
-			_presentation.highlight_dim = (float)std::atof(args[1].c_str());
-			_presentation.highlight_shadow = (float)std::atof(args[2].c_str());
-			_presentation.highlight_frame = (float)std::atof(args[3].c_str());
+			_presentation.highlight.dim = (float)std::atof(args[1].c_str());
+			_presentation.highlight.shadow = (float)std::atof(args[2].c_str());
+			_presentation.highlight.frame = (float)std::atof(args[3].c_str());
 			if (args.size() > 4)
-				_presentation.highlight_glow = (float)std::atof(args[4].c_str());
+				_presentation.highlight.glow = (float)std::atof(args[4].c_str());
+			if (args.size() > 6)
+				_presentation.highlight.zoom = (float)std::atof(args[5].c_str()), _presentation.highlight.blur = (float)std::atof(args[6].c_str());
 			touch();
 		}
 		else if (name == "transition" && !arg.empty())

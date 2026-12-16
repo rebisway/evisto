@@ -46,6 +46,25 @@ namespace model
 	const char* opening_name(Opening o);
 	Opening opening_from_name(const std::string& name, Opening fallback);
 
+	// How the focused widget stands out during the talk, outside the creation mode: the rest is dimmed and blurred, the widget
+	// lifted on a card
+	struct Highlight
+	{
+		float dim = 0.5f;							// opacity of the veil over the rest, 0..1; 0 = none
+		float shadow = 0.6f;						// strength of the card and its shadow, 0..1; 0 = none
+		float frame = 0.0f;							// width of the frame, slide units; 0 = none
+		uint32_t frame_color = 0x5AA0FFFF;
+		float glow = 0.0f;							// size of the glow around the widget, fraction of the mean of its sides; 0 = none
+		uint32_t glow_color = 0xFFC84AFF;			// golden
+		float zoom = 0.0f;							// how much larger the widget becomes, 0..max_zoom; 0 = not at all
+		float blur = 0.0f;							// of the rest, 0..1; 0 = none
+		static constexpr float max_zoom = 0.5f;
+
+		// The members are called `prefix` + name; the ones absent keep their value
+		void read(const json::Value& value, const std::string& prefix);
+		void write(json::Value& value, const std::string& prefix) const;
+	};
+
 	class Widget
 	{
 	public:
@@ -64,6 +83,8 @@ namespace model
 		Rect frame{ 0.0f, 0.0f, 400.0f, 300.0f };
 		float angle = 0.0f;							// degrees, clockwise, around the centre of the frame
 		Transition transition = Transition::Default;	// to reach this widget
+		bool own_highlight = false;					// true: `highlight`, false: the one of the presentation
+		Highlight highlight;
 		LinkKind link = LinkKind::None;
 		// Url: address; File: path, relative to the folder of the presentation or absolute; Command: command line,
 		// run in the folder of the presentation
