@@ -41,6 +41,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `data` | tables and charts made from CSV files |
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
 | `interactive` | geometry, physics, fractals and two games |
+| `simulation` | a function generator with its oscilloscope, and the heating of a room, one block per slide |
 | `python-examples` | short scripts to learn from |
 
 To start your own talk, choose **File > New from a template** and replace the texts with yours:
@@ -342,6 +343,14 @@ To pay: {{quote.total:.2f}} €
 ```
 
 The text after `|` is shown until the value exists. `:.2f` keeps two decimals, `:d` rounds to a whole number and `:.1%` displays a percentage.
+
+### Chaining slides into a simulation
+
+Scripts also share live values, and even functions, through `ui.shared`. Change a setting on one slide and the next ones react.
+
+The `simulation` example has two such chains. A **function generator** feeds an **oscilloscope** with a trigger, a time base and an X-Y mode. Then a line of slides simulates a **heated room**: schedule, controller, heater, room and recorder, each with its own settings. Open the window on one slide, and watch the heater struggle on another.
+
+![Oscilloscope, block diagram, room with its window open, recorder](images/simulation.png)
 
 ### Showing a widget at the right moment
 

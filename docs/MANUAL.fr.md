@@ -41,6 +41,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `data` | des tableaux et des graphiques tirés de fichiers CSV |
 | `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
 | `interactive` | géométrie, physique, fractales et deux jeux |
+| `simulation` | un générateur de fonctions avec son oscilloscope, et le chauffage d'une pièce, un bloc par diapo |
 | `python-examples` | des scripts courts pour apprendre |
 
 Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un modèle** et remplacez les textes par les vôtres :
@@ -342,6 +343,14 @@ Bonnes réponses : {{quiz.score|pas encore}}
 ```
 
 Le texte après `|` s'affiche en attendant la valeur. `:.2f` garde deux décimales, `:d` arrondit à l'entier et `:.1%` affiche un pourcentage.
+
+### Enchaîner des diapos en une simulation
+
+Les scripts partagent aussi des valeurs en direct, et même des fonctions, grâce à `ui.shared`. Changez un réglage sur une diapo, les suivantes réagissent.
+
+L'exemple `simulation` contient deux chaînes de ce genre. Un **générateur de fonctions** alimente un **oscilloscope**, avec son déclenchement, sa base de temps et son mode X-Y. Puis une ligne de diapos simule une **pièce chauffée** : programme horaire, régulateur, radiateur, pièce et enregistreur, chacun avec ses réglages. Ouvrez la fenêtre sur une diapo et regardez le radiateur peiner sur une autre.
+
+![Oscilloscope, schéma de la boucle, pièce fenêtre ouverte, enregistreur](images/simulation.png)
 
 ### Afficher un widget au bon moment
 
