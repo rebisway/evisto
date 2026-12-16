@@ -23,6 +23,8 @@
 	"slide_numbers": false,
 	"transition": "fly",
 	"transition_duration": 0.699999988,
+	"opening": "auto",
+	"opening_duration": 3,
 	"slides": [
 		{
 			"title": "Route",

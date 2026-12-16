@@ -187,6 +187,8 @@ namespace model
 		if (p.transition == Transition::Default)
 			p.transition = Transition::Fly;
 		p.transition_duration = (float)root.num("transition_duration", p.transition_duration);
+		p.opening = opening_from_name(root.str("opening"), Opening::None);
+		p.opening_duration = std::clamp((float)root.num("opening_duration", p.opening_duration), 0.5f, 20.0f);
 		p.script_data = root.str("script_data");
 		p.styles.clear();
 		for (const json::Value& v : root.get("styles").items)
@@ -280,7 +282,8 @@ namespace model
 			.set("free_links", free_links).set("slide_numbers", slide_numbers)
 			.set("background_image", background_image).set("background_mode", background_mode_names[(int)background_mode])
 			.set("background_opacity", background_opacity)
-			.set("transition", transition_name(transition)).set("transition_duration", transition_duration);
+			.set("transition", transition_name(transition)).set("transition_duration", transition_duration)
+			.set("opening", opening_name(opening)).set("opening_duration", opening_duration);
 		// a text: every number is read back as it was
 		if (!script_data.empty())
 			root.set("script_data", script_data);

@@ -132,6 +132,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\view\renderer.cpp" />
     <ClCompile Include="src\view\textures.cpp" />
     <ClCompile Include="src\view\layout.cpp" />
+    <ClCompile Include="src\view\opening.cpp" />
     <ClCompile Include="src\view\path.cpp" />
     <ClCompile Include="src\view\polygon.cpp" />
     <ClCompile Include="src\view\connector.cpp" />
@@ -187,6 +188,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\view\renderer.h" />
     <ClInclude Include="src\view\textures.h" />
     <ClInclude Include="src\view\layout.h" />
+    <ClInclude Include="src\view\opening.h" />
     <ClInclude Include="src\view\path.h" />
     <ClInclude Include="src\view\shapes.h" />
     <ClInclude Include="src\drawing\drawing.h" />

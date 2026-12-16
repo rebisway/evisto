@@ -53,11 +53,15 @@ namespace ui
 				const float net = std::remainder(w.angle + camera_degrees, 360.0f);
 				if (std::fabs(net) > 0.5f)
 					continue;
-				const float px = w.size * scale;
-				const ImVec2 size(w.frame.w * scale, w.frame.h * scale);
+				// slide that appears: its controls grow with it
+				const float shown = i < (int)_layout.shown.size() ? _layout.shown[i] : 1.0f;
+				const float px = w.size * scale * shown;
+				const ImVec2 size(w.frame.w * scale * shown, w.frame.h * scale * shown);
 				if (px < min_script_px || size.y < px * 1.5f)
 					continue;
-				const ImVec2 c = _camera.to_screen(_layout.widget_center(i, w.frame));
+				ImVec2 c = _camera.to_screen(_layout.widget_center(i, w.frame));
+				const ImVec2 sc = _camera.to_screen(_layout.centers[i]);
+				c = ImVec2(sc.x + (c.x - sc.x) * shown, sc.y + (c.y - sc.y) * shown);
 				const ImVec2 lo(c.x - size.x * 0.5f, c.y - size.y * 0.5f), hi(lo.x + size.x, lo.y + size.y);
 				if (hi.x < vp.x || hi.y < vp.y || lo.x > vp.x + vs.x || lo.y > vp.y + vs.y)
 					continue;
@@ -91,7 +95,7 @@ namespace ui
 					ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, style.GrabRounding * f);
 					const bool faded = veiled && !(_slide == i && _widget == k);
 					const bool seen = w.visible && _presentation.slides[i].visible;
-					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - _presentation.highlight_dim * 0.8f : 1.0f) * (seen || !_editing ? 1.0f : 0.3f));
+					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - _presentation.highlight_dim * 0.8f : 1.0f) * (seen || !_editing ? 1.0f : 0.3f) * shown);
 					pyscript::set_active(keyboard && _slide == i && !_overview_shown);
 					if (!_editing && _slide == i && !_overview_shown)
 						media::sound::keep(&w);

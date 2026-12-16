@@ -92,6 +92,7 @@ add_executable(evisto
 	src/view/renderer.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp
+	src/view/opening.cpp
 	src/view/path.cpp
 	src/view/polygon.cpp
 	src/view/connector.cpp

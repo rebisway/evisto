@@ -438,7 +438,11 @@ namespace ui
 		const int slide = recorded_slide(e.a);
 		_play_call = true;
 		if (e.kind == Event::Overview)
+		{
 			overview(!at_once);
+			if (&e == &_recording.events.front())
+				begin_opening();							// played as it was while recording
+		}
 		else if (e.kind == Event::Step)
 			go_to(slide, e.b);
 		else if (e.kind == Event::View)

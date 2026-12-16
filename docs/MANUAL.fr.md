@@ -172,6 +172,29 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 
 Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de la présentation qui s'applique.
 
+### Soigner l'entrée
+
+Les premières secondes donnent le ton. Dans les propriétés de la présentation, choisissez une **Ouverture** et appuyez sur **F5** : tout l'exposé arrive à l'écran en mouvement.
+
+![Une roue qui ralentit, des diapos qui suivent leur chemin, des papiers distribués sur une table, des diapos qui tombent en place](images/openings.gif)
+
+| Ouverture | Ce que voit le public |
+|---|---|
+| **Adaptée à la mise en page** | l'effet qui va le mieux avec votre mise en page, quelle qu'elle soit |
+| **Zoom arrière** | le titre en gros plan, puis tout l'exposé à mesure que la vue recule |
+| **Un point qui grandit** | un point lointain qui devient la présentation |
+| **Tourne et ralentit** | les diapos tournent, puis s'arrêtent à leur place |
+| **Arrive par la gauche** | les diapos glissent sous le titre |
+| **Diapo après diapo** | chaque diapo apparaît à son tour |
+| **Diapos distribuées** | les diapos partent du milieu l'une après l'autre, comme des cartes |
+| **Suit le chemin** | les diapos entrent à la file et suivent leur chemin, parfait avec un chemin en S |
+| **Se déploie depuis le centre** | l'exposé s'ouvre comme une fleur |
+| **Tombe en place** | les diapos tombent du haut et rebondissent légèrement |
+| **Se rassemble de tous côtés** | les diapos accourent de tous les bords de l'écran |
+| **Survole les diapos** | un passage rapide au-dessus de chaque diapo, puis tout l'exposé |
+
+Réglez sa durée (un survol de nombreuses diapos mérite 8 à 10 secondes), et cliquez sur **Aperçu** pour la voir sans quitter le mode création. Pressé ? Appuyez sur **→** : l'ouverture laisse la place à la première diapo.
+
 ## 6. Les widgets
 
 ### Texte

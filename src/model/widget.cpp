@@ -68,6 +68,22 @@ namespace model
 		return fallback;
 	}
 
+	static const char* opening_names[] = { "none", "auto", "zoom_out", "grow", "spin", "enter", "appear", "deal",
+		"follow", "unfold", "drop", "gather", "tour" };
+
+	const char* opening_name(Opening o)
+	{
+		return opening_names[(int)o];
+	}
+
+	Opening opening_from_name(const std::string& name, Opening fallback)
+	{
+		for (int i = 0; i < (int)std::size(opening_names); i++)
+			if (name == opening_names[i])
+				return (Opening)i;
+		return fallback;
+	}
+
 	const char* link_name(LinkKind kind)
 	{
 		return link_names[(int)kind];

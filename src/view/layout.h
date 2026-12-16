@@ -38,6 +38,9 @@ namespace view
 		// link between consecutive slides, already cut at the edge of the slides when they hide it
 		std::vector<LinkPiece> links;
 		std::vector<char> hidden;					// by slide: not shown, so not under the mouse
+		std::vector<float> shown;					// opening: size and opacity of each slide (0..1); empty = all whole
+		bool crossing = false;						// opening: slides pass over each other
+		float links_shown = 1.0f;					// opening: opacity of the links
 		bool links_over_slides = false;				// discs: drawn after the slides, over the corners which mask the widgets
 
 		static Layout compute(const model::Presentation& p);

@@ -172,6 +172,29 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 
 A slide or a widget can have its own transition; otherwise it uses the one of the presentation.
 
+### Making an entrance
+
+The first seconds set the tone. In the presentation properties, choose an **Opening** and press **F5**: the whole talk comes on screen in motion.
+
+![A wheel slowing down, slides following their path, papers dealt on a table, slides falling into place](images/openings.gif)
+
+| Opening | What the audience sees |
+|---|---|
+| **Suited to the layout** | the effect that goes best with your layout, whichever it is |
+| **Zoom out** | the title in close-up, then the whole talk as the view moves back |
+| **A point that grows** | a distant point that becomes the presentation |
+| **Turns and slows down** | the slides circle, then settle into place |
+| **Comes in from the left** | the slides glide in under the title |
+| **Slides one by one** | each slide appears in turn |
+| **Slides dealt from a pile** | the slides leave the middle one after another, like cards |
+| **Follows the path** | the slides come in one behind the other and follow their path, perfect with an S path |
+| **Unfolds from the centre** | the talk opens like a flower |
+| **Falls into place** | the slides drop from the top and bounce slightly |
+| **Gathers from all sides** | the slides rush in from every edge of the screen |
+| **Flies over the slides** | a quick pass over each slide, then the whole talk |
+
+Set its duration (a flight over many slides deserves 8 to 10 seconds), and click **Preview** to see it without leaving the creation mode. In a hurry? Press **→**: the opening gives way to the first slide.
+
 ## 6. Widgets
 
 ### Text

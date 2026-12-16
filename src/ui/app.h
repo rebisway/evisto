@@ -365,6 +365,24 @@ namespace ui
 		} _transition;
 		// Draws the transition running, or the view alone; returns false when none runs
 		bool draw_transition(ImDrawList* dl);
+		// The effect that opens the presentation, played on the view of the whole talk. Any move of the view ends it: the
+		// slides then reach their places while the view goes.
+		struct OpeningState
+		{
+			model::Opening kind = model::Opening::None;	// None: none running
+			double start = -1.0, duration = 0.0;	// start < 0: begins at the next frame
+			float from = 0.0f;						// progress at `start`
+			bool holds_view = true;					// false once the view was moved
+			view::View last;						// the one it gave: another one is a move
+		} _opening;
+		void begin_opening();
+		bool opening_left() const;					// the view is no longer the one it gave
+		void end_opening();							// hurries the slides to their places
+		double opening_clock() const;				// of the playback when there is one: a pause holds the effect
+		float opening_progress() const;
+		void opening_layout();						// the slides of this frame
+		void opening_view();						// and the view, after the moves of the user
+		void rest_layout();							// puts the slides back to their places
 		// creation mode: button pressed on a widget, which is grabbed once the mouse moves past the drag threshold
 		int _pending_grab = 0, _pending_slide = -1, _pending_widget = -1;
 		// free layout, creation mode: a drag on a slide outside its widgets moves the slide

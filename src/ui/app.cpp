@@ -104,6 +104,7 @@ namespace ui
 		update_fields();
 		canvas();
 		script_windows();
+		rest_layout();									// the thumbnails and the presenter screen do not follow the opening
 		script_requests();
 		if (!_presenting)
 		{
@@ -458,7 +459,9 @@ namespace ui
 			_fit_pending = false;
 		}
 		refit(previous_size);
+		opening_layout();
 		canvas_input();
+		opening_view();
 		record_view();
 		route_connectors();
 		_camera.update(ImGui::GetTime());
@@ -704,6 +707,7 @@ namespace ui
 	{
 		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_playing && !_play_call))
 			return;
+		rest_layout();
 		record_step(slide, widget);
 		_overview_shown = false;
 		const auto& widgets = _presentation.slides[slide].widgets;
@@ -889,6 +893,7 @@ namespace ui
 				return;
 			record_step(-1, -1);
 		}
+		rest_layout();
 		_camera.move_to(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0);
 		_overview_shown = true;
 	}
@@ -1056,6 +1061,29 @@ namespace ui
 			w::row(TR("PROP_TRANSITION_DURATION"));
 			if (w::number("##transition_duration", duration, 0.01f, 0.05, 5.0, "%.2f s"))
 				_presentation.transition_duration = (float)duration, touch();
+			// opening of the presentation, played here when it changes
+			w::row(TR("PROP_OPENING"));
+			ImGui::SetItemTooltip("%s", TR("PROP_OPENING_TIP"));
+			const char* openings[] = { TR("OPENING_NONE"), TR("OPENING_AUTO"), TR("OPENING_ZOOM_OUT"), TR("OPENING_GROW"), TR("OPENING_SPIN"),
+				TR("OPENING_ENTER"), TR("OPENING_APPEAR"), TR("OPENING_DEAL"), TR("OPENING_FOLLOW"), TR("OPENING_UNFOLD"),
+				TR("OPENING_DROP"), TR("OPENING_GATHER"), TR("OPENING_TOUR") };
+			int opening = (int)_presentation.opening;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::Combo("##opening", &opening, openings, IM_ARRAYSIZE(openings), IM_ARRAYSIZE(openings)))
+			{
+				_presentation.opening = (model::Opening)opening, touch();
+				begin_opening();
+			}
+			if (_presentation.opening != model::Opening::None)
+			{
+				double seconds = _presentation.opening_duration;
+				w::row(TR("PROP_OPENING_DURATION"));
+				if (w::number("##opening_duration", seconds, 0.05f, 0.5, 20.0, "%.1f s"))
+					_presentation.opening_duration = (float)seconds, touch();
+				w::row("");
+				if (ImGui::Button(TR("BTN_OPENING_PLAY")))
+					begin_opening();
+			}
 			// highlight of the focused widget
 			double dim = _presentation.highlight_dim * 100.0, shadow = _presentation.highlight_shadow * 100.0, frame = _presentation.highlight_frame;
 			w::row(TR("PROP_HIGHLIGHT_DIM"));
@@ -1435,6 +1463,19 @@ namespace ui
 			if (args.size() > 2)
 				_presentation.transition_duration = (float)std::atof(args[2].c_str());
 			touch();
+		}
+		else if (name == "opening" && !arg.empty())
+		{
+			// opening play | KIND [SECONDS]
+			if (arg == "play")
+				begin_opening();
+			else
+			{
+				_presentation.opening = model::opening_from_name(arg, _presentation.opening);
+				if (args.size() > 2)
+					_presentation.opening_duration = (float)std::atof(args[2].c_str());
+				touch();
+			}
 		}
 		else if (name == "exportpdf" && !arg.empty())
 			export_pdf(arg, args.size() > 2 && args[2] == "slides");

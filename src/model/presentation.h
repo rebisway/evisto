@@ -92,6 +92,8 @@ namespace model
 		float background_opacity = 1.0f;			// 0..1, over the colour of the background
 		Transition transition = Transition::Fly;	// of the steps that have none of their own (never Default)
 		float transition_duration = 0.7f;			// seconds, of the fade and the page; the flight follows the preferences
+		Opening opening = Opening::None;			// played when the presentation starts
+		float opening_duration = 3.0f;				// seconds
 		std::string script_data;					// what its scripts keep (ui.data), as JSON; empty = nothing
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;

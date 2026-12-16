@@ -37,6 +37,14 @@ namespace model
 	const char* transition_name(Transition t);
 	Transition transition_from_name(const std::string& name, Transition fallback);
 
+	// How the whole talk comes on screen when the presentation starts: the one that suits the layout, the view goes back
+	// from a close-up, a point grows, the slides turn and slow down, come in from the left, appear one after another, are
+	// dealt from a pile in the middle, follow their path in a line, unfold from the centre, fall from the top, gather from
+	// all sides, or the view flies over them before it goes back
+	enum class Opening { None, Auto, ZoomOut, Grow, Spin, Enter, Appear, Deal, Follow, Unfold, Drop, Gather, Tour };
+	const char* opening_name(Opening o);
+	Opening opening_from_name(const std::string& name, Opening fallback);
+
 	class Widget
 	{
 	public:

@@ -171,6 +171,17 @@ namespace view
 		}
 	}
 
+	// Slide that appears: smaller around its centre `c`, and transparent
+	static void shrink_vertices(ImDrawList* dl, int vtx0, const ImVec2& c, float shown)
+	{
+		for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
+		{
+			ImDrawVert& v = dl->VtxBuffer[i];
+			v.pos = ImVec2(c.x + (v.pos.x - c.x) * shown, c.y + (v.pos.y - c.y) * shown);
+			v.col = (v.col & ~IM_COL32_A_MASK) | (ImU32)((v.col >> IM_COL32_A_SHIFT) * shown) << IM_COL32_A_SHIFT;
+		}
+	}
+
 	// Draws with `draw` and turns the result by `angle` around `c`. The clip rectangles of the draw list stay upright, so the
 	// geometry is drawn unclipped (beyond the clipping its own pieces do on the CPU) and then clipped by `clip`, which
 	// should hold the turned result.
@@ -224,6 +235,8 @@ namespace view
 			draw_slide(dl, cam, layout, p, i, textures, _background);
 			if (!p.slides[i].visible)
 				fade_vertices(dl, vtx0);
+			if (i < (int)layout.shown.size() && layout.shown[i] < 1.0f)
+				shrink_vertices(dl, vtx0, cam.to_screen(layout.centers[i]), layout.shown[i]);
 		}
 		if (layout.links_over_slides)
 			draw_links(dl, cam, layout, p);
@@ -285,7 +298,8 @@ namespace view
 		const float width = p.ring * cam.scale();
 		if (width < 0.5f || layout.links.empty())
 			return;
-		const ImU32 col = themed(p.ring_color, default_ring, light_ring);
+		ImU32 col = themed(p.ring_color, default_ring, light_ring);
+		col = (col & ~IM_COL32_A_MASK) | (ImU32)((col >> IM_COL32_A_SHIFT) * layout.links_shown) << IM_COL32_A_SHIFT;
 		const ImVec2 lo = cam.viewport_pos(), hi(lo.x + cam.viewport_size().x, lo.y + cam.viewport_size().y);
 		for (const LinkPiece& piece : layout.links)
 		{
@@ -348,7 +362,8 @@ namespace view
 		if (shape == model::SlideShape::None)
 			return;												// only the widgets
 		// the mask has the colour of the background: over a background image it would show, so overflows stay seen
-		if (shape == model::SlideShape::Disc && p.background_image.empty() && overflows(slide, layout.diameter))
+		// and it would hide the slides that pass behind its corners during the opening
+		if (shape == model::SlideShape::Disc && !layout.crossing && p.background_image.empty() && overflows(slide, layout.diameter))
 			mask_outside(dl, cam, center, r, background, color);
 		// edge of the slide, inside it (thinner than half a pixel: not drawn)
 		const float border = p.slide_border * cam.scale();
