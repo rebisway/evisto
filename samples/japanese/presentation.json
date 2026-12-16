@@ -1,0 +1,420 @@
+{
+	"format": 1,
+	"title": "日本の四季",
+	"language": "en_US",
+	"layout": "wheel",
+	"spacing": 1.5,
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"slide_color": "#262B38FF",
+	"title_color": "#FFFFFFFF",
+	"slide_border": 6,
+	"slide_border_color": "#465068FF",
+	"ring": 36,
+	"ring_color": "#F7B7CD60",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.6,
+	"highlight_frame": 0,
+	"highlight_frame_color": "#5AA0FFFF",
+	"slide_numbers": false,
+	"transition": "fly",
+	"transition_duration": 0.7,
+	"opening": "auto",
+	"opening_duration": 3,
+	"styles": [],
+	"slides": [
+		{
+			"title": "はじめに",
+			"notes": "スクリプトを許可してから、マウスのホイールで近づいたり離れたりしてください。",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 300,
+						"w": 1000,
+						"h": 170
+					},
+					"focus": false,
+					"markdown": "日本の四季",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 140,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 540,
+						"w": 860,
+						"h": 260
+					},
+					"focus": false,
+					"markdown": "春、夏、秋、冬。  \n季節ごとに、景色も食べ物も行事も変わります。  \n四つの季節を、順番に見ていきましょう。",
+					"font": "",
+					"size": 44,
+					"color": "#E6E9F0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 850,
+						"w": 860,
+						"h": 160
+					},
+					"focus": false,
+					"markdown": "絵はすべて **Python** で描いています。  \n夏の夜空をクリックすると、花火が上がります。",
+					"font": "",
+					"size": 36,
+					"color": "#AEB6C6FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "春",
+			"notes": "桜前線は南から北へ進みます。",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 80,
+						"y": 50,
+						"w": 200,
+						"h": 190
+					},
+					"focus": false,
+					"markdown": "春",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 150,
+					"color": "#F7B7CDFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 290,
+						"y": 150,
+						"w": 400,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "はる　三月〜五月",
+					"font": "",
+					"size": 46,
+					"color": "#AEB6C6FF",
+					"align": "left"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 80,
+						"y": 270,
+						"w": 1040,
+						"h": 560
+					},
+					"code": "# Cherry petals: each one falls at its own pace and swings from side to side\nimport math\nimport random\n\nrandom.seed(4)\n# start x, start y, speed, phase\npetals = [(random.uniform(-10, 10), random.uniform(0, 12), random.uniform(0.6, 1.4), random.uniform(0, 6.3)) for _ in range(45)]\n\ndef draw(ui):\n    t = ui.time()\n    ui.begin_canvas((-9, 9), (-5, 5), equal=False, background=\"#2A3350\")\n    ui.circle((6, 3), 1.1, fill=\"#FFF3D0\", color=\"#FFF3D0\")\n    # the trunk, a branch and the blossom\n    ui.polyline([(-7, -5), (-6.6, -2), (-5.6, 0), (-3, 1.6), (0, 2.2)], \"#5B4038\", 16)\n    ui.polyline([(-6.6, -2), (-7.6, 1), (-7.2, 3)], \"#5B4038\", 10)\n    for x, y, r in [(-7.2, 3, 1.5), (-5.4, 2.4, 1.6), (-3.4, 2.8, 1.5), (-1.2, 2.9, 1.2), (0.4, 2.4, 0.9)]:\n        ui.circle((x, y), r, fill=\"#F7B7CDE0\", color=\"#F7B7CD00\")\n    for x, y, speed, phase in petals:\n        py = 5 - (y + t * speed) % 11\n        px = x + 0.6 * math.sin(t * 1.5 + phase)\n        a = t + phase\n        # an ellipse seen more or less from the side\n        c, s, flat = math.cos(a), math.sin(a), 0.4 + 0.5 * abs(math.cos(a * 0.7))\n        shape = [(px + 0.22 * (math.cos(k) * c - flat * math.sin(k) * s), py + 0.22 * (math.cos(k) * s + flat * math.sin(k) * c)) for k in [i * 0.785 for i in range(8)]]\n        ui.polygon(shape, fill=\"#FFD3E0\", color=\"#FFD3E000\")\n    ui.end_canvas()\n",
+					"size": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 865,
+						"w": 1000,
+						"h": 280
+					},
+					"focus": false,
+					"markdown": "- **花見**：桜の木の下でお弁当を食べます。\n- **入学式**：四月に新しい年度が始まります。\n- 旬の味：たけのこ、いちご、桜餅",
+					"font": "",
+					"size": 40,
+					"color": "#E6E9F0FF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "夏",
+			"notes": "夜空をクリックすると、花火がもう一つ上がります。",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 80,
+						"y": 50,
+						"w": 200,
+						"h": 190
+					},
+					"focus": false,
+					"markdown": "夏",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 150,
+					"color": "#6CB8FFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 290,
+						"y": 150,
+						"w": 400,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "なつ　六月〜八月",
+					"font": "",
+					"size": 46,
+					"color": "#AEB6C6FF",
+					"align": "left"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 80,
+						"y": 270,
+						"w": 1040,
+						"h": 560
+					},
+					"code": "# Fireworks: a rocket goes up, then its sparks fly out and fall. A click starts one more.\nimport math\nimport random\n\nCOLORS = [\"#FF6B6B\", \"#FFD166\", \"#6FE3A5\", \"#6CB8FF\", \"#E39CFF\"]\nshells = []                             # (start time, x, height, color, number of sparks)\nfollowing = 0.0\nheld = False                            # the button of the mouse, at the previous frame\n\ndef launch(t, x):\n    shells.append((t, x, random.uniform(0.5, 3.2), random.choice(COLORS), random.choice([24, 32, 40])))\n\ndef draw(ui):\n    global following, held\n    t = ui.time()\n    if t >= following:\n        launch(t, random.uniform(-6.5, 6.5))\n        following = t + random.uniform(0.7, 1.5)\n    ui.begin_canvas((-9, 9), (-5, 5), equal=False, background=\"#0D1226\", mouse=True)\n    mouse = ui.mouse()\n    down = bool(mouse and mouse[2])\n    if down and not held:\n        launch(t, mouse[0])\n    held = down\n    for shell in shells[:]:\n        start, x, top, color, count = shell\n        age = t - start\n        if age < 1:\n            # it slows down on its way up\n            ui.dot((x, -5 + (top + 5) * (1 - (1 - age) ** 2)), \"#FFE9B0\", 5)\n        elif age < 3.2:\n            a = age - 1\n            alpha = f\"{int(255 * (1 - a / 2.2)):02X}\"\n            for ring in (1.0, 0.6):\n                for k in range(count):\n                    d = 2.6 * ring * (1 - math.exp(-2.2 * a))\n                    angle = 2 * math.pi * k / count\n                    ui.dot((x + d * math.cos(angle), top + d * math.sin(angle) - 0.35 * a * a), color + alpha, 5)\n        else:\n            shells.remove(shell)\n    # the hills and the river bank\n    ui.polygon([(-9, -5), (-9, -3.6), (-5, -3.1), (-1, -3.9), (3, -3.2), (9, -3.8), (9, -5)], fill=\"#05070F\", color=\"#05070F\")\n    ui.end_canvas()\n",
+					"size": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 865,
+						"w": 1000,
+						"h": 280
+					},
+					"focus": false,
+					"markdown": "- **梅雨**：六月から七月にかけて、雨の日が続きます。\n- **花火大会**：浴衣を着て、川や海のそばで見ます。\n- 旬の味：すいか、かき氷、うなぎ",
+					"font": "",
+					"size": 40,
+					"color": "#E6E9F0FF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "秋",
+			"notes": "紅葉は北から南へ進みます。",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 80,
+						"y": 50,
+						"w": 200,
+						"h": 190
+					},
+					"focus": false,
+					"markdown": "秋",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 150,
+					"color": "#F29E4CFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 290,
+						"y": 150,
+						"w": 400,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "あき　九月〜十一月",
+					"font": "",
+					"size": 46,
+					"color": "#AEB6C6FF",
+					"align": "left"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 80,
+						"y": 270,
+						"w": 1040,
+						"h": 560
+					},
+					"code": "# The harvest moon behind the susuki grass, with the maple leaves carried by the wind\nimport math\nimport random\n\nrandom.seed(9)\nleaves = [(random.uniform(0, 20), random.uniform(-4, 5), random.uniform(0.8, 1.8), random.uniform(0, 6.3), random.choice([\"#E4572E\", \"#F29E4C\", \"#C8323C\"])) for _ in range(22)]\ngrass = [(random.uniform(-9, 9), random.uniform(2, 4.2), random.uniform(0, 6.3)) for _ in range(40)]\n\ndef maple(x, y, size, angle):\n    \"\"\"Outline of a leaf with five points\"\"\"\n    points = []\n    for k in range(10):\n        r = size if k % 2 == 0 else size * 0.45\n        a = angle + math.pi * k / 5\n        points.append((x + r * math.cos(a), y + r * math.sin(a)))\n    return points\n\ndef draw(ui):\n    t = ui.time()\n    ui.begin_canvas((-9, 9), (-5, 5), equal=False, background=\"#1C1B33\")\n    ui.circle((3.5, 1.2), 2.5, fill=\"#FFE7A3\", color=\"#FFE7A3\")\n    for x, height, phase in grass:\n        # the top of the blade leans with the wind, its foot stays still\n        lean = 0.5 + 0.35 * math.sin(t * 1.3 + phase + x * 0.3)\n        blade = [(x + lean * (k / 8) ** 2, -5 + height * k / 8) for k in range(9)]\n        ui.polyline(blade, \"#8C7A4A\", 3)\n        ui.polyline(blade[5:], \"#E8DDB5\", 8)\n    for x, y, speed, phase, color in leaves:\n        px = (x + t * speed) % 20 - 10\n        ui.polygon(maple(px, y + 0.5 * math.sin(t + phase), 0.42, t * 0.8 + phase), fill=color, color=color)\n    ui.end_canvas()\n",
+					"size": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 865,
+						"w": 1000,
+						"h": 280
+					},
+					"focus": false,
+					"markdown": "- **月見**：すすきと団子を飾って、満月を眺めます。\n- **紅葉狩り**：赤や黄色に染まった山を歩きます。\n- 旬の味：さんま、栗、新米",
+					"font": "",
+					"size": 40,
+					"color": "#E6E9F0FF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "冬",
+			"notes": "近くの雪は大きく、速く降ります。",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 80,
+						"y": 50,
+						"w": 200,
+						"h": 190
+					},
+					"focus": false,
+					"markdown": "冬",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 150,
+					"color": "#DCE8FAFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 290,
+						"y": 150,
+						"w": 400,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "ふゆ　十二月〜二月",
+					"font": "",
+					"size": 46,
+					"color": "#AEB6C6FF",
+					"align": "left"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 80,
+						"y": 270,
+						"w": 1040,
+						"h": 560
+					},
+					"code": "# Mount Fuji under the snow: the near flakes are larger and fall faster than the far ones\nimport math\nimport random\n\nrandom.seed(2)\n# x, y, depth: 0 far, 1 near\nflakes = [(random.uniform(-9, 9), random.uniform(0, 10), random.random()) for _ in range(130)]\n\ndef draw(ui):\n    t = ui.time()\n    ui.begin_canvas((-9, 9), (-5, 5), equal=False, background=\"#33435F\")\n    ui.polygon([(-8, -3.4), (-1.1, 3.2), (1.1, 3.2), (8, -3.4)], fill=\"#5F7596\", color=\"#5F7596\")\n    # the white cap, with a ragged edge\n    ui.polygon([(-3.1, 1.3), (-1.1, 3.2), (1.1, 3.2), (3.1, 1.3), (2.2, 1.6), (1.5, 0.7), (0.7, 1.5), (0, 0.6), (-0.8, 1.5), (-1.6, 0.7), (-2.2, 1.6)], fill=\"#F4F7FC\", color=\"#F4F7FC\")\n    ui.polygon([(-9, -5), (-9, -3.2), (-4, -3.6), (1, -3.2), (9, -3.5), (9, -5)], fill=\"#E3EAF4\", color=\"#E3EAF4\")\n    for x, y, depth in flakes:\n        py = 5 - (y + t * (0.5 + depth)) % 10\n        px = x + 0.3 * math.sin(t + y)\n        ui.dot((px, py), \"#FFFFFF\", 2 + 4 * depth)\n    ui.end_canvas()\n",
+					"size": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 865,
+						"w": 1000,
+						"h": 280
+					},
+					"focus": false,
+					"markdown": "- **大晦日**：そばを食べて、除夜の鐘を聞きます。\n- **初詣**：新しい年の幸せを祈ります。\n- 旬の味：鍋料理、みかん、おせち料理",
+					"font": "",
+					"size": 40,
+					"color": "#E6E9F0FF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "東京の気候",
+			"notes": "気温と降水量を切り替えてください。雨が多いのは、梅雨よりも秋です。",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 60,
+						"w": 1080,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "東京の気候",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 80,
+						"y": 220,
+						"w": 1040,
+						"h": 760
+					},
+					"code": "# Monthly averages in Tokyo, 1991 to 2020\nMONTHS = list(range(1, 13))\nTEMPERATURE = [5.4, 6.1, 9.4, 14.3, 18.8, 21.9, 25.7, 26.9, 23.3, 18.0, 12.5, 7.7]\nRAIN = [59.7, 56.5, 116.0, 133.7, 139.7, 167.8, 156.2, 154.7, 224.9, 234.8, 96.3, 57.9]\nshown = 0\n\ndef draw(ui):\n    global shown\n    shown = ui.radio(\"##shown\", shown, [\"気温（℃）\", \"降水量（mm）\"], inline=True)\n    values, color = (TEMPERATURE, \"#FF9F5A\") if shown == 0 else (RAIN, \"#5AA0FF\")\n    if ui.begin_chart(\"東京の平年値\", height=0.6, x_label=\"月\", legend=False):\n        ui.bars(\"値\", values, MONTHS, color=color)\n        ui.end_chart()\n    high = max(range(12), key=lambda i: values[i])\n    low = min(range(12), key=lambda i: values[i])\n    ui.text(f\"最高：{MONTHS[high]}月  {values[high]:.1f}      最低：{MONTHS[low]}月  {values[low]:.1f}\")\n",
+					"size": 32
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 80,
+						"y": 1040,
+						"w": 1040,
+						"h": 60
+					},
+					"focus": false,
+					"markdown": "出典：気象庁、1991〜2020年の平均",
+					"font": "",
+					"size": 30,
+					"color": "#AEB6C6FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "読み方クイズ",
+			"notes": "答えを選んでから「次へ」を押します。",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 60,
+						"w": 1080,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "読み方クイズ",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 190,
+						"w": 1080,
+						"h": 60
+					},
+					"focus": false,
+					"markdown": "この漢字は、どう読みますか。",
+					"font": "",
+					"size": 38,
+					"color": "#AEB6C6FF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 200,
+						"y": 310,
+						"w": 800,
+						"h": 760
+					},
+					"code": "# Reading quiz: three choices per word, the score is kept until \"もう一度\"\nimport random\n\nWORDS = [(\"桜\", \"さくら\"), (\"花火\", \"はなび\"), (\"紅葉\", \"もみじ\"), (\"雪\", \"ゆき\"), (\"梅雨\", \"つゆ\"), (\"月見\", \"つきみ\"), (\"風鈴\", \"ふうりん\"), (\"初詣\", \"はつもうで\")]\norder, index, score, choices, answer = [], 0, 0, [], None\n\ndef ask():\n    \"\"\"Three readings, the right one among them\"\"\"\n    global choices, answer\n    right = order[index][1]\n    others = [r for _, r in WORDS if r != right]\n    choices = random.sample(others, 2) + [right]\n    random.shuffle(choices)\n    answer = None\n\ndef start():\n    global order, index, score\n    order, index, score = random.sample(WORDS, len(WORDS)), 0, 0\n    ask()\n\nstart()\n\ndef big(ui, text, size, color=\"#FFFFFF\"):\n    \"\"\"A text larger than ui.text writes it\"\"\"\n    ui.begin_canvas((-5, 5), (-2, 2), height=0.36)\n    ui.label(text, (0, 0), color, size)\n    ui.end_canvas()\n\ndef draw(ui):\n    global index, score, answer\n    if index >= len(order):\n        big(ui, f\"{len(order)}問中 {score}問 正解！\", 2, \"#FFC84A\")\n        if ui.button(\"もう一度\"):\n            start()\n        return\n    word, right = order[index]\n    ui.text(f\"第{index + 1}問\", color=\"#AEB6C6\")\n    big(ui, word, 4.5)\n    for i, choice in enumerate(choices):\n        if i:\n            ui.same_line()\n        if ui.button(choice) and answer is None:\n            answer = choice\n            score += choice == right\n    if answer is not None:\n        good = answer == right\n        ui.text(\"正解！\" if good else f\"残念… 答えは「{right}」\", color=\"#6FCF97\" if good else \"#F2785C\")\n        if ui.button(\"次へ\"):\n            index += 1\n            if index < len(order):\n                ask()\n",
+					"size": 40
+				}
+			]
+		}
+	]
+}

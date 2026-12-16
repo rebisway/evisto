@@ -6,6 +6,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <fstream>
+#include <iterator>
+#include <map>
 
 namespace platform = imgui_app::platform;
 
@@ -27,6 +30,46 @@ namespace view
 		return platform::combine(platform::combine(platform::executable_folder(), "fonts"), name);
 	}
 
+	// Fonts of the system for Chinese, Japanese and Korean, in the order of their use
+	static std::vector<std::string> asian_fonts(bool bold)
+	{
+#if defined(_WIN32)
+		const std::string dir = "C:/Windows/Fonts/";
+		return bold ? std::vector<std::string>{ dir + "YuGothB.ttc", dir + "msyhbd.ttc", dir + "malgunbd.ttf" }
+			: std::vector<std::string>{ dir + "YuGothR.ttc", dir + "msyh.ttc", dir + "malgun.ttf" };
+#elif defined(__APPLE__)
+		return { "/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc", "/System/Library/Fonts/AppleSDGothicNeo.ttc" };
+#else
+		std::vector<std::string> out;
+		const std::string file = bold ? "NotoSansCJK-Bold.ttc" : "NotoSansCJK-Regular.ttc";
+		for (const char* dir : { "/usr/share/fonts/opentype/noto/", "/usr/share/fonts/truetype/noto/", "/usr/share/fonts/noto-cjk/", "/usr/share/fonts/google-noto-cjk/" })
+			out.push_back(dir + file);
+		return out;
+#endif
+	}
+
+	// Gives a font the Asian characters it lacks. The files are large: each is read once and shared by the fonts
+	static void merge_asian(ImFont* font, bool bold)
+	{
+		static std::map<std::string, std::string> files;
+		for (const std::string& path : asian_fonts(bold))
+		{
+			const auto [it, added] = files.try_emplace(path);
+			if (added)
+			{
+				std::ifstream in(path, std::ios::binary);
+				it->second.assign(std::istreambuf_iterator<char>(in), {});
+			}
+			if (it->second.empty())
+				continue;
+			ImFontConfig merge;
+			merge.MergeMode = true;
+			merge.DstFont = font;
+			merge.FontDataOwnedByAtlas = false;
+			ImGui::GetIO().Fonts->AddFontFromMemoryTTF(it->second.data(), (int)it->second.size(), 32.0f, &merge);
+		}
+	}
+
 	ImFont* FontCache::get(const std::string& name, const model::Presentation& p, ImFont* fallback)
 	{
 		if (name.empty())
@@ -39,6 +82,8 @@ namespace view
 			// the dynamic atlas of ImGui 1.92 accepts fonts at any time; the size only matters to legacy calls
 			if (!path.empty() && platform::exists(path))
 				font = ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(), 32.0f);
+			if (font)
+				merge_asian(font, name.find("Bold") != std::string::npos || name.find("bd.") != std::string::npos);
 			if (!font)
 				Logger::error("cannot load the font " + name);
 			it = _fonts.insert({ path, font }).first;

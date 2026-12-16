@@ -102,6 +102,7 @@ All of them are in the **Help > Examples** menu.
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
 | [`simulation`](samples/simulation) | a function generator wired to an oscilloscope, and a heated room simulated block by block |
+| [`japanese`](samples/japanese) | the four seasons of Japan, in Japanese, with animated drawings and a reading quiz |
 | [`python-examples`](samples/python-examples) | eleven short scripts to learn from |
 
 ## Documentation

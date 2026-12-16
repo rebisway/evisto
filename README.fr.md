@@ -85,7 +85,7 @@ Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF, des images
 
 ## Exemples
 
-Ils sont tous dans le menu **Aide > Exemples**, en anglais.
+Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contraire.
 
 | Exemple | Ce qu'il montre |
 | --- | --- |
@@ -102,6 +102,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
 | [`simulation`](samples/simulation) | un générateur de fonctions relié à un oscilloscope, et une pièce chauffée simulée bloc par bloc |
+| [`japanese`](samples/japanese) | les quatre saisons du Japon, en japonais, avec des dessins animés et un quiz de lecture |
 | [`python-examples`](samples/python-examples) | onze scripts courts pour apprendre |
 
 ## Documentation
