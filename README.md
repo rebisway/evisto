@@ -64,6 +64,12 @@ Put a few lines of **Python** in a slide and it comes to life: the audience move
 
 Answers are saved with the presentation, and results can fill in the texts of other slides. Evisto shows you the scripts you receive and runs them once you agree.
 
+## Work with an assistant
+
+Ask your AI assistant for slides and watch them appear: Evisto speaks **MCP**, the Model Context Protocol. The assistant creates, corrects and shows your slides, and keeps a dashboard up to date while you present it. You allow it in the preferences, and you can undo everything it does.
+
+![A dashboard turns red, then goes back to normal](docs/images/dashboard.gif)
+
 ## Share
 
 Send a single `.evo` file with everything inside, or export a PDF. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
@@ -89,6 +95,7 @@ All of them are in the **Help > Examples** menu.
 | [`trip`](samples/trip) | a trip planned on a table: map, itinerary, budget, checklist |
 | [`shapes`](samples/shapes) | shapes, connectors, freehand drawing, SVG and DXF |
 | [`data`](samples/data) | tables and charts made from CSV files |
+| [`dashboard`](samples/dashboard) | a control room whose figures and colours change in real time |
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
 | [`python-examples`](samples/python-examples) | eleven short scripts to learn from |

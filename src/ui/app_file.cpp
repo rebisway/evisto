@@ -169,6 +169,8 @@ namespace ui
 		_links_trusted = _trust_choice = false;
 		pyscript::forget_all();
 		pyscript::set_data(_presentation.script_data);
+		_shared_start.clear();
+		_unreviewed.clear();
 		_scripts_used = false;
 		_step_key = nullptr;
 		// scripts known by their hash run at once; the others wait for the review

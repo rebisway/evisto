@@ -1,0 +1,127 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "remote/tools.h"
+
+namespace remote
+{
+	const char* instructions()
+	{
+		return R"(Evisto is a presentation program: slides laid out on a plane (wheel, S path, line, grid, free), over which a camera flies. These tools act on the window the user has open, and the user sees each change; each one can be undone.
+Before creating slides, call get_guide (topic "format"). Before writing a Python script, topic "scripts". To keep a dashboard up to date, topic "live".
+Slides and widgets are numbered from 1. Look at what you made with screenshot and correct it: texts that overflow, overlaps, poor contrast.
+Python scripts you write only run once the user has reviewed and allowed them in Evisto: tell them so.)";
+	}
+
+	const char* tools()
+	{
+		return R"JSON([
+{"name":"get_guide","description":"How to write slides for Evisto. Topics: format (layouts, widgets and their JSON, design advice), scripts (Python in slides), live (dashboards updated in real time).","inputSchema":{"type":"object","properties":{"topic":{"type":"string","enum":["format","scripts","live"]}}},"annotations":{"readOnlyHint":true}},
+{"name":"get_presentation","description":"The open presentation: file, settings, what is on screen, and the list of its slides with their widgets. Call it first: the user may have changed things.","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"get_slide","description":"The whole JSON of a slide, with its widgets.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1}},"required":["slide"]},"annotations":{"readOnlyHint":true}},
+{"name":"new_presentation","description":"Starts a new presentation, optionally with all its slides at once. Refused while the open one has unsaved changes. Give `path` to save it at once, which is needed before add_file.","inputSchema":{"type":"object","properties":{"title":{"type":"string"},"path":{"type":"string","description":"Absolute path of the .evo file to create"},"template":{"type":"string","description":"Name of a template to start from: grid, ideas, lesson, meeting, pitch, project, quiz, report, sections, swot, talk, timeline"},"settings":{"type":"object","description":"Settings of the presentation, see get_guide"},"slides":{"type":"array","items":{"type":"object"},"description":"Slides, see get_guide; they replace those of the template"}}}},
+{"name":"open_presentation","description":"Opens a .evo file or a folder. Refused while the open presentation has unsaved changes.","inputSchema":{"type":"object","properties":{"path":{"type":"string","description":"Absolute path"}},"required":["path"]}},
+{"name":"save_presentation","description":"Saves the open presentation, in its file or in a new one. An existing file is never replaced by another presentation.","inputSchema":{"type":"object","properties":{"path":{"type":"string","description":"Absolute path of a .evo file; needed when the presentation was never saved"}}}},
+{"name":"set_presentation","description":"Changes settings of the presentation: title, layout, colours, transition, opening... Only the ones given change.","inputSchema":{"type":"object","properties":{"settings":{"type":"object","description":"See get_guide"}},"required":["settings"]}},
+{"name":"add_slides","description":"Adds slides, at the end or at a position.","inputSchema":{"type":"object","properties":{"slides":{"type":"array","items":{"type":"object"},"description":"Slides with their title, notes and widgets, see get_guide"},"position":{"type":"integer","minimum":1,"description":"Number the first one takes"}},"required":["slides"]}},
+{"name":"update_slide","description":"Changes a slide: only the members given change (title, notes, transition, visible...). When `widgets` is given, it replaces all the widgets.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"changes":{"type":"object"}},"required":["slide","changes"]}},
+{"name":"delete_slide","description":"Deletes a slide.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1}},"required":["slide"]},"annotations":{"destructiveHint":true}},
+{"name":"move_slide","description":"Moves a slide to another place in the order.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"position":{"type":"integer","minimum":1}},"required":["slide","position"]}},
+{"name":"add_widgets","description":"Adds widgets to a slide, on top of the others or at a position in the order of the talk.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"widgets":{"type":"array","items":{"type":"object"},"description":"See get_guide"},"position":{"type":"integer","minimum":1}},"required":["slide","widgets"]}},
+{"name":"update_widget","description":"Changes a widget: only the members given change. null removes an optional member.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"widget":{"type":"integer","minimum":1},"changes":{"type":"object"}},"required":["slide","widget","changes"]}},
+{"name":"delete_widget","description":"Deletes a widget.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"widget":{"type":"integer","minimum":1}},"required":["slide","widget"]},"annotations":{"destructiveHint":true}},
+{"name":"add_file","description":"Puts a file into the presentation, for the widgets image, drawing, media and data: a copy of a file of the computer (`path`), or a text you write (`name` and `text`: .csv, .tsv, .svg). Returns the value of `file` for the widget. With `replace`, a file written before changes in place and the charts that show it follow. The presentation must have been saved once.","inputSchema":{"type":"object","properties":{"path":{"type":"string","description":"Absolute path"},"name":{"type":"string","description":"Such as sales.csv"},"text":{"type":"string"},"replace":{"type":"boolean"}}}},
+{"name":"set_data","description":"Gives values to the presentation in real time: the {{name}} of the texts, the conditions visible_if and the scripts follow at once, without changing the slides. Values are numbers, texts, booleans, lists or objects; null removes one. By default they last until the presentation is closed; with `saved`, they are saved with it.","inputSchema":{"type":"object","properties":{"values":{"type":"object"},"saved":{"type":"boolean"}},"required":["values"]}},
+{"name":"get_data","description":"The values known by the presentation: those set by set_data, and what the user typed in its forms.","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"show","description":"Moves the view of the window: to a slide, to a widget of it, to the whole talk, or to the next or previous step.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"widget":{"type":"integer","minimum":1},"to":{"type":"string","enum":["overview","next","previous"]}}}},
+{"name":"present","description":"start: the presentation full screen from the beginning. stop: back to the window. play: the talk recorded by the user plays by itself.","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["start","stop","play"]}},"required":["action"]}},
+{"name":"screenshot","description":"An image. With `slide`, that slide alone as in the talk (the controls drawn by Python scripts are left out). Without it, the window as the user sees it, scripts included.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":0,"description":"0 = the whole talk"},"widget":{"type":"integer","minimum":1}}},"annotations":{"readOnlyHint":true}},
+{"name":"undo","description":"Undoes the last change, whoever made it.","inputSchema":{"type":"object","properties":{}}}
+])JSON";
+	}
+
+	static const char* const format_guide = R"(# Slides for Evisto
+
+A presentation has settings and slides. A slide is a square of 1200 x 1200 units (setting slide_diameter), origin at the top left corner, y down. Widgets are placed in it by their frame. Colours are "#RRGGBB" or "#RRGGBBAA".
+
+## Settings (all optional)
+- title: shown over the whole talk. language: of the texts, "en_US", "fr"...
+- layout: wheel (default), snake (an S path), line (timeline), grid, free (each slide has x, y: its centre in the plane). columns: slides per row of snake and grid, 0 = automatic. spacing: distance between slides, 1.25 = a quarter of a slide between them.
+- slide_shape: disc (default), square, none. A disc hides its corners: keep what matters within 600 of the centre. Use square for dense slides, charts and dashboards.
+- slide_color, title_color, slide_border (width), slide_border_color, ring (width of the link between slides, 0 = none), ring_color.
+- transition: fly, fade, page. opening: none, auto, zoom_out, grow, spin, enter, appear, deal, follow, unfold, drop, gather, tour. opening_duration: seconds.
+- styles: [{"name","size","color","align","font"}], used by texts through "style".
+
+## Slide
+{"title": "...", "notes": "what to say, shown to the speaker only", "widgets": [...]}
+Optional: transition, visible (false = kept in reserve), x and y (layout free). The title is NOT drawn on the slide: add a text widget for it. In the talk, each widget is a step in the order of the list; put "focus": false on titles and decorations so that the arrows skip them.
+
+## Widgets
+Common: "type", "frame": {"x","y","w","h"}. Optional: angle (degrees), transition, focus, visible_if, tooltip, id (a number, for connectors), link ("url", "file" or "command") with target.
+- text: markdown, size (48 = body, 88 = title, 34 = note), color, align (left, center, right), style. Markdown has headings (#), **bold**, *italic*, lists, tables, quotes, rules. A text is cut at the bottom of its frame: allow about size * 1.4 per line, and size * 0.55 per character in width.
+- shape: shape (rectangle, ellipse, line, arrow, double_arrow, triangle, diamond, parallelogram, trapezoid, regular_polygon, star, cross, block_arrow, block_double_arrow, chevron, bubble, cloud, heart, cylinder, brace, connector), fill, stroke, stroke_width, radius (rounded corners), dash (solid, dashed, dotted), text, text_size, text_color, sides, ratio.
+  connector: "from": {"id": 1}, "to": {"id": 2} join the widgets with these ids; route (straight, elbow, curve), head_start and head_end (none, triangle, stealth, open, circle, diamond, bar).
+- code: code, language (python, cpp, javascript, sql...), size.
+- image: file. drawing: file (SVG or DXF), tint, background. media: file (video or sound), autoplay, loop, volume.
+- data: file (CSV), view (table, line, area, bars, scatter, pie), x_column (from 0), series [{"column": 1, "color": "#5AA0FF"}], title, x_title, y_title, size (of the texts), legend, grid, values, stacked, markers, color (of the texts), background, range [min, max].
+- script: code (Python), size. See the topic "scripts".
+Files come from add_file and look like "assets/sales.csv".
+
+## Values in texts
+{{name}} in a text or in the text of a shape shows a value given by set_data or by a script: {{total:.2f}}, {{rate:.1%}}, {{quote.total}}, {{name|shown when missing}}. "visible_if": "cpu >= 90", "name", "!name" or "city == Paris" shows a widget only then.
+
+## Advice
+- One idea per slide, few words, large texts (40 or more), and margins of 80 units. Speak through the notes.
+- The default slides are dark (#2A2E38): light texts, one or two accent colours.
+- Send several slides at once, then look at each one with screenshot, and at the whole with slide 0.
+
+## Example
+{"title": "Results", "notes": "Thank the sales team.", "widgets": [
+ {"type": "text", "frame": {"x": 80, "y": 70, "w": 1040, "h": 130}, "markdown": "**Sales are up 18%**", "size": 80, "align": "center", "focus": false},
+ {"type": "data", "frame": {"x": 80, "y": 240, "w": 1040, "h": 640}, "file": "assets/sales.csv", "view": "bars", "x_column": 0, "series": [{"column": 1, "color": "#5AA0FF"}], "size": 34},
+ {"type": "shape", "frame": {"x": 250, "y": 940, "w": 700, "h": 150}, "shape": "rectangle", "radius": 30, "fill": "#FFC84A", "stroke_width": 0, "text": "Best quarter ever", "text_size": 54, "text_color": "#23262E"}
+]}
+)";
+
+	static const char* const scripts_guide = R"(# Python scripts in slides
+
+Use a script only for what the widgets cannot do: controls, simulations, games, forms. The user must review and allow it before it runs. A widget {"type": "script", "frame": {...}, "size": 36, "code": "..."} defines draw(ui), called about 60 times a second while the slide is on screen:
+
+import math
+speed = 1.0                      # kept from one frame to the next
+
+def draw(ui):
+    global speed
+    speed = ui.slider("Speed", speed, 0.1, 3.0)
+    if ui.button("Reset"):
+        speed = 1.0
+    ui.text(f"Angle {math.sin(ui.time() * speed):.2f}", color="#FFC84A")
+
+Nothing is created in advance: each function draws at once, below the previous item, and returns the new value. Labels are unique in a script ("##name" shows nothing). Keep draw light. Only the standard library is certain to be there.
+
+- Layout: text(text, color=None), same_line(), separator(), spacing(), begin_columns([2, 1]), next_column(), end_columns()
+- Controls: button(label), checkbox(label, value), slider(label, value, low, high), combo(label, index, items), radio(label, index, items, inline=False), input(label, text), progress(fraction, text=None), number(label, value, low=None, high=None, step=None, format="%.2f"), date(label, "2026-01-15"), text_area(label, text, lines=4), table(label, columns, rows, edit=False, new_row=None, widths=None)
+- Data: ui.data is a dictionary saved with the presentation, ui.shared one that lasts until it is closed. Both are common to all the scripts and fill the {{name}} of the texts. set_data writes to ui.shared, or to ui.data with saved. Read them with .get(name, default).
+- Charts: plot(ys, xs=None, color=None, height=0.5); or if begin_chart(title=None, height=0.5, x_label=None, y_label=None, legend=True, x_range=None, y_range=None): then line(label, ys, xs=None, color=None, width=2, markers=False), scatter(label, ys, xs=None), bars(label, values, positions=None), shade(label, ys, xs=None), and end_chart() inside the if; pie(labels, values, title=None, height=0.5)
+- Canvas: begin_canvas((x0, x1), (y0, y1), height=None, grid=False, axes=False, background=None, mouse=False) ... end_canvas(), with points (x, y), y up: segment(a, b, color, width), arrow(a, b, color), polyline(points, color, width, closed=False), polygon(points, fill, color), circle(center, radius, color, width, fill=None), arc(center, radius, start, end, color), dot(p, color, size, label), label(text, p, color, size), point(label, p) which the user drags and which returns its new place, mouse() which returns (x, y, pressed) or None
+- Time, keys, moves: time() and dt() in seconds, key("space"), key_down("left"), goto(slide), next(), previous(), overview()
+- Sounds: beep(frequency, duration), tune("C4 E4:0.5 G4:2"), sound("assets/bell.wav")
+)";
+
+	static const char* const live_guide = R"(# Dashboards updated in real time
+
+1. Build the slide once: square shape, texts and shapes with {{name}}, coloured by conditions. For a light that turns red, put two shapes at the same place, one with "visible_if": "cpu < 90", the other with "visible_if": "cpu >= 90". Give each {{name}} a text for when it is missing: {{cpu|--}}.
+2. Update the values with set_data: {"values": {"cpu": 93, "state": "Disk almost full"}}. The slide does not change, nothing enters the undo history, and an object works too: {{server.cpu}}.
+3. For a chart, write a CSV with add_file (name, text, replace: true): the data widget that shows it follows.
+4. Draw attention with show (the slide of the alert), then go back with show to "overview".
+5. Check with screenshot without `slide`.
+
+You only act when you are called. For measures that change every few seconds, propose a small program of the user's that runs, as often as needed:
+  evisto --set cpu=93 "state=Disk almost full"
+It gives the values to the open window exactly as set_data does. Then read them with get_data to comment, summarise or reorganise the dashboard.
+)";
+
+	std::string guide(const std::string& topic)
+	{
+		return topic == "format" ? format_guide : topic == "scripts" ? scripts_guide : topic == "live" ? live_guide : "";
+	}
+}

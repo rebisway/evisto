@@ -1,0 +1,362 @@
+{
+	"format": 1,
+	"title": "Control room",
+	"language": "en_US",
+	"layout": "line",
+	"columns": 0,
+	"spacing": 1.25,
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#23262EFF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 6,
+	"slide_border_color": "#3A4050FF",
+	"ring": 0,
+	"ring_color": "#454B5AFF",
+	"highlight_dim": 0.300000012,
+	"highlight_shadow": 0.600000024,
+	"highlight_frame": 0,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"free_links": false,
+	"slide_numbers": false,
+	"background_image": "",
+	"background_mode": "fill",
+	"background_opacity": 1,
+	"transition": "fly",
+	"transition_duration": 0.699999988,
+	"opening": "gather",
+	"opening_duration": 3,
+	"script_data": "{\"cpu\":42,\"memory\":61,\"disk\":55,\"response\":180,\"visits\":4210,\"note\":\"All systems normal\"}",
+	"styles": [
+		{
+			"name": "Title",
+			"font": "",
+			"size": 88,
+			"color": "#FFFFFFFF",
+			"align": "center"
+		},
+		{
+			"name": "Body",
+			"font": "",
+			"size": 48,
+			"color": "#FFFFFFFF",
+			"align": "left"
+		},
+		{
+			"name": "Note",
+			"font": "",
+			"size": 34,
+			"color": "#AAB0BCFF",
+			"align": "center"
+		}
+	],
+	"slides": [
+		{
+			"title": "Servers",
+			"notes": "Green: all is well. Red: the value is over its limit.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 80, "y": 60, "w": 1040, "h": 110},
+					"focus": false,
+					"markdown": "**Servers**",
+					"font": "",
+					"size": 72,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 80, "y": 210, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "cpu >= 90",
+					"shape": "rectangle",
+					"fill": "#A83A3AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 80, "y": 210, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "cpu < 90",
+					"shape": "rectangle",
+					"fill": "#2F5D46FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 240, "w": 420, "h": 70},
+					"focus": false,
+					"markdown": "Processor",
+					"font": "",
+					"size": 44,
+					"color": "#DDE3EAFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 330, "w": 420, "h": 180},
+					"markdown": "**{{cpu|--}}** %",
+					"font": "",
+					"size": 120,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 620, "y": 210, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "memory >= 85",
+					"shape": "rectangle",
+					"fill": "#A83A3AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 620, "y": 210, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "memory < 85",
+					"shape": "rectangle",
+					"fill": "#2F5D46FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 660, "y": 240, "w": 420, "h": 70},
+					"focus": false,
+					"markdown": "Memory",
+					"font": "",
+					"size": 44,
+					"color": "#DDE3EAFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 660, "y": 330, "w": 420, "h": 180},
+					"markdown": "**{{memory|--}}** %",
+					"font": "",
+					"size": 120,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 80, "y": 590, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "disk >= 80",
+					"shape": "rectangle",
+					"fill": "#A83A3AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 80, "y": 590, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "disk < 80",
+					"shape": "rectangle",
+					"fill": "#2F5D46FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 620, "w": 420, "h": 70},
+					"focus": false,
+					"markdown": "Disk",
+					"font": "",
+					"size": 44,
+					"color": "#DDE3EAFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 710, "w": 420, "h": 180},
+					"markdown": "**{{disk|--}}** %",
+					"font": "",
+					"size": 120,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 620, "y": 590, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "response >= 500",
+					"shape": "rectangle",
+					"fill": "#A83A3AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 620, "y": 590, "w": 500, "h": 340},
+					"focus": false,
+					"visible_if": "response < 500",
+					"shape": "rectangle",
+					"fill": "#2F5D46FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 660, "y": 620, "w": 420, "h": 70},
+					"focus": false,
+					"markdown": "Response",
+					"font": "",
+					"size": 44,
+					"color": "#DDE3EAFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 660, "y": 710, "w": 420, "h": 180},
+					"markdown": "**{{response|--}}** ms",
+					"font": "",
+					"size": 120,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 80, "y": 970, "w": 1040, "h": 150},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#323844FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 28,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 120, "y": 1005, "w": 960, "h": 90},
+					"markdown": "{{note|Waiting for news}}",
+					"font": "",
+					"size": 44,
+					"color": "#FFC84AFF",
+					"align": "left"
+				}
+			]
+		},
+		{
+			"title": "Visits",
+			"notes": "The chart follows its CSV file.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 80, "y": 60, "w": 1040, "h": 110},
+					"focus": false,
+					"markdown": "**Visits per hour**",
+					"font": "",
+					"size": 72,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "data",
+					"frame": {"x": 80, "y": 210, "w": 1040, "h": 740},
+					"file": "assets/visits.csv",
+					"header": -1,
+					"units_row": -1,
+					"day_first": -1,
+					"columns": [],
+					"view": "area",
+					"x_column": 0,
+					"series": [
+						{"column": 1, "color": "#5AA0FFFF"}
+					],
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"grid": true,
+					"legend": false,
+					"markers": false,
+					"values": false,
+					"stacked": false
+				},
+				{
+					"type": "text",
+					"frame": {"x": 80, "y": 990, "w": 1040, "h": 110},
+					"markdown": "**{{visits|--}}** visits today",
+					"font": "",
+					"size": 60,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "How to",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 80, "y": 60, "w": 1040, "h": 110},
+					"focus": false,
+					"markdown": "**Make it yours**",
+					"font": "",
+					"size": 72,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 80, "y": 210, "w": 1040, "h": 760},
+					"markdown": "- The tiles show values by name, in double braces\n- A condition chooses their colour: `cpu >= 90`\n- The chart reads `visits.csv`\n\nIn the preferences, tick **Let an assistant drive Evisto**. Your assistant keeps the values up to date, or a program of yours does:",
+					"font": "",
+					"size": 46,
+					"color": "#EBEBF0FF",
+					"align": "left"
+				},
+				{
+					"type": "code",
+					"frame": {"x": 80, "y": 820, "w": 1040, "h": 250},
+					"code": "evisto --set cpu=93 memory=61\nevisto --set \"note=Backup finished\"",
+					"language": "bash",
+					"size": 46
+				}
+			]
+		}
+	]
+}

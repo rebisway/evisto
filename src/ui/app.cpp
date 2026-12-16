@@ -96,6 +96,7 @@ namespace ui
 			request(Pending::Quit);
 		}
 
+		remote_frame();
 		playback();
 		shortcuts();
 		version_tick();
@@ -166,7 +167,9 @@ namespace ui
 			commit();
 		}
 		update_title();
+		remote_capture();
 	}
+
 
 	// ---- Interface ----
 
@@ -279,7 +282,7 @@ namespace ui
 		return found;
 	}
 
-	static const std::vector<std::string>& template_folders()
+	const std::vector<std::string>& template_folders()
 	{
 		static const std::vector<std::string> found = delivered_folders("templates");
 		return found;
@@ -579,8 +582,10 @@ namespace ui
 			if (pressed(ImGuiKey_DownArrow, false))
 				change_level(-1);
 			// remote controls send Page Down / Page Up
-			if (pressed(ImGuiKey_RightArrow) || pressed(ImGuiKey_PageDown) || pressed(ImGuiKey_Space))
+			if (pressed(ImGuiKey_RightArrow) || pressed(ImGuiKey_PageDown))
 				step(1);
+			if (pressed(ImGuiKey_Space))
+				next_slide();
 			if (pressed(ImGuiKey_LeftArrow) || pressed(ImGuiKey_PageUp))
 				step(-1);
 		}
@@ -794,6 +799,15 @@ namespace ui
 		int slide, widget;
 		if (neighbour(dir, slide, widget))
 			go_to(slide, widget);
+	}
+
+	void App::next_slide()
+	{
+		if (_playing)
+			return step(1);
+		for (int i = _slide + 1; i < (int)_presentation.slides.size(); i++)
+			if (!_presentation.slides[i].hidden)
+				return go_to(i, -1);
 	}
 
 	void App::change_level(int dir)
@@ -1216,6 +1230,8 @@ namespace ui
 		_scripts_allowed = _scripts_trusted = true;	// its scripts are the user's
 		pyscript::forget_all();
 		pyscript::set_data("");
+		_shared_start.clear();
+		_unreviewed.clear();
 		_scripts_used = false;
 		_step_key = nullptr;
 		_recording = model::Recording();

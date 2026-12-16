@@ -69,8 +69,10 @@ namespace ui
 		// keys of the presenter: the same steps as in the main window
 		if (!ImGui::GetIO().WantTextInput)
 		{
-			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown) || ImGui::IsKeyPressed(ImGuiKey_Space))
+			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown))
 				step(1);
+			if (ImGui::IsKeyPressed(ImGuiKey_Space))
+				next_slide();
 			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_PageUp))
 				step(-1);
 			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))

@@ -34,6 +34,7 @@ namespace ui
 		bool show_toolbar = true;
 		bool welcome_done = false;					// the window of the first start was answered
 		bool reopen_last = true;					// the last presentation opens at start, when none is given
+		bool remote_control = false;				// an assistant or another program of the user may drive the window (remote/)
 		bool check_updates = true;					// at start, the latest release is asked to the page of the project
 		bool log_docked = true;					// the log: a panel along the bottom of the window, or a free window
 		float log_height = 220.0f;				// of the docked panel, pixels

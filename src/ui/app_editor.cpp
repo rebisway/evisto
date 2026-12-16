@@ -1616,5 +1616,6 @@ namespace ui
 			_slide = _widget = -1;
 		else if (_slide >= 0 && _widget >= (int)_presentation.slides[_slide].widgets.size())
 			_widget = -1;
+		hold_unreviewed_scripts();
 	}
 }

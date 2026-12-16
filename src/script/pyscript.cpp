@@ -29,6 +29,8 @@ namespace pyscript
 	void forget_all() {}
 	void clear() {}
 	void set_data(const std::string&) {}
+	void set_shared(const std::string&) {}
+	bool set_values(const std::string&, bool) { return false; }
 	bool data_changed(std::string&, bool) { return false; }
 	bool take_move(Move&) { return false; }
 	bool values(std::string&, std::string&) { return false; }
@@ -723,6 +725,7 @@ namespace pyscript
 
 	// ui.data, saved with the presentation, and ui.shared, for the session: dictionaries common to its scripts
 	static std::string g_data;					// ui.data as it was read last
+	static std::string g_shared;				// ui.shared at the start
 	static bool g_data_new = true;				// the dictionaries are made again before the next script
 	static double g_data_time = 0.0;
 
@@ -956,20 +959,25 @@ def record(fn, arg, limit):
 		return r;
 	}
 
-	// Creates ui.data from the JSON kept in the presentation, and an empty ui.shared
+	// Dictionary of a JSON object; empty when the text is not one
+	static PyObject* dictionary(const std::string& json)
+	{
+		PyObject* text = json.empty() ? nullptr : PyUnicode_FromString(json.c_str());
+		PyObject* d = text ? json_call("loads", text) : nullptr;
+		Py_XDECREF(text);
+		PyErr_Clear();
+		if (d && PyDict_Check(d))
+			return d;
+		Py_XDECREF(d);
+		return PyDict_New();
+	}
+
+	// Creates ui.data from the JSON kept in the presentation, and ui.shared from what was given before
 	static void make_data()
 	{
 		g_data_new = false;
-		PyObject* text = g_data.empty() ? nullptr : PyUnicode_FromString(g_data.c_str());
-		PyObject* data = text ? json_call("loads", text) : nullptr;
-		Py_XDECREF(text);
-		PyErr_Clear();
-		if (!data || !PyDict_Check(data))
-		{
-			Py_XDECREF(data);
-			data = PyDict_New();
-		}
-		PyObject* shared = PyDict_New();
+		PyObject* data = dictionary(g_data);
+		PyObject* shared = dictionary(g_shared);
 		PyObject_SetAttrString(g_ui, "data", data);
 		PyObject_SetAttrString(g_ui, "shared", shared);
 		Py_XDECREF(data);
@@ -980,6 +988,39 @@ def record(fn, arg, limit):
 	{
 		g_data = json;
 		g_data_new = true;
+	}
+
+	void set_shared(const std::string& json)
+	{
+		g_shared = json;
+	}
+
+	bool set_values(const std::string& json, bool saved)
+	{
+		if (!g_ui || g_data_new)
+			return false;
+		PyObject* given = dictionary(json);
+		PyObject* d = PyObject_GetAttrString(g_ui, saved ? "data" : "shared");
+		PyObject* shared = PyObject_GetAttrString(g_ui, "shared");
+		PyObject* const nothing = none();				// Py_None itself cannot be imported from a library loaded on first use
+		PyObject *key, *value;
+		Py_ssize_t at = 0;
+		while (d && PyDict_Check(d) && PyDict_Next(given, &at, &key, &value))
+		{
+			if (value != nothing)
+				PyDict_SetItem(d, key, value);
+			else if (PyDict_GetItem(d, key))
+				PyDict_DelItem(d, key);
+			// the texts look in ui.shared first: an older value there would hide this one
+			if (saved && shared && PyDict_Check(shared) && PyDict_GetItem(shared, key))
+				PyDict_DelItem(shared, key);
+		}
+		Py_XDECREF(nothing);
+		Py_XDECREF(shared);
+		Py_XDECREF(d);
+		Py_DECREF(given);
+		PyErr_Clear();
+		return true;
 	}
 
 	bool data_changed(std::string& json, bool now)

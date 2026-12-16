@@ -84,6 +84,10 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_path.cpp" />
     <ClCompile Include="src\ui\app_present.cpp" />
     <ClCompile Include="src\ui\app_record.cpp" />
+    <ClCompile Include="src\ui\app_remote.cpp" />
+    <ClCompile Include="src\remote\channel.cpp" />
+    <ClCompile Include="src\remote\mcp.cpp" />
+    <ClCompile Include="src\remote\tools.cpp" />
     <ClCompile Include="src\ui\app_about.cpp" />
     <ClCompile Include="src\ui\app_links.cpp" />
     <ClCompile Include="src\ui\app_tools.cpp" />
@@ -188,6 +192,9 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\view\renderer.h" />
     <ClInclude Include="src\view\textures.h" />
     <ClInclude Include="src\view\layout.h" />
+    <ClInclude Include="src\remote\channel.h" />
+    <ClInclude Include="src\remote\mcp.h" />
+    <ClInclude Include="src\remote\tools.h" />
     <ClInclude Include="src\view\opening.h" />
     <ClInclude Include="src\view\path.h" />
     <ClInclude Include="src\view\shapes.h" />

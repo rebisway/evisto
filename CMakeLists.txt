@@ -52,6 +52,10 @@ add_executable(evisto
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
 	src/ui/app_record.cpp
+	src/ui/app_remote.cpp
+	src/remote/channel.cpp
+	src/remote/mcp.cpp
+	src/remote/tools.cpp
 	src/ui/app_about.cpp
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp

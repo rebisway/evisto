@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/preferences.h"
+#include "remote/mcp.h"
 #include "common/i18n.h"
 #include "common/json.h"
 #include "imgui_app_platform.h"
@@ -38,6 +39,7 @@ namespace ui
 		welcome_done = root.flag("welcome_done", welcome_done);
 		reopen_last = root.flag("reopen_last", reopen_last);
 		check_updates = root.flag("check_updates", check_updates);
+		remote_control = root.flag("remote_control", remote_control);
 		log_docked = root.flag("log_docked", log_docked);
 		log_height = (float)root.num("log_height", log_height);
 		widget_docked = root.flag("widget_docked", widget_docked);
@@ -77,7 +79,7 @@ namespace ui
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
-			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
 		json::Value sources = json::Value::array();
@@ -228,6 +230,16 @@ namespace ui
 				if (ImGui::Button(TR("BTN_RESTORE_RULES")))
 					prefs.grammar_ignored.clear(), changed = true;
 				ImGui::EndDisabled();
+				w::row(TR("PREF_REMOTE"));
+				changed |= ImGui::Checkbox("##remote", &prefs.remote_control);
+				tip("PREF_REMOTE_TIP");
+				if (prefs.remote_control)
+				{
+					ImGui::SameLine();
+					if (ImGui::Button(TR("BTN_REMOTE_COPY")))
+						ImGui::SetClipboardText(remote::client_settings().c_str());
+					tip("BTN_REMOTE_COPY_TIP");
+				}
 				// scripts allowed for good, each one revoked by its button
 				w::row(TR("PREF_TRUSTED_SCRIPTS"));
 				if (prefs.trusted_scripts.empty())

@@ -59,6 +59,14 @@ namespace json
 		{
 			const std::string& s;
 			size_t p = 0;
+			int depth = 0;
+			static constexpr int max_depth = 200;				// a hostile text must not exhaust the stack
+			struct Level
+			{
+				int& depth;
+				explicit Level(int& d) : depth(d) { depth++; }
+				~Level() { depth--; }
+			};
 			explicit Parser(const std::string& text) : s(text) {}
 
 			void skip() { while (p < s.size() && (s[p] == ' ' || s[p] == '\t' || s[p] == '\n' || s[p] == '\r')) p++; }
@@ -74,7 +82,7 @@ namespace json
 			unsigned int hex4()
 			{
 				unsigned int c = (unsigned int)std::strtoul(s.substr(p, 4).c_str(), nullptr, 16);
-				p += 4;
+				p = std::min(p + 4, s.size());					// a text cut in the middle
 				return c;
 			}
 
@@ -123,8 +131,9 @@ namespace json
 
 			bool value(Value& v)
 			{
+				const Level level(depth);
 				skip();
-				if (p >= s.size())
+				if (p >= s.size() || depth > max_depth)
 					return false;
 				const char c = s[p];
 				if (c == '"')
@@ -174,7 +183,7 @@ namespace json
 				if (s.compare(p, 4, "null") == 0) { v.type = Value::Null; p += 4; return true; }
 				char* end = nullptr;
 				v.number = std::strtod(s.c_str() + p, &end);
-				if (end == s.c_str() + p)
+				if (end == s.c_str() + p || !std::isfinite(v.number))
 					return false;
 				v.type = Value::Number;
 				v.integer = s.find_first_of(".eE", p) >= (size_t)(end - s.c_str());
@@ -188,6 +197,16 @@ namespace json
 	{
 		detail::Parser parser(text);
 		return parser.value(out);
+	}
+
+	// Same, when nothing may follow the value
+	inline bool parse_all(const std::string& text, Value& out)
+	{
+		detail::Parser parser(text);
+		if (!parser.value(out))
+			return false;
+		parser.skip();
+		return parser.p >= text.size();
 	}
 
 	// Text of a JSON string (with the quotes) for a UTF-8 text

@@ -64,6 +64,12 @@ Quelques lignes de **Python** dans une diapo, et elle prend vie : le public boug
 
 Les réponses sont enregistrées avec la présentation, et les résultats peuvent remplir les textes d'autres diapos. Evisto vous montre les scripts que vous recevez et les lance une fois que vous êtes d'accord.
 
+## Travailler avec un assistant
+
+Demandez des diapos à votre assistant IA et regardez-les apparaître : Evisto parle **MCP**, le Model Context Protocol. L'assistant crée, corrige et montre vos diapos, et tient un tableau de bord à jour pendant que vous le présentez. C'est vous qui l'y autorisez dans les préférences, et vous pouvez annuler tout ce qu'il fait.
+
+![Un tableau de bord passe au rouge, puis revient à la normale](docs/images/dashboard.gif)
+
 ## Partager
 
 Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF. L'interface existe en trois thèmes et sept langues : français, anglais, allemand, espagnol, italien, néerlandais et portugais du Brésil.
@@ -89,6 +95,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 | [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
 | [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |
 | [`data`](samples/data) | des tableaux et des graphiques tirés de fichiers CSV |
+| [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en direct |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
 | [`python-examples`](samples/python-examples) | onze scripts courts pour apprendre |

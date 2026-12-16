@@ -13,6 +13,7 @@
 #include "model/presentation.h"
 #include "model/recording.h"
 #include "model/fields.h"
+#include "remote/channel.h"
 #include "media/sound.h"
 #include "ui/preferences.h"
 #include "script/pyscript.h"
@@ -25,6 +26,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -87,6 +89,7 @@ namespace ui
 		// During the presentation mode, the pointer goes away when the mouse rests
 		void hide_pointer();
 		// Closer (1, up arrow): from the overview to the current slide, then to its last seen widget, or its first one; back (-1, down arrow)
+		void next_slide();							// whole, skipping the widgets left on this one
 		void change_level(int dir);
 		// The position one step away from the current one; false at the ends
 		bool neighbour(int dir, int& slide, int& widget) const;
@@ -521,6 +524,30 @@ namespace ui
 		void recorder_overlay();
 		void recorder_window();
 		bool _show_recorder = false;
+
+		// Remote control (app_remote.cpp): requests of an assistant or of another program, one at a frame
+		remote::Server _remote;
+		double _remote_retry = 0.0;
+		struct RemoteShot
+		{
+			bool wanted = false, asked = false;		// waits for the view to stop, then for the end of a frame
+			int frames = 4;							// drawn before, so that what has just changed is seen
+			double limit = 0.0;
+			std::vector<uint8_t> pixels;
+			int width = 0, height = 0;
+		} _shot;
+		std::string _shared_start;					// ui.shared as given from outside before any script runs, as JSON
+		std::set<std::string> _unreviewed;			// codes of the scripts written from outside, until the user allows them
+		void remote_frame();
+		void remote_answer(const std::string& text, bool error, const std::string& image = "");
+		bool remote_shot();
+		void remote_capture();
+		void remote_apply(const json::Value& root);
+		std::string remote_tool(const std::string& tool, const json::Value& arguments);
+		std::string remote_file(const json::Value& arguments);
+		std::string remote_data(const json::Value& values, bool saved);
+		std::vector<std::string> script_codes() const;
+		void hold_unreviewed_scripts();
 		size_t _step_edited = 0;
 		double _step_seconds = -1.0;				// new duration of that step; negative = none
 		// Reads a CSV file and proposes tables and charts (app_data.cpp)

@@ -165,7 +165,7 @@ namespace ui
 			{
 				// before any script runs: the values saved with the presentation
 				if (!pyscript::values(data, shared))
-					data = _presentation.script_data;
+					data = _presentation.script_data, shared = _shared_start;
 				_fields.set(data, shared);
 			}
 		}
@@ -372,6 +372,8 @@ namespace ui
 			if (ImGui::Button(TR("BTN_ALLOW_SCRIPTS")))
 			{
 				_scripts_allowed = true;
+				for (const std::string& code : script_codes())
+					_unreviewed.erase(code);
 				Logger::warning("Scripts allowed for " + document());
 				if (_trust_scripts_choice)
 				{

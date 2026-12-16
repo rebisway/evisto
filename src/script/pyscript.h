@@ -30,6 +30,11 @@ namespace pyscript
 
 	// ui.data of the presentation just opened, as JSON, before its scripts run; ui.shared starts empty
 	void set_data(const std::string& json);
+	// ui.shared when the first script runs, as JSON; empty = nothing
+	void set_shared(const std::string& json);
+	// Gives the members of a JSON object to ui.data (`saved`) or ui.shared while the scripts run; null removes one. False
+	// before the first script runs: set_data() and set_shared() are then to be used.
+	bool set_values(const std::string& json, bool saved);
 	// True with the new JSON when a script changed ui.data; looked at twice a second, or now
 	bool data_changed(std::string& json, bool now);
 

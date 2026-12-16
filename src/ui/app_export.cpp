@@ -130,6 +130,22 @@ namespace ui
 		_export.reset();
 	}
 
+	bool read_window(std::vector<uint8_t>& rgba, int& width, int& height)
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		width = (int)(io.DisplaySize.x * io.DisplayFramebufferScale.x), height = (int)(io.DisplaySize.y * io.DisplayFramebufferScale.y);
+		if (width <= 0 || height <= 0 || !gl::f.load())
+			return false;
+		const size_t row = (size_t)width * 4;
+		std::vector<uint8_t> up(row * height);
+		gl::f.ReadPixels(0, 0, width, height, gl::RGBA, gl::UNSIGNED_BYTE, up.data());
+		// OpenGL rows start at the bottom
+		rgba.resize(up.size());
+		for (int y = 0; y < height; y++)
+			std::copy(up.data() + row * (height - 1 - y), up.data() + row * (height - y), rgba.data() + row * y);
+		return true;
+	}
+
 	bool App::render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba)
 	{
 		if (!gl::f.load())
@@ -168,7 +184,12 @@ namespace ui
 		data.DisplayPos = ImVec2(0.0f, 0.0f);
 		data.DisplaySize = ImVec2((float)width, (float)height);
 		data.FramebufferScale = ImVec2(1.0f, 1.0f);
-		data.Textures = &ImGui::GetPlatformIO().Textures;	// glyphs baked for this page are uploaded first
+		// glyphs baked for this page are uploaded first; when they made the atlas grow, its new texture is not in the list of
+		// ImGui before the end of the frame
+		ImVector<ImTextureData*> textures = ImGui::GetPlatformIO().Textures;
+		if (!textures.contains(ImGui::GetIO().Fonts->TexData))
+			textures.push_back(ImGui::GetIO().Fonts->TexData);
+		data.Textures = &textures;
 		data.AddDrawList(&dl);
 
 		// drawn into a texture of the size of the page, then read back

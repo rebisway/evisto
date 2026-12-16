@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Start: log, preferences, language, window. Usage: evisto [--script FILE] [FILE.evo | FOLDER]
+// Without a window: evisto --mcp (server for an assistant), evisto --set NAME=VALUE... (values for the open presentation)
 
 #include "analysis/pygrammar.h"
 #include "script/pyhost.h"
@@ -9,6 +10,7 @@
 #include "common/logger.h"
 #include "imgui_app.h"
 #include "imgui_app_platform.h"
+#include "remote/mcp.h"
 #include "ui/app.h"
 
 namespace platform = imgui_app::platform;
@@ -52,6 +54,11 @@ int main(int argc, char** argv)
 	if (!pointers.empty())
 		argc = (int)pointers.size(), argv = pointers.data();
 #endif
+	// before the log starts: it belongs to the window
+	if (argc > 1 && std::string(argv[1]) == "--mcp")
+		return remote::serve_mcp();
+	if (argc > 1 && std::string(argv[1]) == "--set")
+		return remote::set_values(std::vector<std::string>(argv + 2, argv + argc));
 	const std::string data = platform::data_folder("Evisto");
 	Logger::start(platform::combine(data, "log.txt"));
 

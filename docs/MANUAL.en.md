@@ -24,6 +24,7 @@ This manual follows the way you work: present, create, then bring your slides to
 12. [Sharing and exporting](#12-sharing-and-exporting)
 13. [Themes and preferences](#13-themes-and-preferences)
 14. [Keyboard and mouse](#14-keyboard-and-mouse)
+15. [Working with an assistant](#15-working-with-an-assistant)
 
 ## 1. Getting started
 
@@ -71,6 +72,8 @@ To start your own talk, choose **File > New from a template** and replace the te
 Press **F5** to present full screen from the beginning, or **Shift+F5** to start where you are. **Escape** brings you back to the window.
 
 The arrow keys do most of the work. **→** moves to the next step: a slide, then each of its widgets in turn, then the next slide. **←** goes back. A remote control works the same way.
+
+In a hurry? **Space** goes straight to the next slide.
 
 At any moment you can step back and show the audience where they are:
 
@@ -386,6 +389,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Slide click threshold** | the size from which a click aims at a widget rather than the whole slide |
 | **Margin around the framing** | the space left around what you zoom in on |
 | **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
+| **Let an assistant drive Evisto** | see [Working with an assistant](#15-working-with-an-assistant) |
 | **Play recordings in a loop** | starts the talk again at its end |
 | **Show the pointer of recordings** | shows the moves of the mouse during the playback |
 | **Alignment guides** | turns the guides on or off |
@@ -403,7 +407,8 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 
 | Key | Action |
 |---|---|
-| **→**, **Space**, **Page Down** | next step |
+| **→**, **Page Down** | next step |
+| **Space** | next slide |
 | **←**, **Page Up** | previous step |
 | **↑** / **↓** | closer / further back |
 | **Home**, **C** | whole talk |
@@ -444,3 +449,54 @@ When a script uses the arrows or the space bar, for example in a game, **Page Up
 | **Ctrl+H** | history |
 | **Ctrl+L** | log |
 | **Ctrl+,** | preferences |
+
+## 15. Working with an assistant
+
+Ask your AI assistant for slides, and watch them appear in Evisto. Any assistant that speaks **MCP**, the Model Context Protocol, can do it.
+
+### Connecting it
+
+1. In the preferences (**Ctrl+,**), tick **Let an assistant drive Evisto**.
+2. Click **Copy the settings**, and paste them into the MCP settings of your assistant.
+3. Restart the assistant, then ask: *"Make a five-slide presentation about the water cycle in Evisto."*
+
+The text copied looks like this, with the folder of your own copy of Evisto:
+
+```json
+{
+  "mcpServers": {
+    "evisto": {
+      "command": "C:/Evisto/evisto.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+### What you can ask
+
+| Ask for... | For example |
+|---|---|
+| a presentation | *"Turn this report into ten slides, with speaker notes."* |
+| a change | *"Make slide 3 lighter, and put the figures in a chart."* |
+| a check | *"Look at every slide and fix the texts that overflow."* |
+| a move | *"Show the slide about the budget."* |
+| a live dashboard | *"Keep the server figures up to date, and show me the alert if there is one."* |
+
+You stay in charge: each change is a step you can undo with **Ctrl+Z**, locked slides stay as they are, and a presentation with unsaved changes is never replaced. The Python scripts an assistant writes wait until you have read and allowed them.
+
+### A dashboard that updates itself
+
+![A dashboard turns red, then goes back to normal](images/dashboard.gif)
+
+A text such as `{{cpu}}` shows a value by its name, and the **Shown if** condition of a widget, such as `cpu >= 90`, makes an alert appear. Your assistant can change these values at any time: the slide follows at once, even full screen.
+
+Your own programs can too, with a single command:
+
+```
+evisto --set cpu=93 memory=61 "note=Backup finished"
+```
+
+Give the full path of `evisto.exe` if its folder is not in your `PATH`. Run the command from a scheduled task or a script, as often as you like. The values last until the presentation is closed.
+
+Open the `dashboard` example from the **Help** menu to try it.

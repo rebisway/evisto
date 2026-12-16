@@ -24,6 +24,7 @@ Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie 
 12. [Partager et exporter](#12-partager-et-exporter)
 13. [Thèmes et préférences](#13-thèmes-et-préférences)
 14. [Clavier et souris](#14-clavier-et-souris)
+15. [Travailler avec un assistant](#15-travailler-avec-un-assistant)
 
 ## 1. Bien démarrer
 
@@ -71,6 +72,8 @@ Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un mo
 Appuyez sur **F5** pour présenter en plein écran depuis le début, ou sur **Maj+F5** pour partir de l'endroit où vous êtes. **Échap** vous ramène à la fenêtre.
 
 Les flèches font l'essentiel du travail. **→** passe à l'étape suivante : une diapo, puis chacun de ses widgets, puis la diapo d'après. **←** revient en arrière. Une télécommande fonctionne de la même façon.
+
+Vous êtes pressé ? **Espace** passe directement à la diapo suivante.
 
 À tout moment, vous pouvez prendre du recul et montrer au public où il en est :
 
@@ -386,6 +389,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Seuil de clic sur une diapo** | la taille à partir de laquelle un clic vise un widget plutôt que la diapo entière |
 | **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
 | **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
+| **Laisser un assistant piloter Evisto** | voir [Travailler avec un assistant](#15-travailler-avec-un-assistant) |
 | **Rejouer les enregistrements en boucle** | recommence l'exposé à la fin |
 | **Montrer le pointeur des enregistrements** | affiche les mouvements de la souris pendant la lecture |
 | **Guides d'alignement** | active ou désactive les guides |
@@ -403,7 +407,8 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 
 | Touche | Action |
 |---|---|
-| **→**, **Espace**, **Page suivante** | étape suivante |
+| **→**, **Page suivante** | étape suivante |
+| **Espace** | diapo suivante |
 | **←**, **Page précédente** | étape précédente |
 | **↑** / **↓** | se rapprocher / prendre du recul |
 | **Origine**, **C** | tout l'exposé |
@@ -444,3 +449,54 @@ Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemp
 | **Ctrl+H** | historique |
 | **Ctrl+L** | journal |
 | **Ctrl+,** | préférences |
+
+## 15. Travailler avec un assistant
+
+Demandez des diapos à votre assistant IA, et regardez-les apparaître dans Evisto. Tous les assistants compatibles avec **MCP** (Model Context Protocol) savent le faire.
+
+### Le connecter
+
+1. Dans les préférences (**Ctrl+,**), cochez **Laisser un assistant piloter Evisto**.
+2. Cliquez sur **Copier la configuration**, puis collez-la dans les réglages MCP de votre assistant.
+3. Redémarrez l'assistant et demandez : *« Fais une présentation de cinq diapos sur le cycle de l'eau dans Evisto. »*
+
+Le texte copié ressemble à ceci, avec le dossier de votre propre copie d'Evisto :
+
+```json
+{
+  "mcpServers": {
+    "evisto": {
+      "command": "C:/Evisto/evisto.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+### Ce que vous pouvez demander
+
+| Pour obtenir... | Par exemple |
+|---|---|
+| une présentation | *« Transforme ce rapport en dix diapos, avec des notes pour l'orateur. »* |
+| une modification | *« Allège la diapo 3 et mets les chiffres dans un graphique. »* |
+| une vérification | *« Regarde toutes les diapos et corrige les textes qui débordent. »* |
+| un déplacement | *« Montre la diapo du budget. »* |
+| un tableau de bord en direct | *« Tiens à jour les chiffres des serveurs, et montre-moi l'alerte s'il y en a une. »* |
+
+Vous gardez la main : chaque modification s'annule avec **Ctrl+Z**, les diapos verrouillées ne bougent pas, et une présentation non enregistrée n'est jamais remplacée. Les scripts Python écrits par l'assistant attendent que vous les ayez lus et autorisés.
+
+### Un tableau de bord qui se met à jour
+
+![Un tableau de bord passe au rouge, puis revient à la normale](images/dashboard.gif)
+
+Un texte comme `{{cpu}}` affiche une valeur par son nom, et la condition **Visible si** d'un widget, comme `cpu >= 90`, fait apparaître une alerte. Votre assistant peut changer ces valeurs à tout moment : la diapo suit aussitôt, même en plein écran.
+
+Vos propres programmes le peuvent aussi, en une seule commande :
+
+```
+evisto --set cpu=93 memory=61 "note=Sauvegarde terminée"
+```
+
+Indiquez le chemin complet de `evisto.exe` si son dossier n'est pas dans votre `PATH`. Lancez la commande depuis une tâche planifiée ou un script, aussi souvent que vous le souhaitez. Les valeurs durent jusqu'à la fermeture de la présentation.
+
+Pour essayer, ouvrez l'exemple `dashboard` depuis le menu **Aide**.
