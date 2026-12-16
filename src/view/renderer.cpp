@@ -513,6 +513,15 @@ namespace view
 
 		// the widget itself, clipped by the viewport only
 		dl->PushClipRect(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), true);
+		// what it sits on (a paper, a panel: an earlier widget whose frame holds it) goes with it, or dark text on a dark card
+		const auto& frames = p.slides[_hl_slide].widgets;
+		for (int i = 0; i < _hl_widget; i++)
+		{
+			const model::Widget& under = *frames[i];
+			const auto& u = under.frame;
+			if (!under.hidden && u.x <= w.frame.x && u.y <= w.frame.y && u.x + u.w >= w.frame.x + w.frame.w && u.y + u.h >= w.frame.y + w.frame.h)
+				draw_placed(dl, cam, layout, p, _hl_slide, i, textures);
+		}
 		draw_placed(dl, cam, layout, p, _hl_slide, _hl_widget, textures);
 		dl->PopClipRect();
 
