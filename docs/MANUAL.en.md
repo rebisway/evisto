@@ -90,6 +90,14 @@ At any moment you can step back and show the audience where they are:
 
 The current widget stands out while the rest fades into the background. Text stays sharp however far you zoom, so you can tuck a footnote into a corner and reveal it when the question comes up.
 
+### Drawing on the slides
+
+During the talk, press **P** for the pen, **H** for the highlighter or **E** for the eraser, and draw on the slides with the mouse. A small bar at the bottom of the screen lets you choose the colour and the thickness, undo the last stroke (**Ctrl+Z**), clear everything or close the tool. While a tool is on, a click does not move the talk; the arrows still do. **Escape** puts the tool away first, and a second press leaves the talk.
+
+![A highlighted title and a circled slide, with the bar of the annotations](images/annotations.png)
+
+The strokes stay where you drew them when the view moves, and the audience sees them. They are not saved with the presentation, unless you press **Keep**: they then become free shapes on the slides they start on. The eraser removes a whole stroke when it passes over it. The presenter screen has a **Pen** button too.
+
 ### The presenter screen
 
 **Ctrl+P** opens a second window for you alone, on the other monitor when there is one. It shows the elapsed time, the clock, the current step, the next one and your notes in large type.
@@ -434,6 +442,7 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | **F5** / **Shift+F5** | present from the start / from here |
 | **Escape** | leave the full screen |
 | **Ctrl+P** | presenter screen |
+| **P** / **H** / **E** | pen / highlighter / eraser on the slides |
 | **F6** / **Shift+F6** | play the recording / recording window |
 
 When a script uses the arrows or the space bar, for example in a game, **Page Up**, **Page Down**, **Home** and **Escape** always stay available to run the talk.

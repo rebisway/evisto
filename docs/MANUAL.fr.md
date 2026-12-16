@@ -90,6 +90,14 @@ Vous êtes pressé ? **Espace** passe directement à la diapo suivante.
 
 Le widget en cours ressort pendant que le reste s'estompe. Le texte reste net quel que soit le zoom : glissez une note dans un coin et dévoilez-la quand la question se pose.
 
+### Dessiner sur les diapos
+
+Pendant l'exposé, appuyez sur **P** pour le stylo, **H** pour le surligneur ou **E** pour la gomme, et dessinez sur les diapos à la souris. Une petite barre en bas de l'écran permet de choisir la couleur et l'épaisseur, d'annuler le dernier trait (**Ctrl+Z**), de tout effacer ou de fermer l'outil. Tant qu'un outil est actif, un clic ne fait pas avancer l'exposé ; les flèches, si. **Échap** range d'abord l'outil, et un second appui quitte l'exposé.
+
+![Un titre surligné et une diapo entourée, avec la barre des annotations](images/annotations.png)
+
+Les traits restent là où vous les avez faits quand la vue bouge, et le public les voit. Ils ne sont pas enregistrés avec la présentation, sauf si vous appuyez sur **Garder** : ils deviennent alors des formes libres sur les diapos où ils commencent. La gomme efface un trait entier quand elle passe dessus. L'écran présentateur a aussi un bouton **Stylo**.
+
 ### L'écran présentateur
 
 **Ctrl+P** ouvre une seconde fenêtre rien que pour vous, sur l'autre écran s'il y en a un. Elle affiche le temps écoulé, l'heure, l'étape en cours, la suivante et vos notes en grands caractères.
@@ -434,6 +442,7 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | **F5** / **Maj+F5** | présenter depuis le début / d'ici |
 | **Échap** | quitter le plein écran |
 | **Ctrl+P** | écran présentateur |
+| **P** / **H** / **E** | stylo / surligneur / gomme sur les diapos |
 | **F6** / **Maj+F6** | rejouer l'enregistrement / fenêtre d'enregistrement |
 
 Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemple, **Page précédente**, **Page suivante**, **Origine** et **Échap** restent toujours disponibles pour mener l'exposé.

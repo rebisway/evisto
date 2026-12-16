@@ -13,6 +13,7 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 - **Donnez une forme à votre exposé** : une roue, une frise, un chemin sinueux, une grille, des étoiles reliées comme un réseau, ou des papiers éparpillés sur une table.
 - **Déplacez-vous en douceur** : vols de caméra, fondus enchaînés ou pages qui glissent, avec un texte net quel que soit le zoom.
 - **Gardez vos notes pour vous** : l'écran présentateur affiche le temps, la prochaine étape et vos notes.
+- **Dessinez sur les diapos** pendant l'exposé : stylo, surligneur et gomme.
 - **Soignez l'entrée** : la roue tourne et ralentit, la frise arrive en glissant, les papiers se distribuent sur la table.
 - **Laissez-le tourner tout seul** : enregistrez votre exposé une fois, et Evisto le refait, en boucle si vous voulez.
 - **Passez à la démo** : Alt+clic ouvre une page web ou un fichier, ou lance une commande.

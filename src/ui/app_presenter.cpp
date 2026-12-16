@@ -81,7 +81,7 @@ namespace ui
 				change_level(1);
 			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
 				change_level(-1);
-			if (_presenting && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+			if (_presenting && _ink_escape_frame != ImGui::GetFrameCount() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 				_stop_presenting = true;
 		}
 
@@ -129,6 +129,9 @@ namespace ui
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_RESET_TIMER")))
 			_talk_start = glfwGetTime();
+		ImGui::SameLine();
+		if (ImGui::Button(TR("INK_PEN")))
+			set_ink(_ink == Ink::Off ? Ink::Pen : Ink::Off);
 		ImGui::Separator();
 
 		// current position on the left, next one and the notes on the right
@@ -191,6 +194,7 @@ namespace ui
 
 		dl->PushClipRect(a, b, true);
 		_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
+		draw_annotations(dl, cam);
 		// the current widget, outlined on its whole slide
 		if (has_widget && highlight)
 		{

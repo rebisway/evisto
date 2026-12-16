@@ -159,6 +159,7 @@ namespace ui
 		import_window();
 		about_window();
 		presenter();
+		annotate_ui();
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
 		if (_changed && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
@@ -182,7 +183,10 @@ namespace ui
 		{
 			// Escape first closes a dialog or leaves a field of a script; the shortcuts of the interface hidden here do nothing
 			const bool taken = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) || ImGui::GetIO().WantTextInput;
-			if (_stop_presenting || (!taken && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
+			// the first Escape puts the pen away
+			if (!taken && _ink != Ink::Off && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+				set_ink(Ink::Off), _ink_escape_frame = ImGui::GetFrameCount();
+			else if (_stop_presenting || (!taken && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
 				stop_presenting();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 				toggle_presenter();
@@ -486,6 +490,7 @@ namespace ui
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
 		if (_editing || _grab)
 			draw_selection(dl);
+		draw_annotations(dl, _camera);
 		dl->PopClipRect();
 	}
 
@@ -527,10 +532,11 @@ namespace ui
 	void App::canvas_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
+		const bool inking = annotate_input();
 		if (_playing)
 		{
 			// the view follows the recording; a click beside the controls takes it up again after a pause
-			if (_play_paused && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
+			if (_play_paused && !inking && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
 				_play_order = PlayOrder::Toggle;
 			_pressed = _panning = false;
 			return;
@@ -540,7 +546,7 @@ namespace ui
 		{
 			if (io.MouseWheel != 0.0f)
 				_camera.move_to(_camera.zoomed_at(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel)), wheel_zoom_duration);
-			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing)
+			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing && !inking)
 				_pressed = true, _dragged = false;
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !grabbing)
 				_panning = true;

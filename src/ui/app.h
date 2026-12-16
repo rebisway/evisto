@@ -238,6 +238,30 @@ namespace ui
 		// Ends the stroke: a free shape widget on its slide
 		void finish_stroke(bool smooth, bool closed);
 		void draw_stroke(ImDrawList* dl) const;
+		// Annotations of a talk (app_annotate.cpp): pen, highlighter and eraser on the plane of the slides; not saved
+		enum class Ink { Off, Pen, Highlighter, Eraser };
+		struct Stroke
+		{
+			std::vector<ImVec2> points;				// world
+			uint32_t color = 0xFF3B30FF;
+			float width = 4.0f;						// world units
+			bool highlighter = false;
+		};
+		Ink _ink = Ink::Off;
+		uint32_t _ink_color = 0xFF3B30FF;
+		float _ink_width = 4.0f;					// pixels of the pen at the time of the stroke
+		std::vector<Stroke> _strokes;
+		Stroke _live;								// the stroke being drawn
+		bool _inking = false;						// the button is down on a stroke
+		ImVec2 _ink_last{ 0.0f, 0.0f };				// mouse at the last frame of the eraser
+		int _ink_escape_frame = -1;					// frame in which Escape put the tool away
+		bool can_annotate() const;
+		void set_ink(Ink ink);
+		bool annotate_input();
+		void annotate_ui();
+		void draw_annotations(ImDrawList* dl, const view::Camera& cam) const;
+		void keep_annotations();
+		void clear_annotations();
 		// Edition of the points of the selected free shape, in place of its frame
 		bool _edit_points = false;
 		int _points_slide = -1, _points_widget = -1;	// the shape edited: another selection ends the edition
