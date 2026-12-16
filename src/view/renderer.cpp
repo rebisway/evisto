@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/renderer.h"
+#include "view/text_trace.h"
 #include "common/qrcode.h"
 #include "view/data_view.h"
 #include "view/path.h"
@@ -48,6 +49,7 @@ namespace view
 		// truncates the position to whole pixels
 		const float side = std::max(2.0f, px * 0.15f);
 		const ImVec4 clip(frame.x - side, frame.y, frame.z + side, frame.w);
+		trace_text(font, px, pos, b, e, clip);
 		const float raster = raster_size(px);
 		const float k = px / raster;
 		if (std::fabs(k - 1.0f) < 1e-3f)
@@ -191,8 +193,12 @@ namespace view
 	{
 		dl->PushClipRect(ImVec2(-1e7f, -1e7f), ImVec2(1e7f, 1e7f), false);
 		const int vtx0 = dl->VtxBuffer.Size, cmd0 = dl->CmdBuffer.Size - 1;
+		TextTrace* trace = TextTrace::current();
+		const size_t text0 = trace ? trace->texts.size() : 0;
 		draw();
 		turn_vertices(dl, vtx0, c, angle);
+		if (trace)
+			trace->turn(text0, c, angle);
 		for (int i = cmd0; i < dl->CmdBuffer.Size; i++)
 			dl->CmdBuffer[i].ClipRect = clip;
 		dl->PopClipRect();
@@ -510,6 +516,13 @@ namespace view
 				const ImU32 slide = themed(p.slide_color, default_slide, light_slide);
 				dl->AddConvexPolyFilled(card, 4, (slide & ~IM_COL32_A_MASK) | ((ImU32)(255.0f * k) << IM_COL32_A_SHIFT));
 			}
+		}
+
+		if (TextTrace* trace = TextTrace::current(); trace && (p.highlight_shadow > 0.0f || p.highlight_glow > 0.0f))
+		{
+			ImVec2 card[4];
+			grown(q, margin, card, ImVec2(0.0f, 0.0f));
+			trace->cover(card);
 		}
 
 		// the widget itself, clipped by the viewport only
@@ -1029,6 +1042,8 @@ namespace view
 		MarkdownImages images{ &p, &textures };
 		config.ImageCallback = markdown_image;
 		config.UserData = &images;
+		if (TextTrace::current())
+			config.TextCallback = [](const char* b, const char* e, ImFont* font, float px, ImVec2 pos, const ImVec4& clip, void*) { trace_text(font, px, pos, b, e, clip); };
 
 		ImGuiMdCanvas canvas;
 		canvas.DrawList = dl;
@@ -1227,6 +1242,7 @@ namespace view
 				const int first = dl->VtxBuffer.Size;
 				dl->PushClipRect(ImVec2(-1e7f, -1e7f), ImVec2(1e7f, 1e7f), false);
 				dl->AddText(_fonts.text, glyph, pos, shown(l.color), l.text.c_str());
+				trace_text(_fonts.text, glyph, pos, l.text.c_str(), l.text.c_str() + l.text.size(), dl->_CmdHeader.ClipRect);
 				dl->PopClipRect();
 				for (int i = first; i < dl->VtxBuffer.Size && f != 1.0f; i++)
 				{

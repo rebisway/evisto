@@ -431,7 +431,7 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 **Un dossier.** **Fichier > Enregistrer dans un dossier...** garde le même contenu sous forme de fichiers séparés, ce qui est pratique avec git ou de grosses vidéos. Rangez dans son dossier `assets` les documents ouverts par vos liens, pour qu'ils voyagent avec la présentation.
 
-**Un PDF.** **Fichier > Exporter en PDF** crée une page par étape, telle que le public la voit, ou une page par diapo.
+**Un PDF.** **Fichier > Exporter en PDF** crée une page par étape, telle que le public la voit, ou une page par diapo. Son texte se sélectionne, se copie et se recherche dans n'importe quel lecteur de PDF.
 
 **Des images PNG.** **Fichier > Exporter en images PNG** demande un dossier et y écrit une image par étape, ou par diapo, plus une de la vue d'ensemble. Les fichiers sont numérotés dans l'ordre de l'exposé (`001-overview.png`, `002-slide-1.png`...). La largeur des images (de 1280 à 7680 pixels, toujours en 16:9) se règle dans les préférences.
 

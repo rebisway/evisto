@@ -8,6 +8,7 @@
 #include "export/pdf.h"
 #include "imgui_app_platform.h"
 #include "imgui_app_render.h"
+#include "view/text_trace.h"
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -112,11 +113,20 @@ namespace ui
 		if (e.next < e.steps.size())
 		{
 			std::vector<uint8_t> rgba;
+			std::vector<exporter::PageText> texts;
 			const auto [slide, widget] = e.steps[e.next++];
-			if (render_page(slide, widget, e.width, e.height, rgba))
+			bool drawn;
+			{
+				view::TextTrace trace;
+				drawn = render_page(slide, widget, e.width, e.height, rgba);
+				for (view::TracedText& t : trace.texts)
+					if (!e.png && t.base.x < e.width && t.base.y > 0.0f && t.base.y < e.height + t.size)
+						texts.push_back({ std::move(t.text), t.base.x, t.base.y, t.size, t.width, t.angle, std::move(t.advances) });
+			}
+			if (drawn)
 			{
 				if (!e.png)
-					e.pdf.add_page(rgba.data(), e.width, e.height, page_width_pt);
+					e.pdf.add_page(rgba.data(), e.width, e.height, page_width_pt, std::move(texts));
 				else
 				{
 					for (size_t i = 3; i < rgba.size(); i += 4)

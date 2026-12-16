@@ -431,7 +431,7 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 **A folder.** **File > Save in a folder...** keeps the same content as separate files, which is handy with git or with large videos. Put the documents opened by your links in its `assets` folder, so that they travel with the presentation.
 
-**A PDF.** **File > Export as PDF** gives you one page per step, as the audience sees it, or one page per slide.
+**A PDF.** **File > Export as PDF** gives you one page per step, as the audience sees it, or one page per slide. Its text can be selected, copied and searched in any PDF reader.
 
 **PNG images.** **File > Export as PNG images** asks for a folder and writes one image per step, or per slide, plus one of the whole layout. The files are numbered in the order of the talk (`001-overview.png`, `002-slide-1.png`...). The width of the images (1280 to 7680 pixels, always 16:9) is set in the preferences.
 

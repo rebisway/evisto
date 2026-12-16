@@ -73,7 +73,7 @@ Demandez des diapos à votre assistant IA et regardez-les apparaître : Evisto p
 
 ## Partager
 
-Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF, des images PNG, ou une vidéo de votre exposé enregistré, avec votre voix. L'interface existe en trois thèmes et sept langues : français, anglais, allemand, espagnol, italien, néerlandais et portugais du Brésil.
+Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF au texte sélectionnable, des images PNG, ou une vidéo de votre exposé enregistré, avec votre voix. L'interface existe en trois thèmes et sept langues : français, anglais, allemand, espagnol, italien, néerlandais et portugais du Brésil.
 
 ## Prise en main
 

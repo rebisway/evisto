@@ -73,7 +73,7 @@ Ask your AI assistant for slides and watch them appear: Evisto speaks **MCP**, t
 
 ## Share
 
-Send a single `.evo` file with everything inside, or export a PDF, PNG images, or a video of your recorded talk with your voice. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
+Send a single `.evo` file with everything inside, or export a PDF with searchable text, PNG images, or a video of your recorded talk with your voice. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
 
 ## Quick start
 
