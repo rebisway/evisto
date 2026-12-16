@@ -1,0 +1,42 @@
+{
+	"format": 1,
+	"title": "{{MODEL_FIGURE}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_FIGURE}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 330,
+						"w": 900,
+						"h": 330
+					},
+					"markdown": "75 %",
+					"font": "",
+					"size": 280,
+					"color": "#5AA0FFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 250,
+						"y": 700,
+						"w": 700,
+						"h": 160
+					},
+					"markdown": "{{TPL_FIGURE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"focus": false
+				}
+			]
+		}
+	]
+}

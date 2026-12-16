@@ -358,7 +358,7 @@ namespace ui
 		// slides
 		ImGui::SeparatorText(TR("PROP_SLIDES"));
 		if (ImGui::Button(TR("BTN_ADD")))
-			add_slide(), frame_slide();
+			_open_library = true;
 		ImGui::BeginDisabled(!has_slide);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_DUPLICATE")))

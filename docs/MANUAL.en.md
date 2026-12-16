@@ -157,6 +157,14 @@ Press **Ctrl+E** to enter creation mode. In the panel on the left, add a slide, 
 
 ![Moving a shape: the guides show when it lines up with the others](images/editing.gif)
 
+### Starting from a model
+
+**Add** shows a library of slides: title, list, columns, comparison, key figures, quotation, steps, table, chart, form and more. Click one, or **Blank**, and it goes after the current slide. The pictures already have the shape, the colour and the text styles of your presentation, so what you see is what you get.
+
+![The library: each model wears the look of the presentation](images/library.png)
+
+Add your own: right-click a slide and choose **Save as a model**. It is kept with its images and offered in all your presentations, under **My models**. Right-click it there to delete it. If a model holds a script, Evisto shows it to you before it runs, as usual.
+
 ### Selecting and moving
 
 - **Click** to select, **double-click** to zoom in on a slide or a widget.
@@ -541,7 +549,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Spelling check, Grammar check** | turns them on or off, and restores the rules you ignored |
 | **Trusted scripts** | the scripts you always allow, which you can revoke |
 
-You can also add your own material next to `evisto.exe`: fonts in `fonts`, templates in `templates`, interface languages in `lang` ([how to](LANGUAGES.md)). Your preferences and versions are kept in `data`.
+You can also add your own material next to `evisto.exe`: fonts in `fonts`, templates in `templates` and slide models in `templates/slides`, interface languages in `lang` ([how to](LANGUAGES.md)). Your preferences, versions and own slide models are kept in `data`.
 
 **Graphics.** Evisto draws with Vulkan when your system has it, and with OpenGL otherwise; the About window shows which one and the graphics card. If Vulkan does not start, Evisto goes on with OpenGL by itself. To force one, start Evisto with `--renderer opengl` or `--renderer vulkan`, or set the environment variable `IMGUI_APP_RENDERER` to `opengl` or `vulkan`. To compare their speed, run `tools\benchmark.ps1` from the folder of Evisto: the camera flies over the slides of a presentation while the frames are timed, once with each API (`-Presentation`, `-Frames` and `-Runs` change the test).
 

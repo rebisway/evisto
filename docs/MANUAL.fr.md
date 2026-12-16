@@ -157,6 +157,14 @@ Appuyez sur **Ctrl+E** pour passer en mode création. Dans le panneau de gauche,
 
 ![Une forme que l'on déplace : les guides signalent les alignements](images/editing.gif)
 
+### Partir d'un modèle
+
+**Ajouter** ouvre une bibliothèque de diapos : titre, liste, colonnes, comparaison, chiffres clés, citation, étapes, tableau, graphique, formulaire et d'autres. Cliquez sur l'une d'elles, ou sur **Vide**, et elle se place après la diapo en cours. Les vignettes ont déjà la forme, la couleur et les styles de texte de votre présentation : ce que vous voyez est ce que vous obtenez.
+
+![La bibliothèque : chaque modèle prend l'apparence de la présentation](images/library.png)
+
+Ajoutez les vôtres : faites un clic droit sur une diapo et choisissez **Enregistrer comme modèle**. Elle est gardée avec ses images et proposée dans toutes vos présentations, sous **Mes modèles**. Un clic droit dessus permet de la supprimer. Si un modèle contient un script, Evisto vous le montre avant de l'exécuter, comme d'habitude.
+
 ### Sélectionner et déplacer
 
 - **Cliquez** pour sélectionner, **double-cliquez** pour zoomer sur une diapo ou un widget.
@@ -541,7 +549,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Correction orthographique, Correction grammaticale** | les active ou les désactive, et rétablit les règles ignorées |
 | **Scripts de confiance** | les scripts que vous autorisez toujours, et que vous pouvez retirer |
 
-Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des polices dans `fonts`, des modèles dans `templates`, des langues d'interface dans `lang` ([mode d'emploi](LANGUAGES.md)). Vos préférences et vos versions sont rangées dans `data`.
+Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des polices dans `fonts`, des modèles dans `templates` et des modèles de diapo dans `templates/slides`, des langues d'interface dans `lang` ([mode d'emploi](LANGUAGES.md)). Vos préférences, vos versions et vos modèles de diapo sont rangés dans `data`.
 
 **Graphismes.** Evisto dessine avec Vulkan quand votre système l'a, et avec OpenGL sinon ; la fenêtre À propos indique lequel, avec la carte graphique. Si Vulkan ne démarre pas, Evisto continue de lui-même avec OpenGL. Pour en imposer un, lancez Evisto avec `--renderer opengl` ou `--renderer vulkan`, ou donnez `opengl` ou `vulkan` à la variable d'environnement `IMGUI_APP_RENDERER`. Pour comparer leur vitesse, lancez `tools\benchmark.ps1` depuis le dossier d'Evisto : la caméra survole les diapos d'une présentation pendant que les images sont chronométrées, une fois avec chaque API (`-Presentation`, `-Frames` et `-Runs` modifient le test).
 

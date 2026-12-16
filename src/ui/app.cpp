@@ -169,6 +169,7 @@ namespace ui
 		if (_edit_data)
 			_edit_data = false, edit_data();
 		import_window();
+		library_window();
 		about_window();
 		presenter();
 		annotate_ui();
@@ -278,29 +279,31 @@ namespace ui
 			_show_history = !_show_history, _scroll_steps = true;
 	}
 
-	// The presentations delivered: the folders of `name` ("samples" or "templates") beside the executable, else up the
-	// tree (run from a build folder of the sources), sorted by name
-	static std::vector<std::string> delivered_folders(const std::string& name)
+	std::vector<std::string> folders_in(const std::string& root)
 	{
 		std::vector<std::string> found;
+		std::error_code error;
+		const std::u8string root8(root.begin(), root.end());
+		for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(root8), error))
+			if (entry.is_directory(error) && std::filesystem::exists(entry.path() / "presentation.json", error))
+			{
+				const std::u8string folder = entry.path().generic_u8string();
+				found.push_back(std::string(folder.begin(), folder.end()));
+			}
+		std::sort(found.begin(), found.end());
+		return found;
+	}
+
+	std::vector<std::string> delivered_folders(const std::string& name)
+	{
 		const std::string exe = platform::executable_folder();
 		for (const char* up : { "", "../", "../../", "../../../" })
 		{
 			const std::string root = platform::combine(exe, up + name);
-			if (!platform::exists(root))
-				continue;
-			std::error_code error;
-			const std::u8string root8(root.begin(), root.end());
-			for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(root8), error))
-				if (entry.is_directory(error) && std::filesystem::exists(entry.path() / "presentation.json", error))
-				{
-					const std::u8string folder = entry.path().generic_u8string();
-					found.push_back(std::string(folder.begin(), folder.end()));
-				}
-			std::sort(found.begin(), found.end());
-			break;
+			if (platform::exists(root))
+				return folders_in(root);
 		}
-		return found;
+		return {};
 	}
 
 	static const std::vector<std::string>& example_folders()
@@ -1424,7 +1427,7 @@ namespace ui
 
 	// Replaces each {{KEY}} of a JSON text by the translation of the key, escaped for a JSON string. A name that is not
 	// in capitals is a field filled by a script: it stays.
-	static std::string translated(const std::string& text)
+	std::string translated(const std::string& text)
 	{
 		std::string out;
 		size_t done = 0;
@@ -1550,6 +1553,8 @@ namespace ui
 			_presentation.title = arg, touch();
 		else if (name == "title_scale" && !arg.empty())
 			_presentation.title_scale = std::clamp((float)std::atof(arg.c_str()), 0.2f, 10.0f), touch();
+		else if (name == "library")
+			library_command(args);
 		else if (name == "add_slide")
 		{
 			_presentation.slides.emplace_back();

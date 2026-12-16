@@ -13,6 +13,7 @@
 #include <ctime>
 #include <filesystem>
 #include <functional>
+#include <map>
 
 namespace ui
 {
@@ -399,8 +400,62 @@ namespace ui
 			visit_strings(m.second, f);
 	}
 
-	// True for the JSON of a script, or of a slide that holds one
-	static bool has_script(const json::Value& v)
+	// Calls `f` on each path of a file of the assets: a whole value, or an image inside a text; `f` may change it
+	static void visit_files(json::Value& value, const std::function<void(std::string&)>& f)
+	{
+		const std::string prefix = std::string(model::Presentation::assets_folder) + "/", image = "](" + prefix;
+		visit_strings(value, [&](std::string& s) {
+			if (s.rfind(prefix, 0) == 0 && s.find('\n') == std::string::npos)
+			{
+				f(s);
+				return;
+			}
+			for (size_t at = 0; (at = s.find(image, at)) != std::string::npos;)
+			{
+				at += 2;
+				const size_t end = s.find_first_of(")\n", at);
+				if (end == std::string::npos)
+					break;
+				std::string path = s.substr(at, end - at);
+				f(path);
+				s.replace(at, end - at, path);
+				at += path.size();
+			}
+		});
+	}
+
+	bool uses_files(const json::Value& value)
+	{
+		json::Value copy = value;
+		bool used = false;
+		visit_files(copy, [&](std::string&) { used = true; });
+		return used;
+	}
+
+	void bring_files(json::Value& value, const std::string& source, model::Presentation& target)
+	{
+		std::map<std::string, std::string> done;				// a file used twice is copied once
+		visit_files(value, [&](std::string& s) {
+			if (const auto it = done.find(s); it != done.end())
+			{
+				s = it->second;
+				return;
+			}
+			if (!platform::exists(platform::combine(source, s)))
+				return;
+			std::string error;
+			const std::string copied = target.import_asset(platform::combine(source, s), error);
+			if (copied.empty())
+			{
+				Logger::error(error);
+				return;
+			}
+			done[s] = copied;
+			s = copied;
+		});
+	}
+
+	bool has_script(const json::Value& v)
 	{
 		if (v.str("type") == "script")
 			return true;
@@ -476,23 +531,9 @@ namespace ui
 		const std::string target = _presentation.folder();
 		if (!source.empty() && source != target)
 		{
-			bool missing = false;
-			visit_strings(value, [&](std::string& s) {
-				if (s.rfind(std::string(model::Presentation::assets_folder) + "/", 0) != 0 || !platform::exists(platform::combine(source, s)))
-					return;
-				if (target.empty())
-				{
-					missing = true;
-					return;
-				}
-				std::string error;
-				const std::string copied = _presentation.import_asset(platform::combine(source, s), error);
-				if (copied.empty())
-					Logger::error(error);
-				else
-					s = copied;
-			});
-			if (missing)
+			if (!target.empty())
+				bring_files(value, source, _presentation);
+			else if (uses_files(value))
 				status(TR("MSG_PASTE_SAVE_FIRST"), true);
 			// scripts of another presentation wait for a review, like the ones of a presentation opened
 			if (has_script(value))

@@ -1,0 +1,54 @@
+{
+	"format": 1,
+	"title": "{{MODEL_CONTACT}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_CONTACT}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 240,
+						"w": 900,
+						"h": 130
+					},
+					"markdown": "{{TPL_THANKS}}",
+					"font": "",
+					"size": 64,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"focus": false
+				},
+				{
+					"type": "qr",
+					"frame": {
+						"x": 420,
+						"y": 410,
+						"w": 360,
+						"h": 360
+					},
+					"text": "https://example.com"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 250,
+						"y": 800,
+						"w": 700,
+						"h": 80
+					},
+					"markdown": "{{TPL_CONTACT}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		}
+	]
+}

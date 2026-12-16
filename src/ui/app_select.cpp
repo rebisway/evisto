@@ -665,11 +665,13 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_COPY"), "Ctrl+C"))
 				copy_selection(false);
 			copy_items();
+			if (s.empty() && ImGui::MenuItem(TR("MENU_SAVE_MODEL")))
+				ask_save_model();
 		}
 		if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, clipboard_has_content()))
 			paste();
 		if (!slide && ImGui::MenuItem(TR("BTN_ADD_SLIDE")))
-			add_slide();
+			_open_library = true;
 		if (slide)
 		{
 			if (ImGui::MenuItem(TR("BTN_DUPLICATE"), s.empty() ? nullptr : "Ctrl+D"))

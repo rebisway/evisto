@@ -1,0 +1,73 @@
+{
+	"format": 1,
+	"title": "{{MODEL_QUOTE}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_QUOTE}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 190,
+						"y": 190,
+						"w": 220,
+						"h": 220
+					},
+					"markdown": "“",
+					"font": "",
+					"size": 300,
+					"color": "#5AA0FFFF",
+					"align": "left",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 420,
+						"w": 800,
+						"h": 260
+					},
+					"markdown": "*{{TPL_QUOTE}}*",
+					"font": "",
+					"size": 64,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 540,
+						"y": 710,
+						"w": 120,
+						"h": 8
+					},
+					"shape": "line",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 250,
+						"y": 745,
+						"w": 700,
+						"h": 90
+					},
+					"markdown": "{{TPL_AUTHOR}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		}
+	]
+}

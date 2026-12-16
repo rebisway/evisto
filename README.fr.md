@@ -43,7 +43,7 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
-Douze modèles vous donnent une longueur d'avance : pitch, projet, rapport, réunion, leçon, quiz, carte d'idées et d'autres.
+Douze modèles vous donnent une longueur d'avance : pitch, projet, rapport, réunion, leçon, quiz, carte d'idées et d'autres. Ajoutez des diapos depuis une bibliothèque de modèles, et enregistrez les vôtres.
 
 ![Pitch, projet, rapport, réunion, leçon et carte d'idées](docs/images/templates.png)
 

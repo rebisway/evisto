@@ -43,7 +43,7 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 | --- | --- |
 | ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
 
-Twelve templates give you a head start: pitch, project, report, meeting, lesson, quiz, mind map and more.
+Twelve templates give you a head start: pitch, project, report, meeting, lesson, quiz, mind map and more. Add slides from a library of models, and save your own.
 
 ![Pitch, project, report, meeting, lesson and mind map](docs/images/templates.png)
 

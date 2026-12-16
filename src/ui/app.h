@@ -40,6 +40,19 @@ namespace ui
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
 	void restore_window(GLFWwindow* window, const Preferences::Placement& placement);
 
+	// The folders of `root` that hold a presentation, sorted by name
+	std::vector<std::string> folders_in(const std::string& root);
+	// The ones delivered in `name` ("samples", "templates") beside the executable, else up the tree (run from a build folder)
+	std::vector<std::string> delivered_folders(const std::string& name);
+	// The text of a delivered presentation in the language of the interface
+	std::string translated(const std::string& text);
+	// The files of the assets used by the JSON of a widget or a slide (app_history.cpp): whether there are any, and their copy from the
+	// presentation of `source` into `target`, with their new names
+	bool uses_files(const json::Value& value);
+	void bring_files(json::Value& value, const std::string& source, model::Presentation& target);
+	// True for the JSON of a script, or of a slide that holds one
+	bool has_script(const json::Value& value);
+
 	class App : public imgui_app::Application
 	{
 	public:
@@ -205,6 +218,28 @@ namespace ui
 		// They select the slide they leave in place; the view does not move
 		void add_slide();
 		void duplicate_slide();
+		// Library of slides (app_library.cpp)
+		struct SlideModel
+		{
+			std::string name;
+			bool own = false;						// made by the user, else delivered
+			model::Presentation look;				// its slide, with the look of this presentation
+			view::Layout layout;
+		};
+		std::vector<std::unique_ptr<SlideModel>> _library;	// while its window is open
+		bool _open_library = false, _open_save_model = false;
+		std::string _model_name;					// typed in the window that saves a model
+		void load_library();
+		void adopt(SlideModel& m) const;
+		void add_from_model(const SlideModel& m);
+		bool save_model(const std::string& name);	// the current slide
+		void delete_model(const SlideModel& m);
+		void ask_save_model();
+		void library_window();
+		void choose_model();
+		void name_model();
+		void draw_model(const SlideModel* m, const ImVec2& a, const ImVec2& b);
+		void library_command(const std::vector<std::string>& args);
 		void delete_slide();
 		void move_slide(int from, int to);
 		void move_widget(int from, int to);

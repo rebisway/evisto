@@ -1,0 +1,46 @@
+{
+	"format": 1,
+	"title": "{{MODEL_PICTURE}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_PICTURE}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {
+						"x": 180,
+						"y": 230,
+						"w": 840,
+						"h": 540
+					},
+					"shape": "rectangle",
+					"fill": "#5AA0FF20",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "{{TPL_PICTURE}}",
+					"text_size": 48,
+					"dash": "dashed"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 220,
+						"y": 800,
+						"w": 760,
+						"h": 110
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		}
+	]
+}

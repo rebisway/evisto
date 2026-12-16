@@ -1,0 +1,75 @@
+{
+	"format": 1,
+	"title": "{{MODEL_COLUMNS}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_COLUMNS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 200,
+						"w": 860,
+						"h": 130
+					},
+					"markdown": "{{TPL_TOPIC}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 130,
+						"y": 410,
+						"w": 440,
+						"h": 440
+					},
+					"markdown": "## {{TPL_TOPIC}} 1\n\n{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 390,
+						"y": 625,
+						"w": 420,
+						"h": 10
+					},
+					"shape": "line",
+					"fill": "#5AA0FF40",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"angle": 90,
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 630,
+						"y": 410,
+						"w": 440,
+						"h": 440
+					},
+					"markdown": "## {{TPL_TOPIC}} 2\n\n{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 48,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}
