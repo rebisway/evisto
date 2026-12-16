@@ -604,6 +604,12 @@ namespace ui
 		bool row_flags(bool& visible, bool& locked);
 		void lock_rows(bool& visible, bool& locked);	// the same in a form
 		void update_fields();						// values of the scripts shown by the texts, widgets shown under a condition
+		void refresh_fields();						// the values read again now
+		// Form widgets (app_form.cpp): the fields drawn in the window of the widget, a value written to ui.data, the panel
+		void draw_form(const model::FormWidget& form);
+		void form_set(const std::string& name, json::Value value, bool user);
+		void form_properties(model::FormWidget& form);
+		int _form_field = 0;						// field being edited
 		model::Fields _fields;
 		double _fields_time = -1.0;
 		void script_requests();						// moves of the view and data of the scripts

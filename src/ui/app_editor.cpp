@@ -90,6 +90,7 @@ namespace ui
 		case model::WidgetType::Media: return "WIDGET_MEDIA";
 		case model::WidgetType::Drawing: return "WIDGET_DRAWING";
 		case model::WidgetType::Data: return "WIDGET_DATA";
+		case model::WidgetType::Form: return "WIDGET_FORM";
 		}
 		return "";
 	}
@@ -120,6 +121,10 @@ namespace ui
 			excerpt = d.title.empty() ? platform::file_name(d.file) : d.title;
 			break;
 		}
+		case model::WidgetType::Form:
+			for (const auto& f : static_cast<const model::FormWidget&>(widget).fields)
+				excerpt += (excerpt.empty() ? "" : ", ") + f.name;
+			break;
 		}
 		excerpt = excerpt.substr(0, excerpt.find('\n'));
 		if (excerpt.size() > 40)
@@ -387,6 +392,11 @@ namespace ui
 				set_tool(Tool::Connector);
 			ImGui::EndPopup();
 		}
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_FORM")))
+			add_widget(model::WidgetType::Form);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_FORM_TIP"));
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_MEDIA")))
 			add_widget(model::WidgetType::Media);
@@ -962,6 +972,9 @@ namespace ui
 			case model::WidgetType::Data:
 				data_properties(static_cast<model::DataWidget&>(*widget));
 				break;
+			case model::WidgetType::Form:
+				form_properties(static_cast<model::FormWidget&>(*widget));
+				break;
 			case model::WidgetType::Drawing:
 			{
 				auto& d = static_cast<model::DrawingWidget&>(*widget);
@@ -1172,6 +1185,17 @@ namespace ui
 			static_cast<model::CodeWidget&>(*widget).code = "// code";
 			f.w = d * 0.6f, f.h = d * 0.35f;
 			break;
+		case model::WidgetType::Form:
+		{
+			auto& form = static_cast<model::FormWidget&>(*widget);
+			model::FormWidget::Field name, agree, level;
+			name.kind = model::FormWidget::Field::Kind::Text, name.name = "name", name.label = TR("FORM_SAMPLE_NAME");
+			level.kind = model::FormWidget::Field::Kind::Slider, level.name = "level", level.label = TR("FORM_SAMPLE_LEVEL"), level.max = 10.0, level.value = 5.0;
+			agree.kind = model::FormWidget::Field::Kind::Check, agree.name = "agree", agree.label = TR("FORM_SAMPLE_AGREE");
+			form.fields = { name, level, agree };
+			f.w = d * 0.5f, f.h = d * 0.3f;
+			break;
+		}
 		case model::WidgetType::Script:
 			if (script_count() == 0)
 				_scripts_allowed = _scripts_trusted = true;	// the first script of the presentation is the user's

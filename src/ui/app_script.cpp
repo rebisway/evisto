@@ -46,16 +46,18 @@ namespace ui
 			const auto& widgets = _presentation.slides[i].widgets;
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
-				if (widgets[k]->type() != model::WidgetType::Script || widgets[k]->hidden)
+				const bool is_form = widgets[k]->type() == model::WidgetType::Form;
+				if ((widgets[k]->type() != model::WidgetType::Script && !is_form) || widgets[k]->hidden)
 					continue;
-				const auto& w = static_cast<const model::ScriptWidget&>(*widgets[k]);
+				const model::Widget& w = *widgets[k];
+				const float text_size = is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
 				// upright on screen: the controls of ImGui cannot turn
 				const float net = std::remainder(w.angle + camera_degrees, 360.0f);
 				if (std::fabs(net) > 0.5f)
 					continue;
 				// slide that appears: its controls grow with it
 				const float shown = i < (int)_layout.shown.size() ? _layout.shown[i] : 1.0f;
-				const float px = w.size * scale * shown;
+				const float px = text_size * scale * shown;
 				const ImVec2 size(w.frame.w * scale * shown, w.frame.h * scale * shown);
 				if (px < min_script_px || size.y < px * 1.5f)
 					continue;
@@ -102,13 +104,15 @@ namespace ui
 					std::string error;
 					char name[48];
 					std::snprintf(name, sizeof(name), "slide %d, element %d", i + 1, k + 1);
-					if (!_scripts_allowed)
+					if (is_form)
+						draw_form(static_cast<const model::FormWidget&>(w));
+					else if (!_scripts_allowed)
 					{
 						ImGui::TextWrapped("%s", TR("SCRIPT_LOCKED"));
 						if (!_editing && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
 							_open_scripts_dialog = true;
 					}
-					else if (!pyscript::draw(&w, name, w.code, error))
+					else if (!pyscript::draw(&w, name, static_cast<const model::ScriptWidget&>(w).code, error))
 					{
 						ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 110, 100, 255));
 						ImGui::PushFont(_window.font("mono"), px * 0.6f);
@@ -154,20 +158,14 @@ namespace ui
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 				{
-					used |= !w->visible_if.empty();
+					used |= !w->visible_if.empty() || w->type() == model::WidgetType::Form;
 					if (w->type() == model::WidgetType::Text)
 						used |= static_cast<const model::TextWidget&>(*w).markdown.find("{{") != std::string::npos;
 					else if (w->type() == model::WidgetType::Shape)
 						used |= static_cast<const model::ShapeWidget&>(*w).text.find("{{") != std::string::npos;
 				}
-			std::string data, shared;
 			if (used)
-			{
-				// before any script runs: the values saved with the presentation
-				if (!pyscript::values(data, shared))
-					data = _presentation.script_data, shared = _shared_start;
-				_fields.set(data, shared);
-			}
+				refresh_fields();
 		}
 		update_hidden(!_editing);
 	}

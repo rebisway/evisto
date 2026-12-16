@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -48,6 +48,7 @@ namespace model
 		case WidgetType::Media: return std::make_unique<MediaWidget>();
 		case WidgetType::Drawing: return std::make_unique<DrawingWidget>();
 		case WidgetType::Data: return std::make_unique<DataWidget>();
+		case WidgetType::Form: return std::make_unique<FormWidget>();
 		}
 		return nullptr;
 	}
@@ -368,6 +369,74 @@ namespace model
 	void ScriptWidget::write(json::Value& value) const
 	{
 		value.set("code", code).set("size", size);
+	}
+
+	static const char* const field_kinds[] = { "text", "number", "choice", "check", "slider", "button" };
+
+	const char* FormWidget::Field::kind_name(Kind k) { return field_kinds[(int)k]; }
+
+	json::Value FormWidget::Field::initial() const
+	{
+		switch (kind)
+		{
+		case Kind::Text: return json::Value::of(text);
+		case Kind::Choice: return json::Value::of(text.empty() && !options.empty() ? options[0] : text);
+		case Kind::Check: return json::Value::of(value != 0.0);
+		case Kind::Button: return json::Value::of(0);
+		default: return json::Value::of(std::clamp(value, std::min(min, max), std::max(min, max)));
+		}
+	}
+
+	void FormWidget::read(const json::Value& value)
+	{
+		size = std::clamp((float)value.num("size", size), 1.0f, 5000.0f);
+		fields.clear();
+		for (const json::Value& f : value.get("fields").items)
+		{
+			Field field;
+			const std::string kind = f.str("kind", "text");
+			for (int k = 0; k < Field::kinds; k++)
+				if (kind == field_kinds[k])
+					field.kind = (Field::Kind)k;
+			field.name = f.str("name");
+			field.label = f.str("label");
+			for (const json::Value& o : f.get("options").items)
+				if (o.type == json::Value::String)
+					field.options.push_back(o.string);
+			field.min = f.num("min", field.min);
+			field.max = f.num("max", field.max);
+			field.step = f.num("step", field.step);
+			field.value = f.num("value", field.value);
+			field.text = f.str("text");
+			if (!field.name.empty())			// a field with no name has nowhere to write
+				fields.push_back(std::move(field));
+		}
+	}
+
+	void FormWidget::write(json::Value& value) const
+	{
+		json::Value list = json::Value::array();
+		for (const Field& f : fields)
+		{
+			json::Value o = json::Value::object().set("kind", field_kinds[(int)f.kind]).set("name", f.name);
+			if (!f.label.empty())
+				o.set("label", f.label);
+			if (f.kind == Field::Kind::Choice)
+			{
+				json::Value options = json::Value::array();
+				for (const std::string& s : f.options)
+					options.add(json::Value::of(s));
+				o.set("options", std::move(options));
+			}
+			if (f.kind == Field::Kind::Number || f.kind == Field::Kind::Slider)
+				o.set("min", f.min).set("max", f.max).set("step", f.step);
+			if (f.kind == Field::Kind::Number || f.kind == Field::Kind::Slider || f.kind == Field::Kind::Check)
+				o.set("value", f.value);
+			if (f.kind == Field::Kind::Text || f.kind == Field::Kind::Choice)
+				o.set("text", f.text);
+			list.add(std::move(o));
+		}
+		value.set("size", size).set("fields", std::move(list));
 	}
 
 	void MediaWidget::read(const json::Value& value)

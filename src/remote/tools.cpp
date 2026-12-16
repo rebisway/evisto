@@ -64,6 +64,7 @@ Common: "type", "frame": {"x","y","w","h"}. Optional: angle (degrees), transitio
 - image: file. drawing: file (SVG or DXF), tint, background. media: file (video or sound), autoplay, loop, volume.
 - data: file (CSV), view (table, line, area, bars, scatter, pie), x_column (from 0), series [{"column": 1, "color": "#5AA0FF"}], title, x_title, y_title, size (of the texts), legend, grid, values, stacked, markers, color (of the texts), background, range [min, max].
 - script: code (Python), size. See the topic "scripts".
+- form: fields, size (of the text). No Python and no review needed: the answers go to the values read by {{name}}, visible_if and scripts. A field is {"kind": "text|number|choice|check|slider|button", "name": "city", "label": "Your city", "text": first value (text, choice), "value": first value (number, slider, check 0 or 1), "min", "max", "step", "options": ["A", "B"] (choice)}. A button adds 1 to its name each time it is pressed.
 Files come from add_file and look like "assets/sales.csv".
 
 ## Values in texts

@@ -178,7 +178,7 @@ namespace ui
 				throw Refusal{ name + " must be an object" };
 			const auto widget = model::Widget::from_json(w);
 			if (!widget)
-				throw Refusal{ name + ": unknown type \"" + w.str("type") + "\" (text, shape, code, image, drawing, media, data or script)" };
+				throw Refusal{ name + ": unknown type \"" + w.str("type") + "\" (text, shape, code, image, drawing, media, data, form or script)" };
 			const Value kept = widget->to_json();
 			compare(w, kept, name, notes);
 			// the files of the presentation only

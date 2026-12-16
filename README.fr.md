@@ -97,6 +97,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 | [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |
 | [`data`](samples/data) | des tableaux et des graphiques tirés de fichiers CSV |
 | [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en direct |
+| [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
 | [`python-examples`](samples/python-examples) | onze scripts courts pour apprendre |

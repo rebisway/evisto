@@ -1396,7 +1396,7 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Data; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Form; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));

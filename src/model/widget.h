@@ -24,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -248,6 +248,37 @@ namespace model
 		uint32_t background = 0;					// 0xRRGGBBAA, behind the drawing; alpha 0 = transparent
 		uint32_t tint = 0;							// 0xRRGGBBAA, the only colour of the drawing; alpha 0 = its own colours
 		float line_width = 2.0f;					// of the lines without a width (DXF), slide units
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A form made of fields placed with the mouse, without Python: each field reads and writes a name of ui.data, so its value
+	// is read by the {{names}} of the texts, by the conditions and by the scripts
+	class FormWidget : public Widget
+	{
+	public:
+		struct Field
+		{
+			enum class Kind { Text, Number, Choice, Check, Slider, Button };
+			static constexpr int kinds = 6;
+			static const char* kind_name(Kind k);
+			Kind kind = Kind::Text;
+			std::string name;						// key in ui.data
+			std::string label;						// shown beside the field; the name when empty
+			std::vector<std::string> options;		// Choice: the values on offer
+			double min = 0.0, max = 100.0, step = 1.0;	// Number and Slider
+			double value = 0.0;						// first value of a Number, a Slider (and a Check: 0 or 1)
+			std::string text;						// first value of a Text and a Choice
+			// A button adds 1 to its name each time it is pressed
+			json::Value initial() const;
+		};
+		WidgetType type() const override { return WidgetType::Form; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<FormWidget>(*this); }
+
+		std::vector<Field> fields;
+		float size = 28.0f;							// of the text, slide units
 
 	protected:
 		void read(const json::Value& value) override;

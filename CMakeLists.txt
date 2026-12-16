@@ -77,6 +77,7 @@ add_executable(evisto
 	src/drawing/dxf.cpp
 	src/drawing/svg.cpp
 	src/ui/app_data.cpp
+	src/ui/app_form.cpp
 	src/ui/app_drawing.cpp
 	src/view/data_view.cpp
 	src/ui/app_select.cpp

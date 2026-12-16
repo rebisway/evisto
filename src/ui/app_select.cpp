@@ -609,6 +609,8 @@ namespace ui
 					add_widget(model::WidgetType::Code);
 				if (ImGui::MenuItem(TR("BTN_ADD_SCRIPT")))
 					add_widget(model::WidgetType::Script);
+				if (ImGui::MenuItem(TR("BTN_ADD_FORM")))
+					add_widget(model::WidgetType::Form);
 				if (ImGui::BeginMenu(TR("BTN_ADD_SHAPE")))
 				{
 					model::ShapeWidget::Kind kind = model::ShapeWidget::Kind::Freehand;

@@ -1,0 +1,160 @@
+{
+	"format": 1,
+	"title": "Survey",
+	"language": "en_US",
+	"layout": "line",
+	"columns": 0,
+	"spacing": 1.15,
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#23262EFF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 6,
+	"slide_border_color": "#3A4050FF",
+	"ring": 40,
+	"ring_color": "#5AA0FF60",
+	"highlight_dim": 0.0,
+	"highlight_shadow": 0.0,
+	"highlight_frame": 0,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"slide_numbers": true,
+	"transition": "fly",
+	"transition_duration": 0.7,
+	"opening": "auto",
+	"opening_duration": 3,
+	"slides": [
+		{
+			"title": "Survey",
+			"notes": "The form widget needs no Python: its answers are kept in ui.data and read by the {{fields}} of the texts and by conditions.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 60,
+						"w": 1000,
+						"h": 160
+					},
+					"focus": false,
+					"markdown": "A survey, without a line of code",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 64,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "form",
+					"frame": {
+						"x": 150,
+						"y": 300,
+						"w": 900,
+						"h": 560
+					},
+					"size": 34,
+					"fields": [
+						{
+							"kind": "text",
+							"name": "name",
+							"label": "Your name",
+							"text": ""
+						},
+						{
+							"kind": "choice",
+							"name": "role",
+							"label": "Your role",
+							"options": [
+								"Teacher",
+								"Student",
+								"Engineer",
+								"Other"
+							],
+							"text": "Student"
+						},
+						{
+							"kind": "number",
+							"name": "people",
+							"label": "People",
+							"min": 1,
+							"max": 500,
+							"step": 1,
+							"value": 10
+						},
+						{
+							"kind": "slider",
+							"name": "rating",
+							"label": "Rating",
+							"min": 0,
+							"max": 10,
+							"step": 1,
+							"value": 7
+						},
+						{
+							"kind": "check",
+							"name": "news",
+							"label": "Send me the news",
+							"value": 0
+						},
+						{
+							"kind": "button",
+							"name": "clicks",
+							"label": "Count me in"
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "Answers",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 80,
+						"w": 1000,
+						"h": 140
+					},
+					"focus": false,
+					"markdown": "Answers",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 64,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 260,
+						"w": 1000,
+						"h": 420
+					},
+					"markdown": "**{{name|Someone}}**, {{role}}\n\nGroup of {{people}} people\n\nRating: {{rating}} / 10\n\nPressed {{clicks}} times",
+					"font": "",
+					"size": 44,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 760,
+						"w": 1000,
+						"h": 120
+					},
+					"markdown": "Thank you, the news is on its way.",
+					"font": "",
+					"size": 40,
+					"color": "#7FD99AFF",
+					"align": "center",
+					"visible_if": "news"
+				}
+			]
+		}
+	]
+}

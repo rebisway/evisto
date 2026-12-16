@@ -35,6 +35,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | Exemple | Ce que vous y trouverez |
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
+| `survey` | un formulaire construit à la souris, sans Python |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour |
 | `shapes` | formes, connecteurs, dessin à main levée, SVG et DXF |
 | `data` | des tableaux et des graphiques tirés de fichiers CSV |
@@ -228,6 +229,14 @@ Choisissez le langage et Evisto colore le code : C, C++, C#, Java, JavaScript, J
 ### Vidéo et son
 
 Ajoutez une vidéo ou un son : il démarre tout seul quand vient son étape, et se met en pause quand vous avancez. Cliquez dessus pour l'arrêter ou le relancer. Vous pouvez aussi régler son volume et le faire tourner en boucle. Evisto lit les formats pris en charge par Windows, dont MP4, MOV, WebM, MP3, WAV et FLAC.
+
+### Formulaire
+
+Un **formulaire** recueille des réponses sans écrire de code. Ajoutez-en un avec **+ Formulaire**, puis construisez-le dans ses propriétés : **Ajoutez** un champ, choisissez son type (texte, nombre, choix, case à cocher, curseur ou bouton), donnez-lui un nom et une étiquette, et réglez sa première valeur, sa plage ou ses choix. Les flèches déplacent les champs.
+
+![Un formulaire avec ses champs, et la diapo qui montre les réponses](images/form.png)
+
+Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolades dans n'importe quel texte (`{{nom}}`), servez-vous-en dans une condition **Visible si** (`news`, `rating >= 8`), ou lisez-le dans un script avec `ui.data["nom"]`. Un bouton ajoute 1 à son nom à chaque appui. L'exemple `survey` montre le tout.
 
 ## 7. Formes et dessins
 

@@ -19,6 +19,8 @@ namespace model
 		bool fill(const std::string& text, std::string& out) const;
 		// "name", "!name", "score >= 10", "city == Paris"; an empty condition holds
 		bool holds(const std::string& condition) const;
+		// Value of a name, as {{name}} reads it; null when there is none
+		const json::Value* value(const std::string& name) const { return find(name); }
 
 	private:
 		const json::Value* find(const std::string& path) const;

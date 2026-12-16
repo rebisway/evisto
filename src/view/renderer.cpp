@@ -588,12 +588,13 @@ namespace view
 		case model::WidgetType::Shape:
 			draw_shape(dl, cam, static_cast<const model::ShapeWidget&>(w), lo, hi);
 			break;
+		case model::WidgetType::Form:
 		case model::WidgetType::Script:
 		{
 			// the panel under the live controls, which the application draws in a window of its own; alone where they
 			// are not drawn (export, presenter screen, turned or small widget)
 			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
-			const float px = static_cast<const model::ScriptWidget&>(w).size * cam.scale();
+			const float px = (w.type() == model::WidgetType::Form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size) * cam.scale();
 			dl->AddRectFilled(a, b, _light ? IM_COL32(228, 232, 240, 255) : IM_COL32(34, 38, 48, 255), px * 0.3f);
 			break;
 		}

@@ -35,6 +35,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | Example | What you will find |
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
+| `survey` | a form built with the mouse, without Python |
 | `network` | the star layout: four centres, each with its slides around it |
 | `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
 | `data` | tables and charts made from CSV files |
@@ -228,6 +229,14 @@ Choose the language and Evisto colours the code: C, C++, C#, Java, JavaScript, J
 ### Video and sound
 
 Add a video or a sound, and it plays by itself when its step comes, then pauses when you move on. Click it to pause or resume. You can also set its volume and make it loop. Evisto plays the formats supported by Windows, including MP4, MOV, WebM, MP3, WAV and FLAC.
+
+### Form
+
+A **Form** collects answers without any code. Add one with **+ Form**, then build it in its properties: **Add** a field, choose its kind (text, number, choice, check box, slider or button), give it a name and a label, and set its first value, its range or its choices. Move the fields with the arrows.
+
+![A form with its fields, and the slide that shows the answers](images/form.png)
+
+Each field keeps its value under its name. Write that name between double braces in any text (`{{name}}`), use it in a **Shown if** condition (`news`, `rating >= 8`), or read it from a script as `ui.data["name"]`. A button adds 1 to its name each time it is pressed. The `survey` example shows it all.
 
 ## 7. Shapes and drawings
 
