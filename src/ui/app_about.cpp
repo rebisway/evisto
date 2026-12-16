@@ -6,6 +6,7 @@
 #include "common/i18n.h"
 #include "common/version.h"
 #include "imgui_app_platform.h"
+#include "imgui_app_render.h"
 #include "stb/stb_image.h"
 #include <GLFW/glfw3.h>
 #include <vector>
@@ -64,6 +65,8 @@ namespace ui
 		ImGui::TextUnformatted("Evisto");
 		ImGui::PopFont();
 		ImGui::Text("%s", i18n::fmt(TR("ABOUT_VERSION"), EVISTO_VERSION, __DATE__).c_str());
+		const std::string device = imgui_app::render::device_name();
+		ImGui::TextDisabled("%s%s%s", imgui_app::render::api_name(), device.empty() ? "" : " - ", device.c_str());
 		ImGui::EndGroup();
 		ImGui::Spacing();
 		ImGui::PushTextWrapPos(base * 30.0f);
@@ -71,7 +74,7 @@ namespace ui
 		ImGui::TextDisabled("%s", TR("ABOUT_LICENSE"));
 		ImGui::Separator();
 		ImGui::TextUnformatted(TR("ABOUT_COMPONENTS"));
-		ImGui::TextDisabled("Dear ImGui (MIT), GLFW (zlib), md4c (MIT), imgui-md and imgui-prose (MIT), Hunspell (MPL/GPL/LGPL), "
+		ImGui::TextDisabled("Dear ImGui (MIT), GLFW (zlib), volk (MIT), Vulkan-Headers (Apache 2.0), md4c (MIT), imgui-md and imgui-prose (MIT), Hunspell (MPL/GPL/LGPL), "
 			"grammar-engine and Grammalecte lexicon (MPL 2.0), stb (public domain)");
 		ImGui::TextDisabled("DejaVu fonts (free license), Roboto (Apache 2.0)");
 		ImGui::PopTextWrapPos();

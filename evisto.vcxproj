@@ -40,8 +40,8 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;HUNSPELL_STATIC;EVISTO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(ImGuiAppDir)\third\vulkan\include;$(ImGuiAppDir)\third\volk;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;IMGUI_APP_HAS_VULKAN;IMGUI_IMPL_VULKAN_USE_VOLK;HUNSPELL_STATIC;EVISTO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DisableSpecificWarnings>4244;4267;4996;4305</DisableSpecificWarnings>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -162,6 +162,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\render.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\backend_gl.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\src\backend_vk.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\third\volk\volk.c"><ObjectFileName>$(IntDir)volk_c.obj</ObjectFileName></ClCompile>
     <ClCompile Include="$(WidgetsDir)\src\imgui_widgets.cpp"><ObjectFileName>$(IntDir)imgui_widgets_library.obj</ObjectFileName></ClCompile>
     <ClCompile Include="$(ImGuiDir)\imgui.cpp" />
     <ClCompile Include="$(ImGuiDir)\imgui_draw.cpp" />
@@ -169,6 +171,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(ImGuiDir)\imgui_widgets.cpp" />
     <ClCompile Include="$(ImGuiDir)\backends\imgui_impl_glfw.cpp" />
     <ClCompile Include="$(ImGuiDir)\backends\imgui_impl_opengl3.cpp" />
+    <ClCompile Include="$(ImGuiDir)\backends\imgui_impl_vulkan.cpp" />
     <ClInclude Include="src\analysis\checker.h" />
     <ClInclude Include="src\export\pdf.h" />
     <ClInclude Include="src\script\pyhost.h" />
