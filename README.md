@@ -67,7 +67,7 @@ Answers are saved with the presentation, and results can fill in the texts of ot
 
 ## Work with an assistant
 
-Ask your AI assistant for slides and watch them appear: Evisto speaks **MCP**, the Model Context Protocol. The assistant creates, corrects and shows your slides, and keeps a dashboard up to date while you present it. You allow it in the preferences, and you can undo everything it does.
+Ask your AI assistant for slides and watch them appear: Evisto speaks **MCP**, the Model Context Protocol. The assistant creates, corrects and shows your slides, and keeps a dashboard up to date while you present it. You allow it in the preferences, and you can undo everything it does. Your own programs can do the same, without any AI: [see how](docs/MCP.en.md).
 
 ![A dashboard turns red, then goes back to normal](docs/images/dashboard.gif)
 
@@ -110,6 +110,7 @@ All of them are in the **Help > Examples** menu.
 | [User manual](docs/MANUAL.en.md) | present, create, share |
 | [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | bring a slide to life, step by step |
 | [Python API](docs/PYTHON-API.en.md) | every function available to scripts |
+| [Driving Evisto from outside](docs/MCP.en.md) | connect an assistant or your own program, through MCP |
 | [Languages](docs/LANGUAGES.md) | translate the interface |
 
 ## Build
@@ -164,7 +165,7 @@ iscc installer\evisto.iss
 | `src/export` | PDF export (PNG images: `ui/app_export`) |
 | `src/common` | Languages, log, JSON, SHA-256, utilities |
 | `lang` | Interface languages |
-| `docs` | Manual, script tutorial, Python API, languages |
+| `docs` | Manual, script tutorial, Python API, MCP, languages |
 | `samples` | Example presentations |
 | `templates` | Outlines for a new presentation |
 | `installer` | Inno Setup script |

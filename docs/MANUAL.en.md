@@ -422,7 +422,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Margin around the framing** | the space left around what you zoom in on |
 | **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
 | **Open .evo files with Evisto** | a double click on a presentation opens it in this copy of Evisto |
-| **Let an assistant drive Evisto** | see [Working with an assistant](#15-working-with-an-assistant) |
+| **Let an assistant drive Evisto** | lets an assistant or one of your programs in: see [Working with an assistant](#15-working-with-an-assistant) |
 | **Play recordings in a loop** | starts the talk again at its end |
 | **Show the pointer of recordings** | shows the moves of the mouse during the playback |
 | **Alignment guides** | turns the guides on or off |
@@ -534,3 +534,5 @@ evisto --set cpu=93 memory=61 "note=Backup finished"
 Give the full path of `evisto.exe` if its folder is not in your `PATH`. Run the command from a scheduled task or a script, as often as you like. The values last until the presentation is closed.
 
 Open the `dashboard` example from the **Help** menu to try it.
+
+A program can do everything an assistant does, without any AI: create slides, move the view, read the answers of a form. [Driving Evisto from outside](MCP.en.md) explains how, with examples ready to run.

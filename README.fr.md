@@ -67,7 +67,7 @@ Les réponses sont enregistrées avec la présentation, et les résultats peuven
 
 ## Travailler avec un assistant
 
-Demandez des diapos à votre assistant IA et regardez-les apparaître : Evisto parle **MCP**, le Model Context Protocol. L'assistant crée, corrige et montre vos diapos, et tient un tableau de bord à jour pendant que vous le présentez. C'est vous qui l'y autorisez dans les préférences, et vous pouvez annuler tout ce qu'il fait.
+Demandez des diapos à votre assistant IA et regardez-les apparaître : Evisto parle **MCP**, le Model Context Protocol. L'assistant crée, corrige et montre vos diapos, et tient un tableau de bord à jour pendant que vous le présentez. C'est vous qui l'y autorisez dans les préférences, et vous pouvez annuler tout ce qu'il fait. Vos propres programmes peuvent en faire autant, sans IA : [voir comment](docs/MCP.fr.md).
 
 ![Un tableau de bord passe au rouge, puis revient à la normale](docs/images/dashboard.gif)
 
@@ -110,6 +110,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 | [Manuel](docs/MANUAL.fr.md) | présenter, créer, partager |
 | [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | donner vie à une diapo, pas à pas |
 | [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions offertes aux scripts |
+| [Piloter Evisto depuis un autre programme](docs/MCP.fr.md) | brancher un assistant ou votre propre programme, par MCP |
 | [Langues](docs/LANGUAGES.md) | traduire l'interface |
 
 ## Compilation
@@ -164,7 +165,7 @@ iscc installer\evisto.iss
 | `src/export` | Export PDF (images PNG : `ui/app_export`) |
 | `src/common` | Langues, journal, JSON, SHA-256, utilitaires |
 | `lang` | Langues de l'interface |
-| `docs` | Mode d'emploi, tutoriel des scripts, API Python, langues |
+| `docs` | Mode d'emploi, tutoriel des scripts, API Python, MCP, langues |
 | `samples` | Présentations d'exemple |
 | `templates` | Plans pour une nouvelle présentation |
 | `installer` | Script Inno Setup |

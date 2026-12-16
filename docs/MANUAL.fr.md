@@ -422,7 +422,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
 | **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
 | **Ouvrir les fichiers .evo avec Evisto** | un double-clic sur une présentation l'ouvre dans cette copie d'Evisto |
-| **Laisser un assistant piloter Evisto** | voir [Travailler avec un assistant](#15-travailler-avec-un-assistant) |
+| **Laisser un assistant piloter Evisto** | ouvre la porte à un assistant ou à l'un de vos programmes : voir [Travailler avec un assistant](#15-travailler-avec-un-assistant) |
 | **Rejouer les enregistrements en boucle** | recommence l'exposé à la fin |
 | **Montrer le pointeur des enregistrements** | affiche les mouvements de la souris pendant la lecture |
 | **Guides d'alignement** | active ou désactive les guides |
@@ -534,3 +534,5 @@ evisto --set cpu=93 memory=61 "note=Sauvegarde terminée"
 Indiquez le chemin complet de `evisto.exe` si son dossier n'est pas dans votre `PATH`. Lancez la commande depuis une tâche planifiée ou un script, aussi souvent que vous le souhaitez. Les valeurs durent jusqu'à la fermeture de la présentation.
 
 Pour essayer, ouvrez l'exemple `dashboard` depuis le menu **Aide**.
+
+Un programme peut faire tout ce que fait un assistant, sans aucune IA : créer des diapos, déplacer la vue, lire les réponses d'un formulaire. [Piloter Evisto depuis un autre programme](MCP.fr.md) explique comment, avec des exemples prêts à lancer.
