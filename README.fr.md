@@ -13,6 +13,7 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 - **Donnez une forme à votre exposé** : une roue, une frise, un chemin sinueux, une grille, ou des papiers éparpillés sur une table.
 - **Déplacez-vous en douceur** : vols de caméra, fondus enchaînés ou pages qui glissent, avec un texte net quel que soit le zoom.
 - **Gardez vos notes pour vous** : l'écran présentateur affiche le temps, la prochaine étape et vos notes.
+- **Laissez-le tourner tout seul** : enregistrez votre exposé une fois, et Evisto le refait, en boucle si vous voulez.
 - **Passez à la démo** : Alt+clic ouvre une page web ou un fichier, ou lance une commande.
 
 | Frise, feuille de route, aide-mémoire, placement libre | Écran présentateur |
@@ -23,11 +24,14 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 
 - **Écrivez directement sur la diapo**, en Markdown, avec des listes, des tableaux, des images que le texte contourne, et une correction de l'orthographe et de la grammaire pendant la frappe.
 - **Dessinez** : formes prêtes à l'emploi, tracés à main levée, connecteurs qui suivent vos cadres, formes à combiner, dessins SVG et DXF à importer.
+- **Transformez un fichier CSV en graphique** : déposez-le sur une diapo, choisissez un des tableaux ou graphiques proposés, puis les axes, les unités et les titres.
 - **Montrez** du code en couleurs, des images en perspective, des vidéos et des sons.
 - **Organisez** le tout avec les guides, les groupes et l'alignement. Gardez une diapo en réserve, ou verrouillez celle qui est terminée.
 - **Revenez en arrière** quand vous voulez : chaque modification porte un nom, et les versions précédentes sont conservées.
 
 ![Une forme que l'on déplace sur une diapo, avec les guides d'alignement](docs/images/editing.gif)
+
+![Un fichier CSV transformé en graphique](docs/images/data-import.gif)
 
 | Mode création | Formes et connecteurs |
 | --- | --- |
@@ -83,6 +87,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 | [`cheatsheet`](samples/cheatsheet) | Python en neuf fiches |
 | [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
 | [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |
+| [`data`](samples/data) | des tableaux et des graphiques tirés de fichiers CSV |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
 | [`python-examples`](samples/python-examples) | onze scripts courts pour apprendre |

@@ -1,0 +1,130 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "model/recording.h"
+#include "common/json.h"
+#include "common/logger.h"
+#include "imgui_app_platform.h"
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+
+namespace platform = imgui_app::platform;
+
+namespace model
+{
+	static const char* const kind_names[] = { "step", "overview", "view", "media", "mouse", "button", "wheel", "key", "text" };
+	static constexpr int kinds = (int)(sizeof(kind_names) / sizeof(kind_names[0]));
+
+	double Recording::step_end(size_t index) const
+	{
+		for (size_t i = index + 1; i < events.size(); i++)
+			if (events[i].is_step())
+				return events[i].time;
+		return duration;
+	}
+
+	void Recording::set_step_duration(size_t index, double seconds)
+	{
+		if (index >= events.size())
+			return;
+		seconds = std::clamp(seconds, 0.1, 3600.0);
+		const double start = events[index].time, end = step_end(index);
+		size_t next = index + 1;
+		while (next < events.size() && !events[next].is_step())
+			next++;
+		const double last = next > index + 1 ? events[next - 1].time - start : 0.0;
+		const double ratio = last > seconds ? seconds / last : 1.0;
+		for (size_t i = index + 1; i < next; i++)
+			events[i].time = start + (events[i].time - start) * ratio;
+		const double shift = start + seconds - end;
+		for (size_t i = next; i < events.size(); i++)
+			events[i].time += shift;
+		duration += shift;
+	}
+
+	void Recording::load(const std::string& folder)
+	{
+		*this = Recording();
+		const std::string path = platform::combine(folder, file_name);
+		std::string text;
+		json::Value root;
+		if (!platform::exists(path))
+			return;
+		if (!platform::read_text(path, text) || !json::parse(text, root))
+		{
+			Logger::error("cannot read " + path);
+			return;
+		}
+		duration = root.num("duration");
+		date = root.str("date");
+		data = root.str("data");
+		for (const json::Value& title : root.get("slides").items)
+			slides.push_back(title.string);
+		// one array per event: time, kind, then its values
+		for (const json::Value& v : root.get("events").items)
+		{
+			auto num = [&](size_t i) { return i < v.items.size() && std::isfinite(v.items[i].number) ? v.items[i].number : 0.0; };
+			auto whole = [&](size_t i) { return (int)std::clamp(num(i), -1e6, 2e6); };
+			if (v.items.size() < 2)
+				continue;
+			RecordedEvent e;
+			e.time = std::max(num(0), events.empty() ? 0.0 : events.back().time);
+			const int kind = (int)(std::find(kind_names, kind_names + kinds, v.items[1].string) - kind_names);
+			if (kind == kinds)
+				continue;
+			e.kind = (RecordedEvent::Kind)kind;
+			switch (e.kind)
+			{
+			case RecordedEvent::View: e.size = (float)num(4), e.angle = (float)num(5); [[fallthrough]];
+			case RecordedEvent::Mouse:
+			case RecordedEvent::Wheel: e.x = (float)num(2), e.y = (float)num(3); break;
+			case RecordedEvent::Key: e.key = v.items.size() > 2 ? v.items[2].string : "", e.b = whole(3); break;
+			default: e.a = whole(2), e.b = whole(3); break;
+			}
+			if (e.kind == RecordedEvent::View && e.size <= 0.0f)
+				continue;
+			events.push_back(e);
+		}
+		if (!events.empty())
+			duration = std::max(duration, events.back().time);
+	}
+
+	bool Recording::save(const std::string& folder) const
+	{
+		const std::string path = platform::combine(folder, file_name);
+		if (empty())
+		{
+			std::error_code ec;
+			std::filesystem::remove(std::filesystem::u8path(path), ec);
+			return !ec;
+		}
+		// a thousandth of a second, a hundredth of a unit: a line per event stays short
+		auto number = [](double v, int digits) {
+			char text[40];
+			std::snprintf(text, sizeof(text), "%.*f", digits, v);
+			return std::string(text);
+		};
+		std::string out = "{\n\"format\": 1,\n\"duration\": " + number(duration, 3) + ",\n\"date\": " + json::dump(json::Value::of(date))
+			+ ",\n\"data\": " + json::dump(json::Value::of(data)) + ",\n\"slides\": [";
+		for (size_t i = 0; i < slides.size(); i++)
+			out += (i ? ", " : "") + json::dump(json::Value::of(slides[i]));
+		out += "],\n\"events\": [\n";
+		for (size_t i = 0; i < events.size(); i++)
+		{
+			const RecordedEvent& e = events[i];
+			out += "[" + number(e.time, 3) + ", \"" + kind_names[e.kind] + "\"";
+			switch (e.kind)
+			{
+			case RecordedEvent::Overview: break;
+			case RecordedEvent::View: out += ", " + number(e.x, 2) + ", " + number(e.y, 2) + ", " + number(e.size, 3) + ", " + number(e.angle, 5); break;
+			case RecordedEvent::Mouse:
+			case RecordedEvent::Wheel: out += ", " + number(e.x, 2) + ", " + number(e.y, 2); break;
+			case RecordedEvent::Key: out += ", " + json::dump(json::Value::of(e.key)) + ", " + std::to_string(e.b); break;
+			case RecordedEvent::Text: out += ", " + std::to_string(e.a); break;
+			default: out += ", " + std::to_string(e.a) + ", " + std::to_string(e.b); break;
+			}
+			out += i + 1 < events.size() ? "],\n" : "]\n";
+		}
+		return platform::write_text(path, out + "]\n}\n");
+	}
+}

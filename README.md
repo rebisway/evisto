@@ -13,6 +13,7 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 - **Choose the shape of your talk**: a wheel, a timeline, a winding path, a grid, or papers scattered on a table.
 - **Move with ease**: smooth flights, cross-fades or sliding pages, and text that stays sharp however far you zoom.
 - **Keep your notes to yourself**: the presenter screen shows the time, the next step and your notes.
+- **Let it run by itself**: record your talk once, and Evisto gives it again, in a loop if you like.
 - **Switch to a live demo**: Alt+click opens a web page or a file, or runs a command.
 
 | Timeline, roadmap, cheat sheet, free layout | Presenter screen |

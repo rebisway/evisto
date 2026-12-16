@@ -24,6 +24,8 @@ namespace ui
 		double slide_click_threshold = 400.0;		// pixels: a slide narrower than this on screen is framed whole on click
 		double frame_margin = 0.05;					// fraction of the screen left around a framed slide or widget
 		double pointer_delay = 2.5;					// seconds without a move before the pointer is hidden during a talk; 0 = never
+		bool playback_loop = false;					// a recorded talk starts again at its end
+		bool playback_pointer = true;				// with the mouse as it moved
 		bool snap_guides = true;					// creation mode: a moved widget snaps to the lines of the others
 		double thumbnail_size = 56.0;				// pixels, of the slides in the panel of the creation mode; 0 = titles only
 		bool presenter_screen = false;

@@ -69,6 +69,8 @@ namespace ui
 	{
 		if (!_presenting)
 			return;
+		finish_recording();
+		stop_playback();
 		GLFWwindow* window = _window.handle();
 		glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_TRUE);
 		glfwSetWindowPos(window, _window_x, _window_y);
@@ -85,6 +87,7 @@ namespace ui
 		const ImVec2 size = _camera.viewport_size();
 		if (ImGui::GetTime() > _refit_until || (size.x == previous_size.x && size.y == previous_size.y))
 			return;
+		_view_set = true;									// not a move of the presenter
 		if (_overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
 			overview(false);
 		else

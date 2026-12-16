@@ -58,7 +58,7 @@ To start your own talk, choose **File > New from a template** and replace the te
 
 ## 2. Finding your way around
 
-- **Toolbar**: new, open, save, undo, redo, creation mode, overview, previous and next step, zoom, presenter screen, theme, log and preferences. Hover over an icon to see its shortcut.
+- **Toolbar**: new, open, save, undo, redo, creation mode, overview, previous and next step, zoom, presenter screen, recording, theme, log and preferences. Hover over an icon to see its shortcut.
 - **View**: your presentation, in the middle of the window.
 - **Creation panel**, on the left: the list of slides, then the widgets of the current slide. **Ctrl+E** shows or hides it.
 - **Properties**, on the right: the settings of whatever is selected, whether a widget, a slide or the whole presentation. **F4** shows or hides them. The arrow at the top turns the panel into a floating window.
@@ -90,6 +90,33 @@ The current widget stands out while the rest fades into the background. Text sta
 **Ctrl+P** opens a second window for you alone, on the other monitor when there is one. It shows the elapsed time, the clock, the current step, the next one and your notes in large type.
 
 ![The presenter screen](images/presenter.png)
+
+### Recording a talk
+
+Record your talk once, and Evisto gives it again by itself: at a stand, on a screen in a hall, or for those who missed it.
+
+![A recorded talk playing by itself, then paused](images/playback.gif)
+
+1. Open **View > Recording...** (**Shift+F6**) and click **Record**. The presentation starts full screen.
+2. Give your talk as usual. Your steps, their timing, the moves of the view and what you do in the interactive slides are all recorded.
+3. Press **Escape** to finish, then save the presentation: the recording is saved with it.
+
+**F6** plays the recording. Meanwhile:
+
+| To... | Do this |
+|---|---|
+| pause or resume | press **Space**, or click |
+| go to the previous or next step | press **←** or **→** |
+| jump to any moment | pause, then drag the slider of the bar |
+| leave | press **Escape** |
+
+Tick **Loop** to start over at the end, and **Show the pointer** to see the mouse move as yours did.
+
+Stayed too long on a slide? The **Recording** window lists every step: type another **Duration** and the rest of the talk follows.
+
+![The steps of a recording and their durations](images/recorder.png)
+
+The `timeline` example comes with a recording: open it and press **F6**. During the playback, forms fill in as you filled them, and get their own content back at the end.
 
 ## 4. Creating slides
 
@@ -336,6 +363,8 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Slide click threshold** | the size from which a click aims at a widget rather than the whole slide |
 | **Margin around the framing** | the space left around what you zoom in on |
 | **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
+| **Play recordings in a loop** | starts the talk again at its end |
+| **Show the pointer of recordings** | shows the moves of the mouse during the playback |
 | **Alignment guides** | turns the guides on or off |
 | **Size of the slide thumbnails** | in the creation panel; 0 shows the titles only |
 | **Reopen the last presentation at start** | picks up where you left off |
@@ -361,6 +390,7 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | **F5** / **Shift+F5** | present from the start / from here |
 | **Escape** | leave the full screen |
 | **Ctrl+P** | presenter screen |
+| **F6** / **Shift+F6** | play the recording / recording window |
 
 When a script uses the arrows or the space bar, for example in a game, **Page Up**, **Page Down**, **Home** and **Escape** always stay available to run the talk.
 

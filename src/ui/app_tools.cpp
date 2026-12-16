@@ -90,6 +90,9 @@ namespace ui
 			if (icon_button("\xE2\x97\xAB", TR("TIP_PRESENTER"), _presenter.is_open()))			// square with a vertical bisector
 				toggle_presenter();
 			ImGui::SameLine();
+			if (icon_button("\xE2\x97\x89", TR("TIP_RECORDER"), _show_recorder))					// fisheye
+				_show_recorder = !_show_recorder;
+			ImGui::SameLine();
 			// the glyph of the theme shown (moon, half disc, sun); a click goes to the next one
 			static const char* glyphs[] = { "\xE2\x98\xBE", "\xE2\x97\x90", "\xE2\x98\x80" };
 			if (icon_button(glyphs[std::clamp(_prefs.theme, 0, 2)], TR("TIP_THEME")))

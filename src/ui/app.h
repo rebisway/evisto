@@ -11,6 +11,7 @@
 #include "media/player.h"
 #include "common/update_check.h"
 #include "model/presentation.h"
+#include "model/recording.h"
 #include "model/fields.h"
 #include "media/sound.h"
 #include "ui/preferences.h"
@@ -212,6 +213,7 @@ namespace ui
 		// Screen position of the rotation knob of a widget of the selected slide
 		ImVec2 knob_position(const model::Widget& widget) const;
 		model::Widget* selected_widget();
+		static std::string widget_label(const model::Widget& widget);	// its type and the start of its content
 		// New widget of a type on the selected slide, centred; images ask for a file
 		// `shape`: the kind of a new shape widget
 		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle,
@@ -453,6 +455,56 @@ namespace ui
 		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame
 		// takes its proportions; false if cancelled or failed
 		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
+		// ---- Recorder (app_record.cpp) ----
+		model::Recording _recording;				// of the presentation, saved beside it; not part of the undo history
+		bool _recording_now = false;
+		double _record_start = 0.0;
+		double _recorded_mouse = -1.0, _recorded_view = -1.0;	// time of their last event
+		bool _mouse_waits = false;					// moved since
+		ImVec2 _mouse_at{ 0.0f, 0.0f };				// of the user, even when the playback moves another one
+		bool _mouse_known = false;
+		std::vector<int> _recorded_keys;			// down, with their press recorded
+		view::View _last_view;						// the one recorded last
+		bool _view_set = false;						// changed by a step, recorded as such
+		ImGuiID _input_hook = 0;
+		void hook_inputs();
+		void unhook_inputs();
+		void filter_inputs();
+		void add_event(model::RecordedEvent e);
+		void start_recording();						// presents from the start
+		void finish_recording();
+		void record_step(int slide, int widget);	// slide -1: the whole talk
+		void record_view();
+		void record_inputs();
+		// The playback: the recorded events take the place of the mouse and of the keys, which drive it
+		enum class PlayOrder { None, Toggle, Next, Previous, Stop };
+		PlayOrder _play_order = PlayOrder::None;	// asked by the user, done at the next frame
+		bool _playing = false, _play_paused = false;
+		bool _play_call = false;					// the playback itself moves the view: nothing else does meanwhile
+		double _play_time = 0.0, _play_clock = 0.0;	// in the recording, and the clock when it was computed
+		double _play_moved = 0.0;					// last move of the mouse of the user
+		size_t _play_next = 0;						// first event to come
+		std::vector<ImU32> _play_ids;				// events put in the queue: ImGui may leave some there for the next frame
+		ImU32 _record_id = 0;						// last event of the queue recorded
+		std::vector<size_t> _play_moves;			// events due in this frame
+		std::vector<int> _held_buttons, _held_keys;	// pressed by the playback
+		bool _kept_scripts_used = false;
+		void start_playback();
+		void rewind_playback();
+		void stop_playback();
+		void pause_playback(bool paused);
+		void release_inputs();
+		void play_inputs();
+		void play_event(const model::RecordedEvent& e, bool at_once);
+		void playback();
+		void seek_playback(double time);
+		void play_step(int dir);
+		int recorded_slide(int slide) const;		// where a slide of the recording is now
+		void recorder_overlay();
+		void recorder_window();
+		bool _show_recorder = false;
+		size_t _step_edited = 0;
+		double _step_seconds = -1.0;				// new duration of that step; negative = none
 		// Reads a CSV file and proposes tables and charts (app_data.cpp)
 		struct DataImport
 		{

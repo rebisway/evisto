@@ -95,7 +95,7 @@ namespace ui
 	}
 
 	// "Text - first words" for the list of the widgets
-	static std::string widget_label(const model::Widget& widget)
+	std::string App::widget_label(const model::Widget& widget)
 	{
 		std::string excerpt;
 		switch (widget.type())

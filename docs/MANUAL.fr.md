@@ -58,7 +58,7 @@ Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un mo
 
 ## 2. Se repérer
 
-- **La barre d'icônes** : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, étape précédente et suivante, zoom, écran présentateur, thème, journal et préférences. Passez la souris sur une icône pour voir son raccourci.
+- **La barre d'icônes** : nouveau, ouvrir, enregistrer, annuler, rétablir, mode création, vue d'ensemble, étape précédente et suivante, zoom, écran présentateur, enregistrement, thème, journal et préférences. Passez la souris sur une icône pour voir son raccourci.
 - **La vue** : votre présentation, au centre de la fenêtre.
 - **Le panneau de création**, à gauche : la liste des diapos, puis les widgets de la diapo en cours. **Ctrl+E** l'affiche ou le masque.
 - **Les propriétés**, à droite : les réglages de ce qui est sélectionné, que ce soit un widget, une diapo ou toute la présentation. **F4** les affiche ou les masque. La flèche en haut du panneau le détache dans une fenêtre.
@@ -90,6 +90,33 @@ Le widget en cours ressort pendant que le reste s'estompe. Le texte reste net qu
 **Ctrl+P** ouvre une seconde fenêtre rien que pour vous, sur l'autre écran s'il y en a un. Elle affiche le temps écoulé, l'heure, l'étape en cours, la suivante et vos notes en grands caractères.
 
 ![L'écran présentateur](images/presenter.png)
+
+### Enregistrer un exposé
+
+Enregistrez votre exposé une fois, et Evisto le refait tout seul : sur un stand, sur l'écran d'un hall, ou pour les absents.
+
+![Un exposé enregistré qui se déroule tout seul, puis mis en pause](images/playback.gif)
+
+1. Ouvrez **Affichage > Enregistrement...** (**Maj+F6**) et cliquez sur **Enregistrer**. La présentation démarre en plein écran.
+2. Présentez comme d'habitude. Vos étapes, leur rythme, les mouvements de la vue et vos gestes dans les diapos interactives sont enregistrés.
+3. Appuyez sur **Échap** pour terminer, puis enregistrez la présentation : l'enregistrement est conservé avec elle.
+
+**F6** lance la lecture. Pendant ce temps :
+
+| Pour... | Faites ceci |
+|---|---|
+| mettre en pause ou reprendre | appuyez sur **Espace**, ou cliquez |
+| passer à l'étape précédente ou suivante | appuyez sur **←** ou **→** |
+| aller à un moment précis | mettez en pause, puis glissez le curseur de la barre |
+| quitter | appuyez sur **Échap** |
+
+Cochez **En boucle** pour recommencer à la fin, et **Montrer le pointeur** pour voir la souris bouger comme la vôtre.
+
+Une étape dure trop longtemps ? La fenêtre **Enregistrement** liste toutes les étapes : tapez une autre **Durée**, et la suite de l'exposé se décale.
+
+![Les étapes d'un enregistrement et leurs durées](images/recorder.png)
+
+L'exemple `timeline` est livré avec un enregistrement : ouvrez-le et appuyez sur **F6**. Pendant la lecture, les formulaires se remplissent comme vous l'aviez fait, puis retrouvent leur contenu à la fin.
 
 ## 4. Créer des diapos
 
@@ -336,6 +363,8 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Seuil de clic sur une diapo** | la taille à partir de laquelle un clic vise un widget plutôt que la diapo entière |
 | **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
 | **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
+| **Rejouer les enregistrements en boucle** | recommence l'exposé à la fin |
+| **Montrer le pointeur des enregistrements** | affiche les mouvements de la souris pendant la lecture |
 | **Guides d'alignement** | active ou désactive les guides |
 | **Taille des vignettes des diapos** | dans le panneau de création ; 0 ne montre que les titres |
 | **Rouvrir la dernière présentation au démarrage** | reprend là où vous en étiez |
@@ -361,6 +390,7 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | **F5** / **Maj+F5** | présenter depuis le début / d'ici |
 | **Échap** | quitter le plein écran |
 | **Ctrl+P** | écran présentateur |
+| **F6** / **Maj+F6** | rejouer l'enregistrement / fenêtre d'enregistrement |
 
 Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemple, **Page précédente**, **Page suivante**, **Origine** et **Échap** restent toujours disponibles pour mener l'exposé.
 

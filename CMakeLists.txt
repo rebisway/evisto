@@ -44,12 +44,14 @@ add_executable(evisto
 	src/common/lang.cpp
 	src/common/logger.cpp
 	src/model/presentation.cpp
+	src/model/recording.cpp
 	src/model/widget.cpp
 	src/ui/app.cpp
 	src/ui/app_editor.cpp
 	src/ui/app_presenter.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
+	src/ui/app_record.cpp
 	src/ui/app_about.cpp
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp

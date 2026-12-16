@@ -42,6 +42,8 @@ namespace pyscript
 	void set_active(bool active);
 	// No sound in creation mode
 	void set_muted(bool muted);
+	// Recorded talks: each script draws its own sequence from the module random, the same at every start
+	void set_repeatable(bool on);
 	// How the name of a file of the presentation becomes its path
 	void set_files(std::function<std::string(const std::string&)> path_of);
 	// A script asked for this ImGuiKey at this frame or the last one: it does not move the talk

@@ -27,6 +27,8 @@ namespace ui
 		zoom_step = std::clamp(root.num("zoom_step", zoom_step), 1.01, 3.0);
 		slide_click_threshold = std::clamp(root.num("slide_click_threshold", slide_click_threshold), 0.0, 10000.0);
 		frame_margin = std::clamp(root.num("frame_margin", frame_margin), 0.0, 0.4);
+		playback_loop = root.flag("playback_loop", playback_loop);
+		playback_pointer = root.flag("playback_pointer", playback_pointer);
 		pointer_delay = std::clamp(root.num("pointer_delay", pointer_delay), 0.0, 60.0);
 		snap_guides = root.flag("snap_guides", snap_guides);
 		thumbnail_size = std::clamp(root.num("thumbnail_size", thumbnail_size), 0.0, 300.0);
@@ -73,6 +75,7 @@ namespace ui
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
+			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
 			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
@@ -198,6 +201,10 @@ namespace ui
 				w::row(TR("PREF_POINTER_DELAY"));
 				changed |= w::number("##pointer", prefs.pointer_delay, 0.05f, 0.0, 60.0, "%.1f", "s");
 				tip("PREF_POINTER_DELAY_TIP");
+				w::row(TR("PREF_PLAYBACK_LOOP"));
+				changed |= ImGui::Checkbox("##loop", &prefs.playback_loop);
+				w::row(TR("PREF_PLAYBACK_POINTER"));
+				changed |= ImGui::Checkbox("##playback_pointer", &prefs.playback_pointer);
 				w::row(TR("PREF_SNAP_GUIDES"));
 				changed |= ImGui::Checkbox("##snap", &prefs.snap_guides);
 				tip("PREF_SNAP_GUIDES_TIP");

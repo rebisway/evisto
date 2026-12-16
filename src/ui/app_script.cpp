@@ -132,6 +132,8 @@ namespace ui
 
 	void App::keep_script_data(bool now)
 	{
+		if (_playing)
+			return;											// the forms are filled by the recording
 		// not while the examples only fill their first values
 		if (pyscript::data_changed(_presentation.script_data, now))
 			_modified |= _scripts_used;

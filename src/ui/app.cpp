@@ -56,6 +56,7 @@ namespace ui
 	{
 		set_icon(_window.handle());
 		accept_drops();
+		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
@@ -77,6 +78,7 @@ namespace ui
 
 	App::~App()
 	{
+		unhook_inputs();
 		media_clear();									// the players hold their files open
 		media::sound::close();
 		remove_work_folders(true);
@@ -94,6 +96,7 @@ namespace ui
 			request(Pending::Quit);
 		}
 
+		playback();
 		shortcuts();
 		version_tick();
 		export_step();
@@ -146,6 +149,8 @@ namespace ui
 		if (!_presenting)
 			history_window();
 		script_editor();
+		recorder_window();
+		recorder_overlay();
 		handle_drops();
 		if (_edit_data)
 			_edit_data = false, edit_data();
@@ -167,6 +172,8 @@ namespace ui
 	// Shortcuts of the interface; a presentation only keeps Escape and the presenter screen
 	void App::shortcuts()
 	{
+		if (_playing && !_stop_presenting)
+			return;													// its keys are read by the playback
 		if (_presenting)
 		{
 			// Escape first closes a dialog or leaves a field of a script; the shortcuts of the interface hidden here do nothing
@@ -184,6 +191,15 @@ namespace ui
 			start_presenting(true);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Shift | ImGuiKey_F5))
 			start_presenting(false);
+		if (ImGui::IsKeyChordPressed(ImGuiKey_F6))
+		{
+			if (_recording.empty())
+				_show_recorder = true;
+			else
+				start_playback();
+		}
+		if (ImGui::IsKeyChordPressed(ImGuiMod_Shift | ImGuiKey_F6))
+			_show_recorder = !_show_recorder;
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_N))
 			request(Pending::New);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_O))
@@ -371,6 +387,11 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
 			ImGui::Separator();
+			if (ImGui::MenuItem(TR("MENU_RECORDER"), "Shift+F6", _show_recorder))
+				_show_recorder = !_show_recorder;
+			if (ImGui::MenuItem(TR("MENU_PLAY"), "F6", false, !_recording.empty()))
+				start_playback();
+			ImGui::Separator();
 			if (ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _editing && _show_widget))
 				toggle_properties();
 			if (ImGui::MenuItem(TR("MENU_TOOLBAR"), nullptr, _prefs.show_toolbar))
@@ -438,6 +459,7 @@ namespace ui
 		}
 		refit(previous_size);
 		canvas_input();
+		record_view();
 		route_connectors();
 		_camera.update(ImGui::GetTime());
 
@@ -482,7 +504,7 @@ namespace ui
 			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 		if (!_presenting || used)
 			_pointer_time = now;
-		_pointer_hidden = _presenting && _prefs.pointer_delay > 0.0 && now - _pointer_time > _prefs.pointer_delay;
+		_pointer_hidden = _presenting && !(_playing && _play_paused) && _prefs.pointer_delay > 0.0 && now - _pointer_time > _prefs.pointer_delay;
 		if (_pointer_hidden)
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
@@ -491,6 +513,14 @@ namespace ui
 	void App::canvas_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
+		if (_playing)
+		{
+			// the view follows the recording; a click beside the controls takes it up again after a pause
+			if (_play_paused && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
+				_play_order = PlayOrder::Toggle;
+			_pressed = _panning = false;
+			return;
+		}
 		const bool grabbing = edit_input();
 		if (!io.WantCaptureMouse || _script_hover)
 		{
@@ -577,7 +607,16 @@ namespace ui
 			widget = -1;										// a title or a decoration frames its slide
 		// a click on the media widget already in focus plays or pauses it
 		if (!_editing && widget >= 0 && slide == _slide && widget == _widget && media_toggle(*_presentation.slides[slide].widgets[widget]))
+		{
+			if (_recording_now)
+			{
+				model::RecordedEvent e;
+				e.kind = model::RecordedEvent::Media;
+				e.a = slide, e.b = widget;
+				add_event(e);
+			}
 			return;
+		}
 		const ImGuiIO& io = ImGui::GetIO();
 		if (select_only && (io.KeyCtrl || io.KeyShift))
 		{
@@ -663,8 +702,9 @@ namespace ui
 
 	void App::go_to(int slide, int widget)
 	{
-		if (slide < 0 || slide >= (int)_presentation.slides.size())
+		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_playing && !_play_call))
 			return;
+		record_step(slide, widget);
 		_overview_shown = false;
 		const auto& widgets = _presentation.slides[slide].widgets;
 		if (widget >= (int)widgets.size())
@@ -742,6 +782,11 @@ namespace ui
 
 	void App::step(int dir)
 	{
+		if (_playing)
+		{
+			_play_order = dir > 0 ? PlayOrder::Next : PlayOrder::Previous;	// the presenter screen
+			return;
+		}
 		int slide, widget;
 		if (neighbour(dir, slide, widget))
 			go_to(slide, widget);
@@ -838,6 +883,12 @@ namespace ui
 
 	void App::overview(bool animated)
 	{
+		if (animated)
+		{
+			if (_playing && !_play_call)
+				return;
+			record_step(-1, -1);
+		}
 		_camera.move_to(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0);
 		_overview_shown = true;
 	}
@@ -1139,6 +1190,7 @@ namespace ui
 		pyscript::set_data("");
 		_scripts_used = false;
 		_step_key = nullptr;
+		_recording = model::Recording();
 		default_styles();
 		reset_history();
 		_modified = false;
@@ -1303,6 +1355,19 @@ namespace ui
 			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, arg);
 		else if (name == "drop" && !arg.empty())
 			drop_file(arg);
+		else if (name == "record" && !arg.empty())
+		{
+			if (arg == "start")
+				start_recording();
+			else if (arg == "play")
+				start_playback();
+			else if (arg == "window")
+				_show_recorder = !_show_recorder;
+			else if (arg == "end")
+				stop_presenting();
+			std::printf("record: %zu events, %.2f s, playing %d paused %d at %.2f, slide %d widget %d\n", _recording.events.size(), _recording.duration,
+				_playing, _play_paused, _play_time, _slide + 1, _widget + 1);
+		}
 		else if (name == "split")
 			split_drawing();
 		else if (name == "prefs")

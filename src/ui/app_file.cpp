@@ -159,6 +159,7 @@ namespace ui
 			status(i18n::fmt(TR("MSG_OPEN_FAILED"), target.c_str()), true);
 			return false;
 		}
+		_recording.load(folder);
 		_archive = archive ? target : std::string();
 		media_clear();
 		_textures.clear();
@@ -243,6 +244,8 @@ namespace ui
 		const std::string folder = !archive ? path : _archive.empty() ? new_work_folder() : former;
 		std::string error;
 		bool ok = _presentation.save(folder, error);
+		if (ok && !_recording.save(folder))
+			error = std::string("cannot write ") + model::Recording::file_name, ok = false;
 		if (ok && archive && !zip::pack(folder, path, error))
 		{
 			_presentation.use_folder(former);			// the next save must not stop at the working folder

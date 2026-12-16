@@ -34,6 +34,7 @@ namespace pyscript
 	bool values(std::string&, std::string&) { return false; }
 	void set_active(bool) {}
 	void set_muted(bool) {}
+	void set_repeatable(bool) {}
 	void set_files(std::function<std::string(const std::string&)>) {}
 	bool key_claimed(int) { return false; }
 
@@ -732,6 +733,7 @@ namespace pyscript
 		std::string code;
 		PyObject* globals = nullptr;
 		PyObject* draw = nullptr;			// borrowed from globals
+		PyObject* random = nullptr;			// state of the module random, see set_repeatable
 		std::string error;					// of the code; empty when it runs
 		bool reported = false;				// the error went to the log
 		double shift = 0.0;					// time spent paused
@@ -748,6 +750,32 @@ namespace pyscript
 	const void* current_script() { return g_current_key; }
 	bool muted() { return g_muted; }
 	void set_muted(bool muted) { g_muted = muted; }
+
+	static bool g_repeatable = false;
+	void set_repeatable(bool on) { g_repeatable = on; }
+
+	// The module random takes up the sequence of the script where it left it, or starts it
+	static void random_enter(const Script& s, const std::string& name)
+	{
+		PyObject* module = PyImport_ImportModule("random");
+		PyObject* r = !module ? nullptr : s.random ? PyObject_CallMethod(module, "setstate", "(O)", s.random)
+			: PyObject_CallMethod(module, "seed", "s", name.c_str());
+		if (!r)
+			PyErr_Clear();
+		Py_XDECREF(r);
+		Py_XDECREF(module);
+	}
+
+	static void random_leave(Script& s)
+	{
+		PyObject* module = PyImport_ImportModule("random");
+		PyObject* state = module ? PyObject_CallMethod(module, "getstate", nullptr) : nullptr;
+		if (!state)
+			PyErr_Clear();
+		Py_XDECREF(s.random);
+		s.random = state;
+		Py_XDECREF(module);
+	}
 
 	static double script_time()
 	{
@@ -1096,6 +1124,9 @@ def record(fn, arg, limit):
 			g_start = ImGui::GetTime();
 		Script& s = g_scripts[key];
 		g_current_key = key;
+		const bool repeatable = g_repeatable;
+		if (repeatable)
+			random_enter(s, name);
 		if (!s.globals || s.code != code)
 			load(s, name, code);
 		g_name = name;
@@ -1116,6 +1147,8 @@ def record(fn, arg, limit):
 		}
 		close_canvas();
 		close_columns();
+		if (repeatable)
+			random_leave(s);
 		close_chart();											// forgotten, or left open by an error
 		g_current = nullptr;
 		if (ok)
@@ -1150,6 +1183,7 @@ def record(fn, arg, limit):
 		if (it == g_scripts.end())
 			return;
 		Py_CLEAR(it->second.globals);
+		Py_CLEAR(it->second.random);
 		g_scripts.erase(it);
 	}
 
@@ -1158,7 +1192,10 @@ def record(fn, arg, limit):
 		if (!pyhost::initialized())
 			return g_scripts.clear();
 		for (auto& e : g_scripts)
+		{
 			Py_CLEAR(e.second.globals);
+			Py_CLEAR(e.second.random);
+		}
 		g_scripts.clear();
 	}
 
