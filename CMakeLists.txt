@@ -70,6 +70,9 @@ add_executable(evisto
 	src/media/player.cpp
 	src/media/sound.cpp
 	src/media/microphone.cpp
+	src/media/camera_thread.cpp
+	src/common/qrcode.cpp
+	src/ui/app_camera.cpp
 	src/media/encoder.cpp
 	src/common/association.cpp
 	src/media/offline.cpp
@@ -113,8 +116,18 @@ add_executable(evisto
 target_include_directories(evisto PRIVATE src third/implot)
 target_link_libraries(evisto PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 
+# The camera, by the library of each system
 if(WIN32)
-	target_sources(evisto PRIVATE evisto.rc)
+	target_sources(evisto PRIVATE evisto.rc src/media/camera_windows.cpp)
+elseif(APPLE)
+	enable_language(OBJCXX)
+	target_sources(evisto PRIVATE src/media/camera_mac.mm)
+	set_source_files_properties(src/media/camera_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+	target_link_libraries(evisto PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework Foundation")
+	# macOS stops a program that opens the camera without saying why
+	target_link_options(evisto PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${CMAKE_CURRENT_SOURCE_DIR}/evisto.plist")
+else()
+	target_sources(evisto PRIVATE src/media/camera_linux.cpp)
 endif()
 
 # Python 3.12 or later for grammar-engine, optional at run time: stable ABI; on Windows python3.dll is loaded on first use

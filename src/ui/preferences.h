@@ -30,6 +30,8 @@ namespace ui
 		int movie_height = 1080, movie_fps = 30;	// of the exported videos
 		bool record_voice = false;					// the microphone is recorded with a talk
 		std::string microphone;						// its id; empty = the one of the system
+		std::string camera;							// its name; empty = the first one
+		bool camera_auto = false;					// the camera starts with its slide, without a click
 		bool playback_pointer = true;				// with the mouse as it moved
 		bool snap_guides = true;					// creation mode: a moved widget snaps to the lines of the others
 		double thumbnail_size = 56.0;				// pixels, of the slides in the panel of the creation mode; 0 = titles only
@@ -69,6 +71,8 @@ namespace ui
 		void trust(const std::string& hash, const std::string& title);
 	};
 
+	// List of the cameras, with a first line for no name. `known` keeps the names found when the list opens
+	bool camera_combo(const char* id, std::string& name, std::vector<std::string>& known, const char* none_label);
 	// Window of the preferences; returns true when a value changed (the caller saves). `open` is cleared when the window is closed.
 	bool preferences_window(Preferences& prefs, bool& open);
 }

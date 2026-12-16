@@ -60,6 +60,7 @@ namespace ui
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
+		_renderer.camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		remove_work_folders(false);						// left by a crash
@@ -81,6 +82,8 @@ namespace ui
 	{
 		unhook_inputs();
 		media_clear();									// the players hold their files open
+		camera_clear();
+		media::Camera::finish();
 		finish_movie(true);
 		_voice.reset();
 		_microphone.stop();
@@ -109,8 +112,10 @@ namespace ui
 		version_tick();
 		export_step();
 		media_frame();
+		camera_frame();
 		update_fields();
 		canvas();
+		camera_buttons();
 		script_windows();
 		rest_layout();									// the thumbnails and the presenter screen do not follow the opening
 		script_requests();
@@ -638,6 +643,8 @@ namespace ui
 		int widget = large ? _layout.widget_at(_presentation, slide, world) : -1;
 		if (widget >= 0 && !_editing && !_presentation.slides[slide].widgets[widget]->focusable)
 			widget = -1;										// a title or a decoration frames its slide
+		if (widget >= 0 && camera_click(slide, widget))
+			return;
 		// a click on the media widget already in focus plays or pauses it
 		if (!_editing && widget >= 0 && slide == _slide && widget == _widget && media_toggle(*_presentation.slides[slide].widgets[widget]))
 		{
@@ -1248,6 +1255,7 @@ namespace ui
 	void App::new_presentation()
 	{
 		media_clear();
+		camera_clear();
 		_presentation = model::Presentation();
 		_archive.clear();
 		_editing = true;
@@ -1419,12 +1427,26 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Form; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Camera; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));
 					touch();
 				}
+		}
+		else if (name == "camera")
+		{
+			if (arg == "test")										// before any use of a camera
+				media::Camera::use_test_picture();
+			else if (arg == "list")
+				for (const std::string& c : media::Camera::list())
+					std::printf("camera: %s\n", c.c_str());
+			else if (arg == "on" || arg == "off")
+				_camera_on = _camera_preview = arg == "on";
+			std::printf("camera open: %d\n", (int)_cameras.size());
+			for (const auto& [key, e] : _cameras)
+				std::printf("camera \"%s\": %d x %d %s\n", key.c_str(), e.width, e.height, e.error.c_str());
+			std::fflush(stdout);
 		}
 		else if (name == "import" && !arg.empty())
 			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, arg);

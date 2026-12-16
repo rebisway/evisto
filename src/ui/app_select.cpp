@@ -634,6 +634,10 @@ namespace ui
 					add_widget(model::WidgetType::Drawing);
 				if (ImGui::MenuItem(TR("BTN_ADD_DATA")))
 					open_import();
+				if (ImGui::MenuItem(TR("BTN_ADD_QR")))
+					add_widget(model::WidgetType::Qr);
+				if (ImGui::MenuItem(TR("BTN_ADD_CAMERA")))
+					add_widget(model::WidgetType::Camera);
 				model::Widget* added = selected_widget();
 				if (added && _presentation.slides[_slide].widgets.size() > count)
 				{

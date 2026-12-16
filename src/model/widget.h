@@ -24,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -281,6 +281,43 @@ namespace model
 
 		std::vector<Field> fields;
 		float size = 28.0f;							// of the text, slide units
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A QR code, drawn as a square in the middle of the frame. The {{names}} of its text are replaced first
+	class QrWidget : public Widget
+	{
+	public:
+		WidgetType type() const override { return WidgetType::Qr; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<QrWidget>(*this); }
+
+		std::string text;							// an address most of the time
+		int level = 1;								// see qr::Level: part of the code that can be hidden
+		uint32_t color = 0x000000FF;
+		uint32_t background = 0xFFFFFFFF;			// with the quiet margin that the readers need; alpha 0 = none
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// The live picture of a camera (see media/camera.h), which fills its frame. The picture is never saved
+	class CameraWidget : public Widget
+	{
+	public:
+		WidgetType type() const override { return WidgetType::Camera; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<CameraWidget>(*this); }
+
+		std::string device;							// name of the camera; empty = the one of the preferences
+		bool mirror = true;
+		bool circle = false;						// a disc in the middle of the frame, else the whole frame
+		float radius = 24.0f;						// rounded corners, slide units
+		float zoom = 1.0f;							// 1 = the whole picture, cropped to the proportions of the frame
+		float border = 0.0f;						// width, slide units
+		uint32_t border_color = 0xFFFFFFFF;
 
 	protected:
 		void read(const json::Value& value) override;

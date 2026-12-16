@@ -264,7 +264,7 @@ A slide is a square of 1200 × 1200 units, with its origin at the top left. Each
 }
 ```
 
-The types are `text`, `shape`, `image`, `drawing`, `media`, `data`, `code`, `form` and `script`. Evisto describes them all, with their members and their values, always up to date with your version:
+The types are `text`, `shape`, `image`, `drawing`, `media`, `data`, `code`, `form`, `qr`, `camera` and `script`. Evisto describes them all, with their members and their values, always up to date with your version:
 
 ```python
 from evisto_client import Evisto

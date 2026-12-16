@@ -100,6 +100,10 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\media\player.cpp" />
     <ClCompile Include="src\media\sound.cpp" />
     <ClCompile Include="src\media\microphone.cpp" />
+    <ClCompile Include="src\media\camera_thread.cpp" />
+    <ClCompile Include="src\media\camera_windows.cpp" />
+    <ClCompile Include="src\common\qrcode.cpp" />
+    <ClCompile Include="src\ui\app_camera.cpp" />
     <ClCompile Include="src\media\encoder.cpp" />
     <ClCompile Include="src\common\association.cpp" />
     <ClCompile Include="src\media\offline.cpp" />
@@ -204,6 +208,9 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\model\fields.h" />
     <ClInclude Include="src\media\sound.h" />
     <ClInclude Include="src\media\microphone.h" />
+    <ClInclude Include="src\media\camera.h" />
+    <ClInclude Include="src\media\camera_device.h" />
+    <ClInclude Include="src\common\qrcode.h" />
     <ClInclude Include="src\media\encoder.h" />
     <ClInclude Include="src\common\association.h" />
     <ClInclude Include="src\media\offline.h" />

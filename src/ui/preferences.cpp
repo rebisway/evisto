@@ -2,6 +2,7 @@
 
 #include "ui/preferences.h"
 #include "common/association.h"
+#include "media/camera.h"
 #include "media/encoder.h"
 #include "remote/mcp.h"
 #include "common/i18n.h"
@@ -17,6 +18,23 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
+	bool camera_combo(const char* id, std::string& name, std::vector<std::string>& known, const char* none_label)
+	{
+		bool changed = false;
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (!ImGui::BeginCombo(id, name.empty() ? none_label : name.c_str()))
+			return false;
+		if (ImGui::IsWindowAppearing())
+			known = media::Camera::list();
+		if (ImGui::Selectable(none_label, name.empty()) && !name.empty())
+			name.clear(), changed = true;
+		for (const std::string& k : known)
+			if (ImGui::Selectable(k.c_str(), k == name) && k != name)
+				name = k, changed = true;
+		ImGui::EndCombo();
+		return changed;
+	}
+
 	bool Preferences::load(const std::string& path)
 	{
 		std::string text;
@@ -38,6 +56,8 @@ namespace ui
 		movie_height = std::clamp((int)root.num("movie_height", movie_height), 240, 2160);
 		movie_fps = std::clamp((int)root.num("movie_fps", movie_fps), 10, 60);
 		microphone = root.str("microphone");
+		camera = root.str("camera");
+		camera_auto = root.flag("camera_auto", camera_auto);
 		pointer_delay = std::clamp(root.num("pointer_delay", pointer_delay), 0.0, 60.0);
 		snap_guides = root.flag("snap_guides", snap_guides);
 		thumbnail_size = std::clamp(root.num("thumbnail_size", thumbnail_size), 0.0, 300.0);
@@ -86,7 +106,7 @@ namespace ui
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step).set("zoom_boost", zoom_boost)
 			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin).set("png_width", png_width)
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
-			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("record_voice", record_voice).set("microphone", microphone)
+			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("record_voice", record_voice).set("microphone", microphone).set("camera", camera).set("camera_auto", camera_auto)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
 			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
@@ -249,6 +269,14 @@ namespace ui
 					choose("PREF_MOVIE_SIZE", "##movie_size", heights, prefs.movie_height, true);
 					choose("PREF_MOVIE_FPS", "##movie_fps", rates, prefs.movie_fps, false);
 				}
+				// looked for when the list opens only
+				static std::vector<std::string> cameras;
+				w::row(TR("PREF_CAMERA"));
+				if (camera_combo("##camera", prefs.camera, cameras, TR("CAMERA_FIRST")))
+					changed = true;
+				w::row(TR("PREF_CAMERA_AUTO"));
+				changed |= ImGui::Checkbox("##camera_auto", &prefs.camera_auto);
+				tip("PREF_CAMERA_AUTO_TIP");
 				w::row(TR("PREF_POINTER_DELAY"));
 				changed |= w::number("##pointer", prefs.pointer_delay, 0.05f, 0.0, 60.0, "%.1f", "s");
 				tip("PREF_POINTER_DELAY_TIP");

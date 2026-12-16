@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/renderer.h"
+#include "common/qrcode.h"
 #include "view/data_view.h"
 #include "view/path.h"
 #include "view/shapes.h"
@@ -616,7 +617,120 @@ namespace view
 		case model::WidgetType::Data:
 			draw_data_widget(dl, cam, lo, hi, static_cast<const model::DataWidget&>(w), p);
 			break;
+		case model::WidgetType::Qr:
+			draw_qr(dl, cam, lo, hi, static_cast<const model::QrWidget&>(w));
+			break;
+		case model::WidgetType::Camera:
+			draw_camera(dl, cam, lo, hi, static_cast<const model::CameraWidget&>(w));
+			break;
 		}
+	}
+
+	const Renderer::QrShape& Renderer::qr_shape(const std::string& text, int level)
+	{
+		const int frame = ImGui::GetFrameCount();
+		// a text that changes with its {{values}} would leave a code behind at each change
+		if (_qr.size() > 64)
+			std::erase_if(_qr, [&](const auto& e) { return e.second.used < frame - 60; });
+		const auto [it, added] = _qr.try_emplace((char)('0' + level) + text);
+		QrShape& s = it->second;
+		s.used = frame;
+		if (!added)
+			return s;
+		qr::Code c = qr::encode(text, (qr::Level)level);
+		s.size = c.size;
+		for (int y = 0; y < c.size; y++)
+			for (int x = 0; x < c.size; x++)
+			{
+				if (!c.at(x, y))
+					continue;
+				// as wide as possible, then as high as possible; taken once
+				int w = 1, h = 1;
+				while (x + w < c.size && c.at(x + w, y))
+					w++;
+				auto full = [&](int row) {
+					for (int i = 0; i < w; i++)
+						if (!c.at(x + i, row))
+							return false;
+					return true;
+				};
+				while (y + h < c.size && full(y + h))
+					h++;
+				for (int k = 0; k < h; k++)
+					std::fill_n(c.dark.begin() + (size_t)(y + k) * c.size + x, w, (uint8_t)0);
+				s.runs.push_back({ (uint8_t)x, (uint8_t)y, (uint8_t)w, (uint8_t)h });
+			}
+		return s;
+	}
+
+	void Renderer::draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::QrWidget& w)
+	{
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		std::string filled;
+		const QrShape& s = qr_shape(fill_text && fill_text(w.text, filled) ? filled : w.text, w.level);
+		if (!s.size)
+		{
+			const ImU32 c = IM_COL32(150, 155, 170, 120);
+			dl->AddRect(a, b, c);
+			dl->AddLine(a, b, c);
+			dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), c);
+			return;
+		}
+		const bool paper = (w.background & 0xFF) != 0;
+		const float side = std::min(b.x - a.x, b.y - a.y);
+		const ImVec2 o((a.x + b.x - side) * 0.5f, (a.y + b.y - side) * 0.5f);
+		if (paper)
+			dl->AddRectFilled(o, ImVec2(o.x + side, o.y + side), to_imgui(w.background));
+		const float margin = paper ? 4.0f : 0.0f, m = side / (s.size + 2.0f * margin);	// 4 modules, as the standard asks
+		if (m < 0.2f)
+			return;
+		const ImU32 ink = to_imgui(w.color);
+		for (const QrShape::Run& r : s.runs)
+			dl->AddRectFilled(ImVec2(o.x + (margin + r.x) * m, o.y + (margin + r.y) * m), ImVec2(o.x + (margin + r.x + r.w) * m, o.y + (margin + r.y + r.h) * m), ink);
+	}
+
+	// The picture covers the frame, cropped on its longer side; a card with the sign of a camera while there is none
+	void Renderer::draw_camera(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::CameraWidget& w)
+	{
+		const CameraView v = camera_view ? camera_view(w) : CameraView();
+		ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float side = std::min(b.x - a.x, b.y - a.y);
+		const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+		if (w.circle)
+			a = ImVec2(c.x - side * 0.5f, c.y - side * 0.5f), b = ImVec2(c.x + side * 0.5f, c.y + side * 0.5f);
+		const float r = w.circle ? side * 0.5f : std::min(w.radius * cam.scale(), side * 0.5f);
+		if (v.texture && v.width > 0 && v.height > 0)
+		{
+			const float frame = (b.x - a.x) / std::max(b.y - a.y, 1e-3f), picture = (float)v.width / v.height;
+			float u = 0.5f / w.zoom, t = 0.5f / w.zoom;			// half of the part shown
+			if (frame > picture)
+				t *= picture / frame;
+			else
+				u *= frame / picture;
+			dl->AddImageRounded(ImTextureRef((ImTextureID)v.texture), a, b, ImVec2(0.5f + (w.mirror ? u : -u), 0.5f - t), ImVec2(0.5f + (w.mirror ? -u : u), 0.5f + t), IM_COL32_WHITE, r);
+		}
+		else
+		{
+			const ImU32 ink = _light ? IM_COL32(60, 66, 80, 255) : IM_COL32(200, 205, 218, 255);
+			dl->AddRectFilled(a, b, _light ? IM_COL32(222, 226, 234, 255) : IM_COL32(34, 38, 48, 255), r);
+			if (side > 24.0f)
+			{
+				const float s = side * 0.09f, y = c.y - side * 0.08f;
+				dl->AddRectFilled(ImVec2(c.x - s * 1.5f, y - s), ImVec2(c.x + s * 0.7f, y + s), ink, s * 0.3f);
+				dl->AddTriangleFilled(ImVec2(c.x + s * 0.9f, y), ImVec2(c.x + s * 1.7f, y - s * 0.7f), ImVec2(c.x + s * 1.7f, y + s * 0.7f), ink);
+				const float px = side * 0.055f;
+				if (px >= 5.0f && !v.message.empty() && _fonts.text)
+				{
+					const float wrap = (b.x - a.x) * 0.8f;
+					const ImVec2 size = _fonts.text->CalcTextSizeA(px, FLT_MAX, wrap, v.message.c_str());
+					dl->AddText(_fonts.text, px, ImVec2(c.x - size.x * 0.5f, c.y + side * 0.08f), ink, v.message.c_str(), nullptr, wrap);
+				}
+			}
+		}
+		const float border = w.border * cam.scale();
+		if (border >= 0.5f)
+			dl->AddRect(ImVec2(a.x + border * 0.5f, a.y + border * 0.5f), ImVec2(b.x - border * 0.5f, b.y - border * 0.5f), to_imgui(w.border_color),
+				std::max(r - border * 0.5f, 0.0f), 0, border);
 	}
 
 	// A video: its current frame fitted in the frame; a sound, or a video not loaded yet: a card with a note or a play

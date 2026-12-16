@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -49,6 +49,8 @@ namespace model
 		case WidgetType::Drawing: return std::make_unique<DrawingWidget>();
 		case WidgetType::Data: return std::make_unique<DataWidget>();
 		case WidgetType::Form: return std::make_unique<FormWidget>();
+		case WidgetType::Qr: return std::make_unique<QrWidget>();
+		case WidgetType::Camera: return std::make_unique<CameraWidget>();
 		}
 		return nullptr;
 	}
@@ -135,8 +137,10 @@ namespace model
 			auto& s = static_cast<ShapeWidget&>(*this);
 			return { &s.stroke_width, &s.radius, &s.text_size };
 		}
+		case WidgetType::Camera: return { &static_cast<CameraWidget*>(this)->radius, &static_cast<CameraWidget*>(this)->border };
 		case WidgetType::Image:
 		case WidgetType::Media:
+		case WidgetType::Qr:
 			break;
 		}
 		return {};
@@ -489,6 +493,47 @@ namespace model
 			value.set("background", color_to_text(background));
 		if (tint & 0xFF)
 			value.set("tint", color_to_text(tint));
+	}
+
+	// ---- QR code ----
+
+	static const char* level_names[] = { "low", "medium", "quartile", "high" };
+
+	void QrWidget::read(const json::Value& value)
+	{
+		text = value.str("text");
+		const std::string name = value.str("level");
+		for (int i = 0; i < 4; i++)
+			if (name == level_names[i])
+				level = i;
+		color = color_from_text(value.str("color"), color);
+		background = color_from_text(value.str("background"), background);
+	}
+
+	void QrWidget::write(json::Value& value) const
+	{
+		value.set("text", text).set("level", level_names[std::clamp(level, 0, 3)]).set("color", color_to_text(color)).set("background", color_to_text(background));
+	}
+
+	// ---- Camera ----
+
+	void CameraWidget::read(const json::Value& value)
+	{
+		device = value.str("device");
+		mirror = value.flag("mirror", mirror);
+		circle = value.flag("circle", circle);
+		radius = std::max((float)value.num("radius", radius), 0.0f);
+		zoom = std::clamp((float)value.num("zoom", zoom), 1.0f, 8.0f);
+		border = std::max((float)value.num("border", border), 0.0f);
+		border_color = color_from_text(value.str("border_color"), border_color);
+	}
+
+	void CameraWidget::write(json::Value& value) const
+	{
+		if (!device.empty())
+			value.set("device", device);
+		value.set("mirror", mirror).set("circle", circle).set("radius", radius).set("zoom", zoom)
+			.set("border", border).set("border_color", color_to_text(border_color));
 	}
 
 	// ---- Data ----

@@ -162,6 +162,7 @@ namespace ui
 		_recording.load(folder);
 		_archive = archive ? target : std::string();
 		media_clear();
+		camera_clear();
 		_textures.clear();
 		_renderer.clear_drawings();
 		_fit_pending = true;

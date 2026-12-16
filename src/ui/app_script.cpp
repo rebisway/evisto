@@ -159,6 +159,8 @@ namespace ui
 				for (const auto& w : slide.widgets)
 				{
 					used |= !w->visible_if.empty() || w->type() == model::WidgetType::Form;
+					if (w->type() == model::WidgetType::Qr)
+						used |= static_cast<const model::QrWidget&>(*w).text.find("{{") != std::string::npos;
 					if (w->type() == model::WidgetType::Text)
 						used |= static_cast<const model::TextWidget&>(*w).markdown.find("{{") != std::string::npos;
 					else if (w->type() == model::WidgetType::Shape)

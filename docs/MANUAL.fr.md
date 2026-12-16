@@ -42,6 +42,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
 | `interactive` | géométrie, physique, fractales et deux jeux |
 | `simulation` | un générateur de fonctions avec son oscilloscope, et le chauffage d'une pièce, un bloc par diapo |
+| `japanese` | les quatre saisons du Japon, en japonais : dessins animés, graphique et quiz de lecture |
 | `python-examples` | des scripts courts pour apprendre |
 
 Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un modèle** et remplacez les textes par les vôtres :
@@ -259,6 +260,20 @@ Choisissez le langage et Evisto colore le code : C, C++, C#, Java, JavaScript, J
 
 Ajoutez une vidéo ou un son : il démarre tout seul quand vient son étape, et se met en pause quand vous avancez. Cliquez dessus pour l'arrêter ou le relancer. Vous pouvez aussi régler son volume et le faire tourner en boucle. Evisto lit les formats pris en charge par Windows, dont MP4, MOV, WebM, MP3, WAV et FLAC.
 
+### QR code
+
+Faites ouvrir une page au public sur son propre téléphone : **+ QR code** transforme une adresse, ou n'importe quel texte, en un code à scanner. Saisissez l'adresse dans les propriétés : Evisto dessine le code aussitôt, net à tous les zooms. Choisissez ses couleurs, et sa **tolérance** si vous voulez poser un logo dessus : jusqu'à 30 % du code peut être caché. Un nom entre doubles accolades fonctionne ici aussi : le code peut donc suivre la réponse à un formulaire (`https://example.com/{{choix}}`).
+
+![Un QR code, et l'image d'une caméra avec ses boutons](images/qr-camera.png)
+
+### Caméra
+
+**+ Caméra** place une image en direct dans la diapo : votre visage dans un coin, une expérience sous l'objectif, un objet que vous tournez entre vos mains. Donnez-lui la forme d'un rectangle aux coins arrondis ou d'un disque, zoomez, ajoutez une bordure.
+
+La caméra vous attend : appuyez sur **Activer la caméra**, sur l'image elle-même. Passez la souris sur l'image pour retrouver le bouton qui la désactive et, à côté, le bouton **Miroir** : le miroir convient à votre visage, retirez-le pour montrer un texte. La caméra s'arrête aussi quand vous quittez sa diapo, et repart à votre retour. Rien n'est enregistré : l'image n'apparaît ni dans le fichier, ni dans ce que vous exportez.
+
+Si vous avez plusieurs caméras, choisissez-en une dans les propriétés, ou celle de toutes vos présentations dans les préférences. La préférence **Allumer la caméra avec sa diapo** vous épargne le clic.
+
 ### Formulaire
 
 Un **formulaire** recueille des réponses sans écrire de code. Ajoutez-en un avec **+ Formulaire**, puis construisez-le dans ses propriétés : **Ajoutez** un champ, choisissez son type (texte, nombre, choix, case à cocher, curseur ou bouton), donnez-lui un nom et une étiquette, et réglez sa première valeur, sa plage ou ses choix. Les flèches déplacent les champs.
@@ -348,7 +363,7 @@ Le texte après `|` s'affiche en attendant la valeur. `:.2f` garde deux décimal
 
 Les scripts partagent aussi des valeurs en direct, et même des fonctions, grâce à `ui.shared`. Changez un réglage sur une diapo, les suivantes réagissent.
 
-L'exemple `simulation` contient deux chaînes de ce genre. Un **générateur de fonctions** alimente un **oscilloscope**, avec son déclenchement, sa base de temps et son mode X-Y. Puis une ligne de diapos simule une **pièce chauffée** : programme horaire, régulateur, radiateur, pièce et enregistreur, chacun avec ses réglages. Ouvrez la fenêtre sur une diapo et regardez le radiateur peiner sur une autre.
+L'exemple `simulation` contient deux chaînes de ce genre. Un **générateur de fonctions** alimente un **oscilloscope**, avec son déclenchement, sa base de temps et son mode X-Y. Puis un chemin de diapos simule une **pièce chauffée** : programme horaire, régulateur, radiateur, pièce et enregistreur, chacun avec ses réglages. Ouvrez la fenêtre sur une diapo et regardez le radiateur peiner sur une autre.
 
 ![Oscilloscope, schéma de la boucle, pièce fenêtre ouverte, enregistreur](images/simulation.png)
 
@@ -446,6 +461,8 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
 | **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
 | **Taille des vidéos, Images par seconde des vidéos** | les vidéos tirées de vos enregistrements |
+| **Caméra** | celle qui sert quand une diapo n'en nomme pas d'autre |
+| **Allumer la caméra avec sa diapo** | pendant l'exposé, sans clic |
 | **Ouvrir les fichiers .evo avec Evisto** | un double-clic sur une présentation l'ouvre dans cette copie d'Evisto |
 | **Laisser un assistant piloter Evisto** | ouvre la porte à un assistant ou à l'un de vos programmes : voir [Travailler avec un assistant](#15-travailler-avec-un-assistant) |
 | **Rejouer les enregistrements en boucle** | recommence l'exposé à la fin |

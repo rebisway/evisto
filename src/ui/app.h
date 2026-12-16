@@ -8,6 +8,7 @@
 
 #include "analysis/checker.h"
 #include "imgui_app.h"
+#include "media/camera.h"
 #include "media/microphone.h"
 #include "media/player.h"
 #include "common/update_check.h"
@@ -516,6 +517,30 @@ namespace ui
 		// Plays or pauses a media widget; false for another widget
 		bool media_toggle(const model::Widget& widget);
 		void media_properties(model::MediaWidget& m);
+		// Cameras (app_camera.cpp). One is open only while its widget is on the current slide and it was started, by its button, or by
+		// itself during the talk with the preference. The talk and the creation mode each have their own state
+		struct CameraEntry
+		{
+			std::unique_ptr<media::Camera> camera;
+			ImTextureID texture = 0;				// its last picture
+			int width = 0, height = 0;
+			double used = 0.0;						// last time its widget was on the current slide
+			std::string error;						// key of the language files
+		};
+		std::map<std::string, CameraEntry> _cameras;	// by name
+		std::vector<uint8_t> _camera_pixels;
+		std::vector<std::string> _camera_names;
+		bool _camera_on = false;					// during the talk
+		bool _camera_preview = false;				// in creation mode
+		std::string camera_name(const model::CameraWidget& w) const { return w.device.empty() ? _prefs.camera : w.device; }
+		view::CameraView camera_view(const model::CameraWidget& w);
+		void camera_frame();						// opens, reads and closes the cameras
+		void camera_clear();
+		void camera_buttons();						// on and off, on the widgets themselves
+		double _camera_mouse = 0.0;					// last move of the mouse
+		// A click on a camera which is off starts it during the talk; false when the click has to do something else
+		bool camera_click(int slide, int widget);
+		void camera_properties(model::CameraWidget& w);
 		// Asks for a video or sound file and copies it into the assets; empty if cancelled or failed
 		std::string import_media();
 		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame

@@ -42,6 +42,14 @@ namespace view
 		float progress = -1.0f;
 	};
 
+	// What the application knows of a camera widget: its last picture (0: none), else what to write in its place
+	struct CameraView
+	{
+		uint64_t texture = 0;
+		int width = 0, height = 0;
+		std::string message;
+	};
+
 	// One line of text at `px` pixels from `pos`, sharp at any size, clipped to `frame` (screen)
 	void draw_text(ImDrawList* dl, ImFont* font, float px, const ImVec2& pos, ImU32 col, const char* b, const char* e, const ImVec4& frame);
 
@@ -53,10 +61,20 @@ namespace view
 		explicit Renderer(const Fonts& fonts) : _fonts(fonts) {}
 		// Gives the state of a media widget; without it, media widgets are drawn as their card
 		std::function<MediaView(const model::MediaWidget&)> media_view;
+		std::function<CameraView(const model::CameraWidget&)> camera_view;
 		// Replaces the {{names}} of a text by the values of the scripts; false when there is none
 		std::function<bool(const std::string& text, std::string& out)> fill_text;
 		// Content of a SVG or DXF file (absolute path), read once; null when it cannot be
 		const drawing::Drawing* drawing(const std::string& path);
+		// Dark rectangles of a QR code in modules, kept for the next frames
+		struct QrShape
+		{
+			int size = 0;							// 0: the text is empty or too long
+			struct Run { uint8_t x, y, w, h; };
+			std::vector<Run> runs;
+			int used = 0;							// frame of its last use
+		};
+		const QrShape& qr_shape(const std::string& text, int level);
 		void clear_drawings() { _drawings.clear(); _tables.clear(); }
 		// Content of a CSV file (absolute path), read once for each format; null when it cannot be
 		const data::Table* table(const std::string& path, const data::Format& format);
@@ -118,6 +136,8 @@ namespace view
 			const model::Presentation& p);
 		void draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DataWidget& w,
 			const model::Presentation& p);
+		void draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::QrWidget& w);
+		void draw_camera(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::CameraWidget& w);
 		void draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::MediaWidget& m);
 		void draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ImageWidget& img,
 			const model::Presentation& p, Textures& textures);
@@ -148,6 +168,7 @@ namespace view
 		};
 		std::unordered_map<const model::Widget*, Code> _code;
 		std::unordered_map<std::string, std::unique_ptr<drawing::Drawing>> _drawings;	// by path
+		std::unordered_map<std::string, QrShape> _qr;	// by level and text
 		std::unordered_map<std::string, std::unique_ptr<data::Table>> _tables;			// by path and format
 	};
 }

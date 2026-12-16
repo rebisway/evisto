@@ -145,7 +145,7 @@ namespace ui
 		// written only when they differ from their default
 		static const char* const optional[] = { "angle", "transition", "link", "target", "tooltip", "focus", "visible_if", "visible", "locked", "center",
 			"id", "group", "style", "text", "text_size", "text_color", "background", "tint", "points", "breaks", "closed", "smooth", "head_start",
-			"head_end", "head_size", "route", "from", "to", "x", "y", "separator", "decimal", "title", "x_title", "y_title", "range", "widgets", "script_data" };
+			"head_end", "head_size", "route", "from", "to", "x", "y", "separator", "decimal", "title", "x_title", "y_title", "range", "widgets", "script_data", "device" };
 		for (const auto& [key, value] : given.members)
 		{
 			const Value& k = kept.get(key.c_str());
@@ -178,7 +178,7 @@ namespace ui
 				throw Refusal{ name + " must be an object" };
 			const auto widget = model::Widget::from_json(w);
 			if (!widget)
-				throw Refusal{ name + ": unknown type \"" + w.str("type") + "\" (text, shape, code, image, drawing, media, data, form or script)" };
+				throw Refusal{ name + ": unknown type \"" + w.str("type") + "\" (text, shape, code, image, drawing, media, data, form, qr, camera or script)" };
 			const Value kept = widget->to_json();
 			compare(w, kept, name, notes);
 			// the files of the presentation only

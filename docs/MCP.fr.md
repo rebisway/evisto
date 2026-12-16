@@ -264,7 +264,7 @@ Une diapo est un carré de 1200 × 1200 unités, dont l'origine est en haut à g
 }
 ```
 
-Les types sont `text`, `shape`, `image`, `drawing`, `media`, `data`, `code`, `form` et `script`. Evisto les décrit tous, avec leurs éléments et leurs valeurs, toujours à jour de votre version :
+Les types sont `text`, `shape`, `image`, `drawing`, `media`, `data`, `code`, `form`, `qr`, `camera` et `script`. Evisto les décrit tous, avec leurs éléments et leurs valeurs, toujours à jour de votre version :
 
 ```python
 from evisto_client import Evisto

@@ -91,6 +91,8 @@ namespace ui
 		case model::WidgetType::Drawing: return "WIDGET_DRAWING";
 		case model::WidgetType::Data: return "WIDGET_DATA";
 		case model::WidgetType::Form: return "WIDGET_FORM";
+		case model::WidgetType::Qr: return "WIDGET_QR";
+		case model::WidgetType::Camera: return "WIDGET_CAMERA";
 		}
 		return "";
 	}
@@ -121,6 +123,8 @@ namespace ui
 			excerpt = d.title.empty() ? platform::file_name(d.file) : d.title;
 			break;
 		}
+		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
+		case model::WidgetType::Camera: excerpt = static_cast<const model::CameraWidget&>(widget).device; break;
 		case model::WidgetType::Form:
 			for (const auto& f : static_cast<const model::FormWidget&>(widget).fields)
 				excerpt += (excerpt.empty() ? "" : ", ") + f.name;
@@ -411,6 +415,15 @@ namespace ui
 			open_import();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_DATA_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_QR")))
+			add_widget(model::WidgetType::Qr);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_QR_TIP"));
+		if (ImGui::Button(TR("BTN_ADD_CAMERA")))
+			add_widget(model::WidgetType::Camera);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_CAMERA_TIP"));
 		ImGui::SameLine();
 		// the pen: on, a drag on a slide draws
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
@@ -975,6 +988,34 @@ namespace ui
 			case model::WidgetType::Form:
 				form_properties(static_cast<model::FormWidget&>(*widget));
 				break;
+			case model::WidgetType::Camera:
+			{
+				auto& c = static_cast<model::CameraWidget&>(*widget);
+				camera_properties(c);
+				if (c.border > 0.0f)
+				{
+					w::row(TR("PROP_COLOR"));
+					if (color_edit("##border_color", c.border_color)) touch();
+				}
+				break;
+			}
+			case model::WidgetType::Qr:
+			{
+				auto& q = static_cast<model::QrWidget&>(*widget);
+				w::row(TR("PROP_QR_TEXT"));
+				if (w::input("##qr_text", q.text, "https://")) touch();
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_QR_TEXT_TIP"));
+				w::row(TR("PROP_QR_LEVEL"));
+				const std::vector<std::string> levels = { "7 %", "15 %", "25 %", "30 %" };
+				if (w::combo("##qr_level", levels, q.level)) touch();
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_QR_LEVEL_TIP"));
+				w::row(TR("PROP_COLOR"));
+				if (color_edit("##qr_color", q.color)) touch();
+				if (background_rows(q.background)) touch();
+				break;
+			}
 			case model::WidgetType::Drawing:
 			{
 				auto& d = static_cast<model::DrawingWidget&>(*widget);
@@ -1184,6 +1225,13 @@ namespace ui
 		case model::WidgetType::Code:
 			static_cast<model::CodeWidget&>(*widget).code = "// code";
 			f.w = d * 0.6f, f.h = d * 0.35f;
+			break;
+		case model::WidgetType::Qr:
+			static_cast<model::QrWidget&>(*widget).text = "https://example.com";
+			f.w = f.h = d * 0.35f;
+			break;
+		case model::WidgetType::Camera:
+			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;
 			break;
 		case model::WidgetType::Form:
 		{

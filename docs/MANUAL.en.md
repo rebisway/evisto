@@ -42,6 +42,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
 | `interactive` | geometry, physics, fractals and two games |
 | `simulation` | a function generator with its oscilloscope, and the heating of a room, one block per slide |
+| `japanese` | the four seasons of Japan, in Japanese: animated drawings, a chart and a reading quiz |
 | `python-examples` | short scripts to learn from |
 
 To start your own talk, choose **File > New from a template** and replace the texts with yours:
@@ -259,6 +260,20 @@ Choose the language and Evisto colours the code: C, C++, C#, Java, JavaScript, J
 
 Add a video or a sound, and it plays by itself when its step comes, then pauses when you move on. Click it to pause or resume. You can also set its volume and make it loop. Evisto plays the formats supported by Windows, including MP4, MOV, WebM, MP3, WAV and FLAC.
 
+### QR code
+
+Let the audience open a page on their own phones: **+ QR code** turns an address, or any text, into a code to scan. Type the address in the properties and Evisto draws the code at once, sharp at every zoom. Choose its colours, and its **Tolerance** if you want to lay a logo over it: up to 30 % of the code can be hidden. A name between double braces works here too, so a code can follow the answer to a form (`https://example.com/{{choice}}`).
+
+![A QR code, and the picture of a camera with its buttons](images/qr-camera.png)
+
+### Camera
+
+**+ Camera** puts a live picture in the slide: your face in a corner, an experiment under the lens, an object you turn in your hands. Make it a rectangle with rounded corners or a disc, zoom in, add a border.
+
+The camera waits for you: press **Turn the camera on**, on the picture itself. Move the mouse over the picture to find the button that turns it off, and the **Mirror** button next to it: the mirror suits your face, take it off to show a text. The camera also stops when you leave its slide, and starts again when you come back. Nothing is saved: the picture appears neither in the file nor in what you export.
+
+If you have several cameras, choose one in the properties, or the usual one for all your presentations in the preferences. The preference **Camera starts with its slide** saves you the click.
+
 ### Form
 
 A **Form** collects answers without any code. Add one with **+ Form**, then build it in its properties: **Add** a field, choose its kind (text, number, choice, check box, slider or button), give it a name and a label, and set its first value, its range or its choices. Move the fields with the arrows.
@@ -348,7 +363,7 @@ The text after `|` is shown until the value exists. `:.2f` keeps two decimals, `
 
 Scripts also share live values, and even functions, through `ui.shared`. Change a setting on one slide and the next ones react.
 
-The `simulation` example has two such chains. A **function generator** feeds an **oscilloscope** with a trigger, a time base and an X-Y mode. Then a line of slides simulates a **heated room**: schedule, controller, heater, room and recorder, each with its own settings. Open the window on one slide, and watch the heater struggle on another.
+The `simulation` example has two such chains. A **function generator** feeds an **oscilloscope** with a trigger, a time base and an X-Y mode. Then a winding line of slides simulates a **heated room**: schedule, controller, heater, room and recorder, each with its own settings. Open the window on one slide, and watch the heater struggle on another.
 
 ![Oscilloscope, block diagram, room with its window open, recorder](images/simulation.png)
 
@@ -446,6 +461,8 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Margin around the framing** | the space left around what you zoom in on |
 | **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
 | **Video size, Video frames per second** | the videos made from your recordings |
+| **Camera** | the one used when a slide does not name another |
+| **Camera starts with its slide** | during a talk, without a click |
 | **Open .evo files with Evisto** | a double click on a presentation opens it in this copy of Evisto |
 | **Let an assistant drive Evisto** | lets an assistant or one of your programs in: see [Working with an assistant](#15-working-with-an-assistant) |
 | **Play recordings in a loop** | starts the talk again at its end |
