@@ -62,8 +62,10 @@ namespace view
 	}
 
 	// Direction in which a connector leaves a side; zero for an automatic side
-	ImVec2 side_direction(Side side)
+	ImVec2 side_direction(Side side, float angle)
 	{
+		if (angle != 0.0f)
+			return turned(side_direction(side), angle);
 		switch (side)
 		{
 		case Side::Left: return ImVec2(-1.0f, 0.0f);
@@ -150,7 +152,13 @@ namespace view
 		{
 			const float sign = i == 0 ? 1.0f : -1.0f;
 			const bool fixed = widget[i] && s.ends[i].side != Side::Auto;
-			direction[i] = fixed ? side_direction(s.ends[i].side) : ImVec2(axis.x * sign, axis.y * sign);
+			direction[i] = fixed ? side_direction(s.ends[i].side, widget[i]->angle) : ImVec2(axis.x * sign, axis.y * sign);
+			// a bent connector leaves along an axis: the nearest one to the side of a turned widget
+			if (fixed && s.route == Shape::Route::Elbow)
+			{
+				const ImVec2 t = direction[i];
+				direction[i] = std::fabs(t.x) >= std::fabs(t.y) ? ImVec2(t.x < 0.0f ? -1.0f : 1.0f, 0.0f) : ImVec2(0.0f, t.y < 0.0f ? -1.0f : 1.0f);
+			}
 			tip[i] = !widget[i] ? at[i] : border_point(*widget[i], direction[i]);
 		}
 		std::vector<ImVec2> path;

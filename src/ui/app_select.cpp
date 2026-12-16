@@ -17,7 +17,7 @@ namespace ui
 	// ---- Selection ----
 
 	// Box of a widget in slide units, its angle included
-	static App::Box box_of(const model::Widget& w)
+	App::Box App::box_of(const model::Widget& w)
 	{
 		const float a = w.angle * pi / 180.0f, cs = std::fabs(std::cos(a)), sn = std::fabs(std::sin(a));
 		const float hw = (w.frame.w * cs + w.frame.h * sn) * 0.5f, hh = (w.frame.w * sn + w.frame.h * cs) * 0.5f;
@@ -26,7 +26,7 @@ namespace ui
 	}
 
 	// Box around several widgets
-	static App::Box box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices)
+	App::Box App::box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices)
 	{
 		App::Box all{ { FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX } };
 		for (int i : indices)
@@ -439,6 +439,9 @@ namespace ui
 		_grab_frame = w.frame;
 		_grab_angle = w.angle;
 		_grab_list = _grab == Move && !edited_points() ? free_selection() : std::vector<int>{ _widget };
+		_grab_group = (_grab == Rotate || (_grab > 0 && _grab < Move)) && !edited_points() && selection().size() > 1;
+		if (_grab_group)
+			_grab_list = free_selection();
 		_grab_frames.clear();
 		_grab_ends.clear();
 		for (int i : _grab_list)
@@ -450,6 +453,8 @@ namespace ui
 				for (int k = 0; k < 2; k++)
 					_grab_ends.back()[k] = static_cast<const model::ShapeWidget&>(g).ends[k].at;
 		}
+		if (_grab_group)
+			begin_group_grab();
 	}
 
 	// End of the selection rectangle

@@ -57,6 +57,8 @@ namespace model
 		// Null when the type is unknown
 		static std::unique_ptr<Widget> from_json(const json::Value& value);
 		json::Value to_json() const;
+		// The lengths of its content, in slide units, which follow its frame when it is scaled: text size, stroke...
+		std::vector<float*> lengths();
 
 		Rect frame{ 0.0f, 0.0f, 400.0f, 300.0f };
 		float angle = 0.0f;							// degrees, clockwise, around the centre of the frame

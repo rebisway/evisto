@@ -193,6 +193,22 @@ namespace ui
 		std::vector<std::array<model::Point, 2>> _grab_ends;	// of the connectors among them
 		void begin_widget_grab();
 		void move_grabbed(float dx, float dy);
+		static Box box_of(const model::Widget& w);	// slide units, its angle included
+		static Box box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices);
+		// ---- Several widgets resized and turned together (app_group.cpp) ----
+		// Box around the selected widgets that are not locked; false when there is nothing to resize
+		bool group_box(Box& box) const;
+		// Its corners on screen, from the top left one, clockwise, and its rotation knob
+		bool group_corners(ImVec2 out[4], ImVec2& knob) const;
+		int group_handle(const ImVec2& screen) const;	// edges or Rotate, 0 = none
+		void begin_group_grab();
+		void drag_group(const ImVec2& mouse);
+		void draw_group(ImDrawList* dl, unsigned int color) const;
+		bool _grab_group = false;					// the grab is the one of the box
+		Box _grab_box{};							// at the press
+		float _grab_turn = 0.0f;					// degrees since the press
+		std::vector<float> _grab_angles;			// of the widgets of _grab_list at the press,
+		std::vector<std::vector<float>> _grab_lengths;	// and their lengths (see model::Widget::lengths)
 		// Line shown while a moved edge is on it: axis 0 = vertical, at x = `at`
 		struct Guide { int axis; float at, from, to; };
 		std::vector<Guide> _guides;

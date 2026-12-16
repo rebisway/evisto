@@ -174,7 +174,8 @@ namespace ui
 		end.id = widget_id(slide, hit);
 		for (int k = (int)Shape::Side::Left; k <= (int)Shape::Side::Bottom; k++)
 		{
-			const ImVec2 q = view::border_point(*_presentation.slides[slide].widgets[hit], view::side_direction((Shape::Side)k));
+			const model::Widget& w = *_presentation.slides[slide].widgets[hit];
+			const ImVec2 q = view::border_point(w, view::side_direction((Shape::Side)k, w.angle));
 			if (distance(p, q) * _camera.scale() <= side_distance)
 				end.side = (Shape::Side)k;
 		}
@@ -282,7 +283,7 @@ namespace ui
 		const ImVec2 o = _layout.slide_min(slide);
 		for (int s = (int)Shape::Side::Left; s <= (int)Shape::Side::Bottom; s++)
 		{
-			const ImVec2 p = view::border_point(w, view::side_direction((Shape::Side)s));
+			const ImVec2 p = view::border_point(w, view::side_direction((Shape::Side)s, w.angle));
 			const ImVec2 q = _camera.to_screen(ImVec2(o.x + p.x, o.y + p.y));
 			dl->AddCircleFilled(q, 4.0f, IM_COL32_WHITE);
 			dl->AddCircle(q, 4.0f, handle_color, 0, 1.5f);

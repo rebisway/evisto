@@ -1327,7 +1327,8 @@ namespace ui
 				select(_pending_slide, _pending_widget >= 0 ? std::vector<int>{ _pending_widget } : std::vector<int>());
 			_grab = _pending_grab;
 			_pending_grab = 0;
-			if (_grab != Marquee && (_grab == Move ? free_selection().empty() : is_locked(_pending_slide, _grab == SlideMove ? -1 : _widget)))
+			const bool several = selection().size() > 1 && !edited_points();
+			if (_grab != Marquee && (_grab == Move || (several && _grab != SlideMove) ? free_selection().empty() : is_locked(_pending_slide, _grab == SlideMove ? -1 : _widget)))
 				return _grab = 0, false;
 			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
 			_pressed = _dragged = false;				// not a click on the view
@@ -1383,6 +1384,12 @@ namespace ui
 			if (!widget || !ImGui::IsMouseDown(ImGuiMouseButton_Left))
 			{
 				_grab = 0;
+				return true;
+			}
+			if (_grab_group)
+			{
+				drag_group(io.MousePos);
+				set_cursor(_grab);
 				return true;
 			}
 			const ImVec2 w0 = _camera.to_world(_grab_mouse), w1 = _camera.to_world(io.MousePos);
@@ -1459,9 +1466,10 @@ namespace ui
 		const std::vector<int> selected = selection();
 		if (selected.size() > 1 && !edited_points())
 		{
-			// several: they only move, together
+			// several: the box around them resizes and turns them, any of them moves them all
+			edges = group_handle(io.MousePos);
 			const ImVec2 world = _camera.to_world(io.MousePos);
-			for (int i : selected)
+			for (int i : edges ? std::vector<int>() : selected)
 			{
 				ImVec2 k[4];
 				_layout.widget_corners(_slide, *_presentation.slides[_slide].widgets[i], k);
@@ -1547,7 +1555,7 @@ namespace ui
 				select(slide, { widget });
 				edges = Move;
 			}
-			if (edges == Move ? free_selection().empty() : is_locked(_slide, _widget))
+			if (edges == Move || (selection().size() > 1 && !edited_points()) ? free_selection().empty() : is_locked(_slide, _widget))
 				return true;
 			_grab = edges;
 			_grab_mouse = io.MousePos;
@@ -1611,8 +1619,9 @@ namespace ui
 				_layout.widget_corners(_slide, *_presentation.slides[_slide].widgets[i], k);
 				for (ImVec2& p : k)
 					p = _camera.to_screen(p);
-				dl->AddPolyline(k, 4, selection_color, ImDrawFlags_Closed, 1.5f);
+				dl->AddPolyline(k, 4, (selection_color & ~IM_COL32_A_MASK) | (ImU32)130 << IM_COL32_A_SHIFT, ImDrawFlags_Closed, 1.0f);
 			}
+			draw_group(dl, selection_color);
 			return;
 		}
 		if (model::is_connector(*widget))

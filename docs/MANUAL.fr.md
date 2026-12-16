@@ -166,6 +166,10 @@ Maintenez **Ctrl** ou **Maj** en cliquant pour ajouter des widgets à la sélect
 
 Vous pouvez alors les déplacer, les copier, les dupliquer ou les supprimer ensemble. **Ctrl+G** les groupe, pour les reprendre tous d'un seul clic, et **Ctrl+Maj+G** les sépare. Le menu du clic droit permet aussi de les aligner, de les espacer régulièrement et de choisir lesquels passent devant.
 
+Un cadre entoure la sélection. Tirez un **coin** pour tout agrandir ou réduire en gardant les proportions, textes et contours compris. Tirez un **bord** pour étirer l'ensemble dans un sens, les textes gardant leur taille. La poignée ronde fait tout tourner autour du centre, par pas de 15° avec **Maj**. Les flèches entre widgets suivent, et les widgets verrouillés restent à leur place.
+
+![Quatre widgets reliés, tournés ensemble](images/group.png)
+
 ### Afficher, masquer, verrouiller
 
 Chaque diapo et chaque widget a deux réglages, dans ses propriétés, dans le menu du clic droit et dans les listes du panneau, où un œil et un cadenas apparaissent au passage de la souris :

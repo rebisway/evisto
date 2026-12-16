@@ -85,6 +85,7 @@ add_executable(evisto
 	src/ui/app_annotate.cpp
 	src/ui/app_data.cpp
 	src/ui/app_form.cpp
+	src/ui/app_group.cpp
 	src/ui/app_drawing.cpp
 	src/view/data_view.cpp
 	src/ui/app_select.cpp

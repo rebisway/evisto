@@ -120,6 +120,28 @@ namespace model
 		return nullptr;
 	}
 
+	std::vector<float*> Widget::lengths()
+	{
+		switch (type())
+		{
+		case WidgetType::Text: return { &static_cast<TextWidget*>(this)->size };
+		case WidgetType::Code: return { &static_cast<CodeWidget*>(this)->size };
+		case WidgetType::Script: return { &static_cast<ScriptWidget*>(this)->size };
+		case WidgetType::Data: return { &static_cast<DataWidget*>(this)->size };
+		case WidgetType::Form: return { &static_cast<FormWidget*>(this)->size };
+		case WidgetType::Drawing: return { &static_cast<DrawingWidget*>(this)->line_width };
+		case WidgetType::Shape:
+		{
+			auto& s = static_cast<ShapeWidget&>(*this);
+			return { &s.stroke_width, &s.radius, &s.text_size };
+		}
+		case WidgetType::Image:
+		case WidgetType::Media:
+			break;
+		}
+		return {};
+	}
+
 	json::Value Widget::to_json() const
 	{
 		json::Value value = json::Value::object();

@@ -13,7 +13,7 @@ namespace view
 {
 	// Where the border of a widget is met by a half line from its centre (slide units): the outline of a closed shape, else the frame
 	ImVec2 border_point(const model::Widget& widget, const ImVec2& direction);
-	ImVec2 side_direction(model::ShapeWidget::Side side);
+	ImVec2 side_direction(model::ShapeWidget::Side side, float angle = 0.0f);
 
 	// Gives the connectors of a slide their path and their frame. An end whose widget is gone stays where it was.
 	void route_connectors(model::Slide& slide);
