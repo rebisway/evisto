@@ -1,4 +1,4 @@
-# Evisto - presentation on a wheel of slides (Dear ImGui, OpenGL, GLFW)
+# Evisto - presentation on a wheel of slides (Dear ImGui, Vulkan or OpenGL, GLFW)
 cmake_minimum_required(VERSION 3.16)
 project(evisto LANGUAGES C CXX)
 if(MSVC)

@@ -445,6 +445,8 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 
 You can also add your own material next to `evisto.exe`: fonts in `fonts`, templates in `templates`, interface languages in `lang` ([how to](LANGUAGES.md)). Your preferences and versions are kept in `data`.
 
+**Graphics.** Evisto draws with Vulkan when your system has it, and with OpenGL otherwise; the About window shows which one and the graphics card. If Vulkan does not start, Evisto goes on with OpenGL by itself. To force one, start Evisto with `--renderer opengl` or `--renderer vulkan`, or set the environment variable `IMGUI_APP_RENDERER` to `opengl` or `vulkan`.
+
 ## 14. Keyboard and mouse
 
 ### Presenting

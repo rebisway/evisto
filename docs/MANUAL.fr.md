@@ -445,6 +445,8 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 
 Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des polices dans `fonts`, des modèles dans `templates`, des langues d'interface dans `lang` ([mode d'emploi](LANGUAGES.md)). Vos préférences et vos versions sont rangées dans `data`.
 
+**Graphismes.** Evisto dessine avec Vulkan quand votre système l'a, et avec OpenGL sinon ; la fenêtre À propos indique lequel, avec la carte graphique. Si Vulkan ne démarre pas, Evisto continue de lui-même avec OpenGL. Pour en imposer un, lancez Evisto avec `--renderer opengl` ou `--renderer vulkan`, ou donnez `opengl` ou `vulkan` à la variable d'environnement `IMGUI_APP_RENDERER`.
+
 ## 14. Clavier et souris
 
 ### Présenter

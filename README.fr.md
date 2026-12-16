@@ -115,7 +115,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 
 ## Compilation
 
-Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW et OpenGL 3. Il est développé sous Windows.
+Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW, et Vulkan ou OpenGL 3 pour le dessin (Vulkan si le système l'a, sinon OpenGL ; `--renderer opengl|vulkan` ou la variable `IMGUI_APP_RENDERER` en impose un). Il est développé sous Windows.
 
 Clonez le dépôt avec ses sous-modules, puis compilez avec Visual Studio (ouvrir `evisto.sln`) ou avec CMake :
 
