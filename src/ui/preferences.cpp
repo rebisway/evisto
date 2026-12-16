@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/preferences.h"
+#include "common/association.h"
 #include "remote/mcp.h"
 #include "common/i18n.h"
 #include "common/json.h"
@@ -251,6 +252,27 @@ namespace ui
 				if (ImGui::Button(TR("BTN_RESTORE_RULES")))
 					prefs.grammar_ignored.clear(), changed = true;
 				ImGui::EndDisabled();
+				if (association::available())
+				{
+					// read when the window opens: another program may have changed it
+					static bool associated = false, failed = false;
+					if (ImGui::IsWindowAppearing())
+						associated = association::active(), failed = false;
+					w::row(TR("PREF_ASSOCIATE"));
+					if (ImGui::Checkbox("##associate", &associated))
+					{
+						const bool wanted = associated;
+						failed = !association::set(wanted);
+						associated = association::active();
+						failed |= wanted != associated;
+					}
+					tip("PREF_ASSOCIATE_TIP");
+					if (failed)
+					{
+						ImGui::SameLine();
+						ImGui::TextDisabled("%s", TR("MSG_ASSOCIATE_FAILED"));
+					}
+				}
 				w::row(TR("PREF_REMOTE"));
 				changed |= ImGui::Checkbox("##remote", &prefs.remote_control);
 				tip("PREF_REMOTE_TIP");

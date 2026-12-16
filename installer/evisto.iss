@@ -68,6 +68,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\evisto.exe"; Tasks: desktopic
 
 [Registry]
 Root: HKA; Subkey: "Software\Classes\.evo"; ValueType: string; ValueName: ""; ValueData: "Evisto.Presentation"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.evo\OpenWithProgids"; ValueType: none; ValueName: "Evisto.Presentation"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\Evisto.Presentation"; ValueType: string; ValueName: ""; ValueData: "Evisto"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Evisto.Presentation\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\evisto.exe,0"
 Root: HKA; Subkey: "Software\Classes\Evisto.Presentation\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\evisto.exe"" ""%1"""

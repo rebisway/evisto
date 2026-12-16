@@ -3,6 +3,7 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "ui/app.h"
+#include "common/association.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "common/version.h"
@@ -251,12 +252,24 @@ namespace ui
 		ImGui::TextUnformatted(TR("WELCOME_TEXT"));
 		ImGui::Spacing();
 		ImGui::SeparatorText(TR("PREF_LANGUAGE"));
-		for (const auto& lang : i18n::languages())
-			if (ImGui::RadioButton(lang.second.c_str(), i18n::current() == lang.first))
+		const auto languages = i18n::languages();
+		const auto current = std::find_if(languages.begin(), languages.end(), [](const auto& l) { return l.first == i18n::current(); });
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
+		if (ImGui::BeginCombo("##language", current != languages.end() ? current->second.c_str() : "", ImGuiComboFlags_HeightLargest))
+		{
+			for (const auto& lang : languages)
 			{
-				_prefs.language = lang.first;
-				i18n::load(lang.first);
+				const bool chosen = i18n::current() == lang.first;
+				if (ImGui::Selectable(lang.second.c_str(), chosen))
+				{
+					_prefs.language = lang.first;
+					i18n::load(lang.first);
+				}
+				if (chosen)
+					ImGui::SetItemDefaultFocus();
 			}
+			ImGui::EndCombo();
+		}
 
 		// Python, looked for once: the scripts of the slides and the grammar engine need it
 		ImGui::SeparatorText("Python");
@@ -279,6 +292,12 @@ namespace ui
 		ImGui::Checkbox(TR("PREF_CHECK_UPDATES"), &_prefs.check_updates);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("PREF_CHECK_UPDATES_TIP"));
+		static bool associate = true;
+		if (association::available())
+		{
+			ImGui::Checkbox(TR("PREF_ASSOCIATE"), &associate);
+			ImGui::SetItemTooltip("%s", TR("PREF_ASSOCIATE_TIP"));
+		}
 		ImGui::PopTextWrapPos();
 		ImGui::Spacing();
 		const float width = ImGui::GetFontSize() * 7.0f;
@@ -286,6 +305,8 @@ namespace ui
 		if (ImGui::Button("OK", ImVec2(width, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Enter))
 		{
 			_prefs.welcome_done = true;
+			if (associate && association::available() && !association::active() && !association::set(true))
+				status(TR("MSG_ASSOCIATE_FAILED"), true);
 			save_preferences();
 			ImGui::CloseCurrentPopup();
 			if (_updates_allowed)

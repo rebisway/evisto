@@ -28,7 +28,7 @@ This manual follows the way you work: present, create, then bring your slides to
 
 ## 1. Getting started
 
-Run `Evisto-<version>-setup.exe`, or unzip the portable archive and launch `evisto.exe`. The first time, Evisto asks which language you prefer and checks whether Python 3.12 or later is installed. Python powers the interactive slides and the advanced grammar checker; a button takes you to python.org if you need it.
+Run `Evisto-<version>-setup.exe`, or unzip the portable archive and launch `evisto.exe`. The first time, Evisto asks which language you prefer, offers to open your `.evo` files with a double click, and checks whether Python 3.12 or later is installed. Python powers the interactive slides and the advanced grammar checker; a button takes you to python.org if you need it.
 
 The best introduction is the guided tour: **Help > Examples > welcome**. It was made with Evisto and shows a bit of everything. The same menu holds more examples:
 
@@ -391,7 +391,7 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 ## 12. Sharing and exporting
 
-**One file.** By default, a presentation is a single `.evo` file that contains its images, videos and sounds, ready to send. It is an ordinary zip archive.
+**One file.** By default, a presentation is a single `.evo` file that contains its images, videos and sounds, ready to send. Double-click it to open it in Evisto. It is an ordinary zip archive.
 
 **A folder.** **File > Save in a folder...** keeps the same content as separate files, which is handy with git or with large videos. Put the documents opened by your links in its `assets` folder, so that they travel with the presentation.
 
@@ -421,6 +421,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Slide click threshold** | the size from which a click aims at a widget rather than the whole slide |
 | **Margin around the framing** | the space left around what you zoom in on |
 | **Hide the pointer after** | the delay before the mouse pointer disappears during a talk |
+| **Open .evo files with Evisto** | a double click on a presentation opens it in this copy of Evisto |
 | **Let an assistant drive Evisto** | see [Working with an assistant](#15-working-with-an-assistant) |
 | **Play recordings in a loop** | starts the talk again at its end |
 | **Show the pointer of recordings** | shows the moves of the mouse during the playback |

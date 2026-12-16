@@ -28,7 +28,7 @@ Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie 
 
 ## 1. Bien démarrer
 
-Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvrez `evisto.exe`. La première fois, Evisto vous demande votre langue et vérifie si Python 3.12 ou plus récent est installé. Python anime les diapos interactives et le correcteur grammatical avancé ; un bouton vous mène à python.org si besoin.
+Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvrez `evisto.exe`. La première fois, Evisto vous demande votre langue, propose d'ouvrir vos fichiers `.evo` d'un double-clic et vérifie si Python 3.12 ou plus récent est installé. Python anime les diapos interactives et le correcteur grammatical avancé ; un bouton vous mène à python.org si besoin.
 
 Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welcome**. Elle a été faite avec Evisto et montre un peu de tout. Le même menu propose d'autres exemples :
 
@@ -391,7 +391,7 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 ## 12. Partager et exporter
 
-**Un fichier.** Par défaut, une présentation est un seul fichier `.evo` qui contient ses images, ses vidéos et ses sons, prêt à être envoyé. C'est une archive zip ordinaire.
+**Un fichier.** Par défaut, une présentation est un seul fichier `.evo` qui contient ses images, ses vidéos et ses sons, prêt à être envoyé. Un double-clic l'ouvre dans Evisto. C'est une archive zip ordinaire.
 
 **Un dossier.** **Fichier > Enregistrer dans un dossier...** garde le même contenu sous forme de fichiers séparés, ce qui est pratique avec git ou de grosses vidéos. Rangez dans son dossier `assets` les documents ouverts par vos liens, pour qu'ils voyagent avec la présentation.
 
@@ -421,6 +421,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Seuil de clic sur une diapo** | la taille à partir de laquelle un clic vise un widget plutôt que la diapo entière |
 | **Marge autour du cadrage** | l'espace laissé autour de ce que vous cadrez |
 | **Masquer le pointeur après** | le délai avant que le pointeur disparaisse pendant l'exposé |
+| **Ouvrir les fichiers .evo avec Evisto** | un double-clic sur une présentation l'ouvre dans cette copie d'Evisto |
 | **Laisser un assistant piloter Evisto** | voir [Travailler avec un assistant](#15-travailler-avec-un-assistant) |
 | **Rejouer les enregistrements en boucle** | recommence l'exposé à la fin |
 | **Montrer le pointeur des enregistrements** | affiche les mouvements de la souris pendant la lecture |

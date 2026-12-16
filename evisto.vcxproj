@@ -100,6 +100,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\media\player.cpp" />
     <ClCompile Include="src\media\sound.cpp" />
     <ClCompile Include="src\media\microphone.cpp" />
+    <ClCompile Include="src\common\association.cpp" />
     <ClCompile Include="src\model\fields.cpp" />
     <ClCompile Include="src\script\pyui_play.cpp" />
     <ClCompile Include="src\ui\app_history.cpp" />
@@ -188,6 +189,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\model\fields.h" />
     <ClInclude Include="src\media\sound.h" />
     <ClInclude Include="src\media\microphone.h" />
+    <ClInclude Include="src\common\association.h" />
     <ClInclude Include="src\ui\app.h" />
     <ClInclude Include="src\ui\preferences.h" />
     <ClInclude Include="src\view\camera.h" />
