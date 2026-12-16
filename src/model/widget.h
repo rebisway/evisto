@@ -32,8 +32,9 @@ namespace model
 	const char* link_name(LinkKind kind);
 
 	// How the view reaches a step of the talk: the camera flies there, the new view fades in over the old one, or the
-	// old view slides away like a page and uncovers the new one. Default: the one of the slide, then of the presentation.
-	enum class Transition { Default, Fly, Fade, Page };
+	// old view slides away like a page and uncovers the new one, or the picture turns over like a card, or the view goes
+	// through the old one to reach the new one behind it. Default: the one of the slide, then of the presentation.
+	enum class Transition { Default, Fly, Fade, Page, Flip, Zoom };
 	const char* transition_name(Transition t);
 	Transition transition_from_name(const std::string& name, Transition fallback);
 

@@ -9,6 +9,7 @@
 #ifndef _CAMERA_H
 #define _CAMERA_H
 
+#include "common/curve.h"
 #include "imgui.h"
 
 namespace view
@@ -50,8 +51,8 @@ namespace view
 		// The target view zoomed by `factor`, keeping in place the world point under `screen`
 		View zoomed_at(const ImVec2& screen, float factor) const;
 
-		// Animated move to a view, over `duration` seconds (0 = immediate)
-		void move_to(const View& v, double duration);
+		// Animated move to a view, over `duration` seconds (0 = immediate), at the pace of `curve` if it is set
+		void move_to(const View& v, double duration, const Curve& curve = {});
 		// The view that shows a world rectangle whole, leaving `margin` (fraction of the screen) on each side; a rectangle
 		// turned by `degrees` (clockwise, around its centre; min and max are its corners before the turn) is shown upright
 		View fit(const ImVec2& world_min, const ImVec2& world_max, float margin, float degrees = 0.0f) const;
@@ -62,6 +63,7 @@ namespace view
 	private:
 		View _view, _from, _to;
 		bool _animating = false;
+		Curve _curve;								// of the move under way
 		double _start = -1.0, _duration = 0.0;		// _start < 0: the move starts at the next update
 		ImVec2 _vp_pos{ 0.0f, 0.0f }, _vp_size{ 1.0f, 1.0f };
 	};

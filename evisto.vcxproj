@@ -92,6 +92,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_links.cpp" />
     <ClCompile Include="src\ui\app_tools.cpp" />
     <ClCompile Include="src\ui\app_export.cpp" />
+    <ClCompile Include="src\ui\curve_edit.cpp" />
     <ClCompile Include="src\ui\app_file.cpp" />
     <ClCompile Include="src\export\pdf.cpp" />
     <ClCompile Include="src\ui\app_script.cpp" />
@@ -222,6 +223,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\view\highlight.h" />
     <ClInclude Include="src\view\renderer.h" />
     <ClInclude Include="src\view\text_trace.h" />
+    <ClInclude Include="src\common\curve.h" />
+    <ClInclude Include="src\ui\curve_edit.h" />
     <ClInclude Include="src\view\textures.h" />
     <ClInclude Include="src\view\layout.h" />
     <ClInclude Include="src\remote\channel.h" />

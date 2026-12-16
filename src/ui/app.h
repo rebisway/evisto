@@ -6,6 +6,7 @@
 #ifndef _APP_H
 #define _APP_H
 
+#include "imgui_app_render.h"
 #include "analysis/checker.h"
 #include "imgui_app.h"
 #include "media/camera.h"
@@ -54,7 +55,7 @@ namespace ui
 		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
 		// | layout wheel|snake|line|grid|free | shape disc|square|none | columns N
 		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW] (veil, shadow, glow 0..1, frame width)
-		// | transition fly|fade|page [SECONDS] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide) | exportpng FOLDER [slides] [WIDTH]
+		// | transition fly|fade|page|flip|zoom [SECONDS [X1 Y1 X2 Y2]] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide) | exportpng FOLDER [slides] [WIDTH]
 		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
 		// | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
@@ -409,7 +410,13 @@ namespace ui
 			view::View from;
 			double start = -1.0, duration = 0.0;	// start < 0: begins at the next frame
 			bool forward = true;					// page: the old view leaves to the left; back: the new one comes from the left
+			std::unique_ptr<imgui_app::render::Target> picture;	// flip, zoom: a whole view as a texture
+			int width = 0, height = 0;				// of the picture
 		} _transition;
+		// Pace of the moves of the view during the talk
+		Curve talk_curve() const { return _editing ? Curve() : _presentation.transition_curve; }
+		// Draws what `fill` puts in a draw list of width x height into `target`
+		void draw_offscreen(imgui_app::render::Target& target, int width, int height, const std::function<void(ImDrawList*)>& fill);
 		// Draws the transition running, or the view alone; returns false when none runs
 		bool draw_transition(ImDrawList* dl);
 		// The effect that opens the presentation, played on the view of the whole talk. Any move of the view ends it: the

@@ -389,8 +389,8 @@
 				},
 				{
 					"type": "text",
-					"frame": {"x": 200, "y": 300, "w": 800, "h": 330},
-					"markdown": "How the view reaches a step:\n\n- **camera flight** (the default)\n- **cross-fade**\n- **sliding page**: the old page goes away and uncovers the new one",
+					"frame": {"x": 200, "y": 290, "w": 800, "h": 440},
+					"markdown": "How the view reaches a step:\n\n- **camera flight** (the default)\n- **cross-fade**\n- **sliding page**: the old page goes away and uncovers the new one\n- **turning card**: the next step is on the other side\n- **zoom through**: the view dives into the step and comes out on the next one",
 					"font": "",
 					"size": 36,
 					"color": "#D8DCE4FF",
@@ -398,7 +398,7 @@
 				},
 				{
 					"type": "text",
-					"frame": {"x": 240, "y": 680, "w": 720, "h": 160},
+					"frame": {"x": 240, "y": 760, "w": 720, "h": 160},
 					"transition": "fade",
 					"markdown": "Set for the whole talk, for a slide or for one element. This element **fades in**.",
 					"font": "",
@@ -410,6 +410,7 @@
 		},
 		{
 			"title": "Shapes",
+			"transition": "flip",
 			"notes": "The shape library, the text in shapes, the strokes, the polygon, the curve and the pen.",
 			"widgets": [
 				{
@@ -567,6 +568,7 @@
 		},
 		{
 			"title": "Live Python",
+			"transition": "zoom",
 			"notes": "A script widget: Python draws live controls and plots. Needs Python 3.12 or later installed.",
 			"widgets": [
 				{

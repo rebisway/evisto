@@ -90,7 +90,7 @@ namespace view
 		return View{ ImVec2(anchor.x - offset.x / scale, anchor.y - offset.y / scale), scale, base.angle };
 	}
 
-	void Camera::move_to(const View& v, double duration)
+	void Camera::move_to(const View& v, double duration, const Curve& curve)
 	{
 		View to = v;
 		to.scale = clamp_scale(v.scale);
@@ -102,6 +102,7 @@ namespace view
 		_from = _view;
 		_to = to;
 		_duration = duration;
+		_curve = curve;
 		_start = -1.0;
 		_animating = true;
 	}
@@ -121,7 +122,7 @@ namespace view
 		if (_start < 0.0)
 			_start = now;
 		const float t = (float)std::clamp((now - _start) / _duration, 0.0, 1.0);
-		const float e = ease(t);
+		const float e = _curve.set ? _curve.at(t) : ease(t);
 		// scale: geometric, so each instant of the move zooms by the same ratio
 		const float scale = _from.scale * std::pow(_to.scale / _from.scale, e);
 		// centre: follows the scale (1/scale is linear in world size), which keeps the screen motion steady while zooming;

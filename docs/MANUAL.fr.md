@@ -207,9 +207,16 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 | **Lien entre les diapos** | le trait qui les relie dans l'ordre |
 | **Image de fond** | reste immobile derrière l'exposé, avec une opacité réglable |
 | **Voile, ombre, cadre, halo** | la façon dont le widget en cours ressort |
-| **Transition** | un vol de caméra, un fondu enchaîné ou une page qui glisse |
+| **Transition** | un vol de caméra, un fondu enchaîné, une page qui glisse, une carte qui se retourne ou un zoom à travers |
+| **Rythme** | la façon dont le mouvement démarre et s'arrête |
 
 Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de la présentation qui s'applique.
+
+![Une carte qui se retourne, un zoom à travers la diapo, puis une page qui glisse](images/transitions.gif)
+
+Avec **Carte qui se retourne**, l'image pivote et l'étape suivante apparaît au dos. Avec **Zoom à travers**, la vue plonge dans l'étape en cours et ressort sur la suivante. En revenant en arrière, le même mouvement se joue dans l'autre sens.
+
+Le **Rythme** vaut pour toutes les transitions et pour les vols de caméra de l'exposé. Choisissez une courbe toute prête (régulier, accélère, ralentit, doux aux deux bouts, dépasse puis se pose) ou tirez les deux poignées pour dessiner la vôtre. Survolez la courbe : un point se déplace à ce rythme.
 
 ### Soigner l'entrée
 

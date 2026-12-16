@@ -188,6 +188,14 @@ namespace model
 		if (p.transition == Transition::Default)
 			p.transition = Transition::Fly;
 		p.transition_duration = (float)root.num("transition_duration", p.transition_duration);
+		const std::vector<json::Value>& curve = root.get("transition_curve").items;
+		if (p.transition_curve.set = curve.size() == 4; p.transition_curve.set)
+		{
+			p.transition_curve.x1 = (float)std::clamp(curve[0].number, 0.0, 1.0);
+			p.transition_curve.y1 = std::clamp((float)curve[1].number, Curve::min_y, Curve::max_y);
+			p.transition_curve.x2 = (float)std::clamp(curve[2].number, 0.0, 1.0);
+			p.transition_curve.y2 = std::clamp((float)curve[3].number, Curve::min_y, Curve::max_y);
+		}
 		p.opening = opening_from_name(root.str("opening"), Opening::None);
 		p.opening_duration = std::clamp((float)root.num("opening_duration", p.opening_duration), 0.5f, 20.0f);
 		p.script_data = root.str("script_data");
@@ -289,6 +297,13 @@ namespace model
 			.set("background_opacity", background_opacity)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration)
 			.set("opening", opening_name(opening)).set("opening_duration", opening_duration);
+		if (transition_curve.set)
+		{
+			json::Value curve = json::Value::array();
+			for (const float v : { transition_curve.x1, transition_curve.y1, transition_curve.x2, transition_curve.y2 })
+				curve.add(json::Value::of(std::round(v * 1000.0) / 1000.0));
+			root.set("transition_curve", curve);
+		}
 		// a text: every number is read back as it was
 		if (!script_data.empty())
 			root.set("script_data", script_data);

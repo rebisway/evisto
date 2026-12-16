@@ -207,9 +207,16 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 | **Link between the slides** | the line that joins them in order |
 | **Background image** | stays still behind the talk, with adjustable opacity |
 | **Veil, shadow, frame, glow** | how the current widget stands out |
-| **Transition** | a camera flight, a cross-fade or a sliding page |
+| **Transition** | a camera flight, a cross-fade, a sliding page, a turning card or a zoom through |
+| **Pace** | how the movement starts and ends |
 
 A slide or a widget can have its own transition; otherwise it uses the one of the presentation.
+
+![A card that turns over, a zoom through the slide, then a page that slides away](images/transitions.gif)
+
+With **Turning card**, the picture turns over and the next step is on the other side. With **Zoom through**, the view dives into the current step and comes out on the next one. Going back plays the same movement the other way.
+
+**Pace** applies to all the transitions and to the camera flights of the talk. Pick a ready-made curve (steady, speeds up, slows down, soft at both ends, overshoots then settles) or drag the two handles to draw your own. Hover over the curve to see a dot move at that pace.
 
 ### Making an entrance
 

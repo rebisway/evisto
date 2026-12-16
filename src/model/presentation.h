@@ -7,6 +7,7 @@
 #ifndef _PRESENTATION_H
 #define _PRESENTATION_H
 
+#include "common/curve.h"
 #include "model/widget.h"
 #include <memory>
 #include <string>
@@ -94,7 +95,8 @@ namespace model
 		BackgroundMode background_mode = BackgroundMode::Fill;
 		float background_opacity = 1.0f;			// 0..1, over the colour of the background
 		Transition transition = Transition::Fly;	// of the steps that have none of their own (never Default)
-		float transition_duration = 0.7f;			// seconds, of the fade and the page; the flight follows the preferences
+		float transition_duration = 0.7f;			// seconds, of every transition but the flight, which follows the preferences
+		Curve transition_curve;						// pace of the transitions, and of the moves of the view during the talk
 		Opening opening = Opening::None;			// played when the presentation starts
 		float opening_duration = 3.0f;				// seconds
 		std::string script_data;					// what its scripts keep (ui.data), as JSON; empty = nothing

@@ -62,6 +62,7 @@ add_executable(evisto
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp
 	src/ui/app_export.cpp
+	src/ui/curve_edit.cpp
 	src/ui/app_file.cpp
 	src/export/pdf.cpp
 	src/ui/app_script.cpp

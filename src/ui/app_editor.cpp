@@ -172,7 +172,8 @@ namespace ui
 	// Combo of the transitions; `with_default` offers "as the slide / presentation" first
 	static bool transition_combo(const char* id, model::Transition& t, bool with_default)
 	{
-		const char* names[] = { TR("TRANSITION_DEFAULT"), TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE") };
+		const char* names[] = { TR("TRANSITION_DEFAULT"), TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE"),
+			TR("TRANSITION_FLIP"), TR("TRANSITION_ZOOM") };
 		const int first = with_default ? 0 : 1;
 		int k = (int)t - first;
 		ImGui::SetNextItemWidth(-FLT_MIN);

@@ -176,6 +176,29 @@ namespace ui
 		return imgui_app::render::read_window(rgba, width, height);
 	}
 
+	void App::draw_offscreen(imgui_app::render::Target& target, int width, int height, const std::function<void(ImDrawList*)>& fill)
+	{
+		ImDrawList dl(ImGui::GetDrawListSharedData());
+		dl._ResetForNewFrame();
+		dl.PushTexture(ImGui::GetIO().Fonts->TexRef);
+		dl.PushClipRect(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
+		fill(&dl);
+
+		ImDrawData data;
+		data.Valid = true;
+		data.DisplayPos = ImVec2(0.0f, 0.0f);
+		data.DisplaySize = ImVec2((float)width, (float)height);
+		data.FramebufferScale = ImVec2(1.0f, 1.0f);
+		// glyphs baked for this page are uploaded first; when they made the atlas grow, its new texture is not in the list of
+		// ImGui before the end of the frame
+		ImVector<ImTextureData*> textures = ImGui::GetPlatformIO().Textures;
+		if (!textures.contains(ImGui::GetIO().Fonts->TexData))
+			textures.push_back(ImGui::GetIO().Fonts->TexData);
+		data.Textures = &textures;
+		data.AddDrawList(&dl);
+		target.draw(&data);
+	}
+
 	bool App::render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba)
 	{
 		// the view of the step, framed as the main view frames it
@@ -192,38 +215,20 @@ namespace ui
 			cam.set(cam.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), margin, w.angle));
 		}
 
-		// the draw list, as the renderer fills it for the main view
-		ImDrawList dl(ImGui::GetDrawListSharedData());
-		dl._ResetForNewFrame();
-		dl.PushTexture(ImGui::GetIO().Fonts->TexRef);
-		dl.PushClipRect(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
-		dl.AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height), to_imgui(_prefs.background));
-		_renderer.draw_background(&dl, _presentation, _textures, ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
-		const view::Renderer::FocusState focus = _renderer.focus_state();
-		_renderer.show_focus(slide, widget, true);
-		update_hidden(true);							// as in the talk, also from the creation mode
-		_renderer.draw(&dl, cam, _layout, _presentation, _textures, _prefs.background);
-		update_hidden(!_editing);
-		_renderer.restore_focus(focus);
-
-		ImDrawData data;
-		data.Valid = true;
-		data.DisplayPos = ImVec2(0.0f, 0.0f);
-		data.DisplaySize = ImVec2((float)width, (float)height);
-		data.FramebufferScale = ImVec2(1.0f, 1.0f);
-		// glyphs baked for this page are uploaded first; when they made the atlas grow, its new texture is not in the list of
-		// ImGui before the end of the frame
-		ImVector<ImTextureData*> textures = ImGui::GetPlatformIO().Textures;
-		if (!textures.contains(ImGui::GetIO().Fonts->TexData))
-			textures.push_back(ImGui::GetIO().Fonts->TexData);
-		data.Textures = &textures;
-		data.AddDrawList(&dl);
-
 		// drawn into a picture of the size of the page, then read back
 		const std::unique_ptr<imgui_app::render::Target> target = imgui_app::render::create_target(width, height);
 		if (!target || !target->valid())
 			return false;
-		target->draw(&data);
+		draw_offscreen(*target, width, height, [&](ImDrawList* dl) {
+			dl->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height), to_imgui(_prefs.background));
+			_renderer.draw_background(dl, _presentation, _textures, ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
+			const view::Renderer::FocusState focus = _renderer.focus_state();
+			_renderer.show_focus(slide, widget, true);
+			update_hidden(true);							// as in the talk, also from the creation mode
+			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background);
+			update_hidden(!_editing);
+			_renderer.restore_focus(focus);
+		});
 		return target->read(rgba);
 	}
 }

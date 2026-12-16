@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "ui/curve_edit.h"
 #include "media/encoder.h"
 #include "view/connector.h"
 #include "common/i18n.h"
@@ -22,6 +23,8 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
+	static constexpr float pi = 3.14159265358979f;
+
 	static constexpr const char* app_name = "Evisto";
 	static constexpr double status_duration = 6.0;		// seconds a message stays in the status bar
 	static constexpr double wheel_zoom_duration = 0.12;	// seconds of the move of one zoom notch: smooth but immediate
@@ -683,9 +686,12 @@ namespace ui
 		if (t >= 1.0f)
 		{
 			_transition.kind = Transition::Fly;
+			_transition.picture.reset();
 			return false;
 		}
-		const float e = t * t * (3.0f - 2.0f * t);
+		// `e` may overshoot; `c` does not, for what cannot (a page beyond the screen, an opacity)
+		const Curve& curve = _presentation.transition_curve;
+		const float e = curve.set ? curve.at(t) : t * t * (3.0f - 2.0f * t), c = std::clamp(e, 0.0f, 1.0f);
 		view::Camera old = _camera;
 		old.set(_transition.from);
 		const ImVec2 vp = _camera.viewport_pos(), vs = _camera.viewport_size();
@@ -710,24 +716,92 @@ namespace ui
 			dl->AddRectFilledMultiColor(ImVec2(x, vp.y), ImVec2(x + w, vp.y + vs.y), IM_COL32(0, 0, 0, 110), IM_COL32(0, 0, 0, 0),
 				IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 110));
 		};
-		if (_transition.kind == Transition::Fade)
+		// a whole view as one picture, to be bent or faded as such; false when the card cannot draw off screen
+		auto picture = [&](view::Camera cam, bool highlight) {
+			const int width = std::max((int)std::lround(vs.x), 1), height = std::max((int)std::lround(vs.y), 1);
+			if (!_transition.picture || width != _transition.width || height != _transition.height)
+			{
+				_transition.picture = imgui_app::render::create_target(width, height);
+				_transition.width = width, _transition.height = height;
+			}
+			if (!_transition.picture || !_transition.picture->valid())
+				return false;
+			cam.set_viewport(ImVec2(0.0f, 0.0f), vs);
+			draw_offscreen(*_transition.picture, width, height, [&](ImDrawList* list) {
+				list->AddRectFilled(ImVec2(0.0f, 0.0f), vs, to_imgui(_prefs.background));
+				_renderer.draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
+				_renderer.draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+			});
+			return true;
+		};
+		auto zoomed = [](view::Camera cam, float factor) {
+			view::View v = cam.view();
+			v.scale *= factor;
+			cam.set(v);
+			return cam;
+		};
+		if (_transition.kind == Transition::Flip && picture(e < 0.5f ? old : _camera, e >= 0.5f))
+		{
+			// the old view turns around the vertical axis until it is seen edge on, then the new one is on the other side
+			const float angle = pi * (e < 0.5f ? e : e - 1.0f) * (_transition.forward ? 1.0f : -1.0f);
+			const float cs = std::cos(angle), sn = std::sin(angle), edge = std::fabs(sn);
+			const ImVec2 mid(vp.x + vs.x * 0.5f, vp.y + vs.y * 0.5f);
+			const float eye = vs.x * 1.6f, size = 1.0f - 0.22f * edge;	// further away while it turns: its near side stays on screen
+			const ImVec4 bg = ImGui::ColorConvertU32ToFloat4(to_imgui(_prefs.background));
+			dl->AddRectFilled(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), ImGui::ColorConvertFloat4ToU32(ImVec4(bg.x * 0.4f, bg.y * 0.4f, bg.z * 0.4f, 1.0f)));
+			const int shade = (int)(255.0f * (1.0f - 0.5f * edge));
+			const ImU32 tint = IM_COL32(shade, shade, shade, 255);
+			const ImVec2 uv0 = _transition.picture->uv0(), uv1 = _transition.picture->uv1();
+			// in narrow columns, each with its own size: a texture is stretched evenly, without perspective
+			static constexpr int columns = 96;
+			ImVec2 top, bottom;
+			for (int i = 0; i <= columns; i++)
+			{
+				const float u = (float)i / columns, x = (u - 0.5f) * vs.x * size;
+				const float near_by = eye / (eye + x * sn), h = vs.y * 0.5f * size * near_by;
+				const ImVec2 p(mid.x + x * cs * near_by, mid.y - h), q(p.x, mid.y + h);
+				if (i > 0)
+				{
+					const float ua = uv0.x + (uv1.x - uv0.x) * (i - 1) / columns, ub = uv0.x + (uv1.x - uv0.x) * u;
+					dl->AddImageQuad(_transition.picture->texture(), top, p, q, bottom, ImVec2(ua, uv0.y), ImVec2(ub, uv0.y), ImVec2(ub, uv1.y), ImVec2(ua, uv1.y), tint);
+				}
+				top = p, bottom = q;
+			}
+		}
+		else if (_transition.kind == Transition::Zoom)
+		{
+			// forward, the old view grows and fades while the new one comes from behind it; back, the same the other way
+			static constexpr float far_scale = 0.6f, near_scale = 4.0f;
+			const bool fwd = _transition.forward;
+			const view::Camera behind = zoomed(fwd ? _camera : old, std::pow(far_scale, fwd ? 1.0f - e : e));
+			const view::Camera front = zoomed(fwd ? old : _camera, std::pow(near_scale, fwd ? e : 1.0f - e));
+			const float gone = std::clamp((fwd ? c : 1.0f - c) / 0.7f, 0.0f, 1.0f);
+			const float alpha = 1.0f - gone * gone * (3.0f - 2.0f * gone);
+			layer(behind, 0.0f, 1.0f, fwd);
+			if (alpha > 0.0f && picture(front, !fwd))
+				dl->AddImage(_transition.picture->texture(), vp, ImVec2(vp.x + vs.x, vp.y + vs.y), _transition.picture->uv0(), _transition.picture->uv1(),
+					IM_COL32(255, 255, 255, (int)(alpha * 255.0f + 0.5f)));
+			else if (alpha > 0.0f)
+				layer(front, 0.0f, alpha, !fwd);
+		}
+		else if (_transition.kind != Transition::Page)
 		{
 			layer(old, 0.0f, 1.0f, false);
-			layer(_camera, 0.0f, e, true);
+			layer(_camera, 0.0f, c, true);
 		}
 		else if (_transition.forward)
 		{
 			// the old page goes away to the left and uncovers the new one
 			layer(_camera, 0.0f, 1.0f, true);
-			layer(old, -e * vs.x, 1.0f, false);
-			page_edge(-e * vs.x);
+			layer(old, -c * vs.x, 1.0f, false);
+			page_edge(-c * vs.x);
 		}
 		else
 		{
 			// going back: the previous page comes back from the left over the current one
 			layer(old, 0.0f, 1.0f, false);
-			layer(_camera, -(1.0f - e) * vs.x, 1.0f, true);
-			page_edge(-(1.0f - e) * vs.x);
+			layer(_camera, -(1.0f - c) * vs.x, 1.0f, true);
+			page_edge(-(1.0f - c) * vs.x);
 		}
 		return true;
 	}
@@ -764,7 +838,7 @@ namespace ui
 		const view::View target = framing(slide, widget);
 		if (kind == model::Transition::Fly || _editing || same)
 		{
-			_camera.move_to(target, _prefs.animation_duration);
+			_camera.move_to(target, _prefs.animation_duration, talk_curve());
 			return;
 		}
 		_transition.kind = kind;
@@ -940,7 +1014,7 @@ namespace ui
 			record_step(-1, -1);
 		}
 		rest_layout();
-		_camera.move_to(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0);
+		_camera.move_to(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0, talk_curve());
 		_overview_shown = true;
 	}
 
@@ -1102,7 +1176,7 @@ namespace ui
 			}
 			// steps
 			w::row(TR("PROP_TRANSITION"));
-			const char* transitions[] = { TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE") };
+			const char* transitions[] = { TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE"), TR("TRANSITION_FLIP"), TR("TRANSITION_ZOOM") };
 			int transition = std::max((int)_presentation.transition - 1, 0);
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##transition", &transition, transitions, IM_ARRAYSIZE(transitions)))
@@ -1111,6 +1185,9 @@ namespace ui
 			w::row(TR("PROP_TRANSITION_DURATION"));
 			if (w::number("##transition_duration", duration, 0.01f, 0.05, 5.0, "%.2f s"))
 				_presentation.transition_duration = (float)duration, touch();
+			w::row(TR("PROP_TRANSITION_CURVE"));
+			if (curve_edit("transition_curve", _presentation.transition_curve))
+				touch();
 			// opening of the presentation, played here when it changes
 			w::row(TR("PROP_OPENING"));
 			ImGui::SetItemTooltip("%s", TR("PROP_OPENING_TIP"));
@@ -1553,6 +1630,9 @@ namespace ui
 				_presentation.transition = t;
 			if (args.size() > 2)
 				_presentation.transition_duration = (float)std::atof(args[2].c_str());
+			if (_presentation.transition_curve.set = args.size() > 6; _presentation.transition_curve.set)
+				_presentation.transition_curve = { true, (float)std::atof(args[3].c_str()), (float)std::atof(args[4].c_str()), (float)std::atof(args[5].c_str()),
+					(float)std::atof(args[6].c_str()) };
 			touch();
 		}
 		else if (name == "opening" && !arg.empty())
