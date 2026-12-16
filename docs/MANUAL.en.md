@@ -513,6 +513,8 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 **A PDF.** **File > Export as PDF** gives you one page per step, as the audience sees it, or one page per slide. Its text can be selected, copied and searched in any PDF reader.
 
+Scripts and forms appear as you left them: choose the curve or set the slider before you export, and the page shows that result. The same goes for PNG images.
+
 **PNG images.** **File > Export as PNG images** asks for a folder and writes one image per step, or per slide, plus one of the whole layout. The files are numbered in the order of the talk (`001-overview.png`, `002-slide-1.png`...). The width of the images (1280 to 7680 pixels, always 16:9) is set in the preferences.
 
 **A video.** A recorded talk becomes an MP4 file, with its narration: see [Making a video of it](#making-a-video-of-it).

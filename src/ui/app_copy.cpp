@@ -29,6 +29,31 @@ namespace ui
 				collect(child, lists);
 	}
 
+	void App::draw_live(ImDrawList* dl, const ImGuiWindow* window, const ImVec2& to, float k, const ImVec2& size)
+	{
+		const ImVec2 from = window->Pos;
+		auto moved = [&](float x, float y) { return ImVec2(to.x + (x - from.x) * k, to.y + (y - from.y) * k); };
+		std::vector<ImDrawList*> lists;
+		collect(window, lists);
+		for (const ImDrawList* list : lists)
+			for (const ImDrawCmd& cmd : list->CmdBuffer)
+			{
+				if (cmd.UserCallback || cmd.ElemCount == 0)
+					continue;
+				const ImVec2 lo = moved(cmd.ClipRect.x, cmd.ClipRect.y), hi = moved(cmd.ClipRect.z, cmd.ClipRect.w);
+				dl->PushClipRect(ImVec2(std::max(lo.x, 0.0f), std::max(lo.y, 0.0f)), ImVec2(std::min(hi.x, size.x), std::min(hi.y, size.y)));
+				dl->PushTexture(cmd.TexRef);
+				dl->PrimReserve((int)cmd.ElemCount, (int)cmd.ElemCount);
+				for (unsigned int i = 0; i < cmd.ElemCount; i++)
+				{
+					const ImDrawVert& v = list->VtxBuffer[cmd.VtxOffset + list->IdxBuffer[cmd.IdxOffset + i]];
+					dl->PrimVtx(moved(v.pos.x, v.pos.y), v.uv, v.col);
+				}
+				dl->PopTexture();
+				dl->PopClipRect();
+			}
+	}
+
 	// The slide, or one of its widgets, alone and upright. The controls of the forms and of the scripts, which are live windows,
 	// are the ones on the screen: the picture then has the size they have there, for their text to stay sharp
 	bool App::render_copy(int slide, int widget, std::vector<uint8_t>& rgba, int& width, int& height)
@@ -80,29 +105,10 @@ namespace ui
 			{
 				// from the window on the screen to the place of the widget in the picture
 				const model::Widget& w = *s.widgets[c->widget];
-				const ImVec2 at = flat.to_screen(_layout.widget_center(slide, w.frame)), from = c->window->Pos;
+				const ImVec2 at = flat.to_screen(_layout.widget_center(slide, w.frame));
 				const float k = w.frame.w * density / c->window->Size.x;
 				const ImVec2 to(at.x - w.frame.w * density * 0.5f, at.y - w.frame.h * density * 0.5f);
-				auto moved = [&](float x, float y) { return ImVec2(to.x + (x - from.x) * k, to.y + (y - from.y) * k); };
-				std::vector<ImDrawList*> lists;
-				collect(c->window, lists);
-				for (const ImDrawList* list : lists)
-					for (const ImDrawCmd& cmd : list->CmdBuffer)
-					{
-						if (cmd.UserCallback || cmd.ElemCount == 0)
-							continue;
-						const ImVec2 lo = moved(cmd.ClipRect.x, cmd.ClipRect.y), hi = moved(cmd.ClipRect.z, cmd.ClipRect.w);
-						dl->PushClipRect(ImVec2(std::max(lo.x, 0.0f), std::max(lo.y, 0.0f)), ImVec2(std::min(hi.x, size.x), std::min(hi.y, size.y)));
-						dl->PushTexture(cmd.TexRef);
-						dl->PrimReserve((int)cmd.ElemCount, (int)cmd.ElemCount);
-						for (unsigned int i = 0; i < cmd.ElemCount; i++)
-						{
-							const ImDrawVert& v = list->VtxBuffer[cmd.VtxOffset + list->IdxBuffer[cmd.IdxOffset + i]];
-							dl->PrimVtx(moved(v.pos.x, v.pos.y), v.uv, v.col);
-						}
-						dl->PopTexture();
-						dl->PopClipRect();
-					}
+				draw_live(dl, c->window, to, k, size);
 			}
 		});
 		if (!target->read(rgba))

@@ -8,6 +8,7 @@
 #include "export/pdf.h"
 #include "imgui_app_platform.h"
 #include "imgui_app_render.h"
+#include "imgui_internal.h"
 #include "view/text_trace.h"
 #include <algorithm>
 #include <cstdio>
@@ -38,6 +39,7 @@ namespace ui
 		bool png = false;			// images written to the folder `path` instead of a PDF
 		int width = page_width, height = page_height;
 		size_t written = 0;
+		int settled = 0;			// frames given to the controls of the next page
 	};
 
 	void App::export_pdf(const std::string& path, bool slides_only)
@@ -112,9 +114,15 @@ namespace ui
 		Export& e = *_export;
 		if (e.next < e.steps.size())
 		{
+			const auto [slide, widget] = e.steps[e.next];
+			if (e.settled < page_settle && page_windows(slide, widget, e.width, e.height))
+			{
+				e.settled++;
+				return;
+			}
+			e.next++, e.settled = 0;
 			std::vector<uint8_t> rgba;
 			std::vector<exporter::PageText> texts;
-			const auto [slide, widget] = e.steps[e.next++];
 			bool drawn;
 			{
 				view::TextTrace trace;
@@ -235,9 +243,9 @@ namespace ui
 		return true;
 	}
 
-	bool App::render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba)
+	// The view of a step, framed as the main view frames it
+	view::Camera App::page_camera(int slide, int widget, int width, int height) const
 	{
-		// the view of the step, framed as the main view frames it
 		view::Camera cam;
 		cam.set_viewport(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
 		const float margin = (float)_prefs.frame_margin;
@@ -252,6 +260,31 @@ namespace ui
 			v.scale /= 1.0f + _presentation.highlight_of(w).zoom;
 			cam.set(_layout.real_view(slide, v));
 		}
+		return cam;
+	}
+
+	bool App::page_windows(int slide, int widget, int width, int height)
+	{
+		_live_controls.clear();
+		const view::Renderer::FocusState focus = _renderer.focus_state();
+		_renderer.show_focus(slide, widget, true);
+		update_hidden(true);								// as in the talk, also from the creation mode
+		// the windows are cut at the viewport, which is as large as the page for a moment
+		ImGuiViewport* viewport = ImGui::GetMainViewport();
+		const ImVec2 pos = viewport->Pos, size = viewport->Size;
+		viewport->Pos = ImVec2(0.0f, 0.0f), viewport->Size = ImVec2((float)width, (float)height);
+		live_windows(page_camera(slide, widget, width, height), slide, widget, true, true);
+		viewport->Pos = pos, viewport->Size = size;
+		update_hidden(!_editing);
+		_renderer.restore_focus(focus);
+		_page_frame = ImGui::GetFrameCount();
+		return !_live_controls.empty();
+	}
+
+	bool App::render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba)
+	{
+		const view::Camera cam = page_camera(slide, widget, width, height);
+		page_windows(slide, widget, width, height);
 
 		// drawn into a picture of the size of the page, then read back
 		const std::unique_ptr<imgui_app::render::Target> target = imgui_app::render::create_target(width, height);
@@ -266,7 +299,10 @@ namespace ui
 			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background);
 			update_hidden(!_editing);
 			_renderer.restore_focus(focus);
+			for (const LiveControls& c : _live_controls)
+				draw_live(dl, c.window, c.window->Pos, 1.0f, ImVec2((float)width, (float)height));
 		});
+		_live_controls.clear();
 		return target->read(rgba);
 	}
 }

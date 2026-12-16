@@ -576,6 +576,8 @@ namespace ui
 		std::vector<LiveControls> _live_controls;	// the forms and the scripts drawn in this frame
 		bool _copy_picture = false;					// asked for: done at the end of the frame, once everything is drawn
 		std::string _test_picture;					// tests: the file written instead of the clipboard
+		// What a live window drew in this frame, from its top left corner to `to`, `k` times as large, cut at `size`
+		static void draw_live(ImDrawList* dl, const ImGuiWindow* window, const ImVec2& to, float k, const ImVec2& size);
 		bool render_copy(int slide, int widget, std::vector<uint8_t>& rgba, int& width, int& height);
 		void copy_picture();
 		void copy_items();							// of the menus
@@ -739,6 +741,8 @@ namespace ui
 			bool wanted = false, asked = false;		// waits for the view to stop, then for the end of a frame
 			int frames = 4;							// drawn before, so that what has just changed is seen
 			double limit = 0.0;
+			bool page = false;						// a step drawn off screen instead of the window, after `settle` frames
+			int slide = -1, widget = -1, settle = 0;
 			std::vector<uint8_t> pixels;
 			int width = 0, height = 0;
 		} _shot;
@@ -813,6 +817,9 @@ namespace ui
 		void new_version_window();
 		// Windows of the live scripts, over their widgets
 		void script_windows();
+		// The same ones for a camera and a focused widget; `page`: for a page drawn off screen, they take no input and stay hidden
+		void live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page);
+		int _page_frame = -1;						// frame in which they were drawn for a page: not on the screen then
 		void update_hidden(bool talk);				// what is shown now; `talk`: as the audience sees it
 		// Creation mode: the slide, or one of its widgets, is locked (the widgets of a locked slide are)
 		bool is_locked(int slide, int widget = -1) const;
@@ -871,7 +878,12 @@ namespace ui
 		void export_png(const std::string& folder, bool slides_only, int width = 0);
 		void queue_steps(bool slides_only);
 		void export_step();
+		view::Camera page_camera(int slide, int widget, int width, int height) const;
+		// Draws the controls of the scripts and of the forms of a page, for render_page(); false when it has none
+		bool page_windows(int slide, int widget, int width, int height);
+		static constexpr int page_settle = 3;		// frames
 		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when the graphics API cannot
+		// Its live controls are drawn by this frame: they need a few frames before to settle (charts, layout)
 		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);
 		bool _show_log = false;
 		std::vector<std::string> _log_lines;

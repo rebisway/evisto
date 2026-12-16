@@ -269,6 +269,20 @@ namespace ui
 			_shot = RemoteShot();
 			return true;
 		}
+		if (_shot.page)
+		{
+			const int slide = _shot.slide, widget = _shot.widget;
+			const bool there = slide < (int)_presentation.slides.size() && slide < (int)_layout.centers.size()
+				&& (widget < 0 || widget < (int)_presentation.slides[slide].widgets.size());
+			if (there && _shot.settle < page_settle && page_windows(slide, widget, _shot.width, _shot.height))
+				_shot.settle++;
+			else if (!there || !render_page(slide, widget, _shot.width, _shot.height, _shot.pixels))
+			{
+				remote_answer("the slide cannot be drawn", true);
+				_shot = RemoteShot();
+			}
+			return true;
+		}
 		const bool moving = _camera.animating() || _transition.kind != model::Transition::Fly || _opening.kind != model::Opening::None || _fit_pending;
 		if ((moving || --_shot.frames > 0) && ImGui::GetTime() < _shot.limit)
 			return true;
@@ -704,13 +718,7 @@ namespace ui
 			const int w = s >= 0 && a.get("widget").type == Value::Number ? widget_of(s) : -1;
 			_shot = RemoteShot();
 			_shot.wanted = true;
-			_layout = view::Layout::compute(_presentation);
-			route_connectors();
-			if (!render_page(s, w, s < 0 ? page_size * 16 / 9 : page_size, page_size, _shot.pixels))
-			{
-				_shot = RemoteShot();
-				throw Refusal{ "the slide cannot be drawn" };
-			}
+			_shot.page = true, _shot.slide = s, _shot.widget = w;
 			_shot.width = s < 0 ? page_size * 16 / 9 : page_size, _shot.height = page_size;
 			return "";
 		}

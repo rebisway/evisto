@@ -513,6 +513,8 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 **Un PDF.** **Fichier > Exporter en PDF** crée une page par étape, telle que le public la voit, ou une page par diapo. Son texte se sélectionne, se copie et se recherche dans n'importe quel lecteur de PDF.
 
+Scripts et formulaires y figurent tels que vous les avez laissés : choisissez la courbe ou réglez le curseur avant d'exporter, et la page montrera ce résultat. Il en va de même des images PNG.
+
 **Des images PNG.** **Fichier > Exporter en images PNG** demande un dossier et y écrit une image par étape, ou par diapo, plus une de la vue d'ensemble. Les fichiers sont numérotés dans l'ordre de l'exposé (`001-overview.png`, `002-slide-1.png`...). La largeur des images (de 1280 à 7680 pixels, toujours en 16:9) se règle dans les préférences.
 
 **Une vidéo.** Un exposé enregistré devient un fichier MP4, avec sa narration : voir [En faire une vidéo](#en-faire-une-vidéo).

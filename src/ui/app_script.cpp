@@ -27,24 +27,28 @@ namespace ui
 		_script_hover = false;
 		_live_controls.clear();
 		media::sound::update();
-		pyscript::set_muted(_editing);
-		const bool keyboard = !_editing && !ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
-		if (_transition.kind != model::Transition::Fly)
-			return;												// the views of a fade or a page are pictures
+		if (_transition.kind == model::Transition::Fly && !_export && _page_frame != ImGui::GetFrameCount())	// the views of a fade or a page are pictures
+			live_windows(_camera, _slide, _widget, !_editing, false);
+	}
+
+	void App::live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page)
+	{
+		pyscript::set_muted(!talk || page);
+		const bool keyboard = talk && !page && !ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 		ImFont* font = _window.font("text");
 		const ImGuiStyle& style = ImGui::GetStyle();
 		const float base = ImGui::GetFontSize();
-		const ImVec2 vp = _camera.viewport_pos(), vs = _camera.viewport_size();
+		const ImVec2 vp = camera.viewport_pos(), vs = camera.viewport_size();
 		// another widget highlighted: the controls fade with the rest
-		const model::Highlight* highlight = !_editing && _slide >= 0 && _slide < (int)_presentation.slides.size() && _widget >= 0
-			&& _widget < (int)_presentation.slides[_slide].widgets.size() ? &_presentation.highlight_of(*_presentation.slides[_slide].widgets[_widget]) : nullptr;
+		const model::Highlight* highlight = talk && slide >= 0 && slide < (int)_presentation.slides.size() && widget >= 0
+			&& widget < (int)_presentation.slides[slide].widgets.size() ? &_presentation.highlight_of(*_presentation.slides[slide].widgets[widget]) : nullptr;
 		const float veil = highlight ? std::clamp(std::max(highlight->dim * 0.8f, highlight->blur * 0.85f), 0.0f, 1.0f) : 0.0f;	// they cannot be blurred
 
 		for (int i = 0; i < (int)_presentation.slides.size() && i < (int)_layout.centers.size(); i++)
 		{
 			if (_presentation.slides[i].hidden)
 				continue;
-			const view::Camera cam = slide_camera(i);
+			const view::Camera cam = _layout.seen_from(i, camera);
 			const float camera_degrees = cam.angle() * 180.0f / 3.14159265f, scale = cam.scale();
 			const auto& widgets = _presentation.slides[i].widgets;
 			for (int k = 0; k < (int)widgets.size(); k++)
@@ -84,7 +88,7 @@ namespace ui
 					| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav
 					| ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar;
 				// creation mode: the widget is moved, not used; too small to be used: a click frames the slide
-				if (_editing || px < min_usable_px)
+				if (!talk || page || px < min_usable_px)
 					flags |= ImGuiWindowFlags_NoInputs;
 				const bool open = ImGui::Begin(id, nullptr, flags);
 				ImGui::PopStyleVar(3);
@@ -100,11 +104,11 @@ namespace ui
 					ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, style.FrameRounding * f);
 					ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, style.GrabMinSize * f);
 					ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, style.GrabRounding * f);
-					const bool faded = highlight && !(_slide == i && _widget == k);
+					const bool faded = highlight && !(slide == i && widget == k);
 					const bool seen = w.visible && _presentation.slides[i].visible;
-					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - veil : 1.0f) * (seen || !_editing ? 1.0f : 0.3f) * shown);
-					pyscript::set_active(keyboard && _slide == i && !_overview_shown);
-					if (!_editing && _slide == i && !_overview_shown)
+					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - veil : 1.0f) * (seen || talk ? 1.0f : 0.3f) * shown);
+					pyscript::set_active(keyboard && slide == i && !_overview_shown);
+					if (talk && !page && slide == i && !_overview_shown)
 						media::sound::keep(&w);
 					std::string error;
 					char name[48];
@@ -113,8 +117,9 @@ namespace ui
 						draw_form(static_cast<const model::FormWidget&>(w));
 					else if (!_scripts_allowed)
 					{
+						if (!page)
 						ImGui::TextWrapped("%s", TR("SCRIPT_LOCKED"));
-						if (!_editing && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
+						if (talk && !page && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
 							_open_scripts_dialog = true;
 					}
 					else if (!pyscript::draw(&w, name, static_cast<const model::ScriptWidget&>(w).code, error))
@@ -125,7 +130,7 @@ namespace ui
 						ImGui::PopFont();
 						ImGui::PopStyleColor();
 					}
-					if (!_editing && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+					if (talk && !page && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
 					{
 						// a press that comes at once on a control (touch screen) was taken by the view first
 						_scripts_used = true;
@@ -135,10 +140,13 @@ namespace ui
 					ImGui::PopFont();
 					ImGui::PopClipRect();
 					// over the window but not over a control: the view takes the mouse (zoom, click)
-					if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive())
+					if (!page && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive())
 						_script_hover = true;
 				}
+				ImGuiWindow* window = ImGui::GetCurrentWindow();
 				ImGui::End();
+				if (page)
+					window->Hidden = true;						// drawn, but left out of the screen
 			}
 		}
 	}
