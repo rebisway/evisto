@@ -468,6 +468,7 @@ En mode création, double-cliquez sur un script, ou sélectionnez-le et appuyez 
 - La ligne à corriger est soulignée en rouge. Arrêtez la souris dessus pour lire le message, ou cliquez sur le message en bas pour aller à la ligne.
 - **Pause** fige l'animation.
 - **Enregistrer une image** enregistre une exécution du script. Parcourez-la avec les flèches : la ligne en cours est surlignée, avec la valeur de chaque variable à côté.
+- **Insérer un fichier** copie une image ou un son dans la présentation et écrit son nom dans le script, prêt pour `ui.image`, `ui.sprite` ou `ui.sound`.
 
 | Touche | Action |
 |---|---|

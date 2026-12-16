@@ -105,7 +105,7 @@ All of them are in the **Help > Examples** menu.
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
 | [`simulation`](samples/simulation) | a function generator wired to an oscilloscope, and a heated room simulated block by block |
 | [`japanese`](samples/japanese) | the four seasons of Japan, in Japanese, with animated drawings and a reading quiz |
-| [`python-examples`](samples/python-examples) | eleven short scripts to learn from |
+| [`python-examples`](samples/python-examples) | twelve short scripts to learn from |
 
 ## Documentation
 

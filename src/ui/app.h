@@ -855,6 +855,7 @@ namespace ui
 		void script_test(model::ScriptWidget& script, bool with_code = true);	// with_code: the lines around the step
 		// Window of the code of the selected script, with its errors and its test (app_script_editor.cpp)
 		void script_editor();
+		void insert_script_file(std::string source);	// copies a file beside the presentation and writes its name at the caret; empty = asks for it
 		void open_script_editor();
 		bool _show_script_editor = false;
 		int _script_editor_focus = 0;				// frames for which the code asks for the keyboard

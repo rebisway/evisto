@@ -52,6 +52,7 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | Fonction | Ce qu'elle fait |
 |---|---|
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
+| `ui.image(file, width=1, opacity=1, button=False)` | affiche une image de la présentation ; voir plus bas |
 | `ui.same_line()` | place l'élément suivant sur la même ligne |
 | `ui.copy(text)` | met un texte dans le presse-papiers, par exemple à l'appui d'un bouton |
 | `ui.separator()` | trace une ligne horizontale |
@@ -67,6 +68,23 @@ def draw(ui):
     ui.next_column()
     ui.text("Que celle-ci.", color="#FFC84A")
     ui.end_columns()
+```
+
+### Les images
+
+`ui.image` affiche un fichier PNG, JPEG, BMP, GIF ou TGA rangé avec la présentation. Le plus simple pour en ajouter un est le bouton **Insérer un fichier** de l'éditeur de scripts : il copie le fichier dans la présentation et écrit son nom là où vous tapez.
+
+`width` est une part de la place qui reste sur la ligne, de 0 à 1, et la hauteur suit. `opacity` va de 0 à 1. Avec `button=True`, l'image réagit à la souris et la fonction renvoie `True` quand on clique dessus.
+
+```python
+clics = 0
+
+def draw(ui):
+    global clics
+    # la moitié de la largeur du widget ; True quand on clique dessus
+    if ui.image("assets/bird.png", width=0.5, button=True):
+        clics += 1
+    ui.text(f"{clics} clics")
 ```
 
 ## 3. Contrôles
@@ -268,8 +286,29 @@ Fermez-la avec `ui.end_canvas()`. Entre les deux, `ui.view()` renvoie la partie 
 | `ui.dot(p, color=None, size=4, label=None)` | un point, avec un nom si vous voulez |
 | `ui.label(text, p, color=None, size=1, align="center")` | un texte ; `align` vaut `"left"`, `"center"` ou `"right"` |
 | `ui.cells(values, columns, palette, low=None, high=None)` | une grille de cases colorées |
+| `ui.sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1)` | une image de la présentation |
 
 `ui.cells` convient aux images et aux plateaux de jeu. `values` donne, ligne par ligne en partant du haut, l'indice de chaque couleur dans `palette` ; -1 laisse la case vide. `low` et `high` sont les coins inférieur gauche et supérieur droit de la grille, qui remplit sinon toute la zone. Pour une grande grille, donnez des `bytes` : c'est la forme la plus rapide.
+
+### Des images dans le repère
+
+`ui.sprite` pose une image par son centre, dans les unités du repère. Sans `height`, elle garde ses proportions. `angle` est en radians, dans le sens inverse des aiguilles d'une montre, et `flip=True` retourne l'image vers l'autre côté.
+
+Un même fichier peut contenir plusieurs images côte à côte, comme les poses d'un personnage. `part=(colonne, ligne, colonnes, lignes)` en choisit une, en comptant à partir de 0 en haut à gauche. Après la dernière, on revient à la première : le temps suffit donc à l'animer.
+
+```python
+import math
+
+def draw(ui):
+    t = ui.time()
+    ui.begin_canvas((-10, 10), (-5, 5), background="#16202E")
+    # quatre poses côte à côte dans le fichier : la colonne tourne toute seule
+    ui.sprite("assets/bird.png", (7 * math.sin(t), 2), width=4,
+              flip=math.cos(t) < 0, part=(t * 10, 0, 4, 1))
+    ui.end_canvas()
+```
+
+![Un oiseau qui suit la souris](images/pictures.png)
 
 ### La souris
 

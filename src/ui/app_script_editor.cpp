@@ -6,7 +6,11 @@
 #include "ui/app.h"
 #include "script/pyscript.h"
 #include "common/i18n.h"
+#include "common/logger.h"
+#include "imgui_app_platform.h"
 #include <algorithm>
+
+namespace platform = imgui_app::platform;
 
 namespace ui
 {
@@ -14,6 +18,35 @@ namespace ui
 	{
 		_show_script_editor = true;
 		_script_editor_focus = 2;
+	}
+
+	void App::insert_script_file(std::string source)
+	{
+		// the file is copied into the folder of the presentation, which must exist
+		if (_presentation.folder().empty())
+		{
+			status(TR("MSG_SAVE_FIRST"));
+			if (!save_as())
+				return;
+		}
+		if (source.empty())
+		{
+			const std::string filter = std::string(TR("FILTER_SCRIPT_FILE")) + '\0' + "*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tga;*.mp3;*.wav;*.m4a;*.aac;*.wma;*.flac" + '\0'
+				+ TR("FILTER_ALL") + '\0' + "*.*" + '\0' + '\0';
+			source = platform::open_file_dialog(filter.c_str());
+		}
+		if (source.empty())
+			return;
+		std::string error;
+		const std::string relative = _presentation.import_asset(source, error);
+		if (relative.empty())
+		{
+			Logger::error(error);
+			status(i18n::fmt(TR("MSG_IMPORT_FAILED"), source.c_str()), true);
+			return;
+		}
+		_script_field.insert("\"" + relative + "\"");
+		_script_editor_focus = 1;
 	}
 
 	void App::script_editor()
@@ -65,6 +98,12 @@ namespace ui
 			ImGui::End();
 			return;
 		}
+		ImGui::SameLine();
+		ImGui::BeginDisabled(is_locked(_slide, _widget));
+		if (ImGui::Button(TR("BTN_SCRIPT_FILE")))
+			insert_script_file("");
+		ImGui::SetItemTooltip("%s", TR("BTN_SCRIPT_FILE_TIP"));
+		ImGui::EndDisabled();
 
 		// the syntax is read as it is typed; the other errors come from the last run
 		int line = 0;

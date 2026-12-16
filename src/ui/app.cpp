@@ -53,6 +53,14 @@ namespace ui
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
+		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {
+			const std::string path = _presentation.path_of(file);
+			const view::Texture t = _textures.get(path);
+			if (!t.valid())
+				_textures.retry(path);						// the script stops; it runs again once the file or the code is right
+			texture = t.id, width = t.width, height = t.height;
+			return t.valid();
+		});
 		_renderer.blur = [this](const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out) {
 			return blurred(size, radius, scene, out);
 		};
@@ -1784,6 +1792,8 @@ namespace ui
 		}
 		else if (name == "scripteditor")
 			_show_script_editor ? (void)(_show_script_editor = false) : open_script_editor();
+		else if (name == "scriptfile" && !arg.empty())
+			insert_script_file(arg);
 		else if (name == "historywindow")
 			_show_history = !_show_history, _scroll_steps = true;
 		else if (name == "copy" || name == "cut")

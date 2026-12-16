@@ -28,6 +28,8 @@ namespace view
 		~Textures() { clear(); }
 		// Texture of an image file (absolute path); a failed load is remembered and not retried
 		const Texture& get(const std::string& path);
+		// The next get() reads the file again, if it could not be read
+		void retry(const std::string& path);
 		// Deletes every texture (needs the graphics context)
 		void clear();
 

@@ -3,6 +3,7 @@
 // evisto_ui: a canvas with coordinates of its own (y up), its figures and the points dragged with the mouse
 
 #include "script/pyui.h"
+#include "script/pyscript.h"
 
 #ifdef EVISTO_PYTHON
 #include "view/shapes.h"
@@ -93,6 +94,122 @@ namespace pyscript
 		if (points.size() > 1 && width > 0.0)
 			view::stroke_path(ImGui::GetWindowDrawList(), points, closed, color, std::max(pixels(width), 1.0f),
 				dashed ? model::ShapeWidget::Dash::Dashed : model::ShapeWidget::Dash::Solid);
+	}
+
+	// ---- Images ----
+
+	static ImageSource g_images;
+	void set_images(ImageSource source) { g_images = std::move(source); }
+
+	struct Image
+	{
+		uint64_t id = 0;
+		int width = 0, height = 0;
+		ImTextureRef ref() const { return ImTextureRef((ImTextureID)id); }
+	};
+
+	// False with ValueError
+	static bool read_image(const char* file, Image& image)
+	{
+		if (g_images && g_images(file, image.id, image.width, image.height) && image.width > 0 && image.height > 0)
+			return true;
+		value_error((std::string("no image file ") + file).c_str());
+		return false;
+	}
+
+	static ImU32 white(double opacity)
+	{
+		return ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, std::isfinite(opacity) ? (float)std::clamp(opacity, 0.0, 1.0) : 1.0f));
+	}
+
+	// image(file, width=1, opacity=1, button=False) -> True when clicked
+	static PyObject* ui_image(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "file", "width", "opacity", "button", nullptr };
+		const char* file;
+		double width = 1.0, opacity = 1.0;
+		int button = 0;
+		Image image;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|ddp", (char**)keywords, &file, &width, &opacity, &button) || !read_image(file, image))
+			return nullptr;
+		if (!(width > 0.0 && width <= 1.0))
+			return value_error("width is a part of the room left, above 0 and up to 1");
+		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
+		const ImVec2 size(w, std::max(w * image.height / image.width, 1.0f)), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
+		bool clicked = false;
+		if (button)
+		{
+			// the same file may be there several times: the place tells them apart
+			const ImVec2 at = ImGui::GetCursorPos();
+			ImGui::PushID(file);
+			ImGui::PushID((int)at.x);
+			ImGui::PushID((int)at.y);
+			clicked = ImGui::InvisibleButton("##image", size);
+			ImGui::PopID();
+			ImGui::PopID();
+			ImGui::PopID();
+		}
+		else
+			ImGui::Dummy(size);
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		dl->AddImage(image.ref(), a, b, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), white(opacity));
+		if (button && ImGui::IsItemHovered())
+		{
+			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+			dl->AddRect(a, b, ImGui::GetColorU32(ImGuiCol_ButtonHovered), 0.0f, 0, std::max(pixels(2.0), 1.0f));
+		}
+		return PyBool_FromLong(clicked);
+	}
+
+	// sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): on the canvas, in its units
+	static PyObject* ui_sprite(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "file", "center", "width", "height", "angle", "flip", "part", "opacity", nullptr };
+		const char* file;
+		PyObject* c_obj = nullptr;
+		PyObject* h_obj = nullptr;
+		PyObject* part_obj = nullptr;
+		double width = 1.0, angle = 0.0, opacity = 1.0;
+		int flip = 0;
+		Vec c;
+		Image image;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sO|dOdpOd", (char**)keywords, &file, &c_obj, &width, &h_obj, &angle, &flip, &part_obj, &opacity)
+			|| !ready() || !read_point(c_obj, c) || !read_image(file, image))
+			return nullptr;
+		// one picture of a sheet: its column and its row go round, so a counter is enough to animate it
+		double cell_w = image.width, cell_h = image.height, left = 0.0, top = 0.0;
+		if (part_obj && !is_none(part_obj))
+		{
+			std::vector<double> v;
+			if (!read_numbers(part_obj, v))
+				return nullptr;
+			if (v.size() != 4 || !std::all_of(v.begin(), v.end(), [](double n) { return std::isfinite(n); }) || v[2] < 1.0 || v[3] < 1.0)
+				return value_error("part is (column, row, columns, rows)");
+			const double columns = std::floor(v[2]), rows = std::floor(v[3]);
+			auto wrap = [](double n, double count) { n = std::fmod(std::floor(n), count); return n < 0.0 ? n + count : n; };
+			cell_w /= columns, cell_h /= rows;
+			left = wrap(v[0], columns) * cell_w, top = wrap(v[1], rows) * cell_h;
+		}
+		double height = width * cell_h / cell_w;
+		if (h_obj && !is_none(h_obj))
+		{
+			height = PyFloat_AsDouble(h_obj);
+			if (PyErr_Occurred())
+				return nullptr;
+		}
+		if (!finite(c) || !std::isfinite(width) || !std::isfinite(height) || !std::isfinite(angle))
+			return none();
+		// half a pixel inside the part, for its neighbours not to show through
+		const double inset = part_obj && !is_none(part_obj) ? 0.5 : 0.0;
+		float u0 = (float)((left + inset) / image.width), u1 = (float)((left + cell_w - inset) / image.width);
+		const float v0 = (float)((top + inset) / image.height), v1 = (float)((top + cell_h - inset) / image.height);
+		if (flip)
+			std::swap(u0, u1);
+		const double cs = std::cos(angle), sn = std::sin(angle), hw = width * 0.5, hh = height * 0.5;
+		auto corner = [&](double x, double y) { return g.at({ c.x + x * cs - y * sn, c.y + x * sn + y * cs }); };
+		ImGui::GetWindowDrawList()->AddImageQuad(image.ref(), corner(-hw, hh), corner(hw, hh), corner(hw, -hh), corner(-hw, -hh),
+			ImVec2(u0, v0), ImVec2(u1, v0), ImVec2(u1, v1), ImVec2(u0, v1), white(opacity));
+		return none();
 	}
 
 	// ---- Canvas ----
@@ -583,6 +700,8 @@ namespace pyscript
 		static PyMethodDef methods[] = {
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
+			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
+			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
 			{ "view", ui_view, METH_NOARGS, "view() -> (x0, x1, y0, y1), what the canvas shows" },
 			{ "segment", KEYWORDS(ui_segment), "segment(a, b, color=None, width=2, dashed=False)" },

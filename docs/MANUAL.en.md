@@ -468,6 +468,7 @@ Double-click a script in creation mode, or select it and press **Enter**, to ope
 - The line to correct is underlined in red. Rest the mouse on it to read the message, or click the message at the bottom to go to the line.
 - **Pause** freezes the animation.
 - **Record a frame** records one run of the script. Follow it with the arrows: the current line is highlighted, with the value of every variable beside it.
+- **Insert a file** copies an image or a sound into the presentation and writes its name in the script, ready for `ui.image`, `ui.sprite` or `ui.sound`.
 
 | Key | Action |
 |---|---|

@@ -405,20 +405,28 @@ namespace ui
 			visit_strings(m.second, f);
 	}
 
-	// Calls `f` on each path of a file of the assets: a whole value, or an image inside a text; `f` may change it
+	// Calls `f` on each path of a file of the assets: a whole value, an image inside a text, or a name between quotes in a
+	// script; `f` may change it
 	static void visit_files(json::Value& value, const std::function<void(std::string&)>& f)
 	{
-		const std::string prefix = std::string(model::Presentation::assets_folder) + "/", image = "](" + prefix;
+		const std::string prefix = std::string(model::Presentation::assets_folder) + "/";
 		visit_strings(value, [&](std::string& s) {
 			if (s.rfind(prefix, 0) == 0 && s.find('\n') == std::string::npos)
 			{
 				f(s);
 				return;
 			}
-			for (size_t at = 0; (at = s.find(image, at)) != std::string::npos;)
+			for (size_t at = 1; (at = s.find(prefix, at)) != std::string::npos;)
 			{
-				at += 2;
-				const size_t end = s.find_first_of(")\n", at);
+				const char before = s[at - 1];
+				const bool quoted = before == '"' || before == '\'';
+				if (!quoted && (before != '(' || at < 2 || s[at - 2] != ']'))
+				{
+					at += prefix.size();
+					continue;
+				}
+				const char ends[] = { quoted ? before : ')', '\n', 0 };
+				const size_t end = s.find_first_of(ends, at);
 				if (end == std::string::npos)
 					break;
 				std::string path = s.substr(at, end - at);

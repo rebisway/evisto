@@ -55,6 +55,12 @@ namespace view
 		return _cache.insert({ path, tex }).first->second;
 	}
 
+	void Textures::retry(const std::string& path)
+	{
+		if (const auto it = _cache.find(path); it != _cache.end() && !it->second.valid())
+			_cache.erase(it);
+	}
+
 	void Textures::clear()
 	{
 		for (auto& [path, tex] : _cache)

@@ -6,6 +6,7 @@
 // as its code does not change: they hold its state. print() writes to the log.
 
 #pragma once
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <utility>
@@ -51,6 +52,9 @@ namespace pyscript
 	void set_repeatable(bool on);
 	// How the name of a file of the presentation becomes its path
 	void set_files(std::function<std::string(const std::string&)> path_of);
+	// Texture of an image file of the presentation and its size in pixels; false when it cannot be read
+	using ImageSource = std::function<bool(const std::string& file, uint64_t& texture, int& width, int& height)>;
+	void set_images(ImageSource source);
 	// A script asked for this ImGuiKey at this frame or the last one: it does not move the talk
 	bool key_claimed(int key);
 

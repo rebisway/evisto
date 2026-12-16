@@ -52,6 +52,7 @@ The size of the text and of every control comes from the **Size** property of th
 | Function | What it does |
 |---|---|
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
+| `ui.image(file, width=1, opacity=1, button=False)` | shows an image of the presentation; see below |
 | `ui.same_line()` | puts the next item on the same line |
 | `ui.copy(text)` | puts a text in the clipboard, for example when a button is pressed |
 | `ui.separator()` | draws a horizontal line |
@@ -67,6 +68,23 @@ def draw(ui):
     ui.next_column()
     ui.text("As this one.", color="#FFC84A")
     ui.end_columns()
+```
+
+### Images
+
+`ui.image` shows a PNG, JPEG, BMP, GIF or TGA file kept with the presentation. The easiest way to add one is the **Insert a file** button of the script editor: it copies the file into the presentation and writes its name where you are typing.
+
+`width` is a share of the room left on the line, from 0 to 1, and the height follows. `opacity` goes from 0 to 1. With `button=True`, the image reacts to the mouse and the function returns `True` when it is clicked.
+
+```python
+clicks = 0
+
+def draw(ui):
+    global clicks
+    # half the width of the widget; True when it is clicked
+    if ui.image("assets/bird.png", width=0.5, button=True):
+        clicks += 1
+    ui.text(f"{clicks} clicks")
 ```
 
 ## 3. Controls
@@ -268,8 +286,29 @@ Close it with `ui.end_canvas()`. Between the two, `ui.view()` returns the visibl
 | `ui.dot(p, color=None, size=4, label=None)` | a dot, with an optional name |
 | `ui.label(text, p, color=None, size=1, align="center")` | a text; `align` is `"left"`, `"center"` or `"right"` |
 | `ui.cells(values, columns, palette, low=None, high=None)` | a grid of coloured cells |
+| `ui.sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1)` | an image of the presentation |
 
 `ui.cells` is made for images and game boards. `values` gives, row by row from the top, the index of each colour in `palette`; -1 leaves the cell empty. `low` and `high` are the bottom-left and top-right corners of the grid, which otherwise fills the canvas. For large grids, pass `bytes`: it is the fastest form.
+
+### Images on the canvas
+
+`ui.sprite` places an image by its centre, in the units of the canvas. Without `height`, it keeps its proportions. `angle` is in radians, counterclockwise, and `flip=True` turns the image to face the other way.
+
+One file can hold several pictures side by side, such as the poses of a character. `part=(column, row, columns, rows)` chooses one of them, counting from 0 at the top left. Past the last one, it starts again at the first, so time alone is enough to animate it:
+
+```python
+import math
+
+def draw(ui):
+    t = ui.time()
+    ui.begin_canvas((-10, 10), (-5, 5), background="#16202E")
+    # four poses side by side in the file: the column goes round by itself
+    ui.sprite("assets/bird.png", (7 * math.sin(t), 2), width=4,
+              flip=math.cos(t) < 0, part=(t * 10, 0, 4, 1))
+    ui.end_canvas()
+```
+
+![A bird that follows the mouse](images/pictures.png)
 
 ### The mouse
 
