@@ -302,11 +302,11 @@ Si vous avez plusieurs caméras, choisissez-en une dans les propriétés, ou cel
 
 ### Formulaire
 
-Un **formulaire** recueille des réponses sans écrire de code. Ajoutez-en un avec **+ Formulaire**, puis construisez-le dans ses propriétés : **Ajoutez** un champ, choisissez son type (texte, nombre, choix, case à cocher, curseur ou bouton), donnez-lui un nom et une étiquette, et réglez sa première valeur, sa plage ou ses choix. Les flèches déplacent les champs.
+Un **formulaire** recueille des réponses sans écrire de code. Ajoutez-en un avec **+ Formulaire**, puis construisez-le dans ses propriétés : **Ajoutez** un champ, choisissez son type (texte, nombre, choix, case à cocher, curseur, bouton ou bouton de copie), donnez-lui un nom et une étiquette, et réglez sa première valeur, sa plage ou ses choix. Les flèches déplacent les champs.
 
 ![Un formulaire avec ses champs, et la diapo qui montre les réponses](images/form.png)
 
-Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolades dans n'importe quel texte (`{{nom}}`), servez-vous-en dans une condition **Visible si** (`news`, `rating >= 8`), ou lisez-le dans un script avec `ui.data["nom"]`. Un bouton ajoute 1 à son nom à chaque appui. L'exemple `survey` montre le tout.
+Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolades dans n'importe quel texte (`{{nom}}`), servez-vous-en dans une condition **Visible si** (`news`, `rating >= 8`), ou lisez-le dans un script avec `ui.data["nom"]`. Un bouton ajoute 1 à son nom à chaque appui. Un **bouton de copie** met toutes les réponses dans le presse-papiers, prêtes à coller dans un message ou un tableur. L'exemple `survey` montre le tout.
 
 ## 7. Formes et dessins
 
@@ -499,6 +499,8 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 **Copier-coller.** Copiez des widgets ou des diapos entières d'une fenêtre d'Evisto et collez-les dans une autre. Leurs images suivent.
 
+**Copier vers un autre logiciel.** **Ctrl+Maj+C** copie la diapo en cours sous forme d'image, ou le widget sélectionné s'il y en a un : collez-la dans un courriel, un document ou une messagerie. Le raccourci marche aussi pendant l'exposé, et les formulaires et les scripts apparaissent tels que vous les voyez. Un clic droit sur un widget permet de copier plutôt son contenu : le texte, le code, le tableau avec ses colonnes, les réponses d'un formulaire. Pendant l'exposé, **Ctrl+C** fait de même pour le widget en cours.
+
 ## 13. Thèmes et préférences
 
 Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la barre.
@@ -572,6 +574,7 @@ Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemp
 | **Ctrl+clic**, **Maj+glisser** | sélectionner plusieurs widgets |
 | **Ctrl+A** | tout sélectionner |
 | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** | copier, couper, coller |
+| **Ctrl+Maj+C** | copier la diapo ou le widget en image |
 | **Ctrl+D** | dupliquer |
 | **Suppr** | supprimer |
 | **Ctrl+G** / **Ctrl+Maj+G** | grouper / dégrouper |

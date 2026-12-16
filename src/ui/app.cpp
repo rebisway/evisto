@@ -188,6 +188,8 @@ namespace ui
 		}
 		update_title();
 		movie_overlay();
+		if (_copy_picture)
+			_copy_picture = false, copy_picture();
 		remote_capture();
 	}
 
@@ -210,6 +212,10 @@ namespace ui
 				stop_presenting();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 				toggle_presenter();
+			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_C))
+				_copy_picture = true;
+			else if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C) && selected_widget())
+				copy_content(*selected_widget());
 			_stop_presenting = false;
 			return;
 		}
@@ -253,6 +259,10 @@ namespace ui
 				redo();
 			if (_editing && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C))
 				copy_selection(false);
+			else if (!_editing && !ImGui::GetIO().WantCaptureKeyboard && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C) && selected_widget())
+				copy_content(*selected_widget());
+			if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_C))
+				_copy_picture = true;
 			if (_editing && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_X))
 				copy_selection(true);
 			if (_editing && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_V))
@@ -396,6 +406,7 @@ namespace ui
 				copy_selection(true);
 			if (ImGui::MenuItem(TR("MENU_COPY"), "Ctrl+C", false, selection))
 				copy_selection(false);
+			copy_items();
 			if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, _editing && clipboard_has_content()))
 				paste();
 			if (ImGui::MenuItem(TR("MENU_SELECT_ALL"), "Ctrl+A", false, selection))
@@ -1543,12 +1554,18 @@ namespace ui
 			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, arg);
 		else if (name == "clipboard" && !arg.empty())			// a text file instead of the clipboard, which belongs to the user
 		{
-			static std::string content;
+			static std::string content, file;
+			file = arg;
+			_test_picture = arg + ".png";
 			platform::read_text(arg, content);
 			ImGuiPlatformIO& io = ImGui::GetPlatformIO();
 			io.Platform_GetClipboardTextFn = [](ImGuiContext*) { return content.c_str(); };
-			io.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { content = text; };
+			io.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { content = text, platform::write_text(file, content); };
 		}
+		else if (name == "copy_picture")
+			_copy_picture = true;
+		else if (name == "copy_content" && selected_widget())
+			copy_content(*selected_widget());
 		else if (name == "new_table")
 			new_table();
 		else if (name == "drop" && !arg.empty())

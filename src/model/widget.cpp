@@ -420,7 +420,7 @@ namespace model
 		value.set("code", code).set("size", size);
 	}
 
-	static const char* const field_kinds[] = { "text", "number", "choice", "check", "slider", "button" };
+	static const char* const field_kinds[] = { "text", "number", "choice", "check", "slider", "button", "copy" };
 
 	const char* FormWidget::Field::kind_name(Kind k) { return field_kinds[(int)k]; }
 
@@ -431,6 +431,7 @@ namespace model
 		case Kind::Text: return json::Value::of(text);
 		case Kind::Choice: return json::Value::of(text.empty() && !options.empty() ? options[0] : text);
 		case Kind::Check: return json::Value::of(value != 0.0);
+		case Kind::Copy:
 		case Kind::Button: return json::Value::of(0);
 		default: return json::Value::of(std::clamp(value, std::min(min, max), std::max(min, max)));
 		}

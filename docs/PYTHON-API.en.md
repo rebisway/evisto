@@ -53,6 +53,7 @@ The size of the text and of every control comes from the **Size** property of th
 |---|---|
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
 | `ui.same_line()` | puts the next item on the same line |
+| `ui.copy(text)` | puts a text in the clipboard, for example when a button is pressed |
 | `ui.separator()` | draws a horizontal line |
 | `ui.spacing()` | leaves some vertical space |
 | `ui.begin_columns(widths)` | starts columns: a number, or relative widths such as `[3, 1]` |

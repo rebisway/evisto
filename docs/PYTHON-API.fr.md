@@ -53,6 +53,7 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 |---|---|
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
 | `ui.same_line()` | place l'élément suivant sur la même ligne |
+| `ui.copy(text)` | met un texte dans le presse-papiers, par exemple à l'appui d'un bouton |
 | `ui.separator()` | trace une ligne horizontale |
 | `ui.spacing()` | laisse un peu d'espace vertical |
 | `ui.begin_columns(widths)` | commence des colonnes : un nombre, ou des largeurs relatives comme `[3, 1]` |

@@ -67,6 +67,15 @@ namespace ui
 		{
 			ImGui::PushID(id++);
 			const std::string label = f.label.empty() ? f.name : f.label;
+			if (f.kind == Field::Kind::Copy)
+			{
+				// says for a moment that it is done
+				const bool done = _form_copy_field == &f && ImGui::GetTime() - _form_copied < 1.5;
+				if (ImGui::Button((done ? std::string(TR("MSG_CONTENT_COPIED")) + "###copy" : label + "###copy").c_str(), ImVec2(-FLT_MIN, 0.0f)) && copy_content(form))
+					_form_copied = ImGui::GetTime(), _form_copy_field = &f;
+				ImGui::PopID();
+				continue;
+			}
 			const json::Value* stored = _fields.value(f.name);
 			// the first value, written when the talk shows the form
 			if (!stored && !_editing)
@@ -143,7 +152,7 @@ namespace ui
 
 	static const char* kind_key(Field::Kind k)
 	{
-		static const char* const keys[] = { "FIELD_TEXT", "FIELD_NUMBER", "FIELD_CHOICE", "FIELD_CHECK", "FIELD_SLIDER", "FIELD_BUTTON" };
+		static const char* const keys[] = { "FIELD_TEXT", "FIELD_NUMBER", "FIELD_CHOICE", "FIELD_CHECK", "FIELD_SLIDER", "FIELD_BUTTON", "FIELD_COPY" };
 		return keys[(int)k];
 	}
 
@@ -289,6 +298,10 @@ namespace ui
 		case Field::Kind::Button:
 			w::row("");
 			ImGui::TextDisabled("%s", TR("PROP_FIELD_BUTTON_TIP"));
+			break;
+		case Field::Kind::Copy:
+			w::row("");
+			ImGui::TextDisabled("%s", TR("PROP_FIELD_COPY_TIP"));
 			break;
 		}
 	}

@@ -25,6 +25,7 @@ namespace ui
 	void App::script_windows()
 	{
 		_script_hover = false;
+		_live_controls.clear();
 		media::sound::update();
 		pyscript::set_muted(_editing);
 		const bool keyboard = !_editing && !ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
@@ -89,6 +90,7 @@ namespace ui
 				ImGui::PopStyleVar(3);
 				if (open)
 				{
+					_live_controls.push_back({ i, k, ImGui::GetCurrentWindow() });
 					ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());	// under the panels of the interface
 					ImGui::PushClipRect(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), true);
 					ImGui::PushFont(font, px);

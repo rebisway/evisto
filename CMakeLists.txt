@@ -59,6 +59,7 @@ add_executable(evisto
 	src/remote/mcp.cpp
 	src/remote/tools.cpp
 	src/ui/app_about.cpp
+	src/ui/app_copy.cpp
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp
 	src/ui/app_export.cpp
@@ -72,6 +73,7 @@ add_executable(evisto
 	src/media/sound.cpp
 	src/media/microphone.cpp
 	src/media/camera_thread.cpp
+	src/common/clipboard.cpp
 	src/common/qrcode.cpp
 	src/ui/app_camera.cpp
 	src/media/encoder.cpp

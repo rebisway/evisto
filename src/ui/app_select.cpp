@@ -662,6 +662,7 @@ namespace ui
 				copy_selection(true);
 			if (ImGui::MenuItem(TR("MENU_COPY"), "Ctrl+C"))
 				copy_selection(false);
+			copy_items();
 		}
 		if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, clipboard_has_content()))
 			paste();

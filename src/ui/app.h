@@ -33,6 +33,8 @@
 #include <string>
 #include <vector>
 
+struct ImGuiWindow;
+
 namespace ui
 {
 	class App : public imgui_app::Application
@@ -500,6 +502,19 @@ namespace ui
 		std::vector<std::string> _version_changes;
 		// Clipboard of slides and widgets, through the one of the system (other instances included)
 		void copy_selection(bool cut);
+		// For the other programs: a picture of the widget or of the slide, the text held by a widget (app_copy.cpp)
+		struct LiveControls { int slide, widget; ImGuiWindow* window; };
+		std::vector<LiveControls> _live_controls;	// the forms and the scripts drawn in this frame
+		bool _copy_picture = false;					// asked for: done at the end of the frame, once everything is drawn
+		std::string _test_picture;					// tests: the file written instead of the clipboard
+		bool render_copy(int slide, int widget, std::vector<uint8_t>& rgba, int& width, int& height);
+		void copy_picture();
+		void copy_items();							// of the menus
+		static bool has_content(const model::Widget& w);
+		std::string content_of(const model::Widget& w);
+		bool copy_content(const model::Widget& w);
+		double _form_copied = -10.0;				// time of the last copy asked by a form, and its field
+		const void* _form_copy_field = nullptr;
 		void paste();
 		bool clipboard_has_content() const;
 		bool _changed = false;						// changed since the last record

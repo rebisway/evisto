@@ -302,11 +302,11 @@ If you have several cameras, choose one in the properties, or the usual one for 
 
 ### Form
 
-A **Form** collects answers without any code. Add one with **+ Form**, then build it in its properties: **Add** a field, choose its kind (text, number, choice, check box, slider or button), give it a name and a label, and set its first value, its range or its choices. Move the fields with the arrows.
+A **Form** collects answers without any code. Add one with **+ Form**, then build it in its properties: **Add** a field, choose its kind (text, number, choice, check box, slider, button or copy button), give it a name and a label, and set its first value, its range or its choices. Move the fields with the arrows.
 
 ![A form with its fields, and the slide that shows the answers](images/form.png)
 
-Each field keeps its value under its name. Write that name between double braces in any text (`{{name}}`), use it in a **Shown if** condition (`news`, `rating >= 8`), or read it from a script as `ui.data["name"]`. A button adds 1 to its name each time it is pressed. The `survey` example shows it all.
+Each field keeps its value under its name. Write that name between double braces in any text (`{{name}}`), use it in a **Shown if** condition (`news`, `rating >= 8`), or read it from a script as `ui.data["name"]`. A button adds 1 to its name each time it is pressed. A **copy button** puts all the answers in the clipboard, ready to paste into a message or a spreadsheet. The `survey` example shows it all.
 
 ## 7. Shapes and drawings
 
@@ -499,6 +499,8 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 **Copy and paste.** Copy widgets or whole slides from one window of Evisto and paste them into another. Their images follow.
 
+**Copying to another program.** **Ctrl+Shift+C** copies the current slide as a picture, or the selected widget when there is one: paste it into an e-mail, a document or a chat. It works during the talk too, and forms and scripts appear as you see them. Right-click a widget to copy what it holds instead: the text, the code, the table with its columns, the answers of a form. During the talk, **Ctrl+C** does the same for the widget you are on.
+
 ## 13. Themes and preferences
 
 Choose between the dark, medium and light themes with the icon in the toolbar.
@@ -572,6 +574,7 @@ When a script uses the arrows or the space bar, for example in a game, **Page Up
 | **Ctrl+click**, **Shift+drag** | select several widgets |
 | **Ctrl+A** | select all |
 | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** | copy, cut, paste |
+| **Ctrl+Shift+C** | copy the slide or the widget as a picture |
 | **Ctrl+D** | duplicate |
 | **Delete** | delete |
 | **Ctrl+G** / **Ctrl+Shift+G** | group / ungroup |

@@ -285,8 +285,8 @@ namespace model
 	public:
 		struct Field
 		{
-			enum class Kind { Text, Number, Choice, Check, Slider, Button };
-			static constexpr int kinds = 6;
+			enum class Kind { Text, Number, Choice, Check, Slider, Button, Copy };	// Copy: a button that puts the answers in the clipboard
+			static constexpr int kinds = 7;
 			static const char* kind_name(Kind k);
 			Kind kind = Kind::Text;
 			std::string name;						// key in ui.data

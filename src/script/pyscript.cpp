@@ -593,6 +593,15 @@ namespace pyscript
 		return none();
 	}
 
+	static PyObject* ui_copy(PyObject*, PyObject* args)
+	{
+		const char* s = nullptr;
+		if (!PyArg_ParseTuple(args, "s", &s))
+			return nullptr;
+		ImGui::SetClipboardText(s);
+		return none();
+	}
+
 	static PyObject* ui_separator(PyObject*, PyObject*)
 	{
 		ImGui::Separator();
@@ -708,6 +717,7 @@ namespace pyscript
 		{ "shade", (PyCFunction)(void (*)(void))ui_shade, METH_VARARGS | METH_KEYWORDS, "shade(label, ys, xs=None, color=None, base=0, alpha=0.35)" },
 		{ "pie", (PyCFunction)(void (*)(void))ui_pie, METH_VARARGS | METH_KEYWORDS, "pie(labels, values, title=None, height=0.5, format=\"%.0f\")" },
 		{ "same_line", ui_same_line, METH_NOARGS, "the next item on the same line" },
+		{ "copy", ui_copy, METH_VARARGS, "puts a text in the clipboard" },
 		{ "separator", ui_separator, METH_NOARGS, "a horizontal line" },
 		{ "spacing", ui_spacing, METH_NOARGS, "some vertical space" },
 		{ "time", ui_time, METH_NOARGS, "seconds of animation of the script (frozen while it is paused)" },

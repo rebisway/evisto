@@ -89,6 +89,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\remote\mcp.cpp" />
     <ClCompile Include="src\remote\tools.cpp" />
     <ClCompile Include="src\ui\app_about.cpp" />
+    <ClCompile Include="src\ui\app_copy.cpp" />
     <ClCompile Include="src\ui\app_links.cpp" />
     <ClCompile Include="src\ui\app_tools.cpp" />
     <ClCompile Include="src\ui\app_export.cpp" />
@@ -103,6 +104,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\media\microphone.cpp" />
     <ClCompile Include="src\media\camera_thread.cpp" />
     <ClCompile Include="src\media\camera_windows.cpp" />
+    <ClCompile Include="src\common\clipboard.cpp" />
     <ClCompile Include="src\common\qrcode.cpp" />
     <ClCompile Include="src\ui\app_camera.cpp" />
     <ClCompile Include="src\media\encoder.cpp" />
