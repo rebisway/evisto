@@ -985,3 +985,4 @@ HIST_JOINED=Lien : diapo %s vers diapo %s
 BTN_SCRIPT_FILE=Insérer un fichier...
 BTN_SCRIPT_FILE_TIP=Copie une image ou un son dans la présentation et écrit son nom dans le script, pour ui.image, ui.sprite ou ui.sound
 FILTER_SCRIPT_FILE=Images et sons
+HIST_DETAILS=Survolez une étape pour voir ce qu'elle a changé.

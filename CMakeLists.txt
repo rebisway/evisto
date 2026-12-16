@@ -85,6 +85,7 @@ add_executable(evisto
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
+	src/common/text_diff.cpp
 	src/common/zip.cpp
 	src/data/table.cpp
 	src/drawing/drawing.cpp

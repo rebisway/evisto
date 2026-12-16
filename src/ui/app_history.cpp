@@ -8,6 +8,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "common/sha256.h"
+#include "common/text_diff.h"
 #include "imgui_app_platform.h"
 #include <algorithm>
 #include <ctime>
@@ -52,8 +53,16 @@ namespace ui
 			end_a--, end_b--;
 	}
 
+	// A text held by both states under the same key, when it differs
+	static void add_text(App::Change& change, const json::Value& a, const json::Value& b, const char* key, const char* name = "")
+	{
+		const std::string before = a.str(key), after = b.str(key);
+		if (before != after)
+			change.texts.push_back({ name, text_diff::compare(before, after) });
+	}
+
 	// Describes in words what has changed between two states of a slide
-	static void slide_differences(const json::Value& a, const json::Value& b, int number, std::vector<std::string>& out)
+	static void slide_differences(const json::Value& a, const json::Value& b, int number, std::vector<App::Change>& out)
 	{
 		const std::string n = std::to_string(number);
 		// anything but the widgets, compared below, and the number that the links give to a slide
@@ -63,7 +72,12 @@ namespace ui
 			});
 		};
 		if (other(a, b) || other(b, a))
-			out.push_back(i18n::fmt(TR("HIST_SLIDE_CHANGED"), n.c_str(), b.str("title").c_str()));
+		{
+			App::Change c{ i18n::fmt(TR("HIST_SLIDE_CHANGED"), n.c_str(), b.str("title").c_str()), {} };
+			add_text(c, a, b, "title", TR("PROP_TITLE"));
+			add_text(c, a, b, "notes", TR("PROP_NOTES"));
+			out.push_back(std::move(c));
+		}
 		const auto& wa = a.get("widgets").items;
 		const auto& wb = b.get("widgets").items;
 		size_t start, end_a, end_b;
@@ -77,25 +91,28 @@ namespace ui
 				for (const auto& m : wb[j].members)
 					if (m.first != "frame" && m.first != "angle" && json::dump(m.second, false) != json::dump(wa[i].get(m.first.c_str()), false))
 						moved = false;
-				out.push_back(i18n::fmt(TR(moved ? "HIST_WIDGET_MOVED" : "HIST_WIDGET_CHANGED"), n.c_str(), widget_name(wb[j]).c_str()));
+				out.push_back({ i18n::fmt(TR(moved ? "HIST_WIDGET_MOVED" : "HIST_WIDGET_CHANGED"), n.c_str(), widget_name(wb[j]).c_str()), {} });
+				if (!moved && wa[i].str("type") == wb[j].str("type"))
+					for (const char* key : { "markdown", "code", "text", "data", "tooltip" })
+						add_text(out.back(), wa[i], wb[j], key);
 			}
 			else if (j < end_b)
-				out.push_back(i18n::fmt(TR("HIST_WIDGET_ADDED"), n.c_str(), widget_name(wb[j]).c_str()));
+				out.push_back({ i18n::fmt(TR("HIST_WIDGET_ADDED"), n.c_str(), widget_name(wb[j]).c_str()), {} });
 			else
-				out.push_back(i18n::fmt(TR("HIST_WIDGET_REMOVED"), n.c_str(), widget_name(wa[i]).c_str()));
+				out.push_back({ i18n::fmt(TR("HIST_WIDGET_REMOVED"), n.c_str(), widget_name(wa[i]).c_str()), {} });
 		}
 	}
 
-	std::vector<std::string> App::differences(const std::string& before, const std::string& after) const
+	std::vector<App::Change> App::differences(const std::string& before, const std::string& after) const
 	{
-		std::vector<std::string> out;
+		std::vector<Change> out;
 		json::Value a, b;
 		if (!json::parse(before, a) || !json::parse(after, b))
 			return out;
 		for (const auto& m : b.members)
 			if (m.first != "slides" && json::dump(m.second, false) != json::dump(a.get(m.first.c_str()), false))
 			{
-				out.push_back(TR("HIST_PROPERTIES"));
+				out.push_back({ TR("HIST_PROPERTIES"), {} });
 				break;
 			}
 		const auto& sa = a.get("slides").items;
@@ -106,9 +123,9 @@ namespace ui
 		for (size_t k = 0; k < changed; k++)
 			slide_differences(sa[start + k], sb[start + k], (int)(start + k + 1), out);
 		for (size_t j = start + changed; j < end_b; j++)
-			out.push_back(i18n::fmt(TR("HIST_SLIDE_ADDED"), std::to_string(j + 1).c_str(), sb[j].str("title").c_str()));
+			out.push_back({ i18n::fmt(TR("HIST_SLIDE_ADDED"), std::to_string(j + 1).c_str(), sb[j].str("title").c_str()), {} });
 		for (size_t i = start + changed; i < end_a; i++)
-			out.push_back(i18n::fmt(TR("HIST_SLIDE_REMOVED"), std::to_string(i + 1).c_str(), sa[i].str("title").c_str()));
+			out.push_back({ i18n::fmt(TR("HIST_SLIDE_REMOVED"), std::to_string(i + 1).c_str(), sa[i].str("title").c_str()), {} });
 		return out;
 	}
 
@@ -117,10 +134,10 @@ namespace ui
 	{
 		if (!_next_label.empty())
 			return _next_label;
-		const std::vector<std::string> list = differences(before, after);
+		const std::vector<Change> list = differences(before, after);
 		if (list.empty())
 			return TR("HIST_CHANGE");
-		return list.size() == 1 ? list[0] : list[0] + i18n::fmt(TR("HIST_MORE"), std::to_string(list.size() - 1).c_str());
+		return list.size() == 1 ? list[0].label : list[0].label + i18n::fmt(TR("HIST_MORE"), std::to_string(list.size() - 1).c_str());
 	}
 
 	// ---- Steps of undo ----
@@ -304,14 +321,107 @@ namespace ui
 		ImGui::End();
 	}
 
+	// The words removed are struck through, the ones added follow them
+	static void draw_pieces(const std::vector<text_diff::Piece>& pieces, bool light)
+	{
+		using Piece = text_diff::Piece;
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		const ImVec2 origin = ImGui::GetCursorScreenPos();
+		const float room = std::max(ImGui::GetContentRegionAvail().x, 1.0f), line = ImGui::GetTextLineHeight(), step = line * 1.25f;
+		const ImU32 text = ImGui::GetColorU32(ImGuiCol_Text), quiet = ImGui::GetColorU32(ImGuiCol_TextDisabled);
+		const ImU32 red = light ? IM_COL32(170, 30, 20, 255) : IM_COL32(255, 150, 140, 255), green = light ? IM_COL32(20, 110, 40, 255) : IM_COL32(140, 230, 150, 255);
+		float x = 0.0f, y = 0.0f;
+		auto next_line = [&] { x = 0.0f, y += step; };
+		for (const Piece& p : pieces)
+		{
+			if (p.kind == Piece::Gap)
+			{
+				if (x > 0.0f)
+					next_line();
+				dl->AddText(ImVec2(origin.x, origin.y + y), quiet, "...");
+				next_line();
+				continue;
+			}
+			const bool changed = p.kind != Piece::Same;
+			const ImU32 color = p.kind == Piece::Removed ? red : p.kind == Piece::Added ? green : text;
+			const char* s = p.text.c_str();
+			const char* const end = s + p.text.size();
+			while (s < end)
+			{
+				if (*s == '\n')
+				{
+					next_line();
+					s++;
+					continue;
+				}
+				// up to the next space, included, or less when a word is wider than the window
+				const char* e = s;
+				while (e < end && *e != ' ' && *e != '\n')
+					e++;
+				while (e < end && *e == ' ')
+					e++;
+				float w = ImGui::CalcTextSize(s, e).x;
+				if (x > 0.0f && x + w > room)
+					next_line();
+				if (w > room)
+				{
+					const char* cut = s;
+					float width = 0.0f;
+					while (cut < e)
+					{
+						const char* after = cut + 1;
+						while (after < e && ((unsigned char)*after & 0xC0) == 0x80)
+							after++;
+						const float more = ImGui::CalcTextSize(cut, after).x;
+						if (cut > s && width + more > room)
+							break;
+						cut = after, width += more;
+					}
+					e = cut, w = width;
+				}
+				const ImVec2 at(origin.x + x, origin.y + y);
+				if (changed)
+					dl->AddRectFilled(at, ImVec2(at.x + w, at.y + line), (color & ~IM_COL32_A_MASK) | (ImU32)40 << IM_COL32_A_SHIFT);
+				dl->AddText(at, color, s, e);
+				if (p.kind == Piece::Removed)
+					dl->AddLine(ImVec2(at.x, at.y + line * 0.55f), ImVec2(at.x + w, at.y + line * 0.55f), color, 1.0f);
+				x += w;
+				s = e;
+			}
+		}
+		ImGui::Dummy(ImVec2(room, x > 0.0f ? y + step : std::max(y, 1.0f)));
+	}
+
+	void App::show_changes(const std::vector<Change>& changes) const
+	{
+		for (const Change& c : changes)
+		{
+			ImGui::Bullet();
+			ImGui::TextWrapped("%s", c.label.c_str());
+			ImGui::Indent();
+			for (const TextChange& t : c.texts)
+			{
+				if (!t.name.empty())
+					ImGui::TextDisabled("%s", t.name.c_str());
+				draw_pieces(t.pieces, _prefs.light());
+			}
+			ImGui::Unindent();
+		}
+	}
+
 	// Oldest first: the steps that undo reaches, the present one, then those that redo reaches; a click goes there
 	void App::history_steps()
 	{
 		if (_changed && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
 			commit();
-		ImGui::TextDisabled("%s", TR("HIST_STEPS_HELP"));
-		ImGui::BeginChild("##steps", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+		ImGui::TextWrapped("%s", TR("HIST_STEPS_HELP"));
+		ImGui::PopStyleColor();
 		const int present = (int)_undo.size(), count = present + 1 + (int)_redo.size();
+		// the details are the ones of the present step, until the mouse goes over another one
+		if (present != _step_present || count != _step_count || _state_time != _step_time)
+			_step_present = present, _step_count = count, _step_time = _state_time, _step_shown = present, _step_compared = -1;
+		ImGui::BeginChild("##steps", ImVec2(0.0f, ImGui::GetContentRegionAvail().y * 0.55f), ImGuiChildFlags_Borders);
 		int target = -1;
 		for (int i = 0; i < count; i++)
 		{
@@ -323,12 +433,25 @@ namespace ui
 				ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 			if (ImGui::Selectable((time + "   " + label).c_str(), i == present))
 				target = i;
+			if (ImGui::IsItemHovered())
+				_step_shown = i;
 			if (i > present)
 				ImGui::PopStyleColor();
 			if (i == present && _scroll_steps)
 				ImGui::SetScrollHereY(0.5f), _scroll_steps = false;
 			ImGui::PopID();
 		}
+		ImGui::EndChild();
+		if (_step_compared != _step_shown)
+		{
+			auto state = [&](int i) -> const std::string& { return i < present ? _undo[i].state : i == present ? _state : _redo[_redo.size() - 1 - (i - present - 1)].state; };
+			_step_changes = _step_shown > 0 ? differences(state(_step_shown - 1), state(_step_shown)) : std::vector<Change>();
+			_step_compared = _step_shown;
+		}
+		ImGui::BeginChild("##details");
+		if (_step_changes.empty())
+			ImGui::TextDisabled("%s", TR("HIST_DETAILS"));
+		show_changes(_step_changes);
 		ImGui::EndChild();
 		for (; target >= 0 && target < (int)_undo.size(); )
 			undo();
@@ -358,7 +481,7 @@ namespace ui
 			ImGui::TextWrapped("%s", TR("HIST_NO_VERSION"));
 			return;
 		}
-		const float bottom = ImGui::GetFontSize() * 9.0f;
+		const float bottom = ImGui::GetContentRegionAvail().y * 0.5f;
 		ImGui::BeginChild("##versions", ImVec2(0.0f, -bottom), ImGuiChildFlags_Borders);
 		for (int i = 0; i < (int)_versions.size(); i++)
 			if (ImGui::Selectable(version_label(_versions[i]).c_str(), i == _version_selected))
@@ -382,8 +505,7 @@ namespace ui
 		else
 		{
 			ImGui::TextUnformatted(TR("HIST_RESTORE_CHANGES"));
-			for (const std::string& c : _version_changes)
-				ImGui::BulletText("%s", c.c_str());
+			show_changes(_version_changes);
 		}
 		ImGui::EndChild();
 		ImGui::BeginDisabled(_version_changes.empty());

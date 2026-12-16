@@ -500,8 +500,12 @@ Spelling mistakes are underlined in red and grammar issues in blue as you type. 
 
 **Ctrl+Z** undoes and **Ctrl+Y** redoes. To go further back, **Ctrl+H** opens the history:
 
-- **Changes** lists everything you did in this session, by name. Click a line to return to it.
+- **Changes** lists everything you did in this session, by name. Point at a line to see what it changed, click it to return to it.
 - **Versions** keeps the last 100 states of the presentation, saved as you work. Select one to see what would change, then click **Restore this version**.
+
+![What a step of the history changed](images/history.png)
+
+For texts, scripts, tables and notes, the words removed are struck through in red and the new ones are in green.
 
 What has been typed into forms is kept when you undo a change or restore a version.
 
@@ -519,7 +523,7 @@ Scripts and forms appear as you left them: choose the curve or set the slider be
 
 **A video.** A recorded talk becomes an MP4 file, with its narration: see [Making a video of it](#making-a-video-of-it).
 
-**Copy and paste.** Copy widgets or whole slides from one window of Evisto and paste them into another. Their images follow.
+**Copy and paste.** Copy one or several widgets, or whole slides, from one window of Evisto and paste them into another. Their images follow.
 
 **Copying to another program.** **Ctrl+Shift+C** copies the current slide as a picture, or the selected widget when there is one: paste it into an e-mail, a document or a chat. It works during the talk too, and forms and scripts appear as you see them. Right-click a widget to copy what it holds instead: the text, the code, the table with its columns, the answers of a form. During the talk, **Ctrl+C** does the same for the widget you are on.
 

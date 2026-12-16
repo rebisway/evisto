@@ -500,8 +500,12 @@ Pendant la frappe, les fautes d'orthographe sont soulignées en rouge et les err
 
 **Ctrl+Z** annule et **Ctrl+Y** rétablit. Pour remonter plus loin, **Ctrl+H** ouvre l'historique :
 
-- **Modifications** énumère tout ce que vous avez fait pendant la session. Cliquez sur une ligne pour y revenir.
+- **Modifications** énumère tout ce que vous avez fait pendant la session. Survolez une ligne pour voir ce qu'elle a changé, cliquez dessus pour y revenir.
 - **Versions** garde les 100 derniers états de la présentation, enregistrés au fil de votre travail. Choisissez-en un pour voir ce qui changerait, puis cliquez sur **Restaurer cette version**.
+
+![Ce qu'une étape de l'historique a changé](images/history.png)
+
+Pour les textes, les scripts, les tableaux et les notes, les mots retirés sont barrés en rouge et les nouveaux apparaissent en vert.
 
 Les réponses saisies dans les formulaires sont conservées quand vous annulez une modification ou restaurez une version.
 
@@ -519,7 +523,7 @@ Scripts et formulaires y figurent tels que vous les avez laissés : choisissez l
 
 **Une vidéo.** Un exposé enregistré devient un fichier MP4, avec sa narration : voir [En faire une vidéo](#en-faire-une-vidéo).
 
-**Copier-coller.** Copiez des widgets ou des diapos entières d'une fenêtre d'Evisto et collez-les dans une autre. Leurs images suivent.
+**Copier-coller.** Copiez un ou plusieurs widgets, ou des diapos entières, d'une fenêtre d'Evisto et collez-les dans une autre. Leurs images suivent.
 
 **Copier vers un autre logiciel.** **Ctrl+Maj+C** copie la diapo en cours sous forme d'image, ou le widget sélectionné s'il y en a un : collez-la dans un courriel, un document ou une messagerie. Le raccourci marche aussi pendant l'exposé, et les formulaires et les scripts apparaissent tels que vous les voyez. Un clic droit sur un widget permet de copier plutôt son contenu : le texte, le code, le tableau avec ses colonnes, les réponses d'un formulaire. Pendant l'exposé, **Ctrl+C** fait de même pour le widget en cours.
 

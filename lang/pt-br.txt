@@ -985,3 +985,4 @@ HIST_JOINED=Ligação: slide %s ao slide %s
 BTN_SCRIPT_FILE=Inserir um arquivo...
 BTN_SCRIPT_FILE_TIP=Copia uma imagem ou um som para a apresentação e escreve seu nome no script, para ui.image, ui.sprite ou ui.sound
 FILTER_SCRIPT_FILE=Imagens e sons
+HIST_DETAILS=Passe o mouse sobre uma etapa para ver o que ela mudou.

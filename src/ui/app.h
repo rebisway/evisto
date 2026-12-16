@@ -12,6 +12,7 @@
 #include "media/camera.h"
 #include "media/microphone.h"
 #include "media/player.h"
+#include "common/text_diff.h"
 #include "common/update_check.h"
 #include "model/presentation.h"
 #include "model/recording.h"
@@ -58,6 +59,9 @@ namespace ui
 	public:
 		// Box in slide units, x then y
 		struct Box { float lo[2], hi[2]; };
+		// What changed between two states: a sentence, and the texts that differ
+		struct TextChange { std::string name; std::vector<text_diff::Piece> pieces; };
+		struct Change { std::string label; std::vector<TextChange> texts; };
 		// `folder`: presentation to open at the start, may be empty
 		App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder);
 		~App();
@@ -546,7 +550,12 @@ namespace ui
 		std::string _state_label, _state_time;
 		std::string _next_label;					// name of the next step, instead of the one found by comparing
 		// Changes from one JSON state to another, one line each
-		std::vector<std::string> differences(const std::string& before, const std::string& after) const;
+		std::vector<Change> differences(const std::string& before, const std::string& after) const;
+		void show_changes(const std::vector<Change>& changes) const;
+		// Changes tab: the step whose details are shown, and what it was compared for
+		int _step_shown = 0, _step_compared = -1, _step_present = -1, _step_count = 0;
+		std::string _step_time;
+		std::vector<Change> _step_changes;
 		std::string change_label(const std::string& before, const std::string& after) const;
 		std::string undo_label() const;
 		std::string redo_label() const;
@@ -568,7 +577,7 @@ namespace ui
 		std::string _versions_folder;
 		bool _versions_dirty = true;
 		int _version_selected = -1;
-		std::vector<std::string> _version_changes;
+		std::vector<Change> _version_changes;
 		// Clipboard of slides and widgets, through the one of the system (other instances included)
 		void copy_selection(bool cut);
 		// For the other programs: a picture of the widget or of the slide, the text held by a widget (app_copy.cpp)
