@@ -34,7 +34,7 @@
 	"slides": [
 		{
 			"title": "Simulation",
-			"notes": "Allow the scripts, leave the creation mode with Ctrl+E, then use the controls. Two instruments go down the column; the loop runs along the line.",
+			"notes": "Allow the scripts, leave the creation mode with Ctrl+E, then use the controls. Two instruments fill the first row; the loop winds along the two others.",
 			"x": 0,
 			"y": 0,
 			"widgets": [
@@ -52,7 +52,7 @@
 					"type": "text",
 					"frame": {"x": 150, "y": 500, "w": 900, "h": 420},
 					"focus": false,
-					"markdown": "**Down**: a function generator and the oscilloscope that shows its signals.\n\n**Then along the line**: a heated room, one block per slide, from the thermostat to the recorder.\n\nEvery control acts on all the slides at once.",
+					"markdown": "**First row**: a function generator and the oscilloscope that shows its signals.\n\n**Then along the path**: a heated room, one block per slide, from the thermostat to the recorder.\n\nEvery control acts on all the slides at once.",
 					"font": "",
 					"size": 38,
 					"color": "#D8DCE4FF",
@@ -63,8 +63,8 @@
 		{
 			"title": "Function generator",
 			"notes": "The two signals are Python functions put in ui.shared: the next slide calls them.",
-			"x": 0,
-			"y": 1380,
+			"x": 1700,
+			"y": 0,
 			"widgets": [
 				{
 					"type": "text",
@@ -87,8 +87,8 @@
 		{
 			"title": "Oscilloscope",
 			"notes": "Untick Trigger: the trace drifts. Choose X-Y with 440 and 660 Hz: a Lissajous figure.",
-			"x": 0,
-			"y": 2760,
+			"x": 3400,
+			"y": 0,
 			"widgets": [
 				{
 					"type": "text",
@@ -111,8 +111,8 @@
 		{
 			"title": "A heated room",
 			"notes": "The values on the wires are fields such as {{sim.temp}}, filled in by the scripts of the next slides.",
-			"x": 0,
-			"y": 4140,
+			"x": 3400,
+			"y": 1560,
 			"widgets": [
 				{
 					"type": "text",
@@ -451,8 +451,8 @@
 		{
 			"title": "Schedule",
 			"notes": "Change the hours and the temperatures. The speed of the simulation is set here too.",
-			"x": 1380,
-			"y": 4140,
+			"x": 1700,
+			"y": 1560,
 			"widgets": [
 				{
 					"type": "text",
@@ -705,8 +705,8 @@
 		{
 			"title": "Controller",
 			"notes": "Set I to 0: the room never quite reaches the target. Choose On-off: the temperature swings around it.",
-			"x": 2760,
-			"y": 4140,
+			"x": 0,
+			"y": 1560,
 			"widgets": [
 				{
 					"type": "text",
@@ -959,8 +959,8 @@
 		{
 			"title": "Heater",
 			"notes": "Lower the power until the command stays at 100 %.",
-			"x": 4140,
-			"y": 4140,
+			"x": 0,
+			"y": 3120,
 			"widgets": [
 				{
 					"type": "text",
@@ -1213,8 +1213,8 @@
 		{
 			"title": "Room",
 			"notes": "Open the window and look at the next slide.",
-			"x": 5520,
-			"y": 4140,
+			"x": 1700,
+			"y": 3120,
 			"widgets": [
 				{
 					"type": "text",
@@ -1467,8 +1467,8 @@
 		{
 			"title": "Recorder",
 			"notes": "Go back to change a setting, then return: the recorder never stops.",
-			"x": 6900,
-			"y": 4140,
+			"x": 3400,
+			"y": 3120,
 			"widgets": [
 				{
 					"type": "text",
