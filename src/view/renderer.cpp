@@ -210,24 +210,21 @@ namespace view
 			ImGuiMd::DestroyDocument(m.second.doc);
 	}
 
-	void Renderer::draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
-		bool highlight)
+	// Calls `draw` with a camera that has no angle. When the real one has an angle, what is drawn covers the viewport whatever the
+	// angle, and is then turned.
+	template <typename F>
+	static void upright(ImDrawList* dl, const Camera& cam, F&& draw)
 	{
-		_turn = cam.angle(), _view_size = cam.viewport_size();
-		if (cam.angle() != 0.0f)
-		{
-			// drawn upright over a square that covers the viewport whatever the angle, then turned
-			const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
-			const ImVec4 clip(std::max(vp.x, dl->GetClipRectMin().x), std::max(vp.y, dl->GetClipRectMin().y),
-				std::min(vp.x + vs.x, dl->GetClipRectMax().x), std::min(vp.y + vs.y, dl->GetClipRectMax().y));
-			turned(dl, ImVec2(vp.x + vs.x * 0.5f, vp.y + vs.y * 0.5f), cam.angle(), clip,
-				[&] { draw_world(dl, cam.upright(), layout, p, textures, background, highlight); });
-		}
-		else
-			draw_world(dl, cam, layout, p, textures, background, highlight);
+		if (std::fabs(cam.angle()) < 1e-5f)
+			return draw(cam);
+		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
+		const ImVec4 clip(std::max(vp.x, dl->GetClipRectMin().x), std::max(vp.y, dl->GetClipRectMin().y),
+			std::min(vp.x + vs.x, dl->GetClipRectMax().x), std::min(vp.y + vs.y, dl->GetClipRectMax().y));
+		const Camera flat = cam.upright();
+		turned(dl, ImVec2(vp.x + vs.x * 0.5f, vp.y + vs.y * 0.5f), cam.angle(), clip, [&] { draw(flat); });
 	}
 
-	void Renderer::draw_world(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
+	void Renderer::draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
 		bool highlight)
 	{
 		_highlighting = highlight;
@@ -253,23 +250,25 @@ namespace view
 
 	void Renderer::draw_scene(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background)
 	{
-		draw_title(dl, cam, layout, p);
-		if (!layout.links_over_slides)
-			draw_links(dl, cam, layout, p);
+		upright(dl, cam, [&](const Camera& flat) {
+			draw_title(dl, flat, layout, p);
+			if (!layout.links_over_slides)
+				draw_links(dl, flat, layout, p);
+		});
 		for (int i = 0; i < (int)layout.centers.size(); i++)
 		{
 			_background = to_imgui(background);
 			if (p.slides[i].hidden)
 				continue;
 			const int vtx0 = dl->VtxBuffer.Size;
-			draw_slide(dl, cam, layout, p, i, textures, _background);
+			upright(dl, layout.seen_from(i, cam), [&](const Camera& flat) { draw_slide(dl, flat, layout, p, i, textures, _background); });
 			if (!p.slides[i].visible)
 				fade_vertices(dl, vtx0);
 			if (i < (int)layout.shown.size() && layout.shown[i] < 1.0f)
 				shrink_vertices(dl, vtx0, cam.to_screen(layout.centers[i]), layout.shown[i]);
 		}
 		if (layout.links_over_slides)
-			draw_links(dl, cam, layout, p);
+			upright(dl, cam, [&](const Camera& flat) { draw_links(dl, flat, layout, p); });
 	}
 
 	// Title at the centre, on one line, as large as the free space inside the ring of slides allows
@@ -470,36 +469,20 @@ namespace view
 		{
 			const TextTracePause pause;
 			Picture picture;
-			const bool drawn = blur(vs, h.blur * 0.02f * _view_size.y, [&](ImDrawList* list, float res) {
+			const bool drawn = blur(vs, h.blur * 0.02f * vs.y, [&](ImDrawList* list, float res) {
+				const ImVec2 size(vs.x * res, vs.y * res);
 				Camera small = base;
-				small.set_viewport(ImVec2(0.0f, 0.0f), ImVec2(vs.x * res, vs.y * res));
+				small.set_viewport(ImVec2(0.0f, 0.0f), size);
 				View v = base.view();
 				v.scale *= res;
 				small.set(v);
-				const ImVec2 c(vs.x * res * 0.5f, vs.y * res * 0.5f), half(_view_size.x * res * 0.5f, _view_size.y * res * 0.5f);
-				list->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2(c.x * 2.0f, c.y * 2.0f), _background);
-				auto image = [&] { draw_background(list, p, textures, ImVec2(c.x - half.x, c.y - half.y), ImVec2(c.x + half.x, c.y + half.y)); };
-				if (_turn == 0.0f)
-					image();
-				else										// it stays upright when the picture is turned
-					turned(list, c, -_turn, ImVec4(0.0f, 0.0f, c.x * 2.0f, c.y * 2.0f), image);
+				list->AddRectFilled(ImVec2(0.0f, 0.0f), size, _background);
+				draw_background(list, p, textures, ImVec2(0.0f, 0.0f), size);
 				const uint32_t b = _background;
 				draw_scene(list, small, layout, p, textures, (b & 0xFF) << 24 | (b >> 8 & 0xFF) << 16 | (b >> 16 & 0xFF) << 8 | b >> 24);
 			}, picture);
 			if (drawn)
 				dl->AddImage(picture.texture, vp, ImVec2(vp.x + vs.x, vp.y + vs.y), picture.uv0, picture.uv1, IM_COL32(255, 255, 255, (int)(255.0f * k + 0.5f)));
-		}
-
-		// from here, seen from closer, around the widget
-		Camera cam = base;
-		if (h.zoom > 0.0f)
-		{
-			const ImVec2 at = layout.widget_center(_hl_slide, w.frame);
-			const float f = 1.0f + h.zoom * k;
-			View v = base.view();
-			v.center = ImVec2(at.x + (v.center.x - at.x) / f, at.y + (v.center.y - at.y) / f);
-			v.scale *= f;
-			cam.set(v);
 		}
 
 		// veil over the rest, of the colour of the background
@@ -510,18 +493,41 @@ namespace view
 			dl->AddRectFilled(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), (bg & ~IM_COL32_A_MASK) | ((ImU32)a << IM_COL32_A_SHIFT));
 		}
 
+		// from here, as the slide sees it, and from closer, around the widget
+		Camera close = layout.seen_from(_hl_slide, base);
+		if (h.zoom > 0.0f)
+		{
+			const ImVec2 at = layout.widget_center(_hl_slide, w.frame);
+			const float f = 1.0f + h.zoom * k;
+			View v = close.view();
+			v.center = ImVec2(at.x + (v.center.x - at.x) / f, at.y + (v.center.y - at.y) / f);
+			v.scale *= f;
+			close.set(v);
+		}
+		upright(dl, close, [&](const Camera& flat) { draw_raised(dl, flat, close.angle(), layout, p, textures, k); });
+	}
+
+	void Renderer::draw_raised(ImDrawList* dl, const Camera& cam, float angle, const Layout& layout, const model::Presentation& p, Textures& textures, float k)
+	{
+		const model::Widget& w = *p.slides[_hl_slide].widgets[_hl_widget];
+		const model::Highlight& h = p.highlight_of(w);
+		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
 		// the turned frame, a margin around it (the card), in screen space
 		ImVec2 q[4];
 		layout.widget_corners(_hl_slide, w, q);
 		const ImVec2 c = cam.to_screen(layout.widget_center(_hl_slide, w.frame));
 		const float margin = std::min(w.frame.w, w.frame.h) * 0.04f * cam.scale();
 		auto grown = [&](const ImVec2 src[4], float by, ImVec2 out[4], const ImVec2& offset) {
+			// the same distance beyond the four sides
+			ImVec2 s[4];
+			for (int i = 0; i < 4; i++)
+				s[i] = cam.to_screen(src[i]);
+			const float ux = s[1].x - s[0].x, uy = s[1].y - s[0].y, u = by / std::max(std::hypot(ux, uy), 1e-3f);
+			const float vx = s[3].x - s[0].x, vy = s[3].y - s[0].y, v = by / std::max(std::hypot(vx, vy), 1e-3f);
 			for (int i = 0; i < 4; i++)
 			{
-				const ImVec2 s = cam.to_screen(src[i]);
-				const float dx = s.x - c.x, dy = s.y - c.y, len = std::max(std::sqrt(dx * dx + dy * dy), 1e-3f);
-				// along the diagonal: the corners move out by `by` on both axes of the widget
-				out[i] = ImVec2(s.x + dx / len * by * 1.41421f + offset.x, s.y + dy / len * by * 1.41421f + offset.y);
+				const float a = i == 1 || i == 2 ? u : -u, b = i >= 2 ? v : -v;
+				out[i] = ImVec2(s[i].x + ux * a + vx * b + offset.x, s[i].y + uy * a + vy * b + offset.y);
 			}
 		};
 		if (h.shadow > 0.0f)
@@ -548,19 +554,30 @@ namespace view
 
 		if (h.glow > 0.0f)
 		{
-			// glow: side by side rings of the colour around the card, more transparent outwards (quadratic falloff)
+			// glow: bands of the colour around the card, shaded from one edge to the other, more transparent outwards (quadratic falloff)
 			const float size = std::max(std::sqrt(w.frame.w * w.frame.h) * h.glow * cam.scale(), 2.0f);
 			const ImU32 col = to_imgui(h.glow_color);
-			const float base = (float)(col >> IM_COL32_A_SHIFT & 0xFF) * k;
-			const int rings = std::clamp((int)(size / 1.5f), 2, 24);
-			const float width = size / rings;
-			for (int i = 0; i < rings; i++)
+			const float base = (float)(col >> IM_COL32_A_SHIFT & 0xFF) * k * 0.85f;
+			static constexpr int bands = 8;
+			const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+			dl->PrimReserve(bands * 24, (bands + 1) * 4);
+			const unsigned int first = dl->_VtxCurrentIdx;
+			for (int i = 0; i <= bands; i++)
 			{
+				const float f = 1.0f - (float)i / bands;
+				const ImU32 shade = (col & ~IM_COL32_A_MASK) | ((ImU32)(base * f * f) << IM_COL32_A_SHIFT);
 				ImVec2 g[4];
-				grown(q, margin + width * (i + 0.5f), g, ImVec2(0.0f, 0.0f));
-				const float f = 1.0f - (i + 0.5f) / rings;
-				dl->AddPolyline(g, 4, (col & ~IM_COL32_A_MASK) | ((ImU32)(base * 0.85f * f * f) << IM_COL32_A_SHIFT), ImDrawFlags_Closed, width + 0.5f);
+				grown(q, margin + size * i / bands, g, ImVec2(0.0f, 0.0f));
+				for (const ImVec2& s : g)
+					dl->PrimWriteVtx(s, white, shade);
 			}
+			for (int i = 0; i < bands; i++)
+				for (int j = 0; j < 4; j++)
+				{
+					const unsigned int a = first + i * 4 + j, b = first + i * 4 + (j + 1) % 4;
+					for (unsigned int v : { a, b, b + 4, a, b + 4, a + 4 })
+						dl->PrimWriteIdx((ImDrawIdx)v);
+				}
 			if (h.shadow <= 0.0f)
 			{
 				// without a card the glow would show through a transparent widget: a card of the slide colour holds it
@@ -575,6 +592,11 @@ namespace view
 		{
 			ImVec2 card[4];
 			grown(q, margin, card, ImVec2(0.0f, 0.0f));
+			// the texts under it are already where they are seen
+			const ImVec2 mid(vp.x + vs.x * 0.5f, vp.y + vs.y * 0.5f);
+			const float cs = std::cos(angle), sn = std::sin(angle);
+			for (ImVec2& s : card)
+				s = ImVec2(mid.x + (s.x - mid.x) * cs - (s.y - mid.y) * sn, mid.y + (s.x - mid.x) * sn + (s.y - mid.y) * cs);
 			trace->cover(card);
 		}
 

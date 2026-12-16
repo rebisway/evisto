@@ -105,6 +105,7 @@ namespace ui
 		bool& on = _editing ? _camera_preview : _camera_on;
 		const std::vector<std::unique_ptr<model::Widget>>& widgets = _presentation.slides[_slide].widgets;
 		const int under = _layout.widget_at(_presentation, _slide, _camera.to_world(io.MousePos));
+		const view::Camera cam = slide_camera(_slide);
 		const ImVec2 view = _camera.viewport_pos(), room = _camera.viewport_size();
 		for (int i = 0; i < (int)widgets.size(); i++)
 		{
@@ -113,7 +114,7 @@ namespace ui
 				continue;
 			if (on && !_editing && (under != i || now - _camera_mouse > 2.0))
 				continue;
-			const float scale = _camera.scale(), width = widget.frame.w * scale, height = widget.frame.h * scale;
+			const float scale = cam.scale(), width = widget.frame.w * scale, height = widget.frame.h * scale;
 			const char* label = on ? TR("BTN_CAMERA_STOP") : TR("BTN_CAMERA_START");
 			const ImVec2 text = ImGui::CalcTextSize(label), size(text.x + style.FramePadding.x * 4.0f, text.y + style.FramePadding.y * 2.0f);
 			model::CameraWidget& camera = static_cast<model::CameraWidget&>(widget);
@@ -124,8 +125,8 @@ namespace ui
 			if ((disc ? std::min(width, height) * 0.7f : width) < size.x || height < size.y * 3.0f)
 				continue;								// too small: a click on the widget starts it
 			// the place turns with the widget, the button stays level
-			const float down = (disc ? std::min(width, height) * 0.35f : height * 0.5f - size.y) * _renderer.highlight_zoom(_presentation, _slide, (int)i), angle = widget.angle * 3.14159265f / 180.0f;
-			const ImVec2 c = _camera.to_screen(_layout.widget_center(_slide, widget.frame));
+			const float down = (disc ? std::min(width, height) * 0.35f : height * 0.5f - size.y) * _renderer.highlight_zoom(_presentation, _slide, (int)i), angle = widget.angle * 3.14159265f / 180.0f + cam.angle();
+			const ImVec2 c = cam.to_screen(_layout.widget_center(_slide, widget.frame));
 			const ImVec2 p(c.x - std::sin(angle) * down - bar.x * 0.5f, c.y + std::cos(angle) * down - size.y * 0.5f);
 			if (p.x < view.x || p.y < view.y || p.x + bar.x > view.x + room.x || p.y + size.y > view.y + room.y)
 				continue;

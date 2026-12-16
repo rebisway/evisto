@@ -78,6 +78,9 @@ namespace ui
 		void overview(bool animated);
 		// Changes the layout; the free layout keeps the places the slides have in the current one
 		void set_layout(model::LayoutKind kind);
+		// The camera as a slide sees it, upright and at its normal size: the one to use with the frames of its widgets
+		view::Camera slide_camera(int slide) const { return _layout.seen_from(slide, _camera); }
+		bool slide_place_rows(model::Slide& slide);		// level, angle and scale, in a form
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
 		void click(const ImVec2& screen);
 		// Animated move to a slide (widget -1: the whole slide) or one of its widgets; it becomes the current position

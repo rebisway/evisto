@@ -21,6 +21,7 @@ namespace model
 		copy.title = title;
 		copy.notes = notes;
 		copy.x = x, copy.y = y, copy.placed = placed, copy.center = center;
+		copy.level = level, copy.angle = angle, copy.scale = scale;
 		copy.transition = transition;
 		copy.visible = visible, copy.locked = locked;
 		for (const auto& w : widgets)
@@ -28,7 +29,7 @@ namespace model
 		return copy;
 	}
 
-	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free", "star" };
+	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free", "star", "spiral", "tree" };
 	static const char* const shape_names[] = { "disc", "square", "none" };
 	static const char* const background_mode_names[] = { "stretch", "fill", "tile", "center" };
 
@@ -177,6 +178,7 @@ namespace model
 		p.free_links = root.flag("free_links", p.free_links);
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
 		p.loop = root.flag("loop", p.loop);
+		p.tree_across = root.flag("tree_across", p.tree_across);
 		p.background_image = root.str("background_image");
 		p.background_mode = (BackgroundMode)index_of(root.str("background_mode"), background_mode_names, (int)BackgroundMode::Fill);
 		p.background_opacity = std::clamp((float)root.num("background_opacity", 1.0), 0.0f, 1.0f);
@@ -222,6 +224,9 @@ namespace model
 		slide.visible = s.flag("visible", true);
 		slide.locked = s.flag("locked", false);
 		slide.center = s.flag("center", false);
+		slide.level = std::clamp((int)s.num("level", 1.0), 1, 20);
+		slide.angle = (float)s.num("angle", 0.0);
+		slide.scale = std::clamp((float)s.num("scale", 1.0), min_scale, max_scale);
 		slide.placed = s.get("x").type == json::Value::Number && s.get("y").type == json::Value::Number;
 		slide.x = (float)s.num("x", 0.0), slide.y = (float)s.num("y", 0.0);
 		for (const json::Value& w : s.get("widgets").items)
@@ -244,6 +249,12 @@ namespace model
 			slide.set("locked", true);
 		if (center)
 			slide.set("center", true);
+		if (level != 1)
+			slide.set("level", level);
+		if (angle != 0.0f)
+			slide.set("angle", angle);
+		if (scale != 1.0f)
+			slide.set("scale", scale);
 		if (transition != Transition::Default)
 			slide.set("transition", transition_name(transition));
 		slide.set("widgets", std::move(list));
@@ -286,6 +297,8 @@ namespace model
 			.set("slide_border", slide_border).set("slide_border_color", color_to_text(slide_border_color))
 			.set("ring", ring).set("ring_color", color_to_text(ring_color));
 		highlight.write(root, "highlight_");
+		if (tree_across)
+			root.set("tree_across", true);
 		if (loop)
 			root.set("loop", true);
 		root.set("free_links", free_links).set("slide_numbers", slide_numbers)

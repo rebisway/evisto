@@ -64,7 +64,7 @@ namespace ui
 	view::MediaView App::media_view(const model::MediaWidget& m)
 	{
 		view::MediaView v;
-		const float width = m.frame.w * _camera.scale();
+		const float width = m.frame.w * _camera.scale() * _layout.largest;
 		media::Player* p = media_player(m, width >= open_width);
 		auto it = _media.find(&m);
 		v.failed = it != _media.end() && !it->second.error.empty();

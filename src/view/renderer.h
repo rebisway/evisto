@@ -121,14 +121,14 @@ namespace view
 		void draw_title(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
 		// Circle linking the slides through their centres, drawn between them
 		void draw_links(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
-		void draw_world(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
-			bool highlight);
 		// The title, the slides and the links
 		void draw_scene(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background);
 		// Widget `n` of a slide where the layout puts it, turned if it is
 		void draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n, Textures& textures);
 		// Veil, card, shadow and frame of the highlighted widget, and the widget over them
 		void draw_highlight(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures);
+		// Its part that goes with the widget; what is drawn will be turned by `angle`, `k`: how far the highlight has faded in
+		void draw_raised(ImDrawList* dl, const Camera& cam, float angle, const Layout& layout, const model::Presentation& p, Textures& textures, float k);
 		void draw_shape(ImDrawList* dl, const Camera& cam, const model::ShapeWidget& s, const ImVec2& lo, const ImVec2& hi);
 		// One widget in its frame [lo, hi] (world units), upright
 		void draw_widget(ImDrawList* dl, const Camera& cam, const model::Widget& w, const ImVec2& lo, const ImVec2& hi,
@@ -160,8 +160,6 @@ namespace view
 		int _hl_slide = -1, _hl_widget = -1;			// the highlighted widget
 		float _hl_amount = 0.0f;						// 0..1, how far its highlight has faded in
 		ImU32 _background = 0;
-		float _turn = 0.0f;								// angle the world under way is turned by once drawn
-		ImVec2 _view_size{ 0.0f, 0.0f };				// of the real viewport, smaller than the one of a turned world
 		bool _highlighting = true;						// the frame being drawn shows the highlight
 		// parsed markdown of the text widgets drawn lately, by widget
 		struct Markdown

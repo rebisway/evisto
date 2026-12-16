@@ -1,0 +1,580 @@
+{
+	"format": 1,
+	"title": "The orchestra",
+	"language": "en_US",
+	"layout": "tree",
+	"columns": 0,
+	"spacing": 1.2,
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#2A2E38FF",
+	"title_color": "#EBEBF0FF",
+	"title_scale": 1,
+	"slide_border": 8,
+	"slide_border_color": "#000000FF",
+	"ring": 24,
+	"ring_color": "#5AA0FF80",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.6,
+	"highlight_frame": 0,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"highlight_zoom": 0,
+	"highlight_blur": 0,
+	"free_links": false,
+	"slide_numbers": true,
+	"background_image": "",
+	"background_mode": "fill",
+	"background_opacity": 1,
+	"transition": "fly",
+	"transition_duration": 0.7,
+	"opening": "none",
+	"opening_duration": 3,
+	"styles": [],
+	"slides": [
+		{
+			"title": "The orchestra",
+			"notes": "Tree layout: the level of each slide, in its properties, says under which one it goes.",
+			"scale": 1.5,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#5AA0FFFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**The orchestra**",
+					"font": "",
+					"size": 120,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Four families of instruments, told apart by the way their sound is born.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Strings",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#E08A5AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Strings**",
+					"font": "",
+					"size": 150,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "A string vibrates, rubbed by a bow or plucked.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Violin",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#E08A5AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Violin**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Four strings, and the highest voice of the family.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Cello",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#E08A5AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Cello**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Played seated, held between the knees.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Harp",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#E08A5AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Harp**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Forty-seven strings on a concert harp, and seven pedals.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Woodwinds",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#6CC08BFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Woodwinds**",
+					"font": "",
+					"size": 150,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "The air vibrates against an edge or a reed.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Flute",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#6CC08BFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Flute**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "A woodwind made of metal: the player blows across a hole.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Clarinet",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#6CC08BFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Clarinet**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "A single reed, and a wide range.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Brass",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#FFC84AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Brass**",
+					"font": "",
+					"size": 150,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "The lips of the player vibrate in a mouthpiece.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Trumpet",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#FFC84AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Trumpet**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Three valves change the length of the tube.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Horn",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#FFC84AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Horn**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Several metres of tube, rolled up.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Percussion",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#B58CF0FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Percussion**",
+					"font": "",
+					"size": 150,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Struck, shaken or scraped.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Timpani",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#B58CF0FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Timpani**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "Drums tuned with a pedal.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Triangle",
+			"notes": "",
+			"level": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 0, "y": 0, "w": 1200, "h": 60},
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#B58CF0FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 220},
+					"focus": false,
+					"markdown": "**Triangle**",
+					"font": "",
+					"size": 130,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 580, "w": 900, "h": 400},
+					"markdown": "A steel bar, bent twice.",
+					"font": "",
+					"size": 64,
+					"color": "#C8CEDAFF",
+					"align": "center"
+				}
+			]
+		}
+	]
+}

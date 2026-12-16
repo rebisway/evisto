@@ -647,7 +647,7 @@ namespace ui
 		int link_slide, link_widget;
 		if (ImGui::GetIO().KeyAlt && widget_under(screen, &link_slide, &link_widget) && activate(link_slide, link_widget))
 			return;
-		const bool large = _layout.diameter * _camera.scale() >= (float)_prefs.slide_click_threshold;
+		const bool large = _layout.diameter * slide_camera(slide).scale() >= (float)_prefs.slide_click_threshold;
 		int widget = large ? _layout.widget_at(_presentation, slide, world) : -1;
 		if (widget >= 0 && !_editing && !_presentation.slides[slide].widgets[widget]->focusable)
 			widget = -1;										// a title or a decoration frames its slide
@@ -814,12 +814,12 @@ namespace ui
 	view::View App::framing(int slide, int widget) const
 	{
 		if (widget < 0 || widget >= (int)_presentation.slides[slide].widgets.size())
-			return _camera.fit(_layout.slide_min(slide), _layout.slide_max(slide), (float)_prefs.frame_margin, 0.0f);
+			return _layout.real_view(slide, _camera.fit(_layout.slide_min(slide), _layout.slide_max(slide), (float)_prefs.frame_margin, 0.0f));
 		const model::Widget& w = *_presentation.slides[slide].widgets[widget];
 		view::View v = _camera.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), (float)_prefs.frame_margin, w.angle);
 		if (!_editing)
 			v.scale /= 1.0f + _presentation.highlight_of(w).zoom;	// room for the widget to grow
-		return v;
+		return _layout.real_view(slide, v);
 	}
 
 	void App::go_to(int slide, int widget, int dir)
@@ -1095,7 +1095,7 @@ namespace ui
 			if (w::combo("##language", languages, _presentation.language))
 				touch();
 			w::row(TR("PROP_LAYOUT"));
-			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR") };
+			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR"), TR("LAYOUT_SPIRAL"), TR("LAYOUT_TREE") };
 			int layout = (int)_presentation.layout;
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##layout", &layout, layouts, IM_ARRAYSIZE(layouts)))
@@ -1107,6 +1107,12 @@ namespace ui
 				w::row(TR("PROP_COLUMNS"));
 				if (w::number("##columns", columns, 0.1f, 0.0, 100.0, columns > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
 					_presentation.layout_columns = (int)columns, touch();
+			}
+			if (kind == model::LayoutKind::Tree)
+			{
+				w::row(TR("PROP_TREE_ACROSS"));
+				if (ImGui::Checkbox("##tree_across", &_presentation.tree_across))
+					touch();
 			}
 			if (kind != model::LayoutKind::Free)
 			{
@@ -1616,7 +1622,7 @@ namespace ui
 			_open_about = true;
 		else if (name == "layout" && !arg.empty())
 		{
-			for (int k = 0; k <= (int)model::LayoutKind::Star; k++)
+			for (int k = 0; k < model::layout_kinds; k++)
 				if (arg == model::Presentation::layout_name((model::LayoutKind)k))
 					set_layout((model::LayoutKind)k);
 		}

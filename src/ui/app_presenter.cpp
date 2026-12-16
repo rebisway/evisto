@@ -184,13 +184,14 @@ namespace ui
 		cam.set_viewport(a, ImVec2(b.x - a.x, b.y - a.y));
 		const bool valid = slide >= 0 && slide < (int)_presentation.slides.size();
 		const ImVec2 lo = valid ? _layout.slide_min(slide) : _layout.bounds_min, hi = valid ? _layout.slide_max(slide) : _layout.bounds_max;
-		cam.set(cam.fit(lo, hi, 0.03f));
+		const view::View whole = cam.fit(lo, hi, 0.03f);
+		cam.set(valid ? _layout.real_view(slide, whole) : whole);
 		// the next position is a widget: it is framed itself, as the audience will see it
 		const auto* widgets = valid ? &_presentation.slides[slide].widgets : nullptr;
 		const bool has_widget = widgets && widget >= 0 && widget < (int)widgets->size();
 		if (has_widget && !highlight)
-			cam.set(cam.fit(_layout.widget_min(slide, (*widgets)[widget]->frame), _layout.widget_max(slide, (*widgets)[widget]->frame), 0.05f,
-				(*widgets)[widget]->angle));
+			cam.set(_layout.real_view(slide, cam.fit(_layout.widget_min(slide, (*widgets)[widget]->frame), _layout.widget_max(slide, (*widgets)[widget]->frame), 0.05f,
+				(*widgets)[widget]->angle)));
 
 		dl->PushClipRect(a, b, true);
 		_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
@@ -199,7 +200,8 @@ namespace ui
 		if (has_widget && highlight)
 		{
 			const model::Rect& f = (*widgets)[widget]->frame;
-			dl->AddRect(cam.to_screen(_layout.widget_min(slide, f)), cam.to_screen(_layout.widget_max(slide, f)), highlight_color, 0.0f, 0, 2.0f);
+			const view::Camera seen = _layout.seen_from(slide, cam);
+			dl->AddRect(seen.to_screen(_layout.widget_min(slide, f)), seen.to_screen(_layout.widget_max(slide, f)), highlight_color, 0.0f, 0, 2.0f);
 		}
 		dl->PopClipRect();
 	}

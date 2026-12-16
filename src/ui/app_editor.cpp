@@ -377,6 +377,8 @@ namespace ui
 				if (ImGui::IsItemHovered())
 					ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
 			}
+			if (slide_place_rows(slide))
+				touch();
 			w::row(TR("PROP_TRANSITION"));
 			if (transition_combo("##slide_transition", slide.transition, true))
 				touch();
@@ -583,7 +585,7 @@ namespace ui
 					const ImVec2 a(at.x, at.y), b(at.x + thumb, at.y + thumb);
 					view::Camera cam;
 					cam.set_viewport(a, ImVec2(thumb, thumb));
-					cam.set(cam.fit(_layout.slide_min(i), _layout.slide_max(i), 0.02f));
+					cam.set(_layout.real_view(i, cam.fit(_layout.slide_min(i), _layout.slide_max(i), 0.02f)));
 					dl->PushClipRect(a, b, true);
 					dl->AddRectFilled(a, b, to_imgui(_prefs.background));
 					_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
@@ -696,6 +698,26 @@ namespace ui
 			_editing = true;
 	}
 
+	bool App::slide_place_rows(model::Slide& slide)
+	{
+		bool changed = false;
+		if (_presentation.layout == model::LayoutKind::Tree && &slide != &_presentation.slides[0])
+		{
+			w::row(TR("PROP_LEVEL"));
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::InputInt("##level", &slide.level))
+				slide.level = std::clamp(slide.level, 1, 20), changed = true;
+			ImGui::SetItemTooltip("%s", TR("PROP_LEVEL_TIP"));
+		}
+		w::row(TR("PROP_ANGLE"));
+		changed |= number("##slide_angle", slide.angle, 0.5f, -360.0, 360.0, "%.1f \xC2\xB0");
+		float percent = slide.scale * 100.0f;
+		w::row(TR("PROP_SLIDE_SCALE"));
+		if (number("##slide_scale", percent, 1.0f, model::Slide::min_scale * 100.0, model::Slide::max_scale * 100.0, "%.0f %%"))
+			slide.scale = percent / 100.0f, changed = true;
+		return changed;
+	}
+
 	void App::slide_properties(model::Slide& slide)
 	{
 		if (!w::begin_form("##slide_properties", 130.0f))
@@ -720,6 +742,8 @@ namespace ui
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
 		}
+		if (slide_place_rows(slide))
+			touch();
 		w::row(TR("PROP_TRANSITION"));
 		if (transition_combo("##transition", slide.transition, true))
 			touch();
@@ -1485,7 +1509,8 @@ namespace ui
 				set_cursor(_grab);
 				return true;
 			}
-			const ImVec2 w0 = _camera.to_world(_grab_mouse), w1 = _camera.to_world(io.MousePos);
+			const view::Camera cam = slide_camera(_slide);
+			const ImVec2 w0 = cam.to_world(_grab_mouse), w1 = cam.to_world(io.MousePos);
 			const float dx = w1.x - w0.x, dy = w1.y - w0.y;			// world units, which are slide units
 			model::Rect f = _grab_frame;
 			float angle = _grab_angle;
@@ -1561,7 +1586,7 @@ namespace ui
 		{
 			// several: the box around them resizes and turns them, any of them moves them all
 			edges = group_handle(io.MousePos);
-			const ImVec2 world = _camera.to_world(io.MousePos);
+			const ImVec2 world = slide_camera(_slide).to_world(io.MousePos);
 			for (int i : edges ? std::vector<int>() : selected)
 			{
 				ImVec2 k[4];
@@ -1590,8 +1615,9 @@ namespace ui
 			else
 			{
 				// the mouse in the axes of the widget, in pixels from its centre
-				const float s = _camera.scale();
-				const ImVec2 c = _layout.widget_center(_slide, widget->frame), w = _camera.to_world(m);
+				const view::Camera cam = slide_camera(_slide);
+				const float s = cam.scale();
+				const ImVec2 c = _layout.widget_center(_slide, widget->frame), w = cam.to_world(m);
 				const ImVec2 local = turned(ImVec2((w.x - c.x) * s, (w.y - c.y) * s), -widget->angle);
 				const float hw = widget->frame.w * 0.5f * s, hh = widget->frame.h * 0.5f * s, t = points ? 0.0f : handle_tolerance;
 				if (std::fabs(local.x) <= hw + t && std::fabs(local.y) <= hh + t)
@@ -1661,7 +1687,8 @@ namespace ui
 	{
 		ImVec2 k[4];
 		_layout.widget_corners(_slide, widget, k);
-		const ImVec2 a = _camera.to_screen(k[0]), b = _camera.to_screen(k[1]), d = _camera.to_screen(k[3]);
+		const view::Camera cam = slide_camera(_slide);
+		const ImVec2 a = cam.to_screen(k[0]), b = cam.to_screen(k[1]), d = cam.to_screen(k[3]);
 		// beyond the middle of the top edge, away from the bottom one
 		const ImVec2 up(a.x - d.x, a.y - d.y);
 		const float len = std::max(std::sqrt(up.x * up.x + up.y * up.y), 1e-3f);
@@ -1673,14 +1700,15 @@ namespace ui
 		draw_stroke(dl);
 		draw_guides(dl);
 		draw_targets(dl);
+		const view::Camera cam = slide_camera(_slide);
 		model::Widget* widget = selected_widget();
 		// the slide: an outline just outside its edge, fainter when the selection is one of its widgets
 		if (_editing && _slide >= 0 && _slide < (int)_layout.centers.size())
 		{
 			const float gap = 4.0f, thickness = 3.0f;			// pixels
 			const ImU32 color = widget ? (selection_color & ~IM_COL32_A_MASK) | (ImU32)110 << IM_COL32_A_SHIFT : selection_color;
-			const float half = _layout.diameter * 0.5f * _camera.scale() + gap;
-			const ImVec2 c = _camera.to_screen(_layout.centers[_slide]);
+			const float half = _layout.diameter * 0.5f * cam.scale() + gap;
+			const ImVec2 c = cam.to_screen(_layout.centers[_slide]);
 			if (_presentation.slide_shape == model::SlideShape::Disc)
 				dl->AddCircle(c, half, color, 0, thickness);
 			else
@@ -1690,7 +1718,7 @@ namespace ui
 				const ImVec2 signs[4] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
 				for (int i = 0; i < 4; i++)
 				{
-					const ImVec2 d = turned(ImVec2(signs[i].x * half, signs[i].y * half), _camera.angle() * 180.0f / pi);
+					const ImVec2 d = turned(ImVec2(signs[i].x * half, signs[i].y * half), cam.angle() * 180.0f / pi);
 					q[i] = ImVec2(c.x + d.x, c.y + d.y);
 				}
 				dl->AddPolyline(q, 4, color, ImDrawFlags_Closed, thickness);
@@ -1711,7 +1739,7 @@ namespace ui
 			{
 				_layout.widget_corners(_slide, *_presentation.slides[_slide].widgets[i], k);
 				for (ImVec2& p : k)
-					p = _camera.to_screen(p);
+					p = cam.to_screen(p);
 				dl->AddPolyline(k, 4, (selection_color & ~IM_COL32_A_MASK) | (ImU32)130 << IM_COL32_A_SHIFT, ImDrawFlags_Closed, 1.0f);
 			}
 			draw_group(dl, selection_color);
@@ -1724,7 +1752,7 @@ namespace ui
 		}
 		_layout.widget_corners(_slide, *widget, k);
 		for (ImVec2& p : k)
-			p = _camera.to_screen(p);
+			p = cam.to_screen(p);
 		dl->AddPolyline(k, 4, selection_color, ImDrawFlags_Closed, 1.5f);
 		if (is_locked(_slide, _widget))
 			return;											// no handle

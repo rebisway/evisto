@@ -37,6 +37,8 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `survey` | a form built with the mouse, without Python |
 | `network` | the star layout: four centres, each with its slides around it |
+| `planets` | the spiral layout, with slides of different sizes and one lying on its side |
+| `orchestra` | the tree layout |
 | `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
 | `data` | tables and charts, from CSV files or typed in the presentation |
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
@@ -197,11 +199,19 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 
 ![Four stars joined by their centres](images/network.png)
 
+**Spiral.** The first slide sits in the middle and the next ones wind around it, farther and farther away. It suits a talk that starts from one idea and widens it.
+
+**Tree.** The first slide is at the top, and the **Level** of each other slide says where it hangs: a slide of level 1 goes under the first one, a slide of level 2 under the last slide of level 1 before it, and so on, like the headings of an outline. Tick **Grow to the right** in the properties of the presentation to lay the tree on its side.
+
+![The planets on a spiral, the orchestra as a tree](images/spiral-tree.png)
+
+**Size and angle of a slide.** In any layout, the properties of a slide hold its **Scale** and its **Angle**. A slide at 200 % is twice as large in the whole view, with everything on it, and its neighbours make room for it. The view turns and zooms to reach each slide, so the audience always sees it upright and full size: the movement in between is what they notice.
+
 | Setting | What it does |
 |---|---|
 | **Title** | appears in the middle of the wheel and in the title bar |
 | **Language of the texts** | used by the spelling and grammar checkers |
-| **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, or stars |
+| **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, stars, a spiral or a tree |
 | **Shape of the slides** | discs, squares, or none: the widgets then lie like papers on a table |
 | **Colours, outline, numbers** | the look of the slides |
 | **Link between the slides** | the line that joins them in order |

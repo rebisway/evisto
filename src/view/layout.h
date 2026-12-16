@@ -10,6 +10,7 @@
 
 #include "imgui.h"
 #include "model/presentation.h"
+#include "view/camera.h"
 #include <vector>
 
 namespace view
@@ -31,6 +32,16 @@ namespace view
 		float radius = 0.0f;						// wheel: from the centre of the wheel to the centre of a slide
 		float diameter = 0.0f;						// of a slide
 		std::vector<ImVec2> centers;				// centre of each slide
+		// Angle (radians, clockwise) and scale of each slide. Everything else here (slide_min, widget_min, widget_corners...) is
+		// given in the world as the slide sees it: upright, at its normal size, around the same centre. seen_from() is the
+		// camera to draw it with, to_slide() brings a point of the world into it.
+		std::vector<float> turns, scales;
+		float largest = 1.0f;						// of the scales
+		ImVec2 to_slide(int i, const ImVec2& world) const;
+		Camera seen_from(int i, const Camera& cam) const;
+		View real_view(int i, const View& view) const;	// back: the view of the world for a view found as the slide sees it
+		// Side of the upright square that holds a slide, in diameters
+		float room(int i) const;
 		ImVec2 bounds_min{ 0.0f, 0.0f }, bounds_max{ 0.0f, 0.0f };	// slides and title
 		// title: centre, width available and largest text size
 		ImVec2 title_center{ 0.0f, 0.0f };

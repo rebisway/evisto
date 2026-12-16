@@ -206,7 +206,7 @@ namespace ui
 		shape->fill = (_pen_color & 0xFFFFFF00) | 0x40;		// seen once the shape is closed
 		const ImVec2 origin = _layout.slide_min(_stroke_slide);
 		for (ImVec2& p : stroke)
-			p = ImVec2(p.x - origin.x, p.y - origin.y);
+			p = _layout.to_slide(_stroke_slide, p), p = ImVec2(p.x - origin.x, p.y - origin.y);
 		fit_points(*shape, ImVec2(0.0f, 0.0f), stroke);
 		auto& widgets = _presentation.slides[_stroke_slide].widgets;
 		widgets.push_back(std::move(shape));
@@ -227,7 +227,7 @@ namespace ui
 			points.push_back(_camera.to_screen(p));
 		const std::vector<ImVec2> placed = points;
 		const ImU32 color = IM_COL32(_pen_color >> 24 & 0xFF, _pen_color >> 16 & 0xFF, _pen_color >> 8 & 0xFF, _pen_color & 0xFF);
-		const float width = std::max(_pen_width * _camera.scale(), 1.0f);
+		const float width = std::max(_pen_width * slide_camera(_stroke_slide).scale(), 1.0f);
 		const ImVec2 mouse = ImGui::GetIO().MousePos;
 		const bool closes = _tool != Tool::Pen && closes_path(mouse);
 		if (_tool != Tool::Pen && !closes)
@@ -272,10 +272,11 @@ namespace ui
 
 	void App::point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const
 	{
+		const view::Camera cam = slide_camera(_slide);
 		const ImVec2 c = _layout.widget_center(_slide, shape.frame);
 		auto screen = [&](const ImVec2& p) {
 			const ImVec2 d = view::turned(p, shape.angle);
-			return _camera.to_screen(ImVec2(c.x + d.x, c.y + d.y));
+			return cam.to_screen(ImVec2(c.x + d.x, c.y + d.y));
 		};
 		const std::vector<ImVec2> local = local_points(shape);
 		points.clear(), middles.clear();
@@ -322,7 +323,8 @@ namespace ui
 		const ImVec2 origin = _layout.slide_min(_slide);
 		const model::Rect f = shape->frame;
 		const ImVec2 center(f.x + f.w * 0.5f, f.y + f.h * 0.5f);		// in the slide
-		const ImVec2 world = _camera.to_world(io.MousePos);
+		const view::Camera cam = slide_camera(_slide);
+		const ImVec2 world = cam.to_world(io.MousePos);
 		const ImVec2 mouse = view::turned(ImVec2(world.x - origin.x - center.x, world.y - origin.y - center.y), -shape->angle);
 		std::vector<ImVec2> local = local_points(*shape);
 
@@ -335,7 +337,7 @@ namespace ui
 			}
 			const ImVec2 p(mouse.x + _point_offset.x, mouse.y + _point_offset.y);
 			// under half a pixel: the mouse has not moved
-			if (distance(p, local[_point]) * _camera.scale() > 0.5f)
+			if (distance(p, local[_point]) * cam.scale() > 0.5f)
 			{
 				local[_point] = p;
 				fit_points(*shape, center, local);

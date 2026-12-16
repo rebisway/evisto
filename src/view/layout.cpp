@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <functional>
 
 namespace view
 {
@@ -16,28 +17,28 @@ namespace view
 		return 2.0f * std::asin(std::min(1.0f, diameter / (4.0f * r)));
 	}
 
-	// Segment between two centres, shortened by `cut` at both ends; nothing when the slides overlap
-	static void add_segment(std::vector<LinkPiece>& links, const ImVec2& a, const ImVec2& b, float cut)
+	// Segment between two points, shortened at each end; nothing when the slides overlap
+	static void add_segment(std::vector<LinkPiece>& links, const ImVec2& a, const ImVec2& b, float cut_a, float cut_b)
 	{
 		const float dx = b.x - a.x, dy = b.y - a.y, len = std::sqrt(dx * dx + dy * dy);
-		if (len <= 2.0f * cut + 1e-3f)
+		if (len <= cut_a + cut_b + 1e-3f)
 			return;
 		LinkPiece s;
-		s.a = ImVec2(a.x + dx * cut / len, a.y + dy * cut / len);
-		s.b = ImVec2(b.x - dx * cut / len, b.y - dy * cut / len);
+		s.a = ImVec2(a.x + dx * cut_a / len, a.y + dy * cut_a / len);
+		s.b = ImVec2(b.x - dx * cut_b / len, b.y - dy * cut_b / len);
 		links.push_back(s);
 	}
 
-	// Arc from angle a0 to a1, both ends shortened by `cut` radians towards each other; nothing when they meet
-	static void add_arc(std::vector<LinkPiece>& links, const ImVec2& c, float r, float a0, float a1, float cut)
+	// Arc from angle a0 to a1, each end shortened, in radians, towards the other; nothing when they meet
+	static void add_arc(std::vector<LinkPiece>& links, const ImVec2& c, float r, float a0, float a1, float cut0, float cut1)
 	{
 		const float dir = a1 >= a0 ? 1.0f : -1.0f;
-		if (std::fabs(a1 - a0) <= 2.0f * cut)
+		if (std::fabs(a1 - a0) <= cut0 + cut1)
 			return;
 		LinkPiece s;
 		s.arc = true;
 		s.c = c, s.r = r;
-		s.a0 = a0 + dir * cut, s.a1 = a1 - dir * cut;
+		s.a0 = a0 + dir * cut0, s.a1 = a1 - dir * cut1;
 		links.push_back(s);
 	}
 
@@ -45,7 +46,7 @@ namespace view
 	// centre, go around it on a circle. The centres are linked in a chain, and each is placed away from the ones before it,
 	// at a direction that wanders from one to the next so the whole looks like a network rather than a grid. The slides of a
 	// star keep clear of the directions of the links of their centre, so no link crosses a slide.
-	static void place_stars(const model::Presentation& p, Layout& l, float gap, float cut_len)
+	static void place_stars(const model::Presentation& p, Layout& l, float spacing, const std::vector<float>& cuts)
 	{
 		const int n = (int)p.slides.size();
 		const float d = p.slide_diameter, tau = 2.0f * pi;
@@ -67,25 +68,31 @@ namespace view
 			return;
 
 		// half-width of the angle kept free around a link: a slide and its margin seen from the centre at radius r
-		auto clearance = [&](float r) { return std::asin(std::min(1.0f, d * 0.65f / r)); };
+		auto clearance = [](float r, float size) { return std::asin(std::min(1.0f, size * 0.65f / r)); };
+		std::vector<float> size(stars, d);				// of the largest slide around each centre
 		// radius of each star, from the number of its slides and the links that cut its circle
 		std::vector<float> radius(stars), extent(stars);
 		for (int k = 0; k < stars; k++)
 		{
 			const int m = (int)arms[k].size(), links = stars == 1 ? 0 : (k == 0 || k == stars - 1 ? 1 : 2);
 			float r = p.wheel_radius;
+			if (m > 0)
+				size[k] = 0.0f;
+			for (int i : arms[k])
+				size[k] = std::max(size[k], d * l.room(i));
+			const float hub = d * l.room(hubs[k]), reach = (size[k] + hub) * 0.5f, least = reach * std::max(1.3f, spacing), gap = size[k] * spacing;
 			if (r <= 0.0f)
 			{
-				r = std::max(d * 1.3f, gap);
+				r = least;
 				for (int pass = 0; pass < 6 && m > 0; pass++)
 				{
-					const float free_angle = std::max(tau - links * 2.0f * clearance(r), 0.8f);
+					const float free_angle = std::max(tau - links * 2.0f * clearance(r, size[k]), 0.8f);
 					const float step = std::min(free_angle / m, pi);
-					r = std::max(d * 1.3f, m >= 2 ? gap / (2.0f * std::sin(step * 0.5f)) : gap);
+					r = std::max(least, m >= 2 ? gap / (2.0f * std::sin(step * 0.5f)) : 0.0f);
 				}
 			}
 			radius[k] = m > 0 ? r : 0.0f;
-			extent[k] = radius[k] + d * 0.5f;
+			extent[k] = std::max(radius[k] + (m > 0 ? size[k] * 0.5f : 0.0f), hub * 0.5f);
 		}
 
 		// centres: each one in a direction near the last one, farther when it would touch a star or a link
@@ -142,7 +149,7 @@ namespace view
 				blocked.push_back(std::atan2(pos[k - 1].y - pos[k].y, pos[k - 1].x - pos[k].x));
 			if (k + 1 < stars)
 				blocked.push_back(std::atan2(pos[k + 1].y - pos[k].y, pos[k + 1].x - pos[k].x));
-			const float half = clearance(radius[k]);
+			const float half = clearance(radius[k], size[k]);
 			// angles are measured from the start of the first blocked interval; the arcs left are the free ones
 			std::vector<std::pair<float, float>> free_arcs;
 			float origin = -pi * 0.5f;					// without link: from the top, clockwise
@@ -150,16 +157,16 @@ namespace view
 				free_arcs.push_back({ 0.0f, tau });
 			else
 			{
-				std::vector<std::pair<float, float>> cuts;
+				std::vector<std::pair<float, float>> taken;
 				origin = *std::min_element(blocked.begin(), blocked.end()) - half;
 				for (float a : blocked)
 				{
 					float s = std::fmod(a - half - origin + 2.0f * tau, tau);
-					cuts.push_back({ s, std::min(s + 2.0f * half, tau) });
+					taken.push_back({ s, std::min(s + 2.0f * half, tau) });
 				}
-				std::sort(cuts.begin(), cuts.end());
+				std::sort(taken.begin(), taken.end());
 				float cursor = 0.0f;
-				for (const auto& c : cuts)
+				for (const auto& c : taken)
 				{
 					if (c.first > cursor)
 						free_arcs.push_back({ cursor, c.first });
@@ -195,10 +202,159 @@ namespace view
 		for (int k = 0; k < stars; k++)
 		{
 			for (int i : arms[k])
-				add_segment(l.links, l.centers[hubs[k]], l.centers[i], cut_len);
+				add_segment(l.links, l.centers[hubs[k]], l.centers[i], cuts[hubs[k]], cuts[i]);
 			if (k + 1 < stars)
-				add_segment(l.links, l.centers[hubs[k]], l.centers[hubs[k + 1]], cut_len);
+				add_segment(l.links, l.centers[hubs[k]], l.centers[hubs[k + 1]], cuts[hubs[k]], cuts[hubs[k + 1]]);
 		}
+	}
+
+	// Arc from a to b through m, or a segment when they are in line
+	static void add_curve(std::vector<LinkPiece>& links, const ImVec2& a, const ImVec2& m, const ImVec2& b, float cut_a, float cut_b)
+	{
+		const float ux = m.x - a.x, uy = m.y - a.y, vx = b.x - a.x, vy = b.y - a.y, cross = ux * vy - uy * vx;
+		const float u2 = ux * ux + uy * uy, v2 = vx * vx + vy * vy;
+		if (std::fabs(cross) < 1e-3f * v2)
+			return add_segment(links, a, b, cut_a, cut_b);
+		const ImVec2 c(a.x + (vy * u2 - uy * v2) / (2.0f * cross), a.y + (ux * v2 - vx * u2) / (2.0f * cross));
+		const float r = std::hypot(a.x - c.x, a.y - c.y), dir = cross > 0.0f ? 1.0f : -1.0f, tau = 2.0f * pi;
+		const float a0 = std::atan2(a.y - c.y, a.x - c.x), a1 = std::atan2(b.y - c.y, b.x - c.x);
+		const float turn = std::fmod(dir * (a1 - a0) + 2.0f * tau, tau);
+		add_arc(links, c, r, a0, a0 + dir * turn, cut_a > 0.0f ? edge_angle(cut_a * 2.0f, r) : 0.0f, cut_b > 0.0f ? edge_angle(cut_b * 2.0f, r) : 0.0f);
+	}
+
+	// Spiral layout: the first slide in the middle, the next ones around it, always farther. Each turn is a slide and its margin
+	// away from the one before it.
+	static void place_spiral(Layout& l, int n, float spacing, const std::vector<float>& cuts)
+	{
+		float widest = 1.0f;
+		for (int i = 0; i < n; i++)
+			widest = i == 0 ? l.room(i) : std::max(widest, l.room(i));
+		const float grow = l.diameter * spacing * widest / (2.0f * pi);		// of the radius, for a radian
+		auto at = [&](float angle) { return ImVec2(grow * angle * std::cos(angle), grow * angle * std::sin(angle)); };
+		float angle = 0.0f;
+		for (int i = 0; i < n; i++)
+		{
+			const float before = angle;
+			if (i > 0)
+			{
+				const ImVec2 last = l.centers.back();
+				const float wanted = l.diameter * spacing * (l.room(i - 1) + l.room(i)) * 0.5f;
+				auto away = [&](float a) { const ImVec2 q = at(a); return std::hypot(q.x - last.x, q.y - last.y) >= wanted; };
+				float high = angle + (i == 1 ? pi : 0.0f);					// the second slide leaves the middle at once
+				while (!away(high))
+					high += 0.05f;
+				float low = std::max(high - 0.05f, angle);
+				for (int k = 0; k < 12; k++)
+					(away((low + high) * 0.5f) ? high : low) = (low + high) * 0.5f;
+				angle = high;
+			}
+			l.centers.push_back(at(angle));
+			if (i == 1)
+				add_segment(l.links, l.centers[0], l.centers[1], cuts[0], cuts[1]);
+			else if (i > 1)
+				add_curve(l.links, l.centers[i - 1], at((before + angle) * 0.5f), l.centers[i], cuts[i - 1], cuts[i]);
+		}
+	}
+
+	// Tree layout. The order of the slides is the one of an outline: a slide is under the last one before it whose level is lower,
+	// and the first slide is above them all. The slides of a level share a row; each slide keeps the width of all that is under
+	// it, so nothing overlaps.
+	static void place_tree(const model::Presentation& p, Layout& l, int n, float spacing, const std::vector<float>& cuts)
+	{
+		if (n == 0)
+			return;
+		const float d = l.diameter;
+		std::vector<int> level(n, 0), parent(n, -1);
+		std::vector<std::vector<int>> under(n);
+		for (int i = 1; i < n; i++)
+		{
+			level[i] = std::clamp(p.slides[i].level, 1, level[i - 1] + 1);
+			for (parent[i] = i - 1; level[parent[i]] >= level[i];)
+				parent[i] = parent[parent[i]];
+			under[parent[i]].push_back(i);
+		}
+		// rows, with a corridor between them for the links
+		const int rows = *std::max_element(level.begin(), level.end()) + 1;
+		std::vector<float> height(rows, 0.0f), row(rows, 0.0f), across(n, 0.0f);
+		for (int i = 0; i < n; i++)
+			height[level[i]] = std::max(height[level[i]], l.room(i));
+		for (int k = 1; k < rows; k++)
+			row[k] = row[k - 1] + d * ((height[k - 1] + height[k]) * 0.5f * spacing + 0.25f);
+		// from the last slide to the first, a slide comes after the ones under it: shifts of whole branches are added at the end
+		float next = 0.0f;
+		std::function<void(int)> place = [&](int i) {
+			const float width = d * spacing * l.room(i), start = next;
+			if (under[i].empty())
+			{
+				across[i] = next + width * 0.5f;
+				next += width;
+				return;
+			}
+			for (int k : under[i])
+				place(k);
+			across[i] = (across[under[i].front()] + across[under[i].back()]) * 0.5f;
+			const float shift = std::max(start + width * 0.5f - across[i], 0.0f);
+			if (shift > 0.0f)
+			{
+				// wider than its branch: the branch, which is all the slides up to the next one that is not under it, moves with it
+				across[i] += shift;
+				for (int k = i + 1; k < n && level[k] > level[i]; k++)
+					across[k] += shift;
+			}
+			next = std::max(next + shift, across[i] + width * 0.5f);
+		};
+		place(0);
+		auto point = [&](float x, float y) { return p.tree_across ? ImVec2(y, x) : ImVec2(x, y); };
+		for (int i = 0; i < n; i++)
+			l.centers.push_back(point(across[i], row[level[i]]));
+		// links with right angles: down from a slide, along the corridor, then down to each of the ones under it
+		for (int i = 0; i < n; i++)
+		{
+			if (under[i].empty())
+				continue;
+			const int k = level[i];
+			const float middle = (row[k] + d * height[k] * 0.5f + row[k + 1] - d * height[k + 1] * 0.5f) * 0.5f;
+			const float first = std::min(across[under[i].front()], across[i]), last = std::max(across[under[i].back()], across[i]);
+			if (last - first < 1.0f)
+			{
+				add_segment(l.links, l.centers[i], l.centers[under[i].front()], cuts[i], cuts[under[i].front()]);
+				continue;
+			}
+			const float half = p.ring * 0.5f;							// the corners are filled, without drawing anything twice
+			add_segment(l.links, l.centers[i], point(across[i], middle - half), cuts[i], 0.0f);
+			add_segment(l.links, point(first - half, middle), point(last + half, middle), 0.0f, 0.0f);
+			for (int j : under[i])
+				add_segment(l.links, point(across[j], middle + half), l.centers[j], 0.0f, cuts[j]);
+		}
+	}
+
+	ImVec2 Layout::to_slide(int i, const ImVec2& w) const
+	{
+		const ImVec2 c = centers[i];
+		const float cs = std::cos(turns[i]), sn = std::sin(turns[i]), x = (w.x - c.x) / scales[i], y = (w.y - c.y) / scales[i];
+		return ImVec2(c.x + x * cs + y * sn, c.y - x * sn + y * cs);
+	}
+
+	Camera Layout::seen_from(int i, const Camera& cam) const
+	{
+		if (i < 0 || i >= (int)centers.size() || (turns[i] == 0.0f && scales[i] == 1.0f))
+			return cam;
+		const View& v = cam.view();
+		Camera c = cam;
+		c.set(View{ to_slide(i, v.center), v.scale * scales[i], v.angle + turns[i] });
+		return c;
+	}
+
+	View Layout::real_view(int i, const View& v) const
+	{
+		const ImVec2 c = centers[i];
+		const float cs = std::cos(turns[i]), sn = std::sin(turns[i]), x = (v.center.x - c.x) * scales[i], y = (v.center.y - c.y) * scales[i];
+		return View{ ImVec2(c.x + x * cs - y * sn, c.y + x * sn + y * cs), v.scale / scales[i], std::remainder(v.angle - turns[i], 2.0f * pi) };
+	}
+
+	float Layout::room(int i) const
+	{
+		return scales[i] * (shape == model::SlideShape::Disc ? 1.0f : std::fabs(std::cos(turns[i])) + std::fabs(std::sin(turns[i])));
 	}
 
 	// Places the slides, the links between them and the title, in the units of the presentation
@@ -214,21 +370,32 @@ namespace view
 		const float gap = d * std::max(p.layout_spacing, 0.5f);		// between neighbour centres
 		// the link is cut at the edge of a slide, except under a square, which hides it
 		const bool cut = p.slide_shape != model::SlideShape::Square;
-		const float cut_len = cut ? d * 0.5f : 0.0f;
 		const int n = (int)p.slides.size();
-		for (const model::Slide& s : p.slides)
+		std::vector<float> cuts;								// half of each slide, where a link stops
+		float widest = n ? 0.0f : 1.0f;							// room of the largest slide
+		for (int i = 0; i < n; i++)
+		{
+			const model::Slide& s = p.slides[i];
 			l.hidden.push_back(s.hidden);
+			l.turns.push_back(s.angle * pi / 180.0f), l.scales.push_back(s.scale);
+			l.largest = std::max(l.largest, s.scale);
+			cuts.push_back(cut ? d * 0.5f * s.scale : 0.0f);
+			widest = std::max(widest, l.room(i));
+		}
 
 		switch (p.layout)
 		{
 		case LayoutKind::Wheel:
 		{
 			// the centre keeps room for the title; chord between neighbours: 2 R sin(pi / n)
-			const float min_radius = d * 1.3f;
+			const float min_radius = d * 1.3f * widest;
+			float pair = 0.0f;									// the two neighbours that need the most room
+			for (int i = 0; i < n; i++)
+				pair = std::max(pair, (l.room(i) + l.room((i + 1) % n)) * 0.5f);
 			if (p.wheel_radius > 0.0f)
 				l.radius = p.wheel_radius;
 			else
-				l.radius = n >= 2 ? std::max(min_radius, gap / (2.0f * std::sin(pi / n))) : min_radius;
+				l.radius = n >= 2 ? std::max(min_radius, gap * pair / (2.0f * std::sin(pi / n))) : min_radius;
 			for (int i = 0; i < n; i++)
 			{
 				// angle from the top, clockwise (screen y goes down)
@@ -238,12 +405,13 @@ namespace view
 			// arcs of the circle through the centres; slide i is at the screen angle i * step - pi / 2
 			if (n >= 2)
 			{
-				const float step = 2.0f * pi / n, half = cut ? edge_angle(d, l.radius) : 0.0f;
+				const float step = 2.0f * pi / n;
+				auto half = [&](int i) { return cut ? edge_angle(d * l.scales[i % n], l.radius) : 0.0f; };
 				for (int i = 0; i < n; i++)
-					add_arc(l.links, ImVec2(0.0f, 0.0f), l.radius, i * step - pi * 0.5f, (i + 1) * step - pi * 0.5f, half);
+					add_arc(l.links, ImVec2(0.0f, 0.0f), l.radius, i * step - pi * 0.5f, (i + 1) * step - pi * 0.5f, half(i), half(i + 1));
 			}
 			l.title_center = ImVec2(0.0f, 0.0f);
-			l.title_room = std::max(l.radius - d * 0.5f, d * 0.25f) * 2.0f * 0.85f;
+			l.title_room = std::max(l.radius - d * 0.5f * widest, d * 0.25f) * 2.0f * 0.85f;
 			break;
 		}
 		case LayoutKind::Snake:
@@ -253,30 +421,48 @@ namespace view
 			int cols = n;
 			if (p.layout != LayoutKind::Line)
 				cols = p.layout_columns > 0 ? p.layout_columns : std::max(2, (int)std::ceil(std::sqrt((float)n)));
+			// the S path goes back on every other row
+			auto column = [&](int i) { return p.layout == LayoutKind::Snake && i / cols % 2 == 1 ? cols - 1 - i % cols : i % cols; };
+			// a column is as wide, and a row as high, as its largest slide
+			std::vector<float> wide(std::max(cols, 1), 0.0f), high(n ? (n - 1) / cols + 1 : 1, 0.0f);
 			for (int i = 0; i < n; i++)
 			{
-				const int row = i / cols, col = i % cols;
-				// the S path goes back on every other row
-				const int x = p.layout == LayoutKind::Snake && row % 2 == 1 ? cols - 1 - col : col;
-				l.centers.push_back(ImVec2(x * gap, row * gap));
+				wide[column(i)] = std::max(wide[column(i)], l.room(i));
+				high[i / cols] = std::max(high[i / cols], l.room(i));
 			}
+			auto places = [&](const std::vector<float>& sizes) {
+				std::vector<float> out(sizes.size(), 0.0f);
+				for (size_t k = 1; k < sizes.size(); k++)
+					out[k] = out[k - 1] + gap * (sizes[k - 1] + sizes[k]) * 0.5f;
+				return out;
+			};
+			const std::vector<float> xs = places(wide), ys = places(high);
+			for (int i = 0; i < n; i++)
+				l.centers.push_back(ImVec2(xs[column(i)], ys[i / cols]));
 			for (int i = 0; i + 1 < n; i++)
 			{
 				const ImVec2 a = l.centers[i], b = l.centers[i + 1];
 				if (p.layout == LayoutKind::Snake && (i + 1) % cols == 0)
 				{
 					// end of a row: half turn outside the row, from the top of the circle to its bottom
-					const float r = gap * 0.5f, half = cut ? edge_angle(d, r) : 0.0f;
+					const float r = (b.y - a.y) * 0.5f;
 					const bool right = (i / cols) % 2 == 0;
-					add_arc(l.links, ImVec2(a.x, (a.y + b.y) * 0.5f), r, -pi * 0.5f, right ? pi * 0.5f : -pi * 1.5f, half);
+					add_arc(l.links, ImVec2(a.x, (a.y + b.y) * 0.5f), r, -pi * 0.5f, right ? pi * 0.5f : -pi * 1.5f, cut ? edge_angle(cuts[i] * 2.0f, r) : 0.0f,
+						cut ? edge_angle(cuts[i + 1] * 2.0f, r) : 0.0f);
 				}
 				else if (p.layout != LayoutKind::Grid || (i + 1) % cols != 0)
-					add_segment(l.links, a, b, cut_len);			// the grid links the slides of a row only
+					add_segment(l.links, a, b, cuts[i], cuts[i + 1]);			// the grid links the slides of a row only
 			}
 			break;
 		}
 		case LayoutKind::Star:
-			place_stars(p, l, gap, cut_len);
+			place_stars(p, l, gap / d, cuts);
+			break;
+		case LayoutKind::Spiral:
+			place_spiral(l, n, gap / d, cuts);
+			break;
+		case LayoutKind::Tree:
+			place_tree(p, l, n, gap / d, cuts);
 			break;
 		case LayoutKind::Free:
 		{
@@ -291,7 +477,8 @@ namespace view
 			l.links_over_slides = false;
 			if (p.free_links)
 				for (int i = 0; i + 1 < n; i++)
-					add_segment(l.links, l.centers[i], l.centers[i + 1], p.slide_shape == model::SlideShape::None ? cut_len : 0.0f);
+					add_segment(l.links, l.centers[i], l.centers[i + 1], p.slide_shape == model::SlideShape::None ? cuts[i] : 0.0f,
+						p.slide_shape == model::SlideShape::None ? cuts[i + 1] : 0.0f);
 			break;
 		}
 		}
@@ -300,7 +487,8 @@ namespace view
 		l.bounds_max = l.kind == LayoutKind::Wheel ? ImVec2(l.radius * 0.5f, l.radius * 0.5f) : ImVec2(-FLT_MAX, -FLT_MAX);
 		for (int i = 0; i < n; i++)
 		{
-			const ImVec2 lo = l.slide_min(i), hi = l.slide_max(i);
+			const float half = d * 0.5f * l.room(i);
+			const ImVec2 c = l.centers[i], lo(c.x - half, c.y - half), hi(c.x + half, c.y + half);
 			l.bounds_min = ImVec2(std::min(l.bounds_min.x, lo.x), std::min(l.bounds_min.y, lo.y));
 			l.bounds_max = ImVec2(std::max(l.bounds_max.x, hi.x), std::max(l.bounds_max.y, hi.y));
 		}
@@ -325,7 +513,8 @@ namespace view
 		{
 			if (i < (int)hidden.size() && hidden[i])
 				continue;
-			const float dx = p.x - centers[i].x, dy = p.y - centers[i].y;
+			const ImVec2 q = to_slide(i, p);
+			const float dx = q.x - centers[i].x, dy = q.y - centers[i].y;
 			if (shape == model::SlideShape::Disc ? dx * dx + dy * dy <= h * h : std::fabs(dx) <= h && std::fabs(dy) <= h)
 				return i;
 		}
@@ -343,8 +532,9 @@ namespace view
 			out[k] = ImVec2(c.x + local[k].x * cs - local[k].y * sn, c.y + local[k].x * sn + local[k].y * cs);
 	}
 
-	int Layout::widget_at(const model::Presentation& p, int slide, const ImVec2& world, bool connectors) const
+	int Layout::widget_at(const model::Presentation& p, int slide, const ImVec2& point, bool connectors) const
 	{
+		const ImVec2 world = to_slide(slide, point);
 		const auto& widgets = p.slides[slide].widgets;
 		for (int i = (int)widgets.size() - 1; i >= 0; i--)
 		{

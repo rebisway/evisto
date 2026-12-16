@@ -65,7 +65,7 @@ namespace ui
 		for (int k = 0; k < 4; k++)
 		{
 			const ImVec2 d = view::turned(local[k], turning ? _grab_turn : 0.0f);
-			out[k] = _camera.to_screen(ImVec2(o.x + c.x + d.x, o.y + c.y + d.y));
+			out[k] = slide_camera(_slide).to_screen(ImVec2(o.x + c.x + d.x, o.y + c.y + d.y));
 		}
 		const ImVec2 up(out[0].x - out[3].x, out[0].y - out[3].y);
 		const float len = std::max(std::hypot(up.x, up.y), 1e-3f);
@@ -81,8 +81,9 @@ namespace ui
 			return 0;
 		if (std::hypot(screen.x - knob.x, screen.y - knob.y) <= knob_radius + 3.0f)
 			return Rotate;
-		const ImVec2 w = _camera.to_world(screen), o = _layout.slide_min(_slide);
-		const float x = w.x - o.x, y = w.y - o.y, t = edge_tolerance / std::max(_camera.scale(), 1e-6f);
+		const view::Camera cam = slide_camera(_slide);
+		const ImVec2 w = cam.to_world(screen), o = _layout.slide_min(_slide);
+		const float x = w.x - o.x, y = w.y - o.y, t = edge_tolerance / std::max(cam.scale(), 1e-6f);
 		if (x < b.lo[0] - t || x > b.hi[0] + t || y < b.lo[1] - t || y > b.hi[1] + t)
 			return 0;
 		return (std::fabs(x - b.lo[0]) <= t ? Left : std::fabs(x - b.hi[0]) <= t ? Right : 0)
@@ -114,7 +115,8 @@ namespace ui
 				return;
 		const Box& b = _grab_box;
 		const float size[2] = { b.hi[0] - b.lo[0], b.hi[1] - b.lo[1] };
-		const ImVec2 o = _layout.slide_min(_slide), w0 = _camera.to_world(_grab_mouse), w1 = _camera.to_world(mouse);
+		const view::Camera cam = slide_camera(_slide);
+		const ImVec2 o = _layout.slide_min(_slide), w0 = cam.to_world(_grab_mouse), w1 = cam.to_world(mouse);
 		const bool turning = _grab == Rotate;
 		// the point that stays in place: the centre, or the opposite edge or corner
 		float fixed[2] = { (b.lo[0] + b.hi[0]) * 0.5f, (b.lo[1] + b.hi[1]) * 0.5f };

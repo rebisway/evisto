@@ -175,11 +175,11 @@ namespace ui
 			shape->closed = false;
 			shape->focusable = false;
 			shape->stroke = s.highlighter ? (s.color & 0xFFFFFF00) | highlighter_alpha : s.color;
-			shape->stroke_width = s.width;
+			shape->stroke_width = s.width / _layout.scales[slide];
 			shape->fill = 0;
 			const ImVec2 origin = _layout.slide_min(slide);
 			for (ImVec2& p : points)
-				p = ImVec2(p.x - origin.x, p.y - origin.y);
+				p = _layout.to_slide(slide, p), p = ImVec2(p.x - origin.x, p.y - origin.y);
 			fit_points(*shape, ImVec2(0.0f, 0.0f), points);
 			_presentation.slides[slide].widgets.push_back(std::move(shape));
 			kept++;

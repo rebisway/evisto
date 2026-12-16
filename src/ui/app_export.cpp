@@ -244,13 +244,13 @@ namespace ui
 		if (slide < 0)
 			cam.set(cam.fit(_layout.bounds_min, _layout.bounds_max, margin));
 		else if (widget < 0)
-			cam.set(cam.fit(_layout.slide_min(slide), _layout.slide_max(slide), margin));
+			cam.set(_layout.real_view(slide, cam.fit(_layout.slide_min(slide), _layout.slide_max(slide), margin)));
 		else
 		{
 			const model::Widget& w = *_presentation.slides[slide].widgets[widget];
 			view::View v = cam.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), margin, w.angle);
 			v.scale /= 1.0f + _presentation.highlight_of(w).zoom;
-			cam.set(v);
+			cam.set(_layout.real_view(slide, v));
 		}
 
 		// drawn into a picture of the size of the page, then read back

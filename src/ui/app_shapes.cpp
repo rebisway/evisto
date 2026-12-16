@@ -165,7 +165,7 @@ namespace ui
 	// What an end dropped at a point of the world would be attached to
 	Shape::End App::end_at(int slide, const ImVec2& world)
 	{
-		const ImVec2 o = _layout.slide_min(slide), p(world.x - o.x, world.y - o.y);
+		const ImVec2 o = _layout.slide_min(slide), at = _layout.to_slide(slide, world), p(at.x - o.x, at.y - o.y);
 		Shape::End end;
 		end.at = { p.x, p.y };
 		const int hit = _layout.widget_at(_presentation, slide, world, false);
@@ -176,7 +176,7 @@ namespace ui
 		{
 			const model::Widget& w = *_presentation.slides[slide].widgets[hit];
 			const ImVec2 q = view::border_point(w, view::side_direction((Shape::Side)k, w.angle));
-			if (distance(p, q) * _camera.scale() <= side_distance)
+			if (distance(p, q) * slide_camera(slide).scale() <= side_distance)
 				end.side = (Shape::Side)k;
 		}
 		return end;
@@ -249,7 +249,7 @@ namespace ui
 	{
 		const ImVec2 o = _layout.slide_min(_slide);
 		for (int i = 1; i >= 0; i--)
-			if (distance(screen, _camera.to_screen(ImVec2(o.x + c.ends[i].at.x, o.y + c.ends[i].at.y))) <= end_radius + 3.0f)
+			if (distance(screen, slide_camera(_slide).to_screen(ImVec2(o.x + c.ends[i].at.x, o.y + c.ends[i].at.y))) <= end_radius + 3.0f)
 				return i;
 		return -1;
 	}
@@ -260,7 +260,7 @@ namespace ui
 		const ImVec2 o = _layout.slide_min(_slide);
 		for (const Shape::End& end : c.ends)
 		{
-			const ImVec2 p = _camera.to_screen(ImVec2(o.x + end.at.x, o.y + end.at.y));
+			const ImVec2 p = slide_camera(_slide).to_screen(ImVec2(o.x + end.at.x, o.y + end.at.y));
 			dl->AddCircleFilled(p, end_radius, end.id ? handle_color : IM_COL32_WHITE);
 			dl->AddCircle(p, end_radius, end.id ? IM_COL32_WHITE : handle_color, 0, 1.5f);
 		}
@@ -276,15 +276,16 @@ namespace ui
 			return;
 		const model::Widget& w = *_presentation.slides[slide].widgets[hit];
 		ImVec2 k[4];
+		const view::Camera cam = slide_camera(slide);
 		_layout.widget_corners(slide, w, k);
 		for (ImVec2& p : k)
-			p = _camera.to_screen(p);
+			p = cam.to_screen(p);
 		dl->AddPolyline(k, 4, handle_color, ImDrawFlags_Closed, 2.0f);
 		const ImVec2 o = _layout.slide_min(slide);
 		for (int s = (int)Shape::Side::Left; s <= (int)Shape::Side::Bottom; s++)
 		{
 			const ImVec2 p = view::border_point(w, view::side_direction((Shape::Side)s, w.angle));
-			const ImVec2 q = _camera.to_screen(ImVec2(o.x + p.x, o.y + p.y));
+			const ImVec2 q = cam.to_screen(ImVec2(o.x + p.x, o.y + p.y));
 			dl->AddCircleFilled(q, 4.0f, IM_COL32_WHITE);
 			dl->AddCircle(q, 4.0f, handle_color, 0, 1.5f);
 		}

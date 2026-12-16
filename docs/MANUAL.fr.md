@@ -37,6 +37,8 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `survey` | un formulaire construit à la souris, sans Python |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour |
+| `planets` | la mise en page en spirale, avec des diapos de tailles différentes et une couchée sur le côté |
+| `orchestra` | la mise en page en arbre |
 | `shapes` | formes, connecteurs, dessin à main levée, SVG et DXF |
 | `data` | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
 | `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
@@ -197,11 +199,19 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 
 ![Quatre étoiles reliées par leurs centres](images/network.png)
 
+**Spirale.** La première diapo est au milieu et les suivantes s'enroulent autour, de plus en plus loin. Elle convient à un exposé qui part d'une idée et l'élargit.
+
+**Arbre.** La première diapo est en haut, et le **Niveau** des autres dit où elles s'accrochent : une diapo de niveau 1 va sous la première, une diapo de niveau 2 sous la dernière diapo de niveau 1 qui la précède, et ainsi de suite, comme les titres d'un plan. Cochez **Pousser vers la droite** dans les propriétés de la présentation pour coucher l'arbre.
+
+![Les planètes en spirale, l'orchestre en arbre](images/spiral-tree.png)
+
+**Taille et angle d'une diapo.** Quelle que soit la mise en page, les propriétés d'une diapo contiennent son **Échelle** et son **Angle**. À 200 %, la diapo est deux fois plus grande dans la vue d'ensemble, avec tout ce qu'elle porte, et ses voisines lui font de la place. La vue tourne et zoome pour rejoindre chaque diapo : le public la voit toujours droite et en grand, et c'est le mouvement entre les deux qu'il remarque.
+
 | Réglage | Son rôle |
 |---|---|
 | **Titre** | s'affiche au centre de la roue et dans la barre de titre |
 | **Langue des textes** | celle des correcteurs d'orthographe et de grammaire |
-| **Mise en page** | une roue, un chemin en S, une frise, une grille, un placement libre à la souris, ou des étoiles |
+| **Mise en page** | une roue, un chemin en S, une frise, une grille, un placement libre à la souris, des étoiles, une spirale ou un arbre |
 | **Forme des diapos** | disques, carrés, ou aucune : les widgets sont alors posés comme des papiers sur une table |
 | **Couleurs, contour, numéros** | l'aspect des diapos |
 | **Lien entre les diapos** | le trait qui les relie dans l'ordre |

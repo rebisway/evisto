@@ -1,0 +1,480 @@
+{
+	"format": 1,
+	"title": "The solar system",
+	"language": "en_US",
+	"layout": "spiral",
+	"columns": 0,
+	"spacing": 1.12,
+	"slide_shape": "disc",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#1C2130FF",
+	"title_color": "#EBEBF0FF",
+	"title_scale": 1,
+	"slide_border": 4,
+	"slide_border_color": "#3A4460FF",
+	"ring": 10,
+	"ring_color": "#FFFFFF30",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.6,
+	"highlight_frame": 0,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"highlight_zoom": 0,
+	"highlight_blur": 0,
+	"free_links": false,
+	"slide_numbers": true,
+	"background_image": "",
+	"background_mode": "fill",
+	"background_opacity": 1,
+	"transition": "fly",
+	"transition_duration": 0.7,
+	"opening": "none",
+	"opening_duration": 3,
+	"styles": [],
+	"slides": [
+		{
+			"title": "The Sun",
+			"notes": "Spiral layout: the first slide is in the middle, the next ones go around it. Each slide has its own scale, in its properties.",
+			"scale": 2,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 290, "y": 70, "w": 620, "h": 620},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#FFC84AFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**The Sun**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "1.39 million km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "A star: it holds 99.8% of the mass of the whole system.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Mercury",
+			"notes": "",
+			"scale": 0.65,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 390, "y": 170, "w": 420, "h": 420},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#A9A29BFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Mercury**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "4,879 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "The closest to the Sun, which it goes around in 88 days.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Venus",
+			"notes": "",
+			"scale": 0.85,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 390, "y": 170, "w": 420, "h": 420},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#E3B778FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Venus**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "12,104 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "The hottest planet: about 465 °C, day and night.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Earth",
+			"notes": "",
+			"scale": 0.85,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 390, "y": 170, "w": 420, "h": 420},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#4C8FE0FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Earth**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "12,756 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "The only place where life is known.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Mars",
+			"notes": "",
+			"scale": 0.7,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 390, "y": 170, "w": 420, "h": 420},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#D0623FFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Mars**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "6,792 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "Home of Olympus Mons, the tallest volcano of the solar system.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Jupiter",
+			"notes": "",
+			"scale": 1.7,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 340, "y": 120, "w": 520, "h": 520},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#D9A57CFF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Jupiter**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "142,984 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "Heavier than all the other planets together.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Saturn",
+			"notes": "",
+			"scale": 1.55,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 340, "y": 120, "w": 520, "h": 520},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#E6CF96FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Saturn**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "120,536 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "Its rings are made of ice and rock.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Uranus",
+			"notes": "Angle of the slide: 98 degrees, the tilt of the planet. The view turns with it.",
+			"angle": 98,
+			"scale": 1.15,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 360, "y": 140, "w": 480, "h": 480},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#8FDCE0FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Uranus**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "51,118 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "It spins lying on its side. So does its slide.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Neptune",
+			"notes": "",
+			"scale": 1.15,
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {"x": 360, "y": 140, "w": 480, "h": 480},
+					"focus": false,
+					"shape": "ellipse",
+					"fill": "#4468E0FF",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 0,
+					"radius": 0,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5
+				},
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 680, "w": 900, "h": 130},
+					"focus": false,
+					"markdown": "**Neptune**",
+					"font": "",
+					"size": 88,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 800, "w": 800, "h": 70},
+					"focus": false,
+					"markdown": "49,528 km across",
+					"font": "",
+					"size": 40,
+					"color": "#A9B4C8FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 260, "y": 885, "w": 680, "h": 140},
+					"markdown": "A year there lasts 165 of ours.",
+					"font": "",
+					"size": 36,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		}
+	]
+}

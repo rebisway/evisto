@@ -346,7 +346,7 @@ namespace ui
 	{
 		if (!_prefs.snap_guides || ImGui::GetIO().KeyCtrl)
 			return 0.0f;
-		float best = snap_pixels / std::max(_camera.scale(), 1e-6f), by = 0.0f;
+		float best = snap_pixels / std::max(slide_camera(_slide).scale(), 1e-6f), by = 0.0f;
 		for (const Box& t : snap_targets())
 			for (float line : { t.lo[axis], (t.lo[axis] + t.hi[axis]) * 0.5f, t.hi[axis] })
 				for (int i = 0; i < count; i++)
@@ -463,7 +463,8 @@ namespace ui
 		if (_slide < 0 || _slide >= (int)_layout.centers.size())
 			return;
 		// the widgets wholly inside, with the ones already selected
-		const ImVec2 o = _layout.slide_min(_slide), p = _camera.to_world(_grab_mouse), q = _camera.to_world(ImGui::GetIO().MousePos);
+		const view::Camera cam = slide_camera(_slide);
+		const ImVec2 o = _layout.slide_min(_slide), p = cam.to_world(_grab_mouse), q = cam.to_world(ImGui::GetIO().MousePos);
 		const Box m{ { std::min(p.x, q.x) - o.x, std::min(p.y, q.y) - o.y }, { std::max(p.x, q.x) - o.x, std::max(p.y, q.y) - o.y } };
 		std::vector<int> s = selection();
 		const auto& widgets = _presentation.slides[_slide].widgets;
@@ -486,7 +487,8 @@ namespace ui
 				const ImVec2 o = _layout.slide_min(_slide);
 				const ImVec2 a = g.axis == 0 ? ImVec2(o.x + g.at, o.y + g.from) : ImVec2(o.x + g.from, o.y + g.at);
 				const ImVec2 b = g.axis == 0 ? ImVec2(o.x + g.at, o.y + g.to) : ImVec2(o.x + g.to, o.y + g.at);
-				dl->AddLine(_camera.to_screen(a), _camera.to_screen(b), color, 1.0f);
+				const view::Camera cam = slide_camera(_slide);
+				dl->AddLine(cam.to_screen(a), cam.to_screen(b), color, 1.0f);
 			}
 		if (_grab == Marquee)
 		{
@@ -644,9 +646,9 @@ namespace ui
 				model::Widget* added = selected_widget();
 				if (added && _presentation.slides[_slide].widgets.size() > count)
 				{
-					const ImVec2 o = _layout.slide_min(_slide);
-					added->frame.x = _context_world.x - o.x - added->frame.w * 0.5f;
-					added->frame.y = _context_world.y - o.y - added->frame.h * 0.5f;
+					const ImVec2 o = _layout.slide_min(_slide), at = _layout.to_slide(_slide, _context_world);
+					added->frame.x = at.x - o.x - added->frame.w * 0.5f;
+					added->frame.y = at.y - o.y - added->frame.h * 0.5f;
 				}
 				ImGui::EndMenu();
 			}
@@ -795,7 +797,7 @@ namespace ui
 		float size = 0.0f;
 		if (!_editing || _presenting || !widget || is_locked(_slide, _widget) || _tool != Tool::None || edited_points() || !inline_text(*widget, &size))
 			return false;
-		if (size * _camera.scale() < min_edit_pixels)
+		if (size * slide_camera(_slide).scale() < min_edit_pixels)
 			go_to(_slide, _widget);
 		_in_place = true;
 		_inline_focus = 2;
@@ -818,8 +820,9 @@ namespace ui
 			return;
 		}
 		// over the widget, upright, inside the view and never too small to type in
-		const ImVec2 c = _camera.to_screen(_layout.widget_center(_slide, widget->frame)), vp = _camera.viewport_pos(), vs = _camera.viewport_size();
-		const float scale = _camera.scale(), px = std::clamp(size * scale, min_edit_pixels, 160.0f);
+		const view::Camera cam = slide_camera(_slide);
+		const ImVec2 c = cam.to_screen(_layout.widget_center(_slide, widget->frame)), vp = _camera.viewport_pos(), vs = _camera.viewport_size();
+		const float scale = cam.scale(), px = std::clamp(size * scale, min_edit_pixels, 160.0f);
 		const float ww = std::max(widget->frame.w * scale, px * 8.0f), wh = std::max(widget->frame.h * scale, px * 2.2f);
 		const ImVec2 a(std::max(c.x - ww * 0.5f, vp.x), std::max(c.y - wh * 0.5f, vp.y));
 		const ImVec2 b(std::min(c.x + ww * 0.5f, vp.x + vs.x), std::min(c.y + wh * 0.5f, vp.y + vs.y));

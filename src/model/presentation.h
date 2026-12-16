@@ -17,7 +17,8 @@ namespace model
 {
 	// Where the slides go: on a wheel around the title, along an S path, on a line, on a grid, where the author puts them, or
 	// in stars (each centre slide has the slides that follow it around it)
-	enum class LayoutKind { Wheel, Snake, Line, Grid, Free, Star };
+	enum class LayoutKind { Wheel, Snake, Line, Grid, Free, Star, Spiral, Tree };
+	static constexpr int layout_kinds = 8;
 	// What is drawn under the widgets of a slide; with None only the widgets are seen
 	enum class SlideShape { Disc, Square, None };
 	// How the background image covers the screen: stretched, filled (cropped, proportions kept), tiled, or centred at
@@ -26,12 +27,16 @@ namespace model
 
 	struct Slide
 	{
+		static constexpr float min_scale = 0.05f, max_scale = 20.0f;
 		std::string title;
 		std::string notes;							// speaker notes, shown on the presenter screen only
 		// centre in world units, used by the free layout once the slide was placed
 		float x = 0.0f, y = 0.0f;
 		bool placed = false;
 		bool center = false;						// star layout: the slides after this one, up to the next centre, go around it
+		int level = 1;								// tree layout: 1 under the first slide, 2 under the last slide of level 1 before it...
+		float angle = 0.0f;							// degrees, clockwise; the view turns with the slide
+		float scale = 1.0f;							// of the slide and of what it holds, whatever the layout
 		bool visible = true;						// false: skipped by the talk, where only a jump by a script shows it
 		bool locked = false;						// creation mode: neither it nor its widgets change
 		bool hidden = false;						// not saved: not shown now
@@ -83,6 +88,7 @@ namespace model
 		Highlight highlight;						// of the widgets that have none of their own
 		const Highlight& highlight_of(const Widget& w) const { return w.own_highlight ? w.highlight : highlight; }
 		bool slide_numbers = true;					// number of each slide at the bottom of it
+		bool tree_across = false;					// tree layout: grows to the right instead of down
 		bool loop = false;							// the talk starts again after its last step, and goes back before its first one
 		// Image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view; empty = the
 		// colour of the background only

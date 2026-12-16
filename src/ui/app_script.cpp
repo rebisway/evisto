@@ -34,8 +34,6 @@ namespace ui
 		const ImGuiStyle& style = ImGui::GetStyle();
 		const float base = ImGui::GetFontSize();
 		const ImVec2 vp = _camera.viewport_pos(), vs = _camera.viewport_size();
-		const float camera_degrees = _camera.angle() * 180.0f / 3.14159265f;
-		const float scale = _camera.scale();
 		// another widget highlighted: the controls fade with the rest
 		const model::Highlight* highlight = !_editing && _slide >= 0 && _slide < (int)_presentation.slides.size() && _widget >= 0
 			&& _widget < (int)_presentation.slides[_slide].widgets.size() ? &_presentation.highlight_of(*_presentation.slides[_slide].widgets[_widget]) : nullptr;
@@ -45,6 +43,8 @@ namespace ui
 		{
 			if (_presentation.slides[i].hidden)
 				continue;
+			const view::Camera cam = slide_camera(i);
+			const float camera_degrees = cam.angle() * 180.0f / 3.14159265f, scale = cam.scale();
 			const auto& widgets = _presentation.slides[i].widgets;
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
@@ -64,8 +64,8 @@ namespace ui
 				const ImVec2 size(w.frame.w * grown, w.frame.h * grown);
 				if (px < min_script_px || size.y < px * 1.5f)
 					continue;
-				ImVec2 c = _camera.to_screen(_layout.widget_center(i, w.frame));
-				const ImVec2 sc = _camera.to_screen(_layout.centers[i]);
+				ImVec2 c = cam.to_screen(_layout.widget_center(i, w.frame));
+				const ImVec2 sc = cam.to_screen(_layout.centers[i]);
 				c = ImVec2(sc.x + (c.x - sc.x) * shown, sc.y + (c.y - sc.y) * shown);
 				const ImVec2 lo(c.x - size.x * 0.5f, c.y - size.y * 0.5f), hi(lo.x + size.x, lo.y + size.y);
 				if (hi.x < vp.x || hi.y < vp.y || lo.x > vp.x + vs.x || lo.y > vp.y + vs.y)

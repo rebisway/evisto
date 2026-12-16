@@ -16,7 +16,7 @@ namespace ui
 	{
 		const ImVec2 world = _camera.to_world(screen);
 		const int slide = _layout.slide_at(world);
-		if (slide < 0 || _layout.diameter * _camera.scale() < (float)_prefs.slide_click_threshold)
+		if (slide < 0 || _layout.diameter * slide_camera(slide).scale() < (float)_prefs.slide_click_threshold)
 			return nullptr;
 		const int widget = _layout.widget_at(_presentation, slide, world);
 		if (widget < 0)

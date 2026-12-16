@@ -45,7 +45,7 @@ A presentation has settings and slides. A slide is a square of 1200 x 1200 units
 
 ## Settings (all optional)
 - title: shown over the whole talk. language: of the texts, "en_US", "fr"...
-- layout: wheel (default), snake (an S path), line (timeline), grid, free (each slide has x, y: its centre in the plane), star (slides gather around a centre slide, like a network: the first slide is a centre, any other with "center": true heads a new star with the slides that follow it; the centres are linked together; wheel_radius sets the radius). columns: slides per row of snake and grid, 0 = automatic. spacing: distance between slides, 1.25 = a quarter of a slide between them.
+- layout: wheel (default), snake (an S path), line (timeline), grid, free (each slide has x, y: its centre in the plane), star (slides gather around a centre slide, like a network: the first slide is a centre, any other with "center": true heads a new star with the slides that follow it; the centres are linked together; wheel_radius sets the radius), spiral (the first slide in the middle, the next ones around it), tree (the order of an outline: the first slide is the root, "level" of the others says under which one they go: 1 under the root, 2 under the last slide of level 1 before it...; "tree_across": true grows it to the right). columns: slides per row of snake and grid, 0 = automatic. spacing: distance between slides, 1.25 = a quarter of a slide between them.
 - slide_shape: disc (default), square, none. A disc hides its corners: keep what matters within 600 of the centre. Use square for dense slides, charts and dashboards.
 - slide_color, title_color, slide_border (width), slide_border_color, ring (width of the link between slides, 0 = none), ring_color.
 - transition: fly, fade, page, flip, zoom. transition_duration: seconds. transition_curve: [x1, y1, x2, y2], pace of the transitions as a CSS cubic-bezier. opening: none, auto, zoom_out, grow, spin, enter, appear, deal, follow, unfold, drop, gather, tour. opening_duration: seconds. loop: true to start again at the first slide after the last step.
@@ -54,7 +54,7 @@ A presentation has settings and slides. A slide is a square of 1200 x 1200 units
 
 ## Slide
 {"title": "...", "notes": "what to say, shown to the speaker only", "widgets": [...]}
-Optional: transition, visible (false = kept in reserve), x and y (layout free), center (layout star). The title is NOT drawn on the slide: add a text widget for it. In the talk, each widget is a step in the order of the list; put "focus": false on titles and decorations so that the arrows skip them.
+Optional: transition, visible (false = kept in reserve), x and y (layout free), center (layout star), level (layout tree), scale (2 = twice as large, with what it holds) and angle (degrees) of the slide in any layout: the view turns and zooms to show it upright, and the frames of its widgets do not change. The title is NOT drawn on the slide: add a text widget for it. In the talk, each widget is a step in the order of the list; put "focus": false on titles and decorations so that the arrows skip them.
 
 ## Widgets
 Common: "type", "frame": {"x","y","w","h"}. Optional: angle (degrees), transition, highlight (its own: {"dim","blur","zoom","shadow","frame","frame_color","glow","glow_color"}), focus, visible_if, tooltip, id (a number, for connectors), link ("url", "file" or "command") with target.

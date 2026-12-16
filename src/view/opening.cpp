@@ -35,6 +35,8 @@ namespace view
 		case model::LayoutKind::Grid: return Opening::Appear;
 		case model::LayoutKind::Free: return Opening::Deal;
 		case model::LayoutKind::Star: return Opening::Spin;
+		case model::LayoutKind::Spiral: return Opening::Spin;
+		case model::LayoutKind::Tree: return Opening::Appear;
 		}
 		return Opening::None;
 	}
@@ -114,7 +116,7 @@ namespace view
 
 	void open_layout(Opening opening, float t, Layout& l, const View& rest, const ImVec2& screen)
 	{
-		const ImVec2 middle = l.kind == model::LayoutKind::Wheel ? l.title_center : l.kind == model::LayoutKind::Star && !l.centers.empty() ? l.centers[0] : rest.center;
+		const ImVec2 middle = l.kind == model::LayoutKind::Wheel ? l.title_center : (l.kind == model::LayoutKind::Star || l.kind == model::LayoutKind::Spiral) && !l.centers.empty() ? l.centers[0] : rest.center;
 		switch (opening)
 		{
 		case Opening::Spin:
