@@ -7,8 +7,11 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
+#include "imgui_widgets.h"
+#include <algorithm>
 
 namespace platform = imgui_app::platform;
+namespace w = imgui_widgets;
 
 namespace ui
 {
@@ -28,13 +31,108 @@ namespace ui
 		return _presentation.slides[slide].widgets[widget].get();
 	}
 
+	// Path of a target, looked for beside the presentation, then in its folder, and the number of its slide (0 = none)
+	std::string App::linked_path(const std::string& target, int& slide) const
+	{
+		std::string name = target;
+		slide = 0;
+		const size_t mark = name.rfind('#');
+		if (mark != std::string::npos && mark + 1 < name.size() && name.find_first_not_of("0123456789", mark + 1) == std::string::npos)
+			slide = std::atoi(name.c_str() + mark + 1), name.resize(mark);
+		if ((name.size() > 1 && (name[0] == '/' || name[0] == '\\' || name[1] == ':')) || document().empty())
+			return name;
+		const std::string beside = platform::combine(platform::parent_path(document()), name);
+		const std::string inside = _presentation.path_of(name);
+		return can_open(beside) || !can_open(inside) ? beside : inside;
+	}
+
+	void App::follow(const std::string& target)
+	{
+		if (_recording_now || _playing || _movie)
+			return;											// a recording is the one of a single presentation
+		request(Pending::Follow, target);
+	}
+
+	void App::follow_now(const std::string& target)
+	{
+		int slide;
+		const std::string path = linked_path(target, slide);
+		const Caller here{ document(), _slide, _widget };
+		const bool editing = _editing;
+		_following = true;
+		const bool ok = open(path);
+		_following = false;
+		if (!ok)
+			return;
+		if (!here.path.empty())
+			_callers.push_back(here);
+		_editing = editing;
+		_arrive_slide = std::min(slide, (int)_presentation.slides.size()) - 1, _arrive_widget = -1;
+		_following_talk = true;
+	}
+
+	void App::come_back()
+	{
+		if (!_callers.empty() && !_recording_now && !_playing && !_movie)
+			request(Pending::Back);
+	}
+
+	void App::come_back_now()
+	{
+		if (_callers.empty())
+			return;
+		const Caller back = _callers.back();
+		const bool editing = _editing;
+		_following = true;
+		const bool ok = open(back.path);
+		_following = false;
+		if (!ok)
+			return;
+		_callers.pop_back();
+		_editing = editing;
+		_arrive_slide = std::min(back.slide, (int)_presentation.slides.size() - 1), _arrive_widget = back.widget;
+	}
+
+	bool App::opens_row(std::string& target)
+	{
+		bool changed = false;
+		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("...").x - ImGui::GetStyle().FramePadding.x * 2.0f - ImGui::GetStyle().ItemSpacing.x);
+		changed |= w::input("##opens", target, TR("LINK_PRESENTATION_HINT"));
+		ImGui::SameLine();
+		if (ImGui::Button("...##opens"))
+		{
+			const std::string file = ask_presentation();
+			if (!file.empty())
+			{
+				// the name alone when it is in the same folder: both can then be moved together
+				const std::string folder = document().empty() ? std::string() : platform::parent_path(document());
+				target = !folder.empty() && platform::parent_path(file) == folder ? platform::file_name(file) : file;
+				changed = true;
+			}
+		}
+		int slide;
+		if (!target.empty() && !can_open(linked_path(target, slide)))
+			ImGui::TextColored(ImVec4(0.95f, 0.5f, 0.4f, 1.0f), "%s", TR("LINK_PRESENTATION_MISSING"));
+		return changed;
+	}
+
 	bool App::activate(int slide, int widget)
 	{
+		if (slide >= 0 && slide < (int)_presentation.slides.size() && widget < 0 && !_presentation.slides[slide].opens.empty())
+		{
+			follow(_presentation.slides[slide].opens);
+			return true;
+		}
 		if (slide < 0 || slide >= (int)_presentation.slides.size() || widget < 0 || widget >= (int)_presentation.slides[slide].widgets.size())
 			return false;
 		const model::Widget& w = *_presentation.slides[slide].widgets[widget];
 		if (w.link == model::LinkKind::None || w.target.empty())
 			return false;
+		if (w.link == model::LinkKind::Presentation)
+		{
+			follow(w.target);								// nothing to confirm: its scripts ask for their own review
+			return true;
+		}
 		if (w.link != model::LinkKind::Url && !_links_trusted)
 		{
 			_confirm_slide = slide;
@@ -77,7 +175,15 @@ namespace ui
 		// tooltip of the widget under the mouse; with Alt held, a linked widget shows the hand
 		const ImGuiIO& io = ImGui::GetIO();
 		if (!io.WantCaptureMouse && _grab == 0 && !_pressed && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId))
-			if (const model::Widget* w = widget_under(io.MousePos, nullptr, nullptr))
+		{
+			const model::Widget* w = widget_under(io.MousePos, nullptr, nullptr);
+			const int slide = io.KeyAlt ? _layout.slide_at(_camera.to_world(io.MousePos)) : -1;
+			if (slide >= 0 && !_presentation.slides[slide].opens.empty() && (!w || w->link == model::LinkKind::None || w->target.empty()))
+			{
+				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+				ImGui::SetTooltip("Alt+%s : %s", TR("LINK_CLICK"), _presentation.slides[slide].opens.c_str());
+			}
+			else if (w)
 			{
 				const bool linked = w->link != model::LinkKind::None && !w->target.empty();
 				if (linked && io.KeyAlt)
@@ -92,6 +198,7 @@ namespace ui
 					ImGui::EndTooltip();
 				}
 			}
+		}
 
 		// confirmation of a file or a command
 		if (_open_confirm)

@@ -73,7 +73,9 @@ namespace ui
 				step(1);
 			if (ImGui::IsKeyPressed(ImGuiKey_Space))
 				jump_slide(ImGui::GetIO().KeyCtrl ? -1 : 1);
-			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_PageUp))
+			if (ImGui::GetIO().KeyAlt && ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false))
+				come_back();
+			else if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_PageUp))
 				step(-1);
 			if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_C, false))
 				overview(true);

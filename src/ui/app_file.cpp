@@ -121,11 +121,17 @@ namespace ui
 		return is_archive(path) ? platform::exists(path) : platform::exists(platform::combine(path, model::Presentation::file_name));
 	}
 
-	void App::ask_open()
+	std::string App::ask_presentation()
 	{
 		// presentation.json stands for its folder
 		const std::string filter = std::string("Evisto") + '\0' + "*" + extension + ";" + model::Presentation::file_name + '\0' + '\0';
 		const std::string file = platform::open_file_dialog(filter.c_str());
+		return platform::file_name(file) == model::Presentation::file_name ? platform::parent_path(file) : file;
+	}
+
+	void App::ask_open()
+	{
+		const std::string file = ask_presentation();
 		if (!file.empty())
 			request(Pending::Open, file);
 	}
@@ -167,6 +173,9 @@ namespace ui
 		_renderer.clear_drawings();
 		_fit_pending = true;
 		_slide = _widget = -1;
+		_arrive_slide = _arrive_widget = -1;
+		if (!_following)
+			_callers.clear();
 		_links_trusted = _trust_choice = false;
 		pyscript::forget_all();
 		pyscript::set_data(_presentation.script_data);

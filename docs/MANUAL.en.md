@@ -468,9 +468,12 @@ Give a widget an action and **Alt+click** it during the talk to:
 
 - open a web page;
 - open a file, for example a spreadsheet kept in the folder of the presentation;
-- run a command, such as the demo you are about to show.
+- run a command, such as the demo you are about to show;
+- open another presentation, in the same window.
 
 Evisto asks for confirmation before opening a file or running a command. A **tooltip** shows a short text when the mouse rests on the widget.
+
+**From one presentation to another.** A widget can open another presentation, and so can a whole slide: fill in **Leads to** in its properties. Keep the two files in the same folder and the name is enough: `details.evo`, or `details.evo#3` to arrive on its third slide. During the talk, **Alt+click** it or press **Enter** on that step. When the other presentation ends, the next step brings you back to the slide you left; **Alt+Left** does so at any time. You can build a menu this way, with one slide for each chapter, or keep a detailed version at hand for questions.
 
 ## 10. Spelling and grammar
 
@@ -554,7 +557,8 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | **+** / **-**, mouse wheel | zoom |
 | **Shift** + wheel or **+** / **-** | zoom faster, for large presentations; release Shift to come back to normal |
 | right-button drag | move the view |
-| **Alt+click** | follow a link |
+| **Alt+click**, **Enter** | follow the link of a widget or of a slide |
+| **Alt+Left** | back to the presentation you came from |
 | **F5** / **Shift+F5** | present from the start / from here |
 | **Escape** | leave the full screen |
 | **Ctrl+P** | presenter screen |

@@ -435,6 +435,8 @@ namespace ui
 				start_presenting(false);
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
+			if (!_callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_callers.back().path) + "###come_back").c_str(), "Alt+Left"))
+				come_back();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_RECORDER"), "Shift+F6", _show_recorder))
 				_show_recorder = !_show_recorder;
@@ -505,6 +507,17 @@ namespace ui
 		{
 			overview(false);
 			_fit_pending = false;
+			if (_arrive_slide >= 0)
+			{
+				const int count = (int)_presentation.slides[_arrive_slide].widgets.size();
+				_slide = _arrive_slide, _widget = _arrive_widget < count ? _arrive_widget : -1;
+				_overview_shown = false;
+				_camera.set(framing(_slide, _widget));
+				_arrive_slide = -1;
+			}
+			else if (_presenting && _following_talk)
+				begin_opening();
+			_following_talk = false;
 		}
 		refit(previous_size);
 		opening_layout();
@@ -611,7 +624,12 @@ namespace ui
 				_pressed = _dragged = false;
 			}
 		}
-		if (!io.WantCaptureKeyboard && !io.KeyCtrl)
+		if (!io.WantCaptureKeyboard && io.KeyAlt && !io.KeyCtrl)
+		{
+			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false))
+				come_back();
+		}
+		else if (!io.WantCaptureKeyboard && !io.KeyCtrl)
 		{
 			// not the keys a script of the slide uses
 			auto pressed = [](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && ImGui::IsKeyPressed(key, repeat); };
@@ -633,6 +651,9 @@ namespace ui
 				step(1);
 			if (pressed(ImGuiKey_Space))
 				jump_slide(1);
+			// the link of the current step, or the one of its slide
+			if (!_editing && !_overview_shown && (pressed(ImGuiKey_Enter, false) || pressed(ImGuiKey_KeypadEnter, false)) && !activate(_slide, _widget))
+				activate(_slide, -1);
 			if (pressed(ImGuiKey_LeftArrow) || pressed(ImGuiKey_PageUp))
 				step(-1);
 		}
@@ -657,6 +678,8 @@ namespace ui
 		// Alt+click (AltGr too) on a linked widget follows its link instead of framing it
 		int link_slide, link_widget;
 		if (ImGui::GetIO().KeyAlt && widget_under(screen, &link_slide, &link_widget) && activate(link_slide, link_widget))
+			return;
+		if (ImGui::GetIO().KeyAlt && activate(slide, -1))
 			return;
 		const bool large = _layout.diameter * slide_camera(slide).scale() >= (float)_prefs.slide_click_threshold;
 		int widget = large ? _layout.widget_at(_presentation, slide, world) : -1;
@@ -929,6 +952,8 @@ namespace ui
 		int slide, widget;
 		if (neighbour(dir, slide, widget))
 			go_to(slide, widget, dir);
+		else if (dir > 0 && !_editing)
+			come_back();										// the end of a presentation opened from another one
 	}
 
 	void App::jump_slide(int dir)
@@ -943,7 +968,7 @@ namespace ui
 			if (_presentation.loop && count > 0)
 				i = (i + count) % count;
 			if (i < 0 || i >= count)
-				return;
+				return dir > 0 && !_editing ? come_back() : void();
 			if (!_presentation.slides[i].hidden)
 				return go_to(i, -1, dir);
 		}
@@ -1345,6 +1370,8 @@ namespace ui
 		case Pending::New: new_presentation(); break;
 		case Pending::Template: new_from_template(_pending_folder); break;
 		case Pending::Open: open(_pending_folder); break;
+		case Pending::Follow: follow_now(_pending_folder); break;
+		case Pending::Back: come_back_now(); break;
 		case Pending::Quit:
 			_quit_confirmed = true;
 			glfwSetWindowShouldClose(_window.handle(), GLFW_TRUE);
@@ -1360,6 +1387,8 @@ namespace ui
 		camera_clear();
 		_presentation = model::Presentation();
 		_archive.clear();
+		_callers.clear();
+		_arrive_slide = _arrive_widget = -1;
 		_editing = true;
 		_textures.clear();
 		_renderer.clear_drawings();
@@ -1566,6 +1595,8 @@ namespace ui
 			_copy_picture = true;
 		else if (name == "copy_content" && selected_widget())
 			copy_content(*selected_widget());
+		else if (name == "back")
+			come_back();
 		else if (name == "new_table")
 			new_table();
 		else if (name == "drop" && !arg.empty())

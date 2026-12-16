@@ -67,7 +67,7 @@ namespace ui
 
 	private:
 		// What waits for the answer to "save the changes?"
-		enum class Pending { None, New, Template, Open, Quit };
+		enum class Pending { None, New, Template, Open, Follow, Back, Quit };
 
 		void shortcuts();
 		void menu_bar();
@@ -111,6 +111,18 @@ namespace ui
 		// Follows the link of a widget (a file or a command asks first); false when it has none
 		bool activate(int slide, int widget);
 		void run_link(const model::Widget& w);
+		// Another presentation reached from this one, then the way back, at the step that was left
+		struct Caller { std::string path; int slide, widget; };
+		std::vector<Caller> _callers;				// the last one is the one to come back to
+		bool _following_talk = false;				// its opening is to be played
+		bool _following = false;					// the presentation being opened is the next of the chain, or the previous one
+		int _arrive_slide = -1, _arrive_widget = -1;	// shown at once when the presentation opens
+		std::string linked_path(const std::string& target, int& slide) const;
+		void follow(const std::string& target);		// asks first about the unsaved changes
+		void follow_now(const std::string& target);
+		void come_back();
+		void come_back_now();
+		bool opens_row(std::string& target);		// choice of the presentation and of its slide, in a form
 		// Tooltip of the widget under the mouse, confirmation box
 		void links_ui();
 
@@ -358,6 +370,7 @@ namespace ui
 		bool save_as();
 		bool save_as_folder();
 		bool save_to(const std::string& path);			// a file when the name ends with .evo, else a folder
+		static std::string ask_presentation();		// path chosen by the user; empty when cancelled
 		void ask_open();
 		void ask_open_folder();
 		static bool can_open(const std::string& path);

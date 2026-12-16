@@ -28,7 +28,7 @@ namespace model
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
-	enum class LinkKind { None, Url, File, Command };
+	enum class LinkKind { None, Url, File, Command, Presentation };
 	const char* link_name(LinkKind kind);
 
 	// How the view reaches a step of the talk: the camera flies there, the new view fades in over the old one, or the
@@ -87,7 +87,7 @@ namespace model
 		Highlight highlight;
 		LinkKind link = LinkKind::None;
 		// Url: address; File: path, relative to the folder of the presentation or absolute; Command: command line,
-		// run in the folder of the presentation
+		// run in the folder of the presentation; Presentation: path of another one, with #3 at its end to start at its third slide
 		std::string target;
 		int id = 0;									// names the widget in its slide once a connector is attached to it; 0 = none
 		int group = 0;								// widgets of a slide with the same number are selected and moved together; 0 = none

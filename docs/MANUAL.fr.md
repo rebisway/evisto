@@ -468,9 +468,12 @@ Donnez une action à un widget ; pendant l'exposé, **Alt+clic** permet de :
 
 - ouvrir une page web ;
 - ouvrir un fichier, par exemple un tableur rangé dans le dossier de la présentation ;
-- lancer une commande, comme la démo que vous allez montrer.
+- lancer une commande, comme la démo que vous allez montrer ;
+- ouvrir une autre présentation, dans la même fenêtre.
 
 Evisto demande confirmation avant d'ouvrir un fichier ou de lancer une commande. Une **infobulle** affiche un court texte quand la souris s'arrête sur le widget.
+
+**D'une présentation à l'autre.** Un widget peut ouvrir une autre présentation, et une diapo entière aussi : remplissez **Mène à** dans ses propriétés. Si les deux fichiers sont dans le même dossier, le nom suffit : `details.evo`, ou `details.evo#3` pour arriver sur sa troisième diapo. Pendant l'exposé, faites **Alt+clic** dessus ou appuyez sur **Entrée** à cette étape. À la fin de l'autre présentation, l'étape suivante vous ramène à la diapo que vous aviez quittée ; **Alt+Gauche** le fait à tout moment. Vous pouvez ainsi construire un menu, avec une diapo par chapitre, ou garder une version détaillée sous la main pour les questions.
 
 ## 10. Orthographe et grammaire
 
@@ -554,7 +557,8 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | **+** / **-**, molette | zoomer |
 | **Maj** + molette ou **+** / **-** | zoomer plus vite, pour les grandes présentations ; relâchez Maj pour revenir à la normale |
 | glisser avec le bouton droit | déplacer la vue |
-| **Alt+clic** | suivre un lien |
+| **Alt+clic**, **Entrée** | suivre le lien d'un widget ou d'une diapo |
+| **Alt+Gauche** | revenir à la présentation d'où l'on vient |
 | **F5** / **Maj+F5** | présenter depuis le début / d'ici |
 | **Échap** | quitter le plein écran |
 | **Ctrl+P** | écran présentateur |

@@ -19,7 +19,7 @@ namespace model
 	{
 		Slide copy;
 		copy.title = title;
-		copy.notes = notes;
+		copy.notes = notes, copy.opens = opens;
 		copy.x = x, copy.y = y, copy.placed = placed, copy.center = center;
 		copy.level = level, copy.angle = angle, copy.scale = scale;
 		copy.transition = transition;
@@ -220,6 +220,7 @@ namespace model
 		Slide slide;
 		slide.title = s.str("title");
 		slide.notes = s.str("notes");
+		slide.opens = s.str("opens");
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
 		slide.visible = s.flag("visible", true);
 		slide.locked = s.flag("locked", false);
@@ -249,6 +250,8 @@ namespace model
 			slide.set("locked", true);
 		if (center)
 			slide.set("center", true);
+		if (!opens.empty())
+			slide.set("opens", opens);
 		if (level != 1)
 			slide.set("level", level);
 		if (angle != 0.0f)

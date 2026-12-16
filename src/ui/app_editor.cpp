@@ -747,6 +747,10 @@ namespace ui
 		w::row(TR("PROP_TRANSITION"));
 		if (transition_combo("##transition", slide.transition, true))
 			touch();
+		w::row(TR("PROP_OPENS"));
+		ImGui::SetItemTooltip("%s", TR("PROP_OPENS_TIP"));
+		if (opens_row(slide.opens))
+			touch();
 		w::row(TR("PROP_NOTES"));
 		const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ImGui::GetTextLineHeight() * 8.0f);
 		if (_slide_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
@@ -1126,8 +1130,8 @@ namespace ui
 			ImGui::Spacing();
 			w::row(TR("PROP_LINK"));
 			int kind = (int)widget->link;
-			static const char* const link_keys[] = { "LINK_NONE", "LINK_URL", "LINK_FILE", "LINK_COMMAND" };
-			if (w::combo("##link", 4, [](int i) { return TR(link_keys[i]); }, kind))
+			static const char* const link_keys[] = { "LINK_NONE", "LINK_URL", "LINK_FILE", "LINK_COMMAND", "LINK_PRESENTATION" };
+			if (w::combo("##link", 5, [](int i) { return TR(link_keys[i]); }, kind))
 			{
 				widget->link = (model::LinkKind)kind;
 				touch();
@@ -1136,7 +1140,12 @@ namespace ui
 			{
 				w::row(TR("PROP_TARGET"));
 				const char* hint = widget->link == model::LinkKind::Url ? "https://..." : widget->link == model::LinkKind::File ? TR("LINK_FILE_HINT") : TR("LINK_COMMAND_HINT");
-				if (widget->link == model::LinkKind::File)
+				if (widget->link == model::LinkKind::Presentation)
+				{
+					if (opens_row(widget->target))
+						touch();
+				}
+				else if (widget->link == model::LinkKind::File)
 				{
 					ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 					if (w::input("##target", widget->target, hint))

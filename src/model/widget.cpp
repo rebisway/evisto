@@ -55,7 +55,7 @@ namespace model
 		return nullptr;
 	}
 
-	static const char* link_names[] = { "none", "url", "file", "command" };
+	static const char* link_names[] = { "none", "url", "file", "command", "presentation" };
 	static const char* transition_names[] = { "default", "fly", "fade", "page", "flip", "zoom" };
 
 	const char* transition_name(Transition t)

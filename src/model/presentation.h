@@ -34,6 +34,7 @@ namespace model
 		float x = 0.0f, y = 0.0f;
 		bool placed = false;
 		bool center = false;						// star layout: the slides after this one, up to the next centre, go around it
+		std::string opens;							// another presentation the slide leads to, as the target of a widget; empty = none
 		int level = 1;								// tree layout: 1 under the first slide, 2 under the last slide of level 1 before it...
 		float angle = 0.0f;							// degrees, clockwise; the view turns with the slide
 		float scale = 1.0f;							// of the slide and of what it holds, whatever the layout
