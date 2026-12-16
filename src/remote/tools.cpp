@@ -45,7 +45,7 @@ A presentation has settings and slides. A slide is a square of 1200 x 1200 units
 
 ## Settings (all optional)
 - title: shown over the whole talk. language: of the texts, "en_US", "fr"...
-- layout: wheel (default), snake (an S path), line (timeline), grid, free (each slide has x, y: its centre in the plane). columns: slides per row of snake and grid, 0 = automatic. spacing: distance between slides, 1.25 = a quarter of a slide between them.
+- layout: wheel (default), snake (an S path), line (timeline), grid, free (each slide has x, y: its centre in the plane), star (slides gather around a centre slide, like a network: the first slide is a centre, any other with "center": true heads a new star with the slides that follow it; the centres are linked together; wheel_radius sets the radius). columns: slides per row of snake and grid, 0 = automatic. spacing: distance between slides, 1.25 = a quarter of a slide between them.
 - slide_shape: disc (default), square, none. A disc hides its corners: keep what matters within 600 of the centre. Use square for dense slides, charts and dashboards.
 - slide_color, title_color, slide_border (width), slide_border_color, ring (width of the link between slides, 0 = none), ring_color.
 - transition: fly, fade, page. opening: none, auto, zoom_out, grow, spin, enter, appear, deal, follow, unfold, drop, gather, tour. opening_duration: seconds.
@@ -53,7 +53,7 @@ A presentation has settings and slides. A slide is a square of 1200 x 1200 units
 
 ## Slide
 {"title": "...", "notes": "what to say, shown to the speaker only", "widgets": [...]}
-Optional: transition, visible (false = kept in reserve), x and y (layout free). The title is NOT drawn on the slide: add a text widget for it. In the talk, each widget is a step in the order of the list; put "focus": false on titles and decorations so that the arrows skip them.
+Optional: transition, visible (false = kept in reserve), x and y (layout free), center (layout star). The title is NOT drawn on the slide: add a text widget for it. In the talk, each widget is a step in the order of the list; put "focus": false on titles and decorations so that the arrows skip them.
 
 ## Widgets
 Common: "type", "frame": {"x","y","w","h"}. Optional: angle (degrees), transition, focus, visible_if, tooltip, id (a number, for connectors), link ("url", "file" or "command") with target.

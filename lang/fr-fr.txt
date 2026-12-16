@@ -716,3 +716,6 @@ MSG_EXPORTING_PNG=Export PNG : image %d sur %d
 MSG_EXPORTED_PNG=%d images écrites dans %s
 MSG_EXPORT_FAILED_PNG=Export PNG impossible : %s
 PREF_PNG_WIDTH=Largeur des images exportées
+LAYOUT_STAR=Étoiles
+PROP_CENTER=Centre
+PROP_CENTER_TIP=Les diapos qui suivent, jusqu'au prochain centre, se placent autour de celle-ci

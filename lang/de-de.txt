@@ -716,3 +716,6 @@ MSG_EXPORTING_PNG=PNG-Export: Bild %d von %d
 MSG_EXPORTED_PNG=%d Bilder geschrieben nach %s
 MSG_EXPORT_FAILED_PNG=PNG-Export fehlgeschlagen: %s
 PREF_PNG_WIDTH=Breite der exportierten Bilder
+LAYOUT_STAR=Sterne
+PROP_CENTER=Zentrum
+PROP_CENTER_TIP=Die folgenden Folien bis zum nächsten Zentrum werden um diese herum angeordnet

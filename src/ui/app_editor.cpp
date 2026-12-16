@@ -334,6 +334,14 @@ namespace ui
 			w::row(TR("PROP_NOTES"));
 			if (_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 6.0f), &_checker, false))
 				touch();
+			if (_presentation.layout == model::LayoutKind::Star)
+			{
+				w::row(TR("PROP_CENTER"));
+				if (ImGui::Checkbox("##slide_center", &slide.center))
+					touch();
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
+			}
 			w::row(TR("PROP_TRANSITION"));
 			if (transition_combo("##slide_transition", slide.transition, true))
 				touch();
@@ -649,6 +657,14 @@ namespace ui
 			if (number("##x", slide.x, 1.0f, -1e6, 1e6)) touch();
 			w::row("Y");
 			if (number("##y", slide.y, 1.0f, -1e6, 1e6)) touch();
+		}
+		if (_presentation.layout == model::LayoutKind::Star)
+		{
+			w::row(TR("PROP_CENTER"));
+			if (ImGui::Checkbox("##center", &slide.center))
+				touch();
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
 		}
 		w::row(TR("PROP_TRANSITION"));
 		if (transition_combo("##transition", slide.transition, true))

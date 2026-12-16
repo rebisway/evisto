@@ -10,7 +10,7 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 
 ## Present
 
-- **Choose the shape of your talk**: a wheel, a timeline, a winding path, a grid, or papers scattered on a table.
+- **Choose the shape of your talk**: a wheel, a timeline, a winding path, a grid, stars joined like a network, or papers scattered on a table.
 - **Move with ease**: smooth flights, cross-fades or sliding pages, and text that stays sharp however far you zoom.
 - **Keep your notes to yourself**: the presenter screen shows the time, the next step and your notes.
 - **Make an entrance**: the wheel spins and slows down, the timeline glides in, the papers are dealt on the table.
@@ -90,6 +90,7 @@ All of them are in the **Help > Examples** menu.
 | --- | --- |
 | [`welcome`](samples/welcome) | a guided tour of Evisto |
 | [`timeline`](samples/timeline) | a short history of computing, along a line |
+| [`network`](samples/network) | four stars joined by their centres |
 | [`roadmap`](samples/roadmap) | the steps of a product, with a live budget |
 | [`cheatsheet`](samples/cheatsheet) | Python in nine cards |
 | [`trip`](samples/trip) | a trip planned on a table: map, itinerary, budget, checklist |

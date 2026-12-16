@@ -716,3 +716,6 @@ MSG_EXPORTING_PNG=Exportação PNG: imagem %d de %d
 MSG_EXPORTED_PNG=%d imagens gravadas em %s
 MSG_EXPORT_FAILED_PNG=Falha na exportação PNG: %s
 PREF_PNG_WIDTH=Largura das imagens exportadas
+LAYOUT_STAR=Estrelas
+PROP_CENTER=Centro
+PROP_CENTER_TIP=Os slides seguintes, até o próximo centro, ficam ao redor deste

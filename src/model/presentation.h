@@ -14,8 +14,9 @@
 
 namespace model
 {
-	// Where the slides go: on a wheel around the title, along an S path, on a line, on a grid, or where the author puts them
-	enum class LayoutKind { Wheel, Snake, Line, Grid, Free };
+	// Where the slides go: on a wheel around the title, along an S path, on a line, on a grid, where the author puts them, or
+	// in stars (each centre slide has the slides that follow it around it)
+	enum class LayoutKind { Wheel, Snake, Line, Grid, Free, Star };
 	// What is drawn under the widgets of a slide; with None only the widgets are seen
 	enum class SlideShape { Disc, Square, None };
 	// How the background image covers the screen: stretched, filled (cropped, proportions kept), tiled, or centred at
@@ -29,6 +30,7 @@ namespace model
 		// centre in world units, used by the free layout once the slide was placed
 		float x = 0.0f, y = 0.0f;
 		bool placed = false;
+		bool center = false;						// star layout: the slides after this one, up to the next centre, go around it
 		bool visible = true;						// false: skipped by the talk, where only a jump by a script shows it
 		bool locked = false;						// creation mode: neither it nor its widgets change
 		bool hidden = false;						// not saved: not shown now

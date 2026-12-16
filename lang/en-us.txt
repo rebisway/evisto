@@ -716,3 +716,6 @@ MSG_EXPORTING_PNG=PNG export: image %d of %d
 MSG_EXPORTED_PNG=%d images written to %s
 MSG_EXPORT_FAILED_PNG=PNG export failed: %s
 PREF_PNG_WIDTH=Width of exported images
+LAYOUT_STAR=Stars
+PROP_CENTER=Centre
+PROP_CENTER_TIP=The slides that follow, up to the next centre, are placed around this one

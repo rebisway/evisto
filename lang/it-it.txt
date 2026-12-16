@@ -716,3 +716,6 @@ MSG_EXPORTING_PNG=Esportazione PNG: immagine %d di %d
 MSG_EXPORTED_PNG=%d immagini scritte in %s
 MSG_EXPORT_FAILED_PNG=Esportazione PNG non riuscita: %s
 PREF_PNG_WIDTH=Larghezza delle immagini esportate
+LAYOUT_STAR=Stelle
+PROP_CENTER=Centro
+PROP_CENTER_TIP=Le diapositive seguenti, fino al prossimo centro, si dispongono attorno a questa

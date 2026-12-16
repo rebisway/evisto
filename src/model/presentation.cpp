@@ -20,7 +20,7 @@ namespace model
 		Slide copy;
 		copy.title = title;
 		copy.notes = notes;
-		copy.x = x, copy.y = y, copy.placed = placed;
+		copy.x = x, copy.y = y, copy.placed = placed, copy.center = center;
 		copy.transition = transition;
 		copy.visible = visible, copy.locked = locked;
 		for (const auto& w : widgets)
@@ -28,7 +28,7 @@ namespace model
 		return copy;
 	}
 
-	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free" };
+	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free", "star" };
 	static const char* const shape_names[] = { "disc", "square", "none" };
 	static const char* const background_mode_names[] = { "stretch", "fill", "tile", "center" };
 
@@ -216,6 +216,7 @@ namespace model
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
 		slide.visible = s.flag("visible", true);
 		slide.locked = s.flag("locked", false);
+		slide.center = s.flag("center", false);
 		slide.placed = s.get("x").type == json::Value::Number && s.get("y").type == json::Value::Number;
 		slide.x = (float)s.num("x", 0.0), slide.y = (float)s.num("y", 0.0);
 		for (const json::Value& w : s.get("widgets").items)
@@ -236,6 +237,8 @@ namespace model
 			slide.set("visible", false);
 		if (locked)
 			slide.set("locked", true);
+		if (center)
+			slide.set("center", true);
 		if (transition != Transition::Default)
 			slide.set("transition", transition_name(transition));
 		slide.set("widgets", std::move(list));

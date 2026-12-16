@@ -35,6 +35,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | Example | What you will find |
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
+| `network` | the star layout: four centres, each with its slides around it |
 | `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
 | `data` | tables and charts made from CSV files |
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
@@ -161,11 +162,15 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 
 ![Timeline, roadmap, cheat sheet and free layout](images/layouts.png)
 
+**Stars.** With this layout the first slide is a centre, and the slides that follow it go around it, joined to it by a line. Tick **Centre** on a slide to start another star: the slides after it, up to the next centre, gather around it, and the centres are joined to one another, like a network. The stars never overlap and no line crosses a slide. The distance from a centre to its slides is the radius of the wheel setting. The order of the talk stays the order of the slides.
+
+![Four stars joined by their centres](images/network.png)
+
 | Setting | What it does |
 |---|---|
 | **Title** | appears in the middle of the wheel and in the title bar |
 | **Language of the texts** | used by the spelling and grammar checkers |
-| **Layout** | a wheel, an S-shaped path, a line, a grid, or free placement with the mouse |
+| **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, or stars |
 | **Shape of the slides** | discs, squares, or none: the widgets then lie like papers on a table |
 | **Colours, outline, numbers** | the look of the slides |
 | **Link between the slides** | the line that joins them in order |

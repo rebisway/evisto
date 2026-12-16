@@ -10,7 +10,7 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 
 ## Présenter
 
-- **Donnez une forme à votre exposé** : une roue, une frise, un chemin sinueux, une grille, ou des papiers éparpillés sur une table.
+- **Donnez une forme à votre exposé** : une roue, une frise, un chemin sinueux, une grille, des étoiles reliées comme un réseau, ou des papiers éparpillés sur une table.
 - **Déplacez-vous en douceur** : vols de caméra, fondus enchaînés ou pages qui glissent, avec un texte net quel que soit le zoom.
 - **Gardez vos notes pour vous** : l'écran présentateur affiche le temps, la prochaine étape et vos notes.
 - **Soignez l'entrée** : la roue tourne et ralentit, la frise arrive en glissant, les papiers se distribuent sur la table.
@@ -90,6 +90,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais.
 | --- | --- |
 | [`welcome`](samples/welcome) | une visite guidée d'Evisto |
 | [`timeline`](samples/timeline) | une brève histoire de l'informatique, sur une frise |
+| [`network`](samples/network) | quatre étoiles reliées par leurs centres |
 | [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
 | [`cheatsheet`](samples/cheatsheet) | Python en neuf fiches |
 | [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |

@@ -1,0 +1,699 @@
+{
+	"format": 1,
+	"title": "A network of ideas",
+	"language": "en_US",
+	"layout": "star",
+	"columns": 0,
+	"spacing": 1.15,
+	"slide_shape": "disc",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#23262EFF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 6,
+	"slide_border_color": "#3A4050FF",
+	"ring": 30,
+	"ring_color": "#5AA0FF60",
+	"highlight_dim": 0.5,
+	"highlight_shadow": 0.6,
+	"highlight_frame": 6,
+	"highlight_frame_color": "#5AA0FFFF",
+	"highlight_glow": 0,
+	"highlight_glow_color": "#FFC84AFF",
+	"slide_numbers": true,
+	"transition": "fly",
+	"transition_duration": 0.7,
+	"opening": "auto",
+	"opening_duration": 3,
+	"slides": [
+		{
+			"title": "Create",
+			"center": true,
+			"notes": "A centre of the star layout: the slides that follow it, up to the next centre, are placed around it.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 330,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Create",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 96,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 600,
+						"w": 800,
+						"h": 260
+					},
+					"markdown": "Four hubs, each with its own satellites: a network of ideas.",
+					"font": "",
+					"size": 44,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Slides on a canvas",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Slides on a canvas",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Create star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Text and images",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Text and images",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Create star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Shapes and drawings",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Shapes and drawings",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Create star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Charts from CSV",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Charts from CSV",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Create star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Present",
+			"center": true,
+			"notes": "A centre of the star layout: the slides that follow it, up to the next centre, are placed around it.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 330,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Present",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 96,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 600,
+						"w": 800,
+						"h": 260
+					},
+					"markdown": "Walk from one hub to the next with the arrows.",
+					"font": "",
+					"size": 44,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Zoom between slides",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Zoom between slides",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Present star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Highlight a widget",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Highlight a widget",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Present star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Presenter screen",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Presenter screen",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Present star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Recorder",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Recorder",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Present star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Share",
+			"center": true,
+			"notes": "A centre of the star layout: the slides that follow it, up to the next centre, are placed around it.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 330,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Share",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 96,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 600,
+						"w": 800,
+						"h": 260
+					},
+					"markdown": "One file carries everything.",
+					"font": "",
+					"size": 44,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "A .evo file",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "A .evo file",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Share star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "PDF",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "PDF",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Share star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "PNG images",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "PNG images",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Share star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Automate",
+			"center": true,
+			"notes": "A centre of the star layout: the slides that follow it, up to the next centre, are placed around it.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 330,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Automate",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 96,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 600,
+						"w": 800,
+						"h": 260
+					},
+					"markdown": "Python lives in the slides.",
+					"font": "",
+					"size": 44,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Scripts",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Scripts",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Automate star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Live data",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Live data",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Automate star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Assistants (MCP)",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Assistants (MCP)",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Automate star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Forms",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 150,
+						"y": 400,
+						"w": 900,
+						"h": 200
+					},
+					"focus": false,
+					"markdown": "Forms",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 72,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 680,
+						"w": 800,
+						"h": 200
+					},
+					"markdown": "Part of the Automate star.",
+					"font": "",
+					"size": 40,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		}
+	]
+}

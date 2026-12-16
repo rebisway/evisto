@@ -41,6 +41,166 @@ namespace view
 		links.push_back(s);
 	}
 
+	// Star layout. The first slide and every slide marked as a centre head a star: the slides that follow it, up to the next
+	// centre, go around it on a circle. The centres are linked in a chain, and each is placed away from the ones before it,
+	// at a direction that wanders from one to the next so the whole looks like a network rather than a grid. The slides of a
+	// star keep clear of the directions of the links of their centre, so no link crosses a slide.
+	static void place_stars(const model::Presentation& p, Layout& l, float gap, float cut_len)
+	{
+		const int n = (int)p.slides.size();
+		const float d = p.slide_diameter, tau = 2.0f * pi;
+		std::vector<int> hubs;							// slide index of each centre
+		std::vector<std::vector<int>> arms;				// slides around each one
+		for (int i = 0; i < n; i++)
+		{
+			if (i == 0 || p.slides[i].center)
+			{
+				hubs.push_back(i);
+				arms.emplace_back();
+			}
+			else
+				arms.back().push_back(i);
+		}
+		const int stars = (int)hubs.size();
+		l.centers.assign(n, ImVec2(0.0f, 0.0f));
+		if (n == 0)
+			return;
+
+		// half-width of the angle kept free around a link: a slide and its margin seen from the centre at radius r
+		auto clearance = [&](float r) { return std::asin(std::min(1.0f, d * 0.65f / r)); };
+		// radius of each star, from the number of its slides and the links that cut its circle
+		std::vector<float> radius(stars), extent(stars);
+		for (int k = 0; k < stars; k++)
+		{
+			const int m = (int)arms[k].size(), links = stars == 1 ? 0 : (k == 0 || k == stars - 1 ? 1 : 2);
+			float r = p.wheel_radius;
+			if (r <= 0.0f)
+			{
+				r = std::max(d * 1.3f, gap);
+				for (int pass = 0; pass < 6 && m > 0; pass++)
+				{
+					const float free_angle = std::max(tau - links * 2.0f * clearance(r), 0.8f);
+					const float step = std::min(free_angle / m, pi);
+					r = std::max(d * 1.3f, m >= 2 ? gap / (2.0f * std::sin(step * 0.5f)) : gap);
+				}
+			}
+			radius[k] = m > 0 ? r : 0.0f;
+			extent[k] = radius[k] + d * 0.5f;
+		}
+
+		// centres: each one in a direction near the last one, farther when it would touch a star or a link
+		std::vector<ImVec2> pos(stars, ImVec2(0.0f, 0.0f));
+		std::vector<float> heading(stars, 0.0f);
+		float direction = -0.35f * pi;
+		const float margin = d * 0.3f;
+		for (int k = 1; k < stars; k++)
+		{
+			// the same turns for the same presentation: no random number
+			const float wander = 0.55f + 0.7f * (0.5f + 0.5f * std::sin(k * 2.399f));
+			const float base = direction + (k % 2 == 1 ? 1.0f : -1.0f) * wander;
+			float best_angle = base, best_dist = extent[k - 1] + extent[k] + margin;
+			bool found = false;
+			for (int ring = 0; ring < 8 && !found; ring++)
+			{
+				const float dist = (extent[k - 1] + extent[k] + margin) * (1.0f + 0.2f * ring);
+				for (int attempt = 0; attempt < 13 && !found; attempt++)
+				{
+					const float turn = ((attempt + 1) / 2) * 0.35f * (attempt % 2 == 1 ? 1.0f : -1.0f);
+					const float angle = base + turn;
+					const ImVec2 c(pos[k - 1].x + dist * std::cos(angle), pos[k - 1].y + dist * std::sin(angle));
+					bool ok = true;
+					for (int j = 0; j < k && ok; j++)
+					{
+						if (j != k - 1)
+							ok = std::hypot(c.x - pos[j].x, c.y - pos[j].y) >= extent[k] + extent[j] + margin;
+						if (j < k - 1 && ok)
+						{
+							// the link from the last star to this one passes clear of the star j
+							const ImVec2 a = pos[k - 1];
+							const float ux = c.x - a.x, uy = c.y - a.y, vx = pos[j].x - a.x, vy = pos[j].y - a.y;
+							const float t = std::clamp((vx * ux + vy * uy) / (ux * ux + uy * uy), 0.0f, 1.0f);
+							ok = std::hypot(vx - ux * t, vy - uy * t) >= extent[j] + margin;
+						}
+					}
+					if (ok)
+						found = true, best_angle = angle, best_dist = dist;
+				}
+			}
+			pos[k] = ImVec2(pos[k - 1].x + best_dist * std::cos(best_angle), pos[k - 1].y + best_dist * std::sin(best_angle));
+			direction = best_angle;
+		}
+
+		// slides around each centre, in the free arcs between the directions of its links
+		for (int k = 0; k < stars; k++)
+		{
+			l.centers[hubs[k]] = pos[k];
+			const int m = (int)arms[k].size();
+			if (m == 0)
+				continue;
+			std::vector<float> blocked;					// directions of the links
+			if (k > 0)
+				blocked.push_back(std::atan2(pos[k - 1].y - pos[k].y, pos[k - 1].x - pos[k].x));
+			if (k + 1 < stars)
+				blocked.push_back(std::atan2(pos[k + 1].y - pos[k].y, pos[k + 1].x - pos[k].x));
+			const float half = clearance(radius[k]);
+			// angles are measured from the start of the first blocked interval; the arcs left are the free ones
+			std::vector<std::pair<float, float>> free_arcs;
+			float origin = -pi * 0.5f;					// without link: from the top, clockwise
+			if (blocked.empty())
+				free_arcs.push_back({ 0.0f, tau });
+			else
+			{
+				std::vector<std::pair<float, float>> cuts;
+				origin = *std::min_element(blocked.begin(), blocked.end()) - half;
+				for (float a : blocked)
+				{
+					float s = std::fmod(a - half - origin + 2.0f * tau, tau);
+					cuts.push_back({ s, std::min(s + 2.0f * half, tau) });
+				}
+				std::sort(cuts.begin(), cuts.end());
+				float cursor = 0.0f;
+				for (const auto& c : cuts)
+				{
+					if (c.first > cursor)
+						free_arcs.push_back({ cursor, c.first });
+					cursor = std::max(cursor, c.second);
+				}
+				if (cursor < tau)
+					free_arcs.push_back({ cursor, tau });
+				// the first blocked interval starts at 0: the arcs begin right after it
+			}
+			float total = 0.0f;
+			for (const auto& a : free_arcs)
+				total += a.second - a.first;
+			total = std::max(total, 0.01f);
+			for (int j = 0; j < m; j++)
+			{
+				float along = (j + 0.5f) * total / m, u = 0.0f;
+				for (const auto& a : free_arcs)
+				{
+					const float len = a.second - a.first;
+					if (along <= len || &a == &free_arcs.back())
+					{
+						u = a.first + std::min(along, len);
+						break;
+					}
+					along -= len;
+				}
+				const float angle = origin + u;
+				l.centers[arms[k][j]] = ImVec2(pos[k].x + radius[k] * std::cos(angle), pos[k].y + radius[k] * std::sin(angle));
+			}
+		}
+
+		// links: from a centre to each of its slides, and from a centre to the next centre
+		for (int k = 0; k < stars; k++)
+		{
+			for (int i : arms[k])
+				add_segment(l.links, l.centers[hubs[k]], l.centers[i], cut_len);
+			if (k + 1 < stars)
+				add_segment(l.links, l.centers[hubs[k]], l.centers[hubs[k + 1]], cut_len);
+		}
+	}
+
 	// Places the slides, the links between them and the title, in the units of the presentation
 	Layout Layout::compute(const model::Presentation& p)
 	{
@@ -115,6 +275,9 @@ namespace view
 			}
 			break;
 		}
+		case LayoutKind::Star:
+			place_stars(p, l, gap, cut_len);
+			break;
 		case LayoutKind::Free:
 		{
 			// a slide not placed yet goes to the right of the previous one

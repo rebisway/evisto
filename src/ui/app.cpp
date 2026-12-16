@@ -975,7 +975,7 @@ namespace ui
 			if (w::combo("##language", languages, _presentation.language))
 				touch();
 			w::row(TR("PROP_LAYOUT"));
-			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE") };
+			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR") };
 			int layout = (int)_presentation.layout;
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##layout", &layout, layouts, IM_ARRAYSIZE(layouts)))
@@ -1004,7 +1004,7 @@ namespace ui
 			w::row(TR("PROP_SLIDE_DIAMETER"));
 			if (w::number("##diameter", diameter, 1.0f, 100.0, 10000.0, "%.0f"))
 				_presentation.slide_diameter = (float)diameter, touch();
-			if (kind == model::LayoutKind::Wheel)
+			if (kind == model::LayoutKind::Wheel || kind == model::LayoutKind::Star)
 			{
 				double radius = _presentation.wheel_radius;
 				w::row(TR("PROP_WHEEL_RADIUS"));
@@ -1454,7 +1454,7 @@ namespace ui
 			_open_about = true;
 		else if (name == "layout" && !arg.empty())
 		{
-			for (int k = 0; k <= (int)model::LayoutKind::Free; k++)
+			for (int k = 0; k <= (int)model::LayoutKind::Star; k++)
 				if (arg == model::Presentation::layout_name((model::LayoutKind)k))
 					set_layout((model::LayoutKind)k);
 		}
