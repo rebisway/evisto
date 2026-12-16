@@ -52,7 +52,7 @@ namespace ui
 		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
 		// | layout wheel|snake|line|grid|free | shape disc|square|none | columns N
 		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW] (veil, shadow, glow 0..1, frame width)
-		// | transition fly|fade|page [SECONDS] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide)
+		// | transition fly|fade|page [SECONDS] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide) | exportpng FOLDER [slides] [WIDTH]
 		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
 		// | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
@@ -641,6 +641,10 @@ namespace ui
 		std::shared_ptr<Export> _export;			// shared: the type is complete in app_export.cpp only
 		// Asks where to write when `path` is empty; `slides_only`: a page per slide instead of a page per step
 		void export_pdf(const std::string& path, bool slides_only);
+		// One PNG image per step or slide, and one of the whole layout, in `folder` (asked when empty), `width` pixels wide
+		// (0 = the preference)
+		void export_png(const std::string& folder, bool slides_only, int width = 0);
+		void queue_steps(bool slides_only);
 		void export_step();
 		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when OpenGL cannot
 		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);

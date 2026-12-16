@@ -367,6 +367,8 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 **A PDF.** **File > Export as PDF** gives you one page per step, as the audience sees it, or one page per slide.
 
+**PNG images.** **File > Export as PNG images** asks for a folder and writes one image per step, or per slide, plus one of the whole layout. The files are numbered in the order of the talk (`001-overview.png`, `002-slide-1.png`...). The width of the images (1280 to 7680 pixels, always 16:9) is set in the preferences.
+
 **Copy and paste.** Copy widgets or whole slides from one window of Evisto and paste them into another. Their images follow.
 
 ## 13. Themes and preferences

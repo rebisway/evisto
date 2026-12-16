@@ -28,6 +28,7 @@ namespace ui
 		zoom_step = std::clamp(root.num("zoom_step", zoom_step), 1.01, 3.0);
 		slide_click_threshold = std::clamp(root.num("slide_click_threshold", slide_click_threshold), 0.0, 10000.0);
 		frame_margin = std::clamp(root.num("frame_margin", frame_margin), 0.0, 0.4);
+		png_width = (int)std::clamp(root.num("png_width", png_width), 320.0, 7680.0);
 		playback_loop = root.flag("playback_loop", playback_loop);
 		playback_pointer = root.flag("playback_pointer", playback_pointer);
 		pointer_delay = std::clamp(root.num("pointer_delay", pointer_delay), 0.0, 60.0);
@@ -76,7 +77,7 @@ namespace ui
 		json::Value root = json::Value::object();
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step)
-			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin)
+			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin).set("png_width", png_width)
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
 			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
@@ -200,6 +201,23 @@ namespace ui
 					if (ImGui::IsItemHovered())
 						ImGui::SetTooltip("%s", TR(key));
 				};
+				w::row(TR("PREF_PNG_WIDTH"));
+				{
+					static const int widths[] = { 1280, 1920, 2560, 3840, 7680 };
+					std::vector<std::string> names;
+					int index = 1;
+					for (int k = 0; k < 5; k++)
+					{
+						names.push_back(std::to_string(widths[k]) + " x " + std::to_string(widths[k] * 9 / 16));
+						if (widths[k] == prefs.png_width)
+							index = k;
+					}
+					if (w::combo("##png_width", names, index))
+					{
+						prefs.png_width = widths[index];
+						changed = true;
+					}
+				}
 				w::row(TR("PREF_POINTER_DELAY"));
 				changed |= w::number("##pointer", prefs.pointer_delay, 0.05f, 0.0, 60.0, "%.1f", "s");
 				tip("PREF_POINTER_DELAY_TIP");

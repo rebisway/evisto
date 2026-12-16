@@ -367,6 +367,8 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 **Un PDF.** **Fichier > Exporter en PDF** crée une page par étape, telle que le public la voit, ou une page par diapo.
 
+**Des images PNG.** **Fichier > Exporter en images PNG** demande un dossier et y écrit une image par étape, ou par diapo, plus une de la vue d'ensemble. Les fichiers sont numérotés dans l'ordre de l'exposé (`001-overview.png`, `002-slide-1.png`...). La largeur des images (de 1280 à 7680 pixels, toujours en 16:9) se règle dans les préférences.
+
 **Copier-coller.** Copiez des widgets ou des diapos entières d'une fenêtre d'Evisto et collez-les dans une autre. Leurs images suivent.
 
 ## 13. Thèmes et préférences

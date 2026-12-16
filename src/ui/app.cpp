@@ -341,6 +341,14 @@ namespace ui
 					export_pdf("", true);
 				ImGui::EndMenu();
 			}
+			if (ImGui::BeginMenu(TR("MENU_EXPORT_PNG"), !_export))
+			{
+				if (ImGui::MenuItem(TR("MENU_EXPORT_STEPS_PNG")))
+					export_png("", false);
+				if (ImGui::MenuItem(TR("MENU_EXPORT_SLIDES_PNG")))
+					export_png("", true);
+				ImGui::EndMenu();
+			}
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_QUIT")))
 				glfwSetWindowShouldClose(_window.handle(), GLFW_TRUE);
@@ -1495,6 +1503,8 @@ namespace ui
 		}
 		else if (name == "exportpdf" && !arg.empty())
 			export_pdf(arg, args.size() > 2 && args[2] == "slides");
+		else if (name == "exportpng" && !arg.empty())
+			export_png(arg, args.size() > 2 && args[2] == "slides", args.size() > 3 ? std::atoi(args[3].c_str()) : 0);
 		else if (name == "addshape" && args.size() >= 7)
 		{
 			// addshape SLIDE KIND X Y W H [ANGLE]

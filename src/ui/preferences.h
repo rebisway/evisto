@@ -23,6 +23,7 @@ namespace ui
 		double zoom_step = 1.2;						// factor of one wheel notch or one +/- key
 		double slide_click_threshold = 400.0;		// pixels: a slide narrower than this on screen is framed whole on click
 		double frame_margin = 0.05;					// fraction of the screen left around a framed slide or widget
+		int png_width = 1920;						// pixels, width of an exported PNG image (16:9)
 		double pointer_delay = 2.5;					// seconds without a move before the pointer is hidden during a talk; 0 = never
 		bool playback_loop = false;					// a recorded talk starts again at its end
 		bool playback_pointer = true;				// with the mouse as it moved
