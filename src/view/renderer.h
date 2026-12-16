@@ -35,7 +35,7 @@ namespace view
 	// state of the playback; progress < 0 while the duration is unknown
 	struct MediaView
 	{
-		unsigned texture = 0;
+		uint64_t texture = 0;
 		int width = 0, height = 0;
 		bool playing = false;
 		bool failed = false;						// the file cannot be played

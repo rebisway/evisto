@@ -7,7 +7,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
-#include "imgui_impl_opengl3.h"
+#include "imgui_app_render.h"
 #include "imgui_internal.h"
 #include "media/encoder.h"
 #include "media/offline.h"
@@ -17,11 +17,6 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#endif
-#ifdef __APPLE__
-#include <OpenGL/gl.h>
-#else
-#include <GL/gl.h>
 #endif
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -35,26 +30,6 @@ namespace ui
 {
 	static constexpr int settling = 4;					// frames drawn before the first picture: sizes, fonts, textures
 
-	// OpenGL 3 framebuffer objects, loaded at run time
-	namespace
-	{
-		struct Functions
-		{
-			void (*GenFramebuffers)(GLsizei, GLuint*) = nullptr;
-			void (*DeleteFramebuffers)(GLsizei, const GLuint*) = nullptr;
-			void (*BindFramebuffer)(GLenum, GLuint) = nullptr;
-			void (*FramebufferTexture2D)(GLenum, GLenum, GLenum, GLuint, GLint) = nullptr;
-
-			bool load()
-			{
-				auto get = [](auto& f, const char* name) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(glfwGetProcAddress(name)); return f != nullptr; };
-				return get(GenFramebuffers, "glGenFramebuffers") & get(DeleteFramebuffers, "glDeleteFramebuffers")
-					& get(BindFramebuffer, "glBindFramebuffer") & get(FramebufferTexture2D, "glFramebufferTexture2D");
-			}
-		};
-		constexpr GLenum FRAMEBUFFER = 0x8D40, COLOR_ATTACHMENT0 = 0x8CE0;
-	}
-
 	struct App::Movie
 	{
 		std::string path, part;							// the file asked, and the one written until it is complete
@@ -64,8 +39,7 @@ namespace ui
 		double started = 0.0;							// real time
 		bool cancelled = false;
 		media::Encoder encoder;
-		Functions gl;
-		GLuint texture = 0, framebuffer = 0;
+		std::unique_ptr<imgui_app::render::Target> target;	// the picture of the video, drawn off screen
 		ImDrawList overlay{ ImGui::GetDrawListSharedData() };	// what the window shows
 		ImVec2 window{ 0.0f, 0.0f };
 	};
@@ -102,17 +76,12 @@ namespace ui
 		m.width = m.height * 16 / 9 / 2 * 2;
 		m.fps = std::clamp(_prefs.movie_fps, 10, 60);
 		m.total = std::max<int64_t>((int64_t)std::ceil(_recording.duration * m.fps), 1);
-		if (!m.gl.load())
+		m.target = imgui_app::render::create_target(m.width, m.height);
+		if (!m.target || !m.target->valid())
 		{
 			status(i18n::fmt(TR("MSG_EXPORT_FAILED_MOVIE"), file.c_str()), true);
 			return;
 		}
-		glGenTextures(1, &m.texture);
-		glBindTexture(GL_TEXTURE_2D, m.texture);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, m.width, m.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-		m.gl.GenFramebuffers(1, &m.framebuffer);
 
 		media_clear();									// opened again out of real time
 		media::offline::start();
@@ -121,7 +90,7 @@ namespace ui
 		start_playback();
 		m.started = glfwGetTime();
 		m.encoder.open(m.part, m.width, m.height, m.fps);
-		glfwSwapInterval(0);							// as fast as the pictures are encoded
+		imgui_app::render::set_vsync(false);			// as fast as the pictures are encoded
 	}
 
 	void App::finish_movie(bool cancelled)
@@ -134,10 +103,9 @@ namespace ui
 		media::offline::stop();
 		media::sound::set_offline(false);
 		_movie.reset();									// real time again
-		glfwSwapInterval(1);
+		imgui_app::render::set_vsync(true);
 		const bool written = m->encoder.close() && !cancelled;
-		m->gl.DeleteFramebuffers(1, &m->framebuffer);
-		glDeleteTextures(1, &m->texture);
+		m->target.reset();
 
 		std::error_code ec;
 		const fs::path part = fs::u8path(m->part);
@@ -190,8 +158,7 @@ namespace ui
 		dl.AddRectFilled(ImVec2(0.0f, 0.0f), size, IM_COL32(16, 17, 21, 255));
 		const float k = std::max(std::min((size.x - em * 2.0f) / m.width, (size.y - foot - em) / m.height), 0.01f);
 		const ImVec2 a((size.x - m.width * k) * 0.5f, em + (size.y - foot - em - m.height * k) * 0.5f);
-		// OpenGL rows start at the bottom
-		dl.AddImage((ImTextureID)(intptr_t)m.texture, a, ImVec2(a.x + m.width * k, a.y + m.height * k), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+		dl.AddImage(m.target->texture(), a, ImVec2(a.x + m.width * k, a.y + m.height * k), m.target->uv0(), m.target->uv1());
 		const float part = (float)m.done / (float)m.total, y = size.y - em * 1.6f;
 		std::string text = i18n::fmt(TR("MOVIE_PROGRESS"), (int)(part * 100.0f));
 		const double spent = glfwGetTime() - m.started;
@@ -214,22 +181,13 @@ namespace ui
 	{
 		Movie& m = *_movie;
 		ImDrawData* data = ImGui::GetDrawData();
-		GLint previous = 0;
-		glGetIntegerv(0x8CA6, &previous);				// GL_FRAMEBUFFER_BINDING
-		m.gl.BindFramebuffer(FRAMEBUFFER, m.framebuffer);
-		m.gl.FramebufferTexture2D(FRAMEBUFFER, COLOR_ATTACHMENT0, GL_TEXTURE_2D, m.texture, 0);
-		glViewport(0, 0, m.width, m.height);
-		glDisable(GL_SCISSOR_TEST);
-		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT);
-		ImGui_ImplOpenGL3_RenderDrawData(data);
+		m.target->draw(data);
 		if (m.settle > 0)
 			m.settle--;
 		else if (m.done < m.total)
 		{
-			std::vector<uint8_t> rgba((size_t)m.width * m.height * 4);
-			glPixelStorei(GL_PACK_ALIGNMENT, 4);
-			glReadPixels(0, 0, m.width, m.height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+			std::vector<uint8_t> rgba;
+			m.target->read(rgba);
 			// the samples heard while this picture is shown; no drift, even when they do not fall on whole numbers
 			const int64_t from = m.done * media::sound_rate / m.fps, to = (m.done + 1) * media::sound_rate / m.fps;
 			std::vector<float> mix((size_t)(to - from) * media::sound_channels, 0.0f);
@@ -238,7 +196,6 @@ namespace ui
 			m.encoder.add(std::move(rgba), std::move(mix));
 			m.done++;
 		}
-		m.gl.BindFramebuffer(FRAMEBUFFER, (GLuint)previous);
 
 		data->CmdLists.clear();
 		data->CmdListsCount = data->TotalIdxCount = data->TotalVtxCount = 0;

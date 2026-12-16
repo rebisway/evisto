@@ -28,7 +28,7 @@ namespace media
 
 		// `width` and `height` are even
 		void open(const std::string& path, int width, int height, int fps);
-		// Next picture, RGBA with its rows from the bottom as OpenGL gives them, and the sound heard while it is shown
+		// Next picture, RGBA with its rows from the top, and the sound heard while it is shown
 		// (interleaved, -1..1). Waits while too many are still to be encoded.
 		void add(std::vector<uint8_t>&& rgba, std::vector<float>&& sound);
 		// Encodes what is left and ends the file; false when something failed

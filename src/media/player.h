@@ -1,12 +1,13 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Playback of a video or sound file. Windows: Media Foundation (its media engine decodes, plays the sound and keeps the
-// clock); the frames are copied into an OpenGL texture. Other systems: not available yet (FFmpeg planned).
+// clock); the frames are copied into a texture. Other systems: not available yet (FFmpeg planned).
 
 #pragma once
 #ifndef _MEDIA_PLAYER_H
 #define _MEDIA_PLAYER_H
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -32,11 +33,11 @@ namespace media
 		virtual std::string error() const = 0;
 
 		// Video: the size of the picture once known, and the texture holding the current frame, updated by
-		// update() (to call once a frame, with the OpenGL context current); 0 for a sound file or before the first frame
+		// update() (to call once a frame, with the graphics context current); 0 for a sound file or before the first frame
 		virtual bool has_video() const = 0;
 		virtual int width() const = 0;
 		virtual int height() const = 0;
-		virtual unsigned texture() const = 0;
+		virtual uint64_t texture() const = 0;
 		virtual void update() = 0;
 	};
 }

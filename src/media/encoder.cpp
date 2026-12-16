@@ -40,22 +40,22 @@ namespace media
 			T* operator->() const { return p; }
 		};
 
-		// Picture in BT.709, reduced range, as players expect a HD video. `rgba` has its rows from the bottom.
+		// Picture in BT.709, reduced range, as players expect a HD video. `rgba` has its rows from the top.
 		void to_nv12(const uint8_t* rgba, int width, int height, uint8_t* out)
 		{
 			const size_t row = (size_t)width * 4;
 			uint8_t* luma = out;
 			for (int y = 0; y < height; y++)
 			{
-				const uint8_t* p = rgba + row * (height - 1 - y);
+				const uint8_t* p = rgba + row * y;
 				for (int x = 0; x < width; x++, p += 4)
 					*luma++ = (uint8_t)((p[0] * 11966 + p[1] * 40254 + p[2] * 4064 + (16 << 16) + 32768) >> 16);
 			}
 			uint8_t* chroma = out + (size_t)width * height;
 			for (int y = 0; y < height; y += 2)
 			{
-				const uint8_t* a = rgba + row * (height - 1 - y);
-				const uint8_t* b = a - row;
+				const uint8_t* a = rgba + row * y;
+				const uint8_t* b = a + row;
 				for (int x = 0; x < width; x += 2, a += 8, b += 8)
 				{
 					const int r = a[0] + a[4] + b[0] + b[4], g = a[1] + a[5] + b[1] + b[5], v = a[2] + a[6] + b[2] + b[6];

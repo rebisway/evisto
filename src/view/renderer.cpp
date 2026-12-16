@@ -626,7 +626,7 @@ namespace view
 			const ImVec2 size = fw / std::max(fh, 1e-3f) > aspect ? ImVec2(fh * aspect, fh) : ImVec2(fw, fw / aspect);
 			const ImVec2 c((fa.x + fb.x) * 0.5f, (fa.y + fb.y) * 0.5f);
 			a = ImVec2(c.x - size.x * 0.5f, c.y - size.y * 0.5f), b = ImVec2(c.x + size.x * 0.5f, c.y + size.y * 0.5f);
-			dl->AddImage(ImTextureRef((ImTextureID)(intptr_t)v.texture), a, b);
+			dl->AddImage(ImTextureRef((ImTextureID)v.texture), a, b);
 		}
 		else
 		{
@@ -864,7 +864,7 @@ namespace view
 		if (!tex.valid())
 			return 0;
 		*size = ImVec2((float)tex.width, (float)tex.height);
-		return (ImTextureID)(intptr_t)tex.id;
+		return (ImTextureID)tex.id;
 	}
 
 	void Renderer::draw_markdown(ImDrawList* dl, const Camera& cam, const model::TextWidget& t, const ImVec2& lo, const ImVec2& hi,

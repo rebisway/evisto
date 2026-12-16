@@ -160,6 +160,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(ImGuiAppDir)\src\imgui_app.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\bridge.cpp" />
     <ClCompile Include="$(ImGuiAppDir)\src\platform.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\src\render.cpp" />
+    <ClCompile Include="$(ImGuiAppDir)\src\backend_gl.cpp" />
     <ClCompile Include="$(WidgetsDir)\src\imgui_widgets.cpp"><ObjectFileName>$(IntDir)imgui_widgets_library.obj</ObjectFileName></ClCompile>
     <ClCompile Include="$(ImGuiDir)\imgui.cpp" />
     <ClCompile Include="$(ImGuiDir)\imgui_draw.cpp" />

@@ -7,8 +7,7 @@
 #include "common/logger.h"
 #include "export/pdf.h"
 #include "imgui_app_platform.h"
-#include "imgui_impl_opengl3.h"
-#include <GLFW/glfw3.h>
+#include "imgui_app_render.h"
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -20,45 +19,6 @@
 namespace ui
 {
 	namespace platform = imgui_app::platform;
-
-	// OpenGL 3 framebuffer objects, loaded at run time
-	namespace gl
-	{
-		using GLuint = unsigned int;
-		using GLenum = unsigned int;
-		using GLint = int;
-		using GLsizei = int;
-		constexpr GLenum FRAMEBUFFER = 0x8D40, COLOR_ATTACHMENT0 = 0x8CE0, FRAMEBUFFER_COMPLETE = 0x8CD5, FRAMEBUFFER_BINDING = 0x8CA6;
-		constexpr GLenum TEXTURE_2D = 0x0DE1, RGBA = 0x1908, RGBA8 = 0x8058, UNSIGNED_BYTE = 0x1401;
-
-		struct Functions
-		{
-			void (*GenFramebuffers)(GLsizei, GLuint*) = nullptr;
-			void (*DeleteFramebuffers)(GLsizei, const GLuint*) = nullptr;
-			void (*BindFramebuffer)(GLenum, GLuint) = nullptr;
-			void (*FramebufferTexture2D)(GLenum, GLenum, GLenum, GLuint, GLint) = nullptr;
-			GLenum (*CheckFramebufferStatus)(GLenum) = nullptr;
-			void (*GenTextures)(GLsizei, GLuint*) = nullptr;
-			void (*DeleteTextures)(GLsizei, const GLuint*) = nullptr;
-			void (*BindTexture)(GLenum, GLuint) = nullptr;
-			void (*TexImage2D)(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void*) = nullptr;
-			void (*ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*) = nullptr;
-			void (*GetIntegerv)(GLenum, GLint*) = nullptr;
-
-			bool load()
-			{
-				if (GenFramebuffers)
-					return true;
-				auto get = [](auto& f, const char* name) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(glfwGetProcAddress(name)); return f != nullptr; };
-				return get(GenFramebuffers, "glGenFramebuffers") & get(DeleteFramebuffers, "glDeleteFramebuffers")
-					& get(BindFramebuffer, "glBindFramebuffer") & get(FramebufferTexture2D, "glFramebufferTexture2D")
-					& get(CheckFramebufferStatus, "glCheckFramebufferStatus") & get(GenTextures, "glGenTextures")
-					& get(DeleteTextures, "glDeleteTextures") & get(BindTexture, "glBindTexture") & get(TexImage2D, "glTexImage2D")
-					& get(ReadPixels, "glReadPixels") & get(GetIntegerv, "glGetIntegerv");
-			}
-		};
-		static Functions f;
-	}
 
 	static ImU32 to_imgui(uint32_t rgba)
 	{
@@ -203,25 +163,11 @@ namespace ui
 
 	bool read_window(std::vector<uint8_t>& rgba, int& width, int& height)
 	{
-		const ImGuiIO& io = ImGui::GetIO();
-		width = (int)(io.DisplaySize.x * io.DisplayFramebufferScale.x), height = (int)(io.DisplaySize.y * io.DisplayFramebufferScale.y);
-		if (width <= 0 || height <= 0 || !gl::f.load())
-			return false;
-		const size_t row = (size_t)width * 4;
-		std::vector<uint8_t> up(row * height);
-		gl::f.ReadPixels(0, 0, width, height, gl::RGBA, gl::UNSIGNED_BYTE, up.data());
-		// OpenGL rows start at the bottom
-		rgba.resize(up.size());
-		for (int y = 0; y < height; y++)
-			std::copy(up.data() + row * (height - 1 - y), up.data() + row * (height - y), rgba.data() + row * y);
-		return true;
+		return imgui_app::render::read_window(rgba, width, height);
 	}
 
 	bool App::render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba)
 	{
-		if (!gl::f.load())
-			return false;
-
 		// the view of the step, framed as the main view frames it
 		view::Camera cam;
 		cam.set_viewport(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
@@ -263,37 +209,11 @@ namespace ui
 		data.Textures = &textures;
 		data.AddDrawList(&dl);
 
-		// drawn into a texture of the size of the page, then read back
-		gl::GLint previous = 0;
-		gl::f.GetIntegerv(gl::FRAMEBUFFER_BINDING, &previous);
-		gl::GLuint tex = 0, fbo = 0;
-		gl::f.GenTextures(1, &tex);
-		gl::f.BindTexture(gl::TEXTURE_2D, tex);
-		gl::f.TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA8, width, height, 0, gl::RGBA, gl::UNSIGNED_BYTE, nullptr);
-		gl::f.GenFramebuffers(1, &fbo);
-		gl::f.BindFramebuffer(gl::FRAMEBUFFER, fbo);
-		gl::f.FramebufferTexture2D(gl::FRAMEBUFFER, gl::COLOR_ATTACHMENT0, gl::TEXTURE_2D, tex, 0);
-		const bool complete = gl::f.CheckFramebufferStatus(gl::FRAMEBUFFER) == gl::FRAMEBUFFER_COMPLETE;
-		if (complete)
-		{
-			ImGui_ImplOpenGL3_RenderDrawData(&data);
-			rgba.resize((size_t)width * height * 4);
-			gl::f.ReadPixels(0, 0, width, height, gl::RGBA, gl::UNSIGNED_BYTE, rgba.data());
-			// OpenGL rows start at the bottom
-			const size_t row = (size_t)width * 4;
-			std::vector<uint8_t> line(row);
-			for (int y = 0; y < height / 2; y++)
-			{
-				uint8_t* a = rgba.data() + y * row;
-				uint8_t* b = rgba.data() + (height - 1 - y) * row;
-				std::copy(a, a + row, line.data());
-				std::copy(b, b + row, a);
-				std::copy(line.data(), line.data() + row, b);
-			}
-		}
-		gl::f.BindFramebuffer(gl::FRAMEBUFFER, (gl::GLuint)previous);
-		gl::f.DeleteFramebuffers(1, &fbo);
-		gl::f.DeleteTextures(1, &tex);
-		return complete;
+		// drawn into a picture of the size of the page, then read back
+		const std::unique_ptr<imgui_app::render::Target> target = imgui_app::render::create_target(width, height);
+		if (!target || !target->valid())
+			return false;
+		target->draw(&data);
+		return target->read(rgba);
 	}
 }

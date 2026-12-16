@@ -12,7 +12,7 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <propvarutil.h>
-#include <GL/gl.h>
+#include "imgui_app_render.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -22,17 +22,6 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 #pragma comment(lib, "ole32.lib")
-
-// Constants above OpenGL 1.1 (the headers of Windows stop there)
-#ifndef GL_BGRA
-#define GL_BGRA 0x80E1
-#endif
-#ifndef GL_CLAMP_TO_EDGE
-#define GL_CLAMP_TO_EDGE 0x812F
-#endif
-#ifndef GL_TEXTURE_SWIZZLE_A
-#define GL_TEXTURE_SWIZZLE_A 0x8E45
-#endif
 
 namespace media::offline
 {
@@ -64,7 +53,7 @@ namespace media::offline
 			{
 				g_players.erase(std::remove(g_players.begin(), g_players.end(), this), g_players.end());
 				if (_texture)
-					glDeleteTextures(1, &_texture);
+					imgui_app::render::destroy_texture(_texture);
 			}
 
 			bool load(const std::string& path, std::string& error)
@@ -104,7 +93,7 @@ namespace media::offline
 			bool has_video() const override { return _width > 0; }
 			int width() const override { return _width; }
 			int height() const override { return _height; }
-			unsigned texture() const override { return _shown ? _texture : 0; }
+			uint64_t texture() const override { return _shown ? (uint64_t)_texture : 0; }
 
 			void seek(double seconds) override
 			{
@@ -174,7 +163,7 @@ namespace media::offline
 			std::vector<uint8_t> _next;						// decoded picture not yet due, BGRA from the top
 			double _next_time = -1.0;
 			int _width = 0, _height = 0, _left = 0, _top = 0;
-			GLuint _texture = 0;
+			ImTextureID _texture = 0;
 			bool _shown = false, _playing = false, _ended = false, _loop = false;
 			float _volume = 1.0f;
 			double _time = 0.0, _duration = 0.0;
@@ -241,7 +230,7 @@ namespace media::offline
 					&& area.Area.cx > 0 && area.Area.cy > 0 && area.OffsetX.value + area.Area.cx <= (int)w && area.OffsetY.value + area.Area.cy <= (int)h)
 					_left = area.OffsetX.value, _top = area.OffsetY.value, w = area.Area.cx, h = area.Area.cy;
 				if (_texture && ((int)w != _width || (int)h != _height))
-					glDeleteTextures(1, &_texture), _texture = 0;
+					imgui_app::render::destroy_texture(_texture), _texture = 0;
 				_width = (int)w, _height = (int)h;
 				return true;
 			}
@@ -334,19 +323,12 @@ namespace media::offline
 			{
 				if (!_texture)
 				{
-					glGenTextures(1, &_texture);
-					glBindTexture(GL_TEXTURE_2D, _texture);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);	// the alpha of the pictures is not meaningful
-					glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, _width, _height, 0, GL_BGRA, GL_UNSIGNED_BYTE, nullptr);
+					// the alpha of the pictures is not meaningful
+					_texture = imgui_app::render::create_texture(_width, _height, imgui_app::render::Format::BGRA, false, true);
 				}
-				glBindTexture(GL_TEXTURE_2D, _texture);
-				glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-				glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-				glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, _width, _height, GL_BGRA, GL_UNSIGNED_BYTE, picture.data());
+				if (!_texture)
+					return;
+				imgui_app::render::update_texture(_texture, _width, _height, imgui_app::render::Format::BGRA, picture.data());
 				_shown = true;
 			}
 		};

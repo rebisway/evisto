@@ -707,7 +707,7 @@ namespace ui
 		void export_png(const std::string& folder, bool slides_only, int width = 0);
 		void queue_steps(bool slides_only);
 		void export_step();
-		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when OpenGL cannot
+		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when the graphics API cannot
 		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);
 		bool _show_log = false;
 		std::vector<std::string> _log_lines;

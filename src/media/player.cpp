@@ -9,7 +9,7 @@
 #include <mfmediaengine.h>
 #include <dxgiformat.h>
 #include <wincodec.h>
-#include <GL/gl.h>
+#include "imgui_app_render.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -19,17 +19,6 @@
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "windowscodecs.lib")
-
-// Constants above OpenGL 1.1 (the headers of Windows stop there)
-#ifndef GL_BGRA
-#define GL_BGRA 0x80E1
-#endif
-#ifndef GL_CLAMP_TO_EDGE
-#define GL_CLAMP_TO_EDGE 0x812F
-#endif
-#ifndef GL_TEXTURE_SWIZZLE_A
-#define GL_TEXTURE_SWIZZLE_A 0x8E45
-#endif
 
 namespace media
 {
@@ -102,7 +91,7 @@ namespace media
 		}
 
 		// The media engine in frame-server mode, without Direct3D: each new frame is copied into a WIC bitmap, then
-		// into an OpenGL texture
+		// into a texture
 		class MFPlayer : public Player
 		{
 		public:
@@ -115,7 +104,7 @@ namespace media
 				release(_bitmap);
 				release(_wic);
 				if (_texture)
-					glDeleteTextures(1, &_texture);
+					imgui_app::render::destroy_texture(_texture);
 			}
 
 			bool load(const std::string& path, std::string& error)
@@ -186,7 +175,7 @@ namespace media
 			bool has_video() const override { return _width > 0; }
 			int width() const override { return _width; }
 			int height() const override { return _height; }
-			unsigned texture() const override { return _has_frame ? _texture : 0; }
+			uint64_t texture() const override { return _has_frame ? (uint64_t)_texture : 0; }
 
 			void update() override
 			{
@@ -213,11 +202,7 @@ namespace media
 				BYTE* data = nullptr;
 				lock->GetStride(&stride);
 				lock->GetDataPointer(&size, &data);
-				glBindTexture(GL_TEXTURE_2D, _texture);
-				glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-				glPixelStorei(GL_UNPACK_ROW_LENGTH, (GLint)(stride / 4));
-				glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, _width, _height, GL_BGRA, GL_UNSIGNED_BYTE, data);
-				glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+				imgui_app::render::update_texture(_texture, _width, _height, imgui_app::render::Format::BGRA, data, (int)(stride / 4));
 				lock->Release();
 				_has_frame = true;
 			}
@@ -238,14 +223,10 @@ namespace media
 					_failure = "cannot prepare the frames of the video";
 					return false;
 				}
-				glGenTextures(1, &_texture);
-				glBindTexture(GL_TEXTURE_2D, _texture);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);	// the alpha of the frames is not meaningful
-				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)w, (GLsizei)h, 0, GL_BGRA, GL_UNSIGNED_BYTE, nullptr);
+				// the alpha of the frames is not meaningful
+				_texture = imgui_app::render::create_texture((int)w, (int)h, imgui_app::render::Format::BGRA, false, true);
+				if (!_texture)
+					return false;
 				_width = (int)w, _height = (int)h;
 				return true;
 			}
@@ -254,7 +235,7 @@ namespace media
 			Notify* _notify = nullptr;
 			IWICImagingFactory* _wic = nullptr;
 			IWICBitmap* _bitmap = nullptr;
-			GLuint _texture = 0;
+			ImTextureID _texture = 0;
 			int _width = 0, _height = 0;
 			bool _tried_video = false, _has_frame = false;
 			std::string _failure;

@@ -6,12 +6,7 @@
 #ifdef _WIN32
 #include <Windows.h>
 #endif
-#ifdef __APPLE__
-#include <OpenGL/gl3.h>
-#else
-#include <GL/gl.h>
-#endif
-#include <GLFW/glfw3.h>
+#include "imgui_app_render.h"
 #include <fstream>
 #include <iterator>
 #include <vector>
@@ -19,25 +14,8 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb/stb_image.h"
 
-// Constants above OpenGL 1.1 (the headers of Windows stop there)
-#ifndef APIENTRY
-#define APIENTRY
-#endif
-#ifndef GL_CLAMP_TO_EDGE
-#define GL_CLAMP_TO_EDGE 0x812F
-#endif
-
 namespace view
 {
-	// glGenerateMipmap is OpenGL 3.0: loaded at run time
-	using GenerateMipmap = void (APIENTRY*)(unsigned int target);
-
-	static GenerateMipmap generate_mipmap()
-	{
-		static GenerateMipmap f = (GenerateMipmap)glfwGetProcAddress("glGenerateMipmap");
-		return f;
-	}
-
 	// Whole file as bytes; on Windows the UTF-8 path is converted to UTF-16 (a narrow path would use the ANSI code page)
 	static bool read_file(const std::string& path, std::vector<unsigned char>& data)
 	{
@@ -69,17 +47,7 @@ namespace view
 			Logger::error("cannot load the image " + path);
 		else
 		{
-			const GenerateMipmap mipmap = generate_mipmap();
-			glGenTextures(1, &tex.id);
-			glBindTexture(GL_TEXTURE_2D, tex.id);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mipmap ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-			if (mipmap)
-				mipmap(GL_TEXTURE_2D);
+			tex.id = (uint64_t)imgui_app::render::create_texture(w, h, imgui_app::render::Format::RGBA, true, false, pixels);
 			stbi_image_free(pixels);
 			tex.width = w;
 			tex.height = h;
@@ -91,7 +59,7 @@ namespace view
 	{
 		for (auto& [path, tex] : _cache)
 			if (tex.id)
-				glDeleteTextures(1, &tex.id);
+				imgui_app::render::destroy_texture((ImTextureID)tex.id);
 		_cache.clear();
 	}
 }
