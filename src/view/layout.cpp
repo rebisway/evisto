@@ -358,6 +358,96 @@ namespace view
 	}
 
 	// Places the slides, the links between them and the title, in the units of the presentation
+	// Whether a slide holds a point: its square, or a disc for the other shapes, enlarged by a margin
+	bool Layout::covers(int i, const ImVec2& world, float margin) const
+	{
+		const ImVec2 q = to_slide(i, world);
+		const float h = diameter * 0.5f + margin / std::max(scales[i], 1e-6f), dx = q.x - centers[i].x, dy = q.y - centers[i].y;
+		return shape == model::SlideShape::Square ? std::fabs(dx) <= h && std::fabs(dy) <= h : dx * dx + dy * dy <= h * h;
+	}
+
+	std::vector<std::vector<ImVec2>> Layout::join_path(const Join& join, bool apart) const
+	{
+		const ImVec2 a = centers[join.from], b = centers[join.to];
+		const float dx = b.x - a.x, dy = b.y - a.y, len = std::hypot(dx, dy);
+		if (len < 1.0f || diameter <= 0.0f)
+			return {};
+		// a quadratic curve rises to half the height of its control point
+		const ImVec2 c((a.x + b.x) * 0.5f + dy * join.bend * 2.0f, (a.y + b.y) * 0.5f - dx * join.bend * 2.0f);
+		auto at = [&](float t) {
+			const float u = 1.0f - t;
+			return ImVec2(u * u * a.x + 2.0f * u * t * c.x + t * t * b.x, u * u * a.y + 2.0f * u * t * c.y + t * t * b.y);
+		};
+		const float gap = diameter * 0.015f;
+		const int steps = std::clamp((int)(len / diameter * 24.0f), 32, 400);
+		// parameter where the line goes through an edge, between one point inside and one outside
+		auto crossing = [&](float t0, float t1, auto&& inside) {
+			const bool first = inside(t0);
+			for (int i = 0; i < 16; i++)
+			{
+				const float m = (t0 + t1) * 0.5f;
+				(inside(m) == first ? t0 : t1) = m;
+			}
+			return (t0 + t1) * 0.5f;
+		};
+		int first = 0, last = steps;
+		auto in_from = [&](float t) { return covers(join.from, at(t), gap); };
+		auto in_to = [&](float t) { return covers(join.to, at(t), gap); };
+		while (first < steps && in_from((float)first / steps))
+			first++;
+		while (last > 0 && in_to((float)last / steps))
+			last--;
+		if (first == 0 || last == steps || first > last)
+			return {};
+		const float start = crossing((float)(first - 1) / steps, (float)first / steps, in_from);
+		const float end = crossing((float)last / steps, (float)(last + 1) / steps, in_to);
+
+		std::vector<int> others;
+		for (int i = 0; apart && i < (int)centers.size(); i++)
+			if (i != join.from && i != join.to && !(i < (int)hidden.size() && hidden[i]))
+				others.push_back(i);
+		auto in_others = [&](float t) {
+			const ImVec2 p = at(t);
+			return std::any_of(others.begin(), others.end(), [&](int i) { return covers(i, p); });
+		};
+		std::vector<std::vector<ImVec2>> out;
+		float before = start;
+		bool inside = in_others(start);
+		if (!inside)
+			out.push_back({ at(start) });
+		for (int i = first; i <= last + 1; i++)
+		{
+			const float t = i > last ? end : (float)i / steps;
+			const bool now = in_others(t);
+			if (now != inside)
+			{
+				const ImVec2 edge = at(crossing(before, t, in_others));
+				if (now)
+					out.back().push_back(edge);
+				else
+					out.push_back({ edge });
+			}
+			if (!now)
+				out.back().push_back(at(t));
+			inside = now, before = t;
+		}
+		return out;
+	}
+
+	int Layout::join_at(const ImVec2& p, float reach) const
+	{
+		for (int k = (int)joins.size() - 1; k >= 0; k--)
+			for (const std::vector<ImVec2>& line : join_path(joins[k], true))
+				for (size_t i = 1; i < line.size(); i++)
+				{
+					const ImVec2 a = line[i - 1], d(line[i].x - a.x, line[i].y - a.y);
+					const float t = std::clamp(((p.x - a.x) * d.x + (p.y - a.y) * d.y) / std::max(d.x * d.x + d.y * d.y, 1e-6f), 0.0f, 1.0f);
+					if (std::hypot(a.x + d.x * t - p.x, a.y + d.y * t - p.y) <= reach)
+						return k;
+				}
+		return -1;
+	}
+
 	Layout Layout::compute(const model::Presentation& p)
 	{
 		using model::LayoutKind;
@@ -492,6 +582,20 @@ namespace view
 			l.bounds_min = ImVec2(std::min(l.bounds_min.x, lo.x), std::min(l.bounds_min.y, lo.y));
 			l.bounds_max = ImVec2(std::max(l.bounds_max.x, hi.x), std::max(l.bounds_max.y, hi.y));
 		}
+		for (int i = 0; i < n; i++)
+			for (int k = 0; k < (int)p.slides[i].links.size(); k++)
+			{
+				const int to = p.slide_of(p.slides[i].links[k].to);
+				if (to < 0 || to == i)
+					continue;
+				l.joins.push_back({ i, to, k, p.slides[i].links[k].bend });
+				for (const std::vector<ImVec2>& line : l.join_path(l.joins.back(), false))
+					for (const ImVec2& q : line)
+					{
+						l.bounds_min = ImVec2(std::min(l.bounds_min.x, q.x), std::min(l.bounds_min.y, q.y));
+						l.bounds_max = ImVec2(std::max(l.bounds_max.x, q.x), std::max(l.bounds_max.y, q.y));
+					}
+			}
 		if (n == 0)
 			l.bounds_min = ImVec2(-d * 0.5f, -d * 0.5f), l.bounds_max = ImVec2(d * 0.5f, d * 0.5f);
 		l.title_size = d * 0.25f;

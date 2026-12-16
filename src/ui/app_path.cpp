@@ -104,7 +104,7 @@ namespace ui
 			_stroke.clear();
 			return false;
 		}
-		return _tool == Tool::Pen ? pen_input() : _tool == Tool::Connector ? connector_input() : path_input();
+		return _tool == Tool::Pen ? pen_input() : _tool == Tool::Connector ? connector_input() : _tool == Tool::Join ? join_input() : path_input();
 	}
 
 	// Freehand stroke, from the press to the release. True while it uses the mouse

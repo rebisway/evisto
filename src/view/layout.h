@@ -25,6 +25,13 @@ namespace view
 		float r = 0.0f, a0 = 0.0f, a1 = 0.0f;
 	};
 
+	// A link chosen by the user: links[index] of the slide `from`
+	struct Join
+	{
+		int from = 0, to = 0, index = 0;
+		float bend = 0.0f;
+	};
+
 	struct Layout
 	{
 		model::LayoutKind kind = model::LayoutKind::Wheel;
@@ -48,6 +55,12 @@ namespace view
 		float title_room = 0.0f, title_size = 0.0f;
 		// link between consecutive slides, already cut at the edge of the slides when they hide it
 		std::vector<LinkPiece> links;
+		std::vector<Join> joins;
+		// Line of a join in the world, from the edge of a slide to the edge of the other; empty when they overlap. With `apart`
+		// it is cut where it passes over other slides, otherwise it is in one piece.
+		std::vector<std::vector<ImVec2>> join_path(const Join& join, bool apart) const;
+		int join_at(const ImVec2& world, float reach) const;	// index of the join that passes within `reach` of a point; -1 if none
+		bool covers(int slide, const ImVec2& world, float margin = 0.0f) const;
 		std::vector<char> hidden;					// by slide: not shown, so not under the mouse
 		std::vector<float> shown;					// opening: size and opacity of each slide (0..1); empty = all whole
 		bool crossing = false;						// opening: slides pass over each other

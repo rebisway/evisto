@@ -496,6 +496,8 @@ namespace ui
 			ImGui::SetTooltip("%s", TR("BTN_PEN_TIP"));
 		if (_tool == Tool::Connector)
 			ImGui::TextWrapped("%s", TR("CONNECTOR_HELP"));
+		else if (_tool == Tool::Join)
+			ImGui::TextWrapped("%s", TR("JOIN_HELP"));
 		else if (_tool != Tool::None)
 		{
 			ImGui::SameLine();
@@ -617,7 +619,11 @@ namespace ui
 					cam.set(_layout.real_view(i, cam.fit(_layout.slide_min(i), _layout.slide_max(i), 0.02f)));
 					dl->PushClipRect(a, b, true);
 					dl->AddRectFilled(a, b, to_imgui(_prefs.background));
+					// without the pieces of the links that pass by
+					std::vector<view::Join> joins;
+					joins.swap(_layout.joins);
 					_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
+					joins.swap(_layout.joins);
 					dl->PopClipRect();
 					x = b.x + ImGui::GetStyle().ItemSpacing.x;
 				}
@@ -778,6 +784,8 @@ namespace ui
 			touch();
 		label_row("PROP_OPENS");
 		if (opens_row(slide.opens))
+			touch();
+		if (join_rows(slide))
 			touch();
 		label_row("PROP_NOTES");
 		const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ImGui::GetTextLineHeight() * 8.0f);
@@ -1737,6 +1745,7 @@ namespace ui
 	{
 		draw_stroke(dl);
 		draw_guides(dl);
+		draw_join_tool(dl);
 		draw_targets(dl);
 		const view::Camera cam = slide_camera(_slide);
 		model::Widget* widget = selected_widget();

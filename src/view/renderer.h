@@ -121,6 +121,7 @@ namespace view
 		void draw_title(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
 		// Circle linking the slides through their centres, drawn between them
 		void draw_links(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
+		void draw_joins(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p);
 		// The title, the slides and the links
 		void draw_scene(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background);
 		// Widget `n` of a slide where the layout puts it, turned if it is

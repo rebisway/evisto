@@ -57,6 +57,48 @@ namespace model
 					f(static_cast<TextWidget&>(*w));
 	}
 
+	int Presentation::slide_of(int id) const
+	{
+		for (int i = 0; id > 0 && i < (int)slides.size(); i++)
+			if (slides[i].id == id)
+				return i;
+		return -1;
+	}
+
+	int Presentation::link_slides(int from, int to)
+	{
+		const int n = (int)slides.size();
+		if (from < 0 || from >= n || to < 0 || to >= n || from == to)
+			return -1;
+		if (!slides[to].id)
+		{
+			int last = 0;
+			for (const Slide& s : slides)
+			{
+				last = std::max(last, s.id);
+				for (const SlideLink& l : s.links)
+					last = std::max(last, l.to);
+			}
+			slides[to].id = last + 1;
+		}
+		std::vector<SlideLink>& links = slides[from].links;
+		for (int i = 0; i < (int)links.size(); i++)
+			if (links[i].to == slides[to].id)
+				return i;
+		SlideLink link;
+		if (!links.empty())
+			link = links.back();						// the same look as the one before
+		link.to = slides[to].id;
+		links.push_back(link);
+		return (int)links.size() - 1;
+	}
+
+	void Presentation::clean_links()
+	{
+		for (Slide& s : slides)
+			std::erase_if(s.links, [&](const SlideLink& l) { return slide_of(l.to) < 0; });
+	}
+
 	static void apply(const TextStyle& style, TextWidget& text)
 	{
 		text.font = style.font;
@@ -222,6 +264,21 @@ namespace model
 		slide.notes = s.str("notes");
 		slide.opens = s.str("opens");
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
+		slide.id = std::max((int)s.num("id", 0.0), 0);
+		for (const json::Value& v : s.get("links").items)
+		{
+			SlideLink l;
+			l.to = (int)v.num("to", 0.0);
+			if (l.to <= 0)
+				continue;
+			l.bend = std::clamp((float)v.num("bend", l.bend), -1.0f, 1.0f);
+			l.color = color_from_text(v.str("color"), l.color);
+			l.width = std::clamp((float)v.num("width", l.width), 0.0f, 1000.0f);
+			l.dash = ShapeWidget::dash_from_name(v.str("dash"), l.dash);
+			l.heads[0] = ShapeWidget::head_from_name(v.str("head_start"), l.heads[0]);
+			l.heads[1] = ShapeWidget::head_from_name(v.str("head_end"), l.heads[1]);
+			slide.links.push_back(l);
+		}
 		slide.visible = s.flag("visible", true);
 		slide.locked = s.flag("locked", false);
 		slide.center = s.flag("center", false);
@@ -252,6 +309,17 @@ namespace model
 			slide.set("center", true);
 		if (!opens.empty())
 			slide.set("opens", opens);
+		if (id)
+			slide.set("id", id);
+		if (!links.empty())
+		{
+			json::Value lines = json::Value::array();
+			for (const SlideLink& l : links)
+				lines.add(json::Value::object().set("to", l.to).set("bend", std::round(l.bend * 1000.0) / 1000.0).set("color", color_to_text(l.color)).set("width", l.width)
+					.set("dash", ShapeWidget::dash_name(l.dash)).set("head_start", ShapeWidget::head_name(l.heads[0]))
+					.set("head_end", ShapeWidget::head_name(l.heads[1])));
+			slide.set("links", std::move(lines));
+		}
 		if (level != 1)
 			slide.set("level", level);
 		if (angle != 0.0f)

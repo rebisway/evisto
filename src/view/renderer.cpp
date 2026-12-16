@@ -253,7 +253,7 @@ namespace view
 		upright(dl, cam, [&](const Camera& flat) {
 			draw_title(dl, flat, layout, p);
 			if (!layout.links_over_slides)
-				draw_links(dl, flat, layout, p);
+				draw_links(dl, flat, layout, p), draw_joins(dl, flat, layout, p);
 		});
 		for (int i = 0; i < (int)layout.centers.size(); i++)
 		{
@@ -268,7 +268,7 @@ namespace view
 				shrink_vertices(dl, vtx0, cam.to_screen(layout.centers[i]), layout.shown[i]);
 		}
 		if (layout.links_over_slides)
-			upright(dl, cam, [&](const Camera& flat) { draw_links(dl, flat, layout, p); });
+			upright(dl, cam, [&](const Camera& flat) { draw_links(dl, flat, layout, p), draw_joins(dl, flat, layout, p); });
 	}
 
 	// Title at the centre, on one line, as large as the free space inside the ring of slides allows
@@ -333,6 +333,54 @@ namespace view
 			const int segments = std::max(4, (int)(circle_segments(r) * std::fabs(piece.a1 - piece.a0) / (2.0f * pi)));
 			dl->PathArcTo(c, r, piece.a0, piece.a1, segments);
 			dl->PathStroke(col, ImDrawFlags_None, width);
+		}
+	}
+
+	// The links chosen by the user. Over discs they are cut where they pass another slide, elsewhere the slides cover them
+	void Renderer::draw_joins(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p)
+	{
+		using Head = model::ShapeWidget::Head;
+		const ImVec2 lo = cam.viewport_pos(), hi(lo.x + cam.viewport_size().x, lo.y + cam.viewport_size().y);
+		const int count = (int)p.slides.size();
+		for (const Join& join : layout.joins)
+		{
+			if (join.from >= count || join.to >= count || join.index >= (int)p.slides[join.from].links.size())
+				continue;
+			const model::Slide& from = p.slides[join.from];
+			const model::Slide& to = p.slides[join.to];
+			const model::SlideLink& link = from.links[join.index];
+			const float width = link.width * cam.scale();
+			if (width < 0.3f || from.hidden || to.hidden)
+				continue;
+			float alpha = layout.links_shown;
+			if (std::max(join.from, join.to) < (int)layout.shown.size())
+				alpha *= std::min(layout.shown[join.from], layout.shown[join.to]);
+			if (alpha <= 0.0f)
+				continue;
+			ImU32 color = to_imgui(link.color);
+			color = (color & ~IM_COL32_A_MASK) | (ImU32)((color >> IM_COL32_A_SHIFT) * alpha) << IM_COL32_A_SHIFT;
+			model::ShapeWidget pen;
+			pen.set_kind(model::ShapeWidget::Kind::Line);
+			pen.dash = link.dash;
+			std::vector<std::vector<ImVec2>> lines = layout.join_path(join, layout.links_over_slides);
+			const int vtx0 = dl->VtxBuffer.Size;
+			for (size_t i = 0; i < lines.size(); i++)
+			{
+				ImVec2 a(FLT_MAX, FLT_MAX), b(-FLT_MAX, -FLT_MAX);
+				for (ImVec2& q : lines[i])
+				{
+					q = cam.to_screen(q);
+					a = ImVec2(std::min(a.x, q.x), std::min(a.y, q.y)), b = ImVec2(std::max(b.x, q.x), std::max(b.y, q.y));
+				}
+				const float reach = width * 4.0f + 8.0f;		// of a head
+				if (b.x + reach < lo.x || a.x - reach > hi.x || b.y + reach < lo.y || a.y - reach > hi.y)
+					continue;
+				pen.heads[0] = i == 0 ? link.heads[0] : Head::None;
+				pen.heads[1] = i + 1 == lines.size() ? link.heads[1] : Head::None;
+				stroke_with_heads(dl, std::move(lines[i]), pen, color, std::max(width, 1.0f));
+			}
+			if (!from.visible || !to.visible)
+				fade_vertices(dl, vtx0);
 		}
 	}
 

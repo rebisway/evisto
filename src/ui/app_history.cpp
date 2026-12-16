@@ -56,8 +56,13 @@ namespace ui
 	static void slide_differences(const json::Value& a, const json::Value& b, int number, std::vector<std::string>& out)
 	{
 		const std::string n = std::to_string(number);
-		if (a.str("title") != b.str("title") || a.str("notes") != b.str("notes") || a.str("transition") != b.str("transition")
-			|| a.num("x") != b.num("x") || a.num("y") != b.num("y"))
+		// anything but the widgets, compared below, and the number that the links give to a slide
+		auto other = [](const json::Value& one, const json::Value& two) {
+			return std::any_of(one.members.begin(), one.members.end(), [&](const auto& m) {
+				return m.first != "widgets" && m.first != "id" && json::dump(m.second, false) != json::dump(two.get(m.first.c_str()), false);
+			});
+		};
+		if (other(a, b) || other(b, a))
 			out.push_back(i18n::fmt(TR("HIST_SLIDE_CHANGED"), n.c_str(), b.str("title").c_str()));
 		const auto& wa = a.get("widgets").items;
 		const auto& wb = b.get("widgets").items;
@@ -565,6 +570,7 @@ namespace ui
 		{
 			model::Slide slide = model::Slide::from_json(value);
 			slide.placed = false;
+			slide.id = 0, slide.links.clear();				// they belong to the original
 			const int at = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _slide + 1 : (int)_presentation.slides.size();
 			_presentation.slides.insert(_presentation.slides.begin() + at, std::move(slide));
 			select(at, {});

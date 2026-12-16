@@ -36,7 +36,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `survey` | a form built with the mouse, without Python |
-| `network` | the star layout: four centres, each with its slides around it |
+| `network` | the star layout: four centres, each with its slides around it, and links across them |
 | `planets` | the spiral layout, with slides of different sizes and one lying on its side |
 | `orchestra` | the tree layout |
 | `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
@@ -213,6 +213,12 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 
 ![The planets on a spiral, the orchestra as a tree](images/spiral-tree.png)
 
+**Links of your own.** Besides the line that follows the layout, you can join any two slides: a cause and its effect, two ideas that answer each other, a return to the beginning. Right-click a slide, choose **Link to another slide**, then click the other one. The line runs behind the slides it meets on its way.
+
+![Three dashed links between slides of different stars](images/free-links.png)
+
+Click a link to change its curve, its colour, its width, its style and its heads in the properties of the slide it starts from. It stays attached when you reorder the slides or choose another layout. The same panel also lists the links that arrive at a slide, and a click takes you to the other end.
+
 **Size and angle of a slide.** In any layout, the properties of a slide hold its **Scale** and its **Angle**. A slide at 200 % is twice as large in the whole view, with everything on it, and its neighbours make room for it. The view turns and zooms to reach each slide, so the audience always sees it upright and full size: the movement in between is what they notice.
 
 | Setting | What it does |
@@ -222,7 +228,7 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 | **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, stars, a spiral or a tree |
 | **Shape of the slides** | discs, squares, or none: the widgets then lie like papers on a table |
 | **Colours, outline, numbers** | the look of the slides |
-| **Link between the slides** | the line that joins them in order |
+| **Link between the slides** | the line that joins them in order; yours are in the properties of each slide |
 | **Background image** | stays still behind the talk, with adjustable opacity |
 | **Veil, blur, enlargement, shadow, frame, glow** | how the current widget stands out |
 | **Transition** | a camera flight, a cross-fade, a sliding page, a turning card or a zoom through |

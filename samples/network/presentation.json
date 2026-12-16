@@ -134,6 +134,9 @@
 		},
 		{
 			"title": "Shapes and drawings",
+			"links": [
+				{ "to": 2, "bend": 0.2, "color": "#FFC84AFF", "width": 22, "dash": "dashed", "head_start": "none", "head_end": "triangle" }
+			],
 			"notes": "",
 			"widgets": [
 				{
@@ -169,6 +172,9 @@
 		},
 		{
 			"title": "Charts from CSV",
+			"links": [
+				{ "to": 1, "bend": -0.32, "color": "#FFC84AFF", "width": 22, "dash": "dashed", "head_start": "none", "head_end": "triangle" }
+			],
 			"notes": "",
 			"widgets": [
 				{
@@ -240,6 +246,9 @@
 		},
 		{
 			"title": "Zoom between slides",
+			"links": [
+				{ "to": 3, "bend": 0.2, "color": "#FFC84AFF", "width": 22, "dash": "dashed", "head_start": "triangle", "head_end": "triangle" }
+			],
 			"notes": "",
 			"widgets": [
 				{
@@ -416,6 +425,7 @@
 		},
 		{
 			"title": "A .evo file",
+			"id": 3,
 			"notes": "",
 			"widgets": [
 				{
@@ -451,6 +461,7 @@
 		},
 		{
 			"title": "PDF",
+			"id": 2,
 			"notes": "",
 			"widgets": [
 				{
@@ -592,6 +603,7 @@
 		},
 		{
 			"title": "Live data",
+			"id": 1,
 			"notes": "",
 			"widgets": [
 				{

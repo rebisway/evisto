@@ -98,6 +98,7 @@ namespace ui
 		void set_layout(model::LayoutKind kind);
 		// The camera as a slide sees it, upright and at its normal size: the one to use with the frames of its widgets
 		view::Camera slide_camera(int slide) const { return _layout.seen_from(slide, _camera); }
+		bool join_rows(model::Slide& slide);			// the links to other slides, in a form
 		bool slide_place_rows(model::Slide& slide);		// level, angle and scale, in a form
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
 		void click(const ImVec2& screen);
@@ -303,7 +304,7 @@ namespace ui
 		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle,
 			const std::string& file = "");
 		// Tools of the creation mode which draw a free shape on a slide: a drag of the pen, or a click for each point
-		enum class Tool { None, Pen, Polygon, Curve, Connector };
+		enum class Tool { None, Pen, Polygon, Curve, Connector, Join };
 		Tool _tool = Tool::None;
 		uint32_t _pen_color = 0xFFC84AFF;
 		float _pen_width = 10.0f;					// slide units
@@ -378,6 +379,14 @@ namespace ui
 		int widget_id(int slide, int widget);
 		void connect_selection();						// each selected widget to the next one
 		model::ShapeWidget::End end_at(int slide, const ImVec2& world);
+		// Links between slides (app_joins.cpp): the tool waits for a click on the other slide
+		void start_join();
+		bool join_input();
+		void join_slides(int from, int to);
+		bool select_join(const ImVec2& screen);			// click on the line of a link: shows its properties
+		void draw_join_tool(ImDrawList* dl) const;
+		int _join_from = -1;
+		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
 		bool connector_input();							// the tool: a press starts a connector
 		void drag_end();
 		int end_handle(const model::ShapeWidget& connector, const ImVec2& screen) const;	// 0, 1, or -1

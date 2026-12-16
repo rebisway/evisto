@@ -526,6 +526,7 @@ namespace ui
 		if (_slide < 0 || _slide >= (int)slides.size() || refuse_locked(_slide))
 			return;
 		slides.erase(slides.begin() + _slide);
+		_presentation.clean_links();
 		select(std::min(_slide, (int)slides.size() - 1), {});
 		touch();
 	}
@@ -667,6 +668,8 @@ namespace ui
 			copy_items();
 			if (s.empty() && ImGui::MenuItem(TR("MENU_SAVE_MODEL")))
 				ask_save_model();
+			if (s.empty() && ImGui::MenuItem(TR("BTN_JOIN"), nullptr, false, !locked && _presentation.slides.size() > 1))
+				start_join();
 		}
 		if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, clipboard_has_content()))
 			paste();

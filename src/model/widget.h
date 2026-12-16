@@ -206,6 +206,10 @@ namespace model
 		enum class Head { None, Triangle, Stealth, Open, Circle, Diamond, Bar };
 		Head heads[2] = { Head::None, Head::None };	// at the start, at the end
 		float head_size = 1.0f;						// 1 = in proportion to the stroke
+		static const char* dash_name(Dash d);
+		static Dash dash_from_name(const std::string& name, Dash fallback);
+		static const char* head_name(Head h);
+		static Head head_from_name(const std::string& name, Head fallback);
 		bool has_heads() const { return kind == Kind::Line || kind == Kind::Arrow || kind == Kind::DoubleArrow || kind == Kind::Connector || (kind == Kind::Freehand && !closed); }
 
 		// Connector: its points and its frame are computed from its ends (see view/connector.h)

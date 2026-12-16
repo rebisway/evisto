@@ -25,6 +25,17 @@ namespace model
 	// its own size
 	enum class BackgroundMode { Stretch, Fill, Tile, Center };
 
+	// A line chosen by the user from the slide that holds it to any other, whatever the layout and their order
+	struct SlideLink
+	{
+		int to = 0;									// Slide::id of the other end
+		float bend = 0.15f;							// height of the curve over the distance, on the left when negative; 0 = straight
+		uint32_t color = 0x5AA0FFFF;
+		float width = 16.0f;						// slide units
+		ShapeWidget::Dash dash = ShapeWidget::Dash::Solid;
+		ShapeWidget::Head heads[2] = { ShapeWidget::Head::None, ShapeWidget::Head::Triangle };
+	};
+
 	struct Slide
 	{
 		static constexpr float min_scale = 0.05f, max_scale = 20.0f;
@@ -34,6 +45,8 @@ namespace model
 		float x = 0.0f, y = 0.0f;
 		bool placed = false;
 		bool center = false;						// star layout: the slides after this one, up to the next centre, go around it
+		int id = 0;									// given when a link reaches the slide: it follows it when the order changes; 0 = none
+		std::vector<SlideLink> links;
 		std::string opens;							// another presentation the slide leads to, as the target of a widget; empty = none
 		int level = 1;								// tree layout: 1 under the first slide, 2 under the last slide of level 1 before it...
 		float angle = 0.0f;							// degrees, clockwise; the view turns with the slide
@@ -104,6 +117,13 @@ namespace model
 		std::string script_data;					// what its scripts keep (ui.data), as JSON; empty = nothing
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;
+
+		// Index of the slide of an id; -1 if none
+		int slide_of(int id) const;
+		// Links two slides and returns the index of the link in the first one, the one that is already there if any; -1 = refused
+		int link_slides(int from, int to);
+		// Drops the links to slides that no longer exist
+		void clean_links();
 
 		// Null when there is no style of that name
 		TextStyle* style(const std::string& name);

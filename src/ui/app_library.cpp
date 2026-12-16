@@ -180,6 +180,7 @@ namespace ui
 			if (!_presentation.folder().empty())
 				bring_files(value, _presentation.folder(), p);
 			p.slides.push_back(model::Slide::from_json(value));
+			p.slides[0].id = 0, p.slides[0].links.clear();
 			ok = p.save(folder, error);
 		}
 		if (!ok)

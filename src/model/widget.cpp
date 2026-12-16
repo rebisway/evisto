@@ -301,6 +301,26 @@ namespace model
 		return shape_names[(int)k];
 	}
 
+	const char* ShapeWidget::dash_name(Dash d)
+	{
+		return dash_names[(int)d];
+	}
+
+	ShapeWidget::Dash ShapeWidget::dash_from_name(const std::string& name, Dash fallback)
+	{
+		return from_name(dash_names, name, fallback);
+	}
+
+	const char* ShapeWidget::head_name(Head h)
+	{
+		return head_names[(int)h];
+	}
+
+	ShapeWidget::Head ShapeWidget::head_from_name(const std::string& name, Head fallback)
+	{
+		return from_name(head_names, name, fallback);
+	}
+
 	void ShapeWidget::set_kind(Kind k)
 	{
 		kind = k;

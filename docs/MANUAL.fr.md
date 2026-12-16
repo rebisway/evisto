@@ -36,7 +36,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `survey` | un formulaire construit à la souris, sans Python |
-| `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour |
+| `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour, et des liens entre elles |
 | `planets` | la mise en page en spirale, avec des diapos de tailles différentes et une couchée sur le côté |
 | `orchestra` | la mise en page en arbre |
 | `shapes` | formes, connecteurs, dessin à main levée, SVG et DXF |
@@ -213,6 +213,12 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 
 ![Les planètes en spirale, l'orchestre en arbre](images/spiral-tree.png)
 
+**Vos propres liens.** En plus du trait qui suit la mise en page, vous pouvez relier deux diapos quelconques : une cause et son effet, deux idées qui se répondent, un retour au début. Faites un clic droit sur une diapo, choisissez **Relier à une autre diapo**, puis cliquez sur l'autre. Le trait passe derrière les diapos qu'il rencontre.
+
+![Trois liens en tirets entre des diapos d'étoiles différentes](images/free-links.png)
+
+Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son style et ses pointes dans les propriétés de la diapo d'où il part. Il reste attaché quand vous changez l'ordre des diapos ou la mise en page. Le même panneau liste aussi les liens qui arrivent à une diapo, et un clic vous mène à l'autre bout.
+
 **Taille et angle d'une diapo.** Quelle que soit la mise en page, les propriétés d'une diapo contiennent son **Échelle** et son **Angle**. À 200 %, la diapo est deux fois plus grande dans la vue d'ensemble, avec tout ce qu'elle porte, et ses voisines lui font de la place. La vue tourne et zoome pour rejoindre chaque diapo : le public la voit toujours droite et en grand, et c'est le mouvement entre les deux qu'il remarque.
 
 | Réglage | Son rôle |
@@ -222,7 +228,7 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 | **Mise en page** | une roue, un chemin en S, une frise, une grille, un placement libre à la souris, des étoiles, une spirale ou un arbre |
 | **Forme des diapos** | disques, carrés, ou aucune : les widgets sont alors posés comme des papiers sur une table |
 | **Couleurs, contour, numéros** | l'aspect des diapos |
-| **Lien entre les diapos** | le trait qui les relie dans l'ordre |
+| **Lien entre les diapos** | le trait qui les relie dans l'ordre ; les vôtres sont dans les propriétés de chaque diapo |
 | **Image de fond** | reste immobile derrière l'exposé, avec une opacité réglable |
 | **Voile, flou, agrandissement, ombre, cadre, halo** | la façon dont le widget en cours ressort |
 | **Transition** | un vol de caméra, un fondu enchaîné, une page qui glisse, une carte qui se retourne ou un zoom à travers |

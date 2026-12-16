@@ -665,6 +665,8 @@ namespace ui
 		const bool select_only = _editing && ImGui::GetIO().MouseClickedLastCount[ImGuiMouseButton_Left] < 2;
 		if (slide < 0)
 		{
+			if (select_only && select_join(screen))
+				return;
 			// outside the slides: no more focus, back to the whole view
 			select(-1, {});
 			if (!select_only)
@@ -1848,6 +1850,8 @@ namespace ui
 		}
 		else if (name == "connector")
 			set_tool(Tool::Connector);
+		else if (name == "join")
+			args.size() > 2 ? join_slides(std::atoi(arg.c_str()) - 1, std::atoi(args[2].c_str()) - 1) : start_join();
 		else if (name == "align")
 			align_selection((Align)std::clamp(std::atoi(arg.c_str()), 0, 7));
 		else if (name == "order")

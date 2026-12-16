@@ -59,6 +59,7 @@ namespace ui
 		alone.shown.assign(alone.centers.size(), 0.0f);
 		alone.shown[slide] = 1.0f;
 		alone.links.clear();
+		alone.joins.clear();
 		alone.title_size = alone.title_room = 0.0f;
 
 		const std::unique_ptr<imgui_app::render::Target> target = imgui_app::render::create_target(width, height);
