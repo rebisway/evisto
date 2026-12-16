@@ -570,6 +570,10 @@ namespace ui
 		struct Movie;
 		std::shared_ptr<Movie> _movie;				// while a video is being written
 		bool _open_movie = false;
+		struct Bench;
+		std::shared_ptr<Bench> _bench;				// while the speed of the drawing is measured
+		void start_benchmark(int frames);
+		void benchmark_frame();
 		double play_now() const;					// clock of the playback: real time, or that of the video
 		void export_movie(const std::string& path = "");	// asks for the file when none is given
 		void finish_movie(bool cancelled);

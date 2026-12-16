@@ -445,7 +445,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 
 Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des polices dans `fonts`, des modèles dans `templates`, des langues d'interface dans `lang` ([mode d'emploi](LANGUAGES.md)). Vos préférences et vos versions sont rangées dans `data`.
 
-**Graphismes.** Evisto dessine avec Vulkan quand votre système l'a, et avec OpenGL sinon ; la fenêtre À propos indique lequel, avec la carte graphique. Si Vulkan ne démarre pas, Evisto continue de lui-même avec OpenGL. Pour en imposer un, lancez Evisto avec `--renderer opengl` ou `--renderer vulkan`, ou donnez `opengl` ou `vulkan` à la variable d'environnement `IMGUI_APP_RENDERER`.
+**Graphismes.** Evisto dessine avec Vulkan quand votre système l'a, et avec OpenGL sinon ; la fenêtre À propos indique lequel, avec la carte graphique. Si Vulkan ne démarre pas, Evisto continue de lui-même avec OpenGL. Pour en imposer un, lancez Evisto avec `--renderer opengl` ou `--renderer vulkan`, ou donnez `opengl` ou `vulkan` à la variable d'environnement `IMGUI_APP_RENDERER`. Pour comparer leur vitesse, lancez `tools\benchmark.ps1` depuis le dossier d'Evisto : la caméra survole les diapos d'une présentation pendant que les images sont chronométrées, une fois avec chaque API (`-Presentation`, `-Frames` et `-Runs` modifient le test).
 
 ## 14. Clavier et souris
 

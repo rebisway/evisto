@@ -102,6 +102,7 @@ namespace ui
 			request(Pending::Quit);
 		}
 
+		benchmark_frame();
 		remote_frame();
 		playback();
 		shortcuts();
@@ -1610,6 +1611,8 @@ namespace ui
 			set_tool(arg == "polygon" ? Tool::Polygon : arg == "curve" ? Tool::Curve : _tool == Tool::Pen ? Tool::None : Tool::Pen);
 		else if (name == "columns" && !arg.empty())
 			_presentation.layout_columns = std::atoi(arg.c_str()), touch();
+		else if (name == "benchmark")
+			start_benchmark(arg.empty() ? 600 : std::atoi(arg.c_str()));
 		else if (name == "presenter")
 			toggle_presenter();
 		else if (name == "presentershot" && !arg.empty())
