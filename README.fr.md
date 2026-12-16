@@ -26,7 +26,7 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 
 - **Écrivez directement sur la diapo**, en Markdown, avec des listes, des tableaux, des images que le texte contourne, et une correction de l'orthographe et de la grammaire pendant la frappe.
 - **Dessinez** : formes prêtes à l'emploi, tracés à main levée, connecteurs qui suivent vos cadres, formes à combiner, dessins SVG et DXF à importer.
-- **Transformez un fichier CSV en graphique** : déposez-le sur une diapo, choisissez un des tableaux ou graphiques proposés, puis les axes, les unités et les titres.
+- **Transformez des chiffres en graphique** : déposez un fichier CSV sur une diapo, collez des cellules d'un tableur ou saisissez-les, choisissez un des tableaux ou graphiques proposés, puis les axes, les unités et les titres.
 - **Montrez** du code en couleurs, des images en perspective, des vidéos et des sons.
 - **Organisez** le tout avec les guides, les groupes et l'alignement. Gardez une diapo en réserve, ou verrouillez celle qui est terminée.
 - **Revenez en arrière** quand vous voulez : chaque modification porte un nom, et les versions précédentes sont conservées.
@@ -96,7 +96,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | [`cheatsheet`](samples/cheatsheet) | Python en neuf fiches |
 | [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
 | [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |
-| [`data`](samples/data) | des tableaux et des graphiques tirés de fichiers CSV |
+| [`data`](samples/data) | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
 | [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en direct |
 | [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |

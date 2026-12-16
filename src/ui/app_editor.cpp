@@ -120,7 +120,7 @@ namespace ui
 		case model::WidgetType::Data:
 		{
 			const auto& d = static_cast<const model::DataWidget&>(widget);
-			excerpt = d.title.empty() ? platform::file_name(d.file) : d.title;
+			excerpt = !d.title.empty() ? d.title : d.text.empty() ? platform::file_name(d.file) : std::string();
 			break;
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
@@ -438,9 +438,14 @@ namespace ui
 			ImGui::SetTooltip("%s", TR("BTN_ADD_DRAWING_TIP"));
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_DATA")))
-			open_import();
+			ImGui::OpenPopup("##data_menu");
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_DATA_TIP"));
+		if (ImGui::BeginPopup("##data_menu"))
+		{
+			data_menu();
+			ImGui::EndPopup();
+		}
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_QR")))
 			add_widget(model::WidgetType::Qr);

@@ -38,7 +38,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `survey` | a form built with the mouse, without Python |
 | `network` | the star layout: four centres, each with its slides around it |
 | `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
-| `data` | tables and charts made from CSV files |
+| `data` | tables and charts, from CSV files or typed in the presentation |
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
 | `interactive` | geometry, physics, fractals and two games |
 | `simulation` | a function generator with its oscilloscope, and the heating of a room, one block per slide |
@@ -327,20 +327,54 @@ Select several closed shapes, right-click and choose **Combine the shapes**: joi
 
 Give it a background colour, or use **One colour** to match it to your slides. **Split into shapes** turns it into separate shapes and texts that you can edit one by one.
 
-### Data from a CSV file
+### Tables and charts
 
-Drop a `.csv` file on a slide, or click **+ Data**: Evisto reads it and suggests the tables and charts that suit it.
+Click **+ Data** and choose where your figures come from:
+
+- **From a CSV file**: or simply drop the file on a slide.
+- **Paste a table**: copy cells in Excel, LibreOffice or Google Sheets first. **Ctrl+V** on a slide does the same.
+- **New table**: type the figures yourself.
+
+Evisto reads them and suggests the tables and charts that suit them.
 
 ![Trying the suggestions on a CSV file, then inserting one](images/data-import.gif)
 
 1. **Check the columns.** Evisto finds the line that holds the titles, the units, the dates and the way numbers are written. Change any of these at the top of the window, and rename columns or units directly above the values.
-2. **Pick a suggestion**: bars, stacked bars, line, area, scatter plot, pie or table.
+2. **Pick a suggestion**, or choose another view in **Show as**.
 3. **Adjust it.** Choose the column for the **abscissa**, one or more for the **ordinates**, the colours and the titles. The preview follows.
 4. Click **Insert**.
 
 Everything stays adjustable in the properties of the widget. Double-click it to come back to its data and columns.
 
 The file is copied into your presentation, so your charts travel with it. When the figures change, **Reload** takes the original file again and keeps all your settings.
+
+#### Changing the figures
+
+The window of the data works like a small spreadsheet, whether the figures come from a file or not. Click a cell and type: the chart follows at once. **Enter** goes to the cell below and adds a row at the end, **Tab** goes to the next cell.
+
+![Figures typed in the window, with the chart that follows](images/data-table.png)
+
+- **+ Row** and **+ Column** make the table grow. Click the number of a row, or the arrow under the name of a column, to insert or delete one.
+- **Ctrl+V** in a cell fills the table from there with the cells you copied. The **Paste** button replaces everything.
+
+Figures typed or changed this way are kept in the presentation, and your original file stays as it was. **Reload** goes back to the file.
+
+#### Choosing a chart
+
+| To show | Choose |
+|---|---|
+| amounts side by side | **Bars**, or **Horizontal bars** for long names |
+| a change over time | **Line**, **Area** |
+| two quantities in different units | **Bars and line**: the last column becomes the line, with its own scale on the right |
+| the parts of a whole | **Pie**, **Donut**, **Treemap**, stacked bars |
+| how a total is reached | **Waterfall**: each step starts where the previous one ended |
+| the steps of a process | **Funnel** |
+| how values are spread | **Histogram**, **Box plot** |
+| a link between two measures | **Scatter plot**, or **Bubbles** to add a third one as the size |
+| several profiles to compare | **Radar** |
+| a whole grid at a glance | **Heat map** |
+
+![Bars and line, waterfall, radar, funnel and heat map](images/data-charts.png)
 
 ![The data example: bars, curves, pie, scatter plot and table](images/data.png)
 

@@ -1515,6 +1515,16 @@ namespace ui
 		}
 		else if (name == "import" && !arg.empty())
 			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, arg);
+		else if (name == "clipboard" && !arg.empty())			// a text file instead of the clipboard, which belongs to the user
+		{
+			static std::string content;
+			platform::read_text(arg, content);
+			ImGuiPlatformIO& io = ImGui::GetPlatformIO();
+			io.Platform_GetClipboardTextFn = [](ImGuiContext*) { return content.c_str(); };
+			io.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { content = text; };
+		}
+		else if (name == "new_table")
+			new_table();
 		else if (name == "drop" && !arg.empty())
 			drop_file(arg);
 		else if (name == "record" && !arg.empty())

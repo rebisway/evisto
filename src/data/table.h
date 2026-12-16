@@ -47,8 +47,12 @@ namespace data
 		static std::string label(const std::string& name, const std::string& unit) { return unit.empty() ? name : name + " (" + unit + ")"; }
 	};
 
-	// Cells of a CSV text, quotes removed; the empty lines are skipped
-	std::vector<std::vector<std::string>> split(const std::string& text, char separator);
+	// Cells of a CSV text, quotes removed; the empty lines are skipped, unless they matter
+	std::vector<std::vector<std::string>> split(const std::string& text, char separator, bool keep_empty = false);
+	// The text of these cells, cut by semicolons
+	std::string join(const std::vector<std::vector<std::string>>& rows);
+	// Kind and values of the columns from the cells of a table; what its format does not tell (0 or -1) is detected
+	void measure(Table& table);
 	// False, with a message, when nothing can be read as a table
 	bool read(const std::string& text, const Format& format, Table& table, std::string& error);
 	bool load(const std::string& path, const Format& format, Table& table, std::string& error);

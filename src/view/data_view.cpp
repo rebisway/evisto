@@ -1,7 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/data_view.h"
-#include "view/renderer.h"
+#include "view/data_canvas.h"
 #include "view/shapes.h"
 #include <algorithm>
 #include <cfloat>
@@ -23,79 +23,7 @@ namespace view
 		return palette[n % std::size(palette)];
 	}
 
-	namespace
-	{
-		enum class Anchor { Left, Center, Right };
-
-		// What every part of the drawing needs: the list, the font at the size of the widget, the colours
-		struct Canvas
-		{
-			ImDrawList* dl;
-			ImFont* font;
-			float px;									// size of the text in pixels
-			ImU32 ink;
-			bool light;
-
-			ImU32 faded(float alpha) const { return (ink & ~IM_COL32_A_MASK) | (ImU32)((float)(ink >> IM_COL32_A_SHIFT) * alpha) << IM_COL32_A_SHIFT; }
-			// Measured at a fixed size: what depends on it does not move with the zoom
-			float width(const std::string& s, float size = 1.0f) const { return font->CalcTextSizeA(64.0f, FLT_MAX, 0.0f, s.c_str()).x * px * size / 64.0f; }
-			// The text ends with "..." when it is wider than `room`
-			void text(const std::string& s, ImVec2 p, Anchor anchor, ImU32 color, float room = FLT_MAX, float size = 1.0f) const
-			{
-				if (px * size < 3.0f || s.empty())			// too small to be read
-					return;
-				std::string cut = s;
-				float w = width(cut, size);
-				if (w > room)
-				{
-					const float dots = width("...", size);
-					if (dots > room)
-						return;
-					while (!cut.empty() && w + dots > room)
-					{
-						// whole UTF-8 characters, several at a time while the text is far too long
-						const size_t drop = std::max<size_t>(1, (size_t)((w + dots - room) / std::max(w, 1.0f) * (float)cut.size() * 0.8f));
-						size_t end = cut.size() - std::min(drop, cut.size());
-						while (end > 0 && ((unsigned char)cut[end] & 0xC0) == 0x80)
-							end--;
-						cut.resize(end);
-						w = width(cut, size);
-					}
-					cut += "...";
-					w += dots;
-				}
-				if (anchor != Anchor::Left)
-					p.x -= anchor == Anchor::Center ? w * 0.5f : w;
-				draw_text(dl, font, px * size, p, color, cut.c_str(), cut.c_str() + cut.size(), ImVec4(p.x, -FLT_MAX, p.x + w + px, FLT_MAX));
-			}
-			ImU32 series(const DataWidget& w, size_t n) const { return shade(n < w.y.size() && (w.y[n].color & 0xFF) ? w.y[n].color : series_color(n)); }
-			// The palette is made for a dark slide: darker on a light one
-			ImU32 shade(uint32_t c) const
-			{
-				const float k = light ? 0.82f : 1.0f;
-				return IM_COL32((int)((c >> 24 & 0xFF) * k), (int)((c >> 16 & 0xFF) * k), (int)((c >> 8 & 0xFF) * k), c & 0xFF);
-			}
-		};
-
-		// Graduations of an axis
-		struct Scale
-		{
-			double lo = 0.0, hi = 1.0, step = 1.0;
-			bool date = false;
-			int decimals = 0;
-			std::vector<double> ticks;
-			float at(double v, float from, float to) const { return from + (float)((v - lo) / (hi - lo)) * (to - from); }
-		};
-
-		std::string one_line(std::string s)
-		{
-			std::replace(s.begin(), s.end(), '\n', ' ');
-			return s;
-		}
-	}
-
-	// About `count` graduations, at multiples of 1, 2 or 5; `round` extends the range to whole steps
-	static void graduate(Scale& s, int count, bool round)
+	void graduate(Scale& s, int count, bool round)
 	{
 		if (!(s.hi > s.lo))
 		{
@@ -152,6 +80,24 @@ namespace view
 			if (v >= s.lo)
 				s.ticks.push_back(v);
 		}
+	}
+
+	float draw_legend(const Canvas& c, const std::vector<Entry>& entries, const ImVec2& a, const ImVec2& b)
+	{
+		const float line = c.px * 1.3f;
+		float x = a.x, y = a.y;
+		for (const Entry& e : entries)
+		{
+			const float width = std::min(c.width(e.name) + c.px * 2.2f, b.x - a.x);
+			if (x > a.x && x + width > b.x)
+				x = a.x, y += line;
+			if (y - a.y > (b.y - a.y) * 0.33f)				// a third of the height at most
+				break;
+			c.dl->AddRectFilled(ImVec2(x, y + c.px * 0.28f), ImVec2(x + c.px * 0.6f, y + c.px * 0.88f), e.color, c.px * 0.1f);
+			c.text(e.name, ImVec2(x + c.px * 0.85f, y), Anchor::Left, c.ink, width - c.px * 0.85f);
+			x += width;
+		}
+		return y + line * 1.1f;
 	}
 
 	static void draw_table(const Canvas& c, const DataWidget& w, const data::Table& t, ImVec2 a, const ImVec2& b)
@@ -246,7 +192,13 @@ namespace view
 			const float turn = (float)(slices[i].value / total) * 2.0f * pi;
 			const ImU32 color = c.shade(series_color(i));
 			const int points = std::clamp((int)(r * turn * 0.2f) + 2, 4, 256);
-			if (slices.size() == 1)
+			const bool ring = w.view == Show::Donut;
+			if (ring)
+			{
+				c.dl->PathArcTo(o, r * 0.79f, angle, angle + turn, points);
+				c.dl->PathStroke(color, 0, r * 0.42f);
+			}
+			else if (slices.size() == 1)
 				c.dl->AddCircleFilled(o, r, color, points);
 			else
 			{
@@ -257,10 +209,11 @@ namespace view
 				else
 					c.dl->PathFillConcave(color);			// more than half a turn
 			}
+			const float from = r * (ring ? 0.79f : 0.7f);	// of the centre to the percentage
 			const float middle = angle + turn * 0.5f;
 			const std::string percent = data::number_text(slices[i].value / total * 100.0, 0, t.format.decimal) + " %";
-			if (turn * r * 0.7f > c.width(percent, 0.85f) * 1.1f)
-				c.text(percent, ImVec2(o.x + std::cos(middle) * r * 0.7f, o.y + std::sin(middle) * r * 0.7f - c.px * 0.5f), Anchor::Center, IM_COL32(20, 24, 32, 255), FLT_MAX, 0.85f);
+			if (turn * from > c.width(percent, 0.85f) * 1.1f)
+				c.text(percent, ImVec2(o.x + std::cos(middle) * from, o.y + std::sin(middle) * from - c.px * 0.5f), Anchor::Center, IM_COL32(20, 24, 32, 255), FLT_MAX, 0.85f);
 			angle += turn;
 			if (!w.legend)
 				continue;
@@ -392,20 +345,10 @@ namespace view
 		const float line = c.px * 1.3f, small = 0.85f;
 		if (w.legend && curves.size() > 1)
 		{
-			// on as many lines as needed, a third of the height at most
-			float x = a.x, y = a.y;
+			std::vector<Entry> entries;
 			for (const Curve& k : curves)
-			{
-				const float width = std::min(c.width(k.name) + c.px * 2.2f, b.x - a.x);
-				if (x > a.x && x + width > b.x)
-					x = a.x, y += line;
-				if (y - a.y > (b.y - a.y) * 0.33f)
-					break;
-				c.dl->AddRectFilled(ImVec2(x, y + c.px * 0.28f), ImVec2(x + c.px * 0.6f, y + c.px * 0.88f), k.color, c.px * 0.1f);
-				c.text(k.name, ImVec2(x + c.px * 0.85f, y), Anchor::Left, c.ink, width - c.px * 0.85f);
-				x += width;
-			}
-			a.y = y + line * 1.1f;
+				entries.push_back({ k.name, k.color });
+			a.y = draw_legend(c, entries, a, b);
 		}
 		if (!y_title.empty())
 		{
@@ -545,10 +488,14 @@ namespace view
 		}
 		if (w.view == Show::Table)
 			draw_table(c, w, t, a, b);
-		else if (!w.y.empty() && t.is_number(w.y[0].column) && w.view == Show::Pie)
+		else if (w.y.empty() || !t.is_number(w.y[0].column))
+			;													// no number to show
+		else if (w.view == Show::Pie || w.view == Show::Donut)
 			draw_pie(c, w, t, a, b);
-		else if (w.view != Show::Pie)
+		else if (w.view <= Show::Scatter)
 			draw_chart(c, w, t, a, b);
+		else
+			draw_other_chart(c, w, t, a, b);
 		dl->PopClipRect();
 	}
 }

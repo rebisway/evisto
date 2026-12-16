@@ -162,6 +162,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_group.cpp" />
     <ClCompile Include="src\ui\app_bench.cpp" />
     <ClCompile Include="src\view\data_view.cpp" />
+    <ClCompile Include="src\view\data_charts.cpp" />
     <ClCompile Include="src\ui\app_drawing.cpp" />
     <ClCompile Include="src\ui\app_select.cpp" />
     <ClCompile Include="src\ui\app_shapes.cpp" />
@@ -223,6 +224,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\view\highlight.h" />
     <ClInclude Include="src\view\renderer.h" />
     <ClInclude Include="src\view\text_trace.h" />
+    <ClInclude Include="src\view\data_canvas.h" />
     <ClInclude Include="src\common\curve.h" />
     <ClInclude Include="src\ui\curve_edit.h" />
     <ClInclude Include="src\view\textures.h" />

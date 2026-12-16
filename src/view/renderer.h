@@ -82,6 +82,8 @@ namespace view
 			int used = 0;							// frame of its last use
 		};
 		const QrShape& qr_shape(const std::string& text, int level);
+		// The table of a data widget, from its own text or from its file; null when it cannot be read
+		const data::Table* table_of(const model::DataWidget& w, const model::Presentation& p);
 		void clear_drawings() { _drawings.clear(); _tables.clear(); }
 		// Content of a CSV file (absolute path), read once for each format; null when it cannot be
 		const data::Table* table(const std::string& path, const data::Format& format);

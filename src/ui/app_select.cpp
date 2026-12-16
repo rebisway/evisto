@@ -632,8 +632,11 @@ namespace ui
 					add_widget(model::WidgetType::Media);
 				if (ImGui::MenuItem(TR("BTN_ADD_DRAWING")))
 					add_widget(model::WidgetType::Drawing);
-				if (ImGui::MenuItem(TR("BTN_ADD_DATA")))
-					open_import();
+				if (ImGui::BeginMenu(TR("BTN_ADD_DATA")))
+				{
+					data_menu();
+					ImGui::EndMenu();
+				}
 				if (ImGui::MenuItem(TR("BTN_ADD_QR")))
 					add_widget(model::WidgetType::Qr);
 				if (ImGui::MenuItem(TR("BTN_ADD_CAMERA")))

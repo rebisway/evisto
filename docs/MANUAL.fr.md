@@ -38,7 +38,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `survey` | un formulaire construit à la souris, sans Python |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour |
 | `shapes` | formes, connecteurs, dessin à main levée, SVG et DXF |
-| `data` | des tableaux et des graphiques tirés de fichiers CSV |
+| `data` | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
 | `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
 | `interactive` | géométrie, physique, fractales et deux jeux |
 | `simulation` | un générateur de fonctions avec son oscilloscope, et le chauffage d'une pièce, un bloc par diapo |
@@ -327,20 +327,54 @@ Sélectionnez plusieurs formes fermées, faites un clic droit et choisissez **Co
 
 Donnez-lui une couleur de fond, ou utilisez **Une seule couleur** pour l'accorder à vos diapos. **Séparer en formes** le transforme en formes et en textes que vous modifiez un par un.
 
-### Des données depuis un fichier CSV
+### Tableaux et graphiques
 
-Déposez un fichier `.csv` sur une diapo, ou cliquez sur **+ Données** : Evisto le lit et vous propose les tableaux et les graphiques qui lui conviennent.
+Cliquez sur **+ Données** et choisissez d'où viennent vos chiffres :
+
+- **Depuis un fichier CSV** : ou déposez simplement le fichier sur une diapo.
+- **Coller un tableau** : copiez d'abord des cellules dans Excel, LibreOffice ou Google Sheets. **Ctrl+V** sur une diapo fait de même.
+- **Nouveau tableau** : saisissez les chiffres vous-même.
+
+Evisto les lit et vous propose les tableaux et les graphiques qui leur conviennent.
 
 ![Essai des propositions sur un fichier CSV, puis insertion](images/data-import.gif)
 
 1. **Vérifiez les colonnes.** Evisto repère la ligne des titres, les unités, les dates et l'écriture des nombres. Tout se corrige en haut de la fenêtre, et les titres et unités se modifient juste au-dessus des valeurs.
-2. **Choisissez une proposition** : barres, barres empilées, courbe, aire, nuage de points, secteurs ou tableau.
+2. **Choisissez une proposition**, ou une autre vue dans **Présenter en**.
 3. **Ajustez.** Choisissez la colonne des **abscisses**, une ou plusieurs colonnes pour les **ordonnées**, les couleurs et les titres. L'aperçu suit.
 4. Cliquez sur **Insérer**.
 
 Tous ces réglages restent disponibles dans les propriétés du widget. Un double-clic dessus rouvre ses données et ses colonnes.
 
 Le fichier est copié dans votre présentation : vos graphiques voyagent avec elle. Quand les chiffres changent, **Recharger** reprend le fichier d'origine et garde tous vos réglages.
+
+#### Modifier les chiffres
+
+La fenêtre des données fonctionne comme un petit tableur, que les chiffres viennent d'un fichier ou non. Cliquez sur une cellule et tapez : le graphique suit aussitôt. **Entrée** passe à la cellule du dessous et ajoute une ligne à la fin, **Tab** passe à la cellule suivante.
+
+![Des chiffres saisis dans la fenêtre, et le graphique qui suit](images/data-table.png)
+
+- **+ Ligne** et **+ Colonne** agrandissent le tableau. Cliquez sur le numéro d'une ligne, ou sur la flèche sous le nom d'une colonne, pour en insérer ou en supprimer une.
+- **Ctrl+V** dans une cellule remplit le tableau à partir de là avec les cellules copiées. Le bouton **Coller** remplace tout.
+
+Les chiffres saisis ou modifiés ainsi sont gardés dans la présentation, et votre fichier d'origine reste tel quel. **Recharger** revient au fichier.
+
+#### Choisir un graphique
+
+| Pour montrer | Choisissez |
+|---|---|
+| des montants côte à côte | **Barres**, ou **Barres horizontales** si les noms sont longs |
+| une évolution dans le temps | **Courbe**, **Aire** |
+| deux grandeurs d'unités différentes | **Barres et courbe** : la dernière colonne devient la courbe, avec sa propre échelle à droite |
+| les parts d'un tout | **Secteurs**, **Anneau**, **Carte proportionnelle**, barres empilées |
+| comment on arrive à un total | **Cascade** : chaque étape part de la fin de la précédente |
+| les étapes d'un parcours | **Entonnoir** |
+| la répartition de valeurs | **Histogramme**, **Boîte à moustaches** |
+| un lien entre deux mesures | **Nuage de points**, ou **Bulles** pour en ajouter une troisième par la taille |
+| plusieurs profils à comparer | **Radar** |
+| toute une grille d'un coup d'œil | **Carte de chaleur** |
+
+![Barres et courbe, cascade, radar, entonnoir et carte de chaleur](images/data-charts.png)
 
 ![L'exemple data : barres, courbes, secteurs, nuage de points et tableau](images/data.png)
 

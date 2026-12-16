@@ -29,7 +29,7 @@ namespace data
 
 	// ---- Cells ----
 
-	Rows split(const std::string& text, char separator)
+	Rows split(const std::string& text, char separator, bool keep_empty)
 	{
 		Rows rows;
 		std::vector<std::string> row;
@@ -42,7 +42,7 @@ namespace data
 		};
 		auto end_row = [&] {
 			end_cell();
-			if (std::any_of(row.begin(), row.end(), [](const std::string& c) { return !c.empty(); }))
+			if (keep_empty || std::any_of(row.begin(), row.end(), [](const std::string& c) { return !c.empty(); }))
 				rows.push_back(std::move(row));
 			row.clear();
 		};
@@ -453,6 +453,59 @@ namespace data
 		name = trimmed(name.substr(0, open));
 	}
 
+	void measure(Table& t)
+	{
+		if (!t.format.decimal)
+			t.format.decimal = find_decimal(t.rows, t.format.separator);
+		if (t.format.day_first < 0)
+			t.format.day_first = find_day_first(t.rows);
+		const char decimal = t.format.decimal;
+		const bool day_first = t.format.day_first == 1;
+		for (size_t c = 0; c < t.columns.size(); c++)
+		{
+			Column& column = t.columns[c];
+			column.kind = kind_of(t.rows, 0, c, decimal, day_first);
+			column.values.clear();
+			if (column.kind == Column::Kind::Text)
+				continue;
+			column.values.assign(t.rows.size(), nan);
+			std::string sign;
+			for (size_t r = 0; r < t.rows.size(); r++)
+			{
+				double v;
+				if (column.kind == Column::Kind::Number ? parse_number(t.rows[r][c], decimal, v, &sign) : parse_date(t.rows[r][c], day_first, v))
+					column.values[r] = v;
+			}
+			if (column.unit.empty())
+				column.unit = sign;
+		}
+	}
+
+	std::string join(const Rows& rows)
+	{
+		std::string out;
+		for (const auto& row : rows)
+		{
+			for (size_t c = 0; c < row.size(); c++)
+			{
+				const std::string& cell = row[c];
+				if (c > 0)
+					out += ';';
+				if (cell.find_first_of(";\"\r\n") == std::string::npos && cell == trimmed(cell))
+				{
+					out += cell;
+					continue;
+				}
+				out += '"';
+				for (const char k : cell)
+					out += k == '"' ? std::string("\"\"") : std::string(1, k);
+				out += '"';
+			}
+			out += '\n';
+		}
+		return out;
+	}
+
 	bool read(const std::string& bytes, const Format& wanted, Table& table, std::string& error)
 	{
 		if (bytes.size() > max_bytes)
@@ -518,24 +571,12 @@ namespace data
 				if (column.unit.size() > 2 && ((a == '(' && b == ')') || (a == '[' && b == ']')))
 					column.unit = column.unit.substr(1, column.unit.size() - 2);
 			}
-			column.kind = kind_of(rows, start, c, f.decimal, day_first);
-			if (column.kind == Column::Kind::Text)
-				continue;
-			column.values.assign(rows.size() - start, nan);
-			std::string sign;
-			for (size_t r = start; r < rows.size(); r++)
-			{
-				double v;
-				if (c < rows[r].size() && (column.kind == Column::Kind::Number ? parse_number(rows[r][c], f.decimal, v, &sign) : parse_date(rows[r][c], day_first, v)))
-					column.values[r - start] = v;
-			}
-			if (column.unit.empty())
-				column.unit = sign;
 		}
 		t.rows.assign(std::make_move_iterator(rows.begin() + (std::ptrdiff_t)start), std::make_move_iterator(rows.end()));
 		for (auto& row : t.rows)
 			row.resize(columns);
 		t.format = f;
+		measure(t);
 		table = std::move(t);
 		return true;
 	}

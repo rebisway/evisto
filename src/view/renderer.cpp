@@ -1205,9 +1205,14 @@ namespace view
 		return (_drawings[path] = std::move(d)).get();
 	}
 
+	static std::string format_key(const data::Format& f)
+	{
+		return std::string("|") + f.separator + f.decimal + std::to_string(f.header) + '|' + std::to_string(f.units) + '|' + std::to_string(f.day_first);
+	}
+
 	const data::Table* Renderer::table(const std::string& path, const data::Format& f)
 	{
-		const std::string key = path + '|' + f.separator + f.decimal + std::to_string(f.header) + '|' + std::to_string(f.units) + '|' + std::to_string(f.day_first);
+		const std::string key = path + format_key(f);
 		auto it = _tables.find(key);
 		if (it != _tables.end())
 			return it->second.get();
@@ -1221,11 +1226,29 @@ namespace view
 		return (_tables[key] = std::move(t)).get();
 	}
 
+	const data::Table* Renderer::table_of(const model::DataWidget& w, const model::Presentation& p)
+	{
+		if (w.text.empty())
+			return w.file.empty() ? nullptr : table(p.path_of(w.file), w.format);
+		const std::string key = w.text + format_key(w.format);
+		auto it = _tables.find(key);
+		if (it != _tables.end())
+			return it->second.get();
+		auto t = std::make_unique<data::Table>();
+		std::string error;
+		if (!data::read(w.text, w.format, *t, error))
+		{
+			Logger::error("Data of a widget: " + error);
+			t.reset();
+		}
+		return (_tables[key] = std::move(t)).get();
+	}
+
 	void Renderer::draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::DataWidget& w,
 		const model::Presentation& p)
 	{
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
-		const data::Table* t = w.file.empty() ? nullptr : table(p.path_of(w.file), w.format);
+		const data::Table* t = table_of(w, p);
 		if (t)
 		{
 			draw_data(dl, _fonts.text, w, *t, a, b, cam.scale(), themed(w.color, default_text, light_text), _light);

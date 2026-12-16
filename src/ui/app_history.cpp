@@ -450,6 +450,11 @@ namespace ui
 			paste_svg(clip);
 			return;
 		}
+		if (clip && is_table(clip))
+		{
+			paste_table();
+			return;
+		}
 		const std::vector<std::string> lines = platform::split_lines(clip ? clip : "");
 		if (lines.size() < 4 || lines[0] != clipboard_tag)
 			return;
@@ -532,6 +537,6 @@ namespace ui
 	bool App::clipboard_has_content() const
 	{
 		const char* clip = ImGui::GetClipboardText();
-		return clip && (is_svg(clip) || std::string_view(clip).substr(0, std::char_traits<char>::length(clipboard_tag)) == clipboard_tag);
+		return clip && (is_svg(clip) || is_table(clip) || std::string_view(clip).substr(0, std::char_traits<char>::length(clipboard_tag)) == clipboard_tag);
 	}
 }

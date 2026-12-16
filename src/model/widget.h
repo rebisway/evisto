@@ -350,14 +350,26 @@ namespace model
 	class DataWidget : public Widget
 	{
 	public:
-		enum class View { Table, Line, Area, Bars, Scatter, Pie };
-		static constexpr int views = 6;
+		enum class View { Table, Line, Area, Bars, Scatter, Pie, HBars, Donut, Combo, Histogram, Box, Radar, Heatmap, Bubble, Waterfall, Funnel, Treemap };
+		static constexpr int views = 17;
+		// One column of numbers makes the whole drawing
+		static bool single(View v)
+		{
+			return v == View::Pie || v == View::Donut || v == View::Histogram || v == View::Waterfall || v == View::Funnel || v == View::Treemap;
+		}
+		// Drawn against graduations, which may have a title and a range of their own
+		static bool has_axes(View v)
+		{
+			return v != View::Table && v != View::Pie && v != View::Donut && v != View::Radar && v != View::Heatmap && v != View::Funnel && v != View::Treemap;
+		}
 		static const char* view_name(View v);
 		WidgetType type() const override { return WidgetType::Data; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<DataWidget>(*this); }
 
 		std::string file;							// relative to the folder of the presentation
-		data::Format format;						// how the file is read
+		// The data themselves, as CSV: typed, pasted, or changed by hand since the file was read; empty = the ones of the file
+		std::string text;
+		data::Format format;						// how they are read
 		// Name and unit of the columns as shown; the ones of the file beyond the end of the list
 		struct Names { std::string name, unit; };
 		std::vector<Names> columns;

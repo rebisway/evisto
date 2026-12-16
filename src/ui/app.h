@@ -680,12 +680,23 @@ namespace ui
 			bool edited = false;					// the window changes the selected widget
 			bool busy = false;						// a list or a field was in use in the last frame: Escape only leaves that
 			int last_header = 1;					// to put back the titles where they were
+			bool typed = false;						// the cells were changed here: `text` no longer holds them
+			bool stale = false;						// the kinds of the columns are to be found again
+			bool own_decimal = false;				// chosen by the user, not detected
+			int focus_row = -1, focus_column = 0;	// cell that takes the keyboard in the next frame
 		};
 		std::unique_ptr<DataImport> _import;		// null while the window is closed
 		bool _edit_data = false;					// asked for: opened at the end of the frame
 		void open_import(std::string source = "");	// asks for the file when `source` is empty
 		void edit_data();
 		void read_import(bool fresh);
+		bool start_import(std::string text, const std::string& source);
+		void new_table();							// the window on a small table to fill in
+		void paste_table();							// the window on the cells of the clipboard
+		static bool is_table(const std::string& text);
+		void data_menu();							// where the data come from: items of a menu
+		void import_cells();
+		void cells_changed(bool now);
 		void import_columns();
 		void import_window();
 		void accept_import();

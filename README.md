@@ -26,7 +26,7 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 
 - **Write directly on the slide**, in Markdown, with lists, tables, images that text flows around, and spelling and grammar checked as you type.
 - **Draw**: ready-made shapes, freehand strokes, connectors that follow your boxes, shapes to combine, SVG and DXF drawings to import.
-- **Turn a CSV file into a chart**: drop it on a slide, pick one of the suggested tables or charts, choose the axes, units and titles.
+- **Turn figures into a chart**: drop a CSV file on a slide, paste cells from a spreadsheet or type them, pick one of the suggested tables or charts, choose the axes, units and titles.
 - **Show** code in colour, images in perspective, videos and sounds.
 - **Arrange** everything with guides, groups and alignment. Hide a slide for later, or lock a finished one.
 - **Go back** whenever you like: every change has a name, and earlier versions are kept for you.
@@ -96,7 +96,7 @@ All of them are in the **Help > Examples** menu.
 | [`cheatsheet`](samples/cheatsheet) | Python in nine cards |
 | [`trip`](samples/trip) | a trip planned on a table: map, itinerary, budget, checklist |
 | [`shapes`](samples/shapes) | shapes, connectors, freehand drawing, SVG and DXF |
-| [`data`](samples/data) | tables and charts made from CSV files |
+| [`data`](samples/data) | tables and charts, from CSV files or typed in the presentation |
 | [`dashboard`](samples/dashboard) | a control room whose figures and colours change in real time |
 | [`survey`](samples/survey) | a form built with the mouse, no Python, and the slide that shows its answers |
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |

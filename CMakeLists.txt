@@ -92,6 +92,7 @@ add_executable(evisto
 	src/ui/app_group.cpp
 	src/ui/app_drawing.cpp
 	src/view/data_view.cpp
+	src/view/data_charts.cpp
 	src/ui/app_select.cpp
 	src/ui/app_shapes.cpp
 	src/common/update_check.cpp

@@ -561,7 +561,7 @@ namespace model
 
 	// ---- Data ----
 
-	static const char* view_names[] = { "table", "line", "area", "bars", "scatter", "pie" };
+	static const char* view_names[] = { "table", "line", "area", "bars", "scatter", "pie", "hbars", "donut", "combo", "histogram", "box", "radar", "heatmap", "bubble", "waterfall", "funnel", "treemap" };
 
 	const char* DataWidget::view_name(View v)
 	{
@@ -578,6 +578,7 @@ namespace model
 	void DataWidget::read(const json::Value& value)
 	{
 		file = value.str("file");
+		text = value.str("data");
 		const std::string separator = value.str("separator"), decimal = value.str("decimal");
 		format.separator = separator.empty() ? 0 : separator[0];
 		format.decimal = decimal.empty() ? 0 : decimal[0];
@@ -610,6 +611,8 @@ namespace model
 	void DataWidget::write(json::Value& value) const
 	{
 		value.set("file", file);
+		if (!text.empty())
+			value.set("data", text);
 		if (format.separator)
 			value.set("separator", std::string(1, format.separator));
 		if (format.decimal)
