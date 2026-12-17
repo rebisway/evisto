@@ -61,6 +61,8 @@ Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un mo
 | **Leçon** | objectifs, idée, exemple, exercice et quiz |
 | **Quiz** | vos questions, le score et un mot d'encouragement |
 | **Analyse SWOT** | forces, faiblesses, opportunités, menaces |
+| **Planning Gantt** | le plan des semaines, une diapo par phase, les jalons, les risques, les prochaines étapes |
+| **Tableau kanban** | le tableau de l'équipe, les règles, ce qui bloque, ce qui est fait, les prochaines étapes |
 | **Carte d'idées** | une idée et six branches qui restent reliées quand vous les déplacez |
 
 ![Pitch, projet, rapport, réunion, leçon et carte d'idées](images/templates.png)

@@ -61,6 +61,8 @@ To start your own talk, choose **File > New from a template** and replace the te
 | **Lesson** | goals, idea, example, exercise and a quiz |
 | **Quiz** | your questions, the score and an encouraging word |
 | **SWOT analysis** | strengths, weaknesses, opportunities, threats |
+| **Gantt planning** | the plan of the weeks, one slide per phase, the milestones, risks, next steps |
+| **Kanban board** | the board of the team, how it works, what blocks, what is done, next steps |
 | **Mind map** | one idea and six branches that stay connected when you move them |
 
 ![Pitch, project, report, meeting, lesson and mind map](images/templates.png)
