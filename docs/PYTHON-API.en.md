@@ -377,8 +377,11 @@ def draw(ui):
 | `ui.key(name, repeat=False)` | `True` when the key is pressed; with `repeat=True`, again while it is held |
 | `ui.key_down(name)` | `True` for as long as the key is held |
 | `ui.active()` | `True` while the slide of the script is the current one |
+| `ui.action(name)` | `True` once after a click on a widget whose **Link** is **Script action** with this name |
 
 The names are the letters, the digits, `+`, `-`, `left`, `right`, `up`, `down`, `space`, `enter`, `tab`, `backspace`, `delete`, `shift`, `ctrl` and `alt`.
+
+**Buttons drawn on the slide.** Any widget, a shape, a picture or an object, can act on a script: give it the **Link** **Script action** and a name, such as `next`. During the talk, a click on it makes `ui.action("next")` return `True` once, in every script that asks. The button keeps the look you gave it, and the script stays a plain drawing.
 
 Keys reach the script while its slide is the current one. A key used by the script no longer moves the talk, and Page Up, Page Down, Home and Escape always remain yours.
 

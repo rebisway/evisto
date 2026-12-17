@@ -181,6 +181,20 @@ In the creation mode, select a script and look at its code in the **Python scrip
 - The bird moves a part of the distance to the target at each frame, `pull = min(1.0, 3 * ui.dt())`, which gives a soft movement at any frame rate.
 - `flip` mirrors it, `angle` leans it. `ui.image(file, button=True)` makes the whole file a button, and `ui.tune(...)` plays notes.
 
+## 13. Buttons on the slide
+
+![Buttons on the slide](guide-buttons.png)
+
+**What you see.** A wheel drawn by a script, and three buttons under it: slower, reverse, faster.
+
+**Try.** During the talk, click the three buttons. In creation mode, select one: its **Link** is **Script action**, with the name `slower`, `reverse` or `faster`.
+
+**The script.**
+
+- The buttons are not part of the script: they are plain shapes of the slide. Any widget can be one, a picture or an object as well.
+- `ui.action("faster")` is `True` once after each click on the shape whose action is `faster`.
+- The speed is kept in `ui.data`, so it stays the same when you come back to the slide.
+
 ## Ideas to change
 
 - Add a function to the plotter, or a unit to the converter: one line each.

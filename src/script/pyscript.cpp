@@ -27,6 +27,7 @@ namespace pyscript
 	int error_line(const void*, std::string&) { return 0; }
 	void forget(const void*) {}
 	void forget_all() {}
+	void trigger_action(const std::string&) {}
 	void clear() {}
 	void set_data(const std::string&) {}
 	void set_shared(const std::string&) {}

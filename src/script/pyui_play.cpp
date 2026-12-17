@@ -22,6 +22,29 @@ namespace pyscript
 	void set_active(bool active) { g_active = active; }
 	void set_files(std::function<std::string(const std::string&)> path_of) { g_files = std::move(path_of); }
 
+	// Times each action was triggered, and the count each script has already seen
+	static std::map<std::string, int> g_actions;
+	static std::map<std::pair<const void*, std::string>, int> g_actions_seen;
+
+	void trigger_action(const std::string& name)
+	{
+		g_actions[name]++;
+	}
+
+	// action(name) -> True once after a click on a widget whose link is that action
+	static PyObject* ui_action(PyObject*, PyObject* args)
+	{
+		const char* name;
+		if (!PyArg_ParseTuple(args, "s", &name))
+			return nullptr;
+		const int count = g_actions[name];
+		// a script that asks for the first time starts from now: an older click is not for it
+		const auto [it, first] = g_actions_seen.try_emplace({ current_script(), name }, count);
+		const bool fired = !first && count > it->second;
+		it->second = count;
+		return PyBool_FromLong(fired);
+	}
+
 	bool key_claimed(int key)
 	{
 		const auto it = g_claimed.find(key);
@@ -213,6 +236,7 @@ namespace pyscript
 	PyMethodDef* play_methods()
 	{
 		static PyMethodDef methods[] = {
+			{ "action", ui_action, METH_VARARGS, "action(name) -> True once after a click on a widget whose link is this action" },
 			{ "active", ui_active, METH_NOARGS, "active() -> True while the slide of the script is the one shown" },
 			{ "key", KEYWORDS(ui_key), "key(name, repeat=False) -> True when the key is pressed; the key no longer moves the talk" },
 			{ "key_down", ui_key_down, METH_VARARGS, "key_down(name) -> True while the key is held" },

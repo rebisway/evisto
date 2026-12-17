@@ -377,8 +377,11 @@ def draw(ui):
 | `ui.key(name, repeat=False)` | `True` quand on appuie sur la touche ; avec `repeat=True`, de nouveau tant qu'on la maintient |
 | `ui.key_down(name)` | `True` aussi longtemps que la touche est enfoncée |
 | `ui.active()` | `True` tant que la diapo du script est celle en cours |
+| `ui.action(nom)` | `True` une fois, après un clic sur un widget dont le **Lien** est **Action d'un script** avec ce nom |
 
 Les noms sont les lettres, les chiffres, `+`, `-`, `left`, `right`, `up`, `down`, `space`, `enter`, `tab`, `backspace`, `delete`, `shift`, `ctrl` et `alt`.
+
+**Des boutons dessinés sur la diapo.** N'importe quel widget, une forme, une image ou un objet, peut agir sur un script : donnez-lui le **Lien** **Action d'un script** et un nom, comme `suivant`. Pendant l'exposé, un clic dessus rend `ui.action("suivant")` vrai une fois, dans chaque script qui le demande. Le bouton garde l'allure que vous lui avez donnée, et le script reste un simple dessin.
 
 Le script reçoit les touches tant que sa diapo est celle en cours. Une touche qu'il utilise ne fait plus avancer l'exposé ; Page précédente, Page suivante, Origine et Échap restent toujours à vous.
 

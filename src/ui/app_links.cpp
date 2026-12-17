@@ -6,6 +6,7 @@
 #include "ui/app.h"
 #include "common/i18n.h"
 #include "common/logger.h"
+#include "script/pyscript.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include "imgui_md.h"
@@ -218,6 +219,13 @@ namespace ui
 		if (w.link == model::LinkKind::Presentation)
 		{
 			follow(w.target);								// nothing to confirm: its scripts ask for their own review
+			return true;
+		}
+		if (w.link == model::LinkKind::Action)
+		{
+			// nothing leaves the presentation: the scripts that allowed to run read it
+			pyscript::trigger_action(w.target);
+			Logger::log("action: " + w.target);
 			return true;
 		}
 		if (w.link != model::LinkKind::Url && !(w.link == model::LinkKind::File && is_markdown(w.target)) && !_links_trusted)

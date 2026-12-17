@@ -513,7 +513,8 @@ Give a widget a **Link** and **Alt+click** it during the talk to:
 - open a file, for example a spreadsheet kept in the folder of the presentation;
 - read a Markdown file (`.md`) in a window of Evisto, with its pictures: a click is enough during the talk, and no confirmation is asked. **Full screen** widens the window and **Reduce** puts it back;
 - run a command, such as the demo you are about to show;
-- open another presentation, in the same window.
+- open another presentation, in the same window;
+- start an action of a script: the scripts of the presentation read it with `ui.action("name")`, so a shape or a picture becomes a button that drives a simulation. One click is enough during the talk.
 
 Evisto asks for confirmation before opening a file or running a command. A Markdown file kept in `assets` travels with the presentation; if `guide.fr.md` sits beside `guide.md`, it is the one read when the interface is in French (`.de`, `.es`... likewise). A **tooltip** shows a short text when the mouse rests on the widget.
 

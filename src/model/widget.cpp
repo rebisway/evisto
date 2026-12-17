@@ -56,7 +56,7 @@ namespace model
 		return nullptr;
 	}
 
-	static const char* link_names[] = { "none", "url", "file", "command", "presentation" };
+	static const char* link_names[] = { "none", "url", "file", "command", "presentation", "action" };
 	static const char* appear_names[] = { "none", "fade", "rise", "left", "right", "zoom", "pop" };
 
 	const char* appear_name(Appear a)

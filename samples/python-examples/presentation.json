@@ -351,6 +351,82 @@
 					"size": 30
 				}
 			]
+		},
+		{
+			"title": "Buttons on the slide",
+			"notes": "Click the three shapes: they are plain shapes whose link is a script action.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 150, "y": 160, "w": 900, "h": 110},
+					"focus": false,
+					"markdown": "Buttons on the slide",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 70,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {"x": 150, "y": 290, "w": 900, "h": 560},
+					"code": "# Three shapes of the slide drive the wheel: their Link is \"Script action\"\nimport math\n\nangle = 0.0\n\ndef draw(ui):\n    global angle\n    speed = ui.data.setdefault(\"wheel_speed\", 1.0)\n    if ui.action(\"faster\"):\n        speed = min(speed * 1.5, 20.0)\n    if ui.action(\"slower\"):\n        speed = max(speed / 1.5, 0.1) if speed > 0 else min(speed / 1.5, -0.1)\n    if ui.action(\"reverse\"):\n        speed = -speed\n    ui.data[\"wheel_speed\"] = speed\n    angle += speed * ui.dt()\n    ui.begin_canvas((-5, 5), (-3, 3), height=0.55, background=\"#16202E\")\n    ui.circle((0, 0), 2.4, color=\"#5AA0FF\", width=6)\n    for k in range(8):\n        a = angle + k * math.pi / 4\n        ui.segment((0, 0), (2.4 * math.cos(a), 2.4 * math.sin(a)), color=\"#8CC0FF\", width=3)\n    ui.circle((0, 0), 0.3, fill=\"#FFC84A\")\n    ui.label(\"%.1f turns a minute\" % (abs(speed) * 60 / (2 * math.pi)), (0, -2.8))\n    ui.end_canvas()\n",
+					"size": 34
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 160, "y": 880, "w": 260, "h": 110},
+					"link": "action",
+					"target": "slower",
+					"tooltip": "Script action: slower",
+					"shape": "rectangle",
+					"fill": "#5AA0FF50",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 20,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5,
+					"text": "Slower",
+					"text_size": 44,
+					"text_color": "#FFFFFFFF"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 470, "y": 880, "w": 260, "h": 110},
+					"link": "action",
+					"target": "reverse",
+					"tooltip": "Script action: reverse",
+					"shape": "rectangle",
+					"fill": "#FFC84A50",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 20,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5,
+					"text": "Reverse",
+					"text_size": 44,
+					"text_color": "#FFFFFFFF"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 780, "y": 880, "w": 260, "h": 110},
+					"link": "action",
+					"target": "faster",
+					"tooltip": "Script action: faster",
+					"shape": "rectangle",
+					"fill": "#4CC38A50",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 20,
+					"dash": "solid",
+					"sides": 5,
+					"ratio": 0.5,
+					"text": "Faster",
+					"text_size": 44,
+					"text_color": "#FFFFFFFF"
+				}
+			]
 		}
 	]
 }

@@ -28,7 +28,8 @@ namespace model
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
-	enum class LinkKind { None, Url, File, Command, Presentation };
+	// Action: a name the scripts read with ui.action(name)
+	enum class LinkKind { None, Url, File, Command, Presentation, Action };
 	const char* link_name(LinkKind kind);
 
 	// How the view reaches a step of the talk: the camera flies there, the new view fades in over the old one, or the

@@ -513,7 +513,8 @@ Donnez un **Lien** à un widget ; pendant l'exposé, **Alt+clic** permet de :
 - ouvrir un fichier, par exemple un tableur rangé dans le dossier de la présentation ;
 - lire un fichier Markdown (`.md`) dans une fenêtre d'Evisto, avec ses images : un clic suffit pendant l'exposé, sans confirmation. **Plein écran** agrandit la fenêtre et **Réduire** la remet en place ;
 - lancer une commande, comme la démo que vous allez montrer ;
-- ouvrir une autre présentation, dans la même fenêtre.
+- ouvrir une autre présentation, dans la même fenêtre ;
+- lancer une action d'un script : les scripts de la présentation la lisent avec `ui.action("nom")`, ainsi une forme ou une image devient un bouton qui pilote une simulation. Un clic suffit pendant l'exposé.
 
 Evisto demande confirmation avant d'ouvrir un fichier ou de lancer une commande. Un fichier Markdown rangé dans `assets` voyage avec la présentation ; si `guide.fr.md` se trouve à côté de `guide.md`, c'est lui qui est lu quand l'interface est en français (`.de`, `.es`... de même). Une **infobulle** affiche un court texte quand la souris s'arrête sur le widget.
 

@@ -1217,8 +1217,8 @@ namespace ui
 			ImGui::Spacing();
 			label_row("PROP_LINK");
 			int kind = (int)widget->link;
-			static const char* const link_keys[] = { "LINK_NONE", "LINK_URL", "LINK_FILE", "LINK_COMMAND", "LINK_PRESENTATION" };
-			if (w::combo("##link", 5, [](int i) { return TR(link_keys[i]); }, kind))
+			static const char* const link_keys[] = { "LINK_NONE", "LINK_URL", "LINK_FILE", "LINK_COMMAND", "LINK_PRESENTATION", "LINK_ACTION" };
+			if (w::combo("##link", 6, [](int i) { return TR(link_keys[i]); }, kind))
 			{
 				widget->link = (model::LinkKind)kind;
 				touch();
@@ -1227,7 +1227,8 @@ namespace ui
 			if (widget->link != model::LinkKind::None)
 			{
 				label_row("PROP_TARGET");
-				const char* hint = widget->link == model::LinkKind::Url ? "https://..." : widget->link == model::LinkKind::File ? TR("LINK_FILE_HINT") : TR("LINK_COMMAND_HINT");
+				const char* hint = widget->link == model::LinkKind::Url ? "https://..." : widget->link == model::LinkKind::File ? TR("LINK_FILE_HINT")
+					: widget->link == model::LinkKind::Action ? TR("LINK_ACTION_HINT") : TR("LINK_COMMAND_HINT");
 				if (widget->link == model::LinkKind::Presentation)
 				{
 					if (opens_row(widget->target))

@@ -57,6 +57,8 @@ namespace pyscript
 	void set_images(ImageSource source);
 	// A script asked for this ImGuiKey at this frame or the last one: it does not move the talk
 	bool key_claimed(int key);
+	// A widget whose link is an action was clicked: each script sees it once through ui.action(name)
+	void trigger_action(const std::string& name);
 
 	// Move of the view asked by a script since the last call
 	struct Move

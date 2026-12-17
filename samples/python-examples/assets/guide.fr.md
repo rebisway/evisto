@@ -181,6 +181,20 @@ En mode création, sélectionnez un script et regardez son code dans la fenêtre
 - L'oiseau avance d'une part de la distance vers la cible à chaque image, `pull = min(1.0, 3 * ui.dt())`, ce qui donne un mouvement doux à toute cadence.
 - `flip` le retourne, `angle` l'incline. `ui.image(fichier, button=True)` fait du fichier entier un bouton, et `ui.tune(...)` joue des notes.
 
+## 13. Des boutons sur la diapo
+
+![Des boutons sur la diapo](guide-buttons.png)
+
+**Ce que l'on voit.** Une roue dessinée par un script, et trois boutons dessous : plus lent, inverser, plus vite.
+
+**À essayer.** Pendant l'exposé, cliquez sur les trois boutons. En mode création, sélectionnez-en un : son **Lien** est **Action d'un script**, avec le nom `slower`, `reverse` ou `faster`.
+
+**Le script.**
+
+- Les boutons ne font pas partie du script : ce sont de simples formes de la diapo. N'importe quel widget peut en être un, une image ou un objet aussi.
+- `ui.action("faster")` vaut `True` une fois après chaque clic sur la forme dont l'action est `faster`.
+- La vitesse est gardée dans `ui.data` : elle reste la même quand vous revenez sur la diapo.
+
 ## Pour aller plus loin
 
 - Ajoutez une fonction au traceur, ou une unité au convertisseur : une ligne chacun.
