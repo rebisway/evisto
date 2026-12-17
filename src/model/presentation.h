@@ -80,6 +80,7 @@ namespace model
 	public:
 		static constexpr const char* file_name = "presentation.json";
 		static constexpr const char* assets_folder = "assets";
+		static constexpr const char* thumbnail_name = "thumbnail.png";	// the overview, written at each save
 		static constexpr int format_version = 1;
 
 		std::string title;
@@ -104,6 +105,9 @@ namespace model
 		bool slide_numbers = true;					// number of each slide at the bottom of it
 		bool tree_across = false;					// tree layout: grows to the right instead of down
 		bool loop = false;							// the talk starts again after its last step, and goes back before its first one
+		// Presentations opened after the last step and before the first one, as the targets of the links ("other.evo#3");
+		// empty = none; the loop comes first
+		std::string after, before;
 		// Image behind the talk, fixed on the screen: it moves neither with the zoom nor with the view; empty = the
 		// colour of the background only
 		std::string background_image;				// relative to the folder

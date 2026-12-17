@@ -281,6 +281,23 @@ namespace ui
 		return !_live_controls.empty();
 	}
 
+	bool App::write_thumbnail(const std::string& folder)
+	{
+		constexpr int width = 480, height = 300;
+		std::vector<uint8_t> rgba;
+		if (_presentation.slides.empty())
+			return true;
+		if (!render_page(-1, -1, width, height, rgba))
+			return false;
+		for (size_t i = 3; i < rgba.size(); i += 4)
+			rgba[i] = 255;
+		std::string png;
+		stbi_write_png_to_func([](void* out, void* data, int size) { static_cast<std::string*>(out)->append((const char*)data, size); },
+			&png, width, height, 4, rgba.data(), width * 4);
+		std::ofstream out(std::filesystem::u8path(folder) / model::Presentation::thumbnail_name, std::ios::binary);
+		return (bool)out.write(png.data(), (std::streamsize)png.size());
+	}
+
 	bool App::render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba)
 	{
 		const view::Camera cam = page_camera(slide, widget, width, height);

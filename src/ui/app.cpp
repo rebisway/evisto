@@ -73,8 +73,13 @@ namespace ui
 		if (start.empty() && _prefs.reopen_last && !_prefs.recent.empty()
 			&& can_open(_prefs.recent.front()))
 			start = _prefs.recent.front();
-		if (!start.empty())
-			open(start);
+		// "file.evo#3" opens it at its slide 3
+		int first = 0;
+		if (const size_t mark = start.rfind('#'); mark != std::string::npos && mark + 1 < start.size() && !can_open(start)
+			&& start.find_first_not_of("0123456789", mark + 1) == std::string::npos)
+			first = std::atoi(start.c_str() + mark + 1), start.resize(mark);
+		if (!start.empty() && open(start) && first > 0 && !_presentation.slides.empty())
+			_arrive_slide = std::min(first, (int)_presentation.slides.size()) - 1;
 		_editing = _presentation.folder().empty();	// a new document opens in creation mode
 		if (_presentation.folder().empty())
 			default_styles();
@@ -512,7 +517,16 @@ namespace ui
 		{
 			overview(false);
 			_fit_pending = false;
-			if (_arrive_slide >= 0)
+			if (_arrive_slide >= 0 && _presenting && _following_talk)
+			{
+				// the opening first, then the flight to the slide asked
+				_then_slide = _arrive_slide, _then_widget = _arrive_widget;
+				_arrive_slide = -1;
+				begin_opening();
+				if (_opening.kind == model::Opening::None)
+					fly_then();
+			}
+			else if (_arrive_slide >= 0)
 			{
 				const int count = (int)_presentation.slides[_arrive_slide].widgets.size();
 				_slide = _arrive_slide, _widget = _arrive_widget < count ? _arrive_widget : -1;
@@ -968,7 +982,7 @@ namespace ui
 		int slide, widget;
 		if (neighbour(dir, slide, widget))
 			go_to(slide, widget, dir);
-		else if (dir > 0 && !_editing)
+		else if (!chain_on(dir) && dir > 0 && !_editing)
 			come_back();										// the end of a presentation opened from another one
 	}
 
@@ -984,7 +998,7 @@ namespace ui
 			if (_presentation.loop && count > 0)
 				i = (i + count) % count;
 			if (i < 0 || i >= count)
-				return dir > 0 && !_editing ? come_back() : void();
+				return !chain_on(dir) && dir > 0 && !_editing ? come_back() : void();
 			if (!_presentation.slides[i].hidden)
 				return go_to(i, -1, dir);
 		}
@@ -1272,6 +1286,18 @@ namespace ui
 			if (ImGui::Checkbox("##loop", &_presentation.loop))
 				touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_LOOP_TALK_TIP"));
+			label_row("PROP_AFTER");
+			ImGui::PushID("after");
+			if (opens_row(_presentation.after))
+				touch();
+			ImGui::PopID();
+			ImGui::SetItemTooltip("%s", TR("PROP_AFTER_TIP"));
+			label_row("PROP_BEFORE");
+			ImGui::PushID("before");
+			if (opens_row(_presentation.before))
+				touch();
+			ImGui::PopID();
+			ImGui::SetItemTooltip("%s", TR("PROP_BEFORE_TIP"));
 			// opening of the presentation, played here when it changes
 			label_row("PROP_OPENING");
 			const char* openings[] = { TR("OPENING_NONE"), TR("OPENING_AUTO"), TR("OPENING_ZOOM_OUT"), TR("OPENING_GROW"), TR("OPENING_SPIN"),
@@ -1406,6 +1432,7 @@ namespace ui
 		_archive.clear();
 		_callers.clear();
 		_arrive_slide = _arrive_widget = -1;
+		_then_slide = _then_widget = -1;
 		_editing = true;
 		_textures.clear();
 		_renderer.clear_drawings();

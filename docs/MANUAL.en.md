@@ -235,6 +235,8 @@ Click a link to change its curve, its colour, its width, its style and its heads
 | **Transition** | a camera flight, a cross-fade, a sliding page, a turning card or a zoom through |
 | **Pace** | how the movement starts and ends |
 | **Start again at the end** | after the last step, the talk goes back to the first slide |
+| **After** | the presentation that follows the last step, such as the next chapter; `next.evo#3` starts at its third slide |
+| **Before** | the presentation that opens when you go back before the first slide, at its last slide |
 
 A slide or a widget can have its own transition; otherwise it uses the one of the presentation.
 
@@ -490,9 +492,11 @@ Give a widget a **Link** and **Alt+click** it during the talk to:
 
 Evisto asks for confirmation before opening a file or running a command. A Markdown file kept in `assets` travels with the presentation; if `guide.fr.md` sits beside `guide.md`, it is the one read when the interface is in French (`.de`, `.es`... likewise). A **tooltip** shows a short text when the mouse rests on the widget.
 
-**From one presentation to another.** Press **+ Presentation** and choose a file: Evisto places a button on the slide. To use an image or any other widget instead, choose **Open another presentation** as its **Link**. During the talk, one click opens the other presentation in the same window, full screen if you are presenting, from its beginning and with its opening, as **F5** would. A whole slide can lead there too: fill in **Leads to** in its properties, then click the slide once it is in front of you, or press **Enter**.
+**From one presentation to another.** Press **+ Presentation** and choose a file: Evisto places a button on the slide. **+ Thumbnail** places a picture of the whole presentation instead: Evisto draws it each time a presentation is saved. To use an image or any other widget instead, choose **Open another presentation** as its **Link**. During the talk, one click opens the other presentation in the same window, full screen if you are presenting, from its beginning and with its opening, as **F5** would. A whole slide can lead there too: fill in **Leads to** in its properties, then click the slide once it is in front of you, or press **Enter**.
 
-Keep the two files in the same folder and the name is enough: `details.evo`, or `details.evo#3` to arrive on its third slide. When the other presentation ends, the next step brings you back to the slide you left; **Alt+Left** does so at any time. You can build a menu this way, with one slide for each chapter, or keep a detailed version at hand for questions.
+Keep the two files in the same folder and the name is enough: `details.evo`, or `details.evo#3` to arrive on its third slide: its opening plays, then the view flies there. When the other presentation ends, the next step brings you back to the slide you left; **Alt+Left** does so at any time. You can build a menu this way, with one slide for each chapter, or keep a detailed version at hand for questions.
+
+To open a presentation at a given slide from a shortcut or a command line, add its number after the file name: `evisto talk.evo#3`.
 
 ## 10. Spelling and grammar
 
@@ -653,6 +657,8 @@ The text copied looks like this, with the folder of your own copy of Evisto:
 | a check | *"Look at every slide and fix the texts that overflow."* |
 | a move | *"Show the slide about the budget."* |
 | a live dashboard | *"Keep the server figures up to date, and show me the alert if there is one."* |
+| a ready-made slide | *"Add a kanban after slide 2."* |
+| an export | *"Write the talk as a PDF on my desktop."* |
 
 You stay in charge: each change is a step you can undo with **Ctrl+Z**, locked slides stay as they are, and a presentation with unsaved changes is never replaced. The Python scripts an assistant writes wait until you have read and allowed them.
 

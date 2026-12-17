@@ -84,6 +84,31 @@ namespace ui
 		return fs::temp_directory_path(ec) / "evisto";
 	}
 
+	std::string App::import_thumbnail(const std::string& file)
+	{
+		// named after the presentation, which names the image in the assets
+		std::string stem = platform::file_name(file);
+		if (const size_t dot = stem.rfind('.'); dot != std::string::npos && dot > 0)
+			stem.resize(dot);
+		const std::string copy = platform::combine(new_work_folder(), stem + ".png");
+		std::string error;
+		if (is_archive(file))
+		{
+			if (!zip::extract_file(file, model::Presentation::thumbnail_name, copy, error))
+				return Logger::warning(error), std::string();
+		}
+		else
+		{
+			std::error_code ec;
+			if (!fs::copy_file(fs::u8path(platform::combine(file, model::Presentation::thumbnail_name)), fs::u8path(copy), ec))
+				return std::string();
+		}
+		const std::string relative = _presentation.import_asset(copy, error);
+		if (relative.empty())
+			Logger::error(error);
+		return relative;
+	}
+
 	std::string App::new_work_folder()
 	{
 		static int count = 0;
@@ -174,6 +199,7 @@ namespace ui
 		_fit_pending = true;
 		_slide = _widget = -1;
 		_arrive_slide = _arrive_widget = -1;
+		_then_slide = _then_widget = -1;
 		if (!_following)
 			_callers.clear();
 		_links_trusted = _trust_choice = false;
@@ -256,6 +282,8 @@ namespace ui
 		const std::string folder = !archive ? path : _archive.empty() ? new_work_folder() : former;
 		std::string error;
 		bool ok = _presentation.save(folder, error);
+		if (ok && !write_thumbnail(folder))
+			Logger::warning(std::string("cannot write ") + model::Presentation::thumbnail_name);
 		if (ok && !_recording.save(folder))
 			error = std::string("cannot write ") + model::Recording::file_name, ok = false;
 		if (ok && archive && !zip::pack(folder, path, error))

@@ -139,15 +139,24 @@ namespace ui
 		bool _following_talk = false;				// its opening is to be played
 		bool _following = false;					// the presentation being opened is the next of the chain, or the previous one
 		int _arrive_slide = -1, _arrive_widget = -1;	// shown at once when the presentation opens
+		int _then_slide = -1, _then_widget = -1;		// reached by a flight once the opening is played
+		void fly_then();
 		std::string linked_path(const std::string& target, int& slide) const;
-		void follow(const std::string& target);		// asks first about the unsaved changes
+		// chain: 0 = a link, the way back is kept; 1 = the presentation after this one, -1 = the one before, which opens at
+		// its last slide unless the target names one
+		void follow(const std::string& target, int chain = 0);	// asks first about the unsaved changes
 		void follow_now(const std::string& target);
+		int _link_chain = 0;
+		bool chain_on(int dir);					// opens the presentation after the last step or before the first one, if any
 		void come_back();
 		void link_order();						// does what follow() or come_back() asked during the last frame
 		Pending _link_order = Pending::None;
 		std::string _link_target;
 		void come_back_now();
 		void add_presentation_button();			// a shape with a text, linked to the presentation chosen
+		void add_presentation_thumbnail();		// its thumbnail as an image, linked to it
+		std::string import_thumbnail(const std::string& file);	// copied into the assets; empty if it has none
+		bool write_thumbnail(const std::string& folder);
 		std::string presentation_target(const std::string& file) const;	// its name alone when it is beside this one
 		bool opens_row(std::string& target);		// choice of the presentation and of its slide, in a form
 		// Tooltip of the widget under the mouse, confirmation box
@@ -407,6 +416,7 @@ namespace ui
 
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
 		std::string import_image();
+		std::string _next_image;					// taken by import_image() instead of asking for a file
 		// Undo history: snapshots of the presentation as JSON. A change is recorded once no field is being edited, so a drag
 		// or a typed text makes one step.
 		void reset_history();

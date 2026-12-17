@@ -646,6 +646,8 @@ namespace ui
 					add_widget(model::WidgetType::Camera);
 				if (ImGui::MenuItem(TR("BTN_ADD_PRESENTATION")))
 					add_presentation_button();
+				if (ImGui::MenuItem(TR("BTN_ADD_THUMBNAIL")))
+					add_presentation_thumbnail();
 				model::Widget* added = selected_widget();
 				if (added && _presentation.slides[_slide].widgets.size() > count)
 				{

@@ -487,6 +487,11 @@ namespace ui
 			add_presentation_button();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_PRESENTATION_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_THUMBNAIL")))
+			add_presentation_thumbnail();
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_THUMBNAIL_TIP"));
 		// the pen: on, a drag on a slide draws
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
 		if (ImGui::Button(TR("BTN_PEN")))
@@ -1432,6 +1437,8 @@ namespace ui
 			if (!save_as())
 				return "";
 		}
+		if (!_next_image.empty())
+			return std::exchange(_next_image, std::string());
 		std::string filter = std::string(TR("FILTER_IMAGES")) + '\0' + "*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tga" + '\0' + '\0';
 		const std::string source = platform::open_file_dialog(filter.c_str());
 		if (source.empty())

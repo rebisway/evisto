@@ -59,12 +59,21 @@ namespace ui
 		return can_open(beside) || !can_open(inside) ? beside : inside;
 	}
 
-	void App::follow(const std::string& target)
+	void App::follow(const std::string& target, int chain)
 	{
 		if (_recording_now || _playing || _movie)
 			return;											// a recording is the one of a single presentation
 		// asked while the slides are drawn: the presentation is replaced at the start of the next frame
-		_link_order = Pending::Follow, _link_target = target;
+		_link_order = Pending::Follow, _link_target = target, _link_chain = chain;
+	}
+
+	bool App::chain_on(int dir)
+	{
+		const std::string& target = dir > 0 ? _presentation.after : _presentation.before;
+		if (_editing || target.empty())
+			return false;
+		follow(target, dir);
+		return true;
 	}
 
 	void App::follow_now(const std::string& target)
@@ -72,15 +81,19 @@ namespace ui
 		int slide;
 		const std::string path = linked_path(target, slide);
 		const Caller here{ document(), _slide, _widget };
+		const int chain = _link_chain;
+		_link_chain = 0;
 		const bool editing = _editing;
 		_following = true;
 		const bool ok = open(path);
 		_following = false;
 		if (!ok)
 			return;
-		if (!here.path.empty())
-			_callers.push_back(here);
+		if (!here.path.empty() && chain == 0)
+			_callers.push_back(here);					// a chain goes on: its way back is the one of its first presentation
 		_editing = editing;
+		if (slide == 0 && chain < 0)
+			slide = (int)_presentation.slides.size();
 		_arrive_slide = std::min(slide, (int)_presentation.slides.size()) - 1, _arrive_widget = -1;
 		_following_talk = true;
 	}
@@ -139,6 +152,34 @@ namespace ui
 			button.text.resize(dot);
 		button.radius = button.frame.h * 0.2f;
 		button.focusable = false;							// not a step: a click on it opens the other presentation
+	}
+
+	void App::add_presentation_thumbnail()
+	{
+		const std::string file = ask_presentation();
+		if (file.empty())
+			return;
+		if (_presentation.folder().empty())
+		{
+			status(TR("MSG_SAVE_FIRST"));
+			if (!save_as())
+				return;
+		}
+		_next_image = import_thumbnail(file);
+		if (_next_image.empty())
+		{
+			status(TR("MSG_NO_THUMBNAIL"), true);
+			return;
+		}
+		const size_t count = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _presentation.slides[_slide].widgets.size() : 0;
+		add_widget(model::WidgetType::Image);
+		_next_image.clear();
+		if (_slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].widgets.size() == count)
+			return;
+		model::Widget& image = *selected_widget();
+		image.link = model::LinkKind::Presentation;
+		image.target = presentation_target(file);
+		image.focusable = false;							// not a step: a click on it opens the other presentation
 	}
 
 	bool App::opens_row(std::string& target)

@@ -539,6 +539,8 @@ namespace ui
 			const std::string path = absolute(a.str("path"));
 			if (!can_open(path) || !open(path))
 				throw Refusal{ "cannot open " + path };
+			if (a.get("slide").type == Value::Number && !_presentation.slides.empty())
+				_arrive_slide = std::clamp((int)a.num("slide"), 1, (int)_presentation.slides.size()) - 1;
 			return done("Opened, " + number((int)_presentation.slides.size()) + " slides");
 		}
 		if (tool == "save_presentation")
@@ -645,6 +647,63 @@ namespace ui
 			remote_apply(root);
 			return "Widget deleted; the next ones have a new number";
 		}
+		if (tool == "redo")
+		{
+			editable();
+			const std::string label = redo_label();
+			if (label.empty())
+				throw Refusal{ "nothing to redo" };
+			redo();
+			return "Redone: " + label;
+		}
+		if (tool == "export")
+		{
+			editable();
+			const std::string format = a.str("format"), path = absolute(a.str("path"));
+			if (format != "pdf" && format != "png")
+				throw Refusal{ "format must be pdf or png" };
+			if (a.str("path").empty())
+				throw Refusal{ "give `path`: the .pdf file, or the folder of the images" };
+			if (count == 0)
+				throw Refusal{ "the presentation has no slide" };
+			if (format == "pdf" && !platform::exists(platform::parent_path(path)))
+				throw Refusal{ "the folder of " + path + " does not exist" };
+			if (format == "pdf")
+				export_pdf(path, a.flag("slides_only"));
+			else
+			{
+				platform::make_directories(path);
+				export_png(path, a.flag("slides_only"), (int)a.num("width", 0.0));
+			}
+			return "Started: the " + format + " is written in a few seconds, in " + path;
+		}
+		if (tool == "slide_models")
+		{
+			const std::string name = a.str("name");
+			if (!name.empty())
+				editable();
+			load_library();
+			std::string list;
+			const SlideModel* found = nullptr;
+			for (const auto& m : _library)
+			{
+				list += (list.empty() ? "" : ", ") + m->name;
+				if (m->name == name)
+					found = m.get();
+			}
+			if (!found)
+			{
+				_library.clear();
+				if (name.empty())
+					return "Models: " + list;
+				throw Refusal{ "no model \"" + name + "\"; models: " + list };
+			}
+			_slide = a.get("after").type == Value::Number ? std::clamp((int)a.num("after"), 0, count) - 1 : count - 1;
+			_widget = -1;
+			add_from_model(*found);
+			_library.clear();
+			return "Added as slide " + number(_slide + 1);
+		}
 		if (tool == "undo")
 		{
 			editable();
@@ -698,7 +757,17 @@ namespace ui
 			else if (count == 0)
 				throw Refusal{ "the presentation has no slide" };
 			else if (action == "start")
+			{
+				// the opening, then the flight to the slide asked
+				const int first = a.get("slide").type == Value::Number ? slide_of() : -1;
 				start_presenting(true);
+				if (first >= 0 && _presenting)
+				{
+					_then_slide = first, _then_widget = -1;
+					if (_opening.kind == model::Opening::None)
+						fly_then();
+				}
+			}
 			else if (_recording.empty())
 				throw Refusal{ "the presentation has no recorded talk" };
 			else

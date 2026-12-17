@@ -231,10 +231,20 @@ namespace ui
 				_camera.set(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin));
 			_view_set |= _opening.holds_view;
 			_opening.kind = model::Opening::None;
+			fly_then();
 			return;
 		}
 		const view::View rest = _camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin);
 		view::open_layout(_opening.kind, t, _layout, rest, _camera.viewport_size());
+	}
+
+	void App::fly_then()
+	{
+		const int slide = _then_slide, widget = _then_widget;
+		_then_slide = _then_widget = -1;
+		if (slide < 0 || slide >= (int)_presentation.slides.size())
+			return;
+		go_to(slide, widget < (int)_presentation.slides[slide].widgets.size() ? widget : -1, 1);
 	}
 
 	void App::opening_view()

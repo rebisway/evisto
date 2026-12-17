@@ -365,4 +365,37 @@ namespace zip
 			return false;
 		}
 	}
+	bool extract_file(const std::string& archive, const std::string& name, const std::string& target, std::string& error)
+	{
+		try
+		{
+			std::ifstream in(path_of(archive), std::ios::binary);
+			std::vector<Entry> entries;
+			if (!in)
+				return error = "cannot read " + archive, false;
+			const uint64_t length = fs::file_size(path_of(archive));
+			if (!read_directory(in, length, entries))
+				return error = archive + " is not a valid archive", false;
+			const Entry* best = nullptr;
+			for (const Entry& e : entries)
+				if ((e.name == name || (e.name.size() > name.size() && e.name.compare(e.name.size() - name.size() - 1, std::string::npos, "/" + name) == 0))
+					&& (!best || e.name.size() < best->name.size()))
+					best = &e;
+			if (!best)
+				return error = "no " + name + " in " + archive, false;
+			if (best->flags & encrypted_flag)
+				return error = archive + " is encrypted", false;
+			const fs::path file = path_of(target);
+			if (file.has_parent_path())
+				fs::create_directories(file.parent_path());
+			if (!extract(in, length, *best, file))
+				return error = "damaged file in " + archive + ": " + best->name, false;
+			return true;
+		}
+		catch (const std::exception& e)
+		{
+			error = e.what();
+			return false;
+		}
+	}
 }

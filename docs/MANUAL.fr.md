@@ -235,6 +235,8 @@ Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son st
 | **Transition** | un vol de caméra, un fondu enchaîné, une page qui glisse, une carte qui se retourne ou un zoom à travers |
 | **Rythme** | la façon dont le mouvement démarre et s'arrête |
 | **Reprendre au début à la fin** | après la dernière étape, l'exposé revient à la première diapo |
+| **Ensuite** | la présentation qui suit la dernière étape, comme le chapitre suivant ; `suite.evo#3` commence à sa troisième diapo |
+| **Avant** | la présentation qui s'ouvre quand vous reculez avant la première diapo, à sa dernière diapo |
 
 Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de la présentation qui s'applique.
 
@@ -490,9 +492,11 @@ Donnez un **Lien** à un widget ; pendant l'exposé, **Alt+clic** permet de :
 
 Evisto demande confirmation avant d'ouvrir un fichier ou de lancer une commande. Un fichier Markdown rangé dans `assets` voyage avec la présentation ; si `guide.fr.md` se trouve à côté de `guide.md`, c'est lui qui est lu quand l'interface est en français (`.de`, `.es`... de même). Une **infobulle** affiche un court texte quand la souris s'arrête sur le widget.
 
-**D'une présentation à l'autre.** Cliquez sur **+ Présentation** et choisissez un fichier : Evisto pose un bouton sur la diapo. Pour utiliser plutôt une image ou un autre widget, choisissez **Ouvrir une autre présentation** comme **Lien**. Pendant l'exposé, un clic ouvre l'autre présentation dans la même fenêtre, en plein écran si vous présentez, depuis son début et avec son ouverture, comme le ferait **F5**. Une diapo entière peut aussi y mener : remplissez **Mène à** dans ses propriétés, puis cliquez sur la diapo une fois qu'elle est devant vous, ou appuyez sur **Entrée**.
+**D'une présentation à l'autre.** Cliquez sur **+ Présentation** et choisissez un fichier : Evisto pose un bouton sur la diapo. **+ Miniature** pose à la place une image de toute la présentation, qu'Evisto dessine à chaque enregistrement. Pour utiliser plutôt une image ou un autre widget, choisissez **Ouvrir une autre présentation** comme **Lien**. Pendant l'exposé, un clic ouvre l'autre présentation dans la même fenêtre, en plein écran si vous présentez, depuis son début et avec son ouverture, comme le ferait **F5**. Une diapo entière peut aussi y mener : remplissez **Mène à** dans ses propriétés, puis cliquez sur la diapo une fois qu'elle est devant vous, ou appuyez sur **Entrée**.
 
-Si les deux fichiers sont dans le même dossier, le nom suffit : `details.evo`, ou `details.evo#3` pour arriver sur sa troisième diapo. À la fin de l'autre présentation, l'étape suivante vous ramène à la diapo que vous aviez quittée ; **Alt+Gauche** le fait à tout moment. Vous pouvez ainsi construire un menu, avec une diapo par chapitre, ou garder une version détaillée sous la main pour les questions.
+Si les deux fichiers sont dans le même dossier, le nom suffit : `details.evo`, ou `details.evo#3` pour arriver sur sa troisième diapo : son ouverture se joue, puis la vue s'y envole. À la fin de l'autre présentation, l'étape suivante vous ramène à la diapo que vous aviez quittée ; **Alt+Gauche** le fait à tout moment. Vous pouvez ainsi construire un menu, avec une diapo par chapitre, ou garder une version détaillée sous la main pour les questions.
+
+Pour ouvrir une présentation à une diapo donnée depuis un raccourci ou une ligne de commande, ajoutez son numéro après le nom du fichier : `evisto expose.evo#3`.
 
 ## 10. Orthographe et grammaire
 
@@ -653,6 +657,8 @@ Le texte copié ressemble à ceci, avec le dossier de votre propre copie d'Evist
 | une vérification | *« Regarde toutes les diapos et corrige les textes qui débordent. »* |
 | un déplacement | *« Montre la diapo du budget. »* |
 | un tableau de bord en direct | *« Tiens à jour les chiffres des serveurs, et montre-moi l'alerte s'il y en a une. »* |
+| une diapo toute faite | *« Ajoute un kanban après la diapo 2. »* |
+| un export | *« Écris l'exposé en PDF sur mon bureau. »* |
 
 Vous gardez la main : chaque modification s'annule avec **Ctrl+Z**, les diapos verrouillées ne bougent pas, et une présentation non enregistrée n'est jamais remplacée. Les scripts Python écrits par l'assistant attendent que vous les ayez lus et autorisés.
 
