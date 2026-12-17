@@ -19,9 +19,16 @@ foreach ($lib in 'imgui-app', 'imgui-widgets', 'grammar-engine') {
 	}
 }
 
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (-not (Test-Path $vswhere)) { throw 'Visual Studio not found (vswhere.exe)' }
+
+# The Visual C++ runtime goes beside the executable: a new Windows does not have it
+$runtime = & $vswhere -all -prerelease -sort -find 'VC\Redist\MSVC\**\x64\Microsoft.VC*.CRT\msvcp140.dll' |
+	Where-Object { $_ -notmatch '\\(onecore|debug_nonredist)\\' } | Select-Object -First 1 | Split-Path
+if (-not $runtime) { throw 'Visual C++ runtime not found (VC\Redist)' }
+$runtimeFiles = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
+
 if (-not $SkipBuild) {
-	$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-	if (-not (Test-Path $vswhere)) { throw 'Visual Studio not found (vswhere.exe)' }
 	# -latest may return nothing while an installation is being updated: take every installation, the most recent first
 	$msbuild = & $vswhere -all -prerelease -sort -find 'MSBuild\**\Bin\MSBuild.exe' | Where-Object { $_ -notmatch '\\arm64\\|\\amd64\\' } | Select-Object -First 1
 	if (-not $msbuild) { throw 'MSBuild not found' }
@@ -41,7 +48,7 @@ $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\I
 	Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 not found (ISCC.exe)' }
 Write-Host '== Installer'
-& $iscc /Q "/DAppVersion=$version" installer\evisto.iss
+& $iscc /Q "/DAppVersion=$version" "/DRuntimeDir=$runtime" installer\evisto.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
 
 # Portable zip: the files of the installer, in a folder Evisto-<version>; the data folder (preferences, log) is created at run time
@@ -51,6 +58,7 @@ $stage = Join-Path $env:TEMP "evisto-release\$name"
 if (Test-Path (Split-Path $stage)) { Remove-Item -Recurse -Force (Split-Path $stage) }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$bin\evisto.exe", 'LICENSE' $stage
+$runtimeFiles | ForEach-Object { Copy-Item "$runtime\$_" $stage }
 foreach ($dir in 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
 	Copy-Item -Recurse "$bin\$dir" "$stage\$dir"
 }

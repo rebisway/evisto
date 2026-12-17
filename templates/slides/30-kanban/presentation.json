@@ -1,0 +1,248 @@
+{
+	"format": 1,
+	"title": "{{MODEL_KANBAN}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_KANBAN}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 120,
+						"w": 860,
+						"h": 130
+					},
+					"markdown": "{{TPL_ACTIONS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 100,
+						"y": 290,
+						"w": 320,
+						"h": 760
+					},
+					"shape": "rectangle",
+					"fill": "#FF7A7A14",
+					"stroke": "#FF7A7AFF",
+					"stroke_width": 6,
+					"radius": 24
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 305,
+						"w": 320,
+						"h": 70
+					},
+					"markdown": "{{TPL_TODO}}",
+					"font": "",
+					"size": 40,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_BODY}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 120,
+						"y": 400,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#FF7A7A40",
+					"stroke": "#FF7A7AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 1",
+					"text_size": 34
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 120,
+						"y": 570,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#FF7A7A40",
+					"stroke": "#FF7A7AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 2",
+					"text_size": 34
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 120,
+						"y": 740,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#FF7A7A40",
+					"stroke": "#FF7A7AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 3",
+					"text_size": 34
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 440,
+						"y": 290,
+						"w": 320,
+						"h": 760
+					},
+					"shape": "rectangle",
+					"fill": "#FFC84A14",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 24
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 440,
+						"y": 305,
+						"w": 320,
+						"h": 70
+					},
+					"markdown": "{{TPL_DOING}}",
+					"font": "",
+					"size": 40,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_BODY}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 460,
+						"y": 400,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#FFC84A40",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 4",
+					"text_size": 34,
+					"angle": -4
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 460,
+						"y": 570,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#FFC84A40",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 5",
+					"text_size": 34
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 780,
+						"y": 290,
+						"w": 320,
+						"h": 760
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A14",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 24
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 780,
+						"y": 305,
+						"w": 320,
+						"h": 70
+					},
+					"markdown": "{{TPL_DONE}}",
+					"font": "",
+					"size": 40,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_BODY}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 800,
+						"y": 400,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 7",
+					"text_size": 34
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 800,
+						"y": 570,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 8",
+					"text_size": 34
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 800,
+						"y": 740,
+						"w": 280,
+						"h": 150
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 14,
+					"text": "{{TPL_TASK}} 9",
+					"text_size": 34
+				}
+			]
+		}
+	]
+}

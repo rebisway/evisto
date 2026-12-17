@@ -1,0 +1,57 @@
+{
+	"format": 1,
+	"title": "{{MODEL_CODE}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_CODE}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 200,
+						"w": 860,
+						"h": 130
+					},
+					"markdown": "{{TPL_EXAMPLE}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "code",
+					"frame": {
+						"x": 160,
+						"y": 380,
+						"w": 880,
+						"h": 440
+					},
+					"code": "def mean(values):\n    return sum(values) / len(values)\n\nprint(mean([12, 15, 18]))    # 15.0",
+					"language": "python",
+					"size": 40
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 250,
+						"y": 850,
+						"w": 700,
+						"h": 90
+					},
+					"markdown": "{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		}
+	]
+}

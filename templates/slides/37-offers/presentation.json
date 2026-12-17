@@ -1,0 +1,206 @@
+{
+	"format": 1,
+	"title": "{{MODEL_OFFERS}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_OFFERS}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 120,
+						"w": 860,
+						"h": 130
+					},
+					"markdown": "{{TPL_OFFERS}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 90,
+						"y": 330,
+						"w": 320,
+						"h": 620
+					},
+					"shape": "rectangle",
+					"fill": "#5AA0FF14",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 110,
+						"y": 360,
+						"w": 280,
+						"h": 80
+					},
+					"markdown": "## {{TPL_OFFER}} 1",
+					"font": "",
+					"size": 40,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 110,
+						"y": 450,
+						"w": 280,
+						"h": 110
+					},
+					"markdown": "19 €",
+					"font": "",
+					"size": 80,
+					"color": "#5AA0FFFF",
+					"align": "center",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 130,
+						"y": 600,
+						"w": 250,
+						"h": 260
+					},
+					"markdown": "- {{TPL_POINT}} 1\n- {{TPL_POINT}} 2\n- {{TPL_POINT}} 3",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 425,
+						"y": 290,
+						"w": 350,
+						"h": 700
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A30",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 445,
+						"y": 320,
+						"w": 310,
+						"h": 80
+					},
+					"markdown": "## {{TPL_OFFER}} 2",
+					"font": "",
+					"size": 40,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 445,
+						"y": 410,
+						"w": 310,
+						"h": 110
+					},
+					"markdown": "39 €",
+					"font": "",
+					"size": 80,
+					"color": "#4CC38AFF",
+					"align": "center",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 465,
+						"y": 560,
+						"w": 280,
+						"h": 260
+					},
+					"markdown": "- {{TPL_POINT}} 1\n- {{TPL_POINT}} 2\n- {{TPL_POINT}} 3",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 790,
+						"y": 330,
+						"w": 320,
+						"h": 620
+					},
+					"shape": "rectangle",
+					"fill": "#FFC84A14",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 810,
+						"y": 360,
+						"w": 280,
+						"h": 80
+					},
+					"markdown": "## {{TPL_OFFER}} 3",
+					"font": "",
+					"size": 40,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 810,
+						"y": 450,
+						"w": 280,
+						"h": 110
+					},
+					"markdown": "59 €",
+					"font": "",
+					"size": 80,
+					"color": "#FFC84AFF",
+					"align": "center",
+					"focus": false
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 830,
+						"y": 600,
+						"w": 250,
+						"h": 260
+					},
+					"markdown": "- {{TPL_POINT}} 1\n- {{TPL_POINT}} 2\n- {{TPL_POINT}} 3",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}

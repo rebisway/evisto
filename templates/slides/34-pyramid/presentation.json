@@ -1,0 +1,80 @@
+{
+	"format": 1,
+	"title": "{{MODEL_PYRAMID}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_PYRAMID}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 120,
+						"w": 860,
+						"h": 130
+					},
+					"markdown": "{{TPL_TOPIC}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 420,
+						"y": 330,
+						"w": 360,
+						"h": 220
+					},
+					"shape": "triangle",
+					"fill": "#FF7A7A40",
+					"stroke": "#FF7A7AFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"text": "1",
+					"text_size": 60,
+					"ratio": 0.5
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 300,
+						"y": 560,
+						"w": 600,
+						"h": 200
+					},
+					"shape": "trapezoid",
+					"fill": "#FFC84A40",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"text": "2",
+					"text_size": 60,
+					"ratio": 0.2
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 180,
+						"y": 770,
+						"w": 840,
+						"h": 200
+					},
+					"shape": "trapezoid",
+					"fill": "#4CC38A40",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 0,
+					"text": "3",
+					"text_size": 60,
+					"ratio": 0.143
+				}
+			]
+		}
+	]
+}

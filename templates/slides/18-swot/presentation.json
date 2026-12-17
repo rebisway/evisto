@@ -1,0 +1,145 @@
+{
+	"format": 1,
+	"title": "{{MODEL_SWOT}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_SWOT}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 150,
+						"w": 860,
+						"h": 130
+					},
+					"markdown": "{{TPL_SWOT_TITLE}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 130,
+						"y": 320,
+						"w": 460,
+						"h": 310
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A20",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 155,
+						"y": 340,
+						"w": 410,
+						"h": 270
+					},
+					"markdown": "## {{TPL_STRENGTHS}}\n\n{{TPL_STRENGTHS_TEXT}}",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 610,
+						"y": 320,
+						"w": 460,
+						"h": 310
+					},
+					"shape": "rectangle",
+					"fill": "#FF7A7A20",
+					"stroke": "#FF7A7AFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 635,
+						"y": 340,
+						"w": 410,
+						"h": 270
+					},
+					"markdown": "## {{TPL_WEAKNESSES}}\n\n{{TPL_WEAKNESSES_TEXT}}",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 130,
+						"y": 650,
+						"w": 460,
+						"h": 310
+					},
+					"shape": "rectangle",
+					"fill": "#5AA0FF20",
+					"stroke": "#5AA0FFFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 155,
+						"y": 670,
+						"w": 410,
+						"h": 270
+					},
+					"markdown": "## {{TPL_OPPORTUNITIES}}\n\n{{TPL_OPPORTUNITIES_TEXT}}",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 610,
+						"y": 650,
+						"w": 460,
+						"h": 310
+					},
+					"shape": "rectangle",
+					"fill": "#FFC84A20",
+					"stroke": "#FFC84AFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 635,
+						"y": 670,
+						"w": 410,
+						"h": 270
+					},
+					"markdown": "## {{TPL_THREATS}}\n\n{{TPL_THREATS_TEXT}}",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}

@@ -74,7 +74,7 @@ namespace ui
 		ImGui::TextDisabled("%s", TR("ABOUT_LICENSE"));
 		ImGui::Separator();
 		ImGui::TextUnformatted(TR("ABOUT_COMPONENTS"));
-		ImGui::TextDisabled("Dear ImGui (MIT), GLFW (zlib), volk (MIT), VulkanMemoryAllocator (MIT), Vulkan-Headers (Apache 2.0), md4c (MIT), imgui-md and imgui-prose (MIT), Hunspell (MPL/GPL/LGPL), "
+		ImGui::TextDisabled("Dear ImGui and ImPlot (MIT), GLFW (zlib), volk (MIT), VulkanMemoryAllocator (MIT), Vulkan-Headers (Apache 2.0), md4c (MIT), imgui-md and imgui-prose (MIT), Hunspell (MPL/GPL/LGPL), "
 			"grammar-engine and Grammalecte lexicon (MPL 2.0), stb (public domain)");
 		ImGui::TextDisabled("DejaVu fonts (free license), Roboto (Apache 2.0)");
 		ImGui::PopTextWrapPos();

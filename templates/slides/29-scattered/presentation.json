@@ -1,0 +1,137 @@
+{
+	"format": 1,
+	"title": "{{MODEL_SCATTERED}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_SCATTERED}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {
+						"x": 120,
+						"y": 170,
+						"w": 430,
+						"h": 420
+					},
+					"shape": "rectangle",
+					"fill": "#F4F1E8FF",
+					"stroke": "#00000030",
+					"stroke_width": 2,
+					"radius": 6,
+					"angle": -8
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 155,
+						"y": 205,
+						"w": 360,
+						"h": 350
+					},
+					"markdown": "## {{TPL_TOPIC}} 1\n\n{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 34,
+					"color": "#2A2D35FF",
+					"align": "left",
+					"focus": false,
+					"angle": -8
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 600,
+						"y": 140,
+						"w": 430,
+						"h": 420
+					},
+					"shape": "rectangle",
+					"fill": "#F4F1E8FF",
+					"stroke": "#00000030",
+					"stroke_width": 2,
+					"radius": 6,
+					"angle": 6
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 635,
+						"y": 175,
+						"w": 360,
+						"h": 350
+					},
+					"markdown": "## {{TPL_TOPIC}} 2\n\n{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 34,
+					"color": "#2A2D35FF",
+					"align": "left",
+					"focus": false,
+					"angle": 6
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 150,
+						"y": 600,
+						"w": 430,
+						"h": 420
+					},
+					"shape": "rectangle",
+					"fill": "#F4F1E8FF",
+					"stroke": "#00000030",
+					"stroke_width": 2,
+					"radius": 6,
+					"angle": 4
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 185,
+						"y": 635,
+						"w": 360,
+						"h": 350
+					},
+					"markdown": "## {{TPL_TOPIC}} 3\n\n{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 34,
+					"color": "#2A2D35FF",
+					"align": "left",
+					"focus": false,
+					"angle": 4
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 620,
+						"y": 610,
+						"w": 430,
+						"h": 420
+					},
+					"shape": "rectangle",
+					"fill": "#F4F1E8FF",
+					"stroke": "#00000030",
+					"stroke_width": 2,
+					"radius": 6,
+					"angle": -5
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 655,
+						"y": 645,
+						"w": 360,
+						"h": 350
+					},
+					"markdown": "## {{TPL_TOPIC}} 4\n\n{{TPL_DESCRIBE}}",
+					"font": "",
+					"size": 34,
+					"color": "#2A2D35FF",
+					"align": "left",
+					"focus": false,
+					"angle": -5
+				}
+			]
+		}
+	]
+}

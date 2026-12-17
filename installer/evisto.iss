@@ -1,10 +1,11 @@
 ; Inno Setup script of Evisto. Build: iscc installer\evisto.iss  (writes dist\Evisto-<version>-setup.exe)
 ; The folder bin\Release must hold a Release build of the Visual Studio solution. tools\release.ps1 builds it and passes
-; /DAppVersion=<version of src\common\version.h>; the value below is used when iscc is run by hand.
+; /DAppVersion=<version of src\common\version.h>; the value below is used when iscc is run by hand. /DRuntimeDir=<folder of the
+; Visual C++ runtime> adds its DLLs, which a new Windows does not have.
 
 #define AppName "Evisto"
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "2.0.0"
 #endif
 #define AppPublisher "Thomas Gourgnier"
 #define AppURL "https://www.rebisway.com"
@@ -52,6 +53,11 @@ Type: filesandordirs; Name: "{autoprograms}\Rondo"
 
 [Files]
 Source: "..\bin\Release\evisto.exe"; DestDir: "{app}"; Flags: ignoreversion
+#ifdef RuntimeDir
+Source: "{#RuntimeDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#RuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#RuntimeDir}\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "..\bin\Release\dict\*"; DestDir: "{app}\dict"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\bin\Release\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\bin\Release\icons\*"; DestDir: "{app}\icons"; Flags: ignoreversion recursesubdirs createallsubdirs

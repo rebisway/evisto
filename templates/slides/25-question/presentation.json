@@ -1,0 +1,83 @@
+{
+	"format": 1,
+	"title": "{{MODEL_QUESTION}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_QUESTION}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 200,
+						"w": 860,
+						"h": 130
+					},
+					"markdown": "{{TPL_QUIZ}}",
+					"font": "",
+					"size": 88,
+					"color": "#FFFFFFFF",
+					"align": "center",
+					"style": "{{STYLE_TITLE}}",
+					"focus": false
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 170,
+						"y": 390,
+						"w": 860,
+						"h": 170
+					},
+					"shape": "rectangle",
+					"fill": "#A98BF020",
+					"stroke": "#A98BF0FF",
+					"stroke_width": 6,
+					"radius": 28,
+					"text": "{{TPL_QUESTION}}",
+					"text_size": 56
+				},
+				{
+					"type": "form",
+					"frame": {
+						"x": 270,
+						"y": 620,
+						"w": 660,
+						"h": 120
+					},
+					"size": 44,
+					"fields": [
+						{
+							"kind": "choice",
+							"name": "answer",
+							"label": "{{TPL_ANSWER}}",
+							"options": [
+								"{{TPL_ANSWER}} 1",
+								"{{TPL_ANSWER}} 2",
+								"{{TPL_ANSWER}} 3"
+							]
+						}
+					]
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 250,
+						"y": 780,
+						"w": 700,
+						"h": 80
+					},
+					"markdown": "{{TPL_TAKE_QUIZ}}",
+					"font": "",
+					"size": 34,
+					"color": "#AAB0BCFF",
+					"align": "center",
+					"style": "{{STYLE_NOTE}}",
+					"focus": false
+				}
+			]
+		}
+	]
+}

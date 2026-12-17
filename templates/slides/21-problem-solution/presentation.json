@@ -1,0 +1,86 @@
+{
+	"format": 1,
+	"title": "{{MODEL_PROBLEM_SOLUTION}}",
+	"slide_shape": "square",
+	"slides": [
+		{
+			"title": "{{MODEL_PROBLEM_SOLUTION}}",
+			"notes": "",
+			"widgets": [
+				{
+					"type": "shape",
+					"frame": {
+						"x": 110,
+						"y": 300,
+						"w": 420,
+						"h": 500
+					},
+					"shape": "rectangle",
+					"fill": "#FF7A7A20",
+					"stroke": "#FF7A7AFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 140,
+						"y": 330,
+						"w": 360,
+						"h": 440
+					},
+					"markdown": "## {{TPL_PROBLEM}}\n\n{{TPL_PROBLEM_TEXT}}",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 545,
+						"y": 490,
+						"w": 110,
+						"h": 120
+					},
+					"shape": "block_arrow",
+					"fill": "#A98BF040",
+					"stroke": "#A98BF0FF",
+					"stroke_width": 6,
+					"radius": 0,
+					"ratio": 0.4
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 670,
+						"y": 300,
+						"w": 420,
+						"h": 500
+					},
+					"shape": "rectangle",
+					"fill": "#4CC38A20",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 28
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 700,
+						"y": 330,
+						"w": 360,
+						"h": 440
+					},
+					"markdown": "## {{TPL_SOLUTION}}\n\n{{TPL_SOLUTION_TEXT}}",
+					"font": "",
+					"size": 34,
+					"color": "#FFFFFFFF",
+					"align": "left",
+					"style": "{{STYLE_BODY}}"
+				}
+			]
+		}
+	]
+}

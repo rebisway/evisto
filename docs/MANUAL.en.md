@@ -159,7 +159,7 @@ Press **Ctrl+E** to enter creation mode. In the panel on the left, add a slide, 
 
 ### Starting from a model
 
-**Add** shows a library of slides: title, list, columns, comparison, key figures, quotation, steps, table, chart, form and more. Click one, or **Blank**, and it goes after the current slide. The pictures already have the shape, the colour and the text styles of your presentation, so what you see is what you get.
+**Add** shows a library of slides: title, agenda, list, columns, comparison, problem and solution, key figures, quotation, picture and text, steps, timeline, team, SWOT, table, actions, pie chart, curve, code, quiz question, form, takeaways, questions, and freer ones: scattered papers, kanban, instant photos, sticky notes, mind map, pyramid, cycle, checklist, offers, priority matrix, overlapping circles, quotation card. Click one, or **Blank**, and it goes after the current slide. The pictures already have the shape, the colour and the text styles of your presentation, so what you see is what you get.
 
 ![The library: each model wears the look of the presentation](images/library.png)
 
