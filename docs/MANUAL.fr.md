@@ -112,6 +112,10 @@ Les traits restent là où vous les avez faits quand la vue bouge, et le public 
 
 ![L'écran présentateur](images/presenter.png)
 
+### Répéter
+
+**Affichage > Répéter l'exposé** (**Ctrl+F5**) lance l'exposé depuis le début et chronomètre chaque diapo. Quand vous le quittez, une fenêtre montre le temps de chaque diapo, les plus longues en rouge, et celui de tout l'exposé. Donnez à la présentation une **durée prévue** dans ses propriétés : la fenêtre dit combien de temps il reste ou combien il y a de trop, et l'écran présentateur l'affiche à côté du chronomètre. Les temps sont gardés avec la présentation. Pendant les exposés suivants, l'écran présentateur montre le temps passé sur la diapo en cours, celui de la répétition, et votre avance ou votre retard sur la répétition.
+
 ### Enregistrer un exposé
 
 Enregistrez votre exposé une fois, avec votre voix si vous le souhaitez, et Evisto le refait tout seul : sur un stand, sur l'écran d'un hall, ou pour les absents.

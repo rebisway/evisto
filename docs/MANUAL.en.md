@@ -112,6 +112,10 @@ The strokes stay where you drew them when the view moves, and the audience sees 
 
 ![The presenter screen](images/presenter.png)
 
+### Rehearsing
+
+**View > Rehearse the talk** (**Ctrl+F5**) starts the talk from the beginning and times each slide. When you leave it, a window shows the time of each slide, the longest ones in red, and the whole talk. Give the presentation a **planned length** in its properties: the window says how much time is left or how much is over, and the presenter screen shows it beside the timer. The times are kept with the presentation. During the next talks, the presenter screen shows the time spent on the current slide, the time it took at the rehearsal, and how far ahead or behind the rehearsal you are.
+
 ### Recording a talk
 
 Record your talk once, with your voice if you like, and Evisto gives it again by itself: at a stand, on a screen in a hall, or for those who missed it.

@@ -193,7 +193,9 @@ namespace ui
 		import_window();
 		library_window();
 		about_window();
+		rehearse_tick();
 		presenter();
+		rehearsal_window();
 		annotate_ui();
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
@@ -237,6 +239,8 @@ namespace ui
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
 			toggle_properties();
+		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F5))
+			start_rehearsal();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F5))
 			start_presenting(true);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Shift | ImGuiKey_F5))
@@ -451,6 +455,10 @@ namespace ui
 				start_presenting(true);
 			if (ImGui::MenuItem(TR("MENU_PRESENT_HERE"), "Shift+F5", false, _slide >= 0))
 				start_presenting(false);
+			if (ImGui::MenuItem(TR("MENU_REHEARSE"), "Ctrl+F5"))
+				start_rehearsal();
+			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _show_rehearsal))
+				_show_rehearsal = !_show_rehearsal;
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
 			if (!_callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_callers.back().path) + "###come_back").c_str(), "Alt+Left"))
@@ -1323,6 +1331,11 @@ namespace ui
 			if (ImGui::Checkbox("##loop", &_presentation.loop))
 				touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_LOOP_TALK_TIP"));
+			double minutes = _presentation.duration;
+			label_row("PROP_DURATION_TALK");
+			if (w::number("##talk_duration", minutes, 0.2f, 0.0, 600.0, minutes > 0.0 ? TR("PROP_MINUTES") : TR("PROP_NONE")))
+				_presentation.duration = (float)minutes, touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_DURATION_TALK_TIP"));
 			label_row("PROP_AFTER");
 			ImGui::PushID("after");
 			if (opens_row(_presentation.after))
@@ -1882,6 +1895,10 @@ namespace ui
 			start_benchmark(arg.empty() ? 600 : std::atoi(arg.c_str()));
 		else if (name == "presenter")
 			toggle_presenter();
+		else if (name == "rehearse")
+			start_rehearsal();
+		else if (name == "duration" && !arg.empty())
+			_presentation.duration = (float)std::atof(arg.c_str()), touch();
 		else if (name == "presentershot" && !arg.empty())
 			_presenter.screenshot(arg);
 		else if (name == "select" && !arg.empty())

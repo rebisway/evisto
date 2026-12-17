@@ -185,6 +185,12 @@ namespace ui
 		void cover_screen();
 		bool _covers_screen = false;				// the window has the size of the monitor
 		void stop_presenting();							// back to the window, in creation mode
+		void start_rehearsal();							// a talk from the start, timed slide by slide
+		void rehearse_tick();
+		void finish_rehearsal();						// keeps the times with the slides and shows them
+		void rehearsal_window();
+		void presenter_pace();
+		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss
 		void refit(const ImVec2& previous_size);		// frames the current step again after the window changed for the presentation
 		int window_monitor() const;						// index of the monitor holding the centre of the main window
 		// Contents of the second window: timer, current and next positions, notes
@@ -723,6 +729,11 @@ namespace ui
 		void recorder_overlay();
 		void recorder_window();
 		bool _show_recorder = false;
+		bool _rehearsing = false, _show_rehearsal = false;
+		std::vector<double> _rehearse_times;		// seconds per slide of the rehearsal under way
+		int _rehearse_slide = -1;					// slide shown at the last frame
+		double _rehearse_since = 0.0, _rehearse_start = 0.0, _rehearse_total = 0.0;
+		double _slide_shown_since = 0.0;			// glfwGetTime() when the current slide of the talk was reached
 		// The narration: the microphone recorded with the talk, or while it plays again
 		media::Microphone _microphone;
 		std::vector<media::MicrophoneInfo> _microphones;

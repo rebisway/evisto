@@ -220,6 +220,7 @@ namespace model
 		p.free_links = root.flag("free_links", p.free_links);
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
 		p.loop = root.flag("loop", p.loop);
+		p.duration = (float)root.num("duration", 0.0);
 		p.after = root.str("after");
 		p.theme = root.str("theme");
 		p.before = root.str("before");
@@ -265,6 +266,7 @@ namespace model
 		Slide slide;
 		slide.title = s.str("title");
 		slide.notes = s.str("notes");
+		slide.rehearsed = (float)s.num("rehearsed", 0.0);
 		slide.opens = s.str("opens");
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
 		slide.id = std::max((int)s.num("id", 0.0), 0);
@@ -304,6 +306,8 @@ namespace model
 		json::Value slide = json::Value::object().set("title", title).set("notes", notes);
 		if (placed)
 			slide.set("x", x).set("y", y);
+		if (rehearsed > 0.0f)
+			slide.set("rehearsed", std::round(rehearsed * 10.0f) / 10.0f);
 		if (!visible)
 			slide.set("visible", false);
 		if (locked)
@@ -375,6 +379,8 @@ namespace model
 			root.set("tree_across", true);
 		if (loop)
 			root.set("loop", true);
+		if (duration > 0.0f)
+			root.set("duration", duration);
 		if (!after.empty())
 			root.set("after", after);
 		if (!theme.empty())

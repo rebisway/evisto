@@ -101,11 +101,22 @@ namespace ui
 #endif
 		char clock[16];
 		std::strftime(clock, sizeof(clock), "%H:%M", &local);
+		const double planned = _presentation.duration * 60.0;
 		ImGui::PushFont(nullptr, base * 2.2f);
-		ImGui::TextUnformatted(timer);
+		if (planned > 0.0 && elapsed > planned)
+			ImGui::TextColored(ImVec4(1.0f, 0.48f, 0.48f, 1.0f), "%s", timer);
+		else
+			ImGui::TextUnformatted(timer);
+		if (planned > 0.0)
+		{
+			ImGui::SameLine(0.0f, base * 0.4f);
+			ImGui::TextDisabled("/ %s", duration_text(planned).c_str());
+		}
 		ImGui::SameLine(0.0f, base * 2.0f);
 		ImGui::TextDisabled("%s", clock);
 		ImGui::PopFont();
+		ImGui::SameLine(0.0f, base * 2.0f);
+		presenter_pace();
 		ImGui::SameLine(0.0f, base * 2.0f);
 		ImGui::BeginGroup();
 		const int count = (int)_presentation.slides.size();

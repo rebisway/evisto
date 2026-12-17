@@ -139,6 +139,7 @@ namespace ui
 		if (!_presenting)
 			return;
 		finish_recording();
+		finish_rehearsal();
 		stop_playback();
 		_opening.kind = model::Opening::None;
 		GLFWwindow* window = _window.handle();

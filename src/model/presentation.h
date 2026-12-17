@@ -41,6 +41,7 @@ namespace model
 		static constexpr float min_scale = 0.05f, max_scale = 20.0f;
 		std::string title;
 		std::string notes;							// speaker notes, shown on the presenter screen only
+		float rehearsed = 0.0f;						// seconds spent on it at the last rehearsal; 0 = never rehearsed
 		// centre in world units, used by the free layout once the slide was placed
 		float x = 0.0f, y = 0.0f;
 		bool placed = false;
@@ -105,6 +106,7 @@ namespace model
 		const Highlight& highlight_of(const Widget& w) const { return w.own_highlight ? w.highlight : highlight; }
 		bool slide_numbers = true;					// number of each slide at the bottom of it
 		bool tree_across = false;					// tree layout: grows to the right instead of down
+		float duration = 0.0f;						// planned length of the talk, minutes; 0 = none
 		bool loop = false;							// the talk starts again after its last step, and goes back before its first one
 		// Presentations opened after the last step and before the first one, as the targets of the links ("other.evo#3");
 		// empty = none; the loop comes first
