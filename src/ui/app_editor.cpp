@@ -1216,6 +1216,25 @@ namespace ui
 			label_row("PROP_TRANSITION");
 			if (transition_combo("##widget_transition", widget->transition, true))
 				touch();
+			label_row("PROP_APPEAR");
+			const char* appears[] = { TR("APPEAR_NONE"), TR("APPEAR_FADE"), TR("APPEAR_RISE"), TR("APPEAR_LEFT"), TR("APPEAR_RIGHT"),
+				TR("APPEAR_ZOOM"), TR("APPEAR_POP") };
+			int appear = (int)widget->appear;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::Combo("##appear", &appear, appears, IM_ARRAYSIZE(appears)))
+			{
+				widget->appear = (model::Appear)appear;
+				widget->appear_start = opening_clock();			// played here at once
+				touch();
+			}
+			ImGui::SetItemTooltip("%s", TR("PROP_APPEAR_TIP"));
+			if (widget->appear != model::Appear::None)
+			{
+				label_row("PROP_APPEAR_DURATION");
+				double duration = widget->appear_duration;
+				if (w::number("##appear_duration", duration, 0.01f, 0.05, 10.0, "%.2f s"))
+					widget->appear_duration = (float)duration, widget->appear_start = opening_clock(), touch();
+			}
 			label_row("PROP_FOCUSABLE");
 			if (ImGui::Checkbox("##focusable", &widget->focusable))
 				touch();

@@ -126,6 +126,9 @@ namespace view
 		void draw_scene(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background);
 		// Widget `n` of a slide where the layout puts it, turned if it is
 		void draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n, Textures& textures);
+		void draw_resting(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n, Textures& textures);
+		// Fades, moves and scales the vertices drawn since `first`, around the centre of the widget on the screen
+		static void appear(ImDrawList* dl, int first, const ImVec2& center, const ImVec2& size, model::Appear kind, float progress);
 		// Veil, card, shadow and frame of the highlighted widget, and the widget over them
 		void draw_highlight(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures);
 		// Its part that goes with the widget; what is drawn will be turned by `angle`, `k`: how far the highlight has faded in

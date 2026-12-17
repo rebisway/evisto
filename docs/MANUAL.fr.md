@@ -240,6 +240,8 @@ Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son st
 
 Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de la présentation qui s'applique.
 
+**Construire une diapo pas à pas.** Donnez à un widget une **Apparition** dans ses propriétés : il reste caché jusqu'à ce que l'exposé l'atteigne, puis apparaît en fondu, monte par le bas, glisse par la gauche ou par la droite, grossit ou rebondit. Un widget qui n'est pas une étape de l'exposé, comme une image ou une flèche, vient avec l'étape qui le suit. En reculant, il disparaît de nouveau. Le PDF et les images PNG suivent : chaque étape montre ce qui est déjà apparu.
+
 ![Une carte qui se retourne, un zoom à travers la diapo, puis une page qui glisse](images/transitions.gif)
 
 Avec **Carte qui se retourne**, l'image pivote et l'étape suivante apparaît au dos. Avec **Zoom à travers**, la vue plonge dans l'étape en cours et ressort sur la suivante. En revenant en arrière, le même mouvement se joue dans l'autre sens.

@@ -843,7 +843,14 @@ namespace ui
 		// The same ones for a camera and a focused widget; `page`: for a page drawn off screen, they take no input and stay hidden
 		void live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page);
 		int _page_frame = -1;						// frame in which they were drawn for a page: not on the screen then
-		void update_hidden(bool talk);				// what is shown now; `talk`: as the audience sees it
+		// what is shown now; `talk`: as the audience sees it, the widgets with an appearance built up to the step
+		// (`slide`, `widget`), slide -1 = all of them; `animate`: a widget that comes into view now plays its appearance
+		void update_hidden(bool talk) { update_hidden(talk, _slide, _widget, true); }
+		void update_hidden(bool talk, int slide, int widget, bool animate);
+		int _page_built = INT_MAX;
+		// the appearances of the talk, kept while a page is rendered in another state
+		std::vector<std::pair<bool, double>> keep_appearances() const;
+		void restore_appearances(const std::vector<std::pair<bool, double>>& kept);					// rendered pages: widgets built up to this one of the page's slide
 		// Creation mode: the slide, or one of its widgets, is locked (the widgets of a locked slide are)
 		bool is_locked(int slide, int widget = -1) const;
 		std::vector<int> free_selection() const;	// the selection without its locked widgets

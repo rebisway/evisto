@@ -240,6 +240,8 @@ Click a link to change its curve, its colour, its width, its style and its heads
 
 A slide or a widget can have its own transition; otherwise it uses the one of the presentation.
 
+**Build a slide step by step.** Give a widget an **Appearance** in its properties: it stays out of view until the talk reaches it, then fades in, rises from below, slides in from the left or the right, grows, or pops. A widget that is not a step of the talk, such as a picture or an arrow, comes with the next step after it. Going back hides it again. The PDF and the PNG images follow: each step shows what has appeared so far.
+
 ![A card that turns over, a zoom through the slide, then a page that slides away](images/transitions.gif)
 
 With **Turning card**, the picture turns over and the next step is on the other side. With **Zoom through**, the view dives into the current step and comes out on the next one. Going back plays the same movement the other way.

@@ -56,6 +56,21 @@ namespace model
 	}
 
 	static const char* link_names[] = { "none", "url", "file", "command", "presentation" };
+	static const char* appear_names[] = { "none", "fade", "rise", "left", "right", "zoom", "pop" };
+
+	const char* appear_name(Appear a)
+	{
+		return appear_names[(int)a];
+	}
+
+	Appear appear_from_name(const std::string& name, Appear fallback)
+	{
+		for (int i = 0; i < (int)std::size(appear_names); i++)
+			if (name == appear_names[i])
+				return (Appear)i;
+		return fallback;
+	}
+
 	static const char* transition_names[] = { "default", "fly", "fade", "page", "flip", "zoom" };
 
 	const char* transition_name(Transition t)
@@ -129,6 +144,8 @@ namespace model
 			widget->tooltip = value.str("tooltip");
 			widget->focusable = value.flag("focus", true);
 			widget->visible_if = value.str("visible_if");
+			widget->appear = appear_from_name(value.str("appear"), Appear::None);
+			widget->appear_duration = std::clamp((float)value.num("appear_duration", 0.6), 0.05f, 10.0f);
 			widget->visible = value.flag("visible", true);
 			widget->locked = value.flag("locked", false);
 			widget->id = std::max(0, (int)value.num("id", 0.0));
@@ -189,6 +206,8 @@ namespace model
 			value.set("focus", false);
 		if (!visible_if.empty())
 			value.set("visible_if", visible_if);
+		if (appear != Appear::None)
+			value.set("appear", appear_name(appear)).set("appear_duration", appear_duration);
 		if (!visible)
 			value.set("visible", false);
 		if (locked)

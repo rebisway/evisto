@@ -70,7 +70,7 @@ Four code widgets on one slide, each in its own language and slightly turned, li
 
 ![Transitions](guide-transitions.png)
 
-**Try.** Click outside the slides to bring the whole talk back. On the *Transitions* slide, go through the steps: camera flight (the default), cross-fade, sliding page, turning card, zoom through.
+**Try.** Click outside the slides to bring the whole talk back. On the *Transitions* slide, go through the steps: camera flight (the default), cross-fade, sliding page, turning card, zoom through. The last sentence also has an **appearance**: it stays hidden until its step, then rises into view. Any widget can do so, from its properties.
 
 **How it is made.** The look of the highlight is a property of the presentation (dim, shadow, frame, glow, zoom, blur), and an element can have its own. A transition is set for the whole talk, for a slide or for one element.
 

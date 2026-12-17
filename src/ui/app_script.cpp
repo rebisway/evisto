@@ -54,7 +54,7 @@ namespace ui
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
 				const bool is_form = widgets[k]->type() == model::WidgetType::Form;
-				if ((widgets[k]->type() != model::WidgetType::Script && !is_form) || widgets[k]->hidden)
+				if ((widgets[k]->type() != model::WidgetType::Script && !is_form) || widgets[k]->hidden || widgets[k]->unbuilt)
 					continue;
 				const model::Widget& w = *widgets[k];
 				const float text_size = is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
@@ -185,14 +185,26 @@ namespace ui
 		update_hidden(!_editing);
 	}
 
-	void App::update_hidden(bool talk)
+	void App::update_hidden(bool talk, int at_slide, int at_widget, bool animate)
 	{
+		const double now = opening_clock();
 		for (int i = 0; i < (int)_presentation.slides.size(); i++)
 		{
 			model::Slide& slide = _presentation.slides[i];
 			slide.hidden = talk && !slide.visible && i != _slide;
-			for (auto& w : slide.widgets)
-				w->hidden = talk && (!w->visible || (!w->visible_if.empty() && !_fields.holds(w->visible_if)));
+			for (int j = 0; j < (int)slide.widgets.size(); j++)
+			{
+				model::Widget& w = *slide.widgets[j];
+				w.hidden = talk && (!w.visible || (!w.visible_if.empty() && !_fields.holds(w.visible_if)));
+				// the slides before the current one are complete, the ones after it not started
+				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_widget < j));
+				if (!unbuilt && w.unbuilt && animate)
+					w.appear_start = now;
+				else if (unbuilt || !animate)
+					w.appear_start = -1.0;
+				w.unbuilt = unbuilt;
+				w.appear_progress = w.appear_start < 0.0 ? 1.0f : (float)std::clamp((now - w.appear_start) / w.appear_duration, 0.0, 1.0);
+			}
 		}
 	}
 

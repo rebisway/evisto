@@ -644,7 +644,7 @@ namespace view
 		{
 			// the point in the axes of the widget, from its centre
 			const model::Widget& w = *widgets[i];
-			if (w.hidden)
+			if (w.hidden || w.unbuilt)
 				continue;
 			const ImVec2 c = widget_center(slide, w.frame);
 			if (model::is_connector(w))

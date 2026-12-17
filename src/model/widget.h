@@ -38,6 +38,13 @@ namespace model
 	const char* transition_name(Transition t);
 	Transition transition_from_name(const std::string& name, Transition fallback);
 
+	// How a widget comes into view during the talk: None = shown with its slide; the others keep it out of view until the
+	// talk reaches it (or, for a widget that is not a step, the next step after it), then fade it in, move it in from
+	// below, from the left or from the right, grow it, or grow it past its size and back
+	enum class Appear { None, Fade, Rise, Left, Right, Zoom, Pop };
+	const char* appear_name(Appear a);
+	Appear appear_from_name(const std::string& name, Appear fallback);
+
 	// How the whole talk comes on screen when the presentation starts: the one that suits the layout, the view goes back
 	// from a close-up, a point grows, the slides turn and slow down, come in from the left, appear one after another, are
 	// dealt from a pile in the middle, follow their path in a line, unfold from the centre, fall from the top, gather from
@@ -99,6 +106,11 @@ namespace model
 		// Condition on the values of the scripts (model::Fields) to show the widget out of creation mode; empty = always
 		std::string visible_if;
 		bool hidden = false;						// not saved: not shown now, from `visible` and the condition
+		Appear appear = Appear::None;
+		float appear_duration = 0.6f;				// seconds
+		bool unbuilt = false;						// not saved: kept out of view by `appear` until the talk reaches it; still a step
+		double appear_start = -1.0;					// not saved: when it came into view; < 0 = shown at once
+		float appear_progress = 1.0f;				// not saved: 0..1, how far its appearance has gone
 
 	protected:
 		virtual void read(const json::Value& value) = 0;

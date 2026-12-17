@@ -70,7 +70,7 @@ Quatre widgets code sur une diapo, chacun dans son langage et légèrement tourn
 
 ![Transitions](guide-transitions.png)
 
-**À essayer.** Cliquez hors des diapos pour ramener tout l'exposé. Sur la diapo *Transitions*, parcourez les étapes : vol de caméra (par défaut), fondu enchaîné, page glissante, carte qui tourne, plongée.
+**À essayer.** Cliquez hors des diapos pour ramener tout l'exposé. Sur la diapo *Transitions*, parcourez les étapes : vol de caméra (par défaut), fondu enchaîné, page glissante, carte qui tourne, plongée. La dernière phrase a aussi une **apparition** : cachée jusqu'à son étape, elle monte ensuite dans la vue. Tout widget peut le faire, depuis ses propriétés.
 
 **Comment c'est fait.** L'aspect de la mise en avant est une propriété de la présentation (assombrissement, ombre, cadre, lueur, zoom, flou), et un élément peut avoir la sienne. Une transition se règle pour tout l'exposé, pour une diapo ou pour un élément.
 

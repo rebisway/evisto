@@ -37,6 +37,7 @@ namespace ui
 		size_t next = 0;
 		exporter::Pdf pdf;
 		bool png = false;			// images written to the folder `path` instead of a PDF
+		bool slides_only = false;	// one page per slide, each one complete
 		int width = page_width, height = page_height;
 		size_t written = 0;
 		int settled = 0;			// frames given to the controls of the next page
@@ -65,6 +66,7 @@ namespace ui
 
 	void App::queue_steps(bool slides_only)
 	{
+		_export->slides_only = slides_only;
 		_export->steps.push_back({ -1, -1 });
 		for (int s = 0; s < (int)_presentation.slides.size(); s++)
 		{
@@ -115,6 +117,7 @@ namespace ui
 		if (e.next < e.steps.size())
 		{
 			const auto [slide, widget] = e.steps[e.next];
+			_page_built = e.slides_only ? INT_MAX : widget;	// a step shows what the talk has built so far
 			if (e.settled < page_settle && page_windows(slide, widget, e.width, e.height))
 			{
 				e.settled++;
@@ -127,6 +130,7 @@ namespace ui
 			{
 				view::TextTrace trace;
 				drawn = render_page(slide, widget, e.width, e.height, rgba);
+				_page_built = INT_MAX;
 				for (view::TracedText& t : trace.texts)
 					if (!e.png && t.base.x < e.width && t.base.y > 0.0f && t.base.y < e.height + t.size)
 						texts.push_back({ std::move(t.text), t.base.x, t.base.y, t.size, t.width, t.angle, std::move(t.advances) });
@@ -263,18 +267,38 @@ namespace ui
 		return cam;
 	}
 
+	std::vector<std::pair<bool, double>> App::keep_appearances() const
+	{
+		std::vector<std::pair<bool, double>> kept;
+		for (const auto& slide : _presentation.slides)
+			for (const auto& w : slide.widgets)
+				kept.push_back({ w->unbuilt, w->appear_start });
+		return kept;
+	}
+
+	void App::restore_appearances(const std::vector<std::pair<bool, double>>& kept)
+	{
+		size_t k = 0;
+		for (auto& slide : _presentation.slides)
+			for (auto& w : slide.widgets)
+				if (k < kept.size())
+					std::tie(w->unbuilt, w->appear_start) = kept[k++];
+	}
+
 	bool App::page_windows(int slide, int widget, int width, int height)
 	{
 		_live_controls.clear();
 		const view::Renderer::FocusState focus = _renderer.focus_state();
 		_renderer.show_focus(slide, widget, true);
-		update_hidden(true);								// as in the talk, also from the creation mode
+		const auto kept = keep_appearances();
+		update_hidden(true, slide, _page_built, false);	// as in the talk, also from the creation mode
 		// the windows are cut at the viewport, which is as large as the page for a moment
 		ImGuiViewport* viewport = ImGui::GetMainViewport();
 		const ImVec2 pos = viewport->Pos, size = viewport->Size;
 		viewport->Pos = ImVec2(0.0f, 0.0f), viewport->Size = ImVec2((float)width, (float)height);
 		live_windows(page_camera(slide, widget, width, height), slide, widget, true, true);
 		viewport->Pos = pos, viewport->Size = size;
+		restore_appearances(kept);
 		update_hidden(!_editing);
 		_renderer.restore_focus(focus);
 		_page_frame = ImGui::GetFrameCount();
@@ -312,8 +336,10 @@ namespace ui
 			_renderer.draw_background(dl, _presentation, _textures, ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
 			const view::Renderer::FocusState focus = _renderer.focus_state();
 			_renderer.show_focus(slide, widget, true);
-			update_hidden(true);							// as in the talk, also from the creation mode
+			const auto kept = keep_appearances();
+			update_hidden(true, slide, _page_built, false);	// as in the talk, also from the creation mode
 			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background);
+			restore_appearances(kept);
 			update_hidden(!_editing);
 			_renderer.restore_focus(focus);
 			for (const LiveControls& c : _live_controls)

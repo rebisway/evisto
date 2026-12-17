@@ -448,8 +448,51 @@ namespace view
 		Textures& textures)
 	{
 		const auto& w = p.slides[index].widgets[n];
-		if (w->hidden)
+		if (w->hidden || w->unbuilt)
 			return;
+		if (w->appear_progress < 1.0f && w->appear != model::Appear::None)
+		{
+			// drawn as at rest, then its new vertices faded, moved and scaled
+			const int first = dl->VtxBuffer.Size;
+			draw_resting(dl, cam, layout, p, index, n, textures);
+			appear(dl, first, cam.to_screen(layout.widget_center(index, w->frame)),
+				ImVec2(w->frame.w * cam.scale(), w->frame.h * cam.scale()), w->appear, w->appear_progress);
+			return;
+		}
+		draw_resting(dl, cam, layout, p, index, n, textures);
+	}
+
+	void Renderer::appear(ImDrawList* dl, int first, const ImVec2& center, const ImVec2& size, model::Appear kind, float progress)
+	{
+		const float e = progress * progress * (3.0f - 2.0f * progress);
+		float alpha = e, scale = 1.0f;
+		ImVec2 shift(0.0f, 0.0f);
+		switch (kind)
+		{
+		case model::Appear::Rise: shift.y = (1.0f - e) * std::max(size.y * 0.4f, 40.0f); break;
+		case model::Appear::Left: shift.x = -(1.0f - e) * std::max(size.x * 0.5f, 60.0f); break;
+		case model::Appear::Right: shift.x = (1.0f - e) * std::max(size.x * 0.5f, 60.0f); break;
+		case model::Appear::Zoom: scale = 0.4f + 0.6f * e; break;
+		case model::Appear::Pop:
+			// up to 115 % at two thirds, then back to its size
+			scale = progress < 0.66f ? 1.15f * progress / 0.66f : 1.15f - 0.15f * (progress - 0.66f) / 0.34f;
+			alpha = std::min(1.0f, progress * 3.0f);
+			break;
+		default: break;
+		}
+		for (int i = first; i < dl->VtxBuffer.Size; i++)
+		{
+			ImDrawVert& v = dl->VtxBuffer[i];
+			v.pos = ImVec2(center.x + (v.pos.x - center.x) * scale + shift.x, center.y + (v.pos.y - center.y) * scale + shift.y);
+			const ImU32 a = (v.col >> IM_COL32_A_SHIFT) & 0xFF;
+			v.col = (v.col & ~IM_COL32_A_MASK) | ((ImU32)(a * alpha + 0.5f) << IM_COL32_A_SHIFT);
+		}
+	}
+
+	void Renderer::draw_resting(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n,
+		Textures& textures)
+	{
+		const auto& w = p.slides[index].widgets[n];
 		const ImVec2 lo = layout.widget_min(index, w->frame), hi = layout.widget_max(index, w->frame);
 		if (w->angle == 0.0f)
 		{
