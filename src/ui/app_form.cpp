@@ -27,6 +27,14 @@ namespace ui
 		if (!pyscript::values(data, shared))
 			data = _presentation.script_data, shared = _shared_start;
 		_fields.set(data, shared);
+		json::Value defaults = json::Value::object();
+		for (const auto& slide : _presentation.slides)
+			for (const auto& w : slide.widgets)
+				if (w->type() == model::WidgetType::Form)
+					for (const Field& f : static_cast<const FormWidget&>(*w).fields)
+						if (f.kind != Field::Kind::Copy && !f.name.empty())
+							defaults.set(f.name, f.initial());
+		_fields.set_defaults(std::move(defaults));
 	}
 
 	// Writes one value of ui.data. `user`: a value changed by the user, who has work to save; a first value is not

@@ -64,10 +64,10 @@ namespace model
 		read(shared, _shared_text, _shared);
 	}
 
-	// Value at a path such as "quote.lines.0", in ui.shared first, then in ui.data; null when there is none
+	// Value at a path such as "quote.lines.0", in ui.shared first, then in ui.data, then in the defaults; null when there is none
 	const json::Value* Fields::find(const std::string& path) const
 	{
-		for (const json::Value* v : { &_shared, &_data })
+		for (const json::Value* v : { &_shared, &_data, &_defaults })
 		{
 			size_t p = 0;
 			while (v && p <= path.size())
@@ -123,7 +123,7 @@ namespace model
 				continue;
 			}
 			out.append(text, done, open - done);
-			out += known ? value : fallback;
+			out += known && !(value.empty() && bar != std::string::npos) ? value : fallback;
 			done = open = close + 2;
 			replaced = true;
 		}

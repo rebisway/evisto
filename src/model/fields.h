@@ -14,8 +14,10 @@ namespace model
 	public:
 		// The two dictionaries as JSON; a name found in both is read in `shared`
 		void set(const std::string& data, const std::string& shared);
+		// Values read when neither dictionary has the name: the first values of the forms, shown before the talk reaches them
+		void set_defaults(json::Value defaults) { _defaults = std::move(defaults); }
 		// {{name}}, {{quote.total}}, {{scores.0}}, {{total:.2f}}, {{rate:.1%}}, {{name|text when missing}}. A name missing
-		// without its text stays as it is written. False when nothing is replaced.
+		// without its text stays as it is written; an empty value shows the text. False when nothing is replaced.
 		bool fill(const std::string& text, std::string& out) const;
 		// "name", "!name", "score >= 10", "city == Paris"; an empty condition holds
 		bool holds(const std::string& condition) const;
@@ -24,7 +26,7 @@ namespace model
 
 	private:
 		const json::Value* find(const std::string& path) const;
-		json::Value _data, _shared;
+		json::Value _data, _shared, _defaults;
 		std::string _data_text, _shared_text;
 	};
 }
