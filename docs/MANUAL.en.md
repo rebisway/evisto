@@ -328,7 +328,7 @@ Let the audience open a page on their own phones: **+ QR code** turns an address
 
 Ask the room a question and watch the answers come in: **+ Vote** places a question, its answers and the QR code of a page. During the talk, the audience scans the code with their phones and taps an answer; the bars grow on the slide as the answers arrive. Each phone answers once per question, and the page always shows the question of the slide you are presenting.
 
-Everything stays in the room: the page is served by Evisto itself on your local network, without an account or an Internet connection. The phones must be on the same Wi-Fi as the computer. The first time, Windows may ask whether Evisto may use the network: allow it on private networks.
+Everything stays in the room: the page is served by Evisto itself on your local network, without an account or an Internet connection. The phones must be on the same Wi-Fi as the computer. The first time, Windows may ask whether Evisto may use the network: allow it on private networks. The port of the page is in the preferences; when it is taken by another program, Evisto takes one of the next ones, and the QR code follows.
 
 Write one answer per line in the properties. Tick **Hide the results** so the first answers do not sway the others: only their number is shown. The answers are saved with the presentation; **Clear the answers** before the next talk.
 

@@ -42,6 +42,10 @@ namespace ui
 					if (_presenting && i == _slide && !asked && !w->hidden)
 						asked = &p;
 				}
+		if (_vote_server.running() && _vote_port != _prefs.vote_port)
+			_vote_server.stop();						// the preference changed: started again on the new port
+		if (_vote_port != _prefs.vote_port)
+			_vote_port = _prefs.vote_port, _vote_failed = false;
 		if (!any)
 		{
 			if (_vote_server.running())

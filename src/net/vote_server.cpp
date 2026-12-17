@@ -110,21 +110,32 @@ poll();
 			error = "no socket";
 			return false;
 		}
-		int yes = 1;
+#ifndef _WIN32
+		int yes = 1;										// a port left by a previous run is free again at once
 		setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&yes, sizeof(yes));
-		sockaddr_in at{};
-		at.sin_family = AF_INET;
-		at.sin_port = htons((unsigned short)port);
-		at.sin_addr.s_addr = htonl(INADDR_ANY);
-		if (bind(s, (const sockaddr*)&at, sizeof(at)) != 0 || listen(s, 32) != 0)
+#endif
+		// on Windows, SO_REUSEADDR would let two programs share the port: a taken port must fail and be skipped
+		constexpr int tries = 20;
+		int chosen = 0;
+		for (int p = port; p < port + tries && p <= 65535 && !chosen; p++)
+		{
+			sockaddr_in at{};
+			at.sin_family = AF_INET;
+			at.sin_port = htons((unsigned short)p);
+			at.sin_addr.s_addr = htonl(INADDR_ANY);
+			if (bind(s, (const sockaddr*)&at, sizeof(at)) == 0)
+				chosen = p;
+		}
+		if (!chosen || listen(s, 32) != 0)
 		{
 			close_socket((intptr_t)s);
-			error = "port " + std::to_string(port) + " is taken";
+			error = "ports " + std::to_string(port) + "-" + std::to_string(port + tries - 1) + " are taken";
 			return false;
 		}
+		_port = chosen;
 		_socket = (intptr_t)s;
 		const std::string ip = local_address();
-		_address = "http://" + (ip.empty() ? std::string("localhost") : ip) + ":" + std::to_string(port) + "/";
+		_address = "http://" + (ip.empty() ? std::string("localhost") : ip) + ":" + std::to_string(chosen) + "/";
 		_running = true;
 		_thread = std::thread([this] { serve(); });
 		return true;

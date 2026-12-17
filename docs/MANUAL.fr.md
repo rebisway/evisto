@@ -328,7 +328,7 @@ Faites ouvrir une page au public sur son propre téléphone : **+ QR code** tran
 
 Posez une question à la salle et regardez les réponses arriver : **+ Vote** place une question, ses réponses et le QR code d'une page. Pendant l'exposé, le public scanne le code avec son téléphone et touche une réponse ; les barres grandissent sur la diapo à mesure que les réponses arrivent. Chaque téléphone répond une fois par question, et la page montre toujours la question de la diapo que vous présentez.
 
-Tout reste dans la salle : la page est servie par Evisto lui-même sur votre réseau local, sans compte ni connexion à Internet. Les téléphones doivent être sur le même Wi-Fi que l'ordinateur. La première fois, Windows peut demander si Evisto a le droit d'utiliser le réseau : autorisez-le sur les réseaux privés.
+Tout reste dans la salle : la page est servie par Evisto lui-même sur votre réseau local, sans compte ni connexion à Internet. Les téléphones doivent être sur le même Wi-Fi que l'ordinateur. La première fois, Windows peut demander si Evisto a le droit d'utiliser le réseau : autorisez-le sur les réseaux privés. Le port de la page se règle dans les préférences ; s'il est pris par un autre programme, Evisto prend l'un des suivants, et le QR code suit.
 
 Écrivez une réponse par ligne dans les propriétés. Cochez **Cacher les résultats** pour que les premières réponses n'influencent pas les autres : seul leur nombre s'affiche. Les réponses sont enregistrées avec la présentation ; **Effacez les réponses** avant l'exposé suivant.
 

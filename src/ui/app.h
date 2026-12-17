@@ -756,6 +756,7 @@ namespace ui
 		bool _show_recorder = false;
 		bool _rehearsing = false, _show_rehearsal = false;
 		net::VoteServer _vote_server;
+		int _vote_port = 0;							// the preference the server was started with
 		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
 		std::vector<ObjectCategory> _objects;		// loaded when the window first opens
 		bool _show_objects = false;

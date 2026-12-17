@@ -350,6 +350,14 @@ namespace ui
 						ImGui::SetClipboardText(remote::client_settings().c_str());
 					tip("BTN_REMOTE_COPY_TIP");
 				}
+				label_row("PREF_VOTE_PORT");
+				ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+				if (ImGui::InputInt("##vote_port", &prefs.vote_port, 0, 0))
+				{
+					prefs.vote_port = std::clamp(prefs.vote_port, 1024, 65535);
+					changed = true;
+				}
+				tip("PREF_VOTE_PORT_TIP");
 				// scripts allowed for good, each one revoked by its button
 				label_row("PREF_TRUSTED_SCRIPTS");
 				if (prefs.trusted_scripts.empty())

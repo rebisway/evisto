@@ -22,8 +22,10 @@ namespace net
 	public:
 		~VoteServer() { stop(); }
 
-		// Listens on every interface of the computer; false with the reason when the port cannot be used
+		// Listens on every interface of the computer, on `port` or, when it is taken, on one of the next ones; false with
+		// the reason when none can be used
 		bool start(int port, std::string& error);
+		int port() const { return _port; }
 		void stop();
 		bool running() const { return _running; }
 		// http://<address on the local network>:<port>/ ; empty when the computer has no network
@@ -47,6 +49,7 @@ namespace net
 		std::thread _thread;
 		intptr_t _socket = -1;
 		std::string _address;
+		int _port = 0;
 
 		std::mutex _lock;							// guards everything below, shared with the thread
 		std::string _id, _question;
