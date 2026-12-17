@@ -324,6 +324,16 @@ Faites ouvrir une page au public sur son propre téléphone : **+ QR code** tran
 
 ![Un QR code, et l'image d'une caméra avec ses boutons](images/qr-camera.png)
 
+### Vote du public
+
+Posez une question à la salle et regardez les réponses arriver : **+ Vote** place une question, ses réponses et le QR code d'une page. Pendant l'exposé, le public scanne le code avec son téléphone et touche une réponse ; les barres grandissent sur la diapo à mesure que les réponses arrivent. Chaque téléphone répond une fois par question, et la page montre toujours la question de la diapo que vous présentez.
+
+Tout reste dans la salle : la page est servie par Evisto lui-même sur votre réseau local, sans compte ni connexion à Internet. Les téléphones doivent être sur le même Wi-Fi que l'ordinateur. La première fois, Windows peut demander si Evisto a le droit d'utiliser le réseau : autorisez-le sur les réseaux privés.
+
+Écrivez une réponse par ligne dans les propriétés. Cochez **Cacher les résultats** pour que les premières réponses n'influencent pas les autres : seul leur nombre s'affiche. Les réponses sont enregistrées avec la présentation ; **Effacez les réponses** avant l'exposé suivant.
+
+![Un vote du public : les réponses en barres, et le code à scanner](images/poll.png)
+
 ### Horloge, compte à rebours et chronomètre
 
 **+ Horloge** pose l'heure du moment, sur un cadran ou en chiffres, ou bien un **compte à rebours** ou un **chronomètre**. Le compte à rebours et le chronomètre démarrent quand l'exposé atteint leur diapo, et repartent à chaque retour : donnez cinq minutes à un exercice, ou chronométrez une démonstration. L'anneau du compte à rebours se vide avec le temps, et ses chiffres clignotent une fois le temps écoulé. Choisissez les couleurs, l'accent de la trotteuse et de l'anneau, et un fond.

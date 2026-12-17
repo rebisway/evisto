@@ -49,6 +49,7 @@ namespace ui
 		zoom_step = std::clamp(root.num("zoom_step", zoom_step), 1.01, 3.0);
 		zoom_boost = std::clamp(root.num("zoom_boost", zoom_boost), 1.0, 20.0);
 		slide_click_threshold = std::clamp(root.num("slide_click_threshold", slide_click_threshold), 0.0, 10000.0);
+		vote_port = (int)std::clamp(root.num("vote_port", vote_port), 1024.0, 65535.0);
 		frame_margin = std::clamp(root.num("frame_margin", frame_margin), 0.0, 0.4);
 		png_width = (int)std::clamp(root.num("png_width", png_width), 320.0, 7680.0);
 		playback_loop = root.flag("playback_loop", playback_loop);
@@ -112,7 +113,7 @@ namespace ui
 		json::Value root = json::Value::object();
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step).set("zoom_boost", zoom_boost)
-			.set("slide_click_threshold", slide_click_threshold).set("frame_margin", frame_margin).set("png_width", png_width)
+			.set("slide_click_threshold", slide_click_threshold).set("vote_port", vote_port).set("frame_margin", frame_margin).set("png_width", png_width)
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("record_voice", record_voice).set("microphone", microphone).set("camera", camera).set("camera_auto", camera_auto)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)

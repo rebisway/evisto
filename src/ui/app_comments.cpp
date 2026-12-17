@@ -5,6 +5,7 @@
 #include "ui/app.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "ui/fields.h"
 #include <algorithm>
 #include <cmath>
 #include <ctime>
@@ -17,7 +18,7 @@ namespace ui
 	static const ImU32 pin_color = IM_COL32(255, 200, 74, 255), pin_done_color = IM_COL32(120, 128, 140, 220);
 
 	// A multiline field on a std::string, grown as the text grows
-	static bool multiline(const char* id, std::string& text, const ImVec2& size)
+	bool multiline_field(const char* id, std::string& text, const ImVec2& size)
 	{
 		auto grow = [](ImGuiInputTextCallbackData* data) {
 			if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
@@ -236,7 +237,7 @@ namespace ui
 		}
 		if (ImGui::IsWindowAppearing())
 			ImGui::SetKeyboardFocusHere();
-		multiline("##draft", _comment_draft, ImVec2(em * 19.0f, em * 4.0f));
+		multiline_field("##draft", _comment_draft, ImVec2(em * 19.0f, em * 4.0f));
 		const bool empty = _comment_draft.find_first_not_of(" \t\r\n") == std::string::npos;
 		ImGui::BeginDisabled(empty);
 		if (ImGui::Button(TR(c.messages.empty() ? "BTN_COMMENT_SEND" : "BTN_COMMENT_REPLY")))

@@ -52,6 +52,8 @@ add_executable(evisto
 	src/ui/app_rehearse.cpp
 	src/ui/app_comments.cpp
 	src/ui/app_objects.cpp
+	src/ui/app_poll.cpp
+	src/net/vote_server.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
 	src/ui/app_record.cpp
@@ -127,6 +129,9 @@ add_executable(evisto
 	src/view/shapes.cpp)
 target_include_directories(evisto PRIVATE src third/implot)
 target_link_libraries(evisto PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
+if(WIN32)
+	target_link_libraries(evisto PRIVATE ws2_32)
+endif()
 
 # The camera, by the library of each system
 if(WIN32)

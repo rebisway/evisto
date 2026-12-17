@@ -94,6 +94,7 @@ namespace ui
 		case model::WidgetType::Qr: return "WIDGET_QR";
 		case model::WidgetType::Clock: return "WIDGET_CLOCK";
 		case model::WidgetType::Camera: return "WIDGET_CAMERA";
+		case model::WidgetType::Poll: return "WIDGET_POLL";
 		}
 		return "";
 	}
@@ -125,6 +126,7 @@ namespace ui
 			break;
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
+		case model::WidgetType::Poll: excerpt = static_cast<const model::PollWidget&>(widget).question; break;
 		case model::WidgetType::Camera: excerpt = static_cast<const model::CameraWidget&>(widget).device; break;
 		case model::WidgetType::Clock:
 		{
@@ -494,6 +496,11 @@ namespace ui
 			add_widget(model::WidgetType::Clock);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_CLOCK_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_POLL")))
+			add_widget(model::WidgetType::Poll);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_POLL_TIP"));
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CAMERA")))
 			add_widget(model::WidgetType::Camera);
@@ -1145,6 +1152,9 @@ namespace ui
 				if (background_rows(c.background)) touch();
 				break;
 			}
+			case model::WidgetType::Poll:
+				poll_properties(static_cast<model::PollWidget&>(*widget));
+				break;
 			case model::WidgetType::Qr:
 			{
 				auto& q = static_cast<model::QrWidget&>(*widget);
@@ -1423,6 +1433,16 @@ namespace ui
 		case model::WidgetType::Camera:
 			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;
 			break;
+		case model::WidgetType::Poll:
+		{
+			auto& p = static_cast<model::PollWidget&>(*widget);
+			p.question = TR("POLL_QUESTION");
+			p.options = { TR("POLL_OPTION_A"), TR("POLL_OPTION_B"), TR("POLL_OPTION_C") };
+			p.counts.assign(3, 0);
+			p.id = new_poll_id();
+			f.w = d * 0.7f, f.h = d * 0.42f;
+			break;
+		}
 		case model::WidgetType::Form:
 		{
 			auto& form = static_cast<model::FormWidget&>(*widget);

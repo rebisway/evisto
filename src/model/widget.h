@@ -24,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -367,6 +367,30 @@ namespace model
 	};
 
 	// The live picture of a camera (see media/camera.h), which fills its frame. The picture is never saved
+	// A question the audience answers from their phones during the talk (net::VoteServer): the answers as bars, and the QR
+	// code of the page of the vote
+	class PollWidget : public Widget
+	{
+	public:
+		WidgetType type() const override { return WidgetType::Poll; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<PollWidget>(*this); }
+
+		std::string question;
+		std::vector<std::string> options;
+		std::vector<int> counts;					// answers received for each option, saved with the presentation
+		bool show_qr = true;						// the code of the page beside the bars
+		bool hide_results = false;					// only the number of answers until the slide is left
+		uint32_t color = 0xFFFFFFFF;				// of the texts
+		uint32_t accent = 0x5AA0FFFF;				// of the bars
+		std::string id;								// given once: the phones know the question by it
+
+		int total() const { int n = 0; for (int c : counts) n += c; return n; }
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
 	class CameraWidget : public Widget
 	{
 	public:

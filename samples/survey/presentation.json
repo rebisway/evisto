@@ -171,6 +171,41 @@
 					"visible_if": "news"
 				}
 			]
+		},
+		{
+			"title": "Live vote",
+			"notes": "Phones scan the code and answer; the bars grow during the talk. Clear the answers in the properties before the next talk.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 100, "y": 60, "w": 1000, "h": 160},
+					"focus": false,
+					"markdown": "A live vote",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 64,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "poll",
+					"frame": {"x": 100, "y": 300, "w": 1000, "h": 620},
+					"question": "What helped you most?",
+					"options": [
+						"The survey forms",
+						"The answers in a chart",
+						"The live vote"
+					],
+					"results": [
+						0,
+						0,
+						0
+					],
+					"show_qr": true,
+					"hide_results": false,
+					"color": "#EBEBF0FF",
+					"accent": "#5AA0FFFF"
+				}
+			]
 		}
 	]
 }

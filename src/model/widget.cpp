@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -52,6 +52,7 @@ namespace model
 		case WidgetType::Qr: return std::make_unique<QrWidget>();
 		case WidgetType::Clock: return std::make_unique<ClockWidget>();
 		case WidgetType::Camera: return std::make_unique<CameraWidget>();
+		case WidgetType::Poll: return std::make_unique<PollWidget>();
 		}
 		return nullptr;
 	}
@@ -177,6 +178,7 @@ namespace model
 		case WidgetType::Media:
 		case WidgetType::Qr:
 		case WidgetType::Clock:
+		case WidgetType::Poll:
 			break;
 		}
 		return {};
@@ -601,6 +603,38 @@ namespace model
 	{
 		value.set("kind", clock_kind_names[(int)kind]).set("seconds", seconds).set("show_seconds", show_seconds)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
+	}
+
+	// ---- Poll ----
+
+	void PollWidget::read(const json::Value& value)
+	{
+		question = value.str("question");
+		options.clear();
+		for (const json::Value& o : value.get("options").items)
+			options.push_back(o.string);
+		counts.clear();
+		for (const json::Value& c : value.get("results").items)
+			counts.push_back(std::max(0, (int)c.number));
+		counts.resize(options.size(), 0);
+		show_qr = value.flag("show_qr", show_qr);
+		hide_results = value.flag("hide_results", hide_results);
+		color = color_from_text(value.str("color"), color);
+		accent = color_from_text(value.str("accent"), accent);
+		id = value.str("id");
+	}
+
+	void PollWidget::write(json::Value& value) const
+	{
+		json::Value list = json::Value::array(), results = json::Value::array();
+		for (const std::string& o : options)
+			list.add(json::Value::of(o));
+		for (size_t i = 0; i < options.size(); i++)
+			results.add(json::Value::of(i < counts.size() ? counts[i] : 0));
+		value.set("question", question).set("options", list).set("results", results).set("show_qr", show_qr).set("hide_results", hide_results)
+			.set("color", color_to_text(color)).set("accent", color_to_text(accent));
+		if (!id.empty())
+			value.set("id", id);
 	}
 
 	// ---- Camera ----

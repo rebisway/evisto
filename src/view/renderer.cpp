@@ -806,6 +806,9 @@ namespace view
 		case model::WidgetType::Camera:
 			draw_camera(dl, cam, lo, hi, static_cast<const model::CameraWidget&>(w));
 			break;
+		case model::WidgetType::Poll:
+			draw_poll(dl, cam, lo, hi, static_cast<const model::PollWidget&>(w));
+			break;
 		}
 	}
 
@@ -961,6 +964,81 @@ namespace view
 		const ImU32 ink = to_imgui(w.color);
 		for (const QrShape::Run& r : s.runs)
 			dl->AddRectFilled(ImVec2(o.x + (margin + r.x) * m, o.y + (margin + r.y) * m), ImVec2(o.x + (margin + r.x + r.w) * m, o.y + (margin + r.y + r.h) * m), ink);
+	}
+
+	void Renderer::draw_qr_square(ImDrawList* dl, const std::string& text, const ImVec2& o, float side, ImU32 ink, ImU32 paper)
+	{
+		const QrShape& s = qr_shape(text, 1);
+		dl->AddRectFilled(o, ImVec2(o.x + side, o.y + side), paper, side * 0.04f);
+		if (!s.size)
+			return;
+		const float margin = 4.0f, m = side / (s.size + 2.0f * margin);
+		if (m < 0.2f)
+			return;
+		for (const QrShape::Run& r : s.runs)
+			dl->AddRectFilled(ImVec2(o.x + (margin + r.x) * m, o.y + (margin + r.y) * m), ImVec2(o.x + (margin + r.x + r.w) * m, o.y + (margin + r.y + r.h) * m), ink);
+	}
+
+	// The question, a bar for each answer with its number, the number of answers, and the QR code of the page on the right
+	void Renderer::draw_poll(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::PollWidget& w)
+	{
+		ImFont* font = _fonts.text;
+		if (!font)
+			return;
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float W = b.x - a.x, H = b.y - a.y;
+		if (W < 8.0f || H < 8.0f)
+			return;
+		const ImU32 ink = to_imgui(w.color), accent = to_imgui(w.accent);
+		const ImU32 track = (accent & ~IM_COL32_A_MASK) | (ImU32)40 << IM_COL32_A_SHIFT;
+		auto text = [&](const std::string& t, ImVec2 at, float px, float room, ImU32 col, float align) {
+			px = std::min(px, max_glyph_px);
+			if (px < 2.0f || t.empty())
+				return;
+			const float width = font->CalcTextSizeA(px, FLT_MAX, 0.0f, t.c_str()).x;
+			if (width > room)
+				px *= room / width;							// shrunk rather than cut
+			const float x = at.x + (room - std::min(width, room)) * align;
+			dl->AddText(font, px, ImVec2(x, at.y), col, t.c_str());
+		};
+		float right = b.x;
+		if (w.show_qr)
+		{
+			const float side = std::min(H * 0.78f, W * 0.32f);
+			const ImVec2 o(b.x - side, a.y + (H - side * 1.12f) * 0.5f);
+			const std::string address = vote_address ? vote_address() : std::string();
+			draw_qr_square(dl, address.empty() ? std::string("evisto") : address, o, side, IM_COL32(0, 0, 0, 255), IM_COL32_WHITE);
+			text(address, ImVec2(o.x, o.y + side * 1.03f), side * 0.08f, side, ink, 0.5f);
+			right = o.x - W * 0.04f;
+		}
+		const float width = right - a.x;
+		float y = a.y;
+		const float question_h = w.question.empty() ? 0.0f : H * 0.16f;
+		if (question_h > 0.0f)
+			text(w.question, ImVec2(a.x, y), question_h * 0.62f, width, ink, 0.0f), y += question_h;
+		const int n = std::max<int>(1, (int)w.options.size());
+		const float footer = H * 0.1f, row = (b.y - y - footer) / n;
+		const int total = w.total();
+		const int most = std::max(1, w.counts.empty() ? 0 : *std::max_element(w.counts.begin(), w.counts.end()));
+		for (int i = 0; i < (int)w.options.size(); i++)
+		{
+			const float top = y + row * i;
+			const float label = std::min(row * 0.4f, H * 0.08f);
+			text(w.options[i], ImVec2(a.x, top + row * 0.04f), label, width * 0.98f, ink, 0.0f);
+			const float bar_top = top + row * 0.08f + label * 1.05f, bar_h = std::min(row * 0.38f, label * 1.1f);
+			dl->AddRectFilled(ImVec2(a.x, bar_top), ImVec2(a.x + width, bar_top + bar_h), track, bar_h * 0.3f);
+			if (w.hide_results)
+				continue;
+			const int c = i < (int)w.counts.size() ? w.counts[i] : 0;
+			if (c > 0)
+				dl->AddRectFilled(ImVec2(a.x, bar_top), ImVec2(a.x + width * c / most, bar_top + bar_h), accent, bar_h * 0.3f);
+			char figure[32];
+			std::snprintf(figure, sizeof(figure), "%d%%", total ? (int)std::lround(100.0 * c / total) : 0);
+			text(figure, ImVec2(a.x, bar_top + bar_h * 0.1f), bar_h * 0.8f, width - bar_h * 0.3f, ink, 1.0f);
+		}
+		char count[64];
+		std::snprintf(count, sizeof(count), votes_format.c_str(), total);
+		text(count, ImVec2(a.x, b.y - footer * 0.85f), footer * 0.6f, width, (ink & ~IM_COL32_A_MASK) | (ImU32)170 << IM_COL32_A_SHIFT, 0.0f);
 	}
 
 	// The picture covers the frame, cropped on its longer side; a card with the sign of a camera while there is none

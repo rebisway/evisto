@@ -85,6 +85,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_rehearse.cpp" />
     <ClCompile Include="src\ui\app_comments.cpp" />
     <ClCompile Include="src\ui\app_objects.cpp" />
+    <ClCompile Include="src\ui\app_poll.cpp" />
+    <ClCompile Include="src\net\vote_server.cpp" />
     <ClCompile Include="src\ui\app_path.cpp" />
     <ClCompile Include="src\ui\app_present.cpp" />
     <ClCompile Include="src\ui\app_record.cpp" />
@@ -221,6 +223,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\model\widget.h" />
     <ClInclude Include="src\model\fields.h" />
     <ClInclude Include="src\model\theme.h" />
+    <ClInclude Include="src\net\vote_server.h" />
     <ClInclude Include="src\ui\window_zoom.h" />
     <ClInclude Include="src\media\sound.h" />
     <ClInclude Include="src\media\microphone.h" />

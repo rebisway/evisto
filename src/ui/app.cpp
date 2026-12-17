@@ -60,6 +60,7 @@ namespace ui
 		accept_drops();
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {
 			const std::string path = _presentation.path_of(file);
@@ -194,6 +195,7 @@ namespace ui
 		library_window();
 		about_window();
 		rehearse_tick();
+		vote_update();
 		presenter();
 		rehearsal_window();
 		comment_window();
@@ -1906,6 +1908,8 @@ namespace ui
 			start_benchmark(arg.empty() ? 600 : std::atoi(arg.c_str()));
 		else if (name == "presenter")
 			toggle_presenter();
+		else if (name == "present")
+			start_presenting(false);
 		else if (name == "comment")
 		{
 			add_comment();

@@ -64,6 +64,9 @@ namespace view
 		std::function<CameraView(const model::CameraWidget&)> camera_view;
 		// Replaces the {{names}} of a text by the values of the scripts; false when there is none
 		std::function<bool(const std::string& text, std::string& out)> fill_text;
+		// Address of the page of the votes, for the QR code of a poll; empty while there is no network
+		std::function<std::string()> vote_address;
+		std::string votes_format = "%d";			// "%d votes", in the language of the interface
 		// Draws `scene` (a draw list, and the pixels per pixel of the view in it) as a blurred picture of a view of `size` pixels;
 		// false when it cannot. Without it, the highlight does not blur.
 		struct Picture { ImTextureID texture = 0; ImVec2 uv0, uv1; };
@@ -156,6 +159,9 @@ namespace view
 		void draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DataWidget& w,
 			const model::Presentation& p);
 		void draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::QrWidget& w);
+		void draw_poll(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::PollWidget& w);
+		// A QR code in a screen square, on white with its margin
+		void draw_qr_square(ImDrawList* dl, const std::string& text, const ImVec2& o, float side, ImU32 ink, ImU32 paper);
 		void draw_clock(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ClockWidget& w);
 		void draw_camera(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::CameraWidget& w);
 		void draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::MediaWidget& m);

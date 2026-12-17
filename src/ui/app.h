@@ -17,6 +17,7 @@
 #include "model/presentation.h"
 #include "model/recording.h"
 #include "model/fields.h"
+#include "net/vote_server.h"
 #include "remote/channel.h"
 #include "media/sound.h"
 #include "ui/preferences.h"
@@ -201,6 +202,10 @@ namespace ui
 		void close_comment();
 		void comment_window();
 		void comments_window();
+		// live votes of the audience (app_poll)
+		static std::string new_poll_id();
+		void vote_update();
+		void poll_properties(model::PollWidget& p);
 		// libraries of drawn objects (app_objects)
 		struct ObjectEntry { std::string path, label; };
 		struct ObjectCategory { std::string order, label; std::vector<ObjectEntry> objects; };
@@ -750,6 +755,8 @@ namespace ui
 		void recorder_window();
 		bool _show_recorder = false;
 		bool _rehearsing = false, _show_rehearsal = false;
+		net::VoteServer _vote_server;
+		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
 		std::vector<ObjectCategory> _objects;		// loaded when the window first opens
 		bool _show_objects = false;
 		int _object_category = 0;
