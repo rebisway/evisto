@@ -311,6 +311,12 @@ Let the audience open a page on their own phones: **+ QR code** turns an address
 
 ![A QR code, and the picture of a camera with its buttons](images/qr-camera.png)
 
+### Clock, countdown and stopwatch
+
+**+ Clock** places the time of the day, on a dial or in figures, or a **countdown** or a **stopwatch**. The countdown and the stopwatch start when the talk reaches their slide, and start again each time you come back: give five minutes to an exercise, or time a demonstration. The ring of the countdown empties as the time goes, and its figures blink once it is over. Choose the colours, the accent of the seconds hand and of the ring, and a background.
+
+![A dial, the time in figures, a countdown and a stopwatch](images/clocks.png)
+
 ### Camera
 
 **+ Camera** puts a live picture in the slide: your face in a corner, an experiment under the lens, an object you turn in your hands. Make it a rectangle with rounded corners or a disc, zoom in, add a border.

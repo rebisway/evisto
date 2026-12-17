@@ -152,6 +152,7 @@ namespace view
 		void draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DataWidget& w,
 			const model::Presentation& p);
 		void draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::QrWidget& w);
+		void draw_clock(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ClockWidget& w);
 		void draw_camera(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::CameraWidget& w);
 		void draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::MediaWidget& m);
 		void draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ImageWidget& img,

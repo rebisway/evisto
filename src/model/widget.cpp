@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -50,6 +50,7 @@ namespace model
 		case WidgetType::Data: return std::make_unique<DataWidget>();
 		case WidgetType::Form: return std::make_unique<FormWidget>();
 		case WidgetType::Qr: return std::make_unique<QrWidget>();
+		case WidgetType::Clock: return std::make_unique<ClockWidget>();
 		case WidgetType::Camera: return std::make_unique<CameraWidget>();
 		}
 		return nullptr;
@@ -175,6 +176,7 @@ namespace model
 		case WidgetType::Image:
 		case WidgetType::Media:
 		case WidgetType::Qr:
+		case WidgetType::Clock:
 			break;
 		}
 		return {};
@@ -576,6 +578,29 @@ namespace model
 	void QrWidget::write(json::Value& value) const
 	{
 		value.set("text", text).set("level", level_names[std::clamp(level, 0, 3)]).set("color", color_to_text(color)).set("background", color_to_text(background));
+	}
+
+	// ---- Clock ----
+
+	static const char* clock_kind_names[] = { "analog", "digital", "countdown", "stopwatch" };
+
+	void ClockWidget::read(const json::Value& value)
+	{
+		const std::string name = value.str("kind");
+		for (int i = 0; i < (int)std::size(clock_kind_names); i++)
+			if (name == clock_kind_names[i])
+				kind = (Kind)i;
+		seconds = std::clamp((float)value.num("seconds", seconds), 1.0f, 86400.0f);
+		show_seconds = value.flag("show_seconds", show_seconds);
+		color = color_from_text(value.str("color"), color);
+		accent = color_from_text(value.str("accent"), accent);
+		background = color_from_text(value.str("background"), background);
+	}
+
+	void ClockWidget::write(json::Value& value) const
+	{
+		value.set("kind", clock_kind_names[(int)kind]).set("seconds", seconds).set("show_seconds", show_seconds)
+			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}
 
 	// ---- Camera ----

@@ -13,6 +13,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstring>
+#include <ctime>
 
 namespace view
 {
@@ -799,6 +800,9 @@ namespace view
 		case model::WidgetType::Qr:
 			draw_qr(dl, cam, lo, hi, static_cast<const model::QrWidget&>(w));
 			break;
+		case model::WidgetType::Clock:
+			draw_clock(dl, cam, lo, hi, static_cast<const model::ClockWidget&>(w));
+			break;
 		case model::WidgetType::Camera:
 			draw_camera(dl, cam, lo, hi, static_cast<const model::CameraWidget&>(w));
 			break;
@@ -840,6 +844,97 @@ namespace view
 				s.runs.push_back({ (uint8_t)x, (uint8_t)y, (uint8_t)w, (uint8_t)h });
 			}
 		return s;
+	}
+
+	// "1:05", "12:34:56"
+	static std::string clock_text(int total, bool hours, bool seconds)
+	{
+		char text[32];
+		const int h = total / 3600, m = total / 60 % 60, s = total % 60;
+		if (hours && seconds)
+			std::snprintf(text, sizeof(text), "%02d:%02d:%02d", h, m, s);
+		else if (hours)
+			std::snprintf(text, sizeof(text), "%02d:%02d", h, m);
+		else if (h > 0)
+			std::snprintf(text, sizeof(text), "%d:%02d:%02d", h, m, s);
+		else
+			std::snprintf(text, sizeof(text), "%d:%02d", m, s);
+		return text;
+	}
+
+	void Renderer::draw_clock(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ClockWidget& w)
+	{
+		using Kind = model::ClockWidget::Kind;
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+		const float side = std::min(b.x - a.x, b.y - a.y);
+		if (side < 2.0f)
+			return;
+		if ((w.background & 0xFF) != 0)
+			dl->AddRectFilled(a, b, to_imgui(w.background), side * 0.08f);
+		const ImU32 ink = to_imgui(w.color), accent = to_imgui(w.accent);
+		const std::time_t now = std::time(nullptr);
+		std::tm local{};
+	#ifdef _WIN32
+		localtime_s(&local, &now);
+	#else
+		localtime_r(&now, &local);
+	#endif
+		if (w.kind == Kind::Analog)
+		{
+			const float r = side * 0.46f, line = std::max(side * 0.012f, 1.0f);
+			dl->AddCircle(c, r, ink, circle_segments(r), line * 1.6f);
+			for (int i = 0; i < 60; i++)
+			{
+				const float angle = i * pi / 30.0f, inner = r * (i % 5 == 0 ? 0.84f : 0.92f);
+				const ImVec2 d(std::sin(angle), -std::cos(angle));
+				dl->AddLine(ImVec2(c.x + d.x * inner, c.y + d.y * inner), ImVec2(c.x + d.x * r * 0.97f, c.y + d.y * r * 0.97f), ink, i % 5 == 0 ? line * 1.8f : line * 0.7f);
+			}
+			auto hand = [&](float turns, float length, float width, ImU32 col) {
+				const float angle = turns * 2.0f * pi;
+				dl->AddLine(c, ImVec2(c.x + std::sin(angle) * r * length, c.y - std::cos(angle) * r * length), col, width);
+			};
+			const float sec = (float)local.tm_sec, min = local.tm_min + sec / 60.0f, hour = local.tm_hour % 12 + min / 60.0f;
+			hand(hour / 12.0f, 0.5f, line * 3.2f, ink);
+			hand(min / 60.0f, 0.75f, line * 2.2f, ink);
+			if (w.show_seconds)
+				hand(sec / 60.0f, 0.85f, line, accent);
+			dl->AddCircleFilled(c, line * 2.6f, w.show_seconds ? accent : ink);
+			return;
+		}
+		std::string text;
+		ImU32 col = ink;
+		float box_w = b.x - a.x, box_h = b.y - a.y;
+		if (w.kind == Kind::Digital)
+			text = clock_text(local.tm_hour * 3600 + local.tm_min * 60 + local.tm_sec, true, w.show_seconds);
+		else if (w.kind == Kind::Stopwatch)
+			text = clock_text((int)w.elapsed, false, true);
+		else
+		{
+			// the remaining time inside a ring that empties; at the end, the figures blink in the accent colour
+			const float left = std::max(w.seconds - w.elapsed, 0.0f);
+			text = clock_text((int)std::ceil(left), false, true);
+			const float r = side * 0.44f, ring = std::max(side * 0.05f, 1.5f);
+			dl->AddCircle(c, r, (ink & ~IM_COL32_A_MASK) | (40u << IM_COL32_A_SHIFT), circle_segments(r), ring);
+			const float part = left / std::max(w.seconds, 1.0f);
+			if (part > 0.0f)
+			{
+				dl->PathArcTo(c, r, -pi * 0.5f, -pi * 0.5f + part * 2.0f * pi, circle_segments(r));
+				dl->PathStroke(accent, 0, ring);
+			}
+			else if (std::fmod(ImGui::GetTime(), 1.0) < 0.5)
+				col = accent;
+			box_w = box_h = r * 1.4f;
+		}
+		ImFont* font = _fonts.text;
+		if (!font)
+			return;
+		const ImVec2 unit = font->CalcTextSizeA(100.0f, FLT_MAX, 0.0f, text.c_str());
+		const float px = std::min(box_h * 0.7f, box_w * 0.92f / std::max(unit.x / 100.0f, 0.01f));
+		if (px < 2.0f)
+			return;
+		const ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, text.c_str());
+		dl->AddText(font, px, ImVec2(c.x - size.x * 0.5f, c.y - size.y * 0.5f), col, text.c_str());
 	}
 
 	void Renderer::draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::QrWidget& w)

@@ -24,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -336,6 +336,29 @@ namespace model
 		int level = 1;								// see qr::Level: part of the code that can be hidden
 		uint32_t color = 0x000000FF;
 		uint32_t background = 0xFFFFFFFF;			// with the quiet margin that the readers need; alpha 0 = none
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// The time of the day, on a dial or in figures, or a countdown or a stopwatch, which start when the talk reaches the
+	// slide and start again each time it comes back
+	class ClockWidget : public Widget
+	{
+	public:
+		enum class Kind { Analog, Digital, Countdown, Stopwatch };
+		WidgetType type() const override { return WidgetType::Clock; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<ClockWidget>(*this); }
+
+		Kind kind = Kind::Digital;
+		float seconds = 300.0f;						// countdown: its duration
+		bool show_seconds = true;
+		uint32_t color = 0xFFFFFFFFu;				// figures, dial and hands
+		uint32_t accent = 0xE8A33DFFu;				// hand of the seconds, ring of the countdown, the end of the countdown
+		uint32_t background = 0;					// 0xRRGGBBAA; alpha 0 = transparent
+		double started = -1.0;						// not saved: when the talk reached the slide; < 0 = not running
+		float elapsed = 0.0f;						// not saved: seconds since then
 
 	protected:
 		void read(const json::Value& value) override;

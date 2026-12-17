@@ -204,6 +204,19 @@ namespace ui
 					w.appear_start = -1.0;
 				w.unbuilt = unbuilt;
 				w.appear_progress = w.appear_start < 0.0 ? 1.0f : (float)std::clamp((now - w.appear_start) / w.appear_duration, 0.0, 1.0);
+				// a countdown or a stopwatch runs while the talk is on its slide; a rendered page leaves it as it is
+				if (w.type() == model::WidgetType::Clock && animate)
+				{
+					auto& clock = static_cast<model::ClockWidget&>(w);
+					if (talk && i == _slide && !w.unbuilt)
+					{
+						if (clock.started < 0.0)
+							clock.started = now;
+						clock.elapsed = (float)(now - clock.started);
+					}
+					else
+						clock.started = -1.0, clock.elapsed = 0.0f;
+				}
 			}
 		}
 	}

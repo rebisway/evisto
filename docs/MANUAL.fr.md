@@ -311,6 +311,12 @@ Faites ouvrir une page au public sur son propre téléphone : **+ QR code** tran
 
 ![Un QR code, et l'image d'une caméra avec ses boutons](images/qr-camera.png)
 
+### Horloge, compte à rebours et chronomètre
+
+**+ Horloge** pose l'heure du moment, sur un cadran ou en chiffres, ou bien un **compte à rebours** ou un **chronomètre**. Le compte à rebours et le chronomètre démarrent quand l'exposé atteint leur diapo, et repartent à chaque retour : donnez cinq minutes à un exercice, ou chronométrez une démonstration. L'anneau du compte à rebours se vide avec le temps, et ses chiffres clignotent une fois le temps écoulé. Choisissez les couleurs, l'accent de la trotteuse et de l'anneau, et un fond.
+
+![Un cadran, l'heure en chiffres, un compte à rebours et un chronomètre](images/clocks.png)
+
 ### Caméra
 
 **+ Caméra** place une image en direct dans la diapo : votre visage dans un coin, une expérience sous l'objectif, un objet que vous tournez entre vos mains. Donnez-lui la forme d'un rectangle aux coins arrondis ou d'un disque, zoomez, ajoutez une bordure.

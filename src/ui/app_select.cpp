@@ -642,6 +642,8 @@ namespace ui
 				}
 				if (ImGui::MenuItem(TR("BTN_ADD_QR")))
 					add_widget(model::WidgetType::Qr);
+				if (ImGui::MenuItem(TR("BTN_ADD_CLOCK")))
+					add_widget(model::WidgetType::Clock);
 				if (ImGui::MenuItem(TR("BTN_ADD_CAMERA")))
 					add_widget(model::WidgetType::Camera);
 				if (ImGui::MenuItem(TR("BTN_ADD_PRESENTATION")))

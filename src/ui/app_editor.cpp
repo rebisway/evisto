@@ -92,6 +92,7 @@ namespace ui
 		case model::WidgetType::Data: return "WIDGET_DATA";
 		case model::WidgetType::Form: return "WIDGET_FORM";
 		case model::WidgetType::Qr: return "WIDGET_QR";
+		case model::WidgetType::Clock: return "WIDGET_CLOCK";
 		case model::WidgetType::Camera: return "WIDGET_CAMERA";
 		}
 		return "";
@@ -125,6 +126,12 @@ namespace ui
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
 		case model::WidgetType::Camera: excerpt = static_cast<const model::CameraWidget&>(widget).device; break;
+		case model::WidgetType::Clock:
+		{
+			static const char* const kinds[] = { "CLOCK_ANALOG", "CLOCK_DIGITAL", "CLOCK_COUNTDOWN", "CLOCK_STOPWATCH" };
+			excerpt = TR(kinds[(int)static_cast<const model::ClockWidget&>(widget).kind]);
+			break;
+		}
 		case model::WidgetType::Form:
 			for (const auto& f : static_cast<const model::FormWidget&>(widget).fields)
 				excerpt += (excerpt.empty() ? "" : ", ") + f.name;
@@ -478,6 +485,11 @@ namespace ui
 			add_widget(model::WidgetType::Qr);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_QR_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_CLOCK")))
+			add_widget(model::WidgetType::Clock);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_CLOCK_TIP"));
 		if (ImGui::Button(TR("BTN_ADD_CAMERA")))
 			add_widget(model::WidgetType::Camera);
 		if (ImGui::IsItemHovered())
@@ -1099,6 +1111,35 @@ namespace ui
 				}
 				break;
 			}
+			case model::WidgetType::Clock:
+			{
+				auto& c = static_cast<model::ClockWidget&>(*widget);
+				label_row("PROP_CLOCK_KIND");
+				const std::vector<std::string> kinds = { TR("CLOCK_ANALOG"), TR("CLOCK_DIGITAL"), TR("CLOCK_COUNTDOWN"), TR("CLOCK_STOPWATCH") };
+				int kind = (int)c.kind;
+				if (w::combo("##clock_kind", kinds, kind) && kind >= 0)
+					c.kind = (model::ClockWidget::Kind)kind, touch();
+				if (c.kind == model::ClockWidget::Kind::Countdown)
+				{
+					label_row("PROP_CLOCK_MINUTES");
+					double minutes = c.seconds / 60.0;
+					if (w::number("##clock_minutes", minutes, 0.05f, 0.1, 1440.0, "%.2f min"))
+						c.seconds = (float)(minutes * 60.0), touch();
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("PROP_CLOCK_MINUTES_TIP"));
+				}
+				else if (c.kind != model::ClockWidget::Kind::Stopwatch)
+				{
+					label_row("PROP_CLOCK_SECONDS");
+					if (ImGui::Checkbox("##clock_seconds", &c.show_seconds)) touch();
+				}
+				label_row("PROP_COLOR");
+				if (color_edit("##clock_color", c.color)) touch();
+				label_row("PROP_CLOCK_ACCENT");
+				if (color_edit("##clock_accent", c.accent)) touch();
+				if (background_rows(c.background)) touch();
+				break;
+			}
 			case model::WidgetType::Qr:
 			{
 				auto& q = static_cast<model::QrWidget&>(*widget);
@@ -1367,6 +1408,10 @@ namespace ui
 			break;
 		case model::WidgetType::Qr:
 			static_cast<model::QrWidget&>(*widget).text = "https://example.com";
+			f.w = f.h = d * 0.35f;
+			break;
+		case model::WidgetType::Clock:
+			static_cast<model::ClockWidget&>(*widget).kind = model::ClockWidget::Kind::Countdown;
 			f.w = f.h = d * 0.35f;
 			break;
 		case model::WidgetType::Camera:
