@@ -30,7 +30,7 @@ Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie 
 
 Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvrez `evisto.exe`. La première fois, Evisto vous demande votre langue, propose d'ouvrir vos fichiers `.evo` d'un double-clic et vérifie si Python 3.12 ou plus récent est installé. Python anime les diapos interactives et le correcteur grammatical avancé ; un bouton vous mène à python.org si besoin.
 
-Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welcome**. Elle a été faite avec Evisto et montre un peu de tout. Le même menu propose d'autres exemples :
+Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welcome**. Elle a été faite avec Evisto et montre un peu de tout. Le même menu propose d'autres exemples. Chacun a son **guide** : un bouton sur sa première diapo l'ouvre dans une fenêtre, avec des images, ce qu'il faut essayer et, pour les scripts, leur fonctionnement.
 
 | Exemple | Ce que vous y trouverez |
 |---|---|

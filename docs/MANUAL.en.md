@@ -30,7 +30,7 @@ This manual follows the way you work: present, create, then bring your slides to
 
 Run `Evisto-<version>-setup.exe`, or unzip the portable archive and launch `evisto.exe`. The first time, Evisto asks which language you prefer, offers to open your `.evo` files with a double click, and checks whether Python 3.12 or later is installed. Python powers the interactive slides and the advanced grammar checker; a button takes you to python.org if you need it.
 
-The best introduction is the guided tour: **Help > Examples > welcome**. It was made with Evisto and shows a bit of everything. The same menu holds more examples:
+The best introduction is the guided tour: **Help > Examples > welcome**. It was made with Evisto and shows a bit of everything. The same menu holds more examples. Each one has a **guide**: a button on its first slide opens it in a window, with pictures, what to try and, for the scripts, how they work.
 
 | Example | What you will find |
 |---|---|
