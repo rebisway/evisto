@@ -59,6 +59,7 @@ namespace ui
 		ImGui::SetNextWindowSize(ImVec2(std::min(em * 62.0f, vp->WorkSize.x * 0.65f), std::min(em * 40.0f, vp->WorkSize.y * 0.85f)), ImGuiCond_FirstUseEver);
 		if (_script_editor_focus == 2)
 			ImGui::SetNextWindowFocus();
+		zoom_begin(_script_zoom);
 		const std::string title = std::string(TR("DLG_SCRIPT_EDITOR")) + "###script_editor";
 		if (!ImGui::Begin(title.c_str(), &_show_script_editor))
 		{
@@ -98,6 +99,8 @@ namespace ui
 			ImGui::End();
 			return;
 		}
+		ImGui::SameLine();
+		zoom_button(_script_zoom);
 		ImGui::SameLine();
 		ImGui::BeginDisabled(is_locked(_slide, _widget));
 		if (ImGui::Button(TR("BTN_SCRIPT_FILE")))

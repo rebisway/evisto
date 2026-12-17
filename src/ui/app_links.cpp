@@ -8,6 +8,7 @@
 #include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
+#include "imgui_md.h"
 #include <algorithm>
 
 namespace platform = imgui_app::platform;
@@ -15,6 +16,18 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
+	// A Markdown file opens in the reader of Evisto instead of the program of the system
+	static bool is_markdown(const std::string& target)
+	{
+		const size_t dot = target.rfind('.');
+		if (dot == std::string::npos)
+			return false;
+		std::string ext = target.substr(dot);
+		for (char& c : ext)
+			c = (char)std::tolower((unsigned char)c);
+		return ext == ".md";
+	}
+
 	const model::Widget* App::widget_under(const ImVec2& screen, int* slide_out, int* widget_out) const
 	{
 		const ImVec2 world = _camera.to_world(screen);
@@ -166,7 +179,7 @@ namespace ui
 			follow(w.target);								// nothing to confirm: its scripts ask for their own review
 			return true;
 		}
-		if (w.link != model::LinkKind::Url && !_links_trusted)
+		if (w.link != model::LinkKind::Url && !(w.link == model::LinkKind::File && is_markdown(w.target)) && !_links_trusted)
 		{
 			_confirm_slide = slide;
 			_confirm_widget = widget;
@@ -189,7 +202,13 @@ namespace ui
 		case model::LinkKind::File:
 		{
 			const bool absolute = w.target.size() > 1 && (w.target[0] == '/' || w.target[0] == '\\' || w.target[1] == ':');
-			ok = platform::open_with_system(absolute || _presentation.folder().empty() ? w.target : _presentation.path_of(w.target));
+			const std::string path = absolute || _presentation.folder().empty() ? w.target : _presentation.path_of(w.target);
+			if (is_markdown(w.target))
+			{
+				open_document(path);
+				return;
+			}
+			ok = platform::open_with_system(path);
 			break;
 		}
 		case model::LinkKind::Command:
@@ -219,7 +238,7 @@ namespace ui
 			else if (w)
 			{
 				const bool linked = w->link != model::LinkKind::None && !w->target.empty();
-				if (linked && (io.KeyAlt || (!_editing && w->link == model::LinkKind::Presentation)))
+				if (linked && (io.KeyAlt || (!_editing && (w->link == model::LinkKind::Presentation || (w->link == model::LinkKind::File && is_markdown(w->target))))))
 					ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 				if (!w->tooltip.empty() || (linked && io.KeyAlt))
 				{
@@ -268,5 +287,94 @@ namespace ui
 		if (ImGui::Button(TR("BTN_CANCEL")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
 			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
+	}
+}
+
+namespace ui
+{
+	// The file of the language in use when it exists: guide.md is read as guide.fr.md in French
+	static std::string localized(const std::string& path)
+	{
+		const std::string code = i18n::current();
+		if (code.size() < 2 || path.size() < 4)
+			return path;
+		const std::string local = path.substr(0, path.size() - 3) + "." + code.substr(0, 2) + ".md";
+		return platform::exists(local) ? local : path;
+	}
+
+	void App::open_document(const std::string& path)
+	{
+		const std::string file = localized(path);
+		std::string text;
+		if (!platform::read_text(file, text))
+		{
+			status(i18n::fmt(TR("MSG_LINK_FAILED"), path.c_str()), true);
+			return;
+		}
+		if (!_doc)
+			_doc = ImGuiMd::CreateDocument();
+		_doc_path = file;
+		_doc_text = text;
+		ImGuiMd::SetText(_doc, _doc_text.data(), _doc_text.data() + _doc_text.size());
+		_doc_open = true;
+		_doc_focus = true;
+		Logger::log("document: " + file);
+	}
+
+	void App::document_window()
+	{
+		if (!_doc_open || !_doc)
+			return;
+		const ImGuiViewport* vp = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		ImGui::SetNextWindowSize(ImVec2(std::min(vp->Size.x * 0.8f, ImGui::GetFontSize() * 60.0f), vp->Size.y * 0.85f), ImGuiCond_Appearing);
+		zoom_begin(_doc_zoom);
+		if (_doc_focus)
+		{
+			ImGui::SetNextWindowFocus();
+			_doc_focus = false;
+		}
+		const std::string title = platform::file_name(_doc_path) + "###document";
+		if (!ImGui::Begin(title.c_str(), &_doc_open, ImGuiWindowFlags_NoSavedSettings))
+		{
+			ImGui::End();
+			return;
+		}
+		if (ImGui::Button(TR("DOC_CLOSE")))
+			_doc_open = false;
+		ImGui::SameLine();
+		zoom_button(_doc_zoom);
+		ImGui::BeginChild("##document_text", ImVec2(0, 0), ImGuiChildFlags_None);
+
+		// laid out in its own units at the size of the interface, so the fonts of the slides serve here at any size
+		struct Context { App* app; std::string folder; } context{ this, platform::parent_path(_doc_path) };
+		ImGuiMdConfig config;
+		config.Fonts.Regular = _window.font("text");
+		config.Fonts.Bold = _font_cache.variant("", view::FontCache::Style::Bold, _presentation);
+		config.Fonts.Italic = _font_cache.variant("", view::FontCache::Style::Italic, _presentation);
+		config.Fonts.BoldItalic = _font_cache.variant("", view::FontCache::Style::BoldItalic, _presentation);
+		config.Fonts.Code = _window.font("mono");
+		config.UserData = &context;
+		config.ShowTooltips = false;
+		config.ImageCallback = [](const char* url, ImVec2* size, void* user) -> ImTextureID
+		{
+			Context& c = *(Context*)user;
+			if (std::strstr(url, "://"))
+				return 0;
+			const view::Texture& tex = c.app->_textures.get(platform::combine(c.folder, url));
+			if (!tex.valid())
+				return 0;
+			*size = ImVec2((float)tex.width, (float)tex.height);
+			return (ImTextureID)tex.id;
+		};
+		ImGuiMdCanvas canvas;
+		canvas.DrawList = ImGui::GetWindowDrawList();
+		canvas.Origin = ImGui::GetCursorScreenPos();
+		canvas.Width = std::max(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize, 50.0f);
+		canvas.FontSize = ImGui::GetFontSize() * 1.15f;
+		const float height = ImGuiMd::RenderCanvas(_doc, config, canvas);
+		ImGui::Dummy(ImVec2(canvas.Width, height + canvas.FontSize));
+		ImGui::EndChild();
+		ImGui::End();
 	}
 }

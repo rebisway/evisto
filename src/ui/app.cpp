@@ -163,6 +163,7 @@ namespace ui
 		if (!_presenting)
 			log_window();
 		links_ui();
+		document_window();
 		scripts_dialog();
 		welcome_window();
 		update_tick();
@@ -691,7 +692,7 @@ namespace ui
 		if (!_editing && widget_under(screen, &link_slide, &link_widget))
 		{
 			const model::Widget& w = *_presentation.slides[link_slide].widgets[link_widget];
-			if (w.link == model::LinkKind::Presentation && activate(link_slide, link_widget))
+			if ((w.link == model::LinkKind::Presentation || (w.link == model::LinkKind::File && w.target.size() > 3 && (w.target.compare(w.target.size() - 3, 3, ".md") == 0 || w.target.compare(w.target.size() - 3, 3, ".MD") == 0))) && activate(link_slide, link_widget))
 				return;
 		}
 		else if (!_editing && slide == _slide && _widget < 0 && !_overview_shown && activate(slide, -1))

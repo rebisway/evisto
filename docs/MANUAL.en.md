@@ -43,7 +43,8 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `data` | tables and charts, from CSV files or typed in the presentation |
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
 | `interactive` | geometry, physics, fractals and two games |
-| `simulation` | a function generator with its oscilloscope, and the heating of a room, one block per slide |
+| `signals` | a function generator with its oscilloscope |
+| `heating` | the heating of a room, one block per slide |
 | `japanese` | the four seasons of Japan, in Japanese: animated drawings, a chart and a reading quiz |
 | `python-examples` | short scripts to learn from |
 
@@ -437,7 +438,7 @@ The text after `|` is shown until the value exists. `:.2f` keeps two decimals, `
 
 Scripts also share live values, and even functions, through `ui.shared`. Change a setting on one slide and the next ones react.
 
-The `simulation` example has two such chains. A **function generator** feeds an **oscilloscope** with a trigger, a time base and an X-Y mode. Then a winding line of slides simulates a **heated room**: schedule, controller, heater, room and recorder, each with its own settings. Open the window on one slide, and watch the heater struggle on another.
+Two examples chain scripts this way, each with a **guide** that opens from its first and last slides: what each slide shows, what to try and how each script works. In `signals`, a **function generator** feeds an **oscilloscope** with a trigger, a time base and an X-Y mode. In `heating`, a winding line of slides simulates a **heated room**: schedule, controller, heater, room and recorder, each with its own settings. Open the window on one slide, and watch the heater struggle on another.
 
 ![Oscilloscope, block diagram, room with its window open, recorder](images/simulation.png)
 
@@ -483,10 +484,11 @@ Give a widget a **Link** and **Alt+click** it during the talk to:
 
 - open a web page;
 - open a file, for example a spreadsheet kept in the folder of the presentation;
+- read a Markdown file (`.md`) in a window of Evisto, with its pictures: a click is enough during the talk, and no confirmation is asked. **Full screen** widens the window and **Reduce** puts it back;
 - run a command, such as the demo you are about to show;
 - open another presentation, in the same window.
 
-Evisto asks for confirmation before opening a file or running a command. A **tooltip** shows a short text when the mouse rests on the widget.
+Evisto asks for confirmation before opening a file or running a command. A Markdown file kept in `assets` travels with the presentation; if `guide.fr.md` sits beside `guide.md`, it is the one read when the interface is in French (`.de`, `.es`... likewise). A **tooltip** shows a short text when the mouse rests on the widget.
 
 **From one presentation to another.** Press **+ Presentation** and choose a file: Evisto places a button on the slide. To use an image or any other widget instead, choose **Open another presentation** as its **Link**. During the talk, one click opens the other presentation in the same window, full screen if you are presenting, from its beginning and with its opening, as **F5** would. A whole slide can lead there too: fill in **Leads to** in its properties, then click the slide once it is in front of you, or press **Enter**.
 

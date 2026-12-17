@@ -103,7 +103,8 @@ All of them are in the **Help > Examples** menu.
 | [`survey`](samples/survey) | a form built with the mouse, no Python, and the slide that shows its answers |
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
-| [`simulation`](samples/simulation) | a function generator wired to an oscilloscope, and a heated room simulated block by block |
+| [`signals`](samples/signals) | a function generator wired to an oscilloscope, with a trigger and an X-Y mode |
+| [`heating`](samples/heating) | a heated room simulated block by block, from the thermostat to the recorder |
 | [`japanese`](samples/japanese) | the four seasons of Japan, in Japanese, with animated drawings and a reading quiz |
 | [`python-examples`](samples/python-examples) | twelve short scripts to learn from |
 

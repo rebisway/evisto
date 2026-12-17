@@ -43,7 +43,8 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `data` | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
 | `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
 | `interactive` | géométrie, physique, fractales et deux jeux |
-| `simulation` | un générateur de fonctions avec son oscilloscope, et le chauffage d'une pièce, un bloc par diapo |
+| `signals` | un générateur de fonctions avec son oscilloscope |
+| `heating` | le chauffage d'une pièce, un bloc par diapo |
 | `japanese` | les quatre saisons du Japon, en japonais : dessins animés, graphique et quiz de lecture |
 | `python-examples` | des scripts courts pour apprendre |
 
@@ -437,7 +438,7 @@ Le texte après `|` s'affiche en attendant la valeur. `:.2f` garde deux décimal
 
 Les scripts partagent aussi des valeurs en direct, et même des fonctions, grâce à `ui.shared`. Changez un réglage sur une diapo, les suivantes réagissent.
 
-L'exemple `simulation` contient deux chaînes de ce genre. Un **générateur de fonctions** alimente un **oscilloscope**, avec son déclenchement, sa base de temps et son mode X-Y. Puis un chemin de diapos simule une **pièce chauffée** : programme horaire, régulateur, radiateur, pièce et enregistreur, chacun avec ses réglages. Ouvrez la fenêtre sur une diapo et regardez le radiateur peiner sur une autre.
+Deux exemples enchaînent ainsi des scripts, chacun avec un **guide** qui s'ouvre depuis sa première et sa dernière diapo : ce que montre chaque diapo, quoi essayer et comment fonctionne chaque script. Dans `signals`, un **générateur de fonctions** alimente un **oscilloscope**, avec son déclenchement, sa base de temps et son mode X-Y. Dans `heating`, un chemin de diapos simule une **pièce chauffée** : programme horaire, régulateur, radiateur, pièce et enregistreur, chacun avec ses réglages. Ouvrez la fenêtre sur une diapo et regardez le radiateur peiner sur une autre.
 
 ![Oscilloscope, schéma de la boucle, pièce fenêtre ouverte, enregistreur](images/simulation.png)
 
@@ -483,10 +484,11 @@ Donnez un **Lien** à un widget ; pendant l'exposé, **Alt+clic** permet de :
 
 - ouvrir une page web ;
 - ouvrir un fichier, par exemple un tableur rangé dans le dossier de la présentation ;
+- lire un fichier Markdown (`.md`) dans une fenêtre d'Evisto, avec ses images : un clic suffit pendant l'exposé, sans confirmation. **Plein écran** agrandit la fenêtre et **Réduire** la remet en place ;
 - lancer une commande, comme la démo que vous allez montrer ;
 - ouvrir une autre présentation, dans la même fenêtre.
 
-Evisto demande confirmation avant d'ouvrir un fichier ou de lancer une commande. Une **infobulle** affiche un court texte quand la souris s'arrête sur le widget.
+Evisto demande confirmation avant d'ouvrir un fichier ou de lancer une commande. Un fichier Markdown rangé dans `assets` voyage avec la présentation ; si `guide.fr.md` se trouve à côté de `guide.md`, c'est lui qui est lu quand l'interface est en français (`.de`, `.es`... de même). Une **infobulle** affiche un court texte quand la souris s'arrête sur le widget.
 
 **D'une présentation à l'autre.** Cliquez sur **+ Présentation** et choisissez un fichier : Evisto pose un bouton sur la diapo. Pour utiliser plutôt une image ou un autre widget, choisissez **Ouvrir une autre présentation** comme **Lien**. Pendant l'exposé, un clic ouvre l'autre présentation dans la même fenêtre, en plein écran si vous présentez, depuis son début et avec son ouverture, comme le ferait **F5**. Une diapo entière peut aussi y mener : remplissez **Mène à** dans ses propriétés, puis cliquez sur la diapo une fois qu'elle est devant vous, ou appuyez sur **Entrée**.
 

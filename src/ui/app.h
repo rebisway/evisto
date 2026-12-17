@@ -22,6 +22,7 @@
 #include "ui/preferences.h"
 #include "script/pyscript.h"
 #include "ui/prose_field.h"
+#include "ui/window_zoom.h"
 #include "view/camera.h"
 #include "view/renderer.h"
 #include "view/textures.h"
@@ -151,6 +152,9 @@ namespace ui
 		bool opens_row(std::string& target);		// choice of the presentation and of its slide, in a form
 		// Tooltip of the widget under the mouse, confirmation box
 		void links_ui();
+		// Reader of the Markdown files linked from a widget (.md), in a window of its own
+		void open_document(const std::string& path);
+		void document_window();
 
 		// ---- Bar of icons and log (app_tools.cpp) ----
 		void toolbar();
@@ -874,6 +878,7 @@ namespace ui
 		void insert_script_file(std::string source);	// copies a file beside the presentation and writes its name at the caret; empty = asks for it
 		void open_script_editor();
 		bool _show_script_editor = false;
+		WindowZoom _script_zoom;
 		int _script_editor_focus = 0;				// frames for which the code asks for the keyboard
 		const void* _step_key = nullptr;			// the script whose recording is read
 		int _step = 0;
@@ -903,6 +908,10 @@ namespace ui
 		bool _links_trusted = false;				// files and commands of this presentation run without asking, until another is opened
 		bool _trust_choice = false;					// check box of the confirmation
 		bool _open_confirm = false;
+		ImGuiMdDocument* _doc = nullptr;			// the document in the reader
+		std::string _doc_path, _doc_text;
+		bool _doc_open = false, _doc_focus = false;
+		WindowZoom _doc_zoom;
 		int _confirm_slide = -1, _confirm_widget = -1;					// the About box opens at the next frame
 		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit
 
