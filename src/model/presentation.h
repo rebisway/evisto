@@ -101,6 +101,7 @@ namespace model
 		uint32_t ring_color = 0x454B5AFF;
 		bool free_links = false;					// the free layout draws the links too: slides placed by hand rarely follow a path
 		Highlight highlight;						// of the widgets that have none of their own
+		std::string theme;							// colour theme last given (model::themes); empty = the default one
 		const Highlight& highlight_of(const Widget& w) const { return w.own_highlight ? w.highlight : highlight; }
 		bool slide_numbers = true;					// number of each slide at the bottom of it
 		bool tree_across = false;					// tree layout: grows to the right instead of down

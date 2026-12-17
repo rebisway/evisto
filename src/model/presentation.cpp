@@ -221,6 +221,7 @@ namespace model
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
 		p.loop = root.flag("loop", p.loop);
 		p.after = root.str("after");
+		p.theme = root.str("theme");
 		p.before = root.str("before");
 		p.tree_across = root.flag("tree_across", p.tree_across);
 		p.background_image = root.str("background_image");
@@ -376,6 +377,8 @@ namespace model
 			root.set("loop", true);
 		if (!after.empty())
 			root.set("after", after);
+		if (!theme.empty())
+			root.set("theme", theme);
 		if (!before.empty())
 			root.set("before", before);
 		root.set("free_links", free_links).set("slide_numbers", slide_numbers)

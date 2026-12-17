@@ -4,6 +4,7 @@
 // remote/tools.cpp. Every change of the slides goes through the JSON of the presentation and is one step of the history.
 
 #include "ui/app.h"
+#include "model/theme.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -438,6 +439,14 @@ namespace ui
 			for (const auto& [key, value] : given.members)
 				if (key == "slides" || key == "script_data" || key == "background_image")
 					throw Refusal{ key + " is not a setting that can be changed here" };
+			// a theme recolours the whole presentation, as in its properties
+			if (const Value& theme = given.get("theme"); theme.type == Value::String)
+			{
+				model::Presentation themed;
+				themed.read(root);
+				model::apply_theme(themed, model::theme_named(theme.string));
+				root = themed.to_json();
+			}
 			merge(root, given);
 			model::Presentation check;
 			check.read(root);

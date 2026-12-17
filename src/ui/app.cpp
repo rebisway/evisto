@@ -5,6 +5,7 @@
 #include "ui/curve_edit.h"
 #include "media/encoder.h"
 #include "view/connector.h"
+#include "model/theme.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -24,6 +25,13 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
+	static std::string upper(std::string s)
+	{
+		for (char& c : s)
+			c = (char)std::toupper((unsigned char)c);
+		return s;
+	}
+
 	static constexpr float pi = 3.14159265358979f;
 
 	static constexpr const char* app_name = "Evisto";
@@ -1203,6 +1211,35 @@ namespace ui
 				if (w::number("##radius", radius, 10.0f, 0.0, 1e6, radius > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
 					_presentation.wheel_radius = (float)radius, touch();
 			}
+			// a whole palette at once; each theme shows its slide colour and its accents
+			label_row("PROP_THEME");
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			const model::Theme& current = model::theme_named(_presentation.theme);
+			if (ImGui::BeginCombo("##theme", TR(("THEME_" + upper(current.name)).c_str())))
+			{
+				for (const model::Theme& t : model::themes())
+				{
+					ImGui::PushID(t.name);
+					const ImVec2 at = ImGui::GetCursorScreenPos();
+					const float h = ImGui::GetTextLineHeight();
+					if (ImGui::Selectable("##pick", &t == &current, 0, ImVec2(0.0f, h)))
+					{
+						model::apply_theme(_presentation, t);
+						touch();
+					}
+					ImDrawList* dl = ImGui::GetWindowDrawList();
+					auto swatch = [&](float x, uint32_t rgb) {
+						dl->AddRectFilled(ImVec2(at.x + x, at.y + 1.0f), ImVec2(at.x + x + h * 0.9f, at.y + h - 1.0f), IM_COL32(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, 255), 2.0f);
+					};
+					swatch(0.0f, t.slide);
+					for (int k = 0; k < 5; k++)
+						swatch(h * (1.1f + k * 0.95f), t.accents[k]);
+					dl->AddText(ImVec2(at.x + h * 6.2f, at.y), ImGui::GetColorU32(ImGuiCol_Text), TR(("THEME_" + upper(t.name)).c_str()));
+					ImGui::PopID();
+				}
+				ImGui::EndCombo();
+			}
+			ImGui::SetItemTooltip("%s", TR("PROP_THEME_TIP"));
 			label_row("PROP_SLIDE_COLOR");
 			if (color_edit("##slide_color", _presentation.slide_color))
 				touch();

@@ -203,6 +203,8 @@ Each slide has a title, notes for the presenter screen and a transition. Untick 
 
 Click outside the slides with the properties open, or choose **Edit > Presentation properties**.
 
+**Colour theme.** A whole palette in one click: Evisto, Night, Ocean, Forest, Sunset, Black and white, Paper or Light. The slides, their border, the titles, the texts and the accents of the shapes, charts and clocks take the colours of the theme, and keep their meaning: what was blue stays the first accent, a text stays readable. A colour you chose yourself stays as it is.
+
 ![Timeline, roadmap, cheat sheet and free layout](images/layouts.png)
 
 **Stars.** With this layout the first slide is a centre, and the slides that follow it go around it, joined to it by a line. Tick **Centre** on a slide to start another star: the slides after it, up to the next centre, gather around it, and the centres are joined to one another, like a network. The stars never overlap and no line crosses a slide. The distance from a centre to its slides is the radius of the wheel setting. The order of the talk stays the order of the slides.

@@ -203,6 +203,8 @@ Chaque diapo a un titre, des notes pour l'écran présentateur et une transition
 
 Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Édition > Propriétés de la présentation**.
 
+**Thème de couleurs.** Toute une palette en un clic : Evisto, Nuit, Océan, Forêt, Coucher de soleil, Noir et blanc, Papier ou Clair. Les diapos, leur bordure, les titres, les textes et les accents des formes, graphiques et horloges prennent les couleurs du thème, et gardent leur sens : ce qui était bleu reste le premier accent, un texte reste lisible. Une couleur que vous avez choisie vous-même ne change pas.
+
 ![Frise, feuille de route, aide-mémoire et placement libre](images/layouts.png)
 
 **Étoiles.** Avec cette mise en page, la première diapo est un centre, et les diapos qui la suivent se placent autour d'elle, reliées par un trait. Cochez **Centre** sur une diapo pour commencer une autre étoile : les diapos suivantes, jusqu'au prochain centre, se rassemblent autour d'elle, et les centres sont reliés entre eux, comme un réseau. Les étoiles ne se chevauchent jamais et aucun trait ne traverse une diapo. La distance d'un centre à ses diapos est le rayon de la roue. L'ordre de l'exposé reste celui des diapos.

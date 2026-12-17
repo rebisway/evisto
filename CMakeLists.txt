@@ -82,6 +82,7 @@ add_executable(evisto
 	src/common/association.cpp
 	src/media/offline.cpp
 	src/model/fields.cpp
+	src/model/theme.cpp
 	src/ui/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
