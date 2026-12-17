@@ -103,7 +103,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
-| [`signals`](samples/signals) | un générateur de fonctions relié à un oscilloscope, avec déclenchement et mode X-Y |
+| [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |
 | [`heating`](samples/heating) | une pièce chauffée simulée bloc par bloc, du thermostat à l'enregistreur |
 | [`japanese`](samples/japanese) | les quatre saisons du Japon, en japonais, avec des dessins animés et un quiz de lecture |
 | [`python-examples`](samples/python-examples) | douze scripts courts pour apprendre |

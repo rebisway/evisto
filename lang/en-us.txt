@@ -162,7 +162,6 @@ LINK_CONFIRM_TITLE=Confirmation
 LINK_CONFIRM_FILE=Open this file?
 LINK_CONFIRM_COMMAND=Run this command?
 LINK_TRUST=Do not ask again for this presentation
-DOC_CLOSE=Close
 WIN_FULL=Full screen
 WIN_REDUCE=Reduce
 BTN_RUN=Run

@@ -43,7 +43,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `data` | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
 | `forms` | un devis, un quiz noté, un budget, un questionnaire et ses résultats |
 | `interactive` | géométrie, physique, fractales et deux jeux |
-| `signals` | un générateur de fonctions avec son oscilloscope |
+| `signals` | deux générateurs de fonctions, un multiplexeur et un oscilloscope |
 | `heating` | le chauffage d'une pièce, un bloc par diapo |
 | `japanese` | les quatre saisons du Japon, en japonais : dessins animés, graphique et quiz de lecture |
 | `python-examples` | des scripts courts pour apprendre |
@@ -438,7 +438,7 @@ Le texte après `|` s'affiche en attendant la valeur. `:.2f` garde deux décimal
 
 Les scripts partagent aussi des valeurs en direct, et même des fonctions, grâce à `ui.shared`. Changez un réglage sur une diapo, les suivantes réagissent.
 
-Deux exemples enchaînent ainsi des scripts, chacun avec un **guide** qui s'ouvre depuis sa première et sa dernière diapo : ce que montre chaque diapo, quoi essayer et comment fonctionne chaque script. Dans `signals`, un **générateur de fonctions** alimente un **oscilloscope**, avec son déclenchement, sa base de temps et son mode X-Y. Dans `heating`, un chemin de diapos simule une **pièce chauffée** : programme horaire, régulateur, radiateur, pièce et enregistreur, chacun avec ses réglages. Ouvrez la fenêtre sur une diapo et regardez le radiateur peiner sur une autre.
+Deux exemples enchaînent ainsi des scripts, chacun avec un **guide** qui s'ouvre depuis sa première diapo : ce que montre chaque diapo, quoi essayer et comment fonctionne chaque script. Dans `signals`, deux **générateurs de fonctions** alimentent un **multiplexeur**, puis un **oscilloscope** avec son déclenchement, sa base de temps et son mode X-Y. Dans `heating`, un chemin de diapos simule une **pièce chauffée** : programme horaire, régulateur, radiateur, pièce et enregistreur, chacun avec ses réglages. Ouvrez la fenêtre sur une diapo et regardez le radiateur peiner sur une autre.
 
 ![Oscilloscope, schéma de la boucle, pièce fenêtre ouverte, enregistreur](images/simulation.png)
 

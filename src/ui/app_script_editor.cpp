@@ -99,7 +99,6 @@ namespace ui
 			ImGui::End();
 			return;
 		}
-		ImGui::SameLine();
 		zoom_button(_script_zoom);
 		ImGui::SameLine();
 		ImGui::BeginDisabled(is_locked(_slide, _widget));

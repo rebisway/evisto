@@ -36,7 +36,7 @@
   "slides": [
     {
       "title": "Heating",
-      "notes": "Allow the scripts, leave the creation mode with Ctrl+E, then use the controls. The loop winds along the path, from the thermostat to the recorder. The guide opens from the button below or from the last slide.",
+      "notes": "Allow the scripts, leave the creation mode with Ctrl+E, then use the controls. The loop winds along the path, from the thermostat to the recorder. The guide opens from the button below.",
       "x": 0,
       "y": 0,
       "widgets": [
@@ -2633,68 +2633,6 @@
           "size": 25,
           "color": "#B8BEC9FF",
           "align": "center"
-        }
-      ]
-    },
-    {
-      "title": "Guide",
-      "notes": "Click the button: the guide opens in a window. Full screen and Close are at its top.",
-      "x": 1700,
-      "y": 3120,
-      "widgets": [
-        {
-          "type": "text",
-          "frame": {
-            "x": 60,
-            "y": 36,
-            "w": 1080,
-            "h": 90
-          },
-          "focus": false,
-          "markdown": "Guide",
-          "font": "DejaVuSans-Bold.ttf",
-          "size": 58,
-          "color": "#FFFFFFFF",
-          "align": "center"
-        },
-        {
-          "type": "text",
-          "frame": {
-            "x": 100,
-            "y": 260,
-            "w": 1000,
-            "h": 520
-          },
-          "focus": false,
-          "markdown": "A complete guide to this example, in a window of its own:\n\n- what each slide shows and how to use it;\n- how the blocks share their signals through `ui.shared`;\n- the scripts, explained piece by piece;\n- ideas to change them.",
-          "font": "",
-          "size": 38,
-          "color": "#FFFFFFFF",
-          "align": "left"
-        },
-        {
-          "type": "shape",
-          "frame": {
-            "x": 300,
-            "y": 860,
-            "w": 600,
-            "h": 130
-          },
-          "link": "file",
-          "target": "assets/guide.md",
-          "tooltip": "Opens the guide of this example",
-          "focus": false,
-          "shape": "rectangle",
-          "fill": "#6FCF9760",
-          "stroke": "#6FCF97FF",
-          "stroke_width": 6,
-          "radius": 12,
-          "dash": "solid",
-          "sides": 5,
-          "ratio": 0.5,
-          "text": "Open the guide",
-          "text_size": 34,
-          "text_color": "#FFFFFFFF"
         }
       ]
     }

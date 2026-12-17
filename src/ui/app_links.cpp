@@ -340,9 +340,6 @@ namespace ui
 			ImGui::End();
 			return;
 		}
-		if (ImGui::Button(TR("DOC_CLOSE")))
-			_doc_open = false;
-		ImGui::SameLine();
 		zoom_button(_doc_zoom);
 		ImGui::BeginChild("##document_text", ImVec2(0, 0), ImGuiChildFlags_None);
 

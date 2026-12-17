@@ -43,7 +43,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `data` | tables and charts, from CSV files or typed in the presentation |
 | `forms` | a quote, a graded quiz, a budget, a survey and its results |
 | `interactive` | geometry, physics, fractals and two games |
-| `signals` | a function generator with its oscilloscope |
+| `signals` | two function generators, a multiplexer and an oscilloscope |
 | `heating` | the heating of a room, one block per slide |
 | `japanese` | the four seasons of Japan, in Japanese: animated drawings, a chart and a reading quiz |
 | `python-examples` | short scripts to learn from |
@@ -438,7 +438,7 @@ The text after `|` is shown until the value exists. `:.2f` keeps two decimals, `
 
 Scripts also share live values, and even functions, through `ui.shared`. Change a setting on one slide and the next ones react.
 
-Two examples chain scripts this way, each with a **guide** that opens from its first and last slides: what each slide shows, what to try and how each script works. In `signals`, a **function generator** feeds an **oscilloscope** with a trigger, a time base and an X-Y mode. In `heating`, a winding line of slides simulates a **heated room**: schedule, controller, heater, room and recorder, each with its own settings. Open the window on one slide, and watch the heater struggle on another.
+Two examples chain scripts this way, each with a **guide** that opens from its first slide: what each slide shows, what to try and how each script works. In `signals`, two **function generators** feed a **multiplexer**, then an **oscilloscope** with a trigger, a time base and an X-Y mode. In `heating`, a winding line of slides simulates a **heated room**: schedule, controller, heater, room and recorder, each with its own settings. Open the window on one slide, and watch the heater struggle on another.
 
 ![Oscilloscope, block diagram, room with its window open, recorder](images/simulation.png)
 

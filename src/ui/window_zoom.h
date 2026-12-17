@@ -8,6 +8,7 @@
 #define _WINDOW_ZOOM_H
 
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "common/i18n.h"
 
 namespace ui
@@ -36,10 +37,36 @@ namespace ui
 		}
 	}
 
-	// Button that switches between the two; returns true when it was pressed
+	// Button in the title bar, beside the one that closes the window, that switches between the two; returns true when it was pressed
 	inline bool zoom_button(WindowZoom& zoom)
 	{
-		if (!ImGui::Button(zoom.full ? TR("WIN_REDUCE") : TR("WIN_FULL")))
+		ImGuiContext& g = *GImGui;
+		ImGuiWindow* window = ImGui::GetCurrentWindow();
+		const float size = g.FontSize, pad = g.Style.FramePadding.x;
+		const ImRect bar = window->TitleBarRect();
+		const ImVec2 min(bar.Max.x - pad - size - g.Style.ItemInnerSpacing.x - size, bar.Min.y + g.Style.FramePadding.y);
+		const ImRect box(min, ImVec2(min.x + size, min.y + size));
+		const ImGuiID id = window->GetID("##zoom");
+		bool hovered = false, held = false;
+		ImGui::PushClipRect(bar.Min, bar.Max, false);
+		const bool pressed = ImGui::ButtonBehavior(box, id, &hovered, &held);
+		if (hovered)
+			window->DrawList->AddCircleFilled(box.GetCenter(), size * 0.5f + 1.0f, ImGui::GetColorU32(held ? ImGuiCol_ButtonActive : ImGuiCol_ButtonHovered), 12);
+		const ImU32 color = ImGui::GetColorU32(ImGuiCol_Text);
+		const ImVec2 c = box.GetCenter();
+		const float r = size * 0.27f;
+		if (zoom.full)
+		{
+			// two squares, one behind the other
+			window->DrawList->AddRect(ImVec2(c.x - r, c.y - r + 2.0f), ImVec2(c.x + r - 2.0f, c.y + r), color, 0.0f, 0, 1.5f);
+			window->DrawList->AddRect(ImVec2(c.x - r + 2.0f, c.y - r), ImVec2(c.x + r, c.y + r - 2.0f), color, 0.0f, 0, 1.5f);
+		}
+		else
+			window->DrawList->AddRect(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), color, 0.0f, 0, 1.5f);
+		ImGui::PopClipRect();
+		if (hovered)
+			ImGui::SetTooltip("%s", zoom.full ? TR("WIN_REDUCE") : TR("WIN_FULL"));
+		if (!pressed)
 			return false;
 		if (!zoom.full)
 		{

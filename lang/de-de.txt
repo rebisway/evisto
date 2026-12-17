@@ -162,7 +162,6 @@ LINK_CONFIRM_TITLE=Bestätigung
 LINK_CONFIRM_FILE=Diese Datei öffnen?
 LINK_CONFIRM_COMMAND=Diesen Befehl ausführen?
 LINK_TRUST=Für diese Präsentation nicht mehr fragen
-DOC_CLOSE=Schließen
 WIN_FULL=Vollbild
 WIN_REDUCE=Verkleinern
 BTN_RUN=Ausführen
