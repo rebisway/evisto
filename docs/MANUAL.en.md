@@ -36,6 +36,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `survey` | a form built with the mouse, without Python |
+| `project` | a kick-off meeting: a Gantt chart, a kanban board, a clock, risks that appear one by one and a countdown |
 | `network` | the star layout: four centres, each with its slides around it, and links across them |
 | `planets` | the spiral layout, with slides of different sizes and one lying on its side |
 | `orchestra` | the tree layout |
@@ -240,7 +241,7 @@ Click a link to change its curve, its colour, its width, its style and its heads
 
 A slide or a widget can have its own transition; otherwise it uses the one of the presentation.
 
-**Build a slide step by step.** Give a widget an **Appearance** in its properties: it stays out of view until the talk reaches it, then fades in, rises from below, slides in from the left or the right, grows, or pops. A widget that is not a step of the talk, such as a picture or an arrow, comes with the next step after it. Going back hides it again. The PDF and the PNG images follow: each step shows what has appeared so far.
+**Build a slide step by step.** Give a widget an **Appearance** in its properties: it stays out of view until the talk reaches it, then fades in, rises from below, slides in from the left or the right, grows, or pops. A widget that is not a step of the talk, such as a picture or an arrow, comes with the next step after it, or with its slide when no step follows. Going back hides it again. The PDF and the PNG images follow: each step shows what has appeared so far.
 
 ![A card that turns over, a zoom through the slide, then a page that slides away](images/transitions.gif)
 

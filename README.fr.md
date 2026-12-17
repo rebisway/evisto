@@ -94,7 +94,8 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | [`network`](samples/network) | quatre étoiles reliées par leurs centres |
 | [`planets`](samples/planets) | le système solaire en spirale |
 | [`orchestra`](samples/orchestra) | les instruments de l'orchestre en arbre |
-| [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
+| [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
+| [`project`](samples/project) | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques montrés pas à pas, compte à rebours |
 | [`cheatsheet`](samples/cheatsheet) | Python en neuf fiches |
 | [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
 | [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |

@@ -95,6 +95,7 @@ All of them are in the **Help > Examples** menu.
 | [`planets`](samples/planets) | the solar system on a spiral |
 | [`orchestra`](samples/orchestra) | the instruments of the orchestra as a tree |
 | [`roadmap`](samples/roadmap) | the steps of a product, with a live budget |
+| [`project`](samples/project) | a kick-off meeting: Gantt chart, kanban board, clock, risks shown step by step, countdown |
 | [`cheatsheet`](samples/cheatsheet) | Python in nine cards |
 | [`trip`](samples/trip) | a trip planned on a table: map, itinerary, budget, checklist |
 | [`shapes`](samples/shapes) | shapes, connectors, freehand drawing, SVG and DXF |

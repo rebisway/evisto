@@ -36,6 +36,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `survey` | un formulaire construit à la souris, sans Python |
+| `project` | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques qui apparaissent un par un et compte à rebours |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour, et des liens entre elles |
 | `planets` | la mise en page en spirale, avec des diapos de tailles différentes et une couchée sur le côté |
 | `orchestra` | la mise en page en arbre |
@@ -240,7 +241,7 @@ Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son st
 
 Une diapo ou un widget peut avoir sa propre transition ; sinon, c'est celle de la présentation qui s'applique.
 
-**Construire une diapo pas à pas.** Donnez à un widget une **Apparition** dans ses propriétés : il reste caché jusqu'à ce que l'exposé l'atteigne, puis apparaît en fondu, monte par le bas, glisse par la gauche ou par la droite, grossit ou rebondit. Un widget qui n'est pas une étape de l'exposé, comme une image ou une flèche, vient avec l'étape qui le suit. En reculant, il disparaît de nouveau. Le PDF et les images PNG suivent : chaque étape montre ce qui est déjà apparu.
+**Construire une diapo pas à pas.** Donnez à un widget une **Apparition** dans ses propriétés : il reste caché jusqu'à ce que l'exposé l'atteigne, puis apparaît en fondu, monte par le bas, glisse par la gauche ou par la droite, grossit ou rebondit. Un widget qui n'est pas une étape de l'exposé, comme une image ou une flèche, vient avec l'étape qui le suit, ou avec sa diapo si aucune étape ne suit. En reculant, il disparaît de nouveau. Le PDF et les images PNG suivent : chaque étape montre ce qui est déjà apparu.
 
 ![Une carte qui se retourne, un zoom à travers la diapo, puis une page qui glisse](images/transitions.gif)
 

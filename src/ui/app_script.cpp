@@ -192,12 +192,21 @@ namespace ui
 		{
 			model::Slide& slide = _presentation.slides[i];
 			slide.hidden = talk && !slide.visible && i != _slide;
+			// the step that brings each widget: itself, or the next step after it; -1 = the arrival on the slide
+			int trigger = -1;
+			std::vector<int> brought(slide.widgets.size(), -1);
+			for (int j = (int)slide.widgets.size() - 1; j >= 0; j--)
+			{
+				if (slide.widgets[j]->focusable && slide.widgets[j]->visible)
+					trigger = j;
+				brought[j] = trigger;
+			}
 			for (int j = 0; j < (int)slide.widgets.size(); j++)
 			{
 				model::Widget& w = *slide.widgets[j];
 				w.hidden = talk && (!w.visible || (!w.visible_if.empty() && !_fields.holds(w.visible_if)));
 				// the slides before the current one are complete, the ones after it not started
-				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_widget < j));
+				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_widget < brought[j]));
 				if (!unbuilt && w.unbuilt && animate)
 					w.appear_start = now;
 				else if (unbuilt || !animate)
