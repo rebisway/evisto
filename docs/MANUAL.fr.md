@@ -160,7 +160,7 @@ Appuyez sur **Ctrl+E** pour passer en mode création. Dans le panneau de gauche,
 
 ### Partir d'un modèle
 
-**Ajouter** ouvre une bibliothèque de diapos : titre, programme, liste, colonnes, comparaison, problème et solution, chiffres clés, citation, image et texte, étapes, frise chronologique, équipe, SWOT, tableau, actions, camembert, courbe, code, question de quiz, formulaire, à retenir, questions, et d'autres plus libres : documents éparpillés, kanban, photos instantanées, notes adhésives, carte mentale, pyramide, cycle, liste de contrôle, offres, matrice des priorités, cercles qui se recoupent, carte citation. Cliquez sur l'une d'elles, ou sur **Vide**, et elle se place après la diapo en cours. Les vignettes ont déjà la forme, la couleur et les styles de texte de votre présentation : ce que vous voyez est ce que vous obtenez.
+**Ajouter** ouvre une bibliothèque de diapos : titre, programme, liste, colonnes, comparaison, problème et solution, chiffres clés, citation, image et texte, étapes, frise chronologique, équipe, SWOT, tableau, actions, camembert, courbe, code, question de quiz, formulaire, à retenir, questions, et d'autres plus libres : documents éparpillés, kanban, photos instantanées, notes adhésives, carte mentale, pyramide, cycle, liste de contrôle, offres, matrice des priorités, cercles qui se recoupent, carte citation, diagramme de Gantt, tableau kanban avec étiquettes et responsables. Cliquez sur l'une d'elles, ou sur **Vide**, et elle se place après la diapo en cours. Les vignettes ont déjà la forme, la couleur et les styles de texte de votre présentation : ce que vous voyez est ce que vous obtenez.
 
 ![La bibliothèque : chaque modèle prend l'apparence de la présentation](images/library.png)
 
