@@ -103,6 +103,22 @@
 							"label": "Count me in"
 						}
 					]
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 920, "w": 600, "h": 90},
+					"link": "file",
+					"target": "assets/guide.md",
+					"tooltip": "Opens the guide of this example",
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#7FD99A60",
+					"stroke": "#7FD99AFF",
+					"stroke_width": 6,
+					"radius": 12,
+					"text": "Open the guide",
+					"text_size": 34,
+					"text_color": "#FFFFFFFF"
 				}
 			]
 		},

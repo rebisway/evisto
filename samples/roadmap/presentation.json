@@ -48,6 +48,22 @@
 					"size": 42,
 					"color": "#EBEBF0FF",
 					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 300, "y": 880, "w": 600, "h": 90},
+					"link": "file",
+					"target": "assets/guide.md",
+					"tooltip": "Opens the guide of this example",
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#4CC38A60",
+					"stroke": "#4CC38AFF",
+					"stroke_width": 6,
+					"radius": 12,
+					"text": "Open the guide",
+					"text_size": 34,
+					"text_color": "#FFFFFFFF"
 				}
 			]
 		},
