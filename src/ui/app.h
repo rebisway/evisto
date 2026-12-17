@@ -190,6 +190,17 @@ namespace ui
 		void finish_rehearsal();						// keeps the times with the slides and shows them
 		void rehearsal_window();
 		void presenter_pace();
+		// review comments (app_comments)
+		bool comments_shown() const;
+		ImVec2 comment_screen(int slide, const model::Comment& c) const;
+		ImVec2 comment_point(int slide, const ImVec2& screen) const;
+		void add_comment();
+		void draw_comments(ImDrawList* dl) const;
+		bool comments_input();
+		void open_comment(int slide, int k);
+		void close_comment();
+		void comment_window();
+		void comments_window();
 		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss
 		void refit(const ImVec2& previous_size);		// frames the current step again after the window changed for the presentation
 		int window_monitor() const;						// index of the monitor holding the centre of the main window
@@ -730,6 +741,9 @@ namespace ui
 		void recorder_window();
 		bool _show_recorder = false;
 		bool _rehearsing = false, _show_rehearsal = false;
+		int _comment_slide = -1, _comment = -1;		// the comment open; -1 = none
+		std::string _comment_draft;
+		bool _comment_drag = false, _comment_window_placed = false, _editing_author = false, _show_comments_list = false;
 		std::vector<double> _rehearse_times;		// seconds per slide of the rehearsal under way
 		int _rehearse_slide = -1;					// slide shown at the last frame
 		double _rehearse_since = 0.0, _rehearse_start = 0.0, _rehearse_total = 0.0;

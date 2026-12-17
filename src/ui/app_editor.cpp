@@ -1531,6 +1531,8 @@ namespace ui
 
 		if (_tool != Tool::None)
 			return tool_input();
+		if (comments_input())
+			return true;
 
 		auto set_cursor = [](int edges) {
 			if (edges == Move)

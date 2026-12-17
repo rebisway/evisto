@@ -196,6 +196,8 @@ namespace ui
 		rehearse_tick();
 		presenter();
 		rehearsal_window();
+		comment_window();
+		comments_window();
 		annotate_ui();
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
@@ -239,6 +241,8 @@ namespace ui
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
 			toggle_properties();
+		if (_editing && !ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_M))
+			add_comment();
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F5))
 			start_rehearsal();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F5))
@@ -459,6 +463,11 @@ namespace ui
 				start_rehearsal();
 			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _show_rehearsal))
 				_show_rehearsal = !_show_rehearsal;
+			ImGui::Separator();
+			if (ImGui::MenuItem(TR("DLG_COMMENTS"), nullptr, _show_comments_list))
+				_show_comments_list = !_show_comments_list;
+			if (ImGui::MenuItem(TR("MENU_ADD_COMMENT"), "Ctrl+Alt+M", false, _editing && _slide >= 0))
+				add_comment();
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
 			if (!_callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_callers.back().path) + "###come_back").c_str(), "Alt+Left"))
@@ -571,6 +580,7 @@ namespace ui
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
 		if (_editing || _grab)
 			draw_selection(dl);
+		draw_comments(dl);
 		draw_annotations(dl, _camera);
 		dl->PopClipRect();
 	}
@@ -1895,6 +1905,20 @@ namespace ui
 			start_benchmark(arg.empty() ? 600 : std::atoi(arg.c_str()));
 		else if (name == "presenter")
 			toggle_presenter();
+		else if (name == "comment")
+		{
+			add_comment();
+			if (!arg.empty() && _comment_slide >= 0)
+			{
+				std::string text = arg;
+				for (size_t i = 2; i < args.size(); i++)
+					text += " " + args[i];
+				_presentation.slides[_comment_slide].comments[_comment].messages.push_back({ "Test", "2026-12-17 10:00", text });
+				touch();
+			}
+		}
+		else if (name == "comments")
+			_show_comments_list = !_show_comments_list;
 		else if (name == "rehearse")
 			start_rehearsal();
 		else if (name == "duration" && !arg.empty())

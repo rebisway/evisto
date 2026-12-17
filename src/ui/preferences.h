@@ -39,6 +39,8 @@ namespace ui
 		int theme = 0;								// 0 dark, 1 medium, 2 light
 		bool light() const { return theme == 2; }
 		bool show_toolbar = true;
+		bool show_comments = true, show_done_comments = false;	// review comments on the slides, in creation mode
+		std::string author;							// name signed under the comments
 		bool welcome_done = false;					// the window of the first start was answered
 		bool reopen_last = true;					// the last presentation opens at start, when none is given
 		bool remote_control = false;				// an assistant or another program of the user may drive the window (remote/)

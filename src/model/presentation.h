@@ -36,11 +36,21 @@ namespace model
 		ShapeWidget::Head heads[2] = { ShapeWidget::Head::None, ShapeWidget::Head::Triangle };
 	};
 
+	// A review note pinned on a slide, with its replies; seen in creation mode only
+	struct Comment
+	{
+		struct Message { std::string author, date, text; };
+		float x = 0.0f, y = 0.0f;					// on the slide, slide units
+		bool done = false;							// settled: hidden unless asked for
+		std::vector<Message> messages;				// the first one, then the replies
+	};
+
 	struct Slide
 	{
 		static constexpr float min_scale = 0.05f, max_scale = 20.0f;
 		std::string title;
 		std::string notes;							// speaker notes, shown on the presenter screen only
+		std::vector<Comment> comments;
 		float rehearsed = 0.0f;						// seconds spent on it at the last rehearsal; 0 = never rehearsed
 		// centre in world units, used by the free layout once the slide was placed
 		float x = 0.0f, y = 0.0f;

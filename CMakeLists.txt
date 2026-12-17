@@ -50,6 +50,7 @@ add_executable(evisto
 	src/ui/app_editor.cpp
 	src/ui/app_presenter.cpp
 	src/ui/app_rehearse.cpp
+	src/ui/app_comments.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
 	src/ui/app_record.cpp

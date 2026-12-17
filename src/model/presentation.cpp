@@ -267,6 +267,16 @@ namespace model
 		slide.title = s.str("title");
 		slide.notes = s.str("notes");
 		slide.rehearsed = (float)s.num("rehearsed", 0.0);
+		for (const json::Value& v : s.get("comments").items)
+		{
+			Comment c;
+			c.x = (float)v.num("x", 0.0), c.y = (float)v.num("y", 0.0);
+			c.done = v.flag("done");
+			for (const json::Value& m : v.get("messages").items)
+				c.messages.push_back({ m.str("author"), m.str("date"), m.str("text") });
+			if (!c.messages.empty())
+				slide.comments.push_back(std::move(c));
+		}
 		slide.opens = s.str("opens");
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
 		slide.id = std::max((int)s.num("id", 0.0), 0);
@@ -308,6 +318,21 @@ namespace model
 			slide.set("x", x).set("y", y);
 		if (rehearsed > 0.0f)
 			slide.set("rehearsed", std::round(rehearsed * 10.0f) / 10.0f);
+		json::Value notes_list = json::Value::array();
+		for (const Comment& c : comments)
+		{
+			if (c.messages.empty())
+				continue;
+			json::Value messages = json::Value::array();
+			for (const Comment::Message& m : c.messages)
+				messages.add(json::Value::object().set("author", m.author).set("date", m.date).set("text", m.text));
+			json::Value v = json::Value::object().set("x", std::round(c.x)).set("y", std::round(c.y));
+			if (c.done)
+				v.set("done", true);
+			notes_list.add(v.set("messages", messages));
+		}
+		if (!notes_list.items.empty())
+			slide.set("comments", notes_list);
 		if (!visible)
 			slide.set("visible", false);
 		if (locked)

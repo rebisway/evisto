@@ -63,6 +63,9 @@ namespace ui
 		snap_guides = root.flag("snap_guides", snap_guides);
 		thumbnail_size = std::clamp(root.num("thumbnail_size", thumbnail_size), 0.0, 300.0);
 		presenter_screen = root.flag("presenter_screen", presenter_screen);
+		show_comments = root.flag("show_comments", show_comments);
+		show_done_comments = root.flag("show_done_comments", show_done_comments);
+		author = root.str("author");
 		theme = std::clamp((int)root.num("theme", root.flag("light_theme") ? 2.0 : 0.0), 0, 2);	// light_theme: before version 3
 		show_toolbar = root.flag("show_toolbar", show_toolbar);
 		welcome_done = root.flag("welcome_done", welcome_done);
@@ -113,7 +116,7 @@ namespace ui
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("record_voice", record_voice).set("microphone", microphone).set("camera", camera).set("camera_auto", camera_auto)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
-			.set("presenter_screen", presenter_screen).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
 		if (window.width > 0)
