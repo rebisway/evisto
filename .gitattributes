@@ -1,0 +1,4 @@
+# The scripts of the Debian package run on Linux: their lines end with LF on every system
+linux/*.sh text eol=lf
+linux/postinst text eol=lf
+linux/postrm text eol=lf

@@ -171,3 +171,57 @@ if(EXISTS ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine)
 	add_custom_command(TARGET evisto POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine $<TARGET_FILE_DIR:evisto>/grammar-engine)
 endif()
+
+# Linux: installation and Debian package (see linux/build-deb.sh). The program finds its resources beside the executable
+# (through /proc/self/exe, which follows the link of /usr/bin), so everything goes in /usr/lib/evisto; the data of the user
+# go in ~/.local/share/evisto.
+if(UNIX AND NOT APPLE)
+	set(EVISTO_LIB lib/evisto)
+	install(TARGETS evisto RUNTIME DESTINATION ${EVISTO_LIB})
+	foreach(resource fonts lang dict icons samples templates)
+		install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/${resource}/ DESTINATION ${EVISTO_LIB}/${resource})
+	endforeach()
+	if(EXISTS ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine)
+		install(DIRECTORY ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine/ DESTINATION ${EVISTO_LIB}/grammar-engine
+			PATTERN "__pycache__" EXCLUDE PATTERN "*.pyc" EXCLUDE)
+	endif()
+	install(CODE "
+		file(MAKE_DIRECTORY \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin\")
+		execute_process(COMMAND \${CMAKE_COMMAND} -E create_symlink ../${EVISTO_LIB}/evisto \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin/evisto\")
+	")
+	# the desktop file has the same name as the AppStream id, so the software centers link the two; the .evo files open with Evisto
+	install(FILES linux/evisto.desktop DESTINATION share/applications RENAME com.rebisway.evisto.desktop)
+	install(FILES linux/evisto.metainfo.xml DESTINATION share/metainfo RENAME com.rebisway.evisto.metainfo.xml)
+	install(FILES linux/evisto-mime.xml DESTINATION share/mime/packages RENAME evisto.xml)
+	foreach(size 16 32 48 256)
+		install(FILES icons/evisto-${size}.png DESTINATION share/icons/hicolor/${size}x${size}/apps RENAME evisto.png)
+	endforeach()
+	install(FILES LICENSE DESTINATION share/doc/evisto RENAME copyright)
+
+	# the version comes from src/common/version.h
+	file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/src/common/version.h version_line REGEX "^#define EVISTO_VERSION ")
+	string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" EVISTO_VERSION "${version_line}")
+	set(CPACK_PACKAGE_NAME "evisto")
+	set(CPACK_PACKAGE_VERSION "${EVISTO_VERSION}")
+	set(CPACK_PACKAGE_CONTACT "Thomas Gourgnier <contact@rebisway.com>")
+	set(CPACK_PACKAGE_VENDOR "Rebisway")
+	set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Presentations as one big picture, with live data and Python")
+	set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/rebisway/evisto")
+	set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+	set(CPACK_STRIP_FILES ON)
+	set(CPACK_GENERATOR "DEB")
+	set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+	set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
+	set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+	# Python 3.12 or later: the scripts and the grammar checker use its stable ABI and its standard library
+	set(CPACK_DEBIAN_PACKAGE_DEPENDS "python3 (>= 3.12), libgl1")
+	# file dialogs, update check, links, copy as a picture (Wayland or X11), Vulkan
+	set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "zenity | kdialog, curl, xdg-utils, wl-clipboard | xclip, libvulkan1")
+	set(CPACK_DEBIAN_PACKAGE_SUGGESTS "fonts-noto-cjk")
+	# see linux/portable-python.sh
+	if(Python3_Development.Embed_FOUND)
+		set(CPACK_EVISTO_LINUX_DIR ${CMAKE_CURRENT_SOURCE_DIR}/linux)
+		set(CPACK_POST_BUILD_SCRIPTS ${CMAKE_CURRENT_SOURCE_DIR}/linux/portable_python.cmake)
+	endif()
+	include(CPack)
+endif()

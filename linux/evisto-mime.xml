@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The .evo files: a presentation of Evisto, in one file -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-evisto">
+    <comment>Evisto presentation</comment>
+    <comment xml:lang="fr">Présentation Evisto</comment>
+    <icon name="evisto"/>
+    <glob pattern="*.evo"/>
+  </mime-type>
+</mime-info>

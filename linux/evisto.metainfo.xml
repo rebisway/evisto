@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.rebisway.evisto</id>
+  <name>Evisto</name>
+  <summary>Presentations as one big picture, with live data and Python</summary>
+  <summary xml:lang="fr">Des présentations d'un seul tenant, avec données et Python en direct</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <developer id="com.rebisway">
+    <name>Rebisway</name>
+  </developer>
+  <url type="homepage">https://github.com/rebisway/evisto</url>
+  <description>
+    <p>Slides sit on a wheel, a line, a grid, a star or a tree, and the camera flies and zooms from the whole talk down to a single sentence. Tables, charts, forms and Python scripts stay live during the talk.</p>
+  </description>
+  <launchable type="desktop-id">com.rebisway.evisto.desktop</launchable>
+  <icon type="stock">evisto</icon>
+  <provides>
+    <binary>evisto</binary>
+    <mediatype>application/x-evisto</mediatype>
+  </provides>
+  <categories>
+    <category>Office</category>
+    <category>Presentation</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>

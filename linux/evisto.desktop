@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Evisto
+GenericName=Presentation
+GenericName[fr]=Présentation
+GenericName[de]=Präsentation
+GenericName[es]=Presentación
+GenericName[it]=Presentazione
+GenericName[nl]=Presentatie
+GenericName[pt_BR]=Apresentação
+Comment=Presentations as one big picture: the camera flies and zooms from the whole talk down to a single sentence
+Comment[fr]=Des présentations d'un seul tenant : la caméra vole et zoome de l'exposé entier jusqu'à une seule phrase
+Exec=evisto %f
+Icon=evisto
+Terminal=false
+Categories=Office;Presentation;
+MimeType=application/x-evisto;
+Keywords=presentation;slides;zoom;talk;

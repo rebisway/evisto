@@ -156,6 +156,15 @@ L'installateur seul, après une compilation Release :
 iscc installer\evisto.iss
 ```
 
+Sous **Linux**, un script installe les paquets nécessaires, compile Evisto et fabrique un paquet Debian dans `build-linux` (Ubuntu 24.04, Linux Mint 22 ou une dérivée ; lancez-le sur le plus ancien système à prendre en charge) :
+
+```
+sh linux/build-deb.sh
+sudo apt install ./build-linux/evisto_*.deb
+```
+
+Le paquet place le programme et ses ressources dans `/usr/lib/evisto`, avec un lien dans `/usr/bin`, une entrée de menu et les icônes ; les fichiers `.evo` s'ouvrent avec Evisto. Il fonctionne avec le Python 3.12 ou ultérieur du système. Vos réglages sont rangés dans `~/.local/share/evisto`.
+
 ## Organisation du dépôt
 
 | Dossier | Contenu |

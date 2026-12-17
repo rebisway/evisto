@@ -156,6 +156,15 @@ The installer alone, after a Release build:
 iscc installer\evisto.iss
 ```
 
+On **Linux**, one script installs the packages of the build, compiles Evisto and makes a Debian package in `build-linux` (Ubuntu 24.04, Linux Mint 22 or a derivative; run it on the oldest system you want to support):
+
+```
+sh linux/build-deb.sh
+sudo apt install ./build-linux/evisto_*.deb
+```
+
+The package puts the program and its resources in `/usr/lib/evisto`, with a link in `/usr/bin`, a menu entry and the icons; the `.evo` files open with Evisto. It works with the Python 3.12 or later of the system. Your settings go in `~/.local/share/evisto`.
+
 ## Layout of the repository
 
 | Folder | Content |
