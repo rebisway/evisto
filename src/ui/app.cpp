@@ -1996,6 +1996,10 @@ namespace ui
 			undo();
 		else if (name == "redo")
 			redo();
+		else if (name == "mouse" && args.size() > 2)
+			ImGui::GetIO().AddMousePosEvent((float)std::atof(arg.c_str()), (float)std::atof(args[2].c_str()));
+		else if (name == "ink")
+			set_ink(arg == "pen" ? Ink::Pen : arg == "highlighter" ? Ink::Highlighter : arg == "eraser" ? Ink::Eraser : Ink::Off);
 		else if (name == "editgrab")
 			_script_grab = !_script_grab;
 		else if (name == "dump")

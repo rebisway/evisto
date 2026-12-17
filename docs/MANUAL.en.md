@@ -104,7 +104,7 @@ During the talk, press **P** for the pen, **H** for the highlighter or **E** for
 
 ![A highlighted title and a circled slide, with the bar of the annotations](images/annotations.png)
 
-The strokes stay where you drew them when the view moves, and the audience sees them. They are not saved with the presentation, unless you press **Keep**: they then become free shapes on the slides they start on. The eraser removes a whole stroke when it passes over it. The presenter screen has a **Pen** button too.
+The strokes stay where you drew them when the view moves, and the audience sees them. They are not saved with the presentation, unless you press **Keep**: they then become free shapes on the slides they start on. The eraser removes a whole stroke when it passes over it. The presenter screen has a **Pen** button too. While a talk is recorded, the strokes are recorded with it: the playback and the video draw them again at the same moments, and erase them when you did.
 
 ### The presenter screen
 

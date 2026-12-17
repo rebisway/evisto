@@ -378,6 +378,9 @@ namespace ui
 		ImVec2 _ink_last{ 0.0f, 0.0f };				// mouse at the last frame of the eraser
 		int _ink_escape_frame = -1;					// frame in which Escape put the tool away
 		bool can_annotate() const;
+		// Recording and playback of the annotations (app_annotate.cpp)
+		void record_ink(int op, int b = 0, const ImVec2& at = {}, float size = 0.0f, const std::string& color = {});
+		void play_ink(const model::RecordedEvent& e);
 		void set_ink(Ink ink);
 		bool annotate_input();
 		void annotate_ui();

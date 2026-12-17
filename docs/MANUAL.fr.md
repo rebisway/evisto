@@ -104,7 +104,7 @@ Pendant l'exposé, appuyez sur **P** pour le stylo, **H** pour le surligneur ou 
 
 ![Un titre surligné et une diapo entourée, avec la barre des annotations](images/annotations.png)
 
-Les traits restent là où vous les avez faits quand la vue bouge, et le public les voit. Ils ne sont pas enregistrés avec la présentation, sauf si vous appuyez sur **Garder** : ils deviennent alors des formes libres sur les diapos où ils commencent. La gomme efface un trait entier quand elle passe dessus. L'écran présentateur a aussi un bouton **Stylo**.
+Les traits restent là où vous les avez faits quand la vue bouge, et le public les voit. Ils ne sont pas enregistrés avec la présentation, sauf si vous appuyez sur **Garder** : ils deviennent alors des formes libres sur les diapos où ils commencent. La gomme efface un trait entier quand elle passe dessus. L'écran présentateur a aussi un bouton **Stylo**. Quand un exposé est enregistré, les traits le sont avec lui : la relecture et la vidéo les redessinent aux mêmes moments, et les effacent quand vous l'avez fait.
 
 ### L'écran présentateur
 

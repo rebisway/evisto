@@ -37,8 +37,55 @@ namespace ui
 		return _presenting && (!_playing || _play_paused);
 	}
 
+	void App::record_ink(int op, int b, const ImVec2& at, float size, const std::string& color)
+	{
+		if (!_recording_now)
+			return;
+		model::RecordedEvent e;
+		e.kind = model::RecordedEvent::Ink;
+		e.a = op, e.b = b, e.x = at.x, e.y = at.y, e.size = size, e.key = color;
+		add_event(e);
+	}
+
+	void App::play_ink(const model::RecordedEvent& e)
+	{
+		using E = model::RecordedEvent;
+		switch (e.a)
+		{
+		case E::InkTool: _ink = (Ink)std::clamp(e.b, 0, (int)Ink::Eraser); _live.points.clear(); break;
+		case E::InkBegin:
+			_live = Stroke();
+			_live.highlighter = e.b != 0;
+			_live.color = model::color_from_text(e.key, _ink_color);
+			_live.width = e.size;
+			_live.points.push_back(ImVec2(e.x, e.y));
+			break;
+		case E::InkPoint:
+			if (!_live.points.empty())
+				_live.points.push_back(ImVec2(e.x, e.y));
+			break;
+		case E::InkEnd:
+			if (!_live.points.empty())
+				_strokes.push_back(std::move(_live));
+			_live = Stroke();
+			break;
+		case E::InkErase:
+			if (e.b >= 0 && e.b < (int)_strokes.size())
+				_strokes.erase(_strokes.begin() + e.b);
+			break;
+		case E::InkUndo:
+			if (!_strokes.empty())
+				_strokes.pop_back();
+			break;
+		case E::InkClear: _strokes.clear(); _live.points.clear(); break;
+		default: break;
+		}
+	}
+
 	void App::set_ink(Ink ink)
 	{
+		if (ink != _ink)
+			record_ink(model::RecordedEvent::InkTool, (int)ink);
 		_ink = ink;
 		_inking = false;
 		_live.points.clear();
@@ -54,6 +101,9 @@ namespace ui
 	// Mouse of the pen and of the eraser. True when the mouse is theirs: the click does not move the talk
 	bool App::annotate_input()
 	{
+		// a playback draws its strokes itself: the clicks it replays with the pen out are not steps of the talk
+		if (_playing && !_play_paused && _ink != Ink::Off)
+			return !ImGui::GetIO().WantCaptureMouse;
 		if (_ink == Ink::Off || !can_annotate())
 		{
 			_inking = false;
@@ -76,6 +126,7 @@ namespace ui
 				_live.color = _ink_color;
 				_live.width = _live.highlighter ? thickness * highlighter_factor : thickness;
 				_live.points.push_back(_camera.to_world(io.MousePos));
+				record_ink(model::RecordedEvent::InkBegin, _live.highlighter, _live.points.back(), _live.width, model::color_to_text(_live.color));
 			}
 		}
 		if (_inking && ImGui::IsMouseDown(ImGuiMouseButton_Left))
@@ -90,7 +141,7 @@ namespace ui
 				for (int k = 1; k <= samples; k++)
 				{
 					const ImVec2 at(from.x + (io.MousePos.x - from.x) * k / samples, from.y + (io.MousePos.y - from.y) * k / samples);
-					_strokes.erase(std::remove_if(_strokes.begin(), _strokes.end(), [&](const Stroke& s) {
+					auto touched = [&](const Stroke& s) {
 						const float r = reach + s.width * scale * 0.5f;
 						if (s.points.size() == 1)
 							return std::hypot(at.x - _camera.to_screen(s.points[0]).x, at.y - _camera.to_screen(s.points[0]).y) <= r;
@@ -98,14 +149,24 @@ namespace ui
 							if (distance_to_segment(at, _camera.to_screen(s.points[i - 1]), _camera.to_screen(s.points[i])) <= r)
 								return true;
 						return false;
-					}), _strokes.end());
+					};
+					// one by one, so that a recording takes them away in the same order
+					for (int i = (int)_strokes.size() - 1; i >= 0; i--)
+						if (touched(_strokes[i]))
+						{
+							_strokes.erase(_strokes.begin() + i);
+							record_ink(model::RecordedEvent::InkErase, i);
+						}
 				}
 			}
 			else if (!_live.points.empty())
 			{
 				const ImVec2 last = _camera.to_screen(_live.points.back());
 				if (std::hypot(io.MousePos.x - last.x, io.MousePos.y - last.y) >= 2.0f)
+				{
 					_live.points.push_back(_camera.to_world(io.MousePos));
+					record_ink(model::RecordedEvent::InkPoint, 0, _live.points.back());
+				}
 			}
 			_ink_last = io.MousePos;
 			return true;
@@ -114,7 +175,10 @@ namespace ui
 		{
 			// released
 			if (_ink != Ink::Eraser && !_live.points.empty())
+			{
 				_strokes.push_back(std::move(_live));
+				record_ink(model::RecordedEvent::InkEnd);
+			}
 			_live = Stroke();
 			_inking = false;
 		}
@@ -187,6 +251,18 @@ namespace ui
 		if (kept > 0)
 			touch();
 		_strokes.swap(left);
+		// a recording sees the strokes kept go: the ones left are drawn again
+		if (_recording_now && kept > 0)
+		{
+			record_ink(model::RecordedEvent::InkClear);
+			for (const Stroke& s : _strokes)
+			{
+				record_ink(model::RecordedEvent::InkBegin, s.highlighter, s.points.front(), s.width, model::color_to_text(s.color));
+				for (size_t i = 1; i < s.points.size(); i++)
+					record_ink(model::RecordedEvent::InkPoint, 0, s.points[i]);
+				record_ink(model::RecordedEvent::InkEnd);
+			}
+		}
 		status(i18n::fmt(TR("MSG_INK_KEPT"), kept));
 	}
 
@@ -214,7 +290,7 @@ namespace ui
 		if (_ink == Ink::Off)
 			return;
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z) && !_strokes.empty())
-			_strokes.pop_back();
+			_strokes.pop_back(), record_ink(model::RecordedEvent::InkUndo);
 
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		const float em = ImGui::GetFontSize();
@@ -254,10 +330,10 @@ namespace ui
 			ImGui::SameLine();
 			ImGui::BeginDisabled(_strokes.empty());
 			if (ImGui::Button(TR("INK_UNDO")))
-				_strokes.pop_back();
+				_strokes.pop_back(), record_ink(model::RecordedEvent::InkUndo);
 			ImGui::SameLine();
 			if (ImGui::Button(TR("INK_CLEAR")))
-				_strokes.clear();
+				_strokes.clear(), record_ink(model::RecordedEvent::InkClear);
 			ImGui::SameLine();
 			if (ImGui::Button(TR("INK_KEEP")))
 				keep_annotations();

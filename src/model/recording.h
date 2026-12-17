@@ -24,7 +24,19 @@ namespace model
 			Button,									// a: button, b: down
 			Wheel,									// x, y: notches
 			Key,									// key: name given by ImGui, b: down
-			Text									// a: code point
+			Text,									// a: code point
+			Ink										// a: what the pen did (InkOp), b, x, y, size and key: its values
+		};
+		// The annotations of the talk, replayed as they were drawn
+		enum InkOp
+		{
+			InkTool,								// b: the tool (0 none, pen, highlighter, eraser)
+			InkBegin,								// x, y: first point, size: width (world units), b: highlighter, key: colour "RRGGBBAA"
+			InkPoint,								// x, y
+			InkEnd,
+			InkErase,								// b: index of the stroke taken away
+			InkUndo,
+			InkClear
 		};
 		double time = 0.0;							// seconds from the start
 		Kind kind = Step;

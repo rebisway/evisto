@@ -12,7 +12,7 @@ namespace platform = imgui_app::platform;
 
 namespace model
 {
-	static const char* const kind_names[] = { "step", "overview", "view", "media", "mouse", "button", "wheel", "key", "text" };
+	static const char* const kind_names[] = { "step", "overview", "view", "media", "mouse", "button", "wheel", "key", "text", "ink" };
 	static constexpr int kinds = (int)(sizeof(kind_names) / sizeof(kind_names[0]));
 
 	double Recording::step_end(size_t index) const
@@ -114,6 +114,10 @@ namespace model
 			case RecordedEvent::Wheel: e.x = (float)num(2), e.y = (float)num(3); break;
 			case RecordedEvent::Key: e.key = v.items.size() > 2 ? v.items[2].string : "", e.b = whole(3); break;
 			case RecordedEvent::Overview: e.a = e.b = -1; break;
+			case RecordedEvent::Ink:
+				e.a = whole(2), e.b = whole(3), e.x = (float)num(4), e.y = (float)num(5), e.size = (float)num(6);
+				e.key = v.items.size() > 7 ? v.items[7].string : "";
+				break;
 			default: e.a = whole(2), e.b = whole(3); break;
 			}
 			const size_t voice = e.kind == RecordedEvent::Overview ? 2 : 4;
@@ -175,6 +179,13 @@ namespace model
 			case RecordedEvent::Wheel: out += ", " + number(e.x, 2) + ", " + number(e.y, 2); break;
 			case RecordedEvent::Key: out += ", " + json::dump(json::Value::of(e.key)) + ", " + std::to_string(e.b); break;
 			case RecordedEvent::Text: out += ", " + std::to_string(e.a); break;
+			case RecordedEvent::Ink:
+				out += ", " + std::to_string(e.a) + ", " + std::to_string(e.b);
+				if (e.a == RecordedEvent::InkBegin || e.a == RecordedEvent::InkPoint)
+					out += ", " + number(e.x, 2) + ", " + number(e.y, 2);
+				if (e.a == RecordedEvent::InkBegin)
+					out += ", " + number(e.size, 3) + ", " + json::dump(json::Value::of(e.key));
+				break;
 			default:
 				out += ", " + std::to_string(e.a) + ", " + std::to_string(e.b);
 				if (e.voice >= 0.0)

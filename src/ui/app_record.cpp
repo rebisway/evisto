@@ -359,6 +359,8 @@ namespace ui
 		_play_moves.clear();
 		_play_time = 0.0;
 		_play_next = 0;
+		clear_annotations();
+		_ink = Ink::Off;
 		_play_clock = play_now();
 		_play_moved = -bar_delay;
 		pause_playback(false);
@@ -568,6 +570,8 @@ namespace ui
 			const view::View v{ ImVec2(e.x, e.y), std::clamp(std::min(size.x, size.y) / e.size, view::Camera::min_scale, view::Camera::max_scale), e.angle };
 			_camera.move_to(v, at_once ? 0.0 : view_glide);
 		}
+		else if (e.kind == Event::Ink)
+			play_ink(e);
 		else if (e.kind == Event::Media && slide >= 0 && slide < (int)_presentation.slides.size()
 			&& e.b >= 0 && e.b < (int)_presentation.slides[slide].widgets.size())
 			media_toggle(*_presentation.slides[slide].widgets[e.b]);
@@ -630,8 +634,15 @@ namespace ui
 		_play_time = time;
 		_play_clock = play_now();
 		_play_next = 0;
+		// the annotations as they were at that time
+		clear_annotations();
+		_ink = Ink::Off;
 		while (_play_next < events.size() && events[_play_next].time <= time)
+		{
+			if (events[_play_next].kind == Event::Ink)
+				play_ink(events[_play_next]);
 			_play_next++;
+		}
 		// the step at that time, then the last move of the view since
 		size_t step = _play_next;
 		while (step > 0 && !events[step - 1].is_step())
