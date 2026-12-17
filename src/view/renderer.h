@@ -73,6 +73,8 @@ namespace view
 		float highlight_zoom(const model::Presentation& p, int slide, int widget) const;
 		// Content of a SVG or DXF file (absolute path), read once; null when it cannot be
 		const drawing::Drawing* drawing(const std::string& path);
+		// A drawing file in a screen rectangle, for the pictures of a library; tint as DrawingWidget::tint
+		void preview_drawing(ImDrawList* dl, const std::string& path, const ImVec2& a, const ImVec2& b, uint32_t tint = 0);
 		// Dark rectangles of a QR code in modules, kept for the next frames
 		struct QrShape
 		{
@@ -149,6 +151,8 @@ namespace view
 		void draw_code(ImDrawList* dl, const Camera& cam, const model::CodeWidget& c, const ImVec2& world_min, const ImVec2& world_max);
 		void draw_drawing(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DrawingWidget& w,
 			const model::Presentation& p);
+		void draw_drawing_in(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DrawingWidget& w,
+			const drawing::Drawing* d);
 		void draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DataWidget& w,
 			const model::Presentation& p);
 		void draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::QrWidget& w);

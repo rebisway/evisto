@@ -1487,8 +1487,22 @@ namespace view
 	void Renderer::draw_drawing(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::DrawingWidget& w,
 		const model::Presentation& p)
 	{
+		draw_drawing_in(dl, cam, lo, hi, w, w.file.empty() ? nullptr : drawing(p.path_of(w.file)));
+	}
+
+	void Renderer::preview_drawing(ImDrawList* dl, const std::string& path, const ImVec2& a, const ImVec2& b, uint32_t tint)
+	{
+		Camera cam;										// world = screen: no viewport, centre 0 0, scale 1
+		cam.set(View{});
+		model::DrawingWidget w;
+		w.tint = tint;
+		draw_drawing_in(dl, cam, a, b, w, drawing(path));
+	}
+
+	void Renderer::draw_drawing_in(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::DrawingWidget& w,
+		const drawing::Drawing* d)
+	{
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
-		const drawing::Drawing* d = w.file.empty() ? nullptr : drawing(p.path_of(w.file));
 		if (!d)
 		{
 			const ImU32 c = IM_COL32(150, 155, 170, 120);

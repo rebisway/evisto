@@ -471,6 +471,11 @@ namespace ui
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_DRAWING_TIP"));
 		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_ADD_OBJECT")))
+			_show_objects = true;
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("BTN_ADD_OBJECT_TIP"));
+		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_DATA")))
 			ImGui::OpenPopup("##data_menu");
 		if (ImGui::IsItemHovered())
@@ -485,11 +490,11 @@ namespace ui
 			add_widget(model::WidgetType::Qr);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_QR_TIP"));
-		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CLOCK")))
 			add_widget(model::WidgetType::Clock);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_CLOCK_TIP"));
+		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CAMERA")))
 			add_widget(model::WidgetType::Camera);
 		if (ImGui::IsItemHovered())
@@ -499,12 +504,12 @@ namespace ui
 			add_presentation_button();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_PRESENTATION_TIP"));
-		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_THUMBNAIL")))
 			add_presentation_thumbnail();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_THUMBNAIL_TIP"));
 		// the pen: on, a drag on a slide draws
+		ImGui::SameLine();
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
 		if (ImGui::Button(TR("BTN_PEN")))
 			set_tool(_tool == Tool::Pen ? Tool::None : Tool::Pen);

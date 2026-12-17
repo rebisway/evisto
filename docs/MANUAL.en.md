@@ -374,6 +374,10 @@ Select several closed shapes, right-click and choose **Combine the shapes**: joi
 
 **+ SVG/DXF** imports an illustration or a technical drawing with its colours, sharp at any zoom. You can also copy SVG code from a web page or an editor and paste it onto a slide with **Ctrl+V**.
 
+**+ Object** opens libraries of drawings made for Evisto, by theme: computing, networks, telecom, animals, vehicles, property and business. Type a word to search them all; a click adds the object to the slide. It is a drawing like any other: tick **One colour** in its properties to give it the colour of your choice.
+
+![The objects](images/objects.png)
+
 Give it a background colour, or use **One colour** to match it to your slides. **Split into shapes** turns it into separate shapes and texts that you can edit one by one.
 
 ### Tables and charts

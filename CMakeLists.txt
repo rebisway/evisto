@@ -51,6 +51,7 @@ add_executable(evisto
 	src/ui/app_presenter.cpp
 	src/ui/app_rehearse.cpp
 	src/ui/app_comments.cpp
+	src/ui/app_objects.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
 	src/ui/app_record.cpp
@@ -168,7 +169,8 @@ add_custom_command(TARGET evisto POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/dict $<TARGET_FILE_DIR:evisto>/dict
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/icons $<TARGET_FILE_DIR:evisto>/icons
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/samples $<TARGET_FILE_DIR:evisto>/samples
-	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/templates $<TARGET_FILE_DIR:evisto>/templates)
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/templates $<TARGET_FILE_DIR:evisto>/templates
+	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/objects $<TARGET_FILE_DIR:evisto>/objects)
 # the Python package of grammar-engine (with its lexicons in data/), flat beside the executable
 if(EXISTS ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine)
 	add_custom_command(TARGET evisto POST_BUILD
@@ -181,7 +183,7 @@ endif()
 if(UNIX AND NOT APPLE)
 	set(EVISTO_LIB lib/evisto)
 	install(TARGETS evisto RUNTIME DESTINATION ${EVISTO_LIB})
-	foreach(resource fonts lang dict icons samples templates)
+	foreach(resource fonts lang dict icons samples templates objects)
 		install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/${resource}/ DESTINATION ${EVISTO_LIB}/${resource})
 	endforeach()
 	if(EXISTS ${EVISTO_GRAMMAR_ENGINE_DIR}/grammar_engine)

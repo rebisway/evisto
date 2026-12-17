@@ -58,6 +58,7 @@ xcopy /E /I /Y /Q /D "$(ProjectDir)dict" "$(OutDir)dict" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)icons" "$(OutDir)icons" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)samples" "$(OutDir)samples" &gt;nul
 xcopy /E /I /Y /Q /D "$(ProjectDir)templates" "$(OutDir)templates" &gt;nul
+xcopy /E /I /Y /Q /D "$(ProjectDir)objects" "$(OutDir)objects" &gt;nul
 if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEngineDir)\grammar_engine" "$(OutDir)grammar-engine" &gt;nul</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -83,6 +84,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_presenter.cpp" />
     <ClCompile Include="src\ui\app_rehearse.cpp" />
     <ClCompile Include="src\ui\app_comments.cpp" />
+    <ClCompile Include="src\ui\app_objects.cpp" />
     <ClCompile Include="src\ui\app_path.cpp" />
     <ClCompile Include="src\ui\app_present.cpp" />
     <ClCompile Include="src\ui\app_record.cpp" />

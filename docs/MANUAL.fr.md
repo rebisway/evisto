@@ -374,6 +374,10 @@ Sélectionnez plusieurs formes fermées, faites un clic droit et choisissez **Co
 
 **+ SVG/DXF** importe une illustration ou un plan technique avec ses couleurs, net à tous les zooms. Vous pouvez aussi copier du code SVG depuis une page web ou un éditeur et le coller sur une diapo avec **Ctrl+V**.
 
+**+ Objet** ouvre des bibliothèques de dessins faits pour Evisto, par thème : informatique, réseaux, télécom, animaux, véhicules, immobilier et entreprise. Tapez un mot pour chercher dans toutes ; un clic ajoute l'objet à la diapo. C'est un dessin comme un autre : cochez **Une seule couleur** dans ses propriétés pour lui donner la couleur de votre choix.
+
+![Les objets](images/objects.png)
+
 Donnez-lui une couleur de fond, ou utilisez **Une seule couleur** pour l'accorder à vos diapos. **Séparer en formes** le transforme en formes et en textes que vous modifiez un par un.
 
 ### Tableaux et graphiques

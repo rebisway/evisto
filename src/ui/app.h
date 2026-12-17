@@ -201,6 +201,12 @@ namespace ui
 		void close_comment();
 		void comment_window();
 		void comments_window();
+		// libraries of drawn objects (app_objects)
+		struct ObjectEntry { std::string path, label; };
+		struct ObjectCategory { std::string order, label; std::vector<ObjectEntry> objects; };
+		void load_objects();
+		bool add_object(const std::string& path);
+		void objects_window();
 		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss
 		void refit(const ImVec2& previous_size);		// frames the current step again after the window changed for the presentation
 		int window_monitor() const;						// index of the monitor holding the centre of the main window
@@ -741,6 +747,10 @@ namespace ui
 		void recorder_window();
 		bool _show_recorder = false;
 		bool _rehearsing = false, _show_rehearsal = false;
+		std::vector<ObjectCategory> _objects;		// loaded when the window first opens
+		bool _show_objects = false;
+		int _object_category = 0;
+		std::string _object_filter;
 		int _comment_slide = -1, _comment = -1;		// the comment open; -1 = none
 		std::string _comment_draft;
 		bool _comment_drag = false, _comment_window_placed = false, _editing_author = false, _show_comments_list = false;

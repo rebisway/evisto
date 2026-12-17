@@ -198,6 +198,7 @@ namespace ui
 		rehearsal_window();
 		comment_window();
 		comments_window();
+		objects_window();
 		annotate_ui();
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
@@ -1916,6 +1917,21 @@ namespace ui
 				_presentation.slides[_comment_slide].comments[_comment].messages.push_back({ "Test", "2026-12-17 10:00", text });
 				touch();
 			}
+		}
+		else if (name == "objects")
+		{
+			if (arg.empty())
+				_show_objects = !_show_objects;
+			else
+				_show_objects = true, _object_category = std::atoi(arg.c_str()) - 1;
+		}
+		else if (name == "object" && !arg.empty())
+		{
+			load_objects();
+			for (const auto& c : _objects)
+				for (const auto& o : c.objects)
+					if (platform::file_name(o.path) == arg + ".svg")
+						add_object(o.path);
 		}
 		else if (name == "comments")
 			_show_comments_list = !_show_comments_list;
