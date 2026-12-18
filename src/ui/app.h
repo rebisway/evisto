@@ -89,7 +89,7 @@ namespace ui
 
 	private:
 		// What waits for the answer to "save the changes?"
-		enum class Pending { None, New, Template, Open, Follow, Back, Quit };
+		enum class Pending { None, New, Template, Open, Import, Follow, Back, Quit };
 
 		void shortcuts();
 		void menu_bar();
@@ -458,6 +458,9 @@ namespace ui
 
 		// Runs `action` now, or after the user answered the unsaved changes popup
 		void request(Pending action, const std::string& folder = "");
+		// Import of a PowerPoint or Impress file (app_import.cpp)
+		void ask_import();
+		bool import_office(const std::string& path);
 		void run_pending();
 		void new_presentation();
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated

@@ -380,6 +380,8 @@ namespace ui
 				ask_open();
 			if (ImGui::MenuItem(TR("MENU_OPEN_FOLDER")))
 				ask_open_folder();
+			if (ImGui::MenuItem(TR("MENU_IMPORT_OFFICE")))
+				ask_import();
 			if (ImGui::BeginMenu(TR("MENU_RECENT"), !_prefs.recent.empty()))
 			{
 				const std::vector<std::string> recent = _prefs.recent;	// opening reorders the list
@@ -1483,6 +1485,7 @@ namespace ui
 		case Pending::New: new_presentation(); break;
 		case Pending::Template: new_from_template(_pending_folder); break;
 		case Pending::Open: open(_pending_folder); break;
+		case Pending::Import: import_office(_pending_folder); break;
 		case Pending::Follow: follow_now(_pending_folder); break;
 		case Pending::Back: come_back_now(); break;
 		case Pending::Quit:
@@ -1715,6 +1718,8 @@ namespace ui
 			come_back();
 		else if (name == "new_table")
 			new_table();
+		else if (name == "importdoc" && !arg.empty())			// a PowerPoint or Impress file
+			import_office(arg);
 		else if (name == "drop" && !arg.empty())
 			drop_file(arg);
 		else if (name == "record" && !arg.empty())

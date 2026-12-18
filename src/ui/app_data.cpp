@@ -1079,6 +1079,11 @@ namespace ui
 			request(Pending::Open, path);
 			return;
 		}
+		if (ext == ".pptx" || ext == ".odp")
+		{
+			request(Pending::Import, path);
+			return;
+		}
 		const bool table = ext == ".csv" || ext == ".tsv" || ext == ".txt", drawing = ext == ".svg" || ext == ".dxf";
 		if (!table && !drawing)
 		{

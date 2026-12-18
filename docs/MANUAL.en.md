@@ -185,6 +185,10 @@ Press **Ctrl+E** to enter creation mode. In the panel on the left, add a slide, 
 
 Add your own: right-click a slide and choose **Save as a model**. It is kept with its images and offered in all your presentations, under **My models**. Right-click it there to delete it. If a model holds a script, Evisto shows it to you before it runs, as usual.
 
+### Bringing in a PowerPoint or Impress presentation
+
+**File > Import PowerPoint or Impress...** (or drop a `.pptx` or `.odp` file on the window) turns a PowerPoint or LibreOffice Impress presentation into an Evisto one: one slide for each slide of the original, with its texts (bold, italic, bullet lists, links, tables), pictures, shapes, lines, arrows and speaker notes. Hidden slides stay hidden. Each page keeps its colours and its proportions on a square slide, and the talk goes from slide to slide. The result opens as a new presentation next to the original file, under the same name with `.evo`: save it to keep it. The files `samples/office/quarterly-review.pptx` and `quarterly-review.odp` are there to try.
+
 ### Selecting and moving
 
 - **Click** to select, **double-click** to zoom in on a slide or a widget.

@@ -58,6 +58,11 @@ add_executable(evisto
 	src/ui/app_present.cpp
 	src/ui/app_record.cpp
 	src/ui/app_movie.cpp
+	src/ui/app_import.cpp
+	src/import/xml.cpp
+	src/import/builder.cpp
+	src/import/pptx.cpp
+	src/import/odp.cpp
 	src/ui/app_bench.cpp
 	src/ui/app_remote.cpp
 	src/remote/channel.cpp

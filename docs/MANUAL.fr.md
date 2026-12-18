@@ -185,6 +185,10 @@ Appuyez sur **Ctrl+E** pour passer en mode création. Dans le panneau de gauche,
 
 Ajoutez les vôtres : faites un clic droit sur une diapo et choisissez **Enregistrer comme modèle**. Elle est gardée avec ses images et proposée dans toutes vos présentations, sous **Mes modèles**. Un clic droit dessus permet de la supprimer. Si un modèle contient un script, Evisto vous le montre avant de l'exécuter, comme d'habitude.
 
+### Reprendre une présentation PowerPoint ou Impress
+
+**Fichier > Importer PowerPoint ou Impress...** (ou le dépôt d'un fichier `.pptx` ou `.odp` sur la fenêtre) transforme une présentation PowerPoint ou LibreOffice Impress en présentation Evisto : une diapo pour chaque diapo de l'original, avec ses textes (gras, italique, listes à puces, liens, tableaux), ses images, ses formes, ses traits, ses flèches et ses notes de l'orateur. Les diapos masquées restent masquées. Chaque page garde ses couleurs et ses proportions sur une diapo carrée, et l'exposé passe de diapo en diapo. Le résultat s'ouvre comme une nouvelle présentation, à côté du fichier d'origine et sous le même nom en `.evo` : enregistrez-la pour la garder. Les fichiers `samples/office/quarterly-review.pptx` et `quarterly-review.odp` permettent d'essayer.
+
 ### Sélectionner et déplacer
 
 - **Cliquez** pour sélectionner, **double-cliquez** pour zoomer sur une diapo ou un widget.
