@@ -314,13 +314,24 @@ Réglez sa durée (un survol de nombreuses diapos mérite 8 à 10 secondes), et 
 **+ Widget**, dans le panneau de création, ouvre la bibliothèque : tous les widgets de la liste qui suit (PDF, vidéo, objet, caméra, script, formulaire, vote, horloge, présentation, miniature, données, QR code...) s'y trouvent, avec un aperçu, une description et une recherche. Double-cliquez sur un widget, ou utilisez **Ajouter à la diapo**. Les panneaux se redimensionnent en glissant leurs séparateurs, et le bouton en haut à droite agrandit ou réduit la fenêtre.
 
 - **Evisto** : les widgets intégrés, rangés en *Contenu*, *Médias*, *Interactif* et *Données*.
-- **Exemples** : des widgets livrés sous forme de fichiers `.evw`, à ouvrir comme point de départ :
-  - *Débit SNMP d'un port* : courbe du débit entrant et sortant d'un port de switch ou de routeur, lu en SNMP v2c ;
-  - *Occupation des disques* : une barre par disque d'un serveur, d'un NAS ou d'un switch (table `hrStorageTable`) ;
-  - *Ping de machines* : disponibilité et temps de réponse de quelques machines, testés par une connexion TCP (sans droits administrateur).
+- **Exemples** : des widgets livrés sous forme de fichiers `.evw`, à utiliser tels quels ou comme point de départ :
+  - *Quiz*, *Traceur de fonctions*, *Tirage au sort*, et *Roue et boutons*, une roue pilotée par trois formes de la diapo ;
+  - *Débit SNMP d'un port*, *Occupation des disques* et *Ping de machines*, pour les réseaux. Ils démarrent en **simulation**, pour montrer quelque chose sans réseau : décochez **Simulate** (les scripts sont en anglais), puis saisissez l'adresse, la communauté SNMP ou les machines à tester.
+- **Importés** : vos fichiers `.evw`. **Importer un fichier...** les range dans la bibliothèque, et le clic droit permet de les supprimer.
 
-  Ce sont des scripts : ils démarrent en **simulation**, pour montrer quelque chose sans réseau. Décochez **Simulate** (les scripts sont en anglais), puis saisissez l'adresse, la communauté SNMP ou les machines à tester. Ils accèdent au réseau : autorisez-les quand Evisto vous le demande.
-- **Importés** : vos fichiers `.evw`. **Importer un fichier...** les range dans la bibliothèque, **Garder la sélection** y range les widgets sélectionnés, et le clic droit permet de les supprimer.
+Un fichier de widget montre son image, son nom et sa description dans la langue de l'interface, et son auteur. **Mode d'emploi** ouvre ses explications. Avant d'ajouter un widget qui contient des scripts, dépliez **Code des scripts** : Evisto montre ce que chaque script atteint (réseau, fichiers, autres programmes) et ses lignes numérotées, comme à l'ouverture d'une présentation.
+
+Un widget ajouté depuis un fichier garde son mode d'emploi : sélectionnez-le, le bouton **Mode d'emploi** est dans ses propriétés.
+
+#### Créer son propre widget
+
+Sélectionnez les widgets qui le composent (un script, et les formes qui le pilotent par exemple), puis **Exporter comme widget...** dans la bibliothèque, ou **Édition > Exporter la sélection en fichier de widget...**. Une fenêtre demande :
+
+- son **nom**, une **description** et un **mode d'emploi** en Markdown, pour chaque langue tour à tour : choisissez la langue en haut, écrivez, puis passez à une autre. Toutes les langues écrites voyagent dans le fichier, qui se partage ensuite sans dépendre des traductions d'Evisto. Un ✓ marque les langues déjà écrites. Le commentaire en tête d'un script fournit un premier jet du mode d'emploi ;
+- son **auteur** et sa **version** ;
+- son image, prise sur la diapo telle que le widget apparaît maintenant. **Recapturer** la reprend, **Choisir une image...** en utilise une à vous.
+
+**Garder dans ma bibliothèque** l'écrit parmi vos widgets ; **Enregistrer sous...** écrit le fichier où vous voulez, pour le partager.
 
 ### Texte
 

@@ -17,6 +17,7 @@
 #include "model/presentation.h"
 #include "model/recording.h"
 #include "model/fields.h"
+#include "model/plugin_info.h"
 #include "net/vote_server.h"
 #include "remote/channel.h"
 #include "media/sound.h"
@@ -491,7 +492,29 @@ namespace ui
 		// Import of a PowerPoint or Impress file (app_import.cpp)
 		void ask_import();
 		// Widgets as plugin files, .evw (app_plugin.cpp)
-		bool export_plugin(const std::string& path = "");	// the selected widgets; asks for the file when none is given
+		// the selected widgets, with a manifest and a thumbnail (a PNG file) when given; asks for the file when none is given
+		bool export_plugin(const std::string& path = "", const model::PluginInfo* info = nullptr, const std::string& thumbnail = "");
+		struct PluginMeta { model::PluginInfo info; std::string thumbnail; };	// thumbnail: extracted PNG, empty = none
+		const PluginMeta& plugin_meta(const std::string& file);
+		void show_plugin_guide(const model::PluginInfo& info);	// in the reader, in the language of the interface
+		// window that names the selected widgets, in each language, before they are written to a file
+		void open_plugin_export();
+		void plugin_export_window();
+		void capture_plugin_thumbnail();
+		void plugin_capture_step();					// at the time of the export of the pages, before the windows of the slides
+		void choose_plugin_thumbnail();
+		struct PluginDraft
+		{
+			bool open = false;
+			model::PluginInfo info;
+			std::string language;					// of the texts being written
+			std::string thumbnail, folder;			// PNG file, in a working folder
+			int capture_until = -1;					// frame up to which the thumbnail is taken again; -1 = kept as it is
+		};
+		PluginDraft _plugin_draft;
+		std::map<std::string, PluginMeta> _plugin_meta;	// by widget file; cleared when the library is read again
+		std::string _plugin_cache;					// working folder of the extracted manifests and thumbnails
+		int _plugin_serial = 0;
 		bool import_plugin(const std::string& path = "");
 		// A page of a PDF in an image widget (app_pdf.cpp)
 		bool add_pdf(const std::string& path = "", int page = 1);
@@ -1003,6 +1026,7 @@ namespace ui
 		// Draws the controls of the scripts and of the forms of a page, for render_page(); false when it has none
 		bool page_windows(int slide, int widget, int width, int height);
 		static constexpr int page_settle = 3;		// frames
+		bool _page_tight = false;					// page_camera frames the selection alone, without margin
 		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when the graphics API cannot
 		// Its live controls are drawn by this frame: they need a few frames before to settle (charts, layout)
 		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);

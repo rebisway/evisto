@@ -11,6 +11,7 @@
 #include "imgui_internal.h"
 #include "view/text_trace.h"
 #include <algorithm>
+#include <cfloat>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -253,7 +254,20 @@ namespace ui
 		view::Camera cam;
 		cam.set_viewport(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
 		const float margin = (float)_prefs.frame_margin;
-		if (slide < 0)
+		if (_page_tight && slide >= 0)
+		{
+			// the selected widgets alone, close: the thumbnail of a widget file
+			ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
+			for (int i : selection())
+			{
+				const model::Rect& f = _presentation.slides[slide].widgets[i]->frame;
+				const ImVec2 a = _layout.widget_min(slide, f), b = _layout.widget_max(slide, f);
+				lo = ImVec2(std::min({ lo.x, a.x, b.x }), std::min({ lo.y, a.y, b.y }));
+				hi = ImVec2(std::max({ hi.x, a.x, b.x }), std::max({ hi.y, a.y, b.y }));
+			}
+			cam.set(_layout.real_view(slide, cam.fit(lo, hi, 0.02f)));
+		}
+		else if (slide < 0)
 			cam.set(cam.fit(_layout.bounds_min, _layout.bounds_max, margin));
 		else if (widget < 0)
 			cam.set(_layout.real_view(slide, cam.fit(_layout.slide_min(slide), _layout.slide_max(slide), margin)));

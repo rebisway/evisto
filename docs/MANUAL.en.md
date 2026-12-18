@@ -314,13 +314,24 @@ Set its duration (a flight over many slides deserves 8 to 10 seconds), and click
 **+ Widget**, in the creation panel, opens the library: every widget of the list below (PDF, video, object, camera, script, form, poll, clock, presentation, thumbnail, data, QR code...) is there, with a preview, a description and a search. Double-click a widget, or use **Add to slide**. Drag the separators to resize the panes, and use the button at the top right to enlarge or reduce the window.
 
 - **Evisto**: the built-in widgets, sorted into *Content*, *Media*, *Interactive* and *Data*.
-- **Examples**: widgets delivered as `.evw` files, to open as a starting point:
-  - *SNMP port traffic*: curve of the incoming and outgoing traffic of a switch or router port, read by SNMP v2c;
-  - *Disk usage*: one bar for each disk of a server, a NAS or a switch (`hrStorageTable` table);
-  - *Machine ping*: availability and answer time of a few machines, tested by a TCP connection (no administrator rights).
+- **Examples**: widgets delivered as `.evw` files, to use as they are or as a starting point:
+  - *Quiz*, *Function plotter*, *Random draw*, and *Wheel and buttons*, a wheel driven by three shapes of the slide;
+  - *SNMP port traffic*, *Disk usage* and *Machine ping*, for networks. They start in **simulation**, to show something without a network: untick **Simulate**, then type the address, the SNMP community or the machines to test.
+- **Imported**: your `.evw` files. **Import a file...** keeps them in the library, and a right-click deletes them.
 
-  They are scripts: they start in **simulation**, to show something without a network. Untick **Simulate**, then type the address, the SNMP community or the machines to test. They reach the network: allow them when Evisto asks.
-- **Imported**: your `.evw` files. **Import a file...** keeps them in the library, **Keep the selection** keeps the selected widgets there, and a right-click deletes them.
+A widget file shows its picture, its name and its description in the language of the interface, and its author. **Guide** opens its instructions. Before you add a widget that holds scripts, unfold **Code of the scripts**: Evisto shows what each script reaches (network, files, other programs) and its numbered lines, as when a presentation opens.
+
+A widget added from a file keeps its guide: select it, and the **Guide** button is in its properties.
+
+#### Make your own widget
+
+Select the widgets that make it (a script, and the shapes that drive it, for instance), then **Export as a widget...** in the library, or **Edit > Export the selection as a widget file...**. A window asks for:
+
+- its **name**, a **description** and a **guide** in Markdown, for each language in turn: choose the language at the top, write, then choose another. Every language written travels in the file, which can then be shared with no help from Evisto's translations. A ✓ marks the languages already written. The comment at the top of a script gives a first draft of the guide;
+- its **author** and its **version**;
+- its picture, taken from the slide as the widget looks now. **Capture again** takes it once more, **Choose a picture...** uses one of yours.
+
+**Keep in my library** writes it among your widgets; **Save as...** writes the file where you want, to share it.
 
 ### Text
 

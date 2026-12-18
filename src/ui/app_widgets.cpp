@@ -14,6 +14,7 @@
 #include "imgui_widgets.h"
 #include <algorithm>
 #include <filesystem>
+#include <sstream>
 
 namespace ui
 {
@@ -90,23 +91,11 @@ namespace ui
 			return std::string(s.begin(), s.end());
 		}
 
-		// Name and description of a delivered widget file: the language keys WDG_FILE_<NAME> and WDG_FILE_<NAME>_TIP, else the file name
-		std::string file_key(const std::string& path)
+		std::string stem_of(const std::string& path)
 		{
-			std::string key = "WDG_FILE_";
-			for (char c : to_utf8(fs::path(std::u8string(path.begin(), path.end())).stem()))
-				key += c == '-' ? '_' : (char)std::toupper((unsigned char)c);
-			return key;
+			return to_utf8(fs::path(std::u8string(path.begin(), path.end())).stem());
 		}
 
-		std::string file_label(const std::string& path, bool delivered)
-		{
-			const std::string stem = to_utf8(fs::path(std::u8string(path.begin(), path.end())).stem());
-			if (!delivered)
-				return stem;
-			const std::string label = i18n::tr(file_key(path));
-			return label == file_key(path) ? stem : label;
-		}
 
 		fs::path from_utf8(const std::string& path)
 		{
@@ -340,6 +329,7 @@ namespace ui
 	{
 		_own_widgets.clear();
 		_delivered_widgets.clear();
+		_plugin_meta.clear();
 		std::error_code error;
 		// the ones delivered, in templates/widgets beside the program
 		const std::string exe = platform::executable_folder();
@@ -490,15 +480,7 @@ namespace ui
 		ImGui::SetItemTooltip("%s", TR("WDG_IMPORT_TIP"));
 		ImGui::BeginDisabled(selection().empty());
 		if (ImGui::Button(TR("WDG_SAVE_SELECTION"), ImVec2(-FLT_MIN, 0.0f)))
-		{
-			// written in the library under a free name
-			std::error_code ignored;
-			fs::create_directories(from_utf8(own_widgets_root()), ignored);
-			fs::path target;
-			for (int n = 1; fs::exists(target = from_utf8(platform::combine(own_widgets_root(), "widget-" + std::to_string(n) + ".evw"))); n++) {}
-			if (export_plugin(to_utf8(target)))
-				load_own_widgets(), _widgets_origin = 2;
-		}
+			open_plugin_export();
 		ImGui::EndDisabled();
 		ImGui::SetItemTooltip("%s", TR("WDG_SAVE_SELECTION_TIP"));
 		ImGui::EndChild();
@@ -535,16 +517,33 @@ namespace ui
 				continue;
 			for (const std::string& file : example ? _delivered_widgets : _own_widgets)
 			{
-				const std::string name = file_label(file, example);
-				if (!filter.empty() && lower(name).find(filter) == std::string::npos)
+				// the name and the description of the manifest, in the language of the interface; the thumbnail before the name
+				const PluginMeta& meta = plugin_meta(file);
+				const std::string language = i18n::current();
+				std::string name = model::PluginInfo::pick(meta.info.name, language);
+				if (name.empty())
+					name = stem_of(file);
+				if (!filter.empty() && lower(name).find(filter) == std::string::npos && lower(model::PluginInfo::pick(meta.info.description, language)).find(filter) == std::string::npos)
 					continue;
 				const std::string key = "f" + file;
-				if (ImGui::Selectable((name + "##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, em * 1.4f)))
+				const float row = em * 2.4f;
+				const ImVec2 at = ImGui::GetCursorScreenPos();
+				if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
 				{
 					_widgets_pick = key;
 					if (ImGui::IsMouseDoubleClicked(0) && !locked)
 						import_plugin(file), _show_widgets = false;
 				}
+				ImDrawList* dl = ImGui::GetWindowDrawList();
+				const view::Texture& tex = meta.thumbnail.empty() ? view::Texture() : _textures.get(meta.thumbnail);
+				if (tex.valid())
+				{
+					const float k = std::min(row / tex.width, row / tex.height);
+					dl->AddImage(tex.ref(), at, ImVec2(at.x + tex.width * k, at.y + tex.height * k));
+				}
+				else
+					dl->AddRect(at, ImVec2(at.x + row, at.y + row), ImGui::GetColorU32(ImGuiCol_Border));
+				dl->AddText(ImVec2(at.x + row + em * 0.5f, at.y + (row - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
 				if (!example && ImGui::BeginPopupContextItem("##wdg_menu"))
 				{
 					if (ImGui::MenuItem(TR("BTN_DELETE")))
@@ -583,8 +582,17 @@ namespace ui
 			const float side = std::clamp(std::min(room.x, room.y - em * 8.0f), em * 8.0f, em * 40.0f);
 			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (room.x - side) * 0.5f));
 			const ImVec2 at = ImGui::GetCursorScreenPos();
-			draw_model(_widgets_model.get(), at, ImVec2(at.x + side, at.y + side));
-			if (!_widgets_model)
+			// the thumbnail of a widget file shows its scripts running, which the picture drawn here cannot
+			const view::Texture& thumb = file.empty() || plugin_meta(file).thumbnail.empty() ? view::Texture() : _textures.get(plugin_meta(file).thumbnail);
+			if (thumb.valid())
+			{
+				const float k = std::min(side / thumb.width, side / thumb.height), tw = thumb.width * k, th = thumb.height * k;
+				const ImVec2 o(at.x + (side - tw) * 0.5f, at.y + (side - th) * 0.5f);
+				ImGui::GetWindowDrawList()->AddImage(thumb.ref(), o, ImVec2(o.x + tw, o.y + th));
+			}
+			else
+				draw_model(_widgets_model.get(), at, ImVec2(at.x + side, at.y + side));
+			if (!_widgets_model && !thumb.valid())
 			{
 				const char* none = TR("WDG_NO_PICTURE");
 				const ImVec2 t = ImGui::CalcTextSize(none, nullptr, false, side * 0.8f);
@@ -605,16 +613,45 @@ namespace ui
 			else
 			{
 				const bool example = std::find(_delivered_widgets.begin(), _delivered_widgets.end(), file) != _delivered_widgets.end();
-				ImGui::TextUnformatted(file_label(file, example).c_str());
+				const PluginMeta& meta = plugin_meta(file);
+				const std::string language = i18n::current();
+				const std::string name = model::PluginInfo::pick(meta.info.name, language);
+				ImGui::TextUnformatted((name.empty() ? stem_of(file) : name).c_str());
 				ImGui::SameLine();
 				ImGui::TextDisabled("- %s", TR(example ? "WDG_CAT_EXAMPLES" : "WDG_IMPORTED"));
-				if (example && i18n::tr(file_key(file) + "_TIP") != file_key(file) + "_TIP")
-					ImGui::TextWrapped("%s", TR((file_key(file) + "_TIP").c_str()));
+				if (!meta.info.author.empty() || !meta.info.version.empty())
+					ImGui::TextDisabled("%s", i18n::fmt(TR("WDG_BY"), meta.info.author.empty() ? "-" : meta.info.author.c_str(), meta.info.version.empty() ? "-" : meta.info.version.c_str()).c_str());
+				const std::string description = model::PluginInfo::pick(meta.info.description, language);
+				if (!description.empty())
+					ImGui::TextWrapped("%s", description.c_str());
+				if (!model::PluginInfo::pick(meta.info.guide, language).empty() && ImGui::SmallButton(TR("WDG_GUIDE")))
+					show_plugin_guide(meta.info);
 				ImGui::TextUnformatted(i18n::fmt(TR("WDG_CONTAINS"), (int)_widgets_preview.items.size()).c_str());
 				for (const std::string& item : _widgets_preview.items)
 					ImGui::BulletText("%s", item.c_str());
 				if (_widgets_preview.script)
+				{
 					ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WDG_SCRIPT_WARNING"));
+					// the review, as for the scripts of a presentation: what the analysis finds, then the numbered code
+					if (_widgets_model && ImGui::CollapsingHeader(TR("WDG_CODE")))
+						for (const auto& widget : _widgets_model->look.slides[0].widgets)
+						{
+							if (widget->type() != model::WidgetType::Script)
+								continue;
+							const std::string& code = static_cast<const model::ScriptWidget&>(*widget).code;
+							ImGui::PushID(widget.get());
+							findings_list(script_findings(code));
+							ImGui::BeginChild("##wdg_code", ImVec2(0.0f, em * 14.0f), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
+							ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
+							std::istringstream lines(code);
+							std::string line;
+							for (int n = 1; std::getline(lines, line); n++)
+								ImGui::Text("%3d  %s", n, line.c_str());
+							ImGui::PopFont();
+							ImGui::EndChild();
+							ImGui::PopID();
+						}
+				}
 			}
 			ImGui::Spacing();
 			ImGui::BeginDisabled(locked || (!delivered && _widgets_preview.items.empty()));

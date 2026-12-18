@@ -144,6 +144,8 @@ namespace model
 					widget->link = (LinkKind)k;
 			widget->target = value.str("target");
 			widget->tooltip = value.str("tooltip");
+			if (value.get("plugin").type == json::Value::Object)
+				widget->plugin = value.get("plugin");
 			widget->focusable = value.flag("focus", true);
 			widget->visible_if = value.str("visible_if");
 			widget->appear = appear_from_name(value.str("appear"), Appear::None);
@@ -206,6 +208,8 @@ namespace model
 		}
 		if (!tooltip.empty())
 			value.set("tooltip", tooltip);
+		if (plugin.type == json::Value::Object)
+			value.set("plugin", plugin);
 		if (!focusable)
 			value.set("focus", false);
 		if (!visible_if.empty())

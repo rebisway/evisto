@@ -63,7 +63,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 
 Every widget has `type` and `frame` (`{ "x", "y", "w", "h" }`, in slide units), and may have:
 
-`angle`; `transition`; `highlight` (the `highlight_*` members without the prefix); `link` (`url`, `file`, `command`, `presentation`, `action`) with its `target`; `tooltip`; `focus` (`false`: not a step of the talk); `visible` (`false`: hidden), `visible_if` (condition on the values of the scripts); `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) with `appear_duration`; `locked`; `id` (name of the widget for connectors); `group` (widgets that move together).
+`angle`; `transition`; `highlight` (the `highlight_*` members without the prefix); `link` (`url`, `file`, `command`, `presentation`, `action`) with its `target`; `tooltip`; `focus` (`false`: not a step of the talk); `visible` (`false`: hidden), `visible_if` (condition on the values of the scripts); `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) with `appear_duration`; `locked`; `id` (name of the widget for connectors); `group` (widgets that move together); `plugin` (the `manifest.json` of the widget file it came from, which keeps its guide at hand).
 
 | `type` | Members |
 |---|---|
@@ -105,4 +105,11 @@ Every widget has `type` and `frame` (`{ "x", "y", "w", "h" }`, in slide units), 
 
 ## A widget file (.evw)
 
-A zip archive that holds `widgets.json` (`{ "format": 1, "widgets": [ ...widgets as above... ] }`) and an `assets/` folder with the files they use. It is made by **Edit > Export the selection as a widget file...** and read by **Edit > Import a widget file...**.
+A zip archive that holds:
+
+- `widgets.json`: `{ "format": 1, "widgets": [ ...widgets as above... ] }`;
+- `manifest.json` (optional): `name`, `description` and `guide` (Markdown), each an object of texts by language code (`{ "en-us": "...", "fr-fr": "..." }`), then `author` and `version`. The file carries its own translations: Evisto shows the language of the interface, else another variant of it, else English, else the first one;
+- `thumbnail.png` (optional): the picture of the library;
+- `assets/`: the files the widgets use.
+
+It is made by **Edit > Export the selection as a widget file...** and read by **Edit > Import a widget file...**.

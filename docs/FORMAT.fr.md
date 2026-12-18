@@ -63,7 +63,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 
 Tout widget a `type` et `frame` (`{ "x", "y", "w", "h" }`, en unités de diapo), et peut avoir :
 
-`angle` ; `transition` ; `highlight` (les membres `highlight_*` sans le préfixe) ; `link` (`url`, `file`, `command`, `presentation`, `action`) avec sa `target` ; `tooltip` ; `focus` (`false` : n'est pas une étape de l'exposé) ; `visible` (`false` : caché), `visible_if` (condition sur les valeurs des scripts) ; `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) avec `appear_duration` ; `locked` ; `id` (nom du widget pour les connecteurs) ; `group` (widgets qui se déplacent ensemble).
+`angle` ; `transition` ; `highlight` (les membres `highlight_*` sans le préfixe) ; `link` (`url`, `file`, `command`, `presentation`, `action`) avec sa `target` ; `tooltip` ; `focus` (`false` : n'est pas une étape de l'exposé) ; `visible` (`false` : caché), `visible_if` (condition sur les valeurs des scripts) ; `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) avec `appear_duration` ; `locked` ; `id` (nom du widget pour les connecteurs) ; `group` (widgets qui se déplacent ensemble) ; `plugin` (le `manifest.json` du fichier de widget d'où il vient, qui garde son mode d'emploi à portée de main).
 
 | `type` | Membres |
 |---|---|
@@ -105,4 +105,11 @@ Tout widget a `type` et `frame` (`{ "x", "y", "w", "h" }`, en unités de diapo),
 
 ## Un fichier de widget (.evw)
 
-Une archive zip qui contient `widgets.json` (`{ "format": 1, "widgets": [ ...widgets comme ci-dessus... ] }`) et un dossier `assets/` avec les fichiers qu'ils utilisent. **Édition > Exporter la sélection en fichier de widget...** le fabrique, **Édition > Importer un fichier de widget...** le relit.
+Une archive zip qui contient :
+
+- `widgets.json` : `{ "format": 1, "widgets": [ ...widgets comme ci-dessus... ] }` ;
+- `manifest.json` (facultatif) : `name`, `description` et `guide` (Markdown), chacun un objet de textes par code de langue (`{ "en-us": "...", "fr-fr": "..." }`), puis `author` et `version`. Le fichier emporte ses propres traductions : Evisto montre la langue de l'interface, sinon une autre variante de cette langue, sinon l'anglais, sinon la première ;
+- `thumbnail.png` (facultatif) : l'image de la bibliothèque ;
+- `assets/` : les fichiers qu'utilisent les widgets.
+
+**Édition > Exporter la sélection en fichier de widget...** le fabrique, **Édition > Importer un fichier de widget...** le relit.

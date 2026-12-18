@@ -132,6 +132,7 @@ namespace ui
 		shortcuts();
 		version_tick();
 		export_step();
+		plugin_capture_step();
 		media_frame();
 		camera_frame();
 		update_fields();
@@ -202,6 +203,7 @@ namespace ui
 		comments_window();
 		objects_window();
 		widgets_window();
+		plugin_export_window();
 		if (_editing && !_was_editing && !_back_from_talk)
 			_show_widget = true;
 		_back_from_talk = false;
@@ -448,7 +450,7 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_SELECT_ALL"), "Ctrl+A", false, selection))
 				select_all();
 			if (ImGui::MenuItem(TR("MENU_PLUGIN_EXPORT"), nullptr, false, _editing && !this->selection().empty()))
-				export_plugin();
+				open_plugin_export();
 			if (ImGui::MenuItem(TR("MENU_UPDATE_THUMBNAILS"), nullptr, false, _editing))
 			{
 				const int count = update_thumbnails();
@@ -1746,6 +1748,10 @@ namespace ui
 		}
 		else if (name == "widgetfile" && args.size() > 2)		// export FILE | import FILE
 			std::printf("widget file: %d\n", (int)(args[1] == "export" ? export_plugin(args[2]) : import_plugin(args[2])));
+		else if (name == "widgetexport")						// opens the window of the export for the selection
+			open_plugin_export();
+		else if (name == "widgetsave" && !arg.empty())			// FILE: writes the selection with the texts and the picture of that window
+			std::printf("widget file: %d\n", (int)export_plugin(arg, &_plugin_draft.info, _plugin_draft.thumbnail)), _plugin_draft.open = false;
 		else if (name == "importdoc" && !arg.empty())			// a PowerPoint or Impress file
 			import_office(arg);
 		else if (name == "thumbnail" && !arg.empty())			// FILE: adds the thumbnail of a presentation
@@ -1980,8 +1986,14 @@ namespace ui
 				touch();
 			}
 		}
-		else if (name == "widgets")
+		else if (name == "widgets")								// [FILE]: shows the library, with that widget file picked
+		{
 			_show_widgets = arg.empty() ? !_show_widgets : true;
+			if (args.size() > 1 && platform::exists(args[1]))
+				_widgets_pick = "f" + args[1], _widgets_origin = 1, _widgets_category = 4;	// among the examples
+			if (args.size() > 2 && args[2] == "guide")
+				show_plugin_guide(plugin_meta(args[1]).info);
+		}
 		else if (name == "objects")
 		{
 			if (arg.empty())

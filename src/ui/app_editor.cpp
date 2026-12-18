@@ -824,6 +824,20 @@ namespace ui
 			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
 				touch();
 			ImGui::EndDisabled();
+			// a widget from a widget file: its name, and its guide when it has one
+			if (widget->plugin.type == json::Value::Object)
+			{
+				const model::PluginInfo info = model::PluginInfo::from_json(widget->plugin);
+				label_row("PROP_PLUGIN");
+				const std::string name = model::PluginInfo::pick(info.name, i18n::current());
+				ImGui::TextUnformatted(name.empty() ? "-" : name.c_str());
+				if (!model::PluginInfo::pick(info.guide, i18n::current()).empty())
+				{
+					ImGui::SameLine();
+					if (ImGui::SmallButton(TR("WDG_GUIDE")))
+						show_plugin_guide(info);
+				}
+			}
 
 			bool split = false;
 			switch (widget->type())

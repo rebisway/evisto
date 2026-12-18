@@ -130,6 +130,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\import\odp.cpp" />
     <ClCompile Include="src\model\fields.cpp" />
     <ClCompile Include="src\model\theme.cpp" />
+    <ClCompile Include="src\model\plugin_info.cpp" />
     <ClCompile Include="src\script\pyui_play.cpp" />
     <ClCompile Include="src\ui\app_history.cpp" />
     <ClCompile Include="src\script\pyhost.cpp" />
@@ -237,6 +238,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\model\widget.h" />
     <ClInclude Include="src\model\fields.h" />
     <ClInclude Include="src\model\theme.h" />
+    <ClInclude Include="src\model\plugin_info.h" />
     <ClInclude Include="src\net\vote_server.h" />
     <ClInclude Include="src\ui\window_zoom.h" />
     <ClInclude Include="src\media\sound.h" />

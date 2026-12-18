@@ -100,6 +100,7 @@ namespace model
 		int id = 0;									// names the widget in its slide once a connector is attached to it; 0 = none
 		int group = 0;								// widgets of a slide with the same number are selected and moved together; 0 = none
 		std::string tooltip;						// shown when the mouse rests on the widget; empty = none
+		json::Value plugin;							// name and guide of the widget file it came from (PluginInfo); null = none
 		// false: not a step of the talk (a title, a decoration): the arrows skip it and a click on it frames its slide
 		bool focusable = true;
 		bool visible = true;						// false: neither drawn nor reached during the talk
