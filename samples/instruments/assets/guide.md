@@ -56,7 +56,7 @@ The instruments read them by these names, in their **Channel**. A value `True` o
 
 **Try.** Click the switch: the *Pump* LED lights up. Hold the horn button down: its LED stays lit while you hold it. Turn the knob, move the slider, pick a mode on the selector.
 
-**How it is made.** Not a line of code. Each control is a **Control** widget (**+ Widget > Control**) that writes its value in its **Channel**: `pump`, `horn`, `power`, `flow`, `mode`. The instrument beside it reads the same name. The text under the selector shows the values with `{{mode}}` and `{{flow:.1f}}`.
+**How it is made.** Not a line of code. Each control is a **Control** widget (**+ Widget > Control**) that writes its value in its **Channel**: `pump`, `horn`, `power`, `flow`, `mode`. The instrument beside it reads the same name. In the creation mode, wires show these connections: drag from the point on the right of a control to an instrument to connect them. The text under the selector shows the values with `{{mode}}` and `{{flow:.1f}}`.
 
 - A switch writes 0 or 1 at each click; a push button writes 1 while it is held, or at each click when **Stays pressed** is ticked.
 - The knob and the slider write a number between their **Minimum** and **Maximum**, by their **Step**.

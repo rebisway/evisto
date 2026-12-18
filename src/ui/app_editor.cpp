@@ -1563,6 +1563,8 @@ namespace ui
 			return tool_input();
 		if (comments_input())
 			return true;
+		if (wires_input())
+			return true;
 
 		auto set_cursor = [](int edges) {
 			if (edges == Move)
@@ -1850,6 +1852,7 @@ namespace ui
 		draw_guides(dl);
 		draw_join_tool(dl);
 		draw_targets(dl);
+		draw_wires(dl);
 		const view::Camera cam = slide_camera(_slide);
 		model::Widget* widget = selected_widget();
 		// the slide: an outline just outside its edge, fainter when the selection is one of its widgets

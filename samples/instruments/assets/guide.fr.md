@@ -56,7 +56,7 @@ Les instruments les lisent sous ces noms, dans leur **Canal**. Une valeur `True`
 
 **À essayer.** Cliquez sur l'interrupteur : la LED *Pump* s'allume. Gardez le bouton du klaxon enfoncé : sa LED reste allumée tant que vous appuyez. Tournez le bouton rotatif, déplacez le curseur, choisissez un mode sur le sélecteur.
 
-**Comment c'est fait.** Pas une ligne de code. Chaque commande est un widget **Commande** (**+ Widget > Commande**) qui écrit sa valeur dans son **Canal** : `pump`, `horn`, `power`, `flow`, `mode`. L'instrument à côté lit le même nom. Le texte sous le sélecteur montre les valeurs avec `{{mode}}` et `{{flow:.1f}}`.
+**Comment c'est fait.** Pas une ligne de code. Chaque commande est un widget **Commande** (**+ Widget > Commande**) qui écrit sa valeur dans son **Canal** : `pump`, `horn`, `power`, `flow`, `mode`. L'instrument à côté lit le même nom. En mode création, des fils montrent ces liaisons : tirez depuis le point à droite d'une commande jusqu'à un instrument pour les relier. Le texte sous le sélecteur montre les valeurs avec `{{mode}}` et `{{flow:.1f}}`.
 
 - Un interrupteur écrit 0 ou 1 à chaque clic ; un bouton poussoir écrit 1 tant qu'on le tient, ou à chaque clic quand **Reste enfoncé** est coché.
 - Le bouton rotatif et le curseur écrivent un nombre entre leur **Minimum** et leur **Maximum**, par leur **Pas**.

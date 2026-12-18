@@ -461,6 +461,18 @@ L'exemple *Instruments* montre les sept types, puis les mêmes instruments pilot
 
 La dernière diapo de l'exemple *Instruments* est un pupitre construit ainsi.
 
+### Fils
+
+En mode création, les commandes et les instruments de la diapo montrent leurs liaisons : un point sur le bord droit de chaque commande (sa sortie), un point sur le bord gauche de chaque instrument (son entrée), et un fil entre une commande et chaque instrument qui lit son canal.
+
+![Des fils entre commandes et instruments](images/wires.png)
+
+- **Brancher** : tirez depuis la sortie d'une commande jusqu'à un instrument, sur son entrée ou n'importe où dessus. L'instrument prend le canal de la commande ; une commande sans canal en reçoit un.
+- **Débrancher** : tirez depuis l'entrée d'un instrument et lâchez ailleurs. Lâchez sur un autre instrument pour déplacer le fil.
+- Le nom du canal est écrit à côté de chaque sortie, et à côté d'une entrée qui lit une valeur d'un script ou d'un formulaire.
+
+Un fil n'est qu'une image des canaux : donner le même nom à la main dans les propriétés relie les widgets tout autant.
+
 ## 7. Formes et dessins
 
 ![Styles de trait, et textes dans des formes reliées par des flèches](images/shapes.png)

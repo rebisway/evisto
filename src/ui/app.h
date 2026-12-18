@@ -215,6 +215,12 @@ namespace ui
 		bool channel_rows(std::string& channel, bool writes);
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const;
+		// wires between controls and instruments (app_wires)
+		ImVec2 port_position(int widget, bool output) const;
+		int port_at(ImVec2 screen, bool output) const;
+		bool wires_shown() const;
+		bool wires_input();
+		void draw_wires(ImDrawList* dl);
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
 		// libraries of drawn objects (app_objects)
@@ -474,6 +480,7 @@ namespace ui
 		bool select_join(const ImVec2& screen);			// click on the line of a link: shows its properties
 		void draw_join_tool(ImDrawList* dl) const;
 		int _join_from = -1;
+		int _wire_from = -1;						// control whose wire follows the mouse (app_wires)
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
 		bool connector_input();							// the tool: a press starts a connector
 		void drag_end();

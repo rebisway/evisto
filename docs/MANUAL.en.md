@@ -461,6 +461,18 @@ The example *Instruments* shows the seven kinds, then the same instruments drive
 
 The last slide of the example *Instruments* is a control panel built this way.
 
+### Wires
+
+In the creation mode, the controls and the instruments of the slide show their connections: a point on the right edge of each control (its output), a point on the left edge of each instrument (its input), and a wire between a control and every instrument that reads its channel.
+
+![Wires between controls and instruments](images/wires.png)
+
+- **Connect**: drag from the output of a control onto an instrument, its input or anywhere on it. The instrument takes the channel of the control; a control without a channel gets one.
+- **Disconnect**: drag from the input of an instrument and let go elsewhere. Let go on another instrument to move the wire.
+- The name of the channel is written beside each output, and beside an input that reads a value of a script or of a form.
+
+A wire is only a picture of the channels: giving the same name by hand in the properties connects the widgets just the same.
+
 ## 7. Shapes and drawings
 
 ![Line styles, and text inside shapes joined by arrows](images/shapes.png)
