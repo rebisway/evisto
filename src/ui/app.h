@@ -335,6 +335,8 @@ namespace ui
 		std::string _widgets_model_key, _widgets_work;
 		void clear_widgets_picture();
 		void sample_widgets_picture(int id);
+		std::unique_ptr<SlideModel> widgets_picture(int id);
+		std::map<int, std::unique_ptr<SlideModel>> _widgets_icons;	// the small pictures of the list, by entry
 		void load_library();
 		void adopt(SlideModel& m) const;
 		void add_from_model(const SlideModel& m);
@@ -344,7 +346,8 @@ namespace ui
 		void library_window();
 		void choose_model();
 		void name_model();
-		void draw_model(const SlideModel* m, const ImVec2& a, const ImVec2& b);
+		// tight: framed on its widgets rather than on the whole slide, for the small pictures of a list
+		void draw_model(const SlideModel* m, const ImVec2& a, const ImVec2& b, bool tight = false);
 		void library_command(const std::vector<std::string>& args);
 		void delete_slide();
 		void move_slide(int from, int to);

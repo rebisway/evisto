@@ -315,7 +315,7 @@ Réglez sa durée (un survol de nombreuses diapos mérite 8 à 10 secondes), et 
 
 **+ Widget**, dans le panneau de création, ouvre la bibliothèque : tous les widgets de la liste qui suit (PDF, vidéo, objet, caméra, script, formulaire, vote, horloge, présentation, miniature, données, QR code...) s'y trouvent, avec un aperçu, une description et une recherche. Double-cliquez sur un widget, ou utilisez **Ajouter à la diapo**. Les panneaux se redimensionnent en glissant leurs séparateurs, et le bouton en haut à droite agrandit ou réduit la fenêtre.
 
-- **Evisto** : les widgets intégrés, rangés en *Contenu*, *Médias*, *Interactif* et *Données*.
+- **Evisto** : les widgets intégrés, rangés en *Contenu*, *Médias*, *Interactif* et *Données*, puis par type pour bâtir un tableau de bord ou une simulation pièce par pièce : *Instruments* (chaque type à part : cadran, afficheur, thermomètre...), *Commandes* (interrupteur, bouton poussoir, curseur, bouton rotatif, sélecteur), *Simulation* (chaque bloc de calcul, roues dentées) et *Entrées / sorties* (connexions à de vrais appareils). Chacun montre sa petite image dans la liste.
 - **Exemples** : des widgets livrés sous forme de fichiers `.evw`, à utiliser tels quels ou comme point de départ :
   - *Quiz*, *Traceur de fonctions*, *Tirage au sort*, et *Roue et boutons*, une roue pilotée par trois formes de la diapo ;
   - *Débit SNMP d'un port*, *Occupation des disques* et *Ping de machines*, pour les réseaux. Ils démarrent en **simulation**, pour montrer quelque chose sans réseau : décochez **Simulate** (les scripts sont en anglais), puis saisissez l'adresse, la communauté SNMP ou les machines à tester.
@@ -401,7 +401,7 @@ Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolad
 
 ### Instruments
 
-**+ Instrument** (dans la bibliothèque, *Données*) pose un instrument de mesure dessiné par Evisto, net à tous les zooms. Choisissez son **Type** :
+**+ Instrument** (dans la bibliothèque, *Instruments*) pose un instrument de mesure dessiné par Evisto, net à tous les zooms. Choisissez son **Type** :
 
 | Type | Montre |
 |---|---|
@@ -443,7 +443,7 @@ L'exemple *Instruments* montre les sept types, puis les mêmes instruments pilot
 
 ### Commandes
 
-**+ Commande** (dans la bibliothèque, *Interactif*) pose une commande que vous ou le public manipulez à la souris pendant l'exposé. Chacune écrit sa valeur dans un **canal**, le nom donné dans sa propriété **Canal** ; tout instrument, texte ou script qui utilise ce nom la suit.
+**+ Commande** (dans la bibliothèque, *Commandes*) pose une commande que vous ou le public manipulez à la souris pendant l'exposé. Chacune écrit sa valeur dans un **canal**, le nom donné dans sa propriété **Canal** ; tout instrument, texte ou script qui utilise ce nom la suit.
 
 | Type | Écrit |
 |---|---|
@@ -476,7 +476,7 @@ Un fil n'est qu'une image des canaux : donner le même nom à la main dans les p
 
 ### Blocs de calcul
 
-**+ Bloc** (dans la bibliothèque, *Interactif*) pose un bloc qui lit des canaux et en écrit un, à chaque image, sans code. Ses entrées sont sur son bord gauche, sa sortie sur son bord droit : reliez-les par des fils comme les commandes et les instruments. Une entrée sans canal utilise la valeur écrite à côté.
+**+ Bloc** (dans la bibliothèque, *Simulation*) pose un bloc qui lit des canaux et en écrit un, à chaque image, sans code. Ses entrées sont sur son bord gauche, sa sortie sur son bord droit : reliez-les par des fils comme les commandes et les instruments. Une entrée sans canal utilise la valeur écrite à côté.
 
 | Type | Entrées | Écrit |
 |---|---|---|
@@ -500,7 +500,7 @@ L'exemple *Instruments* montre une cuve régulée par un PID, faite uniquement d
 
 ### Roues dentées
 
-**+ Roue dentée** (dans la bibliothèque, *Contenu*) pose une roue à denture droite en vraie développante de cercle, dessinée par Evisto : son cadre est son cercle de tête.
+**+ Roue dentée** (dans la bibliothèque, *Simulation*) pose une roue à denture droite en vraie développante de cercle, dessinée par Evisto : son cadre est son cercle de tête.
 
 - **Dents**, **Angle de pression** (20° est la norme), **Creux**, et deux modifieurs des diamètres primitif et extérieur (un déport de denture) façonnent ses dents. **Rayons** ouvre des fenêtres d'allègement (0 pour un disque plein), **Alésage** règle le trou de l'axe.
 - **Engrène avec** : *aucune*, et elle tourne seule à sa **Vitesse**, en tours par minute (négative : dans l'autre sens), ou à la vitesse lue dans un **Canal**, un bouton rotatif par exemple. Ou la sortie d'une autre roue : elle tourne alors en sens inverse, au rapport des dents, ses dents entre celles de l'autre, où qu'elle soit placée autour.
@@ -513,7 +513,7 @@ La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côt
 
 ### Connexions : MQTT
 
-**+ Connexion** (dans la bibliothèque, *Données*) relie les canaux de la présentation au monde extérieur, sans code, par **MQTT** : les messages de la domotique et de nombreux automatismes (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). De vrais capteurs pilotent alors les instruments, et les commandes pilotent de vrais appareils.
+**+ Connexion** (dans la bibliothèque, *Entrées / sorties*) relie les canaux de la présentation au monde extérieur, sans code, par **MQTT** : les messages de la domotique et de nombreux automatismes (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). De vrais capteurs pilotent alors les instruments, et les commandes pilotent de vrais appareils.
 
 - **Broker** et **Port** : l'adresse du broker MQTT sur le réseau (`1883` le plus souvent). **Utilisateur** et **Mot de passe**, quand le broker les demande, sont gardés sur cet ordinateur pour ce broker, jamais dans la présentation.
 - Chaque ligne de **sujet** a un **sens** :

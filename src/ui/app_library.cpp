@@ -377,7 +377,7 @@ namespace ui
 	}
 
 	// Picture of a model; null = a slide with nothing on it
-	void App::draw_model(const SlideModel* m, const ImVec2& a, const ImVec2& b)
+	void App::draw_model(const SlideModel* m, const ImVec2& a, const ImVec2& b, bool tight)
 	{
 		model::Presentation blank;
 		view::Layout blank_layout;
@@ -393,7 +393,30 @@ namespace ui
 		const view::Layout& layout = m ? m->layout : blank_layout;
 		view::Camera cam;
 		cam.set_viewport(a, ImVec2(b.x - a.x, b.y - a.y));
-		cam.set(layout.real_view(0, cam.fit(layout.slide_min(0), layout.slide_max(0), 0.03f)));
+		ImVec2 lo = layout.slide_min(0), hi = layout.slide_max(0);
+		if (tight && m && !p.slides[0].widgets.empty())
+		{
+			const ImVec2 o = lo;
+			lo = ImVec2(FLT_MAX, FLT_MAX), hi = ImVec2(-FLT_MAX, -FLT_MAX);
+			for (const auto& widget : p.slides[0].widgets)
+			{
+				const model::Rect& f = widget->frame;
+				lo = ImVec2(std::min(lo.x, o.x + f.x), std::min(lo.y, o.y + f.y));
+				hi = ImVec2(std::max(hi.x, o.x + f.x + f.w), std::max(hi.y, o.y + f.y + f.h));
+			}
+		}
+		cam.set(layout.real_view(0, cam.fit(lo, hi, tight ? 0.08f : 0.03f)));
+		// the values of its own controls and instruments fill its texts, as on a slide
+		model::Fields values;
+		for (const auto& widget : p.slides[0].widgets)
+			if (widget->type() == model::WidgetType::Control)
+			{
+				const auto& c = static_cast<const model::ControlWidget&>(*widget);
+				if (!c.channel.empty())
+					values.set_live(c.channel, c.value);
+			}
+		auto fill = std::move(_renderer.fill_text);
+		_renderer.fill_text = [&values](const std::string& text, std::string& out) { return values.fill(text, out); };
 		const uint32_t behind = _prefs.background;
 		ImDrawList* dl = ImGui::GetWindowDrawList();
 		dl->PushClipRect(a, b, true);
@@ -414,6 +437,7 @@ namespace ui
 				sketch_form(dl, static_cast<const model::FormWidget&>(*widget), cam.to_screen(ImVec2(o.x + f.x, o.y + f.y)), cam.to_screen(ImVec2(o.x + f.x + f.w, o.y + f.y + f.h)), cam.scale());
 			}
 		_renderer.media_view = std::move(media), _renderer.camera_view = std::move(camera);
+		_renderer.fill_text = std::move(fill);
 		dl->PopClipRect();
 	}
 

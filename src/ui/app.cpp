@@ -1996,11 +1996,17 @@ namespace ui
 				touch();
 			}
 		}
-		else if (name == "widgets")								// [FILE]: shows the library, with that widget file picked
+		else if (name == "widgets")								// [FILE | CATEGORY [ID]]: shows the library, with that widget file or that category picked
 		{
 			_show_widgets = arg.empty() ? !_show_widgets : true;
 			if (args.size() > 1 && platform::exists(args[1]))
-				_widgets_pick = "f" + args[1], _widgets_origin = 1, _widgets_category = 4;	// among the examples
+				_widgets_pick = "f" + args[1], _widgets_origin = 1, _widgets_category = 8;	// among the examples
+			else if (args.size() > 1 && std::isdigit((unsigned char)args[1][0]))
+			{
+				_widgets_origin = 1, _widgets_category = std::atoi(args[1].c_str());
+				if (args.size() > 2)
+					_widgets_pick = "b" + args[2];
+			}
 			if (args.size() > 2 && args[2] == "guide")
 				show_plugin_guide(plugin_meta(args[1]).info);
 		}

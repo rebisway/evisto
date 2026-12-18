@@ -34,7 +34,7 @@ namespace ui
 	static constexpr const char* manifest_file = "manifest.json";
 	static constexpr const char* thumbnail_file = "thumbnail.png";
 	static constexpr const char* plugin_extension = ".evw";
-	static constexpr int thumbnail_side = 256;
+	static constexpr int thumbnail_side = 768;		// sharp in the large picture of the library
 
 	static bool has_extension(const std::string& path)
 	{

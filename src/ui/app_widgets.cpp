@@ -24,7 +24,11 @@ namespace ui
 
 	namespace
 	{
-		enum class Category { Content, Media, Interactive, Data, Examples };	// the last one holds the widget files delivered with Evisto
+		// by type, so that a dashboard or a simulation is built from single pieces; the last one holds the widget files delivered with Evisto
+		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Connections, Examples };
+		constexpr int category_count = 9;
+		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
+		constexpr int instrument_base = 100, control_base = 200, block_base = 300;
 
 		// A widget delivered with Evisto; `button` and `tip` are existing language keys, so the library and the old buttons say the same
 		struct Entry
@@ -53,11 +57,29 @@ namespace ui
 			{ 14, Category::Interactive, "BTN_ADD_THUMBNAIL", "BTN_ADD_THUMBNAIL_TIP" },
 			{ 15, Category::Data, "BTN_ADD_DATA", "BTN_ADD_DATA_TIP" },
 			{ 16, Category::Data, "BTN_ADD_QR", "BTN_ADD_QR_TIP" },
-			{ 17, Category::Data, "BTN_ADD_INSTRUMENT", "BTN_ADD_INSTRUMENT_TIP" },
-			{ 18, Category::Interactive, "BTN_ADD_CONTROL", "BTN_ADD_CONTROL_TIP" },
-			{ 19, Category::Interactive, "BTN_ADD_BLOCK", "BTN_ADD_BLOCK_TIP" },
-			{ 20, Category::Content, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
-			{ 21, Category::Data, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
+			{ instrument_base + 0, Category::Instruments, "INSTRUMENT_DIAL", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 1, Category::Instruments, "INSTRUMENT_DIGITAL", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 2, Category::Instruments, "INSTRUMENT_THERMOMETER", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 3, Category::Instruments, "INSTRUMENT_BAR", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 4, Category::Instruments, "INSTRUMENT_RING", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 5, Category::Instruments, "INSTRUMENT_LED", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 6, Category::Instruments, "INSTRUMENT_METER", "BTN_ADD_INSTRUMENT_TIP" },
+			{ control_base + 0, Category::Controls, "CONTROL_SWITCH", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 1, Category::Controls, "CONTROL_BUTTON", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 2, Category::Controls, "CONTROL_SLIDER", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 3, Category::Controls, "CONTROL_KNOB", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 4, Category::Controls, "CONTROL_SELECTOR", "BTN_ADD_CONTROL_TIP" },
+			{ block_base + 0, Category::Simulation, "BLOCK_GENERATOR", "BLOCK_GENERATOR_TIP" },
+			{ block_base + 1, Category::Simulation, "BLOCK_COMPARE", "BLOCK_COMPARE_TIP" },
+			{ block_base + 2, Category::Simulation, "BLOCK_LOGIC", "BLOCK_LOGIC_TIP" },
+			{ block_base + 3, Category::Simulation, "BLOCK_MATH", "BLOCK_MATH_TIP" },
+			{ block_base + 4, Category::Simulation, "BLOCK_TIMER", "BLOCK_TIMER_TIP" },
+			{ block_base + 5, Category::Simulation, "BLOCK_SMOOTH", "BLOCK_SMOOTH_TIP" },
+			{ block_base + 6, Category::Simulation, "BLOCK_INTEGRATOR", "BLOCK_INTEGRATOR_TIP" },
+			{ block_base + 7, Category::Simulation, "BLOCK_COUNTER", "BLOCK_COUNTER_TIP" },
+			{ block_base + 8, Category::Simulation, "BLOCK_PID", "BLOCK_PID_TIP" },
+			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
+			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 		};
 
 		const char* category_key(Category c)
@@ -67,6 +89,10 @@ namespace ui
 			case Category::Content: return "WDG_CAT_CONTENT";
 			case Category::Media: return "WDG_CAT_MEDIA";
 			case Category::Interactive: return "WDG_CAT_INTERACTIVE";
+			case Category::Instruments: return "WDG_CAT_INSTRUMENTS";
+			case Category::Controls: return "WDG_CAT_CONTROLS";
+			case Category::Simulation: return "WDG_CAT_SIMULATION";
+			case Category::Connections: return "WDG_CAT_CONNECTIONS";
 			case Category::Examples: return "WDG_CAT_EXAMPLES";
 			default: return "WDG_CAT_DATA";
 			}
@@ -175,16 +201,51 @@ namespace ui
 		}
 	}
 
-	// The picture of a delivered widget: a sample of it alone on a slide; nothing for the ones that need a file
+	// The picture of a delivered widget, large in the detail pane
 	void App::sample_widgets_picture(int id)
 	{
-		using model::WidgetType;
 		clear_widgets_picture();
 		_widgets_model_key = "b" + std::to_string(id);
+		_widgets_model = widgets_picture(id);
+	}
+
+	// A sample of a delivered widget alone on a slide; none for the ones that need a file and have no sample
+	std::unique_ptr<App::SlideModel> App::widgets_picture(int id)
+	{
+		using model::WidgetType;
 		const float d = _presentation.slide_diameter;
 		std::unique_ptr<model::Widget> widget, extra;
 		model::Rect size{ 0.0f, 0.0f, d * 0.5f, d * 0.3f };
-		switch (id)
+		if (id >= instrument_base && id < instrument_base + 7)
+		{
+			widget = model::Widget::create(WidgetType::Instrument);
+			auto& m = static_cast<model::InstrumentWidget&>(*widget);
+			m.kind = (model::InstrumentWidget::Kind)(id - instrument_base);
+			m.value = m.kind == model::InstrumentWidget::Kind::Led ? 1.0 : 62.0;
+			size = { 0.0f, 0.0f, d * 0.4f, d * 0.4f };
+		}
+		else if (id >= control_base && id < control_base + 5)
+		{
+			widget = model::Widget::create(WidgetType::Control);
+			auto& c = static_cast<model::ControlWidget&>(*widget);
+			c.kind = (model::ControlWidget::Kind)(id - control_base);
+			if (c.kind == model::ControlWidget::Kind::Selector)
+				c.options = { TR("CONTROL_SAMPLE_OFF"), "1", "2", "3" }, c.value = 2.0;
+			else if (c.kind == model::ControlWidget::Kind::Switch)
+				c.value = 1.0;
+			else
+				c.value = c.clamp(60.0);
+			size = { 0.0f, 0.0f, d * 0.4f, d * 0.34f };
+		}
+		else if (id >= block_base && id < block_base + 9)
+		{
+			widget = model::Widget::create(WidgetType::Block);
+			auto& b = static_cast<model::BlockWidget&>(*widget);
+			b.kind = (model::BlockWidget::Kind)(id - block_base);
+			b.shown = true;									// drawn here as in the creation mode
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
+		}
+		switch (widget ? -1 : id)
 		{
 		case 0:
 			widget = model::Widget::create(WidgetType::Text);
@@ -302,7 +363,7 @@ namespace ui
 				*length *= k;
 		}
 		if (!widget)
-			return;
+			return nullptr;
 		// centred, and small enough to stay in the disc of the slide
 		const float fit = std::min(1.0f, d * 0.7f / std::max(size.w, size.h));
 		if (fit < 1.0f)
@@ -326,7 +387,7 @@ namespace ui
 			m->look.slides[0].widgets.push_back(std::move(extra));
 		}
 		adopt(*m);
-		_widgets_model = std::move(m);
+		return m;
 	}
 
 	std::string App::own_widgets_root()
@@ -442,7 +503,38 @@ namespace ui
 		case 19: add_widget(WidgetType::Block); break;
 		case 20: add_widget(WidgetType::Gear); break;
 		case 21: add_widget(WidgetType::Connection); break;
-		default: break;		// the shapes and the data ask a second question, in the window
+		default:
+			// a kind of instrument, control or block: the widget of its type, then its kind
+			if (id >= instrument_base && id < instrument_base + 7)
+			{
+				add_widget(WidgetType::Instrument);
+				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Instrument)
+				{
+					auto& m = static_cast<model::InstrumentWidget&>(*w);
+					m.kind = (model::InstrumentWidget::Kind)(id - instrument_base);
+					if (m.kind == model::InstrumentWidget::Kind::Led)
+						m.value = 1.0;
+				}
+			}
+			else if (id >= control_base && id < control_base + 5)
+			{
+				add_widget(WidgetType::Control);
+				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Control)
+				{
+					auto& c = static_cast<model::ControlWidget&>(*w);
+					c.kind = (model::ControlWidget::Kind)(id - control_base);
+					if (c.kind == model::ControlWidget::Kind::Selector)
+						c.options = { TR("CONTROL_SAMPLE_OFF"), "1", "2", "3" };
+					c.value = c.clamp(c.value);
+				}
+			}
+			else if (id >= block_base && id < block_base + 9)
+			{
+				add_widget(WidgetType::Block);
+				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Block)
+					static_cast<model::BlockWidget&>(*w).kind = (model::BlockWidget::Kind)(id - block_base);
+			}
+			break;		// the shapes and the data ask a second question, in the window
 		}
 	}
 
@@ -452,6 +544,7 @@ namespace ui
 		{
 			clear_widgets_picture();
 			_widgets_preview = WidgetPreview();
+			_widgets_icons.clear();				// made again at the next opening, in its language and its colours
 			return;
 		}
 		if (!_widgets_loaded)
@@ -478,7 +571,7 @@ namespace ui
 		if (ImGui::Selectable(TR("WDG_ALL"), _widgets_origin == 0 && _widgets_category < 0))
 			_widgets_origin = 0, _widgets_category = -1;
 		ImGui::SeparatorText(TR("WDG_BUILTIN"));
-		for (int c = 0; c < 5; c++)
+		for (int c = 0; c < category_count; c++)
 			if (ImGui::Selectable(TR(category_key((Category)c)), _widgets_origin == 1 && _widgets_category == c))
 				_widgets_origin = 1, _widgets_category = c;
 		ImGui::SeparatorText(TR("WDG_MINE"));
@@ -506,6 +599,7 @@ namespace ui
 		// second pane: the widgets
 		ImGui::BeginChild("##wdg_list", ImVec2(_widgets_list, 0.0f), ImGuiChildFlags_Borders);
 		int shown = 0;
+		bool icon_made = false;
 		if (_widgets_origin != 2)
 			for (const Entry& e : entries)
 			{
@@ -517,12 +611,24 @@ namespace ui
 				if (!filter.empty() && lower(name).find(filter) == std::string::npos && lower(i18n::tr(e.tip)).find(filter) == std::string::npos)
 					continue;
 				const std::string key = "b" + std::to_string(e.id);
-				if (ImGui::Selectable((name + "##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, em * 1.4f)))
+				const float row = em * 2.4f;
+				const ImVec2 at = ImGui::GetCursorScreenPos();
+				if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
 				{
 					_widgets_pick = key;
 					if (ImGui::IsMouseDoubleClicked(0) && !locked && e.id != 3 && e.id != 15)
 						add_builtin_widget(e.id), _show_widgets = false;
 				}
+				// its picture, made once (one a frame, as a sample may have to be read from the examples)
+				auto icon = _widgets_icons.find(e.id);
+				if (icon == _widgets_icons.end() && !icon_made && ImGui::IsItemVisible())
+					icon = _widgets_icons.emplace(e.id, widgets_picture(e.id)).first, icon_made = true;
+				ImDrawList* dl = ImGui::GetWindowDrawList();
+				if (icon != _widgets_icons.end() && icon->second)
+					draw_model(icon->second.get(), at, ImVec2(at.x + row, at.y + row), true);
+				else
+					dl->AddRect(at, ImVec2(at.x + row, at.y + row), ImGui::GetColorU32(ImGuiCol_Border));
+				dl->AddText(ImVec2(at.x + row + em * 0.5f, at.y + (row - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
 				shown++;
 			}
 		for (const bool example : { true, false })
@@ -598,7 +704,9 @@ namespace ui
 			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (room.x - side) * 0.5f));
 			const ImVec2 at = ImGui::GetCursorScreenPos();
 			// the thumbnail of a widget file shows its scripts running, which the picture drawn here cannot
-			const view::Texture& thumb = file.empty() || plugin_meta(file).thumbnail.empty() ? view::Texture() : _textures.get(plugin_meta(file).thumbnail);
+			// otherwise the widgets are drawn at the size of the pane, sharp
+			const bool live = _widgets_model && !_widgets_preview.script;
+			const view::Texture& thumb = live || file.empty() || plugin_meta(file).thumbnail.empty() ? view::Texture() : _textures.get(plugin_meta(file).thumbnail);
 			if (thumb.valid())
 			{
 				const float k = std::min(side / thumb.width, side / thumb.height), tw = thumb.width * k, th = thumb.height * k;
@@ -606,7 +714,7 @@ namespace ui
 				ImGui::GetWindowDrawList()->AddImage(thumb.ref(), o, ImVec2(o.x + tw, o.y + th));
 			}
 			else
-				draw_model(_widgets_model.get(), at, ImVec2(at.x + side, at.y + side));
+				draw_model(_widgets_model.get(), at, ImVec2(at.x + side, at.y + side), true);
 			if (!_widgets_model && !thumb.valid())
 			{
 				const char* none = TR("WDG_NO_PICTURE");

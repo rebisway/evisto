@@ -315,7 +315,7 @@ Set its duration (a flight over many slides deserves 8 to 10 seconds), and click
 
 **+ Widget**, in the creation panel, opens the library: every widget of the list below (PDF, video, object, camera, script, form, poll, clock, presentation, thumbnail, data, QR code...) is there, with a preview, a description and a search. Double-click a widget, or use **Add to slide**. Drag the separators to resize the panes, and use the button at the top right to enlarge or reduce the window.
 
-- **Evisto**: the built-in widgets, sorted into *Content*, *Media*, *Interactive* and *Data*.
+- **Evisto**: the built-in widgets, sorted into *Content*, *Media*, *Interactive* and *Data*, then by type to build a dashboard or a simulation piece by piece: *Instruments* (each kind on its own: dial, display, thermometer...), *Controls* (switch, push button, slider, knob, selector), *Simulation* (each calculation block, gears) and *Inputs / outputs* (connections to real devices). Each one shows its small picture in the list.
 - **Examples**: widgets delivered as `.evw` files, to use as they are or as a starting point:
   - *Quiz*, *Function plotter*, *Random draw*, and *Wheel and buttons*, a wheel driven by three shapes of the slide;
   - *SNMP port traffic*, *Disk usage* and *Machine ping*, for networks. They start in **simulation**, to show something without a network: untick **Simulate**, then type the address, the SNMP community or the machines to test.
@@ -401,7 +401,7 @@ Each field keeps its value under its name. Write that name between double braces
 
 ### Instruments
 
-**+ Instrument** (in the library, *Data*) places a measuring instrument drawn by Evisto, sharp at every zoom. Choose its **Kind**:
+**+ Instrument** (in the library, *Instruments*) places a measuring instrument drawn by Evisto, sharp at every zoom. Choose its **Kind**:
 
 | Kind | Shows |
 |---|---|
@@ -443,7 +443,7 @@ The example *Instruments* shows the seven kinds, then the same instruments drive
 
 ### Controls
 
-**+ Control** (in the library, *Interactive*) places a control that you or the audience work with the mouse during the talk. Each one writes its value in a **channel**, the name given in its **Channel** property; every instrument, text or script that uses this name follows it.
+**+ Control** (in the library, *Controls*) places a control that you or the audience work with the mouse during the talk. Each one writes its value in a **channel**, the name given in its **Channel** property; every instrument, text or script that uses this name follows it.
 
 | Kind | Writes |
 |---|---|
@@ -476,7 +476,7 @@ A wire is only a picture of the channels: giving the same name by hand in the pr
 
 ### Blocks of calculation
 
-**+ Block** (in the library, *Interactive*) places a block that reads channels and writes one, at each frame, without code. Its inputs are on its left edge, its output on its right edge: connect them with wires like the controls and the instruments. An input without a channel uses the value written beside it.
+**+ Block** (in the library, *Simulation*) places a block that reads channels and writes one, at each frame, without code. Its inputs are on its left edge, its output on its right edge: connect them with wires like the controls and the instruments. An input without a channel uses the value written beside it.
 
 | Kind | Inputs | Writes |
 |---|---|---|
@@ -500,7 +500,7 @@ The example *Instruments* shows a tank regulated by a PID, made of blocks only.
 
 ### Gears
 
-**+ Gear** (in the library, *Content*) places a spur gear with true involute teeth, drawn by Evisto: its frame is its tip circle.
+**+ Gear** (in the library, *Simulation*) places a spur gear with true involute teeth, drawn by Evisto: its frame is its tip circle.
 
 - **Teeth**, **Pressure angle** (20° is the standard), **Dedendum**, and two modifiers for the pitch and the tip diameters (a profile shift) shape its teeth. **Spokes** opens lightening windows (0 for a full disc), **Bore** sets the hole of the axle.
 - **Meshes with**: *nothing*, and it turns by itself at its **Speed**, in turns per minute (negative: the other way), or at the speed read in a **Channel**, a knob for example. Or the output of another gear: it then turns the other way, at the ratio of the teeth, its teeth between those of the other one, wherever it stands around it.
@@ -513,7 +513,7 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 
 ### Connections: MQTT
 
-**+ Connection** (in the library, *Data*) joins the channels of the presentation to the world outside, without code, through **MQTT**: the messages of home automation and of many automation systems (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). Real sensors then drive the instruments, and the controls drive real devices.
+**+ Connection** (in the library, *Inputs / outputs*) joins the channels of the presentation to the world outside, without code, through **MQTT**: the messages of home automation and of many automation systems (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). Real sensors then drive the instruments, and the controls drive real devices.
 
 - **Broker** and **Port**: the address of the MQTT broker on the network (`1883` in most cases). **User** and **Password**, when the broker asks for them, are kept on this computer for this broker, never in the presentation.
 - Each **topic** row has a **direction**:
