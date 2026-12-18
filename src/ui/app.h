@@ -92,7 +92,7 @@ namespace ui
 
 	private:
 		// What waits for the answer to "save the changes?"
-		enum class Pending { None, New, Template, Open, Import, Follow, Back, Quit };
+		enum class Pending { None, New, Choose, Template, Open, Import, Follow, Back, Quit };	// Choose: the window of a new presentation
 
 		void shortcuts();
 		void menu_bar();
@@ -349,6 +349,19 @@ namespace ui
 		void delete_model(const SlideModel& m);
 		void ask_save_model();
 		void library_window();
+		// The window of a new presentation (app_new): a model, a layout, a shape of slide and a theme, as pictures
+		void new_window();
+		void build_new_choice(model::Presentation& p, int model, int layout, int shape, int theme) const;
+		void draw_overview(const model::Presentation& p, const view::Layout& layout, const ImVec2& a, const ImVec2& b);
+		bool _open_new = false;
+		std::vector<json::Value> _new_models;			// the delivered models, read when the window opens
+		std::vector<std::string> _new_names;
+		std::array<int, 4> _new_choice{ -1, -1, -1, -1 };
+		std::array<int, 4> _new_start{ -1, -1, -1, -1 };	// the choices the window opens with (test command)	// model, layout, shape, theme; -1: blank, or as the model has it
+		std::map<int, std::pair<std::unique_ptr<model::Presentation>, view::Layout>> _new_model_previews, _new_layout_previews;
+		std::unique_ptr<model::Presentation> _new_preview;
+		view::Layout _new_preview_layout;
+		std::string _new_preview_key;
 		void choose_model();
 		void name_model();
 		// tight: framed on its widgets rather than on the whole slide, for the small pictures of a list
@@ -512,6 +525,7 @@ namespace ui
 		struct BlockState
 		{
 			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0;
+			double speed = 0.0;							// pendulum, spring: the derivative of `out`
 			bool last_high = false, started = false, running = false;	// running: a stopwatch started by a press
 		};
 		std::map<const void*, BlockState> _block_state;

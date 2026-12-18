@@ -203,6 +203,7 @@ namespace ui
 			_edit_data = false, edit_data();
 		import_window();
 		library_window();
+		new_window();
 		about_window();
 		rehearse_tick();
 		vote_update();
@@ -278,7 +279,7 @@ namespace ui
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Shift | ImGuiKey_F6))
 			_show_recorder = !_show_recorder;
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_N))
-			request(Pending::New);
+			request(Pending::Choose);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_O))
 			ask_open();
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S))
@@ -368,7 +369,7 @@ namespace ui
 	}
 
 	// Name shown for a template: the key TEMPLATE_<FOLDER>, else the folder itself
-	static std::string template_label(const std::string& folder)
+	std::string template_label(const std::string& folder)
 	{
 		const std::string name = folder.substr(folder.find_last_of('/') + 1);
 		std::string key = "TEMPLATE_" + name;
@@ -384,14 +385,7 @@ namespace ui
 		if (ImGui::BeginMenu(TR("MENU_FILE")))
 		{
 			if (ImGui::MenuItem(TR("MENU_NEW"), "Ctrl+N"))
-				request(Pending::New);
-			if (ImGui::BeginMenu(TR("MENU_NEW_TEMPLATE"), !template_folders().empty()))
-			{
-				for (const std::string& folder : template_folders())
-					if (ImGui::MenuItem(template_label(folder).c_str()))
-						request(Pending::Template, folder);
-				ImGui::EndMenu();
-			}
+				request(Pending::Choose);
 			if (ImGui::MenuItem(TR("MENU_OPEN"), "Ctrl+O"))
 				ask_open();
 			if (ImGui::MenuItem(TR("MENU_OPEN_FOLDER")))
@@ -1519,6 +1513,7 @@ namespace ui
 		switch (action)
 		{
 		case Pending::New: new_presentation(); break;
+		case Pending::Choose: _open_new = true; break;
 		case Pending::Template: new_from_template(_pending_folder); break;
 		case Pending::Open: open(_pending_folder); break;
 		case Pending::Import: import_office(_pending_folder); break;
@@ -1702,6 +1697,13 @@ namespace ui
 			_presentation.title_scale = std::clamp((float)std::atof(arg.c_str()), 0.2f, 10.0f), touch();
 		else if (name == "library")
 			library_command(args);
+		else if (name == "newwindow")
+		{
+			// newwindow [MODEL LAYOUT SHAPE THEME]: opens the window of a new presentation with these choices
+			_open_new = true;
+			for (int i = 0; i < 4; i++)
+				_new_start[i] = i + 1 < (int)args.size() ? std::atoi(args[i + 1].c_str()) : -1;
+		}
 		else if (name == "add_slide")
 		{
 			_presentation.slides.emplace_back();

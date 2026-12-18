@@ -1,6 +1,6 @@
 @lang=Deutsch
 MENU_FILE=Datei
-MENU_NEW=Neue Präsentation
+MENU_NEW=Neue Präsentation...
 MENU_OPEN=Öffnen...
 MENU_RECENT=Zuletzt geöffnet
 MENU_SAVE=Speichern
@@ -392,7 +392,6 @@ BTN_SPLIT_DRAWING=In Formen zerlegen
 BTN_SPLIT_DRAWING_TIP=Ersetzt die Zeichnung durch einzeln bearbeitbare Formen und Texte. Verläufe werden zu einfarbigen Flächen.
 MSG_SPLIT_TOO_MANY=Die Zeichnung hat zu viele Teile zum Zerlegen (mehr als %d)
 MSG_SPLIT_DONE=Zeichnung in %d Widgets zerlegt
-MENU_NEW_TEMPLATE=Neu aus Vorlage
 TEMPLATE_TALK=Vortrag (Rad)
 TEMPLATE_TIMELINE=Zeitleiste (Linie)
 TEMPLATE_GRID=Karten (Raster)
@@ -1494,6 +1493,30 @@ PROP_BLOCK_FORMULA=Formel
 PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
 PROP_TALK_WIRES=Drähte während des Vortrags
 PROP_TALK_WIRES_TIP=Die Drähte zwischen den gezeigten Widgets bleiben im Vortrag sichtbar: das Publikum sieht, was was steuert
+INSTRUMENT_PLOT=Funktionsplotter
+INSTRUMENT_PLOT_TIP=Die Kurve von y = f(x, a, b): a und b kommen aus zwei Kanälen, ein Schieberegler formt die Kurve live um
+INSTRUMENT_PENDULUM=Pendel
+INSTRUMENT_PENDULUM_TIP=Ein Pendel im Winkel des Werts, in Grad: mit einem Pendel-Block verbinden
+INSTRUMENT_SPRING=Feder und Masse
+INSTRUMENT_SPRING_TIP=Eine an einer Feder hängende Masse, tiefer bei steigendem Wert: mit einem Feder-Block verbinden
+BLOCK_PENDULUM=Pendel
+BLOCK_PENDULUM_TIP=Schwingt wie ein echtes Pendel der Länge L (m) mit Dämpfung D ab seinem Startwinkel; R lässt es erneut los. Schreibt den Winkel in Grad
+BLOCK_SPRING=Feder
+BLOCK_SPRING_TIP=Eine Masse M (kg) an einer Feder der Steifigkeit K (N/m) mit Dämpfung D, ab der Startposition losgelassen: schreibt die Position
+PROP_BLOCK_START_ANGLE=Startwinkel (°)
+PROP_BLOCK_START_POSITION=Startposition
+PROP_CHANNEL_A=Kanal a
+PROP_CHANNEL_B=Kanal b
+PROP_PLOT_FORMULA=y =
+PROP_PLOT_FORMULA_TIP=Eine Formel aus x, a, b und der Zeit t: a * sin(b * x), a * x^2 + b, exp(-x^2 / a)
+PROP_PLOT_X_MIN=x von
+PROP_PLOT_X_MAX=x bis
+DLG_NEW_PRESENTATION=Neue Präsentation
+NEW_MODEL=Vorlage
+NEW_AS_MODEL=Aus der Vorlage
+NEW_RESULT=Ergebnis
+NEW_TITLE=Meine Präsentation
+BTN_CREATE=Erstellen
 DLG_WIDGETS=Widgets
 WDG_FIND=Suchen...
 WDG_ALL=Alle

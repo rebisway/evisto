@@ -1,6 +1,6 @@
 @lang=Français
 MENU_FILE=Fichier
-MENU_NEW=Nouvelle présentation
+MENU_NEW=Nouvelle présentation...
 MENU_OPEN=Ouvrir...
 MENU_RECENT=Récentes
 MENU_SAVE=Enregistrer
@@ -392,7 +392,6 @@ BTN_SPLIT_DRAWING=Séparer en formes
 BTN_SPLIT_DRAWING_TIP=Remplace le dessin par des formes et des textes modifiables un par un. Les dégradés deviennent des couleurs unies.
 MSG_SPLIT_TOO_MANY=Le dessin a trop de parties pour être séparé (plus de %d)
 MSG_SPLIT_DONE=Dessin séparé en %d widgets
-MENU_NEW_TEMPLATE=Nouveau depuis un modèle
 TEMPLATE_TALK=Exposé (roue)
 TEMPLATE_TIMELINE=Chronologie (ligne)
 TEMPLATE_GRID=Fiches (grille)
@@ -1494,6 +1493,30 @@ PROP_BLOCK_FORMULA=Formule
 PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
 PROP_TALK_WIRES=Fils pendant l'exposé
 PROP_TALK_WIRES_TIP=Les fils entre les widgets montrés restent dessinés pendant l'exposé : le public voit ce qui pilote quoi
+INSTRUMENT_PLOT=Traceur de fonction
+INSTRUMENT_PLOT_TIP=La courbe de y = f(x, a, b) : a et b viennent de deux canaux, un curseur ou un bouton déforme la courbe en direct
+INSTRUMENT_PENDULUM=Pendule
+INSTRUMENT_PENDULUM_TIP=Un pendule à l'angle de la valeur, en degrés : reliez-le à un bloc pendule
+INSTRUMENT_SPRING=Ressort et masse
+INSTRUMENT_SPRING_TIP=Une masse suspendue à un ressort, plus bas quand la valeur monte : reliez-la à un bloc ressort
+BLOCK_PENDULUM=Pendule
+BLOCK_PENDULUM_TIP=Oscille comme un vrai pendule de longueur L (m) amorti par D, depuis son angle de départ ; R le relâche à nouveau. Écrit l'angle en degrés
+BLOCK_SPRING=Ressort
+BLOCK_SPRING_TIP=Une masse M (kg) sur un ressort de raideur K (N/m) amorti par D, lâchée de sa position de départ : écrit la position
+PROP_BLOCK_START_ANGLE=Angle de départ (°)
+PROP_BLOCK_START_POSITION=Position de départ
+PROP_CHANNEL_A=Canal a
+PROP_CHANNEL_B=Canal b
+PROP_PLOT_FORMULA=y =
+PROP_PLOT_FORMULA_TIP=Une formule de x, a, b et du temps t : a * sin(b * x), a * x^2 + b, exp(-x^2 / a)
+PROP_PLOT_X_MIN=x de
+PROP_PLOT_X_MAX=x à
+DLG_NEW_PRESENTATION=Nouvelle présentation
+NEW_MODEL=Modèle
+NEW_AS_MODEL=Du modèle
+NEW_RESULT=Résultat
+NEW_TITLE=Ma présentation
+BTN_CREATE=Créer
 DLG_WIDGETS=Widgets
 WDG_FIND=Chercher...
 WDG_ALL=Tous

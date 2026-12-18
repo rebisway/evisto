@@ -1,6 +1,6 @@
 @lang=English
 MENU_FILE=File
-MENU_NEW=New presentation
+MENU_NEW=New presentation...
 MENU_OPEN=Open...
 MENU_RECENT=Recent
 MENU_SAVE=Save
@@ -392,7 +392,6 @@ BTN_SPLIT_DRAWING=Split into shapes
 BTN_SPLIT_DRAWING_TIP=Replaces the drawing by shapes and texts that can be edited one by one. Gradients become plain colours.
 MSG_SPLIT_TOO_MANY=The drawing has too many parts to be split (more than %d)
 MSG_SPLIT_DONE=Drawing split into %d widgets
-MENU_NEW_TEMPLATE=New from a template
 TEMPLATE_TALK=Talk (wheel)
 TEMPLATE_TIMELINE=Timeline (line)
 TEMPLATE_GRID=Cards (grid)
@@ -1494,6 +1493,30 @@ PROP_BLOCK_FORMULA=Formula
 PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
 PROP_TALK_WIRES=Wires during the talk
 PROP_TALK_WIRES_TIP=The wires between the widgets shown stay drawn during the talk: the audience sees what drives what
+INSTRUMENT_PLOT=Function plot
+INSTRUMENT_PLOT_TIP=The curve of y = f(x, a, b): a and b come from two channels, so a slider or a knob reshapes the curve live
+INSTRUMENT_PENDULUM=Pendulum
+INSTRUMENT_PENDULUM_TIP=A pendulum at the angle of the value, in degrees: wire it to a pendulum block
+INSTRUMENT_SPRING=Spring and mass
+INSTRUMENT_SPRING_TIP=A mass hanging from a spring, lower as the value rises: wire it to a spring block
+BLOCK_PENDULUM=Pendulum
+BLOCK_PENDULUM_TIP=Swings like a real pendulum of length L (m) with damping D, from its start angle; R lets it go again. Writes the angle in degrees
+BLOCK_SPRING=Spring
+BLOCK_SPRING_TIP=A mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from its start position: writes the position
+PROP_BLOCK_START_ANGLE=Start angle (°)
+PROP_BLOCK_START_POSITION=Start position
+PROP_CHANNEL_A=Channel a
+PROP_CHANNEL_B=Channel b
+PROP_PLOT_FORMULA=y =
+PROP_PLOT_FORMULA_TIP=A formula of x, a, b and the time t: a * sin(b * x), a * x^2 + b, exp(-x^2 / a)
+PROP_PLOT_X_MIN=x from
+PROP_PLOT_X_MAX=x to
+DLG_NEW_PRESENTATION=New presentation
+NEW_MODEL=Model
+NEW_AS_MODEL=From the model
+NEW_RESULT=Result
+NEW_TITLE=My presentation
+BTN_CREATE=Create
 DLG_WIDGETS=Widgets
 WDG_FIND=Search...
 WDG_ALL=All

@@ -1,6 +1,6 @@
 @lang=Español
 MENU_FILE=Archivo
-MENU_NEW=Nueva presentación
+MENU_NEW=Nueva presentación...
 MENU_OPEN=Abrir...
 MENU_RECENT=Recientes
 MENU_SAVE=Guardar
@@ -392,7 +392,6 @@ BTN_SPLIT_DRAWING=Separar en formas
 BTN_SPLIT_DRAWING_TIP=Sustituye el dibujo por formas y textos que se modifican uno a uno. Los degradados pasan a ser colores lisos.
 MSG_SPLIT_TOO_MANY=El dibujo tiene demasiadas partes para separarlo (más de %d)
 MSG_SPLIT_DONE=Dibujo separado en %d widgets
-MENU_NEW_TEMPLATE=Nueva desde una plantilla
 TEMPLATE_TALK=Charla (rueda)
 TEMPLATE_TIMELINE=Cronología (línea)
 TEMPLATE_GRID=Fichas (cuadrícula)
@@ -1494,6 +1493,30 @@ PROP_BLOCK_FORMULA=Fórmula
 PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
 PROP_TALK_WIRES=Cables durante la exposición
 PROP_TALK_WIRES_TIP=Los cables entre los widgets mostrados siguen dibujados durante la exposición: el público ve qué controla qué
+INSTRUMENT_PLOT=Trazador de funciones
+INSTRUMENT_PLOT_TIP=La curva de y = f(x, a, b): a y b vienen de dos canales, un deslizador o un mando la deforma en directo
+INSTRUMENT_PENDULUM=Péndulo
+INSTRUMENT_PENDULUM_TIP=Un péndulo al ángulo del valor, en grados: conéctelo a un bloque péndulo
+INSTRUMENT_SPRING=Muelle y masa
+INSTRUMENT_SPRING_TIP=Una masa colgada de un muelle, más baja cuando sube el valor: conéctela a un bloque muelle
+BLOCK_PENDULUM=Péndulo
+BLOCK_PENDULUM_TIP=Oscila como un péndulo real de longitud L (m) con amortiguación D, desde su ángulo inicial; R lo suelta de nuevo. Escribe el ángulo en grados
+BLOCK_SPRING=Muelle
+BLOCK_SPRING_TIP=Una masa M (kg) en un muelle de rigidez K (N/m) con amortiguación D, soltada desde su posición inicial: escribe la posición
+PROP_BLOCK_START_ANGLE=Ángulo inicial (°)
+PROP_BLOCK_START_POSITION=Posición inicial
+PROP_CHANNEL_A=Canal a
+PROP_CHANNEL_B=Canal b
+PROP_PLOT_FORMULA=y =
+PROP_PLOT_FORMULA_TIP=Una fórmula de x, a, b y el tiempo t: a * sin(b * x), a * x^2 + b, exp(-x^2 / a)
+PROP_PLOT_X_MIN=x desde
+PROP_PLOT_X_MAX=x hasta
+DLG_NEW_PRESENTATION=Nueva presentación
+NEW_MODEL=Modelo
+NEW_AS_MODEL=Del modelo
+NEW_RESULT=Resultado
+NEW_TITLE=Mi presentación
+BTN_CREATE=Crear
 DLG_WIDGETS=Widgets
 WDG_FIND=Buscar...
 WDG_ALL=Todos

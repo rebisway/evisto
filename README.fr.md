@@ -81,7 +81,7 @@ Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF au texte s�
 2. Ouvrez **Aide > Exemples > welcome** pour une visite guidée (en anglais).
 3. Parcourez l'exposé avec les **flèches**, affichez-le en entier avec **Origine** et zoomez avec la **molette**.
 4. Appuyez sur **F5** pour présenter en plein écran, sur **Échap** pour revenir.
-5. Choisissez **Fichier > Nouveau depuis un modèle** et appuyez sur **Ctrl+E** pour créer votre propre exposé.
+5. Choisissez **Fichier > Nouvelle présentation...**, prenez un modèle, une mise en page et des couleurs, et appuyez sur **Ctrl+E** pour créer votre propre exposé.
 
 ## Exemples
 

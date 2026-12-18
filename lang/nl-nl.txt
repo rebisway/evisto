@@ -1,6 +1,6 @@
 @lang=Nederlands
 MENU_FILE=Bestand
-MENU_NEW=Nieuwe presentatie
+MENU_NEW=Nieuwe presentatie...
 MENU_OPEN=Openen...
 MENU_RECENT=Recent
 MENU_SAVE=Opslaan
@@ -392,7 +392,6 @@ BTN_SPLIT_DRAWING=Splitsen in vormen
 BTN_SPLIT_DRAWING_TIP=Vervangt de tekening door vormen en teksten die een voor een te bewerken zijn. Verlopen worden effen kleuren.
 MSG_SPLIT_TOO_MANY=De tekening heeft te veel delen om te splitsen (meer dan %d)
 MSG_SPLIT_DONE=Tekening gesplitst in %d widgets
-MENU_NEW_TEMPLATE=Nieuw op basis van sjabloon
 TEMPLATE_TALK=Presentatie (wiel)
 TEMPLATE_TIMELINE=Tijdlijn (lijn)
 TEMPLATE_GRID=Kaarten (raster)
@@ -1494,6 +1493,30 @@ PROP_BLOCK_FORMULA=Formule
 PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
 PROP_TALK_WIRES=Draden tijdens de presentatie
 PROP_TALK_WIRES_TIP=De draden tussen de getoonde widgets blijven zichtbaar tijdens de presentatie: het publiek ziet wat wat aanstuurt
+INSTRUMENT_PLOT=Functieplotter
+INSTRUMENT_PLOT_TIP=De curve van y = f(x, a, b): a en b komen uit twee kanalen, een schuif of knop vervormt de curve live
+INSTRUMENT_PENDULUM=Slinger
+INSTRUMENT_PENDULUM_TIP=Een slinger onder de hoek van de waarde, in graden: verbind hem met een slingerblok
+INSTRUMENT_SPRING=Veer en massa
+INSTRUMENT_SPRING_TIP=Een massa aan een veer, lager naarmate de waarde stijgt: verbind hem met een veerblok
+BLOCK_PENDULUM=Slinger
+BLOCK_PENDULUM_TIP=Slingert als een echte slinger met lengte L (m) en demping D, vanaf de beginhoek; R laat hem opnieuw los. Schrijft de hoek in graden
+BLOCK_SPRING=Veer
+BLOCK_SPRING_TIP=Een massa M (kg) aan een veer met stijfheid K (N/m) en demping D, losgelaten vanaf de beginpositie: schrijft de positie
+PROP_BLOCK_START_ANGLE=Beginhoek (°)
+PROP_BLOCK_START_POSITION=Beginpositie
+PROP_CHANNEL_A=Kanaal a
+PROP_CHANNEL_B=Kanaal b
+PROP_PLOT_FORMULA=y =
+PROP_PLOT_FORMULA_TIP=Een formule van x, a, b en de tijd t: a * sin(b * x), a * x^2 + b, exp(-x^2 / a)
+PROP_PLOT_X_MIN=x van
+PROP_PLOT_X_MAX=x tot
+DLG_NEW_PRESENTATION=Nieuwe presentatie
+NEW_MODEL=Sjabloon
+NEW_AS_MODEL=Uit sjabloon
+NEW_RESULT=Resultaat
+NEW_TITLE=Mijn presentatie
+BTN_CREATE=Maken
 DLG_WIDGETS=Widgets
 WDG_FIND=Zoeken...
 WDG_ALL=Alle

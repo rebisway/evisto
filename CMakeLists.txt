@@ -86,6 +86,7 @@ add_executable(evisto
 	src/ui/app_copy.cpp
 	src/ui/app_joins.cpp
 	src/ui/app_library.cpp
+	src/ui/app_new.cpp
 	src/ui/app_links.cpp
 	src/ui/app_tools.cpp
 	src/ui/app_export.cpp

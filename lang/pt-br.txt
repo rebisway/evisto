@@ -1,6 +1,6 @@
 @lang=Português (Brasil)
 MENU_FILE=Arquivo
-MENU_NEW=Nova apresentação
+MENU_NEW=Nova apresentação...
 MENU_OPEN=Abrir...
 MENU_RECENT=Recentes
 MENU_SAVE=Salvar
@@ -392,7 +392,6 @@ BTN_SPLIT_DRAWING=Separar em formas
 BTN_SPLIT_DRAWING_TIP=Substitui o desenho por formas e textos editáveis um a um. Os degradês viram cores lisas.
 MSG_SPLIT_TOO_MANY=O desenho tem partes demais para ser separado (mais de %d)
 MSG_SPLIT_DONE=Desenho separado em %d widgets
-MENU_NEW_TEMPLATE=Nova a partir de um modelo
 TEMPLATE_TALK=Palestra (roda)
 TEMPLATE_TIMELINE=Linha do tempo (linha)
 TEMPLATE_GRID=Fichas (grade)
@@ -1494,6 +1493,30 @@ PROP_BLOCK_FORMULA=Fórmula
 PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
 PROP_TALK_WIRES=Fios durante a apresentação
 PROP_TALK_WIRES_TIP=Os fios entre os widgets mostrados continuam desenhados durante a apresentação: o público vê o que comanda o quê
+INSTRUMENT_PLOT=Traçador de funções
+INSTRUMENT_PLOT_TIP=A curva de y = f(x, a, b): a e b vêm de dois canais, um controle deslizante a deforma ao vivo
+INSTRUMENT_PENDULUM=Pêndulo
+INSTRUMENT_PENDULUM_TIP=Um pêndulo no ângulo do valor, em graus: ligue-o a um bloco pêndulo
+INSTRUMENT_SPRING=Mola e massa
+INSTRUMENT_SPRING_TIP=Uma massa pendurada numa mola, mais baixa quando o valor sobe: ligue-a a um bloco mola
+BLOCK_PENDULUM=Pêndulo
+BLOCK_PENDULUM_TIP=Oscila como um pêndulo real de comprimento L (m) com amortecimento D, a partir do ângulo inicial; R o solta de novo. Escreve o ângulo em graus
+BLOCK_SPRING=Mola
+BLOCK_SPRING_TIP=Uma massa M (kg) numa mola de rigidez K (N/m) com amortecimento D, solta da posição inicial: escreve a posição
+PROP_BLOCK_START_ANGLE=Ângulo inicial (°)
+PROP_BLOCK_START_POSITION=Posição inicial
+PROP_CHANNEL_A=Canal a
+PROP_CHANNEL_B=Canal b
+PROP_PLOT_FORMULA=y =
+PROP_PLOT_FORMULA_TIP=Uma fórmula de x, a, b e do tempo t: a * sin(b * x), a * x^2 + b, exp(-x^2 / a)
+PROP_PLOT_X_MIN=x de
+PROP_PLOT_X_MAX=x até
+DLG_NEW_PRESENTATION=Nova apresentação
+NEW_MODEL=Modelo
+NEW_AS_MODEL=Do modelo
+NEW_RESULT=Resultado
+NEW_TITLE=Minha apresentação
+BTN_CREATE=Criar
 DLG_WIDGETS=Widgets
 WDG_FIND=Buscar...
 WDG_ALL=Todos

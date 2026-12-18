@@ -81,7 +81,7 @@ Send a single `.evo` file with everything inside, or export a PDF with searchabl
 2. Open **Help > Examples > welcome** for a guided tour.
 3. Press the **arrow keys** to move along the talk, **Home** to see it all, and turn the **mouse wheel** to zoom.
 4. Press **F5** to present full screen, **Escape** to come back.
-5. Choose **File > New from a template** and press **Ctrl+E** to create your own.
+5. Choose **File > New presentation...**, pick a model, a layout and colours, and press **Ctrl+E** to create your own.
 
 ## Examples
 
