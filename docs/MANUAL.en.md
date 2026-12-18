@@ -418,6 +418,7 @@ Each field keeps its value under its name. Write that name between double braces
 
 An instrument shows the value of a **channel**: a name, such as `speed` or `temperature`, typed in its **Channel** property. The same name connects widgets that know nothing of each other:
 
+- **a control** (see below): a switch, a knob, a slider... that writes in the channel;
 - **a field of a form**: the field `speed` of a form drives every instrument whose channel is `speed`, with no code;
 - **a value written by a script** in `ui.shared` (or `ui.data`): `ui.shared["speed"] = 87` moves the needle (see [the Python reference](PYTHON-API.en.md));
 - several instruments may read the same channel, on the same slide or on others.
@@ -438,6 +439,27 @@ The arrow beside the field lists the names known at this moment, and the line un
 The needles and the bars move towards a new value instead of jumping to it.
 
 The example *Instruments* shows the seven kinds, then the same instruments driven by a form, then by a script that simulates an engine.
+
+### Controls
+
+**+ Control** (in the library, *Interactive*) places a control that you or the audience work with the mouse during the talk. Each one writes its value in a **channel**, the name given in its **Channel** property; every instrument, text or script that uses this name follows it.
+
+| Kind | Writes |
+|---|---|
+| Switch | 0 or 1, at each click |
+| Push button | 1 while it is held, then 0; with **Stays pressed**, 1 then 0 at each click |
+| Slider | a number between **Minimum** and **Maximum**, by **Step** (0 = any value); upright in a tall frame |
+| Knob | the same, turned over three quarters of a turn |
+| Selector | the number of the position chosen among **Positions** (one name per line): 0 for the first one |
+
+![A control panel](images/controls.png)
+
+- **Value at the start**: what the channel holds before the first use.
+- The value is kept with the presentation, like the answers of a form. A script reads it as `ui.data["name"]`, a text as `{{name}}`, a condition **Shown if** as `name` or `name >= 50`.
+- A new control gets a free channel name (`switch1`, `switch2`...), and the talk does not stop on it with → : it is there to be used.
+- In the creation mode a click selects the control; leave it with **Ctrl+E** to use it.
+
+The last slide of the example *Instruments* is a control panel built this way.
 
 ## 7. Shapes and drawings
 

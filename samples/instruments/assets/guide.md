@@ -1,6 +1,6 @@
 # Instruments: the guide
 
-Dials, displays, a thermometer, bars, LEDs and a multimeter, drawn by Evisto and sharp at every zoom. Each one shows a value: a fixed one, the field of a form, or a value written by a script. The example goes from the first to the last.
+Dials, displays, a thermometer, bars, LEDs and a multimeter, drawn by Evisto and sharp at every zoom. Each one shows a value: a fixed one, the field of a form, or a value written by a script. The example goes from the first to the last, then builds a control panel.
 
 ![Instruments: the guide](guide-title.png)
 
@@ -47,6 +47,20 @@ ui.shared["overheat"] = coolant > 93
 ```
 
 The instruments read them by these names, in their **Channel**. A value `True` or `False` counts as 1 or 0: the *Overheat* LED lights up with `overheat`.
+
+## 4. A control panel
+
+![A control panel](guide-panel.png)
+
+**What you see.** A switch, a push button, a knob, a slider and a selector, each with an instrument beside it.
+
+**Try.** Click the switch: the *Pump* LED lights up. Hold the horn button down: its LED stays lit while you hold it. Turn the knob, move the slider, pick a mode on the selector.
+
+**How it is made.** Not a line of code. Each control is a **Control** widget (**+ Widget > Control**) that writes its value in its **Channel**: `pump`, `horn`, `power`, `flow`, `mode`. The instrument beside it reads the same name. The text under the selector shows the values with `{{mode}}` and `{{flow:.1f}}`.
+
+- A switch writes 0 or 1 at each click; a push button writes 1 while it is held, or at each click when **Stays pressed** is ticked.
+- The knob and the slider write a number between their **Minimum** and **Maximum**, by their **Step**.
+- The selector writes the number of its position: 0 for *Off*, 1 for *Eco*...
 
 ## Ideas to change
 

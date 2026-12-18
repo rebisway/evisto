@@ -202,6 +202,8 @@ def draw(ui):
 
 Numbers are shown as they are; `True` and `False` count as 1 and 0, so a LED lights up with a condition. The instruments of every slide read these values, even when the script is on another slide. The [manual](MANUAL.en.md#instruments) describes their properties.
 
+The **Control** widgets (switch, button, slider, knob, selector) work the other way: they write their value in `ui.data` under the name of their channel. A script reads it, for example `if ui.data.get("pump"): ...`, and may write it too, to move the control.
+
 ## 6. Charts
 
 ![Bars, lines, points and a pie](images/charts.gif)

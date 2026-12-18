@@ -202,6 +202,8 @@ def draw(ui):
 
 Les nombres s'affichent tels quels ; `True` et `False` comptent pour 1 et 0, si bien qu'une LED s'allume avec une condition. Les instruments de toutes les diapos lisent ces valeurs, même quand le script est sur une autre diapo. Le [manuel](MANUAL.fr.md#instruments) décrit leurs propriétés.
 
+Les widgets **Commande** (interrupteur, bouton, curseur, bouton rotatif, sélecteur) font l'inverse : ils écrivent leur valeur dans `ui.data` sous le nom de leur canal. Un script la lit, par exemple `if ui.data.get("pump"): ...`, et peut aussi l'écrire, pour bouger la commande.
+
 ## 6. Graphiques
 
 ![Barres, courbes, points et camembert](images/charts.gif)

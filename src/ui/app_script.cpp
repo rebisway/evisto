@@ -53,11 +53,12 @@ namespace ui
 			const auto& widgets = _presentation.slides[i].widgets;
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
-				const bool is_form = widgets[k]->type() == model::WidgetType::Form;
-				if ((widgets[k]->type() != model::WidgetType::Script && !is_form) || widgets[k]->hidden || widgets[k]->unbuilt)
+				const bool is_form = widgets[k]->type() == model::WidgetType::Form, is_control = widgets[k]->type() == model::WidgetType::Control;
+				if ((widgets[k]->type() != model::WidgetType::Script && !is_form && !is_control) || widgets[k]->hidden || widgets[k]->unbuilt)
 					continue;
 				const model::Widget& w = *widgets[k];
-				const float text_size = is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
+				// a control has no text of its own: the size of a text of a panel decides when it is too small to be used
+				const float text_size = is_control ? 30.0f : is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
 				// upright on screen: the controls of ImGui cannot turn
 				const float net = std::remainder(w.angle + camera_degrees, 360.0f);
 				if (std::fabs(net) > 0.5f)
@@ -81,7 +82,7 @@ namespace ui
 				std::snprintf(id, sizeof(id), "##script%p", (const void*)&w);
 				ImGui::SetNextWindowPos(lo);
 				ImGui::SetNextWindowSize(size);
-				ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(px * 0.5f, px * 0.4f));
+				ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, is_control ? ImVec2(0.0f, 0.0f) : ImVec2(px * 0.5f, px * 0.4f));
 				ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 				ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
 				ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground
@@ -113,7 +114,9 @@ namespace ui
 					std::string error;
 					char name[48];
 					std::snprintf(name, sizeof(name), "slide %d, element %d", i + 1, k + 1);
-					if (is_form)
+					if (is_control)
+						use_control(static_cast<const model::ControlWidget&>(w), lo, hi, talk && !page);
+					else if (is_form)
 						draw_form(static_cast<const model::FormWidget&>(w));
 					else if (!_scripts_allowed)
 					{
@@ -171,7 +174,8 @@ namespace ui
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 				{
-					used |= !w->visible_if.empty() || w->type() == model::WidgetType::Form;
+					used |= !w->visible_if.empty() || w->type() == model::WidgetType::Form || w->type() == model::WidgetType::Control
+						|| w->type() == model::WidgetType::Instrument;
 					if (w->type() == model::WidgetType::Qr)
 						used |= static_cast<const model::QrWidget&>(*w).text.find("{{") != std::string::npos;
 					if (w->type() == model::WidgetType::Text)

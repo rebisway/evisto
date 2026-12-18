@@ -102,7 +102,7 @@ All of them are in the **Help > Examples** menu.
 | [`data`](samples/data) | tables and charts, from CSV files or typed in the presentation |
 | [`dashboard`](samples/dashboard) | a control room whose figures and colours change in real time |
 | [`survey`](samples/survey) | a form built with the mouse, no Python, and the slide that shows its answers |
-| [`instruments`](samples/instruments) | dials, displays, thermometer, LEDs and multimeter, driven by a form then by a script |
+| [`instruments`](samples/instruments) | dials, displays, thermometer, LEDs and multimeter, driven by a form, a script, then a control panel |
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
 | [`signals`](samples/signals) | two function generators, a multiplexer and an oscilloscope with a trigger and an X-Y mode |

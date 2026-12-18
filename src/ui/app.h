@@ -211,6 +211,12 @@ namespace ui
 		// instruments (app_instrument)
 		bool channel_value(const std::string& name, double& out) const;
 		void instrument_properties(model::InstrumentWidget& m);
+		void control_properties(model::ControlWidget& c);
+		bool channel_rows(std::string& channel, bool writes);
+		// A channel name not used yet by a control of the presentation: switch1, switch2...
+		std::string new_channel_name(const std::string& stem) const;
+		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
+		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
 		// libraries of drawn objects (app_objects)
 		struct ObjectEntry { std::string path, label; };
 		struct ObjectCategory { std::string order, label, folder; bool own = false; std::vector<ObjectEntry> objects; };

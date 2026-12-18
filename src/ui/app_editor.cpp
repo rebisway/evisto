@@ -97,6 +97,7 @@ namespace ui
 		case model::WidgetType::Camera: return "WIDGET_CAMERA";
 		case model::WidgetType::Poll: return "WIDGET_POLL";
 		case model::WidgetType::Instrument: return "WIDGET_INSTRUMENT";
+		case model::WidgetType::Control: return "WIDGET_CONTROL";
 		}
 		return "";
 	}
@@ -129,6 +130,12 @@ namespace ui
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
 		case model::WidgetType::Poll: excerpt = static_cast<const model::PollWidget&>(widget).question; break;
+		case model::WidgetType::Control:
+		{
+			const auto& c = static_cast<const model::ControlWidget&>(widget);
+			excerpt = c.label.empty() ? c.channel : c.channel.empty() ? c.label : c.label + " (" + c.channel + ")";
+			break;
+		}
 		case model::WidgetType::Instrument:
 		{
 			const auto& m = static_cast<const model::InstrumentWidget&>(widget);
@@ -1130,6 +1137,9 @@ namespace ui
 			case model::WidgetType::Poll:
 				poll_properties(static_cast<model::PollWidget&>(*widget));
 				break;
+			case model::WidgetType::Control:
+				control_properties(static_cast<model::ControlWidget&>(*widget));
+				break;
 			case model::WidgetType::Instrument:
 				instrument_properties(static_cast<model::InstrumentWidget&>(*widget));
 				break;
@@ -1411,6 +1421,15 @@ namespace ui
 		case model::WidgetType::Camera:
 			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;
 			break;
+		case model::WidgetType::Control:
+		{
+			auto& c = static_cast<model::ControlWidget&>(*widget);
+			c.label = TR("CONTROL_SAMPLE_LABEL");
+			c.channel = new_channel_name("switch");
+			c.focusable = false;					// the talk does not stop on it: it is used, not shown
+			f.w = d * 0.3f, f.h = d * 0.26f;
+			break;
+		}
 		case model::WidgetType::Instrument:
 		{
 			auto& m = static_cast<model::InstrumentWidget&>(*widget);

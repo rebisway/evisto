@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -54,6 +54,7 @@ namespace model
 		case WidgetType::Camera: return std::make_unique<CameraWidget>();
 		case WidgetType::Poll: return std::make_unique<PollWidget>();
 		case WidgetType::Instrument: return std::make_unique<InstrumentWidget>();
+		case WidgetType::Control: return std::make_unique<ControlWidget>();
 		}
 		return nullptr;
 	}
@@ -183,6 +184,7 @@ namespace model
 		case WidgetType::Clock:
 		case WidgetType::Poll:
 		case WidgetType::Instrument:
+		case WidgetType::Control:
 			break;
 		}
 		return {};
@@ -711,6 +713,79 @@ namespace model
 			v.set("alarm", alarm);
 		if (kind == Kind::Led)
 			v.set("threshold", threshold);
+		v.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
+	}
+
+	// ---- Control ----
+
+	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector" };
+
+	double ControlWidget::clamp(double v) const
+	{
+		switch (kind)
+		{
+		case Kind::Switch:
+		case Kind::Button: return v > 0.5 ? 1.0 : 0.0;
+		case Kind::Selector: return std::clamp(std::round(v), 0.0, (double)positions() - 1.0);
+		default: break;
+		}
+		const double lo = std::min(min, max), hi = std::max(min, max);
+		if (step > 0.0)
+			v = min + std::round((v - min) / step) * step;
+		return std::clamp(v, lo, hi);
+	}
+
+	void ControlWidget::read(const json::Value& v)
+	{
+		const std::string name = v.str("kind");
+		for (int i = 0; i < (int)std::size(control_kind_names); i++)
+			if (name == control_kind_names[i])
+				kind = (Kind)i;
+		channel = v.str("channel");
+		min = v.num("min", min);
+		max = v.num("max", max);
+		if (max == min)
+			max = min + 1.0;
+		step = std::max(v.num("step", step), 0.0);
+		latch = v.flag("latch", latch);
+		label = v.str("label");
+		unit = v.str("unit");
+		decimals = std::clamp((int)v.num("decimals", decimals), 0, 6);
+		options.clear();
+		for (const json::Value& o : v.get("options").items)
+			if (o.type == json::Value::String)
+				options.push_back(o.string);
+		value = clamp(v.num("value", value));
+		color = color_from_text(v.str("color"), color);
+		accent = color_from_text(v.str("accent"), accent);
+		background = color_from_text(v.str("background"), background);
+	}
+
+	void ControlWidget::write(json::Value& v) const
+	{
+		v.set("kind", control_kind_names[(int)kind]);
+		if (!channel.empty())
+			v.set("channel", channel);
+		v.set("value", value);
+		if (kind == Kind::Slider || kind == Kind::Knob)
+		{
+			v.set("min", min).set("max", max).set("decimals", decimals);
+			if (step > 0.0)
+				v.set("step", step);
+			if (!unit.empty())
+				v.set("unit", unit);
+		}
+		if (kind == Kind::Button && latch)
+			v.set("latch", true);
+		if (!label.empty())
+			v.set("label", label);
+		if (kind == Kind::Selector)
+		{
+			json::Value list = json::Value::array();
+			for (const std::string& s : options)
+				list.add(json::Value::of(s));
+			v.set("options", list);
+		}
 		v.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}
 

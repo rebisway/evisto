@@ -1,6 +1,6 @@
 # Instruments : le guide
 
-Des cadrans, des afficheurs, un thermomètre, des barres, des LED et un multimètre, dessinés par Evisto et nets à tous les zooms. Chacun montre une valeur : une valeur fixe, le champ d'un formulaire, ou une valeur écrite par un script. L'exemple va de la première à la dernière.
+Des cadrans, des afficheurs, un thermomètre, des barres, des LED et un multimètre, dessinés par Evisto et nets à tous les zooms. Chacun montre une valeur : une valeur fixe, le champ d'un formulaire, ou une valeur écrite par un script. L'exemple va de la première à la dernière, puis construit un pupitre de commande.
 
 ![Instruments : le guide](guide-title.png)
 
@@ -47,6 +47,20 @@ ui.shared["overheat"] = coolant > 93
 ```
 
 Les instruments les lisent sous ces noms, dans leur **Canal**. Une valeur `True` ou `False` compte pour 1 ou 0 : la LED *Overheat* s'allume avec `overheat`.
+
+## 4. Un pupitre de commande
+
+![Un pupitre de commande](guide-panel.png)
+
+**Ce que l'on voit.** Un interrupteur, un bouton poussoir, un bouton rotatif, un curseur et un sélecteur, chacun avec un instrument à côté.
+
+**À essayer.** Cliquez sur l'interrupteur : la LED *Pump* s'allume. Gardez le bouton du klaxon enfoncé : sa LED reste allumée tant que vous appuyez. Tournez le bouton rotatif, déplacez le curseur, choisissez un mode sur le sélecteur.
+
+**Comment c'est fait.** Pas une ligne de code. Chaque commande est un widget **Commande** (**+ Widget > Commande**) qui écrit sa valeur dans son **Canal** : `pump`, `horn`, `power`, `flow`, `mode`. L'instrument à côté lit le même nom. Le texte sous le sélecteur montre les valeurs avec `{{mode}}` et `{{flow:.1f}}`.
+
+- Un interrupteur écrit 0 ou 1 à chaque clic ; un bouton poussoir écrit 1 tant qu'on le tient, ou à chaque clic quand **Reste enfoncé** est coché.
+- Le bouton rotatif et le curseur écrivent un nombre entre leur **Minimum** et leur **Maximum**, par leur **Pas**.
+- Le sélecteur écrit le numéro de sa position : 0 pour *Off*, 1 pour *Eco*...
 
 ## Idées à essayer
 

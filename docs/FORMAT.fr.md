@@ -80,6 +80,7 @@ Tout widget a `type` et `frame` (`{ "x", "y", "w", "h" }`, en unités de diapo),
 | `camera` | `device`, `mirror`, `circle`, `radius`, `zoom`, `border`, `border_color` |
 | `clock` | `kind` (`analog`, `digital`, `countdown`, `stopwatch`), `seconds`, `show_seconds`, `color`, `accent`, `background` |
 | `poll` | `question`, `options`, `results`, `show_qr`, `hide_results`, `color`, `accent`, `id` |
+| `control` | `kind` (`switch`, `button`, `slider`, `knob`, `selector`), `channel` (nom sous lequel la valeur est écrite dans `ui.data`), `value` (au départ), `label` ; `min`, `max`, `step`, `decimals`, `unit` (curseur, bouton rotatif) ; `latch` (bouton qui reste enfoncé) ; `options` (noms des positions d'un sélecteur, dont la valeur est le numéro) ; `color`, `accent`, `background` |
 | `instrument` | `kind` (`dial`, `digital`, `thermometer`, `bar`, `ring`, `led`, `meter`), `channel` (nom d'une valeur de `ui.shared`, `ui.data` ou d'un formulaire), `value` (affichée sans canal), `min`, `max`, `scale` et `offset` (appliqués à la valeur du canal), `unit`, `label`, `decimals`, `warn` et `alarm` (début des zones orange et rouge ; absents = aucune), `threshold` (LED), `color`, `accent`, `background` |
 
 ## recording.json

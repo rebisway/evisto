@@ -31,9 +31,17 @@ namespace ui
 		for (const auto& slide : _presentation.slides)
 			for (const auto& w : slide.widgets)
 				if (w->type() == model::WidgetType::Form)
+				{
 					for (const Field& f : static_cast<const FormWidget&>(*w).fields)
 						if (f.kind != Field::Kind::Copy && !f.name.empty())
 							defaults.set(f.name, f.initial());
+				}
+				else if (w->type() == model::WidgetType::Control)
+				{
+					const auto& c = static_cast<const model::ControlWidget&>(*w);
+					if (!c.channel.empty())
+						defaults.set(c.channel, json::Value::of(c.value));
+				}
 		_fields.set_defaults(std::move(defaults));
 	}
 

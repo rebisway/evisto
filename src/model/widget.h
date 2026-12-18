@@ -24,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -397,6 +397,40 @@ namespace model
 		double shown(double channel_value, bool present) const { return present ? channel_value * scale + offset : value; }
 		// Colour of a value: the accent, orange in the warning zone, red in the alarm zone
 		uint32_t zone_color(double v) const;
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A control of a panel that the audience or the speaker works with the mouse during the talk: it writes its value
+	// in a channel, a name of ui.data that the instruments, the texts and the scripts read
+	class ControlWidget : public Widget
+	{
+	public:
+		// Switch: 0 or 1 at each click. Button: 1 while it is held (or at each click when `latch`). Slider and Knob: a
+		// number between min and max. Selector: the index of the position chosen among `options`
+		enum class Kind { Switch, Button, Slider, Knob, Selector };
+		WidgetType type() const override { return WidgetType::Control; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<ControlWidget>(*this); }
+
+		Kind kind = Kind::Switch;
+		std::string channel;						// name of the value written
+		double value = 0.0;							// the value before the first use
+		double min = 0.0, max = 100.0;
+		double step = 0.0;							// 0 = continuous
+		bool latch = false;							// Button: stays pressed until the next click
+		std::string label, unit;
+		int decimals = 0;
+		std::vector<std::string> options;			// Selector: the names of the positions
+		uint32_t color = 0xEBEBF0FFu;				// texts, marks
+		uint32_t accent = 0x5AA0FFFFu;				// on, grip, pointer
+		uint32_t background = 0x1C2230FFu;			// alpha 0 = none
+
+		// A value brought into the range of the control and onto its step
+		double clamp(double v) const;
+		// Number of positions of a selector, at least 2
+		int positions() const { return std::max((int)options.size(), 2); }
 
 	protected:
 		void read(const json::Value& value) override;

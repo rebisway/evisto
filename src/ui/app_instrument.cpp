@@ -9,6 +9,7 @@
 #include "ui/fields.h"
 #include <cfloat>
 #include <cstdlib>
+#include <cstdio>
 
 namespace w = imgui_widgets;
 
@@ -37,6 +38,132 @@ namespace ui
 		}
 	}
 
+	// The rows of the channel: the name, typed or picked among the names the scripts, the forms and the controls have
+	// written, then what it holds now. `writes`: the channel of a control, which it fills itself
+	bool App::channel_rows(std::string& channel, bool writes)
+	{
+		bool changed = false;
+		label_row("PROP_CHANNEL");
+		ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 2.2f);
+		changed |= w::input("##channel", channel, TR("PROP_CHANNEL_HINT"));
+		ImGui::SetItemTooltip("%s", TR(writes ? "PROP_CHANNEL_OUT_TIP" : "PROP_CHANNEL_TIP"));
+		ImGui::SameLine();
+		if (ImGui::ArrowButton("##channels", ImGuiDir_Down))
+			ImGui::OpenPopup("##channel_list");
+		if (ImGui::BeginPopup("##channel_list"))
+		{
+			const std::vector<std::string> names = _fields.names();
+			if (names.empty())
+				ImGui::TextDisabled("%s", TR("PROP_CHANNEL_NONE"));
+			for (const std::string& name : names)
+				if (ImGui::Selectable(name.c_str(), name == channel))
+					channel = name, changed = true;
+			ImGui::EndPopup();
+		}
+		double now = 0.0;
+		const bool present = !channel.empty() && channel_value(channel, now);
+		w::row("");
+		char figure[48];
+		std::snprintf(figure, sizeof(figure), "%g", now);
+		if (present)
+			ImGui::TextDisabled("%s", i18n::fmt(TR("PROP_CHANNEL_NOW"), figure).c_str());
+		else
+			ImGui::TextDisabled("%s", TR(channel.empty() ? (writes ? "PROP_CHANNEL_NEEDED" : "PROP_CHANNEL_EMPTY") : "PROP_CHANNEL_MISSING"));
+		return changed;
+	}
+
+	void App::control_properties(model::ControlWidget& c)
+	{
+		using Kind = model::ControlWidget::Kind;
+		label_row("PROP_CONTROL_KIND");
+		const std::vector<std::string> kinds = { TR("CONTROL_SWITCH"), TR("CONTROL_BUTTON"), TR("CONTROL_SLIDER"), TR("CONTROL_KNOB"), TR("CONTROL_SELECTOR") };
+		int kind = (int)c.kind;
+		if (w::combo("##control_kind", kinds, kind))
+		{
+			c.kind = (Kind)kind;
+			if (c.kind == Kind::Selector && c.options.empty())
+				c.options = { TR("CONTROL_SAMPLE_OFF"), "1", "2", "3" };
+			c.value = c.clamp(c.value);
+			touch();
+		}
+		if (channel_rows(c.channel, true))
+			touch();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##control_label", c.label, "")) touch();
+		label_row("PROP_CONTROL_START");
+		switch (c.kind)
+		{
+		case Kind::Switch:
+		case Kind::Button:
+		{
+			bool on = c.value > 0.5;
+			if (ImGui::Checkbox("##control_on", &on))
+				c.value = on ? 1.0 : 0.0, touch();
+			if (c.kind == Kind::Button)
+			{
+				label_row("PROP_CONTROL_LATCH");
+				if (ImGui::Checkbox("##latch", &c.latch)) touch();
+			}
+			break;
+		}
+		case Kind::Selector:
+		{
+			int at = (int)c.value;
+			std::vector<std::string> names;
+			for (int i = 0; i < c.positions(); i++)
+				names.push_back(i < (int)c.options.size() ? c.options[i] : std::to_string(i));
+			if (w::combo("##control_start", names, at))
+				c.value = at, touch();
+			label_row("PROP_CONTROL_POSITIONS");
+			std::string text;
+			for (const std::string& o : c.options)
+				text += (text.empty() ? "" : "\n") + o;
+			if (multiline_field("##positions", text, ImVec2(-FLT_MIN, 0.0f)))
+			{
+				c.options.clear();
+				size_t p = 0;
+				while (p <= text.size())
+				{
+					const size_t e = std::min(text.find('\n', p), text.size());
+					if (e > p)
+						c.options.push_back(text.substr(p, e - p));
+					p = e + 1;
+				}
+				c.value = c.clamp(c.value);
+				touch();
+			}
+			ImGui::SetItemTooltip("%s", TR("PROP_CONTROL_POSITIONS_TIP"));
+			break;
+		}
+		default:
+			if (w::number("##control_value", c.value, 0.1f, -1e12, 1e12, "%g"))
+				c.value = c.clamp(c.value), touch();
+			label_row("PROP_INSTRUMENT_MIN");
+			if (w::number("##control_min", c.min, 0.1f, -1e12, 1e12, "%g")) touch();
+			label_row("PROP_INSTRUMENT_MAX");
+			if (w::number("##control_max", c.max, 0.1f, -1e12, 1e12, "%g")) touch();
+			if (c.max == c.min)
+				c.max = c.min + 1.0;
+			label_row("PROP_CONTROL_STEP");
+			if (w::number("##control_step", c.step, 0.01f, 0.0, 1e12, "%g")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONTROL_STEP_TIP"));
+			label_row("PROP_INSTRUMENT_DECIMALS");
+			{
+				double decimals = c.decimals;
+				if (w::number("##control_decimals", decimals, 0.05f, 0.0, 6.0, "%.0f"))
+					c.decimals = (int)decimals, touch();
+			}
+			label_row("PROP_INSTRUMENT_UNIT");
+			if (w::input("##control_unit", c.unit, "")) touch();
+			break;
+		}
+		label_row("PROP_COLOR");
+		if (color_edit("##control_color", c.color)) touch();
+		label_row("PROP_CONTROL_ACCENT");
+		if (color_edit("##control_accent", c.accent)) touch();
+		if (background_rows(c.background)) touch();
+	}
+
 	void App::instrument_properties(model::InstrumentWidget& m)
 	{
 		using Kind = model::InstrumentWidget::Kind;
@@ -48,32 +175,8 @@ namespace ui
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, touch();
 
-		// the channel: typed, or picked among the names the scripts and the forms have written
-		label_row("PROP_CHANNEL");
-		ImGui::SetNextItemWidth(-em * 2.2f);
-		if (w::input("##channel", m.channel, TR("PROP_CHANNEL_HINT")))
+		if (channel_rows(m.channel, false))
 			touch();
-		ImGui::SetItemTooltip("%s", TR("PROP_CHANNEL_TIP"));
-		ImGui::SameLine();
-		if (ImGui::ArrowButton("##channels", ImGuiDir_Down))
-			ImGui::OpenPopup("##channel_list");
-		if (ImGui::BeginPopup("##channel_list"))
-		{
-			const std::vector<std::string> names = _fields.names();
-			if (names.empty())
-				ImGui::TextDisabled("%s", TR("PROP_CHANNEL_NONE"));
-			for (const std::string& name : names)
-				if (ImGui::Selectable(name.c_str(), name == m.channel))
-					m.channel = name, touch();
-			ImGui::EndPopup();
-		}
-		double now = 0.0;
-		const bool present = !m.channel.empty() && channel_value(m.channel, now);
-		w::row("");
-		if (present)
-			ImGui::TextDisabled("%s", i18n::fmt(TR("PROP_CHANNEL_NOW"), std::to_string(now).c_str()).c_str());
-		else
-			ImGui::TextDisabled("%s", TR(m.channel.empty() ? "PROP_CHANNEL_EMPTY" : "PROP_CHANNEL_MISSING"));
 
 		label_row("PROP_INSTRUMENT_VALUE");
 		if (w::number("##instrument_value", m.value, 0.1f, -1e12, 1e12, "%g")) touch();
@@ -134,5 +237,68 @@ namespace ui
 		label_row(m.kind == Kind::Led ? "PROP_INSTRUMENT_LIT" : "PROP_INSTRUMENT_ACCENT");
 		if (color_edit("##instrument_accent", m.accent)) touch();
 		if (background_rows(m.background)) touch();
+	}
+}
+
+namespace ui
+{
+	void App::use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live)
+	{
+		using Kind = model::ControlWidget::Kind;
+		if (c.channel.empty())
+			return;
+		// the first value, written when the talk shows the control
+		if (live && !_fields.value(c.channel))
+			form_set(c.channel, json::Value::of(c.value), false);
+		ImGui::SetCursorScreenPos(lo);
+		ImGui::InvisibleButton("##control", ImVec2(std::max(hi.x - lo.x, 1.0f), std::max(hi.y - lo.y, 1.0f)));
+		if (!live)
+			return;
+		if (ImGui::IsItemHovered())
+			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+		const double current = _renderer.control_value(c);
+		double next = current;
+		switch (c.kind)
+		{
+		case Kind::Switch:
+			if (ImGui::IsItemActivated())
+				next = current > 0.5 ? 0.0 : 1.0;
+			break;
+		case Kind::Button:
+			if (c.latch)
+			{
+				if (ImGui::IsItemActivated())
+					next = current > 0.5 ? 0.0 : 1.0;
+			}
+			else if (ImGui::IsItemActivated())
+				next = 1.0;
+			else if (ImGui::IsItemDeactivated())
+				next = 0.0;
+			break;
+		default:
+			if (ImGui::IsItemActive())
+				next = view::Renderer::control_value_at(c, lo, hi, ImGui::GetIO().MousePos, current);
+			break;
+		}
+		if (next != current)
+			form_set(c.channel, json::Value::of(next), true);
+	}
+}
+
+namespace ui
+{
+	std::string App::new_channel_name(const std::string& stem) const
+	{
+		for (int n = 1;; n++)
+		{
+			const std::string name = stem + std::to_string(n);
+			bool used = false;
+			for (const auto& slide : _presentation.slides)
+				for (const auto& w : slide.widgets)
+					if (w->type() == model::WidgetType::Control && static_cast<const model::ControlWidget&>(*w).channel == name)
+						used = true;
+			if (!used)
+				return name;
+		}
 	}
 }

@@ -418,6 +418,7 @@ Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolad
 
 Un instrument montre la valeur d'un **canal** : un nom, comme `speed` ou `temperature`, saisi dans sa propriété **Canal**. Le même nom relie des widgets qui ne se connaissent pas :
 
+- **une commande** (voir plus bas) : un interrupteur, un bouton rotatif, un curseur... qui écrit dans le canal ;
 - **le champ d'un formulaire** : le champ `speed` d'un formulaire pilote tous les instruments dont le canal est `speed`, sans code ;
 - **une valeur écrite par un script** dans `ui.shared` (ou `ui.data`) : `ui.shared["speed"] = 87` fait bouger l'aiguille (voir [la référence Python](PYTHON-API.fr.md)) ;
 - plusieurs instruments peuvent lire le même canal, sur la même diapo ou sur d'autres.
@@ -438,6 +439,27 @@ La flèche à côté du champ liste les noms connus en ce moment, et la ligne de
 Les aiguilles et les barres glissent vers une nouvelle valeur au lieu d'y sauter.
 
 L'exemple *Instruments* montre les sept types, puis les mêmes instruments pilotés par un formulaire, puis par un script qui simule un moteur.
+
+### Commandes
+
+**+ Commande** (dans la bibliothèque, *Interactif*) pose une commande que vous ou le public manipulez à la souris pendant l'exposé. Chacune écrit sa valeur dans un **canal**, le nom donné dans sa propriété **Canal** ; tout instrument, texte ou script qui utilise ce nom la suit.
+
+| Type | Écrit |
+|---|---|
+| Interrupteur | 0 ou 1, à chaque clic |
+| Bouton poussoir | 1 tant qu'on le tient, puis 0 ; avec **Reste enfoncé**, 1 puis 0 à chaque clic |
+| Curseur | un nombre entre **Minimum** et **Maximum**, par **Pas** (0 = toute valeur) ; debout dans un cadre haut |
+| Bouton rotatif | la même chose, en tournant sur trois quarts de tour |
+| Sélecteur | le numéro de la position choisie parmi les **Positions** (un nom par ligne) : 0 pour la première |
+
+![Un pupitre de commande](images/controls.png)
+
+- **Valeur au départ** : ce que contient le canal avant la première utilisation.
+- La valeur est gardée avec la présentation, comme les réponses d'un formulaire. Un script la lit avec `ui.data["nom"]`, un texte avec `{{nom}}`, une condition **Visible si** avec `nom` ou `nom >= 50`.
+- Une nouvelle commande reçoit un nom de canal libre (`switch1`, `switch2`...), et l'exposé ne s'y arrête pas avec → : elle est là pour servir.
+- En mode création, un clic sélectionne la commande ; quittez-le avec **Ctrl+E** pour vous en servir.
+
+La dernière diapo de l'exemple *Instruments* est un pupitre construit ainsi.
 
 ## 7. Formes et dessins
 
