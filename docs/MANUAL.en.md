@@ -323,6 +323,8 @@ Text is written in Markdown: `# Title`, `**bold**`, `*italic*`, `` `code` ``, li
 
 PNG, JPEG, BMP, GIF and TGA images are copied into the presentation. You can crop them, rotate them, or drag their four corners to put them in perspective. Give a transparent image a **background colour**, or let the slide show through.
 
+**+ PDF** (or a `.pdf` file dropped on the window) puts a page of a PDF file in the slide, as a picture. The file is copied into the presentation; choose the page in the properties of the widget (**PDF page**), and put several widgets on a slide to show several pages. The file `samples/office/quarterly-review.pdf` is there to try.
+
 ### Code
 
 Choose the language and Evisto colours the code: C, C++, C#, Java, JavaScript, JSON, Python, Rust, shell or SQL.

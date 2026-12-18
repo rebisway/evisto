@@ -1,0 +1,111 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "media/pdf.h"
+
+#ifdef _WIN32
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <winrt/Windows.Data.Pdf.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Storage.h>
+#include <winrt/Windows.Storage.Streams.h>
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <thread>
+
+#pragma comment(lib, "runtimeobject.lib")
+
+namespace winrt_pdf = winrt::Windows::Data::Pdf;
+
+namespace media::pdf
+{
+	namespace
+	{
+		// The calls of Windows.Data.Pdf wait for asynchronous operations, which the thread of the interface must not do: they run
+		// on a thread of their own, in the multithreaded apartment
+		bool on_worker(std::string& error, const std::function<void()>& work)
+		{
+			std::string failure;
+			std::thread worker([&] {
+				try
+				{
+					winrt::init_apartment(winrt::apartment_type::multi_threaded);
+					work();
+				}
+				catch (const winrt::hresult_error& e)
+				{
+					failure = winrt::to_string(e.message());
+					if (failure.empty())
+						failure = "PDF error";
+				}
+				catch (const std::exception& e)
+				{
+					failure = e.what();
+				}
+			});
+			worker.join();
+			if (!failure.empty())
+				error = failure;
+			return failure.empty();
+		}
+
+		winrt_pdf::PdfDocument open(const std::string& path)
+		{
+			const std::filesystem::path p = std::filesystem::absolute(std::filesystem::u8path(path));
+			const auto file = winrt::Windows::Storage::StorageFile::GetFileFromPathAsync(p.wstring()).get();
+			return winrt_pdf::PdfDocument::LoadFromFileAsync(file).get();
+		}
+	}
+
+	bool available()
+	{
+		return true;
+	}
+
+	int page_count(const std::string& path, std::string& error)
+	{
+		int count = 0;
+		if (!on_worker(error, [&] { count = (int)open(path).PageCount(); }))
+			return 0;
+		return count;
+	}
+
+	bool render_page(const std::string& path, int page, int width, const std::string& png, std::string& error)
+	{
+		return on_worker(error, [&] {
+			const winrt_pdf::PdfDocument document = open(path);
+			if (page < 1 || page > (int)document.PageCount())
+				throw std::runtime_error("no such page");
+			const winrt_pdf::PdfPage p = document.GetPage((uint32_t)page - 1);
+			winrt_pdf::PdfPageRenderOptions options;
+			options.DestinationWidth((uint32_t)std::clamp(width, 64, 8000));
+			winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
+			p.RenderToStreamAsync(stream, options).get();
+			const uint32_t size = (uint32_t)stream.Size();
+			winrt::Windows::Storage::Streams::DataReader reader(stream.GetInputStreamAt(0));
+			reader.LoadAsync(size).get();
+			std::string bytes(size, '\0');
+			reader.ReadBytes(winrt::array_view<uint8_t>((uint8_t*)bytes.data(), (uint8_t*)bytes.data() + size));
+			std::ofstream out(std::filesystem::u8path(png), std::ios::binary);
+			out.write(bytes.data(), (std::streamsize)bytes.size());
+			if (!out)
+				throw std::runtime_error("cannot write " + png);
+		});
+	}
+}
+
+#else
+
+namespace media::pdf
+{
+	bool available() { return false; }
+	int page_count(const std::string&, std::string& error) { return error = "PDF pages are not available on this system", 0; }
+	bool render_page(const std::string&, int, int, const std::string&, std::string& error) { return error = "PDF pages are not available on this system", false; }
+}
+
+#endif

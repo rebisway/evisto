@@ -148,6 +148,8 @@ namespace model
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ImageWidget>(*this); }
 
 		std::string file;							// relative to the folder of the presentation
+		std::string pdf;							// a PDF of the assets: `file` is its page number `page` drawn as a picture; empty = none
+		int page = 1;
 		Rect crop{ 0.0f, 0.0f, 1.0f, 1.0f };		// part of the image kept, as fractions of its size
 		float rotation = 0.0f;						// degrees, clockwise
 		// Offsets of the corners (top left, top right, bottom right, bottom left) as fractions of the frame; all zero = no perspective

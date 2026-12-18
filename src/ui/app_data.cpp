@@ -8,6 +8,7 @@
 #include "common/logger.h"
 #include "view/data_view.h"
 #include "imgui_app_platform.h"
+#include "media/pdf.h"
 #include "imgui_widgets.h"
 #include "imgui_internal.h"
 #include <GLFW/glfw3.h>
@@ -1077,6 +1078,12 @@ namespace ui
 		if (ext == ".evo")
 		{
 			request(Pending::Open, path);
+			return;
+		}
+		if (ext == ".pdf" && media::pdf::available())
+		{
+			_editing = true;
+			add_pdf(path);
 			return;
 		}
 		if (ext == ".pptx" || ext == ".odp")

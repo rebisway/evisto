@@ -469,6 +469,12 @@ namespace ui
 		void request(Pending action, const std::string& folder = "");
 		// Import of a PowerPoint or Impress file (app_import.cpp)
 		void ask_import();
+		// A page of a PDF in an image widget (app_pdf.cpp)
+		bool add_pdf(const std::string& path = "", int page = 1);
+		bool set_pdf_page(model::ImageWidget& image, int page);
+		int pdf_pages(const std::string& relative);					// 0 when it cannot be read
+		std::string pdf_page_file(const std::string& pdf, int page);
+		std::map<std::string, int> _pdf_pages;
 		bool import_office(const std::string& path);
 		void run_pending();
 		void new_presentation();

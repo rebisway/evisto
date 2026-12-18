@@ -9,6 +9,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
+#include "media/pdf.h"
 #include "imgui_widgets.h"
 #include <algorithm>
 #include <cctype>
@@ -515,6 +516,14 @@ namespace ui
 			add_presentation_thumbnail();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_THUMBNAIL_TIP"));
+		if (media::pdf::available())
+		{
+			ImGui::SameLine();
+			if (ImGui::Button(TR("BTN_ADD_PDF")))
+				add_pdf();
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("BTN_ADD_PDF_TIP"));
+		}
 		// the pen: on, a drag on a slide draws
 		ImGui::SameLine();
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
@@ -927,6 +936,15 @@ namespace ui
 					const std::string file = import_image();
 					if (!file.empty())
 						img.file = file, touch();
+				}
+				if (!img.pdf.empty())
+				{
+					label_row("PROP_PDF_PAGE");
+					const int pages = pdf_pages(img.pdf);
+					double page = img.page;
+					const std::string format = "%.0f / " + std::to_string(pages);
+					if (w::number("##pdf_page", page, 0.1f, 1.0, std::max(pages, 1), format.c_str()))
+						set_pdf_page(img, (int)page);
 				}
 				if (background_rows(img.background)) touch();
 				label_row("PROP_CROP");

@@ -262,6 +262,8 @@ namespace model
 	void ImageWidget::read(const json::Value& value)
 	{
 		file = value.str("file");
+		pdf = value.str("pdf");
+		page = std::max((int)value.num("page", 1.0), 1);
 		const json::Value& c = value.get("crop");
 		if (c.type == json::Value::Object)
 			crop = { (float)c.num("x"), (float)c.num("y"), (float)c.num("w", 1), (float)c.num("h", 1) };
@@ -275,6 +277,8 @@ namespace model
 	void ImageWidget::write(json::Value& value) const
 	{
 		value.set("file", file);
+		if (!pdf.empty())
+			value.set("pdf", pdf).set("page", page);
 		value.set("crop", json::Value::object().set("x", crop.x).set("y", crop.y).set("w", crop.w).set("h", crop.h));
 		value.set("rotation", rotation);
 		json::Value k = json::Value::array();

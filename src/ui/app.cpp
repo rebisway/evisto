@@ -1718,6 +1718,13 @@ namespace ui
 			come_back();
 		else if (name == "new_table")
 			new_table();
+		else if (name == "pdf" && !arg.empty())					// FILE [PAGE] adds a page; "pdf page N" changes the one selected
+		{
+			if (args[1] == "page" && args.size() > 2 && selected_widget() && selected_widget()->type() == model::WidgetType::Image)
+				std::printf("pdf page: %d\n", (int)set_pdf_page(static_cast<model::ImageWidget&>(*selected_widget()), std::atoi(args[2].c_str())));
+			else
+				std::printf("pdf: %d\n", (int)add_pdf(args[1], args.size() > 2 ? std::atoi(args[2].c_str()) : 1));
+		}
 		else if (name == "importdoc" && !arg.empty())			// a PowerPoint or Impress file
 			import_office(arg);
 		else if (name == "drop" && !arg.empty())

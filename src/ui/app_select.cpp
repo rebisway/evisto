@@ -4,6 +4,7 @@
 
 #include "ui/app.h"
 #include "common/i18n.h"
+#include "media/pdf.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -652,6 +653,8 @@ namespace ui
 					add_presentation_button();
 				if (ImGui::MenuItem(TR("BTN_ADD_THUMBNAIL")))
 					add_presentation_thumbnail();
+				if (media::pdf::available() && ImGui::MenuItem(TR("BTN_ADD_PDF")))
+					add_pdf();
 				model::Widget* added = selected_widget();
 				if (added && _presentation.slides[_slide].widgets.size() > count)
 				{
