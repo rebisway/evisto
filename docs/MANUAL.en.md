@@ -401,6 +401,8 @@ Select several closed shapes, right-click and choose **Combine the shapes**: joi
 
 **+ Object** opens libraries of drawings made for Evisto, by theme: computing, networks, telecom, animals, vehicles, property and business. Type a word to search them all; a click adds the object to the slide. It is a drawing like any other: tick **One colour** in its properties to give it the colour of your choice.
 
+Build your own library under **My objects**: **Import a folder...** turns the SVG files of a folder (a set of icons such as Lucide, for instance) into a new category, named after the folder, and **Add a file...** adds one drawing to the selected category. Right-click one of your categories or objects to rename or delete it. They are kept in the `objects` folder of your data, for all your presentations.
+
 ![The objects](images/objects.png)
 
 Give it a background colour, or use **One colour** to match it to your slides. **Split into shapes** turns it into separate shapes and texts that you can edit one by one.

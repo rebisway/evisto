@@ -208,8 +208,17 @@ namespace ui
 		void poll_properties(model::PollWidget& p);
 		// libraries of drawn objects (app_objects)
 		struct ObjectEntry { std::string path, label; };
-		struct ObjectCategory { std::string order, label; std::vector<ObjectEntry> objects; };
+		struct ObjectCategory { std::string order, label, folder; bool own = false; std::vector<ObjectEntry> objects; };
 		void load_objects();
+		// Objects of the user, in <data>/objects/<category>/<name>.svg: a folder of SVG files becomes a category
+		static std::string own_objects_root();
+		int import_object_folder(const std::string& folder);	// number of files taken; 0 = none
+		bool add_own_objects(const std::vector<std::string>& files, const std::string& category);
+		bool rename_object_item(const std::string& path_or_folder, const std::string& name);
+		bool delete_object_item(const std::string& path_or_folder);
+		struct ObjectAsk { int kind = 0; std::string target, text; };	// 1 rename, 2 delete: the question being asked
+		ObjectAsk _object_ask;
+		void object_question();
 		bool add_object(const std::string& path);
 		void objects_window();
 		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss

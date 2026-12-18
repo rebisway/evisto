@@ -1955,6 +1955,20 @@ namespace ui
 			else
 				_show_objects = true, _object_category = std::atoi(arg.c_str()) - 1;
 		}
+		else if (name == "objectlib" && args.size() > 2)		// import FOLDER | rename PATH NAME | delete PATH | add FILE CATEGORY
+		{
+			if (args[1] == "import")
+				std::printf("objects taken: %d\n", import_object_folder(args[2]));
+			else if (args[1] == "rename" && args.size() > 3)
+				std::printf("renamed: %d\n", (int)rename_object_item(args[2], args[3]));
+			else if (args[1] == "delete")
+				std::printf("deleted: %d\n", (int)delete_object_item(args[2]));
+			else if (args[1] == "add" && args.size() > 3)
+				std::printf("added: %d\n", (int)add_own_objects({ args[2] }, args[3]));
+			load_objects();
+			for (const auto& c : _objects)
+				std::printf("%s%s (%d)\n", c.own ? "* " : "", c.label.c_str(), (int)c.objects.size());
+		}
 		else if (name == "object" && !arg.empty())
 		{
 			load_objects();

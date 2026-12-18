@@ -401,6 +401,8 @@ Sélectionnez plusieurs formes fermées, faites un clic droit et choisissez **Co
 
 **+ Objet** ouvre des bibliothèques de dessins faits pour Evisto, par thème : informatique, réseaux, télécom, animaux, véhicules, immobilier et entreprise. Tapez un mot pour chercher dans toutes ; un clic ajoute l'objet à la diapo. C'est un dessin comme un autre : cochez **Une seule couleur** dans ses propriétés pour lui donner la couleur de votre choix.
 
+Construisez votre propre bibliothèque sous **Mes objets** : **Importer un dossier...** transforme les fichiers SVG d'un dossier (un jeu d'icônes comme Lucide, par exemple) en une nouvelle catégorie, qui porte le nom du dossier, et **Ajouter un fichier...** ajoute un dessin à la catégorie choisie. Clic droit sur l'une de vos catégories ou l'un de vos objets pour le renommer ou le supprimer. Ils sont rangés dans le dossier `objects` de vos données, pour toutes vos présentations.
+
 ![Les objets](images/objects.png)
 
 Donnez-lui une couleur de fond, ou utilisez **Une seule couleur** pour l'accorder à vos diapos. **Séparer en formes** le transforme en formes et en textes que vous modifiez un par un.
