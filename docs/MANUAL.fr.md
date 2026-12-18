@@ -309,6 +309,19 @@ Réglez sa durée (un survol de nombreuses diapos mérite 8 à 10 secondes), et 
 
 ## 6. Les widgets
 
+### La bibliothèque de widgets
+
+**+ Widget**, dans le panneau de création, ouvre la bibliothèque : tous les widgets de la liste qui suit (PDF, vidéo, objet, caméra, script, formulaire, vote, horloge, présentation, miniature, données, QR code...) s'y trouvent, avec un aperçu, une description et une recherche. Double-cliquez sur un widget, ou utilisez **Ajouter à la diapo**. Les panneaux se redimensionnent en glissant leurs séparateurs, et le bouton en haut à droite agrandit ou réduit la fenêtre.
+
+- **Evisto** : les widgets intégrés, rangés en *Contenu*, *Médias*, *Interactif* et *Données*.
+- **Exemples** : des widgets livrés sous forme de fichiers `.evw`, à ouvrir comme point de départ :
+  - *Débit SNMP d'un port* : courbe du débit entrant et sortant d'un port de switch ou de routeur, lu en SNMP v2c ;
+  - *Occupation des disques* : une barre par disque d'un serveur, d'un NAS ou d'un switch (table `hrStorageTable`) ;
+  - *Ping de machines* : disponibilité et temps de réponse de quelques machines, testés par une connexion TCP (sans droits administrateur).
+
+  Ce sont des scripts : ils démarrent en **simulation**, pour montrer quelque chose sans réseau. Décochez **Simulate** (les scripts sont en anglais), puis saisissez l'adresse, la communauté SNMP ou les machines à tester. Ils accèdent au réseau : autorisez-les quand Evisto vous le demande.
+- **Importés** : vos fichiers `.evw`. **Importer un fichier...** les range dans la bibliothèque, **Garder la sélection** y range les widgets sélectionnés, et le clic droit permet de les supprimer.
+
 ### Texte
 
 Le texte s'écrit en Markdown : `# Titre`, `**gras**`, `*italique*`, `` `code` ``, listes avec `-` ou `1.`, citations avec `>`, tableaux avec `|`, liens avec `[texte](adresse)`.

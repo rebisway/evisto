@@ -309,6 +309,19 @@ Set its duration (a flight over many slides deserves 8 to 10 seconds), and click
 
 ## 6. Widgets
 
+### The widget library
+
+**+ Widget**, in the creation panel, opens the library: every widget of the list below (PDF, video, object, camera, script, form, poll, clock, presentation, thumbnail, data, QR code...) is there, with a preview, a description and a search. Double-click a widget, or use **Add to slide**. Drag the separators to resize the panes, and use the button at the top right to enlarge or reduce the window.
+
+- **Evisto**: the built-in widgets, sorted into *Content*, *Media*, *Interactive* and *Data*.
+- **Examples**: widgets delivered as `.evw` files, to open as a starting point:
+  - *SNMP port traffic*: curve of the incoming and outgoing traffic of a switch or router port, read by SNMP v2c;
+  - *Disk usage*: one bar for each disk of a server, a NAS or a switch (`hrStorageTable` table);
+  - *Machine ping*: availability and answer time of a few machines, tested by a TCP connection (no administrator rights).
+
+  They are scripts: they start in **simulation**, to show something without a network. Untick **Simulate**, then type the address, the SNMP community or the machines to test. They reach the network: allow them when Evisto asks.
+- **Imported**: your `.evw` files. **Import a file...** keeps them in the library, **Keep the selection** keeps the selected widgets there, and a right-click deletes them.
+
 ### Text
 
 Text is written in Markdown: `# Title`, `**bold**`, `*italic*`, `` `code` ``, lists with `-` or `1.`, quotes with `>`, tables with `|`, links with `[text](address)`.
