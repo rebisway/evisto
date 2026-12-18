@@ -73,6 +73,8 @@ namespace ui
 					c.options = { i18n::tr("CONTROL_SAMPLE_OFF"), "1", "2", "3" };
 				if (c.kind == CK::Stepper)
 					c.min = 0.0, c.max = 10.0, c.step = 1.0;
+				if (c.kind == CK::Joystick)
+					c.min = -100.0, c.max = 100.0, c.value = 0.0;
 				break;
 			}
 			c.value = c.clamp(c.value);
@@ -88,6 +90,8 @@ namespace ui
 					m.value = 1.0;
 				else if (m.kind == IK::Compass)
 					m.max = 360.0, m.unit = "\xc2\xb0", m.value = 225.0;
+				else if (m.kind == IK::Xy)
+					m.min = -100.0, m.max = 100.0, m.value = 0.0;
 				return;
 			}
 			const Preset& p = presets[std::clamp(id - preset_base, 0, (int)std::size(presets) - 1)];
@@ -139,6 +143,8 @@ namespace ui
 			{ instrument_base + 9, Category::Instruments, "INSTRUMENT_TREND", "BTN_ADD_INSTRUMENT_TIP" },
 			{ instrument_base + 10, Category::Instruments, "INSTRUMENT_COMPASS", "BTN_ADD_INSTRUMENT_TIP" },
 			{ instrument_base + 11, Category::Instruments, "INSTRUMENT_VU", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 12, Category::Instruments, "INSTRUMENT_SEGMENTS", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 13, Category::Instruments, "INSTRUMENT_XY", "INSTRUMENT_XY_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },
@@ -158,6 +164,7 @@ namespace ui
 			{ control_base + 6, Category::Controls, "CONTROL_RADIO", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 7, Category::Controls, "CONTROL_STOP", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 8, Category::Controls, "CONTROL_LEVER", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 9, Category::Controls, "CONTROL_JOYSTICK", "CONTROL_JOYSTICK_TIP" },
 			{ control_base + 50, Category::Controls, "PRESET_DIMMER", "PRESET_CONTROL_TIP" },
 			{ control_base + 51, Category::Controls, "PRESET_THERMOSTAT", "PRESET_CONTROL_TIP" },
 			{ control_base + 52, Category::Controls, "PRESET_FADER", "PRESET_CONTROL_TIP" },
@@ -174,6 +181,7 @@ namespace ui
 			{ block_base + 8, Category::Simulation, "BLOCK_PID", "BLOCK_PID_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
+			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
 		};
 
 		const char* category_key(Category c)
@@ -338,6 +346,19 @@ namespace ui
 			b.kind = (model::BlockWidget::Kind)(id - block_base);
 			b.shown = true;									// drawn here as in the creation mode
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
+		}
+		if (!widget && id == 22)
+		{
+			widget = model::Widget::create(WidgetType::Connection);
+			auto& c = static_cast<model::ConnectionWidget&>(*widget);
+			c.protocol = model::ConnectionWidget::Protocol::Gamepad, c.shown = true;
+			for (const char* input : { "left_x", "left_y", "a" })
+			{
+				model::ConnectionWidget::Row row;
+				row.topic = input, row.channel = std::string("pad_") + input;
+				c.rows.push_back(row);
+			}
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.26f };
 		}
 		switch (widget ? -1 : id)
 		{
@@ -597,6 +618,22 @@ namespace ui
 		case 19: add_widget(WidgetType::Block); break;
 		case 20: add_widget(WidgetType::Gear); break;
 		case 21: add_widget(WidgetType::Connection); break;
+		case 22:
+			// a gamepad: its left stick and its A button, ready to be wired
+			add_widget(WidgetType::Connection);
+			if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Connection)
+			{
+				auto& c = static_cast<model::ConnectionWidget&>(*w);
+				c.protocol = model::ConnectionWidget::Protocol::Gamepad;
+				c.rows.clear();
+				for (const char* input : { "left_x", "left_y", "a" })
+				{
+					model::ConnectionWidget::Row row;
+					row.topic = input, row.channel = new_channel_name(std::string("pad_") + input + "_");
+					c.rows.push_back(row);
+				}
+			}
+			break;
 		default:
 			// a kind of instrument, control or block: the widget of its type, then its kind
 			if (id >= instrument_base && id < instrument_base + 100)
@@ -618,6 +655,8 @@ namespace ui
 					auto& c = static_cast<model::ControlWidget&>(*w);
 					bool tall = false;
 					apply_control(c, id, tall);
+					if (c.kind == model::ControlWidget::Kind::Joystick)
+						c.channel_y = c.channel + "_y";
 					if (tall)
 						c.frame.x += c.frame.w * 0.3f, c.frame.w *= 0.4f, c.frame.h *= 1.8f;
 					else if (c.kind == model::ControlWidget::Kind::Radio || c.kind == model::ControlWidget::Kind::Stepper)

@@ -417,6 +417,8 @@ Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolad
 | Enregistreur | les 30 dernières secondes en courbe |
 | Boussole | une direction sur un tour complet, le nord en haut (de 0 à 360 par défaut) |
 | Vumètre | une rangée de segments, verts, puis orange et rouges dans les zones |
+| 7 segments | les chiffres d'un afficheur sept segments, les segments éteints visibles en transparence |
+| Oscilloscope XY | un spot à l'endroit donné par le **Canal X** en largeur et le **Canal Y** en hauteur, sa traînée s'effaçant derrière lui : figures de Lissajous, trajectoires |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 
@@ -463,6 +465,7 @@ L'exemple *Instruments* montre les sept types, puis les mêmes instruments pilot
 | Rangée de boutons | le numéro du bouton enfoncé parmi les **Positions**, côte à côte ou l'un sous l'autre |
 | Arrêt d'urgence | 1 une fois frappé, jusqu'à ce qu'un autre clic le libère |
 | Interrupteur à levier | 0 ou 1, le levier en haut quand il est en marche |
+| Joystick | deux valeurs, **Canal X** en largeur et **Canal Y** en hauteur, entre le minimum et le maximum ; lâché, le manche revient au milieu |
 
 La bibliothèque propose aussi des commandes prêtes à l'emploi : variateur, thermostat, fader de volume, mode de marche et consigne.
 
@@ -537,6 +540,8 @@ La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côt
 - Les valeurs reçues ne sont pas enregistrées ; un script les lit dans `ui.shared`.
 
 ![Des capteurs et une lampe par MQTT](images/mqtt.png)
+
+**+ Joystick / manette** (dans *Entrées / sorties*) lit un joystick ou une manette branché sur l'ordinateur, en USB ou en Bluetooth, sous Windows, Linux et macOS : pas de réseau, donc rien à autoriser. Choisissez l'**Appareil**, puis ajoutez une **Entrée** par manche ou bouton : appuyez sur **?** puis bougez le manche ou appuyez sur le bouton, la ligne prend son nom. Un manche donne de -1 à 1 (haut positif), une gâchette de 0 à 1, un bouton 0 ou 1. Reliez les canaux à un oscilloscope XY, une roue dentée ou un bloc : une vraie manette pilote la simulation.
 
 L'exemple *My home* lit un capteur de température et d'humidité et pilote une lampe de Zigbee2MQTT ; son guide montre comment le régler.
 

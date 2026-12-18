@@ -41,6 +41,41 @@ namespace view
 		}
 
 		// A round step for about `count` intervals between min and max: 1, 2 or 5 times a power of ten
+		// One character of a seven-segment display in the box p (top left) of size w h; `lit`, `unlit` the colours.
+		// The segments a to g go clockwise from the top, g in the middle; a dot is drawn after the character when `dot`
+		void seven_segments(ImDrawList* dl, char c, ImVec2 p, float w, float h, ImU32 lit, ImU32 unlit, bool dot)
+		{
+			static const unsigned char digits[] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
+			unsigned char on = 0;
+			if (c >= '0' && c <= '9')
+				on = digits[c - '0'];
+			else if (c == '-')
+				on = 0x40;
+			else if (c == 'E')
+				on = 0x79;
+			else if (c == 'r')
+				on = 0x50;
+			const float t = w * 0.18f, sk = w * 0.12f;	// thickness, and the slant of an italic display
+			auto skew = [&](ImVec2 q) { return ImVec2(q.x + sk * (1.0f - (q.y - p.y) / h), q.y); };
+			auto seg = [&](int i, ImVec2 s, ImVec2 e) {
+				// a long hexagon from s to e
+				const bool across = std::fabs(e.x - s.x) > std::fabs(e.y - s.y);
+				const ImVec2 d = across ? ImVec2(t * 0.5f, 0.0f) : ImVec2(0.0f, t * 0.5f), n = across ? ImVec2(0.0f, t * 0.5f) : ImVec2(t * 0.5f, 0.0f);
+				const ImVec2 pts[6] = { skew(ImVec2(s.x + d.x * 0.2f, s.y + d.y * 0.2f)), skew(ImVec2(s.x + d.x + n.x, s.y + d.y + n.y)), skew(ImVec2(e.x - d.x + n.x, e.y - d.y + n.y)),
+					skew(ImVec2(e.x - d.x * 0.2f, e.y - d.y * 0.2f)), skew(ImVec2(e.x - d.x - n.x, e.y - d.y - n.y)), skew(ImVec2(s.x + d.x - n.x, s.y + d.y - n.y)) };
+				dl->AddConvexPolyFilled(pts, 6, (on >> i) & 1 ? lit : unlit);
+			};
+			const float x0 = p.x + t * 0.5f, x1 = p.x + w - t * 0.5f, y0 = p.y + t * 0.5f, ym = p.y + h * 0.5f, y1 = p.y + h - t * 0.5f;
+			seg(0, ImVec2(x0, y0), ImVec2(x1, y0));
+			seg(1, ImVec2(x1, y0), ImVec2(x1, ym));
+			seg(2, ImVec2(x1, ym), ImVec2(x1, y1));
+			seg(3, ImVec2(x0, y1), ImVec2(x1, y1));
+			seg(4, ImVec2(x0, ym), ImVec2(x0, y1));
+			seg(5, ImVec2(x0, y0), ImVec2(x0, ym));
+			seg(6, ImVec2(x0, ym), ImVec2(x1, ym));
+			dl->AddCircleFilled(ImVec2(p.x + w + t * 0.9f, y1), t * 0.6f, dot ? lit : unlit, 12);
+		}
+
 		double nice_step(double range, int count)
 		{
 			const double raw = std::fabs(range) / std::max(count, 1);
@@ -439,6 +474,74 @@ namespace view
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(c.x, c.y + r * 0.3f), r * 0.14f, r, accent, 0.5f, 0.5f);
 			if (label_h > 0.0f)
 				instrument_text(dl, w.label, ImVec2(c.x, b.y - label_h * 0.5f), label_h * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Segments:
+		{
+			// the figures of a seven-segment display, the unlit segments faint behind them, the label and the unit beside
+			const float label_h = w.label.empty() ? 0.0f : H * 0.2f;
+			std::string text = number(target, w.decimals);
+			if (target > w.max || target < w.min)
+				text = "Err";
+			// as many places as the widest value of the scale needs, so that the figures do not move
+			const size_t places = std::max({ number(w.max, w.decimals).size(), number(w.min, w.decimals).size(), (size_t)1 }) - (w.decimals > 0 ? 1 : 0);
+			std::vector<std::pair<char, bool>> cells;
+			for (char ch : text)
+				if (ch == '.' && !cells.empty())
+					cells.back().second = true;
+				else
+					cells.push_back({ ch == 'E' ? 'E' : ch, false });
+			while (cells.size() < places)
+				cells.insert(cells.begin(), { ' ', false });
+			const float unit_w = w.unit.empty() ? 0.0f : W * 0.14f;
+			const float room_w = W * 0.9f - unit_w, room_h = (H - label_h) * 0.7f;
+			const float cw = std::min(room_w / (cells.size() * 1.45f), room_h * 0.55f), ch = cw / 0.55f;
+			const float total = cells.size() * cw * 1.45f;
+			const float x = a.x + (W - total - unit_w) * 0.5f, y = a.y + label_h + (H - label_h - ch) * 0.5f;
+			const ImU32 faint = col(w.zone_color(target), 0.07f);
+			for (size_t k = 0; k < cells.size(); k++)
+				seven_segments(dl, cells[k].first, ImVec2(x + k * cw * 1.45f, y), cw, ch, accent, faint, cells[k].second);
+			if (!w.unit.empty())
+				instrument_text(dl, w.unit, ImVec2(x + total + unit_w * 0.15f, y + ch), ch * 0.3f, unit_w, dim, 0.0f, 1.0f);
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.6f, W * 0.9f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Xy:
+		{
+			// a green screen with its graticule; the spot at (channel, channel_y), its last positions fading behind it
+			double ry = 0.0;
+			const bool has_y = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, ry);
+			const double ty = has_y ? ry * w.scale + w.offset : w.value;
+			const float fx = (float)std::clamp((target - w.min) / span, 0.0, 1.0), fy = (float)std::clamp((ty - w.min) / span, 0.0, 1.0);
+			std::vector<ImVec2>& trail = _instrument_xy[&w];
+			trail.push_back(ImVec2(fx, fy));
+			if (trail.size() > 240)
+				trail.erase(trail.begin(), trail.begin() + (trail.size() - 240));
+			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
+			const float side = std::min(W * 0.92f, (H - label_h) * 0.92f);
+			const ImVec2 p(a.x + (W - side) * 0.5f, a.y + label_h + (H - label_h - side) * 0.5f), q(p.x + side, p.y + side);
+			dl->AddRectFilled(p, q, IM_COL32(10, 22, 16, 255), side * 0.04f);
+			const ImU32 grid = IM_COL32(60, 120, 80, 90), green = (w.accent == 0x5AA0FFFFu) ? IM_COL32(90, 255, 140, 255) : accent;
+			for (int k = 1; k < 8; k++)
+			{
+				const float f = k / 8.0f;
+				dl->AddLine(ImVec2(p.x + side * f, p.y), ImVec2(p.x + side * f, q.y), k == 4 ? IM_COL32(60, 120, 80, 170) : grid, 1.0f);
+				dl->AddLine(ImVec2(p.x, p.y + side * f), ImVec2(q.x, p.y + side * f), k == 4 ? IM_COL32(60, 120, 80, 170) : grid, 1.0f);
+			}
+			const int n = (int)trail.size();
+			for (int k = 1; k < n; k++)
+			{
+				const float age = (float)k / n;
+				const ImVec2 s(p.x + side * trail[k - 1].x, q.y - side * trail[k - 1].y), e(p.x + side * trail[k].x, q.y - side * trail[k].y);
+				dl->AddLine(s, e, (green & ~IM_COL32_A_MASK) | ((ImU32)(age * age * 230) << IM_COL32_A_SHIFT), std::max(1.5f, side * 0.008f));
+			}
+			const ImVec2 spot(p.x + side * fx, q.y - side * fy);
+			dl->AddCircleFilled(spot, std::max(3.0f, side * 0.02f), (green & ~IM_COL32_A_MASK) | IM_COL32(0, 0, 0, 80), 16);
+			dl->AddCircleFilled(spot, std::max(2.0f, side * 0.01f), IM_COL32(220, 255, 230, 255), 16);
+			dl->AddRect(p, q, col(w.color, 0.3f), side * 0.04f, 0, std::max(1.0f, side * 0.008f));
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.55f), label_h * 0.6f, W * 0.9f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Vu:

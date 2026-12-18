@@ -143,10 +143,11 @@ namespace ui
 
 	// The rows of the channel: the name, typed or picked among the names the scripts, the forms and the controls have
 	// written, then what it holds now. `writes`: the channel of a control, which it fills itself
-	bool App::channel_rows(std::string& channel, bool writes)
+	bool App::channel_rows(std::string& channel, bool writes, const char* label)
 	{
 		bool changed = false;
-		label_row("PROP_CHANNEL");
+		ImGui::PushID(label);
+		label_row(label);
 		ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 2.2f);
 		changed |= w::input("##channel", channel, TR("PROP_CHANNEL_HINT"));
 		ImGui::SetItemTooltip("%s", TR(writes ? "PROP_CHANNEL_OUT_TIP" : "PROP_CHANNEL_TIP"));
@@ -172,6 +173,7 @@ namespace ui
 			ImGui::TextDisabled("%s", i18n::fmt(TR("PROP_CHANNEL_NOW"), figure).c_str());
 		else
 			ImGui::TextDisabled("%s", TR(channel.empty() ? (writes ? "PROP_CHANNEL_NEEDED" : "PROP_CHANNEL_EMPTY") : "PROP_CHANNEL_MISSING"));
+		ImGui::PopID();
 		return changed;
 	}
 
@@ -180,7 +182,7 @@ namespace ui
 		using Kind = model::ControlWidget::Kind;
 		label_row("PROP_CONTROL_KIND");
 		const std::vector<std::string> kinds = { TR("CONTROL_SWITCH"), TR("CONTROL_BUTTON"), TR("CONTROL_SLIDER"), TR("CONTROL_KNOB"), TR("CONTROL_SELECTOR"),
-			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER") };
+			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER"), TR("CONTROL_JOYSTICK") };
 		int kind = (int)c.kind;
 		if (w::combo("##control_kind", kinds, kind))
 		{
@@ -190,7 +192,9 @@ namespace ui
 			c.value = c.clamp(c.value);
 			touch();
 		}
-		if (channel_rows(c.channel, true))
+		if (channel_rows(c.channel, true, c.kind == Kind::Joystick ? "PROP_CHANNEL_X" : "PROP_CHANNEL"))
+			touch();
+		if (c.kind == Kind::Joystick && channel_rows(c.channel_y, true, "PROP_CHANNEL_Y"))
 			touch();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##control_label", c.label, "")) touch();
@@ -278,12 +282,14 @@ namespace ui
 		label_row("PROP_INSTRUMENT_KIND");
 		const std::vector<std::string> kinds = { TR("INSTRUMENT_DIAL"), TR("INSTRUMENT_DIGITAL"), TR("INSTRUMENT_THERMOMETER"), TR("INSTRUMENT_BAR"),
 			TR("INSTRUMENT_RING"), TR("INSTRUMENT_LED"), TR("INSTRUMENT_METER"), TR("INSTRUMENT_PANEL"), TR("INSTRUMENT_TANK"), TR("INSTRUMENT_TREND"),
-			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU") };
+			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, touch();
 
-		if (channel_rows(m.channel, false))
+		if (channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : "PROP_CHANNEL"))
+			touch();
+		if (m.kind == Kind::Xy && channel_rows(m.channel_y, false, "PROP_CHANNEL_Y"))
 			touch();
 
 		label_row("PROP_INSTRUMENT_VALUE");
@@ -358,6 +364,8 @@ namespace ui
 		// the first value, written when the talk shows the control
 		if (live && !_fields.value(c.channel))
 			form_set(c.channel, json::Value::of(c.value), false);
+		if (live && c.kind == Kind::Joystick && !c.channel_y.empty() && !_fields.value(c.channel_y))
+			form_set(c.channel_y, json::Value::of((c.min + c.max) * 0.5), false);
 		ImGui::SetCursorScreenPos(lo);
 		ImGui::InvisibleButton("##control", ImVec2(std::max(hi.x - lo.x, 1.0f), std::max(hi.y - lo.y, 1.0f)));
 		if (!live)
@@ -374,6 +382,30 @@ namespace ui
 			if (ImGui::IsItemActivated())
 				next = current > 0.5 ? 0.0 : 1.0;
 			break;
+		case Kind::Joystick:
+		{
+			// both values follow the stick while it is held, and come back to the middle when it is let go
+			const double mid = (c.min + c.max) * 0.5;
+			double x = mid, y = mid;
+			if (ImGui::IsItemActive())
+			{
+				ImVec2 centre;
+				float half = 0.0f;
+				view::Renderer::joystick_square(c, lo, hi, centre, half);
+				const ImVec2 m = ImGui::GetIO().MousePos;
+				const float fx = std::clamp((m.x - centre.x) / std::max(half * 0.72f, 1.0f), -1.0f, 1.0f);
+				const float fy = std::clamp((centre.y - m.y) / std::max(half * 0.72f, 1.0f), -1.0f, 1.0f);
+				x = c.clamp(mid + fx * (c.max - c.min) * 0.5), y = c.clamp(mid + fy * (c.max - c.min) * 0.5);
+			}
+			else if (!ImGui::IsItemDeactivated())
+				break;
+			if (x != current)
+				form_set(c.channel, json::Value::of(x), true);
+			double now_y = mid;
+			if (!c.channel_y.empty() && (!channel_value(c.channel_y, now_y) || now_y != y))
+				form_set(c.channel_y, json::Value::of(y), true);
+			return;
+		}
 		case Kind::Stepper:
 		case Kind::Radio:
 			// one change at each click, where it is

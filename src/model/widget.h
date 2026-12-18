@@ -378,12 +378,14 @@ namespace model
 	public:
 		// Panel: an analog panel meter (voltmeter, ammeter); Tank: a vessel and its level; Trend: the last 30 seconds as a curve;
 		// Compass: a direction over a full turn; Vu: a row of lit segments, green, orange then red
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu };
+		// Segments: the figures of a seven-segment display; Xy: an oscilloscope in XY mode, channel across and channel_y up
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy };
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 
 		Kind kind = Kind::Dial;
 		std::string channel;						// name of the value shown; empty = `value`
+		std::string channel_y;						// Xy: the value drawn upwards, on the same scale
 		double value = 0.0;							// shown while the channel has no value
 		double min = 0.0, max = 100.0;
 		double scale = 1.0, offset = 0.0;			// applied to the value of the channel
@@ -415,12 +417,15 @@ namespace model
 		// number between min and max. Selector: the index of the position chosen among `options`. Stepper: a number changed by
 		// its - and + buttons. Radio: a row of buttons, the index of the one pressed. Stop: an emergency stop, 1 once struck,
 		// until a click releases it. Lever: a toggle switch, 0 or 1
-		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever };
+		// Joystick: a stick dragged over a square, its across position in `channel` and its upward one in `channel_y`, both
+		// between min and max; let go, it springs back to the middle
+		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever, Joystick };
 		WidgetType type() const override { return WidgetType::Control; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ControlWidget>(*this); }
 
 		Kind kind = Kind::Switch;
 		std::string channel;						// name of the value written
+		std::string channel_y;						// Joystick: the upward value
 		double value = 0.0;							// the value before the first use
 		double min = 0.0, max = 100.0;
 		double step = 0.0;							// 0 = continuous
@@ -537,6 +542,11 @@ namespace model
 		WidgetType type() const override { return WidgetType::Connection; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ConnectionWidget>(*this); }
 
+		// Mqtt: a broker of the network. Gamepad: a joystick or a gamepad plugged into this computer, read only; the topic of a
+		// row is then the name of an input (left_x, a, axis2, button5...), see ui/app_connections
+		enum class Protocol { Mqtt, Gamepad };
+		Protocol protocol = Protocol::Mqtt;
+		int device = 0;								// Gamepad: the place of the device, 0 for the first one plugged in
 		std::string host = "localhost";
 		int port = 1883;
 		std::string client_id;						// empty: one is made up

@@ -13,8 +13,10 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <random>
 #include <set>
+#include <GLFW/glfw3.h>
 
 namespace w = imgui_widgets;
 
@@ -74,6 +76,84 @@ namespace ui
 			return out = d, true;
 		}
 
+		// The inputs of a gamepad by name, as GLFW maps the common ones on Windows, Linux and macOS alike
+		const char* pad_axes[] = { "left_x", "left_y", "right_x", "right_y", "left_trigger", "right_trigger" };
+		const char* pad_buttons[] = { "a", "b", "x", "y", "left_bumper", "right_bumper", "back", "start", "guide", "left_thumb", "right_thumb", "up", "right", "down", "left" };
+
+		// The value of an input of a joystick: an axis from -1 to 1 (up positive, a trigger from 0 to 1), a button 0 or 1, a
+		// hat as the sum of its directions (1 up, 2 right, 4 down, 8 left). The names of a gamepad, else axisN, buttonN, hatN
+		bool read_input(int device, const std::string& name, double& out)
+		{
+			const int jid = GLFW_JOYSTICK_1 + device;
+			if (!glfwJoystickPresent(jid))
+				return false;
+			GLFWgamepadstate pad;
+			if (glfwJoystickIsGamepad(jid) && glfwGetGamepadState(jid, &pad))
+			{
+				for (int i = 0; i < (int)std::size(pad_axes); i++)
+					if (name == pad_axes[i])
+					{
+						const float v = pad.axes[i];
+						out = i >= 4 ? (v + 1.0) * 0.5 : (i == 1 || i == 3) ? -v : v;
+						return true;
+					}
+				for (int i = 0; i < (int)std::size(pad_buttons); i++)
+					if (name == pad_buttons[i])
+						return out = pad.buttons[i] == GLFW_PRESS ? 1.0 : 0.0, true;
+			}
+			int count = 0;
+			auto index = [&](const char* stem) { return name.rfind(stem, 0) == 0 ? std::atoi(name.c_str() + std::strlen(stem)) : -1; };
+			if (const int i = index("axis"); i >= 0)
+			{
+				const float* axes = glfwGetJoystickAxes(jid, &count);
+				return i < count && axes ? (out = axes[i], true) : false;
+			}
+			if (const int i = index("button"); i >= 0)
+			{
+				const unsigned char* buttons = glfwGetJoystickButtons(jid, &count);
+				return i < count && buttons ? (out = buttons[i] == GLFW_PRESS ? 1.0 : 0.0, true) : false;
+			}
+			if (const int i = index("hat"); i >= 0)
+			{
+				const unsigned char* hats = glfwGetJoystickHats(jid, &count);
+				return i < count && hats ? (out = hats[i], true) : false;
+			}
+			return false;
+		}
+
+		// The input that moves most now, to fill a row by moving it; empty when all are at rest
+		std::string moving_input(int device)
+		{
+			const int jid = GLFW_JOYSTICK_1 + device;
+			if (!glfwJoystickPresent(jid))
+				return "";
+			int count = 0;
+			const float* axes = glfwGetJoystickAxes(jid, &count);
+			GLFWgamepadstate pad;
+			const bool mapped = glfwJoystickIsGamepad(jid) && glfwGetGamepadState(jid, &pad);
+			if (mapped)
+			{
+				for (int i = 0; i < (int)std::size(pad_buttons); i++)
+					if (pad.buttons[i] == GLFW_PRESS)
+						return pad_buttons[i];
+				for (int i = 0; i < 4; i++)
+					if (std::fabs(pad.axes[i]) > 0.6f)
+						return pad_axes[i];
+				for (int i = 4; i < 6; i++)
+					if (pad.axes[i] > 0.2f)
+						return pad_axes[i];
+				return "";
+			}
+			for (int i = 0; axes && i < count; i++)
+				if (std::fabs(axes[i]) > 0.6f)
+					return "axis" + std::to_string(i);
+			const unsigned char* buttons = glfwGetJoystickButtons(jid, &count);
+			for (int i = 0; buttons && i < count; i++)
+				if (buttons[i] == GLFW_PRESS)
+					return "button" + std::to_string(i);
+			return "";
+		}
+
 		std::string figure(double v)
 		{
 			char text[48];
@@ -94,6 +174,23 @@ namespace ui
 				const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
 				seen.insert(&c);
 				ConnectionRun& run = _connections[&c];
+				if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
+				{
+					// a device of this computer, read at each frame; no network, so nothing to allow
+					run.client.reset();
+					for (const auto& row : c.rows)
+					{
+						double v = 0.0;
+						if (!row.channel.empty() && !row.topic.empty() && read_input(c.device, row.topic, v))
+						{
+							const auto last = _connection_values.find(row.channel);
+							if (last == _connection_values.end() || last->second != v)
+								shared.set(row.channel, json::Value::of(v));
+							_connection_values[row.channel] = v;
+						}
+					}
+					continue;
+				}
 				if (!_connections_allowed)
 				{
 					run.client.reset();
@@ -174,6 +271,8 @@ namespace ui
 
 	int App::connection_state(const model::ConnectionWidget& c) const
 	{
+		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
+			return glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device) ? 2 : 3;
 		const auto it = _connections.find(&c);
 		if (!_connections_allowed)
 			return -1;
@@ -184,6 +283,18 @@ namespace ui
 
 	void App::connection_properties(model::ConnectionWidget& c)
 	{
+		label_row("PROP_CONNECTION_PROTOCOL");
+		{
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD") };
+			int p = (int)c.protocol;
+			if (w::combo("##protocol", protocols, p))
+				c.protocol = (model::ConnectionWidget::Protocol)p, touch();
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
+		{
+			gamepad_properties(c);
+			return;
+		}
 		// the connections of a presentation start only once allowed, each time it is opened
 		if (!_connections_allowed)
 		{
@@ -269,6 +380,71 @@ namespace ui
 			model::ConnectionWidget::Row row;
 			row.channel = new_channel_name("mqtt");
 			c.rows.push_back(row);
+			touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+		label_row("PROP_BLOCK_SHOWN");
+		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
+	}
+
+	// A joystick or a gamepad of this computer: which one, then a row per input, filled by moving that input
+	void App::gamepad_properties(model::ConnectionWidget& c)
+	{
+		label_row("PROP_CONNECTION_DEVICE");
+		std::vector<std::string> devices;
+		for (int i = 0; i < 16; i++)
+		{
+			const char* name = glfwJoystickPresent(GLFW_JOYSTICK_1 + i) ? glfwGetJoystickName(GLFW_JOYSTICK_1 + i) : nullptr;
+			devices.push_back(std::to_string(i + 1) + "  " + (name ? name : TR("CONNECTION_NO_DEVICE")));
+		}
+		if (w::combo("##device", devices, c.device))
+			touch();
+		w::row("");
+		const bool present = glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device);
+		ImGui::TextColored(present ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s",
+			TR(present ? (glfwJoystickIsGamepad(GLFW_JOYSTICK_1 + c.device) ? "CONNECTION_GAMEPAD_READY" : "CONNECTION_JOYSTICK_READY") : "CONNECTION_PLUG_DEVICE"));
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_INPUTS"));
+		const std::string moving = moving_input(c.device);
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_INPUT");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.x * 2.0f);
+			if (w::input("##input", row.topic, "left_x")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_INPUT_TIP"));
+			ImGui::SameLine();
+			// learn: the next input moved fills the row
+			const bool learning = _gamepad_learn == i;
+			if (learning)
+				ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+			if (ImGui::Button("?", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				_gamepad_learn = learning ? -1 : i;
+			if (learning)
+				ImGui::PopStyleColor();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_LEARN_TIP"));
+			if (learning && !moving.empty())
+				row.topic = moving, _gamepad_learn = -1, touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			if (channel_rows(row.channel, true))
+				touch();
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _gamepad_learn = -1, touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_INPUT")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = new_channel_name("pad");
+			c.rows.push_back(row);
+			_gamepad_learn = (int)c.rows.size() - 1;
 			touch();
 		}
 		ImGui::Separator();

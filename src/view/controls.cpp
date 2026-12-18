@@ -140,6 +140,15 @@ namespace view
 		}
 	}
 
+	void Renderer::joystick_square(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2& centre, float& half)
+	{
+		const float W = b.x - a.x, H = b.y - a.y;
+		const float text = std::min(H, W) * 0.12f;
+		const float room = H - (w.label.empty() ? text * 1.2f : text * 2.6f);
+		half = std::min(W, room) * 0.44f;
+		centre = ImVec2(a.x + W * 0.5f, a.y + room * 0.5f + std::min(H, W) * 0.02f);
+	}
+
 	void Renderer::draw_control(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ControlWidget& w)
 	{
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
@@ -345,6 +354,31 @@ namespace view
 			label_at(s.label_y);
 			break;
 		}
+		case Kind::Joystick:
+		{
+			// a stick over a square: across for channel, upwards for channel_y, the middle of each range at the centre
+			ImVec2 c;
+			float half = 0.0f;
+			joystick_square(w, a, b, c, half);
+			double vy = (w.min + w.max) * 0.5;
+			if (!w.channel_y.empty() && channel_value)
+				channel_value(w.channel_y, vy);
+			const float fx = (float)std::clamp((v - w.min) / (w.max - w.min) * 2.0 - 1.0, -1.0, 1.0);
+			const float fy = (float)std::clamp((vy - w.min) / (w.max - w.min) * 2.0 - 1.0, -1.0, 1.0);
+			dl->AddRectFilled(ImVec2(c.x - half, c.y - half), ImVec2(c.x + half, c.y + half), col(0x14171EFFu), half * 0.2f);
+			dl->AddCircle(c, half * 0.92f, dim, 64, std::max(1.0f, half * 0.015f));
+			dl->AddLine(ImVec2(c.x - half * 0.92f, c.y), ImVec2(c.x + half * 0.92f, c.y), track, std::max(1.0f, half * 0.01f));
+			dl->AddLine(ImVec2(c.x, c.y - half * 0.92f), ImVec2(c.x, c.y + half * 0.92f), track, std::max(1.0f, half * 0.01f));
+			const ImVec2 knob(c.x + fx * half * 0.72f, c.y - fy * half * 0.72f);
+			dl->AddLine(c, knob, col(0x5A6070FFu), half * 0.14f);
+			dl->AddCircleFilled(ImVec2(knob.x, knob.y + half * 0.04f), half * 0.24f, IM_COL32(0, 0, 0, 90), 32);
+			dl->AddCircleFilled(knob, half * 0.24f, accent, 32);
+			dl->AddCircleFilled(ImVec2(knob.x - half * 0.07f, knob.y - half * 0.07f), half * 0.07f, IM_COL32(255, 255, 255, 90), 16);
+			const std::string figure = number(v, w.decimals) + "  " + number(vy, w.decimals) + (w.unit.empty() ? "" : " " + w.unit);
+			instrument_text(dl, figure, ImVec2(c.x, c.y + half + s.text_px * 0.7f), s.text_px * 0.9f, W * 0.92f, accent, 0.5f, 0.5f);
+			label_at(b.y - s.text_px * 0.7f);
+			break;
+		}
 		case Kind::Lever:
 		{
 			// a toggle switch: a plate, a lever up when on, down when off, ON and OFF written at its ends
@@ -530,7 +564,8 @@ namespace view
 		const float px = line * 0.7f;
 		float y = a.y + line * 0.8f;
 		dl->AddCircleFilled(ImVec2(a.x + line * 0.6f, y), line * 0.22f, light, 20);
-		const std::string title = "MQTT  " + (w.label.empty() ? w.broker() : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
+		const bool pad = w.protocol == model::ConnectionWidget::Protocol::Gamepad;
+		const std::string title = (pad ? "USB  " : "MQTT  ") + (w.label.empty() ? (pad ? "#" + std::to_string(w.device + 1) : w.broker()) : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
 		instrument_text(dl, title, ImVec2(a.x + line * 1.1f, y), px, W - line * 1.6f, IM_COL32(235, 235, 240, 255), 0.0f, 0.5f);
 		for (const auto& row : w.rows)
 		{

@@ -79,6 +79,8 @@ namespace view
 		// The value a control takes under the mouse at `mouse`, the control being drawn between the screen points `a` and
 		// `b`; `current` is returned where the mouse means nothing for it (a switch, a button)
 		static double control_value_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse, double current);
+		// Joystick: the centre and the half side of the square its stick moves over
+		static void joystick_square(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2& centre, float& half);
 		// The value a control shows: the one of its channel, else its own
 		double control_value(const model::ControlWidget& w) const;
 		// Draws `scene` (a draw list, and the pixels per pixel of the view in it) as a blurred picture of a view of `size` pixels;
@@ -192,6 +194,7 @@ namespace view
 		bool _light = false;
 		std::map<const void*, std::vector<float>> _instrument_trend;	// the values of a trend, one each tenth of a second
 		std::map<const void*, double> _instrument_trend_time;
+		std::map<const void*, std::vector<ImVec2>> _instrument_xy;		// the trail of an XY oscilloscope, as fractions of its scales
 		std::map<const void*, double> _instrument_eased;	// value drawn by each instrument, which moves towards its own
 		int _focus_slide = -1, _focus_widget = -1;
 		static constexpr float highlight_fade = 0.35f;	// seconds

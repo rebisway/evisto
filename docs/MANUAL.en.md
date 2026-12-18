@@ -417,6 +417,8 @@ Each field keeps its value under its name. Write that name between double braces
 | Recorder | the last 30 seconds as a curve |
 | Compass | a direction over a full turn, north at the top (0 to 360 by default) |
 | VU meter | a row of segments, green, then orange and red in the zones |
+| Seven segments | the figures of a seven-segment display, its unlit segments faint behind them |
+| XY oscilloscope | a spot at the place given by **Channel X** across and **Channel Y** up, its trail fading behind it: Lissajous figures, trajectories |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 
@@ -463,6 +465,7 @@ The example *Instruments* shows the seven kinds, then the same instruments drive
 | Row of buttons | the number of the button pressed among **Positions**, side by side or one under the other |
 | Emergency stop | 1 once struck, until another click releases it |
 | Toggle lever | 0 or 1, the lever up when on |
+| Joystick | two values, **Channel X** across and **Channel Y** up, between the minimum and the maximum; let go, the stick comes back to the middle |
 
 The library also offers ready-made controls: dimmer, thermostat, volume fader, operating mode and setpoint.
 
@@ -537,6 +540,8 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 - The values received are not saved; a script reads them in `ui.shared`.
 
 ![Sensors and a lamp through MQTT](images/mqtt.png)
+
+**+ Joystick / gamepad** (in *Inputs / outputs*) reads a joystick or a gamepad plugged into the computer, by USB or Bluetooth, on Windows, Linux and macOS alike: no network, so nothing to allow. Choose the **Device**, then add an **Input** per stick or button: press **?** and move the stick or press the button, the row takes its name. A stick gives -1 to 1 (up positive), a trigger 0 to 1, a button 0 or 1. Wire the channels to an XY oscilloscope, a gear or a block: a real controller drives the simulation.
 
 The example *My home* reads a temperature and humidity sensor and drives a lamp of Zigbee2MQTT; its guide shows how to set it up.
 

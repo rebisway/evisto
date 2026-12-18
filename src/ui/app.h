@@ -213,7 +213,7 @@ namespace ui
 		bool channel_value(const std::string& name, double& out) const;
 		void instrument_properties(model::InstrumentWidget& m);
 		void control_properties(model::ControlWidget& c);
-		bool channel_rows(std::string& channel, bool writes);
+		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL");
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const;
 		// wires between controls and instruments (app_wires)
@@ -233,6 +233,8 @@ namespace ui
 		// -1 not allowed, then net::MqttClient::State: 0 stopped, 1 connecting, 2 connected, 3 failed
 		int connection_state(const model::ConnectionWidget& c) const;
 		void connection_properties(model::ConnectionWidget& c);
+		void gamepad_properties(model::ConnectionWidget& c);
+		int _gamepad_learn = -1;					// the row filled by the next input moved
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
 		void place_gear(model::GearWidget& g);
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi

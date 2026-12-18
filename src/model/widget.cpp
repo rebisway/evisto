@@ -660,7 +660,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -680,6 +680,7 @@ namespace model
 			if (name == instrument_kind_names[i])
 				kind = (Kind)i;
 		channel = v.str("channel");
+		channel_y = v.str("channel_y");
 		value = v.num("value", value);
 		min = v.num("min", min);
 		max = v.num("max", max);
@@ -705,6 +706,8 @@ namespace model
 		v.set("kind", instrument_kind_names[(int)kind]);
 		if (!channel.empty())
 			v.set("channel", channel);
+		if (!channel_y.empty())
+			v.set("channel_y", channel_y);
 		v.set("value", value).set("min", min).set("max", max);
 		if (scale != 1.0 || offset != 0.0)
 			v.set("scale", scale).set("offset", offset);
@@ -724,7 +727,7 @@ namespace model
 
 	// ---- Control ----
 
-	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever" };
+	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever", "joystick" };
 
 	double ControlWidget::clamp(double v) const
 	{
@@ -751,6 +754,7 @@ namespace model
 			if (name == control_kind_names[i])
 				kind = (Kind)i;
 		channel = v.str("channel");
+		channel_y = v.str("channel_y");
 		min = v.num("min", min);
 		max = v.num("max", max);
 		if (max == min)
@@ -775,8 +779,10 @@ namespace model
 		v.set("kind", control_kind_names[(int)kind]);
 		if (!channel.empty())
 			v.set("channel", channel);
+		if (!channel_y.empty())
+			v.set("channel_y", channel_y);
 		v.set("value", value);
-		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper)
+		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper || kind == Kind::Joystick)
 		{
 			v.set("min", min).set("max", max).set("decimals", decimals);
 			if (step > 0.0)
@@ -997,6 +1003,8 @@ namespace model
 
 	void ConnectionWidget::read(const json::Value& v)
 	{
+		protocol = v.str("protocol") == "gamepad" ? Protocol::Gamepad : Protocol::Mqtt;
+		device = std::clamp((int)v.num("device", 0.0), 0, 15);
 		host = v.str("host");
 		if (host.empty())
 			host = "localhost";
@@ -1020,7 +1028,10 @@ namespace model
 
 	void ConnectionWidget::write(json::Value& v) const
 	{
-		v.set("protocol", "mqtt").set("host", host).set("port", port);
+		if (protocol == Protocol::Gamepad)
+			v.set("protocol", "gamepad").set("device", device);
+		else
+			v.set("protocol", "mqtt").set("host", host).set("port", port);
 		if (!client_id.empty())
 			v.set("client_id", client_id);
 		json::Value list = json::Value::array();
