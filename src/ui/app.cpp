@@ -593,11 +593,13 @@ namespace ui
 		_renderer.set_light(_prefs.light());
 		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown);
 		if (!draw_transition(dl))
+		{
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
+			draw_annotations(dl, _camera);							// a transition draws them in each of its views
+		}
 		if (_editing || _grab)
 			draw_selection(dl);
 		draw_comments(dl);
-		draw_annotations(dl, _camera);
 		dl->PopClipRect();
 	}
 
@@ -814,6 +816,7 @@ namespace ui
 			dl->AddRectFilled(ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y), to_imgui(_prefs.background));
 			_renderer.draw_background(dl, _presentation, _textures, ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y));
 			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+			draw_annotations(dl, cam);							// the strokes belong to the world: each view shows them its own way
 			if (alpha < 1.0f)
 				for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
 				{
@@ -842,6 +845,7 @@ namespace ui
 				list->AddRectFilled(ImVec2(0.0f, 0.0f), vs, to_imgui(_prefs.background));
 				_renderer.draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
 				_renderer.draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+				draw_annotations(list, cam);
 			});
 			return true;
 		};
