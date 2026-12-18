@@ -225,8 +225,12 @@ poll();
 		std::string request;
 		char buffer[2048];
 		size_t head_end = std::string::npos, length = 0;
+		// a whole request within a few seconds: a phone that sends a byte now and then cannot hold the others back
+		const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
 		while (request.size() < max_request)
 		{
+			if (std::chrono::steady_clock::now() > deadline)
+				return;
 			const int n = recv(s, buffer, sizeof(buffer), 0);
 			if (n <= 0)
 				return;

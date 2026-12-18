@@ -258,6 +258,14 @@ namespace net
 
 	bool Poller::http_get(const std::string& path, std::string& body)
 	{
+		// the path and host come from the presentation: a control character or a space would add lines or words to the request
+		const auto unsafe = [](const std::string& text) { return std::any_of(text.begin(), text.end(), [](unsigned char c) { return c <= ' ' || c == 0x7F; }); };
+		if (unsafe(path) || unsafe(_settings.host))
+		{
+			std::lock_guard<std::mutex> guard(_lock);
+			_error = "invalid address";
+			return false;
+		}
 		std::string error;
 		const intptr_t s = tcp::connect_to(_settings.host, _settings.port, answer_ms, error);
 		if (s < 0)
