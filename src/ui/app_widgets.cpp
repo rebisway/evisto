@@ -55,6 +55,29 @@ namespace ui
 			{ IK::Vu, "PRESET_VU", "dB", -40.0, 3.0, -8.0, 0, -6.0, 0.0 },
 		};
 
+		// The kind of a control entry, and for a ready-made one its range and its texts; `tall`: its frame is upright
+		void apply_control(model::ControlWidget& c, int id, bool& tall)
+		{
+			using CK = model::ControlWidget::Kind;
+			tall = false;
+			switch (id - control_base)
+			{
+			case 50: c.kind = CK::Slider, c.min = 0.0, c.max = 100.0, c.value = 60.0, c.unit = "%", c.label = i18n::tr("PRESET_DIMMER"); break;
+			case 51: c.kind = CK::Knob, c.min = 5.0, c.max = 30.0, c.step = 0.5, c.decimals = 1, c.value = 20.0, c.unit = "\xc2\xb0" "C", c.label = i18n::tr("PRESET_THERMOSTAT"); break;
+			case 52: c.kind = CK::Slider, c.min = -60.0, c.max = 0.0, c.value = -12.0, c.unit = "dB", c.label = i18n::tr("PRESET_FADER"), tall = true; break;
+			case 53: c.kind = CK::Radio, c.options = { i18n::tr("PRESET_MODE_OFF"), i18n::tr("PRESET_MODE_AUTO"), i18n::tr("PRESET_MODE_MANUAL") }, c.value = 1.0, c.label = i18n::tr("PRESET_MODE"); break;
+			case 54: c.kind = CK::Stepper, c.min = 0.0, c.max = 10.0, c.step = 1.0, c.value = 3.0, c.label = i18n::tr("PRESET_SETPOINT"); break;
+			default:
+				c.kind = (CK)(id - control_base);
+				if ((c.kind == CK::Selector || c.kind == CK::Radio) && c.options.empty())
+					c.options = { i18n::tr("CONTROL_SAMPLE_OFF"), "1", "2", "3" };
+				if (c.kind == CK::Stepper)
+					c.min = 0.0, c.max = 10.0, c.step = 1.0;
+				break;
+			}
+			c.value = c.clamp(c.value);
+		}
+
 		// The kind of an instrument entry, and for a ready-made one its unit, scale and name
 		void apply_instrument(model::InstrumentWidget& m, int id)
 		{
@@ -131,6 +154,15 @@ namespace ui
 			{ control_base + 2, Category::Controls, "CONTROL_SLIDER", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 3, Category::Controls, "CONTROL_KNOB", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 4, Category::Controls, "CONTROL_SELECTOR", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 5, Category::Controls, "CONTROL_STEPPER", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 6, Category::Controls, "CONTROL_RADIO", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 7, Category::Controls, "CONTROL_STOP", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 8, Category::Controls, "CONTROL_LEVER", "BTN_ADD_CONTROL_TIP" },
+			{ control_base + 50, Category::Controls, "PRESET_DIMMER", "PRESET_CONTROL_TIP" },
+			{ control_base + 51, Category::Controls, "PRESET_THERMOSTAT", "PRESET_CONTROL_TIP" },
+			{ control_base + 52, Category::Controls, "PRESET_FADER", "PRESET_CONTROL_TIP" },
+			{ control_base + 53, Category::Controls, "PRESET_MODE", "PRESET_CONTROL_TIP" },
+			{ control_base + 54, Category::Controls, "PRESET_SETPOINT", "PRESET_CONTROL_TIP" },
 			{ block_base + 0, Category::Simulation, "BLOCK_GENERATOR", "BLOCK_GENERATOR_TIP" },
 			{ block_base + 1, Category::Simulation, "BLOCK_COMPARE", "BLOCK_COMPARE_TIP" },
 			{ block_base + 2, Category::Simulation, "BLOCK_LOGIC", "BLOCK_LOGIC_TIP" },
@@ -287,18 +319,17 @@ namespace ui
 			const bool wide = m.kind == IK::Trend || m.kind == IK::Vu || m.kind == IK::Panel;
 			size = { 0.0f, 0.0f, d * (wide ? 0.5f : 0.4f), d * (wide ? 0.3f : 0.4f) };
 		}
-		else if (id >= control_base && id < control_base + 5)
+		else if (id >= control_base && id < control_base + 100)
 		{
 			widget = model::Widget::create(WidgetType::Control);
 			auto& c = static_cast<model::ControlWidget&>(*widget);
-			c.kind = (model::ControlWidget::Kind)(id - control_base);
-			if (c.kind == model::ControlWidget::Kind::Selector)
-				c.options = { TR("CONTROL_SAMPLE_OFF"), "1", "2", "3" }, c.value = 2.0;
-			else if (c.kind == model::ControlWidget::Kind::Switch)
-				c.value = 1.0;
-			else
-				c.value = c.clamp(60.0);
-			size = { 0.0f, 0.0f, d * 0.4f, d * 0.34f };
+			c.value = 60.0;
+			bool tall = false;
+			apply_control(c, id, tall);
+			if (c.kind == model::ControlWidget::Kind::Switch || c.kind == model::ControlWidget::Kind::Lever || c.kind == model::ControlWidget::Kind::Selector)
+				c.value = c.kind == model::ControlWidget::Kind::Selector ? 2.0 : 1.0;
+			const bool wide = c.kind == model::ControlWidget::Kind::Radio || c.kind == model::ControlWidget::Kind::Stepper;
+			size = tall ? model::Rect{ 0.0f, 0.0f, d * 0.2f, d * 0.5f } : wide ? model::Rect{ 0.0f, 0.0f, d * 0.5f, d * 0.22f } : model::Rect{ 0.0f, 0.0f, d * 0.4f, d * 0.34f };
 		}
 		else if (id >= block_base && id < block_base + 9)
 		{
@@ -579,16 +610,18 @@ namespace ui
 						m.frame.h *= 0.6f;
 				}
 			}
-			else if (id >= control_base && id < control_base + 5)
+			else if (id >= control_base && id < control_base + 100)
 			{
 				add_widget(WidgetType::Control);
 				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Control)
 				{
 					auto& c = static_cast<model::ControlWidget&>(*w);
-					c.kind = (model::ControlWidget::Kind)(id - control_base);
-					if (c.kind == model::ControlWidget::Kind::Selector)
-						c.options = { TR("CONTROL_SAMPLE_OFF"), "1", "2", "3" };
-					c.value = c.clamp(c.value);
+					bool tall = false;
+					apply_control(c, id, tall);
+					if (tall)
+						c.frame.x += c.frame.w * 0.3f, c.frame.w *= 0.4f, c.frame.h *= 1.8f;
+					else if (c.kind == model::ControlWidget::Kind::Radio || c.kind == model::ControlWidget::Kind::Stepper)
+						c.frame.y += c.frame.h * 0.25f, c.frame.w *= 1.4f, c.frame.h *= 0.5f;
 				}
 			}
 			else if (id >= block_base && id < block_base + 9)

@@ -412,8 +412,10 @@ namespace model
 	{
 	public:
 		// Switch: 0 or 1 at each click. Button: 1 while it is held (or at each click when `latch`). Slider and Knob: a
-		// number between min and max. Selector: the index of the position chosen among `options`
-		enum class Kind { Switch, Button, Slider, Knob, Selector };
+		// number between min and max. Selector: the index of the position chosen among `options`. Stepper: a number changed by
+		// its - and + buttons. Radio: a row of buttons, the index of the one pressed. Stop: an emergency stop, 1 once struck,
+		// until a click releases it. Lever: a toggle switch, 0 or 1
+		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever };
 		WidgetType type() const override { return WidgetType::Control; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ControlWidget>(*this); }
 

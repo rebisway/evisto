@@ -179,12 +179,13 @@ namespace ui
 	{
 		using Kind = model::ControlWidget::Kind;
 		label_row("PROP_CONTROL_KIND");
-		const std::vector<std::string> kinds = { TR("CONTROL_SWITCH"), TR("CONTROL_BUTTON"), TR("CONTROL_SLIDER"), TR("CONTROL_KNOB"), TR("CONTROL_SELECTOR") };
+		const std::vector<std::string> kinds = { TR("CONTROL_SWITCH"), TR("CONTROL_BUTTON"), TR("CONTROL_SLIDER"), TR("CONTROL_KNOB"), TR("CONTROL_SELECTOR"),
+			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER") };
 		int kind = (int)c.kind;
 		if (w::combo("##control_kind", kinds, kind))
 		{
 			c.kind = (Kind)kind;
-			if (c.kind == Kind::Selector && c.options.empty())
+			if ((c.kind == Kind::Selector || c.kind == Kind::Radio) && c.options.empty())
 				c.options = { TR("CONTROL_SAMPLE_OFF"), "1", "2", "3" };
 			c.value = c.clamp(c.value);
 			touch();
@@ -198,6 +199,8 @@ namespace ui
 		{
 		case Kind::Switch:
 		case Kind::Button:
+		case Kind::Stop:
+		case Kind::Lever:
 		{
 			bool on = c.value > 0.5;
 			if (ImGui::Checkbox("##control_on", &on))
@@ -210,6 +213,7 @@ namespace ui
 			break;
 		}
 		case Kind::Selector:
+		case Kind::Radio:
 		{
 			int at = (int)c.value;
 			std::vector<std::string> names;
@@ -365,8 +369,16 @@ namespace ui
 		switch (c.kind)
 		{
 		case Kind::Switch:
+		case Kind::Stop:
+		case Kind::Lever:
 			if (ImGui::IsItemActivated())
 				next = current > 0.5 ? 0.0 : 1.0;
+			break;
+		case Kind::Stepper:
+		case Kind::Radio:
+			// one change at each click, where it is
+			if (ImGui::IsItemActivated())
+				next = view::Renderer::control_value_at(c, lo, hi, ImGui::GetIO().MousePos, current);
 			break;
 		case Kind::Button:
 			if (c.latch)

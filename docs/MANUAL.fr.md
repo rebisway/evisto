@@ -459,6 +459,12 @@ L'exemple *Instruments* montre les sept types, puis les mêmes instruments pilot
 | Curseur | un nombre entre **Minimum** et **Maximum**, par **Pas** (0 = toute valeur) ; debout dans un cadre haut |
 | Bouton rotatif | la même chose, en tournant sur trois quarts de tour |
 | Sélecteur | le numéro de la position choisie parmi les **Positions** (un nom par ligne) : 0 pour la première |
+| Pas à pas (− +) | un nombre baissé ou monté de son pas (1 s'il n'en a pas) à chaque clic sur − ou + |
+| Rangée de boutons | le numéro du bouton enfoncé parmi les **Positions**, côte à côte ou l'un sous l'autre |
+| Arrêt d'urgence | 1 une fois frappé, jusqu'à ce qu'un autre clic le libère |
+| Interrupteur à levier | 0 ou 1, le levier en haut quand il est en marche |
+
+La bibliothèque propose aussi des commandes prêtes à l'emploi : variateur, thermostat, fader de volume, mode de marche et consigne.
 
 ![Un pupitre de commande](images/controls.png)
 

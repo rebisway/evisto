@@ -64,13 +64,19 @@ namespace view
 				// a round part above its label
 				const float room = H - (labelled ? s.text_px * 1.8f : 0.0f);
 				s.centre = ImVec2(a.x + W * 0.5f, a.y + room * 0.5f);
-				const float scale = w.kind == Kind::Selector ? 0.62f : w.kind == Kind::Knob ? 0.78f : 0.8f;
+				const float scale = w.kind == Kind::Selector ? 0.62f : w.kind == Kind::Knob ? 0.78f : w.kind == Kind::Lever ? 0.95f : 0.8f;
 				s.radius = std::min(W * 0.5f, room * 0.5f) * scale;
 				s.label_y = b.y - s.text_px * 0.9f;
 				break;
 			}
 			}
 			return s;
+		}
+
+		// Radio: where its buttons start, under the label of a row and of a column alike
+		float radio_top(const model::ControlWidget& w, ImVec2 a, ImVec2 b)
+		{
+			return w.label.empty() ? a.y : a.y + std::min(b.y - a.y, b.x - a.x) * 0.22f;
 		}
 
 		std::string number(double v, int decimals)
@@ -115,6 +121,19 @@ namespace view
 			if (w.kind == Kind::Selector)
 				return w.clamp(t * (w.positions() - 1));
 			return w.clamp(w.min + (w.max - w.min) * t);
+		}
+		case Kind::Stepper:
+		{
+			// the left third lowers, the right third raises, by the step or by 1
+			const float f = (mouse.x - a.x) / std::max(b.x - a.x, 1.0f);
+			const double by = w.step > 0.0 ? w.step : 1.0;
+			return f < 0.36f ? w.clamp(current - by) : f > 0.64f ? w.clamp(current + by) : current;
+		}
+		case Kind::Radio:
+		{
+			const bool across = b.x - a.x >= b.y - a.y;
+			const float f = across ? (mouse.x - a.x) / std::max(b.x - a.x, 1.0f) : (mouse.y - radio_top(w, a, b)) / std::max(b.y - radio_top(w, a, b), 1.0f);
+			return w.clamp(std::floor(std::clamp(f, 0.0f, 0.999f) * w.positions()));
 		}
 		default:
 			return current;
@@ -258,6 +277,88 @@ namespace view
 			const ImVec2 tip = at(f, r * 0.8f), tail = at(f, -r * 0.55f);
 			dl->AddLine(tail, tip, ink, std::max(2.0f, r * 0.22f));
 			dl->AddCircleFilled(at(f, r * 0.62f), r * 0.07f, accent, 16);
+			label_at(s.label_y);
+			break;
+		}
+		case Kind::Stepper:
+		{
+			// - the value +: two keys on the sides, the figure in the middle, the label above
+			const float top = w.label.empty() ? a.y + H * 0.12f : a.y + H * 0.36f, bottom = b.y - H * 0.12f;
+			const float kh = bottom - top, kw = std::min(kh, W * 0.26f);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.18f), std::min(H * 0.16f, W * 0.1f), W * 0.92f, dim, 0.5f, 0.5f);
+			const ImVec2 l0(a.x + W * 0.05f, top), l1(a.x + W * 0.05f + kw, bottom), r0(b.x - W * 0.05f - kw, top), r1(b.x - W * 0.05f, bottom);
+			for (const auto& [p, q, sign] : { std::make_tuple(l0, l1, 0), std::make_tuple(r0, r1, 1) })
+			{
+				dl->AddRectFilled(ImVec2(p.x, p.y + kh * 0.05f), ImVec2(q.x, q.y + kh * 0.05f), IM_COL32(0, 0, 0, 70), kh * 0.2f);
+				dl->AddRectFilled(p, q, col(w.accent, 0.3f), kh * 0.2f);
+				const ImVec2 c((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f);
+				const float d = kw * 0.24f, t = std::max(2.0f, kw * 0.08f);
+				dl->AddLine(ImVec2(c.x - d, c.y), ImVec2(c.x + d, c.y), ink, t);
+				if (sign)
+					dl->AddLine(ImVec2(c.x, c.y - d), ImVec2(c.x, c.y + d), ink, t);
+			}
+			const std::string figure = number(v, w.decimals) + (w.unit.empty() ? "" : " " + w.unit);
+			instrument_text(dl, figure, ImVec2(a.x + W * 0.5f, (top + bottom) * 0.5f), kh * 0.55f, r0.x - l1.x - W * 0.04f, accent, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Radio:
+		{
+			// one key per position, side by side in a wide frame, one under the other in a tall one; the chosen one lit
+			const int n = w.positions(), chosen = (int)v;
+			const bool across = W >= H;
+			const float top = radio_top(w, a, b);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, (a.y + top) * 0.5f), (top - a.y) * 0.6f, W * 0.92f, dim, 0.5f, 0.5f);
+			const float gap = std::min(W, H) * 0.04f;
+			for (int i = 0; i < n; i++)
+			{
+				ImVec2 p, q;
+				if (across)
+					p = ImVec2(a.x + gap + (W - gap) * i / n, top + gap), q = ImVec2(a.x + (W - gap) * (i + 1) / n, b.y - gap);
+				else
+					p = ImVec2(a.x + gap, top + gap + (b.y - top - gap) * i / n), q = ImVec2(b.x - gap, top + (b.y - top - gap) * (i + 1) / n);
+				const bool on = i == chosen;
+				const float rr = std::min(q.x - p.x, q.y - p.y) * 0.2f;
+				dl->AddRectFilled(p, q, on ? accent : track, rr);
+				if (on)
+					dl->AddRect(p, q, col(0xFFFFFFFFu, 0.5f), rr, 0, std::max(1.0f, rr * 0.15f));
+				const std::string name = i < (int)w.options.size() ? w.options[i] : std::to_string(i);
+				instrument_text(dl, name, ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f), std::min((q.y - p.y) * 0.4f, (q.x - p.x) * 0.3f), (q.x - p.x) * 0.9f,
+					on ? col(0x14161CFFu) : ink, 0.5f, 0.5f);
+			}
+			break;
+		}
+		case Kind::Stop:
+		{
+			// an emergency stop: a red mushroom on a yellow plate; struck, it sinks and its plate reads STOP
+			const bool struck = v > 0.5;
+			const float r = s.radius;
+			dl->AddCircleFilled(s.centre, r, IM_COL32(242, 196, 48, 255), 64);
+			dl->AddCircle(s.centre, r, IM_COL32(0, 0, 0, 90), 64, std::max(1.0f, r * 0.03f));
+			if (struck)
+				instrument_text(dl, "STOP", ImVec2(s.centre.x, s.centre.y + r * 0.83f), r * 0.17f, r, IM_COL32(30, 30, 30, 255), 0.5f, 0.5f);
+			const float cap = r * (struck ? 0.56f : 0.68f);
+			dl->AddCircleFilled(ImVec2(s.centre.x, s.centre.y + r * (struck ? 0.03f : 0.09f)), cap, IM_COL32(0, 0, 0, 90), 48);
+			dl->AddCircleFilled(s.centre, cap, struck ? IM_COL32(160, 24, 28, 255) : IM_COL32(220, 38, 42, 255), 48);
+			dl->AddCircleFilled(ImVec2(s.centre.x - cap * 0.32f, s.centre.y - cap * 0.32f), cap * 0.25f, IM_COL32(255, 255, 255, struck ? 40 : 100), 24);
+			label_at(s.label_y);
+			break;
+		}
+		case Kind::Lever:
+		{
+			// a toggle switch: a plate, a lever up when on, down when off, ON and OFF written at its ends
+			const bool on = v > 0.5;
+			const float r = s.radius;
+			const ImVec2 c = s.centre;
+			dl->AddRectFilled(ImVec2(c.x - r * 0.55f, c.y - r), ImVec2(c.x + r * 0.55f, c.y + r), col(0x3A404CFFu), r * 0.12f);
+			dl->AddRect(ImVec2(c.x - r * 0.55f, c.y - r), ImVec2(c.x + r * 0.55f, c.y + r), dim, r * 0.12f, 0, std::max(1.0f, r * 0.02f));
+			instrument_text(dl, "ON", ImVec2(c.x, c.y - r * 0.8f), r * 0.17f, r, on ? accent : dim, 0.5f, 0.5f);
+			instrument_text(dl, "OFF", ImVec2(c.x, c.y + r * 0.8f), r * 0.17f, r, on ? dim : ink, 0.5f, 0.5f);
+			dl->AddCircleFilled(c, r * 0.24f, col(0x1A1D24FFu), 32);
+			const ImVec2 end(c.x, c.y + (on ? -r * 0.6f : r * 0.6f));
+			dl->AddLine(c, end, IM_COL32(205, 210, 218, 255), std::max(2.0f, r * 0.14f));
+			dl->AddCircleFilled(end, r * 0.13f, on ? accent : IM_COL32(205, 210, 218, 255), 24);
 			label_at(s.label_y);
 			break;
 		}

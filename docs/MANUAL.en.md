@@ -459,6 +459,12 @@ The example *Instruments* shows the seven kinds, then the same instruments drive
 | Slider | a number between **Minimum** and **Maximum**, by **Step** (0 = any value); upright in a tall frame |
 | Knob | the same, turned over three quarters of a turn |
 | Selector | the number of the position chosen among **Positions** (one name per line): 0 for the first one |
+| Stepper (− +) | a number lowered or raised by its step (1 when it has none) at each click on − or + |
+| Row of buttons | the number of the button pressed among **Positions**, side by side or one under the other |
+| Emergency stop | 1 once struck, until another click releases it |
+| Toggle lever | 0 or 1, the lever up when on |
+
+The library also offers ready-made controls: dimmer, thermostat, volume fader, operating mode and setpoint.
 
 ![A control panel](images/controls.png)
 
