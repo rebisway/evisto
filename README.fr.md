@@ -106,6 +106,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, une cuve régulée par des blocs, puis un train d'engrenages |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
+| [`tutorials`](samples/tutorials) | le résultat de chaque [tutoriel](docs/TUTORIALS.fr.md) : tableau de bord, simulation, physique, appareils réels, manette et MIDI |
 | [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |
 | [`heating`](samples/heating) | une pièce chauffée simulée bloc par bloc, du thermostat à l'enregistreur |
 | [`japanese`](samples/japanese) | les quatre saisons du Japon, en japonais, avec des dessins animés et un quiz de lecture |
@@ -116,6 +117,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | | |
 |---|---|
 | [Manuel](docs/MANUAL.fr.md) | présenter, créer, partager |
+| [Tutoriels](docs/TUTORIALS.fr.md) | tableaux de bord, simulations et appareils réels, sans code |
 | [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | donner vie à une diapo, pas à pas |
 | [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions offertes aux scripts |
 | [Piloter Evisto depuis un autre programme](docs/MCP.fr.md) | brancher un assistant ou votre propre programme, par MCP |

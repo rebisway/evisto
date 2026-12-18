@@ -106,6 +106,7 @@ All of them are in the **Help > Examples** menu.
 | [`instruments`](samples/instruments) | dials, displays, thermometer, LEDs and multimeter, driven by a form, a script, a control panel, a tank regulated by blocks, then a gear train |
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
+| [`tutorials`](samples/tutorials) | the result of each [tutorial](docs/TUTORIALS.en.md): dashboard, simulation, physics, real devices, gamepad and MIDI |
 | [`signals`](samples/signals) | two function generators, a multiplexer and an oscilloscope with a trigger and an X-Y mode |
 | [`heating`](samples/heating) | a heated room simulated block by block, from the thermostat to the recorder |
 | [`japanese`](samples/japanese) | the four seasons of Japan, in Japanese, with animated drawings and a reading quiz |
@@ -116,6 +117,7 @@ All of them are in the **Help > Examples** menu.
 | | |
 |---|---|
 | [User manual](docs/MANUAL.en.md) | present, create, share |
+| [Tutorials](docs/TUTORIALS.en.md) | dashboards, simulations and real devices, without code |
 | [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | bring a slide to life, step by step |
 | [Python API](docs/PYTHON-API.en.md) | every function available to scripts |
 | [Driving Evisto from outside](docs/MCP.en.md) | connect an assistant or your own program, through MCP |

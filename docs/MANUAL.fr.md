@@ -6,7 +6,7 @@ Avec Evisto, tout votre exposé tient dans une seule image. Les diapos sont disp
 
 ![De l'exposé entier à une diapo, puis à l'un de ses éléments](images/navigation.gif)
 
-Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie à vos diapos. Les scripts Python ont leur propre [tutoriel](SCRIPT-TUTORIAL.fr.md) et leur [référence](PYTHON-API.fr.md).
+Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie à vos diapos. Cinq [tutoriels](TUTORIALS.fr.md) construisent pas à pas des tableaux de bord, des simulations et des diapos connectées. Les scripts Python ont leur propre [tutoriel](SCRIPT-TUTORIAL.fr.md) et leur [référence](PYTHON-API.fr.md).
 
 ## Sommaire
 

@@ -6,7 +6,7 @@ With Evisto, your whole talk is a single picture. The slides are arranged on a w
 
 ![From the whole talk to a slide, then to one of its elements](images/navigation.gif)
 
-This manual follows the way you work: present, create, then bring your slides to life. Python scripts have their own [tutorial](SCRIPT-TUTORIAL.en.md) and [reference](PYTHON-API.en.md).
+This manual follows the way you work: present, create, then bring your slides to life. Five [tutorials](TUTORIALS.en.md) build dashboards, simulations and connected slides step by step. Python scripts have their own [tutorial](SCRIPT-TUTORIAL.en.md) and [reference](PYTHON-API.en.md).
 
 ## Contents
 

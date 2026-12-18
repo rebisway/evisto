@@ -1,0 +1,832 @@
+{
+ "format": 1,
+ "title": "Tutorials",
+ "language": "en_US",
+ "layout": "line",
+ "columns": 0,
+ "spacing": 1.15,
+ "slide_shape": "square",
+ "slide_diameter": 1200,
+ "wheel_radius": 0,
+ "slide_color": "#23262EFF",
+ "title_color": "#EBEBF0FF",
+ "slide_border": 6,
+ "slide_border_color": "#3A4050FF",
+ "ring": 40,
+ "ring_color": "#5AA0FF60",
+ "slide_numbers": true,
+ "talk_wires": true,
+ "transition": "fly",
+ "transition_duration": 0.7,
+ "opening": "auto",
+ "opening_duration": 3,
+ "slides": [
+  {
+   "title": "Dashboard",
+   "notes": "Tutorial 1: a slider drives a dial, a seven-segment display and a warning light, joined by wires.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "A dashboard",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 220,
+      "w": 380,
+      "h": 170
+     },
+     "focus": false,
+     "kind": "slider",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "speed",
+     "min": 0,
+     "max": 160,
+     "value": 95,
+     "label": "Speed",
+     "unit": "km/h"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 440,
+      "w": 180,
+      "h": 170
+     },
+     "focus": false,
+     "kind": "switch",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "lights",
+     "value": 1,
+     "label": "Lights"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 520,
+      "y": 200,
+      "w": 360,
+      "h": 360
+     },
+     "focus": false,
+     "kind": "dial",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "speed",
+     "min": 0,
+     "max": 160,
+     "unit": "km/h",
+     "label": "Speed",
+     "warn": 110,
+     "alarm": 140,
+     "decimals": 0
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 520,
+      "y": 620,
+      "w": 560,
+      "h": 200
+     },
+     "focus": false,
+     "kind": "segments",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "speed",
+     "min": 0,
+     "max": 160,
+     "decimals": 0,
+     "unit": "km/h",
+     "label": "Speed"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 940,
+      "y": 220,
+      "w": 160,
+      "h": 340
+     },
+     "focus": false,
+     "kind": "light",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "speed",
+     "min": 0,
+     "max": 160,
+     "warn": 110,
+     "alarm": 140,
+     "label": "Limit"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 300,
+      "y": 450,
+      "w": 140,
+      "h": 150
+     },
+     "focus": false,
+     "kind": "led",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "lights",
+     "label": "Lights",
+     "accent": "#4CC38AFF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 1000,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "Move the slider: the dial, the display and the light follow. The wires show who feeds whom.",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "Simulation",
+   "notes": "Tutorial 2: a generator feeds a lag, a recorder and an alarm log acknowledged by a button.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "A simulation without code",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 60,
+      "y": 200,
+      "w": 240,
+      "h": 150
+     },
+     "focus": false,
+     "kind": "generator",
+     "shown": true,
+     "accent": "#FFC84AFF",
+     "output": "raw",
+     "op": 0,
+     "period": 10,
+     "amplitude": 45,
+     "offset": 50,
+     "label": "Process"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 60,
+      "y": 420,
+      "w": 240,
+      "h": 150
+     },
+     "focus": false,
+     "kind": "smooth",
+     "shown": true,
+     "accent": "#FFC84AFF",
+     "inputs": [
+      "raw"
+     ],
+     "output": "level",
+     "period": 1.5,
+     "label": "Sensor"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 380,
+      "y": 190,
+      "w": 500,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "trend",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "level",
+     "min": 0,
+     "max": 100,
+     "unit": "%",
+     "label": "Level",
+     "warn": 75,
+     "alarm": 90
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 920,
+      "y": 190,
+      "w": 200,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "tank",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "level",
+     "min": 0,
+     "max": 100,
+     "unit": "%",
+     "label": "Tank",
+     "warn": 75,
+     "alarm": 90
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 380,
+      "y": 540,
+      "w": 500,
+      "h": 380
+     },
+     "focus": false,
+     "kind": "alarms",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "level",
+     "min": 0,
+     "max": 100,
+     "unit": "%",
+     "label": "Alarms",
+     "warn": 75,
+     "alarm": 90,
+     "channel_y": "ack",
+     "decimals": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 920,
+      "y": 560,
+      "w": 200,
+      "h": 200
+     },
+     "focus": false,
+     "kind": "button",
+     "accent": "#E5484DFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "ack",
+     "label": "Acknowledge"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 1000,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "Blocks compute at every frame; the alarm log writes each crossing with its time.",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "Physics",
+   "notes": "Tutorial 3: a pendulum block whose length comes from a slider, drawn by a pendulum instrument and a recorder; a function plot reshaped live.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "Physics you can touch",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 200,
+      "w": 360,
+      "h": 160
+     },
+     "focus": false,
+     "kind": "slider",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "length",
+     "min": 0.2,
+     "max": 3,
+     "value": 1,
+     "decimals": 1,
+     "label": "Length",
+     "unit": "m"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 60,
+      "y": 420,
+      "w": 240,
+      "h": 150
+     },
+     "focus": false,
+     "kind": "pendulum",
+     "shown": true,
+     "accent": "#FFC84AFF",
+     "inputs": [
+      "length",
+      0.05,
+      0
+     ],
+     "output": "angle",
+     "amplitude": 40,
+     "label": "Pendulum"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 460,
+      "y": 180,
+      "w": 360,
+      "h": 420
+     },
+     "focus": false,
+     "kind": "pendulum",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "angle",
+     "min": -90,
+     "max": 90,
+     "label": "Angle"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 840,
+      "y": 200,
+      "w": 300,
+      "h": 380
+     },
+     "focus": false,
+     "kind": "trend",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "angle",
+     "min": -60,
+     "max": 60,
+     "unit": "°",
+     "label": "Angle"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 640,
+      "w": 220,
+      "h": 240
+     },
+     "focus": false,
+     "kind": "knob",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "freq",
+     "min": 0.2,
+     "max": 3,
+     "value": 1,
+     "decimals": 1,
+     "label": "b"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 320,
+      "y": 640,
+      "w": 820,
+      "h": 320
+     },
+     "focus": false,
+     "kind": "plot",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "length",
+     "channel_y": "freq",
+     "formula": "a * sin(b * x) * exp(-x^2 / 40)",
+     "x_min": -10,
+     "x_max": 10,
+     "min": -3,
+     "max": 3,
+     "label": "y = a sin(bx) e^(-x²/40)"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 1010,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "The length changes the period; the knob reshapes the curve.",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "Real world",
+   "notes": "Tutorial 4: a Zigbee sensor through MQTT, a Shelly plug through HTTP, an Arduino through a serial port. Allow the connections first.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "Real devices",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "connection",
+     "frame": {
+      "x": 60,
+      "y": 190,
+      "w": 520,
+      "h": 170
+     },
+     "focus": false,
+     "protocol": "mqtt",
+     "shown": true,
+     "rows": [
+      {
+       "topic": "zigbee2mqtt/salon",
+       "channel": "temperature",
+       "direction": "receive",
+       "field": "temperature"
+      },
+      {
+       "topic": "zigbee2mqtt/salon",
+       "channel": "humidity",
+       "direction": "receive",
+       "field": "humidity"
+      }
+     ],
+     "host": "192.168.1.10",
+     "port": 1883,
+     "label": "Zigbee2MQTT"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 180,
+      "w": 200,
+      "h": 380
+     },
+     "focus": false,
+     "kind": "thermometer",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "temperature",
+     "min": 0,
+     "max": 35,
+     "unit": "°C",
+     "label": "Living room",
+     "decimals": 1
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 860,
+      "y": 190,
+      "w": 260,
+      "h": 260
+     },
+     "focus": false,
+     "kind": "ring",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "humidity",
+     "min": 0,
+     "max": 100,
+     "unit": "%",
+     "label": "Humidity"
+    },
+    {
+     "type": "connection",
+     "frame": {
+      "x": 60,
+      "y": 420,
+      "w": 520,
+      "h": 170
+     },
+     "focus": false,
+     "protocol": "http",
+     "shown": true,
+     "rows": [
+      {
+       "topic": "apower",
+       "channel": "power",
+       "direction": "receive"
+      },
+      {
+       "topic": "/relay/0?turn={on}",
+       "channel": "heater",
+       "direction": "send"
+      }
+     ],
+     "host": "192.168.1.20",
+     "port": 80,
+     "path": "/rpc/Switch.GetStatus?id=0",
+     "period": 1,
+     "label": "Shelly plug"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 620,
+      "y": 620,
+      "w": 200,
+      "h": 190
+     },
+     "focus": false,
+     "kind": "switch",
+     "accent": "#E5484DFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "heater",
+     "label": "Heater"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 860,
+      "y": 480,
+      "w": 260,
+      "h": 260
+     },
+     "focus": false,
+     "kind": "panel",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "power",
+     "min": 0,
+     "max": 2000,
+     "unit": "W",
+     "label": "Power"
+    },
+    {
+     "type": "connection",
+     "frame": {
+      "x": 60,
+      "y": 650,
+      "w": 520,
+      "h": 170
+     },
+     "focus": false,
+     "protocol": "serial",
+     "shown": true,
+     "rows": [
+      {
+       "topic": "t",
+       "channel": "board_t",
+       "direction": "receive"
+      },
+      {
+       "topic": "led",
+       "channel": "heater",
+       "direction": "send"
+      }
+     ],
+     "serial_port": "COM3",
+     "baud": 115200,
+     "label": "Arduino"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 1000,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "Edit the addresses, then allow the connections when the presentation asks.",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "Controllers",
+   "notes": "Tutorial 5: a gamepad and a MIDI controller drive the slide.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "Joysticks and MIDI",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "connection",
+     "frame": {
+      "x": 60,
+      "y": 190,
+      "w": 520,
+      "h": 200
+     },
+     "focus": false,
+     "protocol": "gamepad",
+     "shown": true,
+     "rows": [
+      {
+       "topic": "left_x",
+       "channel": "stick_x",
+       "direction": "receive"
+      },
+      {
+       "topic": "left_y",
+       "channel": "stick_y",
+       "direction": "receive"
+      },
+      {
+       "topic": "a",
+       "channel": "fire",
+       "direction": "receive"
+      }
+     ],
+     "device": 0,
+     "label": "Gamepad"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 180,
+      "w": 500,
+      "h": 500
+     },
+     "focus": false,
+     "kind": "xy",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "stick_x",
+     "channel_y": "stick_y",
+     "min": -1,
+     "max": 1,
+     "label": "Left stick"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 400,
+      "y": 430,
+      "w": 180,
+      "h": 180
+     },
+     "focus": false,
+     "kind": "led",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "fire",
+     "label": "A",
+     "accent": "#E5484DFF"
+    },
+    {
+     "type": "connection",
+     "frame": {
+      "x": 60,
+      "y": 700,
+      "w": 520,
+      "h": 170
+     },
+     "focus": false,
+     "protocol": "midi",
+     "shown": true,
+     "rows": [
+      {
+       "topic": "cc1",
+       "channel": "mod",
+       "direction": "receive"
+      },
+      {
+       "topic": "note60",
+       "channel": "key",
+       "direction": "receive"
+      }
+     ],
+     "midi_in": "",
+     "midi_out": "",
+     "label": "Keyboard"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 720,
+      "w": 500,
+      "h": 140
+     },
+     "focus": false,
+     "kind": "bar",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "mod",
+     "min": 0,
+     "max": 127,
+     "label": "Modulation wheel"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 430,
+      "w": 300,
+      "h": 240
+     },
+     "focus": false,
+     "kind": "joystick",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "stick_x",
+     "channel_y": "stick_y",
+     "min": -1,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "label": "Mouse"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 1000,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "No device? The on-screen joystick writes the same channels.",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  }
+ ]
+}
