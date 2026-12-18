@@ -28,7 +28,7 @@ Pour la création, Evisto met à disposition des outils pour écrire en Markdown
 
 ## Tableaux de bord
 
-La bibliothèque propose une trentaine d'instruments (cadrans, afficheurs 7 segments, cuves, enregistreurs, feux, pompes, vannes, journal d'alarmes, oscilloscope XY, traceur de courbes…) et autant de commandes à manipuler pendant l'exposé : interrupteurs, curseurs, boutons rotatifs, joystick, pavé numérique, clavier de piano, table de mixage.
+La bibliothèque propose une vingtaine d'instruments (cadrans, afficheurs 7 segments, cuves, enregistreurs, feux, pompes, vannes, journal d'alarmes, oscilloscope XY, traceur de courbes…) et une douzaine de commandes à manipuler pendant l'exposé : interrupteurs, curseurs, boutons rotatifs, joystick, pavé numérique, clavier de piano, table de mixage.
 
 Pour relier une commande à un instrument, il suffit de tirer un fil entre les deux. Le cadran suit alors le curseur, sans écrire une ligne de code.
 

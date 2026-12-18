@@ -28,7 +28,7 @@ For creating, Evisto provides tools to write Markdown on the slide, draw, link s
 
 ## Dashboards
 
-The library offers some thirty instruments (dials, seven-segment displays, tanks, chart recorders, traffic lights, pumps, valves, an alarm log, an XY oscilloscope, a function plotter…) and just as many controls to use during the talk: switches, sliders, knobs, a joystick, a keypad, a piano keyboard and a mixing desk.
+The library offers some twenty instruments (dials, seven-segment displays, tanks, chart recorders, traffic lights, pumps, valves, an alarm log, an XY oscilloscope, a function plotter…) and a dozen controls to use during the talk: switches, sliders, knobs, a joystick, a keypad, a piano keyboard and a mixing desk.
 
 To link a control to an instrument, drag a wire between them. The dial now follows the slider, and you haven't written a line of code.
 
