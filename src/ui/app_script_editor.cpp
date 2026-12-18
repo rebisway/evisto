@@ -94,12 +94,12 @@ namespace ui
 				}
 			ImGui::EndCombo();
 		}
+		zoom_button(_script_zoom);
 		if (!script)
 		{
 			ImGui::End();
 			return;
 		}
-		zoom_button(_script_zoom);
 		ImGui::SameLine();
 		ImGui::BeginDisabled(is_locked(_slide, _widget));
 		if (ImGui::Button(TR("BTN_SCRIPT_FILE")))
