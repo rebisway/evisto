@@ -4,6 +4,7 @@
 // the delivered ones are in templates/slides, those of the user in the folder "slides" of the data.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -19,7 +20,7 @@ namespace ui
 
 	static std::string own_root()
 	{
-		return platform::combine(platform::data_folder("Evisto"), "slides");
+		return platform::combine(portable::data_folder(), "slides");
 	}
 
 	// Sizes of a widget made for another diameter of slide

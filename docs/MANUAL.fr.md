@@ -584,6 +584,10 @@ Scripts et formulaires y figurent tels que vous les avez laissés : choisissez l
 
 **Copier vers un autre logiciel.** **Ctrl+Maj+C** copie la diapo en cours sous forme d'image, ou le widget sélectionné s'il y en a un : collez-la dans un courriel, un document ou une messagerie. Le raccourci marche aussi pendant l'exposé, et les formulaires et les scripts apparaissent tels que vous les voyez. Un clic droit sur un widget permet de copier plutôt son contenu : le texte, le code, le tableau avec ses colonnes, les réponses d'un formulaire. Pendant l'exposé, **Ctrl+C** fait de même pour le widget en cours.
 
+### Sur une clé USB
+
+La version portable est un dossier (et son zip) à copier sur une clé USB ou n'importe quel dossier, et à lancer de là avec `evisto.exe` : rien à installer, et Python pour les scripts est à l'intérieur. Le fichier nommé `portable` à côté de `evisto.exe` fait la différence : les préférences, l'historique, vos modèles et vos objets, et les fichiers temporaires sont rangés dans le dossier `data` à côté du programme, et rien n'est écrit dans votre profil, dans le dossier temporaire de l'ordinateur ni dans son registre. Brancher la clé sur un autre ordinateur emporte tout avec elle ; le double-clic sur les fichiers `.evo` n'y est pas installé, donc passez par **Fichier > Ouvrir** ou déposez un fichier sur la fenêtre. `tools\portable.ps1` fabrique le dossier et le zip.
+
 ## 13. Thèmes et préférences
 
 Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la barre.

@@ -3,6 +3,7 @@
 // Grammar engine written in Python: loading of Python (stable ABI) and calls to grammar_engine.bridge
 
 #include "analysis/pygrammar.h"
+#include "common/portable.h"
 #include "common/json.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -152,7 +153,7 @@ namespace pygrammar
 			return fail("grammar_engine cannot be loaded");
 		}
 		// languages added by the user, and the spelling dictionary of the application
-		const std::string user = platform::combine(platform::data_folder("Evisto"), "grammar");
+		const std::string user = platform::combine(portable::data_folder(), "grammar");
 		platform::make_directories(user);
 		PyObject* r = PyObject_CallMethod(g_bridge, "configure", "s", ("[" + json::quote(user) + "]").c_str());
 		Py_XDECREF(r);

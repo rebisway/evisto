@@ -43,6 +43,7 @@ add_executable(evisto
 	src/common/i18n.cpp
 	src/common/lang.cpp
 	src/common/logger.cpp
+	src/common/portable.cpp
 	src/model/presentation.cpp
 	src/model/recording.cpp
 	src/model/widget.cpp

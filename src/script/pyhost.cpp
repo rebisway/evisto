@@ -3,6 +3,7 @@
 #include "script/pyhost.h"
 #include "script/python_api.h"
 #include "common/logger.h"
+#include "common/portable.h"
 #include <cstdlib>
 #include <filesystem>
 
@@ -39,9 +40,18 @@ namespace pyhost
 	static bool g_initialized = false;
 
 #ifdef _WIN32
-	// The folder of a Python 3.12 or later: registry of the user then of the machine, else the PATH
+	// The folder of a Python 3.12 or later: the `python` folder beside the program (the embeddable package of python.org, in a
+	// portable copy), then the registry of the user and of the machine, else the PATH
 	static std::wstring find_python_folder()
 	{
+		{
+			wchar_t exe[MAX_PATH * 2] = {};
+			GetModuleFileNameW(nullptr, exe, (DWORD)(sizeof(exe) / sizeof(exe[0])));
+			const fs::path local = fs::path(exe).parent_path() / L"python";
+			std::error_code ec;
+			if (fs::exists(local / L"python3.dll", ec))
+				return local.wstring();
+		}
 		static const wchar_t* versions[] = { L"3.15", L"3.14", L"3.13", L"3.12" };
 		static const HKEY roots[] = { HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE };
 		for (const wchar_t* v : versions)
@@ -74,9 +84,15 @@ namespace pyhost
 		const std::wstring folder = find_python_folder();
 		if (folder.empty())
 			return error = "Python 3.12 or later was not found", false;
+		{
+			const std::u8string shown = fs::path(folder).u8string();
+			Logger::log("Python folder: " + std::string(shown.begin(), shown.end()));
+		}
 		SetDllDirectoryW(folder.c_str());
 		_wputenv_s(L"PYTHONHOME", folder.c_str());
 		_wputenv_s(L"PYTHONUTF8", L"1");
+		if (portable::active())								// nothing is written or read outside the folder of the program
+			_wputenv_s(L"PYTHONDONTWRITEBYTECODE", L"1"), _wputenv_s(L"PYTHONNOUSERSITE", L"1");
 		if (!LoadLibraryW((fs::path(folder) / L"python3.dll").c_str()))
 			return error = "python3.dll cannot be loaded", false;
 #endif

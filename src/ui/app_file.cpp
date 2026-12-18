@@ -6,6 +6,7 @@
 #include "ui/app.h"
 #include "common/i18n.h"
 #include "common/logger.h"
+#include "common/portable.h"
 #include "common/zip.h"
 #include "imgui_app_platform.h"
 #include "script/pyscript.h"
@@ -80,8 +81,7 @@ namespace ui
 
 	static fs::path work_root()
 	{
-		std::error_code ec;
-		return fs::temp_directory_path(ec) / "evisto";
+		return fs::u8path(portable::temp_folder()) / "evisto";
 	}
 
 	std::string App::import_thumbnail(const std::string& file)

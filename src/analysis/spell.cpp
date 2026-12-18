@@ -3,6 +3,7 @@
 // Spelling (Hunspell)
 
 #include "analysis/spell.h"
+#include "common/portable.h"
 #include <cstring>
 #include "imgui_app_platform.h"
 #include "common/logger.h"
@@ -15,7 +16,7 @@ namespace platform = imgui_app::platform;
 // Folder of the data of the user
 static std::string data_path()
 {
-	return platform::data_folder("Evisto");
+	return portable::data_folder();
 }
 
 Spell::Spell() {}

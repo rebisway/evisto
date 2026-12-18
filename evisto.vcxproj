@@ -152,6 +152,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\common\i18n.cpp" />
     <ClCompile Include="src\common\lang.cpp" />
     <ClCompile Include="src\common\logger.cpp" />
+    <ClCompile Include="src\common\portable.cpp" />
     <ClCompile Include="src\model\presentation.cpp" />
     <ClCompile Include="src\model\recording.cpp" />
     <ClCompile Include="src\model\widget.cpp" />
@@ -211,6 +212,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\common\sha256.h" />
     <ClInclude Include="src\common\zip.h" />
     <ClInclude Include="src\import\importer.h" />
+    <ClInclude Include="src\common\portable.h" />
     <ClInclude Include="src\import\xml.h" />
     <ClInclude Include="src\script\pyscript.h" />
     <ClInclude Include="src\script\python_api.h" />

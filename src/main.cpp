@@ -4,6 +4,7 @@
 // Without a window: evisto --mcp (server for an assistant), evisto --set NAME=VALUE... (values for the open presentation)
 
 #include "analysis/pygrammar.h"
+#include "common/portable.h"
 #include "script/pyhost.h"
 #include "script/pyscript.h"
 #include "common/i18n.h"
@@ -59,7 +60,7 @@ int main(int argc, char** argv)
 		return remote::serve_mcp();
 	if (argc > 1 && std::string(argv[1]) == "--set")
 		return remote::set_values(std::vector<std::string>(argv + 2, argv + argc));
-	const std::string data = platform::data_folder("Evisto");
+	const std::string data = portable::data_folder();
 	Logger::start(platform::combine(data, "log.txt"));
 
 	ui::Preferences prefs;

@@ -584,6 +584,10 @@ Scripts and forms appear as you left them: choose the curve or set the slider be
 
 **Copying to another program.** **Ctrl+Shift+C** copies the current slide as a picture, or the selected widget when there is one: paste it into an e-mail, a document or a chat. It works during the talk too, and forms and scripts appear as you see them. Right-click a widget to copy what it holds instead: the text, the code, the table with its columns, the answers of a form. During the talk, **Ctrl+C** does the same for the widget you are on.
 
+### On a USB key
+
+The portable version is a folder (and a zip of it) to copy onto a USB key or any folder, and to run from there with `evisto.exe`: nothing to install, and Python for the scripts is inside. The file named `portable` beside `evisto.exe` is what makes it portable: the preferences, the history, your models and objects, and the temporary files are kept in the `data` folder next to the program, and nothing is written in your profile, in the temporary folder of the computer or in its registry. Taking the key to another computer takes everything with it; the double-click on `.evo` files is not set up there, so use **File > Open** or drop a file on the window. `tools\portable.ps1` makes the folder and the zip.
+
 ## 13. Themes and preferences
 
 Choose between the dark, medium and light themes with the icon in the toolbar.

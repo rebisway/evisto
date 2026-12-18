@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "remote/mcp.h"
+#include "common/portable.h"
 #include "common/json.h"
 #include "common/version.h"
 #include "imgui_app_platform.h"
@@ -56,7 +57,7 @@ namespace remote
 	{
 		std::string text;
 		json::Value root;
-		return platform::read_text(platform::combine(platform::data_folder("Evisto"), "preferences.json"), text)
+		return platform::read_text(platform::combine(portable::data_folder(), "preferences.json"), text)
 			&& json::parse(text, root) && root.flag("remote_control");
 	}
 

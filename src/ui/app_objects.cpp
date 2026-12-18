@@ -4,6 +4,7 @@
 // slide as drawings that can be tinted
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "common/i18n.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
@@ -25,6 +26,35 @@ namespace ui
 			key += c == '-' ? '_' : (char)std::toupper((unsigned char)c);
 		const std::string label = i18n::tr(key);
 		return label == key ? name : label;
+	}
+
+	std::string App::own_objects_root()
+	{
+		return platform::combine(portable::data_folder(), "objects");
+	}
+
+	static std::string to_utf8(const std::filesystem::path& path)
+	{
+		const std::u8string s = path.generic_u8string();
+		return std::string(s.begin(), s.end());
+	}
+
+	// Reads the SVG files of the folders found in `root`
+	static void read_categories(const std::string& root, bool own, std::vector<std::pair<std::string, std::vector<std::pair<std::string, std::string>>>>& found)
+	{
+		std::error_code error;
+		const std::u8string root8(root.begin(), root.end());
+		for (const auto& dir : std::filesystem::directory_iterator(std::filesystem::path(root8), error))
+		{
+			if (!dir.is_directory(error))
+				continue;
+			std::vector<std::pair<std::string, std::string>> files;
+			for (const auto& file : std::filesystem::directory_iterator(dir.path(), error))
+				if (file.path().extension() == ".svg")
+					files.emplace_back(to_utf8(file.path()), to_utf8(file.path().stem()));
+			if (!files.empty() || own)
+				found.push_back({ to_utf8(dir.path()), std::move(files) });
+		}
 	}
 
 	void App::load_objects()

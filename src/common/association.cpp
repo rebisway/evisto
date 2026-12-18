@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "common/association.h"
+#include "common/portable.h"
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -34,9 +35,10 @@ namespace association
 		return RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), nullptr, REG_SZ, value.c_str(), (DWORD)((value.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
 	}
 
+	// A portable copy writes nothing in the registry
 	bool available()
 	{
-		return true;
+		return !portable::active();
 	}
 
 	bool active()

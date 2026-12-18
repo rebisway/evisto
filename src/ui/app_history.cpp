@@ -5,6 +5,7 @@
 // slides and widgets, shared with the other instances through the clipboard of the system.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "common/sha256.h"
@@ -213,7 +214,7 @@ namespace ui
 	{
 		if (_presentation.folder().empty())
 			return "";
-		return platform::combine(platform::combine(platform::data_folder("Evisto"), "history"), sha256::hex(document()).substr(0, 16));
+		return platform::combine(platform::combine(portable::data_folder(), "history"), sha256::hex(document()).substr(0, 16));
 	}
 
 	// Keeps a dated copy of the presentation, unless it equals the latest one. `kind` tells what caused it
