@@ -198,9 +198,9 @@ Les diapos et les widgets sont numérotés à partir de 1, dans l'ordre de l'exp
 |---|---|---|
 | `get_presentation` | | la présentation ouverte : fichier, réglages, ce qui est à l'écran, liste des diapos et de leurs widgets |
 | `get_slide` | `slide` | tout le contenu d'une diapo, en JSON |
-| `get_data` | | les valeurs connues de la présentation, dont les réponses aux formulaires |
+| `get_data` | | les valeurs connues de la présentation, dont les réponses aux formulaires, et dans `channels` la valeur actuelle de chaque canal : commandes, blocs, liaisons |
 | `screenshot` | *`slide`*, *`widget`* | une image PNG : d'une diapo, de la vue d'ensemble avec `slide` à 0, ou de la fenêtre telle quelle sans argument |
-| `get_guide` | *`topic`* | la description des diapos (`format`), des scripts Python (`scripts`) ou des tableaux de bord (`live`), en anglais |
+| `get_guide` | *`topic`* | la description des diapos (`format`), des scripts Python (`scripts`), des tableaux de bord (`live`) ou des panneaux de commandes, instruments, blocs et liaisons (`panels`), en anglais |
 
 ### Présentation et fichiers
 

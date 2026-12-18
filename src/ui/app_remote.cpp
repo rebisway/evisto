@@ -734,7 +734,12 @@ namespace ui
 			Value kept = Value::object(), now = Value::object();
 			json::parse(data, kept);
 			json::parse(shared, now);
-			return json::dump(Value::object().set("saved", std::move(kept)).set("until_closed", std::move(now)));
+			// every channel as the instruments read it now: controls, blocks, connections, scripts and forms
+			Value channels = Value::object();
+			for (const std::string& name : _fields.names())
+				if (const Value* v = _fields.value(name))
+					channels.set(name, *v);
+			return json::dump(Value::object().set("saved", std::move(kept)).set("until_closed", std::move(now)).set("channels", std::move(channels)));
 		}
 		if (tool == "show")
 		{

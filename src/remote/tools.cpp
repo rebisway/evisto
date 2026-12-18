@@ -15,7 +15,7 @@ Python scripts you write only run once the user has reviewed and allowed them in
 	const char* tools()
 	{
 		return R"JSON([
-{"name":"get_guide","description":"How to write slides for Evisto. Topics: format (layouts, widgets and their JSON, design advice), scripts (Python in slides), live (dashboards updated in real time).","inputSchema":{"type":"object","properties":{"topic":{"type":"string","enum":["format","scripts","live"]}}},"annotations":{"readOnlyHint":true}},
+{"name":"get_guide","description":"How to write slides for Evisto. Topics: format (layouts, widgets and their JSON, design advice), scripts (Python in slides), live (dashboards updated in real time), panels (controls, instruments, blocks and connections joined by channels: dashboards and simulations without code).","inputSchema":{"type":"object","properties":{"topic":{"type":"string","enum":["format","scripts","live","panels"]}}},"annotations":{"readOnlyHint":true}},
 {"name":"get_presentation","description":"The open presentation: file, settings, what is on screen, and the list of its slides with their widgets. Call it first: the user may have changed things.","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"get_slide","description":"The whole JSON of a slide, with its widgets.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1}},"required":["slide"]},"annotations":{"readOnlyHint":true}},
 {"name":"new_presentation","description":"Starts a new presentation, optionally with all its slides at once. Refused while the open one has unsaved changes. Give `path` to save it at once, which is needed before add_file.","inputSchema":{"type":"object","properties":{"title":{"type":"string"},"path":{"type":"string","description":"Absolute path of the .evo file to create"},"template":{"type":"string","description":"Name of a template to start from: grid, ideas, lesson, meeting, pitch, project, quiz, report, sections, swot, talk, timeline"},"settings":{"type":"object","description":"Settings of the presentation, see get_guide"},"slides":{"type":"array","items":{"type":"object"},"description":"Slides, see get_guide; they replace those of the template"}}}},
@@ -31,7 +31,7 @@ Python scripts you write only run once the user has reviewed and allowed them in
 {"name":"delete_widget","description":"Deletes a widget.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"widget":{"type":"integer","minimum":1}},"required":["slide","widget"]},"annotations":{"destructiveHint":true}},
 {"name":"add_file","description":"Puts a file into the presentation, for the widgets image, drawing, media and data: a copy of a file of the computer (`path`), or a text you write (`name` and `text`: .csv, .tsv, .svg). Returns the value of `file` for the widget. With `replace`, a file written before changes in place and the charts that show it follow. The presentation must have been saved once.","inputSchema":{"type":"object","properties":{"path":{"type":"string","description":"Absolute path"},"name":{"type":"string","description":"Such as sales.csv"},"text":{"type":"string"},"replace":{"type":"boolean"}}}},
 {"name":"set_data","description":"Gives values to the presentation in real time: the {{name}} of the texts, the conditions visible_if and the scripts follow at once, without changing the slides. Values are numbers, texts, booleans, lists or objects; null removes one. By default they last until the presentation is closed; with `saved`, they are saved with it.","inputSchema":{"type":"object","properties":{"values":{"type":"object"},"saved":{"type":"boolean"}},"required":["values"]}},
-{"name":"get_data","description":"The values known by the presentation: those set by set_data, and what the user typed in its forms.","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
+{"name":"get_data","description":"The values known by the presentation: those set by set_data, what the user typed in its forms, and in `channels` the value now of every channel written by controls, blocks and connections.","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
 {"name":"show","description":"Moves the view of the window: to a slide, to a widget of it, to the whole talk, or to the next or previous step.","inputSchema":{"type":"object","properties":{"slide":{"type":"integer","minimum":1},"widget":{"type":"integer","minimum":1},"to":{"type":"string","enum":["overview","next","previous"]}}}},
 {"name":"present","description":"start: the presentation full screen from the beginning; with `slide`, the opening plays, then the view flies to that slide. stop: back to the window. play: the talk recorded by the user plays by itself.","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["start","stop","play"]},"slide":{"type":"integer","minimum":1}},"required":["action"]}},
 {"name":"export","description":"Writes the talk as a PDF, one page per step, or as PNG images in a folder. With `slides_only`, one page per slide.","inputSchema":{"type":"object","properties":{"format":{"type":"string","enum":["pdf","png"]},"path":{"type":"string","description":"Absolute path of the .pdf file, or of the folder of the images"},"slides_only":{"type":"boolean"},"width":{"type":"integer","minimum":0,"description":"PNG: width of the images in pixels; 0 = the default"}},"required":["format","path"]}},
@@ -134,8 +134,41 @@ You only act when you are called. For measures that change every few seconds, pr
 It gives the values to the open window exactly as set_data does. Then read them with get_data to comment, summarise or reorganise the dashboard.
 )";
 
+	static const char* const panels_guide = R"guide(# Panels: controls, instruments, blocks, connections
+
+Everything meets in channels: plain names such as "speed". A control, a block or a received row of a connection writes a
+channel; an instrument, a block input or a sent row reads it. Giving two widgets the same channel name joins them, and the
+creation mode draws that link as a wire. No code is needed.
+
+- control: kind switch, button, slider, knob, selector, stepper, radio, stop, lever, joystick (channel and channel_y),
+  keypad, piano (min/max are MIDI notes, writes the note held or 0), mixer (options = one channel per strip, channel =
+  master). Set min, max, value (start), unit, decimals, label.
+- instrument: kind dial, digital, thermometer, bar, ring, led, meter, panel, tank, trend, compass, vu, segments, xy
+  (channel_y up), light, pipe, pump, valve, alarms (channel_y acknowledges), plot (formula of x with a = channel,
+  b = channel_y, x_min, x_max), pendulum (angle in degrees), spring. Zones: warn, alarm with use_warn, use_alarm.
+- block: kind generator (op 0 sine 1 square 2 triangle 3 saw 4 random, period, amplitude, offset), compare (threshold,
+  hysteresis), logic (op 0 and 1 or 2 xor 3 not), math (op 0 + 1 - 2 * 3 / 4 min 5 max 6 abs), timer, smooth (period =
+  time constant), integrator (gain, min, max), counter, pid (kp, ki, kd, min, max), formula (formula of a, b, c, t, dt,
+  out), stopwatch, pendulum (inputs L, D, R; amplitude = start angle), spring (inputs K, M, D). `inputs` lists up to three
+  entries, each a channel name or a fixed number; `output` names the channel written. shown: false hides it in the talk.
+- connection: protocol mqtt (host, port, rows with topic and optional field), http (host, port, path, period; rows: a JSON
+  path received, or a path with {value} or {on} sent), modbus (host, port, unit, period; rows hr100, ir5, co3, di2),
+  serial (serial_port, baud; rows name=value), midi (midi_in, midi_out; rows cc7, note60, keys, bend, with /2 for MIDI
+  channel 2), gamepad (device; rows left_x, a...). Each row: {"topic": ..., "channel": ..., "direction": "receive" or
+  "send"}. The user allows the network once per opening; you cannot.
+
+A small simulation, a tank filled by a slider and emptied at a steady rate:
+ {"type": "control", "frame": {"x": 60, "y": 200, "w": 360, "h": 150}, "kind": "slider", "channel": "inflow", "min": 0, "max": 10, "value": 5, "label": "Inflow"},
+ {"type": "block", "frame": {"x": 60, "y": 400, "w": 230, "h": 140}, "kind": "formula", "inputs": ["inflow", 4, 0], "output": "level", "formula": "clamp(out + (a - b) * dt, 0, 100)", "label": "Tank", "shown": true},
+ {"type": "instrument", "frame": {"x": 460, "y": 200, "w": 240, "h": 420}, "kind": "tank", "channel": "level", "min": 0, "max": 100, "unit": "%", "warn": 80, "alarm": 95, "use_warn": true, "use_alarm": true, "label": "Level"},
+ {"type": "instrument", "frame": {"x": 740, "y": 200, "w": 400, "h": 300}, "kind": "trend", "channel": "level", "min": 0, "max": 100, "label": "Level"}
+
+Watch it run with get_data: `channels` holds the value of every channel now. set_data writes a channel as a control would.
+Set "talk_wires": true on the presentation to keep the wires visible while presenting.
+)guide";
+
 	std::string guide(const std::string& topic)
 	{
-		return topic == "format" ? format_guide : topic == "scripts" ? scripts_guide : topic == "live" ? live_guide : "";
+		return topic == "format" ? format_guide : topic == "scripts" ? scripts_guide : topic == "live" ? live_guide : topic == "panels" ? panels_guide : "";
 	}
 }

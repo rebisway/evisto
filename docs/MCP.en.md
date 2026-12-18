@@ -198,9 +198,9 @@ Slides and widgets are numbered from 1, in the order of the talk. An argument in
 |---|---|---|
 | `get_presentation` | | the open presentation: file, settings, what is on screen, list of the slides and their widgets |
 | `get_slide` | `slide` | everything about one slide, in JSON |
-| `get_data` | | the values known by the presentation, including the answers of the forms |
+| `get_data` | | the values known by the presentation, including the answers of the forms, and in `channels` the value now of every channel: controls, blocks, connections |
 | `screenshot` | *`slide`*, *`widget`* | a PNG picture: of a slide, of the whole layout with `slide` 0, or of the window as it is without argument |
-| `get_guide` | *`topic`* | the description of the slides (`format`), of the Python scripts (`scripts`) or of the dashboards (`live`) |
+| `get_guide` | *`topic`* | the description of the slides (`format`), of the Python scripts (`scripts`), of the dashboards (`live`) or of the panels of controls, instruments, blocks and connections (`panels`) |
 
 ### Presentation and files
 
