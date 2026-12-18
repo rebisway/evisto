@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -57,6 +57,7 @@ namespace model
 		case WidgetType::Control: return std::make_unique<ControlWidget>();
 		case WidgetType::Block: return std::make_unique<BlockWidget>();
 		case WidgetType::Gear: return std::make_unique<GearWidget>();
+		case WidgetType::Connection: return std::make_unique<ConnectionWidget>();
 		}
 		return nullptr;
 	}
@@ -189,6 +190,7 @@ namespace model
 		case WidgetType::Control:
 		case WidgetType::Block:
 		case WidgetType::Gear:
+		case WidgetType::Connection:
 			break;
 		}
 		return {};
@@ -986,6 +988,56 @@ namespace model
 		if (!output.empty())
 			v.set("output", output);
 		v.set("color", color_to_text(color)).set("edge", color_to_text(edge)).set("hole", color_to_text(hole));
+	}
+
+	// ---- Connection ----
+
+	void ConnectionWidget::read(const json::Value& v)
+	{
+		host = v.str("host");
+		if (host.empty())
+			host = "localhost";
+		port = std::clamp((int)v.num("port", port), 1, 65535);
+		client_id = v.str("client_id");
+		rows.clear();
+		for (const json::Value& r : v.get("rows").items)
+		{
+			Row row;
+			row.topic = r.str("topic");
+			row.channel = r.str("channel");
+			row.field = r.str("field");
+			row.send = r.str("direction") == "send";
+			row.words = r.flag("words", false);
+			row.retain = r.flag("retain", false);
+			rows.push_back(row);
+		}
+		shown = v.flag("shown", shown);
+		label = v.str("label");
+	}
+
+	void ConnectionWidget::write(json::Value& v) const
+	{
+		v.set("protocol", "mqtt").set("host", host).set("port", port);
+		if (!client_id.empty())
+			v.set("client_id", client_id);
+		json::Value list = json::Value::array();
+		for (const Row& row : rows)
+		{
+			json::Value r = json::Value::object();
+			r.set("topic", row.topic).set("channel", row.channel).set("direction", row.send ? "send" : "receive");
+			if (!row.field.empty())
+				r.set("field", row.field);
+			if (row.words)
+				r.set("words", true);
+			if (row.retain)
+				r.set("retain", true);
+			list.add(r);
+		}
+		v.set("rows", list);
+		if (shown)
+			v.set("shown", true);
+		if (!label.empty())
+			v.set("label", label);
 	}
 
 	// ---- Camera ----

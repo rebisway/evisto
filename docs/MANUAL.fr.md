@@ -37,6 +37,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `survey` | un formulaire construit à la souris, sans Python |
 | `instruments` | cadrans, afficheurs et LED pilotés par un formulaire ou un script |
+| `home` | capteurs et lampe d'une maison, par MQTT |
 | `project` | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques qui apparaissent un par un et compte à rebours |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour, et des liens entre elles |
 | `nested` | la mise en page imbriquée : des idées dans des idées, un zoom dans chacune |
@@ -509,6 +510,22 @@ L'exemple *Instruments* montre une cuve régulée par un PID, faite uniquement d
 ![Un train d'engrenages](images/gears.png)
 
 La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côté de **Pupitre de commande** et de **Cuve régulée par PID**.
+
+### Connexions : MQTT
+
+**+ Connexion** (dans la bibliothèque, *Données*) relie les canaux de la présentation au monde extérieur, sans code, par **MQTT** : les messages de la domotique et de nombreux automatismes (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). De vrais capteurs pilotent alors les instruments, et les commandes pilotent de vrais appareils.
+
+- **Broker** et **Port** : l'adresse du broker MQTT sur le réseau (`1883` le plus souvent). **Utilisateur** et **Mot de passe**, quand le broker les demande, sont gardés sur cet ordinateur pour ce broker, jamais dans la présentation.
+- Chaque ligne de **sujet** a un **sens** :
+  - **Recevoir** : chaque message du sujet écrit le canal. Le sujet peut contenir des jokers, `+` pour un niveau et `#` pour tous ceux qui suivent. Un message se lit comme un nombre ; `ON`, `true`, `open` comptent pour 1, `OFF`, `false`, `closed` pour 0. Pour un message JSON, le **Champ JSON** désigne la valeur : `temperature`, ou un chemin comme `sensor.value`.
+  - **Envoyer** : chaque fois que le canal change, sa valeur part vers le sujet. **Envoyer ON / OFF** écrit les mots qu'attendent les lampes et les prises ; avec un **Champ JSON**, le message devient `{"state": "ON"}`. **Gardé par le broker** en fait un message conservé.
+- La carte de la connexion, dessinée en mode création, montre un voyant (vert : connecté, orange : en cours, rouge : échec, avec la raison dans les propriétés) et la valeur de chaque ligne. Les propriétés montrent le dernier message reçu, pour vérifier un sujet.
+- **Rien ne se connecte sans votre accord** : une présentation qui contient des connexions le redemande à chaque ouverture (**Autoriser les connexions** dans les propriétés). Une connexion que vous ajoutez vous-même est autorisée tout de suite.
+- Les valeurs reçues ne sont pas enregistrées ; un script les lit dans `ui.shared`.
+
+![Des capteurs et une lampe par MQTT](images/mqtt.png)
+
+L'exemple *My home* lit un capteur de température et d'humidité et pilote une lampe de Zigbee2MQTT ; son guide montre comment le régler.
 
 ## 7. Formes et dessins
 

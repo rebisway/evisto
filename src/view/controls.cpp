@@ -407,3 +407,40 @@ namespace view
 		}
 	}
 }
+
+namespace view
+{
+	// A card of the connection: the broker, a light for its state, then each row with its value
+	void Renderer::draw_connection(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ConnectionWidget& w)
+	{
+		if (!show_blocks && !w.shown)
+			return;
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float W = b.x - a.x, H = b.y - a.y;
+		if (W < 8.0f || H < 8.0f)
+			return;
+		const int state = connection_state ? connection_state(w) : 0;
+		const ImU32 light = state == 2 ? IM_COL32(76, 195, 138, 255) : state == 3 ? IM_COL32(229, 72, 77, 255) : state == 1 ? IM_COL32(242, 169, 59, 255) : IM_COL32(120, 125, 135, 255);
+		const float r = std::min(W, H) * 0.06f;
+		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 235), r);
+		dl->AddRect(a, b, light, r, 0, std::max(1.0f, std::min(W, H) * 0.015f));
+		const int lines = std::max((int)w.rows.size(), 1) + 1;
+		const float line = std::min(H / (lines + 0.6f), W * 0.09f);
+		const float px = line * 0.7f;
+		float y = a.y + line * 0.8f;
+		dl->AddCircleFilled(ImVec2(a.x + line * 0.6f, y), line * 0.22f, light, 20);
+		const std::string title = "MQTT  " + (w.label.empty() ? w.broker() : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
+		instrument_text(dl, title, ImVec2(a.x + line * 1.1f, y), px, W - line * 1.6f, IM_COL32(235, 235, 240, 255), 0.0f, 0.5f);
+		for (const auto& row : w.rows)
+		{
+			y += line;
+			double v = 0.0;
+			const bool known = !row.channel.empty() && channel_value && channel_value(row.channel, v);
+			char value[32];
+			std::snprintf(value, sizeof(value), known ? "%.4g" : "\xe2\x80\x94", v);
+			const std::string text = std::string(row.send ? "\xe2\x86\x92 " : "\xe2\x86\x90 ") + row.topic;
+			instrument_text(dl, text, ImVec2(a.x + line * 0.5f, y), px * 0.85f, W * 0.62f, IM_COL32(235, 235, 240, 140), 0.0f, 0.5f);
+			instrument_text(dl, row.channel + " = " + value, ImVec2(b.x - line * 0.5f, y), px * 0.85f, W * 0.36f, IM_COL32(200, 220, 255, 255), 1.0f, 0.5f);
+		}
+	}
+}

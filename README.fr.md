@@ -102,6 +102,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | [`data`](samples/data) | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
 | [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en direct |
 | [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
+| [`home`](samples/home) | capteurs et lampe d'une maison par MQTT (Zigbee2MQTT, Home Assistant) |
 | [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, une cuve régulée par des blocs, puis un train d'engrenages |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |

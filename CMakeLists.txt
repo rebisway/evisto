@@ -58,9 +58,11 @@ add_executable(evisto
 	src/ui/app_instrument.cpp
 	src/ui/app_wires.cpp
 	src/ui/app_blocks.cpp
+	src/ui/app_connections.cpp
 	src/view/instruments.cpp
 	src/view/controls.cpp
 	src/net/vote_server.cpp
+	src/net/mqtt_client.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
 	src/ui/app_record.cpp

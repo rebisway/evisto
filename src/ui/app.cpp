@@ -60,6 +60,7 @@ namespace ui
 		accept_drops();
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		_renderer.connection_state = [this](const model::ConnectionWidget& c) { return connection_state(c); };
 		_renderer.gear_angle = [this](const model::GearWidget& g) { return gear_angle(g); };
 		_renderer.block_value = [this](const model::BlockWidget& b) { return block_output(b); };
 		_renderer.channel_value = [this](const std::string& name, double& out) { return channel_value(name, out); };
@@ -141,6 +142,7 @@ namespace ui
 		update_fields();
 		update_blocks();
 		update_gears();
+		update_connections();
 		_renderer.show_blocks = _editing;
 		canvas();
 		camera_buttons();
@@ -1930,6 +1932,8 @@ namespace ui
 				&& _presentation.slides[s].widgets[k]->type() == model::WidgetType::Script && read_text(args[3], code))
 				static_cast<model::ScriptWidget&>(*_presentation.slides[s].widgets[k]).code = code, touch();
 		}
+		else if (name == "connections" && (arg == "allow" || arg == "deny"))
+			_connections_allowed = arg == "allow";
 		else if (name == "scripts")
 		{
 			if (arg == "allow" || arg == "deny" || arg == "trust")

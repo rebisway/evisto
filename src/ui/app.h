@@ -18,6 +18,7 @@
 #include "model/recording.h"
 #include "model/fields.h"
 #include "model/plugin_info.h"
+#include "net/mqtt_client.h"
 #include "net/vote_server.h"
 #include "remote/channel.h"
 #include "media/sound.h"
@@ -228,6 +229,10 @@ namespace ui
 		void update_gears();
 		double gear_angle(const model::GearWidget& g) const;
 		void gear_properties(model::GearWidget& g);
+		void update_connections();
+		// -1 not allowed, then net::MqttClient::State: 0 stopped, 1 connecting, 2 connected, 3 failed
+		int connection_state(const model::ConnectionWidget& c) const;
+		void connection_properties(model::ConnectionWidget& c);
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
 		void place_gear(model::GearWidget& g);
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
@@ -498,7 +503,18 @@ namespace ui
 		};
 		std::map<const void*, BlockState> _block_state;
 		struct GearState { double angle = 0.0; int frame = -1; };
-		std::map<const void*, GearState> _gear_state;						// control whose wire follows the mouse (app_wires)
+		std::map<const void*, GearState> _gear_state;
+		// the MQTT clients of the connection widgets (app_connections)
+		struct ConnectionRun
+		{
+			std::unique_ptr<net::MqttClient> client;
+			std::string signature;					// what the client was started with
+			std::map<int, double> sent;				// last value sent by each row
+			std::string last_topic, last_payload;
+		};
+		std::map<const void*, ConnectionRun> _connections;
+		std::map<std::string, double> _connection_values;	// channel: last value received
+		bool _connections_allowed = false;			// asked again each time a presentation is opened						// control whose wire follows the mouse (app_wires)
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
 		bool connector_input();							// the tool: a press starts a connector
 		void drag_end();

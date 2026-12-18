@@ -1,0 +1,202 @@
+{
+	"format": 1,
+	"title": "My home",
+	"language": "en_US",
+	"layout": "line",
+	"columns": 0,
+	"spacing": 1.15,
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"wheel_radius": 0,
+	"slide_color": "#23262EFF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 6,
+	"slide_border_color": "#3A4050FF",
+	"ring": 40,
+	"ring_color": "#5AA0FF60",
+	"slide_numbers": true,
+	"transition": "fly",
+	"transition_duration": 0.7,
+	"opening": "auto",
+	"opening_duration": 3,
+	"slides": [
+		{
+			"title": "My home",
+			"notes": "The connection card is drawn only in the creation mode. Without a broker, the instruments show their fixed values.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 50,
+						"w": 1000,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "My home",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 64,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "connection",
+					"frame": {
+						"x": 80,
+						"y": 180,
+						"w": 640,
+						"h": 260
+					},
+					"focus": false,
+					"protocol": "mqtt",
+					"host": "localhost",
+					"port": 1883,
+					"label": "Home broker",
+					"rows": [
+						{
+							"topic": "zigbee2mqtt/living_room",
+							"channel": "temperature",
+							"field": "temperature",
+							"direction": "receive"
+						},
+						{
+							"topic": "zigbee2mqtt/living_room",
+							"channel": "humidity",
+							"field": "humidity",
+							"direction": "receive"
+						},
+						{
+							"topic": "zigbee2mqtt/lamp",
+							"channel": "lamp_state",
+							"field": "state",
+							"direction": "receive"
+						},
+						{
+							"topic": "zigbee2mqtt/lamp/set",
+							"channel": "lamp",
+							"field": "state",
+							"direction": "send",
+							"words": true
+						}
+					]
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 780,
+						"y": 180,
+						"w": 320,
+						"h": 560
+					},
+					"focus": false,
+					"kind": "thermometer",
+					"value": 21.5,
+					"min": 0,
+					"max": 35,
+					"decimals": 1,
+					"channel": "temperature",
+					"unit": "°C",
+					"label": "Living room",
+					"warn": 25,
+					"alarm": 28,
+					"accent": "#E5484DFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 80,
+						"y": 480,
+						"w": 320,
+						"h": 320
+					},
+					"focus": false,
+					"kind": "ring",
+					"value": 48,
+					"min": 0,
+					"max": 100,
+					"decimals": 0,
+					"channel": "humidity",
+					"unit": "%",
+					"label": "Humidity",
+					"color": "#EBEBF0FF",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 440,
+						"y": 480,
+						"w": 300,
+						"h": 170
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "lamp",
+					"value": 0,
+					"label": "Lamp",
+					"accent": "#FFC84AFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 440,
+						"y": 670,
+						"w": 300,
+						"h": 190
+					},
+					"focus": false,
+					"kind": "led",
+					"value": 0,
+					"min": 0,
+					"max": 100,
+					"decimals": 0,
+					"channel": "lamp_state",
+					"label": "Lamp, as it answers",
+					"accent": "#FFC84AFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "shape",
+					"frame": {
+						"x": 420,
+						"y": 930,
+						"w": 360,
+						"h": 80
+					},
+					"link": "file",
+					"target": "assets/guide.md",
+					"tooltip": "Opens the guide of this example",
+					"focus": false,
+					"shape": "rectangle",
+					"fill": "#7FD99A60",
+					"stroke": "#7FD99AFF",
+					"stroke_width": 6,
+					"radius": 12,
+					"text": "Open the guide",
+					"text_size": 32,
+					"text_color": "#FFFFFFFF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 1030,
+						"w": 1000,
+						"h": 90
+					},
+					"focus": false,
+					"markdown": "Connected to an MQTT broker on this network: a sensor and a lamp of **Zigbee2MQTT**. Open the guide to set it up.",
+					"size": 26,
+					"color": "#AAB0BCFF",
+					"align": "center"
+				}
+			]
+		}
+	]
+}

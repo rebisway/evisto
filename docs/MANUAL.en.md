@@ -37,6 +37,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `survey` | a form built with the mouse, without Python |
 | `instruments` | dials, displays and LEDs driven by a form or a script |
+| `home` | sensors and a lamp of a home, through MQTT |
 | `project` | a kick-off meeting: a Gantt chart, a kanban board, a clock, risks that appear one by one and a countdown |
 | `network` | the star layout: four centres, each with its slides around it, and links across them |
 | `nested` | the nested layout: ideas inside ideas, a zoom into each one |
@@ -509,6 +510,22 @@ The example *Instruments* shows a tank regulated by a PID, made of blocks only.
 ![A gear train](images/gears.png)
 
 The library offers it ready to use: **Gear train**, beside **Control panel** and **Tank under PID control**.
+
+### Connections: MQTT
+
+**+ Connection** (in the library, *Data*) joins the channels of the presentation to the world outside, without code, through **MQTT**: the messages of home automation and of many automation systems (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). Real sensors then drive the instruments, and the controls drive real devices.
+
+- **Broker** and **Port**: the address of the MQTT broker on the network (`1883` in most cases). **User** and **Password**, when the broker asks for them, are kept on this computer for this broker, never in the presentation.
+- Each **topic** row has a **direction**:
+  - **Receive**: each message of the topic writes the channel. The topic may hold wildcards, `+` for one level and `#` for all those that follow. A message is read as a number; `ON`, `true`, `open` count as 1, `OFF`, `false`, `closed` as 0. For a JSON message, the **JSON field** names the value: `temperature`, or a path such as `sensor.value`.
+  - **Send**: each time the channel changes, its value goes to the topic. **Send ON / OFF** writes the words that lamps and plugs expect; with a **JSON field**, the message becomes `{"state": "ON"}`. **Kept by the broker** makes it a retained message.
+- The card of the connection, drawn in the creation mode, shows a light (green: connected, orange: connecting, red: failed, with the reason in the properties) and the value of each row. The properties show the last message received, to check a topic.
+- **Nothing connects until you allow it**: a presentation that holds connections asks again each time it is opened (**Allow the connections** in the properties). A connection you add yourself is allowed at once.
+- The values received are not saved; a script reads them in `ui.shared`.
+
+![Sensors and a lamp through MQTT](images/mqtt.png)
+
+The example *My home* reads a temperature and humidity sensor and drives a lamp of Zigbee2MQTT; its guide shows how to set it up.
 
 ## 7. Shapes and drawings
 

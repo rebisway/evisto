@@ -50,6 +50,9 @@ namespace ui
 		zoom_boost = std::clamp(root.num("zoom_boost", zoom_boost), 1.0, 20.0);
 		slide_click_threshold = std::clamp(root.num("slide_click_threshold", slide_click_threshold), 0.0, 10000.0);
 		vote_port = (int)std::clamp(root.num("vote_port", vote_port), 1024.0, 65535.0);
+		brokers.clear();
+		for (const auto& [name, b] : root.get("brokers").members)
+			brokers[name] = { b.str("user"), b.str("password") };
 		frame_margin = std::clamp(root.num("frame_margin", frame_margin), 0.0, 0.4);
 		png_width = (int)std::clamp(root.num("png_width", png_width), 320.0, 7680.0);
 		playback_loop = root.flag("playback_loop", playback_loop);
@@ -114,7 +117,12 @@ namespace ui
 			item.set("hash", t.hash).set("title", t.title).set("date", t.date);
 			trusted.add(std::move(item));
 		}
+		json::Value broker_list = json::Value::object();
+		for (const auto& [name, b] : brokers)
+			if (!b.user.empty() || !b.password.empty())
+				broker_list.set(name, json::Value::object().set("user", b.user).set("password", b.password));
 		json::Value root = json::Value::object();
+		root.set("brokers", std::move(broker_list));
 		root.set("language", language).set("ui_font_size", ui_font_size).set("background", model::color_to_text(background))
 			.set("animation_duration", animation_duration).set("zoom_step", zoom_step).set("zoom_boost", zoom_boost)
 			.set("slide_click_threshold", slide_click_threshold).set("vote_port", vote_port).set("frame_margin", frame_margin).set("png_width", png_width)

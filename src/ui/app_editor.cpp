@@ -100,6 +100,7 @@ namespace ui
 		case model::WidgetType::Control: return "WIDGET_CONTROL";
 		case model::WidgetType::Block: return "WIDGET_BLOCK";
 		case model::WidgetType::Gear: return "WIDGET_GEAR";
+		case model::WidgetType::Connection: return "WIDGET_CONNECTION";
 		}
 		return "";
 	}
@@ -132,6 +133,12 @@ namespace ui
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
 		case model::WidgetType::Poll: excerpt = static_cast<const model::PollWidget&>(widget).question; break;
+		case model::WidgetType::Connection:
+		{
+			const auto& c = static_cast<const model::ConnectionWidget&>(widget);
+			excerpt = c.label.empty() ? c.broker() : c.label;
+			break;
+		}
 		case model::WidgetType::Gear:
 		{
 			const auto& g = static_cast<const model::GearWidget&>(widget);
@@ -1151,6 +1158,9 @@ namespace ui
 			case model::WidgetType::Poll:
 				poll_properties(static_cast<model::PollWidget&>(*widget));
 				break;
+			case model::WidgetType::Connection:
+				connection_properties(static_cast<model::ConnectionWidget&>(*widget));
+				break;
 			case model::WidgetType::Gear:
 				gear_properties(static_cast<model::GearWidget&>(*widget));
 				break;
@@ -1441,6 +1451,17 @@ namespace ui
 		case model::WidgetType::Camera:
 			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;
 			break;
+		case model::WidgetType::Connection:
+		{
+			auto& c = static_cast<model::ConnectionWidget&>(*widget);
+			model::ConnectionWidget::Row row;
+			row.topic = "home/temperature", row.channel = new_channel_name("mqtt");
+			c.rows.push_back(row);
+			c.focusable = false;
+			_connections_allowed = true;				// the user's own connection
+			f.w = d * 0.34f, f.h = d * 0.2f;
+			break;
+		}
 		case model::WidgetType::Gear:
 		{
 			auto& g = static_cast<model::GearWidget&>(*widget);

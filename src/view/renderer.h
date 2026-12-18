@@ -74,6 +74,8 @@ namespace view
 		bool show_blocks = false;
 		// The angle of a gear now, in radians
 		std::function<double(const model::GearWidget&)> gear_angle;
+		// -1 not allowed, 0 stopped, 1 connecting, 2 connected, 3 failed
+		std::function<int(const model::ConnectionWidget&)> connection_state;
 		// The value a control takes under the mouse at `mouse`, the control being drawn between the screen points `a` and
 		// `b`; `current` is returned where the mouse means nothing for it (a switch, a button)
 		static double control_value_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse, double current);
@@ -171,6 +173,7 @@ namespace view
 		void draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DataWidget& w,
 			const model::Presentation& p);
 		void draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::QrWidget& w);
+		void draw_connection(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ConnectionWidget& w);
 		void draw_gear(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::GearWidget& w);
 		void draw_block(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::BlockWidget& w);
 		void draw_control(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ControlWidget& w);

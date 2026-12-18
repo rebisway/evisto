@@ -266,6 +266,8 @@ namespace ui
 		// scripts known by their hash run at once; the others wait for the review
 		_scripts_trusted = script_count() == 0 || _prefs.trusts(scripts_hash());
 		_scripts_allowed = _scripts_trusted;
+		// the connections to the outside wait for the user's consent, each time
+		_connections_allowed = false, _connections.clear(), _connection_values.clear(), _fields.clear_live();
 		_open_scripts_dialog = !_scripts_allowed;
 		_trust_scripts_choice = false;
 		if (script_count() > 0 && _scripts_trusted)

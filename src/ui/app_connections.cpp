@@ -1,0 +1,280 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Connection widgets: an MQTT client for each one, started once the user has allowed the connections of the presentation.
+// The rows that receive write their channel from the messages of their topic; the rows that send publish their channel
+// each time it changes. The values received are never saved.
+
+#include "ui/app.h"
+#include "ui/fields.h"
+#include "common/i18n.h"
+#include "imgui_widgets.h"
+#include "script/pyscript.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdlib>
+#include <random>
+#include <set>
+
+namespace w = imgui_widgets;
+
+namespace ui
+{
+	namespace
+	{
+		// The number in a message: a figure, ON/OFF and the like, or the value at `field` in a JSON object
+		bool read_payload(const std::string& payload, const std::string& field, double& out)
+		{
+			std::string text = payload;
+			if (!field.empty())
+			{
+				json::Value root;
+				if (!json::parse(payload, root))
+					return false;
+				const json::Value* v = &root;
+				size_t p = 0;
+				while (v && p <= field.size())
+				{
+					const size_t dot = std::min(field.find('.', p), field.size());
+					const std::string name = field.substr(p, dot - p);
+					p = dot + 1;
+					const json::Value* next = nullptr;
+					for (const auto& m : v->members)
+						if (m.first == name)
+							next = &m.second;
+					v = next;
+				}
+				if (!v)
+					return false;
+				if (v->type == json::Value::Number)
+					return out = v->number, true;
+				if (v->type == json::Value::Bool)
+					return out = v->boolean ? 1.0 : 0.0, true;
+				if (v->type != json::Value::String)
+					return false;
+				text = v->string;
+			}
+			// trimmed, then the words of the switches
+			const size_t a = text.find_first_not_of(" \t\r\n\""), b = text.find_last_not_of(" \t\r\n\"");
+			if (a == std::string::npos)
+				return false;
+			text = text.substr(a, b - a + 1);
+			std::string lower = text;
+			std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+			for (const char* on : { "on", "true", "open", "yes", "high" })
+				if (lower == on)
+					return out = 1.0, true;
+			for (const char* off : { "off", "false", "closed", "close", "no", "low" })
+				if (lower == off)
+					return out = 0.0, true;
+			char* end = nullptr;
+			const double d = std::strtod(text.c_str(), &end);
+			if (end == text.c_str() || !std::isfinite(d))
+				return false;
+			return out = d, true;
+		}
+
+		std::string figure(double v)
+		{
+			char text[48];
+			std::snprintf(text, sizeof(text), "%.10g", v);
+			return text;
+		}
+	}
+
+	void App::update_connections()
+	{
+		std::set<const void*> seen;
+		json::Value shared = json::Value::object();
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Connection)
+					continue;
+				const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
+				seen.insert(&c);
+				ConnectionRun& run = _connections[&c];
+				if (!_connections_allowed)
+				{
+					run.client.reset();
+					run.signature.clear();
+					continue;
+				}
+				// started again when what the broker must know changes
+				net::MqttClient::Settings settings;
+				settings.host = c.host, settings.port = c.port;
+				const auto found = _prefs.brokers.find(c.broker());
+				if (found != _prefs.brokers.end())
+					settings.user = found->second.user, settings.password = found->second.password;
+				for (const auto& row : c.rows)
+					if (!row.send && !row.topic.empty())
+						settings.topics.push_back(row.topic);
+				std::string signature = settings.host + "\n" + std::to_string(settings.port) + "\n" + c.client_id + "\n" + settings.user + "\n" + settings.password;
+				for (const std::string& t : settings.topics)
+					signature += "\n" + t;
+				if (signature != run.signature || !run.client)
+				{
+					static std::mt19937 random(std::random_device{}());
+					char id[32];
+					std::snprintf(id, sizeof(id), "evisto-%06x", (unsigned)(random() & 0xFFFFFF));
+					settings.client_id = c.client_id.empty() ? id : c.client_id;
+					run.client = std::make_unique<net::MqttClient>();
+					run.client->start(settings);
+					run.signature = signature;
+					run.sent.clear();
+				}
+				const bool connected = run.client->state() == net::MqttClient::State::Connected;
+				if (!connected)
+					run.sent.clear();							// everything is sent again once connected
+				for (const auto& [topic, payload] : run.client->take_messages())
+				{
+					run.last_topic = topic, run.last_payload = payload.substr(0, 200);
+					for (int i = 0; i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (row.send || row.channel.empty() || !net::MqttClient::matches(row.topic, topic) || !read_payload(payload, row.field, v))
+							continue;
+						_connection_values[row.channel] = v;
+						shared.set(row.channel, json::Value::of(v));
+						// a row that sends the same channel does not send back what has just come
+						for (int k = 0; k < (int)c.rows.size(); k++)
+							if (c.rows[k].send && c.rows[k].channel == row.channel)
+								run.sent[k] = v;
+					}
+				}
+				for (int i = 0; connected && i < (int)c.rows.size(); i++)
+				{
+					const auto& row = c.rows[i];
+					double v = 0.0;
+					if (!row.send || row.channel.empty() || row.topic.empty() || !channel_value(row.channel, v))
+						continue;
+					const auto last = run.sent.find(i);
+					if (last != run.sent.end() && last->second == v)
+						continue;
+					run.sent[i] = v;
+					const std::string value = row.words ? (v > 0.5 ? "ON" : "OFF") : figure(v);
+					std::string payload = value;
+					if (!row.field.empty())
+					{
+						json::Value object = json::Value::object();
+						object.set(row.field, row.words ? json::Value::of(value) : json::Value::of(v));
+						payload = json::dump(object, false);
+					}
+					run.client->publish(row.topic, payload, row.retain);
+				}
+			}
+		for (auto it = _connections.begin(); it != _connections.end();)
+			it = seen.count(it->first) ? std::next(it) : _connections.erase(it);
+		for (const auto& [channel, v] : _connection_values)
+			_fields.set_live(channel, v);
+		if (!shared.members.empty())
+			pyscript::set_values(json::dump(shared, false), false);
+	}
+
+	int App::connection_state(const model::ConnectionWidget& c) const
+	{
+		const auto it = _connections.find(&c);
+		if (!_connections_allowed)
+			return -1;
+		if (it == _connections.end() || !it->second.client)
+			return 0;
+		return (int)it->second.client->state();
+	}
+
+	void App::connection_properties(model::ConnectionWidget& c)
+	{
+		// the connections of a presentation start only once allowed, each time it is opened
+		if (!_connections_allowed)
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connections_allowed = true;
+			ImGui::Separator();
+		}
+		label_row("PROP_CONNECTION_HOST");
+		if (w::input("##host", c.host, "192.168.1.10")) touch();
+		label_row("PROP_CONNECTION_PORT");
+		double port = c.port;
+		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
+			c.port = (int)port, touch();
+		label_row("PROP_CONNECTION_ID");
+		if (w::input("##client_id", c.client_id, TR("PROP_CONNECTION_ID_HINT"))) touch();
+
+		// the credentials go to the preferences of this computer
+		auto& broker = _prefs.brokers[c.broker()];
+		label_row("PROP_CONNECTION_USER");
+		if (w::input("##user", broker.user, ""))
+			save_preferences();
+		label_row("PROP_CONNECTION_PASSWORD");
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		char password[256];
+		std::snprintf(password, sizeof(password), "%s", broker.password.c_str());
+		if (ImGui::InputText("##password", password, sizeof(password), ImGuiInputTextFlags_Password))
+			broker.password = password, save_preferences();
+
+		// where it stands
+		w::row("");
+		const int state = connection_state(c);
+		const auto it = _connections.find(&c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 1 ? "CONNECTION_CONNECTING" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		if (state == 3 && it != _connections.end() && it->second.client)
+			status += " " + it->second.client->error();
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "%s", status.c_str());
+		if (it != _connections.end() && !it->second.last_topic.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", (it->second.last_topic + " : " + it->second.last_payload).c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		// the rows: a topic, a direction, a channel
+		ImGui::SeparatorText(TR("PROP_CONNECTION_ROWS"));
+		const std::vector<std::string> directions = { TR("CONNECTION_RECEIVE"), TR("CONNECTION_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_TOPIC");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##topic", row.topic, row.send ? "zigbee2mqtt/lamp/set" : "zigbee2mqtt/sensor")) touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			label_row("PROP_CHANNEL");
+			if (w::input("##channel", row.channel, TR("PROP_CHANNEL_HINT"))) touch();
+			label_row("PROP_CONNECTION_FIELD");
+			if (w::input("##field", row.field, row.send ? "state" : "temperature")) touch();
+			if (row.send)
+			{
+				label_row("PROP_CONNECTION_WORDS");
+				if (ImGui::Checkbox("##words", &row.words)) touch();
+				label_row("PROP_CONNECTION_RETAIN");
+				if (ImGui::Checkbox("##retain", &row.retain)) touch();
+			}
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_ROW")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = new_channel_name("mqtt");
+			c.rows.push_back(row);
+			touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+		label_row("PROP_BLOCK_SHOWN");
+		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
+	}
+}

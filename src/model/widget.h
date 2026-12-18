@@ -25,7 +25,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -510,6 +510,38 @@ namespace model
 		// Outline of one turn around (0, 0) for a tip radius of 1, the first tooth on the angle 0; false when the
 		// dimensions give no gear. `root`: the root radius
 		bool outline(std::vector<float>& xy, float& root) const;
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A link to the world outside, without code: each row joins a topic of an MQTT broker to a channel, one way or the
+	// other. The name and the password of the broker are kept in the preferences of the computer, never in the presentation
+	class ConnectionWidget : public Widget
+	{
+	public:
+		struct Row
+		{
+			std::string topic;						// wildcards + and # when it is read
+			std::string channel;
+			std::string field;						// a JSON message: the path of the value in it ("temperature", "state")
+			bool send = false;						// false: the topic writes the channel; true: the channel is sent to the topic
+			bool words = false;						// sent as ON / OFF instead of 1 / 0
+			bool retain = false;					// sent: the broker keeps the last value for those who come later
+		};
+		WidgetType type() const override { return WidgetType::Connection; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<ConnectionWidget>(*this); }
+
+		std::string host = "localhost";
+		int port = 1883;
+		std::string client_id;						// empty: one is made up
+		std::vector<Row> rows;
+		bool shown = false;							// drawn during the talk; always in the creation mode
+		std::string label;
+
+		// The broker, as the preferences name its credentials: host:port
+		std::string broker() const { return host + ":" + std::to_string(port); }
 
 	protected:
 		void read(const json::Value& value) override;
