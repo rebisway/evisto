@@ -1,0 +1,108 @@
+# Le format des fichiers d'Evisto
+
+*[English version](FORMAT.en.md)*
+
+Une présentation Evisto est un dossier. On la garde soit comme ce dossier, soit rangée dans un seul fichier `.evo`, qui est une archive zip ordinaire (sans chiffrement ni zip64) au même contenu : `presentation.json` est à la racine de l'archive, ou dans l'unique dossier qui contient tout.
+
+```
+ma-presentation.evo
+├─ presentation.json      la présentation : mise en page, diapos, widgets
+├─ assets/                les fichiers utilisés par les widgets : images, vidéos, sons, dessins, données
+├─ thumbnail.png          la vue d'ensemble, 480 x 300, écrite à chaque enregistrement
+├─ recording.json         l'exposé enregistré, s'il y en a un
+└─ narration.m4a          la narration de l'enregistrement, s'il y en a une
+```
+
+Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas et prend une valeur par défaut pour ceux qui manquent : un fichier écrit à la main peut donc être court. Un chemin dans le JSON est relatif au dossier de la présentation et s'écrit avec `/` ; les fichiers de la présentation sont dans `assets/`.
+
+**Conventions.** Une *couleur* est un texte `"#RRGGBBAA"`. Une *unité de diapo* est l'unité du plan d'une diapo : une diapo est un carré de `slide_diameter` unités (1200 par défaut), son origine est son coin supérieur gauche, `x` va vers la droite et `y` vers le bas. Un *angle* est en degrés, dans le sens des aiguilles d'une montre. Une *durée* est en secondes. Sauf mention contraire, un membre peut être omis.
+
+## presentation.json
+
+| Membre | Sens |
+|---|---|
+| `format` | `1` |
+| `title`, `language` | nom de la présentation ; langue des textes pour l'orthographe et la grammaire (`"fr"`, `"en_US"`) |
+| `layout` | `wheel` (par défaut), `snake`, `line`, `grid`, `free`, `star`, `spiral`, `tree`, `nested` |
+| `columns`, `spacing` | diapos par rangée (snake, grid ; 0 = automatique) ; distance entre les diapos, en diamètres (1,25 par défaut) |
+| `wheel_radius` | rayon de la roue et des étoiles ; 0 = automatique |
+| `tree_across` | arbre : pousse vers la droite |
+| `slide_shape` | `disc`, `square`, `none` |
+| `slide_diameter` | côté du carré d'une diapo, en unités |
+| `slide_color`, `slide_border`, `slide_border_color` | fond des diapos ; largeur et couleur de leur bord |
+| `title_color`, `title_scale` | le titre au centre de la roue |
+| `ring`, `ring_color`, `free_links`, `slide_numbers` | le lien entre les diapos (largeur, couleur), les liens de la mise en page libre, les numéros au bas des diapos |
+| `highlight_dim`, `highlight_shadow`, `highlight_frame`, `highlight_frame_color`, `highlight_glow`, `highlight_glow_color`, `highlight_zoom`, `highlight_blur` | la mise en valeur d'un widget pendant l'exposé |
+| `background_image`, `background_mode`, `background_opacity` | image derrière l'exposé ; `stretch`, `fill`, `tile`, `center` |
+| `transition`, `transition_duration`, `transition_curve` | transition par défaut (`fly`, `fade`, `page`, `flip`, `zoom`) ; `[x1, y1, x2, y2]` comme en CSS |
+| `opening`, `opening_duration` | `none`, `auto`, `zoom_out`, `grow`, `spin`, `enter`, `appear`, `deal`, `follow`, `unfold`, `drop`, `gather`, `tour` |
+| `duration`, `loop`, `after`, `before` | durée prévue en minutes ; l'exposé recommence ; présentations ouvertes après la dernière étape et avant la première (`"autre.evo#3"`) |
+| `theme` | nom du dernier thème de couleurs appliqué |
+| `script_data` | ce que gardent les scripts (`ui.data`), en texte JSON |
+| `styles` | styles de texte : `[{ "name", "font", "size", "color", "align" }]` |
+| `slides` | les diapos, dans l'ordre de l'exposé |
+
+## Les diapos
+
+| Membre | Sens |
+|---|---|
+| `title`, `notes` | nom de la diapo ; notes de l'orateur |
+| `widgets` | les widgets, dans l'ordre de navigation et de l'arrière vers l'avant |
+| `x`, `y` | centre de la diapo dans la mise en page libre |
+| `level` | arbre et imbriquée : 1 sous la première diapo, 2 sous la dernière diapo de niveau 1 qui la précède... |
+| `center` | étoiles : la diapo est le centre d'une nouvelle étoile |
+| `angle`, `scale` | la diapo est tournée, ou agrandie, avec ce qu'elle contient |
+| `visible`, `locked` | `false` : sautée par l'exposé ; `true` : ni elle ni ses widgets ne peuvent être modifiés |
+| `transition` | transition pour arriver sur la diapo |
+| `id`, `links` | un numéro donné quand un lien arrive sur la diapo ; les traits qui en partent : `{ "to": id, "bend", "color", "width", "dash", "head_start", "head_end" }` |
+| `opens` | une autre présentation à laquelle la diapo mène |
+| `comments` | notes de relecture : `{ "x", "y", "done", "messages": [{ "author", "date", "text" }] }` |
+| `rehearsed` | secondes passées sur la diapo à la dernière répétition |
+
+## Les widgets
+
+Tout widget a `type` et `frame` (`{ "x", "y", "w", "h" }`, en unités de diapo), et peut avoir :
+
+`angle` ; `transition` ; `highlight` (les membres `highlight_*` sans le préfixe) ; `link` (`url`, `file`, `command`, `presentation`, `action`) avec sa `target` ; `tooltip` ; `focus` (`false` : n'est pas une étape de l'exposé) ; `visible` (`false` : caché), `visible_if` (condition sur les valeurs des scripts) ; `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) avec `appear_duration` ; `locked` ; `id` (nom du widget pour les connecteurs) ; `group` (widgets qui se déplacent ensemble).
+
+| `type` | Membres |
+|---|---|
+| `text` | `markdown`, `font`, `size`, `color`, `align` (`left`, `center`, `right`), `style` (nom d'un style : ses valeurs sont recopiées dans le widget) |
+| `image` | `file`, `pdf` et `page` (quand l'image est une page d'un PDF des assets), `crop` (`x`, `y`, `w`, `h` en fractions de l'image), `rotation`, `corners` (quatre décalages `x`, `y` : perspective), `background` |
+| `code` | `code`, `language`, `size` |
+| `shape` | `shape` (`rectangle`, `ellipse`, `line`, `arrow`, `double_arrow`, `triangle`, `diamond`, `parallelogram`, `trapezoid`, `regular_polygon`, `star`, `cross`, `block_arrow`, `block_double_arrow`, `chevron`, `bubble`, `cloud`, `heart`, `cylinder`, `brace`, `freehand`, `connector`), `fill`, `stroke`, `stroke_width`, `dash` (`solid`, `dashed`, `dotted`), `radius`, `sides`, `ratio`, `text`, `text_size`, `text_color` ; formes libres : `points` (fractions du cadre), `closed`, `smooth`, `breaks` ; traits : `head_start`, `head_end` (`none`, `triangle`, `stealth`, `open`, `circle`, `diamond`, `bar`), `head_size` ; connecteurs : `route` (`straight`, `elbow`, `curve`), `from` et `to` (`{ "id", "side", "x", "y" }`) |
+| `script` | `code` (Python), `size` |
+| `media` | `file`, `autoplay`, `loop`, `volume` |
+| `drawing` | `file` (SVG ou DXF), `background`, `tint`, `line_width` |
+| `data` | `file` ou `data` (le texte CSV), `separator`, `decimal`, `header`, `units_row`, `day_first`, `columns` (`name`, `unit`), `view` (`table`, `line`, `area`, `bars`, `scatter`, `pie`, `hbars`, `donut`, `combo`, `histogram`, `box`, `radar`, `heatmap`, `bubble`, `waterfall`, `funnel`, `treemap`), `x_column`, `series` (`column`, `color`), `title`, `x_title`, `y_title`, `size`, `color`, `background`, `grid`, `legend`, `markers`, `values`, `stacked`, `range` |
+| `form` | `size`, `fields` : `{ "kind" (`text`, `number`, `choice`, `check`, `slider`, `button`, `copy`), "name", "label", "options", "min", "max", "step", "value", "text" }` |
+| `qr` | `text`, `level` (`low`, `medium`, `quartile`, `high`), `color`, `background` |
+| `camera` | `device`, `mirror`, `circle`, `radius`, `zoom`, `border`, `border_color` |
+| `clock` | `kind` (`analog`, `digital`, `countdown`, `stopwatch`), `seconds`, `show_seconds`, `color`, `accent`, `background` |
+| `poll` | `question`, `options`, `results`, `show_qr`, `hide_results`, `color`, `accent`, `id` |
+
+## recording.json
+
+```json
+{ "format": 1, "duration": 62.5, "date": "2026-12-31 18:30", "voice": 0, "data": "{}",
+  "slides": ["Titre de la diapo 1", "..."],
+  "events": [ [0.000, "overview"], [3.2, "step", 0, -1], [3.4, "view", 600, 600, 1200, 0] ] }
+```
+
+`slides` donne les titres au moment de l'enregistrement : une diapo déplacée depuis est retrouvée par son titre. Chaque événement est un tableau : son moment en secondes, son genre, puis ses valeurs.
+
+| Genre | Valeurs |
+|---|---|
+| `overview` | éventuellement la position dans la narration |
+| `step` | diapo, widget (`-1` : toute la diapo), éventuellement la position dans la narration |
+| `view` | centre `x`, `y`, taille en unités le long du petit côté de la vue, angle en radians |
+| `media` | diapo, widget : une vidéo ou un son a été lancé ou mis en pause |
+| `mouse`, `wheel` | `x`, `y` |
+| `button`, `key`, `text` | bouton et état ; nom de la touche et état ; point de code |
+| `ink` | opération (outil, début, point, fin, gomme, annuler, effacer), puis ses valeurs |
+
+`narration.m4a` est en AAC, mono, 96 kbit/s.
+
+## Un fichier de widget (.evw)
+
+Une archive zip qui contient `widgets.json` (`{ "format": 1, "widgets": [ ...widgets comme ci-dessus... ] }`) et un dossier `assets/` avec les fichiers qu'ils utilisent. **Édition > Exporter la sélection en fichier de widget...** le fabrique, **Édition > Importer un fichier de widget...** le relit.

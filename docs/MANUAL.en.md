@@ -572,7 +572,7 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 ## 12. Sharing and exporting
 
-**One file.** By default, a presentation is a single `.evo` file that contains its images, videos and sounds, ready to send. Double-click it to open it in Evisto. It is an ordinary zip archive.
+**One file.** By default, a presentation is a single `.evo` file that contains its images, videos and sounds, ready to send. Double-click it to open it in Evisto. It is an ordinary zip archive; its content is described in [the file format](FORMAT.en.md).
 
 **A folder.** **File > Save in a folder...** keeps the same content as separate files, which is handy with git or with large videos. Put the documents opened by your links in its `assets` folder, so that they travel with the presentation.
 

@@ -572,7 +572,7 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 ## 12. Partager et exporter
 
-**Un fichier.** Par défaut, une présentation est un seul fichier `.evo` qui contient ses images, ses vidéos et ses sons, prêt à être envoyé. Un double-clic l'ouvre dans Evisto. C'est une archive zip ordinaire.
+**Un fichier.** Par défaut, une présentation est un seul fichier `.evo` qui contient ses images, ses vidéos et ses sons, prêt à être envoyé. Un double-clic l'ouvre dans Evisto. C'est une archive zip ordinaire, dont le contenu est décrit dans [le format des fichiers](FORMAT.fr.md).
 
 **Un dossier.** **Fichier > Enregistrer dans un dossier...** garde le même contenu sous forme de fichiers séparés, ce qui est pratique avec git ou de grosses vidéos. Rangez dans son dossier `assets` les documents ouverts par vos liens, pour qu'ils voyagent avec la présentation.
 

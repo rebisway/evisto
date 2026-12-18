@@ -1,0 +1,108 @@
+# The Evisto file format
+
+*[Version française](FORMAT.fr.md)*
+
+An Evisto presentation is a folder. It is kept either as that folder, or packed into a single `.evo` file, which is an ordinary zip archive (no encryption, no zip64) with the same content: `presentation.json` is at the root of the archive, or in the single folder that contains everything.
+
+```
+my-talk.evo
+├─ presentation.json      the presentation: layout, slides, widgets
+├─ assets/                the files the widgets use: images, videos, sounds, drawings, data
+├─ thumbnail.png          the overview, 480 x 300, written at each save
+├─ recording.json         the recorded talk, when there is one
+└─ narration.m4a          the narration of the recording, when there is one
+```
+
+All the files are written in UTF-8. Evisto ignores the members it does not know and takes a default for the ones that are missing, so a file written by hand can be short. A path in the JSON is relative to the folder of the presentation and uses `/`; the files of the presentation are in `assets/`.
+
+**Conventions.** A *colour* is a text `"#RRGGBBAA"`. A *slide unit* is the unit of the plane of a slide: a slide is a square of `slide_diameter` units (1200 by default), its origin is its top left corner, `x` goes right and `y` goes down. An *angle* is in degrees, clockwise. A *duration* is in seconds. Unless a member is said to be required, it may be left out.
+
+## presentation.json
+
+| Member | Meaning |
+|---|---|
+| `format` | `1` |
+| `title`, `language` | name of the presentation; language of the texts for spelling and grammar (`"en_US"`, `"fr"`) |
+| `layout` | `wheel` (default), `snake`, `line`, `grid`, `free`, `star`, `spiral`, `tree`, `nested` |
+| `columns`, `spacing` | slides per row (snake, grid; 0 = automatic); distance between slides, in diameters (1.25 by default) |
+| `wheel_radius` | radius of the wheel and of the stars; 0 = automatic |
+| `tree_across` | tree: grows to the right |
+| `slide_shape` | `disc`, `square`, `none` |
+| `slide_diameter` | side of the square of a slide, in units |
+| `slide_color`, `slide_border`, `slide_border_color` | background of the slides; width and colour of their edge |
+| `title_color`, `title_scale` | the title at the centre of the wheel |
+| `ring`, `ring_color`, `free_links`, `slide_numbers` | the link between slides (width, colour), links in the free layout, numbers at the bottom of the slides |
+| `highlight_dim`, `highlight_shadow`, `highlight_frame`, `highlight_frame_color`, `highlight_glow`, `highlight_glow_color`, `highlight_zoom`, `highlight_blur` | how a widget stands out during the talk |
+| `background_image`, `background_mode`, `background_opacity` | picture behind the talk; `stretch`, `fill`, `tile`, `center` |
+| `transition`, `transition_duration`, `transition_curve` | default transition (`fly`, `fade`, `page`, `flip`, `zoom`); `[x1, y1, x2, y2]` as in CSS |
+| `opening`, `opening_duration` | `none`, `auto`, `zoom_out`, `grow`, `spin`, `enter`, `appear`, `deal`, `follow`, `unfold`, `drop`, `gather`, `tour` |
+| `duration`, `loop`, `after`, `before` | planned length in minutes; the talk starts again; presentations opened after the last step and before the first (`"other.evo#3"`) |
+| `theme` | name of the last colour theme applied |
+| `script_data` | what the scripts keep (`ui.data`), as JSON text |
+| `styles` | text styles: `[{ "name", "font", "size", "color", "align" }]` |
+| `slides` | the slides, in the order of the talk |
+
+## Slides
+
+| Member | Meaning |
+|---|---|
+| `title`, `notes` | name of the slide; speaker notes |
+| `widgets` | the widgets, in the order of navigation and from back to front |
+| `x`, `y` | centre of the slide in the free layout |
+| `level` | tree and nested layouts: 1 under the first slide, 2 under the last slide of level 1 before it... |
+| `center` | star layout: the slide heads a new star |
+| `angle`, `scale` | the slide is turned, or enlarged, with what it holds |
+| `visible`, `locked` | `false`: skipped by the talk; `true`: neither it nor its widgets can be changed |
+| `transition` | transition to reach the slide |
+| `id`, `links` | a number given when a link reaches the slide; the lines drawn from it: `{ "to": id, "bend", "color", "width", "dash", "head_start", "head_end" }` |
+| `opens` | another presentation the slide leads to |
+| `comments` | review notes: `{ "x", "y", "done", "messages": [{ "author", "date", "text" }] }` |
+| `rehearsed` | seconds spent on the slide at the last rehearsal |
+
+## Widgets
+
+Every widget has `type` and `frame` (`{ "x", "y", "w", "h" }`, in slide units), and may have:
+
+`angle`; `transition`; `highlight` (the `highlight_*` members without the prefix); `link` (`url`, `file`, `command`, `presentation`, `action`) with its `target`; `tooltip`; `focus` (`false`: not a step of the talk); `visible` (`false`: hidden), `visible_if` (condition on the values of the scripts); `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) with `appear_duration`; `locked`; `id` (name of the widget for connectors); `group` (widgets that move together).
+
+| `type` | Members |
+|---|---|
+| `text` | `markdown`, `font`, `size`, `color`, `align` (`left`, `center`, `right`), `style` (name of a style: its values are copied into the widget) |
+| `image` | `file`, `pdf` and `page` (when the picture is a page of a PDF of the assets), `crop` (`x`, `y`, `w`, `h` as fractions of the picture), `rotation`, `corners` (four offsets `x`, `y`: perspective), `background` |
+| `code` | `code`, `language`, `size` |
+| `shape` | `shape` (`rectangle`, `ellipse`, `line`, `arrow`, `double_arrow`, `triangle`, `diamond`, `parallelogram`, `trapezoid`, `regular_polygon`, `star`, `cross`, `block_arrow`, `block_double_arrow`, `chevron`, `bubble`, `cloud`, `heart`, `cylinder`, `brace`, `freehand`, `connector`), `fill`, `stroke`, `stroke_width`, `dash` (`solid`, `dashed`, `dotted`), `radius`, `sides`, `ratio`, `text`, `text_size`, `text_color`; free shapes: `points` (fractions of the frame), `closed`, `smooth`, `breaks`; lines: `head_start`, `head_end` (`none`, `triangle`, `stealth`, `open`, `circle`, `diamond`, `bar`), `head_size`; connectors: `route` (`straight`, `elbow`, `curve`), `from` and `to` (`{ "id", "side", "x", "y" }`) |
+| `script` | `code` (Python), `size` |
+| `media` | `file`, `autoplay`, `loop`, `volume` |
+| `drawing` | `file` (SVG or DXF), `background`, `tint`, `line_width` |
+| `data` | `file` or `data` (the CSV text), `separator`, `decimal`, `header`, `units_row`, `day_first`, `columns` (`name`, `unit`), `view` (`table`, `line`, `area`, `bars`, `scatter`, `pie`, `hbars`, `donut`, `combo`, `histogram`, `box`, `radar`, `heatmap`, `bubble`, `waterfall`, `funnel`, `treemap`), `x_column`, `series` (`column`, `color`), `title`, `x_title`, `y_title`, `size`, `color`, `background`, `grid`, `legend`, `markers`, `values`, `stacked`, `range` |
+| `form` | `size`, `fields`: `{ "kind" (`text`, `number`, `choice`, `check`, `slider`, `button`, `copy`), "name", "label", "options", "min", "max", "step", "value", "text" }` |
+| `qr` | `text`, `level` (`low`, `medium`, `quartile`, `high`), `color`, `background` |
+| `camera` | `device`, `mirror`, `circle`, `radius`, `zoom`, `border`, `border_color` |
+| `clock` | `kind` (`analog`, `digital`, `countdown`, `stopwatch`), `seconds`, `show_seconds`, `color`, `accent`, `background` |
+| `poll` | `question`, `options`, `results`, `show_qr`, `hide_results`, `color`, `accent`, `id` |
+
+## recording.json
+
+```json
+{ "format": 1, "duration": 62.5, "date": "2026-12-31 18:30", "voice": 0, "data": "{}",
+  "slides": ["Title of slide 1", "..."],
+  "events": [ [0.000, "overview"], [3.2, "step", 0, -1], [3.4, "view", 600, 600, 1200, 0] ] }
+```
+
+`slides` lists the titles at the time of the recording: a slide moved since is found again by its title. Each event is an array: its time in seconds, its kind, then its values.
+
+| Kind | Values |
+|---|---|
+| `overview` | optionally the place in the narration |
+| `step` | slide, widget (`-1`: the whole slide), optionally the place in the narration |
+| `view` | centre `x`, `y`, size in units along the short side of the view, angle in radians |
+| `media` | slide, widget: a video or a sound was played or paused |
+| `mouse`, `wheel` | `x`, `y` |
+| `button`, `key`, `text` | button and state; key name and state; code point |
+| `ink` | operation (tool, begin, point, end, erase, undo, clear), then its values |
+
+`narration.m4a` is AAC, mono, 96 kbit/s.
+
+## A widget file (.evw)
+
+A zip archive that holds `widgets.json` (`{ "format": 1, "widgets": [ ...widgets as above... ] }`) and an `assets/` folder with the files they use. It is made by **Edit > Export the selection as a widget file...** and read by **Edit > Import a widget file...**.
