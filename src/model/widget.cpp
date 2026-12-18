@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -53,6 +53,7 @@ namespace model
 		case WidgetType::Clock: return std::make_unique<ClockWidget>();
 		case WidgetType::Camera: return std::make_unique<CameraWidget>();
 		case WidgetType::Poll: return std::make_unique<PollWidget>();
+		case WidgetType::Instrument: return std::make_unique<InstrumentWidget>();
 		}
 		return nullptr;
 	}
@@ -181,6 +182,7 @@ namespace model
 		case WidgetType::Qr:
 		case WidgetType::Clock:
 		case WidgetType::Poll:
+		case WidgetType::Instrument:
 			break;
 		}
 		return {};
@@ -646,6 +648,70 @@ namespace model
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent));
 		if (!id.empty())
 			value.set("id", id);
+	}
+
+	// ---- Instrument ----
+
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter" };
+
+	uint32_t InstrumentWidget::zone_color(double v) const
+	{
+		// an alarm below the warning is a low alarm: the zones then grow downwards
+		const bool low = use_warn && use_alarm && alarm < warn;
+		if (use_alarm && (low ? v <= alarm : v >= alarm))
+			return 0xE5484DFFu;
+		if (use_warn && (low ? v <= warn : v >= warn))
+			return 0xF2A93BFFu;
+		return accent;
+	}
+
+	void InstrumentWidget::read(const json::Value& v)
+	{
+		const std::string name = v.str("kind");
+		for (int i = 0; i < (int)std::size(instrument_kind_names); i++)
+			if (name == instrument_kind_names[i])
+				kind = (Kind)i;
+		channel = v.str("channel");
+		value = v.num("value", value);
+		min = v.num("min", min);
+		max = v.num("max", max);
+		if (max == min)
+			max = min + 1.0;
+		scale = v.num("scale", scale);
+		offset = v.num("offset", offset);
+		unit = v.str("unit");
+		label = v.str("label");
+		decimals = std::clamp((int)v.num("decimals", decimals), 0, 6);
+		use_warn = v.get("warn").type == json::Value::Number;
+		use_alarm = v.get("alarm").type == json::Value::Number;
+		warn = v.num("warn", warn);
+		alarm = v.num("alarm", alarm);
+		threshold = v.num("threshold", threshold);
+		color = color_from_text(v.str("color"), color);
+		accent = color_from_text(v.str("accent"), accent);
+		background = color_from_text(v.str("background"), background);
+	}
+
+	void InstrumentWidget::write(json::Value& v) const
+	{
+		v.set("kind", instrument_kind_names[(int)kind]);
+		if (!channel.empty())
+			v.set("channel", channel);
+		v.set("value", value).set("min", min).set("max", max);
+		if (scale != 1.0 || offset != 0.0)
+			v.set("scale", scale).set("offset", offset);
+		if (!unit.empty())
+			v.set("unit", unit);
+		if (!label.empty())
+			v.set("label", label);
+		v.set("decimals", decimals);
+		if (use_warn)
+			v.set("warn", warn);
+		if (use_alarm)
+			v.set("alarm", alarm);
+		if (kind == Kind::Led)
+			v.set("threshold", threshold);
+		v.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}
 
 	// ---- Camera ----

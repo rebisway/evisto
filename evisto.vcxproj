@@ -87,6 +87,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_objects.cpp" />
     <ClCompile Include="src\ui\app_widgets.cpp" />
     <ClCompile Include="src\ui\app_poll.cpp" />
+    <ClCompile Include="src\ui\app_instrument.cpp" />
+    <ClCompile Include="src\view\instruments.cpp" />
     <ClCompile Include="src\net\vote_server.cpp" />
     <ClCompile Include="src\ui\app_path.cpp" />
     <ClCompile Include="src\ui\app_present.cpp" />

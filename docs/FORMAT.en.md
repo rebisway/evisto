@@ -80,6 +80,7 @@ Every widget has `type` and `frame` (`{ "x", "y", "w", "h" }`, in slide units), 
 | `camera` | `device`, `mirror`, `circle`, `radius`, `zoom`, `border`, `border_color` |
 | `clock` | `kind` (`analog`, `digital`, `countdown`, `stopwatch`), `seconds`, `show_seconds`, `color`, `accent`, `background` |
 | `poll` | `question`, `options`, `results`, `show_qr`, `hide_results`, `color`, `accent`, `id` |
+| `instrument` | `kind` (`dial`, `digital`, `thermometer`, `bar`, `ring`, `led`, `meter`), `channel` (name of a value of `ui.shared`, `ui.data` or a form), `value` (shown without a channel), `min`, `max`, `scale` and `offset` (applied to the value of the channel), `unit`, `label`, `decimals`, `warn` and `alarm` (start of the orange and red zones; absent = none), `threshold` (LED), `color`, `accent`, `background` |
 
 ## recording.json
 

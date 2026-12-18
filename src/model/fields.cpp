@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/fields.h"
+#include <algorithm>
 
 namespace model
 {
@@ -62,6 +63,17 @@ namespace model
 		};
 		read(data, _data_text, _data);
 		read(shared, _shared_text, _shared);
+	}
+
+	std::vector<std::string> Fields::names() const
+	{
+		std::vector<std::string> out;
+		for (const json::Value* v : { &_shared, &_data, &_defaults })
+			for (const auto& m : v->members)
+				out.push_back(m.first);
+		std::sort(out.begin(), out.end());
+		out.erase(std::unique(out.begin(), out.end()), out.end());
+		return out;
 	}
 
 	// Value at a path such as "quote.lines.0", in ui.shared first, then in ui.data, then in the defaults; null when there is none

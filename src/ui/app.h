@@ -208,6 +208,9 @@ namespace ui
 		static std::string new_poll_id();
 		void vote_update();
 		void poll_properties(model::PollWidget& p);
+		// instruments (app_instrument)
+		bool channel_value(const std::string& name, double& out) const;
+		void instrument_properties(model::InstrumentWidget& m);
 		// libraries of drawn objects (app_objects)
 		struct ObjectEntry { std::string path, label; };
 		struct ObjectCategory { std::string order, label, folder; bool own = false; std::vector<ObjectEntry> objects; };

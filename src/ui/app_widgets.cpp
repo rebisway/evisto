@@ -53,6 +53,7 @@ namespace ui
 			{ 14, Category::Interactive, "BTN_ADD_THUMBNAIL", "BTN_ADD_THUMBNAIL_TIP" },
 			{ 15, Category::Data, "BTN_ADD_DATA", "BTN_ADD_DATA_TIP" },
 			{ 16, Category::Data, "BTN_ADD_QR", "BTN_ADD_QR_TIP" },
+			{ 17, Category::Data, "BTN_ADD_INSTRUMENT", "BTN_ADD_INSTRUMENT_TIP" },
 		};
 
 		const char* category_key(Category c)
@@ -114,6 +115,7 @@ namespace ui
 				case 4:
 				case 14: return w.type() == WidgetType::Image && w.link == model::LinkKind::None;
 				case 6: return w.type() == WidgetType::Drawing;
+				case 17: return w.type() == WidgetType::Instrument;
 				case 15: return w.type() == WidgetType::Data && static_cast<const model::DataWidget&>(w).view != model::DataWidget::View::Table;
 				default: return false;
 				}
@@ -427,6 +429,7 @@ namespace ui
 		case 13: add_presentation_button(); break;
 		case 14: add_presentation_thumbnail(); break;
 		case 16: add_widget(WidgetType::Qr); break;
+		case 17: add_widget(WidgetType::Instrument); break;
 		default: break;		// the shapes and the data ask a second question, in the window
 		}
 	}

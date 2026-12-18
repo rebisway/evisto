@@ -96,6 +96,7 @@ namespace ui
 		case model::WidgetType::Clock: return "WIDGET_CLOCK";
 		case model::WidgetType::Camera: return "WIDGET_CAMERA";
 		case model::WidgetType::Poll: return "WIDGET_POLL";
+		case model::WidgetType::Instrument: return "WIDGET_INSTRUMENT";
 		}
 		return "";
 	}
@@ -128,6 +129,12 @@ namespace ui
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
 		case model::WidgetType::Poll: excerpt = static_cast<const model::PollWidget&>(widget).question; break;
+		case model::WidgetType::Instrument:
+		{
+			const auto& m = static_cast<const model::InstrumentWidget&>(widget);
+			excerpt = m.label.empty() ? m.channel : m.channel.empty() ? m.label : m.label + " (" + m.channel + ")";
+			break;
+		}
 		case model::WidgetType::Camera: excerpt = static_cast<const model::CameraWidget&>(widget).device; break;
 		case model::WidgetType::Clock:
 		{
@@ -1123,6 +1130,9 @@ namespace ui
 			case model::WidgetType::Poll:
 				poll_properties(static_cast<model::PollWidget&>(*widget));
 				break;
+			case model::WidgetType::Instrument:
+				instrument_properties(static_cast<model::InstrumentWidget&>(*widget));
+				break;
 			case model::WidgetType::Qr:
 			{
 				auto& q = static_cast<model::QrWidget&>(*widget);
@@ -1401,6 +1411,13 @@ namespace ui
 		case model::WidgetType::Camera:
 			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;
 			break;
+		case model::WidgetType::Instrument:
+		{
+			auto& m = static_cast<model::InstrumentWidget&>(*widget);
+			m.value = 42.0, m.label = TR("INSTRUMENT_SAMPLE_LABEL");
+			f.w = f.h = d * 0.38f;
+			break;
+		}
 		case model::WidgetType::Poll:
 		{
 			auto& p = static_cast<model::PollWidget&>(*widget);

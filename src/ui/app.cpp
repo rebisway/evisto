@@ -60,6 +60,7 @@ namespace ui
 		accept_drops();
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		_renderer.channel_value = [this](const std::string& name, double& out) { return channel_value(name, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {

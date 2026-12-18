@@ -67,6 +67,8 @@ namespace view
 		// Address of the page of the votes, for the QR code of a poll; empty while there is no network
 		std::function<std::string()> vote_address;
 		std::string votes_format = "%d";			// "%d votes", in the language of the interface
+		// Value of a channel of the instruments (a number, or a boolean as 0 and 1); false when it has none
+		std::function<bool(const std::string& name, double& value)> channel_value;
 		// Draws `scene` (a draw list, and the pixels per pixel of the view in it) as a blurred picture of a view of `size` pixels;
 		// false when it cannot. Without it, the highlight does not blur.
 		struct Picture { ImTextureID texture = 0; ImVec2 uv0, uv1; };
@@ -159,6 +161,8 @@ namespace view
 		void draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::DataWidget& w,
 			const model::Presentation& p);
 		void draw_qr(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::QrWidget& w);
+		void draw_instrument(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::InstrumentWidget& w);
+		void instrument_text(ImDrawList* dl, const std::string& text, ImVec2 at, float px, float room, ImU32 color, float align_x, float align_y);
 		void draw_poll(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::PollWidget& w);
 		// A QR code in a screen square, on white with its margin
 		void draw_qr_square(ImDrawList* dl, const std::string& text, const ImVec2& o, float side, ImU32 ink, ImU32 paper);
@@ -170,6 +174,7 @@ namespace view
 
 		Fonts _fonts;
 		bool _light = false;
+		std::map<const void*, double> _instrument_eased;	// value drawn by each instrument, which moves towards its own
 		int _focus_slide = -1, _focus_widget = -1;
 		static constexpr float highlight_fade = 0.35f;	// seconds
 		int _hl_slide = -1, _hl_widget = -1;			// the highlighted widget

@@ -188,6 +188,20 @@ N'importe quel texte ou forme peut afficher ces valeurs entre doubles accolades 
 
 Les mêmes noms servent dans la propriété **Visible si** d'un widget, avec des conditions comme `quiz`, `!quiz`, `quiz.score >= 3` ou `ville == Paris`. Le [manuel](MANUAL.fr.md#8-des-diapos-interactives) montre comment s'en servir.
 
+### Piloter des instruments
+
+Un widget **Instrument** montre la valeur d'un nom de `ui.shared` ou de `ui.data`, donné dans sa propriété **Canal**. Un script qui écrit la valeur fait bouger l'aiguille, sans code de dessin :
+
+```python
+import math
+
+def draw(ui):
+    ui.shared["speed"] = 100 + 60 * math.sin(ui.time())
+    ui.shared["overheat"] = ui.shared["speed"] > 150
+```
+
+Les nombres s'affichent tels quels ; `True` et `False` comptent pour 1 et 0, si bien qu'une LED s'allume avec une condition. Les instruments de toutes les diapos lisent ces valeurs, même quand le script est sur une autre diapo. Le [manuel](MANUAL.fr.md#instruments) décrit leurs propriétés.
+
 ## 6. Graphiques
 
 ![Barres, courbes, points et camembert](images/charts.gif)

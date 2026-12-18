@@ -6,6 +6,7 @@
 #pragma once
 #include "common/json.h"
 #include <string>
+#include <vector>
 
 namespace model
 {
@@ -23,6 +24,8 @@ namespace model
 		bool holds(const std::string& condition) const;
 		// Value of a name, as {{name}} reads it; null when there is none
 		const json::Value* value(const std::string& name) const { return find(name); }
+		// The names of the first level, in ui.shared, ui.data and the forms, sorted and without repeats
+		std::vector<std::string> names() const;
 
 	private:
 		const json::Value* find(const std::string& path) const;

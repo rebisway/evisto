@@ -55,6 +55,8 @@ add_executable(evisto
 	src/ui/app_objects.cpp
 	src/ui/app_widgets.cpp
 	src/ui/app_poll.cpp
+	src/ui/app_instrument.cpp
+	src/view/instruments.cpp
 	src/net/vote_server.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp

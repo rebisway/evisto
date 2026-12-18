@@ -188,6 +188,20 @@ Any text or shape can display these values between double braces: `{{people}}`, 
 
 The same names work in the **Shown if** property of a widget, with conditions such as `quiz`, `!quiz`, `quiz.score >= 3` or `city == Paris`. The [manual](MANUAL.en.md#8-interactive-slides) shows how to use them.
 
+### Driving instruments
+
+An **Instrument** widget shows the value of a name of `ui.shared` or `ui.data`, given in its **Channel** property. A script that writes the value moves the needle, with no drawing code:
+
+```python
+import math
+
+def draw(ui):
+    ui.shared["speed"] = 100 + 60 * math.sin(ui.time())
+    ui.shared["overheat"] = ui.shared["speed"] > 150
+```
+
+Numbers are shown as they are; `True` and `False` count as 1 and 0, so a LED lights up with a condition. The instruments of every slide read these values, even when the script is on another slide. The [manual](MANUAL.en.md#instruments) describes their properties.
+
 ## 6. Charts
 
 ![Bars, lines, points and a pie](images/charts.gif)

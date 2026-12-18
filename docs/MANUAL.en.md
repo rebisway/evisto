@@ -36,6 +36,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `survey` | a form built with the mouse, without Python |
+| `instruments` | dials, displays and LEDs driven by a form or a script |
 | `project` | a kick-off meeting: a Gantt chart, a kanban board, a clock, risks that appear one by one and a countdown |
 | `network` | the star layout: four centres, each with its slides around it, and links across them |
 | `nested` | the nested layout: ideas inside ideas, a zoom into each one |
@@ -396,6 +397,47 @@ A **Form** collects answers without any code. Add one with **+ Form**, then buil
 ![A form with its fields, and the slide that shows the answers](images/form.png)
 
 Each field keeps its value under its name. Write that name between double braces in any text (`{{name}}`), use it in a **Shown if** condition (`news`, `rating >= 8`), or read it from a script as `ui.data["name"]`. A button adds 1 to its name each time it is pressed. A **copy button** puts all the answers in the clipboard, ready to paste into a message or a spreadsheet. The `survey` example shows it all.
+
+### Instruments
+
+**+ Instrument** (in the library, *Data*) places a measuring instrument drawn by Evisto, sharp at every zoom. Choose its **Kind**:
+
+| Kind | Shows |
+|---|---|
+| Dial with a needle | a speed, a pressure: graduated scale, needle, value under it |
+| Digital display | the figures alone, large, with their unit |
+| Thermometer | a tube that fills up, with its scale |
+| Bar graph | a bar, across in a wide frame, upright in a tall one |
+| Ring gauge | an arc that fills up around the value |
+| LED | a lamp, lit or not |
+| Multimeter | a case, a screen with the figures and a small bar graph |
+
+![The seven instruments](images/instruments.png)
+
+#### The value shown: a channel
+
+An instrument shows the value of a **channel**: a name, such as `speed` or `temperature`, typed in its **Channel** property. The same name connects widgets that know nothing of each other:
+
+- **a field of a form**: the field `speed` of a form drives every instrument whose channel is `speed`, with no code;
+- **a value written by a script** in `ui.shared` (or `ui.data`): `ui.shared["speed"] = 87` moves the needle (see [the Python reference](PYTHON-API.en.md));
+- several instruments may read the same channel, on the same slide or on others.
+
+The arrow beside the field lists the names known at this moment, and the line under it says what the channel holds. Without a channel, or while it has no value yet, the instrument shows its **Fixed value**: handy for a picture, or to lay out the slide before the data exist. A value `True` or `False` counts as 1 or 0, and a text that reads as a number counts as that number.
+
+![Instruments driven by a script](images/instruments-script.png)
+
+#### Scale, figures and colours
+
+- **Minimum** and **Maximum**: the ends of the scale. A value outside it stays shown as a figure; the needle stops at the end, and the multimeter shows *OL*.
+- **Decimals**, **Unit** and **Label**: how the figure is written, and the name of the instrument.
+- **Multiply by** and **Then add**: the value of the channel is converted before it is shown. `100` and `0` turn a fraction into a percentage, `1.8` and `32` turn Celsius into Fahrenheit, `0.001` shows thousands.
+- **Warning from** and **Alarm from**: from these values the scale turns orange, then red, and the needle, the bar or the figures take that colour. An alarm lower than the warning watches values that fall: a tank that empties, a pressure that drops.
+- A LED is lit when its value is above **Lit above**: 0.5 lights it for a box that is ticked or a condition that holds. Choose its **Colour when lit**: red, green, blue...
+- **Colour** (texts and scale), **Needle and bar**, and a **Background**.
+
+The needles and the bars move towards a new value instead of jumping to it.
+
+The example *Instruments* shows the seven kinds, then the same instruments driven by a form, then by a script that simulates an engine.
 
 ## 7. Shapes and drawings
 

@@ -24,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -364,6 +364,39 @@ namespace model
 		uint32_t background = 0;					// 0xRRGGBBAA; alpha 0 = transparent
 		double started = -1.0;						// not saved: when the talk reached the slide; < 0 = not running
 		float elapsed = 0.0f;						// not saved: seconds since then
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A measuring instrument drawn by Evisto: it shows the value of a channel, a name written by the scripts (ui.shared,
+	// ui.data) or by the forms, with no code. The value shown is the one of the channel times `scale` plus `offset`.
+	class InstrumentWidget : public Widget
+	{
+	public:
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter };
+		WidgetType type() const override { return WidgetType::Instrument; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
+
+		Kind kind = Kind::Dial;
+		std::string channel;						// name of the value shown; empty = `value`
+		double value = 0.0;							// shown while the channel has no value
+		double min = 0.0, max = 100.0;
+		double scale = 1.0, offset = 0.0;			// applied to the value of the channel
+		std::string unit, label;
+		int decimals = 0;
+		bool use_warn = false, use_alarm = false;	// the zones: orange from `warn`, red from `alarm` (or below, when alarm < warn)
+		double warn = 70.0, alarm = 90.0;
+		double threshold = 0.5;						// LED: lit above it
+		uint32_t color = 0xEBEBF0FFu;				// texts, scale
+		uint32_t accent = 0x5AA0FFFFu;				// needle, bar, lit LED
+		uint32_t background = 0x1C2230FFu;			// alpha 0 = none
+
+		// The value to show, from the one of the channel (`present` false: none, `value` then)
+		double shown(double channel_value, bool present) const { return present ? channel_value * scale + offset : value; }
+		// Colour of a value: the accent, orange in the warning zone, red in the alarm zone
+		uint32_t zone_color(double v) const;
 
 	protected:
 		void read(const json::Value& value) override;

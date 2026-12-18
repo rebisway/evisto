@@ -36,6 +36,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `survey` | un formulaire construit à la souris, sans Python |
+| `instruments` | cadrans, afficheurs et LED pilotés par un formulaire ou un script |
 | `project` | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques qui apparaissent un par un et compte à rebours |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour, et des liens entre elles |
 | `nested` | la mise en page imbriquée : des idées dans des idées, un zoom dans chacune |
@@ -396,6 +397,47 @@ Un **formulaire** recueille des réponses sans écrire de code. Ajoutez-en un av
 ![Un formulaire avec ses champs, et la diapo qui montre les réponses](images/form.png)
 
 Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolades dans n'importe quel texte (`{{nom}}`), servez-vous-en dans une condition **Visible si** (`news`, `rating >= 8`), ou lisez-le dans un script avec `ui.data["nom"]`. Un bouton ajoute 1 à son nom à chaque appui. Un **bouton de copie** met toutes les réponses dans le presse-papiers, prêtes à coller dans un message ou un tableur. L'exemple `survey` montre le tout.
+
+### Instruments
+
+**+ Instrument** (dans la bibliothèque, *Données*) pose un instrument de mesure dessiné par Evisto, net à tous les zooms. Choisissez son **Type** :
+
+| Type | Montre |
+|---|---|
+| Cadran à aiguille | une vitesse, une pression : échelle graduée, aiguille, valeur dessous |
+| Afficheur numérique | les chiffres seuls, en grand, avec leur unité |
+| Thermomètre | un tube qui se remplit, avec son échelle |
+| Bargraphe | une barre, couchée dans un cadre large, debout dans un cadre haut |
+| Jauge circulaire | un arc qui se remplit autour de la valeur |
+| LED | un voyant, allumé ou non |
+| Multimètre | un boîtier, un écran avec les chiffres et un petit bargraphe |
+
+![Les sept instruments](images/instruments.png)
+
+#### La valeur affichée : un canal
+
+Un instrument montre la valeur d'un **canal** : un nom, comme `speed` ou `temperature`, saisi dans sa propriété **Canal**. Le même nom relie des widgets qui ne se connaissent pas :
+
+- **le champ d'un formulaire** : le champ `speed` d'un formulaire pilote tous les instruments dont le canal est `speed`, sans code ;
+- **une valeur écrite par un script** dans `ui.shared` (ou `ui.data`) : `ui.shared["speed"] = 87` fait bouger l'aiguille (voir [la référence Python](PYTHON-API.fr.md)) ;
+- plusieurs instruments peuvent lire le même canal, sur la même diapo ou sur d'autres.
+
+La flèche à côté du champ liste les noms connus en ce moment, et la ligne dessous dit ce que contient le canal. Sans canal, ou tant qu'il n'a pas encore de valeur, l'instrument montre sa **Valeur fixe** : pratique pour une image, ou pour mettre la diapo en page avant que les données existent. Une valeur `True` ou `False` compte pour 1 ou 0, et un texte qui se lit comme un nombre compte pour ce nombre.
+
+![Des instruments pilotés par un script](images/instruments-script.png)
+
+#### Échelle, chiffres et couleurs
+
+- **Minimum** et **Maximum** : les bouts de l'échelle. Une valeur en dehors reste affichée en chiffres ; l'aiguille s'arrête au bout, et le multimètre affiche *OL*.
+- **Décimales**, **Unité** et **Libellé** : l'écriture du nombre, et le nom de l'instrument.
+- **Multiplier par** et **Puis ajouter** : la valeur du canal est convertie avant d'être affichée. `100` et `0` changent une fraction en pourcentage, `1.8` et `32` des Celsius en Fahrenheit, `0.001` affiche des milliers.
+- **Alerte à partir de** et **Alarme à partir de** : à partir de ces valeurs l'échelle passe à l'orange, puis au rouge, et l'aiguille, la barre ou les chiffres prennent cette couleur. Une alarme plus basse que l'alerte surveille les valeurs qui baissent : une cuve qui se vide, une pression qui chute.
+- Une LED s'allume quand sa valeur dépasse **Allumée au-dessus de** : 0,5 l'allume pour une case cochée ou une condition vraie. Choisissez sa **Couleur allumée** : rouge, verte, bleue...
+- **Couleur** (textes et échelle), **Aiguille et barre**, et un **Fond**.
+
+Les aiguilles et les barres glissent vers une nouvelle valeur au lieu d'y sauter.
+
+L'exemple *Instruments* montre les sept types, puis les mêmes instruments pilotés par un formulaire, puis par un script qui simule un moteur.
 
 ## 7. Formes et dessins
 

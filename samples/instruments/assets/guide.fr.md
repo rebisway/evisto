@@ -1,0 +1,55 @@
+# Instruments : le guide
+
+Des cadrans, des afficheurs, un thermomètre, des barres, des LED et un multimètre, dessinés par Evisto et nets à tous les zooms. Chacun montre une valeur : une valeur fixe, le champ d'un formulaire, ou une valeur écrite par un script. L'exemple va de la première à la dernière.
+
+![Instruments : le guide](guide-title.png)
+
+## Avant de commencer
+
+Quittez le mode création avec **Ctrl+E**, pour qu'un clic déplace les curseurs du formulaire au lieu de les sélectionner. Passez d'une diapo à l'autre avec **→**. La troisième diapo fait tourner un script : autorisez les scripts quand Evisto vous le demande.
+
+## 1. Les sept instruments
+
+**Ce que l'on voit.** Un cadran à aiguille, une jauge circulaire, un thermomètre, un afficheur numérique, un bargraphe, trois LED et un multimètre.
+
+**Comment c'est fait.** Chacun est un widget **Instrument** (**+ Widget > Instrument**), dont le **Type** se choisit dans les propriétés. Ici, ils n'ont pas de canal : chacun montre sa **Valeur fixe**.
+
+- **Minimum** et **Maximum** règlent l'échelle, **Décimales** et **Unité** le nombre affiché, **Libellé** son nom.
+- **Alerte à partir de** et **Alarme à partir de** colorent l'échelle en orange, puis en rouge, et l'aiguille ou la barre prend cette couleur quand elle y arrive. Sur la barre *Tank*, l'alarme est plus basse que l'alerte : les zones surveillent alors une valeur qui baisse.
+- Une LED s'allume quand sa valeur dépasse **Allumée au-dessus de**, 0,5 par défaut.
+
+## 2. Pilotés par un formulaire
+
+![Pilotés par un formulaire](guide-form.png)
+
+**Ce que l'on voit.** Un formulaire à gauche, des instruments à droite qui le suivent.
+
+**À essayer.** Déplacez le curseur *Speed* : le cadran et l'afficheur en miles bougent ensemble. Décochez *Pump* : la LED s'éteint. Descendez *Tank* sous 25, puis sous 10.
+
+**Comment c'est fait.** Pas une ligne de code.
+
+- Chaque champ du formulaire a un nom : `speed`, `temperature`, `tank`, `pump`.
+- Chaque instrument donne l'un de ces noms dans son **Canal** : il montre cette valeur. Deux instruments peuvent lire le même canal.
+- L'afficheur en miles lit lui aussi `speed`, avec **Multiplier par** `0.621371` : la valeur d'un canal peut être convertie avant d'être affichée.
+
+## 3. Pilotés par un script
+
+![Pilotés par un script](guide-script.png)
+
+**Ce que l'on voit.** Un moteur simulé : son régime, sa pression d'huile, son liquide de refroidissement, sa batterie, et une LED *Overheat*.
+
+**Comment c'est fait.** Le script, en haut de la diapo, écrit cinq valeurs dans `ui.shared` :
+
+```python
+ui.shared["rpm"] = rpm
+ui.shared["coolant"] = coolant
+ui.shared["overheat"] = coolant > 93
+```
+
+Les instruments les lisent sous ces noms, dans leur **Canal**. Une valeur `True` ou `False` compte pour 1 ou 0 : la LED *Overheat* s'allume avec `overheat`.
+
+## Idées à essayer
+
+- Changez les couleurs d'un instrument : **Couleur** pour les textes et l'échelle, **Aiguille et barre** pour la valeur.
+- Donnez au cadran une alarme pour les valeurs basses : une **Alarme à partir de** plus basse que l'**Alerte à partir de**.
+- Remplacez la simulation par de vraies mesures : un script qui lit un capteur, un fichier ou le réseau, et écrit ses valeurs dans `ui.shared`.
