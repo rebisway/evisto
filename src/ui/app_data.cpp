@@ -1086,6 +1086,12 @@ namespace ui
 			add_pdf(path);
 			return;
 		}
+		if (ext == ".evw")
+		{
+			_editing = true;
+			import_plugin(path);
+			return;
+		}
 		if (ext == ".pptx" || ext == ".odp")
 		{
 			request(Pending::Import, path);

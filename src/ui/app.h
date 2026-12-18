@@ -469,6 +469,9 @@ namespace ui
 		void request(Pending action, const std::string& folder = "");
 		// Import of a PowerPoint or Impress file (app_import.cpp)
 		void ask_import();
+		// Widgets as plugin files, .evw (app_plugin.cpp)
+		bool export_plugin(const std::string& path = "");	// the selected widgets; asks for the file when none is given
+		bool import_plugin(const std::string& path = "");
 		// A page of a PDF in an image widget (app_pdf.cpp)
 		bool add_pdf(const std::string& path = "", int page = 1);
 		bool set_pdf_page(model::ImageWidget& image, int page);

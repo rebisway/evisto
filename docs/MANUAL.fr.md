@@ -582,6 +582,8 @@ Scripts et formulaires y figurent tels que vous les avez laissés : choisissez l
 
 **Des images PNG.** **Fichier > Exporter en images PNG** demande un dossier et y écrit une image par étape, ou par diapo, plus une de la vue d'ensemble. Les fichiers sont numérotés dans l'ordre de l'exposé (`001-overview.png`, `002-slide-1.png`...). La largeur des images (de 1280 à 7680 pixels, toujours en 16:9) se règle dans les préférences.
 
+**Un widget.** **Édition > Exporter la sélection en fichier de widget...** range les widgets choisis, avec leurs scripts et les fichiers qu'ils utilisent, dans un seul fichier `.evw`. Dans une autre présentation, **Édition > Importer un fichier de widget...** (ou le dépôt du fichier sur la fenêtre) les ajoute à la diapo en cours. Les scripts venus d'un fichier attendent votre examen avant de tourner, comme tout script venu de l'extérieur.
+
 **Une vidéo.** Un exposé enregistré devient un fichier MP4, avec sa narration : voir [En faire une vidéo](#en-faire-une-vidéo).
 
 **Copier-coller.** Copiez un ou plusieurs widgets, ou des diapos entières, d'une fenêtre d'Evisto et collez-les dans une autre. Leurs images suivent.

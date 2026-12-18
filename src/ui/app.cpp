@@ -442,6 +442,10 @@ namespace ui
 				paste();
 			if (ImGui::MenuItem(TR("MENU_SELECT_ALL"), "Ctrl+A", false, selection))
 				select_all();
+			if (ImGui::MenuItem(TR("MENU_PLUGIN_EXPORT"), nullptr, false, _editing && !this->selection().empty()))
+				export_plugin();
+			if (ImGui::MenuItem(TR("MENU_PLUGIN_IMPORT"), nullptr, false, _editing))
+				import_plugin();
 			if (selection)
 				arrange_items();
 			ImGui::Separator();
@@ -1725,6 +1729,8 @@ namespace ui
 			else
 				std::printf("pdf: %d\n", (int)add_pdf(args[1], args.size() > 2 ? std::atoi(args[2].c_str()) : 1));
 		}
+		else if (name == "widgetfile" && args.size() > 2)		// export FILE | import FILE
+			std::printf("widget file: %d\n", (int)(args[1] == "export" ? export_plugin(args[2]) : import_plugin(args[2])));
 		else if (name == "importdoc" && !arg.empty())			// a PowerPoint or Impress file
 			import_office(arg);
 		else if (name == "drop" && !arg.empty())
