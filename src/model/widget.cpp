@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -56,6 +56,7 @@ namespace model
 		case WidgetType::Instrument: return std::make_unique<InstrumentWidget>();
 		case WidgetType::Control: return std::make_unique<ControlWidget>();
 		case WidgetType::Block: return std::make_unique<BlockWidget>();
+		case WidgetType::Gear: return std::make_unique<GearWidget>();
 		}
 		return nullptr;
 	}
@@ -187,6 +188,7 @@ namespace model
 		case WidgetType::Instrument:
 		case WidgetType::Control:
 		case WidgetType::Block:
+		case WidgetType::Gear:
 			break;
 		}
 		return {};
@@ -880,6 +882,110 @@ namespace model
 		if (!label.empty())
 			v.set("label", label);
 		v.set("accent", color_to_text(accent));
+	}
+
+	// ---- Gear ----
+
+	namespace
+	{
+		double involute(double a) { return std::tan(a) - a; }
+
+		// Half thickness (as an angle) of a tooth at the radius r: base radius rb, pressure angle a, z teeth
+		double half_angle(double r, double rb, double a, int z)
+		{
+			return 3.14159265358979 / (2.0 * z) + involute(a) - involute(std::acos(std::min(1.0, rb / r)));
+		}
+	}
+
+	bool GearWidget::outline(std::vector<float>& xy, float& root) const
+	{
+		xy.clear();
+		const double pi = 3.14159265358979;
+		const int z = teeth;
+		if (z < 3 || pressure < 1.0 || pressure >= 45.0)
+			return false;
+		// in modules first, then brought to a tip radius of 1
+		const double m = 1.0, a = pressure * pi / 180.0;
+		const double rp = m * (z + shift) / 2.0, rb = m * z / 2.0 * std::cos(a), rr = rp - dedendum * m;
+		double ra = rp + m * (1.0 + tip / 2.0);
+		if (rr < 0.01 * m || ra <= rr)
+			return false;
+		const double r0 = std::max(rb, rr);
+		// the tip cannot be thinner than a point
+		if (half_angle(ra, rb, a, z) < 0.0)
+		{
+			double lo = r0, hi = ra;
+			for (int i = 0; i < 60; i++)
+			{
+				const double mid = (lo + hi) / 2.0;
+				(half_angle(mid, rb, a, z) > 0.0 ? lo : hi) = mid;
+			}
+			ra = lo;
+		}
+		if (ra <= r0)
+			return false;
+		const int steps = 6;
+		std::vector<std::pair<double, double>> flank;		// (radius, half angle)
+		for (int i = 0; i <= steps; i++)
+		{
+			const double r = r0 + (ra - r0) * i / steps;
+			flank.push_back({ r, half_angle(r, rb, a, z) });
+		}
+		const double step = 2.0 * pi / z, scale = 1.0 / ra;
+		auto put = [&](double r, double ang) { xy.push_back((float)(r * scale * std::cos(ang))); xy.push_back((float)(r * scale * std::sin(ang))); };
+		for (int i = 0; i < z; i++)
+		{
+			const double c = step * i;
+			if (flank[0].first > rr + 1e-9)
+				put(rr, c - flank[0].second);
+			for (const auto& [r, h] : flank)
+				put(r, c - h);
+			for (auto it = flank.rbegin(); it != flank.rend(); ++it)
+				put(it->first, c + it->second);
+			if (flank[0].first > rr + 1e-9)
+				put(rr, c + flank[0].second);
+			// the root up to the next tooth
+			const double from = c + flank[0].second, to = c + step - flank[0].second;
+			for (int k = 1; k < 4; k++)
+				put(rr, from + (to - from) * k / 4.0);
+		}
+		root = (float)(rr * scale);
+		return true;
+	}
+
+	void GearWidget::read(const json::Value& v)
+	{
+		teeth = std::clamp((int)v.num("teeth", teeth), 3, 400);
+		pressure = std::clamp(v.num("pressure", pressure), 1.0, 44.0);
+		dedendum = std::max(v.num("dedendum", dedendum), 0.1);
+		shift = v.num("shift", shift);
+		tip = v.num("tip", tip);
+		spokes = std::clamp((int)v.num("spokes", spokes), 0, 12);
+		hub = std::clamp(v.num("hub", hub), 0.0, 0.8);
+		speed = v.num("speed", speed);
+		channel = v.str("channel");
+		mesh = v.str("mesh");
+		output = v.str("output");
+		color = color_from_text(v.str("color"), color);
+		edge = color_from_text(v.str("edge"), edge);
+		hole = color_from_text(v.str("hole"), hole);
+	}
+
+	void GearWidget::write(json::Value& v) const
+	{
+		v.set("teeth", teeth).set("pressure", pressure).set("dedendum", dedendum);
+		if (shift != 0.0 || tip != 0.0)
+			v.set("shift", shift).set("tip", tip);
+		v.set("spokes", spokes).set("hub", hub);
+		if (mesh.empty())
+			v.set("speed", speed);
+		if (!channel.empty() && mesh.empty())
+			v.set("channel", channel);
+		if (!mesh.empty())
+			v.set("mesh", mesh);
+		if (!output.empty())
+			v.set("output", output);
+		v.set("color", color_to_text(color)).set("edge", color_to_text(edge)).set("hole", color_to_text(hole));
 	}
 
 	// ---- Camera ----

@@ -809,6 +809,9 @@ namespace view
 		case model::WidgetType::Poll:
 			draw_poll(dl, cam, lo, hi, static_cast<const model::PollWidget&>(w));
 			break;
+		case model::WidgetType::Gear:
+			draw_gear(dl, cam, lo, hi, static_cast<const model::GearWidget&>(w));
+			break;
 		case model::WidgetType::Block:
 			draw_block(dl, cam, lo, hi, static_cast<const model::BlockWidget&>(w));
 			break;

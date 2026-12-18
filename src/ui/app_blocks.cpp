@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <functional>
 #include <set>
 
 namespace ui
@@ -161,5 +162,67 @@ namespace ui
 	{
 		const auto it = _block_state.find(&b);
 		return it == _block_state.end() ? 0.0 : it->second.out;
+	}
+}
+
+namespace ui
+{
+	// The gears: one that turns by itself moves by its speed; one that meshes takes the angle of the other one, the other
+	// way and at the ratio of their teeth, so that its teeth fall between those of the other one
+	void App::update_gears()
+	{
+		const double dt = std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1);
+		std::set<const void*> seen;
+		for (const auto& slide : _presentation.slides)
+		{
+			const auto& widgets = slide.widgets;
+			// the angle of a gear, after the one it meshes with (depth: a loop of gears stops)
+			std::function<double(const model::GearWidget&, int)> angle = [&](const model::GearWidget& g, int depth) -> double {
+				GearState& s = _gear_state[&g];
+				if (s.frame == ImGui::GetFrameCount())
+					return s.angle;
+				s.frame = ImGui::GetFrameCount();
+				const model::GearWidget* driver = nullptr;
+				for (const auto& w : widgets)
+					if (!g.mesh.empty() && w.get() != &g && w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == g.mesh)
+						driver = static_cast<const model::GearWidget*>(w.get());
+				if (driver && depth < 32)
+				{
+					const double pi = 3.14159265358979;
+					const double a1 = angle(*driver, depth + 1);
+					const double dx = (g.frame.x + g.frame.w * 0.5) - (driver->frame.x + driver->frame.w * 0.5);
+					const double dy = (g.frame.y + g.frame.h * 0.5) - (driver->frame.y + driver->frame.h * 0.5);
+					const double theta = std::atan2(dy, dx);
+					const double z1 = driver->teeth, z2 = g.teeth;
+					// a tooth of the driver on the line of the centres faces a gap of this gear
+					s.angle = theta + pi - pi / z2 - z1 / z2 * (a1 - theta);
+				}
+				else
+				{
+					double rpm = g.speed;
+					if (!g.channel.empty())
+						channel_value(g.channel, rpm);
+					s.angle = std::remainder(s.angle + rpm / 60.0 * 2.0 * 3.14159265358979 * dt, 2.0 * 3.14159265358979 * 1000.0);
+				}
+				return s.angle;
+			};
+			for (const auto& w : widgets)
+				if (w->type() == model::WidgetType::Gear)
+				{
+					const auto& g = static_cast<const model::GearWidget&>(*w);
+					seen.insert(&g);
+					const double a = angle(g, 0);
+					if (!g.output.empty())
+						_fields.set_live(g.output, std::remainder(a * 180.0 / 3.14159265358979, 360.0));
+				}
+		}
+		for (auto it = _gear_state.begin(); it != _gear_state.end();)
+			it = seen.count(it->first) ? std::next(it) : _gear_state.erase(it);
+	}
+
+	double App::gear_angle(const model::GearWidget& g) const
+	{
+		const auto it = _gear_state.find(&g);
+		return it == _gear_state.end() ? 0.0 : it->second.angle;
 	}
 }

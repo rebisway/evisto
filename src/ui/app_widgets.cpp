@@ -56,6 +56,7 @@ namespace ui
 			{ 17, Category::Data, "BTN_ADD_INSTRUMENT", "BTN_ADD_INSTRUMENT_TIP" },
 			{ 18, Category::Interactive, "BTN_ADD_CONTROL", "BTN_ADD_CONTROL_TIP" },
 			{ 19, Category::Interactive, "BTN_ADD_BLOCK", "BTN_ADD_BLOCK_TIP" },
+			{ 20, Category::Content, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 		};
 
 		const char* category_key(Category c)
@@ -120,6 +121,7 @@ namespace ui
 				case 17: return w.type() == WidgetType::Instrument;
 				case 18: return w.type() == WidgetType::Control;
 				case 19: return w.type() == WidgetType::Block;
+				case 20: return w.type() == WidgetType::Gear;
 				case 15: return w.type() == WidgetType::Data && static_cast<const model::DataWidget&>(w).view != model::DataWidget::View::Table;
 				default: return false;
 				}
@@ -436,6 +438,7 @@ namespace ui
 		case 17: add_widget(WidgetType::Instrument); break;
 		case 18: add_widget(WidgetType::Control); break;
 		case 19: add_widget(WidgetType::Block); break;
+		case 20: add_widget(WidgetType::Gear); break;
 		default: break;		// the shapes and the data ask a second question, in the window
 		}
 	}

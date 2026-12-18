@@ -9,6 +9,7 @@
 
 #include "common/json.h"
 #include "data/table.h"
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -24,7 +25,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -472,6 +473,43 @@ namespace model
 		// Number of inputs the kind reads, and their names on the block
 		int input_count() const;
 		const char* input_name(int i) const;
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A spur gear with involute teeth, which fills its frame (the tip circle). It turns by itself at a speed in turns per
+	// minute, or meshes with another gear of the slide: it then turns the other way, at the ratio of their teeth, its
+	// teeth between those of the other one. It writes its angle in a channel, which another gear can mesh with
+	class GearWidget : public Widget
+	{
+	public:
+		WidgetType type() const override { return WidgetType::Gear; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<GearWidget>(*this); }
+
+		int teeth = 20;
+		double pressure = 20.0;						// pressure angle, degrees
+		double dedendum = 1.25;						// depth under the pitch circle, in modules
+		double shift = 0.0;							// the pitch diameter is m * (teeth + shift)
+		double tip = 0.0;							// the tip diameter is the pitch diameter + m * (2 + tip)
+		int spokes = 5;								// lightening windows; 0 = a full disc
+		double hub = 0.18;							// radius of the bore, as a part of the tip radius
+		double speed = 10.0;						// turns per minute when it is not meshed; negative = the other way
+		std::string channel;						// speed read in this channel, in place of `speed`
+		std::string mesh;							// output of the gear it meshes with; empty = it turns by itself
+		std::string output;							// its angle in degrees is written here
+		uint32_t color = 0x9AA4B5FFu;
+		uint32_t edge = 0x4A5263FFu;
+		uint32_t hole = 0x23262EFFu;				// colour of the windows and of the bore
+
+		// Module of the gear for a tip diameter of `diameter` (the frame)
+		double module_for(double diameter) const { return diameter / std::max(teeth + shift + 2.0 + tip, 1e-3); }
+		// Radius of the pitch circle for a tip diameter of `diameter`
+		double pitch_radius(double diameter) const { return module_for(diameter) * (teeth + shift) * 0.5; }
+		// Outline of one turn around (0, 0) for a tip radius of 1, the first tooth on the angle 0; false when the
+		// dimensions give no gear. `root`: the root radius
+		bool outline(std::vector<float>& xy, float& root) const;
 
 	protected:
 		void read(const json::Value& value) override;

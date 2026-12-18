@@ -99,6 +99,7 @@ namespace ui
 		case model::WidgetType::Instrument: return "WIDGET_INSTRUMENT";
 		case model::WidgetType::Control: return "WIDGET_CONTROL";
 		case model::WidgetType::Block: return "WIDGET_BLOCK";
+		case model::WidgetType::Gear: return "WIDGET_GEAR";
 		}
 		return "";
 	}
@@ -131,6 +132,12 @@ namespace ui
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
 		case model::WidgetType::Poll: excerpt = static_cast<const model::PollWidget&>(widget).question; break;
+		case model::WidgetType::Gear:
+		{
+			const auto& g = static_cast<const model::GearWidget&>(widget);
+			excerpt = std::to_string(g.teeth) + (g.output.empty() ? "" : " (" + g.output + ")");
+			break;
+		}
 		case model::WidgetType::Block:
 		{
 			const auto& b = static_cast<const model::BlockWidget&>(widget);
@@ -1144,6 +1151,9 @@ namespace ui
 			case model::WidgetType::Poll:
 				poll_properties(static_cast<model::PollWidget&>(*widget));
 				break;
+			case model::WidgetType::Gear:
+				gear_properties(static_cast<model::GearWidget&>(*widget));
+				break;
 			case model::WidgetType::Block:
 				block_properties(static_cast<model::BlockWidget&>(*widget));
 				break;
@@ -1431,6 +1441,13 @@ namespace ui
 		case model::WidgetType::Camera:
 			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;
 			break;
+		case model::WidgetType::Gear:
+		{
+			auto& g = static_cast<model::GearWidget&>(*widget);
+			g.output = new_channel_name("gear");
+			f.w = f.h = d * 0.36f;
+			break;
+		}
 		case model::WidgetType::Block:
 		{
 			auto& b = static_cast<model::BlockWidget&>(*widget);

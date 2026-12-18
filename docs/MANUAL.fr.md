@@ -495,7 +495,20 @@ Un fil n'est qu'une image des canaux : donner le même nom à la main dans les p
 - Les valeurs des blocs sont recalculées à chaque ouverture de la présentation ; elles ne sont pas enregistrées. Un script les lit dans `ui.shared`.
 - Les blocs se suivent dans l'ordre de la liste des widgets ; une boucle (une sortie qui revient sur une entrée plus haut) prend une image de plus.
 
-L'exemple *Instruments* se termine par une cuve régulée par un PID, faite uniquement de blocs.
+L'exemple *Instruments* montre une cuve régulée par un PID, faite uniquement de blocs.
+
+### Roues dentées
+
+**+ Roue dentée** (dans la bibliothèque, *Contenu*) pose une roue à denture droite en vraie développante de cercle, dessinée par Evisto : son cadre est son cercle de tête.
+
+- **Dents**, **Angle de pression** (20° est la norme), **Creux**, et deux modifieurs des diamètres primitif et extérieur (un déport de denture) façonnent ses dents. **Rayons** ouvre des fenêtres d'allègement (0 pour un disque plein), **Alésage** règle le trou de l'axe.
+- **Engrène avec** : *aucune*, et elle tourne seule à sa **Vitesse**, en tours par minute (négative : dans l'autre sens), ou à la vitesse lue dans un **Canal**, un bouton rotatif par exemple. Ou la sortie d'une autre roue : elle tourne alors en sens inverse, au rapport des dents, ses dents entre celles de l'autre, où qu'elle soit placée autour.
+- Choisir la roue avec laquelle elle engrène la place contre celle-ci, au même module et à la distance de leurs cercles primitifs ; **Placer contre elle** le refait après un changement de dents.
+- **Sortie** : son angle, en degrés, écrit dans un canal ; une autre roue engrène avec elle par ce nom, un instrument peut l'afficher.
+
+![Un train d'engrenages](images/gears.png)
+
+La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côté de **Pupitre de commande** et de **Cuve régulée par PID**.
 
 ## 7. Formes et dessins
 

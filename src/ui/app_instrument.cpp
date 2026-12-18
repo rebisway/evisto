@@ -399,10 +399,105 @@ namespace ui
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 					if ((w->type() == model::WidgetType::Control && static_cast<const model::ControlWidget&>(*w).channel == name)
-						|| (w->type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(*w).output == name))
+						|| (w->type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(*w).output == name)
+						|| (w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == name))
 						used = true;
 			if (!used)
 				return name;
 		}
+	}
+}
+
+namespace ui
+{
+	void App::place_gear(model::GearWidget& g)
+	{
+		if (_slide < 0 || _slide >= (int)_presentation.slides.size() || g.mesh.empty())
+			return;
+		const model::GearWidget* driver = nullptr;
+		for (const auto& w : _presentation.slides[_slide].widgets)
+			if (w.get() != &g && w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == g.mesh)
+				driver = static_cast<const model::GearWidget*>(w.get());
+		if (!driver)
+			return;
+		const double d1 = std::min(driver->frame.w, driver->frame.h), m = driver->module_for(d1);
+		const double d2 = m * (g.teeth + g.shift + 2.0 + g.tip);
+		const double distance = driver->pitch_radius(d1) + m * (g.teeth + g.shift) * 0.5;
+		// along the line from the centre of the driver to this one, to the right when they share a centre
+		const double cx = driver->frame.x + driver->frame.w * 0.5, cy = driver->frame.y + driver->frame.h * 0.5;
+		double dx = g.frame.x + g.frame.w * 0.5 - cx, dy = g.frame.y + g.frame.h * 0.5 - cy;
+		const double len = std::sqrt(dx * dx + dy * dy);
+		if (len < 1e-6)
+			dx = 1.0, dy = 0.0;
+		else
+			dx /= len, dy /= len;
+		g.frame.w = g.frame.h = (float)d2;
+		g.frame.x = (float)(cx + dx * distance - d2 * 0.5);
+		g.frame.y = (float)(cy + dy * distance - d2 * 0.5);
+		touch();
+	}
+
+	void App::gear_properties(model::GearWidget& g)
+	{
+		label_row("PROP_GEAR_TEETH");
+		double teeth = g.teeth;
+		if (w::number("##teeth", teeth, 0.1f, 3.0, 400.0, "%.0f"))
+			g.teeth = (int)teeth, touch();
+		label_row("PROP_GEAR_PRESSURE");
+		if (w::number("##pressure", g.pressure, 0.1f, 1.0, 44.0, "%.1f")) touch();
+		label_row("PROP_GEAR_DEDENDUM");
+		if (w::number("##dedendum", g.dedendum, 0.01f, 0.1, 3.0, "%.2f")) touch();
+		label_row("PROP_GEAR_SHIFT");
+		if (w::number("##shift", g.shift, 0.01f, -10.0, 10.0, "%.2f")) touch();
+		label_row("PROP_GEAR_TIP");
+		if (w::number("##tip", g.tip, 0.01f, -2.0, 4.0, "%.2f")) touch();
+		label_row("PROP_GEAR_SPOKES");
+		double spokes = g.spokes;
+		if (w::number("##spokes", spokes, 0.05f, 0.0, 12.0, "%.0f"))
+			g.spokes = (int)spokes, touch();
+		label_row("PROP_GEAR_HUB");
+		if (w::number("##hub", g.hub, 0.005f, 0.0, 0.8, "%.2f")) touch();
+
+		// how it turns: by itself, or meshed with another gear
+		std::vector<std::string> drivers = { TR("GEAR_BY_ITSELF") };
+		int chosen = 0;
+		for (const auto& w : _presentation.slides[_slide].widgets)
+			if (w.get() != &g && w->type() == model::WidgetType::Gear && !static_cast<const model::GearWidget&>(*w).output.empty())
+			{
+				drivers.push_back(static_cast<const model::GearWidget&>(*w).output);
+				if (drivers.back() == g.mesh)
+					chosen = (int)drivers.size() - 1;
+			}
+		label_row("PROP_GEAR_MESH");
+		if (w::combo("##mesh", drivers, chosen))
+		{
+			g.mesh = chosen == 0 ? std::string() : drivers[chosen];
+			if (!g.mesh.empty())
+				place_gear(g);
+			touch();
+		}
+		if (g.mesh.empty())
+		{
+			label_row("PROP_GEAR_SPEED");
+			if (w::number("##speed", g.speed, 0.1f, -1e6, 1e6, "%g")) touch();
+			if (channel_rows(g.channel, false))
+				touch();
+		}
+		else
+		{
+			w::row("");
+			if (ImGui::Button(TR("BTN_GEAR_PLACE")))
+				place_gear(g);
+			ImGui::SetItemTooltip("%s", TR("BTN_GEAR_PLACE_TIP"));
+		}
+		label_row("PROP_BLOCK_OUTPUT");
+		if (w::input("##gear_out", g.output, TR("PROP_CHANNEL_HINT"))) touch();
+		ImGui::SetItemTooltip("%s", TR("PROP_GEAR_OUTPUT_TIP"));
+		label_row("PROP_COLOR");
+		if (color_edit("##gear_color", g.color)) touch();
+		label_row("PROP_GEAR_EDGE");
+		if (color_edit("##gear_edge", g.edge)) touch();
+		label_row("PROP_GEAR_HOLE");
+		if (color_edit("##gear_hole", g.hole)) touch();
 	}
 }

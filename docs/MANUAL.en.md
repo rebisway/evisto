@@ -495,7 +495,20 @@ A wire is only a picture of the channels: giving the same name by hand in the pr
 - The values of the blocks are computed again each time the presentation is opened; they are not saved. A script reads them in `ui.shared`.
 - The blocks follow each other in the order of the list of widgets; a loop (an output that comes back to an earlier input) takes one frame more.
 
-The example *Instruments* ends with a tank regulated by a PID, made of blocks only.
+The example *Instruments* shows a tank regulated by a PID, made of blocks only.
+
+### Gears
+
+**+ Gear** (in the library, *Content*) places a spur gear with true involute teeth, drawn by Evisto: its frame is its tip circle.
+
+- **Teeth**, **Pressure angle** (20° is the standard), **Dedendum**, and two modifiers for the pitch and the tip diameters (a profile shift) shape its teeth. **Spokes** opens lightening windows (0 for a full disc), **Bore** sets the hole of the axle.
+- **Meshes with**: *nothing*, and it turns by itself at its **Speed**, in turns per minute (negative: the other way), or at the speed read in a **Channel**, a knob for example. Or the output of another gear: it then turns the other way, at the ratio of the teeth, its teeth between those of the other one, wherever it stands around it.
+- Choosing the gear it meshes with places it against that one, at the same module and at the distance of their pitch circles; **Place against it** does it again after a change of teeth.
+- **Output**: its angle, in degrees, written in a channel; another gear meshes with it by this name, an instrument can show it.
+
+![A gear train](images/gears.png)
+
+The library offers it ready to use: **Gear train**, beside **Control panel** and **Tank under PID control**.
 
 ## 7. Shapes and drawings
 

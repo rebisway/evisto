@@ -4,9 +4,11 @@
 // the same geometry gives the value under the mouse (control_value_at), so that what is drawn is what is grabbed.
 
 #include "view/renderer.h"
+#include "imgui_internal.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace view
 {
@@ -317,5 +319,91 @@ namespace view
 		char figure[32];
 		std::snprintf(figure, sizeof(figure), std::fabs(v) >= 100.0 || v == std::floor(v) ? "%.0f" : "%.2f", v);
 		instrument_text(dl, figure, ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * 0.5f), px * 1.3f, W * 0.6f, ink, 1.0f, 0.5f);
+	}
+}
+
+namespace view
+{
+	void Renderer::draw_gear(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::GearWidget& w)
+	{
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float R = std::min(b.x - a.x, b.y - a.y) * 0.5f;
+		if (R < 2.0f)
+			return;
+		const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+		std::vector<float> xy;
+		float root = 0.0f;
+		if (!w.outline(xy, root))
+		{
+			dl->AddCircle(c, R, col(w.edge), 48, 2.0f);		// dimensions that give no gear: its outline only
+			return;
+		}
+		const float turn = (float)(gear_angle ? gear_angle(w) : 0.0);
+		const float cs = std::cos(turn), sn = std::sin(turn);
+		const int n = (int)xy.size() / 2;
+		std::vector<ImVec2> points(n);
+		for (int i = 0; i < n; i++)
+			points[i] = ImVec2(c.x + (xy[2 * i] * cs - xy[2 * i + 1] * sn) * R, c.y + (xy[2 * i] * sn + xy[2 * i + 1] * cs) * R);
+
+		// the body: a fan from the centre (the outline is seen whole from it), without smoothing between its triangles
+		const ImVec2 uv = dl->_Data->TexUvWhitePixel;
+		const ImU32 body = col(w.color);
+		auto fan = [&](const std::vector<ImVec2>& ring, ImVec2 centre, ImU32 color) {
+			const int m = (int)ring.size();
+			dl->PrimReserve(m * 3, m + 1);
+			const ImDrawIdx base = (ImDrawIdx)dl->_VtxCurrentIdx;
+			dl->PrimWriteVtx(centre, uv, color);
+			for (int i = 0; i < m; i++)
+				dl->PrimWriteVtx(ring[i], uv, color);
+			for (int i = 0; i < m; i++)
+			{
+				dl->PrimWriteIdx(base);
+				dl->PrimWriteIdx((ImDrawIdx)(base + 1 + i));
+				dl->PrimWriteIdx((ImDrawIdx)(base + 1 + (i + 1) % m));
+			}
+		};
+		fan(points, c, body);
+		dl->AddPolyline(points.data(), n, col(w.edge), ImDrawFlags_Closed, std::max(1.0f, R * 0.012f));
+
+		// the windows between the spokes, then the bore
+		const float bore = (float)w.hub * R;
+		if (w.spokes > 0)
+		{
+			const float r1 = std::max(bore * 1.9f, R * 0.22f), r2 = root * R * 0.82f;
+			if (r2 > r1 * 1.15f)
+			{
+				const float pitch = 2.0f * pi / w.spokes, web = std::min(R * 0.07f, r1 * 0.6f);
+				for (int k = 0; k < w.spokes; k++)
+				{
+					// a window of the ring between two spokes of constant width
+					const float mid = turn + pitch * (k + 0.5f);
+					std::vector<ImVec2> ring;
+					const int steps = 16;
+					const float in = std::asin(std::min(1.0f, web / r1)), out = std::asin(std::min(1.0f, web / r2));
+					for (int i = 0; i <= steps; i++)
+					{
+						const float t = mid - pitch * 0.5f + out + (pitch - 2.0f * out) * i / steps;
+						ring.push_back(ImVec2(c.x + std::cos(t) * r2, c.y + std::sin(t) * r2));
+					}
+					for (int i = steps; i >= 0; i--)
+					{
+						const float t = mid - pitch * 0.5f + in + (pitch - 2.0f * in) * i / steps;
+						ring.push_back(ImVec2(c.x + std::cos(t) * r1, c.y + std::sin(t) * r1));
+					}
+					if (pitch - 2.0f * in <= 0.0f)
+						continue;
+					const float cm = (r1 + r2) * 0.5f;
+					fan(ring, ImVec2(c.x + std::cos(mid) * cm, c.y + std::sin(mid) * cm), col(w.hole));
+					dl->AddPolyline(ring.data(), (int)ring.size(), col(w.edge), ImDrawFlags_Closed, std::max(1.0f, R * 0.01f));
+				}
+			}
+		}
+		if (bore > 1.0f)
+		{
+			dl->AddCircleFilled(c, bore, col(w.hole), 32);
+			dl->AddCircle(c, bore, col(w.edge), 32, std::max(1.0f, R * 0.012f));
+			// a mark on the bore shows the turning of a gear seen from far
+			dl->AddCircleFilled(ImVec2(c.x + std::cos(turn) * bore * 1.45f, c.y + std::sin(turn) * bore * 1.45f), bore * 0.18f, col(w.edge), 16);
+		}
 	}
 }

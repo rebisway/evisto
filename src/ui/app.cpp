@@ -60,6 +60,7 @@ namespace ui
 		accept_drops();
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		_renderer.gear_angle = [this](const model::GearWidget& g) { return gear_angle(g); };
 		_renderer.block_value = [this](const model::BlockWidget& b) { return block_output(b); };
 		_renderer.channel_value = [this](const std::string& name, double& out) { return channel_value(name, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
@@ -139,6 +140,7 @@ namespace ui
 		camera_frame();
 		update_fields();
 		update_blocks();
+		update_gears();
 		_renderer.show_blocks = _editing;
 		canvas();
 		camera_buttons();

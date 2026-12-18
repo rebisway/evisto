@@ -1188,6 +1188,201 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "Gears",
+			"notes": "A motor turns the first gear; the two others mesh, the other way and at the ratio of their teeth.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 50,
+						"w": 1000,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "Gears",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 64,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 60,
+						"y": 190,
+						"w": 240,
+						"h": 300
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "motor",
+					"value": 12,
+					"min": -30,
+					"max": 30,
+					"step": 1,
+					"unit": "rpm",
+					"label": "Motor",
+					"color": "#EBEBF0FF",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "gear",
+					"frame": {
+						"x": 260.0,
+						"y": 460.0,
+						"w": 320,
+						"h": 320
+					},
+					"focus": false,
+					"teeth": 30,
+					"pressure": 20,
+					"dedendum": 1.25,
+					"spokes": 6,
+					"hub": 0.12,
+					"channel": "motor",
+					"speed": 0,
+					"output": "gear_a",
+					"color": "#9AA4B5FF"
+				},
+				{
+					"type": "gear",
+					"frame": {
+						"x": 560.0,
+						"y": 535.0,
+						"w": 170,
+						"h": 170
+					},
+					"focus": false,
+					"teeth": 15,
+					"pressure": 20,
+					"dedendum": 1.25,
+					"spokes": 0,
+					"hub": 0.2,
+					"mesh": "gear_a",
+					"output": "gear_b",
+					"color": "#E0B55AFF",
+					"edge": "#7A5A20FF"
+				},
+				{
+					"type": "gear",
+					"frame": {
+						"x": 710.0,
+						"y": 410.0,
+						"w": 420,
+						"h": 420
+					},
+					"focus": false,
+					"teeth": 40,
+					"pressure": 20,
+					"dedendum": 1.25,
+					"spokes": 4,
+					"hub": 0.12,
+					"mesh": "gear_b",
+					"output": "gear_c",
+					"color": "#7FB3E0FF",
+					"edge": "#2F5A80FF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 60,
+						"y": 520,
+						"w": 200,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "math",
+					"shown": false,
+					"op": 2,
+					"inputs": [
+						"motor",
+						-2
+					],
+					"output": "rpm_b",
+					"label": "−30/15",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 60,
+						"y": 660,
+						"w": 200,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "math",
+					"shown": false,
+					"op": 2,
+					"inputs": [
+						"rpm_b",
+						-0.375
+					],
+					"output": "rpm_c",
+					"label": "−15/40",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 440,
+						"y": 860,
+						"w": 260,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "digital",
+					"value": 0,
+					"min": 0,
+					"max": 100,
+					"decimals": 1,
+					"channel": "rpm_b",
+					"unit": "rpm",
+					"label": "Small gear",
+					"accent": "#E0B55AFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 760,
+						"y": 860,
+						"w": 260,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "digital",
+					"value": 0,
+					"min": 0,
+					"max": 100,
+					"decimals": 1,
+					"channel": "rpm_c",
+					"unit": "rpm",
+					"label": "Large gear",
+					"accent": "#7FB3E0FF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 1040,
+						"w": 1000,
+						"h": 60
+					},
+					"focus": false,
+					"markdown": "Each gear meshes with the output of the previous one: 30, 15 and 40 teeth.",
+					"size": 28,
+					"color": "#AAB0BCFF",
+					"align": "center"
+				}
+			]
 		}
 	]
 }

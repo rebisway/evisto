@@ -1,6 +1,6 @@
 # Instruments : le guide
 
-Des cadrans, des afficheurs, un thermomètre, des barres, des LED et un multimètre, dessinés par Evisto et nets à tous les zooms. Chacun montre une valeur : une valeur fixe, le champ d'un formulaire, ou une valeur écrite par un script. L'exemple va de la première à la dernière, puis construit un pupitre de commande et une cuve régulée.
+Des cadrans, des afficheurs, un thermomètre, des barres, des LED et un multimètre, dessinés par Evisto et nets à tous les zooms. Chacun montre une valeur : une valeur fixe, le champ d'un formulaire, ou une valeur écrite par un script. L'exemple va de la première à la dernière, puis construit un pupitre de commande, une cuve régulée et un train d'engrenages.
 
 ![Instruments : le guide](guide-title.png)
 
@@ -78,6 +78,16 @@ Les instruments les lisent sous ces noms, dans leur **Canal**. Une valeur `True`
 - Un **seuil** écrit `high` au-dessus de 75, et une minuterie **clignotant** fait clignoter la LED tant que ça dure.
 
 Chaque bloc est montré pendant l'exposé ici (**Visible pendant l'exposé**) ; décochez-le et le bloc continue de travailler, hors de vue.
+
+## 6. Engrenages
+
+![Engrenages](guide-gears.png)
+
+**Ce que l'on voit.** Trois roues de 30, 15 et 40 dents, entraînées par un moteur, et la vitesse des deux dernières.
+
+**À essayer.** Tournez le bouton **Motor** dans les deux sens : la petite roue tourne deux fois plus vite que la première, en sens inverse ; la grande plus lentement.
+
+**Comment c'est fait.** Chaque roue est un widget **Roue dentée** (**+ Widget > Roue dentée**), à vraie denture en développante. La première lit sa vitesse dans le canal `motor` ; les autres **engrènent avec** la sortie de la précédente : elles tournent en sens inverse, au rapport des dents, leurs dents entre celles de l'autre. Deux blocs cachés calculent les vitesses : −30/15 et −15/40.
 
 ## Idées à essayer
 

@@ -1,6 +1,6 @@
 # Instruments: the guide
 
-Dials, displays, a thermometer, bars, LEDs and a multimeter, drawn by Evisto and sharp at every zoom. Each one shows a value: a fixed one, the field of a form, or a value written by a script. The example goes from the first to the last, then builds a control panel and a regulated tank.
+Dials, displays, a thermometer, bars, LEDs and a multimeter, drawn by Evisto and sharp at every zoom. Each one shows a value: a fixed one, the field of a form, or a value written by a script. The example goes from the first to the last, then builds a control panel, a regulated tank and a gear train.
 
 ![Instruments: the guide](guide-title.png)
 
@@ -78,6 +78,16 @@ The instruments read them by these names, in their **Channel**. A value `True` o
 - A **threshold** writes `high` above 75, and a **blinker** timer makes the LED blink while it lasts.
 
 Each block is shown during the talk here (**Shown during the talk**); untick it and the block keeps working out of sight.
+
+## 6. Gears
+
+![Gears](guide-gears.png)
+
+**What you see.** Three gears of 30, 15 and 40 teeth, driven by a motor, and the speed of the two last ones.
+
+**Try.** Turn the **Motor** knob both ways: the small gear turns twice as fast as the first one, the other way; the large one more slowly.
+
+**How it is made.** Each gear is a **Gear** widget (**+ Widget > Gear**), with true involute teeth. The first one reads its speed in the channel `motor`; the others **mesh with** the output of the previous one: they turn the other way, at the ratio of the teeth, their teeth between those of the other one. Two hidden blocks compute the speeds: −30/15 and −15/40.
 
 ## Ideas to change
 

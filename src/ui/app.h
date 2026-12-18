@@ -225,6 +225,11 @@ namespace ui
 		void update_blocks();
 		double block_output(const model::BlockWidget& b) const;
 		void block_properties(model::BlockWidget& b);
+		void update_gears();
+		double gear_angle(const model::GearWidget& g) const;
+		void gear_properties(model::GearWidget& g);
+		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
+		void place_gear(model::GearWidget& g);
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
 		// libraries of drawn objects (app_objects)
@@ -491,7 +496,9 @@ namespace ui
 			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0;
 			bool last_high = false, started = false;
 		};
-		std::map<const void*, BlockState> _block_state;						// control whose wire follows the mouse (app_wires)
+		std::map<const void*, BlockState> _block_state;
+		struct GearState { double angle = 0.0; int frame = -1; };
+		std::map<const void*, GearState> _gear_state;						// control whose wire follows the mouse (app_wires)
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
 		bool connector_input();							// the tool: a press starts a connector
 		void drag_end();
