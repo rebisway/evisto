@@ -38,6 +38,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `survey` | un formulaire construit à la souris, sans Python |
 | `project` | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques qui apparaissent un par un et compte à rebours |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour, et des liens entre elles |
+| `nested` | la mise en page imbriquée : des idées dans des idées, un zoom dans chacune |
 | `planets` | la mise en page en spirale, avec des diapos de tailles différentes et une couchée sur le côté |
 | `orchestra` | la mise en page en arbre |
 | `shapes` | formes, connecteurs, dessin à main levée, SVG et DXF |
@@ -237,6 +238,8 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 
 **Arbre.** La première diapo est en haut, et le **Niveau** des autres dit où elles s'accrochent : une diapo de niveau 1 va sous la première, une diapo de niveau 2 sous la dernière diapo de niveau 1 qui la précède, et ainsi de suite, comme les titres d'un plan. Cochez **Pousser vers la droite** dans les propriétés de la présentation pour coucher l'arbre.
 
+**Imbriquée.** Le même plan que l'arbre, mais chaque diapo se place à l'intérieur de celle dont elle dépend : les diapos de niveau 1 tournent dans la partie basse de la première, celles qui dépendent de l'une d'elles tournent à l'intérieur de celle-ci, et ainsi de suite. Passer d'une étape à la suivante fait entrer dans la diapo, puis ressortir. Laissez libre le haut d'une diapo pour son propre titre : les diapos qu'elle contient prennent le reste. L'exemple `nested` la montre.
+
 ![Les planètes en spirale, l'orchestre en arbre](images/spiral-tree.png)
 
 **Vos propres liens.** En plus du trait qui suit la mise en page, vous pouvez relier deux diapos quelconques : une cause et son effet, deux idées qui se répondent, un retour au début. Faites un clic droit sur une diapo, choisissez **Relier à une autre diapo**, puis cliquez sur l'autre. Le trait passe derrière les diapos qu'il rencontre.
@@ -251,7 +254,7 @@ Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son st
 |---|---|
 | **Titre** | s'affiche au centre de la roue et dans la barre de titre |
 | **Langue des textes** | celle des correcteurs d'orthographe et de grammaire |
-| **Mise en page** | une roue, un chemin en S, une frise, une grille, un placement libre à la souris, des étoiles, une spirale ou un arbre |
+| **Mise en page** | une roue, un chemin en S, une frise, une grille, un placement libre à la souris, des étoiles, une spirale, un arbre ou des diapos imbriquées |
 | **Forme des diapos** | disques, carrés, ou aucune : les widgets sont alors posés comme des papiers sur une table |
 | **Couleurs, contour, numéros** | l'aspect des diapos |
 | **Lien entre les diapos** | le trait qui les relie dans l'ordre ; les vôtres sont dans les propriétés de chaque diapo |

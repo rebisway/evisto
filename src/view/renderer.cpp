@@ -423,8 +423,8 @@ namespace view
 		if (shape == model::SlideShape::None)
 			return;												// only the widgets
 		// the mask has the colour of the background: over a background image it would show, so overflows stay seen
-		// and it would hide the slides that pass behind its corners during the opening
-		if (shape == model::SlideShape::Disc && !layout.crossing && p.background_image.empty() && overflows(slide, layout.diameter))
+		// and it would hide the slides that pass behind its corners during the opening, or the slide that holds a nested one
+		if (shape == model::SlideShape::Disc && !layout.crossing && layout.kind != model::LayoutKind::Nested && p.background_image.empty() && overflows(slide, layout.diameter))
 			mask_outside(dl, cam, center, r, background, color);
 		// edge of the slide, inside it (thinner than half a pixel: not drawn)
 		const float border = p.slide_border * cam.scale();

@@ -1021,6 +1021,7 @@ PROP_AFTER=Daarna
 PROP_AFTER_TIP=Opent deze presentatie na de laatste stap; "andere.evo#3" bij haar dia 3
 PROP_BEFORE=Daarvoor
 PROP_BEFORE_TIP=Opent deze presentatie bij teruggaan vóór de eerste dia, bij haar laatste dia
+LAYOUT_NESTED=Genest
 LAYOUT_SPIRAL=Spiraal
 LAYOUT_TREE=Boom
 PROP_TREE_ACROSS=Naar rechts groeien

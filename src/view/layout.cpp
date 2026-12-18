@@ -328,6 +328,47 @@ namespace view
 		}
 	}
 
+	// Nested layout. The outline of the tree layout, but a slide is drawn inside the one it hangs from: the slides under a slide go
+	// round a ring in the lower part of its disc, which leaves its top for its own title, and are smaller by what it takes to fit.
+	// Going down the outline is a zoom into the slide; each slide turns with the one that holds it.
+	static void place_nested(const model::Presentation& p, Layout& l, int n)
+	{
+		std::vector<int> level(n, 0), parent(n, -1);
+		std::vector<std::vector<int>> inside(n);
+		for (int i = 1; i < n; i++)
+		{
+			level[i] = std::clamp(p.slides[i].level, 1, level[i - 1] + 1);
+			for (parent[i] = i - 1; level[parent[i]] >= level[i];)
+				parent[i] = parent[parent[i]];
+			inside[parent[i]].push_back(i);
+		}
+		l.centers.assign(n, ImVec2(0.0f, 0.0f));
+		// the ring of the children is a disc of this radius (a share of the diameter) whose centre is a little under the middle
+		constexpr float zone = 0.3f, drop = 0.18f, gap = 1.1f;
+		for (int i = 0; i < n; i++)			// a parent always comes before its children
+		{
+			const int m = (int)inside[i].size();
+			if (m == 0)
+				continue;
+			const float s = m == 1 ? 0.0f : std::sin(pi / m);
+			const float ring = m == 1 ? 0.0f : zone / (1.0f + s / gap), child = m == 1 ? zone : ring * s / gap;	// share of the diameter
+			const float cs = std::cos(l.turns[i]), sn = std::sin(l.turns[i]);
+			for (int k = 0; k < m; k++)
+			{
+				const int c = inside[i][k];
+				const float a = 2.0f * pi * k / m;
+				// from the top of the ring, clockwise, in the slide as it stands upright, then turned with it
+				const float ox = ring * std::sin(a) * l.diameter * l.scales[i], oy = (drop - ring * std::cos(a)) * l.diameter * l.scales[i];
+				l.centers[c] = ImVec2(l.centers[i].x + ox * cs - oy * sn, l.centers[i].y + ox * sn + oy * cs);
+				l.scales[c] = l.scales[i] * child * 2.0f * p.slides[c].scale;
+				l.turns[c] += l.turns[i];
+			}
+		}
+		l.largest = 0.0f;
+		for (float s : l.scales)
+			l.largest = std::max(l.largest, s);
+	}
+
 	ImVec2 Layout::to_slide(int i, const ImVec2& w) const
 	{
 		const ImVec2 c = centers[i];
@@ -553,6 +594,10 @@ namespace view
 			break;
 		case LayoutKind::Tree:
 			place_tree(p, l, n, gap / d, cuts);
+			break;
+		case LayoutKind::Nested:
+			place_nested(p, l, n);
+			l.links_over_slides = false;
 			break;
 		case LayoutKind::Free:
 		{

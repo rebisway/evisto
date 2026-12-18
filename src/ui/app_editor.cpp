@@ -765,7 +765,7 @@ namespace ui
 	bool App::slide_place_rows(model::Slide& slide)
 	{
 		bool changed = false;
-		if (_presentation.layout == model::LayoutKind::Tree && &slide != &_presentation.slides[0])
+		if ((_presentation.layout == model::LayoutKind::Tree || _presentation.layout == model::LayoutKind::Nested) && &slide != &_presentation.slides[0])
 		{
 			label_row("PROP_LEVEL");
 			ImGui::SetNextItemWidth(-FLT_MIN);

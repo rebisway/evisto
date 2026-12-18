@@ -1021,6 +1021,7 @@ PROP_AFTER=Depois
 PROP_AFTER_TIP=Abre esta apresentação após a última etapa; "outra.evo#3" no seu slide 3
 PROP_BEFORE=Antes
 PROP_BEFORE_TIP=Abre esta apresentação ao voltar antes do primeiro slide, no seu último slide
+LAYOUT_NESTED=Aninhada
 LAYOUT_SPIRAL=Espiral
 LAYOUT_TREE=Árvore
 PROP_TREE_ACROSS=Crescer para a direita

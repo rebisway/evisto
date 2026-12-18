@@ -1,0 +1,260 @@
+{
+ "format": 1,
+ "title": "Zooming in",
+ "language": "en_US",
+ "layout": "nested",
+ "columns": 0,
+ "spacing": 1.2,
+ "slide_shape": "disc",
+ "slide_diameter": 1200,
+ "wheel_radius": 0,
+ "slide_color": "#2A2E38FF",
+ "title_color": "#EBEBF0FF",
+ "title_scale": 1,
+ "slide_border": 10,
+ "slide_border_color": "#5AA0FFFF",
+ "ring": 0,
+ "ring_color": "#5AA0FF80",
+ "highlight_dim": 0.5,
+ "highlight_shadow": 0.6,
+ "highlight_frame": 0,
+ "highlight_frame_color": "#5AA0FFFF",
+ "highlight_glow": 0,
+ "highlight_glow_color": "#FFC84AFF",
+ "highlight_zoom": 0,
+ "highlight_blur": 0,
+ "free_links": false,
+ "slide_numbers": true,
+ "background_image": "",
+ "background_mode": "fill",
+ "background_opacity": 1,
+ "transition": "fly",
+ "transition_duration": 0.7,
+ "opening": "zoom_out",
+ "opening_duration": 3,
+ "styles": [],
+ "slides": [
+  {
+   "title": "Zooming in",
+   "notes": "",
+   "level": 1,
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 150,
+      "y": 150,
+      "w": 900,
+      "h": 150
+     },
+     "markdown": "**Zooming in**",
+     "font": "",
+     "size": 100,
+     "color": "#EBEBF0FF",
+     "align": "center",
+     "focus": false
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 310,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Each idea lives inside the one it comes from.",
+     "font": "",
+     "size": 48,
+     "color": "#C8CEDAFF",
+     "align": "center",
+     "focus": false
+    }
+   ]
+  },
+  {
+   "title": "Ideas",
+   "notes": "",
+   "level": 1,
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 150,
+      "y": 150,
+      "w": 900,
+      "h": 150
+     },
+     "markdown": "**Ideas**",
+     "font": "",
+     "size": 110,
+     "color": "#E08A5AFF",
+     "align": "center",
+     "focus": false
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 310,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Start with one clear thought.",
+     "font": "",
+     "size": 50,
+     "color": "#C8CEDAFF",
+     "align": "center",
+     "focus": false
+    }
+   ]
+  },
+  {
+   "title": "Slides",
+   "notes": "",
+   "level": 1,
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 150,
+      "y": 150,
+      "w": 900,
+      "h": 150
+     },
+     "markdown": "**Slides**",
+     "font": "",
+     "size": 110,
+     "color": "#6CC08AFF",
+     "align": "center",
+     "focus": false
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 310,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Give each thought a place.",
+     "font": "",
+     "size": 50,
+     "color": "#C8CEDAFF",
+     "align": "center",
+     "focus": false
+    }
+   ]
+  },
+  {
+   "title": "Text",
+   "notes": "",
+   "level": 2,
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 150,
+      "y": 150,
+      "w": 900,
+      "h": 150
+     },
+     "markdown": "**Text**",
+     "font": "",
+     "size": 110,
+     "color": "#6CC08AFF",
+     "align": "center",
+     "focus": false
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 310,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "A few words.",
+     "font": "",
+     "size": 50,
+     "color": "#C8CEDAFF",
+     "align": "center",
+     "focus": false
+    }
+   ]
+  },
+  {
+   "title": "Images",
+   "notes": "",
+   "level": 2,
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 150,
+      "y": 150,
+      "w": 900,
+      "h": 150
+     },
+     "markdown": "**Images**",
+     "font": "",
+     "size": 110,
+     "color": "#6CC08AFF",
+     "align": "center",
+     "focus": false
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 310,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "A picture says more.",
+     "font": "",
+     "size": 50,
+     "color": "#C8CEDAFF",
+     "align": "center",
+     "focus": false
+    }
+   ]
+  },
+  {
+   "title": "Talk",
+   "notes": "",
+   "level": 1,
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 150,
+      "y": 150,
+      "w": 900,
+      "h": 150
+     },
+     "markdown": "**Talk**",
+     "font": "",
+     "size": 110,
+     "color": "#B48AF0FF",
+     "align": "center",
+     "focus": false
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 200,
+      "y": 310,
+      "w": 800,
+      "h": 120
+     },
+     "markdown": "Fly from one place to the next.",
+     "font": "",
+     "size": 50,
+     "color": "#C8CEDAFF",
+     "align": "center",
+     "focus": false
+    }
+   ]
+  }
+ ]
+}

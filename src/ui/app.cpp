@@ -1199,7 +1199,7 @@ namespace ui
 			if (w::combo("##language", languages, _presentation.language))
 				touch();
 			label_row("PROP_LAYOUT");
-			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR"), TR("LAYOUT_SPIRAL"), TR("LAYOUT_TREE") };
+			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR"), TR("LAYOUT_SPIRAL"), TR("LAYOUT_TREE"), TR("LAYOUT_NESTED") };
 			int layout = (int)_presentation.layout;
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##layout", &layout, layouts, IM_ARRAYSIZE(layouts)))

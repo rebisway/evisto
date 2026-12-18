@@ -1021,6 +1021,7 @@ PROP_AFTER=Ensuite
 PROP_AFTER_TIP=Ouvre cette présentation après la dernière étape ; « autre.evo#3 » à sa diapo 3
 PROP_BEFORE=Avant
 PROP_BEFORE_TIP=Ouvre cette présentation en reculant avant la première diapo, à sa dernière diapo
+LAYOUT_NESTED=Imbriquée
 LAYOUT_SPIRAL=Spirale
 LAYOUT_TREE=Arbre
 PROP_TREE_ACROSS=Pousser vers la droite

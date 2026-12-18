@@ -1021,6 +1021,7 @@ PROP_AFTER=Danach
 PROP_AFTER_TIP=Öffnet diese Präsentation nach dem letzten Schritt; „andere.evo#3“ bei ihrer Folie 3
 PROP_BEFORE=Davor
 PROP_BEFORE_TIP=Öffnet diese Präsentation, wenn man vor die erste Folie zurückgeht, bei ihrer letzten Folie
+LAYOUT_NESTED=Verschachtelt
 LAYOUT_SPIRAL=Spirale
 LAYOUT_TREE=Baum
 PROP_TREE_ACROSS=Nach rechts wachsen

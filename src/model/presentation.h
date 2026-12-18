@@ -17,8 +17,8 @@ namespace model
 {
 	// Where the slides go: on a wheel around the title, along an S path, on a line, on a grid, where the author puts them, or
 	// in stars (each centre slide has the slides that follow it around it)
-	enum class LayoutKind { Wheel, Snake, Line, Grid, Free, Star, Spiral, Tree };
-	static constexpr int layout_kinds = 8;
+	enum class LayoutKind { Wheel, Snake, Line, Grid, Free, Star, Spiral, Tree, Nested };
+	static constexpr int layout_kinds = 9;
 	// What is drawn under the widgets of a slide; with None only the widgets are seen
 	enum class SlideShape { Disc, Square, None };
 	// How the background image covers the screen: stretched, filled (cropped, proportions kept), tiled, or centred at

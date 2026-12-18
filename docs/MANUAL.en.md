@@ -38,6 +38,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `survey` | a form built with the mouse, without Python |
 | `project` | a kick-off meeting: a Gantt chart, a kanban board, a clock, risks that appear one by one and a countdown |
 | `network` | the star layout: four centres, each with its slides around it, and links across them |
+| `nested` | the nested layout: ideas inside ideas, a zoom into each one |
 | `planets` | the spiral layout, with slides of different sizes and one lying on its side |
 | `orchestra` | the tree layout |
 | `shapes` | shapes, connectors, freehand drawing, SVG and DXF |
@@ -237,6 +238,8 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 
 **Tree.** The first slide is at the top, and the **Level** of each other slide says where it hangs: a slide of level 1 goes under the first one, a slide of level 2 under the last slide of level 1 before it, and so on, like the headings of an outline. Tick **Grow to the right** in the properties of the presentation to lay the tree on its side.
 
+**Nested.** The same outline as the tree, but each slide sits inside the one it hangs from: the slides of level 1 go round in the lower part of the first slide, the slides under one of them go round inside it, and so on. Going from one step to the next zooms into the slide, then back out. Keep the top of a slide free for its own title: the slides inside it take the rest. The `nested` example shows it.
+
 ![The planets on a spiral, the orchestra as a tree](images/spiral-tree.png)
 
 **Links of your own.** Besides the line that follows the layout, you can join any two slides: a cause and its effect, two ideas that answer each other, a return to the beginning. Right-click a slide, choose **Link to another slide**, then click the other one. The line runs behind the slides it meets on its way.
@@ -251,7 +254,7 @@ Click a link to change its curve, its colour, its width, its style and its heads
 |---|---|
 | **Title** | appears in the middle of the wheel and in the title bar |
 | **Language of the texts** | used by the spelling and grammar checkers |
-| **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, stars, a spiral or a tree |
+| **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, stars, a spiral, a tree or nested slides |
 | **Shape of the slides** | discs, squares, or none: the widgets then lie like papers on a table |
 | **Colours, outline, numbers** | the look of the slides |
 | **Link between the slides** | the line that joins them in order; yours are in the properties of each slide |

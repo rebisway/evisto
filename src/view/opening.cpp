@@ -37,6 +37,7 @@ namespace view
 		case model::LayoutKind::Star: return Opening::Spin;
 		case model::LayoutKind::Spiral: return Opening::Spin;
 		case model::LayoutKind::Tree: return Opening::Appear;
+		case model::LayoutKind::Nested: return Opening::ZoomOut;
 		}
 		return Opening::None;
 	}
