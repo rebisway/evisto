@@ -24,7 +24,7 @@ The arrow keys take you from one idea to the next. Step back at any moment, and 
 
 ## Create
 
-- **Write directly on the slide**, in Markdown, with lists, tables, images that text flows around, and spelling and grammar checked as you type.
+- **Write directly on the slide**, in Markdown, with lists, tables, images that text flows around, and spelling checked as you type (grammar too, in the grammar edition).
 - **Draw**: ready-made shapes, freehand strokes, connectors that follow your boxes, shapes to combine, SVG and DXF drawings to import.
 - **Turn figures into a chart**: drop a CSV file on a slide, paste cells from a spreadsheet or type them, pick one of the suggested tables or charts, choose the axes, units and titles.
 - **Show** code in colour, images in perspective, videos and sounds.
@@ -148,7 +148,7 @@ To work on one of these libraries and on Evisto at the same time, place it in a 
 
 **Python 3.12 or later** powers the script widgets and the full grammar checker. Evisto loads it on demand, and the build copies the `grammar-engine` package beside the executable.
 
-One script makes a release for Windows: the Release build of the solution, the installer ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) and a portable zip, in `dist/`, with the version of `src/common/version.h` (`-SkipBuild` keeps the current build):
+One script makes a release for Windows: the Release build of the solution, the installer ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) and a portable zip, in `dist/`, with the version of `src/common/version.h` (`-SkipBuild` keeps the current build; `-Grammar` makes the edition with the grammar engine, about 64 MB more):
 
 ```
 powershell -ExecutionPolicy Bypass -File tools\release.ps1

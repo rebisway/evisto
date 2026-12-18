@@ -1,7 +1,8 @@
 ; Inno Setup script of Evisto. Build: iscc installer\evisto.iss  (writes dist\Evisto-<version>-setup.exe)
 ; The folder bin\Release must hold a Release build of the Visual Studio solution. tools\release.ps1 builds it and passes
 ; /DAppVersion=<version of src\common\version.h>; the value below is used when iscc is run by hand. /DRuntimeDir=<folder of the
-; Visual C++ runtime> adds its DLLs, which a new Windows does not have.
+; Visual C++ runtime> adds its DLLs, which a new Windows does not have. /DWithGrammar adds the grammar engine (64 MB): without it, the
+; default edition checks the spelling only.
 
 #define AppName "Evisto"
 #ifndef AppVersion
@@ -23,7 +24,11 @@ UsePreviousGroup=no
 UninstallDisplayIcon={app}\evisto.exe
 LicenseFile=..\LICENSE
 OutputDir=..\dist
+#ifdef WithGrammar
+OutputBaseFilename=Evisto-{#AppVersion}-grammar-setup
+#else
 OutputBaseFilename=Evisto-{#AppVersion}-setup
+#endif
 Compression=lzma2/ultra
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -50,6 +55,10 @@ Type: files; Name: "{app}\icons\rondo*"
 Type: files; Name: "{app}\samples\welcome\assets\rondo.png"
 Type: files; Name: "{autodesktop}\Rondo.lnk"
 Type: filesandordirs; Name: "{autoprograms}\Rondo"
+#ifndef WithGrammar
+; the grammar engine of an edition that had it
+Type: filesandordirs; Name: "{app}\grammar-engine"
+#endif
 
 [Files]
 Source: "..\bin\Release\evisto.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -65,7 +74,9 @@ Source: "..\bin\Release\lang\*"; DestDir: "{app}\lang"; Flags: ignoreversion rec
 Source: "..\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\templates\*"; DestDir: "{app}\templates"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\objects\*"; DestDir: "{app}\objects"; Flags: ignoreversion recursesubdirs createallsubdirs
+#ifdef WithGrammar
 Source: "..\bin\Release\grammar-engine\*"; DestDir: "{app}\grammar-engine"; Excludes: "__pycache__"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

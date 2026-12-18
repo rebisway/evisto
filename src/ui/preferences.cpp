@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "analysis/pygrammar.h"
 #include "ui/preferences.h"
 #include "ui/fields.h"
 #include "common/association.h"
@@ -324,13 +325,16 @@ namespace ui
 				changed |= ImGui::Checkbox("##presenter", &prefs.presenter_screen);
 				label_row("PREF_SPELL_CHECK");
 				changed |= ImGui::Checkbox("##spell", &prefs.spell_check);
-				label_row("PREF_GRAMMAR_CHECK");
-				changed |= ImGui::Checkbox("##grammar", &prefs.grammar_check);
-				label_row("PREF_GRAMMAR_IGNORED");
-				ImGui::BeginDisabled(prefs.grammar_ignored.empty());
-				if (ImGui::Button(TR("BTN_RESTORE_RULES")))
-					prefs.grammar_ignored.clear(), changed = true;
-				ImGui::EndDisabled();
+				if (pygrammar::installed())					// the edition with the grammar engine
+				{
+					label_row("PREF_GRAMMAR_CHECK");
+					changed |= ImGui::Checkbox("##grammar", &prefs.grammar_check);
+					label_row("PREF_GRAMMAR_IGNORED");
+					ImGui::BeginDisabled(prefs.grammar_ignored.empty());
+					if (ImGui::Button(TR("BTN_RESTORE_RULES")))
+						prefs.grammar_ignored.clear(), changed = true;
+					ImGui::EndDisabled();
+				}
 				if (association::available())
 				{
 					// read when the window opens: another program may have changed it

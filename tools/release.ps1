@@ -1,7 +1,8 @@
 # Release of Evisto for Windows: Release build of the Visual Studio solution, installer (Inno Setup) and portable zip.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\release.ps1 [-SkipBuild]
-# Output: dist\Evisto-<version>-setup.exe and dist\Evisto-<version>-win64.zip; the version is read from src\common\version.h.
-param([switch]$SkipBuild)
+# Usage: powershell -ExecutionPolicy Bypass -File tools\release.ps1 [-SkipBuild] [-Grammar]
+#   -Grammar   the edition with the grammar engine (64 MB more); the default edition checks the spelling only
+# Output: dist\Evisto-<version>[-grammar]-setup.exe and dist\Evisto-<version>[-grammar]-win64.zip; the version is read from src\common\version.h.
+param([switch]$SkipBuild, [switch]$Grammar)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -13,7 +14,10 @@ $version = $match.Matches[0].Groups[1].Value
 Write-Host "== Evisto $version"
 
 # the libraries: submodules in third\, else the sibling folders
-foreach ($lib in 'imgui-app', 'imgui-widgets', 'grammar-engine') {
+$libs = @('imgui-app', 'imgui-widgets') + $(if ($Grammar) { 'grammar-engine' } else { @() })
+$dirs = @('dict', 'fonts', 'icons', 'lang') + $(if ($Grammar) { 'grammar-engine' } else { @() })
+$edition = if ($Grammar) { '-grammar' } else { '' }
+foreach ($lib in $libs) {
 	if (-not (Test-Path "third\$lib\README.md") -and -not (Test-Path "..\$lib\README.md")) {
 		throw "$lib is missing: run git submodule update --init"
 	}
@@ -38,7 +42,7 @@ if (-not $SkipBuild) {
 }
 
 $bin = 'bin\Release'
-foreach ($item in 'evisto.exe', 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
+foreach ($item in @('evisto.exe') + $dirs) {
 	if (-not (Test-Path "$bin\$item")) { throw "$bin\$item is missing" }
 }
 New-Item -ItemType Directory -Force dist | Out-Null
@@ -48,18 +52,19 @@ $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\I
 	Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 not found (ISCC.exe)' }
 Write-Host '== Installer'
-& $iscc /Q "/DAppVersion=$version" "/DRuntimeDir=$runtime" installer\evisto.iss
+$options = @('/Q', "/DAppVersion=$version", "/DRuntimeDir=$runtime") + $(if ($Grammar) { '/DWithGrammar' } else { @() })
+& $iscc @options installer\evisto.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
 
 # Portable zip: the files of the installer, in a folder Evisto-<version>; the data folder (preferences, log) is created at run time
 Write-Host '== Zip'
-$name = "Evisto-$version"
+$name = "Evisto-$version$edition"
 $stage = Join-Path $env:TEMP "evisto-release\$name"
 if (Test-Path (Split-Path $stage)) { Remove-Item -Recurse -Force (Split-Path $stage) }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$bin\evisto.exe", 'LICENSE' $stage
 $runtimeFiles | ForEach-Object { Copy-Item "$runtime\$_" $stage }
-foreach ($dir in 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
+foreach ($dir in $dirs) {
 	Copy-Item -Recurse "$bin\$dir" "$stage\$dir"
 }
 Copy-Item -Recurse 'samples' "$stage\samples"						# from the sources: a build folder may hold edited copies

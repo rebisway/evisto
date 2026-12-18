@@ -50,7 +50,7 @@ namespace analysis
 		if (spelling != _spelling || grammar != _grammar)
 			_version++;
 		_spelling = spelling;
-		_grammar = grammar;
+		_grammar = grammar && pygrammar::installed();		// the default edition checks the spelling only
 		if (language != _language || ignored != _ignored || ui != _ui)
 		{
 			if (language.substr(0, 2) != _language.substr(0, 2))

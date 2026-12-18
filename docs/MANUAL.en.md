@@ -711,6 +711,8 @@ To open a presentation at a given slide from a shortcut or a command line, add i
 
 Spelling mistakes are underlined in red and grammar issues in blue as you type. Right-click to see the suggestions or to ignore a rule. Choose the language of your texts in the presentation properties, and turn either checker on or off in the preferences.
 
+Evisto comes in two editions. The usual one checks the spelling. The **grammar** edition (`Evisto-<version>-grammar-setup.exe`) adds the grammar checker, for a larger download.
+
 ## 11. History and versions
 
 **Ctrl+Z** undoes and **Ctrl+Y** redoes. To go further back, **Ctrl+H** opens the history:

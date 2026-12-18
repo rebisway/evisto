@@ -40,6 +40,11 @@ namespace pygrammar
 	}
 
 #ifndef EVISTO_PYTHON
+	bool installed()
+	{
+		return false;
+	}
+
 	bool available(const std::function<bool(const std::string&)>&)
 	{
 		g_error = "Built without Python";
@@ -79,6 +84,12 @@ namespace pygrammar
 				}
 			}
 		return "";
+	}
+
+	bool installed()
+	{
+		static const bool found = [] { bool flat = false; return !engine_folder(flat).empty(); }();
+		return found;
 	}
 
 	static bool initialize()

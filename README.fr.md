@@ -24,7 +24,7 @@ Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment
 
 ## Créer
 
-- **Écrivez directement sur la diapo**, en Markdown, avec des listes, des tableaux, des images que le texte contourne, et une correction de l'orthographe et de la grammaire pendant la frappe.
+- **Écrivez directement sur la diapo**, en Markdown, avec des listes, des tableaux, des images que le texte contourne, et une correction de l'orthographe pendant la frappe (et de la grammaire, dans l'édition grammaire).
 - **Dessinez** : formes prêtes à l'emploi, tracés à main levée, connecteurs qui suivent vos cadres, formes à combiner, dessins SVG et DXF à importer.
 - **Transformez des chiffres en graphique** : déposez un fichier CSV sur une diapo, collez des cellules d'un tableur ou saisissez-les, choisissez un des tableaux ou graphiques proposés, puis les axes, les unités et les titres.
 - **Montrez** du code en couleurs, des images en perspective, des vidéos et des sons.
@@ -148,7 +148,7 @@ Pour travailler en même temps sur l'une de ces bibliothèques et sur Evisto, pl
 
 **Python 3.12 ou plus récent** anime les widgets script et le correcteur grammatical complet. Evisto le charge à la demande, et la compilation copie le paquet `grammar-engine` à côté de l'exécutable.
 
-Un script prépare une version pour Windows : compilation Release de la solution, installateur ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) et zip portable, dans `dist/`, avec la version de `src/common/version.h` (`-SkipBuild` garde la compilation existante) :
+Un script prépare une version pour Windows : compilation Release de la solution, installateur ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) et zip portable, dans `dist/`, avec la version de `src/common/version.h` (`-SkipBuild` garde la compilation existante ; `-Grammar` fait l'édition avec le moteur de grammaire, environ 64 Mo de plus) :
 
 ```
 powershell -ExecutionPolicy Bypass -File tools\release.ps1

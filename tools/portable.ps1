@@ -1,15 +1,17 @@
 # Portable Evisto for a USB key: a folder, and a zip of it, that run from anywhere without installing anything.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\portable.ps1 [-SkipBuild] [-PythonZip FILE] [-NoPython]
+# Usage: powershell -ExecutionPolicy Bypass -File tools\portable.ps1 [-SkipBuild] [-PythonZip FILE] [-NoPython] [-Grammar]
+#   -Grammar     the edition with the grammar engine (64 MB more); the default edition checks the spelling only
 #   -SkipBuild   use the Release build already in bin\Release
 #   -PythonZip   the "embeddable package" of Python 3.12 or later (python-3.x.y-embed-amd64.zip from python.org); when it is not
 #                given, the one of the Python installed on this computer (else 3.12.7) is downloaded
 #   -NoPython    without Python: the scripts then need one installed on the computer that runs it
-# Output: dist\Evisto-<version>-portable\ and dist\Evisto-<version>-portable-win64.zip; the version is read from src\common\version.h.
+# Output: dist\Evisto-<version>[-grammar]-portable\ and dist\Evisto-<version>[-grammar]-portable-win64.zip; the version is read from src\common\version.h.
 #
 # The `portable` file beside evisto.exe is what makes it portable: the preferences, the history, the libraries of the user and the
 # temporary files are kept in the `data` folder beside it, and nothing is written in the profile of the user, in the temporary
 # folder of the system or in the registry. The `python` folder beside evisto.exe is the Python the scripts use.
-param([switch]$SkipBuild, [string]$PythonZip = '', [switch]$NoPython)
+param([switch]$SkipBuild, [string]$PythonZip = '', [switch]$NoPython, [switch]$Grammar)
+$dirs = @('dict', 'fonts', 'icons', 'lang') + $(if ($Grammar) { 'grammar-engine' } else { @() })
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -37,19 +39,19 @@ if (-not $SkipBuild) {
 }
 
 $bin = 'bin\Release'
-foreach ($item in 'evisto.exe', 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') {
+foreach ($item in @('evisto.exe') + $dirs) {
 	if (-not (Test-Path "$bin\$item")) { throw "$bin\$item is missing" }
 }
 
 # the folder
 New-Item -ItemType Directory -Force dist | Out-Null
-$name = "Evisto-$version-portable"
+$name = "Evisto-$version$(if ($Grammar) { '-grammar' })-portable"
 $stage = "dist\$name"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$bin\evisto.exe", 'LICENSE' $stage
 foreach ($file in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$runtime\$file" $stage }
-foreach ($dir in 'dict', 'fonts', 'icons', 'lang', 'grammar-engine') { Copy-Item -Recurse "$bin\$dir" "$stage\$dir" }
+foreach ($dir in $dirs) { Copy-Item -Recurse "$bin\$dir" "$stage\$dir" }
 foreach ($dir in 'samples', 'templates', 'objects') { Copy-Item -Recurse $dir "$stage\$dir" }	# from the sources: a build folder may hold edited copies
 Get-ChildItem -Recurse -Directory -Filter '__pycache__' $stage | Remove-Item -Recurse -Force
 

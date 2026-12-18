@@ -711,6 +711,8 @@ Pour ouvrir une présentation à une diapo donnée depuis un raccourci ou une li
 
 Pendant la frappe, les fautes d'orthographe sont soulignées en rouge et les erreurs de grammaire en bleu. Un clic droit donne les suggestions ou permet d'ignorer une règle. Choisissez la langue de vos textes dans les propriétés de la présentation ; chaque correcteur s'active ou se désactive dans les préférences.
 
+Evisto existe en deux éditions. L'édition habituelle corrige l'orthographe. L'édition **grammaire** (`Evisto-<version>-grammar-setup.exe`) ajoute le correcteur grammatical, pour un téléchargement plus lourd.
+
 ## 11. Historique et versions
 
 **Ctrl+Z** annule et **Ctrl+Y** rétablit. Pour remonter plus loin, **Ctrl+H** ouvre l'historique :
