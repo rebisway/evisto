@@ -53,7 +53,7 @@ namespace ui
 		const ImGuiID id = window->GetID("##zoom");
 		bool hovered = false, held = false;
 		ImGui::PushClipRect(bar.Min, bar.Max, false);
-		const bool pressed = ImGui::ButtonBehavior(box, id, &hovered, &held);
+		const bool pressed = ImGui::ButtonBehavior(box, id, &hovered, &held, ImGuiButtonFlags_PressedOnClick);	// on the press: a release that lands elsewhere cannot lose it
 		if (hovered)
 			window->DrawList->AddCircleFilled(box.GetCenter(), size * 0.5f + 1.0f, ImGui::GetColorU32(held ? ImGuiCol_ButtonActive : ImGuiCol_ButtonHovered), 12);
 		const ImU32 color = ImGui::GetColorU32(ImGuiCol_Text);
