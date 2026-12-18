@@ -429,7 +429,9 @@ namespace model
 		// Joystick: a stick dragged over a square, its across position in `channel` and its upward one in `channel_y`, both
 		// between min and max; let go, it springs back to the middle
 		// Keypad: figures typed on its keys, written when OK is pressed (C clears them)
-		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever, Joystick, Keypad };
+		// Piano: the keys of the notes min to max (MIDI numbers, 60 = middle C); the note held is written, 0 when none
+		// Mixer: a fader per channel named in `options`, then a master fader writing `channel`, all between min and max
+		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever, Joystick, Keypad, Piano, Mixer };
 		WidgetType type() const override { return WidgetType::Control; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ControlWidget>(*this); }
 
@@ -442,7 +444,7 @@ namespace model
 		bool latch = false;							// Button: stays pressed until the next click
 		std::string label, unit;
 		int decimals = 0;
-		std::vector<std::string> options;			// Selector: the names of the positions
+		std::vector<std::string> options;			// Selector: the names of the positions; Mixer: the channels of its strips
 		uint32_t color = 0xEBEBF0FFu;				// texts, marks
 		uint32_t accent = 0x5AA0FFFFu;				// on, grip, pointer
 		uint32_t background = 0x1C2230FFu;			// alpha 0 = none

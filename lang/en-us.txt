@@ -1546,6 +1546,16 @@ CONNECTION_MODBUS_SEND=Send: the channel is written to the point
 CONNECTION_HTTP_SEND=Send: the channel asks for a page
 CONNECTION_MODBUS_BAD_POINT=Not a point: hr100, ir5, co3, di2
 CONNECTION_MODBUS_NOT_WRITABLE=Only a holding register (hr) or a coil (co) can be written
+CONTROL_PIANO=Piano keyboard
+CONTROL_PIANO_TIP=Keys to play with the mouse: the note held goes into the channel (60 = middle C), 0 once released. A MIDI row with the topic keys plays it on a synthesizer
+CONTROL_MIXER=Mixing desk
+CONTROL_MIXER_TIP=A fader per channel and a master: each strip writes its own channel, to drive lights, sounds or MIDI controllers
+PROP_MIXER_STRIPS=Strips
+PROP_MIXER_STRIPS_TIP=One channel per line, a fader each; the master writes the channel above
+PROP_PIANO_NONE=At rest: 0, no note
+PROP_PIANO_LOW=Lowest note
+PROP_PIANO_HIGH=Highest note
+PROP_PIANO_RANGE_TIP=MIDI numbers: 48 = C3, 60 = middle C, 72 = C5
 DLG_WIDGETS=Widgets
 WDG_FIND=Search...
 WDG_ALL=All

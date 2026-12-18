@@ -1,0 +1,389 @@
+{
+ "format": 1,
+ "language": "en_US",
+ "layout": "line",
+ "columns": 0,
+ "spacing": 1.15,
+ "slide_shape": "square",
+ "slide_diameter": 1200,
+ "wheel_radius": 0,
+ "slide_color": "#23262EFF",
+ "title_color": "#EBEBF0FF",
+ "slide_border": 6,
+ "slide_border_color": "#3A4050FF",
+ "ring": 40,
+ "ring_color": "#5AA0FF60",
+ "slide_numbers": true,
+ "talk_wires": true,
+ "transition": "fly",
+ "transition_duration": 0.7,
+ "opening": "auto",
+ "opening_duration": 3,
+ "title": "Studio",
+ "slides": [
+  {
+   "title": "Studio",
+   "notes": "Play the keys with the mouse: the MIDI card sends the notes to the synthesizer of the computer. Each fader sends its volume as controller 7 on its own MIDI channel.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "A studio on a slide",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 170,
+      "w": 620,
+      "h": 470
+     },
+     "focus": false,
+     "kind": "mixer",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "master",
+     "options": [
+      "drums",
+      "bass",
+      "keys",
+      "voice"
+     ],
+     "min": 0,
+     "max": 127,
+     "value": 100,
+     "label": "Mixing desk"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 720,
+      "y": 180,
+      "w": 80,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "vu",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "drums",
+     "min": 0,
+     "max": 127,
+     "label": "drums",
+     "warn": 100,
+     "alarm": 118,
+     "use_warn": true,
+     "use_alarm": true
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 815,
+      "y": 180,
+      "w": 80,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "vu",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "bass",
+     "min": 0,
+     "max": 127,
+     "label": "bass",
+     "warn": 100,
+     "alarm": 118,
+     "use_warn": true,
+     "use_alarm": true
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 910,
+      "y": 180,
+      "w": 80,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "vu",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "keys",
+     "min": 0,
+     "max": 127,
+     "label": "keys",
+     "warn": 100,
+     "alarm": 118,
+     "use_warn": true,
+     "use_alarm": true
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 1005,
+      "y": 180,
+      "w": 80,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "vu",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "voice",
+     "min": 0,
+     "max": 127,
+     "label": "voice",
+     "warn": 100,
+     "alarm": 118,
+     "use_warn": true,
+     "use_alarm": true
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 720,
+      "y": 510,
+      "w": 380,
+      "h": 130
+     },
+     "focus": false,
+     "kind": "segments",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "note",
+     "min": 0,
+     "max": 127,
+     "decimals": 0,
+     "label": "Note"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 680,
+      "w": 1080,
+      "h": 240
+     },
+     "focus": false,
+     "kind": "piano",
+     "accent": "#FFC84AFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "note",
+     "min": 48,
+     "max": 84,
+     "value": 0,
+     "label": "Piano"
+    },
+    {
+     "type": "connection",
+     "frame": {
+      "x": 900,
+      "y": 960,
+      "w": 240,
+      "h": 60
+     },
+     "focus": false,
+     "protocol": "midi",
+     "shown": false,
+     "rows": [
+      {
+       "topic": "keys",
+       "channel": "note",
+       "direction": "send"
+      },
+      {
+       "topic": "cc7/1",
+       "channel": "drums",
+       "direction": "send"
+      },
+      {
+       "topic": "cc7/2",
+       "channel": "bass",
+       "direction": "send"
+      },
+      {
+       "topic": "cc7/3",
+       "channel": "keys",
+       "direction": "send"
+      },
+      {
+       "topic": "cc7/4",
+       "channel": "voice",
+       "direction": "send"
+      },
+      {
+       "topic": "cc7/16",
+       "channel": "master",
+       "direction": "send"
+      }
+     ],
+     "midi_out": "Microsoft GS Wavetable Synth",
+     "label": "Synth"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 950,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "Click and slide on the keys. The faders set the volume of four MIDI channels.",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "MIDI in",
+   "notes": "A real MIDI keyboard lights the keys on the slide: the row keys writes the note held, cc1 the modulation wheel, bend the pitch wheel.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "Your keyboard, on screen",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "connection",
+     "frame": {
+      "x": 60,
+      "y": 170,
+      "w": 520,
+      "h": 220
+     },
+     "focus": false,
+     "protocol": "midi",
+     "shown": true,
+     "rows": [
+      {
+       "topic": "keys",
+       "channel": "played",
+       "direction": "receive"
+      },
+      {
+       "topic": "cc1",
+       "channel": "mod",
+       "direction": "receive"
+      },
+      {
+       "topic": "bend",
+       "channel": "pitch",
+       "direction": "receive"
+      }
+     ],
+     "midi_in": "",
+     "label": "MIDI keyboard"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 180,
+      "w": 520,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "bar",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "mod",
+     "min": 0,
+     "max": 127,
+     "label": "Modulation"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 300,
+      "w": 260,
+      "h": 260
+     },
+     "focus": false,
+     "kind": "dial",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "pitch",
+     "min": -1,
+     "max": 1,
+     "decimals": 2,
+     "label": "Pitch bend"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 900,
+      "y": 300,
+      "w": 240,
+      "h": 260
+     },
+     "focus": false,
+     "kind": "trend",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "played",
+     "min": 36,
+     "max": 96,
+     "label": "Melody"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 620,
+      "w": 1080,
+      "h": 260
+     },
+     "focus": false,
+     "kind": "piano",
+     "accent": "#4CC38AFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "played",
+     "min": 36,
+     "max": 96,
+     "value": 0,
+     "label": "Played"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 950,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "Pick the input of your keyboard in the properties of the card, then play.",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  }
+ ]
+}

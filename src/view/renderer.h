@@ -83,6 +83,11 @@ namespace view
 		static void joystick_square(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2& centre, float& half);
 		// Keypad: the key under the mouse, 0 to 9 for the figures, 10 for C, 11 for OK; -1 for none
 		static int keypad_key(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse);
+		// Piano: the note under the mouse, -1 for none
+		static int piano_key(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse);
+		// Mixer: the strip under the mouse (its options, then the master), and the value at the height of the mouse
+		static int mixer_strip(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse);
+		static double mixer_value_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse);
 		// Keypad: the figures being typed, empty when none
 		std::function<std::string(const model::ControlWidget&)> control_entry;
 		// The value a control shows: the one of its channel, else its own

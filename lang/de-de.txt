@@ -1546,6 +1546,16 @@ CONNECTION_MODBUS_SEND=Senden: der Kanal wird in den Punkt geschrieben
 CONNECTION_HTTP_SEND=Senden: der Kanal ruft eine Seite ab
 CONNECTION_MODBUS_BAD_POINT=Kein Punkt: hr100, ir5, co3, di2
 CONNECTION_MODBUS_NOT_WRITABLE=Nur ein Halteregister (hr) oder eine Spule (co) kann geschrieben werden
+CONTROL_PIANO=Klaviatur
+CONTROL_PIANO_TIP=Tasten zum Spielen mit der Maus: die gehaltene Note geht in den Kanal (60 = mittleres C), 0 nach dem Loslassen. Eine MIDI-Zeile mit dem Thema keys spielt sie auf einem Synthesizer
+CONTROL_MIXER=Mischpult
+CONTROL_MIXER_TIP=Ein Fader pro Kanal und ein Summenregler: jeder Zug schreibt seinen eigenen Kanal, für Licht, Klang oder MIDI-Controller
+PROP_MIXER_STRIPS=Züge
+PROP_MIXER_STRIPS_TIP=Ein Kanal pro Zeile, je ein Fader; der Summenregler schreibt den Kanal darüber
+PROP_PIANO_NONE=In Ruhe: 0, keine Note
+PROP_PIANO_LOW=Tiefste Note
+PROP_PIANO_HIGH=Höchste Note
+PROP_PIANO_RANGE_TIP=MIDI-Nummern: 48 = C3, 60 = mittleres C, 72 = C5
 DLG_WIDGETS=Widgets
 WDG_FIND=Suchen...
 WDG_ALL=Alle

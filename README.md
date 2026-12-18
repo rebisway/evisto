@@ -2,90 +2,108 @@
 
 *Version française : [README.fr.md](README.fr.md).*
 
-**Your whole talk in a single picture.** Evisto arranges your slides on a wheel, a line, a grid or wherever you like, and the camera flies from the big picture down to a single sentence.
+**Show how things work, live.** Evisto is a visualization tool for explaining and demonstrating: instruments that move, simulations that run, real devices that answer, all on slides that the camera flies through. Teachers, engineers, makers and trainers show a system working instead of describing it.
+
+![A pumping station, a studio, mechanics, connected devices, curves and alarms](docs/images/showcase.png)
+
+## Make it move
+
+Put **instruments** on a slide (dials, seven segments, tanks, recorders, traffic lights, pumps, valves, pipes, alarm logs, an XY oscilloscope, a function plot) and **controls** the audience can touch (switches, sliders, knobs, a joystick, a keypad, a piano keyboard, a mixing desk). Drag a wire from one to the other: the dial follows the slider. No code.
+
+| A studio: piano, mixing desk and VU meters | A pumping station and its alarms |
+| --- | --- |
+| ![Studio](docs/images/studio.png) | ![Plant](docs/images/plant.png) |
+
+## Simulate without code
+
+**Blocks** compute at every frame: generators, thresholds, logic gates, timers, smoothing, integrators, counters, a PID regulator, a stopwatch, any formula, and two physical systems solved live, a pendulum and a mass on a spring. Wire them together and a process runs on the slide, ready for "what if?".
+
+| Mechanics: pendulum and spring | Curves and Lissajous figures |
+| --- | --- |
+| ![Mechanics](docs/images/lab.png) | ![Functions](docs/images/functions.png) |
+
+## Connect the real world
+
+The same wires carry values from real devices, and back to them:
+
+| Link | For |
+| --- | --- |
+| **MQTT** | Zigbee sensors through Zigbee2MQTT, Home Assistant, ESPHome, any broker |
+| **HTTP** | Shelly and Tasmota plugs, REST APIs answering in JSON |
+| **Modbus TCP** | PLCs, energy meters, inverters |
+| **Serial port** | Arduino, ESP32 and other boards printing their values |
+| **MIDI** | keyboards, controllers, synthesizers, in and out |
+| **Gamepad** | joysticks and game controllers over USB or Bluetooth |
+
+A presentation only reaches the network once you allow it.
+
+![A Zigbee sensor, a Shelly plug and an Arduino board](docs/images/tutorial-4.png)
+
+## Tell the story
+
+Your slides sit on a wheel, a line, a grid, a spiral, a tree or scattered on a table, and the camera flies from the whole talk down to one detail. The audience always sees where they are.
 
 ![From the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
 
-The arrow keys take you from one idea to the next. Step back at any moment, and your audience sees where they are in the story.
+- **Present** with a presenter screen, timed rehearsals, drawing on the slides, a talk that plays by itself with your voice.
+- **Create** with Markdown on the slide, shapes and connectors, SVG and DXF drawings, charts from CSV files or a spreadsheet, code in colour, images, videos and sounds.
+- **Start fast**: **File > New presentation** shows each model, layout, slide shape and colour theme in pictures.
 
-## Present
-
-- **Choose the shape of your talk**: a wheel, a timeline, a winding path, a grid, stars joined like a network, a spiral, a tree, or papers scattered on a table.
-- **Move with ease**: smooth flights, cross-fades or sliding pages, and text that stays sharp however far you zoom.
-- **Keep your notes to yourself**: the presenter screen shows the time, the next step and your notes.
-- **Draw on the slides** while you talk: pen, highlighter and eraser.
-- **Make an entrance**: the wheel spins and slows down, the timeline glides in, the papers are dealt on the table.
-- **Let it run by itself**: record your talk once, with your voice, and Evisto gives it again, in a loop if you like.
-- **Switch to a live demo**: Alt+click opens a web page or a file, or runs a command.
-
-| Timeline, roadmap, cheat sheet, free layout | Presenter screen |
+| Layouts | Presenter screen |
 | --- | --- |
 | ![Layouts](docs/images/layouts.png) | ![Presenter screen](docs/images/presenter.png) |
 
-## Create
+## Go further with Python and AI
 
-- **Write directly on the slide**, in Markdown, with lists, tables, images that text flows around, and spelling checked as you type (grammar too, in the grammar edition).
-- **Draw**: ready-made shapes, freehand strokes, connectors that follow your boxes, shapes to combine, SVG and DXF drawings to import.
-- **Turn figures into a chart**: drop a CSV file on a slide, paste cells from a spreadsheet or type them, pick one of the suggested tables or charts, choose the axes, units and titles.
-- **Show** code in colour, images in perspective, videos and sounds.
-- **Arrange** everything with guides, groups and alignment. Hide a slide for later, or lock a finished one.
-- **Go back** whenever you like: every change has a name, and earlier versions are kept for you.
-
-![Moving a shape on a slide, with the alignment guides](docs/images/editing.gif)
-
-![A CSV file turned into a chart](docs/images/data-import.gif)
-
-| Creation mode | Shapes and connectors |
-| --- | --- |
-| ![Creation mode](docs/images/editor-medium.png) | ![Shapes](docs/images/shapes.png) |
-
-| Markdown | Code |
-| --- | --- |
-| ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
-
-Twelve templates give you a head start: pitch, project, report, meeting, lesson, quiz, mind map and more. Add slides from a library of models, and save your own.
-
-![Pitch, project, report, meeting, lesson and mind map](docs/images/templates.png)
-
-## Interact
-
-Put a few lines of **Python** in a slide and it comes to life: the audience moves a slider, answers a quiz, drags a triangle or plays a game.
+A few lines of **Python** in a slide make anything else: a geometry figure to drag, a physics experiment, a quiz whose results fill another slide, a game. Scripts read and write the same channels as the instruments.
 
 | Drag the corners | Watch physics at work |
 | --- | --- |
 | ![A triangle and its remarkable lines](docs/images/canvas.gif) | ![A double pendulum and an orbit](docs/images/physics.gif) |
 
-| Answer a quiz, see the result on another slide | Play with the keyboard, and with sound |
-| --- | --- |
-| ![Quiz and summary](docs/images/quiz.gif) | ![Falling blocks and brick breaker](docs/images/games.gif) |
-
-| Forms: quote, quiz, survey | Charts that follow your data |
-| --- | --- |
-| ![Forms](docs/images/forms.png) | ![Charts](docs/images/charts.gif) |
-
-Answers are saved with the presentation, and results can fill in the texts of other slides. Evisto shows you the scripts you receive and runs them once you agree.
-
-## Work with an assistant
-
-Ask your AI assistant for slides and watch them appear: Evisto speaks **MCP**, the Model Context Protocol. The assistant creates, corrects and shows your slides, and keeps a dashboard up to date while you present it. You allow it in the preferences, and you can undo everything it does. Your own programs can do the same, without any AI: [see how](docs/MCP.en.md).
+Your AI assistant can build and update slides through **MCP**, the Model Context Protocol, for example a dashboard kept live while you present it: [see how](docs/MCP.en.md).
 
 ![A dashboard turns red, then goes back to normal](docs/images/dashboard.gif)
 
 ## Share
 
-Send a single `.evo` file with everything inside, or export a PDF with searchable text, PNG images, or a video of your recorded talk with your voice. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
+A single `.evo` file holds everything; PDF, PNG and video exports are a click away. Three themes, seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
 
 ## Quick start
 
 1. Install Evisto with `Evisto-<version>-setup.exe`, or unzip the portable version and run `evisto.exe`.
-2. Open **Help > Examples > welcome** for a guided tour.
-3. Press the **arrow keys** to move along the talk, **Home** to see it all, and turn the **mouse wheel** to zoom.
-4. Press **F5** to present full screen, **Escape** to come back.
-5. Choose **File > New presentation...**, pick a model, a layout and colours, and press **Ctrl+E** to create your own.
+2. Open **Help > Examples > tutorials**, then follow the [tutorials](docs/TUTORIALS.en.md): a dashboard, a simulation, physics, real devices, in a few minutes each.
+3. Press the **arrow keys** to move along, **F5** to present, **Ctrl+E** to create.
 
 ## Examples
 
 All of them are in the **Help > Examples** menu.
+
+**Visualize and simulate**
+
+| Example | What it shows |
+| --- | --- |
+| [`tutorials`](samples/tutorials) | the result of each [tutorial](docs/TUTORIALS.en.md): dashboard, simulation, physics, real devices, gamepad and MIDI |
+| [`plant`](samples/plant) | a pumping station run by blocks: pump, valve, pipes, alarms, emergency stop, then the same with a Modbus PLC |
+| [`lab`](samples/lab) | a pendulum and a spring solved live, a function plot, Lissajous figures |
+| [`studio`](samples/studio) | a piano keyboard and a mixing desk playing the synthesizer of the computer, then a real MIDI keyboard on screen |
+| [`instruments`](samples/instruments) | dials, displays, thermometer, LEDs and multimeter, driven by a form, a script, a control panel, a tank regulated by blocks, then a gear train |
+| [`signals`](samples/signals) | two function generators, a multiplexer and an oscilloscope with a trigger and an X-Y mode |
+| [`heating`](samples/heating) | a heated room simulated block by block, from the thermostat to the recorder |
+| [`home`](samples/home) | sensors and a lamp of a home through MQTT (Zigbee2MQTT, Home Assistant) |
+| [`dashboard`](samples/dashboard) | a control room whose figures and colours change in real time |
+
+**Interact and program**
+
+| Example | What it shows |
+| --- | --- |
+| [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
+| [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
+| [`survey`](samples/survey) | a form built with the mouse, no Python, and the slide that shows its answers |
+| [`data`](samples/data) | tables and charts, from CSV files or typed in the presentation |
+| [`python-examples`](samples/python-examples) | twelve short scripts to learn from |
+
+**Present and tell**
 
 | Example | What it shows |
 | --- | --- |
@@ -96,31 +114,21 @@ All of them are in the **Help > Examples** menu.
 | [`orchestra`](samples/orchestra) | the instruments of the orchestra as a tree |
 | [`roadmap`](samples/roadmap) | the steps of a product, with a live budget |
 | [`project`](samples/project) | a kick-off meeting: Gantt chart, kanban board, clock, risks shown step by step, countdown |
-| [`cheatsheet`](samples/cheatsheet) | Python in nine cards |
 | [`trip`](samples/trip) | a trip planned on a table: map, itinerary, budget, checklist |
 | [`shapes`](samples/shapes) | shapes, connectors, freehand drawing, SVG and DXF |
-| [`data`](samples/data) | tables and charts, from CSV files or typed in the presentation |
-| [`dashboard`](samples/dashboard) | a control room whose figures and colours change in real time |
-| [`survey`](samples/survey) | a form built with the mouse, no Python, and the slide that shows its answers |
-| [`home`](samples/home) | sensors and a lamp of a home through MQTT (Zigbee2MQTT, Home Assistant) |
-| [`instruments`](samples/instruments) | dials, displays, thermometer, LEDs and multimeter, driven by a form, a script, a control panel, a tank regulated by blocks, then a gear train |
-| [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
-| [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
-| [`tutorials`](samples/tutorials) | the result of each [tutorial](docs/TUTORIALS.en.md): dashboard, simulation, physics, real devices, gamepad and MIDI |
-| [`signals`](samples/signals) | two function generators, a multiplexer and an oscilloscope with a trigger and an X-Y mode |
-| [`heating`](samples/heating) | a heated room simulated block by block, from the thermostat to the recorder |
+| [`cheatsheet`](samples/cheatsheet) | Python in nine cards |
 | [`japanese`](samples/japanese) | the four seasons of Japan, in Japanese, with animated drawings and a reading quiz |
-| [`python-examples`](samples/python-examples) | twelve short scripts to learn from |
 
 ## Documentation
 
 | | |
 |---|---|
-| [User manual](docs/MANUAL.en.md) | present, create, share |
 | [Tutorials](docs/TUTORIALS.en.md) | dashboards, simulations and real devices, without code |
-| [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | bring a slide to life, step by step |
+| [User manual](docs/MANUAL.en.md) | every widget, block and connection; present, create, share |
+| [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | bring a slide to life with Python, step by step |
 | [Python API](docs/PYTHON-API.en.md) | every function available to scripts |
 | [Driving Evisto from outside](docs/MCP.en.md) | connect an assistant or your own program, through MCP |
+| [File format](docs/FORMAT.en.md) | the presentation file, widget by widget |
 | [Languages](docs/LANGUAGES.md) | translate the interface |
 
 ## Build

@@ -77,6 +77,10 @@ namespace ui
 					c.min = -100.0, c.max = 100.0, c.value = 0.0;
 				if (c.kind == CK::Keypad)
 					c.min = 0.0, c.max = 9999.0, c.value = 1234.0, tall = true;
+				if (c.kind == CK::Piano)
+					c.min = 48.0, c.max = 72.0, c.value = 0.0, c.label = "Piano";
+				if (c.kind == CK::Mixer)
+					c.min = 0.0, c.max = 100.0, c.value = 75.0, c.options = { "drums", "bass", "keys", "voice" };
 				break;
 			}
 			c.value = c.clamp(c.value);
@@ -198,6 +202,8 @@ namespace ui
 			{ control_base + 8, Category::Controls, "CONTROL_LEVER", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 9, Category::Controls, "CONTROL_JOYSTICK", "CONTROL_JOYSTICK_TIP" },
 			{ control_base + 10, Category::Controls, "CONTROL_KEYPAD", "CONTROL_KEYPAD_TIP" },
+			{ control_base + 11, Category::Controls, "CONTROL_PIANO", "CONTROL_PIANO_TIP" },
+			{ control_base + 12, Category::Controls, "CONTROL_MIXER", "CONTROL_MIXER_TIP" },
 			{ control_base + 50, Category::Controls, "PRESET_DIMMER", "PRESET_CONTROL_TIP" },
 			{ control_base + 51, Category::Controls, "PRESET_THERMOSTAT", "PRESET_CONTROL_TIP" },
 			{ control_base + 52, Category::Controls, "PRESET_FADER", "PRESET_CONTROL_TIP" },
@@ -378,7 +384,9 @@ namespace ui
 			if (c.kind == model::ControlWidget::Kind::Switch || c.kind == model::ControlWidget::Kind::Lever || c.kind == model::ControlWidget::Kind::Selector)
 				c.value = c.kind == model::ControlWidget::Kind::Selector ? 2.0 : 1.0;
 			const bool wide = c.kind == model::ControlWidget::Kind::Radio || c.kind == model::ControlWidget::Kind::Stepper;
-			size = tall ? model::Rect{ 0.0f, 0.0f, d * 0.2f, d * 0.5f } : wide ? model::Rect{ 0.0f, 0.0f, d * 0.5f, d * 0.22f } : model::Rect{ 0.0f, 0.0f, d * 0.4f, d * 0.34f };
+			if (c.kind == model::ControlWidget::Kind::Piano || c.kind == model::ControlWidget::Kind::Mixer)
+				c.value = c.kind == model::ControlWidget::Kind::Piano ? 0.0 : 75.0, c.channel = c.kind == model::ControlWidget::Kind::Mixer ? "master" : "note";
+			size = c.kind == model::ControlWidget::Kind::Piano ? model::Rect{ 0.0f, 0.0f, d * 0.7f, d * 0.24f } : c.kind == model::ControlWidget::Kind::Mixer ? model::Rect{ 0.0f, 0.0f, d * 0.55f, d * 0.45f } : tall ? model::Rect{ 0.0f, 0.0f, d * 0.2f, d * 0.5f } : wide ? model::Rect{ 0.0f, 0.0f, d * 0.5f, d * 0.22f } : model::Rect{ 0.0f, 0.0f, d * 0.4f, d * 0.34f };
 		}
 		else if (id >= block_base && id < block_base + 50)
 		{
@@ -791,6 +799,10 @@ namespace ui
 						c.frame.x += c.frame.w * 0.3f, c.frame.w *= 0.4f, c.frame.h *= 1.8f;
 					else if (c.kind == model::ControlWidget::Kind::Radio || c.kind == model::ControlWidget::Kind::Stepper)
 						c.frame.y += c.frame.h * 0.25f, c.frame.w *= 1.4f, c.frame.h *= 0.5f;
+					else if (c.kind == model::ControlWidget::Kind::Piano)
+						c.frame.w *= 1.8f, c.frame.h *= 0.7f;
+					else if (c.kind == model::ControlWidget::Kind::Mixer)
+						c.frame.w *= 1.4f, c.frame.h *= 1.3f;
 				}
 			}
 			else if (id >= block_base && id < block_base + 50)

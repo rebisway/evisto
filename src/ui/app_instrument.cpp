@@ -202,13 +202,17 @@ namespace ui
 		using Kind = model::ControlWidget::Kind;
 		label_row("PROP_CONTROL_KIND");
 		const std::vector<std::string> kinds = { TR("CONTROL_SWITCH"), TR("CONTROL_BUTTON"), TR("CONTROL_SLIDER"), TR("CONTROL_KNOB"), TR("CONTROL_SELECTOR"),
-			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER"), TR("CONTROL_JOYSTICK"), TR("CONTROL_KEYPAD") };
+			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER"), TR("CONTROL_JOYSTICK"), TR("CONTROL_KEYPAD"), TR("CONTROL_PIANO"), TR("CONTROL_MIXER") };
 		int kind = (int)c.kind;
 		if (w::combo("##control_kind", kinds, kind))
 		{
 			c.kind = (Kind)kind;
 			if ((c.kind == Kind::Selector || c.kind == Kind::Radio) && c.options.empty())
 				c.options = { TR("CONTROL_SAMPLE_OFF"), "1", "2", "3" };
+			if (c.kind == Kind::Piano)
+				c.min = 48.0, c.max = 72.0, c.value = 0.0, c.step = 0.0, c.decimals = 0;
+			if (c.kind == Kind::Mixer && c.options.empty())
+				c.options = { new_channel_name("track"), new_channel_name("track") + "b" };
 			c.value = c.clamp(c.value);
 			touch();
 		}
@@ -216,6 +220,28 @@ namespace ui
 			touch();
 		if (c.kind == Kind::Joystick && channel_rows(c.channel_y, true, "PROP_CHANNEL_Y"))
 			touch();
+		if (c.kind == Kind::Mixer)
+		{
+			// one channel per line, a strip each
+			label_row("PROP_MIXER_STRIPS");
+			std::string text;
+			for (const std::string& o : c.options)
+				text += (text.empty() ? "" : "\n") + o;
+			if (multiline_field("##strips", text, ImVec2(-FLT_MIN, 0.0f)))
+			{
+				c.options.clear();
+				size_t p = 0;
+				while (p <= text.size() && c.options.size() < 32)
+				{
+					const size_t e = std::min(text.find('\n', p), text.size());
+					if (e > p)
+						c.options.push_back(text.substr(p, e - p));
+					p = e + 1;
+				}
+				touch();
+			}
+			ImGui::SetItemTooltip("%s", TR("PROP_MIXER_STRIPS_TIP"));
+		}
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##control_label", c.label, "")) touch();
 		label_row("PROP_CONTROL_START");
@@ -264,6 +290,17 @@ namespace ui
 				touch();
 			}
 			ImGui::SetItemTooltip("%s", TR("PROP_CONTROL_POSITIONS_TIP"));
+			break;
+		}
+		case Kind::Piano:
+		{
+			// the range of its keys, as MIDI notes
+			ImGui::TextDisabled("%s", TR("PROP_PIANO_NONE"));
+			label_row("PROP_PIANO_LOW");
+			if (w::number("##piano_low", c.min, 0.1f, 0.0, 126.0, "%.0f")) touch();
+			label_row("PROP_PIANO_HIGH");
+			if (w::number("##piano_high", c.max, 0.1f, 1.0, 127.0, "%.0f")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_PIANO_RANGE_TIP"));
 			break;
 		}
 		default:
@@ -403,6 +440,10 @@ namespace ui
 		// the first value, written when the talk shows the control
 		if (live && !_fields.value(c.channel))
 			form_set(c.channel, json::Value::of(c.value), false);
+		if (live && c.kind == Kind::Mixer)
+			for (const std::string& strip : c.options)
+				if (!strip.empty() && !_fields.value(strip))
+					form_set(strip, json::Value::of(c.value), false);
 		if (live && c.kind == Kind::Joystick && !c.channel_y.empty() && !_fields.value(c.channel_y))
 			form_set(c.channel_y, json::Value::of((c.min + c.max) * 0.5), false);
 		ImGui::SetCursorScreenPos(lo);
@@ -443,6 +484,34 @@ namespace ui
 			double now_y = mid;
 			if (!c.channel_y.empty() && (!channel_value(c.channel_y, now_y) || now_y != y))
 				form_set(c.channel_y, json::Value::of(y), true);
+			return;
+		}
+		case Kind::Piano:
+		{
+			// the note under the mouse while it is held, sliding from key to key; 0 once let go
+			if (ImGui::IsItemActive())
+			{
+				const int key = view::Renderer::piano_key(c, lo, hi, ImGui::GetIO().MousePos);
+				if (key >= 0)
+					next = key;
+			}
+			else if (ImGui::IsItemDeactivated())
+				next = 0.0;
+			break;
+		}
+		case Kind::Mixer:
+		{
+			// the strip grabbed stays the one moved until the mouse is let go
+			if (ImGui::IsItemActivated())
+				_mixer_strip[&c] = view::Renderer::mixer_strip(c, lo, hi, ImGui::GetIO().MousePos);
+			if (!ImGui::IsItemActive())
+				break;
+			const int strip = _mixer_strip[&c];
+			const std::string& name = strip < (int)c.options.size() ? c.options[strip] : c.channel;
+			const double v = view::Renderer::mixer_value_at(c, lo, hi, ImGui::GetIO().MousePos);
+			double now = 0.0;
+			if (!name.empty() && (!channel_value(name, now) || now != v))
+				form_set(name, json::Value::of(v), true);
 			return;
 		}
 		case Kind::Keypad:

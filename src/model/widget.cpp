@@ -732,7 +732,7 @@ namespace model
 
 	// ---- Control ----
 
-	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever", "joystick", "keypad" };
+	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever", "joystick", "keypad", "piano", "mixer" };
 
 	double ControlWidget::clamp(double v) const
 	{
@@ -744,6 +744,7 @@ namespace model
 		case Kind::Lever: return v > 0.5 ? 1.0 : 0.0;
 		case Kind::Selector:
 		case Kind::Radio: return std::clamp(std::round(v), 0.0, (double)positions() - 1.0);
+		case Kind::Piano: return v < 0.5 ? 0.0 : std::clamp(std::round(v), std::min(min, max), std::max(min, max));
 		default: break;
 		}
 		const double lo = std::min(min, max), hi = std::max(min, max);
@@ -787,7 +788,7 @@ namespace model
 		if (!channel_y.empty())
 			v.set("channel_y", channel_y);
 		v.set("value", value);
-		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper || kind == Kind::Joystick || kind == Kind::Keypad)
+		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper || kind == Kind::Joystick || kind == Kind::Keypad || kind == Kind::Piano || kind == Kind::Mixer)
 		{
 			v.set("min", min).set("max", max).set("decimals", decimals);
 			if (step > 0.0)
@@ -799,7 +800,7 @@ namespace model
 			v.set("latch", true);
 		if (!label.empty())
 			v.set("label", label);
-		if (kind == Kind::Selector || kind == Kind::Radio)
+		if (kind == Kind::Selector || kind == Kind::Radio || kind == Kind::Mixer)
 		{
 			json::Value list = json::Value::array();
 			for (const std::string& s : options)

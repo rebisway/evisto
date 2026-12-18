@@ -1,0 +1,365 @@
+{
+ "format": 1,
+ "language": "en_US",
+ "layout": "line",
+ "columns": 0,
+ "spacing": 1.15,
+ "slide_shape": "square",
+ "slide_diameter": 1200,
+ "wheel_radius": 0,
+ "slide_color": "#23262EFF",
+ "title_color": "#EBEBF0FF",
+ "slide_border": 6,
+ "slide_border_color": "#3A4050FF",
+ "ring": 40,
+ "ring_color": "#5AA0FF60",
+ "slide_numbers": true,
+ "talk_wires": true,
+ "transition": "fly",
+ "transition_duration": 0.7,
+ "opening": "auto",
+ "opening_duration": 3,
+ "title": "Laboratory",
+ "slides": [
+  {
+   "title": "Mechanics",
+   "notes": "Two oscillators solved live by blocks: a pendulum whose length comes from the knob and a mass on a spring whose stiffness comes from the slider.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "Mechanics, live",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 170,
+      "w": 220,
+      "h": 240
+     },
+     "focus": false,
+     "kind": "knob",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "L",
+     "min": 0.2,
+     "max": 3,
+     "value": 1,
+     "decimals": 1,
+     "unit": "m",
+     "label": "Length"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 60,
+      "y": 450,
+      "w": 230,
+      "h": 140
+     },
+     "focus": false,
+     "kind": "pendulum",
+     "shown": true,
+     "accent": "#FFC84AFF",
+     "inputs": [
+      "L",
+      0.05,
+      0
+     ],
+     "output": "theta",
+     "amplitude": 45,
+     "label": "Pendulum"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 320,
+      "y": 170,
+      "w": 360,
+      "h": 420
+     },
+     "focus": false,
+     "kind": "pendulum",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "theta",
+     "min": -90,
+     "max": 90,
+     "label": "θ"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 720,
+      "y": 170,
+      "w": 420,
+      "h": 140
+     },
+     "focus": false,
+     "kind": "slider",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "K",
+     "min": 5,
+     "max": 80,
+     "value": 20,
+     "unit": "N/m",
+     "label": "Stiffness"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 720,
+      "y": 340,
+      "w": 230,
+      "h": 140
+     },
+     "focus": false,
+     "kind": "spring",
+     "shown": true,
+     "accent": "#FFC84AFF",
+     "inputs": [
+      "K",
+      1,
+      0.2
+     ],
+     "output": "x",
+     "amplitude": 60,
+     "label": "Spring"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 980,
+      "y": 340,
+      "w": 160,
+      "h": 420
+     },
+     "focus": false,
+     "kind": "spring",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "x",
+     "min": -80,
+     "max": 80,
+     "label": "x"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 60,
+      "y": 640,
+      "w": 880,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "trend",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "theta",
+     "min": -60,
+     "max": 60,
+     "unit": "°",
+     "label": "θ (t)"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 960,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "Change the length: T = 2π √(L/g).",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  },
+  {
+   "title": "Functions",
+   "notes": "A function plot and an XY oscilloscope: two generators draw Lissajous figures, the knob reshapes the curve.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 50,
+      "w": 1000,
+      "h": 100
+     },
+     "focus": false,
+     "markdown": "Curves and figures",
+     "font": "DejaVuSans-Bold.ttf",
+     "size": 60,
+     "color": "#EBEBF0FF",
+     "align": "center"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 170,
+      "w": 200,
+      "h": 220
+     },
+     "focus": false,
+     "kind": "knob",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "b",
+     "min": 0.2,
+     "max": 4,
+     "value": 1,
+     "decimals": 1,
+     "label": "b"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 60,
+      "y": 410,
+      "w": 200,
+      "h": 300
+     },
+     "focus": false,
+     "kind": "slider",
+     "accent": "#5AA0FFFF",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "a",
+     "min": 0,
+     "max": 3,
+     "value": 2,
+     "decimals": 1,
+     "label": "a"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 290,
+      "y": 170,
+      "w": 850,
+      "h": 540
+     },
+     "focus": false,
+     "kind": "plot",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "a",
+     "channel_y": "b",
+     "formula": "a * sin(b * x) / (1 + x^2 / 30)",
+     "x_min": -12,
+     "x_max": 12,
+     "min": -3,
+     "max": 3,
+     "label": "y = a sin(bx) / (1 + x²/30)"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 60,
+      "y": 750,
+      "w": 230,
+      "h": 140
+     },
+     "focus": false,
+     "kind": "generator",
+     "shown": true,
+     "accent": "#FFC84AFF",
+     "output": "gx",
+     "op": 0,
+     "period": 3,
+     "amplitude": 1,
+     "offset": 0,
+     "label": "X"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 300,
+      "y": 750,
+      "w": 230,
+      "h": 140
+     },
+     "focus": false,
+     "kind": "generator",
+     "shown": true,
+     "accent": "#FFC84AFF",
+     "output": "gy",
+     "op": 0,
+     "period": 2,
+     "amplitude": 1,
+     "offset": 0,
+     "label": "Y"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 730,
+      "w": 300,
+      "h": 250
+     },
+     "focus": false,
+     "kind": "xy",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "gx",
+     "channel_y": "gy",
+     "min": -1.2,
+     "max": 1.2,
+     "label": "Lissajous 3:2"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 940,
+      "y": 760,
+      "w": 200,
+      "h": 120
+     },
+     "focus": false,
+     "kind": "segments",
+     "color": "#EBEBF0FF",
+     "background": "#1C2230FF",
+     "channel": "b",
+     "min": 0,
+     "max": 9,
+     "decimals": 1,
+     "label": "b"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 80,
+      "y": 990,
+      "w": 1040,
+      "h": 70
+     },
+     "focus": false,
+     "markdown": "",
+     "size": 28,
+     "color": "#9AA4B5FF",
+     "align": "center"
+    }
+   ]
+  }
+ ]
+}

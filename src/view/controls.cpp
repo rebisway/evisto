@@ -172,6 +172,87 @@ namespace view
 		return keypad_order[std::clamp(row, 0, 3) * 3 + std::clamp(col, 0, 2)];
 	}
 
+	namespace
+	{
+		bool black_key(int note) { const int k = ((note % 12) + 12) % 12; return k == 1 || k == 3 || k == 6 || k == 8 || k == 10; }
+
+		// Piano: the keyboard between a and b under the label; the white keys share its width
+		void piano_layout(const model::ControlWidget& w, ImVec2 a, ImVec2 b, int& lo, int& hi, ImVec2& k0, ImVec2& k1, float& white)
+		{
+			lo = (int)std::lround(std::min(w.min, w.max)), hi = (int)std::lround(std::max(w.min, w.max));
+			lo = std::clamp(lo, 0, 127), hi = std::clamp(std::max(hi, lo + 1), 0, 127);
+			if (black_key(lo))
+				lo--;
+			if (black_key(hi))
+				hi++;
+			int whites = 0;
+			for (int n = lo; n <= hi; n++)
+				whites += !black_key(n);
+			const float H = b.y - a.y, label = w.label.empty() ? 0.0f : H * 0.16f;
+			k0 = ImVec2(a.x + H * 0.04f, a.y + H * 0.04f + label), k1 = ImVec2(b.x - H * 0.04f, b.y - H * 0.04f);
+			white = (k1.x - k0.x) / std::max(whites, 1);
+		}
+
+		// The left edge of a white key, or the middle of a black one, counted in white keys from lo
+		float piano_place(int lo, int note)
+		{
+			int whites = 0;
+			for (int n = lo; n < note; n++)
+				whites += !black_key(n);
+			return (float)whites;
+		}
+
+		// Mixer: the strips side by side, each with its name under a fader track
+		struct MixerLayout { int strips = 1; float width = 0.0f, top = 0.0f, bottom = 0.0f, label_y = 0.0f, text = 0.0f; };
+		MixerLayout mixer_layout(const model::ControlWidget& w, ImVec2 a, ImVec2 b)
+		{
+			MixerLayout m;
+			m.strips = (int)w.options.size() + 1;
+			m.width = (b.x - a.x) / m.strips;
+			const float H = b.y - a.y;
+			m.text = std::min(m.width * 0.22f, H * 0.06f);
+			const float label = w.label.empty() ? 0.0f : m.text * 1.6f;
+			m.top = a.y + label + m.text * 2.4f;
+			m.bottom = b.y - m.text * 2.2f;
+			m.label_y = b.y - m.text * 1.1f;
+			return m;
+		}
+	}
+
+	int Renderer::piano_key(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse)
+	{
+		int lo, hi;
+		ImVec2 k0, k1;
+		float white;
+		piano_layout(w, a, b, lo, hi, k0, k1, white);
+		if (mouse.x < k0.x || mouse.x >= k1.x || mouse.y < k0.y || mouse.y >= k1.y)
+			return -1;
+		// the black keys lie over the upper part of the white ones
+		if (mouse.y < k0.y + (k1.y - k0.y) * 0.6f)
+			for (int n = lo; n <= hi; n++)
+				if (black_key(n) && std::fabs(mouse.x - (k0.x + piano_place(lo, n) * white)) < white * 0.3f)
+					return n;
+		const int index = (int)((mouse.x - k0.x) / white);
+		int whites = 0;
+		for (int n = lo; n <= hi; n++)
+			if (!black_key(n) && whites++ == index)
+				return n;
+		return -1;
+	}
+
+	int Renderer::mixer_strip(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse)
+	{
+		const MixerLayout m = mixer_layout(w, a, b);
+		return std::clamp((int)((mouse.x - a.x) / std::max(m.width, 1.0f)), 0, m.strips - 1);
+	}
+
+	double Renderer::mixer_value_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse)
+	{
+		const MixerLayout m = mixer_layout(w, a, b);
+		const float t = (m.bottom - mouse.y) / std::max(m.bottom - m.top, 1.0f);
+		return w.clamp(w.min + (w.max - w.min) * std::clamp(t, 0.0f, 1.0f));
+	}
+
 	void Renderer::draw_control(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ControlWidget& w)
 	{
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
@@ -424,6 +505,73 @@ namespace view
 				dl->AddRectFilled(p, q, face, gap * 2.0f);
 				const std::string text = key == 11 ? "OK" : key == 10 ? "C" : std::to_string(key);
 				instrument_text(dl, text, ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f), (q.y - p.y) * 0.5f, (q.x - p.x) * 0.9f, ink, 0.5f, 0.5f);
+			}
+			break;
+		}
+		case Kind::Piano:
+		{
+			// white keys, then the black ones over them; the note held glows in the accent colour
+			int lo, hi;
+			ImVec2 k0, k1;
+			float white;
+			piano_layout(w, a, b, lo, hi, k0, k1, white);
+			const int held = (int)std::lround(v);
+			const float kh = k1.y - k0.y, r = std::min(white * 0.12f, kh * 0.04f);
+			if (!w.label.empty())
+				instrument_text(dl, w.label + (held > 0 ? "   " + std::string("C C#D D#E F F#G G#A A#B ").substr((held % 12) * 2, 2) + std::to_string(held / 12 - 1) : ""),
+					ImVec2(a.x + W * 0.5f, (a.y + k0.y) * 0.5f), (k0.y - a.y) * 0.5f, W * 0.9f, dim, 0.5f, 0.5f);
+			dl->AddRectFilled(ImVec2(k0.x - 2.0f, k0.y - 2.0f), ImVec2(k1.x + 2.0f, k1.y + 2.0f), IM_COL32(12, 13, 16, 255), r);
+			for (int n = lo; n <= hi; n++)
+				if (!black_key(n))
+				{
+					const float x = k0.x + piano_place(lo, n) * white;
+					dl->AddRectFilled(ImVec2(x + 1.0f, k0.y), ImVec2(x + white - 1.0f, k1.y), n == held ? accent : IM_COL32(236, 236, 230, 255), r, ImDrawFlags_RoundCornersBottom);
+					if (n % 12 == 0 && white > 14.0f)
+						instrument_text(dl, "C" + std::to_string(n / 12 - 1), ImVec2(x + white * 0.5f, k1.y - kh * 0.08f), std::min(white * 0.4f, kh * 0.1f), white, IM_COL32(120, 120, 120, 255), 0.5f, 0.5f);
+				}
+			for (int n = lo; n <= hi; n++)
+				if (black_key(n))
+				{
+					const float x = k0.x + piano_place(lo, n) * white;
+					dl->AddRectFilled(ImVec2(x - white * 0.3f, k0.y), ImVec2(x + white * 0.3f, k0.y + kh * 0.6f), n == held ? accent : IM_COL32(28, 28, 32, 255), r * 0.6f, ImDrawFlags_RoundCornersBottom);
+					if (n != held)
+						dl->AddRectFilled(ImVec2(x - white * 0.22f, k0.y + kh * 0.5f), ImVec2(x + white * 0.22f, k0.y + kh * 0.57f), IM_COL32(70, 70, 78, 255), r * 0.4f);
+				}
+			break;
+		}
+		case Kind::Mixer:
+		{
+			// a strip per channel: its value, a slot with marks, a fader cap and its name; the master last, set apart
+			const MixerLayout m = mixer_layout(w, a, b);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + m.text * 0.9f), m.text, W * 0.92f, dim, 0.5f, 0.5f);
+			for (int i = 0; i < m.strips; i++)
+			{
+				const bool master = i == m.strips - 1;
+				const std::string& name = master ? w.channel : w.options[i];
+				double sv = w.value;
+				if (!name.empty() && channel_value)
+					channel_value(name, sv);
+				sv = w.clamp(sv);
+				const float cx = a.x + m.width * (i + 0.5f);
+				if (master)
+					dl->AddRectFilled(ImVec2(a.x + m.width * i + 2.0f, m.top - m.text * 2.0f), ImVec2(a.x + m.width * (i + 1) - 2.0f, b.y - 2.0f), col(w.accent, 0.08f), m.text * 0.3f);
+				const float t = (float)((sv - w.min) / (w.max - w.min));
+				const float y = m.bottom - (m.bottom - m.top) * std::clamp(t, 0.0f, 1.0f);
+				for (int k = 0; k <= 10; k++)
+				{
+					const float my = m.bottom - (m.bottom - m.top) * k / 10.0f, len = m.width * (k % 5 == 0 ? 0.2f : 0.12f);
+					dl->AddLine(ImVec2(cx - m.width * 0.1f - len, my), ImVec2(cx - m.width * 0.1f, my), dim, 1.0f);
+				}
+				const float slot = std::max(2.0f, m.width * 0.05f);
+				dl->AddRectFilled(ImVec2(cx - slot, m.top), ImVec2(cx + slot, m.bottom), IM_COL32(8, 9, 12, 255), slot);
+				dl->AddRectFilled(ImVec2(cx - slot, y), ImVec2(cx + slot, m.bottom), master ? accent : col(w.accent, 0.55f), slot);
+				const float cw = m.width * 0.3f, ch = std::max(m.width * 0.16f, 6.0f);
+				dl->AddRectFilled(ImVec2(cx - cw, y - ch + 2.0f), ImVec2(cx + cw, y + ch + 2.0f), IM_COL32(0, 0, 0, 90), ch * 0.3f);
+				dl->AddRectFilled(ImVec2(cx - cw, y - ch), ImVec2(cx + cw, y + ch), IM_COL32(200, 204, 212, 255), ch * 0.3f);
+				dl->AddLine(ImVec2(cx - cw, y), ImVec2(cx + cw, y), master ? accent : IM_COL32(40, 40, 46, 255), std::max(1.5f, ch * 0.18f));
+				instrument_text(dl, number(sv, w.decimals), ImVec2(cx, m.top - m.text * 1.2f), m.text, m.width * 0.95f, master ? accent : ink, 0.5f, 0.5f);
+				instrument_text(dl, master ? std::string("MASTER") : name, ImVec2(cx, m.label_y), m.text * 0.85f, m.width * 0.92f, dim, 0.5f, 0.5f);
 			}
 			break;
 		}

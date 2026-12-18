@@ -524,6 +524,7 @@ namespace ui
 		int _wires_slide = 0;						// during the talk, the slide whose wires are drawn
 		int wires_slide() const { return _editing ? _slide : _wires_slide; }
 		void draw_slide_wires(ImDrawList* dl);
+		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
 		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
 		// what a block keeps from one frame to the next (app_blocks)
 		struct BlockState

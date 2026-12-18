@@ -1546,6 +1546,16 @@ CONNECTION_MODBUS_SEND=Enviar: o canal é escrito no ponto
 CONNECTION_HTTP_SEND=Enviar: o canal pede uma página
 CONNECTION_MODBUS_BAD_POINT=Não é um ponto: hr100, ir5, co3, di2
 CONNECTION_MODBUS_NOT_WRITABLE=Só um registrador de retenção (hr) ou uma bobina (co) podem ser escritos
+CONTROL_PIANO=Teclado de piano
+CONTROL_PIANO_TIP=Teclas para tocar com o mouse: a nota segurada vai para o canal (60 = dó central), 0 ao soltar. Uma linha MIDI com o tópico keys a toca num sintetizador
+CONTROL_MIXER=Mesa de som
+CONTROL_MIXER_TIP=Um fader por canal e um master: cada faixa escreve seu próprio canal, para controlar luzes, sons ou controladores MIDI
+PROP_MIXER_STRIPS=Faixas
+PROP_MIXER_STRIPS_TIP=Um canal por linha, um fader cada; o master escreve o canal acima
+PROP_PIANO_NONE=Em repouso: 0, nenhuma nota
+PROP_PIANO_LOW=Nota mais grave
+PROP_PIANO_HIGH=Nota mais aguda
+PROP_PIANO_RANGE_TIP=Números MIDI: 48 = dó 3, 60 = dó central, 72 = dó 5
 DLG_WIDGETS=Widgets
 WDG_FIND=Buscar...
 WDG_ALL=Todos

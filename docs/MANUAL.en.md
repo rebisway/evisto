@@ -472,6 +472,8 @@ The example *Instruments* shows the seven kinds, then the same instruments drive
 | Toggle lever | 0 or 1, the lever up when on |
 | Joystick | two values, **Channel X** across and **Channel Y** up, between the minimum and the maximum; let go, the stick comes back to the middle |
 | Keypad | the figures typed on its keys, written when **OK** is pressed; **C** clears them |
+| Piano keyboard | the note held, as a MIDI number (60 is middle C), 0 once released; slide along the keys for a glissando. **Lowest note** and **Highest note** set its range |
+| Mixing desk | a fader per channel listed in **Strips**, one per line, and a master fader writing the channel of the control; each strip has its own wire |
 
 The library also offers ready-made controls: dimmer, thermostat, volume fader, operating mode and setpoint.
 
@@ -560,7 +562,7 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 
 **+ Serial port** (in *Inputs / outputs*) reads an Arduino or any board on a USB serial port, on Windows, Linux and macOS. Choose the **Port** and its **Speed**, then a **Value** per figure the board prints: by its name when the board prints `t=21.5 h=40` (or `t:21.5`, or a JSON line), by its place when it prints `21.5,40` (`0`, `1`). **+ Value** takes the next name of the last line received. A row that sends writes `name=value` and a line end each time its channel changes: a switch lights a LED of the board. The board can be unplugged and plugged in again: the port is opened again by itself.
 
-**+ MIDI** (in *Inputs / outputs*) joins a MIDI keyboard or controller to channels, on Windows, Linux and macOS. Choose the **MIDI input** and the **MIDI output**, then add a **Message** per knob, fader or key: press **?** and turn the knob, the row takes its message. `cc7` is controller 7 (0 to 127), `note60` middle C (its velocity, 0 when released), `bend` the pitch bend (-1 to 1); add `/2` to listen to MIDI channel 2 only. A row that sends plays the message from its channel: a slider moves a controller of a synthesizer, a switch holds a note.
+**+ MIDI** (in *Inputs / outputs*) joins a MIDI keyboard or controller to channels, on Windows, Linux and macOS. Choose the **MIDI input** and the **MIDI output**, then add a **Message** per knob, fader or key: press **?** and turn the knob, the row takes its message. `cc7` is controller 7 (0 to 127), `note60` middle C (its velocity, 0 when released), `bend` the pitch bend (-1 to 1), `keys` the number of the note held (0 when none), so that a piano keyboard of the slide plays a synthesizer and a real keyboard lights its keys; add `/2` to listen to MIDI channel 2 only. A row that sends plays the message from its channel: a slider moves a controller of a synthesizer, a switch holds a note.
 
 **+ Joystick / gamepad** (in *Inputs / outputs*) reads a joystick or a gamepad plugged into the computer, by USB or Bluetooth, on Windows, Linux and macOS alike: no network, so nothing to allow. Choose the **Device**, then add an **Input** per stick or button: press **?** and move the stick or press the button, the row takes its name. A stick gives -1 to 1 (up positive), a trigger 0 to 1, a button 0 or 1. Wire the channels to an XY oscilloscope, a gear or a block: a real controller drives the simulation. Each input of a connection has its own port on the card, as each row sent by MQTT has its own input port; a joystick has an output for X and one for Y, an XY oscilloscope an input for each.
 

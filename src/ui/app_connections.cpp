@@ -93,6 +93,8 @@ namespace ui
 			auto starts = [&](const char* word) { return t.rfind(word, 0) == 0; };
 			if (starts("cc"))
 				a.kind = 0xB0, a.number = std::atoi(t.c_str() + 2);
+			else if (starts("keys"))
+				a.kind = 0x100;
 			else if (starts("note"))
 				a.kind = 0x90, a.number = std::atoi(t.c_str() + 4);
 			else if (starts("bend"))
@@ -129,6 +131,12 @@ namespace ui
 			const bool off = kind == 0x80 || (kind == 0x90 && m[2] == 0);
 			if (kind == 0x80)
 				kind = 0x90;
+			if (a.kind == 0x100 && kind == 0x90 && (!a.channel || a.channel == channel))
+			{
+				// keys: the number of the note pressed, 0 once released
+				out = off ? 0.0 : m[1];
+				return true;
+			}
 			if (a.kind != kind || (a.channel && a.channel != channel))
 				return false;
 			switch (kind)
@@ -355,6 +363,17 @@ namespace ui
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
 							continue;
+						if (a.kind == 0x100)
+						{
+							// keys: the note held before is released, the new one struck
+							const unsigned char ch = (unsigned char)(a.channel ? a.channel - 1 : 0);
+							if (last != run.sent.end() && last->second >= 1.0)
+								run.midi_out->send({ (unsigned char)(0x80 | ch), (unsigned char)std::clamp((int)std::lround(last->second), 0, 127), 64 });
+							if (v >= 1.0)
+								run.midi_out->send({ (unsigned char)(0x90 | ch), (unsigned char)std::clamp((int)std::lround(v), 0, 127), 100 });
+							run.sent[i] = v;
+							continue;
+						}
 						run.sent[i] = v;
 						run.midi_out->send(midi_message(a, v));
 					}

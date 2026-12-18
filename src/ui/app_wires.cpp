@@ -33,7 +33,11 @@ namespace ui
 		{
 			switch (w.type())
 			{
-			case model::WidgetType::Control: return static_cast<const model::ControlWidget&>(w).kind == model::ControlWidget::Kind::Joystick ? 2 : 1;
+			case model::WidgetType::Control:
+			{
+				const auto& c = static_cast<const model::ControlWidget&>(w);
+				return c.kind == model::ControlWidget::Kind::Joystick ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 1 : 1;
+			}
 			case model::WidgetType::Block: return 1;
 			case model::WidgetType::Connection: return (int)rows_of(const_cast<model::Widget&>(w), false).size();
 			default: return 0;
@@ -47,6 +51,8 @@ namespace ui
 			case model::WidgetType::Control:
 			{
 				auto& c = static_cast<model::ControlWidget&>(w);
+				if (c.kind == model::ControlWidget::Kind::Mixer)
+					return slot < (int)c.options.size() ? &c.options[slot] : &c.channel;
 				return slot == 1 ? &c.channel_y : &c.channel;
 			}
 			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output;

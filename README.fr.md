@@ -2,125 +2,133 @@
 
 *English version: [README.md](README.md).*
 
-**Tout votre exposé dans une seule image.** Evisto dispose vos diapos sur une roue, une frise, une grille ou là où vous voulez, et la caméra vole de la vue d'ensemble jusqu'à une simple phrase.
+**Montrez comment ça marche, en direct.** Evisto est un outil de visualisation pour expliquer et démontrer : des instruments qui bougent, des simulations qui tournent, de vrais appareils qui répondent, sur des diapos que la caméra survole. Enseignants, ingénieurs, makers et formateurs montrent un système en marche au lieu de le décrire.
+
+![Une station de pompage, un studio, de la mécanique, des appareils connectés, des courbes et des alarmes](docs/images/showcase.png)
+
+## Faites bouger les choses
+
+Posez sur une diapo des **instruments** (cadrans, 7 segments, cuves, enregistreurs, feux tricolores, pompes, vannes, tuyaux, journaux d'alarmes, oscilloscope XY, traceur de fonction) et des **commandes** que le public peut toucher (interrupteurs, curseurs, boutons rotatifs, joystick, pavé numérique, clavier de piano, table de mixage). Tirez un fil de l'une à l'autre : le cadran suit le curseur. Sans code.
+
+| Un studio : piano, table de mixage et vumètres | Une station de pompage et ses alarmes |
+| --- | --- |
+| ![Studio](docs/images/studio.png) | ![Station](docs/images/plant.png) |
+
+## Simulez sans code
+
+Les **blocs** calculent à chaque image : générateurs, seuils, portes logiques, minuteries, lissages, intégrateurs, compteurs, régulateur PID, chronomètre, n'importe quelle formule, et deux systèmes physiques résolus en direct, un pendule et une masse sur un ressort. Reliez-les et un procédé tourne sur la diapo, prêt pour les « et si ? ».
+
+| Mécanique : pendule et ressort | Courbes et figures de Lissajous |
+| --- | --- |
+| ![Mécanique](docs/images/lab.png) | ![Fonctions](docs/images/functions.png) |
+
+## Branchez le monde réel
+
+Les mêmes fils transportent les valeurs de vrais appareils, et les leur renvoient :
+
+| Liaison | Pour |
+| --- | --- |
+| **MQTT** | capteurs Zigbee via Zigbee2MQTT, Home Assistant, ESPHome, tout broker |
+| **HTTP** | prises Shelly et Tasmota, API REST qui répondent en JSON |
+| **Modbus TCP** | automates, compteurs d'énergie, onduleurs |
+| **Port série** | Arduino, ESP32 et autres cartes qui impriment leurs valeurs |
+| **MIDI** | claviers, contrôleurs, synthétiseurs, en entrée et en sortie |
+| **Manette** | joysticks et manettes en USB ou Bluetooth |
+
+Une présentation ne touche au réseau qu'une fois que vous l'autorisez.
+
+![Un capteur Zigbee, une prise Shelly et une carte Arduino](docs/images/tutorial-4.png)
+
+## Racontez l'histoire
+
+Vos diapos se placent sur une roue, une frise, une grille, une spirale, un arbre ou éparpillées sur une table, et la caméra vole de l'exposé entier jusqu'à un détail. Le public voit toujours où il en est.
 
 ![De l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
 
-Les flèches vous mènent d'une idée à l'autre. Prenez du recul à tout moment, et votre public voit où il en est dans l'histoire.
+- **Présentez** avec un écran présentateur, des répétitions chronométrées, le dessin sur les diapos, un exposé qui se joue tout seul avec votre voix.
+- **Créez** en Markdown sur la diapo, avec formes et connecteurs, dessins SVG et DXF, graphiques depuis un CSV ou un tableur, code en couleurs, images, vidéos et sons.
+- **Démarrez vite** : **Fichier > Nouvelle présentation** montre en images chaque modèle, mise en page, forme de diapo et thème de couleurs.
 
-## Présenter
-
-- **Donnez une forme à votre exposé** : une roue, une frise, un chemin sinueux, une grille, des étoiles reliées comme un réseau, une spirale, un arbre, ou des papiers éparpillés sur une table.
-- **Déplacez-vous en douceur** : vols de caméra, fondus enchaînés ou pages qui glissent, avec un texte net quel que soit le zoom.
-- **Gardez vos notes pour vous** : l'écran présentateur affiche le temps, la prochaine étape et vos notes.
-- **Dessinez sur les diapos** pendant l'exposé : stylo, surligneur et gomme.
-- **Soignez l'entrée** : la roue tourne et ralentit, la frise arrive en glissant, les papiers se distribuent sur la table.
-- **Laissez-le tourner tout seul** : enregistrez votre exposé une fois, avec votre voix, et Evisto le refait, en boucle si vous voulez.
-- **Passez à la démo** : Alt+clic ouvre une page web ou un fichier, ou lance une commande.
-
-| Frise, feuille de route, aide-mémoire, placement libre | Écran présentateur |
+| Mises en page | Écran présentateur |
 | --- | --- |
 | ![Mises en page](docs/images/layouts.png) | ![Écran présentateur](docs/images/presenter.png) |
 
-## Créer
+## Allez plus loin avec Python et l'IA
 
-- **Écrivez directement sur la diapo**, en Markdown, avec des listes, des tableaux, des images que le texte contourne, et une correction de l'orthographe pendant la frappe (et de la grammaire, dans l'édition grammaire).
-- **Dessinez** : formes prêtes à l'emploi, tracés à main levée, connecteurs qui suivent vos cadres, formes à combiner, dessins SVG et DXF à importer.
-- **Transformez des chiffres en graphique** : déposez un fichier CSV sur une diapo, collez des cellules d'un tableur ou saisissez-les, choisissez un des tableaux ou graphiques proposés, puis les axes, les unités et les titres.
-- **Montrez** du code en couleurs, des images en perspective, des vidéos et des sons.
-- **Organisez** le tout avec les guides, les groupes et l'alignement. Gardez une diapo en réserve, ou verrouillez celle qui est terminée.
-- **Revenez en arrière** quand vous voulez : chaque modification porte un nom, et les versions précédentes sont conservées.
+Quelques lignes de **Python** dans une diapo font tout le reste : une figure de géométrie à déformer, une expérience de physique, un quiz dont les résultats remplissent une autre diapo, un jeu. Les scripts lisent et écrivent les mêmes canaux que les instruments.
 
-![Une forme que l'on déplace sur une diapo, avec les guides d'alignement](docs/images/editing.gif)
-
-![Un fichier CSV transformé en graphique](docs/images/data-import.gif)
-
-| Mode création | Formes et connecteurs |
+| Déplacez les sommets | Regardez la physique à l'œuvre |
 | --- | --- |
-| ![Mode création](docs/images/editor-medium.png) | ![Formes](docs/images/shapes.png) |
+| ![Un triangle et ses droites remarquables](docs/images/canvas.gif) | ![Un double pendule et une orbite](docs/images/physics.gif) |
 
-| Markdown | Code |
-| --- | --- |
-| ![Markdown](docs/images/markdown.png) | ![Code](docs/images/code.png) |
-
-Douze modèles vous donnent une longueur d'avance : pitch, projet, rapport, réunion, leçon, quiz, carte d'idées et d'autres. Ajoutez des diapos depuis une bibliothèque de modèles, et enregistrez les vôtres.
-
-![Pitch, projet, rapport, réunion, leçon et carte d'idées](docs/images/templates.png)
-
-## Interagir
-
-Quelques lignes de **Python** dans une diapo, et elle prend vie : le public bouge un curseur, répond à un quiz, déforme un triangle ou joue à un jeu.
-
-| Déplacez les sommets | Observez la physique à l'œuvre |
-| --- | --- |
-| ![Un triangle et ses droites remarquables](docs/images/canvas.gif) | ![Un pendule double et une orbite](docs/images/physics.gif) |
-
-| Répondez à un quiz, voyez le résultat sur une autre diapo | Jouez au clavier, et avec du son |
-| --- | --- |
-| ![Quiz et bilan](docs/images/quiz.gif) | ![Blocs qui tombent et casse-brique](docs/images/games.gif) |
-
-| Formulaires : devis, quiz, questionnaire | Des graphiques qui suivent vos données |
-| --- | --- |
-| ![Formulaires](docs/images/forms.png) | ![Graphiques](docs/images/charts.gif) |
-
-Les réponses sont enregistrées avec la présentation, et les résultats peuvent remplir les textes d'autres diapos. Evisto vous montre les scripts que vous recevez et les lance une fois que vous êtes d'accord.
-
-## Travailler avec un assistant
-
-Demandez des diapos à votre assistant IA et regardez-les apparaître : Evisto parle **MCP**, le Model Context Protocol. L'assistant crée, corrige et montre vos diapos, et tient un tableau de bord à jour pendant que vous le présentez. C'est vous qui l'y autorisez dans les préférences, et vous pouvez annuler tout ce qu'il fait. Vos propres programmes peuvent en faire autant, sans IA : [voir comment](docs/MCP.fr.md).
+Votre assistant IA peut créer et mettre à jour des diapos grâce à **MCP**, le Model Context Protocol, par exemple un tableau de bord tenu à jour pendant que vous le présentez : [voir comment](docs/MCP.fr.md).
 
 ![Un tableau de bord passe au rouge, puis revient à la normale](docs/images/dashboard.gif)
 
-## Partager
+## Partagez
 
-Envoyez un seul fichier `.evo` qui contient tout, ou exportez un PDF au texte sélectionnable, des images PNG, ou une vidéo de votre exposé enregistré, avec votre voix. L'interface existe en trois thèmes et sept langues : français, anglais, allemand, espagnol, italien, néerlandais et portugais du Brésil.
+Un seul fichier `.evo` contient tout ; les exports PDF, PNG et vidéo sont à un clic. Trois thèmes, sept langues : anglais, français, allemand, espagnol, italien, néerlandais et portugais du Brésil.
 
 ## Prise en main
 
 1. Installez Evisto avec `Evisto-<version>-setup.exe`, ou décompressez la version portable et lancez `evisto.exe`.
-2. Ouvrez **Aide > Exemples > welcome** pour une visite guidée (en anglais).
-3. Parcourez l'exposé avec les **flèches**, affichez-le en entier avec **Origine** et zoomez avec la **molette**.
-4. Appuyez sur **F5** pour présenter en plein écran, sur **Échap** pour revenir.
-5. Choisissez **Fichier > Nouvelle présentation...**, prenez un modèle, une mise en page et des couleurs, et appuyez sur **Ctrl+E** pour créer votre propre exposé.
+2. Ouvrez **Aide > Exemples > tutorials**, puis suivez les [tutoriels](docs/TUTORIALS.fr.md) : un tableau de bord, une simulation, de la physique, de vrais appareils, en quelques minutes chacun.
+3. Les **flèches** pour avancer, **F5** pour présenter, **Ctrl+E** pour créer.
 
 ## Exemples
 
-Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contraire.
+Tous se trouvent dans le menu **Aide > Exemples**.
+
+**Visualiser et simuler**
+
+| Exemple | Ce qu'il montre |
+| --- | --- |
+| [`tutorials`](samples/tutorials) | le résultat de chaque [tutoriel](docs/TUTORIALS.fr.md) : tableau de bord, simulation, physique, appareils réels, manette et MIDI |
+| [`plant`](samples/plant) | une station de pompage animée par des blocs : pompe, vanne, tuyaux, alarmes, arrêt d'urgence, puis la même avec un automate Modbus |
+| [`lab`](samples/lab) | un pendule et un ressort résolus en direct, un traceur de fonction, des figures de Lissajous |
+| [`studio`](samples/studio) | un clavier de piano et une table de mixage qui jouent sur le synthétiseur de l'ordinateur, puis un vrai clavier MIDI à l'écran |
+| [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, une cuve régulée par des blocs, puis un train d'engrenages |
+| [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |
+| [`heating`](samples/heating) | une pièce chauffée simulée bloc par bloc, du thermostat à l'enregistreur |
+| [`home`](samples/home) | les capteurs et une lampe d'une maison via MQTT (Zigbee2MQTT, Home Assistant) |
+| [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en temps réel |
+
+**Interagir et programmer**
+
+| Exemple | Ce qu'il montre |
+| --- | --- |
+| [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
+| [`forms`](samples/forms) | un devis, un quiz noté, un budget, une enquête et une synthèse qui se remplit toute seule |
+| [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
+| [`data`](samples/data) | tableaux et graphiques, depuis des fichiers CSV ou saisis dans la présentation |
+| [`python-examples`](samples/python-examples) | douze petits scripts pour apprendre |
+
+**Présenter et raconter**
 
 | Exemple | Ce qu'il montre |
 | --- | --- |
 | [`welcome`](samples/welcome) | une visite guidée d'Evisto |
-| [`timeline`](samples/timeline) | une brève histoire de l'informatique, sur une frise |
+| [`timeline`](samples/timeline) | une brève histoire de l'informatique, le long d'une frise |
 | [`network`](samples/network) | quatre étoiles reliées par leurs centres |
-| [`planets`](samples/planets) | le système solaire en spirale |
+| [`planets`](samples/planets) | le système solaire sur une spirale |
 | [`orchestra`](samples/orchestra) | les instruments de l'orchestre en arbre |
 | [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
-| [`project`](samples/project) | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques montrés pas à pas, compte à rebours |
-| [`cheatsheet`](samples/cheatsheet) | Python en neuf fiches |
+| [`project`](samples/project) | une réunion de lancement : diagramme de Gantt, kanban, horloge, risques montrés pas à pas, compte à rebours |
 | [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
 | [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |
-| [`data`](samples/data) | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
-| [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en direct |
-| [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
-| [`home`](samples/home) | capteurs et lampe d'une maison par MQTT (Zigbee2MQTT, Home Assistant) |
-| [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, une cuve régulée par des blocs, puis un train d'engrenages |
-| [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
-| [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
-| [`tutorials`](samples/tutorials) | le résultat de chaque [tutoriel](docs/TUTORIALS.fr.md) : tableau de bord, simulation, physique, appareils réels, manette et MIDI |
-| [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |
-| [`heating`](samples/heating) | une pièce chauffée simulée bloc par bloc, du thermostat à l'enregistreur |
+| [`cheatsheet`](samples/cheatsheet) | Python en neuf cartes |
 | [`japanese`](samples/japanese) | les quatre saisons du Japon, en japonais, avec des dessins animés et un quiz de lecture |
-| [`python-examples`](samples/python-examples) | douze scripts courts pour apprendre |
 
 ## Documentation
 
 | | |
 |---|---|
-| [Manuel](docs/MANUAL.fr.md) | présenter, créer, partager |
 | [Tutoriels](docs/TUTORIALS.fr.md) | tableaux de bord, simulations et appareils réels, sans code |
-| [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | donner vie à une diapo, pas à pas |
+| [Manuel](docs/MANUAL.fr.md) | chaque widget, bloc et liaison ; présenter, créer, partager |
+| [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | donner vie à une diapo en Python, pas à pas |
 | [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions offertes aux scripts |
-| [Piloter Evisto depuis un autre programme](docs/MCP.fr.md) | brancher un assistant ou votre propre programme, par MCP |
+| [Piloter Evisto de l'extérieur](docs/MCP.fr.md) | brancher un assistant ou votre propre programme, via MCP |
+| [Format des fichiers](docs/FORMAT.fr.md) | le fichier de présentation, widget par widget |
 | [Langues](docs/LANGUAGES.md) | traduire l'interface |
 
 ## Compilation

@@ -1546,6 +1546,16 @@ CONNECTION_MODBUS_SEND=Verzenden: het kanaal wordt in het punt geschreven
 CONNECTION_HTTP_SEND=Verzenden: het kanaal vraagt een pagina op
 CONNECTION_MODBUS_BAD_POINT=Geen punt: hr100, ir5, co3, di2
 CONNECTION_MODBUS_NOT_WRITABLE=Alleen een holdingregister (hr) of spoel (co) kan worden geschreven
+CONTROL_PIANO=Pianoklavier
+CONTROL_PIANO_TIP=Toetsen om met de muis te spelen: de vastgehouden noot gaat naar het kanaal (60 = centrale C), 0 na loslaten. Een MIDI-regel met onderwerp keys speelt hem op een synthesizer
+CONTROL_MIXER=Mengpaneel
+CONTROL_MIXER_TIP=Een fader per kanaal en een master: elke strook schrijft zijn eigen kanaal, voor licht, geluid of MIDI-controllers
+PROP_MIXER_STRIPS=Stroken
+PROP_MIXER_STRIPS_TIP=Eén kanaal per regel, elk een fader; de master schrijft het kanaal hierboven
+PROP_PIANO_NONE=In rust: 0, geen noot
+PROP_PIANO_LOW=Laagste noot
+PROP_PIANO_HIGH=Hoogste noot
+PROP_PIANO_RANGE_TIP=MIDI-nummers: 48 = C3, 60 = centrale C, 72 = C5
 DLG_WIDGETS=Widgets
 WDG_FIND=Zoeken...
 WDG_ALL=Alle
