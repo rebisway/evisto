@@ -65,7 +65,7 @@ namespace ui
 			case model::WidgetType::Instrument: return static_cast<const model::InstrumentWidget&>(w).kind == model::InstrumentWidget::Kind::Xy ? 2 : 1;
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
 			case model::WidgetType::Connection:
-				return static_cast<const model::ConnectionWidget&>(w).protocol == model::ConnectionWidget::Protocol::Mqtt ? (int)rows_of(const_cast<model::Widget&>(w), true).size() : 0;
+				return static_cast<const model::ConnectionWidget&>(w).protocol != model::ConnectionWidget::Protocol::Gamepad ? (int)rows_of(const_cast<model::Widget&>(w), true).size() : 0;
 			default: return 0;
 			}
 		}

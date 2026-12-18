@@ -542,6 +542,8 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 
 ![Sensors and a lamp through MQTT](images/mqtt.png)
 
+**+ MIDI** (in *Inputs / outputs*) joins a MIDI keyboard or controller to channels, on Windows, Linux and macOS. Choose the **MIDI input** and the **MIDI output**, then add a **Message** per knob, fader or key: press **?** and turn the knob, the row takes its message. `cc7` is controller 7 (0 to 127), `note60` middle C (its velocity, 0 when released), `bend` the pitch bend (-1 to 1); add `/2` to listen to MIDI channel 2 only. A row that sends plays the message from its channel: a slider moves a controller of a synthesizer, a switch holds a note.
+
 **+ Joystick / gamepad** (in *Inputs / outputs*) reads a joystick or a gamepad plugged into the computer, by USB or Bluetooth, on Windows, Linux and macOS alike: no network, so nothing to allow. Choose the **Device**, then add an **Input** per stick or button: press **?** and move the stick or press the button, the row takes its name. A stick gives -1 to 1 (up positive), a trigger 0 to 1, a button 0 or 1. Wire the channels to an XY oscilloscope, a gear or a block: a real controller drives the simulation. Each input of a connection has its own port on the card, as each row sent by MQTT has its own input port; a joystick has an output for X and one for Y, an XY oscilloscope an input for each.
 
 The example *My home* reads a temperature and humidity sensor and drives a lamp of Zigbee2MQTT; its guide shows how to set it up.

@@ -185,6 +185,7 @@ namespace ui
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
+			{ 23, Category::Connections, "BTN_ADD_MIDI", "BTN_ADD_MIDI_TIP" },
 		};
 
 		const char* category_key(Category c)
@@ -349,6 +350,19 @@ namespace ui
 			b.kind = (model::BlockWidget::Kind)(id - block_base);
 			b.shown = true;									// drawn here as in the creation mode
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
+		}
+		if (!widget && id == 23)
+		{
+			widget = model::Widget::create(WidgetType::Connection);
+			auto& c = static_cast<model::ConnectionWidget&>(*widget);
+			c.protocol = model::ConnectionWidget::Protocol::Midi, c.shown = true, c.midi_in = "MIDI";
+			for (const char* message : { "cc1", "note60" })
+			{
+				model::ConnectionWidget::Row row;
+				row.topic = message, row.channel = std::string("midi_") + message;
+				c.rows.push_back(row);
+			}
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.22f };
 		}
 		if (!widget && id == 22)
 		{
@@ -621,6 +635,22 @@ namespace ui
 		case 19: add_widget(WidgetType::Block); break;
 		case 20: add_widget(WidgetType::Gear); break;
 		case 21: add_widget(WidgetType::Connection); break;
+		case 23:
+			// MIDI: the first ports of this computer and a first controller
+			add_widget(WidgetType::Connection);
+			if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Connection)
+			{
+				auto& c = static_cast<model::ConnectionWidget&>(*w);
+				c.protocol = model::ConnectionWidget::Protocol::Midi;
+				const auto ins = net::midi::inputs(), outs = net::midi::outputs();
+				c.midi_in = ins.empty() ? "" : ins[0];
+				c.midi_out = outs.empty() ? "" : outs[0];
+				c.rows.clear();
+				model::ConnectionWidget::Row row;
+				row.topic = "cc1", row.channel = new_channel_name("midi_cc1_");
+				c.rows.push_back(row);
+			}
+			break;
 		case 22:
 			// a gamepad: its left stick and its A button, ready to be wired
 			add_widget(WidgetType::Connection);

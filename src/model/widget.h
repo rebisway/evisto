@@ -544,10 +544,13 @@ namespace model
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ConnectionWidget>(*this); }
 
 		// Mqtt: a broker of the network. Gamepad: a joystick or a gamepad plugged into this computer, read only; the topic of a
-		// row is then the name of an input (left_x, a, axis2, button5...), see ui/app_connections
-		enum class Protocol { Mqtt, Gamepad };
+		// row is then the name of an input (left_x, a, axis2, button5...). Midi: the ports of this computer named midi_in and
+		// midi_out; the topic of a row is a message (cc7, note60, bend, program, with /2 for a single MIDI channel). See
+		// ui/app_connections
+		enum class Protocol { Mqtt, Gamepad, Midi };
 		Protocol protocol = Protocol::Mqtt;
 		int device = 0;								// Gamepad: the place of the device, 0 for the first one plugged in
+		std::string midi_in, midi_out;				// Midi: the names of the ports, empty for none
 		std::string host = "localhost";
 		int port = 1883;
 		std::string client_id;						// empty: one is made up

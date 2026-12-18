@@ -76,6 +76,89 @@ namespace ui
 			return out = d, true;
 		}
 
+		// A MIDI message as a row names it: cc7, note60, bend, program, pressure; /N keeps only the MIDI channel N (1 to 16)
+		struct MidiAddress
+		{
+			int kind = -1;							// status without channel: 0x90 note, 0xB0 cc, 0xC0 program, 0xD0 pressure, 0xE0 bend
+			int number = 0;							// the note or the controller
+			int channel = 0;						// 1 to 16; 0 for any
+		};
+
+		MidiAddress midi_address(const std::string& text)
+		{
+			MidiAddress a;
+			std::string t = text;
+			if (const size_t slash = t.find('/'); slash != std::string::npos)
+				a.channel = std::clamp(std::atoi(t.c_str() + slash + 1), 0, 16), t.resize(slash);
+			auto starts = [&](const char* word) { return t.rfind(word, 0) == 0; };
+			if (starts("cc"))
+				a.kind = 0xB0, a.number = std::atoi(t.c_str() + 2);
+			else if (starts("note"))
+				a.kind = 0x90, a.number = std::atoi(t.c_str() + 4);
+			else if (starts("bend"))
+				a.kind = 0xE0;
+			else if (starts("program"))
+				a.kind = 0xC0;
+			else if (starts("pressure"))
+				a.kind = 0xD0;
+			a.number = std::clamp(a.number, 0, 127);
+			return a;
+		}
+
+		// The name of a received message, for learning: cc7/1, note60/1...
+		std::string midi_name(const net::midi::Message& m)
+		{
+			const int kind = m[0] & 0xF0, channel = (m[0] & 0x0F) + 1;
+			const std::string where = "/" + std::to_string(channel);
+			switch (kind)
+			{
+			case 0x80: case 0x90: return "note" + std::to_string(m[1]) + where;
+			case 0xB0: return "cc" + std::to_string(m[1]) + where;
+			case 0xC0: return "program" + where;
+			case 0xD0: return "pressure" + where;
+			case 0xE0: return "bend" + where;
+			default: return "";
+			}
+		}
+
+		// The value a message gives a row: 0 to 127 (a note its velocity, 0 when released), the bend from -1 to 1
+		bool midi_value(const MidiAddress& a, const net::midi::Message& m, double& out)
+		{
+			int kind = m[0] & 0xF0;
+			const int channel = (m[0] & 0x0F) + 1;
+			const bool off = kind == 0x80 || (kind == 0x90 && m[2] == 0);
+			if (kind == 0x80)
+				kind = 0x90;
+			if (a.kind != kind || (a.channel && a.channel != channel))
+				return false;
+			switch (kind)
+			{
+			case 0x90: if (m[1] != a.number) return false; out = off ? 0.0 : m[2]; return true;
+			case 0xB0: if (m[1] != a.number) return false; out = m[2]; return true;
+			case 0xC0: case 0xD0: out = m[1]; return true;
+			case 0xE0: out = std::clamp(((m[1] | (m[2] << 7)) - 8192) / 8191.0, -1.0, 1.0); return true;
+			default: return false;
+			}
+		}
+
+		// The message that sends a value: the inverse of midi_value; a note is on while the value is above 0
+		net::midi::Message midi_message(const MidiAddress& a, double v)
+		{
+			const unsigned char status = (unsigned char)(a.kind | (a.channel ? a.channel - 1 : 0));
+			const unsigned char byte = (unsigned char)std::clamp((int)std::lround(v), 0, 127);
+			switch (a.kind)
+			{
+			case 0x90: return { (unsigned char)(byte ? status : (0x80 | (status & 0x0F))), (unsigned char)a.number, (unsigned char)(byte ? byte : 64) };
+			case 0xB0: return { status, (unsigned char)a.number, byte };
+			case 0xE0:
+			{
+				const int bend = std::clamp((int)std::lround(v * 8191.0) + 8192, 0, 16383);
+				return { status, (unsigned char)(bend & 0x7F), (unsigned char)(bend >> 7) };
+			}
+			default: return { status, byte, 0 };
+			}
+		}
+
 		// The inputs of a gamepad by name, as GLFW maps the common ones on Windows, Linux and macOS alike
 		const char* pad_axes[] = { "left_x", "left_y", "right_x", "right_y", "left_trigger", "right_trigger" };
 		const char* pad_buttons[] = { "a", "b", "x", "y", "left_bumper", "right_bumper", "back", "start", "guide", "left_thumb", "right_thumb", "up", "right", "down", "left" };
@@ -191,6 +274,57 @@ namespace ui
 					}
 					continue;
 				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Midi)
+				{
+					// ports of this computer, opened again when their names change; no network, so nothing to allow
+					run.client.reset();
+					if (!run.midi_in || run.midi_in_name != c.midi_in)
+					{
+						run.midi_in = std::make_unique<net::midi::Input>();
+						run.midi_in_name = c.midi_in;
+						if (!c.midi_in.empty())
+							run.midi_in->open(c.midi_in);
+					}
+					if (!run.midi_out || run.midi_out_name != c.midi_out)
+					{
+						run.midi_out = std::make_unique<net::midi::Output>();
+						run.midi_out_name = c.midi_out;
+						run.sent.clear();
+						if (!c.midi_out.empty())
+							run.midi_out->open(c.midi_out);
+					}
+					for (const auto& m : run.midi_in->take())
+					{
+						run.last_topic = midi_name(m);
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							double v = 0.0;
+							if (row.send || row.channel.empty() || !midi_value(midi_address(row.topic), m, v))
+								continue;
+							_connection_values[row.channel] = v;
+							shared.set(row.channel, json::Value::of(v));
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = v;
+						}
+					}
+					for (int i = 0; run.midi_out->is_open() && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						const MidiAddress a = midi_address(row.topic);
+						if (!row.send || row.channel.empty() || a.kind < 0 || !channel_value(row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						run.midi_out->send(midi_message(a, v));
+					}
+					continue;
+				}
+				run.midi_in.reset(), run.midi_out.reset();
 				if (!_connections_allowed)
 				{
 					run.client.reset();
@@ -274,6 +408,14 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 			return glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device) ? 2 : 3;
 		const auto it = _connections.find(&c);
+		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
+		{
+			if (it == _connections.end())
+				return 0;
+			const auto& run = it->second;
+			const bool in = run.midi_in && run.midi_in->is_open(), out = run.midi_out && run.midi_out->is_open();
+			return (c.midi_in.empty() || in) && (c.midi_out.empty() || out) && (in || out) ? 2 : 3;
+		}
 		if (!_connections_allowed)
 			return -1;
 		if (it == _connections.end() || !it->second.client)
@@ -285,7 +427,7 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD") };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI" };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 				c.protocol = (model::ConnectionWidget::Protocol)p, touch();
@@ -293,6 +435,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 		{
 			gamepad_properties(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
+		{
+			midi_properties(c);
 			return;
 		}
 		// the connections of a presentation start only once allowed, each time it is opened
@@ -445,6 +592,90 @@ namespace ui
 			row.channel = new_channel_name("pad");
 			c.rows.push_back(row);
 			_gamepad_learn = (int)c.rows.size() - 1;
+			touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+		label_row("PROP_BLOCK_SHOWN");
+		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
+	}
+
+	// MIDI ports of this computer: an input, an output, then a row per message, filled by the next message received
+	void App::midi_properties(model::ConnectionWidget& c)
+	{
+		auto port_combo = [&](const char* key, const char* id, std::string& name, const std::vector<std::string>& ports) {
+			label_row(key);
+			std::vector<std::string> items = { TR("CONNECTION_NO_PORT") };
+			int current = 0;
+			for (const std::string& p : ports)
+			{
+				items.push_back(p);
+				if (p == name)
+					current = (int)items.size() - 1;
+			}
+			if (!name.empty() && current == 0)
+				items.push_back(name + "  (" + TR("CONNECTION_ABSENT") + ")"), current = (int)items.size() - 1;
+			if (w::combo(id, items, current) && current <= (int)ports.size())
+				name = current == 0 ? "" : ports[current - 1], touch();
+		};
+		port_combo("PROP_CONNECTION_MIDI_IN", "##midi_in", c.midi_in, net::midi::inputs());
+		port_combo("PROP_CONNECTION_MIDI_OUT", "##midi_out", c.midi_out, net::midi::outputs());
+		w::row("");
+		const int state = connection_state(c);
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR(state == 2 ? "CONNECTION_CONNECTED" : "CONNECTION_MIDI_CHOOSE"));
+		const auto it = _connections.find(&c);
+		const std::string last = it != _connections.end() ? it->second.last_topic : std::string();
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_MESSAGES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_MIDI_RECEIVE"), TR("CONNECTION_MIDI_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_MESSAGE");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.x * 2.0f);
+			if (w::input("##message", row.topic, "cc7")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_MESSAGE_TIP"));
+			ImGui::SameLine();
+			// learn: the next message received fills the row
+			const bool learning = _gamepad_learn == i;
+			if (learning)
+				ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+			if (ImGui::Button("?", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				_gamepad_learn = learning ? -1 : i, _midi_learn_from = last;
+			if (learning)
+				ImGui::PopStyleColor();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_MIDI_LEARN_TIP"));
+			if (learning && !last.empty() && last != _midi_learn_from)
+				row.topic = last, _gamepad_learn = -1, touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			if (channel_rows(row.channel, !row.send))
+				touch();
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _gamepad_learn = -1, touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_MESSAGE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = new_channel_name("midi");
+			c.rows.push_back(row);
+			_gamepad_learn = (int)c.rows.size() - 1, _midi_learn_from = last;
 			touch();
 		}
 		ImGui::Separator();

@@ -62,6 +62,7 @@ add_executable(evisto
 	src/view/instruments.cpp
 	src/view/controls.cpp
 	src/net/vote_server.cpp
+	src/net/midi.cpp
 	src/net/mqtt_client.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp
@@ -158,7 +159,7 @@ elseif(APPLE)
 	enable_language(OBJCXX)
 	target_sources(evisto PRIVATE src/media/camera_mac.mm)
 	set_source_files_properties(src/media/camera_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-	target_link_libraries(evisto PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework Foundation")
+	target_link_libraries(evisto PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework Foundation" "-framework CoreMIDI")
 	# macOS stops a program that opens the camera without saying why
 	target_link_options(evisto PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${CMAKE_CURRENT_SOURCE_DIR}/evisto.plist")
 else()

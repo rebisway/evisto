@@ -542,6 +542,8 @@ La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côt
 
 ![Des capteurs et une lampe par MQTT](images/mqtt.png)
 
+**+ MIDI** (dans *Entrées / sorties*) relie un clavier ou un contrôleur MIDI à des canaux, sous Windows, Linux et macOS. Choisissez l'**Entrée MIDI** et la **Sortie MIDI**, puis ajoutez un **Message** par bouton, fader ou touche : appuyez sur **?** et tournez le bouton, la ligne prend son message. `cc7` est le contrôleur 7 (0 à 127), `note60` le do central (sa vélocité, 0 au relâcher), `bend` le pitch bend (-1 à 1) ; ajoutez `/2` pour n'écouter que le canal MIDI 2. Une ligne qui envoie joue le message à partir de son canal : un curseur bouge un contrôleur d'un synthétiseur, un interrupteur tient une note.
+
 **+ Joystick / manette** (dans *Entrées / sorties*) lit un joystick ou une manette branché sur l'ordinateur, en USB ou en Bluetooth, sous Windows, Linux et macOS : pas de réseau, donc rien à autoriser. Choisissez l'**Appareil**, puis ajoutez une **Entrée** par manche ou bouton : appuyez sur **?** puis bougez le manche ou appuyez sur le bouton, la ligne prend son nom. Un manche donne de -1 à 1 (haut positif), une gâchette de 0 à 1, un bouton 0 ou 1. Reliez les canaux à un oscilloscope XY, une roue dentée ou un bloc : une vraie manette pilote la simulation. Chaque entrée d'une connexion a son propre port sur la carte, comme chaque ligne envoyée par MQTT a son port d'entrée ; un joystick a une sortie pour X et une pour Y, un oscilloscope XY une entrée pour chacun.
 
 L'exemple *My home* lit un capteur de température et d'humidité et pilote une lampe de Zigbee2MQTT ; son guide montre comment le régler.

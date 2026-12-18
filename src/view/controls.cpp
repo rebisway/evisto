@@ -612,8 +612,9 @@ namespace view
 		const float px = line * 0.7f;
 		float y = a.y + line * 0.8f;
 		dl->AddCircleFilled(ImVec2(a.x + line * 0.6f, y), line * 0.22f, light, 20);
-		const bool pad = w.protocol == model::ConnectionWidget::Protocol::Gamepad;
-		const std::string title = (pad ? "USB  " : "MQTT  ") + (w.label.empty() ? (pad ? "#" + std::to_string(w.device + 1) : w.broker()) : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
+		using P = model::ConnectionWidget::Protocol;
+		const std::string name = w.protocol == P::Gamepad ? "#" + std::to_string(w.device + 1) : w.protocol == P::Midi ? (w.midi_in.empty() ? w.midi_out : w.midi_in) : w.broker();
+		const std::string title = (w.protocol == P::Gamepad ? "USB  " : w.protocol == P::Midi ? "MIDI  " : "MQTT  ") + (w.label.empty() ? name : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
 		instrument_text(dl, title, ImVec2(a.x + line * 1.1f, y), px, W - line * 1.6f, IM_COL32(235, 235, 240, 255), 0.0f, 0.5f);
 		for (const auto& row : w.rows)
 		{
