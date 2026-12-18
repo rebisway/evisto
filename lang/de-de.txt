@@ -1530,6 +1530,22 @@ BTN_CONNECTION_ADD_VALUE=+ Wert
 BTN_CONNECTION_ADD_VALUE_TIP=Fügt eine Zeile für den nächsten Namen der zuletzt empfangenen Zeile hinzu, der noch keine hat
 CONNECTION_VALUE_RECEIVE=Empfangen: der Wert schreibt den Kanal
 CONNECTION_VALUE_SEND=Senden: der Kanal geht als Name=Wert hinaus
+BTN_ADD_MODBUS=+ Modbus TCP
+BTN_ADD_MODBUS_TIP=Eine SPS, ein Zähler oder ein Wechselrichter im Netz: Register und Spulen in Kanäle gelesen, Kanäle zurückgeschrieben
+BTN_ADD_HTTP=+ HTTP (Shelly, Tasmota)
+BTN_ADD_HTTP_TIP=Ein Gerät, das im Netz in JSON antwortet (Shelly, Tasmota, eine REST-API): seine Seite jede Sekunde in Kanäle gelesen; ein Kanal kann eine Seite abrufen, um ein Relais zu schalten
+PROP_CONNECTION_UNIT=Einheit
+PROP_CONNECTION_PATH=Pfad
+PROP_CONNECTION_PATH_TIP=Die gelesene Seite: /rpc/Switch.GetStatus?id=0 für ein Shelly, /cm?cmnd=Status%2010 für Tasmota
+PROP_CONNECTION_PERIOD=Alle
+PROP_CONNECTION_POINT=Punkt
+PROP_CONNECTION_POINT_TIP=hr100: Halteregister 100; ir5: Eingangsregister; co3: Spule; di2: digitaler Eingang. s für ein vorzeichenbehaftetes Register (hr100s), f für eine Gleitkommazahl über zwei Register (hr100f)
+PROP_CONNECTION_HTTP_FIELD_TIP=Die Stelle des Werts in der JSON-Seite: apower, temperature.tC, StatusSNS.ENERGY.Power
+PROP_CONNECTION_HTTP_SEND_TIP=Die Seite, die bei Änderung des Kanals abgerufen wird; {value} nimmt den Wert, {on} nimmt on oder off: /relay/0?turn={on}, /cm?cmnd=Power%20{on}
+CONNECTION_MODBUS_SEND=Senden: der Kanal wird in den Punkt geschrieben
+CONNECTION_HTTP_SEND=Senden: der Kanal ruft eine Seite ab
+CONNECTION_MODBUS_BAD_POINT=Kein Punkt: hr100, ir5, co3, di2
+CONNECTION_MODBUS_NOT_WRITABLE=Nur ein Halteregister (hr) oder eine Spule (co) kann geschrieben werden
 DLG_WIDGETS=Widgets
 WDG_FIND=Suchen...
 WDG_ALL=Alle

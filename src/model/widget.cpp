@@ -1022,7 +1022,11 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : Protocol::Mqtt;
+		unit = std::clamp((int)v.num("unit", unit), 0, 255);
+		if (!v.str("path").empty())
+			path = v.str("path");
+		period = std::clamp(v.num("period", period), 0.1, 3600.0);
 		serial_port = v.str("serial_port");
 		baud = std::clamp((int)v.num("baud", baud), 300, 4000000);
 		midi_in = v.str("midi_in"), midi_out = v.str("midi_out");
@@ -1056,6 +1060,10 @@ namespace model
 			v.set("protocol", "midi").set("midi_in", midi_in).set("midi_out", midi_out);
 		else if (protocol == Protocol::Serial)
 			v.set("protocol", "serial").set("serial_port", serial_port).set("baud", baud);
+		else if (protocol == Protocol::Modbus)
+			v.set("protocol", "modbus").set("host", host).set("port", port).set("unit", unit).set("period", period);
+		else if (protocol == Protocol::Http)
+			v.set("protocol", "http").set("host", host).set("port", port).set("path", path).set("period", period);
 		else
 			v.set("protocol", "mqtt").set("host", host).set("port", port);
 		if (!client_id.empty())

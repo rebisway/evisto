@@ -1530,6 +1530,22 @@ BTN_CONNECTION_ADD_VALUE=+ Valor
 BTN_CONNECTION_ADD_VALUE_TIP=Adiciona uma linha para o próximo nome da última linha recebida que ainda não tem
 CONNECTION_VALUE_RECEIVE=Receber: o valor escreve o canal
 CONNECTION_VALUE_SEND=Enviar: o canal sai como nome=valor
+BTN_ADD_MODBUS=+ Modbus TCP
+BTN_ADD_MODBUS_TIP=Um CLP, medidor ou inversor da rede: registradores e bobinas lidos em canais, canais escritos de volta
+BTN_ADD_HTTP=+ HTTP (Shelly, Tasmota)
+BTN_ADD_HTTP_TIP=Um dispositivo que responde em JSON na rede (Shelly, Tasmota, uma API REST): sua página lida a cada segundo em canais; um canal pode pedir uma página, para comutar um relé
+PROP_CONNECTION_UNIT=Unidade
+PROP_CONNECTION_PATH=Caminho
+PROP_CONNECTION_PATH_TIP=A página lida: /rpc/Switch.GetStatus?id=0 para um Shelly, /cm?cmnd=Status%2010 para Tasmota
+PROP_CONNECTION_PERIOD=A cada
+PROP_CONNECTION_POINT=Ponto
+PROP_CONNECTION_POINT_TIP=hr100: registrador de retenção 100; ir5: registrador de entrada; co3: bobina; di2: entrada discreta. Adicione s para um registrador com sinal (hr100s), f para um real em dois registradores (hr100f)
+PROP_CONNECTION_HTTP_FIELD_TIP=O lugar do valor na página JSON: apower, temperature.tC, StatusSNS.ENERGY.Power
+PROP_CONNECTION_HTTP_SEND_TIP=A página pedida quando o canal muda; {value} pega o valor, {on} pega on ou off: /relay/0?turn={on}, /cm?cmnd=Power%20{on}
+CONNECTION_MODBUS_SEND=Enviar: o canal é escrito no ponto
+CONNECTION_HTTP_SEND=Enviar: o canal pede uma página
+CONNECTION_MODBUS_BAD_POINT=Não é um ponto: hr100, ir5, co3, di2
+CONNECTION_MODBUS_NOT_WRITABLE=Só um registrador de retenção (hr) ou uma bobina (co) podem ser escritos
 DLG_WIDGETS=Widgets
 WDG_FIND=Buscar...
 WDG_ALL=Todos

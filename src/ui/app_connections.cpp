@@ -410,10 +410,82 @@ namespace ui
 				run.midi_in.reset(), run.midi_out.reset();
 				if (!_connections_allowed)
 				{
-					run.client.reset();
+					run.client.reset(), run.poller.reset();
 					run.signature.clear();
 					continue;
 				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+				{
+					// a device of the network asked at a steady pace; started again when what it must ask changes
+					const bool modbus = c.protocol == model::ConnectionWidget::Protocol::Modbus;
+					run.client.reset();
+					net::Poller::Settings settings;
+					settings.kind = modbus ? net::Poller::Kind::Modbus : net::Poller::Kind::Http;
+					settings.host = c.host, settings.port = c.port, settings.unit = c.unit, settings.path = c.path, settings.period = c.period;
+					for (const auto& row : c.rows)
+						if (!row.send && !row.topic.empty())
+							settings.points.push_back(row.topic);
+					std::string signature = (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period);
+					for (const std::string& p : settings.points)
+						signature += "\n" + p;
+					if (signature != run.signature || !run.poller)
+					{
+						run.poller = std::make_unique<net::Poller>();
+						run.poller->start(settings);
+						run.signature = signature;
+						run.sent.clear();
+					}
+					auto receive = [&](const std::string& topic, double v) {
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							if (row.send || row.channel.empty() || row.topic != topic)
+								continue;
+							_connection_values[row.channel] = v;
+							shared.set(row.channel, json::Value::of(v));
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = v;
+						}
+					};
+					if (modbus)
+						for (const auto& [point, v] : run.poller->take_values())
+							receive(point, v);
+					else if (const std::string page = run.poller->take_page(); !page.empty())
+					{
+						run.last_topic = page.substr(0, 200);
+						for (const auto& row : c.rows)
+						{
+							double v = 0.0;
+							if (!row.send && read_payload(page, row.topic, v))
+								receive(row.topic, v);
+						}
+					}
+					for (int i = 0; i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channel_value(row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						if (modbus)
+							run.poller->write(row.topic, v);
+						else
+						{
+							// {value} in the path takes the value; {on} takes on or off
+							std::string path = row.topic;
+							for (const auto& [key, text] : { std::pair<std::string, std::string>{ "{value}", figure(v) }, { "{on}", v > 0.5 ? "on" : "off" } })
+								for (size_t at = path.find(key); at != std::string::npos; at = path.find(key, at + text.size()))
+									path.replace(at, key.size(), text);
+							run.poller->request(path);
+						}
+					}
+					continue;
+				}
+				run.poller.reset();
 				// started again when what the broker must know changes
 				net::MqttClient::Settings settings;
 				settings.host = c.host, settings.port = c.port;
@@ -503,6 +575,13 @@ namespace ui
 		}
 		if (!_connections_allowed)
 			return -1;
+		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+		{
+			if (it == _connections.end() || !it->second.poller)
+				return 0;
+			const auto s = it->second.poller->state();
+			return s == net::Poller::State::Connected ? 2 : s == net::Poller::State::Failed ? 3 : s == net::Poller::State::Connecting ? 1 : 0;
+		}
 		if (it == _connections.end() || !it->second.client)
 			return 0;
 		return (int)it->second.client->state();
@@ -512,10 +591,19 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL") };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)" };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
-				c.protocol = (model::ConnectionWidget::Protocol)p, touch();
+			{
+				// the usual port of the new protocol, when the port was the usual one of the former
+				using P = model::ConnectionWidget::Protocol;
+				const int usual[] = { 1883, 0, 0, 0, 502, 80 };
+				const int before = usual[(int)c.protocol];
+				c.protocol = (P)p;
+				if (usual[p] && (c.port == before || !before))
+					c.port = usual[p];
+				touch();
+			}
 		}
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 		{
@@ -530,6 +618,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
 		{
 			serial_properties(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+		{
+			poller_properties(c);
 			return;
 		}
 		// the connections of a presentation start only once allowed, each time it is opened
@@ -862,6 +955,104 @@ namespace ui
 			touch();
 		}
 		ImGui::SetItemTooltip("%s", TR("BTN_CONNECTION_ADD_VALUE_TIP"));
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+		label_row("PROP_BLOCK_SHOWN");
+		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
+	}
+
+	// Modbus TCP or HTTP: the device, how often it is asked, then a row per point or per value of its page
+	void App::poller_properties(model::ConnectionWidget& c)
+	{
+		const bool modbus = c.protocol == model::ConnectionWidget::Protocol::Modbus;
+		if (!_connections_allowed)
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connections_allowed = true;
+			ImGui::Separator();
+		}
+		label_row("PROP_CONNECTION_HOST");
+		if (w::input("##host", c.host, "192.168.1.20")) touch();
+		label_row("PROP_CONNECTION_PORT");
+		double port = c.port;
+		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
+			c.port = (int)port, touch();
+		if (modbus)
+		{
+			label_row("PROP_CONNECTION_UNIT");
+			double unit = c.unit;
+			if (w::number("##unit", unit, 0.1f, 0.0, 255.0, "%.0f"))
+				c.unit = (int)unit, touch();
+		}
+		else
+		{
+			label_row("PROP_CONNECTION_PATH");
+			if (w::input("##path", c.path, "/rpc/Switch.GetStatus?id=0")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_PATH_TIP"));
+		}
+		label_row("PROP_CONNECTION_PERIOD");
+		if (w::number("##period", c.period, 0.02f, 0.1, 3600.0, "%.1f s")) touch();
+
+		w::row("");
+		const int state = connection_state(c);
+		const auto it = _connections.find(&c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 1 ? "CONNECTION_CONNECTING" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		if (it != _connections.end() && it->second.poller && !it->second.poller->error().empty() && state != 1)
+			status += "  " + it->second.poller->error();
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "%s", status.c_str());
+		if (!modbus && it != _connections.end() && !it->second.last_topic.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", it->second.last_topic.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR(modbus ? "CONNECTION_MODBUS_SEND" : "CONNECTION_HTTP_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row(modbus ? "PROP_CONNECTION_POINT" : row.send ? "PROP_CONNECTION_PATH" : "PROP_CONNECTION_FIELD");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##topic", row.topic, modbus ? "hr100" : row.send ? "/relay/0?turn={on}" : "apower")) touch();
+			ImGui::SetItemTooltip("%s", TR(modbus ? "PROP_CONNECTION_POINT_TIP" : row.send ? "PROP_CONNECTION_HTTP_SEND_TIP" : "PROP_CONNECTION_HTTP_FIELD_TIP"));
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			if (channel_rows(row.channel, !row.send))
+				touch();
+			if (modbus && !row.topic.empty())
+			{
+				net::Poller::Point point;
+				if (!net::Poller::parse_point(row.topic, point) || (row.send && point.function != 1 && point.function != 3))
+				{
+					w::row("");
+					ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR(row.send ? "CONNECTION_MODBUS_NOT_WRITABLE" : "CONNECTION_MODBUS_BAD_POINT"));
+				}
+			}
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.topic = modbus ? "hr" + std::to_string(c.rows.size()) : "";
+			row.channel = new_channel_name(modbus ? "modbus" : "http");
+			c.rows.push_back(row);
+			touch();
+		}
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) touch();

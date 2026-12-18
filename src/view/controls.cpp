@@ -619,7 +619,8 @@ namespace view
 		dl->AddCircleFilled(ImVec2(a.x + line * 0.6f, y), line * 0.22f, light, 20);
 		using P = model::ConnectionWidget::Protocol;
 		const std::string name = w.protocol == P::Gamepad ? "#" + std::to_string(w.device + 1) : w.protocol == P::Midi ? (w.midi_in.empty() ? w.midi_out : w.midi_in) : w.protocol == P::Serial ? w.serial_port : w.broker();
-		const std::string title = (w.protocol == P::Gamepad ? "USB  " : w.protocol == P::Midi ? "MIDI  " : w.protocol == P::Serial ? "SERIAL  " : "MQTT  ") + (w.label.empty() ? name : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
+		static const char* names[] = { "MQTT  ", "USB  ", "MIDI  ", "SERIAL  ", "MODBUS  ", "HTTP  " };
+		const std::string title = names[std::clamp((int)w.protocol, 0, 5)] + (w.label.empty() ? name : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
 		instrument_text(dl, title, ImVec2(a.x + line * 1.1f, y), px, W - line * 1.6f, IM_COL32(235, 235, 240, 255), 0.0f, 0.5f);
 		for (const auto& row : w.rows)
 		{

@@ -1530,6 +1530,22 @@ BTN_CONNECTION_ADD_VALUE=+ Value
 BTN_CONNECTION_ADD_VALUE_TIP=Adds a row for the next name of the last line received that has none
 CONNECTION_VALUE_RECEIVE=Receive: the value writes the channel
 CONNECTION_VALUE_SEND=Send: the channel goes out as name=value
+BTN_ADD_MODBUS=+ Modbus TCP
+BTN_ADD_MODBUS_TIP=A PLC, a meter or an inverter of the network: its registers and coils read into channels, channels written back
+BTN_ADD_HTTP=+ HTTP (Shelly, Tasmota)
+BTN_ADD_HTTP_TIP=A device that answers in JSON on the network (Shelly, Tasmota, a REST API): its page read every second into channels; a channel can ask for a page, to switch a relay
+PROP_CONNECTION_UNIT=Unit
+PROP_CONNECTION_PATH=Path
+PROP_CONNECTION_PATH_TIP=The page read: /rpc/Switch.GetStatus?id=0 for a Shelly, /cm?cmnd=Status%2010 for Tasmota
+PROP_CONNECTION_PERIOD=Every
+PROP_CONNECTION_POINT=Point
+PROP_CONNECTION_POINT_TIP=hr100: holding register 100; ir5: input register; co3: coil; di2: discrete input. Add s for a signed register (hr100s), f for a float on two registers (hr100f)
+PROP_CONNECTION_HTTP_FIELD_TIP=The place of the value in the JSON page: apower, temperature.tC, StatusSNS.ENERGY.Power
+PROP_CONNECTION_HTTP_SEND_TIP=The page asked for when the channel changes; {value} takes the value, {on} takes on or off: /relay/0?turn={on}, /cm?cmnd=Power%20{on}
+CONNECTION_MODBUS_SEND=Send: the channel is written to the point
+CONNECTION_HTTP_SEND=Send: the channel asks for a page
+CONNECTION_MODBUS_BAD_POINT=Not a point: hr100, ir5, co3, di2
+CONNECTION_MODBUS_NOT_WRITABLE=Only a holding register (hr) or a coil (co) can be written
 DLG_WIDGETS=Widgets
 WDG_FIND=Search...
 WDG_ALL=All

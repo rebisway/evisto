@@ -221,6 +221,8 @@ namespace ui
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
 			{ 23, Category::Connections, "BTN_ADD_MIDI", "BTN_ADD_MIDI_TIP" },
 			{ 24, Category::Connections, "BTN_ADD_SERIAL", "BTN_ADD_SERIAL_TIP" },
+			{ 25, Category::Connections, "BTN_ADD_MODBUS", "BTN_ADD_MODBUS_TIP" },
+			{ 26, Category::Connections, "BTN_ADD_HTTP", "BTN_ADD_HTTP_TIP" },
 		};
 
 		const char* category_key(Category c)
@@ -386,6 +388,20 @@ namespace ui
 			block_defaults(b);
 			b.shown = true;									// drawn here as in the creation mode
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
+		}
+		if (!widget && (id == 25 || id == 26))
+		{
+			widget = model::Widget::create(WidgetType::Connection);
+			auto& c = static_cast<model::ConnectionWidget&>(*widget);
+			c.protocol = id == 25 ? model::ConnectionWidget::Protocol::Modbus : model::ConnectionWidget::Protocol::Http, c.shown = true;
+			c.host = "192.168.1.20", c.port = id == 25 ? 502 : 80;
+			for (const char* name : id == 25 ? std::initializer_list<const char*>{ "hr0", "co1" } : std::initializer_list<const char*>{ "apower", "temperature.tC" })
+			{
+				model::ConnectionWidget::Row row;
+				row.topic = name, row.channel = id == 25 ? "plc" : "power";
+				c.rows.push_back(row);
+			}
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.22f };
 		}
 		if (!widget && id == 24)
 		{
@@ -684,6 +700,26 @@ namespace ui
 		case 19: add_widget(WidgetType::Block); break;
 		case 20: add_widget(WidgetType::Gear); break;
 		case 21: add_widget(WidgetType::Connection); break;
+		case 25:
+		case 26:
+		{
+			// Modbus: a first holding register; HTTP: the power of a Shelly plug
+			const bool modbus = id == 25;
+			add_widget(WidgetType::Connection);
+			if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Connection)
+			{
+				auto& c = static_cast<model::ConnectionWidget&>(*w);
+				c.protocol = modbus ? model::ConnectionWidget::Protocol::Modbus : model::ConnectionWidget::Protocol::Http;
+				c.host = "192.168.1.20", c.port = modbus ? 502 : 80;
+				c.path = "/rpc/Switch.GetStatus?id=0";
+				c.rows.clear();
+				model::ConnectionWidget::Row row;
+				row.topic = modbus ? "hr0" : "apower";
+				row.channel = new_channel_name(modbus ? "modbus" : "power");
+				c.rows.push_back(row);
+			}
+			break;
+		}
 		case 24:
 			// a serial port: the first one present, at the speed of most boards
 			add_widget(WidgetType::Connection);

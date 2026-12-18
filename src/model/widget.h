@@ -562,12 +562,18 @@ namespace model
 		// midi_out; the topic of a row is a message (cc7, note60, bend, program, with /2 for a single MIDI channel). See
 		// ui/app_connections. Serial: a serial port of this computer read line by line (name=value, name:value, CSV,
 		// JSON); the topic of a row is a name of the line, or the place of a figure in it (0, 1...)
-		enum class Protocol { Mqtt, Gamepad, Midi, Serial };
+		// Modbus: the points of a device of the network (hr100, ir5, co3, di2), see net/poller. Http: a JSON page of host:port
+		// at `path`, read every `period`; the topic of a received row is a path in it, that of a sent row a path asked for
+		// with {value} in it
+		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http };
 		Protocol protocol = Protocol::Mqtt;
 		int device = 0;								// Gamepad: the place of the device, 0 for the first one plugged in
 		std::string midi_in, midi_out;				// Midi: the names of the ports, empty for none
 		std::string serial_port;					// Serial: COM3, /dev/ttyUSB0...
 		int baud = 115200;
+		int unit = 1;								// Modbus: the unit identifier
+		std::string path = "/";					// Http: the page read
+		double period = 1.0;						// Modbus, Http: seconds between two readings
 		std::string host = "localhost";
 		int port = 1883;
 		std::string client_id;						// empty: one is made up

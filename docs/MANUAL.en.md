@@ -554,6 +554,10 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 
 ![Sensors and a lamp through MQTT](images/mqtt.png)
 
+**+ Modbus TCP** reads a PLC, an energy meter or an inverter of the network. Give its **Host**, **Port** (502) and **Unit**, how often to ask, then a **Point** per value: `hr100` a holding register, `ir5` an input register, `co3` a coil, `di2` a discrete input; `hr100s` reads it signed, `hr100f` as a float on two registers. A row that sends writes a holding register or a coil.
+
+**+ HTTP (Shelly, Tasmota)** reads a device that answers in JSON: its **Path** is read again and again (`/rpc/Switch.GetStatus?id=0` for a Shelly), each row takes a value of the page (`apower`, `temperature.tC`). A row that sends asks for a page when its channel changes, `{on}` becoming on or off and `{value}` the value: `/relay/0?turn={on}` switches the relay of a Shelly from a switch of the slide. Like MQTT, both start only once the connections are allowed.
+
 **+ Serial port** (in *Inputs / outputs*) reads an Arduino or any board on a USB serial port, on Windows, Linux and macOS. Choose the **Port** and its **Speed**, then a **Value** per figure the board prints: by its name when the board prints `t=21.5 h=40` (or `t:21.5`, or a JSON line), by its place when it prints `21.5,40` (`0`, `1`). **+ Value** takes the next name of the last line received. A row that sends writes `name=value` and a line end each time its channel changes: a switch lights a LED of the board. The board can be unplugged and plugged in again: the port is opened again by itself.
 
 **+ MIDI** (in *Inputs / outputs*) joins a MIDI keyboard or controller to channels, on Windows, Linux and macOS. Choose the **MIDI input** and the **MIDI output**, then add a **Message** per knob, fader or key: press **?** and turn the knob, the row takes its message. `cc7` is controller 7 (0 to 127), `note60` middle C (its velocity, 0 when released), `bend` the pitch bend (-1 to 1); add `/2` to listen to MIDI channel 2 only. A row that sends plays the message from its channel: a slider moves a controller of a synthesizer, a switch holds a note.
