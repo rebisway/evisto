@@ -1460,7 +1460,11 @@ namespace ui
 			row.topic = "home/temperature", row.channel = new_channel_name("mqtt");
 			c.rows.push_back(row);
 			c.focusable = false;
-			_connections_allowed = true;				// the user's own connection
+			// the user's own connection starts at once; the ones that came with the presentation still wait for the consent
+			const auto others = [](const model::Slide& s) {
+				return std::any_of(s.widgets.begin(), s.widgets.end(), [](const auto& o) { return o->type() == model::WidgetType::Connection; });
+			};
+			_connections_allowed |= std::none_of(_presentation.slides.begin(), _presentation.slides.end(), others);
 			f.w = d * 0.34f, f.h = d * 0.2f;
 			break;
 		}

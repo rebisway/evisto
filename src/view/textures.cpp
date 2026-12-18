@@ -11,6 +11,12 @@
 #include <iterator>
 #include <vector>
 
+// The formats offered for the images; the decoders of the others are left out, their files may be forged
+#define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG
+#define STBI_ONLY_BMP
+#define STBI_ONLY_GIF
+#define STBI_ONLY_TGA
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb/stb_image.h"
 
@@ -33,6 +39,18 @@ namespace view
 		return !data.empty();
 	}
 
+	static constexpr size_t max_file = 256u << 20;		// the decoder counts in int
+	static constexpr int max_side = 16384;				// the largest texture of most graphics cards
+
+	// The pixels in RGBA, null when the file is not an image or is too large
+	static unsigned char* decode(const std::vector<unsigned char>& file, int& w, int& h)
+	{
+		int channels = 0;
+		if (file.size() > max_file || !stbi_info_from_memory(file.data(), (int)file.size(), &w, &h, &channels) || w > max_side || h > max_side)
+			return nullptr;
+		return stbi_load_from_memory(file.data(), (int)file.size(), &w, &h, &channels, 4);
+	}
+
 	const Texture& Textures::get(const std::string& path)
 	{
 		auto it = _cache.find(path);
@@ -41,8 +59,8 @@ namespace view
 
 		Texture tex;
 		std::vector<unsigned char> file;
-		int w = 0, h = 0, channels = 0;
-		unsigned char* pixels = read_file(path, file) ? stbi_load_from_memory(file.data(), (int)file.size(), &w, &h, &channels, 4) : nullptr;
+		int w = 0, h = 0;
+		unsigned char* pixels = read_file(path, file) ? decode(file, w, h) : nullptr;
 		if (!pixels)
 			Logger::error("cannot load the image " + path);
 		else

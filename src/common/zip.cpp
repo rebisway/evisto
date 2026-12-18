@@ -24,6 +24,8 @@ namespace zip
 	static constexpr size_t local_size = 30, central_size = 46, end_size = 22;
 	static constexpr uint64_t max_size = 0xFFFFFFFEu;
 	static constexpr uint64_t max_deflated = 32u << 20;		// larger files are stored: they are media, already compressed
+	static constexpr uint64_t max_expanded = 1ull << 30, max_ratio = 100;	// beyond both, an archive is a decompression bomb
+	static constexpr uint64_t max_single = 64u << 20;		// a file read alone: a thumbnail or a manifest
 	static constexpr uint16_t utf8_flag = 1 << 11, encrypted_flag = 1;
 
 	struct Entry
@@ -252,7 +254,24 @@ namespace zip
 		return true;
 	}
 
-	// Relative, without "..", drive nor stream of a file (':')
+	// CON, NUL, COM1...: Windows opens the device, whatever the folder and the extension
+	static bool is_device(std::string part)
+	{
+		part.resize(std::min(part.find('.'), part.size()));
+		while (!part.empty() && part.back() == ' ')
+			part.pop_back();
+		for (char& c : part)
+			c = (char)std::tolower((unsigned char)c);
+		if (part == "con" || part == "prn" || part == "aux" || part == "nul" || part == "conin$" || part == "conout$")
+			return true;
+		// the digits 1, 2, 3 in superscript (C2 B9, C2 B2, C2 B3) count too
+		if (part.compare(0, 3, "com") != 0 && part.compare(0, 3, "lpt") != 0)
+			return false;
+		const std::string n = part.substr(3);
+		return (n.size() == 1 && n[0] >= '0' && n[0] <= '9') || n == "\xC2\xB9" || n == "\xC2\xB2" || n == "\xC2\xB3";
+	}
+
+	// Relative, without "..", drive, stream of a file (':') nor device
 	static bool is_safe(const std::string& name)
 	{
 		if (name.empty() || name[0] == '/' || name.find(':') != std::string::npos || name.find('\0') != std::string::npos)
@@ -260,7 +279,7 @@ namespace zip
 		for (size_t at = 0; at <= name.size();)
 		{
 			const size_t end = std::min(name.find('/', at), name.size());
-			if (name.compare(at, end - at, "..") == 0)
+			if (name.compare(at, end - at, "..") == 0 || is_device(name.substr(at, end - at)))
 				return false;
 			at = end + 1;
 		}
@@ -329,15 +348,18 @@ namespace zip
 			// the folder of the root file, the shallowest one
 			std::string root;
 			bool found = false;
-			uint64_t total = 0;
+			uint64_t total = 0, packed = 0;
 			for (const Entry& e : entries)
 			{
 				const size_t slash = e.name.rfind('/');
 				const std::string parent = slash == std::string::npos ? "" : e.name.substr(0, slash + 1);
 				if (e.name.substr(parent.size()) == root_file && (!found || parent.size() < root.size()))
 					root = parent, found = true;
-				total += e.size;
+				total += e.size, packed += e.packed;
 			}
+			// entries that share the same bytes, or far larger than them
+			if (packed > length || (total > max_expanded && total / max_ratio > length))
+				return error = archive + " expands too much to be a presentation", false;
 			if (!found)
 				return error = "no " + root_file + " in " + archive, false;
 			const fs::path target = path_of(folder);
@@ -385,6 +407,8 @@ namespace zip
 				return error = "no " + name + " in " + archive, false;
 			if (best->flags & encrypted_flag)
 				return error = archive + " is encrypted", false;
+			if (best->size > max_single)
+				return error = name + " is too large in " + archive, false;
 			const fs::path file = path_of(target);
 			if (file.has_parent_path())
 				fs::create_directories(file.parent_path());

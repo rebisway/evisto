@@ -58,6 +58,8 @@ namespace ui
 	// presentation of `source` into `target`, with their new names
 	bool uses_files(const json::Value& value);
 	void bring_files(json::Value& value, const std::string& source, model::Presentation& target);
+	// Whether a widget, or one of a list "widgets", is a connection to the outside
+	bool has_connection(const json::Value& v);
 	// True for the JSON of a script, or of a slide that holds one
 	bool has_script(const json::Value& value);
 

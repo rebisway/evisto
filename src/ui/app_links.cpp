@@ -29,6 +29,19 @@ namespace ui
 		return ext == ".md";
 	}
 
+	// What opens without a question: a page or an address, in the program of the system. A "URL" without one of these schemes
+	// may be the path of a program
+	static bool is_web(const std::string& target)
+	{
+		std::string start = target.substr(0, 8);
+		for (char& c : start)
+			c = (char)std::tolower((unsigned char)c);
+		for (const char* scheme : { "http://", "https://", "mailto:" })
+			if (start.rfind(scheme, 0) == 0)
+				return true;
+		return false;
+	}
+
 	const model::Widget* App::widget_under(const ImVec2& screen, int* slide_out, int* widget_out) const
 	{
 		const ImVec2 world = _camera.to_world(screen);
@@ -56,7 +69,7 @@ namespace ui
 		if ((name.size() > 1 && (name[0] == '/' || name[0] == '\\' || name[1] == ':')) || document().empty())
 			return name;
 		const std::string beside = platform::combine(platform::parent_path(document()), name);
-		const std::string inside = _presentation.path_of(name);
+		const std::string inside = platform::combine(_presentation.folder(), name);
 		return can_open(beside) || !can_open(inside) ? beside : inside;
 	}
 
@@ -230,7 +243,9 @@ namespace ui
 			Logger::log("action: " + w.target);
 			return true;
 		}
-		if (w.link != model::LinkKind::Url && !(w.link == model::LinkKind::File && is_markdown(w.target)) && !_links_trusted)
+		const bool harmless = w.link == model::LinkKind::Url ? is_web(w.target)
+			: w.link == model::LinkKind::File && is_markdown(w.target) && model::Presentation::inside(w.target);
+		if (!harmless && !_links_trusted)
 		{
 			_confirm_slide = slide;
 			_confirm_widget = widget;
@@ -253,7 +268,7 @@ namespace ui
 		case model::LinkKind::File:
 		{
 			const bool absolute = w.target.size() > 1 && (w.target[0] == '/' || w.target[0] == '\\' || w.target[1] == ':');
-			const std::string path = absolute || _presentation.folder().empty() ? w.target : _presentation.path_of(w.target);
+			const std::string path = absolute || _presentation.folder().empty() ? w.target : platform::combine(_presentation.folder(), w.target);
 			if (is_markdown(w.target))
 			{
 				open_document(path);

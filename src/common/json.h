@@ -186,7 +186,7 @@ namespace json
 				if (end == s.c_str() + p || !std::isfinite(v.number))
 					return false;
 				v.type = Value::Number;
-				v.integer = s.find_first_of(".eE", p) >= (size_t)(end - s.c_str());
+				v.integer = std::none_of(s.c_str() + p, (const char*)end, [](char d) { return d == '.' || d == 'e' || d == 'E'; });
 				p = (size_t)(end - s.c_str());
 				return true;
 			}

@@ -167,6 +167,7 @@ namespace ui
 			status(i18n::fmt(TR("MSG_PLUGIN_IMPORT_FAILED"), file.c_str()), true);
 			return false;
 		}
+		model::bound_numbers(root);
 		// each widget keeps the manifest, so that its guide is at hand once the file is gone
 		json::Value manifest;
 		std::string manifest_text;
@@ -188,6 +189,8 @@ namespace ui
 		if (added.empty())
 			return false;
 		const bool scripts = has_script(root);
+		if (has_connection(root))
+			_connections_allowed = false;					// asked again for the ones of others
 		insert_widgets(std::move(added));
 		_presentation.apply_styles();
 		touch();

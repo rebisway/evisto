@@ -93,8 +93,11 @@ namespace xml
 					out += s[i];
 					continue;
 				}
-				const size_t end = s.find(';', i);
-				if (end == std::string::npos || end - i > 10)
+				// looked for in the next characters only: a text of "&" alone would be read to its end each time
+				size_t end = i + 1;
+				while (end < s.size() && end - i <= 10 && s[end] != ';')
+					end++;
+				if (end >= s.size() || end - i > 10)
 				{
 					out += s[i];
 					continue;

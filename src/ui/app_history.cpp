@@ -577,7 +577,7 @@ namespace ui
 				s = it->second;
 				return;
 			}
-			if (!platform::exists(platform::combine(source, s)))
+			if (!model::Presentation::inside(s) || !platform::exists(platform::combine(source, s)))
 				return;
 			std::string error;
 			const std::string copied = target.import_asset(platform::combine(source, s), error);
@@ -599,6 +599,14 @@ namespace ui
 			if (w.str("type") == "script")
 				return true;
 		return false;
+	}
+
+	bool has_connection(const json::Value& v)
+	{
+		if (v.str("type") == "connection")
+			return true;
+		const auto& widgets = v.get("widgets").items;
+		return std::any_of(widgets.begin(), widgets.end(), [](const json::Value& w) { return w.str("type") == "connection"; });
 	}
 
 	// EVISTO-CLIPBOARD 1, the kind (widget or slide), the folder of the presentation it comes from, then its JSON; several widgets
@@ -657,6 +665,7 @@ namespace ui
 		json::Value value;
 		if (!json::parse(body, value))
 			return;
+		model::bound_numbers(value);
 		if (widget && (_slide < 0 || _slide >= (int)_presentation.slides.size()))
 		{
 			status(TR("MSG_PASTE_SLIDE_FIRST"), true);
@@ -677,6 +686,8 @@ namespace ui
 				_scripts_allowed = _scripts_trusted = false;
 				_open_scripts_dialog = true;
 			}
+			if (has_connection(value))
+				_connections_allowed = false;				// so do its connections
 		}
 
 		if (widget)

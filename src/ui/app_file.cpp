@@ -85,6 +85,12 @@ namespace ui
 		return fs::u8path(portable::temp_folder()) / "evisto";
 	}
 
+	// A share of the network (two slashes, then the server): looking for such a file sends the credentials of the session to the server
+	static bool is_network(const std::string& path)
+	{
+		return path.size() > 1 && (path[0] == '/' || path[0] == '\\') && (path[1] == '/' || path[1] == '\\');
+	}
+
 	// Writes the thumbnail of a presentation (an archive or a folder) to `copy`
 	static bool extract_thumbnail(const std::string& file, const std::string& copy)
 	{
@@ -124,7 +130,10 @@ namespace ui
 				if (widget->type() != model::WidgetType::Image || widget->link != model::LinkKind::Presentation)
 					continue;
 				const auto& image = static_cast<const model::ImageWidget&>(*widget);
-				if (!image.thumbnail || image.file.empty() || !done.insert(image.file).second)
+				if (!image.thumbnail || !done.insert(image.file).second)
+					continue;
+				// done at the opening, before any consent: it writes in the assets alone, and calls no server of the network
+				if (image.file.rfind(std::string(model::Presentation::assets_folder) + "/", 0) != 0 || !model::Presentation::inside(image.file) || is_network(image.target))
 					continue;
 				int ignored;
 				const std::string source = linked_path(image.target, ignored);

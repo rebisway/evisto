@@ -48,6 +48,7 @@ static std::vector<std::string> utf8_arguments()
 int main(int argc, char** argv)
 {
 #ifdef _WIN32
+	SetDllDirectoryW(L"");						// no library from the current folder, which may be the one of a presentation received
 	std::vector<std::string> arguments = utf8_arguments();
 	std::vector<char*> pointers;
 	for (std::string& s : arguments)

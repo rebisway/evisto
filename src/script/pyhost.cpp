@@ -4,6 +4,7 @@
 #include "script/python_api.h"
 #include "common/logger.h"
 #include "common/portable.h"
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 
@@ -67,9 +68,18 @@ namespace pyhost
 						return fs::path(buf).wstring();
 				}
 			}
-		wchar_t found[MAX_PATH] = {};
-		if (SearchPathW(nullptr, L"python3.dll", nullptr, MAX_PATH, found, nullptr))
-			return fs::path(found).parent_path().wstring();
+		// the PATH alone: the default search also looks in the current folder, the one of the presentation opened from the Explorer
+		std::wstring path(32768, L'\0');
+		path.resize(GetEnvironmentVariableW(L"PATH", path.data(), (DWORD)path.size()));
+		for (size_t at = 0; at < path.size();)
+		{
+			const size_t end = std::min(path.find(L';', at), path.size());
+			const fs::path dir(path.substr(at, end - at));
+			std::error_code ec;
+			if (dir.is_absolute() && fs::exists(dir / L"python3.dll", ec))
+				return dir.wstring();
+			at = end + 1;
+		}
 		return L"";
 	}
 #endif

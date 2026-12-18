@@ -212,6 +212,8 @@ namespace import
 				if (j == std::string::npos)
 					j = all.size();
 				const std::string p = all.substr(i, j - i);
+				if (p.find_first_of("\\:") != std::string::npos)
+					return "";								// a separator or a drive on Windows, never in a package
 				if (p == "..")
 				{
 					if (parts.empty())

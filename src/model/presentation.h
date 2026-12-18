@@ -86,6 +86,10 @@ namespace model
 		TextWidget::Align align = TextWidget::Align::Left;
 	};
 
+	// Brings the numbers of a file back to what can be drawn: a size of 1e38 would overflow the geometry. The scales and values of
+	// the instruments, controls, blocks and tables keep a wider range
+	void bound_numbers(json::Value& value);
+
 	class Presentation
 	{
 	public:
@@ -164,7 +168,9 @@ namespace model
 		const std::string& folder() const { return _folder; }
 		// Changes the folder without writing anything
 		void use_folder(const std::string& folder) { _folder = folder; }
-		// Absolute path of a file referenced relative to the folder
+		// Whether a path read in a presentation stays in its folder: relative, without "..", drive, share nor device
+		static bool inside(const std::string& relative);
+		// Absolute path of a file referenced relative to the folder; empty when it would leave the folder
 		std::string path_of(const std::string& relative) const;
 
 		// Reads <folder>/presentation.json; on failure the presentation is left unchanged and `error` says why

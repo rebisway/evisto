@@ -659,6 +659,7 @@ namespace ui
 		json::Value root;
 		if (zip::unpack(file, folder, "widgets.json", error) && platform::read_text(platform::combine(folder, "widgets.json"), text) && json::parse(text, root))
 		{
+			model::bound_numbers(root);
 			auto m = std::make_unique<SlideModel>();
 			m->look.slide_diameter = _presentation.slide_diameter;
 			m->look.use_folder(folder);

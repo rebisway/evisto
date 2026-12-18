@@ -169,8 +169,49 @@ namespace model
 		std::erase_if(styles, [&](const TextStyle& s) { return s.name == old; });
 	}
 
+	bool Presentation::inside(const std::string& relative)
+	{
+		if (relative.empty() || relative[0] == '/' || relative[0] == '\\' || relative.find(':') != std::string::npos)
+			return false;
+		for (size_t at = 0; at <= relative.size();)
+		{
+			const size_t end = std::min(relative.find_first_of("/\\", at), relative.size());
+			if (relative.compare(at, end - at, "..") == 0)
+				return false;
+			at = end + 1;
+		}
+		return true;
+	}
+
+	static void bound(json::Value& v, double limit)
+	{
+		static constexpr double drawn = 1e7, measured = 1e15;
+		if (v.type == json::Value::Number)
+			v.number = std::clamp(v.number, -limit, limit);
+		if (v.type == json::Value::Object)
+			if (const std::string type = v.str("type"); !type.empty())
+			{
+				limit = drawn;
+				for (const char* t : { "instrument", "control", "block", "data", "form", "connection" })
+					if (type == t)
+						limit = measured;
+			}
+		for (json::Value& i : v.items)
+			bound(i, limit);
+		for (auto& [key, member] : v.members)
+			bound(member, key == "frame" || key == "highlight" ? drawn : limit);
+	}
+
+	void bound_numbers(json::Value& value)
+	{
+		bound(value, 1e7);
+	}
+
 	std::string Presentation::path_of(const std::string& relative) const
 	{
+		// the paths come from the file, which may come from anyone
+		if (!_folder.empty() && !inside(relative))
+			return {};
 		return platform::combine(_folder, relative);
 	}
 
@@ -189,6 +230,7 @@ namespace model
 			return false;
 		}
 
+		bound_numbers(root);
 		Presentation p;
 		p.read(root);
 		p._folder = folder;
