@@ -2,9 +2,9 @@
 
 *English version: [README.md](README.md).*
 
-**Présentations dynamiques, tableaux de bord, simulation, pilotage.** Avec Evisto, vos diapos ne se contentent pas d'afficher du texte et des images : elles contiennent des instruments qui réagissent, des simulations qui tournent et des appareils réels branchés en direct. Au lieu d'expliquer comment fonctionne un système, vous le faites fonctionner devant votre public.
+**Présentations dynamiques, tableaux de bord, simulation, pilotage.** Avec Evisto, vos diapos ne se contentent pas d'afficher du texte et des images : elles contiennent des instruments qui réagissent, des simulations qui tournent et des appareils réels branchés en direct.
 
-C'est l'outil des enseignants, des formateurs, des ingénieurs et des makers qui veulent montrer plutôt que raconter.
+C'est l'outil idéal des enseignants, des formateurs, ingénieurs et designers.
 
 ![Une station de pompage, un studio, de la mécanique, des appareils connectés, des courbes et des alarmes](docs/images/showcase.png)
 
@@ -101,7 +101,7 @@ Tous se trouvent dans le menu **Aide > Exemples**.
 
 **Visualiser et simuler**
 
-| Exemple | Ce qu'il montre |
+| Exemple | Objectif |
 | --- | --- |
 | [`tutorials`](samples/tutorials) | le résultat de chaque [tutoriel](docs/TUTORIALS.fr.md) : tableau de bord, simulation, physique, appareils réels, manette et MIDI |
 | [`plant`](samples/plant) | une station de pompage simulée (pompe, vanne, alarmes, arrêt d'urgence), puis la même raccordée à un automate Modbus |
@@ -115,7 +115,7 @@ Tous se trouvent dans le menu **Aide > Exemples**.
 
 **Interagir et programmer**
 
-| Exemple | Ce qu'il montre |
+| Exemple | Objectif |
 | --- | --- |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, une enquête et une synthèse qui se remplit toute seule |
@@ -125,7 +125,7 @@ Tous se trouvent dans le menu **Aide > Exemples**.
 
 **Présenter et raconter**
 
-| Exemple | Ce qu'il montre |
+| Exemple | Objectif |
 | --- | --- |
 | [`welcome`](samples/welcome) | une visite guidée d'Evisto |
 | [`timeline`](samples/timeline) | une brève histoire de l'informatique, le long d'une frise |
@@ -153,7 +153,7 @@ Tous se trouvent dans le menu **Aide > Exemples**.
 
 ## Compilation
 
-Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, dont l'atlas de polices dynamique garde le texte net à toutes les tailles, ainsi que GLFW, et Vulkan ou OpenGL 3 pour le dessin (Vulkan si le système l'a, sinon OpenGL ; `--renderer opengl|vulkan` ou la variable `IMGUI_APP_RENDERER` en impose un). Il est développé sous Windows.
+Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, ainsi que GLFW, et Vulkan ou OpenGL 3 pour le dessin.
 
 Clonez le dépôt avec ses sous-modules, puis compilez avec Visual Studio (ouvrir `evisto.sln`) ou avec CMake :
 
@@ -166,7 +166,7 @@ cmake --build build --config Release
 
 Trois bibliothèques arrivent en sous-modules dans `third/` :
 
-| Sous-module | Ce qu'Evisto y prend |
+| Sous-module | usage |
 | --- | --- |
 | [imgui-app](https://github.com/rebisway/imgui-app) | Fenêtre, boucle principale, polices, pont de test, couche système ; Dear ImGui 1.92.1 et GLFW sont inclus |
 | [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Formulaires de propriétés, le rendu Markdown `imgui-md`, l'éditeur de texte `imgui-prose` |
