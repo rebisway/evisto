@@ -660,7 +660,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -681,6 +681,9 @@ namespace model
 				kind = (Kind)i;
 		channel = v.str("channel");
 		channel_y = v.str("channel_y");
+		if (!v.str("formula").empty())
+			formula = v.str("formula");
+		x_min = v.num("x_min", x_min), x_max = v.num("x_max", x_max);
 		value = v.num("value", value);
 		min = v.num("min", min);
 		max = v.num("max", max);
@@ -709,6 +712,8 @@ namespace model
 		if (!channel_y.empty())
 			v.set("channel_y", channel_y);
 		v.set("value", value).set("min", min).set("max", max);
+		if (kind == Kind::Plot)
+			v.set("formula", formula).set("x_min", x_min).set("x_max", x_max);
 		if (scale != 1.0 || offset != 0.0)
 			v.set("scale", scale).set("offset", offset);
 		if (!unit.empty())
@@ -806,7 +811,7 @@ namespace model
 
 	// ---- Block ----
 
-	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch" };
+	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring" };
 
 	int BlockWidget::input_count() const
 	{
@@ -822,7 +827,9 @@ namespace model
 		case Kind::Math:
 		case Kind::Pid:
 		case Kind::Stopwatch: return 2;
-		case Kind::Formula: return 3;
+		case Kind::Formula:
+		case Kind::Pendulum:
+		case Kind::Spring: return 3;
 		}
 		return 0;
 	}
@@ -830,7 +837,11 @@ namespace model
 	const char* BlockWidget::input_name(int i) const
 	{
 		if (kind == Kind::Pid)
-			return i == 0 ? "SP" : "PV";						// setpoint, process value
+			return i == 0 ? "SP" : "PV";
+		if (kind == Kind::Pendulum)
+			return i == 0 ? "L" : i == 1 ? "D" : "R";
+		if (kind == Kind::Spring)
+			return i == 0 ? "K" : i == 1 ? "M" : "D";						// setpoint, process value
 		if ((kind == Kind::Integrator || kind == Kind::Counter || kind == Kind::Stopwatch) && i == 1)
 			return "R";											// reset
 		return i == 0 ? "A" : i == 1 ? "B" : "C";
@@ -890,6 +901,8 @@ namespace model
 		case Kind::Smooth: v.set("period", period); break;
 		case Kind::Integrator: v.set("gain", gain).set("min", min).set("max", max); break;
 		case Kind::Formula: v.set("formula", formula); break;
+		case Kind::Pendulum:
+		case Kind::Spring: v.set("amplitude", amplitude); break;
 		case Kind::Pid: v.set("kp", kp).set("ki", ki).set("kd", kd).set("min", min).set("max", max); break;
 		default: break;
 		}

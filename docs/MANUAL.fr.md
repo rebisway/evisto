@@ -52,7 +52,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `japanese` | les quatre saisons du Japon, en japonais : dessins animés, graphique et quiz de lecture |
 | `python-examples` | des scripts courts pour apprendre |
 
-Pour commencer votre propre exposé, choisissez **Fichier > Nouveau depuis un modèle** et remplacez les textes par les vôtres :
+Pour commencer votre propre exposé, choisissez **Fichier > Nouvelle présentation...** (**Ctrl+N**). La fenêtre montre chaque choix en image : un **Modèle**, vide ou prêt à l'emploi, puis sa **Mise en page**, la **Forme des diapos** et le **Thème de couleurs** ; **=** garde ce qu'a le modèle. Le **Résultat**, à droite, montre toute la présentation avant que vous appuyiez sur **Créer**. Remplacez ensuite les textes par les vôtres :
 
 | Modèle | Ce qui vous attend |
 |---|---|
@@ -514,6 +514,10 @@ Un fil n'est qu'une image des canaux : donner le même nom à la main dans les p
 | Régulateur PID | SP, PV | la commande qui amène la mesure PV à la consigne SP, entre ses limites (Kp, Ki, Kd) |
 | Formule | A, B, C | tout calcul écrit dans **Formule** avec `a`, `b`, `c`, le temps `t`, l'image `dt` et sa dernière valeur `out` : `sqrt(a^2 + b^2)`, `a > 50 ? 1 : 0`, `out + a * dt` |
 | Chronomètre | A, R | les secondes tant que A est actif, ou d'un appui sur A au suivant ; R le remet à 0 |
+| Pendule | L, D, R | l'angle en degrés d'un vrai pendule de longueur L (m) amorti par D, lâché de son **Angle de départ** ; R le relâche |
+| Ressort | K, M, D | la position d'une masse M (kg) sur un ressort de raideur K (N/m) amorti par D, lâchée de sa **Position de départ** |
+
+Trois instruments de la bibliothèque *Simulation* les montrent : **Pendule** et **Ressort et masse** dessinent la valeur de ces blocs, **Traceur de fonction** dessine `y = f(x, a, b)`, sa formule écrite dans **y =**, a et b lus dans deux canaux : un curseur déforme la courbe en direct.
 
 ![Des blocs de calcul qui régulent une cuve](images/blocks.png)
 

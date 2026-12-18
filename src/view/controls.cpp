@@ -472,6 +472,8 @@ namespace view
 		case Kind::Counter: return "COUNT";
 		case Kind::Pid: return "PID";
 		case Kind::Formula: return "f(x)";
+		case Kind::Pendulum: return "PENDULUM";
+		case Kind::Spring: return "SPRING";
 		case Kind::Stopwatch: return watches[std::min(op, 1)];
 		}
 		return "";

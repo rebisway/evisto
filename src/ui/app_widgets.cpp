@@ -82,6 +82,16 @@ namespace ui
 			c.value = c.clamp(c.value);
 		}
 
+		// The fixed inputs a new block starts with: a pendulum of 1 m let go from 30 degrees, a spring of 20 N/m with 1 kg
+		void block_defaults(model::BlockWidget& b)
+		{
+			using BK = model::BlockWidget::Kind;
+			if (b.kind == BK::Pendulum)
+				b.inputs[0].value = 1.0, b.inputs[1].value = 0.1, b.amplitude = 30.0;
+			else if (b.kind == BK::Spring)
+				b.inputs[0].value = 20.0, b.inputs[1].value = 1.0, b.inputs[2].value = 0.3, b.amplitude = 50.0;
+		}
+
 		// The kind of an instrument entry, and for a ready-made one its unit, scale and name
 		void apply_instrument(model::InstrumentWidget& m, int id)
 		{
@@ -98,6 +108,12 @@ namespace ui
 					m.max = 2.0, m.value = 0.0;
 				else if (m.kind == IK::Pipe || m.kind == IK::Pump || m.kind == IK::Valve)
 					m.value = 60.0;
+				else if (m.kind == IK::Plot)
+					m.min = -10.0, m.max = 10.0, m.value = 5.0;
+				else if (m.kind == IK::Pendulum)
+					m.min = -90.0, m.max = 90.0, m.value = 25.0;
+				else if (m.kind == IK::Spring)
+					m.min = -100.0, m.max = 100.0, m.value = 0.0;
 				else if (m.kind == IK::Alarms)
 					m.use_warn = m.use_alarm = true, m.value = 95.0;
 				return;
@@ -158,6 +174,9 @@ namespace ui
 			{ instrument_base + 16, Category::Instruments, "INSTRUMENT_PUMP", "INSTRUMENT_PUMP_TIP" },
 			{ instrument_base + 17, Category::Instruments, "INSTRUMENT_VALVE", "INSTRUMENT_VALVE_TIP" },
 			{ instrument_base + 18, Category::Instruments, "INSTRUMENT_ALARMS", "INSTRUMENT_ALARMS_TIP" },
+			{ instrument_base + 19, Category::Simulation, "INSTRUMENT_PLOT", "INSTRUMENT_PLOT_TIP" },
+			{ instrument_base + 20, Category::Simulation, "INSTRUMENT_PENDULUM", "INSTRUMENT_PENDULUM_TIP" },
+			{ instrument_base + 21, Category::Simulation, "INSTRUMENT_SPRING", "INSTRUMENT_SPRING_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },
@@ -195,6 +214,8 @@ namespace ui
 			{ block_base + 8, Category::Simulation, "BLOCK_PID", "BLOCK_PID_TIP" },
 			{ block_base + 9, Category::Simulation, "BLOCK_FORMULA", "BLOCK_FORMULA_TIP" },
 			{ block_base + 10, Category::Simulation, "BLOCK_STOPWATCH", "BLOCK_STOPWATCH_TIP" },
+			{ block_base + 11, Category::Simulation, "BLOCK_PENDULUM", "BLOCK_PENDULUM_TIP" },
+			{ block_base + 12, Category::Simulation, "BLOCK_SPRING", "BLOCK_SPRING_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -356,11 +377,12 @@ namespace ui
 			const bool wide = c.kind == model::ControlWidget::Kind::Radio || c.kind == model::ControlWidget::Kind::Stepper;
 			size = tall ? model::Rect{ 0.0f, 0.0f, d * 0.2f, d * 0.5f } : wide ? model::Rect{ 0.0f, 0.0f, d * 0.5f, d * 0.22f } : model::Rect{ 0.0f, 0.0f, d * 0.4f, d * 0.34f };
 		}
-		else if (id >= block_base && id < block_base + 9)
+		else if (id >= block_base && id < block_base + 50)
 		{
 			widget = model::Widget::create(WidgetType::Block);
 			auto& b = static_cast<model::BlockWidget&>(*widget);
 			b.kind = (model::BlockWidget::Kind)(id - block_base);
+			block_defaults(b);
 			b.shown = true;									// drawn here as in the creation mode
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
 		}
@@ -709,11 +731,15 @@ namespace ui
 						c.frame.y += c.frame.h * 0.25f, c.frame.w *= 1.4f, c.frame.h *= 0.5f;
 				}
 			}
-			else if (id >= block_base && id < block_base + 9)
+			else if (id >= block_base && id < block_base + 50)
 			{
 				add_widget(WidgetType::Block);
 				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Block)
-					static_cast<model::BlockWidget&>(*w).kind = (model::BlockWidget::Kind)(id - block_base);
+				{
+					auto& b = static_cast<model::BlockWidget&>(*w);
+					b.kind = (model::BlockWidget::Kind)(id - block_base);
+					block_defaults(b);
+				}
 			}
 			break;		// the shapes and the data ask a second question, in the window
 		}

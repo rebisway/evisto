@@ -22,13 +22,13 @@ namespace ui
 		label_row("PROP_BLOCK_KIND");
 		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
-			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH") };
+			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 			b.kind = (Kind)kind, b.op = 0, touch();
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
 			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
-			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : "PID") + "_TIP").c_str()));
+			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : "PID") + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
 		switch (b.kind)
@@ -104,6 +104,8 @@ namespace ui
 			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
 			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
 			break;
+		case Kind::Pendulum: number_row("PROP_BLOCK_START_ANGLE", b.amplitude, -180.0, 180.0); break;
+		case Kind::Spring: number_row("PROP_BLOCK_START_POSITION", b.amplitude, -1e12, 1e12); break;
 		case Kind::Formula:
 		{
 			label_row("PROP_BLOCK_FORMULA");
@@ -301,15 +303,33 @@ namespace ui
 		const std::vector<std::string> kinds = { TR("INSTRUMENT_DIAL"), TR("INSTRUMENT_DIGITAL"), TR("INSTRUMENT_THERMOMETER"), TR("INSTRUMENT_BAR"),
 			TR("INSTRUMENT_RING"), TR("INSTRUMENT_LED"), TR("INSTRUMENT_METER"), TR("INSTRUMENT_PANEL"), TR("INSTRUMENT_TANK"), TR("INSTRUMENT_TREND"),
 			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY"),
-			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS") };
+			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS"),
+			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, touch();
 
-		if (channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : "PROP_CHANNEL"))
+		if (channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL"))
 			touch();
-		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms) && channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : "PROP_CHANNEL_ACK"))
+		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms || m.kind == Kind::Plot) && channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : m.kind == Kind::Plot ? "PROP_CHANNEL_B" : "PROP_CHANNEL_ACK"))
 			touch();
+		if (m.kind == Kind::Plot)
+		{
+			label_row("PROP_PLOT_FORMULA");
+			if (w::input("##plot_formula", m.formula, "a * sin(b * x)")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_PLOT_FORMULA_TIP"));
+			std::string error;
+			double y = 0.0;
+			if (!model::formula::evaluate(m.formula, { { "x", 0.0 }, { "a", 0.0 }, { "b", 0.0 }, { "t", 0.0 } }, y, &error))
+			{
+				w::row("");
+				ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", error.c_str());
+			}
+			label_row("PROP_PLOT_X_MIN");
+			if (w::number("##x_min", m.x_min, 0.05f, -1e12, 1e12, "%g")) touch();
+			label_row("PROP_PLOT_X_MAX");
+			if (w::number("##x_max", m.x_max, 0.05f, -1e12, 1e12, "%g")) touch();
+		}
 
 		label_row("PROP_INSTRUMENT_VALUE");
 		if (w::number("##instrument_value", m.value, 0.1f, -1e12, 1e12, "%g")) touch();

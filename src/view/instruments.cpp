@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <ctime>
+#include "model/formula.h"
 
 namespace view
 {
@@ -691,6 +692,112 @@ namespace view
 				instrument_text(dl, e.time, ImVec2(a.x + pad + line * 0.6f, y), line * 0.5f, W * 0.4f, col(w.color, alpha), 0.0f, 0.5f);
 				instrument_text(dl, number(e.value, w.decimals) + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - pad, y), line * 0.55f, W * 0.45f, col(tone, alpha), 1.0f, 0.5f);
 			}
+			break;
+		}
+		case Kind::Plot:
+		{
+			// the curve of the formula over its x range; a is the value, b the second channel (1 when it has none)
+			double bv = 1.0;
+			if (!w.channel_y.empty() && channel_value)
+				channel_value(w.channel_y, bv);
+			const float head = w.label.empty() ? 0.0f : std::min(H * 0.12f, W * 0.06f);
+			const ImVec2 p(a.x + W * 0.04f, a.y + H * 0.04f + head), q(b.x - W * 0.04f, b.y - H * 0.04f);
+			const float gw = q.x - p.x, gh = q.y - p.y;
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(p.x, a.y + H * 0.02f + head * 0.5f), head * 0.7f, W * 0.9f, dim, 0.0f, 0.5f);
+			dl->AddRectFilled(p, q, IM_COL32(16, 20, 28, 255), rounding * 0.5f);
+			const double xspan = w.x_max - w.x_min;
+			auto sx = [&](double x) { return p.x + (float)((x - w.x_min) / xspan) * gw; };
+			auto sy = [&](double y) { return q.y - (float)((y - w.min) / span) * gh; };
+			// a grid at round steps, the axes brighter
+			const double xs = nice_step(xspan, 8), ys = nice_step(span, 6);
+			for (double x = std::ceil(w.x_min / xs) * xs; x <= w.x_max + xs * 1e-6; x += xs)
+				dl->AddLine(ImVec2(sx(x), p.y), ImVec2(sx(x), q.y), col(w.color, std::fabs(x) < xs * 1e-6 ? 0.45f : 0.1f), 1.0f);
+			for (double y = std::ceil(w.min / ys) * ys; y <= w.max + ys * 1e-6; y += ys)
+				dl->AddLine(ImVec2(p.x, sy(y)), ImVec2(q.x, sy(y)), col(w.color, std::fabs(y) < ys * 1e-6 ? 0.45f : 0.1f), 1.0f);
+			instrument_text(dl, tick_text(w.max), ImVec2(p.x + 3.0f, p.y + 2.0f), gh * 0.06f, gw * 0.3f, dim, 0.0f, 0.0f);
+			instrument_text(dl, tick_text(w.min), ImVec2(p.x + 3.0f, q.y - 2.0f), gh * 0.06f, gw * 0.3f, dim, 0.0f, 1.0f);
+			instrument_text(dl, tick_text(w.x_max), ImVec2(q.x - 3.0f, q.y - 2.0f), gh * 0.06f, gw * 0.3f, dim, 1.0f, 1.0f);
+			// the curve, broken where the formula has no value or leaves the frame far
+			dl->PushClipRect(p, q, true);
+			std::vector<ImVec2> run;
+			const int samples = std::clamp((int)gw, 32, 600);
+			const double now = ImGui::GetTime();
+			auto flush = [&] { if (run.size() > 1) dl->AddPolyline(run.data(), (int)run.size(), accent, ImDrawFlags_None, std::max(1.5f, H * 0.008f)); run.clear(); };
+			for (int k = 0; k <= samples; k++)
+			{
+				const double x = w.x_min + xspan * k / samples;
+				double y = 0.0;
+				if (!model::formula::evaluate(w.formula, { { "x", x }, { "a", target }, { "b", bv }, { "t", now } }, y) || std::fabs(sy(y) - (p.y + q.y) * 0.5f) > gh * 4.0f)
+				{
+					flush();
+					continue;
+				}
+				run.push_back(ImVec2(sx(x), sy(y)));
+			}
+			flush();
+			dl->PopClipRect();
+			break;
+		}
+		case Kind::Pendulum:
+		{
+			// a rod from a pivot at the top, the bob at its end; 0 degrees hangs straight down
+			const float label = w.label.empty() ? 0.0f : H * 0.1f;
+			const ImVec2 pivot(a.x + W * 0.5f, a.y + H * 0.08f);
+			const float len = std::min(H - label - H * 0.2f, W * 0.7f);
+			const float angle = (float)(v * 3.14159265 / 180.0);
+			const ImVec2 bob(pivot.x + std::sin(angle) * len, pivot.y + std::cos(angle) * len);
+			dl->AddLine(ImVec2(pivot.x - W * 0.2f, pivot.y), ImVec2(pivot.x + W * 0.2f, pivot.y), col(w.color, 0.6f), std::max(2.0f, H * 0.012f));
+			// the arc of the scale, between min and max, kept inside the frame
+			dl->PushClipRect(a, b, true);
+			for (int k = 0; k <= 32; k++)
+			{
+				const float t0 = (float)((w.min + span * k / 32.0) * 3.14159265 / 180.0);
+				dl->PathLineTo(ImVec2(pivot.x + std::sin(t0) * len, pivot.y + std::cos(t0) * len));
+			}
+			dl->PathStroke(col(w.color, 0.15f), 0, std::max(1.0f, H * 0.005f));
+			dl->PopClipRect();
+			dl->AddLine(pivot, ImVec2(pivot.x, pivot.y + len), col(w.color, 0.12f), 1.0f);
+			dl->AddLine(pivot, bob, col(w.color, 0.85f), std::max(1.5f, H * 0.008f));
+			dl->AddCircleFilled(pivot, std::max(2.0f, H * 0.012f), col(w.color), 16);
+			const float r = std::max(4.0f, std::min(W, H) * 0.06f);
+			dl->AddCircleFilled(bob, r, accent, 32);
+			dl->AddCircleFilled(ImVec2(bob.x - r * 0.3f, bob.y - r * 0.3f), r * 0.3f, IM_COL32(255, 255, 255, 70), 16);
+			instrument_text(dl, figure + "\xc2\xb0", ImVec2(b.x - W * 0.04f, a.y + H * 0.14f), H * 0.07f, W * 0.4f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(pivot.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Spring:
+		{
+			// a mass hanging from a coil: the value at the middle of the scale is the rest, higher values hang lower
+			const float label = w.label.empty() ? 0.0f : H * 0.1f;
+			const float top = a.y + H * 0.06f, bottom = b.y - label - H * 0.04f;
+			const float mass_h = (bottom - top) * 0.18f, cx = a.x + W * 0.45f;
+			const float travel = (bottom - top) * 0.3f;
+			const float rest = top + (bottom - top - mass_h) * 0.55f;
+			const float y = rest + (t - 0.5f) * 2.0f * travel;
+			dl->AddLine(ImVec2(cx - W * 0.25f, top), ImVec2(cx + W * 0.25f, top), col(w.color, 0.6f), std::max(2.0f, H * 0.012f));
+			for (int k = 0; k < 6; k++)
+				dl->AddLine(ImVec2(cx - W * 0.25f + W * 0.1f * k, top), ImVec2(cx - W * 0.25f + W * 0.1f * k - W * 0.05f, top - H * 0.04f), col(w.color, 0.35f), 1.0f);
+			// the coil: a zigzag from the ceiling to the mass, tighter as it shortens
+			const int turns = 7;
+			const float half = std::min(W * 0.12f, mass_h);
+			dl->PathLineTo(ImVec2(cx, top));
+			for (int k = 1; k < turns * 2; k++)
+				dl->PathLineTo(ImVec2(cx + (k % 2 ? half : -half), top + (y - top) * k / (turns * 2.0f)));
+			dl->PathLineTo(ImVec2(cx, y));
+			dl->PathStroke(col(w.color, 0.8f), 0, std::max(1.5f, H * 0.006f));
+			dl->AddRectFilled(ImVec2(cx - half * 1.6f, y), ImVec2(cx + half * 1.6f, y + mass_h), accent, mass_h * 0.15f);
+			// a ruler on the right, its zero at the rest
+			const float rx = cx + W * 0.3f;
+			dl->AddLine(ImVec2(rx, rest + mass_h * 0.5f - travel), ImVec2(rx, rest + mass_h * 0.5f + travel), col(w.color, 0.4f), 1.0f);
+			for (int k = -2; k <= 2; k++)
+				dl->AddLine(ImVec2(rx, rest + mass_h * 0.5f + travel * k / 2.0f), ImVec2(rx + W * (k ? 0.03f : 0.06f), rest + mass_h * 0.5f + travel * k / 2.0f), col(w.color, 0.4f), 1.0f);
+			dl->AddLine(ImVec2(rx - W * 0.05f, y + mass_h * 0.5f), ImVec2(rx, y + mass_h * 0.5f), accent, std::max(1.5f, H * 0.008f));
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - W * 0.03f, a.y + H * 0.12f), H * 0.06f, W * 0.3f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Vu:

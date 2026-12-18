@@ -143,6 +143,40 @@ namespace ui
 						out = v;
 					break;
 				}
+				case Kind::Pendulum:
+				{
+					// theta'' = -g/L sin(theta) - D theta', in small steps for a steady swing
+					const double length = std::max(a, 0.01), damping = std::max(c, 0.0);
+					const bool release = in(2) > 0.5 && !s.running;
+					s.running = in(2) > 0.5;
+					double theta = s.started && !release ? s.out * pi / 180.0 : b.amplitude * pi / 180.0;
+					if (!s.started || release)
+						s.speed = 0.0;
+					for (int k = 0; k < 8; k++)
+					{
+						const double h = dt / 8.0;
+						s.speed += (-9.81 / length * std::sin(theta) - damping * s.speed) * h;
+						theta += s.speed * h;
+					}
+					out = std::remainder(theta * 180.0 / pi, 360.0);
+					break;
+				}
+				case Kind::Spring:
+				{
+					// M x'' = -K x - D x', the position from its rest
+					const double k = std::max(a, 0.0), mass = std::max(c, 0.001), damping = std::max(in(2), 0.0);
+					double x = s.started ? s.out : b.amplitude;
+					if (!s.started)
+						s.speed = 0.0;
+					for (int n = 0; n < 8; n++)
+					{
+						const double h = dt / 8.0;
+						s.speed += (-k * x - damping * s.speed) / mass * h;
+						x += s.speed * h;
+					}
+					out = x;
+					break;
+				}
 				case Kind::Stopwatch:
 					// counts while A is on, or from a press on A to the next one; R brings it back to 0
 					if (b.op == 1 && rising && s.started)

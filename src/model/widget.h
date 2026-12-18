@@ -383,7 +383,10 @@ namespace model
 		// orange, 2 red); Pipe: liquid running along it, as fast as the value, backwards below 0; Pump: an impeller turning
 		// as fast as the value; Valve: open by the value between min and max; Alarms: a log of the entries into the zones,
 		// with their time, acknowledged when `channel_y` rises above 0.5
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms };
+		// Plot: the curve of `formula` in x from x_min to x_max, y from min to max, with a from `channel` and b from
+		// `channel_y`. Pendulum: a pendulum at the angle of the value in degrees. Spring: a mass hanging from a spring, lower
+		// as the value rises between min and max
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring };
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 
@@ -398,6 +401,8 @@ namespace model
 		bool use_warn = false, use_alarm = false;	// the zones: orange from `warn`, red from `alarm` (or below, when alarm < warn)
 		double warn = 70.0, alarm = 90.0;
 		double threshold = 0.5;						// LED: lit above it
+		std::string formula = "a * sin(b * x)";		// Plot
+		double x_min = -10.0, x_max = 10.0;
 		uint32_t color = 0xEBEBF0FFu;				// texts, scale
 		uint32_t accent = 0x5AA0FFFFu;				// needle, bar, lit LED
 		uint32_t background = 0x1C2230FFu;			// alpha 0 = none
@@ -461,8 +466,10 @@ namespace model
 		// NOT of its inputs. Math: an operation on A and B. Timer: a delay, a pulse or a blinker. Smooth: a first order lag.
 		// Integrator: the sum of A over time. Counter: the rising edges of A. Pid: a regulator from a setpoint A and a measure B.
 		// Formula: `formula` of a, b, c, t (seconds), dt and out (its last value), see model/formula. Stopwatch: the seconds
-		// while A is on (op 0) or between two presses on A (op 1), back to 0 by R
-		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch };
+		// while A is on (op 0) or between two presses on A (op 1), back to 0 by R. Pendulum: the angle in degrees of a
+		// pendulum of length L (m) and damping D, let go from `amplitude` degrees, again when R rises. Spring: the position of
+		// a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from `amplitude`
+		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring };
 		static constexpr int input_slots = 3;
 		struct Input
 		{
