@@ -53,6 +53,7 @@ add_executable(evisto
 	src/ui/app_rehearse.cpp
 	src/ui/app_comments.cpp
 	src/ui/app_objects.cpp
+	src/ui/app_widgets.cpp
 	src/ui/app_poll.cpp
 	src/net/vote_server.cpp
 	src/ui/app_path.cpp

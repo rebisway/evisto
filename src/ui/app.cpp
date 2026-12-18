@@ -201,6 +201,7 @@ namespace ui
 		comment_window();
 		comments_window();
 		objects_window();
+		widgets_window();
 		annotate_ui();
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
@@ -1965,6 +1966,8 @@ namespace ui
 				touch();
 			}
 		}
+		else if (name == "widgets")
+			_show_widgets = arg.empty() ? !_show_widgets : true;
 		else if (name == "objects")
 		{
 			if (arg.empty())

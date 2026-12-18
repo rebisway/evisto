@@ -433,10 +433,6 @@ namespace ui
 		if (ImGui::Button(TR("BTN_ADD_CODE")))
 			add_widget(model::WidgetType::Code);
 		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_SCRIPT")))
-			add_widget(model::WidgetType::Script);
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_SCRIPT_TIP"));
 		if (ImGui::Button(TR("BTN_ADD_SHAPE")))
 			ImGui::OpenPopup("##shapes");
 		if (ImGui::BeginPopup("##shapes"))
@@ -459,71 +455,12 @@ namespace ui
 				set_tool(Tool::Connector);
 			ImGui::EndPopup();
 		}
+		// every other widget is in the library
 		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_FORM")))
-			add_widget(model::WidgetType::Form);
+		if (ImGui::Button(TR("BTN_ADD_WIDGET")))
+			_show_widgets = true;
 		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_FORM_TIP"));
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_MEDIA")))
-			add_widget(model::WidgetType::Media);
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_MEDIA_TIP"));
-		if (ImGui::Button(TR("BTN_ADD_DRAWING")))
-			add_widget(model::WidgetType::Drawing);
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_DRAWING_TIP"));
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_OBJECT")))
-			_show_objects = true;
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_OBJECT_TIP"));
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_DATA")))
-			ImGui::OpenPopup("##data_menu");
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_DATA_TIP"));
-		if (ImGui::BeginPopup("##data_menu"))
-		{
-			data_menu();
-			ImGui::EndPopup();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_QR")))
-			add_widget(model::WidgetType::Qr);
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_QR_TIP"));
-		if (ImGui::Button(TR("BTN_ADD_CLOCK")))
-			add_widget(model::WidgetType::Clock);
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_CLOCK_TIP"));
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_POLL")))
-			add_widget(model::WidgetType::Poll);
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_POLL_TIP"));
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_CAMERA")))
-			add_widget(model::WidgetType::Camera);
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_CAMERA_TIP"));
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_ADD_PRESENTATION")))
-			add_presentation_button();
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_PRESENTATION_TIP"));
-		if (ImGui::Button(TR("BTN_ADD_THUMBNAIL")))
-			add_presentation_thumbnail();
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("BTN_ADD_THUMBNAIL_TIP"));
-		if (media::pdf::available())
-		{
-			ImGui::SameLine();
-			if (ImGui::Button(TR("BTN_ADD_PDF")))
-				add_pdf();
-			if (ImGui::IsItemHovered())
-				ImGui::SetTooltip("%s", TR("BTN_ADD_PDF_TIP"));
-		}
+			ImGui::SetTooltip("%s", TR("BTN_ADD_WIDGET_TIP"));
 		// the pen: on, a drag on a slide draws
 		ImGui::SameLine();
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));

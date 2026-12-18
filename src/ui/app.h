@@ -219,6 +219,19 @@ namespace ui
 		struct ObjectAsk { int kind = 0; std::string target, text; };	// 1 rename, 2 delete: the question being asked
 		ObjectAsk _object_ask;
 		void object_question();
+		// Library of widgets (app_widgets.cpp): the widgets of Evisto and the .evw files of the user
+		struct WidgetPreview { std::string file; std::vector<std::string> items; bool script = false; };
+		static std::string own_widgets_root();
+		void widgets_window();
+		void load_own_widgets();
+		bool keep_widget_file(const std::string& file);
+		void read_widget_preview(const std::string& file);
+		void add_builtin_widget(int id);
+		bool _show_widgets = false, _widgets_loaded = false;
+		std::vector<std::string> _own_widgets;
+		WidgetPreview _widgets_preview;
+		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's
+		std::string _widgets_find, _widgets_pick, _widgets_delete;	// pick: "b<id>" or "f<file>"
 		bool add_object(const std::string& path);
 		void objects_window();
 		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss
