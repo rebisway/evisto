@@ -231,7 +231,7 @@ namespace ui
 		std::vector<std::string> _own_widgets;
 		WidgetPreview _widgets_preview;
 		WindowZoom _widgets_zoom;
-		float _widgets_side = 0.0f, _widgets_detail = 0.0f;	// widths of the panes in pixels; 0 = not set yet
+		float _widgets_side = 0.0f, _widgets_list = 0.0f;	// widths of the first two panes in pixels, 0 = not set yet; the third takes the rest
 		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's
 		std::string _widgets_find, _widgets_pick, _widgets_delete;	// pick: "b<id>" or "f<file>"
 		bool add_object(const std::string& path);
@@ -561,6 +561,7 @@ namespace ui
 		double _refit_until = -1.0;
 		float _panel_width = 340.0f;
 		bool _show_widget = false;
+		bool _was_editing = false, _back_from_talk = false;	// creation mode opens the properties, except when the talk ends
 		float _dock_width = 0.0f;					// of the docked properties in the last frame
 		view::FontCache _font_cache;
 		// grab of a widget (plain drag in creation mode, Ctrl+Shift drag elsewhere): bits of the edges that follow the mouse,

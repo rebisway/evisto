@@ -94,6 +94,41 @@ namespace ui
 			return fs::path(std::u8string(path.begin(), path.end()));
 		}
 
+		// A widget of the delivered sample presentations that shows what a type looks like; false when none fits
+		bool find_sample(int id, std::unique_ptr<model::Widget>& widget, std::string& folder, float& diameter)
+		{
+			using model::WidgetType;
+			auto fits = [id](const model::Widget& w) {
+				switch (id)
+				{
+				// a PDF page and a thumbnail are pictures too
+				case 1:
+				case 4:
+				case 14: return w.type() == WidgetType::Image && w.link == model::LinkKind::None;
+				case 6: return w.type() == WidgetType::Drawing;
+				case 15: return w.type() == WidgetType::Data && static_cast<const model::DataWidget&>(w).view != model::DataWidget::View::Table;
+				default: return false;
+				}
+			};
+			for (const std::string& dir : delivered_folders("samples"))
+			{
+				model::Presentation p;
+				std::string error;
+				if (!p.load(dir, error))
+					continue;
+				for (const model::Slide& slide : p.slides)
+					for (const auto& candidate : slide.widgets)
+						if (fits(*candidate))
+						{
+							widget = candidate->clone();
+							folder = dir;
+							diameter = p.slide_diameter;
+							return true;
+						}
+			}
+			return false;
+		}
+
 		// A bar between two panes: a drag changes `width`, the width of the pane on its left (sign 1) or on its right (sign -1)
 		void splitter(const char* id, float& width, float sign, float low, float high)
 		{
@@ -129,7 +164,7 @@ namespace ui
 		clear_widgets_picture();
 		_widgets_model_key = "b" + std::to_string(id);
 		const float d = _presentation.slide_diameter;
-		std::unique_ptr<model::Widget> widget;
+		std::unique_ptr<model::Widget> widget, extra;
 		model::Rect size{ 0.0f, 0.0f, d * 0.5f, d * 0.3f };
 		switch (id)
 		{
@@ -149,9 +184,46 @@ namespace ui
 			static_cast<model::ShapeWidget&>(*widget).set_kind(model::ShapeWidget::Kind::Rectangle);
 			static_cast<model::ShapeWidget&>(*widget).text = plain("BTN_ADD_SHAPE");
 			break;
+		case 5:
+		{
+			// a card with the sign of a player
+			widget = model::Widget::create(WidgetType::Shape);
+			auto& card = static_cast<model::ShapeWidget&>(*widget);
+			card.set_kind(model::ShapeWidget::Kind::Rectangle);
+			card.radius = d * 0.03f;
+			extra = model::Widget::create(WidgetType::Shape);
+			static_cast<model::ShapeWidget&>(*extra).set_kind(model::ShapeWidget::Kind::Triangle);
+			extra->angle = 90.0f;
+			size = { 0.0f, 0.0f, d * 0.6f, d * 0.34f };
+			break;
+		}
+		case 13:
+		{
+			// a button: a shape with the name of the presentation
+			widget = model::Widget::create(WidgetType::Shape);
+			auto& button = static_cast<model::ShapeWidget&>(*widget);
+			button.set_kind(model::ShapeWidget::Kind::Rectangle);
+			button.text = plain("BTN_ADD_PRESENTATION");
+			button.radius = d * 0.03f;
+			size = { 0.0f, 0.0f, d * 0.4f, d * 0.12f };
+			break;
+		}
 		case 8:
 			widget = model::Widget::create(WidgetType::Camera);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.28f };
+			break;
+		case 9:
+			// a script is not run here: its code is shown
+			widget = model::Widget::create(WidgetType::Code);
+			static_cast<model::CodeWidget&>(*widget).code =
+				"freq = 1.0\n\n"
+				"def draw(ui):\n"
+				"    global freq\n"
+				"    freq = ui.slider(\"Frequency\", freq, 0.2, 5.0)\n"
+				"    xs = [i / 50 * math.pi for i in range(101)]\n"
+				"    ui.plot([math.sin(freq * x) for x in xs], xs)";
+			static_cast<model::CodeWidget&>(*widget).language = "python";
+			size = { 0.0f, 0.0f, d * 0.75f, d * 0.4f };
 			break;
 		case 10:
 		{
@@ -184,13 +256,57 @@ namespace ui
 			size = { 0.0f, 0.0f, d * 0.35f, d * 0.35f };
 			break;
 		default:
+			break;
+		}
+		std::string folder;
+		float diameter = d;
+		if (!widget && id == 7)
+		{
+			// the first drawing of the first category of objects
+			if (_objects.empty())
+				load_objects();
+			for (const auto& category : _objects)
+				if (!category.objects.empty())
+				{
+					widget = model::Widget::create(WidgetType::Drawing);
+					static_cast<model::DrawingWidget&>(*widget).file = platform::file_name(category.objects[0].path);
+					folder = platform::parent_path(category.objects[0].path);
+					break;
+				}
+			size = { 0.0f, 0.0f, d * 0.4f, d * 0.4f };
+		}
+		else if (!widget && find_sample(id, widget, folder, diameter))
+		{
+			// the sizes of another slide are brought to this one
+			const float k = d / std::max(diameter, 1.0f);
+			size = { 0.0f, 0.0f, widget->frame.w * k, widget->frame.h * k };
+			for (float* length : widget->lengths())
+				*length *= k;
+		}
+		if (!widget)
 			return;
+		// centred, and small enough to stay in the disc of the slide
+		const float fit = std::min(1.0f, d * 0.7f / std::max(size.w, size.h));
+		if (fit < 1.0f)
+		{
+			size.w *= fit, size.h *= fit;
+			for (float* length : widget->lengths())
+				*length *= fit;
 		}
 		widget->frame = { (d - size.w) * 0.5f, (d - size.h) * 0.5f, size.w, size.h };
 		auto m = std::make_unique<SlideModel>();
 		m->look.slide_diameter = d;
+		if (!folder.empty())
+			m->look.use_folder(folder);
 		m->look.slides.emplace_back();
 		m->look.slides[0].widgets.push_back(std::move(widget));
+		if (extra)
+		{
+			// the sign of a player, in the middle of its card
+			const float s = size.h * 0.4f;
+			extra->frame = { (d - s) * 0.5f, (d - s) * 0.5f, s, s };
+			m->look.slides[0].widgets.push_back(std::move(extra));
+		}
 		adopt(*m);
 		_widgets_model = std::move(m);
 	}
@@ -304,8 +420,8 @@ namespace ui
 			load_own_widgets();
 		const float em = ImGui::GetFontSize();
 		if (_widgets_side <= 0.0f)
-			_widgets_side = em * 11.0f, _widgets_detail = em * 18.0f;
-		ImGui::SetNextWindowSize(ImVec2(em * 52.0f, em * 30.0f), ImGuiCond_FirstUseEver);
+			_widgets_side = em * 11.0f, _widgets_list = em * 14.0f;
+		ImGui::SetNextWindowSize(ImVec2(em * 56.0f, em * 30.0f), ImGuiCond_FirstUseEver);
 		zoom_begin(_widgets_zoom);
 		if (!ImGui::Begin((std::string(TR("DLG_WIDGETS")) + "###widgets").c_str(), &_show_widgets))
 		{
@@ -315,9 +431,9 @@ namespace ui
 		zoom_button(_widgets_zoom);
 		const bool locked = _slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].locked;
 		const std::string filter = lower(_widgets_find);
+		const float total = ImGui::GetContentRegionAvail().x;
 
-		// left: origin and category
-		const float total = ImGui::GetContentRegionAvail().x, gap = ImGui::GetStyle().ItemSpacing.x;
+		// first pane: search, origin and category, and the library of the user
 		ImGui::BeginChild("##wdg_side", ImVec2(_widgets_side, 0.0f), ImGuiChildFlags_Borders);
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		w::input("##wdg_find", _widgets_find, TR("WDG_FIND"));
@@ -330,13 +446,35 @@ namespace ui
 		ImGui::SeparatorText(TR("WDG_MINE"));
 		if (ImGui::Selectable(TR("WDG_IMPORTED"), _widgets_origin == 2))
 			_widgets_origin = 2, _widgets_category = -1;
+		ImGui::Spacing();
+		if (ImGui::Button(TR("WDG_IMPORT"), ImVec2(-FLT_MIN, 0.0f)))
+		{
+			const std::string filter_text = std::string(TR("FILTER_PLUGIN")) + '\0' + "*.evw" + '\0' + '\0';
+			const std::string file = platform::open_file_dialog(filter_text.c_str());
+			if (!file.empty())
+				status(i18n::fmt(TR(keep_widget_file(file) ? "WDG_IMPORTED_MSG" : "WDG_IMPORT_FAILED"), platform::file_name(file).c_str()), false);
+		}
+		ImGui::SetItemTooltip("%s", TR("WDG_IMPORT_TIP"));
+		ImGui::BeginDisabled(selection().empty());
+		if (ImGui::Button(TR("WDG_SAVE_SELECTION"), ImVec2(-FLT_MIN, 0.0f)))
+		{
+			// written in the library under a free name
+			std::error_code ignored;
+			fs::create_directories(from_utf8(own_widgets_root()), ignored);
+			fs::path target;
+			for (int n = 1; fs::exists(target = from_utf8(platform::combine(own_widgets_root(), "widget-" + std::to_string(n) + ".evw"))); n++) {}
+			if (export_plugin(to_utf8(target)))
+				load_own_widgets(), _widgets_origin = 2;
+		}
+		ImGui::EndDisabled();
+		ImGui::SetItemTooltip("%s", TR("WDG_SAVE_SELECTION_TIP"));
 		ImGui::EndChild();
 		ImGui::SameLine();
-		splitter("##wdg_split_side", _widgets_side, 1.0f, em * 6.0f, total * 0.3f);
+		splitter("##wdg_split_side", _widgets_side, 1.0f, em * 7.0f, total * 0.3f);
 		ImGui::SameLine();
 
-		// centre: the cards
-		ImGui::BeginChild("##wdg_list", ImVec2(-(_widgets_detail + 5.0f + 2.0f * gap), 0.0f), ImGuiChildFlags_Borders);
+		// second pane: the widgets
+		ImGui::BeginChild("##wdg_list", ImVec2(_widgets_list, 0.0f), ImGuiChildFlags_Borders);
 		int shown = 0;
 		if (_widgets_origin != 2)
 			for (const Entry& e : entries)
@@ -382,48 +520,67 @@ namespace ui
 			ImGui::TextDisabled("%s", TR("WDG_NONE"));
 		ImGui::EndChild();
 		ImGui::SameLine();
-		splitter("##wdg_split_detail", _widgets_detail, -1.0f, em * 10.0f, total * 0.6f);
+		splitter("##wdg_split_list", _widgets_list, 1.0f, em * 8.0f, total * 0.5f);
 		ImGui::SameLine();
 
-		// right: the picture of the picked widget, what it is, and the buttons
+		// third pane, which takes the rest: the picture of the picked widget, centred, then what it is and its buttons
 		ImGui::BeginChild("##wdg_detail", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
 		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'b' && _widgets_model_key != _widgets_pick)
 			sample_widgets_picture(std::atoi(_widgets_pick.c_str() + 1));
 		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'f' && _widgets_model_key != _widgets_pick)
 			read_widget_preview(_widgets_pick.substr(1));
+		bool add = false, remove = false;
 		if (_widgets_pick.size() > 1)
 		{
-			const float side = std::min(ImGui::GetContentRegionAvail().x, em * 30.0f);
+			const bool delivered = _widgets_pick[0] == 'b';
+			const int id = delivered ? std::atoi(_widgets_pick.c_str() + 1) : -1;
+			const Entry* entry = nullptr;
+			for (const Entry& e : entries)
+				if (e.id == id)
+					entry = &e;
+			const std::string file = delivered ? std::string() : _widgets_pick.substr(1);
+
+			// the picture: a square as large as the pane allows, in the middle
+			const ImVec2 room = ImGui::GetContentRegionAvail();
+			const float side = std::clamp(std::min(room.x, room.y - em * 8.0f), em * 8.0f, em * 40.0f);
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (room.x - side) * 0.5f));
 			const ImVec2 at = ImGui::GetCursorScreenPos();
 			draw_model(_widgets_model.get(), at, ImVec2(at.x + side, at.y + side));
 			if (!_widgets_model)
 			{
 				const char* none = TR("WDG_NO_PICTURE");
-				const ImVec2 t = ImGui::CalcTextSize(none, nullptr, false, side);
-				ImGui::GetWindowDrawList()->AddText(nullptr, 0.0f, ImVec2(at.x + (side - std::min(t.x, side)) * 0.5f, at.y + side * 0.5f - t.y * 0.5f),
-					ImGui::GetColorU32(ImGuiCol_TextDisabled), none, nullptr, side);
+				const ImVec2 t = ImGui::CalcTextSize(none, nullptr, false, side * 0.8f);
+				ImGui::GetWindowDrawList()->AddText(nullptr, 0.0f, ImVec2(at.x + side * 0.1f + (side * 0.8f - std::min(t.x, side * 0.8f)) * 0.5f, at.y + side * 0.5f - t.y * 0.5f),
+					ImGui::GetColorU32(ImGuiCol_TextDisabled), none, nullptr, side * 0.8f);
 			}
 			ImGui::Dummy(ImVec2(side, side));
 			ImGui::Spacing();
-		}
-		bool add = false;
-		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'b')
-		{
-			const int id = std::atoi(_widgets_pick.c_str() + 1);
-			for (const Entry& e : entries)
-				if (e.id == id)
-				{
-					ImGui::TextUnformatted(plain(e.button).c_str());
-					ImGui::TextDisabled("%s", TR(category_key(e.category)));
-					ImGui::Spacing();
-					ImGui::TextWrapped("%s", TR(e.tip));
-				}
+
+			// the name and the description, then the buttons side by side
+			if (delivered && entry)
+			{
+				ImGui::TextUnformatted(plain(entry->button).c_str());
+				ImGui::SameLine();
+				ImGui::TextDisabled("- %s", TR(category_key(entry->category)));
+				ImGui::TextWrapped("%s", TR(entry->tip));
+			}
+			else
+			{
+				ImGui::TextUnformatted(to_utf8(from_utf8(file).stem()).c_str());
+				ImGui::SameLine();
+				ImGui::TextDisabled("- %s", TR("WDG_IMPORTED"));
+				ImGui::TextUnformatted(i18n::fmt(TR("WDG_CONTAINS"), (int)_widgets_preview.items.size()).c_str());
+				for (const std::string& item : _widgets_preview.items)
+					ImGui::BulletText("%s", item.c_str());
+				if (_widgets_preview.script)
+					ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WDG_SCRIPT_WARNING"));
+			}
 			ImGui::Spacing();
-			ImGui::BeginDisabled(locked);
-			if (id == 3 || id == 15)
+			ImGui::BeginDisabled(locked || (!delivered && _widgets_preview.items.empty()));
+			if (delivered && (id == 3 || id == 15))
 			{
 				// the shapes and the data ask a second question
-				if (ImGui::Button(TR("WDG_ADD"), ImVec2(-FLT_MIN, 0.0f)))
+				if (ImGui::Button(TR("WDG_ADD")))
 					ImGui::OpenPopup(id == 3 ? "##wdg_shapes" : "##wdg_data");
 				if (ImGui::BeginPopup("##wdg_shapes"))
 				{
@@ -443,61 +600,26 @@ namespace ui
 				}
 			}
 			else
-				add = ImGui::Button(TR("WDG_ADD"), ImVec2(-FLT_MIN, 0.0f));
+				add = ImGui::Button(TR("WDG_ADD"));
 			ImGui::EndDisabled();
-			if (add)
-				add_builtin_widget(id), _show_widgets = false;
-		}
-		else if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'f')
-		{
-			const std::string file = _widgets_pick.substr(1);
-			ImGui::TextWrapped("%s", to_utf8(from_utf8(file).stem()).c_str());
-			ImGui::TextDisabled("%s", TR("WDG_IMPORTED"));
-			ImGui::Spacing();
-			ImGui::TextUnformatted(i18n::fmt(TR("WDG_CONTAINS"), (int)_widgets_preview.items.size()).c_str());
-			for (const std::string& item : _widgets_preview.items)
-				ImGui::BulletText("%s", item.c_str());
-			if (_widgets_preview.script)
+			if (!delivered)
 			{
-				ImGui::Spacing();
-				ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WDG_SCRIPT_WARNING"));
+				ImGui::SameLine();
+				remove = ImGui::Button(TR("BTN_DELETE"));
 			}
-			ImGui::Spacing();
-			ImGui::BeginDisabled(locked || _widgets_preview.items.empty());
-			if (ImGui::Button(TR("WDG_ADD"), ImVec2(-FLT_MIN, 0.0f)))
-				import_plugin(file), _show_widgets = false;
-			ImGui::EndDisabled();
-			if (ImGui::Button(TR("BTN_DELETE"), ImVec2(-FLT_MIN, 0.0f)))
+			if (add)
+			{
+				if (delivered)
+					add_builtin_widget(id);
+				else
+					import_plugin(file);
+				_show_widgets = false;
+			}
+			if (remove)
 				_widgets_delete = file;
 		}
 		else
 			ImGui::TextDisabled("%s", TR("WDG_PICK"));
-
-		// the widget file of the user: put in the library, or made from the selected widgets
-		const float bottom = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.y;
-		if (bottom > 0.0f)
-			ImGui::Dummy(ImVec2(0.0f, bottom));
-		if (ImGui::Button(TR("WDG_IMPORT"), ImVec2(-FLT_MIN, 0.0f)))
-		{
-			const std::string filter_text = std::string(TR("FILTER_PLUGIN")) + '\0' + "*.evw" + '\0' + '\0';
-			const std::string file = platform::open_file_dialog(filter_text.c_str());
-			if (!file.empty())
-				status(i18n::fmt(TR(keep_widget_file(file) ? "WDG_IMPORTED_MSG" : "WDG_IMPORT_FAILED"), platform::file_name(file).c_str()), false);
-		}
-		ImGui::SetItemTooltip("%s", TR("WDG_IMPORT_TIP"));
-		ImGui::BeginDisabled(selection().empty());
-		if (ImGui::Button(TR("WDG_SAVE_SELECTION"), ImVec2(-FLT_MIN, 0.0f)))
-		{
-			// written in the library under a free name
-			std::error_code ignored;
-			fs::create_directories(from_utf8(own_widgets_root()), ignored);
-			fs::path target;
-			for (int n = 1; fs::exists(target = from_utf8(platform::combine(own_widgets_root(), "widget-" + std::to_string(n) + ".evw"))); n++) {}
-			if (export_plugin(to_utf8(target)))
-				load_own_widgets(), _widgets_origin = 2;
-		}
-		ImGui::EndDisabled();
-		ImGui::SetItemTooltip("%s", TR("WDG_SAVE_SELECTION_TIP"));
 		ImGui::EndChild();
 
 		// the question of a deletion

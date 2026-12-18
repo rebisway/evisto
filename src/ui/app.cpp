@@ -202,6 +202,10 @@ namespace ui
 		comments_window();
 		objects_window();
 		widgets_window();
+		if (_editing && !_was_editing && !_back_from_talk)
+			_show_widget = true;
+		_back_from_talk = false;
+		_was_editing = _editing;
 		annotate_ui();
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged

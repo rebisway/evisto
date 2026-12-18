@@ -432,7 +432,6 @@ namespace ui
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CODE")))
 			add_widget(model::WidgetType::Code);
-		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_SHAPE")))
 			ImGui::OpenPopup("##shapes");
 		if (ImGui::BeginPopup("##shapes"))

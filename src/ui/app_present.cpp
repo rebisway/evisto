@@ -154,6 +154,7 @@ namespace ui
 		_covers_screen = false;
 		_presenting = false;
 		_editing = true;
+		_back_from_talk = true;
 		_refit_until = ImGui::GetTime() + refit_time;
 	}
 
