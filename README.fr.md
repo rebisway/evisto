@@ -2,78 +2,82 @@
 
 *English version: [README.md](README.md).*
 
-**Montrez comment ça marche, en direct.** Evisto est un outil de visualisation pour expliquer et démontrer : des instruments qui bougent, des simulations qui tournent, de vrais appareils qui répondent, sur des diapos que la caméra survole. Enseignants, ingénieurs, makers et formateurs montrent un système en marche au lieu de le décrire.
+**Présentations dynamiques, tableaux de bord, simulation, pilotage.** Avec Evisto, vos diapos ne se contentent pas d'afficher du texte et des images : elles contiennent des instruments qui réagissent, des simulations qui tournent et des appareils réels branchés en direct. Au lieu d'expliquer comment fonctionne un système, vous le faites fonctionner devant votre public.
+
+C'est l'outil des enseignants, des formateurs, des ingénieurs et des makers qui veulent montrer plutôt que raconter.
 
 ![Une station de pompage, un studio, de la mécanique, des appareils connectés, des courbes et des alarmes](docs/images/showcase.png)
 
-## Faites bouger les choses
+## Présentations dynamiques
 
-Posez sur une diapo des **instruments** (cadrans, 7 segments, cuves, enregistreurs, feux tricolores, pompes, vannes, tuyaux, journaux d'alarmes, oscilloscope XY, traceur de fonction) et des **commandes** que le public peut toucher (interrupteurs, curseurs, boutons rotatifs, joystick, pavé numérique, clavier de piano, table de mixage). Tirez un fil de l'une à l'autre : le cadran suit le curseur. Sans code.
-
-| Un studio : piano, table de mixage et vumètres | Une station de pompage et ses alarmes |
-| --- | --- |
-| ![Studio](docs/images/studio.png) | ![Station](docs/images/plant.png) |
-
-## Simulez sans code
-
-Les **blocs** calculent à chaque image : générateurs, seuils, portes logiques, minuteries, lissages, intégrateurs, compteurs, régulateur PID, chronomètre, n'importe quelle formule, et deux systèmes physiques résolus en direct, un pendule et une masse sur un ressort. Reliez-les et un procédé tourne sur la diapo, prêt pour les « et si ? ».
-
-| Mécanique : pendule et ressort | Courbes et figures de Lissajous |
-| --- | --- |
-| ![Mécanique](docs/images/lab.png) | ![Fonctions](docs/images/functions.png) |
-
-## Branchez le monde réel
-
-Les mêmes fils transportent les valeurs de vrais appareils, et les leur renvoient :
-
-| Liaison | Pour |
-| --- | --- |
-| **MQTT** | capteurs Zigbee via Zigbee2MQTT, Home Assistant, ESPHome, tout broker |
-| **HTTP** | prises Shelly et Tasmota, API REST qui répondent en JSON |
-| **Modbus TCP** | automates, compteurs d'énergie, onduleurs |
-| **Port série** | Arduino, ESP32 et autres cartes qui impriment leurs valeurs |
-| **MIDI** | claviers, contrôleurs, synthétiseurs, en entrée et en sortie |
-| **Manette** | joysticks et manettes en USB ou Bluetooth |
-
-Une présentation ne touche au réseau qu'une fois que vous l'autorisez.
-
-![Un capteur Zigbee, une prise Shelly et une carte Arduino](docs/images/tutorial-4.png)
-
-## Racontez l'histoire
-
-Vos diapos se placent sur une roue, une frise, une grille, une spirale, un arbre ou éparpillées sur une table, et la caméra vole de l'exposé entier jusqu'à un détail. Le public voit toujours où il en est.
+Les diapos sont disposées sur une roue, une frise, une grille, une spirale, un arbre, ou librement sur une table. La caméra passe de la vue d'ensemble à un détail, et le public sait toujours où il en est.
 
 ![De l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
 
-- **Présentez** avec un écran présentateur, des répétitions chronométrées, le dessin sur les diapos, un exposé qui se joue tout seul avec votre voix.
-- **Créez** en Markdown sur la diapo, avec formes et connecteurs, dessins SVG et DXF, graphiques depuis un CSV ou un tableur, code en couleurs, images, vidéos et sons.
-- **Démarrez vite** : **Fichier > Nouvelle présentation** montre en images chaque modèle, mise en page, forme de diapo et thème de couleurs.
+Evisto est aussi un logiciel de présentation complet : écran présentateur, répétitions chronométrées, annotations à main levée, exposé enregistré avec votre voix. Côté création, on écrit en Markdown directement sur la diapo, on dessine avec des formes et des connecteurs, on importe des SVG et des DXF, on transforme un fichier CSV en graphique, et l'on ajoute du code coloré, des images, des vidéos et des sons. **Fichier > Nouvelle présentation** montre les modèles, les mises en page et les thèmes en vignettes.
 
 | Mises en page | Écran présentateur |
 | --- | --- |
 | ![Mises en page](docs/images/layouts.png) | ![Écran présentateur](docs/images/presenter.png) |
 
-## Allez plus loin avec Python et l'IA
+## Tableaux de bord
 
-Quelques lignes de **Python** dans une diapo font tout le reste : une figure de géométrie à déformer, une expérience de physique, un quiz dont les résultats remplissent une autre diapo, un jeu. Les scripts lisent et écrivent les mêmes canaux que les instruments.
+La bibliothèque propose une trentaine d'instruments (cadrans, afficheurs 7 segments, cuves, enregistreurs, feux, pompes, vannes, journal d'alarmes, oscilloscope XY, traceur de courbes…) et autant de commandes à manipuler pendant l'exposé : interrupteurs, curseurs, boutons rotatifs, joystick, pavé numérique, clavier de piano, table de mixage.
 
-| Déplacez les sommets | Regardez la physique à l'œuvre |
+Pour relier une commande à un instrument, il suffit de tirer un fil entre les deux. Le cadran suit alors le curseur, sans écrire une ligne de code.
+
+| Un studio : piano, table de mixage et vumètres | Une station de pompage et ses alarmes |
+| --- | --- |
+| ![Studio](docs/images/studio.png) | ![Station](docs/images/plant.png) |
+
+## Simulation
+
+Les blocs de calcul font tourner un procédé directement dans la diapo : générateurs de signaux, seuils, logique, temporisations, filtres, intégrateurs, compteurs, régulateur PID, chronomètre et formules libres. Un pendule et un système masse-ressort sont aussi résolus en temps réel.
+
+On câble les blocs comme sur un schéma, puis on change un réglage en pleine présentation pour voir ce qui se passe.
+
+| Mécanique : pendule et ressort | Courbes et figures de Lissajous |
+| --- | --- |
+| ![Mécanique](docs/images/lab.png) | ![Fonctions](docs/images/functions.png) |
+
+## Pilotage
+
+Les instruments affichent des mesures réelles et les commandes pilotent de vrais équipements, grâce aux liaisons suivantes :
+
+| Liaison | Exemples d'usage |
+| --- | --- |
+| **MQTT** | capteurs Zigbee (Zigbee2MQTT), Home Assistant, ESPHome |
+| **HTTP** | prises Shelly et Tasmota, API REST en JSON |
+| **Modbus TCP** | automates, compteurs d'énergie, onduleurs |
+| **Port série** | Arduino, ESP32 et autres cartes |
+| **MIDI** | claviers, contrôleurs et synthétiseurs |
+| **Manette** | joysticks et manettes USB ou Bluetooth |
+
+Par sécurité, une présentation n'accède au réseau qu'après votre accord.
+
+![Un capteur Zigbee, une prise Shelly et une carte Arduino](docs/images/tutorial-4.png)
+
+## Python et assistants IA
+
+Pour aller au-delà des blocs, quelques lignes de **Python** suffisent : une figure de géométrie à déformer, une expérience de physique, un quiz dont les résultats s'affichent sur une autre diapo, un jeu. Les scripts partagent les mêmes canaux que les instruments.
+
+| Déplacez les sommets | La physique en mouvement |
 | --- | --- |
 | ![Un triangle et ses droites remarquables](docs/images/canvas.gif) | ![Un double pendule et une orbite](docs/images/physics.gif) |
 
-Votre assistant IA peut créer et mettre à jour des diapos grâce à **MCP**, le Model Context Protocol, par exemple un tableau de bord tenu à jour pendant que vous le présentez : [voir comment](docs/MCP.fr.md).
+Un assistant IA peut aussi créer et modifier vos diapos via **MCP** (Model Context Protocol), et même tenir un tableau de bord à jour pendant que vous le présentez : [voir comment](docs/MCP.fr.md).
 
 ![Un tableau de bord passe au rouge, puis revient à la normale](docs/images/dashboard.gif)
 
-## Partagez
+## Partage
 
-Un seul fichier `.evo` contient tout ; les exports PDF, PNG et vidéo sont à un clic. Trois thèmes, sept langues : anglais, français, allemand, espagnol, italien, néerlandais et portugais du Brésil.
+Une présentation tient dans un seul fichier `.evo`. Elle s'exporte en PDF, en images PNG ou en vidéo. L'interface existe en trois thèmes et sept langues : anglais, français, allemand, espagnol, italien, néerlandais et portugais du Brésil.
 
 ## Prise en main
 
 1. Installez Evisto avec `Evisto-<version>-setup.exe`, ou décompressez la version portable et lancez `evisto.exe`.
-2. Ouvrez **Aide > Exemples > tutorials**, puis suivez les [tutoriels](docs/TUTORIALS.fr.md) : un tableau de bord, une simulation, de la physique, de vrais appareils, en quelques minutes chacun.
-3. Les **flèches** pour avancer, **F5** pour présenter, **Ctrl+E** pour créer.
+2. Ouvrez **Aide > Exemples > tutorials** et suivez les [tutoriels](docs/TUTORIALS.fr.md) : chacun prend quelques minutes.
+3. Les **flèches** font avancer l'exposé, **F5** lance la présentation en plein écran et **Ctrl+E** passe en mode création.
 
 ## Exemples
 
@@ -84,9 +88,9 @@ Tous se trouvent dans le menu **Aide > Exemples**.
 | Exemple | Ce qu'il montre |
 | --- | --- |
 | [`tutorials`](samples/tutorials) | le résultat de chaque [tutoriel](docs/TUTORIALS.fr.md) : tableau de bord, simulation, physique, appareils réels, manette et MIDI |
-| [`plant`](samples/plant) | une station de pompage animée par des blocs : pompe, vanne, tuyaux, alarmes, arrêt d'urgence, puis la même avec un automate Modbus |
+| [`plant`](samples/plant) | une station de pompage simulée (pompe, vanne, alarmes, arrêt d'urgence), puis la même raccordée à un automate Modbus |
 | [`lab`](samples/lab) | un pendule et un ressort résolus en direct, un traceur de fonction, des figures de Lissajous |
-| [`studio`](samples/studio) | un clavier de piano et une table de mixage qui jouent sur le synthétiseur de l'ordinateur, puis un vrai clavier MIDI à l'écran |
+| [`studio`](samples/studio) | un clavier de piano et une table de mixage reliés au synthétiseur de l'ordinateur, et un vrai clavier MIDI affiché à l'écran |
 | [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, une cuve régulée par des blocs, puis un train d'engrenages |
 | [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |
 | [`heating`](samples/heating) | une pièce chauffée simulée bloc par bloc, du thermostat à l'enregistreur |

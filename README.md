@@ -2,78 +2,82 @@
 
 *Version française : [README.fr.md](README.fr.md).*
 
-**Show how things work, live.** Evisto is a visualization tool for explaining and demonstrating: instruments that move, simulations that run, real devices that answer, all on slides that the camera flies through. Teachers, engineers, makers and trainers show a system working instead of describing it.
+**Dynamic presentations, dashboards, simulation, control.** With Evisto, your slides do more than show text and pictures: they hold live instruments, running simulations and real devices plugged in as you speak. Instead of explaining how a system works, you run it in front of your audience.
+
+It is built for teachers, trainers, engineers and makers who would rather show than tell.
 
 ![A pumping station, a studio, mechanics, connected devices, curves and alarms](docs/images/showcase.png)
 
-## Make it move
+## Dynamic presentations
 
-Put **instruments** on a slide (dials, seven segments, tanks, recorders, traffic lights, pumps, valves, pipes, alarm logs, an XY oscilloscope, a function plot) and **controls** the audience can touch (switches, sliders, knobs, a joystick, a keypad, a piano keyboard, a mixing desk). Drag a wire from one to the other: the dial follows the slider. No code.
+Slides sit on a wheel, a timeline, a grid, a spiral, a tree, or anywhere on a table. The camera glides from the big picture down to a detail, so the audience always knows where they are.
+
+![From the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
+
+Evisto is also a complete presentation tool: presenter view, timed rehearsals, freehand annotations, and talks recorded with your voice. When creating, you write Markdown straight on the slide, draw with shapes and connectors, import SVG and DXF files, turn a CSV file into a chart, and add highlighted code, images, video and sound. **File > New presentation** shows templates, layouts and themes as thumbnails.
+
+| Layouts | Presenter view |
+| --- | --- |
+| ![Layouts](docs/images/layouts.png) | ![Presenter view](docs/images/presenter.png) |
+
+## Dashboards
+
+The library offers some thirty instruments (dials, seven-segment displays, tanks, chart recorders, traffic lights, pumps, valves, an alarm log, an XY oscilloscope, a function plotter…) and just as many controls to use during the talk: switches, sliders, knobs, a joystick, a keypad, a piano keyboard and a mixing desk.
+
+To link a control to an instrument, drag a wire between them. The dial now follows the slider, and you haven't written a line of code.
 
 | A studio: piano, mixing desk and VU meters | A pumping station and its alarms |
 | --- | --- |
 | ![Studio](docs/images/studio.png) | ![Plant](docs/images/plant.png) |
 
-## Simulate without code
+## Simulation
 
-**Blocks** compute at every frame: generators, thresholds, logic gates, timers, smoothing, integrators, counters, a PID regulator, a stopwatch, any formula, and two physical systems solved live, a pendulum and a mass on a spring. Wire them together and a process runs on the slide, ready for "what if?".
+Calculation blocks run a process right on the slide: signal generators, thresholds, logic, timers, filters, integrators, counters, a PID controller, a stopwatch and free-form formulas. A pendulum and a mass-spring system are solved in real time too.
+
+Wire the blocks together as you would draw a diagram, then change a setting mid-talk and watch what happens.
 
 | Mechanics: pendulum and spring | Curves and Lissajous figures |
 | --- | --- |
 | ![Mechanics](docs/images/lab.png) | ![Functions](docs/images/functions.png) |
 
-## Connect the real world
+## Control
 
-The same wires carry values from real devices, and back to them:
+Instruments display real measurements and controls drive real equipment, through these connections:
 
-| Link | For |
+| Connection | Typical uses |
 | --- | --- |
-| **MQTT** | Zigbee sensors through Zigbee2MQTT, Home Assistant, ESPHome, any broker |
-| **HTTP** | Shelly and Tasmota plugs, REST APIs answering in JSON |
+| **MQTT** | Zigbee sensors (Zigbee2MQTT), Home Assistant, ESPHome |
+| **HTTP** | Shelly and Tasmota plugs, JSON REST APIs |
 | **Modbus TCP** | PLCs, energy meters, inverters |
-| **Serial port** | Arduino, ESP32 and other boards printing their values |
-| **MIDI** | keyboards, controllers, synthesizers, in and out |
-| **Gamepad** | joysticks and game controllers over USB or Bluetooth |
+| **Serial port** | Arduino, ESP32 and other boards |
+| **MIDI** | keyboards, controllers and synthesizers |
+| **Gamepad** | USB or Bluetooth joysticks and controllers |
 
-A presentation only reaches the network once you allow it.
+For safety, a presentation only goes on the network once you have allowed it.
 
 ![A Zigbee sensor, a Shelly plug and an Arduino board](docs/images/tutorial-4.png)
 
-## Tell the story
+## Python and AI assistants
 
-Your slides sit on a wheel, a line, a grid, a spiral, a tree or scattered on a table, and the camera flies from the whole talk down to one detail. The audience always sees where they are.
+When blocks aren't enough, a few lines of **Python** will do: a geometry figure to reshape, a physics experiment, a quiz whose results appear on another slide, a game. Scripts share the same channels as the instruments.
 
-![From the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
-
-- **Present** with a presenter screen, timed rehearsals, drawing on the slides, a talk that plays by itself with your voice.
-- **Create** with Markdown on the slide, shapes and connectors, SVG and DXF drawings, charts from CSV files or a spreadsheet, code in colour, images, videos and sounds.
-- **Start fast**: **File > New presentation** shows each model, layout, slide shape and colour theme in pictures.
-
-| Layouts | Presenter screen |
-| --- | --- |
-| ![Layouts](docs/images/layouts.png) | ![Presenter screen](docs/images/presenter.png) |
-
-## Go further with Python and AI
-
-A few lines of **Python** in a slide make anything else: a geometry figure to drag, a physics experiment, a quiz whose results fill another slide, a game. Scripts read and write the same channels as the instruments.
-
-| Drag the corners | Watch physics at work |
+| Drag the corners | Physics in motion |
 | --- | --- |
 | ![A triangle and its remarkable lines](docs/images/canvas.gif) | ![A double pendulum and an orbit](docs/images/physics.gif) |
 
-Your AI assistant can build and update slides through **MCP**, the Model Context Protocol, for example a dashboard kept live while you present it: [see how](docs/MCP.en.md).
+An AI assistant can also create and edit your slides through **MCP** (Model Context Protocol), and even keep a dashboard up to date while you present it: [see how](docs/MCP.en.md).
 
 ![A dashboard turns red, then goes back to normal](docs/images/dashboard.gif)
 
-## Share
+## Sharing
 
-A single `.evo` file holds everything; PDF, PNG and video exports are a click away. Three themes, seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
+A presentation is a single `.evo` file. It exports to PDF, PNG images or video. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
 
 ## Quick start
 
 1. Install Evisto with `Evisto-<version>-setup.exe`, or unzip the portable version and run `evisto.exe`.
-2. Open **Help > Examples > tutorials**, then follow the [tutorials](docs/TUTORIALS.en.md): a dashboard, a simulation, physics, real devices, in a few minutes each.
-3. Press the **arrow keys** to move along, **F5** to present, **Ctrl+E** to create.
+2. Open **Help > Examples > tutorials** and follow the [tutorials](docs/TUTORIALS.en.md); each one takes a few minutes.
+3. The **arrow keys** move through the talk, **F5** presents full screen and **Ctrl+E** switches to creation mode.
 
 ## Examples
 
@@ -84,9 +88,9 @@ All of them are in the **Help > Examples** menu.
 | Example | What it shows |
 | --- | --- |
 | [`tutorials`](samples/tutorials) | the result of each [tutorial](docs/TUTORIALS.en.md): dashboard, simulation, physics, real devices, gamepad and MIDI |
-| [`plant`](samples/plant) | a pumping station run by blocks: pump, valve, pipes, alarms, emergency stop, then the same with a Modbus PLC |
+| [`plant`](samples/plant) | a simulated pumping station (pump, valve, alarms, emergency stop), then the same one hooked up to a Modbus PLC |
 | [`lab`](samples/lab) | a pendulum and a spring solved live, a function plot, Lissajous figures |
-| [`studio`](samples/studio) | a piano keyboard and a mixing desk playing the synthesizer of the computer, then a real MIDI keyboard on screen |
+| [`studio`](samples/studio) | a piano keyboard and a mixing desk wired to the computer's synthesizer, and a real MIDI keyboard shown on screen |
 | [`instruments`](samples/instruments) | dials, displays, thermometer, LEDs and multimeter, driven by a form, a script, a control panel, a tank regulated by blocks, then a gear train |
 | [`signals`](samples/signals) | two function generators, a multiplexer and an oscilloscope with a trigger and an X-Y mode |
 | [`heating`](samples/heating) | a heated room simulated block by block, from the thermostat to the recorder |
