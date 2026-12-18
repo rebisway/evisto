@@ -1372,7 +1372,7 @@ PROP_GEAR_OUTPUT_TIP=Zijn hoek, in graden, wordt in dit kanaal geschreven: een a
 PROP_GEAR_EDGE=Omtrek
 PROP_GEAR_HOLE=Gaten
 WIDGET_CONNECTION=Verbinding
-BTN_ADD_CONNECTION=+ Verbinding
+BTN_ADD_CONNECTION=+ MQTT (domotica)
 BTN_ADD_CONNECTION_TIP=Verbindt topics van een MQTT-broker (Home Assistant, Zigbee2MQTT, Mosquitto...) met kanalen, zonder code: echte sensoren sturen de instrumenten, de bediening stuurt echte apparaten
 CONNECTION_BLOCKED=Deze presentatie maakt verbinding met apparaten in het netwerk. Er wordt niets verbonden zolang u het niet toestaat, bij elke opening.
 BTN_ALLOW_CONNECTIONS=Verbindingen toestaan
@@ -1517,6 +1517,19 @@ NEW_AS_MODEL=Uit sjabloon
 NEW_RESULT=Resultaat
 NEW_TITLE=Mijn presentatie
 BTN_CREATE=Maken
+CONNECTION_SERIAL=Seriële poort (Arduino)
+BTN_ADD_SERIAL=+ Seriële poort
+BTN_ADD_SERIAL_TIP=Een Arduino of bord op een seriële USB-poort: elke regel die hij print (t=21.5, of 21.5,40) schrijft kanalen, en kanalen worden teruggestuurd als naam=waarde
+PROP_CONNECTION_SERIAL_PORT=Poort
+PROP_CONNECTION_BAUD=Snelheid (baud)
+CONNECTION_SERIAL_CHOOSE=Kies een aangesloten poort
+PROP_CONNECTION_VALUES=Waarden
+PROP_CONNECTION_NAME=Naam
+PROP_CONNECTION_SERIAL_NAME_TIP=De naam van de waarde in een regel (t in t=21.5 of t:21.5, een sleutel van een JSON-regel), of zijn plaats tussen de getallen: 0, 1...
+BTN_CONNECTION_ADD_VALUE=+ Waarde
+BTN_CONNECTION_ADD_VALUE_TIP=Voegt een rij toe voor de volgende naam van de laatst ontvangen regel die er nog geen heeft
+CONNECTION_VALUE_RECEIVE=Ontvangen: de waarde schrijft het kanaal
+CONNECTION_VALUE_SEND=Verzenden: het kanaal gaat uit als naam=waarde
 DLG_WIDGETS=Widgets
 WDG_FIND=Zoeken...
 WDG_ALL=Alle

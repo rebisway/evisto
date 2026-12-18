@@ -542,7 +542,7 @@ La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côt
 
 ### Connexions : MQTT
 
-**+ Connexion** (dans la bibliothèque, *Entrées / sorties*) relie les canaux de la présentation au monde extérieur, sans code, par **MQTT** : les messages de la domotique et de nombreux automatismes (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). De vrais capteurs pilotent alors les instruments, et les commandes pilotent de vrais appareils.
+**+ MQTT (domotique)** (dans la bibliothèque, *Entrées / sorties*) relie les canaux de la présentation au monde extérieur, sans code, par **MQTT** : les messages de la domotique et de nombreux automatismes (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). De vrais capteurs pilotent alors les instruments, et les commandes pilotent de vrais appareils.
 
 - **Broker** et **Port** : l'adresse du broker MQTT sur le réseau (`1883` le plus souvent). **Utilisateur** et **Mot de passe**, quand le broker les demande, sont gardés sur cet ordinateur pour ce broker, jamais dans la présentation.
 - Chaque ligne de **sujet** a un **sens** :
@@ -553,6 +553,8 @@ La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côt
 - Les valeurs reçues ne sont pas enregistrées ; un script les lit dans `ui.shared`.
 
 ![Des capteurs et une lampe par MQTT](images/mqtt.png)
+
+**+ Port série** (dans *Entrées / sorties*) lit un Arduino ou toute carte sur un port série USB, sous Windows, Linux et macOS. Choisissez le **Port** et sa **Vitesse**, puis une **Valeur** par nombre que la carte imprime : par son nom quand elle imprime `t=21.5 h=40` (ou `t:21.5`, ou une ligne JSON), par sa place quand elle imprime `21.5,40` (`0`, `1`). **+ Valeur** prend le nom suivant de la dernière ligne reçue. Une ligne qui envoie écrit `nom=valeur` et une fin de ligne à chaque changement de son canal : un interrupteur allume une LED de la carte. La carte peut être débranchée puis rebranchée : le port se rouvre de lui-même.
 
 **+ MIDI** (dans *Entrées / sorties*) relie un clavier ou un contrôleur MIDI à des canaux, sous Windows, Linux et macOS. Choisissez l'**Entrée MIDI** et la **Sortie MIDI**, puis ajoutez un **Message** par bouton, fader ou touche : appuyez sur **?** et tournez le bouton, la ligne prend son message. `cc7` est le contrôleur 7 (0 à 127), `note60` le do central (sa vélocité, 0 au relâcher), `bend` le pitch bend (-1 à 1) ; ajoutez `/2` pour n'écouter que le canal MIDI 2. Une ligne qui envoie joue le message à partir de son canal : un curseur bouge un contrôleur d'un synthétiseur, un interrupteur tient une note.
 

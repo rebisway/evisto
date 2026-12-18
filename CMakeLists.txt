@@ -64,6 +64,7 @@ add_executable(evisto
 	src/net/vote_server.cpp
 	src/model/formula.cpp
 	src/net/midi.cpp
+	src/net/serial.cpp
 	src/net/mqtt_client.cpp
 	src/ui/app_path.cpp
 	src/ui/app_present.cpp

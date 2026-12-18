@@ -159,6 +159,42 @@ namespace ui
 			}
 		}
 
+		// The values of a line of a serial port, by name: "t=21.5 h=40", "t:21.5", "21.5,40" (named 0, 1...), or a JSON
+		// object of numbers
+		std::vector<std::pair<std::string, double>> serial_values(const std::string& line)
+		{
+			std::vector<std::pair<std::string, double>> out;
+			json::Value object;
+			if (!line.empty() && line[0] == '{' && json::parse(line, object) && object.type == json::Value::Object)
+			{
+				for (const auto& [name, v] : object.members)
+					if (v.type == json::Value::Number)
+						out.push_back({ name, v.number });
+					else if (v.type == json::Value::Bool)
+						out.push_back({ name, v.boolean ? 1.0 : 0.0 });
+				return out;
+			}
+			int place = 0;
+			size_t i = 0;
+			while (i < line.size())
+			{
+				const size_t end = line.find_first_of(",; 	", i);
+				const std::string token = line.substr(i, end == std::string::npos ? std::string::npos : end - i);
+				i = end == std::string::npos ? line.size() : end + 1;
+				if (token.empty())
+					continue;
+				const size_t sep = token.find_first_of("=:");
+				const std::string name = sep == std::string::npos ? std::to_string(place) : token.substr(0, sep);
+				const std::string figure = sep == std::string::npos ? token : token.substr(sep + 1);
+				char* stop = nullptr;
+				const double v = std::strtod(figure.c_str(), &stop);
+				if (stop != figure.c_str() && !name.empty())
+					out.push_back({ name, v });
+				place++;
+			}
+			return out;
+		}
+
 		// The inputs of a gamepad by name, as GLFW maps the common ones on Windows, Linux and macOS alike
 		const char* pad_axes[] = { "left_x", "left_y", "right_x", "right_y", "left_trigger", "right_trigger" };
 		const char* pad_buttons[] = { "a", "b", "x", "y", "left_bumper", "right_bumper", "back", "start", "guide", "left_thumb", "right_thumb", "up", "right", "down", "left" };
@@ -324,6 +360,53 @@ namespace ui
 					}
 					continue;
 				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+				{
+					// opened again when its port or its speed changes, and every 3 s while it cannot be
+					run.client.reset(), run.midi_in.reset(), run.midi_out.reset();
+					const std::string signature = c.serial_port + "@" + std::to_string(c.baud);
+					const double now = ImGui::GetTime();
+					if (!c.serial_port.empty() && (signature != run.serial_signature || ((!run.serial || !run.serial->is_open()) && now >= run.serial_retry)))
+					{
+						run.serial = std::make_unique<net::SerialPort>();
+						run.serial->open(c.serial_port, c.baud);
+						run.serial_signature = signature, run.serial_retry = now + 3.0;
+						run.sent.clear();
+					}
+					if (!run.serial)
+						continue;
+					for (const std::string& line : run.serial->take_lines())
+					{
+						run.last_topic = line.substr(0, 200);
+						for (const auto& [name, v] : serial_values(line))
+							for (int i = 0; i < (int)c.rows.size(); i++)
+							{
+								const auto& row = c.rows[i];
+								if (row.send || row.channel.empty() || row.topic != name)
+									continue;
+								_connection_values[row.channel] = v;
+								shared.set(row.channel, json::Value::of(v));
+								for (int k = 0; k < (int)c.rows.size(); k++)
+									if (c.rows[k].send && c.rows[k].channel == row.channel)
+										run.sent[k] = v;
+							}
+					}
+					// a sent row writes "name=value" and a line end when its channel changes
+					for (int i = 0; run.serial->is_open() && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channel_value(row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						run.serial->write(row.topic + "=" + figure(v) + "\n");
+					}
+					continue;
+				}
+				run.serial.reset();
 				run.midi_in.reset(), run.midi_out.reset();
 				if (!_connections_allowed)
 				{
@@ -408,6 +491,8 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 			return glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device) ? 2 : 3;
 		const auto it = _connections.find(&c);
+		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+			return it == _connections.end() || !it->second.serial ? 0 : it->second.serial->is_open() ? 2 : 3;
 		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
 		{
 			if (it == _connections.end())
@@ -427,7 +512,7 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI" };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL") };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 				c.protocol = (model::ConnectionWidget::Protocol)p, touch();
@@ -440,6 +525,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
 		{
 			midi_properties(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+		{
+			serial_properties(c);
 			return;
 		}
 		// the connections of a presentation start only once allowed, each time it is opened
@@ -678,6 +768,100 @@ namespace ui
 			_gamepad_learn = (int)c.rows.size() - 1, _midi_learn_from = last;
 			touch();
 		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+		label_row("PROP_BLOCK_SHOWN");
+		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
+	}
+
+	// A serial port of this computer: which one and its speed, then a row per value of its lines
+	void App::serial_properties(model::ConnectionWidget& c)
+	{
+		label_row("PROP_CONNECTION_SERIAL_PORT");
+		{
+			const auto ports = net::SerialPort::ports();
+			std::vector<std::string> items = { TR("CONNECTION_NO_PORT") };
+			int current = 0;
+			for (const std::string& p : ports)
+			{
+				items.push_back(p);
+				if (p == c.serial_port)
+					current = (int)items.size() - 1;
+			}
+			if (!c.serial_port.empty() && current == 0)
+				items.push_back(c.serial_port + "  (" + TR("CONNECTION_ABSENT") + ")"), current = (int)items.size() - 1;
+			if (w::combo("##serial_port", items, current) && current <= (int)ports.size())
+				c.serial_port = current == 0 ? "" : ports[current - 1], touch();
+		}
+		label_row("PROP_CONNECTION_BAUD");
+		{
+			static const int speeds[] = { 9600, 19200, 38400, 57600, 115200, 230400 };
+			std::vector<std::string> items;
+			int current = 4;
+			for (int i = 0; i < (int)std::size(speeds); i++)
+			{
+				items.push_back(std::to_string(speeds[i]));
+				if (speeds[i] == c.baud)
+					current = i;
+			}
+			if (w::combo("##baud", items, current))
+				c.baud = speeds[current], touch();
+		}
+		w::row("");
+		const int state = connection_state(c);
+		const auto it = _connections.find(&c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_SERIAL_CHOOSE");
+		if (state == 3 && it != _connections.end() && it->second.serial)
+			status += " " + it->second.serial->error();
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", status.c_str());
+		const std::string last = it != _connections.end() ? it->second.last_topic : std::string();
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_VALUE_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_NAME");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##name", row.topic, "temperature")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_SERIAL_NAME_TIP"));
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			if (channel_rows(row.channel, !row.send))
+				touch();
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), touch();
+		// the names of the last line, each one a row away
+		std::vector<std::string> names;
+		for (const auto& [name, v] : serial_values(last))
+			if (std::none_of(c.rows.begin(), c.rows.end(), [&](const auto& r) { return r.topic == name; }))
+				names.push_back(name);
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.topic = names.empty() ? "" : names[0];
+			row.channel = new_channel_name(names.empty() ? "serial" : names[0] + "_");
+			c.rows.push_back(row);
+			touch();
+		}
+		ImGui::SetItemTooltip("%s", TR("BTN_CONNECTION_ADD_VALUE_TIP"));
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) touch();

@@ -96,6 +96,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\net\vote_server.cpp" />
     <ClCompile Include="src\model\formula.cpp" />
     <ClCompile Include="src\net\midi.cpp" />
+    <ClCompile Include="src\net\serial.cpp" />
     <ClCompile Include="src\net\mqtt_client.cpp" />
     <ClCompile Include="src\ui\app_path.cpp" />
     <ClCompile Include="src\ui\app_present.cpp" />
@@ -251,6 +252,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\model\plugin_info.h" />
     <ClInclude Include="src\model\formula.h" />
     <ClInclude Include="src\net\midi.h" />
+    <ClInclude Include="src\net\serial.h" />
     <ClInclude Include="src\net\mqtt_client.h" />
     <ClInclude Include="src\net\vote_server.h" />
     <ClInclude Include="src\ui\window_zoom.h" />

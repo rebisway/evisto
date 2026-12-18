@@ -20,6 +20,7 @@
 #include "model/plugin_info.h"
 #include "net/mqtt_client.h"
 #include "net/midi.h"
+#include "net/serial.h"
 #include "net/vote_server.h"
 #include "remote/channel.h"
 #include "media/sound.h"
@@ -236,6 +237,7 @@ namespace ui
 		void connection_properties(model::ConnectionWidget& c);
 		void gamepad_properties(model::ConnectionWidget& c);
 		void midi_properties(model::ConnectionWidget& c);
+		void serial_properties(model::ConnectionWidget& c);
 		int _gamepad_learn = -1;
 		std::string _midi_learn_from;				// the last MIDI message when learning started: the row waits for another					// the row filled by the next input moved
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
@@ -541,6 +543,9 @@ namespace ui
 			std::unique_ptr<net::midi::Input> midi_in;	// Midi: the ports open, and their names
 			std::unique_ptr<net::midi::Output> midi_out;
 			std::string midi_in_name, midi_out_name;
+			std::unique_ptr<net::SerialPort> serial;		// Serial: the port open, and what it was opened with
+			std::string serial_signature;
+			double serial_retry = 0.0;					// when to try again a port that failed
 		};
 		std::map<const void*, ConnectionRun> _connections;
 		std::map<std::string, double> _connection_values;	// channel: last value received

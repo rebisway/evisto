@@ -542,7 +542,7 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 
 ### Connections: MQTT
 
-**+ Connection** (in the library, *Inputs / outputs*) joins the channels of the presentation to the world outside, without code, through **MQTT**: the messages of home automation and of many automation systems (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). Real sensors then drive the instruments, and the controls drive real devices.
+**+ MQTT (home automation)** (in the library, *Inputs / outputs*) joins the channels of the presentation to the world outside, without code, through **MQTT**: the messages of home automation and of many automation systems (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). Real sensors then drive the instruments, and the controls drive real devices.
 
 - **Broker** and **Port**: the address of the MQTT broker on the network (`1883` in most cases). **User** and **Password**, when the broker asks for them, are kept on this computer for this broker, never in the presentation.
 - Each **topic** row has a **direction**:
@@ -553,6 +553,8 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 - The values received are not saved; a script reads them in `ui.shared`.
 
 ![Sensors and a lamp through MQTT](images/mqtt.png)
+
+**+ Serial port** (in *Inputs / outputs*) reads an Arduino or any board on a USB serial port, on Windows, Linux and macOS. Choose the **Port** and its **Speed**, then a **Value** per figure the board prints: by its name when the board prints `t=21.5 h=40` (or `t:21.5`, or a JSON line), by its place when it prints `21.5,40` (`0`, `1`). **+ Value** takes the next name of the last line received. A row that sends writes `name=value` and a line end each time its channel changes: a switch lights a LED of the board. The board can be unplugged and plugged in again: the port is opened again by itself.
 
 **+ MIDI** (in *Inputs / outputs*) joins a MIDI keyboard or controller to channels, on Windows, Linux and macOS. Choose the **MIDI input** and the **MIDI output**, then add a **Message** per knob, fader or key: press **?** and turn the knob, the row takes its message. `cc7` is controller 7 (0 to 127), `note60` middle C (its velocity, 0 when released), `bend` the pitch bend (-1 to 1); add `/2` to listen to MIDI channel 2 only. A row that sends plays the message from its channel: a slider moves a controller of a synthesizer, a switch holds a note.
 

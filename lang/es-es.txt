@@ -1372,7 +1372,7 @@ PROP_GEAR_OUTPUT_TIP=Su ángulo, en grados, se escribe en este canal: otra rueda
 PROP_GEAR_EDGE=Contorno
 PROP_GEAR_HOLE=Agujeros
 WIDGET_CONNECTION=Conexión
-BTN_ADD_CONNECTION=+ Conexión
+BTN_ADD_CONNECTION=+ MQTT (domótica)
 BTN_ADD_CONNECTION_TIP=Une temas de un broker MQTT (Home Assistant, Zigbee2MQTT, Mosquitto...) con canales, sin código: sensores reales mueven los instrumentos, los controles mueven aparatos reales
 CONNECTION_BLOCKED=Esta presentación se conecta a aparatos de la red. Nada se conecta hasta que lo autorice, cada vez que se abre.
 BTN_ALLOW_CONNECTIONS=Permitir las conexiones
@@ -1517,6 +1517,19 @@ NEW_AS_MODEL=Del modelo
 NEW_RESULT=Resultado
 NEW_TITLE=Mi presentación
 BTN_CREATE=Crear
+CONNECTION_SERIAL=Puerto serie (Arduino)
+BTN_ADD_SERIAL=+ Puerto serie
+BTN_ADD_SERIAL_TIP=Un Arduino o una placa en un puerto serie USB: cada línea que imprime (t=21.5, o 21.5,40) escribe canales, y los canales se le envían como nombre=valor
+PROP_CONNECTION_SERIAL_PORT=Puerto
+PROP_CONNECTION_BAUD=Velocidad (baudios)
+CONNECTION_SERIAL_CHOOSE=Elija un puerto conectado
+PROP_CONNECTION_VALUES=Valores
+PROP_CONNECTION_NAME=Nombre
+PROP_CONNECTION_SERIAL_NAME_TIP=El nombre del valor en una línea (t en t=21.5 o t:21.5, una clave de una línea JSON), o su lugar entre las cifras: 0, 1...
+BTN_CONNECTION_ADD_VALUE=+ Valor
+BTN_CONNECTION_ADD_VALUE_TIP=Añade una fila para el siguiente nombre de la última línea recibida que no tiene
+CONNECTION_VALUE_RECEIVE=Recibir: el valor escribe el canal
+CONNECTION_VALUE_SEND=Enviar: el canal sale como nombre=valor
 DLG_WIDGETS=Widgets
 WDG_FIND=Buscar...
 WDG_ALL=Todos

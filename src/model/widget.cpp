@@ -1022,7 +1022,9 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : Protocol::Mqtt;
+		serial_port = v.str("serial_port");
+		baud = std::clamp((int)v.num("baud", baud), 300, 4000000);
 		midi_in = v.str("midi_in"), midi_out = v.str("midi_out");
 		device = std::clamp((int)v.num("device", 0.0), 0, 15);
 		host = v.str("host");
@@ -1052,6 +1054,8 @@ namespace model
 			v.set("protocol", "gamepad").set("device", device);
 		else if (protocol == Protocol::Midi)
 			v.set("protocol", "midi").set("midi_in", midi_in).set("midi_out", midi_out);
+		else if (protocol == Protocol::Serial)
+			v.set("protocol", "serial").set("serial_port", serial_port).set("baud", baud);
 		else
 			v.set("protocol", "mqtt").set("host", host).set("port", port);
 		if (!client_id.empty())

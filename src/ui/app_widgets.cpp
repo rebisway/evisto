@@ -220,6 +220,7 @@ namespace ui
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
 			{ 23, Category::Connections, "BTN_ADD_MIDI", "BTN_ADD_MIDI_TIP" },
+			{ 24, Category::Connections, "BTN_ADD_SERIAL", "BTN_ADD_SERIAL_TIP" },
 		};
 
 		const char* category_key(Category c)
@@ -385,6 +386,19 @@ namespace ui
 			block_defaults(b);
 			b.shown = true;									// drawn here as in the creation mode
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
+		}
+		if (!widget && id == 24)
+		{
+			widget = model::Widget::create(WidgetType::Connection);
+			auto& c = static_cast<model::ConnectionWidget&>(*widget);
+			c.protocol = model::ConnectionWidget::Protocol::Serial, c.shown = true, c.serial_port = "COM3";
+			for (const char* name : { "temperature", "light" })
+			{
+				model::ConnectionWidget::Row row;
+				row.topic = name, row.channel = name;
+				c.rows.push_back(row);
+			}
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.22f };
 		}
 		if (!widget && id == 23)
 		{
@@ -670,6 +684,18 @@ namespace ui
 		case 19: add_widget(WidgetType::Block); break;
 		case 20: add_widget(WidgetType::Gear); break;
 		case 21: add_widget(WidgetType::Connection); break;
+		case 24:
+			// a serial port: the first one present, at the speed of most boards
+			add_widget(WidgetType::Connection);
+			if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Connection)
+			{
+				auto& c = static_cast<model::ConnectionWidget&>(*w);
+				c.protocol = model::ConnectionWidget::Protocol::Serial;
+				const auto ports = net::SerialPort::ports();
+				c.serial_port = ports.empty() ? "" : ports[0];
+				c.rows.clear();
+			}
+			break;
 		case 23:
 			// MIDI: the first ports of this computer and a first controller
 			add_widget(WidgetType::Connection);

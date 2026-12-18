@@ -137,7 +137,8 @@ namespace ui
 		{
 			const auto& c = static_cast<const model::ConnectionWidget&>(widget);
 			excerpt = !c.label.empty() ? c.label : c.protocol == model::ConnectionWidget::Protocol::Gamepad ? "USB #" + std::to_string(c.device + 1)
-				: c.protocol == model::ConnectionWidget::Protocol::Midi ? "MIDI " + c.midi_in : c.broker();
+				: c.protocol == model::ConnectionWidget::Protocol::Midi ? "MIDI " + c.midi_in
+				: c.protocol == model::ConnectionWidget::Protocol::Serial ? c.serial_port : c.broker();
 			break;
 		}
 		case model::WidgetType::Gear:
