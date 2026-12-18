@@ -4,7 +4,7 @@
 
 #include "ui/app.h"
 #include "common/i18n.h"
-#include "media/pdf.h"
+#include "media/pdf_render.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

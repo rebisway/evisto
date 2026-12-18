@@ -7,7 +7,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
-#include "media/pdf.h"
+#include "media/pdf_render.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>

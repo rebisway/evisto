@@ -8,7 +8,7 @@
 #include "common/logger.h"
 #include "view/data_view.h"
 #include "imgui_app_platform.h"
-#include "media/pdf.h"
+#include "media/pdf_render.h"
 #include "imgui_widgets.h"
 #include "imgui_internal.h"
 #include <GLFW/glfw3.h>

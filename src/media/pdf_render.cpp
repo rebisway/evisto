@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "media/pdf.h"
+#include "media/pdf_render.h"
 
 #ifdef _WIN32
 

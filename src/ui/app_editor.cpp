@@ -9,7 +9,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
-#include "media/pdf.h"
+#include "media/pdf_render.h"
 #include "imgui_widgets.h"
 #include <algorithm>
 #include <cctype>
