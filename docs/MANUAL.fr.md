@@ -419,6 +419,11 @@ Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolad
 | Vumètre | une rangée de segments, verts, puis orange et rouges dans les zones |
 | 7 segments | les chiffres d'un afficheur sept segments, les segments éteints visibles en transparence |
 | Oscilloscope XY | un spot à l'endroit donné par le **Canal X** en largeur et le **Canal Y** en hauteur, sa traînée s'effaçant derrière lui : figures de Lissajous, trajectoires |
+| Feu tricolore | rouge dans la zone d'alarme, orange dans celle d'avertissement, sinon vert ; sans zones, 0 vert, 1 orange, 2 rouge |
+| Tuyau | du liquide qui y coule aussi vite que la valeur, à l'envers sous 0 : les débits d'un synoptique |
+| Pompe | une roue qui tourne aussi vite que la valeur |
+| Vanne | ouverte selon la valeur entre le minimum et le maximum, rouge une fois fermée |
+| Journal d'alarmes | chaque entrée de la valeur dans la zone d'avertissement ou d'alarme, avec son heure ; les entrées clignotent jusqu'à ce que le canal d'**Acquittement** passe à 1, par exemple depuis un bouton poussoir |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 

@@ -198,7 +198,11 @@ namespace view
 		bool _light = false;
 		std::map<const void*, std::vector<float>> _instrument_trend;	// the values of a trend, one each tenth of a second
 		std::map<const void*, double> _instrument_trend_time;
-		std::map<const void*, std::vector<ImVec2>> _instrument_xy;		// the trail of an XY oscilloscope, as fractions of its scales
+		std::map<const void*, std::vector<ImVec2>> _instrument_xy;
+		struct Alarm { std::string time; int level = 0; double value = 0.0; bool acknowledged = false; };
+		struct AlarmLog { std::vector<Alarm> entries; int level = 0; bool ack = false; };
+		std::map<const void*, AlarmLog> _instrument_alarms;	// the entries of an alarm log, newest last
+		std::map<const void*, float> _instrument_phase;		// the run of a pipe, the angle of a pump		// the trail of an XY oscilloscope, as fractions of its scales
 		std::map<const void*, double> _instrument_eased;	// value drawn by each instrument, which moves towards its own
 		int _focus_slide = -1, _focus_widget = -1;
 		static constexpr float highlight_fade = 0.35f;	// seconds

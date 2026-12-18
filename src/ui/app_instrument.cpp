@@ -282,14 +282,15 @@ namespace ui
 		label_row("PROP_INSTRUMENT_KIND");
 		const std::vector<std::string> kinds = { TR("INSTRUMENT_DIAL"), TR("INSTRUMENT_DIGITAL"), TR("INSTRUMENT_THERMOMETER"), TR("INSTRUMENT_BAR"),
 			TR("INSTRUMENT_RING"), TR("INSTRUMENT_LED"), TR("INSTRUMENT_METER"), TR("INSTRUMENT_PANEL"), TR("INSTRUMENT_TANK"), TR("INSTRUMENT_TREND"),
-			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY") };
+			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY"),
+			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, touch();
 
 		if (channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : "PROP_CHANNEL"))
 			touch();
-		if (m.kind == Kind::Xy && channel_rows(m.channel_y, false, "PROP_CHANNEL_Y"))
+		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms) && channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : "PROP_CHANNEL_ACK"))
 			touch();
 
 		label_row("PROP_INSTRUMENT_VALUE");

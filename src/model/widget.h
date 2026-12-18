@@ -379,7 +379,11 @@ namespace model
 		// Panel: an analog panel meter (voltmeter, ammeter); Tank: a vessel and its level; Trend: the last 30 seconds as a curve;
 		// Compass: a direction over a full turn; Vu: a row of lit segments, green, orange then red
 		// Segments: the figures of a seven-segment display; Xy: an oscilloscope in XY mode, channel across and channel_y up
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy };
+		// Light: a traffic light, red in the alarm zone, orange in the warning one, else green (without zones: 0 green, 1
+		// orange, 2 red); Pipe: liquid running along it, as fast as the value, backwards below 0; Pump: an impeller turning
+		// as fast as the value; Valve: open by the value between min and max; Alarms: a log of the entries into the zones,
+		// with their time, acknowledged when `channel_y` rises above 0.5
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms };
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 

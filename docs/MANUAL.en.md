@@ -419,6 +419,11 @@ Each field keeps its value under its name. Write that name between double braces
 | VU meter | a row of segments, green, then orange and red in the zones |
 | Seven segments | the figures of a seven-segment display, its unlit segments faint behind them |
 | XY oscilloscope | a spot at the place given by **Channel X** across and **Channel Y** up, its trail fading behind it: Lissajous figures, trajectories |
+| Traffic light | red in the alarm zone, orange in the warning zone, else green; without zones, 0 green, 1 orange, 2 red |
+| Pipe | liquid running along it as fast as the value, backwards below 0: the flows of a synoptic |
+| Pump | an impeller turning as fast as the value |
+| Valve | open by the value between the minimum and the maximum, red once closed |
+| Alarm log | each entry of the value into the warning or the alarm zone, with its time; the entries blink until the **Acknowledge** channel goes to 1, from a push button for instance |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 

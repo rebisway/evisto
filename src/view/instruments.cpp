@@ -8,6 +8,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 
 namespace view
 {
@@ -542,6 +543,154 @@ namespace view
 			dl->AddRect(p, q, col(w.color, 0.3f), side * 0.04f, 0, std::max(1.0f, side * 0.008f));
 			if (label_h > 0.0f)
 				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.55f), label_h * 0.6f, W * 0.9f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Light:
+		{
+			// three lamps in a dark housing; the lit one by the zones, or by the value when there is none
+			int lit = 0;
+			if (w.use_warn || w.use_alarm)
+				lit = w.zone_color(target) == 0xE5484DFFu ? 2 : w.zone_color(target) == 0xF2A93BFFu ? 1 : 0;
+			else
+				lit = std::clamp((int)std::lround(target), 0, 2);
+			const float label = w.label.empty() ? 0.0f : H * 0.1f;
+			const float hw = std::min(W * 0.8f, (H - label) * 0.36f), hx = a.x + W * 0.5f;
+			const ImVec2 p(hx - hw * 0.5f, a.y + H * 0.03f), q(hx + hw * 0.5f, b.y - label - H * 0.03f);
+			dl->AddRectFilled(p, q, IM_COL32(30, 32, 36, 255), hw * 0.25f);
+			dl->AddRect(p, q, IM_COL32(80, 84, 92, 255), hw * 0.25f, 0, std::max(1.0f, hw * 0.03f));
+			const ImU32 colors[3] = { 0x4CC38AFFu, 0xF2A93BFFu, 0xE5484DFFu };
+			const float cell = (q.y - p.y) / 3.0f, r = std::min(hw * 0.36f, cell * 0.38f);
+			for (int k = 0; k < 3; k++)
+			{
+				// red on top, green at the bottom
+				const ImVec2 c(hx, p.y + cell * (2 - k + 0.5f));
+				const bool on = k == lit;
+				if (on)
+					dl->AddCircleFilled(c, r * 1.35f, col(colors[k], 0.25f), 32);
+				dl->AddCircleFilled(c, r, col(colors[k], on ? 1.0f : 0.15f), 32);
+			}
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(hx, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Pipe:
+		{
+			// a pipe along the longer side; dashes of liquid run in it as fast as the value, backwards below 0
+			const bool across = W >= H;
+			const float thick = (across ? H : W) * 0.5f, len = across ? W : H;
+			const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+			const ImVec2 p = across ? ImVec2(a.x, c.y - thick * 0.5f) : ImVec2(c.x - thick * 0.5f, a.y);
+			const ImVec2 q = across ? ImVec2(b.x, c.y + thick * 0.5f) : ImVec2(c.x + thick * 0.5f, b.y);
+			dl->AddRectFilled(p, q, col(w.color, 0.15f), thick * 0.2f);
+			const double reach = std::max(std::fabs(w.max), std::fabs(w.min));
+			const float speed = reach > 0.0 ? (float)std::clamp(target / reach, -1.0, 1.0) : 0.0f;
+			float& phase = _instrument_phase[&w];
+			phase = std::fmod(phase + speed * ImGui::GetIO().DeltaTime * 1.5f + 1.0f, 1.0f);
+			const float dash = thick * 1.6f;
+			if (speed != 0.0f)
+			{
+				dl->PushClipRect(p, q, true);
+				for (float s = -dash * 2.0f + phase * dash * 2.0f; s < len + dash; s += dash * 2.0f)
+				{
+					const ImVec2 d0 = across ? ImVec2(a.x + s, p.y + thick * 0.25f) : ImVec2(p.x + thick * 0.25f, a.y + s);
+					const ImVec2 d1 = across ? ImVec2(a.x + s + dash, q.y - thick * 0.25f) : ImVec2(q.x - thick * 0.25f, a.y + s + dash);
+					dl->AddRectFilled(d0, d1, accent, thick * 0.2f);
+				}
+				dl->PopClipRect();
+			}
+			dl->AddRect(p, q, col(w.color, 0.5f), thick * 0.2f, 0, std::max(1.0f, thick * 0.06f));
+			break;
+		}
+		case Kind::Pump:
+		{
+			// a round casing, its impeller turning as fast as the value, the outlet on top right
+			const float label = w.label.empty() ? 0.0f : H * 0.14f;
+			const float r = std::min(W, H - label) * 0.4f;
+			const ImVec2 c(a.x + W * 0.5f, a.y + (H - label) * 0.5f);
+			const float speed = span > 0.0 ? (float)std::clamp((target - w.min) / span, 0.0, 1.0) : 0.0f;
+			float& angle = _instrument_phase[&w];
+			angle = std::fmod(angle + speed * ImGui::GetIO().DeltaTime * 12.0f, 6.2831853f);
+			const ImVec2 o0(c.x, c.y - r), o1(std::min(c.x + r * 1.2f, b.x), c.y - r * 0.5f);
+			dl->AddRectFilled(o0, o1, col(w.color, 0.15f));
+			dl->AddRect(o0, o1, col(w.color, 0.5f), 0.0f, 0, std::max(1.0f, r * 0.04f));
+			dl->AddCircleFilled(c, r, IM_COL32(28, 32, 42, 255), 48);			// hides the outlet behind the casing
+			dl->AddCircleFilled(c, r, col(w.color, 0.15f), 48);
+			dl->AddCircle(c, r, speed > 0.0f ? accent : col(w.color, 0.5f), 48, std::max(1.5f, r * 0.08f));
+			for (int k = 0; k < 4; k++)
+			{
+				const float t0 = angle + k * 1.5707963f;
+				const ImVec2 tip(c.x + std::cos(t0) * r * 0.75f, c.y + std::sin(t0) * r * 0.75f);
+				const ImVec2 side(c.x + std::cos(t0 + 0.5f) * r * 0.35f, c.y + std::sin(t0 + 0.5f) * r * 0.35f);
+				dl->AddTriangleFilled(c, side, tip, speed > 0.0f ? accent : col(w.color, 0.45f));
+			}
+			dl->AddCircleFilled(c, r * 0.14f, col(w.color), 20);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(c.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Valve:
+		{
+			// a valve between two pipe ends: two triangles point to point, green as it opens, red once closed
+			const float label = w.label.empty() ? 0.0f : H * 0.14f;
+			const float s = std::min(W * 0.45f, (H - label) * 0.4f);
+			const ImVec2 c(a.x + W * 0.5f, a.y + (H - label) * 0.58f);
+			const ImU32 body = t > 0.01f ? col(0x4CC38AFFu, 0.35f + 0.65f * t) : col(0xE5484DFFu);
+			dl->AddRectFilled(ImVec2(a.x, c.y - s * 0.22f), ImVec2(c.x - s, c.y + s * 0.22f), col(w.color, 0.2f));
+			dl->AddRectFilled(ImVec2(c.x + s, c.y - s * 0.22f), ImVec2(b.x, c.y + s * 0.22f), col(w.color, 0.2f));
+			dl->AddTriangleFilled(ImVec2(c.x - s, c.y - s * 0.6f), ImVec2(c.x - s, c.y + s * 0.6f), c, body);
+			dl->AddTriangleFilled(ImVec2(c.x + s, c.y - s * 0.6f), ImVec2(c.x + s, c.y + s * 0.6f), c, body);
+			// the stem and its handwheel, turned with the opening
+			const float top = c.y - s * 0.95f;
+			dl->AddLine(c, ImVec2(c.x, top), col(w.color, 0.8f), std::max(1.5f, s * 0.08f));
+			const float half = s * 0.5f * std::cos(t * 1.5707963f) + s * 0.1f;
+			dl->AddLine(ImVec2(c.x - half, top), ImVec2(c.x + half, top), col(w.color), std::max(2.0f, s * 0.12f));
+			instrument_text(dl, std::to_string((int)std::lround(t * 100.0f)) + " %", ImVec2(c.x, c.y + s * 0.85f), s * 0.3f, W * 0.9f, ink, 0.5f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(c.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Alarms:
+		{
+			// each entry into the warning or the alarm zone is written with its time; those not acknowledged blink
+			AlarmLog& log = _instrument_alarms[&w];
+			const uint32_t zc = w.zone_color(target);
+			const int level = !present ? 0 : zc == 0xE5484DFFu ? 2 : zc == 0xF2A93BFFu ? 1 : 0;
+			if (level > log.level)
+			{
+				const std::time_t now = std::time(nullptr);
+				char when[16];
+				std::strftime(when, sizeof(when), "%H:%M:%S", std::localtime(&now));
+				log.entries.push_back({ when, level, target, false });
+				if (log.entries.size() > 100)
+					log.entries.erase(log.entries.begin());
+			}
+			log.level = level;
+			double ack = 0.0;
+			const bool acking = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, ack) && ack > 0.5;
+			if (acking && !log.ack)
+				for (Alarm& e : log.entries)
+					e.acknowledged = true;
+			log.ack = acking;
+			int waiting = 0;
+			for (const Alarm& e : log.entries)
+				waiting += !e.acknowledged;
+			const float line = std::min(H / 7.0f, W * 0.08f), pad = line * 0.4f;
+			dl->AddRectFilled(a, b, IM_COL32(20, 23, 30, 235), rounding);
+			const ImU32 head = waiting ? col(0xE5484DFFu) : col(0x4CC38AFFu);
+			dl->AddRectFilled(a, ImVec2(b.x, a.y + line * 1.2f), col(waiting ? 0xE5484DFFu : 0x4CC38AFFu, 0.18f), rounding, ImDrawFlags_RoundCornersTop);
+			instrument_text(dl, w.label.empty() ? std::string("â ") : w.label, ImVec2(a.x + pad, a.y + line * 0.6f), line * 0.6f, W * 0.6f, ink, 0.0f, 0.5f);
+			instrument_text(dl, std::to_string(waiting), ImVec2(b.x - pad, a.y + line * 0.6f), line * 0.7f, W * 0.3f, head, 1.0f, 0.5f);
+			const bool blink = std::fmod(ImGui::GetTime(), 1.0) < 0.6;
+			float y = a.y + line * 1.8f;
+			for (int k = (int)log.entries.size() - 1; k >= 0 && y < b.y - line * 0.4f; k--, y += line)
+			{
+				const Alarm& e = log.entries[k];
+				const ImU32 tone = e.level == 2 ? 0xE5484DFFu : 0xF2A93BFFu;
+				const float alpha = e.acknowledged ? 0.45f : blink ? 1.0f : 0.7f;
+				dl->AddCircleFilled(ImVec2(a.x + pad + line * 0.2f, y), line * 0.18f, col(tone, alpha), 16);
+				instrument_text(dl, e.time, ImVec2(a.x + pad + line * 0.6f, y), line * 0.5f, W * 0.4f, col(w.color, alpha), 0.0f, 0.5f);
+				instrument_text(dl, number(e.value, w.decimals) + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - pad, y), line * 0.55f, W * 0.45f, col(tone, alpha), 1.0f, 0.5f);
+			}
 			break;
 		}
 		case Kind::Vu:

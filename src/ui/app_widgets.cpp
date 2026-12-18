@@ -94,6 +94,12 @@ namespace ui
 					m.max = 360.0, m.unit = "\xc2\xb0", m.value = 225.0;
 				else if (m.kind == IK::Xy)
 					m.min = -100.0, m.max = 100.0, m.value = 0.0;
+				else if (m.kind == IK::Light)
+					m.max = 2.0, m.value = 0.0;
+				else if (m.kind == IK::Pipe || m.kind == IK::Pump || m.kind == IK::Valve)
+					m.value = 60.0;
+				else if (m.kind == IK::Alarms)
+					m.use_warn = m.use_alarm = true, m.value = 95.0;
 				return;
 			}
 			const Preset& p = presets[std::clamp(id - preset_base, 0, (int)std::size(presets) - 1)];
@@ -147,6 +153,11 @@ namespace ui
 			{ instrument_base + 11, Category::Instruments, "INSTRUMENT_VU", "BTN_ADD_INSTRUMENT_TIP" },
 			{ instrument_base + 12, Category::Instruments, "INSTRUMENT_SEGMENTS", "BTN_ADD_INSTRUMENT_TIP" },
 			{ instrument_base + 13, Category::Instruments, "INSTRUMENT_XY", "INSTRUMENT_XY_TIP" },
+			{ instrument_base + 14, Category::Instruments, "INSTRUMENT_LIGHT", "INSTRUMENT_LIGHT_TIP" },
+			{ instrument_base + 15, Category::Instruments, "INSTRUMENT_PIPE", "INSTRUMENT_PIPE_TIP" },
+			{ instrument_base + 16, Category::Instruments, "INSTRUMENT_PUMP", "INSTRUMENT_PUMP_TIP" },
+			{ instrument_base + 17, Category::Instruments, "INSTRUMENT_VALVE", "INSTRUMENT_VALVE_TIP" },
+			{ instrument_base + 18, Category::Instruments, "INSTRUMENT_ALARMS", "INSTRUMENT_ALARMS_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },
