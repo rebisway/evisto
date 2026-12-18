@@ -23,7 +23,7 @@ namespace ui
 
 	namespace
 	{
-		enum class Category { Content, Media, Interactive, Data };
+		enum class Category { Content, Media, Interactive, Data, Examples };	// the last one holds the widget files delivered with Evisto
 
 		// A widget delivered with Evisto; `button` and `tip` are existing language keys, so the library and the old buttons say the same
 		struct Entry
@@ -61,6 +61,7 @@ namespace ui
 			case Category::Content: return "WDG_CAT_CONTENT";
 			case Category::Media: return "WDG_CAT_MEDIA";
 			case Category::Interactive: return "WDG_CAT_INTERACTIVE";
+			case Category::Examples: return "WDG_CAT_EXAMPLES";
 			default: return "WDG_CAT_DATA";
 			}
 		}
@@ -87,6 +88,24 @@ namespace ui
 		{
 			const std::u8string s = path.generic_u8string();
 			return std::string(s.begin(), s.end());
+		}
+
+		// Name and description of a delivered widget file: the language keys WDG_FILE_<NAME> and WDG_FILE_<NAME>_TIP, else the file name
+		std::string file_key(const std::string& path)
+		{
+			std::string key = "WDG_FILE_";
+			for (char c : to_utf8(fs::path(std::u8string(path.begin(), path.end())).stem()))
+				key += c == '-' ? '_' : (char)std::toupper((unsigned char)c);
+			return key;
+		}
+
+		std::string file_label(const std::string& path, bool delivered)
+		{
+			const std::string stem = to_utf8(fs::path(std::u8string(path.begin(), path.end())).stem());
+			if (!delivered)
+				return stem;
+			const std::string label = i18n::tr(file_key(path));
+			return label == file_key(path) ? stem : label;
 		}
 
 		fs::path from_utf8(const std::string& path)
@@ -320,7 +339,21 @@ namespace ui
 	void App::load_own_widgets()
 	{
 		_own_widgets.clear();
+		_delivered_widgets.clear();
 		std::error_code error;
+		// the ones delivered, in templates/widgets beside the program
+		const std::string exe = platform::executable_folder();
+		for (const char* up : { "", "../", "../../", "../../../" })
+		{
+			const std::string root = platform::combine(exe, std::string(up) + "templates/widgets");
+			if (!platform::exists(root))
+				continue;
+			for (const auto& file : fs::directory_iterator(from_utf8(root), error))
+				if (file.is_regular_file(error) && is_evw(file.path()))
+					_delivered_widgets.push_back(to_utf8(file.path()));
+			break;
+		}
+		std::sort(_delivered_widgets.begin(), _delivered_widgets.end());
 		for (const auto& file : fs::directory_iterator(from_utf8(own_widgets_root()), error))
 			if (file.is_regular_file(error) && is_evw(file.path()))
 				_own_widgets.push_back(to_utf8(file.path()));
@@ -440,7 +473,7 @@ namespace ui
 		if (ImGui::Selectable(TR("WDG_ALL"), _widgets_origin == 0 && _widgets_category < 0))
 			_widgets_origin = 0, _widgets_category = -1;
 		ImGui::SeparatorText(TR("WDG_BUILTIN"));
-		for (int c = 0; c < 4; c++)
+		for (int c = 0; c < 5; c++)
 			if (ImGui::Selectable(TR(category_key((Category)c)), _widgets_origin == 1 && _widgets_category == c))
 				_widgets_origin = 1, _widgets_category = c;
 		ImGui::SeparatorText(TR("WDG_MINE"));
@@ -495,10 +528,14 @@ namespace ui
 				}
 				shown++;
 			}
-		if (_widgets_origin != 1)
-			for (const std::string& file : _own_widgets)
+		for (const bool example : { true, false })
+		{
+			// the delivered files are with the widgets of Evisto, the others in the library of the user
+			if (example ? _widgets_origin == 2 || (_widgets_origin == 1 && _widgets_category != (int)Category::Examples) : _widgets_origin == 1)
+				continue;
+			for (const std::string& file : example ? _delivered_widgets : _own_widgets)
 			{
-				const std::string name = to_utf8(from_utf8(file).stem());
+				const std::string name = file_label(file, example);
 				if (!filter.empty() && lower(name).find(filter) == std::string::npos)
 					continue;
 				const std::string key = "f" + file;
@@ -508,7 +545,7 @@ namespace ui
 					if (ImGui::IsMouseDoubleClicked(0) && !locked)
 						import_plugin(file), _show_widgets = false;
 				}
-				if (ImGui::BeginPopupContextItem("##wdg_menu"))
+				if (!example && ImGui::BeginPopupContextItem("##wdg_menu"))
 				{
 					if (ImGui::MenuItem(TR("BTN_DELETE")))
 						_widgets_delete = file;
@@ -516,6 +553,7 @@ namespace ui
 				}
 				shown++;
 			}
+		}
 		if (shown == 0)
 			ImGui::TextDisabled("%s", TR("WDG_NONE"));
 		ImGui::EndChild();
@@ -566,9 +604,12 @@ namespace ui
 			}
 			else
 			{
-				ImGui::TextUnformatted(to_utf8(from_utf8(file).stem()).c_str());
+				const bool example = std::find(_delivered_widgets.begin(), _delivered_widgets.end(), file) != _delivered_widgets.end();
+				ImGui::TextUnformatted(file_label(file, example).c_str());
 				ImGui::SameLine();
-				ImGui::TextDisabled("- %s", TR("WDG_IMPORTED"));
+				ImGui::TextDisabled("- %s", TR(example ? "WDG_CAT_EXAMPLES" : "WDG_IMPORTED"));
+				if (example && i18n::tr(file_key(file) + "_TIP") != file_key(file) + "_TIP")
+					ImGui::TextWrapped("%s", TR((file_key(file) + "_TIP").c_str()));
 				ImGui::TextUnformatted(i18n::fmt(TR("WDG_CONTAINS"), (int)_widgets_preview.items.size()).c_str());
 				for (const std::string& item : _widgets_preview.items)
 					ImGui::BulletText("%s", item.c_str());
@@ -602,7 +643,7 @@ namespace ui
 			else
 				add = ImGui::Button(TR("WDG_ADD"));
 			ImGui::EndDisabled();
-			if (!delivered)
+			if (!delivered && std::find(_delivered_widgets.begin(), _delivered_widgets.end(), file) == _delivered_widgets.end())
 			{
 				ImGui::SameLine();
 				remove = ImGui::Button(TR("BTN_DELETE"));

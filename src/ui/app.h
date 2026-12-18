@@ -228,7 +228,7 @@ namespace ui
 		void read_widget_preview(const std::string& file);
 		void add_builtin_widget(int id);
 		bool _show_widgets = false, _widgets_loaded = false;
-		std::vector<std::string> _own_widgets;
+		std::vector<std::string> _own_widgets, _delivered_widgets;	// widget files: the user's, and the ones delivered
 		WidgetPreview _widgets_preview;
 		WindowZoom _widgets_zoom;
 		float _widgets_side = 0.0f, _widgets_list = 0.0f;	// widths of the first two panes in pixels, 0 = not set yet; the third takes the rest
