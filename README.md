@@ -4,7 +4,7 @@
 
 **Dynamic presentations, dashboards, simulation, control.** With Evisto, your slides do more than show text and pictures: they hold live instruments, running simulations and real devices plugged in as you speak. Instead of explaining how a system works, you run it in front of your audience.
 
-It is built for teachers, trainers, engineers and makers who would rather show than tell.
+It is idealy built for teachers, trainers, engineers and makers.
 
 ![A pumping station, a studio, mechanics, connected devices, curves and alarms](docs/images/showcase.png)
 
@@ -101,7 +101,7 @@ All of them are in the **Help > Examples** menu.
 
 **Visualize and simulate**
 
-| Example | What it shows |
+| Example | Aim |
 | --- | --- |
 | [`tutorials`](samples/tutorials) | the result of each [tutorial](docs/TUTORIALS.en.md): dashboard, simulation, physics, real devices, gamepad and MIDI |
 | [`plant`](samples/plant) | a simulated pumping station (pump, valve, alarms, emergency stop), then the same one hooked up to a Modbus PLC |
@@ -115,7 +115,7 @@ All of them are in the **Help > Examples** menu.
 
 **Interact and program**
 
-| Example | What it shows |
+| Example | Aim |
 | --- | --- |
 | [`interactive`](samples/interactive) | geometry, physics, probability, fractals and two games |
 | [`forms`](samples/forms) | a quote, a graded quiz, a budget, a survey and a summary that fills itself in |
@@ -125,7 +125,7 @@ All of them are in the **Help > Examples** menu.
 
 **Present and tell**
 
-| Example | What it shows |
+| Example | Aim |
 | --- | --- |
 | [`welcome`](samples/welcome) | a guided tour of Evisto |
 | [`timeline`](samples/timeline) | a short history of computing, along a line |
@@ -153,7 +153,7 @@ All of them are in the **Help > Examples** menu.
 
 ## Build
 
-Evisto is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92 (its dynamic font atlas keeps the text sharp at any size), GLFW, and Vulkan or OpenGL 3 for the drawing (Vulkan when the system has it, else OpenGL; `--renderer opengl|vulkan` or the variable `IMGUI_APP_RENDERER` forces one). It is developed on Windows.
+Evisto is written in C++20 with [Dear ImGui](https://github.com/ocornut/imgui) 1.92, GLFW, and Vulkan..
 
 Clone it with its submodules, then build with Visual Studio (open `evisto.sln`) or with CMake:
 
@@ -166,7 +166,7 @@ cmake --build build --config Release
 
 Three libraries come as submodules in `third/`:
 
-| Submodule | What Evisto takes from it |
+| Submodule | Usage |
 | --- | --- |
 | [imgui-app](https://github.com/rebisway/imgui-app) | Window, main loop, fonts, test bridge, platform layer; it includes Dear ImGui 1.92.1 and GLFW |
 | [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Property forms, the Markdown renderer `imgui-md`, the text editor `imgui-prose` |
