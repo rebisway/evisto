@@ -99,7 +99,7 @@ namespace view
 		const ImU32 ink = col(w.color), dim = col(w.color, 0.45f), accent = col(w.zone_color(target));
 		const std::string figure = number(target, w.decimals);
 		const float rounding = std::min(W, H) * 0.06f;
-		if ((w.background & 0xFF) != 0 && w.kind != Kind::Meter)
+		if ((w.background & 0xFF) != 0 && w.kind != Kind::Meter)	// the panel meter draws its light face over it
 			dl->AddRectFilled(a, b, col(w.background), rounding);
 
 		// zone of a scale between two values, as fractions of it
@@ -293,6 +293,192 @@ namespace view
 			// the zone colour as a small lamp beside the label
 			if (w.use_warn || w.use_alarm)
 				dl->AddCircleFilled(ImVec2(b.x - W * 0.1f, a.y + H * 0.8f), std::min(W, H) * 0.035f, accent);
+			break;
+		}
+		case Kind::Panel:
+		{
+			// a panel meter: a light face in its case, a scale of 100 degrees over a pivot near the bottom, the unit in large
+			const ImVec2 p(a.x + W * 0.05f, a.y + H * 0.05f), q(b.x - W * 0.05f, b.y - H * 0.05f);
+			const float fw = q.x - p.x, fh = q.y - p.y;
+			dl->AddRectFilled(p, q, IM_COL32(242, 238, 224, 255), rounding * 0.5f);
+			const ImU32 face_ink = IM_COL32(30, 32, 36, 255), face_dim = IM_COL32(30, 32, 36, 140);
+			const ImVec2 c(p.x + fw * 0.5f, q.y - fh * 0.1f);
+			const float r = std::min(fw * 0.5f, fh * 0.62f);
+			const float half = pi * 50.0f / 180.0f, start = -pi * 0.5f - half, sweep = half * 2.0f;
+			auto at = [&](float f, float radius) { const float ang = start + sweep * f; return ImVec2(c.x + std::cos(ang) * radius, c.y + std::sin(ang) * radius); };
+			for (const auto& [f, g, c2] : zones)
+				if (g > f)
+				{
+					dl->PathArcTo(c, r * 0.95f, start + sweep * f, start + sweep * g, 24);
+					dl->PathStroke(c2, ImDrawFlags_None, r * 0.05f);
+				}
+			dl->PathArcTo(c, r, start, start + sweep, 48);
+			dl->PathStroke(face_ink, ImDrawFlags_None, std::max(1.0f, r * 0.012f));
+			const double step = nice_step(span, 5), first = std::ceil(w.min / step - 1e-9) * step;
+			for (double m = first; m <= w.max + step * 1e-6; m += step)
+			{
+				const float f = (float)((m - w.min) / span);
+				dl->AddLine(at(f, r), at(f, r * 1.09f), face_ink, std::max(1.0f, r * 0.014f));
+				instrument_text(dl, tick_text(m), at(f, r * 1.19f), r * 0.1f, r * 0.3f, face_ink, 0.5f, 0.5f);
+				for (int k = 1; k < 10; k++)
+				{
+					const float g = (float)((m + step * k / 10.0 - w.min) / span);
+					if (g <= 1.0f)
+						dl->AddLine(at(g, r), at(g, r * (k == 5 ? 1.06f : 1.035f)), face_ink, std::max(1.0f, r * 0.007f));
+				}
+			}
+			instrument_text(dl, w.unit, ImVec2(c.x, c.y - r * 0.42f), r * 0.28f, fw * 0.5f, face_ink, 0.5f, 0.5f);
+			instrument_text(dl, w.label, ImVec2(p.x + fw * 0.06f, q.y - fh * 0.08f), r * 0.1f, fw * 0.4f, face_dim, 0.0f, 0.5f);
+			dl->AddLine(c, at(t, r * 1.05f), col(w.accent), std::max(1.5f, r * 0.018f));
+			dl->AddCircleFilled(c, r * 0.06f, face_ink);
+			break;
+		}
+		case Kind::Tank:
+		{
+			// a vessel whose liquid rises with the value, a wave on its surface, the scale on its left
+			const float top = a.y + H * (w.label.empty() ? 0.16f : 0.22f), bottom = b.y - H * 0.05f;
+			const ImVec2 p(a.x + W * 0.3f, top), q(b.x - W * 0.1f, bottom);
+			const float vr = (q.x - p.x) * 0.08f;
+			dl->AddRectFilled(p, q, col(w.color, 0.1f), vr);
+			const float level = q.y - (q.y - p.y) * t;
+			if (t > 0.0f)
+			{
+				// the surface: a slow wave
+				const double time = ImGui::GetTime();
+				dl->PathLineTo(ImVec2(p.x, q.y - vr));
+				for (int k = 0; k <= 24; k++)
+				{
+					const float x = p.x + (q.x - p.x) * k / 24.0f;
+					dl->PathLineTo(ImVec2(x, std::min(q.y - vr, level + std::sin((float)time * 2.0f + k * 0.6f) * H * 0.008f)));
+				}
+				dl->PathLineTo(ImVec2(q.x, q.y - vr));
+				dl->PathFillConvex(accent);
+				dl->AddRectFilled(ImVec2(p.x, std::max(level, q.y - vr * 2.0f)), q, accent, vr, ImDrawFlags_RoundCornersBottom);
+			}
+			dl->AddRect(p, q, col(w.color, 0.5f), vr, 0, std::max(1.0f, W * 0.012f));
+			for (const auto& [f, g, c2] : zones)
+				dl->AddRectFilled(ImVec2(p.x - W * 0.05f, q.y - (q.y - p.y) * g), ImVec2(p.x - W * 0.025f, q.y - (q.y - p.y) * f), c2);
+			const double step = nice_step(span, 5), first = std::ceil(w.min / step - 1e-9) * step;
+			for (double m = first; m <= w.max + step * 1e-6; m += step)
+			{
+				const float y = q.y - (q.y - p.y) * (float)((m - w.min) / span);
+				dl->AddLine(ImVec2(p.x - W * 0.02f, y), ImVec2(p.x, y), ink, std::max(1.0f, W * 0.008f));
+				instrument_text(dl, tick_text(m), ImVec2(p.x - W * 0.07f, y), std::min(W * 0.08f, H * 0.05f), W * 0.2f, ink, 1.0f, 0.5f);
+			}
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.05f), H * 0.055f, W * 0.95f, dim, 0.5f, 0.5f);
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * (w.label.empty() ? 0.07f : 0.13f)), H * 0.07f, W * 0.95f, accent, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Trend:
+		{
+			// a recorder: one value each tenth of a second, the last 30 seconds from left to right
+			std::vector<float>& history = _instrument_trend[&w];
+			double& last = _instrument_trend_time[&w];
+			const double now = ImGui::GetTime();
+			if (history.empty() || now - last >= 0.1)
+			{
+				history.push_back((float)target);
+				if (history.size() > 300)
+					history.erase(history.begin(), history.begin() + (history.size() - 300));
+				last = now;
+			}
+			const float head = std::min(H * 0.18f, W * 0.08f);
+			const ImVec2 p(a.x + W * 0.04f, a.y + head * 1.4f), q(b.x - W * 0.04f, b.y - H * 0.06f);
+			instrument_text(dl, w.label, ImVec2(p.x, a.y + head * 0.7f), head * 0.6f, W * 0.55f, dim, 0.0f, 0.5f);
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(q.x, a.y + head * 0.7f), head * 0.8f, W * 0.45f, accent, 1.0f, 0.5f);
+			const float gh = q.y - p.y, gw = q.x - p.x;
+			for (const auto& [f, g, c2] : zones)
+				dl->AddRectFilled(ImVec2(p.x, q.y - gh * g), ImVec2(q.x, q.y - gh * f), (c2 & ~IM_COL32_A_MASK) | IM_COL32(0, 0, 0, 40));
+			for (int k = 0; k <= 4; k++)
+				dl->AddLine(ImVec2(p.x, p.y + gh * k / 4.0f), ImVec2(q.x, p.y + gh * k / 4.0f), col(w.color, 0.12f), 1.0f);
+			for (int k = 0; k <= 6; k++)
+				dl->AddLine(ImVec2(p.x + gw * k / 6.0f, p.y), ImVec2(p.x + gw * k / 6.0f, q.y), col(w.color, 0.08f), 1.0f);
+			instrument_text(dl, tick_text(w.max), ImVec2(p.x + W * 0.01f, p.y), head * 0.45f, W * 0.3f, dim, 0.0f, 0.0f);
+			instrument_text(dl, tick_text(w.min), ImVec2(p.x + W * 0.01f, q.y), head * 0.45f, W * 0.3f, dim, 0.0f, 1.0f);
+			const int n = (int)history.size();
+			std::vector<ImVec2> points;
+			for (int k = 0; k < n; k++)
+			{
+				const float f = (float)std::clamp((history[k] - w.min) / span, 0.0, 1.0);
+				points.push_back(ImVec2(q.x - gw * (n - 1 - k) / 299.0f, q.y - gh * f));
+			}
+			if (points.size() > 1)
+				dl->AddPolyline(points.data(), (int)points.size(), accent, ImDrawFlags_None, std::max(1.5f, H * 0.012f));
+			if (!points.empty())
+				dl->AddCircleFilled(points.back(), std::max(2.0f, H * 0.018f), accent);
+			break;
+		}
+		case Kind::Compass:
+		{
+			// a rose: N at the top, the needle turns once from the minimum to the maximum (0 to 360 by default)
+			const float label_h = w.label.empty() ? 0.0f : H * 0.14f;
+			const ImVec2 c(a.x + W * 0.5f, a.y + (H - label_h) * 0.5f);
+			const float r = std::min(W, H - label_h) * 0.42f;
+			dl->AddCircle(c, r, dim, 64, std::max(1.0f, r * 0.02f));
+			for (int k = 0; k < 72; k++)
+			{
+				const float ang = -pi * 0.5f + k * pi / 36.0f;
+				const float in = k % 18 == 0 ? 0.82f : k % 6 == 0 ? 0.88f : 0.94f;
+				dl->AddLine(ImVec2(c.x + std::cos(ang) * r * in, c.y + std::sin(ang) * r * in), ImVec2(c.x + std::cos(ang) * r, c.y + std::sin(ang) * r), k % 6 == 0 ? ink : dim, std::max(1.0f, r * (k % 18 == 0 ? 0.025f : 0.01f)));
+			}
+			const char* points[] = { "N", "E", "S", "W" };
+			for (int k = 0; k < 4; k++)
+			{
+				const float ang = -pi * 0.5f + k * pi * 0.5f;
+				instrument_text(dl, points[k], ImVec2(c.x + std::cos(ang) * r * 0.66f, c.y + std::sin(ang) * r * 0.66f), r * 0.17f, r * 0.4f, k == 0 ? col(0xE5484DFFu) : ink, 0.5f, 0.5f);
+			}
+			// the needle: a long diamond, its point in the accent colour
+			const float ang = -pi * 0.5f + t * 2.0f * pi;
+			const ImVec2 dir(std::cos(ang), std::sin(ang)), side(-dir.y, dir.x);
+			const ImVec2 tip(c.x + dir.x * r * 0.78f, c.y + dir.y * r * 0.78f), tail(c.x - dir.x * r * 0.5f, c.y - dir.y * r * 0.5f);
+			const ImVec2 l(c.x + side.x * r * 0.07f, c.y + side.y * r * 0.07f), rr(c.x - side.x * r * 0.07f, c.y - side.y * r * 0.07f);
+			dl->AddTriangleFilled(tip, l, rr, accent);
+			dl->AddTriangleFilled(tail, rr, l, dim);
+			dl->AddCircleFilled(c, r * 0.05f, ink);
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(c.x, c.y + r * 0.3f), r * 0.14f, r, accent, 0.5f, 0.5f);
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(c.x, b.y - label_h * 0.5f), label_h * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Vu:
+		{
+			// lit segments: green, then orange from the warning, red from the alarm; across or upright as its frame
+			const bool across = W >= H;
+			const int count = 24;
+			const float text_h = across ? std::min(H * 0.26f, W * 0.1f) : std::min(W * 0.16f, H * 0.07f);
+			const ImVec2 p = across ? ImVec2(a.x + W * 0.04f, a.y + H * 0.42f) : ImVec2(a.x + W * 0.3f, a.y + H * 0.12f);
+			const ImVec2 q = across ? ImVec2(b.x - W * 0.04f, b.y - H * 0.14f) : ImVec2(b.x - W * 0.3f, b.y - H * 0.09f);
+			for (int k = 0; k < count; k++)
+			{
+				const float f = (k + 0.5f) / count;
+				const double at_value = w.min + span * f;
+				const bool lit = f <= t;
+				const ImU32 tone = w.use_alarm && (w.alarm >= w.warn || !w.use_warn ? at_value >= w.alarm : at_value <= w.alarm) ? 0xE5484DFFu
+					: w.use_warn && (!w.use_alarm || w.alarm >= w.warn ? at_value >= w.warn : at_value <= w.warn) ? 0xF2A93BFFu : 0x4CC38AFFu;
+				ImVec2 s, e;
+				if (across)
+				{
+					const float x0 = p.x + (q.x - p.x) * k / count, x1 = p.x + (q.x - p.x) * (k + 0.78f) / count;
+					s = ImVec2(x0, p.y), e = ImVec2(x1, q.y);
+				}
+				else
+				{
+					const float y0 = q.y - (q.y - p.y) * (k + 0.78f) / count, y1 = q.y - (q.y - p.y) * k / count;
+					s = ImVec2(p.x, y0), e = ImVec2(q.x, y1);
+				}
+				dl->AddRectFilled(s, e, lit ? col(tone) : col(tone, 0.12f), 1.0f);
+			}
+			if (across)
+			{
+				instrument_text(dl, w.label, ImVec2(p.x, a.y + H * 0.2f), text_h * 0.6f, W * 0.6f, dim, 0.0f, 0.5f);
+				instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(q.x, a.y + H * 0.2f), text_h * 0.7f, W * 0.4f, accent, 1.0f, 0.5f);
+			}
+			else
+			{
+				instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * 0.05f), text_h, W * 0.95f, accent, 0.5f, 0.5f);
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, b.y - H * 0.04f), text_h * 0.8f, W * 0.95f, dim, 0.5f, 0.5f);
+			}
 			break;
 		}
 		}

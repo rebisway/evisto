@@ -376,7 +376,9 @@ namespace model
 	class InstrumentWidget : public Widget
 	{
 	public:
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter };
+		// Panel: an analog panel meter (voltmeter, ammeter); Tank: a vessel and its level; Trend: the last 30 seconds as a curve;
+		// Compass: a direction over a full turn; Vu: a row of lit segments, green, orange then red
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu };
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 

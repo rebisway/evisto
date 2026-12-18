@@ -13,6 +13,7 @@
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <sstream>
 
@@ -29,6 +30,52 @@ namespace ui
 		constexpr int category_count = 9;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
 		constexpr int instrument_base = 100, control_base = 200, block_base = 300;
+		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
+		constexpr int preset_base = instrument_base + 50;
+		struct Preset
+		{
+			model::InstrumentWidget::Kind kind;
+			const char* name;
+			const char* unit;
+			double min, max, value;
+			int decimals;
+			double warn, alarm;				// NAN: no zone
+		};
+		using IK = model::InstrumentWidget::Kind;
+		const Preset presets[] = {
+			{ IK::Panel, "PRESET_VOLTMETER", "V", 0.0, 30.0, 12.0, 1, NAN, NAN },
+			{ IK::Panel, "PRESET_AMMETER", "A", 0.0, 10.0, 3.2, 2, NAN, NAN },
+			{ IK::Dial, "PRESET_WATTMETER", "W", 0.0, 3000.0, 1250.0, 0, 2400.0, 2800.0 },
+			{ IK::Dial, "PRESET_PRESSURE", "bar", 0.0, 10.0, 4.5, 1, 7.0, 9.0 },
+			{ IK::Dial, "PRESET_TACHOMETER", "rpm", 0.0, 8000.0, 3200.0, 0, 6000.0, 7000.0 },
+			{ IK::Dial, "PRESET_SPEEDOMETER", "km/h", 0.0, 200.0, 90.0, 0, NAN, NAN },
+			{ IK::Ring, "PRESET_HYGROMETER", "%", 0.0, 100.0, 48.0, 0, NAN, NAN },
+			{ IK::Tank, "PRESET_TANK_LEVEL", "%", 0.0, 100.0, 62.0, 0, 80.0, 95.0 },
+			{ IK::Compass, "PRESET_WIND", "\xc2\xb0", 0.0, 360.0, 225.0, 0, NAN, NAN },
+			{ IK::Vu, "PRESET_VU", "dB", -40.0, 3.0, -8.0, 0, -6.0, 0.0 },
+		};
+
+		// The kind of an instrument entry, and for a ready-made one its unit, scale and name
+		void apply_instrument(model::InstrumentWidget& m, int id)
+		{
+			if (id < preset_base)
+			{
+				m.kind = (model::InstrumentWidget::Kind)(id - instrument_base);
+				if (m.kind == IK::Led)
+					m.value = 1.0;
+				else if (m.kind == IK::Compass)
+					m.max = 360.0, m.unit = "\xc2\xb0", m.value = 225.0;
+				return;
+			}
+			const Preset& p = presets[std::clamp(id - preset_base, 0, (int)std::size(presets) - 1)];
+			m.kind = p.kind, m.unit = p.unit, m.min = p.min, m.max = p.max, m.value = p.value, m.decimals = p.decimals;
+			m.label = i18n::tr(p.name);
+			m.use_warn = !std::isnan(p.warn), m.use_alarm = !std::isnan(p.alarm);
+			if (m.use_warn)
+				m.warn = p.warn;
+			if (m.use_alarm)
+				m.alarm = p.alarm;
+		}
 
 		// A widget delivered with Evisto; `button` and `tip` are existing language keys, so the library and the old buttons say the same
 		struct Entry
@@ -64,6 +111,21 @@ namespace ui
 			{ instrument_base + 4, Category::Instruments, "INSTRUMENT_RING", "BTN_ADD_INSTRUMENT_TIP" },
 			{ instrument_base + 5, Category::Instruments, "INSTRUMENT_LED", "BTN_ADD_INSTRUMENT_TIP" },
 			{ instrument_base + 6, Category::Instruments, "INSTRUMENT_METER", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 7, Category::Instruments, "INSTRUMENT_PANEL", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 8, Category::Instruments, "INSTRUMENT_TANK", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 9, Category::Instruments, "INSTRUMENT_TREND", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 10, Category::Instruments, "INSTRUMENT_COMPASS", "BTN_ADD_INSTRUMENT_TIP" },
+			{ instrument_base + 11, Category::Instruments, "INSTRUMENT_VU", "BTN_ADD_INSTRUMENT_TIP" },
+			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
+			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
+			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },
+			{ preset_base + 3, Category::Instruments, "PRESET_PRESSURE", "PRESET_TIP" },
+			{ preset_base + 4, Category::Instruments, "PRESET_TACHOMETER", "PRESET_TIP" },
+			{ preset_base + 5, Category::Instruments, "PRESET_SPEEDOMETER", "PRESET_TIP" },
+			{ preset_base + 6, Category::Instruments, "PRESET_HYGROMETER", "PRESET_TIP" },
+			{ preset_base + 7, Category::Instruments, "PRESET_TANK_LEVEL", "PRESET_TIP" },
+			{ preset_base + 8, Category::Instruments, "PRESET_WIND", "PRESET_TIP" },
+			{ preset_base + 9, Category::Instruments, "PRESET_VU", "PRESET_TIP" },
 			{ control_base + 0, Category::Controls, "CONTROL_SWITCH", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 1, Category::Controls, "CONTROL_BUTTON", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 2, Category::Controls, "CONTROL_SLIDER", "BTN_ADD_CONTROL_TIP" },
@@ -216,13 +278,14 @@ namespace ui
 		const float d = _presentation.slide_diameter;
 		std::unique_ptr<model::Widget> widget, extra;
 		model::Rect size{ 0.0f, 0.0f, d * 0.5f, d * 0.3f };
-		if (id >= instrument_base && id < instrument_base + 7)
+		if (id >= instrument_base && id < instrument_base + 100)
 		{
 			widget = model::Widget::create(WidgetType::Instrument);
 			auto& m = static_cast<model::InstrumentWidget&>(*widget);
-			m.kind = (model::InstrumentWidget::Kind)(id - instrument_base);
-			m.value = m.kind == model::InstrumentWidget::Kind::Led ? 1.0 : 62.0;
-			size = { 0.0f, 0.0f, d * 0.4f, d * 0.4f };
+			m.value = 62.0;
+			apply_instrument(m, id);
+			const bool wide = m.kind == IK::Trend || m.kind == IK::Vu || m.kind == IK::Panel;
+			size = { 0.0f, 0.0f, d * (wide ? 0.5f : 0.4f), d * (wide ? 0.3f : 0.4f) };
 		}
 		else if (id >= control_base && id < control_base + 5)
 		{
@@ -505,15 +568,15 @@ namespace ui
 		case 21: add_widget(WidgetType::Connection); break;
 		default:
 			// a kind of instrument, control or block: the widget of its type, then its kind
-			if (id >= instrument_base && id < instrument_base + 7)
+			if (id >= instrument_base && id < instrument_base + 100)
 			{
 				add_widget(WidgetType::Instrument);
 				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Instrument)
 				{
 					auto& m = static_cast<model::InstrumentWidget&>(*w);
-					m.kind = (model::InstrumentWidget::Kind)(id - instrument_base);
-					if (m.kind == model::InstrumentWidget::Kind::Led)
-						m.value = 1.0;
+					apply_instrument(m, id);
+					if (m.kind == IK::Trend || m.kind == IK::Vu || m.kind == IK::Panel)
+						m.frame.h *= 0.6f;
 				}
 			}
 			else if (id >= control_base && id < control_base + 5)

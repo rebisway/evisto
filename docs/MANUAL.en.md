@@ -412,6 +412,13 @@ Each field keeps its value under its name. Write that name between double braces
 | Ring gauge | an arc that fills up around the value |
 | LED | a lamp, lit or not |
 | Multimeter | a case, a screen with the figures and a small bar graph |
+| Panel meter | a light face, a needle over a scale of 100 degrees and the unit in large, as a voltmeter or an ammeter |
+| Tank | a vessel whose liquid rises with the value |
+| Recorder | the last 30 seconds as a curve |
+| Compass | a direction over a full turn, north at the top (0 to 360 by default) |
+| VU meter | a row of segments, green, then orange and red in the zones |
+
+The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 
 ![The seven instruments](images/instruments.png)
 

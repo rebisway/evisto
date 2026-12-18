@@ -412,6 +412,13 @@ Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolad
 | Jauge circulaire | un arc qui se remplit autour de la valeur |
 | LED | un voyant, allumé ou non |
 | Multimètre | un boîtier, un écran avec les chiffres et un petit bargraphe |
+| Galvanomètre | un cadran clair, une aiguille sur une échelle de 100 degrés et l'unité en grand, comme un voltmètre ou un ampèremètre |
+| Cuve | un récipient dont le liquide monte avec la valeur |
+| Enregistreur | les 30 dernières secondes en courbe |
+| Boussole | une direction sur un tour complet, le nord en haut (de 0 à 360 par défaut) |
+| Vumètre | une rangée de segments, verts, puis orange et rouges dans les zones |
+
+La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 
 ![Les sept instruments](images/instruments.png)
 

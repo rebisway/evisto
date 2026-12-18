@@ -190,6 +190,8 @@ namespace view
 
 		Fonts _fonts;
 		bool _light = false;
+		std::map<const void*, std::vector<float>> _instrument_trend;	// the values of a trend, one each tenth of a second
+		std::map<const void*, double> _instrument_trend_time;
 		std::map<const void*, double> _instrument_eased;	// value drawn by each instrument, which moves towards its own
 		int _focus_slide = -1, _focus_widget = -1;
 		static constexpr float highlight_fade = 0.35f;	// seconds
