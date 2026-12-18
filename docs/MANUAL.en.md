@@ -155,11 +155,19 @@ Your words stay with the step they were spoken on, even when you change its dura
 
 #### Making a video of it
 
-Turn the recorded talk into a video that anyone can watch, on a phone or on a website. Choose **File > Export the recording as a video...**, or **Video...** in the **Recording** window, pick a size (up to 3840 x 2160) and a number of frames per second, then name the file.
+Turn the recorded talk into a video that anyone can watch, on a phone or on a website. Choose **File > Export as a video...**, or **Video...** in the **Recording** window, pick a size (up to 3840 x 2160) and a number of frames per second, then name the file.
 
 ![The video being written, with the picture and the time left](images/video.png)
 
 Evisto plays the talk again frame by frame and writes an MP4 file. Everything is in it: the moves of the view, the interactive slides, the videos, the sounds and your voice. **Escape** cancels.
+
+#### A vertical video for social networks
+
+Tick **Vertical video (9:16)** to get a picture made for phones (1080 x 1920 for instance), the format of Instagram, TikTok and YouTube Shorts. It is your presentation as it is: no other layout to build.
+
+- **Automatic durations.** Without a recording, each slide stays as long as its text takes to read, and the elements that appear one after another share that time. With a recording, tick **Automatic durations** to ignore it.
+- **Music.** **Choose...** picks a sound file (MP3, WAV, M4A) that plays under the video, again and again until the end.
+- **Safe margins.** The slides stay clear of the top, the bottom and the right edge, where those applications put their title, their caption and their buttons.
 
 The `timeline` example comes with a recording: open it and press **F6**. During the playback, forms fill in as you filled them, and get their own content back at the end.
 

@@ -794,6 +794,7 @@ namespace ui
 		void benchmark_frame();
 		double play_now() const;					// clock of the playback: real time, or that of the video
 		void export_movie(const std::string& path = "");	// asks for the file when none is given
+		void movie_margins(float& left, float& top, float& right, float& bottom) const;	// fractions of the picture left free
 		void finish_movie(bool cancelled);
 		void cancel_movie();
 		bool movie_ended();

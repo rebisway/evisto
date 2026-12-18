@@ -404,7 +404,7 @@ namespace ui
 					export_pdf("", true);
 				ImGui::EndMenu();
 			}
-			if (media::Encoder::available() && ImGui::MenuItem(TR("MENU_EXPORT_MOVIE"), nullptr, false, !_export && !_recording.empty()))
+			if (media::Encoder::available() && ImGui::MenuItem(TR("MENU_EXPORT_MOVIE"), nullptr, false, !_export && !_presentation.slides.empty()))
 				_open_movie = true;
 			if (ImGui::BeginMenu(TR("MENU_EXPORT_PNG"), !_export))
 			{
@@ -534,6 +534,13 @@ namespace ui
 		const ImVec2 previous_size = _camera.viewport_size();
 		const float dock = widget_dock_width();
 		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel - dock, height));
+		if (_movie)											// a video with margins keeps the slides inside them
+		{
+			float l, t, r, b;
+			movie_margins(l, t, r, b);
+			const ImVec2 at = _camera.viewport_pos(), size = _camera.viewport_size();
+			_camera.set_viewport(ImVec2(at.x + size.x * l, at.y + size.y * t), ImVec2(size.x * (1.0f - l - r), size.y * (1.0f - t - b)));
+		}
 		// the docked properties appear, disappear or change width: the view keeps showing what it showed
 		if (dock != _dock_width)
 		{
@@ -1712,8 +1719,22 @@ namespace ui
 			drop_file(arg);
 		else if (name == "record" && !arg.empty())
 		{
-			if (arg == "movie" && args.size() > 2)				// FILE [HEIGHT] [FPS]
+			if (arg == "movie" && args.size() > 2)				// FILE [HEIGHT] [FPS] [vertical] [nomargins] [auto] [music=FILE]
 			{
+				_prefs.movie_vertical = _prefs.movie_auto = false;
+				_prefs.movie_margins = true;
+				_prefs.movie_music.clear();
+				for (size_t i = 5; i < args.size(); i++)
+				{
+					if (args[i] == "vertical")
+						_prefs.movie_vertical = true;
+					else if (args[i] == "nomargins")
+						_prefs.movie_margins = false;
+					else if (args[i] == "auto")
+						_prefs.movie_auto = true;
+					else if (args[i].rfind("music=", 0) == 0)
+						_prefs.movie_music = args[i].substr(6);
+				}
 				if (args.size() > 3)
 					_prefs.movie_height = std::atoi(args[3].c_str());
 				if (args.size() > 4)

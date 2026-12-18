@@ -155,11 +155,19 @@ Vos paroles restent attachées à l'étape où vous les avez dites, même si vou
 
 #### En faire une vidéo
 
-Transformez l'exposé enregistré en une vidéo que tout le monde peut regarder, sur un téléphone ou sur un site. Choisissez **Fichier > Exporter l'enregistrement en vidéo...**, ou **Vidéo...** dans la fenêtre **Enregistrement**, puis une taille (jusqu'à 3840 x 2160), un nombre d'images par seconde et le nom du fichier.
+Transformez l'exposé enregistré en une vidéo que tout le monde peut regarder, sur un téléphone ou sur un site. Choisissez **Fichier > Exporter en vidéo...**, ou **Vidéo...** dans la fenêtre **Enregistrement**, puis une taille (jusqu'à 3840 x 2160), un nombre d'images par seconde et le nom du fichier.
 
 ![La vidéo en cours d'écriture, avec l'image et le temps restant](images/video.png)
 
 Evisto rejoue l'exposé image par image et écrit un fichier MP4. Tout y est : les mouvements de la vue, les diapos interactives, les vidéos, les sons et votre voix. **Échap** annule.
+
+#### Une vidéo verticale pour les réseaux sociaux
+
+Cochez **Vidéo verticale (9:16)** pour obtenir une image faite pour les téléphones (1080 x 1920 par exemple), le format d'Instagram, de TikTok et de YouTube Shorts. C'est votre présentation telle quelle : aucune autre mise en page à construire.
+
+- **Durées automatiques.** Sans enregistrement, chaque diapo reste le temps de lire son texte, et les éléments qui apparaissent l'un après l'autre se partagent ce temps. Avec un enregistrement, cochez **Durées automatiques** pour l'ignorer.
+- **Musique.** **Choisir...** prend un fichier audio (MP3, WAV, M4A) qui joue sous la vidéo, en boucle jusqu'à la fin.
+- **Marges de sécurité.** Les diapos restent à l'écart du haut, du bas et du bord droit, là où ces applications placent leur titre, leur légende et leurs boutons.
 
 L'exemple `timeline` est livré avec un enregistrement : ouvrez-le et appuyez sur **F6**. Pendant la lecture, les formulaires se remplissent comme vous l'aviez fait, puis retrouvent leur contenu à la fin.
 
