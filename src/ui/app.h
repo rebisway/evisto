@@ -230,6 +230,8 @@ namespace ui
 		bool _show_widgets = false, _widgets_loaded = false;
 		std::vector<std::string> _own_widgets;
 		WidgetPreview _widgets_preview;
+		WindowZoom _widgets_zoom;
+		float _widgets_side = 0.0f, _widgets_detail = 0.0f;	// widths of the panes in pixels; 0 = not set yet
 		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's
 		std::string _widgets_find, _widgets_pick, _widgets_delete;	// pick: "b<id>" or "f<file>"
 		bool add_object(const std::string& path);
@@ -297,6 +299,11 @@ namespace ui
 		std::vector<std::unique_ptr<SlideModel>> _library;	// while its window is open
 		bool _open_library = false, _open_save_model = false;
 		std::string _model_name;					// typed in the window that saves a model
+		// Picture of the widget picked in the library of widgets: a slide of its own, and the working folder of its files
+		std::unique_ptr<SlideModel> _widgets_model;
+		std::string _widgets_model_key, _widgets_work;
+		void clear_widgets_picture();
+		void sample_widgets_picture(int id);
 		void load_library();
 		void adopt(SlideModel& m) const;
 		void add_from_model(const SlideModel& m);

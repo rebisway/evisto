@@ -1248,3 +1248,4 @@ WDG_TEXT_TIP=Testo formattato, con titoli, elenchi e link
 WDG_IMAGE_TIP=Un'immagine, copiata nella cartella della presentazione
 WDG_CODE_TIP=Codice sorgente colorato, nel linguaggio che preferite
 WDG_SHAPE_TIP=Un rettangolo, un cerchio, una freccia o un'altra forma, con testo
+WDG_NO_PICTURE=Nessuna anteprima: questo widget richiede un file

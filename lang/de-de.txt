@@ -1248,3 +1248,4 @@ WDG_TEXT_TIP=Formatierter Text mit Überschriften, Listen und Links
 WDG_IMAGE_TIP=Ein Bild, in den Ordner der Präsentation kopiert
 WDG_CODE_TIP=Farbig hervorgehobener Quelltext in der Sprache Ihrer Wahl
 WDG_SHAPE_TIP=Ein Rechteck, ein Kreis, ein Pfeil oder eine andere Form, mit Text
+WDG_NO_PICTURE=Keine Vorschau: Dieses Widget braucht eine Datei

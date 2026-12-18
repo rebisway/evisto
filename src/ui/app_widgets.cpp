@@ -9,6 +9,7 @@
 #include "common/logger.h"
 #include "common/zip.h"
 #include "media/pdf_render.h"
+#include "ui/window_zoom.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include <algorithm>
@@ -92,6 +93,106 @@ namespace ui
 		{
 			return fs::path(std::u8string(path.begin(), path.end()));
 		}
+
+		// A bar between two panes: a drag changes `width`, the width of the pane on its left (sign 1) or on its right (sign -1)
+		void splitter(const char* id, float& width, float sign, float low, float high)
+		{
+			ImGui::InvisibleButton(id, ImVec2(5.0f, ImGui::GetContentRegionAvail().y));
+			const bool active = ImGui::IsItemActive();
+			if (ImGui::IsItemHovered() || active)
+				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+			if (active)
+				width = std::clamp(width + sign * ImGui::GetIO().MouseDelta.x, low, std::max(low, high));
+			const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+			const float x = (a.x + b.x) * 0.5f;
+			ImGui::GetWindowDrawList()->AddLine(ImVec2(x, a.y), ImVec2(x, b.y),
+				ImGui::GetColorU32(active ? ImGuiCol_SeparatorActive : ImGui::IsItemHovered() ? ImGuiCol_SeparatorHovered : ImGuiCol_Separator), 2.0f);
+		}
+	}
+
+	void App::clear_widgets_picture()
+	{
+		_widgets_model.reset();
+		_widgets_model_key.clear();
+		if (!_widgets_work.empty())
+		{
+			std::error_code ignored;
+			fs::remove_all(from_utf8(_widgets_work), ignored);
+			_widgets_work.clear();
+		}
+	}
+
+	// The picture of a delivered widget: a sample of it alone on a slide; nothing for the ones that need a file
+	void App::sample_widgets_picture(int id)
+	{
+		using model::WidgetType;
+		clear_widgets_picture();
+		_widgets_model_key = "b" + std::to_string(id);
+		const float d = _presentation.slide_diameter;
+		std::unique_ptr<model::Widget> widget;
+		model::Rect size{ 0.0f, 0.0f, d * 0.5f, d * 0.3f };
+		switch (id)
+		{
+		case 0:
+			widget = model::Widget::create(WidgetType::Text);
+			static_cast<model::TextWidget&>(*widget).markdown = TR("NEW_TEXT");
+			size = { 0.0f, 0.0f, d * 0.7f, d * 0.2f };
+			break;
+		case 2:
+			widget = model::Widget::create(WidgetType::Code);
+			static_cast<model::CodeWidget&>(*widget).code = "def hello():\n    print(\"Evisto\")";
+			static_cast<model::CodeWidget&>(*widget).language = "python";
+			size = { 0.0f, 0.0f, d * 0.7f, d * 0.3f };
+			break;
+		case 3:
+			widget = model::Widget::create(WidgetType::Shape);
+			static_cast<model::ShapeWidget&>(*widget).set_kind(model::ShapeWidget::Kind::Rectangle);
+			static_cast<model::ShapeWidget&>(*widget).text = plain("BTN_ADD_SHAPE");
+			break;
+		case 8:
+			widget = model::Widget::create(WidgetType::Camera);
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.28f };
+			break;
+		case 10:
+		{
+			widget = model::Widget::create(WidgetType::Form);
+			model::FormWidget::Field name, agree, level;
+			name.kind = model::FormWidget::Field::Kind::Text, name.name = "name", name.label = TR("FORM_SAMPLE_NAME");
+			level.kind = model::FormWidget::Field::Kind::Slider, level.name = "level", level.label = TR("FORM_SAMPLE_LEVEL"), level.max = 10.0, level.value = 5.0;
+			agree.kind = model::FormWidget::Field::Kind::Check, agree.name = "agree", agree.label = TR("FORM_SAMPLE_AGREE");
+			static_cast<model::FormWidget&>(*widget).fields = { name, level, agree };
+			break;
+		}
+		case 11:
+		{
+			widget = model::Widget::create(WidgetType::Poll);
+			auto& p = static_cast<model::PollWidget&>(*widget);
+			p.question = TR("POLL_QUESTION");
+			p.options = { TR("POLL_OPTION_A"), TR("POLL_OPTION_B"), TR("POLL_OPTION_C") };
+			p.counts = { 6, 3, 1 };
+			size = { 0.0f, 0.0f, d * 0.7f, d * 0.42f };
+			break;
+		}
+		case 12:
+			widget = model::Widget::create(WidgetType::Clock);
+			static_cast<model::ClockWidget&>(*widget).kind = model::ClockWidget::Kind::Countdown;
+			size = { 0.0f, 0.0f, d * 0.35f, d * 0.35f };
+			break;
+		case 16:
+			widget = model::Widget::create(WidgetType::Qr);
+			static_cast<model::QrWidget&>(*widget).text = "https://example.com";
+			size = { 0.0f, 0.0f, d * 0.35f, d * 0.35f };
+			break;
+		default:
+			return;
+		}
+		widget->frame = { (d - size.w) * 0.5f, (d - size.h) * 0.5f, size.w, size.h };
+		auto m = std::make_unique<SlideModel>();
+		m->look.slide_diameter = d;
+		m->look.slides.emplace_back();
+		m->look.slides[0].widgets.push_back(std::move(widget));
+		adopt(*m);
+		_widgets_model = std::move(m);
 	}
 
 	std::string App::own_widgets_root()
@@ -131,20 +232,36 @@ namespace ui
 		return true;
 	}
 
-	// What a widget file holds, read without touching the presentation
+	// What a widget file holds, read without touching the presentation; its files stay in a working folder for the picture
 	void App::read_widget_preview(const std::string& file)
 	{
+		clear_widgets_picture();
 		_widgets_preview = WidgetPreview();
 		_widgets_preview.file = file;
+		_widgets_model_key = "f" + file;
 		const std::string folder = new_work_folder();
 		std::string error, text;
 		json::Value root;
 		if (zip::unpack(file, folder, "widgets.json", error) && platform::read_text(platform::combine(folder, "widgets.json"), text) && json::parse(text, root))
 		{
+			auto m = std::make_unique<SlideModel>();
+			m->look.slide_diameter = _presentation.slide_diameter;
+			m->look.use_folder(folder);
+			m->look.slides.emplace_back();
 			for (const json::Value& item : root.get("widgets").items)
 				if (auto widget = model::Widget::from_json(item))
+				{
 					_widgets_preview.items.push_back(widget_label(*widget));
+					m->look.slides[0].widgets.push_back(std::move(widget));
+				}
 			_widgets_preview.script = has_script(root);
+			if (!m->look.slides[0].widgets.empty())
+			{
+				adopt(*m);
+				_widgets_model = std::move(m);
+				_widgets_work = folder;
+				return;
+			}
 		}
 		std::error_code ignored;
 		fs::remove_all(from_utf8(folder), ignored);
@@ -178,21 +295,30 @@ namespace ui
 	void App::widgets_window()
 	{
 		if (!_show_widgets || _presenting || !_editing)
+		{
+			clear_widgets_picture();
+			_widgets_preview = WidgetPreview();
 			return;
+		}
 		if (!_widgets_loaded)
 			load_own_widgets();
 		const float em = ImGui::GetFontSize();
-		ImGui::SetNextWindowSize(ImVec2(em * 44.0f, em * 28.0f), ImGuiCond_FirstUseEver);
+		if (_widgets_side <= 0.0f)
+			_widgets_side = em * 11.0f, _widgets_detail = em * 18.0f;
+		ImGui::SetNextWindowSize(ImVec2(em * 52.0f, em * 30.0f), ImGuiCond_FirstUseEver);
+		zoom_begin(_widgets_zoom);
 		if (!ImGui::Begin((std::string(TR("DLG_WIDGETS")) + "###widgets").c_str(), &_show_widgets))
 		{
 			ImGui::End();
 			return;
 		}
+		zoom_button(_widgets_zoom);
 		const bool locked = _slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].locked;
 		const std::string filter = lower(_widgets_find);
 
 		// left: origin and category
-		ImGui::BeginChild("##wdg_side", ImVec2(em * 11.0f, 0.0f), ImGuiChildFlags_Borders);
+		const float total = ImGui::GetContentRegionAvail().x, gap = ImGui::GetStyle().ItemSpacing.x;
+		ImGui::BeginChild("##wdg_side", ImVec2(_widgets_side, 0.0f), ImGuiChildFlags_Borders);
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		w::input("##wdg_find", _widgets_find, TR("WDG_FIND"));
 		if (ImGui::Selectable(TR("WDG_ALL"), _widgets_origin == 0 && _widgets_category < 0))
@@ -206,10 +332,11 @@ namespace ui
 			_widgets_origin = 2, _widgets_category = -1;
 		ImGui::EndChild();
 		ImGui::SameLine();
+		splitter("##wdg_split_side", _widgets_side, 1.0f, em * 6.0f, total * 0.3f);
+		ImGui::SameLine();
 
 		// centre: the cards
-		const float right = em * 14.0f;
-		ImGui::BeginChild("##wdg_list", ImVec2(-right - ImGui::GetStyle().ItemSpacing.x, 0.0f), ImGuiChildFlags_Borders);
+		ImGui::BeginChild("##wdg_list", ImVec2(-(_widgets_detail + 5.0f + 2.0f * gap), 0.0f), ImGuiChildFlags_Borders);
 		int shown = 0;
 		if (_widgets_origin != 2)
 			for (const Entry& e : entries)
@@ -255,9 +382,30 @@ namespace ui
 			ImGui::TextDisabled("%s", TR("WDG_NONE"));
 		ImGui::EndChild();
 		ImGui::SameLine();
+		splitter("##wdg_split_detail", _widgets_detail, -1.0f, em * 10.0f, total * 0.6f);
+		ImGui::SameLine();
 
-		// right: what the picked widget is, and the buttons
+		// right: the picture of the picked widget, what it is, and the buttons
 		ImGui::BeginChild("##wdg_detail", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'b' && _widgets_model_key != _widgets_pick)
+			sample_widgets_picture(std::atoi(_widgets_pick.c_str() + 1));
+		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'f' && _widgets_model_key != _widgets_pick)
+			read_widget_preview(_widgets_pick.substr(1));
+		if (_widgets_pick.size() > 1)
+		{
+			const float side = std::min(ImGui::GetContentRegionAvail().x, em * 30.0f);
+			const ImVec2 at = ImGui::GetCursorScreenPos();
+			draw_model(_widgets_model.get(), at, ImVec2(at.x + side, at.y + side));
+			if (!_widgets_model)
+			{
+				const char* none = TR("WDG_NO_PICTURE");
+				const ImVec2 t = ImGui::CalcTextSize(none, nullptr, false, side);
+				ImGui::GetWindowDrawList()->AddText(nullptr, 0.0f, ImVec2(at.x + (side - std::min(t.x, side)) * 0.5f, at.y + side * 0.5f - t.y * 0.5f),
+					ImGui::GetColorU32(ImGuiCol_TextDisabled), none, nullptr, side);
+			}
+			ImGui::Dummy(ImVec2(side, side));
+			ImGui::Spacing();
+		}
 		bool add = false;
 		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'b')
 		{
@@ -303,8 +451,6 @@ namespace ui
 		else if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'f')
 		{
 			const std::string file = _widgets_pick.substr(1);
-			if (_widgets_preview.file != file)
-				read_widget_preview(file);
 			ImGui::TextWrapped("%s", to_utf8(from_utf8(file).stem()).c_str());
 			ImGui::TextDisabled("%s", TR("WDG_IMPORTED"));
 			ImGui::Spacing();
