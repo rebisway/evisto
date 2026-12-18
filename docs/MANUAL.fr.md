@@ -30,7 +30,7 @@ Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie 
 
 Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvrez `evisto.exe`. La première fois, Evisto vous demande votre langue, propose d'ouvrir vos fichiers `.evo` d'un double-clic et vérifie si Python 3.12 ou plus récent est installé. Python anime les diapos interactives et le correcteur grammatical avancé ; un bouton vous mène à python.org si besoin.
 
-Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welcome**. Elle a été faite avec Evisto et montre un peu de tout. Le même menu propose d'autres exemples. Chacun a son **guide** : un bouton sur sa première diapo l'ouvre dans une fenêtre, avec des images, ce qu'il faut essayer et, pour les scripts, leur fonctionnement.
+Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welcome**. Réalisée avec Evisto, elle donne un aperçu de l'ensemble des fonctions. Le même menu propose d'autres exemples. Chacun a son **guide** : un bouton sur sa première diapo l'ouvre dans une fenêtre, avec des images, ce qu'il faut essayer et, pour les scripts, leur fonctionnement.
 
 | Exemple | Ce que vous y trouverez |
 |---|---|
@@ -38,6 +38,10 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `survey` | un formulaire construit à la souris, sans Python |
 | `instruments` | cadrans, afficheurs et LED pilotés par un formulaire ou un script |
 | `home` | capteurs et lampe d'une maison, par MQTT |
+| `tutorials` | le résultat de chaque [tutoriel](TUTORIALS.fr.md) |
+| `plant` | une station de pompage simulée, puis raccordée à un automate Modbus |
+| `lab` | pendule, ressort, traceur de fonction et figures de Lissajous |
+| `studio` | clavier de piano, table de mixage et clavier MIDI |
 | `project` | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques qui apparaissent un par un et compte à rebours |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour, et des liens entre elles |
 | `nested` | la mise en page imbriquée : des idées dans des idées, un zoom dans chacune |
@@ -52,7 +56,7 @@ Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welc
 | `japanese` | les quatre saisons du Japon, en japonais : dessins animés, graphique et quiz de lecture |
 | `python-examples` | des scripts courts pour apprendre |
 
-Pour commencer votre propre exposé, choisissez **Fichier > Nouvelle présentation...** (**Ctrl+N**). La fenêtre montre chaque choix en image : un **Modèle**, vide ou prêt à l'emploi, puis sa **Mise en page**, la **Forme des diapos** et le **Thème de couleurs** ; **=** garde ce qu'a le modèle. Le **Résultat**, à droite, montre toute la présentation avant que vous appuyiez sur **Créer**. Remplacez ensuite les textes par les vôtres :
+Pour commencer votre propre exposé, choisissez **Fichier > Nouvelle présentation...** (**Ctrl+N**). La fenêtre montre chaque choix en image : un **Modèle**, vide ou prêt à l'emploi, puis sa **Mise en page**, la **Forme des diapos** et le **Thème de couleurs** ; **=** conserve le réglage du modèle. Le **Résultat**, à droite, donne un aperçu de la présentation avant de cliquer sur **Créer**. Remplacez ensuite les textes par les vôtres :
 
 | Modèle | Ce qui vous attend |
 |---|---|
@@ -107,7 +111,7 @@ Pendant l'exposé, appuyez sur **P** pour le stylo, **H** pour le surligneur ou 
 
 ![Un titre surligné et une diapo entourée, avec la barre des annotations](images/annotations.png)
 
-Les traits restent là où vous les avez faits quand la vue bouge, et le public les voit. Ils ne sont pas enregistrés avec la présentation, sauf si vous appuyez sur **Garder** : ils deviennent alors des formes libres sur les diapos où ils commencent. La gomme efface un trait entier quand elle passe dessus. L'écran présentateur a aussi un bouton **Stylo**. Quand un exposé est enregistré, les traits le sont avec lui : la relecture et la vidéo les redessinent aux mêmes moments, et les effacent quand vous l'avez fait.
+Les traits suivent les diapos quand la vue se déplace, et le public les voit. Ils ne sont pas enregistrés avec la présentation, sauf si vous appuyez sur **Garder** : ils deviennent alors des formes libres sur les diapos où ils commencent. La gomme efface un trait entier quand elle passe dessus. L'écran présentateur a aussi un bouton **Stylo**. Quand un exposé est enregistré, les traits le sont avec lui : la relecture et la vidéo les redessinent aux mêmes moments, et les effacent quand vous l'avez fait.
 
 ### L'écran présentateur
 
@@ -220,7 +224,7 @@ Chaque diapo et chaque widget a deux réglages, dans ses propriétés, dans le m
 
 ### Organiser les diapos
 
-Glissez les vignettes pour changer l'ordre des diapos, et glissez les widgets dans leur liste pour changer l'ordre dans lequel ils sont montrés. Ce même ordre décide de ce qui passe devant.
+Glissez les vignettes pour changer l'ordre des diapos, et glissez les widgets dans leur liste pour changer l'ordre dans lequel ils sont montrés. Cet ordre détermine aussi ce qui passe au premier plan.
 
 Chaque diapo a un titre, des notes pour l'écran présentateur et une transition. Décochez **Étape de l'exposé** pour un titre ou une décoration, et les flèches iront droit à l'essentiel.
 
@@ -280,7 +284,7 @@ Le **Rythme** vaut pour toutes les transitions et pour les vols de caméra de l'
 
 ### Mettre un widget en valeur
 
-Quand l'exposé arrive sur un widget, le reste s'estompe et le widget se détache sur une carte. Dans les propriétés de la présentation, dosez les effets à votre goût : un **voile** assombrit le reste, le **flou** le met hors de la netteté, l'**agrandissement** rapproche un peu le widget, et une **ombre**, un **cadre** ou un **halo** le souligne.
+Quand l'exposé arrive sur un widget, le reste s'estompe et le widget se détache sur une carte. Dans les propriétés de la présentation, dosez les effets à votre goût : un **voile** assombrit le reste, le **flou** l'estompe, l'**agrandissement** rapproche un peu le widget, et une **ombre**, un **cadre** ou un **halo** le souligne.
 
 ![Un paragraphe devant une diapo floue](images/highlight.png)
 

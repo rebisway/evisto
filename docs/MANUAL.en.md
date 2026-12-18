@@ -30,7 +30,7 @@ This manual follows the way you work: present, create, then bring your slides to
 
 Run `Evisto-<version>-setup.exe`, or unzip the portable archive and launch `evisto.exe`. The first time, Evisto asks which language you prefer, offers to open your `.evo` files with a double click, and checks whether Python 3.12 or later is installed. Python powers the interactive slides and the advanced grammar checker; a button takes you to python.org if you need it.
 
-The best introduction is the guided tour: **Help > Examples > welcome**. It was made with Evisto and shows a bit of everything. The same menu holds more examples. Each one has a **guide**: a button on its first slide opens it in a window, with pictures, what to try and, for the scripts, how they work.
+The best introduction is the guided tour: **Help > Examples > welcome**. Made with Evisto, it gives an overview of everything it can do. The same menu holds more examples. Each one has a **guide**: a button on its first slide opens it in a window, with pictures, what to try and, for the scripts, how they work.
 
 | Example | What you will find |
 |---|---|
@@ -38,6 +38,10 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `survey` | a form built with the mouse, without Python |
 | `instruments` | dials, displays and LEDs driven by a form or a script |
 | `home` | sensors and a lamp of a home, through MQTT |
+| `tutorials` | the result of each [tutorial](TUTORIALS.en.md) |
+| `plant` | a simulated pumping station, then hooked up to a Modbus PLC |
+| `lab` | pendulum, spring, function plot and Lissajous figures |
+| `studio` | piano keyboard, mixing desk and MIDI keyboard |
 | `project` | a kick-off meeting: a Gantt chart, a kanban board, a clock, risks that appear one by one and a countdown |
 | `network` | the star layout: four centres, each with its slides around it, and links across them |
 | `nested` | the nested layout: ideas inside ideas, a zoom into each one |
@@ -52,7 +56,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. It was 
 | `japanese` | the four seasons of Japan, in Japanese: animated drawings, a chart and a reading quiz |
 | `python-examples` | short scripts to learn from |
 
-To start your own talk, choose **File > New presentation...** (**Ctrl+N**). The window shows each choice as a picture: a **Model**, blank or ready-made, then its **Layout**, the **Shape of the slides** and the **Colour theme**; **=** keeps what the model has. The **Result** on the right shows the whole presentation before you press **Create**. Then replace the texts with yours:
+To start your own talk, choose **File > New presentation...** (**Ctrl+N**). The window shows each choice as a picture: a **Model**, blank or ready-made, then its **Layout**, the **Shape of the slides** and the **Colour theme**; **=** keeps the model's own setting. The **Result** on the right shows the whole presentation before you press **Create**. Then replace the texts with yours:
 
 | Template | Ready for you |
 |---|---|
@@ -107,7 +111,7 @@ During the talk, press **P** for the pen, **H** for the highlighter or **E** for
 
 ![A highlighted title and a circled slide, with the bar of the annotations](images/annotations.png)
 
-The strokes stay where you drew them when the view moves, and the audience sees them. They are not saved with the presentation, unless you press **Keep**: they then become free shapes on the slides they start on. The eraser removes a whole stroke when it passes over it. The presenter screen has a **Pen** button too. While a talk is recorded, the strokes are recorded with it: the playback and the video draw them again at the same moments, and erase them when you did.
+Strokes move with the slides when the view moves, and the audience sees them. They are not saved with the presentation, unless you press **Keep**: they then become free shapes on the slides they start on. The eraser removes a whole stroke when it passes over it. The presenter screen has a **Pen** button too. While a talk is recorded, the strokes are recorded with it: the playback and the video draw them again at the same moments, and erase them when you did.
 
 ### The presenter screen
 
@@ -280,7 +284,7 @@ With **Turning card**, the picture turns over and the next step is on the other 
 
 ### Making a widget stand out
 
-When the talk reaches a widget, the rest fades and the widget is lifted on a card. In the presentation properties, mix the effects to taste: a **veil** darkens the rest, the **blur** puts it out of focus, the **enlargement** brings the widget a little closer, and a **shadow**, a **frame** or a **glow** sets it off.
+When the talk reaches a widget, the rest fades and the widget is lifted on a card. In the presentation properties, mix the effects to taste: a **veil** darkens the rest, the **blur** softens it, the **enlargement** brings the widget a little closer, and a **shadow**, a **frame** or a **glow** sets it off.
 
 ![A paragraph in front of a blurred slide](images/highlight.png)
 
