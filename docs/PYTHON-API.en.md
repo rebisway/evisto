@@ -204,6 +204,8 @@ Numbers are shown as they are; `True` and `False` count as 1 and 0, so a LED lig
 
 The **Control** widgets (switch, button, slider, knob, selector) work the other way: they write their value in `ui.data` under the name of their channel. A script reads it, for example `if ui.data.get("pump"): ...`, and may write it too, to move the control.
 
+The **Block** widgets write their output at each frame in `ui.shared`, where a script reads it; a script value can feed a block too, by the name given to its input.
+
 ## 6. Charts
 
 ![Bars, lines, points and a pie](images/charts.gif)

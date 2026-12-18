@@ -60,6 +60,7 @@ namespace ui
 		accept_drops();
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		_renderer.block_value = [this](const model::BlockWidget& b) { return block_output(b); };
 		_renderer.channel_value = [this](const std::string& name, double& out) { return channel_value(name, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
@@ -137,6 +138,8 @@ namespace ui
 		media_frame();
 		camera_frame();
 		update_fields();
+		update_blocks();
+		_renderer.show_blocks = _editing;
 		canvas();
 		camera_buttons();
 		script_windows();

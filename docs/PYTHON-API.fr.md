@@ -204,6 +204,8 @@ Les nombres s'affichent tels quels ; `True` et `False` comptent pour 1 et 0, si 
 
 Les widgets **Commande** (interrupteur, bouton, curseur, bouton rotatif, sélecteur) font l'inverse : ils écrivent leur valeur dans `ui.data` sous le nom de leur canal. Un script la lit, par exemple `if ui.data.get("pump"): ...`, et peut aussi l'écrire, pour bouger la commande.
 
+Les widgets **Bloc** écrivent leur sortie à chaque image dans `ui.shared`, où un script la lit ; une valeur d'un script peut aussi alimenter un bloc, par le nom donné à son entrée.
+
 ## 6. Graphiques
 
 ![Barres, courbes, points et camembert](images/charts.gif)

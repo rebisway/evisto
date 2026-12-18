@@ -1,0 +1,165 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Blocks of calculation: at each frame each block reads its inputs and writes its output channel. The outputs go to the
+// fields (texts, instruments, conditions) and, while a script runs, to ui.shared, where the scripts read them. They are
+// never saved: a block starts again from its first value when the presentation is opened.
+
+#include "ui/app.h"
+#include "script/pyscript.h"
+#include <algorithm>
+#include <cmath>
+#include <random>
+#include <set>
+
+namespace ui
+{
+	namespace
+	{
+		constexpr double pi = 3.14159265358979;
+	}
+
+	void App::update_blocks()
+	{
+		using Kind = model::BlockWidget::Kind;
+		const double dt = std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1);	// a long frame does not make a jump
+		const double now = ImGui::GetTime();
+		static std::mt19937 random(12345);
+		json::Value shared = json::Value::object();
+		std::set<const void*> seen;
+
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Block)
+					continue;
+				const auto& b = static_cast<const model::BlockWidget&>(*widget);
+				seen.insert(&b);
+				BlockState& s = _block_state[&b];
+				auto in = [&](int i) {
+					double v = b.inputs[i].value;
+					if (!b.inputs[i].channel.empty())
+						channel_value(b.inputs[i].channel, v);
+					return v;
+				};
+				const double a = b.input_count() > 0 ? in(0) : 0.0, c = b.input_count() > 1 ? in(1) : 0.0;
+				const bool high = a > 0.5, rising = high && !s.last_high;
+				double out = s.out;
+				switch (b.kind)
+				{
+				case Kind::Generator:
+				{
+					// sine, square, triangle, saw, random (a new value each period)
+					const double phase = std::fmod(now / b.period, 1.0);
+					double wave = 0.0;
+					switch (b.op)
+					{
+					case 1: wave = phase < 0.5 ? 1.0 : -1.0; break;
+					case 2: wave = phase < 0.5 ? phase * 4.0 - 1.0 : 3.0 - phase * 4.0; break;
+					case 3: wave = phase * 2.0 - 1.0; break;
+					case 4:
+						if (!s.started || std::floor(now / b.period) != s.step)
+							s.step = std::floor(now / b.period), s.held = std::uniform_real_distribution<double>(-1.0, 1.0)(random);
+						wave = s.held;
+						break;
+					default: wave = std::sin(phase * 2.0 * pi); break;
+					}
+					out = b.offset + b.amplitude * wave;
+					break;
+				}
+				case Kind::Compare:
+					// on above threshold + hysteresis / 2, off below threshold - hysteresis / 2
+					if (a > b.threshold + b.hysteresis * 0.5)
+						out = 1.0;
+					else if (a < b.threshold - b.hysteresis * 0.5)
+						out = 0.0;
+					break;
+				case Kind::Logic:
+				{
+					const bool x = high, y = c > 0.5;
+					out = (b.op == 1 ? x || y : b.op == 2 ? x != y : b.op == 3 ? !x : x && y) ? 1.0 : 0.0;
+					break;
+				}
+				case Kind::Math:
+					switch (b.op)
+					{
+					case 1: out = a - c; break;
+					case 2: out = a * c; break;
+					case 3: out = c != 0.0 ? a / c : 0.0; break;
+					case 4: out = std::min(a, c); break;
+					case 5: out = std::max(a, c); break;
+					case 6: out = std::fabs(a); break;
+					default: out = a + c; break;
+					}
+					break;
+				case Kind::Timer:
+					switch (b.op)
+					{
+					case 1:												// pulse: 1 for the duration after A rises
+						if (rising)
+							s.since = now;
+						out = s.started && now - s.since < b.period && s.since > 0.0 ? 1.0 : 0.0;
+						break;
+					case 2:												// blinker while A is on
+						out = high && std::fmod(now / b.period, 1.0) < 0.5 ? 1.0 : 0.0;
+						break;
+					default:											// on delay: 1 once A has been on for the duration
+						if (rising || !s.started)
+							s.since = now;
+						out = high && now - s.since >= b.period ? 1.0 : 0.0;
+						break;
+					}
+					break;
+				case Kind::Smooth:
+					out = s.started ? s.out + (a - s.out) * std::min(1.0, dt / b.period) : a;
+					break;
+				case Kind::Integrator:
+					out = c > 0.5 ? 0.0 : std::clamp(s.out + a * b.gain * dt, std::min(b.min, b.max), std::max(b.min, b.max));
+					break;
+				case Kind::Counter:
+					out = c > 0.5 ? 0.0 : s.out + (rising && s.started ? 1.0 : 0.0);
+					break;
+				case Kind::Pid:
+				{
+					// the integral stops growing while the output is at a limit (anti-windup)
+					const double error = a - c;
+					const double derivative = s.started && dt > 0.0 ? (error - s.error) / dt : 0.0;
+					const double lo = std::min(b.min, b.max), hi = std::max(b.min, b.max);
+					const double integral = s.integral + error * dt;
+					const double raw = b.kp * error + b.ki * integral + b.kd * derivative;
+					out = std::clamp(raw, lo, hi);
+					if (raw == out)
+						s.integral = integral;
+					s.error = error;
+					break;
+				}
+				}
+				if (!std::isfinite(out))
+					out = 0.0;
+				s.out = out;
+				s.last_high = high;
+				s.started = true;
+				if (!b.output.empty())
+				{
+					_fields.set_live(b.output, out);
+					shared.set(b.output, json::Value::of(out));
+				}
+			}
+		// the blocks removed leave their state
+		bool removed = false;
+		for (auto it = _block_state.begin(); it != _block_state.end();)
+			if (seen.count(it->first))
+				++it;
+			else
+				it = _block_state.erase(it), removed = true;
+		if (removed)
+			_fields.clear_live();						// written again at the next frame by the blocks that remain
+		if (!shared.members.empty())
+			pyscript::set_values(json::dump(shared, false), false);
+	}
+
+	double App::block_output(const model::BlockWidget& b) const
+	{
+		const auto it = _block_state.find(&b);
+		return it == _block_state.end() ? 0.0 : it->second.out;
+	}
+}

@@ -1,6 +1,6 @@
 # Instruments: the guide
 
-Dials, displays, a thermometer, bars, LEDs and a multimeter, drawn by Evisto and sharp at every zoom. Each one shows a value: a fixed one, the field of a form, or a value written by a script. The example goes from the first to the last, then builds a control panel.
+Dials, displays, a thermometer, bars, LEDs and a multimeter, drawn by Evisto and sharp at every zoom. Each one shows a value: a fixed one, the field of a form, or a value written by a script. The example goes from the first to the last, then builds a control panel and a regulated tank.
 
 ![Instruments: the guide](guide-title.png)
 
@@ -61,6 +61,23 @@ The instruments read them by these names, in their **Channel**. A value `True` o
 - A switch writes 0 or 1 at each click; a push button writes 1 while it is held, or at each click when **Stays pressed** is ticked.
 - The knob and the slider write a number between their **Minimum** and **Maximum**, by their **Step**.
 - The selector writes the number of its position: 0 for *Off*, 1 for *Eco*...
+
+## 5. A tank under control
+
+![A tank under control](guide-tank.png)
+
+**What you see.** A knob gives the level wanted. A regulator opens the valve, the tank fills, a drain that changes empties it, and an alarm blinks when the level is too high.
+
+**Try.** Turn the setpoint: the valve opens wide, then closes as the level comes near. Watch the level hold whatever the drain does.
+
+**How it is made.** Blocks of calculation (**+ Widget > Block**), connected by wires, and not a line of code:
+
+- **PID** reads the setpoint `SP` and the level `PV`, and writes the opening of the `valve`, between 0 and 10.
+- A **sine generator** makes the `drain` vary between 1 and 5.
+- An **operation** writes `net` = `valve` − `drain`, and an **integrator** adds it up each second into the `level`, between 0 and 100: the tank.
+- A **threshold** writes `high` above 75, and a **blinker** timer makes the LED blink while it lasts.
+
+Each block is shown during the talk here (**Shown during the talk**); untick it and the block keeps working out of sight.
 
 ## Ideas to change
 

@@ -15,6 +15,109 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
+	void App::block_properties(model::BlockWidget& b)
+	{
+		using Kind = model::BlockWidget::Kind;
+		label_row("PROP_BLOCK_KIND");
+		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
+			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID") };
+		int kind = (int)b.kind;
+		if (w::combo("##block_kind", kinds, kind))
+			b.kind = (Kind)kind, b.op = 0, touch();
+		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
+			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
+			: b.kind == Kind::Counter ? "COUNTER" : "PID") + "_TIP").c_str()));
+		// the operation, for the kinds that have several
+		std::vector<std::string> ops;
+		switch (b.kind)
+		{
+		case Kind::Generator: ops = { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_SAW"), TR("WAVE_RANDOM") }; break;
+		case Kind::Logic: ops = { "AND", "OR", "XOR", "NOT" }; break;
+		case Kind::Math: ops = { "A + B", "A \xe2\x88\x92 B", "A \xc3\x97 B", "A \xc3\xb7 B", "min(A, B)", "max(A, B)", "|A|" }; break;
+		case Kind::Timer: ops = { TR("TIMER_DELAY"), TR("TIMER_PULSE"), TR("TIMER_BLINK") }; break;
+		default: break;
+		}
+		if (!ops.empty())
+		{
+			label_row("PROP_BLOCK_OP");
+			if (w::combo("##block_op", ops, b.op))
+				touch();
+		}
+		// each input: a channel, or a fixed value while it has none
+		for (int i = 0; i < b.input_count(); i++)
+		{
+			ImGui::PushID(i);
+			const std::string name = i18n::fmt(TR("PROP_BLOCK_INPUT"), b.input_name(i));
+			w::row(name.c_str());
+			ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.5f);
+			if (w::input("##in", b.inputs[i].channel, TR("PROP_CHANNEL_HINT")))
+				touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_BLOCK_INPUT_TIP"));
+			ImGui::SameLine();
+			if (ImGui::ArrowButton("##channels", ImGuiDir_Down))
+				ImGui::OpenPopup("##channel_list");
+			if (ImGui::BeginPopup("##channel_list"))
+			{
+				for (const std::string& n : _fields.names())
+					if (ImGui::Selectable(n.c_str(), n == b.inputs[i].channel))
+						b.inputs[i].channel = n, touch();
+				ImGui::EndPopup();
+			}
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!b.inputs[i].channel.empty());
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (w::number("##fixed", b.inputs[i].value, 0.1f, -1e12, 1e12, "%g"))
+				touch();
+			ImGui::EndDisabled();
+			ImGui::PopID();
+		}
+		label_row("PROP_BLOCK_OUTPUT");
+		if (w::input("##block_out", b.output, TR("PROP_CHANNEL_HINT"))) touch();
+		ImGui::SetItemTooltip("%s", TR("PROP_CHANNEL_OUT_TIP"));
+		w::row("");
+		char figure[48];
+		std::snprintf(figure, sizeof(figure), "%g", block_output(b));
+		ImGui::TextDisabled("%s", i18n::fmt(TR("PROP_CHANNEL_NOW"), figure).c_str());
+		auto number_row = [&](const char* key, double& v, double lo, double hi) {
+			label_row(key);
+			if (w::number((std::string("##") + key).c_str(), v, 0.05f, lo, hi, "%g"))
+				touch();
+		};
+		switch (b.kind)
+		{
+		case Kind::Generator:
+			number_row("PROP_BLOCK_PERIOD", b.period, 0.01, 1e6);
+			number_row("PROP_BLOCK_AMPLITUDE", b.amplitude, -1e12, 1e12);
+			number_row("PROP_BLOCK_OFFSET", b.offset, -1e12, 1e12);
+			break;
+		case Kind::Compare:
+			number_row("PROP_INSTRUMENT_THRESHOLD", b.threshold, -1e12, 1e12);
+			number_row("PROP_BLOCK_HYSTERESIS", b.hysteresis, 0.0, 1e12);
+			break;
+		case Kind::Timer: number_row("PROP_BLOCK_DURATION", b.period, 0.01, 1e6); break;
+		case Kind::Smooth: number_row("PROP_BLOCK_TAU", b.period, 0.01, 1e6); break;
+		case Kind::Integrator:
+			number_row("PROP_BLOCK_GAIN", b.gain, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
+			break;
+		case Kind::Pid:
+			number_row("PROP_BLOCK_KP", b.kp, -1e12, 1e12);
+			number_row("PROP_BLOCK_KI", b.ki, -1e12, 1e12);
+			number_row("PROP_BLOCK_KD", b.kd, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
+			break;
+		default: break;
+		}
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##block_label", b.label, "")) touch();
+		label_row("PROP_BLOCK_SHOWN");
+		if (ImGui::Checkbox("##block_shown", &b.shown)) touch();
+		label_row("PROP_CONTROL_ACCENT");
+		if (color_edit("##block_accent", b.accent)) touch();
+	}
+
 	// A number, a boolean (0 or 1) or a text that reads as a number
 	bool App::channel_value(const std::string& name, double& out) const
 	{
@@ -295,7 +398,8 @@ namespace ui
 			bool used = false;
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
-					if (w->type() == model::WidgetType::Control && static_cast<const model::ControlWidget&>(*w).channel == name)
+					if ((w->type() == model::WidgetType::Control && static_cast<const model::ControlWidget&>(*w).channel == name)
+						|| (w->type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(*w).output == name))
 						used = true;
 			if (!used)
 				return name;

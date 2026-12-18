@@ -1,6 +1,6 @@
 # Instruments : le guide
 
-Des cadrans, des afficheurs, un thermomètre, des barres, des LED et un multimètre, dessinés par Evisto et nets à tous les zooms. Chacun montre une valeur : une valeur fixe, le champ d'un formulaire, ou une valeur écrite par un script. L'exemple va de la première à la dernière, puis construit un pupitre de commande.
+Des cadrans, des afficheurs, un thermomètre, des barres, des LED et un multimètre, dessinés par Evisto et nets à tous les zooms. Chacun montre une valeur : une valeur fixe, le champ d'un formulaire, ou une valeur écrite par un script. L'exemple va de la première à la dernière, puis construit un pupitre de commande et une cuve régulée.
 
 ![Instruments : le guide](guide-title.png)
 
@@ -61,6 +61,23 @@ Les instruments les lisent sous ces noms, dans leur **Canal**. Une valeur `True`
 - Un interrupteur écrit 0 ou 1 à chaque clic ; un bouton poussoir écrit 1 tant qu'on le tient, ou à chaque clic quand **Reste enfoncé** est coché.
 - Le bouton rotatif et le curseur écrivent un nombre entre leur **Minimum** et leur **Maximum**, par leur **Pas**.
 - Le sélecteur écrit le numéro de sa position : 0 pour *Off*, 1 pour *Eco*...
+
+## 5. Une cuve régulée
+
+![Une cuve régulée](guide-tank.png)
+
+**Ce que l'on voit.** Un bouton rotatif donne le niveau voulu. Un régulateur ouvre la vanne, la cuve se remplit, une vidange qui varie la vide, et une alarme clignote quand le niveau est trop haut.
+
+**À essayer.** Tournez la consigne : la vanne s'ouvre en grand, puis se referme à l'approche du niveau. Le niveau tient, quoi que fasse la vidange.
+
+**Comment c'est fait.** Des blocs de calcul (**+ Widget > Bloc**), reliés par des fils, et pas une ligne de code :
+
+- **PID** lit la consigne `SP` et le niveau `PV`, et écrit l'ouverture de la vanne `valve`, entre 0 et 10.
+- Un **générateur sinus** fait varier la vidange `drain` entre 1 et 5.
+- Une **opération** écrit `net` = `valve` − `drain`, et un **intégrateur** l'additionne chaque seconde dans le niveau `level`, entre 0 et 100 : la cuve.
+- Un **seuil** écrit `high` au-dessus de 75, et une minuterie **clignotant** fait clignoter la LED tant que ça dure.
+
+Chaque bloc est montré pendant l'exposé ici (**Visible pendant l'exposé**) ; décochez-le et le bloc continue de travailler, hors de vue.
 
 ## Idées à essayer
 

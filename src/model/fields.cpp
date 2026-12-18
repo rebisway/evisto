@@ -68,7 +68,7 @@ namespace model
 	std::vector<std::string> Fields::names() const
 	{
 		std::vector<std::string> out;
-		for (const json::Value* v : { &_shared, &_data, &_defaults })
+		for (const json::Value* v : { &_live, &_shared, &_data, &_defaults })
 			for (const auto& m : v->members)
 				out.push_back(m.first);
 		std::sort(out.begin(), out.end());
@@ -76,10 +76,22 @@ namespace model
 		return out;
 	}
 
-	// Value at a path such as "quote.lines.0", in ui.shared first, then in ui.data, then in the defaults; null when there is none
+	void Fields::set_live(const std::string& name, double value)
+	{
+		for (auto& m : _live.members)
+			if (m.first == name)
+			{
+				m.second = json::Value::of(value);
+				return;
+			}
+		_live.set(name, json::Value::of(value));
+	}
+
+	// Value at a path such as "quote.lines.0", in the values of the blocks first, then in ui.shared, ui.data and the
+	// defaults; null when there is none
 	const json::Value* Fields::find(const std::string& path) const
 	{
-		for (const json::Value* v : { &_shared, &_data, &_defaults })
+		for (const json::Value* v : { &_live, &_shared, &_data, &_defaults })
 		{
 			size_t p = 0;
 			while (v && p <= path.size())

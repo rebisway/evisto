@@ -26,10 +26,13 @@ namespace model
 		const json::Value* value(const std::string& name) const { return find(name); }
 		// The names of the first level, in ui.shared, ui.data and the forms, sorted and without repeats
 		std::vector<std::string> names() const;
+		// Values computed by the blocks at each frame, read before all the others and never saved
+		void set_live(const std::string& name, double value);
+		void clear_live() { _live = json::Value::object(); }
 
 	private:
 		const json::Value* find(const std::string& path) const;
-		json::Value _data, _shared, _defaults;
+		json::Value _data, _shared, _defaults, _live = json::Value::object();
 		std::string _data_text, _shared_text;
 	};
 }

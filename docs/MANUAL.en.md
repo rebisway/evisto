@@ -473,6 +473,30 @@ In the creation mode, the controls and the instruments of the slide show their c
 
 A wire is only a picture of the channels: giving the same name by hand in the properties connects the widgets just the same.
 
+### Blocks of calculation
+
+**+ Block** (in the library, *Interactive*) places a block that reads channels and writes one, at each frame, without code. Its inputs are on its left edge, its output on its right edge: connect them with wires like the controls and the instruments. An input without a channel uses the value written beside it.
+
+| Kind | Inputs | Writes |
+|---|---|---|
+| Generator | none | a sine, square, triangle, saw tooth or random wave: offset + amplitude × the wave, over its period |
+| Threshold | A | 1 when A goes above the threshold, 0 when it goes below; the hysteresis avoids flickering |
+| Logic gate | A, B | AND, OR, XOR, NOT: 1 or 0 (a value above 0.5 counts as on) |
+| Operation | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
+| Timer | A | delay (1 once A has been on for the duration), pulse (1 during the duration after A turns on), blinker |
+| Smoothing | A | follows A slowly, by its time constant |
+| Integrator | A, R | adds A × gain each second, between its limits; R resets it |
+| Counter | A, R | the number of times A has turned on; R resets it |
+| PID regulator | SP, PV | the command that brings the measure PV to the setpoint SP, between its limits (Kp, Ki, Kd) |
+
+![Blocks of calculation regulating a tank](images/blocks.png)
+
+- A block is drawn in the creation mode only, unless **Shown during the talk** is ticked: it then shows its symbol, its inputs and its value.
+- The values of the blocks are computed again each time the presentation is opened; they are not saved. A script reads them in `ui.shared`.
+- The blocks follow each other in the order of the list of widgets; a loop (an output that comes back to an earlier input) takes one frame more.
+
+The example *Instruments* ends with a tank regulated by a PID, made of blocks only.
+
 ## 7. Shapes and drawings
 
 ![Line styles, and text inside shapes joined by arrows](images/shapes.png)

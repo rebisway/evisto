@@ -216,11 +216,15 @@ namespace ui
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const;
 		// wires between controls and instruments (app_wires)
-		ImVec2 port_position(int widget, bool output) const;
-		int port_at(ImVec2 screen, bool output) const;
+		ImVec2 port_position(int widget, bool output, int slot = 0) const;
+		int port_at(ImVec2 screen, bool output, int* slot = nullptr) const;
 		bool wires_shown() const;
 		bool wires_input();
 		void draw_wires(ImDrawList* dl);
+		// blocks of calculation (app_blocks)
+		void update_blocks();
+		double block_output(const model::BlockWidget& b) const;
+		void block_properties(model::BlockWidget& b);
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
 		// libraries of drawn objects (app_objects)
@@ -480,7 +484,14 @@ namespace ui
 		bool select_join(const ImVec2& screen);			// click on the line of a link: shows its properties
 		void draw_join_tool(ImDrawList* dl) const;
 		int _join_from = -1;
-		int _wire_from = -1;						// control whose wire follows the mouse (app_wires)
+		int _wire_from = -1;
+		// what a block keeps from one frame to the next (app_blocks)
+		struct BlockState
+		{
+			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0;
+			bool last_high = false, started = false;
+		};
+		std::map<const void*, BlockState> _block_state;						// control whose wire follows the mouse (app_wires)
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
 		bool connector_input();							// the tool: a press starts a connector
 		void drag_end();

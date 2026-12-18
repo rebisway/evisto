@@ -262,3 +262,60 @@ namespace view
 		}
 	}
 }
+
+namespace view
+{
+	// The symbol of a block: its operation, as written on the diagrams of automation
+	static std::string block_symbol(const model::BlockWidget& b)
+	{
+		using Kind = model::BlockWidget::Kind;
+		static const char* waves[] = { "SIN", "SQR", "TRI", "SAW", "RND" };
+		static const char* logic[] = { "AND", "OR", "XOR", "NOT" };
+		static const char* math[] = { "+", "\xe2\x88\x92", "\xc3\x97", "\xc3\xb7", "MIN", "MAX", "ABS" };
+		static const char* timers[] = { "TON", "PULSE", "BLINK" };
+		const int op = std::max(b.op, 0);
+		switch (b.kind)
+		{
+		case Kind::Generator: return waves[std::min(op, 4)];
+		case Kind::Compare: return ">";
+		case Kind::Logic: return logic[std::min(op, 3)];
+		case Kind::Math: return math[std::min(op, 6)];
+		case Kind::Timer: return timers[std::min(op, 2)];
+		case Kind::Smooth: return "LAG";
+		case Kind::Integrator: return "\xe2\x88\xab";
+		case Kind::Counter: return "COUNT";
+		case Kind::Pid: return "PID";
+		}
+		return "";
+	}
+
+	void Renderer::draw_block(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::BlockWidget& w)
+	{
+		if (!show_blocks && !w.shown)
+			return;
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float W = b.x - a.x, H = b.y - a.y;
+		if (W < 4.0f || H < 4.0f)
+			return;
+		const ImU32 ink = IM_COL32(235, 235, 240, 255), dim = IM_COL32(235, 235, 240, 120);
+		const ImU32 accent = col(w.accent);
+		const float r = std::min(W, H) * 0.08f;
+		// a box with a band at the top for its symbol, dashed in the creation mode when the talk does not show it
+		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 235), r);
+		const float band = H * 0.3f;
+		dl->AddRectFilled(a, ImVec2(b.x, a.y + band), col(w.accent, 0.25f), r, ImDrawFlags_RoundCornersTop);
+		dl->AddRect(a, b, w.shown ? accent : col(w.accent, 0.6f), r, 0, std::max(1.0f, std::min(W, H) * 0.02f));
+		const std::string title = block_symbol(w) + (w.label.empty() ? "" : "  " + w.label);
+		instrument_text(dl, title, ImVec2(a.x + W * 0.5f, a.y + band * 0.5f), band * 0.6f, W * 0.9f, accent, 0.5f, 0.5f);
+
+		// the inputs on the left, at the heights of their ports; the value on the right
+		const int n = w.input_count();
+		const float px = std::min(H * 0.2f, W * 0.14f);
+		for (int i = 0; i < n; i++)
+			instrument_text(dl, w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.3f, dim, 0.0f, 0.5f);
+		const double v = block_value ? block_value(w) : 0.0;
+		char figure[32];
+		std::snprintf(figure, sizeof(figure), std::fabs(v) >= 100.0 || v == std::floor(v) ? "%.0f" : "%.2f", v);
+		instrument_text(dl, figure, ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * 0.5f), px * 1.3f, W * 0.6f, ink, 1.0f, 0.5f);
+	}
+}

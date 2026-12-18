@@ -473,6 +473,30 @@ En mode création, les commandes et les instruments de la diapo montrent leurs l
 
 Un fil n'est qu'une image des canaux : donner le même nom à la main dans les propriétés relie les widgets tout autant.
 
+### Blocs de calcul
+
+**+ Bloc** (dans la bibliothèque, *Interactif*) pose un bloc qui lit des canaux et en écrit un, à chaque image, sans code. Ses entrées sont sur son bord gauche, sa sortie sur son bord droit : reliez-les par des fils comme les commandes et les instruments. Une entrée sans canal utilise la valeur écrite à côté.
+
+| Type | Entrées | Écrit |
+|---|---|---|
+| Générateur | aucune | une onde sinus, carrée, triangle, dent de scie ou au hasard : décalage + amplitude × l'onde, sur sa période |
+| Seuil | A | 1 quand A dépasse le seuil, 0 quand il redescend ; l'hystérésis évite le clignotement |
+| Porte logique | A, B | ET, OU, OU exclusif, NON : 1 ou 0 (une valeur au-dessus de 0,5 compte pour vrai) |
+| Opération | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
+| Minuterie | A | retard (1 quand A est vrai depuis la durée), impulsion (1 pendant la durée après que A devient vrai), clignotant |
+| Lissage | A | suit A lentement, selon sa constante de temps |
+| Intégrateur | A, R | ajoute A × gain chaque seconde, entre ses limites ; R le remet à zéro |
+| Compteur | A, R | le nombre de fois où A est devenu vrai ; R le remet à zéro |
+| Régulateur PID | SP, PV | la commande qui amène la mesure PV à la consigne SP, entre ses limites (Kp, Ki, Kd) |
+
+![Des blocs de calcul qui régulent une cuve](images/blocks.png)
+
+- Un bloc n'est dessiné qu'en mode création, sauf si **Visible pendant l'exposé** est coché : il montre alors son symbole, ses entrées et sa valeur.
+- Les valeurs des blocs sont recalculées à chaque ouverture de la présentation ; elles ne sont pas enregistrées. Un script les lit dans `ui.shared`.
+- Les blocs se suivent dans l'ordre de la liste des widgets ; une boucle (une sortie qui revient sur une entrée plus haut) prend une image de plus.
+
+L'exemple *Instruments* se termine par une cuve régulée par un PID, faite uniquement de blocs.
+
 ## 7. Formes et dessins
 
 ![Styles de trait, et textes dans des formes reliées par des flèches](images/shapes.png)

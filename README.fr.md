@@ -94,7 +94,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | [`network`](samples/network) | quatre étoiles reliées par leurs centres |
 | [`planets`](samples/planets) | le système solaire en spirale |
 | [`orchestra`](samples/orchestra) | les instruments de l'orchestre en arbre |
-| [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
+| [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
 | [`project`](samples/project) | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques montrés pas à pas, compte à rebours |
 | [`cheatsheet`](samples/cheatsheet) | Python en neuf fiches |
 | [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
@@ -102,7 +102,7 @@ Ils sont tous dans le menu **Aide > Exemples**, en anglais sauf mention contrair
 | [`data`](samples/data) | des tableaux et des graphiques, tirés de fichiers CSV ou saisis dans la présentation |
 | [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en direct |
 | [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
-| [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, puis un pupitre de commande |
+| [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, puis une cuve régulée par des blocs |
 | [`forms`](samples/forms) | un devis, un quiz noté, un budget, un questionnaire et un bilan qui se remplit tout seul |
 | [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
 | [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |

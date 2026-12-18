@@ -24,7 +24,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -431,6 +431,47 @@ namespace model
 		double clamp(double v) const;
 		// Number of positions of a selector, at least 2
 		int positions() const { return std::max((int)options.size(), 2); }
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A block of calculation: it reads up to three channels and writes one, at each frame, without code. Its inputs and its
+	// output are connected by wires like those of the controls and the instruments
+	class BlockWidget : public Widget
+	{
+	public:
+		// Generator: a wave in time. Compare: 1 above a threshold, 0 below it, with a hysteresis. Logic: AND, OR, XOR,
+		// NOT of its inputs. Math: an operation on A and B. Timer: a delay, a pulse or a blinker. Smooth: a first order lag.
+		// Integrator: the sum of A over time. Counter: the rising edges of A. Pid: a regulator from a setpoint A and a measure B
+		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid };
+		static constexpr int input_slots = 3;
+		struct Input
+		{
+			std::string channel;					// empty: `value`
+			double value = 0.0;
+		};
+		WidgetType type() const override { return WidgetType::Block; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<BlockWidget>(*this); }
+
+		Kind kind = Kind::Generator;
+		int op = 0;									// the wave, the logic or math operation, the mode of the timer
+		Input inputs[input_slots];
+		std::string output;							// channel written
+		double period = 4.0;						// generator (s); timer: duration (s); smooth: time constant (s)
+		double amplitude = 50.0, offset = 50.0;		// generator
+		double threshold = 50.0, hysteresis = 0.0;	// compare
+		double gain = 1.0;							// integrator
+		double kp = 1.0, ki = 0.2, kd = 0.0;		// pid
+		double min = 0.0, max = 100.0;				// limits of the integrator and of the pid
+		bool shown = false;							// drawn during the talk; always in the creation mode
+		std::string label;
+		uint32_t accent = 0xFFC84AFFu;
+
+		// Number of inputs the kind reads, and their names on the block
+		int input_count() const;
+		const char* input_name(int i) const;
 
 	protected:
 		void read(const json::Value& value) override;

@@ -98,6 +98,7 @@ namespace ui
 		case model::WidgetType::Poll: return "WIDGET_POLL";
 		case model::WidgetType::Instrument: return "WIDGET_INSTRUMENT";
 		case model::WidgetType::Control: return "WIDGET_CONTROL";
+		case model::WidgetType::Block: return "WIDGET_BLOCK";
 		}
 		return "";
 	}
@@ -130,6 +131,12 @@ namespace ui
 		}
 		case model::WidgetType::Qr: excerpt = static_cast<const model::QrWidget&>(widget).text; break;
 		case model::WidgetType::Poll: excerpt = static_cast<const model::PollWidget&>(widget).question; break;
+		case model::WidgetType::Block:
+		{
+			const auto& b = static_cast<const model::BlockWidget&>(widget);
+			excerpt = b.label.empty() ? b.output : b.label + " (" + b.output + ")";
+			break;
+		}
 		case model::WidgetType::Control:
 		{
 			const auto& c = static_cast<const model::ControlWidget&>(widget);
@@ -1137,6 +1144,9 @@ namespace ui
 			case model::WidgetType::Poll:
 				poll_properties(static_cast<model::PollWidget&>(*widget));
 				break;
+			case model::WidgetType::Block:
+				block_properties(static_cast<model::BlockWidget&>(*widget));
+				break;
 			case model::WidgetType::Control:
 				control_properties(static_cast<model::ControlWidget&>(*widget));
 				break;
@@ -1421,6 +1431,14 @@ namespace ui
 		case model::WidgetType::Camera:
 			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;
 			break;
+		case model::WidgetType::Block:
+		{
+			auto& b = static_cast<model::BlockWidget&>(*widget);
+			b.output = new_channel_name("block");
+			b.focusable = false;
+			f.w = d * 0.22f, f.h = d * 0.14f;
+			break;
+		}
 		case model::WidgetType::Control:
 		{
 			auto& c = static_cast<model::ControlWidget&>(*widget);

@@ -922,6 +922,272 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "A tank under control",
+			"notes": "A PID keeps the level of the tank at the setpoint of the knob, against a drain that changes. Blocks only, no code.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 50,
+						"w": 1000,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "A tank under control",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 64,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 50,
+						"y": 190,
+						"w": 230,
+						"h": 290
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "setpoint",
+					"value": 60,
+					"max": 100,
+					"step": 1,
+					"unit": "%",
+					"label": "Setpoint",
+					"color": "#EBEBF0FF",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 320,
+						"y": 200,
+						"w": 220,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "pid",
+					"shown": true,
+					"op": 0,
+					"inputs": [
+						"setpoint",
+						"level"
+					],
+					"output": "valve",
+					"kp": 0.8,
+					"ki": 0.15,
+					"kd": 0,
+					"min": 0,
+					"max": 10,
+					"label": "Valve",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 60,
+						"y": 560,
+						"w": 220,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "generator",
+					"shown": true,
+					"op": 0,
+					"output": "drain",
+					"period": 12,
+					"amplitude": 2,
+					"offset": 3,
+					"label": "Drain",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 320,
+						"y": 420,
+						"w": 220,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "math",
+					"shown": true,
+					"op": 1,
+					"inputs": [
+						"valve",
+						"drain"
+					],
+					"output": "net",
+					"label": "Net flow",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 320,
+						"y": 620,
+						"w": 220,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "integrator",
+					"shown": true,
+					"inputs": [
+						"net",
+						0
+					],
+					"output": "level",
+					"gain": 1,
+					"min": 0,
+					"max": 100,
+					"label": "Level",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 600,
+						"y": 620,
+						"w": 220,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "compare",
+					"shown": true,
+					"inputs": [
+						"level"
+					],
+					"output": "high",
+					"threshold": 75,
+					"hysteresis": 4,
+					"label": "High",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 600,
+						"y": 800,
+						"w": 220,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "timer",
+					"shown": true,
+					"op": 2,
+					"inputs": [
+						"high"
+					],
+					"output": "blink",
+					"period": 0.8,
+					"label": "Alarm",
+					"accent": "#FFC84AFF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 600,
+						"y": 190,
+						"w": 260,
+						"h": 280
+					},
+					"focus": false,
+					"kind": "dial",
+					"value": 0,
+					"min": 0,
+					"max": 10,
+					"decimals": 1,
+					"channel": "valve",
+					"unit": "l/s",
+					"label": "Valve",
+					"color": "#EBEBF0FF",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 900,
+						"y": 190,
+						"w": 230,
+						"h": 560
+					},
+					"focus": false,
+					"kind": "bar",
+					"value": 0,
+					"min": 0,
+					"max": 100,
+					"decimals": 0,
+					"channel": "level",
+					"unit": "%",
+					"label": "Level",
+					"warn": 75,
+					"alarm": 90,
+					"accent": "#4CC38AFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 900,
+						"y": 790,
+						"w": 230,
+						"h": 170
+					},
+					"focus": false,
+					"kind": "led",
+					"value": 0,
+					"min": 0,
+					"max": 100,
+					"decimals": 0,
+					"channel": "blink",
+					"label": "High level",
+					"accent": "#E5484DFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 60,
+						"y": 780,
+						"w": 220,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "digital",
+					"value": 0,
+					"min": 0,
+					"max": 100,
+					"decimals": 1,
+					"channel": "drain",
+					"unit": "l/s",
+					"label": "Drain",
+					"accent": "#5AA0FFFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 1040,
+						"w": 1000,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "Turn the setpoint: the PID opens the valve, the level follows it, whatever the drain.",
+					"size": 28,
+					"color": "#AAB0BCFF",
+					"align": "center"
+				}
+			]
 		}
 	]
 }

@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -55,6 +55,7 @@ namespace model
 		case WidgetType::Poll: return std::make_unique<PollWidget>();
 		case WidgetType::Instrument: return std::make_unique<InstrumentWidget>();
 		case WidgetType::Control: return std::make_unique<ControlWidget>();
+		case WidgetType::Block: return std::make_unique<BlockWidget>();
 		}
 		return nullptr;
 	}
@@ -185,6 +186,7 @@ namespace model
 		case WidgetType::Poll:
 		case WidgetType::Instrument:
 		case WidgetType::Control:
+		case WidgetType::Block:
 			break;
 		}
 		return {};
@@ -787,6 +789,97 @@ namespace model
 			v.set("options", list);
 		}
 		v.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
+	}
+
+	// ---- Block ----
+
+	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid" };
+
+	int BlockWidget::input_count() const
+	{
+		switch (kind)
+		{
+		case Kind::Generator: return 0;
+		case Kind::Compare:
+		case Kind::Smooth: return 1;
+		case Kind::Logic: return op == 3 ? 1 : 2;				// NOT reads A alone
+		case Kind::Timer: return 1;
+		case Kind::Integrator:
+		case Kind::Counter:
+		case Kind::Math:
+		case Kind::Pid: return 2;
+		}
+		return 0;
+	}
+
+	const char* BlockWidget::input_name(int i) const
+	{
+		if (kind == Kind::Pid)
+			return i == 0 ? "SP" : "PV";						// setpoint, process value
+		if ((kind == Kind::Integrator || kind == Kind::Counter) && i == 1)
+			return "R";											// reset
+		return i == 0 ? "A" : i == 1 ? "B" : "C";
+	}
+
+	void BlockWidget::read(const json::Value& v)
+	{
+		const std::string name = v.str("kind");
+		for (int i = 0; i < (int)std::size(block_kind_names); i++)
+			if (name == block_kind_names[i])
+				kind = (Kind)i;
+		op = std::max((int)v.num("op", op), 0);
+		const json::Value& list = v.get("inputs");
+		for (int i = 0; i < input_slots && i < (int)list.items.size(); i++)
+		{
+			const json::Value& in = list.items[i];
+			if (in.type == json::Value::String)
+				inputs[i].channel = in.string;
+			else if (in.type == json::Value::Number)
+				inputs[i].value = in.number;
+		}
+		output = v.str("output");
+		period = std::max(v.num("period", period), 1e-3);
+		amplitude = v.num("amplitude", amplitude);
+		offset = v.num("offset", offset);
+		threshold = v.num("threshold", threshold);
+		hysteresis = std::max(v.num("hysteresis", hysteresis), 0.0);
+		gain = v.num("gain", gain);
+		kp = v.num("kp", kp);
+		ki = v.num("ki", ki);
+		kd = v.num("kd", kd);
+		min = v.num("min", min);
+		max = v.num("max", max);
+		shown = v.flag("shown", shown);
+		label = v.str("label");
+		accent = color_from_text(v.str("accent"), accent);
+	}
+
+	void BlockWidget::write(json::Value& v) const
+	{
+		v.set("kind", block_kind_names[(int)kind]).set("op", op);
+		// each input: the name of its channel, or its fixed value
+		json::Value list = json::Value::array();
+		for (int i = 0; i < input_count(); i++)
+			list.add(inputs[i].channel.empty() ? json::Value::of(inputs[i].value) : json::Value::of(inputs[i].channel));
+		if (input_count() > 0)
+			v.set("inputs", list);
+		if (!output.empty())
+			v.set("output", output);
+		switch (kind)
+		{
+		case Kind::Generator: v.set("period", period).set("amplitude", amplitude).set("offset", offset); break;
+		case Kind::Compare: v.set("threshold", threshold).set("hysteresis", hysteresis); break;
+		case Kind::Timer:
+		case Kind::Smooth: v.set("period", period); break;
+		case Kind::Integrator: v.set("gain", gain).set("min", min).set("max", max); break;
+		case Kind::Pid: v.set("kp", kp).set("ki", ki).set("kd", kd).set("min", min).set("max", max); break;
+		default: break;
+		}
+		if (shown)
+			v.set("shown", true);
+		if (!label.empty())
+			v.set("label", label);
+		v.set("accent", color_to_text(accent));
 	}
 
 	// ---- Camera ----
