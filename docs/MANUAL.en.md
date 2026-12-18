@@ -493,6 +493,7 @@ In the creation mode, the controls and the instruments of the slide show their c
 - **Connect**: drag from the output of a control onto an instrument, its input or anywhere on it. The instrument takes the channel of the control; a control without a channel gets one.
 - **Disconnect**: drag from the input of an instrument and let go elsewhere. Let go on another instrument to move the wire.
 - The name of the channel is written beside each output, and beside an input that reads a value of a script or of a form.
+- **Wires during the talk**, in the properties of the presentation, keeps the wires between the widgets shown drawn while you present: the audience sees what drives what.
 
 A wire is only a picture of the channels: giving the same name by hand in the properties connects the widgets just the same.
 
@@ -511,6 +512,8 @@ A wire is only a picture of the channels: giving the same name by hand in the pr
 | Integrator | A, R | adds A × gain each second, between its limits; R resets it |
 | Counter | A, R | the number of times A has turned on; R resets it |
 | PID regulator | SP, PV | the command that brings the measure PV to the setpoint SP, between its limits (Kp, Ki, Kd) |
+| Formula | A, B, C | any calculation written in **Formula** with `a`, `b`, `c`, the time `t`, the frame `dt` and its last value `out`: `sqrt(a^2 + b^2)`, `a > 50 ? 1 : 0`, `out + a * dt` |
+| Stopwatch | A, R | the seconds while A is on, or from a press on A to the next one; R puts it back to 0 |
 
 ![Blocks of calculation regulating a tank](images/blocks.png)
 

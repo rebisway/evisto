@@ -1484,6 +1484,16 @@ INSTRUMENT_VALVE_TIP=Open volgens de waarde tussen minimum en maximum: rood dich
 INSTRUMENT_ALARMS=Alarmlogboek
 INSTRUMENT_ALARMS_TIP=Elke intrede van de waarde in de waarschuwings- of alarmzone, met tijd; ze knipperen tot het bevestigingskanaal naar 1 gaat (een knop)
 PROP_CHANNEL_ACK=Bevestiging
+BLOCK_FORMULA=Formule
+BLOCK_FORMULA_TIP=Elke berekening van de ingangen a, b, c, de tijd t en de laatste waarde out: a * b + c, sqrt(a^2 + b^2), a > 50 ? 1 : 0, out + a * dt
+BLOCK_STOPWATCH=Stopwatch
+BLOCK_STOPWATCH_TIP=De seconden zolang A aan is, of van een druk op A tot de volgende; R zet hem op 0
+STOPWATCH_WHILE=Zolang A aan is
+STOPWATCH_TOGGLE=Start / stop bij elke druk
+PROP_BLOCK_FORMULA=Formule
+PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
+PROP_TALK_WIRES=Draden tijdens de presentatie
+PROP_TALK_WIRES_TIP=De draden tussen de getoonde widgets blijven zichtbaar tijdens de presentatie: het publiek ziet wat wat aanstuurt
 DLG_WIDGETS=Widgets
 WDG_FIND=Zoeken...
 WDG_ALL=Alle

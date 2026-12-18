@@ -621,6 +621,8 @@ namespace ui
 		}
 		if (_editing || _grab)
 			draw_selection(dl);
+		else if (_presentation.talk_wires)
+			draw_wires(dl);
 		draw_comments(dl);
 		dl->PopClipRect();
 	}
@@ -1336,6 +1338,10 @@ namespace ui
 			label_row("PROP_SLIDE_NUMBERS");
 			if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
 				touch();
+			label_row("PROP_TALK_WIRES");
+			if (ImGui::Checkbox("##talk_wires", &_presentation.talk_wires))
+				touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_TALK_WIRES_TIP"));
 			// image behind the talk, fixed on the screen
 			label_row("PROP_BACKGROUND_IMAGE");
 			ImGui::TextUnformatted(_presentation.background_image.empty() ? "-" : _presentation.background_image.c_str());

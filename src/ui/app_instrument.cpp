@@ -3,6 +3,7 @@
 // Instruments: the channels they read and their properties. A channel is a name of the values the scripts write
 // (ui.shared, ui.data) and the forms fill in; the same name in two widgets connects them.
 
+#include "model/formula.h"
 #include "ui/app.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
@@ -20,13 +21,14 @@ namespace ui
 		using Kind = model::BlockWidget::Kind;
 		label_row("PROP_BLOCK_KIND");
 		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
-			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID") };
+			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
+			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 			b.kind = (Kind)kind, b.op = 0, touch();
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
 			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
-			: b.kind == Kind::Counter ? "COUNTER" : "PID") + "_TIP").c_str()));
+			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : "PID") + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
 		switch (b.kind)
@@ -35,6 +37,7 @@ namespace ui
 		case Kind::Logic: ops = { "AND", "OR", "XOR", "NOT" }; break;
 		case Kind::Math: ops = { "A + B", "A \xe2\x88\x92 B", "A \xc3\x97 B", "A \xc3\xb7 B", "min(A, B)", "max(A, B)", "|A|" }; break;
 		case Kind::Timer: ops = { TR("TIMER_DELAY"), TR("TIMER_PULSE"), TR("TIMER_BLINK") }; break;
+		case Kind::Stopwatch: ops = { TR("STOPWATCH_WHILE"), TR("STOPWATCH_TOGGLE") }; break;
 		default: break;
 		}
 		if (!ops.empty())
@@ -101,6 +104,21 @@ namespace ui
 			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
 			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
 			break;
+		case Kind::Formula:
+		{
+			label_row("PROP_BLOCK_FORMULA");
+			if (w::input("##formula", b.formula, "a * b + c")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_BLOCK_FORMULA_TIP"));
+			// a fault is shown where it is, with the inputs at their present values
+			std::string error;
+			double v = 0.0;
+			if (!model::formula::evaluate(b.formula, { { "a", 0.0 }, { "b", 0.0 }, { "c", 0.0 }, { "t", 0.0 }, { "dt", 0.0 }, { "out", 0.0 } }, v, &error))
+			{
+				w::row("");
+				ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", error.c_str());
+			}
+			break;
+		}
 		case Kind::Pid:
 			number_row("PROP_BLOCK_KP", b.kp, -1e12, 1e12);
 			number_row("PROP_BLOCK_KI", b.ki, -1e12, 1e12);

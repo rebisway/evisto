@@ -1484,6 +1484,16 @@ INSTRUMENT_VALVE_TIP=Ouverte selon la valeur entre le minimum et le maximum : ro
 INSTRUMENT_ALARMS=Journal d'alarmes
 INSTRUMENT_ALARMS_TIP=Chaque entrée de la valeur dans la zone d'avertissement ou d'alarme, avec son heure ; elles clignotent jusqu'à ce que le canal d'acquittement passe à 1 (un bouton)
 PROP_CHANNEL_ACK=Acquittement
+BLOCK_FORMULA=Formule
+BLOCK_FORMULA_TIP=Tout calcul de ses entrées a, b, c, du temps t et de sa dernière valeur out : a * b + c, sqrt(a^2 + b^2), a > 50 ? 1 : 0, out + a * dt
+BLOCK_STOPWATCH=Chronomètre
+BLOCK_STOPWATCH_TIP=Les secondes tant que A est actif, ou d'un appui sur A au suivant ; R le remet à 0
+STOPWATCH_WHILE=Tant que A est actif
+STOPWATCH_TOGGLE=Départ / arrêt à chaque appui
+PROP_BLOCK_FORMULA=Formule
+PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
+PROP_TALK_WIRES=Fils pendant l'exposé
+PROP_TALK_WIRES_TIP=Les fils entre les widgets montrés restent dessinés pendant l'exposé : le public voit ce qui pilote quoi
 DLG_WIDGETS=Widgets
 WDG_FIND=Chercher...
 WDG_ALL=Tous

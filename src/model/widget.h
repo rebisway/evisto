@@ -459,8 +459,10 @@ namespace model
 	public:
 		// Generator: a wave in time. Compare: 1 above a threshold, 0 below it, with a hysteresis. Logic: AND, OR, XOR,
 		// NOT of its inputs. Math: an operation on A and B. Timer: a delay, a pulse or a blinker. Smooth: a first order lag.
-		// Integrator: the sum of A over time. Counter: the rising edges of A. Pid: a regulator from a setpoint A and a measure B
-		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid };
+		// Integrator: the sum of A over time. Counter: the rising edges of A. Pid: a regulator from a setpoint A and a measure B.
+		// Formula: `formula` of a, b, c, t (seconds), dt and out (its last value), see model/formula. Stopwatch: the seconds
+		// while A is on (op 0) or between two presses on A (op 1), back to 0 by R
+		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch };
 		static constexpr int input_slots = 3;
 		struct Input
 		{
@@ -480,6 +482,7 @@ namespace model
 		double gain = 1.0;							// integrator
 		double kp = 1.0, ki = 0.2, kd = 0.0;		// pid
 		double min = 0.0, max = 100.0;				// limits of the integrator and of the pid
+		std::string formula = "a * b + c";
 		bool shown = false;							// drawn during the talk; always in the creation mode
 		std::string label;
 		uint32_t accent = 0xFFC84AFFu;

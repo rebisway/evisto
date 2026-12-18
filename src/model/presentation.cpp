@@ -219,6 +219,7 @@ namespace model
 		p.highlight.read(root, "highlight_");
 		p.free_links = root.flag("free_links", p.free_links);
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
+		p.talk_wires = root.flag("talk_wires", p.talk_wires);
 		p.loop = root.flag("loop", p.loop);
 		p.duration = (float)root.num("duration", 0.0);
 		p.after = root.str("after");
@@ -412,7 +413,7 @@ namespace model
 			root.set("theme", theme);
 		if (!before.empty())
 			root.set("before", before);
-		root.set("free_links", free_links).set("slide_numbers", slide_numbers)
+		root.set("free_links", free_links).set("slide_numbers", slide_numbers).set("talk_wires", talk_wires)
 			.set("background_image", background_image).set("background_mode", background_mode_names[(int)background_mode])
 			.set("background_opacity", background_opacity)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration)

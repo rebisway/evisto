@@ -1484,6 +1484,16 @@ INSTRUMENT_VALVE_TIP=Geöffnet nach dem Wert zwischen Minimum und Maximum: rot g
 INSTRUMENT_ALARMS=Alarmprotokoll
 INSTRUMENT_ALARMS_TIP=Jeder Eintritt des Werts in den Warn- oder Alarmbereich mit Uhrzeit; sie blinken, bis der Quittierungskanal auf 1 geht (eine Taste)
 PROP_CHANNEL_ACK=Quittierung
+BLOCK_FORMULA=Formel
+BLOCK_FORMULA_TIP=Jede Berechnung aus den Eingängen a, b, c, der Zeit t und dem letzten Wert out: a * b + c, sqrt(a^2 + b^2), a > 50 ? 1 : 0, out + a * dt
+BLOCK_STOPWATCH=Stoppuhr
+BLOCK_STOPWATCH_TIP=Die Sekunden, solange A an ist, oder von einem Druck auf A bis zum nächsten; R setzt auf 0 zurück
+STOPWATCH_WHILE=Solange A an ist
+STOPWATCH_TOGGLE=Start / Stopp bei jedem Druck
+PROP_BLOCK_FORMULA=Formel
+PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
+PROP_TALK_WIRES=Drähte während des Vortrags
+PROP_TALK_WIRES_TIP=Die Drähte zwischen den gezeigten Widgets bleiben im Vortrag sichtbar: das Publikum sieht, was was steuert
 DLG_WIDGETS=Widgets
 WDG_FIND=Suchen...
 WDG_ALL=Alle

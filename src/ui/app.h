@@ -504,12 +504,15 @@ namespace ui
 		int _join_from = -1;
 		int _wire_from = -1;
 		int _wire_slot = 0;
+		int _wires_slide = 0;						// during the talk, the slide whose wires are drawn
+		int wires_slide() const { return _editing ? _slide : _wires_slide; }
+		void draw_slide_wires(ImDrawList* dl);
 		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
 		// what a block keeps from one frame to the next (app_blocks)
 		struct BlockState
 		{
 			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0;
-			bool last_high = false, started = false;
+			bool last_high = false, started = false, running = false;	// running: a stopwatch started by a press
 		};
 		std::map<const void*, BlockState> _block_state;
 		struct GearState { double angle = 0.0; int frame = -1; };

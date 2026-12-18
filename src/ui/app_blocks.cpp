@@ -6,6 +6,7 @@
 
 #include "ui/app.h"
 #include "script/pyscript.h"
+#include "model/formula.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -133,6 +134,21 @@ namespace ui
 					s.error = error;
 					break;
 				}
+				case Kind::Formula:
+				{
+					// a text that cannot be read keeps the last value
+					const double third = in(2);
+					double v = 0.0;
+					if (model::formula::evaluate(b.formula, { { "a", a }, { "b", c }, { "c", third }, { "t", now }, { "dt", dt }, { "out", s.out } }, v))
+						out = v;
+					break;
+				}
+				case Kind::Stopwatch:
+					// counts while A is on, or from a press on A to the next one; R brings it back to 0
+					if (b.op == 1 && rising && s.started)
+						s.running = !s.running;
+					out = c > 0.5 ? 0.0 : s.out + ((b.op == 1 ? s.running : high) ? dt : 0.0);
+					break;
 				}
 				if (!std::isfinite(out))
 					out = 0.0;

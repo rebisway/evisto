@@ -1484,6 +1484,16 @@ INSTRUMENT_VALVE_TIP=Open by the value between the minimum and the maximum: red 
 INSTRUMENT_ALARMS=Alarm log
 INSTRUMENT_ALARMS_TIP=Each entry of the value into the warning or alarm zone, with its time; they blink until the acknowledge channel goes to 1 (a button)
 PROP_CHANNEL_ACK=Acknowledge
+BLOCK_FORMULA=Formula
+BLOCK_FORMULA_TIP=Any calculation of its inputs a, b, c, of the time t and of its last value out: a * b + c, sqrt(a^2 + b^2), a > 50 ? 1 : 0, out + a * dt
+BLOCK_STOPWATCH=Stopwatch
+BLOCK_STOPWATCH_TIP=The seconds while A is on, or from a press on A to the next one; R puts it back to 0
+STOPWATCH_WHILE=While A is on
+STOPWATCH_TOGGLE=Start / stop on each press
+PROP_BLOCK_FORMULA=Formula
+PROP_BLOCK_FORMULA_TIP=+ - * / % ^, < > <= >= == !=, && || !, cond ? x : y; sin cos tan asin acos atan atan2 sqrt abs exp log log10 floor ceil round min max pow clamp sign; pi, e
+PROP_TALK_WIRES=Wires during the talk
+PROP_TALK_WIRES_TIP=The wires between the widgets shown stay drawn during the talk: the audience sees what drives what
 DLG_WIDGETS=Widgets
 WDG_FIND=Search...
 WDG_ALL=All

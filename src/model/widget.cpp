@@ -806,7 +806,7 @@ namespace model
 
 	// ---- Block ----
 
-	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid" };
+	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch" };
 
 	int BlockWidget::input_count() const
 	{
@@ -820,7 +820,9 @@ namespace model
 		case Kind::Integrator:
 		case Kind::Counter:
 		case Kind::Math:
-		case Kind::Pid: return 2;
+		case Kind::Pid:
+		case Kind::Stopwatch: return 2;
+		case Kind::Formula: return 3;
 		}
 		return 0;
 	}
@@ -829,7 +831,7 @@ namespace model
 	{
 		if (kind == Kind::Pid)
 			return i == 0 ? "SP" : "PV";						// setpoint, process value
-		if ((kind == Kind::Integrator || kind == Kind::Counter) && i == 1)
+		if ((kind == Kind::Integrator || kind == Kind::Counter || kind == Kind::Stopwatch) && i == 1)
 			return "R";											// reset
 		return i == 0 ? "A" : i == 1 ? "B" : "C";
 	}
@@ -862,6 +864,8 @@ namespace model
 		kd = v.num("kd", kd);
 		min = v.num("min", min);
 		max = v.num("max", max);
+		if (!v.str("formula").empty())
+			formula = v.str("formula");
 		shown = v.flag("shown", shown);
 		label = v.str("label");
 		accent = color_from_text(v.str("accent"), accent);
@@ -885,6 +889,7 @@ namespace model
 		case Kind::Timer:
 		case Kind::Smooth: v.set("period", period); break;
 		case Kind::Integrator: v.set("gain", gain).set("min", min).set("max", max); break;
+		case Kind::Formula: v.set("formula", formula); break;
 		case Kind::Pid: v.set("kp", kp).set("ki", ki).set("kd", kd).set("min", min).set("max", max); break;
 		default: break;
 		}

@@ -458,6 +458,7 @@ namespace view
 		static const char* logic[] = { "AND", "OR", "XOR", "NOT" };
 		static const char* math[] = { "+", "\xe2\x88\x92", "\xc3\x97", "\xc3\xb7", "MIN", "MAX", "ABS" };
 		static const char* timers[] = { "TON", "PULSE", "BLINK" };
+		static const char* watches[] = { "RUN", "START" };
 		const int op = std::max(b.op, 0);
 		switch (b.kind)
 		{
@@ -470,6 +471,8 @@ namespace view
 		case Kind::Integrator: return "\xe2\x88\xab";
 		case Kind::Counter: return "COUNT";
 		case Kind::Pid: return "PID";
+		case Kind::Formula: return "f(x)";
+		case Kind::Stopwatch: return watches[std::min(op, 1)];
 		}
 		return "";
 	}

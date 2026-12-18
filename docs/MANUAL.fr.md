@@ -493,6 +493,7 @@ En mode création, les commandes et les instruments de la diapo montrent leurs l
 - **Brancher** : tirez depuis la sortie d'une commande jusqu'à un instrument, sur son entrée ou n'importe où dessus. L'instrument prend le canal de la commande ; une commande sans canal en reçoit un.
 - **Débrancher** : tirez depuis l'entrée d'un instrument et lâchez ailleurs. Lâchez sur un autre instrument pour déplacer le fil.
 - Le nom du canal est écrit à côté de chaque sortie, et à côté d'une entrée qui lit une valeur d'un script ou d'un formulaire.
+- **Fils pendant l'exposé**, dans les propriétés de la présentation, garde dessinés les fils entre les widgets montrés pendant que vous présentez : le public voit ce qui pilote quoi.
 
 Un fil n'est qu'une image des canaux : donner le même nom à la main dans les propriétés relie les widgets tout autant.
 
@@ -511,6 +512,8 @@ Un fil n'est qu'une image des canaux : donner le même nom à la main dans les p
 | Intégrateur | A, R | ajoute A × gain chaque seconde, entre ses limites ; R le remet à zéro |
 | Compteur | A, R | le nombre de fois où A est devenu vrai ; R le remet à zéro |
 | Régulateur PID | SP, PV | la commande qui amène la mesure PV à la consigne SP, entre ses limites (Kp, Ki, Kd) |
+| Formule | A, B, C | tout calcul écrit dans **Formule** avec `a`, `b`, `c`, le temps `t`, l'image `dt` et sa dernière valeur `out` : `sqrt(a^2 + b^2)`, `a > 50 ? 1 : 0`, `out + a * dt` |
+| Chronomètre | A, R | les secondes tant que A est actif, ou d'un appui sur A au suivant ; R le remet à 0 |
 
 ![Des blocs de calcul qui régulent une cuve](images/blocks.png)
 

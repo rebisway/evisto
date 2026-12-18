@@ -193,6 +193,8 @@ namespace ui
 			{ block_base + 6, Category::Simulation, "BLOCK_INTEGRATOR", "BLOCK_INTEGRATOR_TIP" },
 			{ block_base + 7, Category::Simulation, "BLOCK_COUNTER", "BLOCK_COUNTER_TIP" },
 			{ block_base + 8, Category::Simulation, "BLOCK_PID", "BLOCK_PID_TIP" },
+			{ block_base + 9, Category::Simulation, "BLOCK_FORMULA", "BLOCK_FORMULA_TIP" },
+			{ block_base + 10, Category::Simulation, "BLOCK_STOPWATCH", "BLOCK_STOPWATCH_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
