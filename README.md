@@ -14,7 +14,9 @@ Slides sit on a wheel, a timeline, a grid, a spiral, a tree, or anywhere on a ta
 
 ![From the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
 
-Evisto is also a complete presentation tool: presenter view, timed rehearsals, freehand annotations, and talks recorded with your voice. When creating, you write Markdown straight on the slide, draw with shapes and connectors, import SVG and DXF files, turn a CSV file into a chart, and add highlighted code, images, video and sound. **File > New presentation** shows templates, layouts and themes as thumbnails.
+Evisto is also a complete presentation tool: presenter view, timed rehearsals, freehand annotations, and talks recorded with your voice.
+
+For creating, Evisto provides tools to write Markdown on the slide, draw, link shapes with connectors, import SVG or DXF files, turn a data table into a chart, and insert highlighted code, images, video or sound. The **File > New presentation** window shows templates, layouts and themes as thumbnails.
 
 | Layouts | Presenter view |
 | --- | --- |

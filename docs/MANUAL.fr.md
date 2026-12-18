@@ -423,7 +423,7 @@ Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolad
 | Tuyau | du liquide qui y coule aussi vite que la valeur, à l'envers sous 0 : les débits d'un synoptique |
 | Pompe | une roue qui tourne aussi vite que la valeur |
 | Vanne | ouverte selon la valeur entre le minimum et le maximum, rouge une fois fermée |
-| Journal d'alarmes | chaque entrée de la valeur dans la zone d'avertissement ou d'alarme, avec son heure ; les entrées clignotent jusqu'à ce que le canal d'**Acquittement** passe à 1, par exemple depuis un bouton poussoir |
+| Journal d'alarmes | l'heure de chaque passage de la valeur en zone d'alerte ou d'alarme ; les lignes clignotent jusqu'à ce que le canal d'**Acquittement** passe à 1, par exemple avec un bouton poussoir |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 
@@ -438,7 +438,7 @@ Un instrument montre la valeur d'un **canal** : un nom, comme `speed` ou `temper
 - **une valeur écrite par un script** dans `ui.shared` (ou `ui.data`) : `ui.shared["speed"] = 87` fait bouger l'aiguille (voir [la référence Python](PYTHON-API.fr.md)) ;
 - plusieurs instruments peuvent lire le même canal, sur la même diapo ou sur d'autres.
 
-La flèche à côté du champ liste les noms connus en ce moment, et la ligne dessous dit ce que contient le canal. Sans canal, ou tant qu'il n'a pas encore de valeur, l'instrument montre sa **Valeur fixe** : pratique pour une image, ou pour mettre la diapo en page avant que les données existent. Une valeur `True` ou `False` compte pour 1 ou 0, et un texte qui se lit comme un nombre compte pour ce nombre.
+La flèche à côté du champ propose les noms de canaux existants, et la ligne en dessous indique la valeur actuelle. Sans canal, ou tant que le canal est vide, l'instrument affiche sa **Valeur fixe**, ce qui permet de mettre la diapo en page avant d'avoir les données. Une valeur `True` ou `False` compte pour 1 ou 0, et un texte qui se lit comme un nombre compte pour ce nombre.
 
 ![Des instruments pilotés par un script](images/instruments-script.png)
 
@@ -451,27 +451,27 @@ La flèche à côté du champ liste les noms connus en ce moment, et la ligne de
 - Une LED s'allume quand sa valeur dépasse **Allumée au-dessus de** : 0,5 l'allume pour une case cochée ou une condition vraie. Choisissez sa **Couleur allumée** : rouge, verte, bleue...
 - **Couleur** (textes et échelle), **Aiguille et barre**, et un **Fond**.
 
-Les aiguilles et les barres glissent vers une nouvelle valeur au lieu d'y sauter.
+Les aiguilles et les barres se déplacent en douceur vers chaque nouvelle valeur.
 
-L'exemple *Instruments* montre les sept types, puis les mêmes instruments pilotés par un formulaire, puis par un script qui simule un moteur.
+L'exemple *Instruments* présente les principaux types, pilotés successivement par une valeur fixe, un formulaire et un script qui simule un moteur.
 
 ### Commandes
 
-**+ Commande** (dans la bibliothèque, *Commandes*) pose une commande que vous ou le public manipulez à la souris pendant l'exposé. Chacune écrit sa valeur dans un **canal**, le nom donné dans sa propriété **Canal** ; tout instrument, texte ou script qui utilise ce nom la suit.
+Les **commandes** (catégorie *Commandes* de la bibliothèque) se manipulent à la souris pendant l'exposé, par vous ou par le public. Chacune écrit sa valeur dans le **canal** indiqué dans ses propriétés, et tous les instruments, textes ou scripts qui utilisent ce canal la suivent.
 
 | Type | Écrit |
 |---|---|
 | Interrupteur | 0 ou 1, à chaque clic |
-| Bouton poussoir | 1 tant qu'on le tient, puis 0 ; avec **Reste enfoncé**, 1 puis 0 à chaque clic |
-| Curseur | un nombre entre **Minimum** et **Maximum**, par **Pas** (0 = toute valeur) ; debout dans un cadre haut |
-| Bouton rotatif | la même chose, en tournant sur trois quarts de tour |
+| Bouton poussoir | 1 tant qu'il est enfoncé, puis 0 ; avec **Reste enfoncé**, alterne entre 1 et 0 à chaque clic |
+| Curseur | un nombre entre **Minimum** et **Maximum**, par **Pas** (0 = toute valeur) ; vertical dans un cadre plus haut que large |
+| Bouton rotatif | comme le curseur, sur trois quarts de tour |
 | Sélecteur | le numéro de la position choisie parmi les **Positions** (un nom par ligne) : 0 pour la première |
-| Pas à pas (− +) | un nombre baissé ou monté de son pas (1 s'il n'en a pas) à chaque clic sur − ou + |
+| Pas à pas (− +) | un nombre diminué ou augmenté de son pas (1 par défaut) à chaque clic sur − ou + |
 | Rangée de boutons | le numéro du bouton enfoncé parmi les **Positions**, côte à côte ou l'un sous l'autre |
-| Arrêt d'urgence | 1 une fois frappé, jusqu'à ce qu'un autre clic le libère |
-| Interrupteur à levier | 0 ou 1, le levier en haut quand il est en marche |
-| Joystick | deux valeurs, **Canal X** en largeur et **Canal Y** en hauteur, entre le minimum et le maximum ; lâché, le manche revient au milieu |
-| Pavé numérique | les chiffres tapés sur ses touches, écrits à l'appui sur **OK** ; **C** les efface |
+| Arrêt d'urgence | 1 une fois enfoncé, jusqu'à ce qu'un second clic le déverrouille |
+| Interrupteur à levier | 0 ou 1, levier en haut en position marche |
+| Joystick | deux valeurs, **Canal X** en largeur et **Canal Y** en hauteur, entre le minimum et le maximum ; relâché, le manche revient au centre |
+| Pavé numérique | le nombre tapé, validé par **OK** ; **C** efface la saisie |
 | Clavier de piano | la note tenue, en numéro MIDI (60 est le do du milieu), 0 une fois relâchée ; glissez sur les touches pour un glissando. **Note la plus grave** et **Note la plus aiguë** règlent son étendue |
 | Table de mixage | un fader par canal listé dans **Tranches**, un par ligne, et un fader général qui écrit le canal de la commande ; chaque tranche a son propre fil |
 
@@ -479,29 +479,29 @@ La bibliothèque propose aussi des commandes prêtes à l'emploi : variateur, th
 
 ![Un pupitre de commande](images/controls.png)
 
-- **Valeur au départ** : ce que contient le canal avant la première utilisation.
+- **Valeur au départ** : la valeur du canal avant toute manipulation.
 - La valeur est gardée avec la présentation, comme les réponses d'un formulaire. Un script la lit avec `ui.data["nom"]`, un texte avec `{{nom}}`, une condition **Visible si** avec `nom` ou `nom >= 50`.
-- Une nouvelle commande reçoit un nom de canal libre (`switch1`, `switch2`...), et l'exposé ne s'y arrête pas avec → : elle est là pour servir.
-- En mode création, un clic sélectionne la commande ; quittez-le avec **Ctrl+E** pour vous en servir.
+- Une nouvelle commande reçoit automatiquement un nom de canal libre (`switch1`, `switch2`…). La flèche → ne s'y arrête pas pendant l'exposé.
+- En mode création, un clic sélectionne la commande ; pour l'utiliser, quittez ce mode avec **Ctrl+E**.
 
-La dernière diapo de l'exemple *Instruments* est un pupitre construit ainsi.
+La dernière diapo de l'exemple *Instruments* est un pupitre de commande construit de cette façon.
 
 ### Fils
 
-En mode création, les commandes et les instruments de la diapo montrent leurs liaisons : un point sur le bord droit de chaque commande (sa sortie), un point sur le bord gauche de chaque instrument (son entrée), et un fil entre une commande et chaque instrument qui lit son canal.
+En mode création, chaque commande affiche un point de sortie sur son bord droit, chaque instrument un point d'entrée sur son bord gauche, et un fil relie une commande à tous les instruments qui lisent son canal.
 
 ![Des fils entre commandes et instruments](images/wires.png)
 
-- **Brancher** : tirez depuis la sortie d'une commande jusqu'à un instrument, sur son entrée ou n'importe où dessus. L'instrument prend le canal de la commande ; une commande sans canal en reçoit un.
-- **Débrancher** : tirez depuis l'entrée d'un instrument et lâchez ailleurs. Lâchez sur un autre instrument pour déplacer le fil.
-- Le nom du canal est écrit à côté de chaque sortie, et à côté d'une entrée qui lit une valeur d'un script ou d'un formulaire.
-- **Fils pendant l'exposé**, dans les propriétés de la présentation, garde dessinés les fils entre les widgets montrés pendant que vous présentez : le public voit ce qui pilote quoi.
+- **Brancher** : faites glisser la sortie d'une commande jusqu'à un instrument. L'instrument prend le canal de la commande ; si la commande n'en a pas, un nom lui est attribué.
+- **Débrancher** : faites glisser l'entrée d'un instrument vers une zone vide. Pour déplacer le fil, relâchez-le sur un autre instrument.
+- Le nom du canal s'affiche à côté de chaque sortie, ainsi qu'à côté des entrées alimentées par un script ou un formulaire.
+- L'option **Fils pendant l'exposé**, dans les propriétés de la présentation, laisse les fils visibles pendant la présentation, pour que le public voie ce qui pilote quoi.
 
-Un fil n'est qu'une image des canaux : donner le même nom à la main dans les propriétés relie les widgets tout autant.
+Un fil ne fait que représenter un canal : saisir le même nom de canal dans les propriétés de deux widgets les relie de la même façon.
 
 ### Blocs de calcul
 
-**+ Bloc** (dans la bibliothèque, *Simulation*) pose un bloc qui lit des canaux et en écrit un, à chaque image, sans code. Ses entrées sont sur son bord gauche, sa sortie sur son bord droit : reliez-les par des fils comme les commandes et les instruments. Une entrée sans canal utilise la valeur écrite à côté.
+Les **blocs** (catégorie *Simulation* de la bibliothèque) lisent des canaux et en calculent un nouveau à chaque image, sans code. Leurs entrées sont à gauche et leur sortie à droite, et se relient par des fils comme les commandes et les instruments. Une entrée sans canal utilise la valeur fixe indiquée à côté.
 
 | Type | Entrées | Écrit |
 |---|---|---|
@@ -519,19 +519,19 @@ Un fil n'est qu'une image des canaux : donner le même nom à la main dans les p
 | Pendule | L, D, R | l'angle en degrés d'un vrai pendule de longueur L (m) amorti par D, lâché de son **Angle de départ** ; R le relâche |
 | Ressort | K, M, D | la position d'une masse M (kg) sur un ressort de raideur K (N/m) amorti par D, lâchée de sa **Position de départ** |
 
-Trois instruments de la bibliothèque *Simulation* les montrent : **Pendule** et **Ressort et masse** dessinent la valeur de ces blocs, **Traceur de fonction** dessine `y = f(x, a, b)`, sa formule écrite dans **y =**, a et b lus dans deux canaux : un curseur déforme la courbe en direct.
+Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 
 ![Des blocs de calcul qui régulent une cuve](images/blocks.png)
 
-- Un bloc n'est dessiné qu'en mode création, sauf si **Visible pendant l'exposé** est coché : il montre alors son symbole, ses entrées et sa valeur.
+- Un bloc n'apparaît qu'en mode création, sauf si **Visible pendant l'exposé** est coché ; il affiche alors son symbole, ses entrées et sa valeur.
 - Les valeurs des blocs sont recalculées à chaque ouverture de la présentation ; elles ne sont pas enregistrées. Un script les lit dans `ui.shared`.
-- Les blocs se suivent dans l'ordre de la liste des widgets ; une boucle (une sortie qui revient sur une entrée plus haut) prend une image de plus.
+- Les blocs sont calculés dans l'ordre de la liste des widgets ; une boucle (une sortie reliée à une entrée placée plus haut) a une image de retard.
 
 L'exemple *Instruments* montre une cuve régulée par un PID, faite uniquement de blocs.
 
 ### Roues dentées
 
-**+ Roue dentée** (dans la bibliothèque, *Simulation*) pose une roue à denture droite en vraie développante de cercle, dessinée par Evisto : son cadre est son cercle de tête.
+La **roue dentée** (catégorie *Simulation*) est une roue à denture droite au profil en développante de cercle ; son cadre correspond à son cercle de tête.
 
 - **Dents**, **Angle de pression** (20° est la norme), **Creux**, et deux modifieurs des diamètres primitif et extérieur (un déport de denture) façonnent ses dents. **Rayons** ouvre des fenêtres d'allègement (0 pour un disque plein), **Alésage** règle le trou de l'axe.
 - **Engrène avec** : *aucune*, et elle tourne seule à sa **Vitesse**, en tours par minute (négative : dans l'autre sens), ou à la vitesse lue dans un **Canal**, un bouton rotatif par exemple. Ou la sortie d'une autre roue : elle tourne alors en sens inverse, au rapport des dents, ses dents entre celles de l'autre, où qu'elle soit placée autour.
@@ -542,14 +542,16 @@ L'exemple *Instruments* montre une cuve régulée par un PID, faite uniquement d
 
 La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côté de **Pupitre de commande** et de **Cuve régulée par PID**.
 
-### Connexions : MQTT
+### Liaisons avec des appareils réels
 
-**+ MQTT (domotique)** (dans la bibliothèque, *Entrées / sorties*) relie les canaux de la présentation au monde extérieur, sans code, par **MQTT** : les messages de la domotique et de nombreux automatismes (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). De vrais capteurs pilotent alors les instruments, et les commandes pilotent de vrais appareils.
+Les liaisons de la catégorie *Entrées / sorties* relient les canaux de la présentation à de vrais équipements, sans code. Les capteurs alimentent les instruments, et les commandes pilotent les appareils.
+
+**+ MQTT (domotique)** utilise le protocole **MQTT**, très répandu en domotique et en automatisme (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED…).
 
 - **Broker** et **Port** : l'adresse du broker MQTT sur le réseau (`1883` le plus souvent). **Utilisateur** et **Mot de passe**, quand le broker les demande, sont gardés sur cet ordinateur pour ce broker, jamais dans la présentation.
 - Chaque ligne de **sujet** a un **sens** :
   - **Recevoir** : chaque message du sujet écrit le canal. Le sujet peut contenir des jokers, `+` pour un niveau et `#` pour tous ceux qui suivent. Un message se lit comme un nombre ; `ON`, `true`, `open` comptent pour 1, `OFF`, `false`, `closed` pour 0. Pour un message JSON, le **Champ JSON** désigne la valeur : `temperature`, ou un chemin comme `sensor.value`.
-  - **Envoyer** : chaque fois que le canal change, sa valeur part vers le sujet. **Envoyer ON / OFF** écrit les mots qu'attendent les lampes et les prises ; avec un **Champ JSON**, le message devient `{"state": "ON"}`. **Gardé par le broker** en fait un message conservé.
+  - **Envoyer** : chaque changement du canal est publié sur le sujet. **Envoyer ON / OFF** écrit les mots qu'attendent les lampes et les prises ; avec un **Champ JSON**, le message devient `{"state": "ON"}`. **Gardé par le broker** en fait un message conservé.
 - La carte de la connexion, dessinée en mode création, montre un voyant (vert : connecté, orange : en cours, rouge : échec, avec la raison dans les propriétés) et la valeur de chaque ligne. Les propriétés montrent le dernier message reçu, pour vérifier un sujet.
 - **Rien ne se connecte sans votre accord** : une présentation qui contient des connexions le redemande à chaque ouverture (**Autoriser les connexions** dans les propriétés). Une connexion que vous ajoutez vous-même est autorisée tout de suite.
 - Les valeurs reçues ne sont pas enregistrées ; un script les lit dans `ui.shared`.

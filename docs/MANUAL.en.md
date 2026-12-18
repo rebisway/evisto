@@ -423,7 +423,7 @@ Each field keeps its value under its name. Write that name between double braces
 | Pipe | liquid running along it as fast as the value, backwards below 0: the flows of a synoptic |
 | Pump | an impeller turning as fast as the value |
 | Valve | open by the value between the minimum and the maximum, red once closed |
-| Alarm log | each entry of the value into the warning or the alarm zone, with its time; the entries blink until the **Acknowledge** channel goes to 1, from a push button for instance |
+| Alarm log | the time of each move of the value into the warning or alarm zone; entries blink until the **Acknowledge** channel goes to 1, for example from a push button |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 
@@ -438,7 +438,7 @@ An instrument shows the value of a **channel**: a name, such as `speed` or `temp
 - **a value written by a script** in `ui.shared` (or `ui.data`): `ui.shared["speed"] = 87` moves the needle (see [the Python reference](PYTHON-API.en.md));
 - several instruments may read the same channel, on the same slide or on others.
 
-The arrow beside the field lists the names known at this moment, and the line under it says what the channel holds. Without a channel, or while it has no value yet, the instrument shows its **Fixed value**: handy for a picture, or to lay out the slide before the data exist. A value `True` or `False` counts as 1 or 0, and a text that reads as a number counts as that number.
+The arrow beside the field offers the existing channel names, and the line below shows the current value. With no channel, or while the channel is empty, the instrument shows its **Fixed value**, so you can lay out the slide before the data are available. A value `True` or `False` counts as 1 or 0, and a text that reads as a number counts as that number.
 
 ![Instruments driven by a script](images/instruments-script.png)
 
@@ -451,27 +451,27 @@ The arrow beside the field lists the names known at this moment, and the line un
 - A LED is lit when its value is above **Lit above**: 0.5 lights it for a box that is ticked or a condition that holds. Choose its **Colour when lit**: red, green, blue...
 - **Colour** (texts and scale), **Needle and bar**, and a **Background**.
 
-The needles and the bars move towards a new value instead of jumping to it.
+Needles and bars move smoothly to each new value.
 
-The example *Instruments* shows the seven kinds, then the same instruments driven by a form, then by a script that simulates an engine.
+The *Instruments* example presents the main kinds, driven in turn by a fixed value, a form and a script that simulates an engine.
 
 ### Controls
 
-**+ Control** (in the library, *Controls*) places a control that you or the audience work with the mouse during the talk. Each one writes its value in a **channel**, the name given in its **Channel** property; every instrument, text or script that uses this name follows it.
+**Controls** (*Controls* category in the library) are operated with the mouse during the talk, by you or by the audience. Each one writes its value to the **channel** set in its properties, and every instrument, text or script using that channel follows it.
 
 | Kind | Writes |
 |---|---|
 | Switch | 0 or 1, at each click |
-| Push button | 1 while it is held, then 0; with **Stays pressed**, 1 then 0 at each click |
-| Slider | a number between **Minimum** and **Maximum**, by **Step** (0 = any value); upright in a tall frame |
-| Knob | the same, turned over three quarters of a turn |
+| Push button | 1 while held down, then 0; with **Stays pressed**, toggles between 1 and 0 on each click |
+| Slider | a number between **Minimum** and **Maximum**, by **Step** (0 = any value); vertical in a frame taller than it is wide |
+| Knob | like the slider, over three quarters of a turn |
 | Selector | the number of the position chosen among **Positions** (one name per line): 0 for the first one |
-| Stepper (− +) | a number lowered or raised by its step (1 when it has none) at each click on − or + |
+| Stepper (− +) | a number decreased or increased by its step (1 by default) on each click of − or + |
 | Row of buttons | the number of the button pressed among **Positions**, side by side or one under the other |
-| Emergency stop | 1 once struck, until another click releases it |
-| Toggle lever | 0 or 1, the lever up when on |
-| Joystick | two values, **Channel X** across and **Channel Y** up, between the minimum and the maximum; let go, the stick comes back to the middle |
-| Keypad | the figures typed on its keys, written when **OK** is pressed; **C** clears them |
+| Emergency stop | 1 once pressed, until a second click releases it |
+| Toggle lever | 0 or 1, lever up when on |
+| Joystick | two values, **Channel X** across and **Channel Y** up, between the minimum and the maximum; when released, the stick returns to the centre |
+| Keypad | the number typed, confirmed with **OK**; **C** clears the entry |
 | Piano keyboard | the note held, as a MIDI number (60 is middle C), 0 once released; slide along the keys for a glissando. **Lowest note** and **Highest note** set its range |
 | Mixing desk | a fader per channel listed in **Strips**, one per line, and a master fader writing the channel of the control; each strip has its own wire |
 
@@ -479,29 +479,29 @@ The library also offers ready-made controls: dimmer, thermostat, volume fader, o
 
 ![A control panel](images/controls.png)
 
-- **Value at the start**: what the channel holds before the first use.
+- **Value at the start**: the channel's value before anyone touches the control.
 - The value is kept with the presentation, like the answers of a form. A script reads it as `ui.data["name"]`, a text as `{{name}}`, a condition **Shown if** as `name` or `name >= 50`.
-- A new control gets a free channel name (`switch1`, `switch2`...), and the talk does not stop on it with → : it is there to be used.
-- In the creation mode a click selects the control; leave it with **Ctrl+E** to use it.
+- A new control automatically gets a free channel name (`switch1`, `switch2`…). The → key does not stop on it during the talk.
+- In creation mode, a click selects the control; to use it, leave that mode with **Ctrl+E**.
 
 The last slide of the example *Instruments* is a control panel built this way.
 
 ### Wires
 
-In the creation mode, the controls and the instruments of the slide show their connections: a point on the right edge of each control (its output), a point on the left edge of each instrument (its input), and a wire between a control and every instrument that reads its channel.
+In creation mode, each control shows an output dot on its right edge, each instrument an input dot on its left edge, and a wire links a control to every instrument that reads its channel.
 
 ![Wires between controls and instruments](images/wires.png)
 
-- **Connect**: drag from the output of a control onto an instrument, its input or anywhere on it. The instrument takes the channel of the control; a control without a channel gets one.
-- **Disconnect**: drag from the input of an instrument and let go elsewhere. Let go on another instrument to move the wire.
-- The name of the channel is written beside each output, and beside an input that reads a value of a script or of a form.
-- **Wires during the talk**, in the properties of the presentation, keeps the wires between the widgets shown drawn while you present: the audience sees what drives what.
+- **Connect**: drag a control's output onto an instrument. The instrument takes the control's channel; if the control has none, it is given a name.
+- **Disconnect**: drag an instrument's input onto an empty area. To move the wire, drop it on another instrument.
+- The channel name appears beside each output, and beside inputs fed by a script or a form.
+- The **Wires during the talk** option, in the presentation properties, keeps the wires visible while you present, so the audience can see what drives what.
 
-A wire is only a picture of the channels: giving the same name by hand in the properties connects the widgets just the same.
+A wire simply represents a channel: typing the same channel name in the properties of two widgets connects them just as well.
 
 ### Blocks of calculation
 
-**+ Block** (in the library, *Simulation*) places a block that reads channels and writes one, at each frame, without code. Its inputs are on its left edge, its output on its right edge: connect them with wires like the controls and the instruments. An input without a channel uses the value written beside it.
+**Blocks** (*Simulation* category in the library) read channels and compute a new one on every frame, without code. Their inputs are on the left and their output on the right, and they are wired like controls and instruments. An input with no channel uses the fixed value shown beside it.
 
 | Kind | Inputs | Writes |
 |---|---|---|
@@ -519,19 +519,19 @@ A wire is only a picture of the channels: giving the same name by hand in the pr
 | Pendulum | L, D, R | the angle in degrees of a real pendulum of length L (m) with damping D, let go from its **Start angle**; R lets it go again |
 | Spring | K, M, D | the position of a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from its **Start position** |
 
-Three instruments of the *Simulation* library show them: **Pendulum** and **Spring and mass** draw the value of these blocks, **Function plot** draws `y = f(x, a, b)`, its formula written in **y =**, a and b read from two channels: a slider reshapes the curve live.
+Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 
 ![Blocks of calculation regulating a tank](images/blocks.png)
 
 - A block is drawn in the creation mode only, unless **Shown during the talk** is ticked: it then shows its symbol, its inputs and its value.
 - The values of the blocks are computed again each time the presentation is opened; they are not saved. A script reads them in `ui.shared`.
-- The blocks follow each other in the order of the list of widgets; a loop (an output that comes back to an earlier input) takes one frame more.
+- Blocks are computed in the order of the widget list; a loop (an output wired back to an earlier input) lags by one frame.
 
 The example *Instruments* shows a tank regulated by a PID, made of blocks only.
 
 ### Gears
 
-**+ Gear** (in the library, *Simulation*) places a spur gear with true involute teeth, drawn by Evisto: its frame is its tip circle.
+The **gear** (*Simulation* category) is a spur gear with a true involute tooth profile; its frame matches its tip circle.
 
 - **Teeth**, **Pressure angle** (20° is the standard), **Dedendum**, and two modifiers for the pitch and the tip diameters (a profile shift) shape its teeth. **Spokes** opens lightening windows (0 for a full disc), **Bore** sets the hole of the axle.
 - **Meshes with**: *nothing*, and it turns by itself at its **Speed**, in turns per minute (negative: the other way), or at the speed read in a **Channel**, a knob for example. Or the output of another gear: it then turns the other way, at the ratio of the teeth, its teeth between those of the other one, wherever it stands around it.
@@ -542,14 +542,16 @@ The example *Instruments* shows a tank regulated by a PID, made of blocks only.
 
 The library offers it ready to use: **Gear train**, beside **Control panel** and **Tank under PID control**.
 
-### Connections: MQTT
+### Connecting real devices
 
-**+ MQTT (home automation)** (in the library, *Inputs / outputs*) joins the channels of the presentation to the world outside, without code, through **MQTT**: the messages of home automation and of many automation systems (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED...). Real sensors then drive the instruments, and the controls drive real devices.
+The connections in the *Inputs / outputs* category link the presentation's channels to real equipment, without code. Sensors feed the instruments, and controls drive the devices.
+
+**+ MQTT (home automation)** uses **MQTT**, a protocol widely used in home automation and industry (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED…).
 
 - **Broker** and **Port**: the address of the MQTT broker on the network (`1883` in most cases). **User** and **Password**, when the broker asks for them, are kept on this computer for this broker, never in the presentation.
 - Each **topic** row has a **direction**:
   - **Receive**: each message of the topic writes the channel. The topic may hold wildcards, `+` for one level and `#` for all those that follow. A message is read as a number; `ON`, `true`, `open` count as 1, `OFF`, `false`, `closed` as 0. For a JSON message, the **JSON field** names the value: `temperature`, or a path such as `sensor.value`.
-  - **Send**: each time the channel changes, its value goes to the topic. **Send ON / OFF** writes the words that lamps and plugs expect; with a **JSON field**, the message becomes `{"state": "ON"}`. **Kept by the broker** makes it a retained message.
+  - **Send**: every change of the channel is published to the topic. **Send ON / OFF** writes the words that lamps and plugs expect; with a **JSON field**, the message becomes `{"state": "ON"}`. **Kept by the broker** makes it a retained message.
 - The card of the connection, drawn in the creation mode, shows a light (green: connected, orange: connecting, red: failed, with the reason in the properties) and the value of each row. The properties show the last message received, to check a topic.
 - **Nothing connects until you allow it**: a presentation that holds connections asks again each time it is opened (**Allow the connections** in the properties). A connection you add yourself is allowed at once.
 - The values received are not saved; a script reads them in `ui.shared`.

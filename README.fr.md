@@ -14,7 +14,9 @@ Les diapos sont disposées sur une roue, une frise, une grille, une spirale, un 
 
 ![De l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
 
-Evisto est aussi un logiciel de présentation complet : écran présentateur, répétitions chronométrées, annotations à main levée, exposé enregistré avec votre voix. Côté création, on écrit en Markdown directement sur la diapo, on dessine avec des formes et des connecteurs, on importe des SVG et des DXF, on transforme un fichier CSV en graphique, et l'on ajoute du code coloré, des images, des vidéos et des sons. **Fichier > Nouvelle présentation** montre les modèles, les mises en page et les thèmes en vignettes.
+Evisto est aussi un logiciel de présentation complet : écran présentateur, répétitions chronométrées, annotations à main levée, exposé enregistré avec votre voix.
+
+Pour la création, Evisto met à disposition des outils pour écrire en Markdown sur la diapo, dessiner, relier des formes par des connecteurs, importer des fichiers SVG ou DXF, convertir un tableau de données en graphique, et insérer du code coloré, des images, des vidéos ou des sons. La fenêtre **Fichier > Nouvelle présentation** présente en vignettes les modèles, les mises en page et les thèmes.
 
 | Mises en page | Écran présentateur |
 | --- | --- |
@@ -34,7 +36,7 @@ Pour relier une commande à un instrument, il suffit de tirer un fil entre les d
 
 Les blocs de calcul font tourner un procédé directement dans la diapo : générateurs de signaux, seuils, logique, temporisations, filtres, intégrateurs, compteurs, régulateur PID, chronomètre et formules libres. Un pendule et un système masse-ressort sont aussi résolus en temps réel.
 
-On câble les blocs comme sur un schéma, puis on change un réglage en pleine présentation pour voir ce qui se passe.
+Les blocs se câblent comme un schéma, et chaque réglage peut être modifié en pleine présentation pour observer son effet.
 
 | Mécanique : pendule et ressort | Courbes et figures de Lissajous |
 | --- | --- |
