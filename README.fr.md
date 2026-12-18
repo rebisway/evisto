@@ -14,7 +14,11 @@ Les diapos sont disposées sur une roue, une frise, une grille, une spirale, un 
 
 ![De l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
 
-Evisto est aussi un logiciel de présentation complet : écran présentateur, répétitions chronométrées, annotations à main levée, exposé enregistré avec votre voix.
+Evisto est aussi un logiciel de présentation complet : écran présentateur, répétitions chronométrées, annotations à main levée. Une vidéo ou un son démarre tout seul quand vient son étape.
+
+Enregistrez votre exposé une fois, avec votre voix si vous le souhaitez, et Evisto le rejoue tout seul : sur un stand, sur l'écran d'un hall, ou pour les absents. La narration peut s'ajouter après coup, la durée de chaque étape se règle, et l'ensemble s'exporte en MP4 jusqu'en 4K, ou en vidéo verticale 9:16 pour les réseaux sociaux.
+
+![Un exposé enregistré qui se déroule tout seul, puis mis en pause](docs/images/playback.gif)
 
 Pour la création, Evisto met à disposition des outils pour écrire en Markdown sur la diapo, dessiner, relier des formes par des connecteurs, importer des fichiers SVG ou DXF, convertir un tableau de données en graphique, et insérer du code coloré, des images, des vidéos ou des sons. La fenêtre **Fichier > Nouvelle présentation** présente en vignettes les modèles, les mises en page et les thèmes.
 
@@ -31,6 +35,16 @@ Pour relier une commande à un instrument, il suffit de tirer un fil entre les d
 | Un studio : piano, table de mixage et vumètres | Une station de pompage et ses alarmes |
 | --- | --- |
 | ![Studio](docs/images/studio.png) | ![Station](docs/images/plant.png) |
+
+## Formulaires et sondages
+
+Devis, quiz notés, budgets et enquêtes se construisent à la souris, sans code. Les réponses sont enregistrées avec la présentation et alimentent les textes et graphiques d'autres diapos.
+
+Pour faire voter la salle, une diapo de vote affiche un QR code : le public le scanne, une page web s'ouvre sur son téléphone, et les barres grandissent à mesure que les réponses arrivent. Evisto sert lui-même cette page sur le réseau local, sans compte ni connexion à Internet. N'importe quelle adresse peut aussi devenir un QR code, qui peut suivre la réponse à un formulaire.
+
+| Formulaires, quiz et récapitulatif | Vote du public par QR code |
+| --- | --- |
+| ![Formulaires](docs/images/forms.png) | ![Vote](docs/images/poll.png) |
 
 ## Simulation
 

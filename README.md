@@ -14,7 +14,11 @@ Slides sit on a wheel, a timeline, a grid, a spiral, a tree, or anywhere on a ta
 
 ![From the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
 
-Evisto is also a complete presentation tool: presenter view, timed rehearsals, freehand annotations, and talks recorded with your voice.
+Evisto is also a complete presentation tool: presenter view, timed rehearsals, freehand annotations. A video or a sound starts on its own when its step comes.
+
+Record your talk once, with your voice if you like, and Evisto replays it by itself: on a stand, on a screen in a hall, or for those who missed it. Narration can be added afterwards, each step's duration can be adjusted, and the whole talk exports to MP4 up to 4K, or to a vertical 9:16 video for social networks.
+
+![A recorded talk playing by itself, then paused](docs/images/playback.gif)
 
 For creating, Evisto provides tools to write Markdown on the slide, draw, link shapes with connectors, import SVG or DXF files, turn a data table into a chart, and insert highlighted code, images, video or sound. The **File > New presentation** window shows templates, layouts and themes as thumbnails.
 
@@ -31,6 +35,16 @@ To link a control to an instrument, drag a wire between them. The dial now follo
 | A studio: piano, mixing desk and VU meters | A pumping station and its alarms |
 | --- | --- |
 | ![Studio](docs/images/studio.png) | ![Plant](docs/images/plant.png) |
+
+## Forms and polls
+
+Quotes, graded quizzes, budgets and surveys are built with the mouse, without code. Answers are saved with the presentation and feed the texts and charts of other slides.
+
+To poll the room, a vote slide shows a QR code: the audience scans it, a web page opens on their phone, and the bars grow as the answers come in. Evisto serves that page itself on the local network, with no account and no Internet connection. Any address can also become a QR code, and it can follow a form answer.
+
+| Forms, quiz and summary | Audience poll through a QR code |
+| --- | --- |
+| ![Forms](docs/images/forms.png) | ![Poll](docs/images/poll.png) |
 
 ## Simulation
 
