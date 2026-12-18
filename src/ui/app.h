@@ -500,6 +500,8 @@ namespace ui
 		void draw_join_tool(ImDrawList* dl) const;
 		int _join_from = -1;
 		int _wire_from = -1;
+		int _wire_slot = 0;
+		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
 		// what a block keeps from one frame to the next (app_blocks)
 		struct BlockState
 		{

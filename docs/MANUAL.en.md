@@ -466,6 +466,7 @@ The example *Instruments* shows the seven kinds, then the same instruments drive
 | Emergency stop | 1 once struck, until another click releases it |
 | Toggle lever | 0 or 1, the lever up when on |
 | Joystick | two values, **Channel X** across and **Channel Y** up, between the minimum and the maximum; let go, the stick comes back to the middle |
+| Keypad | the figures typed on its keys, written when **OK** is pressed; **C** clears them |
 
 The library also offers ready-made controls: dimmer, thermostat, volume fader, operating mode and setpoint.
 
@@ -541,7 +542,7 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 
 ![Sensors and a lamp through MQTT](images/mqtt.png)
 
-**+ Joystick / gamepad** (in *Inputs / outputs*) reads a joystick or a gamepad plugged into the computer, by USB or Bluetooth, on Windows, Linux and macOS alike: no network, so nothing to allow. Choose the **Device**, then add an **Input** per stick or button: press **?** and move the stick or press the button, the row takes its name. A stick gives -1 to 1 (up positive), a trigger 0 to 1, a button 0 or 1. Wire the channels to an XY oscilloscope, a gear or a block: a real controller drives the simulation.
+**+ Joystick / gamepad** (in *Inputs / outputs*) reads a joystick or a gamepad plugged into the computer, by USB or Bluetooth, on Windows, Linux and macOS alike: no network, so nothing to allow. Choose the **Device**, then add an **Input** per stick or button: press **?** and move the stick or press the button, the row takes its name. A stick gives -1 to 1 (up positive), a trigger 0 to 1, a button 0 or 1. Wire the channels to an XY oscilloscope, a gear or a block: a real controller drives the simulation. Each input of a connection has its own port on the card, as each row sent by MQTT has its own input port; a joystick has an output for X and one for Y, an XY oscilloscope an input for each.
 
 The example *My home* reads a temperature and humidity sensor and drives a lamp of Zigbee2MQTT; its guide shows how to set it up.
 

@@ -81,6 +81,10 @@ namespace view
 		static double control_value_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse, double current);
 		// Joystick: the centre and the half side of the square its stick moves over
 		static void joystick_square(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2& centre, float& half);
+		// Keypad: the key under the mouse, 0 to 9 for the figures, 10 for C, 11 for OK; -1 for none
+		static int keypad_key(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse);
+		// Keypad: the figures being typed, empty when none
+		std::function<std::string(const model::ControlWidget&)> control_entry;
 		// The value a control shows: the one of its channel, else its own
 		double control_value(const model::ControlWidget& w) const;
 		// Draws `scene` (a draw list, and the pixels per pixel of the view in it) as a blurred picture of a view of `size` pixels;

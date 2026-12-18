@@ -727,7 +727,7 @@ namespace model
 
 	// ---- Control ----
 
-	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever", "joystick" };
+	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever", "joystick", "keypad" };
 
 	double ControlWidget::clamp(double v) const
 	{
@@ -782,7 +782,7 @@ namespace model
 		if (!channel_y.empty())
 			v.set("channel_y", channel_y);
 		v.set("value", value);
-		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper || kind == Kind::Joystick)
+		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper || kind == Kind::Joystick || kind == Kind::Keypad)
 		{
 			v.set("min", min).set("max", max).set("decimals", decimals);
 			if (step > 0.0)

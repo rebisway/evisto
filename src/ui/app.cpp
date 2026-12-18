@@ -60,6 +60,7 @@ namespace ui
 		accept_drops();
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		_renderer.control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
 		_renderer.connection_state = [this](const model::ConnectionWidget& c) { return connection_state(c); };
 		_renderer.gear_angle = [this](const model::GearWidget& g) { return gear_angle(g); };
 		_renderer.block_value = [this](const model::BlockWidget& b) { return block_output(b); };

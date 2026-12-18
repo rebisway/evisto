@@ -149,6 +149,29 @@ namespace view
 		centre = ImVec2(a.x + W * 0.5f, a.y + room * 0.5f + std::min(H, W) * 0.02f);
 	}
 
+	namespace
+	{
+		// The keys of a keypad in reading order, and where its screen and its grid sit
+		const int keypad_order[12] = { 7, 8, 9, 4, 5, 6, 1, 2, 3, 10, 0, 11 };
+		void keypad_layout(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2& screen0, ImVec2& screen1, ImVec2& grid0, ImVec2& grid1)
+		{
+			const float W = b.x - a.x, H = b.y - a.y, pad = std::min(W, H) * 0.05f;
+			const float label = w.label.empty() ? 0.0f : H * 0.08f;
+			screen0 = ImVec2(a.x + pad, a.y + pad + label), screen1 = ImVec2(b.x - pad, a.y + pad + label + H * 0.17f);
+			grid0 = ImVec2(a.x + pad, screen1.y + pad), grid1 = ImVec2(b.x - pad, b.y - pad);
+		}
+	}
+
+	int Renderer::keypad_key(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse)
+	{
+		ImVec2 s0, s1, g0, g1;
+		keypad_layout(w, a, b, s0, s1, g0, g1);
+		if (mouse.x < g0.x || mouse.x >= g1.x || mouse.y < g0.y || mouse.y >= g1.y)
+			return -1;
+		const int col = (int)((mouse.x - g0.x) / (g1.x - g0.x) * 3.0f), row = (int)((mouse.y - g0.y) / (g1.y - g0.y) * 4.0f);
+		return keypad_order[std::clamp(row, 0, 3) * 3 + std::clamp(col, 0, 2)];
+	}
+
 	void Renderer::draw_control(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ControlWidget& w)
 	{
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
@@ -377,6 +400,31 @@ namespace view
 			const std::string figure = number(v, w.decimals) + "  " + number(vy, w.decimals) + (w.unit.empty() ? "" : " " + w.unit);
 			instrument_text(dl, figure, ImVec2(c.x, c.y + half + s.text_px * 0.7f), s.text_px * 0.9f, W * 0.92f, accent, 0.5f, 0.5f);
 			label_at(b.y - s.text_px * 0.7f);
+			break;
+		}
+		case Kind::Keypad:
+		{
+			// a screen showing what is typed (else the value), then twelve keys: the figures, C and OK
+			ImVec2 s0, s1, g0, g1;
+			keypad_layout(w, a, b, s0, s1, g0, g1);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, (a.y + s0.y) * 0.5f), (s0.y - a.y) * 0.5f, W * 0.9f, dim, 0.5f, 0.5f);
+			dl->AddRectFilled(s0, s1, IM_COL32(176, 196, 170, 255), (s1.y - s0.y) * 0.15f);
+			const std::string entry = control_entry ? control_entry(w) : std::string();
+			const std::string shown = entry.empty() ? number(v, w.decimals) + (w.unit.empty() ? "" : " " + w.unit) : entry + "_";
+			instrument_text(dl, shown, ImVec2(s1.x - (s1.x - s0.x) * 0.05f, (s0.y + s1.y) * 0.5f), (s1.y - s0.y) * 0.6f, (s1.x - s0.x) * 0.9f,
+				entry.empty() ? IM_COL32(28, 34, 30, 255) : IM_COL32(28, 34, 30, 170), 1.0f, 0.5f);
+			const float kw = (g1.x - g0.x) / 3.0f, kh = (g1.y - g0.y) / 4.0f, gap = std::min(kw, kh) * 0.08f;
+			for (int k = 0; k < 12; k++)
+			{
+				const int key = keypad_order[k];
+				const ImVec2 p(g0.x + kw * (k % 3) + gap, g0.y + kh * (k / 3) + gap), q(g0.x + kw * (k % 3 + 1) - gap, g0.y + kh * (k / 3 + 1) - gap);
+				const ImU32 face = key == 11 ? col(0x4CC38AFFu) : key == 10 ? col(0xE5484DFFu, 0.8f) : col(0x3A404CFFu);
+				dl->AddRectFilled(ImVec2(p.x, p.y + gap * 0.6f), ImVec2(q.x, q.y + gap * 0.6f), IM_COL32(0, 0, 0, 80), gap * 2.0f);
+				dl->AddRectFilled(p, q, face, gap * 2.0f);
+				const std::string text = key == 11 ? "OK" : key == 10 ? "C" : std::to_string(key);
+				instrument_text(dl, text, ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f), (q.y - p.y) * 0.5f, (q.x - p.x) * 0.9f, ink, 0.5f, 0.5f);
+			}
 			break;
 		}
 		case Kind::Lever:

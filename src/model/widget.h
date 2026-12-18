@@ -419,7 +419,8 @@ namespace model
 		// until a click releases it. Lever: a toggle switch, 0 or 1
 		// Joystick: a stick dragged over a square, its across position in `channel` and its upward one in `channel_y`, both
 		// between min and max; let go, it springs back to the middle
-		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever, Joystick };
+		// Keypad: figures typed on its keys, written when OK is pressed (C clears them)
+		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever, Joystick, Keypad };
 		WidgetType type() const override { return WidgetType::Control; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ControlWidget>(*this); }
 

@@ -75,6 +75,8 @@ namespace ui
 					c.min = 0.0, c.max = 10.0, c.step = 1.0;
 				if (c.kind == CK::Joystick)
 					c.min = -100.0, c.max = 100.0, c.value = 0.0;
+				if (c.kind == CK::Keypad)
+					c.min = 0.0, c.max = 9999.0, c.value = 1234.0, tall = true;
 				break;
 			}
 			c.value = c.clamp(c.value);
@@ -165,6 +167,7 @@ namespace ui
 			{ control_base + 7, Category::Controls, "CONTROL_STOP", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 8, Category::Controls, "CONTROL_LEVER", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 9, Category::Controls, "CONTROL_JOYSTICK", "CONTROL_JOYSTICK_TIP" },
+			{ control_base + 10, Category::Controls, "CONTROL_KEYPAD", "CONTROL_KEYPAD_TIP" },
 			{ control_base + 50, Category::Controls, "PRESET_DIMMER", "PRESET_CONTROL_TIP" },
 			{ control_base + 51, Category::Controls, "PRESET_THERMOSTAT", "PRESET_CONTROL_TIP" },
 			{ control_base + 52, Category::Controls, "PRESET_FADER", "PRESET_CONTROL_TIP" },

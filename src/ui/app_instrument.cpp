@@ -182,7 +182,7 @@ namespace ui
 		using Kind = model::ControlWidget::Kind;
 		label_row("PROP_CONTROL_KIND");
 		const std::vector<std::string> kinds = { TR("CONTROL_SWITCH"), TR("CONTROL_BUTTON"), TR("CONTROL_SLIDER"), TR("CONTROL_KNOB"), TR("CONTROL_SELECTOR"),
-			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER"), TR("CONTROL_JOYSTICK") };
+			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER"), TR("CONTROL_JOYSTICK"), TR("CONTROL_KEYPAD") };
 		int kind = (int)c.kind;
 		if (w::combo("##control_kind", kinds, kind))
 		{
@@ -405,6 +405,24 @@ namespace ui
 			if (!c.channel_y.empty() && (!channel_value(c.channel_y, now_y) || now_y != y))
 				form_set(c.channel_y, json::Value::of(y), true);
 			return;
+		}
+		case Kind::Keypad:
+		{
+			// the figures gather in an entry of this control; OK writes it, C clears it
+			if (!ImGui::IsItemActivated())
+				break;
+			std::string& entry = _keypad_entry[&c];
+			const int key = view::Renderer::keypad_key(c, lo, hi, ImGui::GetIO().MousePos);
+			if (key >= 0 && key <= 9 && entry.size() < 12)
+				entry += (char)('0' + key);
+			else if (key == 10)
+				entry.clear();
+			else if (key == 11 && !entry.empty())
+			{
+				next = c.clamp(std::strtod(entry.c_str(), nullptr));
+				entry.clear();
+			}
+			break;
 		}
 		case Kind::Stepper:
 		case Kind::Radio:
