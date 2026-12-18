@@ -155,9 +155,10 @@ namespace ui
 		std::string _link_target;
 		void come_back_now();
 		void add_presentation_button();			// a shape with a text, linked to the presentation chosen
-		void add_presentation_thumbnail();		// its thumbnail as an image, linked to it
+		void add_presentation_thumbnail(std::string file = std::string());		// its thumbnail as an image, linked to it
 		std::string import_thumbnail(const std::string& file);	// copied into the assets; empty if it has none
 		bool write_thumbnail(const std::string& folder);
+		int update_thumbnails();				// of the linked presentations, in the assets; the number replaced
 		std::string presentation_target(const std::string& file) const;	// its name alone when it is beside this one
 		bool opens_row(std::string& target);		// choice of the presentation and of its slide, in a form
 		// Tooltip of the widget under the mouse, confirmation box

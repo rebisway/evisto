@@ -11,6 +11,7 @@
 #include "imgui_app_platform.h"
 #include "script/pyscript.h"
 #include <algorithm>
+#include <set>
 #include <filesystem>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -84,6 +85,68 @@ namespace ui
 		return fs::u8path(portable::temp_folder()) / "evisto";
 	}
 
+	// Writes the thumbnail of a presentation (an archive or a folder) to `copy`
+	static bool extract_thumbnail(const std::string& file, const std::string& copy)
+	{
+		if (is_archive(file))
+		{
+			std::string error;
+			if (zip::extract_file(file, model::Presentation::thumbnail_name, copy, error))
+				return true;
+			Logger::warning(error);
+			return false;
+		}
+		std::error_code ec;
+		return fs::copy_file(fs::u8path(platform::combine(file, model::Presentation::thumbnail_name)), fs::u8path(copy), ec);
+	}
+
+	// Modification time of what holds the thumbnail of a presentation
+	static bool thumbnail_time(const std::string& file, fs::file_time_type& time)
+	{
+		std::error_code ec;
+		time = fs::last_write_time(fs::u8path(is_archive(file) ? file : platform::combine(file, model::Presentation::thumbnail_name)), ec);
+		return !ec;
+	}
+
+	// Brings the thumbnails of the linked presentations up to date. Each copy in the assets takes the modification time
+	// of its source, so it is out of date exactly when the two differ. Only the thumbnail file of a linked presentation
+	// is read, never the presentation itself: links between presentations (A to B to A) cannot loop, and each
+	// image of the assets is handled once. Returns the number of images replaced.
+	int App::update_thumbnails()
+	{
+		if (_presentation.folder().empty())
+			return 0;
+		int count = 0;
+		std::set<std::string> done;
+		for (const model::Slide& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Image || widget->link != model::LinkKind::Presentation)
+					continue;
+				const auto& image = static_cast<const model::ImageWidget&>(*widget);
+				if (!image.thumbnail || image.file.empty() || !done.insert(image.file).second)
+					continue;
+				int ignored;
+				const std::string source = linked_path(image.target, ignored);
+				const fs::path asset = fs::u8path(_presentation.path_of(image.file));
+				fs::file_time_type from;
+				std::error_code ec;
+				if (!platform::exists(source) || !thumbnail_time(source, from) || (fs::exists(asset, ec) && fs::last_write_time(asset, ec) == from))
+					continue;
+				const std::string copy = platform::combine(new_work_folder(), "thumbnail.png");
+				if (!extract_thumbnail(source, copy))
+					continue;
+				fs::copy_file(fs::u8path(copy), asset, fs::copy_options::overwrite_existing, ec);
+				if (ec)
+					continue;
+				fs::last_write_time(asset, from, ec);
+				count++;
+			}
+		if (count > 0)
+			_textures.clear();								// the next frame reads the new images
+		return count;
+	}
+
 	std::string App::import_thumbnail(const std::string& file)
 	{
 		// named after the presentation, which names the image in the assets
@@ -92,17 +155,8 @@ namespace ui
 			stem.resize(dot);
 		const std::string copy = platform::combine(new_work_folder(), stem + ".png");
 		std::string error;
-		if (is_archive(file))
-		{
-			if (!zip::extract_file(file, model::Presentation::thumbnail_name, copy, error))
-				return Logger::warning(error), std::string();
-		}
-		else
-		{
-			std::error_code ec;
-			if (!fs::copy_file(fs::u8path(platform::combine(file, model::Presentation::thumbnail_name)), fs::u8path(copy), ec))
-				return std::string();
-		}
+		if (!extract_thumbnail(file, copy))
+			return std::string();
 		const std::string relative = _presentation.import_asset(copy, error);
 		if (relative.empty())
 			Logger::error(error);
@@ -218,6 +272,7 @@ namespace ui
 			Logger::log("Scripts trusted: " + scripts_hash());
 		reset_history();
 		_modified = false;
+		update_thumbnails();								// not a change of the presentation: it is done again at the next opening if not saved
 		_prefs.add_recent(target);
 		save_preferences();
 		add_version("open");							// a change made outside Evisto becomes a version

@@ -155,9 +155,10 @@ namespace ui
 		button.focusable = false;							// not a step: a click on it opens the other presentation
 	}
 
-	void App::add_presentation_thumbnail()
+	void App::add_presentation_thumbnail(std::string file)
 	{
-		const std::string file = ask_presentation();
+		if (file.empty())
+			file = ask_presentation();
 		if (file.empty())
 			return;
 		if (_presentation.folder().empty())
@@ -181,6 +182,7 @@ namespace ui
 		image.link = model::LinkKind::Presentation;
 		image.target = presentation_target(file);
 		image.focusable = false;							// not a step: a click on it opens the other presentation
+		static_cast<model::ImageWidget&>(image).thumbnail = true;
 	}
 
 	bool App::opens_row(std::string& target)

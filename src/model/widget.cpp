@@ -272,6 +272,7 @@ namespace model
 		for (size_t i = 0; i < corners.size() && i < k.items.size(); i++)
 			corners[i] = { (float)k.items[i].num("x"), (float)k.items[i].num("y") };
 		background = color_from_text(value.str("background"), background);
+		thumbnail = value.flag("thumbnail", false);
 	}
 
 	void ImageWidget::write(json::Value& value) const
@@ -287,6 +288,8 @@ namespace model
 		value.set("corners", std::move(k));
 		if (background & 0xFF)
 			value.set("background", color_to_text(background));
+		if (thumbnail)
+			value.set("thumbnail", true);
 	}
 
 	// ---- Code ----

@@ -1256,3 +1256,5 @@ WDG_FILE_SNMP_DISKS=Occupazione dei dischi
 WDG_FILE_SNMP_DISKS_TIP=Barre di occupazione dei dischi di un server, NAS o switch, lette via SNMP v2c (hrStorageTable). Si apre in simulazione: deselezionatela e inserite indirizzo e community del dispositivo.
 WDG_FILE_PING=Ping di macchine
 WDG_FILE_PING_TIP=Disponibilità di alcune macchine, verificata con una connessione TCP (senza diritti di amministratore): tempo di risposta e storico. Si apre in simulazione: deselezionatela e inserite le macchine.
+MENU_UPDATE_THUMBNAILS=Aggiorna le miniature
+MSG_THUMBNAILS_UPDATED=Miniature aggiornate: %d

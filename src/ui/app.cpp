@@ -449,6 +449,12 @@ namespace ui
 				select_all();
 			if (ImGui::MenuItem(TR("MENU_PLUGIN_EXPORT"), nullptr, false, _editing && !this->selection().empty()))
 				export_plugin();
+			if (ImGui::MenuItem(TR("MENU_UPDATE_THUMBNAILS"), nullptr, false, _editing))
+			{
+				const int count = update_thumbnails();
+				_modified |= count > 0;
+				status(i18n::fmt(TR("MSG_THUMBNAILS_UPDATED"), count));
+			}
 			if (ImGui::MenuItem(TR("MENU_PLUGIN_IMPORT"), nullptr, false, _editing))
 				import_plugin();
 			if (selection)
@@ -1742,6 +1748,10 @@ namespace ui
 			std::printf("widget file: %d\n", (int)(args[1] == "export" ? export_plugin(args[2]) : import_plugin(args[2])));
 		else if (name == "importdoc" && !arg.empty())			// a PowerPoint or Impress file
 			import_office(arg);
+		else if (name == "thumbnail" && !arg.empty())			// FILE: adds the thumbnail of a presentation
+			add_presentation_thumbnail(arg);
+		else if (name == "thumbnails")
+			std::printf("thumbnails: %d\n", update_thumbnails());
 		else if (name == "drop" && !arg.empty())
 			drop_file(arg);
 		else if (name == "record" && !arg.empty())
