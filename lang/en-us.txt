@@ -1606,3 +1606,7 @@ INFO_CREATED=Created
 INFO_MODIFIED=Modified
 BTN_INFORMATION_CLEAR=Remove all
 BTN_INFORMATION_CLEAR_TIP=Clears every field and the dates, for example before sharing the file
+BTN_PRESENTER_KEYS=Shortcuts
+PRESENTER_KEYS=→;next|Alt+→;next without zooming|←;back|Space;next slide|Ctrl+Space;previous slide|↑ ↓;closer, further|C;whole talk|Enter;follow the link|Alt+←;previous presentation|P H E;pen, highlighter, eraser|Esc;stop
+PROP_STILL=Steps without zoom
+PROP_STILL_TIP=During the talk, the elements come one by one and the whole slide stays in view; ↑ zooms on the current one

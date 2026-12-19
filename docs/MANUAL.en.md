@@ -88,7 +88,7 @@ To start your own talk, choose **File > New presentation...** (**Ctrl+N**). The 
 
 Press **F5** to present full screen from the beginning, or **Shift+F5** to start where you are. **Escape** brings you back to the window.
 
-The arrow keys do most of the work. **→** moves to the next step: a slide, then each of its widgets in turn, then the next slide. **←** goes back. A remote control works the same way.
+The arrow keys do most of the work. **→** moves to the next step: a slide, then each of its widgets in turn, then the next slide. **←** goes back. A remote control works the same way. **Alt+→** also moves to the next step, but without zooming: the widgets appear one after another and the whole slide stays in view; **←** takes them away the same way. To get this with **→** or a remote control, tick **Steps without zoom** in the properties of the slide; **↑** then zooms on the current widget. The PDF and the PNG pictures show the whole slide too.
 
 In a hurry? **Space** goes straight to the next slide, and **Ctrl+Space** to the previous one.
 
@@ -115,7 +115,7 @@ Strokes move with the slides when the view moves, and the audience sees them. Th
 
 ### The presenter screen
 
-**Ctrl+P** opens a second window for you alone, on the other monitor when there is one. It shows the elapsed time, the clock, the current step, the next one and your notes in large type.
+**Ctrl+P** opens a second window for you alone, on the other monitor when there is one. It shows the elapsed time, the clock, the current step, the next one and your notes in large type. It also recalls the keys of the talk; the **Shortcuts** button hides them.
 
 ![The presenter screen](images/presenter.png)
 
@@ -845,6 +845,7 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | Key | Action |
 |---|---|
 | **→**, **Page Down** | next step |
+| **Alt+→** | next step without zooming: the widget appears, the whole slide stays in view |
 | **Space** / **Ctrl+Space** | next / previous slide |
 | **←**, **Page Up** | previous step |
 | **↑** / **↓** | closer / further back |

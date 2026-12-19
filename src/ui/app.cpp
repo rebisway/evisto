@@ -589,7 +589,7 @@ namespace ui
 			else if (_arrive_slide >= 0)
 			{
 				const int count = (int)_presentation.slides[_arrive_slide].widgets.size();
-				_slide = _arrive_slide, _widget = _arrive_widget < count ? _arrive_widget : -1;
+				_slide = _arrive_slide, _widget = _arrive_widget < count ? _arrive_widget : -1, _whole = false;
 				_overview_shown = false;
 				_camera.set(framing(_slide, _widget));
 				_arrive_slide = -1;
@@ -610,7 +610,7 @@ namespace ui
 		_renderer.draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
 			ImVec2(_camera.viewport_pos().x + _camera.viewport_size().x, _camera.viewport_pos().y + _camera.viewport_size().y));
 		_renderer.set_light(_prefs.light());
-		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown);
+		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown && !_whole);
 		if (!draw_transition(dl))
 		{
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
@@ -712,6 +712,8 @@ namespace ui
 		{
 			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false))
 				come_back();
+			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown))
+				step(1, true);
 		}
 		else if (!io.WantCaptureKeyboard && !io.KeyCtrl)
 		{
@@ -953,12 +955,12 @@ namespace ui
 		return _layout.real_view(slide, v);
 	}
 
-	void App::go_to(int slide, int widget, int dir)
+	void App::go_to(int slide, int widget, int dir, bool whole)
 	{
 		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_playing && !_play_call))
 			return;
 		rest_layout();
-		record_step(slide, widget);
+		record_step(slide, widget, whole);
 		_overview_shown = false;
 		const auto& widgets = _presentation.slides[slide].widgets;
 		if (widget >= (int)widgets.size())
@@ -970,11 +972,13 @@ namespace ui
 		if (kind == model::Transition::Default)
 			kind = _presentation.transition;
 		const bool forward = dir ? dir > 0 : slide > _slide || (slide == _slide && widget > _widget);
-		const bool same = slide == _slide && widget == _widget;
+		// a step that keeps the slide in view turns no page
+		const bool same = slide == _slide && (widget == _widget || whole);
+		_whole = whole && widget >= 0;
 		_slide = slide;
 		_widget = widget;
 		_more.clear();
-		const view::View target = framing(slide, widget);
+		const view::View target = framing(slide, _whole ? -1 : widget);
 		if (kind == model::Transition::Fly || _editing || same)
 		{
 			_camera.move_to(target, _prefs.animation_duration, talk_curve());
@@ -1039,7 +1043,7 @@ namespace ui
 		return true;
 	}
 
-	void App::step(int dir)
+	void App::step(int dir, bool whole)
 	{
 		if (_playing)
 		{
@@ -1048,7 +1052,7 @@ namespace ui
 		}
 		int slide, widget;
 		if (neighbour(dir, slide, widget))
-			go_to(slide, widget, dir);
+			go_to(slide, widget, dir, whole || _presentation.slides[slide].still || (dir < 0 && _whole && slide == _slide));	// going back undoes such steps the same way
 		else if (!chain_on(dir) && dir > 0 && !_editing)
 			come_back();										// the end of a presentation opened from another one
 	}
@@ -1853,7 +1857,7 @@ namespace ui
 		else if (name == "level" && !arg.empty())
 			change_level(std::atoi(arg.c_str()));
 		else if (name == "next")
-			step(1);
+			step(1, arg == "whole");
 		else if (name == "prev")
 			step(-1);
 		else if (name == "goto" && !arg.empty())

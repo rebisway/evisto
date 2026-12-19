@@ -451,6 +451,9 @@ namespace ui
 			}
 			if (slide_place_rows(slide))
 				touch();
+			label_row("PROP_STILL");
+			if (ImGui::Checkbox("##slide_still", &slide.still))
+				touch();
 			label_row("PROP_TRANSITION");
 			if (transition_combo("##slide_transition", slide.transition, true))
 				touch();
@@ -789,6 +792,9 @@ namespace ui
 				ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
 		}
 		if (slide_place_rows(slide))
+			touch();
+		label_row("PROP_STILL");
+		if (ImGui::Checkbox("##still", &slide.still))
 			touch();
 		label_row("PROP_TRANSITION");
 		if (transition_combo("##transition", slide.transition, true))

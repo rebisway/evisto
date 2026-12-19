@@ -156,13 +156,13 @@ namespace ui
 		_show_recorder = true;
 	}
 
-	void App::record_step(int slide, int widget)
+	void App::record_step(int slide, int widget, bool whole)
 	{
 		if (!_recording_now)
 			return;
 		Event e;
 		e.kind = slide < 0 ? Event::Overview : Event::Step;
-		e.a = slide, e.b = widget;
+		e.a = slide, e.b = widget, e.whole = whole && widget >= 0;
 		add_event(e);
 		_view_set = true;
 	}
@@ -563,7 +563,7 @@ namespace ui
 				begin_opening();							// played as it was while recording
 		}
 		else if (e.kind == Event::Step)
-			go_to(slide, e.b);
+			go_to(slide, e.b, 0, e.whole);
 		else if (e.kind == Event::View)
 		{
 			const ImVec2 size = _camera.viewport_size();

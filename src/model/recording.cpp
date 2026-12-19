@@ -123,6 +123,7 @@ namespace model
 			const size_t voice = e.kind == RecordedEvent::Overview ? 2 : 4;
 			if (spoken && e.is_step() && v.items.size() > voice)
 				e.voice = std::max(num(voice), -1.0);
+			e.whole = e.kind == RecordedEvent::Step && num(5) != 0.0;
 			if (e.kind == RecordedEvent::View && e.size <= 0.0f)
 				continue;
 			events.push_back(e);
@@ -188,8 +189,10 @@ namespace model
 				break;
 			default:
 				out += ", " + std::to_string(e.a) + ", " + std::to_string(e.b);
-				if (e.voice >= 0.0)
+				if (e.voice >= 0.0 || e.whole)
 					out += ", " + number(e.voice, 3);
+				if (e.whole)
+					out += ", 1";
 				break;
 			}
 			out += i + 1 < events.size() ? "],\n" : "]\n";

@@ -1606,3 +1606,7 @@ INFO_CREATED=Creazione
 INFO_MODIFIED=Modifica
 BTN_INFORMATION_CLEAR=Rimuovi tutto
 BTN_INFORMATION_CLEAR_TIP=Cancella tutti i campi e le date, ad esempio prima di condividere il file
+BTN_PRESENTER_KEYS=Scorciatoie
+PRESENTER_KEYS=→;avanti|Alt+→;avanti senza zoom|←;indietro|Spazio;diapositiva successiva|Ctrl+Spazio;diapositiva precedente|↑ ↓;più vicino, più lontano|C;vista d'insieme|Invio;segui il link|Alt+←;presentazione precedente|P H E;penna, evidenziatore, gomma|Esc;termina
+PROP_STILL=Passi senza zoom
+PROP_STILL_TIP=Durante l'esposizione gli elementi arrivano uno alla volta e l'intera diapositiva resta visibile; ↑ ingrandisce l'elemento corrente

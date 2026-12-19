@@ -74,10 +74,19 @@ namespace ui
 			if (!_presentation.slides[s].visible)
 				continue;
 			_export->steps.push_back({ s, -1 });
+			// on a slide that stays whole, a step which brings nothing would repeat the page before it
+			bool brings = false;
 			if (!slides_only)
 				for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
-					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; w.focusable && w.visible && _fields.holds(w.visible_if))
-						_export->steps.push_back({ s, k });
+					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; w.visible && _fields.holds(w.visible_if))
+					{
+						brings |= w.appear != model::Appear::None;
+						if (!w.focusable)
+							continue;
+						if (brings || !_presentation.slides[s].still)
+							_export->steps.push_back({ s, k });
+						brings = false;
+					}
 		}
 	}
 
@@ -119,7 +128,8 @@ namespace ui
 		{
 			const auto [slide, widget] = e.steps[e.next];
 			_page_built = e.slides_only ? INT_MAX : widget;	// a step shows what the talk has built so far
-			if (e.settled < page_settle && page_windows(slide, widget, e.width, e.height))
+			const int shown = slide >= 0 && _presentation.slides[slide].still ? -1 : widget;		// what the page frames
+			if (e.settled < page_settle && page_windows(slide, shown, e.width, e.height))
 			{
 				e.settled++;
 				return;
@@ -130,7 +140,7 @@ namespace ui
 			bool drawn;
 			{
 				view::TextTrace trace;
-				drawn = render_page(slide, widget, e.width, e.height, rgba);
+				drawn = render_page(slide, shown, e.width, e.height, rgba);
 				_page_built = INT_MAX;
 				for (view::TracedText& t : trace.texts)
 					if (!e.png && t.base.x < e.width && t.base.y > 0.0f && t.base.y < e.height + t.size)

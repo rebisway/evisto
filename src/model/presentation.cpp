@@ -24,7 +24,7 @@ namespace model
 		copy.x = x, copy.y = y, copy.placed = placed, copy.center = center;
 		copy.level = level, copy.angle = angle, copy.scale = scale;
 		copy.transition = transition;
-		copy.visible = visible, copy.locked = locked;
+		copy.visible = visible, copy.locked = locked, copy.still = still;
 		for (const auto& w : widgets)
 			copy.widgets.push_back(w->clone());
 		return copy;
@@ -396,6 +396,7 @@ namespace model
 		}
 		slide.visible = s.flag("visible", true);
 		slide.locked = s.flag("locked", false);
+		slide.still = s.flag("still", false);
 		slide.center = s.flag("center", false);
 		slide.level = std::clamp((int)s.num("level", 1.0), 1, 20);
 		slide.angle = (float)s.num("angle", 0.0);
@@ -437,6 +438,8 @@ namespace model
 			slide.set("visible", false);
 		if (locked)
 			slide.set("locked", true);
+		if (still)
+			slide.set("still", true);
 		if (center)
 			slide.set("center", true);
 		if (!opens.empty())

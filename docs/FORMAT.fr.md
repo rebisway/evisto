@@ -56,6 +56,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 | `visible`, `locked` | `false` : sautée par l'exposé ; `true` : ni elle ni ses widgets ne peuvent être modifiés |
 | `transition` | transition pour arriver sur la diapo |
 | `id`, `links` | un numéro donné quand un lien arrive sur la diapo ; les traits qui en partent : `{ "to": id, "bend", "color", "width", "dash", "head_start", "head_end" }` |
+| `still` | `true` : les étapes de la diapo font venir ses widgets sans zoomer sur eux |
 | `opens` | une autre présentation à laquelle la diapo mène |
 | `comments` | notes de relecture : `{ "x", "y", "done", "messages": [{ "author", "date", "text" }] }` |
 | `rehearsed` | secondes passées sur la diapo à la dernière répétition |
@@ -100,7 +101,7 @@ Tout widget a `type` et `frame` (`{ "x", "y", "w", "h" }`, en unités de diapo),
 | Genre | Valeurs |
 |---|---|
 | `overview` | éventuellement la position dans la narration |
-| `step` | diapo, widget (`-1` : toute la diapo), éventuellement la position dans la narration |
+| `step` | diapo, widget (`-1` : toute la diapo), éventuellement la position dans la narration (`-1` : aucune), puis `1` si le widget est venu sans zoom |
 | `view` | centre `x`, `y`, taille en unités le long du petit côté de la vue, angle en radians |
 | `media` | diapo, widget : une vidéo ou un son a été lancé ou mis en pause |
 | `mouse`, `wheel` | `x`, `y` |

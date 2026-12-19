@@ -1606,3 +1606,7 @@ INFO_CREATED=Erstellt
 INFO_MODIFIED=Geändert
 BTN_INFORMATION_CLEAR=Alles entfernen
 BTN_INFORMATION_CLEAR_TIP=Leert alle Felder und die Daten, zum Beispiel vor der Weitergabe der Datei
+BTN_PRESENTER_KEYS=Tastenkürzel
+PRESENTER_KEYS=→;weiter|Alt+→;weiter ohne Zoom|←;zurück|Leertaste;nächste Folie|Strg+Leertaste;vorige Folie|↑ ↓;näher, weiter weg|C;Gesamtansicht|Enter;Link folgen|Alt+←;vorige Präsentation|P H E;Stift, Textmarker, Radierer|Esc;beenden
+PROP_STILL=Schritte ohne Zoom
+PROP_STILL_TIP=Im Vortrag kommen die Elemente nacheinander und die ganze Folie bleibt sichtbar; ↑ zoomt auf das aktuelle Element

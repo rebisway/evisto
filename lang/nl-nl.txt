@@ -1606,3 +1606,7 @@ INFO_CREATED=Aangemaakt
 INFO_MODIFIED=Gewijzigd
 BTN_INFORMATION_CLEAR=Alles verwijderen
 BTN_INFORMATION_CLEAR_TIP=Wist alle velden en de datums, bijvoorbeeld voordat u het bestand deelt
+BTN_PRESENTER_KEYS=Sneltoetsen
+PRESENTER_KEYS=→;volgende|Alt+→;volgende zonder zoomen|←;terug|Spatie;volgende dia|Ctrl+Spatie;vorige dia|↑ ↓;dichterbij, verder weg|C;overzicht|Enter;link volgen|Alt+←;vorige presentatie|P H E;pen, markeerstift, gum|Esc;stoppen
+PROP_STILL=Stappen zonder zoomen
+PROP_STILL_TIP=Tijdens de presentatie komen de elementen een voor een en blijft de hele dia in beeld; ↑ zoomt in op het huidige element

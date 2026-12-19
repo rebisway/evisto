@@ -88,7 +88,7 @@ Pour commencer votre propre exposé, choisissez **Fichier > Nouvelle présentati
 
 Appuyez sur **F5** pour présenter en plein écran depuis le début, ou sur **Maj+F5** pour partir de l'endroit où vous êtes. **Échap** vous ramène à la fenêtre.
 
-Les flèches font l'essentiel du travail. **→** passe à l'étape suivante : une diapo, puis chacun de ses widgets, puis la diapo d'après. **←** revient en arrière. Une télécommande fonctionne de la même façon.
+Les flèches font l'essentiel du travail. **→** passe à l'étape suivante : une diapo, puis chacun de ses widgets, puis la diapo d'après. **←** revient en arrière. Une télécommande fonctionne de la même façon. **Alt+→** passe aussi à l'étape suivante, mais sans zoomer : les widgets apparaissent l'un après l'autre et toute la diapo reste en vue ; **←** les retire de la même façon. Pour obtenir cela avec **→** ou une télécommande, cochez **Étapes sans zoom** dans les propriétés de la diapo ; **↑** zoome alors sur le widget en cours. Le PDF et les images PNG montrent eux aussi la diapo entière.
 
 Vous êtes pressé ? **Espace** passe directement à la diapo suivante, et **Ctrl+Espace** à la précédente.
 
@@ -115,7 +115,7 @@ Les traits suivent les diapos quand la vue se déplace, et le public les voit. I
 
 ### L'écran présentateur
 
-**Ctrl+P** ouvre une seconde fenêtre rien que pour vous, sur l'autre écran s'il y en a un. Elle affiche le temps écoulé, l'heure, l'étape en cours, la suivante et vos notes en grands caractères.
+**Ctrl+P** ouvre une seconde fenêtre rien que pour vous, sur l'autre écran s'il y en a un. Elle affiche le temps écoulé, l'heure, l'étape en cours, la suivante et vos notes en grands caractères. Les touches utiles pendant l'exposé y sont rappelées ; le bouton **Raccourcis** les masque.
 
 ![L'écran présentateur](images/presenter.png)
 
@@ -845,6 +845,7 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | Touche | Action |
 |---|---|
 | **→**, **Page suivante** | étape suivante |
+| **Alt+→** | étape suivante sans zoomer : le widget apparaît, toute la diapo reste en vue |
 | **Espace** / **Ctrl+Espace** | diapo suivante / précédente |
 | **←**, **Page précédente** | étape précédente |
 | **↑** / **↓** | se rapprocher / prendre du recul |

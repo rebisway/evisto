@@ -213,7 +213,7 @@ namespace ui
 				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_widget < brought[j]));
 				if (!unbuilt && w.unbuilt && animate)
 					w.appear_start = now;
-				else if (unbuilt || !animate)
+				else if (unbuilt || !animate || w.appear_start > now)		// later than now: left by another clock, or by a playback gone back
 					w.appear_start = -1.0;
 				w.unbuilt = unbuilt;
 				w.appear_progress = w.appear_start < 0.0 ? 1.0f : (float)std::clamp((now - w.appear_start) / w.appear_duration, 0.0, 1.0);

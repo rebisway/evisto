@@ -56,6 +56,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `visible`, `locked` | `false`: skipped by the talk; `true`: neither it nor its widgets can be changed |
 | `transition` | transition to reach the slide |
 | `id`, `links` | a number given when a link reaches the slide; the lines drawn from it: `{ "to": id, "bend", "color", "width", "dash", "head_start", "head_end" }` |
+| `still` | `true`: the steps of the slide bring its widgets without zooming on them |
 | `opens` | another presentation the slide leads to |
 | `comments` | review notes: `{ "x", "y", "done", "messages": [{ "author", "date", "text" }] }` |
 | `rehearsed` | seconds spent on the slide at the last rehearsal |
@@ -100,7 +101,7 @@ Every widget has `type` and `frame` (`{ "x", "y", "w", "h" }`, in slide units), 
 | Kind | Values |
 |---|---|
 | `overview` | optionally the place in the narration |
-| `step` | slide, widget (`-1`: the whole slide), optionally the place in the narration |
+| `step` | slide, widget (`-1`: the whole slide), optionally the place in the narration (`-1`: none), then `1` when the widget came without zooming |
 | `view` | centre `x`, `y`, size in units along the short side of the view, angle in radians |
 | `media` | slide, widget: a video or a sound was played or paused |
 | `mouse`, `wheel` | `x`, `y` |

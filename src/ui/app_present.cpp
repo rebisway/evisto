@@ -169,7 +169,7 @@ namespace ui
 		if (_overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
 			overview(false);
 		else
-			_camera.set(framing(_slide, _widget));
+			_camera.set(framing(_slide, _whole ? -1 : _widget));
 	}
 
 	void App::begin_opening()

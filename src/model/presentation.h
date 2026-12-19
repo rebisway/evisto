@@ -64,6 +64,7 @@ namespace model
 		float scale = 1.0f;							// of the slide and of what it holds, whatever the layout
 		bool visible = true;						// false: skipped by the talk, where only a jump by a script shows it
 		bool locked = false;						// creation mode: neither it nor its widgets change
+		bool still = false;							// its steps keep the whole slide in view instead of going to each widget
 		bool hidden = false;						// not saved: not shown now
 		Transition transition = Transition::Default;	// to reach the slide, and its widgets that have none
 		std::vector<std::unique_ptr<Widget>> widgets;	// in navigation order

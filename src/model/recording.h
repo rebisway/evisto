@@ -43,6 +43,7 @@ namespace model
 		int a = 0, b = 0;
 		float x = 0.0f, y = 0.0f, size = 0.0f, angle = 0.0f;
 		std::string key;
+		bool whole = false;							// of a step: the widget came with its whole slide in view
 		double voice = -1.0;						// of a step: where it starts in the narration; -1: nothing is said
 
 		bool is_step() const { return kind == Step || kind == Overview; }

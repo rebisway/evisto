@@ -45,6 +45,7 @@ namespace ui
 		bool snap_guides = true;					// creation mode: a moved widget snaps to the lines of the others
 		double thumbnail_size = 56.0;				// pixels, of the slides in the panel of the creation mode; 0 = titles only
 		bool presenter_screen = false;
+		bool presenter_keys = true;					// the presenter screen recalls the keys of the talk
 		int theme = 0;								// 0 dark, 1 medium, 2 light
 		bool light() const { return theme == 2; }
 		bool show_toolbar = true;

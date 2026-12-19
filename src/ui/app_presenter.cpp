@@ -70,7 +70,7 @@ namespace ui
 		if (!ImGui::GetIO().WantTextInput)
 		{
 			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown))
-				step(1);
+				step(1, ImGui::GetIO().KeyAlt);
 			if (ImGui::IsKeyPressed(ImGuiKey_Space))
 				jump_slide(ImGui::GetIO().KeyCtrl ? -1 : 1);
 			if (ImGui::GetIO().KeyAlt && ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false))
@@ -83,6 +83,12 @@ namespace ui
 				change_level(1);
 			if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, false))
 				change_level(-1);
+			if (!_overview_shown && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) && !activate(_slide, _widget))
+				activate(_slide, -1);
+			if (can_annotate() && !ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
+				for (const auto& [key, ink] : { std::pair(ImGuiKey_P, Ink::Pen), std::pair(ImGuiKey_H, Ink::Highlighter), std::pair(ImGuiKey_E, Ink::Eraser) })
+					if (ImGui::IsKeyPressed(key, false))
+						set_ink(_ink == ink ? Ink::Off : ink);
 			if (_presenting && _ink_escape_frame != ImGui::GetFrameCount() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 				_stop_presenting = true;
 		}
@@ -145,7 +151,12 @@ namespace ui
 		ImGui::SameLine();
 		if (ImGui::Button(TR("INK_PEN")))
 			set_ink(_ink == Ink::Off ? Ink::Pen : Ink::Off);
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_PRESENTER_KEYS")))
+			_prefs.presenter_keys = !_prefs.presenter_keys, save_preferences();
 		ImGui::Separator();
+		if (_prefs.presenter_keys)
+			presenter_keys();
 
 		// current position on the left, next one and the notes on the right
 		const ImVec2 area_pos = ImGui::GetCursorScreenPos();
@@ -179,6 +190,31 @@ namespace ui
 		ImGui::PopFont();
 		ImGui::EndChild();
 		ImGui::End();
+	}
+
+	// The keys of the talk on as many lines as needed: "key;action|key;action"
+	void App::presenter_keys()
+	{
+		const float em = ImGui::GetFontSize(), pad = em * 0.35f;
+		const std::string keys = TR("PRESENTER_KEYS");
+		const ImVec2 origin = ImGui::GetCursorScreenPos();
+		const float right = origin.x + ImGui::GetContentRegionAvail().x, line = em * 1.6f;
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		ImVec2 at = origin;
+		for (size_t from = 0; from < keys.size();)
+		{
+			const size_t end = std::min(keys.find('|', from), keys.size()), cut = std::min(keys.find(';', from), end);
+			const std::string key = keys.substr(from, cut - from), action = cut < end ? keys.substr(cut + 1, end - cut - 1) : "";
+			const float key_w = ImGui::CalcTextSize(key.c_str()).x + pad * 2.0f, width = key_w + pad + ImGui::CalcTextSize(action.c_str()).x;
+			if (at.x > origin.x && at.x + width > right)
+				at = ImVec2(origin.x, at.y + line);
+			dl->AddRectFilled(at, ImVec2(at.x + key_w, at.y + em * 1.3f), ImGui::GetColorU32(ImGuiCol_FrameBg), em * 0.25f);
+			dl->AddText(ImVec2(at.x + pad, at.y + em * 0.15f), ImGui::GetColorU32(ImGuiCol_Text), key.c_str());
+			dl->AddText(ImVec2(at.x + key_w + pad, at.y + em * 0.15f), ImGui::GetColorU32(ImGuiCol_TextDisabled), action.c_str());
+			at.x += width + em * 1.2f;
+			from = end + 1;
+		}
+		ImGui::Dummy(ImVec2(0.0f, at.y - origin.y + line));
 	}
 
 	void App::presenter_view(const char* label, const ImVec2& pos, const ImVec2& size, int slide, int widget, bool highlight)

@@ -116,10 +116,10 @@ namespace ui
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
 		void click(const ImVec2& screen);
 		// Animated move to a slide (widget -1: the whole slide) or one of its widgets; it becomes the current position
-		void go_to(int slide, int widget, int dir = 0);	// `dir`: 1 forward, -1 back, 0 = from the order of the slides
+		void go_to(int slide, int widget, int dir = 0, bool whole = false);	// `dir`: 1 forward, -1 back, 0 = from the order of the slides; `whole`: see _whole
 		view::View framing(int slide, int widget) const;	// the view showing a slide (widget -1) or one of its widgets, upright
 		// One step along the presentation: each slide whole, then its widgets in order, then the next slide. `dir` is +1 or -1.
-		void step(int dir);
+		void step(int dir, bool whole = false);
 		// Centre of the part of the window that shows the slides
 		ImVec2 view_center() const;
 		// Fixed point of a zoom with the keys: the mouse when it is over the slides, else the centre of the view
@@ -284,6 +284,7 @@ namespace ui
 		int window_monitor() const;						// index of the monitor holding the centre of the main window
 		// Contents of the second window: timer, current and next positions, notes
 		void presenter_ui();
+		void presenter_keys();
 		// The wheel in a rectangle of the second window, framed on a slide (widget -1) or a widget
 		void presenter_view(const char* label, const ImVec2& pos, const ImVec2& size, int slide, int widget, bool highlight);
 
@@ -661,6 +662,7 @@ namespace ui
 		bool _panning = false;						// right button went down on the wheel: the view follows the mouse
 		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
 		int _level_slide = -1, _level_widget = -1;	// widget left by going back, see change_level
+		bool _whole = false;						// the current widget was reached with its whole slide in view, and is not highlighted
 		bool _overview_shown = false;				// whole talk shown (Home): the position is kept, without its highlight
 
 		bool _editing = false;						// creation mode: panel of the slides and widget window
@@ -883,7 +885,7 @@ namespace ui
 		void add_event(model::RecordedEvent e);
 		void start_recording();						// presents from the start
 		void finish_recording();
-		void record_step(int slide, int widget);	// slide -1: the whole talk
+		void record_step(int slide, int widget, bool whole = false);	// slide -1: the whole talk
 		void record_view();
 		void record_inputs();
 		// The playback: the recorded events take the place of the mouse and of the keys, which drive it

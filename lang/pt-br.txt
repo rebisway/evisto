@@ -1606,3 +1606,7 @@ INFO_CREATED=Criação
 INFO_MODIFIED=Modificação
 BTN_INFORMATION_CLEAR=Remover tudo
 BTN_INFORMATION_CLEAR_TIP=Limpa todos os campos e as datas, por exemplo antes de compartilhar o arquivo
+BTN_PRESENTER_KEYS=Atalhos
+PRESENTER_KEYS=→;avançar|Alt+→;avançar sem zoom|←;voltar|Espaço;próximo slide|Ctrl+Espaço;slide anterior|↑ ↓;mais perto, mais longe|C;visão geral|Enter;seguir o link|Alt+←;apresentação anterior|P H E;caneta, marca-texto, borracha|Esc;encerrar
+PROP_STILL=Etapas sem zoom
+PROP_STILL_TIP=Durante a apresentação, os elementos surgem um a um e o slide inteiro continua visível; ↑ aproxima o elemento atual
