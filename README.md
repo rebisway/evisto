@@ -128,6 +128,7 @@ All of them are in the **Help > Examples** menu.
 | Example | Aim |
 | --- | --- |
 | [`welcome`](samples/welcome) | a guided tour of Evisto |
+| [`cybersecurity`](samples/cybersecurity) | a complete one-hour training in English, French, German and Spanish: eight linked chapters, quizzes, votes and simulations |
 | [`timeline`](samples/timeline) | a short history of computing, along a line |
 | [`network`](samples/network) | four stars joined by their centres |
 | [`planets`](samples/planets) | the solar system on a spiral |

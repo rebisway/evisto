@@ -1,0 +1,299 @@
+{
+  "format": 1,
+  "title": "Cybersecurity",
+  "language": "en_US",
+  "layout": "line",
+  "slide_shape": "square",
+  "slide_color": "#2A2E38",
+  "slide_numbers": false,
+  "meta": {
+    "copyright": "Evisto",
+    "created": "2026-12-19",
+    "modified": "2026-12-19"
+  },
+  "slides": [
+    {
+      "title": "Language",
+      "notes": "Click a language: its programme opens.",
+      "widgets": [
+        {
+          "type": "drawing",
+          "frame": {
+            "x": 500,
+            "y": 60,
+            "w": 200,
+            "h": 200
+          },
+          "file": "assets/shield.svg",
+          "line_width": 2,
+          "focus": false
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 150,
+            "y": 275,
+            "w": 900,
+            "h": 110
+          },
+          "markdown": "Cybersecurity",
+          "size": 84,
+          "color": "#F2F4F8",
+          "align": "center",
+          "focus": false,
+          "font": "DejaVuSans-Bold.ttf"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 150,
+            "y": 390,
+            "w": 900,
+            "h": 56
+          },
+          "markdown": "One hour, eight chapters, no technical knowledge",
+          "size": 36,
+          "color": "#B8BFCC",
+          "align": "center",
+          "focus": false
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 490,
+            "w": 980,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#383D4A",
+          "radius": 26,
+          "stroke": "#5AA0FF",
+          "stroke_width": 5,
+          "text": "",
+          "text_size": 34,
+          "text_color": "#F2F4F8",
+          "focus": false,
+          "link": "presentation",
+          "target": "en/plan.evo",
+          "tooltip": "Cybersecurity: everyone's business"
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 490,
+            "w": 300,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#5AA0FF",
+          "radius": 26,
+          "stroke": "#5AA0FF",
+          "stroke_width": 0,
+          "text": "English",
+          "text_size": 44,
+          "text_color": "#23262E",
+          "focus": false,
+          "link": "presentation",
+          "target": "en/plan.evo",
+          "tooltip": "Cybersecurity: everyone's business"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 440,
+            "y": 528,
+            "w": 630,
+            "h": 56
+          },
+          "markdown": "Cybersecurity: everyone's business",
+          "size": 36,
+          "color": "#F2F4F8",
+          "align": "left",
+          "focus": false,
+          "link": "presentation",
+          "target": "en/plan.evo",
+          "tooltip": "Cybersecurity: everyone's business"
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 640,
+            "w": 980,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#383D4A",
+          "radius": 26,
+          "stroke": "#FFC84A",
+          "stroke_width": 5,
+          "text": "",
+          "text_size": 34,
+          "text_color": "#F2F4F8",
+          "focus": false,
+          "link": "presentation",
+          "target": "fr/plan.evo",
+          "tooltip": "Cybersécurité : tous concernés"
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 640,
+            "w": 300,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#FFC84A",
+          "radius": 26,
+          "stroke": "#FFC84A",
+          "stroke_width": 0,
+          "text": "Français",
+          "text_size": 44,
+          "text_color": "#23262E",
+          "focus": false,
+          "link": "presentation",
+          "target": "fr/plan.evo",
+          "tooltip": "Cybersécurité : tous concernés"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 440,
+            "y": 678,
+            "w": 630,
+            "h": 56
+          },
+          "markdown": "Cybersécurité : tous concernés",
+          "size": 36,
+          "color": "#F2F4F8",
+          "align": "left",
+          "focus": false,
+          "link": "presentation",
+          "target": "fr/plan.evo",
+          "tooltip": "Cybersécurité : tous concernés"
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 790,
+            "w": 980,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#383D4A",
+          "radius": 26,
+          "stroke": "#FF6B6B",
+          "stroke_width": 5,
+          "text": "",
+          "text_size": 34,
+          "text_color": "#F2F4F8",
+          "focus": false,
+          "link": "presentation",
+          "target": "de/plan.evo",
+          "tooltip": "Cybersicherheit geht alle an"
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 790,
+            "w": 300,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#FF6B6B",
+          "radius": 26,
+          "stroke": "#FF6B6B",
+          "stroke_width": 0,
+          "text": "Deutsch",
+          "text_size": 44,
+          "text_color": "#23262E",
+          "focus": false,
+          "link": "presentation",
+          "target": "de/plan.evo",
+          "tooltip": "Cybersicherheit geht alle an"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 440,
+            "y": 828,
+            "w": 630,
+            "h": 56
+          },
+          "markdown": "Cybersicherheit geht alle an",
+          "size": 36,
+          "color": "#F2F4F8",
+          "align": "left",
+          "focus": false,
+          "link": "presentation",
+          "target": "de/plan.evo",
+          "tooltip": "Cybersicherheit geht alle an"
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 940,
+            "w": 980,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#383D4A",
+          "radius": 26,
+          "stroke": "#6BD49A",
+          "stroke_width": 5,
+          "text": "",
+          "text_size": 34,
+          "text_color": "#F2F4F8",
+          "focus": false,
+          "link": "presentation",
+          "target": "es/plan.evo",
+          "tooltip": "Ciberseguridad: cosa de todos"
+        },
+        {
+          "type": "shape",
+          "frame": {
+            "x": 110,
+            "y": 940,
+            "w": 300,
+            "h": 126
+          },
+          "shape": "rectangle",
+          "fill": "#6BD49A",
+          "radius": 26,
+          "stroke": "#6BD49A",
+          "stroke_width": 0,
+          "text": "Español",
+          "text_size": 44,
+          "text_color": "#23262E",
+          "focus": false,
+          "link": "presentation",
+          "target": "es/plan.evo",
+          "tooltip": "Ciberseguridad: cosa de todos"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 440,
+            "y": 978,
+            "w": 630,
+            "h": 56
+          },
+          "markdown": "Ciberseguridad: cosa de todos",
+          "size": 36,
+          "color": "#F2F4F8",
+          "align": "left",
+          "focus": false,
+          "link": "presentation",
+          "target": "es/plan.evo",
+          "tooltip": "Ciberseguridad: cosa de todos"
+        }
+      ]
+    }
+  ]
+}

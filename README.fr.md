@@ -128,6 +128,7 @@ Tous se trouvent dans le menu **Aide > Exemples**.
 | Exemple | Objectif |
 | --- | --- |
 | [`welcome`](samples/welcome) | une visite guidée d'Evisto |
+| [`cybersecurity`](samples/cybersecurity) | une formation complète d'une heure, en français, anglais, allemand et espagnol : huit chapitres reliés, quiz, votes et simulations |
 | [`timeline`](samples/timeline) | une brève histoire de l'informatique, le long d'une frise |
 | [`network`](samples/network) | quatre étoiles reliées par leurs centres |
 | [`planets`](samples/planets) | le système solaire sur une spirale |
