@@ -342,6 +342,14 @@ namespace ui
 	bool App::save_to(const std::string& path)
 	{
 		keep_script_data(true);
+		if (_presentation.meta.dates && _modified && _presentation.meta.modified != model::Meta::today())
+		{
+			// not a step of undo
+			if (_changed)
+				commit();
+			_presentation.meta.modified = model::Meta::today();
+			_state = json::dump(_presentation.to_json(), false);
+		}
 		const bool archive = is_archive(path);
 		const std::string former = _presentation.folder();
 		// a file already has its working folder; a folder is copied into one

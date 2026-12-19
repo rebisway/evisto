@@ -211,6 +211,7 @@ namespace ui
 		rehearsal_window();
 		comment_window();
 		comments_window();
+		information_window();
 		objects_window();
 		widgets_window();
 		plugin_export_window();
@@ -407,6 +408,8 @@ namespace ui
 				save_as();
 			if (ImGui::MenuItem(TR("MENU_SAVE_FOLDER")))
 				save_as_folder();
+			if (ImGui::MenuItem(TR("MENU_INFORMATION"), nullptr, _show_information))
+				_show_information = !_show_information;
 			ImGui::Separator();
 			if (ImGui::BeginMenu(TR("MENU_EXPORT_PDF"), !_export))
 			{
@@ -1224,6 +1227,9 @@ namespace ui
 				languages = Spell::languages();
 			if (w::combo("##language", languages, _presentation.language))
 				touch();
+			label_row("PROP_INFORMATION");
+			if (ImGui::Button(TR("BTN_INFORMATION")))
+				_show_information = true;
 			label_row("PROP_LAYOUT");
 			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR"), TR("LAYOUT_SPIRAL"), TR("LAYOUT_TREE"), TR("LAYOUT_NESTED") };
 			int layout = (int)_presentation.layout;
@@ -1552,6 +1558,7 @@ namespace ui
 		_step_key = nullptr;
 		_recording = model::Recording();
 		default_styles();
+		_presentation.meta.created = model::Meta::today();
 		reset_history();
 		_modified = false;
 		status(TR("MSG_NEW"));
@@ -1607,6 +1614,7 @@ namespace ui
 		// a new document, without a folder: the template is never written
 		new_presentation();
 		_presentation.read(root);
+		_presentation.meta.created = model::Meta::today(), _presentation.meta.modified.clear();
 		pyscript::set_data(_presentation.script_data);
 		reset_history();
 	}
@@ -1830,6 +1838,8 @@ namespace ui
 			split_drawing();
 		else if (name == "prefs")
 			_show_preferences = !_show_preferences;
+		else if (name == "information")
+			_show_information = !_show_information;
 		else if (name == "properties")
 			_show_properties = !_show_properties;
 		else if (name == "lang")

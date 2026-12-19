@@ -779,6 +779,8 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 **A folder.** **File > Save in a folder...** keeps the same content as separate files, which is handy with git or with large videos. Put the documents opened by your links in its `assets` folder, so that they travel with the presentation.
 
+**Information about the file.** **File > Information...** opens an optional form: author, organization, copyright, license, version, keywords, description, comment and sources. Evisto only writes the day of creation and the day of the last save, never your name. Before sharing, **Remove all** empties the form and stops the dates. Review comments, however, keep the names of their authors.
+
 **A PDF.** **File > Export as PDF** gives you one page per step, as the audience sees it, or one page per slide. Its text can be selected, copied and searched in any PDF reader.
 
 Scripts and forms appear as you left them: choose the curve or set the slider before you export, and the page shows that result. The same goes for PNG images.

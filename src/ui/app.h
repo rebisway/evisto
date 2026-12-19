@@ -210,6 +210,7 @@ namespace ui
 		void close_comment();
 		void comment_window();
 		void comments_window();
+		void information_window();
 		// live votes of the audience (app_poll)
 		static std::string new_poll_id();
 		void vote_update();
@@ -814,6 +815,7 @@ namespace ui
 		bool _show_unsaved = false;
 		bool _show_preferences = false;
 		bool _show_properties = false;
+		bool _show_information = false;
 		bool _open_about = false;
 		// Media widgets (app_media.cpp): a player per widget, the one of the active step playing during the talk
 		struct MediaEntry

@@ -779,6 +779,8 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 **Un dossier.** **Fichier > Enregistrer dans un dossier...** garde le même contenu sous forme de fichiers séparés, ce qui est pratique avec git ou de grosses vidéos. Rangez dans son dossier `assets` les documents ouverts par vos liens, pour qu'ils voyagent avec la présentation.
 
+**Les informations du fichier.** **Fichier > Informations...** ouvre une fiche facultative : auteur, organisation, copyright, licence, version, mots-clés, description, commentaire et sources. Evisto n'y inscrit que le jour de création et celui du dernier enregistrement, jamais votre nom. Avant de partager, **Tout retirer** vide la fiche et arrête les dates. Les commentaires de relecture, eux, gardent le nom de leurs auteurs.
+
 **Un PDF.** **Fichier > Exporter en PDF** crée une page par étape, telle que le public la voit, ou une page par diapo. Son texte se sélectionne, se copie et se recherche dans n'importe quel lecteur de PDF.
 
 Scripts et formulaires y figurent tels que vous les avez laissés : choisissez la courbe ou réglez le curseur avant d'exporter, et la page montrera ce résultat. Il en va de même des images PNG.

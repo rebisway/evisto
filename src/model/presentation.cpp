@@ -3,6 +3,7 @@
 #include "model/presentation.h"
 #include "imgui_app_platform.h"
 #include <algorithm>
+#include <ctime>
 #include <filesystem>
 
 namespace platform = imgui_app::platform;
@@ -238,6 +239,61 @@ namespace model
 		return true;
 	}
 
+	static constexpr std::pair<const char*, std::string Meta::*> meta_texts[] = {
+		{ "author", &Meta::author }, { "organization", &Meta::organization }, { "description", &Meta::description }, { "comment", &Meta::comment },
+		{ "copyright", &Meta::copyright }, { "license", &Meta::license }, { "version", &Meta::version }, { "keywords", &Meta::keywords },
+		{ "sources", &Meta::sources }, { "created", &Meta::created }, { "modified", &Meta::modified } };
+
+	void Meta::read(const json::Value& v)
+	{
+		*this = Meta();
+		dates = v.flag("dates", true);
+		for (const auto& [key, value] : v.members)
+		{
+			const auto known = std::find_if(std::begin(meta_texts), std::end(meta_texts), [&](const auto& t) { return key == t.first; });
+			if (known == std::end(meta_texts))
+			{
+				if (key != "dates")
+					other.set(key, value);
+			}
+			else if (value.type == json::Value::String)
+				this->*known->second = value.string;
+		}
+	}
+
+	json::Value Meta::to_json() const
+	{
+		json::Value v = json::Value::object();
+		for (const auto& [key, text] : meta_texts)
+			if (!(this->*text).empty())
+				v.set(key, this->*text);
+		if (!dates)
+			v.set("dates", false);
+		for (const auto& [key, value] : other.members)
+			v.set(key, value);
+		return v;
+	}
+
+	void Meta::clear()
+	{
+		*this = Meta();
+		dates = false;
+	}
+
+	std::string Meta::today()
+	{
+		const std::time_t now = std::time(nullptr);
+		std::tm local{};
+#ifdef _WIN32
+		localtime_s(&local, &now);
+#else
+		localtime_r(&now, &local);
+#endif
+		char text[16];
+		std::strftime(text, sizeof(text), "%Y-%m-%d", &local);
+		return text;
+	}
+
 	void Presentation::read(const json::Value& root)
 	{
 		Presentation& p = *this;
@@ -286,6 +342,7 @@ namespace model
 		p.opening = opening_from_name(root.str("opening"), Opening::None);
 		p.opening_duration = std::clamp((float)root.num("opening_duration", p.opening_duration), 0.5f, 20.0f);
 		p.script_data = root.str("script_data");
+		p.meta.read(root.get("meta"));
 		p.styles.clear();
 		for (const json::Value& v : root.get("styles").items)
 		{
@@ -467,6 +524,8 @@ namespace model
 				curve.add(json::Value::of(std::round(v * 1000.0) / 1000.0));
 			root.set("transition_curve", curve);
 		}
+		if (json::Value info = meta.to_json(); !info.members.empty())
+			root.set("meta", std::move(info));
 		// a text: every number is read back as it was
 		if (!script_data.empty())
 			root.set("script_data", script_data);

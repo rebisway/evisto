@@ -274,6 +274,7 @@ namespace ui
 				pyscript::set_data(_presentation.script_data);
 			if (_presentation.styles.empty())
 				default_styles();
+			_presentation.meta.created = model::Meta::today(), _presentation.meta.modified.clear();
 			reset_history();
 		}
 	}

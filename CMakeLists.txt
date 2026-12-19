@@ -73,6 +73,7 @@ add_executable(evisto
 	src/ui/app_record.cpp
 	src/ui/app_movie.cpp
 	src/ui/app_import.cpp
+	src/ui/app_information.cpp
 	src/ui/app_plugin.cpp
 	src/ui/app_pdf.cpp
 	src/media/pdf_render.cpp

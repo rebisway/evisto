@@ -90,6 +90,20 @@ namespace model
 	// the instruments, controls, blocks and tables keep a wider range
 	void bound_numbers(json::Value& value);
 
+	// Information about the document. Nothing is filled in by Evisto but the dates: a name is always typed by its owner
+	struct Meta
+	{
+		std::string author, organization, description, comment, copyright, license, version, keywords, sources;
+		std::string created, modified;				// "2026-12-19"; empty = unknown
+		bool dates = true;							// whether Evisto keeps the dates
+		json::Value other = json::Value::object();	// members of other programs, kept as they are
+
+		void read(const json::Value& v);
+		json::Value to_json() const;				// without members when there is nothing to write
+		void clear();								// also stops the dates, which would come back at the next save
+		static std::string today();
+	};
+
 	class Presentation
 	{
 	public:
@@ -137,6 +151,7 @@ namespace model
 		Opening opening = Opening::None;			// played when the presentation starts
 		float opening_duration = 3.0f;				// seconds
 		std::string script_data;					// what its scripts keep (ui.data), as JSON; empty = nothing
+		Meta meta;
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;
 
