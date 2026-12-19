@@ -353,7 +353,8 @@ namespace ui
 	void App::rewind_playback()
 	{
 		pyscript::forget_all();
-		pyscript::set_data(_recording.data);
+		_play_data = _recording.data;
+		pyscript::set_data(_play_data);
 		_fields_time = -1.0;
 		release_inputs();
 		_play_moves.clear();

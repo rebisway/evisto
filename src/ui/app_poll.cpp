@@ -37,7 +37,7 @@ namespace ui
 				{
 					auto& p = static_cast<model::PollWidget&>(*w);
 					if (p.id.empty())
-						p.id = new_poll_id(), _modified = true;
+						p.id = new_poll_id(), mark_used();
 					any = true;
 					if (_presenting && i == _slide && !asked && !w->hidden)
 						asked = &p;
@@ -79,7 +79,7 @@ namespace ui
 						auto& p = static_cast<model::PollWidget&>(*w);
 						p.counts.resize(p.options.size(), 0);
 						if (choice >= 0 && choice < (int)p.counts.size())
-							p.counts[choice]++, _modified = true;
+							p.counts[choice]++, mark_used();
 					}
 	}
 

@@ -1078,7 +1078,22 @@ namespace ui
 		void script_requests();						// moves of the view and data of the scripts
 		// Takes ui.data into the presentation
 		void keep_script_data(bool now);
+		std::string _play_data;						// values of the widgets during a playback, until a script runs
 		bool _scripts_used = false;					// a control was used: the data that changes is the work of the user
+		bool _used_in_creation = false;				// ... in creation mode: what is typed there is saved, or asked about
+		// What the widgets change outside creation mode (forms, controls, votes) never asks whether to save
+		bool _talk_changed = false;
+		void mark_used();							// the presentation was changed by one of its widgets
+		struct TalkState
+		{
+			std::string data;						// ui.data
+			std::map<std::string, std::vector<int>> votes;	// by poll
+		};
+		std::map<std::string, TalkState> _talk_states;	// by file: found again when a link leads back to it
+		std::string talk_key() const;				// the file, whatever the way its path was written
+		void keep_talk_state();						// before a link opens another presentation
+		void restore_talk_state();
+		void leave_talk_state();					// before the presentation is closed: the votes stay in its versions
 		bool _script_hover = false;					// last frame: the mouse over a script window but none of its controls
 		// Scripts run only once allowed: a presentation opened has them disabled until its scripts are reviewed
 		bool _scripts_allowed = true;

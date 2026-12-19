@@ -870,7 +870,7 @@ namespace ui
 			_presentation.script_data = merged(_presentation.script_data);
 			if (!live)
 				pyscript::set_data(_presentation.script_data);
-			_modified = true;
+			mark_used();
 		}
 		else if (!live)
 			_shared_start = merged(_shared_start);

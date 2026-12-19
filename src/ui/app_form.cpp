@@ -25,7 +25,7 @@ namespace ui
 		std::string data, shared;
 		// before any script runs: the values saved with the presentation
 		if (!pyscript::values(data, shared))
-			data = _presentation.script_data, shared = _shared_start;
+			data = _playing ? _play_data : _presentation.script_data, shared = _shared_start;
 		_fields.set(data, shared);
 		json::Value defaults = json::Value::object();
 		for (const auto& slide : _presentation.slides)
@@ -53,11 +53,10 @@ namespace ui
 		const bool live = pyscript::set_values(json::dump(one, false), true);
 		if (!live)
 		{
-			// no script has run: the values are the ones kept in the presentation
-			if (_playing)
-				return;
+			// no script has run: the values are the ones kept in the presentation, or those of the playback, which leaves it as it is
+			std::string& kept = _playing ? _play_data : _presentation.script_data;
 			json::Value all;
-			if (!json::parse(_presentation.script_data, all) || all.type != json::Value::Object)
+			if (!json::parse(kept, all) || all.type != json::Value::Object)
 				all = json::Value::object();
 			bool found = false;
 			for (auto& m : all.members)
@@ -65,13 +64,13 @@ namespace ui
 					m.second = value, found = true;
 			if (!found)
 				all.set(name, value);
-			_presentation.script_data = json::dump(all, false);
-			pyscript::set_data(_presentation.script_data);
-			if (user)
-				_modified = true;
+			kept = json::dump(all, false);
+			pyscript::set_data(kept);
+			if (user && !_playing)
+				mark_used();
 		}
 		else if (user)
-			_scripts_used = true;
+			_scripts_used = true, _used_in_creation |= _editing;
 		refresh_fields();
 	}
 

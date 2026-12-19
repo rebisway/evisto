@@ -128,6 +128,8 @@ namespace ui
 			glfwSetWindowShouldClose(_window.handle(), GLFW_FALSE);
 			request(Pending::Quit);
 		}
+		else if (glfwWindowShouldClose(_window.handle()))
+			leave_talk_state();
 
 		follow_window();
 		link_order();
@@ -218,6 +220,11 @@ namespace ui
 		if (_editing && !_was_editing && !_back_from_talk)
 			_show_widget = true;
 		_back_from_talk = false;
+		if (_was_editing && !_editing)
+		{
+			keep_script_data(true);							// tried in creation mode: still work to save
+			_used_in_creation = _scripts_used = false;
+		}
 		_was_editing = _editing;
 		annotate_ui();
 		hide_pointer();
@@ -1512,7 +1519,7 @@ namespace ui
 		if (_modified)
 			_show_unsaved = true;
 		else
-			run_pending();
+			leave_talk_state(), run_pending();
 	}
 
 	// Runs the action that was waiting for the answer about the unsaved changes
@@ -1558,7 +1565,7 @@ namespace ui
 		pyscript::set_data("");
 		_shared_start.clear();
 		_unreviewed.clear();
-		_scripts_used = false;
+		_scripts_used = _used_in_creation = _talk_changed = false;
 		_step_key = nullptr;
 		_recording = model::Recording();
 		default_styles();

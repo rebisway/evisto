@@ -57,7 +57,7 @@ namespace ui
 			if (icon_button("\xE2\x8F\x8F", TR("TIP_OPEN")))									// eject
 				ask_open();
 			ImGui::SameLine();
-			if (icon_button("\xE2\x87\xA9", TR("TIP_SAVE"), false, _modified || _presentation.folder().empty()))	// down arrow
+			if (icon_button("\xE2\x87\xA9", TR("TIP_SAVE"), false, _modified || _talk_changed || _presentation.folder().empty()))	// down arrow
 				save();
 			separator();
 			if (icon_button("\xE2\x86\xB6", TR("TIP_UNDO"), false, !_undo.empty()))			// anticlockwise arrow

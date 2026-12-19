@@ -266,11 +266,16 @@ namespace ui
 		if (!_following)
 			_callers.clear();
 		_links_trusted = _trust_choice = false;
+		_scripts_used = _used_in_creation = _talk_changed = false;
+		if (_following)
+			restore_talk_state();
+		else
+			_talk_states.clear();
 		pyscript::forget_all();
 		pyscript::set_data(_presentation.script_data);
 		_shared_start.clear();
+		refresh_fields();									// before a widget takes the values of the former presentation for its own
 		_unreviewed.clear();
-		_scripts_used = false;
 		_step_key = nullptr;
 		// scripts known by their hash run at once; the others wait for the review
 		_scripts_trusted = script_count() == 0 || _prefs.trusts(scripts_hash());
@@ -373,7 +378,8 @@ namespace ui
 		}
 		const bool moved = path != document();
 		_archive = archive ? path : std::string();
-		_modified = false;
+		_modified = _talk_changed = _used_in_creation = false;
+		_talk_states.erase(talk_key());
 		trust_scripts();
 		add_version("save");
 		if (moved)

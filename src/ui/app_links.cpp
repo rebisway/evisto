@@ -98,6 +98,7 @@ namespace ui
 		const int chain = _link_chain;
 		_link_chain = 0;
 		const bool editing = _editing;
+		keep_talk_state();
 		_following = true;
 		const bool ok = open(path);
 		_following = false;
@@ -132,6 +133,7 @@ namespace ui
 			return;
 		const Caller back = _callers.back();
 		const bool editing = _editing;
+		keep_talk_state();
 		_following = true;
 		const bool ok = open(back.path);
 		_following = false;

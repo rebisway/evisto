@@ -136,7 +136,7 @@ namespace ui
 					if (talk && !page && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
 					{
 						// a press that comes at once on a control (touch screen) was taken by the view first
-						_scripts_used = true;
+						_scripts_used = true, _used_in_creation |= _editing;
 						_pressed = _dragged = false;
 					}
 					ImGui::PopStyleVar(7);
@@ -160,7 +160,52 @@ namespace ui
 			return;											// the forms are filled by the recording
 		// not while the examples only fill their first values
 		if (pyscript::data_changed(_presentation.script_data, now))
-			_modified |= _scripts_used;
+			(_used_in_creation ? _modified : _talk_changed) |= _scripts_used;
+	}
+
+	void App::mark_used()
+	{
+		(_editing ? _modified : _talk_changed) = true;
+	}
+
+	std::string App::talk_key() const
+	{
+		std::error_code ec;
+		const std::u8string path = std::filesystem::weakly_canonical(std::filesystem::u8path(document()), ec).generic_u8string();
+		return ec ? document() : std::string(path.begin(), path.end());
+	}
+
+	void App::keep_talk_state()
+	{
+		keep_script_data(true);
+		if (!_talk_changed || document().empty())
+			return;
+		TalkState state{ _presentation.script_data, {} };
+		for (const auto& slide : _presentation.slides)
+			for (const auto& w : slide.widgets)
+				if (w->type() == model::WidgetType::Poll)
+					state.votes[static_cast<const model::PollWidget&>(*w).id] = static_cast<const model::PollWidget&>(*w).counts;
+		_talk_states[talk_key()] = std::move(state);
+	}
+
+	void App::restore_talk_state()
+	{
+		const auto found = _talk_states.find(talk_key());
+		if (found == _talk_states.end())
+			return;
+		_presentation.script_data = found->second.data;
+		for (auto& slide : _presentation.slides)
+			for (auto& w : slide.widgets)
+				if (w->type() == model::WidgetType::Poll)
+					if (const auto votes = found->second.votes.find(static_cast<model::PollWidget&>(*w).id); votes != found->second.votes.end())
+						static_cast<model::PollWidget&>(*w).counts = votes->second;
+		_talk_changed = true;
+	}
+
+	void App::leave_talk_state()
+	{
+		if (_talk_changed && !_modified)
+			add_version("auto");
 	}
 
 	void App::update_fields()
