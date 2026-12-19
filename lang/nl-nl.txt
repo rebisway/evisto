@@ -535,6 +535,7 @@ BACKGROUND_FILL=Vullen (bijgesneden)
 BACKGROUND_TILE=Getegeld
 BACKGROUND_CENTER=Gecentreerd, ware grootte
 PROP_BACKGROUND_OPACITY=Dekking van de afbeelding
+PREF_SPLASH=Opstartscherm
 PREF_CHECK_UPDATES=Op updates controleren
 PREF_CHECK_UPDATES_TIP=Vraagt bij het starten de GitHub-pagina van het project naar de nieuwste versie. Er worden geen gegevens over u verstuurd.
 PREF_ASSOCIATE=.evo-bestanden openen met Evisto

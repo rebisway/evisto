@@ -535,6 +535,7 @@ BACKGROUND_FILL=Fill (cropped)
 BACKGROUND_TILE=Tiled
 BACKGROUND_CENTER=Centred, own size
 PROP_BACKGROUND_OPACITY=Opacity of the image
+PREF_SPLASH=Splash screen
 PREF_CHECK_UPDATES=Check for updates
 PREF_CHECK_UPDATES_TIP=At start, asks the GitHub page of the project for the latest release. Nothing about you is sent.
 PREF_ASSOCIATE=Open .evo files with Evisto

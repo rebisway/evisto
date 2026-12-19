@@ -80,6 +80,7 @@ namespace ui
 		show_toolbar = root.flag("show_toolbar", show_toolbar);
 		welcome_done = root.flag("welcome_done", welcome_done);
 		reopen_last = root.flag("reopen_last", reopen_last);
+		splash = root.flag("splash", splash);
 		check_updates = root.flag("check_updates", check_updates);
 		remote_control = root.flag("remote_control", remote_control);
 		log_docked = root.flag("log_docked", log_docked);
@@ -131,7 +132,7 @@ namespace ui
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("movie_vertical", movie_vertical).set("movie_margins", movie_margins).set("movie_auto", movie_auto).set("movie_music", movie_music).set("record_voice", record_voice).set("microphone", microphone).set("camera", camera).set("camera_auto", camera_auto)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
-			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("splash", splash).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r))
 			.set("trusted_scripts", std::move(trusted));
 		if (window.width > 0)
@@ -318,6 +319,8 @@ namespace ui
 				tip("PREF_THUMBNAILS_TIP");
 				label_row("PREF_REOPEN_LAST");
 				changed |= ImGui::Checkbox("##reopen", &prefs.reopen_last);
+				label_row("PREF_SPLASH");
+				changed |= ImGui::Checkbox("##splash", &prefs.splash);
 				label_row("PREF_CHECK_UPDATES");
 				changed |= ImGui::Checkbox("##updates", &prefs.check_updates);
 				if (ImGui::IsItemHovered())

@@ -93,6 +93,9 @@ int main(int argc, char** argv)
 		auto app = std::make_unique<ui::App>(window, prefs, prefs_path, folder);
 		if (keep)
 			app->keep_window();
+		// a double click on a presentation opens it at once
+		if (config.script.empty() && folder.empty() && prefs.splash)
+			app->show_splash();
 		if (config.script.empty())
 			app->ask_for_updates();				// never during the test scripts
 		return app;

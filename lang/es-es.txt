@@ -535,6 +535,7 @@ BACKGROUND_FILL=Rellenar (recortada)
 BACKGROUND_TILE=En mosaico
 BACKGROUND_CENTER=Centrada, tamaño real
 PROP_BACKGROUND_OPACITY=Opacidad de la imagen
+PREF_SPLASH=Pantalla de inicio
 PREF_CHECK_UPDATES=Buscar actualizaciones
 PREF_CHECK_UPDATES_TIP=Al iniciar, pregunta a la página GitHub del proyecto por la última versión publicada. No se envía ningún dato sobre usted.
 PREF_ASSOCIATE=Abrir los archivos .evo con Evisto

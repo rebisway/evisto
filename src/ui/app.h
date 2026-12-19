@@ -90,7 +90,7 @@ namespace ui
 		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
 		// | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
-		// | welcome show|done | historywindow | copy | cut | paste | template NAME
+		// | splash SECONDS|play (stopped at this time, or played) | welcome show|done | historywindow | copy | cut | paste | template NAME
 		// | style new|apply|size|rename|delete SLIDE WIDGET [VALUE] (style of a text widget)
 		bool command(const std::vector<std::string>& args) override;
 
@@ -1040,7 +1040,11 @@ namespace ui
 	public:
 		void keep_window() { _keep_window = true; }		// its place is remembered for the next start
 		void ask_for_updates();
+		void show_splash();								// at the start (app_splash.cpp)
 	private:
+		void splash_screen();
+		float _splash = -1.0f;						// seconds since its start, negative: none
+		bool _splash_held = false;					// stopped at a time by a test script
 		update::Check _update;
 		bool _updates_allowed = false;				// false while a test script runs
 		std::string _new_version;					// a newer release, until the window is closed

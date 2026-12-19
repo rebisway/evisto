@@ -87,6 +87,7 @@ add_executable(evisto
 	src/remote/mcp.cpp
 	src/remote/tools.cpp
 	src/ui/app_about.cpp
+	src/ui/app_splash.cpp
 	src/ui/app_copy.cpp
 	src/ui/app_joins.cpp
 	src/ui/app_library.cpp

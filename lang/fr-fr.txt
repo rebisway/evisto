@@ -535,6 +535,7 @@ BACKGROUND_FILL=Remplir (rognée)
 BACKGROUND_TILE=Mosaïque
 BACKGROUND_CENTER=Centrée, taille réelle
 PROP_BACKGROUND_OPACITY=Opacité de l'image
+PREF_SPLASH=Écran de démarrage
 PREF_CHECK_UPDATES=Vérifier les mises à jour
 PREF_CHECK_UPDATES_TIP=Au démarrage, demande à la page GitHub du projet la dernière version publiée. Aucune donnée vous concernant n'est envoyée.
 PREF_ASSOCIATE=Ouvrir les fichiers .evo avec Evisto

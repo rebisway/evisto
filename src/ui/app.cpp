@@ -217,6 +217,7 @@ namespace ui
 		objects_window();
 		widgets_window();
 		plugin_export_window();
+		splash_screen();
 		if (_editing && !_was_editing && !_back_from_talk)
 			_show_widget = true;
 		_back_from_talk = false;
@@ -1995,6 +1996,8 @@ namespace ui
 			copy_selection(name == "cut");
 		else if (name == "paste")
 			paste();
+		else if (name == "splash")
+			show_splash(), _splash_held = arg != "play", _splash = _splash_held ? (float)std::atof(arg.c_str()) : 0.0f;
 		else if (name == "welcome")
 		{
 			_prefs.welcome_done = arg == "done";
