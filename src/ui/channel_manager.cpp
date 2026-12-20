@@ -86,6 +86,11 @@ namespace ui
 		return true;
 	}
 
+	bool ChannelManager::active(const model::Widget& widget) const
+	{
+		return _fields.holds(widget.enabled_if);
+	}
+
 	// A number, a boolean (0 or 1) or a text that reads as a number
 	bool ChannelManager::number(const std::string& name, double& out) const
 	{
@@ -150,6 +155,12 @@ namespace ui
 				const auto& b = static_cast<const model::BlockWidget&>(*widget);
 				seen.insert(&b);
 				Simulation::BlockState& s = _simulation->_block_state[&b];
+				if (!active(b))
+				{
+					s = Simulation::BlockState();
+					if (!b.output.empty()) set_live(b.output, 0.0);
+					continue;
+				}
 				auto in = [&](int i) {
 					double v = b.inputs[i].value;
 					if (!b.inputs[i].channel.empty())
@@ -194,6 +205,9 @@ namespace ui
 					out = (b.op == 1 ? x || y : b.op == 2 ? x != y : b.op == 3 ? !x : x && y) ? 1.0 : 0.0;
 					break;
 				}
+				case Kind::Relay:
+					out = ((c != 0.0) != (b.op == 1)) ? a : 0.0;
+					break;
 				case Kind::Math:
 					switch (b.op)
 					{
@@ -334,6 +348,8 @@ namespace ui
 				if (s.frame == ImGui::GetFrameCount())
 					return s.angle;
 				s.frame = ImGui::GetFrameCount();
+				if (!active(g))
+					return s.angle;
 				const model::GearWidget* driver = nullptr;
 				for (const auto& w : widgets)
 					if (!g.mesh.empty() && w.get() != &g && w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == g.mesh)

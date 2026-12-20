@@ -147,8 +147,6 @@ namespace ui
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) touch();
-		label_row("PROP_BLOCK_SHOWN");
-		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
 	}
 
 	// A joystick or a gamepad of this computer: which one, then a row per input, filled by moving that input
@@ -212,8 +210,6 @@ namespace ui
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) touch();
-		label_row("PROP_BLOCK_SHOWN");
-		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
 	}
 
 	// MIDI ports of this computer: an input, an output, then a row per message, filled by the next message received
@@ -295,8 +291,6 @@ namespace ui
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) touch();
-		label_row("PROP_BLOCK_SHOWN");
-		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
 	}
 
 	// A serial port of this computer: which one and its speed, then a row per value of its lines
@@ -389,8 +383,6 @@ namespace ui
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) touch();
-		label_row("PROP_BLOCK_SHOWN");
-		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
 	}
 
 	// Modbus TCP or HTTP: the device, how often it is asked, then a row per point or per value of its page
@@ -487,7 +479,5 @@ namespace ui
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) touch();
-		label_row("PROP_BLOCK_SHOWN");
-		if (ImGui::Checkbox("##connection_shown", &c.shown)) touch();
 	}
 }

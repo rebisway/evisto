@@ -104,11 +104,11 @@ namespace model
 		json::Value plugin;							// name and guide of the widget file it came from (PluginInfo); null = none
 		// false: not a step of the talk (a title, a decoration): the arrows skip it and a click on it frames its slide
 		bool focusable = true;
-		bool visible = true;						// false: neither drawn nor reached during the talk
+		bool visible = true, active = true;		// current visibility and activation, evaluated from the channels
 		bool locked = false;						// creation mode: selected, but not moved, edited or deleted
-		// Condition on the values of the scripts (model::Fields) to show the widget out of creation mode; empty = always
-		std::string visible_if;
-		bool hidden = false;						// not saved: not shown now, from `visible` and the condition
+		std::string visible_if = "on", enabled_if = "on";	// channel names or conditions; empty also means on
+		void set_visibility(bool on) { visible_if = on ? "on" : "off"; visible = on; }
+		bool hidden = false;						// not saved: not shown during the talk
 		Appear appear = Appear::None;
 		float appear_duration = 0.6f;				// seconds
 		bool unbuilt = false;						// not saved: kept out of view by `appear` until the talk reaches it; still a step
@@ -471,7 +471,7 @@ namespace model
 		// while A is on (op 0) or between two presses on A (op 1), back to 0 by R. Pendulum: the angle in degrees of a
 		// pendulum of length L (m) and damping D, let go from `amplitude` degrees, again when R rises. Spring: the position of
 		// a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from `amplitude`
-		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring };
+		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay };
 		static constexpr int input_slots = 3;
 		struct Input
 		{
@@ -492,7 +492,7 @@ namespace model
 		double kp = 1.0, ki = 0.2, kd = 0.0;		// pid
 		double min = 0.0, max = 100.0;				// limits of the integrator and of the pid
 		std::string formula = "a * b + c";
-		bool shown = false;							// drawn during the talk; always in the creation mode
+		bool shown = false;							// other blocks: drawn during the talk; always in creation mode
 		std::string label;
 		uint32_t accent = 0xFFC84AFFu;
 

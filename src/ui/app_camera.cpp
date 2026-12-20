@@ -22,7 +22,7 @@ namespace ui
 	view::CameraView App::camera_view(const model::CameraWidget& c)
 	{
 		view::CameraView v;
-		if (_export_manager->movie || _export_manager->job)
+		if (!c.active || _export_manager->movie || _export_manager->job)
 			return v;									// a file never holds the picture of the camera
 		const bool on = _editing ? _camera_preview : _camera_on;
 		const auto it = _cameras.find(camera_name(c));
@@ -39,17 +39,21 @@ namespace ui
 	{
 		const double now = ImGui::GetTime();
 		const bool on = (_editing ? _camera_preview : _camera_on) && !_export_manager->movie && !_export_manager->job;
+		std::set<std::string> disabled;
 		if (on && !_overview_shown && _slide >= 0 && _slide < (int)_presentation.slides.size())
 			for (const auto& widget : _presentation.slides[_slide].widgets)
-				if (widget->type() == model::WidgetType::Camera && !widget->hidden)
+				if (widget->type() == model::WidgetType::Camera)
 				{
-					CameraEntry& e = _cameras[camera_name(static_cast<const model::CameraWidget&>(*widget))];
-					e.used = now;
+					const std::string name = camera_name(static_cast<const model::CameraWidget&>(*widget));
+					if (!widget->active)
+						disabled.insert(name);
+					else if (!widget->hidden)
+						_cameras[name].used = now;
 				}
 		for (auto it = _cameras.begin(); it != _cameras.end();)
 		{
 			CameraEntry& e = it->second;
-			if (!on || now - e.used > close_after)
+			if (!on || now - e.used > close_after || (disabled.count(it->first) && e.used != now))
 			{
 				if (e.texture)
 					render::destroy_texture(e.texture);
@@ -89,7 +93,8 @@ namespace ui
 
 	bool App::camera_click(int slide, int widget)
 	{
-		if (_editing || _camera_on || _presentation.slides[slide].widgets[widget]->type() != model::WidgetType::Camera)
+		if (_editing || _camera_on || _presentation.slides[slide].widgets[widget]->type() != model::WidgetType::Camera
+			|| !_presentation.slides[slide].widgets[widget]->active)
 			return false;
 		_camera_on = true;
 		return slide == _slide;							// from another slide, the click also goes there
@@ -113,7 +118,7 @@ namespace ui
 		for (int i = 0; i < (int)widgets.size(); i++)
 		{
 			model::Widget& widget = *widgets[i];
-			if (widget.type() != model::WidgetType::Camera || widget.hidden)
+			if (widget.type() != model::WidgetType::Camera || widget.hidden || !widget.active)
 				continue;
 			if (on && !_editing && (under != i || now - _camera_mouse > 2.0))
 				continue;

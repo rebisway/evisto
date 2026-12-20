@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <string>
 
+namespace model { class Fields; }
+
 namespace ui
 {
 	// Colour picker on a 0xRRGGBBAA value
@@ -21,6 +23,8 @@ namespace ui
 	// Row of a form named by a key of the language file. Over the label, the text of the key followed by _TIP; without one, the
 	// label itself when the column cuts it
 	void label_row(const char* key);
+	// Channel picker, with constants displayed separately from the other channels.
+	bool channel_picker(const model::Fields& fields, std::string& channel);
 	// Read-only path with a browse button at the right edge of its row.
 	bool path_button(const char* id, const std::string& path);
 	// A multiline field on a std::string, which grows with its text

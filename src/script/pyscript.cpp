@@ -836,13 +836,13 @@ namespace pyscript
 
 	// Helpers written in Python: the risk analysis on the syntax tree, and the recording of a call line by line
 	static const char* g_tools_source = R"PY(
-import ast, json, sys
+import ast, json, math, sys
 
 def dump(d):
     return json.dumps(d, default=str, skipkeys=True)
 
 # Direct channel lookups in either dictionary resolve the newest write; JSON keeps the stores separate.
-CONSTANT_CHANNELS = {'on': 1, 'off': 0, 'true': 1, 'false': 0}
+CONSTANT_CHANNELS = {'on': 1, 'off': 0, 'true': 1, 'false': 0, 'pi': math.pi, 'tau': math.tau, 'e': math.e, 'g': 9.80665}
 
 class ChannelDictionary(dict):
     def __getitem__(self, key):

@@ -17,19 +17,54 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
+	bool channel_picker(const model::Fields& fields, std::string& channel)
+	{
+		bool changed = false;
+		if (ImGui::ArrowButton("##channels", ImGuiDir_Down))
+			ImGui::OpenPopup("##channel_list");
+		if (ImGui::BeginPopup("##channel_list"))
+		{
+			const std::vector<std::string> names = fields.names();
+			ImGui::SeparatorText(TR("PROP_CHANNEL_CONSTANTS"));
+			for (const std::string& name : names)
+				if (const json::Value* value = model::Fields::constant(name))
+				{
+					char figure[32];
+					std::snprintf(figure, sizeof(figure), "%g", value->number);
+					const std::string item = name + " = " + figure + "###" + name;
+					if (ImGui::Selectable(item.c_str(), name == channel))
+						channel = name, changed = true;
+					ImGui::SetItemTooltip("%s", TR("PROP_CHANNEL_CONSTANT_TIP"));
+				}
+			ImGui::SeparatorText(TR("PROP_CHANNEL_VARIABLES"));
+			bool any = false;
+			for (const std::string& name : names)
+				if (!model::Fields::constant(name))
+				{
+					any = true;
+					if (ImGui::Selectable(name.c_str(), name == channel))
+						channel = name, changed = true;
+				}
+			if (!any)
+				ImGui::TextDisabled("%s", TR("PROP_CHANNEL_NONE"));
+			ImGui::EndPopup();
+		}
+		return changed;
+	}
+
 	void App::block_properties(model::BlockWidget& b)
 	{
 		using Kind = model::BlockWidget::Kind;
 		label_row("PROP_BLOCK_KIND");
 		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
-			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING") };
+			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 			b.kind = (Kind)kind, b.op = 0, touch();
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
 			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
-			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : "PID") + "_TIP").c_str()));
+			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : b.kind == Kind::Relay ? "RELAY" : "PID") + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
 		switch (b.kind)
@@ -39,6 +74,7 @@ namespace ui
 		case Kind::Math: ops = { "A + B", "A \xe2\x88\x92 B", "A \xc3\x97 B", "A \xc3\xb7 B", "min(A, B)", "max(A, B)", "|A|" }; break;
 		case Kind::Timer: ops = { TR("TIMER_DELAY"), TR("TIMER_PULSE"), TR("TIMER_BLINK") }; break;
 		case Kind::Stopwatch: ops = { TR("STOPWATCH_WHILE"), TR("STOPWATCH_TOGGLE") }; break;
+		case Kind::Relay: ops = { TR("RELAY_NO"), TR("RELAY_NC") }; break;
 		default: break;
 		}
 		if (!ops.empty())
@@ -47,8 +83,8 @@ namespace ui
 			if (w::combo("##block_op", ops, b.op))
 				touch();
 		}
-		// each input: a channel, or a fixed value while it has none
-		for (int i = 0; i < b.input_count(); i++)
+		// The generator EN port is the common activation property; other inputs have their own channels.
+		for (int i = 0; b.kind != Kind::Generator && i < b.input_count(); i++)
 		{
 			ImGui::PushID(i);
 			const std::string name = i18n::fmt(TR("PROP_BLOCK_INPUT"), b.input_name(i));
@@ -58,15 +94,7 @@ namespace ui
 				touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_BLOCK_INPUT_TIP"));
 			ImGui::SameLine();
-			if (ImGui::ArrowButton("##channels", ImGuiDir_Down))
-				ImGui::OpenPopup("##channel_list");
-			if (ImGui::BeginPopup("##channel_list"))
-			{
-				for (const std::string& n : _channels->fields().names())
-					if (ImGui::Selectable(n.c_str(), n == b.inputs[i].channel))
-						b.inputs[i].channel = n, touch();
-				ImGui::EndPopup();
-			}
+			if (channel_picker(_channels->fields(), b.inputs[i].channel)) touch();
 			ImGui::SameLine();
 			ImGui::BeginDisabled(!b.inputs[i].channel.empty());
 			ImGui::SetNextItemWidth(-FLT_MIN);
@@ -76,9 +104,14 @@ namespace ui
 			ImGui::PopID();
 		}
 		label_row("PROP_BLOCK_OUTPUT");
+		ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 		if (w::input("##block_out", b.output, TR("PROP_CHANNEL_HINT"))) touch();
+		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(b.output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_CHANNEL_OUT_TIP"));
+		ImGui::SameLine();
+		ImGui::PushID("block_output");
+		if (channel_picker(_channels->fields(), b.output)) touch();
+		ImGui::PopID();
 		const json::Value* constant = model::Fields::constant(b.output);
-		ImGui::SetItemTooltip("%s", TR(constant ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_CHANNEL_OUT_TIP"));
 		w::row("");
 		char figure[48];
 		std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : _channels->block_output(b));
@@ -134,8 +167,6 @@ namespace ui
 		}
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##block_label", b.label, "")) touch();
-		label_row("PROP_BLOCK_SHOWN");
-		if (ImGui::Checkbox("##block_shown", &b.shown)) touch();
 		label_row("PROP_CONTROL_ACCENT");
 		if (color_edit("##block_accent", b.accent)) touch();
 	}
@@ -151,18 +182,7 @@ namespace ui
 		changed |= w::input("##channel", channel, TR("PROP_CHANNEL_HINT"));
 		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(channel) ? "PROP_CHANNEL_CONSTANT_TIP" : writes ? "PROP_CHANNEL_OUT_TIP" : "PROP_CHANNEL_TIP"));
 		ImGui::SameLine();
-		if (ImGui::ArrowButton("##channels", ImGuiDir_Down))
-			ImGui::OpenPopup("##channel_list");
-		if (ImGui::BeginPopup("##channel_list"))
-		{
-			const std::vector<std::string> names = _channels->fields().names();
-			if (names.empty())
-				ImGui::TextDisabled("%s", TR("PROP_CHANNEL_NONE"));
-			for (const std::string& name : names)
-				if (ImGui::Selectable(name.c_str(), name == channel))
-					channel = name, changed = true;
-			ImGui::EndPopup();
-		}
+		changed |= channel_picker(_channels->fields(), channel);
 		double now = 0.0;
 		const bool present = !channel.empty() && _channels->number(channel, now);
 		w::row("");
@@ -641,8 +661,13 @@ namespace ui
 			ImGui::SetItemTooltip("%s", TR("BTN_GEAR_PLACE_TIP"));
 		}
 		label_row("PROP_BLOCK_OUTPUT");
+		ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 		if (w::input("##gear_out", g.output, TR("PROP_CHANNEL_HINT"))) touch();
 		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(g.output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_GEAR_OUTPUT_TIP"));
+		ImGui::SameLine();
+		ImGui::PushID("gear_output");
+		if (channel_picker(_channels->fields(), g.output)) touch();
+		ImGui::PopID();
 		label_row("PROP_COLOR");
 		if (color_edit("##gear_color", g.color)) touch();
 		label_row("PROP_GEAR_EDGE");

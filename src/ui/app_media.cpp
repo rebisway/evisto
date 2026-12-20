@@ -26,6 +26,8 @@ namespace ui
 {
 	media::Player* App::media_player(const model::MediaWidget& m, bool open)
 	{
+		if (!m.active)
+			return nullptr;
 		auto it = _media.find(&m);
 		if (it != _media.end() && it->second.file != m.file)
 		{
@@ -84,10 +86,19 @@ namespace ui
 	// The media widget of the active step plays (when it plays by itself); the one left pauses
 	void App::media_frame()
 	{
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Media && !widget->active)
+				{
+					const auto it = _media.find(static_cast<const model::MediaWidget*>(widget.get()));
+					if (it != _media.end() && it->second.player && it->second.player->playing())
+						it->second.player->pause();
+				}
 		const model::MediaWidget* focus = nullptr;
 		if (!_editing && _slide >= 0 && _slide < (int)_presentation.slides.size() && _widget >= 0
 			&& _widget < (int)_presentation.slides[_slide].widgets.size()
-			&& _presentation.slides[_slide].widgets[_widget]->type() == model::WidgetType::Media)
+			&& _presentation.slides[_slide].widgets[_widget]->type() == model::WidgetType::Media
+			&& _presentation.slides[_slide].widgets[_widget]->active)
 			focus = static_cast<const model::MediaWidget*>(_presentation.slides[_slide].widgets[_widget].get());
 		if (focus != _media_focus)
 		{

@@ -173,7 +173,7 @@ namespace ui
 		if (slide < 0 || slide >= (int)_presentation.slides.size() || widget < 0 || widget >= (int)_presentation.slides[slide].widgets.size())
 			return false;
 		const model::Widget& w = *_presentation.slides[slide].widgets[widget];
-		if (w.link == model::LinkKind::None || w.target.empty())
+		if (!w.active || w.link == model::LinkKind::None || w.target.empty())
 			return false;
 		if (w.link == model::LinkKind::Presentation)
 		{

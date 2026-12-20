@@ -891,6 +891,11 @@ namespace view
 		if ((w.background & 0xFF) != 0)
 			dl->AddRectFilled(a, b, to_imgui(w.background), side * 0.08f);
 		const ImU32 ink = to_imgui(w.color), accent = to_imgui(w.accent);
+		if (!w.active)
+		{
+			instrument_text(dl, "OFF", c, side * 0.2f, b.x - a.x, ink, 0.5f, 0.5f);
+			return;
+		}
 		const std::time_t now = std::time(nullptr);
 		std::tm local{};
 	#ifdef _WIN32

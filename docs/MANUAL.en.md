@@ -442,7 +442,7 @@ An instrument shows the value of a **channel**: a name, such as `speed` or `temp
 - **a value written by a script** in `ui.shared` (or `ui.data`): `ui.shared["speed"] = 87` moves the needle (see [the Python reference](PYTHON-API.en.md));
 - several instruments may read the same channel, on the same slide or on others.
 
-The global constants `on` and `true` are 1, `off` and `false` are 0. They appear in the channel list and remain read-only, even if an output uses their name. For logical inputs, zero means false and any nonzero value means true.
+The global constants `on` and `true` are 1, `off` and `false` are 0. `pi`, `tau` (2π), `e` (Euler’s number) and `g` (9.80665 m/s²) are also available. They appear in the channel list and remain read-only, even if an output uses their name. For logical inputs, zero means false and any nonzero value means true.
 
 If several outputs write to a channel, the last write processed by Evisto wins, regardless of its source. A block or generator that writes every frame can therefore replace a value written by a control or script.
 
@@ -513,7 +513,8 @@ A wire simply represents a channel: typing the same channel name in the properti
 
 | Kind | Inputs | Writes |
 |---|---|---|
-| Generator | none | a sine, square, triangle, saw tooth or random wave: offset + amplitude × the wave, over its period |
+| Generator | EN (optional activation) | a sine, square, triangle, saw tooth or random wave: offset + amplitude × the wave, over its period |
+| Relay | A, EN | passes A when EN closes the contact (normally open or normally closed), otherwise 0 |
 | Threshold | A | 1 when A goes above the threshold, 0 when it goes below; the hysteresis avoids flickering |
 | Logic gate | A, B | AND, OR, XOR, NOT: 1 or 0 (any nonzero value counts as on) |
 | Operation | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
@@ -531,7 +532,8 @@ Three instruments in the *Simulation* category go with them: **Pendulum** and **
 
 ![Blocks of calculation regulating a tank](images/blocks.png)
 
-- A block is drawn in the creation mode only, unless **Shown during the talk** is ticked: it then shows its symbol, its inputs and its value.
+- In **Behavior**, **Visible** and **Enabled** read independent channels or conditions, `on` by default. The generator EN port maps to **Enabled**. A disabled block writes 0, a gear stops, and scripts, controls and connections are suspended.
+- The **Visible** property controls the visibility of every block; older special visibility settings are migrated automatically.
 - The values of the blocks are computed again each time the presentation is opened; they are not saved. A script reads them in `ui.shared`.
 - Blocks are computed in the order of the widget list; a loop (an output wired back to an earlier input) lags by one frame.
 

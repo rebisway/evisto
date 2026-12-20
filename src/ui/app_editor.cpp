@@ -9,6 +9,7 @@
 #include "ui/editor.h"
 #include "ui/history_manager.h"
 #include "ui/connection_manager.h"
+#include "ui/channel_manager.h"
 #include "ui/fields.h"
 #include "view/path.h"
 #include "view/shapes.h"
@@ -566,7 +567,10 @@ namespace ui
 						ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_OFF"));
 				}
 				ImGui::PushID(i);
+				const bool visible = widgets[i]->visible;
 				row_flags(widgets[i]->visible, widgets[i]->locked);
+				if (widgets[i]->visible != visible)
+					widgets[i]->set_visibility(widgets[i]->visible);
 				ImGui::PopID();
 			}
 		}
@@ -907,7 +911,20 @@ namespace ui
 
 		if (property_section(TR("PROP_SECTION_BEHAVIOR###widget_behavior"), _prefs.widget_sections.behavior) && w::begin_form("##behavior", label_column()))
 		{
-			lock_rows(widget->visible, widget->locked);
+			auto condition = [&](const char* key, std::string& value) {
+				ImGui::PushID(key);
+				label_row(key);
+				ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+				bool changed = w::input("##condition", value, "on");
+				ImGui::SameLine();
+				changed |= channel_picker(_channels->fields(), value);
+				if (changed) touch();
+				ImGui::PopID();
+			};
+			condition("PROP_WIDGET_VISIBLE", widget->visible_if);
+			condition("PROP_ENABLED_IF", widget->enabled_if);
+			label_row("PROP_LOCKED");
+			if (ImGui::Checkbox("##locked", &widget->locked)) touch();
 			ImGui::BeginDisabled(is_locked(_slide, _widget));
 			// Alt+click during the talk, and the tooltip
 			label_row("PROP_LINK");
@@ -951,9 +968,6 @@ namespace ui
 			}
 			label_row("PROP_TOOLTIP");
 			if (w::input("##tooltip", widget->tooltip, TR("PROP_TOOLTIP_HINT")))
-				touch();
-			label_row("PROP_VISIBLE_IF");
-			if (w::input("##visible_if", widget->visible_if, TR("PROP_VISIBLE_IF_HINT")))
 				touch();
 			label_row("PROP_TRANSITION");
 			if (transition_combo("##widget_transition", widget->transition, true))

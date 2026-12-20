@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <numbers>
 
 namespace model::formula
 {
@@ -204,10 +205,12 @@ namespace model::formula
 				for (const auto& [n, value] : names)
 					if (n == name)
 						return v = value, true;
-				if (name == "pi")
-					return v = 3.14159265358979, true;
-				if (name == "e")
-					return v = 2.71828182845905, true;
+				if (name == "pi") return v = std::numbers::pi, true;
+				if (name == "tau") return v = 2.0 * std::numbers::pi, true;
+				if (name == "e") return v = std::numbers::e, true;
+				if (name == "g") return v = 9.80665, true;
+				if (name == "on" || name == "true") return v = 1.0, true;
+				if (name == "off" || name == "false") return v = 0.0, true;
 				i = start;
 				return fail(("unknown name " + name).c_str());
 			}

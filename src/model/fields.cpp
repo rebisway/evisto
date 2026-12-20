@@ -2,6 +2,7 @@
 
 #include "model/fields.h"
 #include <algorithm>
+#include <numbers>
 
 namespace model
 {
@@ -68,6 +69,12 @@ namespace model
 	const json::Value* Fields::constant(const std::string& name)
 	{
 		static const json::Value zero = json::Value::of(0.0), one = json::Value::of(1.0);
+		static const json::Value pi = json::Value::of(std::numbers::pi), tau = json::Value::of(2.0 * std::numbers::pi),
+			e = json::Value::of(std::numbers::e), gravity = json::Value::of(9.80665);
+		if (name == "pi") return &pi;
+		if (name == "tau") return &tau;
+		if (name == "e") return &e;
+		if (name == "g") return &gravity;
 		if (name == "on" || name == "true")
 			return &one;
 		if (name == "off" || name == "false")
@@ -77,7 +84,7 @@ namespace model
 
 	std::vector<std::string> Fields::names() const
 	{
-		std::vector<std::string> out = { "on", "off", "true", "false" };
+		std::vector<std::string> out = { "on", "off", "true", "false", "pi", "tau", "e", "g" };
 		for (const json::Value* v : { &_live, &_shared, &_data, &_defaults })
 			for (const auto& m : v->members)
 				out.push_back(m.first);
@@ -228,13 +235,14 @@ namespace model
 		const json::Value* v = find(trimmed(c.substr(0, at)));
 		if (!v)
 			return op == "!=";
-		if (!quoted && (v->type == json::Value::Number || v->type == json::Value::Bool))
-			if (const json::Value* logic = constant(right); logic && (op == "=" || op == "==" || op == "!="))
-				return (truth(*v) == truth(*logic)) != (op == "!=");
+		const json::Value* named = quoted ? nullptr : constant(right);
+		if (named && (right == "on" || right == "off" || right == "true" || right == "false")
+			&& (v->type == json::Value::Number || v->type == json::Value::Bool) && (op == "=" || op == "==" || op == "!="))
+			return (truth(*v) == truth(*named)) != (op == "!=");
 		char* end = nullptr;
-		const double number = std::strtod(right.c_str(), &end);
+		const double number = named ? named->number : std::strtod(right.c_str(), &end);
 		int order;
-		if (v->type == json::Value::Number && end != right.c_str() && !*end)
+		if (v->type == json::Value::Number && (named || (end != right.c_str() && !*end)))
 			order = v->number < number ? -1 : v->number > number;
 		else
 			order = shown(*v).compare(right);

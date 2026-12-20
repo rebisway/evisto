@@ -463,7 +463,8 @@ namespace ui
 				if (s.empty())
 					shown.visible = visible, shown.locked = lock;
 				for (int i : s)
-					(see ? shown.widgets[i]->visible : shown.widgets[i]->locked) = see ? visible : lock;
+					if (see) shown.widgets[i]->set_visibility(visible);
+					else shown.widgets[i]->locked = lock;
 				touch();
 			}
 		}

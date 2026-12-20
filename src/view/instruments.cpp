@@ -117,6 +117,13 @@ namespace view
 		if (W < 4.0f || H < 4.0f)
 			return;
 
+		if (!w.active)
+		{
+			if (w.background & 0xFF)
+				dl->AddRectFilled(a, b, col(w.background), std::min(W, H) * 0.06f);
+			instrument_text(dl, "OFF", ImVec2(a.x + W * 0.5f, a.y + H * 0.5f), std::min(W, H) * 0.2f, W * 0.9f, col(w.color, 0.45f), 0.5f, 0.5f);
+			return;
+		}
 		// the value: the one of the channel, else the fixed one; the needle and the bars move towards it
 		double raw = 0.0;
 		const bool present = !w.channel.empty() && channel_value && channel_value(w.channel, raw);

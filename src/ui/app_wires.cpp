@@ -90,7 +90,11 @@ namespace ui
 				auto& m = static_cast<model::InstrumentWidget&>(w);
 				return slot == 1 ? &m.channel_y : &m.channel;
 			}
-			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).inputs[slot].channel;
+			case model::WidgetType::Block:
+			{
+				auto& b = static_cast<model::BlockWidget&>(w);
+				return b.kind == model::BlockWidget::Kind::Generator ? &b.enabled_if : &b.inputs[slot].channel;
+			}
 			case model::WidgetType::Connection: return &rows_of(w, true)[slot]->channel;
 			default: return nullptr;
 			}
@@ -247,15 +251,7 @@ namespace ui
 		// during the talk, only the widgets drawn: not the blocks nor the connections kept out of it
 		auto gone = [&](int i) {
 			const model::Widget& w = *widgets[i];
-			if (w.hidden)
-				return true;
-			if (_editing)
-				return false;
-			if (w.type() == model::WidgetType::Block)
-				return !static_cast<const model::BlockWidget&>(w).shown;
-			if (w.type() == model::WidgetType::Connection)
-				return !static_cast<const model::ConnectionWidget&>(w).shown;
-			return false;
+			return w.hidden;
 		};
 		const float scale = std::clamp(slide_camera(wires_slide()).scale() * 1.5f, 0.6f, 1.6f);
 		auto source = [&](const std::string& channel) {

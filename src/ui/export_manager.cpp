@@ -32,7 +32,7 @@ namespace ui
 			bool brings = false;
 			if (!slides_only)
 				for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
-					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; w.visible && fields.holds(w.visible_if))
+					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; fields.holds(w.visible_if))
 					{
 						brings |= w.appear != model::Appear::None;
 						if (!w.focusable)

@@ -157,12 +157,13 @@ namespace ui
 		version_tick();
 		export_step();
 		plugin_capture_step();
-		media_frame();
-		camera_frame();
 		update_fields();
 		_channels->update_blocks(_presentation);
 		_channels->update_gears(_presentation);
 		_connection_manager->update(_presentation, _prefs, *_channels);
+		update_hidden(!_editing);
+		media_frame();
+		camera_frame();
 		_renderer.show_blocks = _editing;
 		canvas();
 		camera_buttons();

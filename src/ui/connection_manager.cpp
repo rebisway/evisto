@@ -331,7 +331,7 @@ namespace ui
 		for (const auto& slide : presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{
-				if (widget->type() != model::WidgetType::Connection)
+				if (widget->type() != model::WidgetType::Connection || !channels.active(*widget))
 					continue;
 				const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
 				seen.insert(&c);

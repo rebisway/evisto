@@ -401,7 +401,7 @@ Un **formulaire** recueille des réponses sans écrire de code. Ajoutez-en un av
 
 ![Un formulaire avec ses champs, et la diapo qui montre les réponses](images/form.png)
 
-Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolades dans n'importe quel texte (`{{nom}}`), servez-vous-en dans une condition **Visible si** (`news`, `rating >= 8`), ou lisez-le dans un script avec `ui.data["nom"]`. Un bouton ajoute 1 à son nom à chaque appui. Un **bouton de copie** met toutes les réponses dans le presse-papiers, prêtes à coller dans un message ou un tableur. L'exemple `survey` montre le tout.
+Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolades dans n'importe quel texte (`{{nom}}`), servez-vous-en dans une condition **Visible** (`news`, `rating >= 8`), ou lisez-le dans un script avec `ui.data["nom"]`. Un bouton ajoute 1 à son nom à chaque appui. Un **bouton de copie** met toutes les réponses dans le presse-papiers, prêtes à coller dans un message ou un tableur. L'exemple `survey` montre le tout.
 
 ### Instruments
 
@@ -442,7 +442,7 @@ Un instrument montre la valeur d'un **canal** : un nom, comme `speed` ou `temper
 - **une valeur écrite par un script** dans `ui.shared` (ou `ui.data`) : `ui.shared["speed"] = 87` fait bouger l'aiguille (voir [la référence Python](PYTHON-API.fr.md)) ;
 - plusieurs instruments peuvent lire le même canal, sur la même diapo ou sur d'autres.
 
-Les constantes globales `on` et `true` valent 1, `off` et `false` valent 0. Disponibles dans la liste des canaux, elles restent en lecture seule, y compris si une sortie porte leur nom. Pour les entrées logiques, zéro signifie faux et toute valeur non nulle signifie vrai.
+Les constantes globales `on` et `true` valent 1, `off` et `false` valent 0. `pi`, `tau` (2π), `e` (nombre d’Euler) et `g` (9,80665 m/s²) sont aussi disponibles. Disponibles dans la liste des canaux, elles restent en lecture seule, y compris si une sortie porte leur nom. Pour les entrées logiques, zéro signifie faux et toute valeur non nulle signifie vrai.
 
 Si plusieurs sorties écrivent dans un canal, la dernière écriture traitée par Evisto l’emporte, quelle que soit sa source. Un bloc ou un générateur qui écrit à chaque image peut donc remplacer une valeur écrite par une commande ou un script.
 
@@ -488,7 +488,7 @@ La bibliothèque propose aussi des commandes prêtes à l'emploi : variateur, th
 ![Un pupitre de commande](images/controls.png)
 
 - **Valeur au départ** : la valeur du canal avant toute manipulation.
-- La valeur est gardée avec la présentation, comme les réponses d'un formulaire. Un script la lit avec `ui.data["nom"]`, un texte avec `{{nom}}`, une condition **Visible si** avec `nom` ou `nom >= 50`.
+- La valeur est gardée avec la présentation, comme les réponses d'un formulaire. Un script la lit avec `ui.data["nom"]`, un texte avec `{{nom}}`, une condition **Visible** avec `nom` ou `nom >= 50`.
 - Une nouvelle commande reçoit automatiquement un nom de canal libre (`switch1`, `switch2`…). La flèche → ne s'y arrête pas pendant l'exposé.
 - En mode création, un clic sélectionne la commande ; pour l'utiliser, quittez ce mode avec **Ctrl+E**.
 
@@ -513,7 +513,8 @@ Les **blocs** (catégorie *Simulation* de la bibliothèque) lisent des canaux et
 
 | Type | Entrées | Écrit |
 |---|---|---|
-| Générateur | aucune | une onde sinus, carrée, triangle, dent de scie ou au hasard : décalage + amplitude × l'onde, sur sa période |
+| Générateur | EN (activation facultative) | une onde sinus, carrée, triangle, dent de scie ou au hasard : décalage + amplitude × l'onde, sur sa période ; 0 lorsqu’il est désactivé |
+| Relais | A, EN | transmet A quand EN ferme le contact (normalement ouvert ou fermé), sinon 0 |
 | Seuil | A | 1 quand A dépasse le seuil, 0 quand il redescend ; l'hystérésis évite le clignotement |
 | Porte logique | A, B | ET, OU, OU exclusif, NON : 1 ou 0 (toute valeur non nulle compte pour vrai) |
 | Opération | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
@@ -531,7 +532,8 @@ Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** e
 
 ![Des blocs de calcul qui régulent une cuve](images/blocks.png)
 
-- Un bloc n'apparaît qu'en mode création, sauf si **Visible pendant l'exposé** est coché ; il affiche alors son symbole, ses entrées et sa valeur.
+- Dans **Comportement**, **Visible** et **Activé** lisent des canaux ou conditions indépendants, `on` par défaut. Le port EN du générateur correspond à **Activé**. Un bloc désactivé écrit 0, un engrenage s’arrête et les scripts, commandes et connexions sont suspendus.
+- La visibilité de tous les blocs est pilotée par **Visible** ; les anciens réglages de visibilité spéciale sont récupérés automatiquement.
 - Les valeurs des blocs sont recalculées à chaque ouverture de la présentation ; elles ne sont pas enregistrées. Un script les lit dans `ui.shared`.
 - Les blocs sont calculés dans l'ordre de la liste des widgets ; une boucle (une sortie reliée à une entrée placée plus haut) a une image de retard.
 
@@ -705,7 +707,7 @@ Deux exemples enchaînent ainsi des scripts, chacun avec un **guide** qui s'ouvr
 
 ### Afficher un widget au bon moment
 
-Remplissez **Visible si** dans les propriétés d'un widget : il n'apparaît que lorsque la condition est vraie.
+Remplissez **Visible** dans les propriétés d'un widget : il n'apparaît que lorsque la condition est vraie.
 
 | Condition | Le widget apparaît... |
 |---|---|
@@ -938,7 +940,7 @@ Vous gardez la main : chaque modification s'annule avec **Ctrl+Z**, les diapos v
 
 ![Un tableau de bord passe au rouge, puis revient à la normale](images/dashboard.gif)
 
-Un texte comme `{{cpu}}` affiche une valeur par son nom, et la condition **Visible si** d'un widget, comme `cpu >= 90`, fait apparaître une alerte. Votre assistant peut changer ces valeurs à tout moment : la diapo suit aussitôt, même en plein écran.
+Un texte comme `{{cpu}}` affiche une valeur par son nom, et la condition **Visible** d'un widget, comme `cpu >= 90`, fait apparaître une alerte. Votre assistant peut changer ces valeurs à tout moment : la diapo suit aussitôt, même en plein écran.
 
 Vos propres programmes le peuvent aussi, en une seule commande :
 

@@ -33,7 +33,7 @@ namespace ui
 		model::PollWidget* asked = nullptr;
 		for (int i = 0; i < (int)_presentation.slides.size(); i++)
 			for (auto& w : _presentation.slides[i].widgets)
-				if (w->type() == model::WidgetType::Poll)
+				if (w->type() == model::WidgetType::Poll && w->active)
 				{
 					auto& p = static_cast<model::PollWidget&>(*w);
 					if (p.id.empty())
@@ -74,7 +74,7 @@ namespace ui
 		for (const auto& [id, choice] : _vote_server.take_votes())
 			for (auto& s : _presentation.slides)
 				for (auto& w : s.widgets)
-					if (w->type() == model::WidgetType::Poll && static_cast<model::PollWidget&>(*w).id == id)
+					if (w->type() == model::WidgetType::Poll && w->active && static_cast<model::PollWidget&>(*w).id == id)
 					{
 						auto& p = static_cast<model::PollWidget&>(*w);
 						p.counts.resize(p.options.size(), 0);

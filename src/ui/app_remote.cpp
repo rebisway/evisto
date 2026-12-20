@@ -153,7 +153,7 @@ namespace ui
 	static void compare(const Value& given, const Value& kept, const std::string& where, std::string& notes)
 	{
 		// written only when they differ from their default
-		static const char* const optional[] = { "angle", "transition", "highlight", "link", "target", "tooltip", "focus", "visible_if", "visible", "locked", "center", "loop", "level", "scale", "opens", "tree_across",
+		static const char* const optional[] = { "angle", "transition", "highlight", "link", "target", "tooltip", "focus", "visible_if", "visible", "enabled", "enabled_if", "shown", "locked", "center", "loop", "level", "scale", "opens", "tree_across",
 			"id", "group", "style", "text", "text_size", "text_color", "background", "tint", "points", "breaks", "closed", "smooth", "head_start",
 			"head_end", "head_size", "route", "from", "to", "x", "y", "separator", "decimal", "title", "x_title", "y_title", "range", "widgets", "script_data", "device", "meta", "still" };
 		for (const auto& [key, value] : given.members)
@@ -632,6 +632,10 @@ namespace ui
 			unlocked(s, w);
 			const Value& changes = object("changes");
 			merge(widgets(s)[w], changes);
+			if (changes.get("visible").type == Value::Bool && changes.get("visible_if").type == Value::Null)
+				put(widgets(s)[w], "visible_if", Value::of(changes.flag("visible") ? "on" : "off"));
+			if (changes.get("enabled").type == Value::Bool && changes.get("enabled_if").type == Value::Null)
+				put(widgets(s)[w], "enabled_if", Value::of(changes.flag("enabled") ? "on" : "off"));
 			std::string ignored;
 			check_slide(Value::object().set("widgets", Value::array().add(widgets(s)[w])), "slide " + number(s + 1), side, ignored);
 			compare(changes, model::Widget::from_json(widgets(s)[w])->to_json(), "widget " + number(w + 1), notes);

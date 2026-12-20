@@ -224,6 +224,7 @@ namespace ui
 			{ block_base + 10, Category::Simulation, "BLOCK_STOPWATCH", "BLOCK_STOPWATCH_TIP" },
 			{ block_base + 11, Category::Simulation, "BLOCK_PENDULUM", "BLOCK_PENDULUM_TIP" },
 			{ block_base + 12, Category::Simulation, "BLOCK_SPRING", "BLOCK_SPRING_TIP" },
+			{ block_base + 13, Category::Simulation, "BLOCK_RELAY", "BLOCK_RELAY_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -396,14 +397,13 @@ namespace ui
 			auto& b = static_cast<model::BlockWidget&>(*widget);
 			b.kind = (model::BlockWidget::Kind)(id - block_base);
 			block_defaults(b);
-			b.shown = true;									// drawn here as in the creation mode
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
 		}
 		if (!widget && (id == 25 || id == 26))
 		{
 			widget = model::Widget::create(WidgetType::Connection);
 			auto& c = static_cast<model::ConnectionWidget&>(*widget);
-			c.protocol = id == 25 ? model::ConnectionWidget::Protocol::Modbus : model::ConnectionWidget::Protocol::Http, c.shown = true;
+			c.protocol = id == 25 ? model::ConnectionWidget::Protocol::Modbus : model::ConnectionWidget::Protocol::Http;
 			c.host = "192.168.1.20", c.port = id == 25 ? 502 : 80;
 			for (const char* name : id == 25 ? std::initializer_list<const char*>{ "hr0", "co1" } : std::initializer_list<const char*>{ "apower", "temperature.tC" })
 			{
@@ -417,7 +417,7 @@ namespace ui
 		{
 			widget = model::Widget::create(WidgetType::Connection);
 			auto& c = static_cast<model::ConnectionWidget&>(*widget);
-			c.protocol = model::ConnectionWidget::Protocol::Serial, c.shown = true, c.serial_port = "COM3";
+			c.protocol = model::ConnectionWidget::Protocol::Serial, c.serial_port = "COM3";
 			for (const char* name : { "temperature", "light" })
 			{
 				model::ConnectionWidget::Row row;
@@ -430,7 +430,7 @@ namespace ui
 		{
 			widget = model::Widget::create(WidgetType::Connection);
 			auto& c = static_cast<model::ConnectionWidget&>(*widget);
-			c.protocol = model::ConnectionWidget::Protocol::Midi, c.shown = true, c.midi_in = "MIDI";
+			c.protocol = model::ConnectionWidget::Protocol::Midi, c.midi_in = "MIDI";
 			for (const char* message : { "cc1", "note60" })
 			{
 				model::ConnectionWidget::Row row;
@@ -443,7 +443,7 @@ namespace ui
 		{
 			widget = model::Widget::create(WidgetType::Connection);
 			auto& c = static_cast<model::ConnectionWidget&>(*widget);
-			c.protocol = model::ConnectionWidget::Protocol::Gamepad, c.shown = true;
+			c.protocol = model::ConnectionWidget::Protocol::Gamepad;
 			for (const char* input : { "left_x", "left_y", "a" })
 			{
 				model::ConnectionWidget::Row row;

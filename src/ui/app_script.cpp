@@ -63,6 +63,7 @@ namespace ui
 				if ((widgets[k]->type() != model::WidgetType::Script && !is_form && !is_control) || widgets[k]->hidden || widgets[k]->unbuilt)
 					continue;
 				const model::Widget& w = *widgets[k];
+				const bool active = _channels->active(w);
 				// a control has no text of its own: the size of a text of a panel decides when it is too small to be used
 				const float text_size = is_control ? 30.0f : is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
 				// upright on screen: the controls of ImGui cannot turn
@@ -95,7 +96,7 @@ namespace ui
 					| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav
 					| ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar;
 				// creation mode: the widget is moved, not used; too small to be used: a click frames the slide
-				if (!talk || page || px < min_usable_px)
+				if (!active || !talk || page || px < min_usable_px)
 					flags |= ImGuiWindowFlags_NoInputs;
 				const bool open = ImGui::Begin(id, nullptr, flags);
 				ImGui::PopStyleVar(3);
@@ -114,16 +115,22 @@ namespace ui
 					const bool faded = highlight && !(slide == i && widget == k);
 					const bool seen = w.visible && _presentation.slides[i].visible;
 					ImGui::PushStyleVar(ImGuiStyleVar_Alpha, (faded ? 1.0f - veil : 1.0f) * (seen || talk ? 1.0f : 0.3f) * shown);
-					pyscript::set_active(keyboard && slide == i && !_overview_shown);
-					if (talk && !page && slide == i && !_overview_shown)
+					pyscript::set_active(active && keyboard && slide == i && !_overview_shown);
+					if (active && talk && !page && slide == i && !_overview_shown)
 						media::sound::keep(&w);
 					std::string error;
 					char name[48];
 					std::snprintf(name, sizeof(name), "slide %d, element %d", i + 1, k + 1);
 					if (is_control)
-						use_control(static_cast<const model::ControlWidget&>(w), lo, hi, talk && !page);
+						use_control(static_cast<const model::ControlWidget&>(w), lo, hi, active && talk && !page);
 					else if (is_form)
+					{
+						ImGui::BeginDisabled(!active);
 						draw_form(static_cast<const model::FormWidget&>(w));
+						ImGui::EndDisabled();
+					}
+					else if (!active)
+						ImGui::TextDisabled("OFF");
 					else if (!_script_manager->scripts_allowed)
 					{
 						if (!page)
@@ -208,7 +215,8 @@ namespace ui
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 				{
-					used |= !w->visible_if.empty() || w->type() == model::WidgetType::Form || w->type() == model::WidgetType::Control
+					used |= (!w->visible_if.empty() && !model::Fields::constant(w->visible_if))
+						|| (!w->enabled_if.empty() && !model::Fields::constant(w->enabled_if)) || w->type() == model::WidgetType::Form || w->type() == model::WidgetType::Control
 						|| w->type() == model::WidgetType::Instrument;
 					if (w->type() == model::WidgetType::Qr)
 						used |= static_cast<const model::QrWidget&>(*w).text.find("{{") != std::string::npos;
@@ -220,7 +228,6 @@ namespace ui
 			if (used)
 				refresh_fields();
 		}
-		update_hidden(!_editing);
 	}
 
 	void App::update_hidden(bool talk, int at_slide, int at_widget, bool animate)
@@ -230,6 +237,14 @@ namespace ui
 		{
 			model::Slide& slide = _presentation.slides[i];
 			slide.hidden = talk && !slide.visible && i != _slide;
+			for (auto& w : slide.widgets)
+			{
+				w->visible = _channels->fields().holds(w->visible_if);
+				const bool active = _channels->active(*w);
+				if (w->active && !active && w->type() == model::WidgetType::Script)
+					media::sound::stop(w.get());
+				w->active = active;
+			}
 			// the step that brings each widget: itself, or the next step after it; -1 = the arrival on the slide
 			int trigger = -1;
 			std::vector<int> brought(slide.widgets.size(), -1);
@@ -242,7 +257,7 @@ namespace ui
 			for (int j = 0; j < (int)slide.widgets.size(); j++)
 			{
 				model::Widget& w = *slide.widgets[j];
-				w.hidden = talk && (!w.visible || (!w.visible_if.empty() && !_channels->fields().holds(w.visible_if)));
+				w.hidden = talk && !w.visible;
 				// the slides before the current one are complete, the ones after it not started
 				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_widget < brought[j]));
 				if (!unbuilt && w.unbuilt && animate)
@@ -255,7 +270,7 @@ namespace ui
 				if (w.type() == model::WidgetType::Clock && animate)
 				{
 					auto& clock = static_cast<model::ClockWidget&>(w);
-					if (talk && i == _slide && !w.unbuilt)
+					if (talk && i == _slide && !w.unbuilt && w.active)
 					{
 						if (clock.started < 0.0)
 							clock.started = now;

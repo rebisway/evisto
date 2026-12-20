@@ -623,6 +623,7 @@ namespace view
 		case Kind::Formula: return "f(x)";
 		case Kind::Pendulum: return "PENDULUM";
 		case Kind::Spring: return "SPRING";
+		case Kind::Relay: return op == 1 ? "RELAY NC" : "RELAY NO";
 		case Kind::Stopwatch: return watches[std::min(op, 1)];
 		}
 		return "";
@@ -725,6 +726,22 @@ namespace view
 			trace({ p(0, -0.9f), p(0, -0.7f), p(-0.45f, -0.55f), p(0.45f, -0.35f), p(-0.45f, -0.15f), p(0.45f, 0.05f), p(0, 0.2f), p(0, 0.4f) });
 			dl->AddRect(p(-0.5f, 0.4f), p(0.5f, 0.95f), color, 0, 0, width);
 			break;
+		case Kind::Relay:
+		{
+			// Coil and contact, normally open or normally closed.
+			double enable = w.inputs[1].value;
+			if (!w.inputs[1].channel.empty() && channel_value)
+				channel_value(w.inputs[1].channel, enable);
+			const bool closed = w.active && ((enable != 0.0) != (w.op == 1));
+			trace({ p(-1.3f, -0.15f), p(-0.8f, -0.15f) });
+			trace({ p(0.8f, -0.15f), p(1.3f, -0.15f) });
+			dl->AddCircleFilled(p(-0.8f, -0.15f), r * 0.1f, color, 16);
+			dl->AddCircleFilled(p(0.8f, -0.15f), r * 0.1f, color, 16);
+			trace({ p(-0.8f, -0.15f), p(0.75f, closed ? -0.15f : -0.85f) });
+			dl->AddRect(p(-0.55f, 0.45f), p(0.55f, 0.9f), color, 0, 0, width);
+			trace({ p(0, 0.45f), p(0, 0.05f) });
+			break;
+		}
 		case Kind::Stopwatch:
 			dl->AddCircle(c, r * 0.75f, color, 32, width);
 			trace({ p(-0.25f, -0.98f), p(0.25f, -0.98f) });
@@ -750,20 +767,21 @@ namespace view
 
 	void Renderer::draw_block(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::BlockWidget& w)
 	{
-		if (!show_blocks && !w.shown)
+		const bool shown = w.visible;
+		if (!show_blocks && !shown)
 			return;
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 		const float W = b.x - a.x, H = b.y - a.y;
 		if (W < 4.0f || H < 4.0f)
 			return;
 		const ImU32 ink = IM_COL32(235, 235, 240, 255), dim = IM_COL32(235, 235, 240, 120);
-		const ImU32 accent = col(w.accent);
+		const ImU32 accent = col(w.accent, w.active ? 1.0f : 0.35f);
 		const float r = std::min(W, H) * 0.08f;
 		// a box with a band at the top for its symbol, dashed in the creation mode when the talk does not show it
 		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 235), r);
 		const float band = H * 0.3f;
 		dl->AddRectFilled(a, ImVec2(b.x, a.y + band), col(w.accent, 0.25f), r, ImDrawFlags_RoundCornersTop);
-		dl->AddRect(a, b, w.shown ? accent : col(w.accent, 0.6f), r, 0, std::max(1.0f, std::min(W, H) * 0.02f));
+		dl->AddRect(a, b, shown ? accent : col(w.accent, 0.6f), r, 0, std::max(1.0f, std::min(W, H) * 0.02f));
 		const std::string title = block_symbol(w) + (w.label.empty() ? "" : "  " + w.label);
 		instrument_text(dl, title, ImVec2(a.x + W * 0.5f, a.y + band * 0.5f), band * 0.6f, W * 0.9f, accent, 0.5f, 0.5f);
 
@@ -871,7 +889,7 @@ namespace view
 	// A card of the connection: the broker, a light for its state, then each row with its value
 	void Renderer::draw_connection(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ConnectionWidget& w)
 	{
-		if (!show_blocks && !w.shown)
+		if (!show_blocks && !w.visible)
 			return;
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 		const float W = b.x - a.x, H = b.y - a.y;

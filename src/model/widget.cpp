@@ -152,10 +152,14 @@ namespace model
 			if (value.get("plugin").type == json::Value::Object)
 				widget->plugin = value.get("plugin");
 			widget->focusable = value.flag("focus", true);
-			widget->visible_if = value.str("visible_if");
+			widget->visible_if = value.str("visible_if", "on");
+			widget->enabled_if = value.str("enabled_if", value.flag("enabled", true) ? "on" : "off");
 			widget->appear = appear_from_name(value.str("appear"), Appear::None);
 			widget->appear_duration = std::clamp((float)value.num("appear_duration", 0.6), 0.05f, 10.0f);
-			widget->visible = value.flag("visible", true);
+			if (!value.flag("visible", true))
+				widget->set_visibility(false);
+			widget->visible = widget->visible_if != "off" && widget->visible_if != "false";
+			widget->active = widget->enabled_if != "off" && widget->enabled_if != "false";
 			widget->locked = value.flag("locked", false);
 			widget->id = std::max(0, (int)value.num("id", 0.0));
 			widget->group = std::max(0, (int)value.num("group", 0.0));
@@ -222,12 +226,10 @@ namespace model
 			value.set("plugin", plugin);
 		if (!focusable)
 			value.set("focus", false);
-		if (!visible_if.empty())
-			value.set("visible_if", visible_if);
+		value.set("visible_if", visible_if.empty() ? "on" : visible_if);
+		value.set("enabled_if", enabled_if.empty() ? "on" : enabled_if);
 		if (appear != Appear::None)
 			value.set("appear", appear_name(appear)).set("appear_duration", appear_duration);
-		if (!visible)
-			value.set("visible", false);
 		if (locked)
 			value.set("locked", true);
 		if (id)
@@ -812,13 +814,13 @@ namespace model
 
 	// ---- Block ----
 
-	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring" };
+	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay" };
 
 	int BlockWidget::input_count() const
 	{
 		switch (kind)
 		{
-		case Kind::Generator: return 0;
+		case Kind::Generator: return 1;					// optional activation channel
 		case Kind::Compare:
 		case Kind::Smooth: return 1;
 		case Kind::Logic: return op == 3 ? 1 : 2;				// NOT reads A alone
@@ -827,7 +829,8 @@ namespace model
 		case Kind::Counter:
 		case Kind::Math:
 		case Kind::Pid:
-		case Kind::Stopwatch: return 2;
+		case Kind::Stopwatch:
+		case Kind::Relay: return 2;
 		case Kind::Formula:
 		case Kind::Pendulum:
 		case Kind::Spring: return 3;
@@ -837,6 +840,8 @@ namespace model
 
 	const char* BlockWidget::input_name(int i) const
 	{
+		if (kind == Kind::Generator || (kind == Kind::Relay && i == 1))
+			return "EN";
 		if (kind == Kind::Pid)
 			return i == 0 ? "SP" : "PV";
 		if (kind == Kind::Pendulum)
@@ -879,6 +884,21 @@ namespace model
 		if (!v.str("formula").empty())
 			formula = v.str("formula");
 		shown = v.flag("shown", shown);
+		if (kind != Kind::Generator && kind != Kind::Relay && v.get("enabled_if").type != json::Value::String && !shown
+			&& (v.get("shown").type == json::Value::Bool || v.get("visible_if").type != json::Value::String))
+			set_visibility(false);
+		if (kind == Kind::Generator && v.get("enabled_if").type != json::Value::String)
+		{
+			// Migrate old visibility and generator-specific activation to the common channels.
+			if (v.get("enabled").type != json::Value::Bool && list.items.empty() && !shown)
+				set_visibility(false);
+			const bool fixed = list.items.empty() || list.items[0].type != json::Value::Number || list.items[0].number != 0.0;
+			if (!v.flag("enabled", fixed))
+				enabled_if = "off";
+			else if (!inputs[0].channel.empty())
+				enabled_if = inputs[0].channel;
+			active = enabled_if != "off" && enabled_if != "false";
+		}
 		label = v.str("label");
 		accent = color_from_text(v.str("accent"), accent);
 	}
@@ -888,9 +908,9 @@ namespace model
 		v.set("kind", block_kind_names[(int)kind]).set("op", op);
 		// each input: the name of its channel, or its fixed value
 		json::Value list = json::Value::array();
-		for (int i = 0; i < input_count(); i++)
+		for (int i = 0; kind != Kind::Generator && i < input_count(); i++)
 			list.add(inputs[i].channel.empty() ? json::Value::of(inputs[i].value) : json::Value::of(inputs[i].channel));
-		if (input_count() > 0)
+		if (!list.items.empty())
 			v.set("inputs", list);
 		if (!output.empty())
 			v.set("output", output);
@@ -907,8 +927,6 @@ namespace model
 		case Kind::Pid: v.set("kp", kp).set("ki", ki).set("kd", kd).set("min", min).set("max", max); break;
 		default: break;
 		}
-		if (shown)
-			v.set("shown", true);
 		if (!label.empty())
 			v.set("label", label);
 		v.set("accent", color_to_text(accent));
@@ -1050,6 +1068,9 @@ namespace model
 			rows.push_back(row);
 		}
 		shown = v.flag("shown", shown);
+		if (v.get("enabled_if").type != json::Value::String && !shown
+			&& (v.get("shown").type == json::Value::Bool || v.get("visible_if").type != json::Value::String))
+			set_visibility(false);
 		label = v.str("label");
 	}
 
@@ -1083,8 +1104,6 @@ namespace model
 			list.add(r);
 		}
 		v.set("rows", list);
-		if (shown)
-			v.set("shown", true);
 		if (!label.empty())
 			v.set("label", label);
 	}

@@ -10,6 +10,7 @@ namespace model
 	class Presentation;
 	class BlockWidget;
 	class GearWidget;
+	class Widget;
 }
 
 namespace ui
@@ -26,6 +27,7 @@ namespace ui
 		void invalidate() { _fields_time = -1.0; }
 		const model::Fields& fields() const { return _fields; }
 		bool number(const std::string& name, double& out) const;
+		bool active(const model::Widget& widget) const;
 		void set_live(const std::string& name, double value);
 		bool write(const json::Value& values, bool saved);
 		void sync();
