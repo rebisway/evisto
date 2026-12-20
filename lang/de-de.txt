@@ -150,6 +150,8 @@ BTN_RESET_TIMER=Stoppuhr zurücksetzen
 BTN_INSERT_IMAGE=Bild einfügen...
 BTN_INSERT_IMAGE_TIP=Umflossenes Bild, in die Assets kopiert: Der Text fließt darum herum.\nalign="left" oder "right", Breite in Pixeln oder in %.
 MENU_HELP=Hilfe
+MENU_DOCUMENTATION=Dokumentation
+MENU_WEBSITE=Website
 MENU_ABOUT=Über Evisto...
 ABOUT_TITLE=Über
 ABOUT_VERSION=Version %s - erstellt am %s

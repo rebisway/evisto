@@ -150,6 +150,8 @@ BTN_RESET_TIMER=Reset the timer
 BTN_INSERT_IMAGE=Insert an image...
 BTN_INSERT_IMAGE_TIP=Floating image, copied into the assets: the text goes around it.\nalign="left" or "right", width in pixels or in %.
 MENU_HELP=Help
+MENU_DOCUMENTATION=Documentation
+MENU_WEBSITE=Website
 MENU_ABOUT=About Evisto...
 ABOUT_TITLE=About
 ABOUT_VERSION=Version %s - built on %s

@@ -150,6 +150,8 @@ BTN_RESET_TIMER=Remettre le chrono à zéro
 BTN_INSERT_IMAGE=Insérer une image...
 BTN_INSERT_IMAGE_TIP=Image flottante, copiée dans les assets : le texte la contourne.\nalign="left" ou "right", width en pixels ou en %.
 MENU_HELP=Aide
+MENU_DOCUMENTATION=Documentation
+MENU_WEBSITE=Site web
 MENU_ABOUT=À propos d'Evisto...
 ABOUT_TITLE=À propos
 ABOUT_VERSION=Version %s - compilée le %s

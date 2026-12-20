@@ -150,6 +150,8 @@ BTN_RESET_TIMER=Reiniciar el cronómetro
 BTN_INSERT_IMAGE=Insertar una imagen...
 BTN_INSERT_IMAGE_TIP=Imagen flotante, copiada en los recursos: el texto la rodea.\nalign="left" o "right", ancho en píxeles o en %.
 MENU_HELP=Ayuda
+MENU_DOCUMENTATION=Documentación
+MENU_WEBSITE=Sitio web
 MENU_ABOUT=Acerca de Evisto...
 ABOUT_TITLE=Acerca de
 ABOUT_VERSION=Versión %s - compilada el %s

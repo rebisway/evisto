@@ -5,6 +5,7 @@
 #include "ui/app.h"
 #include "common/i18n.h"
 #include "common/version.h"
+#include "script/pyhost.h"
 #include "imgui_app_platform.h"
 #include "imgui_app_render.h"
 #include "stb/stb_image.h"
@@ -65,6 +66,14 @@ namespace ui
 		ImGui::TextUnformatted("Evisto");
 		ImGui::PopFont();
 		ImGui::Text("%s", i18n::fmt(TR("ABOUT_VERSION"), EVISTO_VERSION, __DATE__).c_str());
+		if (ImGui::IsWindowAppearing())
+		{
+			std::string error;
+			pyhost::initialize(error);
+		}
+		const std::string python = pyhost::version();
+		if (!python.empty())
+			ImGui::TextDisabled("Python %s", python.c_str());
 		const std::string device = imgui_app::render::device_name();
 		ImGui::TextDisabled("%s%s%s", imgui_app::render::api_name(), device.empty() ? "" : " - ", device.c_str());
 		ImGui::EndGroup();

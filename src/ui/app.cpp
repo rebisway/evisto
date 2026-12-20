@@ -567,6 +567,11 @@ namespace ui
 				ImGui::EndMenu();
 			}
 			ImGui::Separator();
+			if (ImGui::MenuItem(TR("MENU_DOCUMENTATION")))
+				platform::open_with_system("https://github.com/rebisway/evisto/tree/main/docs");
+			if (ImGui::MenuItem(TR("MENU_WEBSITE")))
+				platform::open_with_system("https://evisto.rebisway.com");
+			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_ABOUT")))
 				_open_about = true;
 			ImGui::EndMenu();

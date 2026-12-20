@@ -150,6 +150,8 @@ BTN_RESET_TIMER=Timer op nul zetten
 BTN_INSERT_IMAGE=Afbeelding invoegen...
 BTN_INSERT_IMAGE_TIP=Zwevende afbeelding, naar de assets gekopieerd: de tekst loopt eromheen.\nalign="left" of "right", breedte in pixels of in %.
 MENU_HELP=Help
+MENU_DOCUMENTATION=Documentatie
+MENU_WEBSITE=Website
 MENU_ABOUT=Over Evisto...
 ABOUT_TITLE=Over
 ABOUT_VERSION=Versie %s - gebouwd op %s
