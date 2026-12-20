@@ -743,8 +743,14 @@ namespace ui
 			// remote controls send Page Down / Page Up
 			if (pressed(ImGuiKey_RightArrow) || pressed(ImGuiKey_PageDown))
 				step(1);
-			if (pressed(ImGuiKey_Space))
-				jump_slide(1);
+			// In creation mode, frame the selected slide even when a widget is selected.
+			if (pressed(ImGuiKey_Space, !_editing))
+			{
+				if (_editing && _slide >= 0)
+					go_to(_slide, -1);
+				else
+					jump_slide(1);
+			}
 			// the link of the current step, or the one of its slide
 			if (!_editing && !_overview_shown && (pressed(ImGuiKey_Enter, false) || pressed(ImGuiKey_KeypadEnter, false)) && !activate(_slide, _widget))
 				activate(_slide, -1);

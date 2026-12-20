@@ -870,6 +870,7 @@ When a script uses the arrows or the space bar, for example in a game, **Page Up
 | **Ctrl+E** | creation mode |
 | **F4** | properties |
 | click / double-click | select / zoom in |
+| **Space** | frame the selected slide |
 | **Enter** | edit the text |
 | **Ctrl+click**, **Shift+drag** | select several widgets |
 | **Ctrl+A** | select all |

@@ -870,6 +870,7 @@ Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemp
 | **Ctrl+E** | mode création |
 | **F4** | propriétés |
 | clic / double-clic | sélectionner / zoomer |
+| **Espace** | cadrer la diapo sélectionnée |
 | **Entrée** | modifier le texte |
 | **Ctrl+clic**, **Maj+glisser** | sélectionner plusieurs widgets |
 | **Ctrl+A** | tout sélectionner |
