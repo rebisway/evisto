@@ -11,7 +11,6 @@
 #include "ui/editor_types.h"
 #include "imgui_app.h"
 #include "media/camera.h"
-#include "media/microphone.h"
 #include "media/player.h"
 #include "common/update_check.h"
 #include "model/presentation.h"
@@ -47,6 +46,10 @@ namespace ui
 	struct HistoryChange;
 	class ChannelManager;
 	class ConnectionManager;
+	class DataManager;
+	class ScriptManager;
+	class RecordingManager;
+	class ExportManager;
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
 	void restore_window(GLFWwindow* window, const Preferences::Placement& placement);
 
@@ -608,6 +611,10 @@ namespace ui
 		std::unique_ptr<HistoryManager> _history;
 		std::unique_ptr<PresentationPlayer> _player;
 		model::Presentation& _presentation;
+		std::unique_ptr<DataManager> _data_manager;
+		std::unique_ptr<ScriptManager> _script_manager;
+		std::unique_ptr<RecordingManager> _recording_manager;
+		std::unique_ptr<ExportManager> _export_manager;
 		std::unique_ptr<ChannelManager> _channels;
 		std::unique_ptr<ConnectionManager> _connection_manager;
 		bool _modified = false;
@@ -794,17 +801,6 @@ namespace ui
 		// takes its proportions; false if cancelled or failed
 		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
 		// ---- Recorder (app_record.cpp) ----
-		model::Recording _recording;				// of the presentation, saved beside it; not part of the undo history
-		bool _recording_now = false;
-		double _record_start = 0.0;
-		double _recorded_mouse = -1.0, _recorded_view = -1.0;	// time of their last event
-		bool _mouse_waits = false;					// moved since
-		ImVec2 _mouse_at{ 0.0f, 0.0f };				// of the user, even when the playback moves another one
-		bool _mouse_known = false;
-		std::vector<int> _recorded_keys;			// down, with their press recorded
-		view::View _last_view;						// the one recorded last
-		bool _view_set = false;						// changed by a step, recorded as such
-		ImGuiID _input_hook = 0, _drawn_hook = 0;
 		void hook_inputs();
 		void unhook_inputs();
 		void filter_inputs();
@@ -815,7 +811,6 @@ namespace ui
 		void record_view();
 		void record_inputs();
 		// The playback: the recorded events take the place of the mouse and of the keys, which drive it
-		ImU32 _record_id = 0;						// last event of the queue recorded
 		void start_playback();
 		void rewind_playback();
 		void stop_playback();
@@ -829,7 +824,6 @@ namespace ui
 		int recorded_slide(int slide) const;		// where a slide of the recording is now
 		void recorder_overlay();
 		void recorder_window();
-		bool _show_recorder = false;
 		bool _rehearsing = false, _show_rehearsal = false;
 		net::VoteServer _vote_server;
 		int _vote_port = 0;							// the preference the server was started with
@@ -846,24 +840,12 @@ namespace ui
 		double _rehearse_since = 0.0, _rehearse_start = 0.0, _rehearse_total = 0.0;
 		double _slide_shown_since = 0.0;			// glfwGetTime() when the current slide of the talk was reached
 		// The narration: the microphone recorded with the talk, or while it plays again
-		media::Microphone _microphone;
-		std::vector<media::MicrophoneInfo> _microphones;
-		bool _microphones_known = false;
-		bool _recorder_seen = false;				// its window was drawn at the last frame
-		std::string _voice_path;					// of the file being recorded
-		bool _dubbing = false;						// the talk plays for the one who speaks
-		std::unique_ptr<media::Player> _voice;
-		bool _voice_failed = false;
-		double _voice_moved = 0.0;					// when the player was last sent to another place
 		void start_voice();
 		void finish_voice();
 		void start_dubbing();
 		void play_voice();
 		void microphone_choice();
 		// ---- Export of the recording as a video (app_movie.cpp) ----
-		struct Movie;
-		std::shared_ptr<Movie> _movie;				// while a video is being written
-		bool _open_movie = false;
 		struct Bench;
 		std::shared_ptr<Bench> _bench;				// while the speed of the drawing is measured
 		void start_benchmark(int frames);
@@ -892,7 +874,6 @@ namespace ui
 			std::vector<uint8_t> pixels;
 			int width = 0, height = 0;
 		} _shot;
-		std::set<std::string> _unreviewed;			// codes of the scripts written from outside, until the user allows them
 		void remote_frame();
 		void remote_answer(const std::string& text, bool error, const std::string& image = "");
 		bool remote_shot();
@@ -903,26 +884,7 @@ namespace ui
 		std::string remote_data(const json::Value& values, bool saved);
 		std::vector<std::string> script_codes() const;
 		void hold_unreviewed_scripts();
-		size_t _step_edited = 0;
-		double _step_seconds = -1.0;				// new duration of that step; negative = none
 		// Reads a CSV file and proposes tables and charts (app_data.cpp)
-		struct DataImport
-		{
-			std::string source, text;				// path of the file, its content
-			data::Table table;
-			std::string error;
-			model::DataWidget draft;				// the widget as it will be
-			std::vector<model::DataWidget> proposals;
-			bool edited = false;					// the window changes the selected widget
-			bool busy = false;						// a list or a field was in use in the last frame: Escape only leaves that
-			int last_header = 1;					// to put back the titles where they were
-			bool typed = false;						// the cells were changed here: `text` no longer holds them
-			bool stale = false;						// the kinds of the columns are to be found again
-			bool own_decimal = false;				// chosen by the user, not detected
-			int focus_row = -1, focus_column = 0;	// cell that takes the keyboard in the next frame
-		};
-		std::unique_ptr<DataImport> _import;		// null while the window is closed
-		bool _edit_data = false;					// asked for: opened at the end of the frame
 		void open_import(std::string source = "");	// asks for the file when `source` is empty
 		void edit_data();
 		void read_import(bool fresh);
@@ -994,29 +956,11 @@ namespace ui
 		void script_requests();						// moves of the view and data of the scripts
 		// Takes ui.data into the presentation
 		void keep_script_data(bool now);
-		bool _scripts_used = false;					// a control was used: the data that changes is the work of the user
-		bool _used_in_creation = false;				// ... in creation mode: what is typed there is saved, or asked about
-		// What the widgets change outside creation mode (forms, controls, votes) never asks whether to save
-		bool _talk_changed = false;
 		void mark_used();							// the presentation was changed by one of its widgets
-		struct TalkState
-		{
-			std::string data;						// ui.data
-			std::map<std::string, std::vector<int>> votes;	// by poll
-		};
-		std::map<std::string, TalkState> _talk_states;	// by file: found again when a link leads back to it
 		std::string talk_key() const;				// the file, whatever the way its path was written
 		void keep_talk_state();						// before a link opens another presentation
 		void restore_talk_state();
 		void leave_talk_state();					// before the presentation is closed: the votes stay in its versions
-		bool _script_hover = false;					// last frame: the mouse over a script window but none of its controls
-		// Scripts run only once allowed: a presentation opened has them disabled until its scripts are reviewed
-		bool _scripts_allowed = true;
-		bool _open_scripts_dialog = false;
-		bool _close_scripts_dialog = false;			// answered by a test script
-		// The scripts are the user's or known by their hash: a save records the hash of their new version
-		bool _scripts_trusted = true;
-		bool _trust_scripts_choice = false;			// check box of the dialog
 		// SHA-256 of the code of every script, in their order
 		std::string scripts_hash() const;
 		void trust_scripts();
@@ -1024,7 +968,6 @@ namespace ui
 		int script_count() const;
 		// Risks of a code, cached by code
 		const std::vector<pyscript::Finding>& script_findings(const std::string& code);
-		std::map<std::string, std::vector<pyscript::Finding>> _findings;
 		void findings_list(const std::vector<pyscript::Finding>& findings);
 		// Test section of the properties of a script: risks, pause, recording read step by step
 		void script_test(model::ScriptWidget& script, bool with_code = true);	// with_code: the lines around the step
@@ -1032,14 +975,7 @@ namespace ui
 		void script_editor();
 		void insert_script_file(std::string source);	// copies a file beside the presentation and writes its name at the caret; empty = asks for it
 		void open_script_editor();
-		bool _show_script_editor = false;
-		WindowZoom _script_zoom;
-		int _script_editor_focus = 0;				// frames for which the code asks for the keyboard
-		const void* _step_key = nullptr;			// the script whose recording is read
-		int _step = 0;
 		// PDF export running: one page drawn per frame
-		struct Export;
-		std::shared_ptr<Export> _export;			// shared: the type is complete in app_export.cpp only
 		// Asks where to write when `path` is empty; `slides_only`: a page per slide instead of a page per step
 		void export_pdf(const std::string& path, bool slides_only);
 		// One PNG image per step or slide, and one of the whole layout, in `folder` (asked when empty), `width` pixels wide
@@ -1051,7 +987,6 @@ namespace ui
 		// Draws the controls of the scripts and of the forms of a page, for render_page(); false when it has none
 		bool page_windows(int slide, int widget, int width, int height);
 		static constexpr int page_settle = 3;		// frames
-		bool _page_tight = false;					// page_camera frames the selection alone, without margin
 		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when the graphics API cannot
 		// Its live controls are drawn by this frame: they need a few frames before to settle (charts, layout)
 		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);

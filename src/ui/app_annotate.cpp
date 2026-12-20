@@ -5,6 +5,7 @@
 // one action keeps them as free shapes of their slides.
 
 #include "ui/app.h"
+#include "ui/recording_manager.h"
 #include "ui/presentation_player.h"
 #include "view/path.h"
 #include "common/i18n.h"
@@ -35,12 +36,12 @@ namespace ui
 	// The annotations need the mouse of the user: a talk, or a recording paused
 	bool App::can_annotate() const
 	{
-		return _presenting && (!_player->playback().playing || _player->playback().paused);
+		return _presenting && (!_recording_manager->playback.playing || _recording_manager->playback.paused);
 	}
 
 	void App::record_ink(int op, int b, const ImVec2& at, float size, const std::string& color)
 	{
-		if (!_recording_now)
+		if (!_recording_manager->recording_now)
 			return;
 		model::RecordedEvent e;
 		e.kind = model::RecordedEvent::Ink;
@@ -103,7 +104,7 @@ namespace ui
 	bool App::annotate_input()
 	{
 		// a playback draws its strokes itself: the clicks it replays with the pen out are not steps of the talk
-		if (_player->playback().playing && !_player->playback().paused && _ink != Ink::Off)
+		if (_recording_manager->playback.playing && !_recording_manager->playback.paused && _ink != Ink::Off)
 			return !ImGui::GetIO().WantCaptureMouse;
 		if (_ink == Ink::Off || !can_annotate())
 		{
@@ -253,7 +254,7 @@ namespace ui
 			touch();
 		_strokes.swap(left);
 		// a recording sees the strokes kept go: the ones left are drawn again
-		if (_recording_now && kept > 0)
+		if (_recording_manager->recording_now && kept > 0)
 		{
 			record_ink(model::RecordedEvent::InkClear);
 			for (const Stroke& s : _strokes)

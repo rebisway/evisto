@@ -3,6 +3,7 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "ui/app.h"
+#include "ui/script_manager.h"
 #include "ui/editor.h"
 #include "ui/history_manager.h"
 #include "ui/connection_manager.h"
@@ -1531,7 +1532,7 @@ namespace ui
 		}
 		case model::WidgetType::Script:
 			if (script_count() == 0)
-				_scripts_allowed = _scripts_trusted = true;	// the first script of the presentation is the user's
+				_script_manager->scripts_allowed = _script_manager->scripts_trusted = true;	// the first script of the presentation is the user's
 			static_cast<model::ScriptWidget&>(*widget).code =
 				"import math\n\n"
 				"freq = 1.0\n"

@@ -5,6 +5,7 @@
 // slides and widgets, shared with the other instances through the clipboard of the system.
 
 #include "ui/app.h"
+#include "ui/script_manager.h"
 #include "ui/history_manager.h"
 #include "ui/connection_manager.h"
 #include "common/portable.h"
@@ -495,8 +496,8 @@ namespace ui
 			// scripts of another presentation wait for a review, like the ones of a presentation opened
 			if (has_script(value))
 			{
-				_scripts_allowed = _scripts_trusted = false;
-				_open_scripts_dialog = true;
+				_script_manager->scripts_allowed = _script_manager->scripts_trusted = false;
+				_script_manager->open_scripts_dialog = true;
 			}
 			if (has_connection(value))
 				_connection_manager->set_allowed(false);				// so do its connections

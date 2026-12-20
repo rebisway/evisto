@@ -3,6 +3,7 @@
 // Creation mode on the view: selection of several widgets, groups, order, alignment, guides, context menu, text edited in place
 
 #include "ui/app.h"
+#include "ui/data_manager.h"
 #include "ui/editor.h"
 #include "common/i18n.h"
 #include "media/pdf_render.h"
@@ -359,7 +360,7 @@ namespace ui
 			if (s.size() == 1 && selected_widget()->type() == model::WidgetType::Script && ImGui::MenuItem(TR("MENU_EDIT_CODE"), TR("KEY_ENTER")))
 				open_script_editor();
 			if (s.size() == 1 && !all_locked && selected_widget()->type() == model::WidgetType::Data && ImGui::MenuItem(TR("DATA_EDIT"), TR("KEY_ENTER")))
-				_edit_data = true;
+				_data_manager->edit_data = true;
 			if (ImGui::MenuItem(TR("MENU_FRAME")))
 				go_to(_slide, _widget);
 			ImGui::Separator();
@@ -568,7 +569,7 @@ namespace ui
 		}
 		if (_editing && !_presenting && widget && widget->type() == model::WidgetType::Data && !is_locked(_slide, _widget))
 		{
-			_edit_data = true;
+			_data_manager->edit_data = true;
 			return true;
 		}
 		float size = 0.0f;

@@ -4,6 +4,8 @@
 // form) as text.
 
 #include "ui/app.h"
+#include "ui/recording_manager.h"
+#include "ui/export_manager.h"
 #include "ui/presentation_player.h"
 #include "ui/channel_manager.h"
 #include "data/table.h"
@@ -226,7 +228,7 @@ namespace ui
 
 	bool App::copy_content(const model::Widget& w)
 	{
-		if (_player->playback().playing || _movie)
+		if (_recording_manager->playback.playing || _export_manager->movie)
 			return false;										// a recorded click must not touch the clipboard of the moment
 		const std::string text = content_of(w);
 		if (text.empty())

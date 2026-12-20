@@ -1,6 +1,10 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "ui/export_manager.h"
+#include "ui/recording_manager.h"
+#include "ui/script_manager.h"
+#include "ui/data_manager.h"
 #include "ui/presentation_player.h"
 #include "ui/editor.h"
 #include "ui/history_manager.h"
@@ -63,6 +67,7 @@ namespace ui
 	App::App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder)
 		: _window(window), _prefs(prefs), _prefs_path(prefs_path),
 		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
+		  _data_manager(std::make_unique<DataManager>()), _script_manager(std::make_unique<ScriptManager>()), _recording_manager(std::make_unique<RecordingManager>()), _export_manager(std::make_unique<ExportManager>()),
 		  _channels(std::make_unique<ChannelManager>()), _connection_manager(std::make_unique<ConnectionManager>()), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
 	{
 		set_icon(_window.handle());
@@ -119,8 +124,8 @@ namespace ui
 		camera_clear();
 		media::Camera::finish();
 		finish_movie(true);
-		_voice.reset();
-		_microphone.stop();
+		_recording_manager->voice.reset();
+		_recording_manager->microphone.stop();
 		media::sound::close();
 		remove_work_folders(true);
 		save_window();
@@ -212,8 +217,8 @@ namespace ui
 		movie_window();
 		recorder_overlay();
 		handle_drops();
-		if (_edit_data)
-			_edit_data = false, edit_data();
+		if (_data_manager->edit_data)
+			_data_manager->edit_data = false, edit_data();
 		import_window();
 		library_window();
 		new_window();
@@ -235,7 +240,7 @@ namespace ui
 		if (_was_editing && !_editing)
 		{
 			keep_script_data(true);							// tried in creation mode: still work to save
-			_used_in_creation = _scripts_used = false;
+			_script_manager->used_in_creation = _script_manager->scripts_used = false;
 		}
 		_was_editing = _editing;
 		annotate_ui();
@@ -259,7 +264,7 @@ namespace ui
 	// Shortcuts of the interface; a presentation only keeps Escape and the presenter screen
 	void App::shortcuts()
 	{
-		if (_player->playback().playing && !_stop_presenting)
+		if (_recording_manager->playback.playing && !_stop_presenting)
 			return;													// its keys are read by the playback
 		if (_presenting)
 		{
@@ -291,13 +296,13 @@ namespace ui
 			start_presenting(false);
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F6))
 		{
-			if (_recording.empty())
-				_show_recorder = true;
+			if (_recording_manager->recording.empty())
+				_recording_manager->show_recorder = true;
 			else
 				start_playback();
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Shift | ImGuiKey_F6))
-			_show_recorder = !_show_recorder;
+			_recording_manager->show_recorder = !_recording_manager->show_recorder;
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_N))
 			request(Pending::Choose);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_O))
@@ -430,7 +435,7 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_INFORMATION"), nullptr, _show_information))
 				_show_information = !_show_information;
 			ImGui::Separator();
-			if (ImGui::BeginMenu(TR("MENU_EXPORT_PDF"), !_export))
+			if (ImGui::BeginMenu(TR("MENU_EXPORT_PDF"), !_export_manager->job))
 			{
 				if (ImGui::MenuItem(TR("MENU_EXPORT_STEPS")))
 					export_pdf("", false);
@@ -438,9 +443,9 @@ namespace ui
 					export_pdf("", true);
 				ImGui::EndMenu();
 			}
-			if (media::Encoder::available() && ImGui::MenuItem(TR("MENU_EXPORT_MOVIE"), nullptr, false, !_export && !_presentation.slides.empty()))
-				_open_movie = true;
-			if (ImGui::BeginMenu(TR("MENU_EXPORT_PNG"), !_export))
+			if (media::Encoder::available() && ImGui::MenuItem(TR("MENU_EXPORT_MOVIE"), nullptr, false, !_export_manager->job && !_presentation.slides.empty()))
+				_export_manager->open_movie = true;
+			if (ImGui::BeginMenu(TR("MENU_EXPORT_PNG"), !_export_manager->job))
 			{
 				if (ImGui::MenuItem(TR("MENU_EXPORT_STEPS_PNG")))
 					export_png("", false);
@@ -495,7 +500,7 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_PROPERTIES"), nullptr, _show_properties))
 				_show_properties = !_show_properties;
 			if (ImGui::MenuItem(TR("MENU_SCRIPTS"), nullptr, false, script_count() > 0))
-				_open_scripts_dialog = true;
+				_script_manager->open_scripts_dialog = true;
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_PREFERENCES"), "Ctrl+,", _show_preferences))
 				_show_preferences = !_show_preferences;
@@ -523,9 +528,9 @@ namespace ui
 			if (!_callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_callers.back().path) + "###come_back").c_str(), "Alt+Left"))
 				come_back();
 			ImGui::Separator();
-			if (ImGui::MenuItem(TR("MENU_RECORDER"), "Shift+F6", _show_recorder))
-				_show_recorder = !_show_recorder;
-			if (ImGui::MenuItem(TR("MENU_PLAY"), "F6", false, !_recording.empty()))
+			if (ImGui::MenuItem(TR("MENU_RECORDER"), "Shift+F6", _recording_manager->show_recorder))
+				_recording_manager->show_recorder = !_recording_manager->show_recorder;
+			if (ImGui::MenuItem(TR("MENU_PLAY"), "F6", false, !_recording_manager->recording.empty()))
 				start_playback();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _editing && _show_widget))
@@ -581,7 +586,7 @@ namespace ui
 		const ImVec2 previous_size = _camera.viewport_size();
 		const float dock = widget_dock_width();
 		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel - dock, height));
-		if (_movie)											// a video with margins keeps the slides inside them
+		if (_export_manager->movie)											// a video with margins keeps the slides inside them
 		{
 			float l, t, r, b;
 			movie_margins(l, t, r, b);
@@ -662,7 +667,7 @@ namespace ui
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		const ImVec2 p = _camera.viewport_pos(), s = _camera.viewport_size(), m = io.MousePos;
-		const bool over = m.x >= p.x && m.y >= p.y && m.x < p.x + s.x && m.y < p.y + s.y && (!io.WantCaptureMouse || _script_hover);
+		const bool over = m.x >= p.x && m.y >= p.y && m.x < p.x + s.x && m.y < p.y + s.y && (!io.WantCaptureMouse || _script_manager->script_hover);
 		return over && !_pointer_hidden ? m : view_center();
 	}
 
@@ -675,7 +680,7 @@ namespace ui
 			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 		if (!_presenting || used)
 			_pointer_time = now;
-		_pointer_hidden = _presenting && !(_player->playback().playing && _player->playback().paused) && _prefs.pointer_delay > 0.0 && now - _pointer_time > _prefs.pointer_delay;
+		_pointer_hidden = _presenting && !(_recording_manager->playback.playing && _recording_manager->playback.paused) && _prefs.pointer_delay > 0.0 && now - _pointer_time > _prefs.pointer_delay;
 		if (_pointer_hidden)
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
@@ -685,16 +690,16 @@ namespace ui
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		const bool inking = annotate_input();
-		if (_player->playback().playing)
+		if (_recording_manager->playback.playing)
 		{
 			// the view follows the recording; a click beside the controls takes it up again after a pause
-			if (_player->playback().paused && !inking && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
-				_player->playback().order = PlayOrder::Toggle;
+			if (_recording_manager->playback.paused && !inking && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
+				_recording_manager->playback.order = PlayOrder::Toggle;
 			_pressed = _panning = false;
 			return;
 		}
 		const bool grabbing = edit_input();
-		if (!io.WantCaptureMouse || _script_hover)
+		if (!io.WantCaptureMouse || _script_manager->script_hover)
 		{
 			if (io.MouseWheel != 0.0f)
 				_camera.move_to(_camera.zoomed_at(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost())), wheel_zoom_duration);
@@ -818,7 +823,7 @@ namespace ui
 		// a click on the media widget already in focus plays or pauses it
 		if (!_editing && widget >= 0 && slide == _slide && widget == _widget && media_toggle(*_presentation.slides[slide].widgets[widget]))
 		{
-			if (_recording_now)
+			if (_recording_manager->recording_now)
 			{
 				model::RecordedEvent e;
 				e.kind = model::RecordedEvent::Media;
@@ -988,7 +993,7 @@ namespace ui
 
 	void App::go_to(int slide, int widget, int dir, bool whole)
 	{
-		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_player->playback().playing && !_player->playback().call))
+		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_recording_manager->playback.playing && !_recording_manager->playback.call))
 			return;
 		rest_layout();
 		record_step(slide, widget, whole);
@@ -1025,9 +1030,9 @@ namespace ui
 
 	void App::step(int dir, bool whole)
 	{
-		if (_player->playback().playing)
+		if (_recording_manager->playback.playing)
 		{
-			_player->playback().order = dir > 0 ? PlayOrder::Next : PlayOrder::Previous;	// the presenter screen
+			_recording_manager->playback.order = dir > 0 ? PlayOrder::Next : PlayOrder::Previous;	// the presenter screen
 			return;
 		}
 		int slide, widget;
@@ -1039,7 +1044,7 @@ namespace ui
 
 	void App::jump_slide(int dir)
 	{
-		if (_player->playback().playing)
+		if (_recording_manager->playback.playing)
 			return step(dir);
 		bool at_end;
 		const int slide = _player->next_slide(_presentation, _slide, dir, at_end);
@@ -1142,7 +1147,7 @@ namespace ui
 	{
 		if (animated)
 		{
-			if (_player->playback().playing && !_player->playback().call)
+			if (_recording_manager->playback.playing && !_recording_manager->playback.call)
 				return;
 			record_step(-1, -1);
 		}
@@ -1518,7 +1523,7 @@ namespace ui
 		camera_clear();
 		_document_manager->reset();
 		_callers.clear();
-		_talk_states.clear();
+		_script_manager->talk_states.clear();
 		_arrive_slide = _arrive_widget = -1;
 		_then_slide = _then_widget = -1;
 		_editing = true;
@@ -1527,14 +1532,14 @@ namespace ui
 		_fit_pending = true;
 		_slide = _widget = -1;
 		_links_trusted = _trust_choice = false;
-		_scripts_allowed = _scripts_trusted = true;	// its scripts are the user's
+		_script_manager->scripts_allowed = _script_manager->scripts_trusted = true;	// its scripts are the user's
 		pyscript::forget_all();
 		pyscript::set_data("");
 		reset_channels();
-		_unreviewed.clear();
-		_scripts_used = _used_in_creation = _talk_changed = false;
-		_step_key = nullptr;
-		_recording = model::Recording();
+		_script_manager->unreviewed.clear();
+		_script_manager->scripts_used = _script_manager->used_in_creation = _script_manager->talk_changed = false;
+		_script_manager->step_key = nullptr;
+		_recording_manager->recording = model::Recording();
 		default_styles();
 		_presentation.meta.created = model::Meta::today();
 		reset_history();
@@ -1803,23 +1808,23 @@ namespace ui
 			else if (arg == "dub")
 				start_dubbing();
 			else if (arg == "pause")
-				_player->playback().order = PlayOrder::Toggle;
+				_recording_manager->playback.order = PlayOrder::Toggle;
 			else if (arg == "seek" && args.size() > 2)
 				seek_playback(std::atof(args[2].c_str()));
 			else if (arg == "step" && args.size() > 3)
-				_recording.set_step_duration((size_t)std::atoi(args[2].c_str()), std::atof(args[3].c_str()));
+				_recording_manager->recording.set_step_duration((size_t)std::atoi(args[2].c_str()), std::atof(args[3].c_str()));
 			else if (arg == "start")
 				start_recording();
 			else if (arg == "play")
 				start_playback();
 			else if (arg == "window")
-				_show_recorder = !_show_recorder;
+				_recording_manager->show_recorder = !_recording_manager->show_recorder;
 			else if (arg == "end")
 				stop_presenting();
-			std::printf("record: %zu events, %.2f s, playing %d paused %d at %.2f, slide %d widget %d\n", _recording.events.size(), _recording.duration,
-				_player->playback().playing, _player->playback().paused, _player->playback().time, _slide + 1, _widget + 1);
-			std::printf("voice: %.2f s, wanted %.2f, player %.2f playing %d, level %.2f, file %s\n", _recording.voice_duration, _recording.voice_at(_player->playback().time),
-				_voice ? _voice->time() : -1.0, _voice && _voice->playing(), _microphone.level(), _recording.voice_file.c_str());
+			std::printf("record: %zu events, %.2f s, playing %d paused %d at %.2f, slide %d widget %d\n", _recording_manager->recording.events.size(), _recording_manager->recording.duration,
+				_recording_manager->playback.playing, _recording_manager->playback.paused, _recording_manager->playback.time, _slide + 1, _widget + 1);
+			std::printf("voice: %.2f s, wanted %.2f, player %.2f playing %d, level %.2f, file %s\n", _recording_manager->recording.voice_duration, _recording_manager->recording.voice_at(_recording_manager->playback.time),
+				_recording_manager->voice ? _recording_manager->voice->time() : -1.0, _recording_manager->voice && _recording_manager->voice->playing(), _recording_manager->microphone.level(), _recording_manager->recording.voice_file.c_str());
 		}
 		else if (name == "split")
 			split_drawing();
@@ -1944,25 +1949,25 @@ namespace ui
 		{
 			if (arg == "allow" || arg == "deny" || arg == "trust")
 			{
-				_scripts_allowed = arg != "deny", _open_scripts_dialog = false, _close_scripts_dialog = true;
+				_script_manager->scripts_allowed = arg != "deny", _script_manager->open_scripts_dialog = false, _script_manager->close_scripts_dialog = true;
 				if (arg == "trust")
-					_scripts_trusted = true, trust_scripts(), save_preferences();
+					_script_manager->scripts_trusted = true, trust_scripts(), save_preferences();
 			}
 			else
-				_open_scripts_dialog = true;
+				_script_manager->open_scripts_dialog = true;
 		}
 		else if (name == "scriptrecord" && args.size() >= 3)
 		{
 			const int s = std::atoi(arg.c_str()) - 1, k = std::atoi(args[2].c_str()) - 1;
 			if (s >= 0 && s < (int)_presentation.slides.size() && k >= 0 && k < (int)_presentation.slides[s].widgets.size())
 			{
-				_step_key = _presentation.slides[s].widgets[k].get();
-				_step = 0;
-				pyscript::record(_step_key);
+				_script_manager->step_key = _presentation.slides[s].widgets[k].get();
+				_script_manager->step = 0;
+				pyscript::record(_script_manager->step_key);
 			}
 		}
 		else if (name == "scripteditor")
-			_show_script_editor ? (void)(_show_script_editor = false) : open_script_editor();
+			_script_manager->show_script_editor ? (void)(_script_manager->show_script_editor = false) : open_script_editor();
 		else if (name == "scriptfile" && !arg.empty())
 			insert_script_file(arg);
 		else if (name == "historywindow")
@@ -1979,7 +1984,7 @@ namespace ui
 			save_preferences();
 		}
 		else if (name == "scriptstep" && !arg.empty())
-			_step = std::atoi(arg.c_str()) - 1;
+			_script_manager->step = std::atoi(arg.c_str()) - 1;
 		else if (name == "points")
 			edit_points(!_edit_points);
 		else if (name == "pen")

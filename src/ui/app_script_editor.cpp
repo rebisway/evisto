@@ -4,6 +4,7 @@
 // with the line run highlighted. The slide runs the code as it is typed.
 
 #include "ui/app.h"
+#include "ui/script_manager.h"
 #include "script/pyscript.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -16,8 +17,8 @@ namespace ui
 {
 	void App::open_script_editor()
 	{
-		_show_script_editor = true;
-		_script_editor_focus = 2;
+		_script_manager->show_script_editor = true;
+		_script_manager->script_editor_focus = 2;
 	}
 
 	void App::insert_script_file(std::string source)
@@ -46,22 +47,22 @@ namespace ui
 			return;
 		}
 		_script_field.insert("\"" + relative + "\"");
-		_script_editor_focus = 1;
+		_script_manager->script_editor_focus = 1;
 	}
 
 	void App::script_editor()
 	{
-		if (!_show_script_editor || !_editing || _presenting)
+		if (!_script_manager->show_script_editor || !_editing || _presenting)
 			return;
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		const float em = ImGui::GetFontSize();
 		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - em, vp->WorkPos.y + vp->WorkSize.y * 0.5f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.5f));
 		ImGui::SetNextWindowSize(ImVec2(std::min(em * 62.0f, vp->WorkSize.x * 0.65f), std::min(em * 40.0f, vp->WorkSize.y * 0.85f)), ImGuiCond_FirstUseEver);
-		if (_script_editor_focus == 2)
+		if (_script_manager->script_editor_focus == 2)
 			ImGui::SetNextWindowFocus();
-		zoom_begin(_script_zoom);
+		zoom_begin(_script_manager->script_zoom);
 		const std::string title = std::string(TR("DLG_SCRIPT_EDITOR")) + "###script_editor";
-		if (!ImGui::Begin(title.c_str(), &_show_script_editor))
+		if (!ImGui::Begin(title.c_str(), &_script_manager->show_script_editor))
 		{
 			ImGui::End();
 			return;
@@ -88,13 +89,13 @@ namespace ui
 					{
 						go_to(i, k);								// in view, so that it runs
 						script = static_cast<model::ScriptWidget*>(w);
-						_script_editor_focus = 1;
+						_script_manager->script_editor_focus = 1;
 					}
 					ImGui::PopID();
 				}
 			ImGui::EndCombo();
 		}
-		zoom_button(_script_zoom);
+		zoom_button(_script_manager->script_zoom);
 		if (!script)
 		{
 			ImGui::End();
@@ -116,10 +117,10 @@ namespace ui
 				line = f.line;
 				message = i18n::fmt(TR("RISK_SYNTAX"), f.detail.c_str());
 			}
-		if (message.empty() && _scripts_allowed)
+		if (message.empty() && _script_manager->scripts_allowed)
 			line = pyscript::error_line(script, message);
 
-		const std::vector<pyscript::Step>* steps = _step_key == script ? pyscript::steps(script) : nullptr;
+		const std::vector<pyscript::Step>* steps = _script_manager->step_key == script ? pyscript::steps(script) : nullptr;
 		const float status = ImGui::GetFrameHeightWithSpacing();
 		ImGui::BeginChild("##test", ImVec2(em * 17.0f, -status), ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders);
 		script_test(*script, false);
@@ -129,16 +130,16 @@ namespace ui
 		_script_field.set_language("python");
 		_script_field.view.on = true;
 		_script_field.view.read_only = is_locked(_slide, _widget);
-		_script_field.view.current = steps && !steps->empty() ? (*steps)[std::clamp(_step, 0, (int)steps->size() - 1)].line : 0;
+		_script_field.view.current = steps && !steps->empty() ? (*steps)[std::clamp(_script_manager->step, 0, (int)steps->size() - 1)].line : 0;
 		_script_field.view.error = line;
 		_script_field.view.message = message;
 		ImGui::PushFont(_window.font("mono"), em);
-		if (_script_editor_focus > 0)
-			_script_editor_focus--, ImGui::SetNextWindowFocus();
+		if (_script_manager->script_editor_focus > 0)
+			_script_manager->script_editor_focus--, ImGui::SetNextWindowFocus();
 		if (_script_field.edit("##code", script->code, ImVec2(-1.0f, -status), nullptr, false))
 		{
 			touch();
-			_step_key = nullptr;									// the lines recorded are no longer these ones
+			_script_manager->step_key = nullptr;									// the lines recorded are no longer these ones
 		}
 		ImGui::PopFont();
 
@@ -152,7 +153,7 @@ namespace ui
 			if (ImGui::Selectable(text.c_str(), false, 0, ImVec2(ImGui::GetContentRegionAvail().x - em * 14.0f, 0.0f)) && line > 0)
 			{
 				_script_field.go_to_line(line);
-				_script_editor_focus = 1;
+				_script_manager->script_editor_focus = 1;
 			}
 			ImGui::PopStyleColor();
 			if (line > 0 && ImGui::IsItemHovered())

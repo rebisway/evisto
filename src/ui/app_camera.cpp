@@ -3,6 +3,7 @@
 // Camera widgets: the live picture of a camera in a slide. The camera is closed as soon as its slide is left.
 
 #include "ui/app.h"
+#include "ui/export_manager.h"
 #include "ui/fields.h"
 #include "common/i18n.h"
 #include "imgui_app_render.h"
@@ -20,7 +21,7 @@ namespace ui
 	view::CameraView App::camera_view(const model::CameraWidget& c)
 	{
 		view::CameraView v;
-		if (_movie || _export)
+		if (_export_manager->movie || _export_manager->job)
 			return v;									// a file never holds the picture of the camera
 		const bool on = _editing ? _camera_preview : _camera_on;
 		const auto it = _cameras.find(camera_name(c));
@@ -36,7 +37,7 @@ namespace ui
 	void App::camera_frame()
 	{
 		const double now = ImGui::GetTime();
-		const bool on = (_editing ? _camera_preview : _camera_on) && !_movie && !_export;
+		const bool on = (_editing ? _camera_preview : _camera_on) && !_export_manager->movie && !_export_manager->job;
 		if (on && !_overview_shown && _slide >= 0 && _slide < (int)_presentation.slides.size())
 			for (const auto& widget : _presentation.slides[_slide].widgets)
 				if (widget->type() == model::WidgetType::Camera && !widget->hidden)
@@ -96,7 +97,7 @@ namespace ui
 	// At the bottom of each camera of the current slide: on or off, and the mirror once it is on. While the picture is shown during the talk, only under a mouse that moves
 	void App::camera_buttons()
 	{
-		if (_movie || _export || _overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
+		if (_export_manager->movie || _export_manager->job || _overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
 			return;
 		const ImGuiIO& io = ImGui::GetIO();
 		const ImGuiStyle& style = ImGui::GetStyle();

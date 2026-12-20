@@ -94,6 +94,10 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\history_manager.cpp" />
     <ClCompile Include="src\ui\editor.cpp" />
     <ClCompile Include="src\ui\presentation_player.cpp" />
+    <ClCompile Include="src\ui\data_manager.cpp" />
+    <ClCompile Include="src\ui\script_manager.cpp" />
+    <ClCompile Include="src\ui\recording_manager.cpp" />
+    <ClCompile Include="src\ui\export_manager.cpp" />
     <ClCompile Include="src\ui\connection_manager.cpp" />
     <ClCompile Include="src\ui\app_connections.cpp" />
     <ClCompile Include="src\view\instruments.cpp" />
@@ -281,6 +285,11 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\ui\history_manager.h" />
     <ClInclude Include="src\ui\editor.h" />
     <ClInclude Include="src\ui\presentation_player.h" />
+    <ClInclude Include="src\ui\data_manager.h" />
+    <ClInclude Include="src\ui\script_manager.h" />
+    <ClInclude Include="src\ui\recording_manager.h" />
+    <ClInclude Include="src\ui\export_manager.h" />
+    <ClInclude Include="src\ui\export_movie_state.h" />
     <ClInclude Include="src\ui\editor_types.h" />
     <ClInclude Include="src\ui\connection_manager.h" />
     <ClInclude Include="src\ui\preferences.h" />

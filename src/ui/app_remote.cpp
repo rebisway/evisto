@@ -4,6 +4,9 @@
 // remote/tools.cpp. Every change of the slides goes through the JSON of the presentation and is one step of the history.
 
 #include "ui/app.h"
+#include "ui/export_manager.h"
+#include "ui/recording_manager.h"
+#include "ui/script_manager.h"
 #include "ui/presentation_player.h"
 #include "ui/editor.h"
 #include "ui/history_manager.h"
@@ -317,28 +320,10 @@ namespace ui
 		}, &_shot);
 	}
 
-	std::vector<std::string> App::script_codes() const
-	{
-		std::vector<std::string> codes;
-		for (const model::Slide& slide : _presentation.slides)
-			for (const auto& w : slide.widgets)
-				if (w->type() == model::WidgetType::Script)
-					codes.push_back(static_cast<const model::ScriptWidget&>(*w).code);
-		return codes;
-	}
+	std::vector<std::string> App::script_codes() const { return _script_manager->script_codes(_presentation); }
 
 	// The scripts written from outside wait for a review, also when an undo brings them back
-	void App::hold_unreviewed_scripts()
-	{
-		if (_unreviewed.empty() || !_scripts_allowed)
-			return;
-		const std::vector<std::string> codes = script_codes();
-		if (std::none_of(codes.begin(), codes.end(), [&](const std::string& c) { return _unreviewed.count(c) > 0; }) || _prefs.trusts(scripts_hash()))
-			return;
-		_scripts_allowed = _scripts_trusted = false;
-		pyscript::forget_all();
-		_open_scripts_dialog = true;
-	}
+	void App::hold_unreviewed_scripts() { _script_manager->hold_unreviewed_scripts(_presentation, _prefs); }
 
 	// Takes the new state of the presentation, as one step of the history. The widgets that did not change are kept as they
 	// are: their scripts go on, their videos too.
@@ -374,7 +359,7 @@ namespace ui
 			}
 		if (media)
 			media_clear();
-		_step_key = nullptr;
+		_script_manager->step_key = nullptr;
 		_grab = _pending_grab = 0;
 		_editor->clear_secondary();
 		if (_slide >= (int)_presentation.slides.size())
@@ -387,7 +372,7 @@ namespace ui
 		commit();
 		for (const std::string& code : script_codes())
 			if (std::find(codes.begin(), codes.end(), code) == codes.end())
-				_unreviewed.insert(code);
+				_script_manager->unreviewed.insert(code);
 		hold_unreviewed_scripts();
 		// a command added to a link is confirmed again, even if the user trusted the links that were there
 		_links_trusted = _trust_choice = false;
@@ -399,13 +384,13 @@ namespace ui
 		std::string notes;
 		const float side = _presentation.slide_diameter;
 		const int count = (int)_presentation.slides.size();
-		if (_movie)
+		if (_export_manager->movie)
 			throw Refusal{ "a video is being written: try again later" };
 
 		auto editable = [&] {
-			if (_player->playback().playing || _recording_now)
+			if (_recording_manager->playback.playing || _recording_manager->recording_now)
 				throw Refusal{ "a talk is being recorded or played: wait for its end" };
-			if (_export)
+			if (_export_manager->job)
 				throw Refusal{ "a PDF is being written: try again in a moment" };
 			if (_inline_slide >= 0 || _grab != 0)
 				throw Refusal{ "the user is changing a slide right now: try again in a moment" };
@@ -457,7 +442,7 @@ namespace ui
 			compare(given, check.to_json(), "settings", notes);
 		};
 		auto done = [&](const std::string& text) {
-			return text + (notes.empty() ? "" : "\nTo check:" + notes) + (_scripts_allowed ? "" : "\nThe scripts wait for the user to review and allow them in Evisto.");
+			return text + (notes.empty() ? "" : "\nTo check:" + notes) + (_script_manager->scripts_allowed ? "" : "\nThe scripts wait for the user to review and allow them in Evisto.");
 		};
 		auto saved_first = [&] {
 			keep_script_data(true);
@@ -499,7 +484,7 @@ namespace ui
 			Value state = Value::object();
 			state.set("file", document()).set("unsaved_changes", _modified).set("mode", _presenting ? "presenting" : _editing ? "creation" : "reading")
 				.set("current_slide", _overview_shown ? 0 : _slide + 1).set("current_widget", _widget + 1)
-				.set("scripts", script_count() == 0 ? "none" : _scripts_allowed ? "allowed" : "waiting for the review of the user").set("recorded_talk", !_recording.empty());
+				.set("scripts", script_count() == 0 ? "none" : _script_manager->scripts_allowed ? "allowed" : "waiting for the review of the user").set("recorded_talk", !_recording_manager->recording.empty());
 			return json::dump(Value::object().set("state", std::move(state)).set("presentation", std::move(root)));
 		}
 		if (tool == "get_slide")
@@ -747,7 +732,7 @@ namespace ui
 		}
 		if (tool == "show")
 		{
-			if (_player->playback().playing)
+			if (_recording_manager->playback.playing)
 				throw Refusal{ "a recorded talk is playing" };
 			const std::string to = a.str("to");
 			if (to == "overview")
@@ -768,7 +753,7 @@ namespace ui
 			const std::string action = a.str("action");
 			if (action != "start" && action != "stop" && action != "play")
 				throw Refusal{ "action must be start, stop or play" };
-			if (_recording_now)
+			if (_recording_manager->recording_now)
 				throw Refusal{ "the user is recording a talk" };
 			if (action == "stop")
 				stop_presenting();
@@ -786,7 +771,7 @@ namespace ui
 						fly_then();
 				}
 			}
-			else if (_recording.empty())
+			else if (_recording_manager->recording.empty())
 				throw Refusal{ "the presentation has no recorded talk" };
 			else
 				start_playback();
@@ -816,7 +801,7 @@ namespace ui
 	{
 		if (_presentation.folder().empty())
 			throw Refusal{ "save the presentation first, with save_presentation" };
-		if (_player->playback().playing || _recording_now || _export)
+		if (_recording_manager->playback.playing || _recording_manager->recording_now || _export_manager->job)
 			throw Refusal{ "try again in a moment" };
 		const std::string path = a.str("path"), name = a.str("name");
 		std::string result, error;
@@ -854,7 +839,7 @@ namespace ui
 
 	std::string App::remote_data(const Value& values, bool saved)
 	{
-		if (_player->playback().playing || _recording_now)
+		if (_recording_manager->playback.playing || _recording_manager->recording_now)
 			throw Refusal{ "a talk is being recorded or played: its values are its own" };
 		auto merged = [&](const std::string& text) {
 			Value all;

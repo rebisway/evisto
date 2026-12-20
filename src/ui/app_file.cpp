@@ -4,6 +4,8 @@
 // working folder of the system's temporary folder, where the rest of the application finds it as any other one.
 
 #include "ui/app.h"
+#include "ui/recording_manager.h"
+#include "ui/script_manager.h"
 #include "ui/history_manager.h"
 #include "ui/document_manager.h"
 #include "common/i18n.h"
@@ -148,7 +150,7 @@ namespace ui
 	bool App::open(const std::string& path)
 	{
 		std::string target, error;
-		if (!_document_manager->open(path, _recording, target, error))
+		if (!_document_manager->open(path, _recording_manager->recording, target, error))
 		{
 			Logger::error(error);
 			status(i18n::fmt(TR("MSG_OPEN_FAILED"), target.c_str()), true);
@@ -165,23 +167,23 @@ namespace ui
 		if (!_following)
 			_callers.clear();
 		_links_trusted = _trust_choice = false;
-		_scripts_used = _used_in_creation = _talk_changed = false;
+		_script_manager->scripts_used = _script_manager->used_in_creation = _script_manager->talk_changed = false;
 		if (_following)
 			restore_talk_state();
 		else
-			_talk_states.clear();
+			_script_manager->talk_states.clear();
 		pyscript::forget_all();
 		pyscript::set_data(_presentation.script_data);
 		reset_channels();
 		refresh_fields();									// before a widget takes the values of the former presentation for its own
-		_unreviewed.clear();
-		_step_key = nullptr;
+		_script_manager->unreviewed.clear();
+		_script_manager->step_key = nullptr;
 		// scripts known by their hash run at once; the others wait for the review
-		_scripts_trusted = script_count() == 0 || _prefs.trusts(scripts_hash());
-		_scripts_allowed = _scripts_trusted;
-		_open_scripts_dialog = !_scripts_allowed;
-		_trust_scripts_choice = false;
-		if (script_count() > 0 && _scripts_trusted)
+		_script_manager->scripts_trusted = script_count() == 0 || _prefs.trusts(scripts_hash());
+		_script_manager->scripts_allowed = _script_manager->scripts_trusted;
+		_script_manager->open_scripts_dialog = !_script_manager->scripts_allowed;
+		_script_manager->trust_scripts_choice = false;
+		if (script_count() > 0 && _script_manager->scripts_trusted)
 			Logger::log("Scripts trusted: " + scripts_hash());
 		reset_history();
 		_modified = false;
@@ -254,14 +256,14 @@ namespace ui
 		}
 		std::string error;
 		bool moved = false;
-		if (!_document_manager->save(path, _recording, [this](const std::string& folder) { return write_thumbnail(folder); }, error, moved))
+		if (!_document_manager->save(path, _recording_manager->recording, [this](const std::string& folder) { return write_thumbnail(folder); }, error, moved))
 		{
 			Logger::error(error);
 			status(i18n::fmt(TR("MSG_SAVE_FAILED"), path.c_str()), true);
 			return false;
 		}
-		_modified = _talk_changed = _used_in_creation = false;
-		_talk_states.erase(talk_key());
+		_modified = _script_manager->talk_changed = _script_manager->used_in_creation = false;
+		_script_manager->talk_states.erase(talk_key());
 		trust_scripts();
 		add_version("save");
 		if (moved || _prefs.last_document != path)

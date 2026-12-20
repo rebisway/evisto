@@ -62,6 +62,10 @@ add_executable(evisto
 	src/ui/history_manager.cpp
 	src/ui/editor.cpp
 	src/ui/presentation_player.cpp
+	src/ui/data_manager.cpp
+	src/ui/script_manager.cpp
+	src/ui/recording_manager.cpp
+	src/ui/export_manager.cpp
 	src/ui/connection_manager.cpp
 	src/ui/app_connections.cpp
 	src/view/instruments.cpp

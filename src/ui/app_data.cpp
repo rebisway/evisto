@@ -3,6 +3,7 @@
 // Data widgets: the window that reads a CSV file and proposes tables and charts, the properties, the files dropped on the window
 
 #include "ui/app.h"
+#include "ui/data_manager.h"
 #include "ui/fields.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -31,152 +32,6 @@ namespace ui
 		static const char* const keys[] = { "DATA_TABLE", "DATA_LINE", "DATA_AREA", "DATA_BARS", "DATA_SCATTER", "DATA_PIE", "DATA_HBARS", "DATA_DONUT", "DATA_COMBO",
 			"DATA_HISTOGRAM", "DATA_BOX", "DATA_RADAR", "DATA_HEATMAP", "DATA_BUBBLE", "DATA_WATERFALL", "DATA_FUNNEL", "DATA_TREEMAP" };
 		return TR(keys[(int)v]);
-	}
-
-	// Names of the columns of the file; the ones without a title get a number
-	static void name_columns(DataWidget& d, const data::Table& t)
-	{
-		d.columns.clear();
-		for (size_t i = 0; i < t.columns.size(); i++)
-			d.columns.push_back({ t.columns[i].name.empty() ? i18n::fmt(TR("DATA_COLUMN_N"), std::to_string(i + 1).c_str()) : t.columns[i].name, t.columns[i].unit });
-	}
-
-	static bool increasing(const std::vector<double>& v)
-	{
-		for (size_t i = 0; i < v.size(); i++)
-			if (std::isnan(v[i]) || (i > 0 && v[i] <= v[i - 1]))
-				return false;
-		return v.size() > 1;
-	}
-
-	// The views that suit the data, the best one first: curves over dates or growing numbers, bars and pie over names, points for
-	// two measures, the spread of many values; then the others that can be drawn, and always the table
-	static std::vector<DataWidget> proposals(const data::Table& t)
-	{
-		static constexpr size_t max_curves = 6;
-		std::vector<int> numbers;
-		int dates = -1, words = -1;
-		for (int i = 0; i < (int)t.columns.size(); i++)
-		{
-			const Kind k = t.columns[i].kind;
-			if (k == Kind::Number)
-				numbers.push_back(i);
-			else if (int& first = k == Kind::Date ? dates : words; first < 0)
-				first = i;
-		}
-		const bool growing = dates < 0 && numbers.size() > 1 && numbers[0] == 0 && increasing(t.columns[0].values);
-		const int x = dates >= 0 ? dates : growing ? numbers[0] : words;
-		std::vector<DataWidget> out;
-		auto add = [&](View view, int abscissa, size_t from, size_t count, bool any_unit = false) {
-			DataWidget d;
-			d.view = view, d.x = abscissa;
-			// only quantities of the same unit share an axis
-			for (size_t i = from; i < numbers.size() && d.y.size() < count; i++)
-				if (numbers[i] != abscissa && (d.y.empty() || any_unit || t.columns[numbers[i]].unit == t.columns[d.y[0].column].unit))
-					d.y.push_back({ numbers[i], 0 });
-			if (!d.y.empty())
-				out.push_back(d);
-			return d.y.size();
-		};
-		auto positive = [&](size_t count) {
-			size_t seen = 0;
-			for (int i : numbers)
-				if (i != x && seen++ < count)
-					for (double v : t.columns[i].values)
-						if (v < 0.0)
-							return false;
-			return true;
-		};
-		const bool scale = dates >= 0 || growing;
-		// the first measure: all its values, and how they follow each other
-		std::vector<double> first;
-		for (int i : numbers)
-			if (i != x)
-			{
-				first = t.columns[i].values;
-				break;
-			}
-		const size_t measures = numbers.size() - (x >= 0 && t.is_number(x) ? 1 : 0);
-		const bool falling = first.size() >= 3 && first.back() > 0.0 && std::is_sorted(first.rbegin(), first.rend()) && first.front() > first.back();
-		const bool mixed = std::any_of(first.begin(), first.end(), [](double v) { return v < 0.0; }) && std::any_of(first.begin(), first.end(), [](double v) { return v > 0.0; });
-		if (scale)
-		{
-			add(View::Line, x, 0, max_curves);
-			add(View::Area, x, 0, 1);
-		}
-		if (t.size() <= 60 && (x >= 0 || t.size() <= 24))
-		{
-			add(View::Bars, x, 0, max_curves);
-			if (!out.empty() && out.back().view == View::Bars && out.back().y.size() > 1 && positive(max_curves))
-			{
-				out.push_back(out.back());
-				out.back().stacked = true;
-			}
-		}
-		if (words >= 0 && x == words && t.size() <= 30)
-			add(View::HBars, words, 0, max_curves);
-		if (measures > 1 && t.size() <= 60 && x >= 0)
-		{
-			// a measure of another unit, as a curve over the others
-			size_t other = 0;
-			std::vector<int> shown;
-			for (int i : numbers)
-				if (i != x)
-					shown.push_back(i);
-			while (other < shown.size() && t.columns[shown[other]].unit == t.columns[shown[0]].unit)
-				other++;
-			if (other < shown.size() && other <= max_curves)
-				add(View::Combo, x, 0, other + 1, true);
-		}
-		if (words >= 0 && t.size() <= 12 && positive(1))
-			add(View::Pie, words, 0, 1);
-		if (words >= 0 && x == words && mixed && t.size() <= 24)
-			add(View::Waterfall, words, 0, 1);
-		if (words >= 0 && x == words && falling && t.size() <= 8)
-			add(View::Funnel, words, 0, 1);
-		if (words >= 0 && x == words && t.size() >= 5 && t.size() <= 60 && positive(1))
-			add(View::Treemap, words, 0, 1);
-		if (words >= 0 && x == words && measures > 1 && t.size() >= 3 && t.size() <= 12 && positive(max_curves))
-			add(View::Radar, words, 0, max_curves);
-		if (measures > 2 && x >= 0 && t.size() <= 40)
-			add(View::Heatmap, x, 0, 24);
-		// two measures of the same things
-		if (!scale && numbers.size() > 1 && t.size() >= 8)
-			add(View::Scatter, numbers[0], 1, 1);
-		if (!scale && numbers.size() > 2 && t.size() >= 5 && t.size() <= 200)
-			add(View::Bubble, numbers[0], 1, 2, true);
-		if (t.size() >= 20 && !growing)
-			add(View::Histogram, -1, 0, 1);
-		if (t.size() >= 10 && !growing)
-			add(View::Box, words, 0, max_curves);
-		if (!scale)
-			add(View::Line, t.size() <= 60 ? x : -1, 0, max_curves);
-		// the rest, for the user to choose from
-		auto more = [&](View view, bool possible, size_t count, bool any_unit = false) {
-			if (possible && std::none_of(out.begin(), out.end(), [&](const DataWidget& d) { return d.view == view; }))
-				add(view, x, 0, count, any_unit);
-		};
-		const bool few = t.size() <= 60, whole = few && positive(1);	// parts of a whole cannot be negative
-		more(View::Area, few, 1);
-		more(View::HBars, few, max_curves);
-		more(View::Pie, whole, 1);
-		more(View::Donut, whole, 1);
-		more(View::Radar, few && t.size() >= 3 && positive(max_curves), max_curves);
-		more(View::Combo, few && measures > 1, max_curves, true);
-		more(View::Waterfall, few, 1);
-		more(View::Funnel, whole, 1);
-		more(View::Treemap, whole, 1);
-		more(View::Heatmap, few && measures > 1, 24);
-		more(View::Scatter, t.size() <= 2000, 1);
-		more(View::Bubble, few && measures > 1, 2, true);
-		more(View::Histogram, t.size() >= 3, 1);
-		more(View::Box, t.size() >= 3, max_curves);
-		DataWidget table;
-		if (numbers.empty())
-			out.insert(out.begin(), table);
-		else
-			out.push_back(table);
-		return out;
 	}
 
 	// ---- What is shown ----
@@ -350,23 +205,7 @@ namespace ui
 	// ---- Import window ----
 
 	// The table of the window, read again with its format. With `fresh` the names, the view and the proposals start again.
-	void App::read_import(bool fresh)
-	{
-		DataImport& m = *_import;
-		m.error.clear();
-		if (!data::read(m.text, m.draft.format, m.table, m.error))
-		{
-			m.table = data::Table();
-			return;
-		}
-		m.draft.format = m.table.format;
-		m.proposals = proposals(m.table);
-		if (!fresh)
-			return;
-		name_columns(m.draft, m.table);
-		const DataWidget& best = m.proposals.front();
-		m.draft.view = best.view, m.draft.x = best.x, m.draft.y = best.y, m.draft.stacked = best.stacked;
-	}
+	void App::read_import(bool fresh) { _data_manager->read_import(fresh); }
 
 	void App::open_import(std::string source)
 	{
@@ -394,16 +233,16 @@ namespace ui
 	// Opens the window on a text; false, with a message, when it is no table
 	bool App::start_import(std::string text, const std::string& source)
 	{
-		_import = std::make_unique<DataImport>();
-		_import->source = source;
-		_import->text = std::move(text);
+		_data_manager->current_import = std::make_unique<DataManager::DataImport>();
+		_data_manager->current_import->source = source;
+		_data_manager->current_import->text = std::move(text);
 		read_import(true);
-		if (_import->error.empty())
+		if (_data_manager->current_import->error.empty())
 			return true;
 		const std::string name = source.empty() ? TR("DATA_CLIPBOARD") : platform::file_name(source);
-		status(i18n::fmt(TR("MSG_DRAWING_FAILED"), name.c_str(), _import->error.c_str()), true);
-		Logger::error("Data " + name + ": " + _import->error);
-		_import.reset();
+		status(i18n::fmt(TR("MSG_DRAWING_FAILED"), name.c_str(), _data_manager->current_import->error.c_str()), true);
+		Logger::error("Data " + name + ": " + _data_manager->current_import->error);
+		_data_manager->current_import.reset();
 		return false;
 	}
 
@@ -431,21 +270,14 @@ namespace ui
 		// something to see at once, to be replaced
 		if (start_import(data::join({ { TR("DATA_NAMES"), TR("DATA_VALUES") }, { "A", "10" }, { "B", "25" }, { "C", "15" } }), ""))
 		{
-			_import->typed = true;
-			_import->draft.format.decimal = _import->table.format.decimal = _prefs.language.rfind("en", 0) == 0 ? '.' : ',';
-			_import->focus_row = 0;
+			_data_manager->current_import->typed = true;
+			_data_manager->current_import->draft.format.decimal = _data_manager->current_import->table.format.decimal = _prefs.language.rfind("en", 0) == 0 ? '.' : ',';
+			_data_manager->current_import->focus_row = 0;
 		}
 	}
 
 	// Cells copied from a spreadsheet: lines cut by tabs, the same number in most of them
-	bool App::is_table(const std::string& text)
-	{
-		const size_t end = text.find('\n');
-		if (end == std::string::npos || end + 1 >= text.size() || text.find('\t') > end)
-			return false;
-		const auto rows = data::split(text.substr(0, 4000), '\t');
-		return rows.size() > 1 && rows[0].size() > 1 && rows[1].size() == rows[0].size();
-	}
+	bool App::is_table(const std::string& text) { return DataManager::is_table(text); }
 
 	void App::paste_table()
 	{
@@ -465,24 +297,7 @@ namespace ui
 	}
 
 	// After a change of the cells. Long tables wait for the end of the typing, `now` tells it.
-	void App::cells_changed(bool now)
-	{
-		DataImport& m = *_import;
-		m.typed = m.stale = true;
-		if (!now && m.table.size() > 2000)
-			return;
-		m.stale = false;
-		m.table.format = m.draft.format;
-		if (!m.own_decimal && !m.edited && m.draft.format.separator != ';')
-			m.table.format.decimal = 0;
-		data::measure(m.table);
-		m.draft.format = m.table.format;
-		m.proposals = proposals(m.table);
-		// the only column shown was deleted: the first one left
-		for (int c = 0; c < (int)m.table.columns.size() && m.draft.view != View::Table && m.draft.y.empty(); c++)
-			if (m.table.is_number(c) && c != m.draft.x)
-				m.draft.y.push_back({ c, 0 });
-	}
+	void App::cells_changed(bool now) { _data_manager->cells_changed(now); }
 
 	// The same window on a widget already there
 	void App::edit_data()
@@ -490,7 +305,7 @@ namespace ui
 		const model::Widget* widget = selected_widget();
 		if (!widget || widget->type() != model::WidgetType::Data || is_locked(_slide, _widget))
 			return;
-		auto m = std::make_unique<DataImport>();
+		auto m = std::make_unique<DataManager::DataImport>();
 		m->draft = static_cast<const DataWidget&>(*widget);
 		m->edited = true;
 		if (!m->draft.text.empty())
@@ -502,7 +317,7 @@ namespace ui
 			status(i18n::fmt(TR("MSG_DRAWING_FAILED"), m->draft.file.c_str(), "-"), true);
 			return;
 		}
-		_import = std::move(m);
+		_data_manager->current_import = std::move(m);
 		read_import(false);
 	}
 
@@ -563,7 +378,7 @@ namespace ui
 	// How the file is read, then its columns with their name, their unit and their first values
 	void App::import_columns()
 	{
-		DataImport& m = *_import;
+		DataManager::DataImport& m = *_data_manager->current_import;
 		const float em = ImGui::GetFontSize();
 		data::Format f = m.draft.format;
 		ImGui::AlignTextToFramePadding();
@@ -634,11 +449,11 @@ namespace ui
 	// The cells, to be changed like the ones of a spreadsheet, under the name and the unit of their columns
 	void App::import_cells()
 	{
-		DataImport& m = *_import;
+		DataManager::DataImport& m = *_data_manager->current_import;
 		data::Table& t = m.table;
 		const float em = ImGui::GetFontSize();
 		if (m.draft.columns.size() < t.columns.size())
-			name_columns(m.draft, t);
+			DataManager::name_columns(m.draft, t);
 		auto add_row = [&](size_t at) { t.rows.insert(t.rows.begin() + (std::ptrdiff_t)at, std::vector<std::string>(t.columns.size())); };
 		auto add_column = [&](int at) {
 			t.columns.insert(t.columns.begin() + at, data::Column());
@@ -844,14 +659,14 @@ namespace ui
 
 	void App::import_window()
 	{
-		if (!_import)
+		if (!_data_manager->current_import)
 			return;
 		if (_presenting || !_editing)
 		{
-			_import.reset();
+			_data_manager->current_import.reset();
 			return;
 		}
-		DataImport& m = *_import;
+		DataManager::DataImport& m = *_data_manager->current_import;
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		const float em = ImGui::GetFontSize();
 		ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -863,7 +678,7 @@ namespace ui
 		if (!ImGui::BeginPopupModal(title.c_str(), &open, ImGuiWindowFlags_NoSavedSettings))
 		{
 			if (!open)
-				_import.reset();
+				_data_manager->current_import.reset();
 			return;
 		}
 		import_columns();
@@ -951,7 +766,7 @@ namespace ui
 		if (accept)
 			accept_import();
 		if (accept || cancel)
-			_import.reset();
+			_data_manager->current_import.reset();
 	}
 
 	// Frame of a new data widget: most of the width of the slide, as far as the disc allows
@@ -963,7 +778,7 @@ namespace ui
 
 	void App::accept_import()
 	{
-		DataImport& m = *_import;
+		DataManager::DataImport& m = *_data_manager->current_import;
 		if (m.typed || m.source.empty())
 		{
 			// the cells go into the presentation, under a row of names and, if there are any, one of units
@@ -1036,7 +851,7 @@ namespace ui
 			return;
 		w::row("");
 		if (ImGui::Button(TR("DATA_EDIT"), ImVec2(-FLT_MIN, 0.0f)))
-			_edit_data = true;										// after the panel: the widget must not change while it is drawn
+			_data_manager->edit_data = true;										// after the panel: the widget must not change while it is drawn
 		if (view_rows(d, *t))
 			touch();
 		label_row("PROP_SIZE");
@@ -1066,7 +881,7 @@ namespace ui
 	// A presentation is opened; data and drawings go to the slide under the mouse, or to the selected one over a panel
 	void App::handle_drops()
 	{
-		if (g_dropped.empty() || _import)
+		if (g_dropped.empty() || _data_manager->current_import)
 			return;
 		const std::string path = g_dropped.front();
 		g_dropped.erase(g_dropped.begin());

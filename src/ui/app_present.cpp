@@ -3,6 +3,8 @@
 // Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
 
 #include "ui/app.h"
+#include "ui/export_manager.h"
+#include "ui/recording_manager.h"
 #include "ui/presentation_player.h"
 #include "view/opening.h"
 #include <GLFW/glfw3.h>
@@ -88,9 +90,9 @@ namespace ui
 	{
 		if (_presenting)
 			return;
-		if (!_movie)										// a video is drawn off screen: the window stays as it is
+		if (!_export_manager->movie)										// a video is drawn off screen: the window stays as it is
 			cover_screen();
-		if (!_movie && !_covers_screen)
+		if (!_export_manager->movie && !_covers_screen)
 			return;
 		_presenting = true;
 		_editing = false;
@@ -163,7 +165,7 @@ namespace ui
 		const ImVec2 size = _camera.viewport_size();
 		if (ImGui::GetTime() > _refit_until || (size.x == previous_size.x && size.y == previous_size.y))
 			return;
-		_view_set = true;									// not a move of the presenter
+		_recording_manager->view_set = true;									// not a move of the presenter
 		if (_player->opening().kind != model::Opening::None && _player->opening().holds_view)
 			return;											// it frames the talk at each frame
 		if (_overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
@@ -176,7 +178,7 @@ namespace ui
 
 	double App::opening_clock() const
 	{
-		return _player->playback().playing ? _player->playback().time : ImGui::GetTime();
+		return _recording_manager->playback.playing ? _recording_manager->playback.time : ImGui::GetTime();
 	}
 
 	float App::opening_progress() const { return _player->opening_progress(opening_clock()); }
@@ -212,7 +214,7 @@ namespace ui
 		{
 			if (_player->opening().holds_view && !opening_left())
 				_camera.set(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin));
-			_view_set |= _player->opening().holds_view;
+			_recording_manager->view_set |= _player->opening().holds_view;
 			_player->opening().kind = model::Opening::None;
 			fly_then();
 			return;
@@ -246,6 +248,6 @@ namespace ui
 			return;
 		_camera.set(opened);
 		_player->opening().last = _camera.view();
-		_view_set = true;									// not a move of the presenter
+		_recording_manager->view_set = true;									// not a move of the presenter
 	}
 }

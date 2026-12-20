@@ -4,6 +4,7 @@
 // the delivered ones are in templates/slides, those of the user in the folder "slides" of the data.
 
 #include "ui/app.h"
+#include "ui/script_manager.h"
 #include "model/fields.h"
 #include "common/portable.h"
 #include "common/i18n.h"
@@ -149,8 +150,8 @@ namespace ui
 			// its scripts wait for a review, like the ones of a presentation opened
 			if (has_script(value))
 			{
-				_scripts_allowed = _scripts_trusted = false;
-				_open_scripts_dialog = true;
+				_script_manager->scripts_allowed = _script_manager->scripts_trusted = false;
+				_script_manager->open_scripts_dialog = true;
 			}
 		}
 		const int level = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _presentation.slides[_slide].level : 1;

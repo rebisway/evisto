@@ -4,6 +4,8 @@
 // writing their values to ui.data. Also the panel of properties that edits the fields.
 
 #include "ui/app.h"
+#include "ui/recording_manager.h"
+#include "ui/script_manager.h"
 #include "ui/presentation_player.h"
 #include "ui/channel_manager.h"
 #include "ui/fields.h"
@@ -24,7 +26,7 @@ namespace ui
 
 	void App::refresh_fields()
 	{
-		_channels->refresh(_presentation, _player->playback().playing ? _player->playback().data : _presentation.script_data);
+		_channels->refresh(_presentation, _recording_manager->playback.playing ? _recording_manager->playback.data : _presentation.script_data);
 	}
 
 	// Writes one value of ui.data. `user`: a value changed by the user, who has work to save; a first value is not
@@ -36,7 +38,7 @@ namespace ui
 		if (!live)
 		{
 			// no script has run: the values are the ones kept in the presentation, or those of the playback, which leaves it as it is
-			std::string& kept = _player->playback().playing ? _player->playback().data : _presentation.script_data;
+			std::string& kept = _recording_manager->playback.playing ? _recording_manager->playback.data : _presentation.script_data;
 			json::Value all;
 			if (!json::parse(kept, all) || all.type != json::Value::Object)
 				all = json::Value::object();
@@ -48,11 +50,11 @@ namespace ui
 				all.set(name, value);
 			kept = json::dump(all, false);
 			pyscript::set_data(kept);
-			if (user && !_player->playback().playing)
+			if (user && !_recording_manager->playback.playing)
 				mark_used();
 		}
 		else if (user)
-			_scripts_used = true, _used_in_creation |= _editing;
+			_script_manager->scripts_used = true, _script_manager->used_in_creation |= _editing;
 		refresh_fields();
 	}
 

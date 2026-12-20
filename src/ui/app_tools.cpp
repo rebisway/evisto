@@ -3,6 +3,8 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "ui/app.h"
+#include "ui/recording_manager.h"
+#include "ui/script_manager.h"
 #include "ui/history_manager.h"
 #include "common/association.h"
 #include "common/i18n.h"
@@ -58,7 +60,7 @@ namespace ui
 			if (icon_button("\xE2\x8F\x8F", TR("TIP_OPEN")))									// eject
 				ask_open();
 			ImGui::SameLine();
-			if (icon_button("\xE2\x87\xA9", TR("TIP_SAVE"), false, _modified || _talk_changed || _presentation.folder().empty()))	// down arrow
+			if (icon_button("\xE2\x87\xA9", TR("TIP_SAVE"), false, _modified || _script_manager->talk_changed || _presentation.folder().empty()))	// down arrow
 				save();
 			separator();
 			if (icon_button("\xE2\x86\xB6", TR("TIP_UNDO"), false, _history->undo_count() != 0))			// anticlockwise arrow
@@ -92,8 +94,8 @@ namespace ui
 			if (icon_button("\xE2\x97\xAB", TR("TIP_PRESENTER"), _presenter.is_open()))			// square with a vertical bisector
 				toggle_presenter();
 			ImGui::SameLine();
-			if (icon_button("\xE2\x97\x89", TR("TIP_RECORDER"), _show_recorder))					// fisheye
-				_show_recorder = !_show_recorder;
+			if (icon_button("\xE2\x97\x89", TR("TIP_RECORDER"), _recording_manager->show_recorder))					// fisheye
+				_recording_manager->show_recorder = !_recording_manager->show_recorder;
 			ImGui::SameLine();
 			// the glyph of the theme shown (moon, half disc, sun); a click goes to the next one
 			static const char* glyphs[] = { "\xE2\x98\xBE", "\xE2\x97\x90", "\xE2\x98\x80" };

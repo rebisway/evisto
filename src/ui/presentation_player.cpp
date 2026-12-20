@@ -91,19 +91,7 @@ namespace ui
 		return kind;
 	}
 
-	int PresentationPlayer::recorded_slide(const model::Presentation& presentation, const model::Recording& recording, int slide)
-	{
-		const auto& slides = presentation.slides;
-		if (slide < 0 || slide >= (int)recording.slides.size())
-			return slide;
-		const std::string& title = recording.slides[slide];
-		if (title.empty() || (slide < (int)slides.size() && slides[slide].title == title))
-			return slide;
-		for (int i = 0; i < (int)slides.size(); i++)
-			if (slides[i].title == title)
-				return i;
-		return slide;
-	}
+
 
 	void PresentationPlayer::begin_opening(const model::Presentation& presentation)
 	{

@@ -9,6 +9,8 @@
 // The scripts of a plugin wait for the review of the user, as every script that comes from outside.
 
 #include "ui/app.h"
+#include "ui/export_manager.h"
+#include "ui/script_manager.h"
 #include "ui/connection_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -196,7 +198,7 @@ namespace ui
 		_presentation.apply_styles();
 		touch();
 		if (scripts)
-			_scripts_allowed = _scripts_trusted = false, _open_scripts_dialog = true;	// the scripts of others are reviewed first
+			_script_manager->scripts_allowed = _script_manager->scripts_trusted = false, _script_manager->open_scripts_dialog = true;	// the scripts of others are reviewed first
 		status(i18n::fmt(TR("MSG_PLUGIN_IMPORTED"), platform::file_name(file).c_str()));
 		return true;
 	}
@@ -287,9 +289,9 @@ namespace ui
 		const int width = ratio >= 1.0f ? thumbnail_side : std::max(16, (int)(thumbnail_side * ratio));
 		const int height = ratio >= 1.0f ? std::max(16, (int)(thumbnail_side / ratio)) : thumbnail_side;
 		std::vector<uint8_t> rgba;
-		_page_tight = true;
+		_export_manager->page_tight = true;
 		const bool drawn = render_page(_slide, -1, width, height, rgba);	// the whole slide, so that no widget is dimmed
-		_page_tight = false;
+		_export_manager->page_tight = false;
 		if (!drawn)
 			return;
 		for (size_t i = 3; i < rgba.size(); i += 4)
@@ -307,16 +309,16 @@ namespace ui
 	void App::plugin_capture_step()
 	{
 		PluginDraft& d = _plugin_draft;
-		if (!d.open || d.capture_until < 0 || _export)
+		if (!d.open || d.capture_until < 0 || _export_manager->job)
 			return;
 		const std::vector<int> selected = selection();
 		if (selected.empty())
 			return;
 		if (ImGui::GetFrameCount() < d.capture_until)
 		{
-			_page_tight = true;
+			_export_manager->page_tight = true;
 			page_windows(_slide, -1, thumbnail_side, thumbnail_side);
-			_page_tight = false;
+			_export_manager->page_tight = false;
 			return;
 		}
 		capture_plugin_thumbnail();

@@ -5,6 +5,9 @@
 // their syntax tree, and one frame of a script can be recorded to be read step by step.
 
 #include "ui/app.h"
+#include "ui/recording_manager.h"
+#include "ui/export_manager.h"
+#include "ui/script_manager.h"
 #include "ui/presentation_player.h"
 #include "ui/channel_manager.h"
 #include "script/pyscript.h"
@@ -26,10 +29,10 @@ namespace ui
 
 	void App::script_windows()
 	{
-		_script_hover = false;
+		_script_manager->script_hover = false;
 		_live_controls.clear();
 		media::sound::update();
-		if (_player->transition().kind == model::Transition::Fly && !_export && _page_frame != ImGui::GetFrameCount())	// the views of a fade or a page are pictures
+		if (_player->transition().kind == model::Transition::Fly && !_export_manager->job && _page_frame != ImGui::GetFrameCount())	// the views of a fade or a page are pictures
 			live_windows(_camera, _slide, _widget, !_editing, false);
 	}
 
@@ -120,12 +123,12 @@ namespace ui
 						use_control(static_cast<const model::ControlWidget&>(w), lo, hi, talk && !page);
 					else if (is_form)
 						draw_form(static_cast<const model::FormWidget&>(w));
-					else if (!_scripts_allowed)
+					else if (!_script_manager->scripts_allowed)
 					{
 						if (!page)
 						ImGui::TextWrapped("%s", TR("SCRIPT_LOCKED"));
 						if (talk && !page && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
-							_open_scripts_dialog = true;
+							_script_manager->open_scripts_dialog = true;
 					}
 					else if (!pyscript::draw(&w, name, static_cast<const model::ScriptWidget&>(w).code, error))
 					{
@@ -138,7 +141,7 @@ namespace ui
 					if (talk && !page && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
 					{
 						// a press that comes at once on a control (touch screen) was taken by the view first
-						_scripts_used = true, _used_in_creation |= _editing;
+						_script_manager->scripts_used = true, _script_manager->used_in_creation |= _editing;
 						_pressed = _dragged = false;
 					}
 					ImGui::PopStyleVar(7);
@@ -146,7 +149,7 @@ namespace ui
 					ImGui::PopClipRect();
 					// over the window but not over a control: the view takes the mouse (zoom, click)
 					if (!page && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive())
-						_script_hover = true;
+						_script_manager->script_hover = true;
 				}
 				ImGuiWindow* window = ImGui::GetCurrentWindow();
 				ImGui::End();
@@ -158,16 +161,16 @@ namespace ui
 
 	void App::keep_script_data(bool now)
 	{
-		if (_player->playback().playing)
+		if (_recording_manager->playback.playing)
 			return;											// the forms are filled by the recording
 		// not while the examples only fill their first values
 		if (pyscript::data_changed(_presentation.script_data, now))
-			(_used_in_creation ? _modified : _talk_changed) |= _scripts_used;
+			(_script_manager->used_in_creation ? _modified : _script_manager->talk_changed) |= _script_manager->scripts_used;
 	}
 
 	void App::mark_used()
 	{
-		(_editing ? _modified : _talk_changed) = true;
+		(_editing ? _modified : _script_manager->talk_changed) = true;
 	}
 
 	std::string App::talk_key() const
@@ -180,33 +183,15 @@ namespace ui
 	void App::keep_talk_state()
 	{
 		keep_script_data(true);
-		if (!_talk_changed || document().empty())
-			return;
-		TalkState state{ _presentation.script_data, {} };
-		for (const auto& slide : _presentation.slides)
-			for (const auto& w : slide.widgets)
-				if (w->type() == model::WidgetType::Poll)
-					state.votes[static_cast<const model::PollWidget&>(*w).id] = static_cast<const model::PollWidget&>(*w).counts;
-		_talk_states[talk_key()] = std::move(state);
+		if (_script_manager->talk_changed && !document().empty())
+			_script_manager->keep_talk_state(_presentation, talk_key());
 	}
 
-	void App::restore_talk_state()
-	{
-		const auto found = _talk_states.find(talk_key());
-		if (found == _talk_states.end())
-			return;
-		_presentation.script_data = found->second.data;
-		for (auto& slide : _presentation.slides)
-			for (auto& w : slide.widgets)
-				if (w->type() == model::WidgetType::Poll)
-					if (const auto votes = found->second.votes.find(static_cast<model::PollWidget&>(*w).id); votes != found->second.votes.end())
-						static_cast<model::PollWidget&>(*w).counts = votes->second;
-		_talk_changed = true;
-	}
+	void App::restore_talk_state() { _script_manager->restore_talk_state(_presentation, talk_key()); }
 
 	void App::leave_talk_state()
 	{
-		if (_talk_changed && !_modified)
+		if (_script_manager->talk_changed && !_modified)
 			add_version("auto");
 	}
 
@@ -308,56 +293,14 @@ namespace ui
 		}
 	}
 
-	std::string App::scripts_hash() const
-	{
-		std::string all;
-		for (const auto& slide : _presentation.slides)
-			for (const auto& w : slide.widgets)
-				if (w->type() == model::WidgetType::Script)
-					all += static_cast<const model::ScriptWidget&>(*w).code, all += '\0';
-		return sha256::hex(all);
-	}
+	std::string App::scripts_hash() const { return _script_manager->scripts_hash(_presentation); }
 
 	// The scripts as they are now, allowed for good (the prefs are saved by the caller)
-	void App::trust_scripts()
-	{
-		if (!_scripts_allowed || !_scripts_trusted || script_count() == 0)
-			return;
-		const std::string hash = scripts_hash();
-		if (_prefs.trusts(hash))
-			return;
-		std::string title = _presentation.title;
-		if (title.empty())
-		{
-			const std::u8string name = std::filesystem::u8path(document()).filename().u8string();
-			title.assign(name.begin(), name.end());
-		}
-		_prefs.trust(hash, title);
-		Logger::log("Scripts trusted: " + hash);
-	}
+	void App::trust_scripts() { _script_manager->trust_scripts(_presentation, _prefs, document()); }
 
-	int App::script_count() const
-	{
-		int n = 0;
-		for (const auto& slide : _presentation.slides)
-			for (const auto& w : slide.widgets)
-				n += w->type() == model::WidgetType::Script;
-		return n;
-	}
+	int App::script_count() const { return _script_manager->script_count(_presentation); }
 
-	const std::vector<pyscript::Finding>& App::script_findings(const std::string& code)
-	{
-		auto it = _findings.find(code);
-		if (it != _findings.end())
-			return it->second;
-		if (_findings.size() > 64)
-			_findings.clear();								// codes typed one key after another
-		std::vector<pyscript::Finding> found;
-		std::string error;
-		if (!pyscript::analyze(code, found, error))
-			found.push_back({ 0, 1, "unavailable", error });
-		return _findings[code] = std::move(found);
-	}
+	const std::vector<pyscript::Finding>& App::script_findings(const std::string& code) { return _script_manager->script_findings(code); }
 
 	// Red, orange, green, darker on the light windows of the light theme
 	static ImVec4 risk_color(int level)
@@ -397,9 +340,9 @@ namespace ui
 	// Every script of the presentation with its risks and its code, to allow them or keep them disabled
 	void App::scripts_dialog()
 	{
-		if (_open_scripts_dialog)
+		if (_script_manager->open_scripts_dialog)
 		{
-			_open_scripts_dialog = false;
+			_script_manager->open_scripts_dialog = false;
 			ImGui::OpenPopup("###scripts");
 		}
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -408,23 +351,23 @@ namespace ui
 		const std::string title = std::string(TR("SCRIPTS_TITLE")) + "###scripts";
 		if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_NoSavedSettings))
 		{
-			_close_scripts_dialog = false;
+			_script_manager->close_scripts_dialog = false;
 			return;
 		}
 		// answered by a test script, or another presentation without scripts opened meanwhile
-		if (_close_scripts_dialog || script_count() == 0)
+		if (_script_manager->close_scripts_dialog || script_count() == 0)
 		{
-			_close_scripts_dialog = false;
+			_script_manager->close_scripts_dialog = false;
 			ImGui::CloseCurrentPopup();
 		}
 		const int count = script_count();
-		ImGui::TextWrapped("%s", i18n::fmt(TR(_scripts_allowed ? "SCRIPTS_INTRO_ALLOWED" : "SCRIPTS_INTRO"), std::to_string(count).c_str()).c_str());
+		ImGui::TextWrapped("%s", i18n::fmt(TR(_script_manager->scripts_allowed ? "SCRIPTS_INTRO_ALLOWED" : "SCRIPTS_INTRO"), std::to_string(count).c_str()).c_str());
 		ImGui::PushStyleColor(ImGuiCol_Text, risk_color(1));
 		ImGui::TextWrapped("%s", TR("SCRIPTS_WARNING"));
 		ImGui::PopStyleColor();
 		ImGui::Spacing();
 
-		const float buttons = ImGui::GetFrameHeightWithSpacing() * (_scripts_allowed ? 1.0f : 2.0f) + ImGui::GetStyle().ItemSpacing.y;
+		const float buttons = ImGui::GetFrameHeightWithSpacing() * (_script_manager->scripts_allowed ? 1.0f : 2.0f) + ImGui::GetStyle().ItemSpacing.y;
 		ImGui::BeginChild("##list", ImVec2(0.0f, -buttons), ImGuiChildFlags_Borders);
 		for (int i = 0; i < (int)_presentation.slides.size(); i++)
 		{
@@ -461,20 +404,20 @@ namespace ui
 		}
 		ImGui::EndChild();
 
-		if (!_scripts_allowed)
+		if (!_script_manager->scripts_allowed)
 		{
-			ImGui::Checkbox(TR("SCRIPTS_TRUST"), &_trust_scripts_choice);
+			ImGui::Checkbox(TR("SCRIPTS_TRUST"), &_script_manager->trust_scripts_choice);
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("SCRIPTS_TRUST_TIP"));
 			if (ImGui::Button(TR("BTN_ALLOW_SCRIPTS")))
 			{
-				_scripts_allowed = true;
+				_script_manager->scripts_allowed = true;
 				for (const std::string& code : script_codes())
-					_unreviewed.erase(code);
+					_script_manager->unreviewed.erase(code);
 				Logger::warning("Scripts allowed for " + document());
-				if (_trust_scripts_choice)
+				if (_script_manager->trust_scripts_choice)
 				{
-					_scripts_trusted = true;
+					_script_manager->scripts_trusted = true;
 					trust_scripts();
 					save_preferences();
 				}
@@ -488,7 +431,7 @@ namespace ui
 		{
 			if (ImGui::Button(TR("BTN_DISABLE_SCRIPTS")))
 			{
-				_scripts_allowed = false;
+				_script_manager->scripts_allowed = false;
 				pyscript::forget_all();
 				ImGui::CloseCurrentPopup();
 			}
@@ -503,11 +446,11 @@ namespace ui
 	{
 		const void* key = &script;
 		findings_list(script_findings(script.code));
-		if (!_scripts_allowed)
+		if (!_script_manager->scripts_allowed)
 		{
 			ImGui::TextDisabled("%s", TR("SCRIPT_LOCKED"));
 			if (ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
-				_open_scripts_dialog = true;
+				_script_manager->open_scripts_dialog = true;
 			return;
 		}
 		const bool paused = pyscript::paused(key);
@@ -519,31 +462,31 @@ namespace ui
 		if (ImGui::Button(TR("BTN_SCRIPT_RECORD")))
 		{
 			pyscript::record(key);
-			_step_key = key;
-			_step = 0;
+			_script_manager->step_key = key;
+			_script_manager->step = 0;
 		}
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_SCRIPT_RECORD_TIP"));
 		if (pyscript::recording(key))
 			ImGui::TextDisabled("%s", TR("SCRIPT_RECORDING"));
 
-		const std::vector<pyscript::Step>* steps = _step_key == key ? pyscript::steps(key) : nullptr;
+		const std::vector<pyscript::Step>* steps = _script_manager->step_key == key ? pyscript::steps(key) : nullptr;
 		if (!steps)
 			return;
 		const int n = (int)steps->size();
-		_step = std::clamp(_step, 0, n - 1);
-		if (ImGui::ArrowButton("##previous", ImGuiDir_Left) && _step > 0)
-			_step--;
+		_script_manager->step = std::clamp(_script_manager->step, 0, n - 1);
+		if (ImGui::ArrowButton("##previous", ImGuiDir_Left) && _script_manager->step > 0)
+			_script_manager->step--;
 		ImGui::SameLine();
-		if (ImGui::ArrowButton("##next", ImGuiDir_Right) && _step < n - 1)
-			_step++;
+		if (ImGui::ArrowButton("##next", ImGuiDir_Right) && _script_manager->step < n - 1)
+			_script_manager->step++;
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		int shown = _step + 1;
+		int shown = _script_manager->step + 1;
 		const std::string format = "%d / " + std::to_string(n);
 		if (ImGui::SliderInt("##step", &shown, 1, n, format.c_str()))
-			_step = shown - 1;
-		const pyscript::Step& step = (*steps)[_step];
+			_script_manager->step = shown - 1;
+		const pyscript::Step& step = (*steps)[_script_manager->step];
 		ImGui::Text("%s", i18n::fmt(TR("SCRIPT_STEP"), std::to_string(step.line).c_str(), step.function.c_str()).c_str());
 
 		// the line run, between its neighbours

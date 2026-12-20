@@ -3,6 +3,7 @@
 // Export of the talk as a PDF or as PNG images: one page per step (or per slide), each drawn off screen as the audience would see it.
 
 #include "ui/app.h"
+#include "ui/export_manager.h"
 #include "ui/channel_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -29,21 +30,6 @@ namespace ui
 		return IM_COL32(rgba >> 24 & 0xFF, rgba >> 16 & 0xFF, rgba >> 8 & 0xFF, rgba & 0xFF);
 	}
 
-	static constexpr int page_width = 1920, page_height = 1080;	// pixels of a page
-	static constexpr float page_width_pt = 960.0f;				// 13.33 inches, the width of a widescreen slide
-
-	struct App::Export
-	{
-		std::string path;
-		std::vector<std::pair<int, int>> steps;	// (slide, widget); (-1, -1) = the whole talk
-		size_t next = 0;
-		exporter::Pdf pdf;
-		bool png = false;			// images written to the folder `path` instead of a PDF
-		bool slides_only = false;	// one page per slide, each one complete
-		int width = page_width, height = page_height;
-		size_t written = 0;
-		int settled = 0;			// frames given to the controls of the next page
-	};
 
 	void App::export_pdf(const std::string& path, bool slides_only)
 	{
@@ -61,35 +47,12 @@ namespace ui
 		}
 		if (file.size() < 4 || file.compare(file.size() - 4, 4, ".pdf") != 0)
 			file += ".pdf";
-		_export = std::make_shared<Export>();
-		_export->path = file;
+		_export_manager->job = std::make_shared<ExportManager::Export>();
+		_export_manager->job->path = file;
 		queue_steps(slides_only);
 	}
 
-	void App::queue_steps(bool slides_only)
-	{
-		_export->slides_only = slides_only;
-		_export->steps.push_back({ -1, -1 });
-		for (int s = 0; s < (int)_presentation.slides.size(); s++)
-		{
-			if (!_presentation.slides[s].visible)
-				continue;
-			_export->steps.push_back({ s, -1 });
-			// on a slide that stays whole, a step which brings nothing would repeat the page before it
-			bool brings = false;
-			if (!slides_only)
-				for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
-					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; w.visible && _channels->fields().holds(w.visible_if))
-					{
-						brings |= w.appear != model::Appear::None;
-						if (!w.focusable)
-							continue;
-						if (brings || !_presentation.slides[s].still)
-							_export->steps.push_back({ s, k });
-						brings = false;
-					}
-		}
-	}
+	void App::queue_steps(bool slides_only) { _export_manager->queue_steps(_presentation, _channels->fields(), slides_only); }
 
 	void App::export_png(const std::string& path, bool slides_only, int width)
 	{
@@ -98,101 +61,21 @@ namespace ui
 			return;
 		std::error_code ec;
 		std::filesystem::create_directories(std::filesystem::u8path(folder), ec);
-		_export = std::make_shared<Export>();
-		_export->path = folder;
-		_export->png = true;
-		_export->width = std::clamp(width > 0 ? width : _prefs.png_width, 160, 7680);
-		_export->height = _export->width * 9 / 16;
+		_export_manager->job = std::make_shared<ExportManager::Export>();
+		_export_manager->job->path = folder;
+		_export_manager->job->png = true;
+		_export_manager->job->width = std::clamp(width > 0 ? width : _prefs.png_width, 160, 7680);
+		_export_manager->job->height = _export_manager->job->width * 9 / 16;
 		queue_steps(slides_only);
-	}
-
-	// File name of the image of a step: numbered in the order of the talk, so the files sort as the pages of a PDF
-	static std::string png_name(size_t number, int slide, int widget)
-	{
-		char name[64];
-		if (slide < 0)
-			std::snprintf(name, sizeof name, "%03zu-overview.png", number);
-		else if (widget < 0)
-			std::snprintf(name, sizeof name, "%03zu-slide-%d.png", number, slide + 1);
-		else
-			std::snprintf(name, sizeof name, "%03zu-slide-%d-step-%d.png", number, slide + 1, widget + 1);
-		return name;
 	}
 
 	// One page per frame, so the window stays alive and shows the progress
 	void App::export_step()
 	{
-		if (!_export)
-			return;
-		Export& e = *_export;
-		if (e.next < e.steps.size())
-		{
-			const auto [slide, widget] = e.steps[e.next];
-			_page_built = e.slides_only ? INT_MAX : widget;	// a step shows what the talk has built so far
-			const int shown = slide >= 0 && _presentation.slides[slide].still ? -1 : widget;		// what the page frames
-			if (e.settled < page_settle && page_windows(slide, shown, e.width, e.height))
-			{
-				e.settled++;
-				return;
-			}
-			e.next++, e.settled = 0;
-			std::vector<uint8_t> rgba;
-			std::vector<exporter::PageText> texts;
-			bool drawn;
-			{
-				view::TextTrace trace;
-				drawn = render_page(slide, shown, e.width, e.height, rgba);
-				_page_built = INT_MAX;
-				for (view::TracedText& t : trace.texts)
-					if (!e.png && t.base.x < e.width && t.base.y > 0.0f && t.base.y < e.height + t.size)
-						texts.push_back({ std::move(t.text), t.base.x, t.base.y, t.size, t.width, t.angle, std::move(t.advances) });
-			}
-			if (drawn)
-			{
-				if (!e.png)
-					e.pdf.add_page(rgba.data(), e.width, e.height, page_width_pt, std::move(texts));
-				else
-				{
-					for (size_t i = 3; i < rgba.size(); i += 4)
-						rgba[i] = 255;
-					const std::filesystem::path file = std::filesystem::u8path(e.path) / png_name(e.next, slide, widget);
-					// encoded in memory, so that a path with accents is opened through the wide-character API
-					std::string png;
-					stbi_write_png_to_func([](void* out, void* data, int size) { static_cast<std::string*>(out)->append((const char*)data, size); },
-						&png, e.width, e.height, 4, rgba.data(), e.width * 4);
-					std::ofstream out(file, std::ios::binary);
-					if (out.write(png.data(), (std::streamsize)png.size()))
-						e.written++;
-				}
-			}
-			status(i18n::fmt(TR(e.png ? "MSG_EXPORTING_PNG" : "MSG_EXPORTING"), (int)e.next, (int)e.steps.size()));
-			return;
-		}
-		std::string error;
-		if (e.png)
-		{
-			if (e.written == e.steps.size())
-			{
-				Logger::success("PNG: " + e.path);
-				status(i18n::fmt(TR("MSG_EXPORTED_PNG"), (int)e.written, e.path.c_str()));
-			}
-			else
-			{
-				Logger::error("PNG export: an image could not be written to " + e.path);
-				status(i18n::fmt(TR("MSG_EXPORT_FAILED_PNG"), e.path.c_str()), true);
-			}
-		}
-		else if (e.pdf.pages() == e.steps.size() && e.pdf.save(e.path, _presentation.title, error))
-		{
-			Logger::success("PDF: " + e.path);
-			status(i18n::fmt(TR("MSG_EXPORTED"), e.path.c_str()));
-		}
-		else
-		{
-			Logger::error("PDF export: " + (error.empty() ? std::string("a page could not be drawn") : error));
-			status(i18n::fmt(TR("MSG_EXPORT_FAILED"), e.path.c_str()), true);
-		}
-		_export.reset();
+		_export_manager->export_step(_presentation, _page_built,
+			[this](int slide, int widget, int width, int height) { return page_windows(slide, widget, width, height); },
+			[this](int slide, int widget, int width, int height, std::vector<uint8_t>& rgba) { return render_page(slide, widget, width, height, rgba); },
+			[this](const std::string& text, bool error) { status(text, error); });
 	}
 
 	bool read_window(std::vector<uint8_t>& rgba, int& width, int& height)
@@ -265,7 +148,7 @@ namespace ui
 		view::Camera cam;
 		cam.set_viewport(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
 		const float margin = (float)_prefs.frame_margin;
-		if (_page_tight && slide >= 0)
+		if (_export_manager->page_tight && slide >= 0)
 		{
 			// the selected widgets alone, close: the thumbnail of a widget file
 			ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);

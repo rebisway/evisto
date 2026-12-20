@@ -4,6 +4,7 @@
 // blank. Run it with each graphics API to compare them: evisto --renderer opengl|vulkan --script bench.txt (see docs/MANUAL.en.md).
 
 #include "ui/app.h"
+#include "ui/export_manager.h"
 #include "common/logger.h"
 #include "imgui_app_render.h"
 #include <GLFW/glfw3.h>
@@ -26,7 +27,7 @@ namespace ui
 
 	void App::start_benchmark(int frames)
 	{
-		if (_bench || _movie || _export || _presentation.slides.empty())
+		if (_bench || _export_manager->movie || _export_manager->job || _presentation.slides.empty())
 			return;
 		_bench = std::make_shared<Bench>();
 		_bench->total = _bench->left = std::clamp(frames, 60, 20000);
