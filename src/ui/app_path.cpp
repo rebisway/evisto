@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "ui/camera_controller.h"
 #include "view/path.h"
 #include "view/shapes.h"
 #include <algorithm>
@@ -121,7 +122,7 @@ namespace ui
 			if (_stroke_slide < 0)
 				return false;
 			_stroke.push_back(world);
-			_pressed = _dragged = false;				// not a click on the view
+			_camera_controller->pressed = _camera_controller->dragged = false;				// not a click on the view
 			return true;
 		}
 		if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
@@ -171,7 +172,7 @@ namespace ui
 			if (_stroke_slide < 0)
 				return false;
 		}
-		_pressed = _dragged = false;
+		_camera_controller->pressed = _camera_controller->dragged = false;
 		const bool closes = closes_path(io.MousePos);
 		// the first press of a double click has placed the last point
 		if (closes || (_stroke.size() >= 2 && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)))
@@ -401,7 +402,7 @@ namespace ui
 			_point_offset = ImVec2(local[point].x - mouse.x, local[point].y - mouse.y);
 		_point = point;
 		_grab = PointGrab;
-		_pressed = _dragged = false;
+		_camera_controller->pressed = _camera_controller->dragged = false;
 		return true;
 	}
 

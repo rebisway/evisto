@@ -3,6 +3,7 @@
 // Camera widgets: the live picture of a camera in a slide. The camera is closed as soon as its slide is left.
 
 #include "ui/app.h"
+#include "ui/preferences_editor.h"
 #include "ui/export_manager.h"
 #include "ui/fields.h"
 #include "common/i18n.h"

@@ -3,6 +3,7 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "ui/app.h"
+#include "ui/preferences_editor.h"
 #include "ui/recording_manager.h"
 #include "ui/script_manager.h"
 #include "ui/history_manager.h"
@@ -108,8 +109,8 @@ namespace ui
 			if (icon_button("\xE2\x98\xB0", TR("TIP_LOG"), _show_log))							// trigram
 				_show_log = !_show_log;
 			ImGui::SameLine();
-			if (icon_button("\xE2\x9A\x99", TR("TIP_PREFERENCES"), _show_preferences))			// gear
-				_show_preferences = !_show_preferences;
+			if (icon_button("\xE2\x9A\x99", TR("TIP_PREFERENCES"), _preferences_editor->open))			// gear
+				_preferences_editor->open = !_preferences_editor->open;
 		}
 		ImGui::End();
 		ImGui::PopStyleVar(3);

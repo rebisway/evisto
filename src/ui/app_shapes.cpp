@@ -3,6 +3,7 @@
 // Creation mode: operations on closed shapes, connectors between widgets
 
 #include "ui/app.h"
+#include "ui/camera_controller.h"
 #include "common/i18n.h"
 #include "view/connector.h"
 #include "view/path.h"
@@ -211,7 +212,7 @@ namespace ui
 		_grab_mouse = io.MousePos;
 		_connector_end = 1;
 		_connector_new = true;
-		_pressed = _dragged = false;
+		_camera_controller->pressed = _camera_controller->dragged = false;
 		touch();
 		return true;
 	}

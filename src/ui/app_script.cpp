@@ -5,6 +5,7 @@
 // their syntax tree, and one frame of a script can be recorded to be read step by step.
 
 #include "ui/app.h"
+#include "ui/camera_controller.h"
 #include "ui/recording_manager.h"
 #include "ui/export_manager.h"
 #include "ui/script_manager.h"
@@ -142,7 +143,7 @@ namespace ui
 					{
 						// a press that comes at once on a control (touch screen) was taken by the view first
 						_script_manager->scripts_used = true, _script_manager->used_in_creation |= _editing;
-						_pressed = _dragged = false;
+						_camera_controller->pressed = _camera_controller->dragged = false;
 					}
 					ImGui::PopStyleVar(7);
 					ImGui::PopFont();

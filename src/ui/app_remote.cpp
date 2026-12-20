@@ -4,6 +4,8 @@
 // remote/tools.cpp. Every change of the slides goes through the JSON of the presentation and is one step of the history.
 
 #include "ui/app.h"
+#include "ui/link_manager.h"
+#include "ui/camera_controller.h"
 #include "ui/export_manager.h"
 #include "ui/recording_manager.h"
 #include "ui/script_manager.h"
@@ -291,7 +293,7 @@ namespace ui
 			}
 			return true;
 		}
-		const bool moving = _camera.animating() || _player->transition().kind != model::Transition::Fly || _player->opening().kind != model::Opening::None || _fit_pending;
+		const bool moving = _camera.animating() || _player->transition().kind != model::Transition::Fly || _player->opening().kind != model::Opening::None || _camera_controller->fit_pending;
 		if ((moving || --_shot.frames > 0) && ImGui::GetTime() < _shot.limit)
 			return true;
 		if (_shot.asked)
@@ -367,7 +369,7 @@ namespace ui
 		else if (_slide >= 0 && _widget >= (int)_presentation.slides[_slide].widgets.size())
 			_widget = -1;
 		if (_overview_shown || _slide < 0)
-			_fit_pending = true;
+			_camera_controller->fit_pending = true;
 		touch();
 		commit();
 		for (const std::string& code : script_codes())
@@ -375,7 +377,7 @@ namespace ui
 				_script_manager->unreviewed.insert(code);
 		hold_unreviewed_scripts();
 		// a command added to a link is confirmed again, even if the user trusted the links that were there
-		_links_trusted = _trust_choice = false;
+		_link_manager->links_trusted = _link_manager->trust_choice = false;
 	}
 
 	std::string App::remote_tool(const std::string& tool, const Value& a)
@@ -538,7 +540,7 @@ namespace ui
 			if (!can_open(path) || !open(path))
 				throw Refusal{ "cannot open " + path };
 			if (a.get("slide").type == Value::Number && !_presentation.slides.empty())
-				_arrive_slide = std::clamp((int)a.num("slide"), 1, (int)_presentation.slides.size()) - 1;
+				_link_manager->arrive_slide = std::clamp((int)a.num("slide"), 1, (int)_presentation.slides.size()) - 1;
 			return done("Opened, " + number((int)_presentation.slides.size()) + " slides");
 		}
 		if (tool == "save_presentation")
@@ -766,7 +768,7 @@ namespace ui
 				start_presenting(true);
 				if (first >= 0 && _presenting)
 				{
-					_then_slide = first, _then_widget = -1;
+					_link_manager->then_slide = first, _link_manager->then_widget = -1;
 					if (_player->opening().kind == model::Opening::None)
 						fly_then();
 				}

@@ -5,6 +5,7 @@
 // one action keeps them as free shapes of their slides.
 
 #include "ui/app.h"
+#include "ui/camera_controller.h"
 #include "ui/recording_manager.h"
 #include "ui/presentation_player.h"
 #include "view/path.h"
@@ -120,7 +121,7 @@ namespace ui
 				return !io.WantCaptureMouse;
 			_inking = true;
 			_ink_last = io.MousePos;
-			_pressed = _dragged = false;
+			_camera_controller->pressed = _camera_controller->dragged = false;
 			if (_ink != Ink::Eraser)
 			{
 				_live = Stroke();

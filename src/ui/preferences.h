@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Settings of the user, kept in preferences.json of the data folder, and their window
+// Settings of the user, kept in preferences.json of the data folder
 
 #pragma once
 #ifndef _PREFERENCES_H
@@ -92,10 +92,7 @@ namespace ui
 		void trust(const std::string& hash, const std::string& title);
 	};
 
-	// List of the cameras, with a first line for no name. `known` keeps the names found when the list opens
-	bool camera_combo(const char* id, std::string& name, std::vector<std::string>& known, const char* none_label);
-	// Window of the preferences; returns true when a value changed (the caller saves). `open` is cleared when the window is closed.
-	bool preferences_window(Preferences& prefs, bool& open);
+
 }
 
 #endif

@@ -1,6 +1,9 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "ui/preferences_editor.h"
+#include "ui/link_manager.h"
+#include "ui/camera_controller.h"
 #include "ui/export_manager.h"
 #include "ui/recording_manager.h"
 #include "ui/script_manager.h"
@@ -47,7 +50,6 @@ namespace ui
 
 	static constexpr const char* app_name = "Evisto";
 	static constexpr double status_duration = 6.0;		// seconds a message stays in the status bar
-	static constexpr double wheel_zoom_duration = 0.12;	// seconds of the move of one zoom notch: smooth but immediate
 
 	static ImU32 to_imgui(uint32_t rgba)
 	{
@@ -68,7 +70,8 @@ namespace ui
 		: _window(window), _prefs(prefs), _prefs_path(prefs_path),
 		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
 		  _data_manager(std::make_unique<DataManager>()), _script_manager(std::make_unique<ScriptManager>()), _recording_manager(std::make_unique<RecordingManager>()), _export_manager(std::make_unique<ExportManager>()),
-		  _channels(std::make_unique<ChannelManager>()), _connection_manager(std::make_unique<ConnectionManager>()), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
+		  _camera_controller(std::make_unique<CameraController>()), _link_manager(std::make_unique<LinkManager>()), _preferences_editor(std::make_unique<PreferencesEditor>()),
+		  _channels(std::make_unique<ChannelManager>()), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
 	{
 		set_icon(_window.handle());
 		accept_drops();
@@ -107,7 +110,7 @@ namespace ui
 			&& start.find_first_not_of("0123456789", mark + 1) == std::string::npos)
 			first = std::atoi(start.c_str() + mark + 1), start.resize(mark);
 		if (!start.empty() && open(start) && first > 0 && !_presentation.slides.empty())
-			_arrive_slide = std::min(first, (int)_presentation.slides.size()) - 1;
+			_link_manager->arrive_slide = std::min(first, (int)_presentation.slides.size()) - 1;
 		_editing = _presentation.folder().empty();	// a new document opens in creation mode
 		if (_presentation.folder().empty())
 			default_styles();
@@ -117,8 +120,6 @@ namespace ui
 
 	App::~App()
 	{
-		if (_doc)
-			ImGuiMd::DestroyDocument(_doc);
 		unhook_inputs();
 		media_clear();									// the players hold their files open
 		camera_clear();
@@ -191,7 +192,7 @@ namespace ui
 		if (!_presenting)
 			properties_window();
 		const int theme = _prefs.theme;
-		if (!_presenting && preferences_window(_prefs, _show_preferences))
+		if (!_presenting && _preferences_editor->draw(_prefs))
 		{
 			if (_prefs.theme != theme)
 			{
@@ -312,7 +313,7 @@ namespace ui
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S))
 			save_as();
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Comma))
-			_show_preferences = !_show_preferences;
+			_preferences_editor->open = !_preferences_editor->open;
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_E))
 			_editing = !_editing;
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
@@ -502,8 +503,8 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_SCRIPTS"), nullptr, false, script_count() > 0))
 				_script_manager->open_scripts_dialog = true;
 			ImGui::Separator();
-			if (ImGui::MenuItem(TR("MENU_PREFERENCES"), "Ctrl+,", _show_preferences))
-				_show_preferences = !_show_preferences;
+			if (ImGui::MenuItem(TR("MENU_PREFERENCES"), "Ctrl+,", _preferences_editor->open))
+				_preferences_editor->open = !_preferences_editor->open;
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu(TR("MENU_VIEW")))
@@ -525,7 +526,7 @@ namespace ui
 				add_comment();
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
-			if (!_callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_callers.back().path) + "###come_back").c_str(), "Alt+Left"))
+			if (!_link_manager->callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_link_manager->callers.back().path) + "###come_back").c_str(), "Alt+Left"))
 				come_back();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_RECORDER"), "Shift+F6", _recording_manager->show_recorder))
@@ -585,45 +586,35 @@ namespace ui
 		const float height = vp->WorkSize.y - log_dock_height();
 		const ImVec2 previous_size = _camera.viewport_size();
 		const float dock = widget_dock_width();
-		_camera.set_viewport(ImVec2(vp->WorkPos.x + panel, vp->WorkPos.y), ImVec2(vp->WorkSize.x - panel - dock, height));
-		if (_export_manager->movie)											// a video with margins keeps the slides inside them
-		{
-			float l, t, r, b;
-			movie_margins(l, t, r, b);
-			const ImVec2 at = _camera.viewport_pos(), size = _camera.viewport_size();
-			_camera.set_viewport(ImVec2(at.x + size.x * l, at.y + size.y * t), ImVec2(size.x * (1.0f - l - r), size.y * (1.0f - t - b)));
-		}
-		// the docked properties appear, disappear or change width: the view keeps showing what it showed
-		if (dock != _dock_width)
-		{
-			_camera.rescale((vp->WorkSize.x - panel - dock) / (vp->WorkSize.x - panel - _dock_width));
-			_dock_width = dock;
-		}
+		float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
+		if (_export_manager->movie)
+			movie_margins(left, top, right, bottom);
+		_camera_controller->set_viewport(vp->WorkPos, vp->WorkSize.x, height, panel, dock, left, top, right, bottom);
 		_layout = view::Layout::compute(_presentation);
-		if (_fit_pending)
+		if (_camera_controller->fit_pending)
 		{
 			overview(false);
-			_fit_pending = false;
-			if (_arrive_slide >= 0 && _presenting && _following_talk)
+			_camera_controller->fit_pending = false;
+			if (_link_manager->arrive_slide >= 0 && _presenting && _link_manager->following_talk)
 			{
 				// the opening first, then the flight to the slide asked
-				_then_slide = _arrive_slide, _then_widget = _arrive_widget;
-				_arrive_slide = -1;
+				_link_manager->then_slide = _link_manager->arrive_slide, _link_manager->then_widget = _link_manager->arrive_widget;
+				_link_manager->arrive_slide = -1;
 				begin_opening();
 				if (_player->opening().kind == model::Opening::None)
 					fly_then();
 			}
-			else if (_arrive_slide >= 0)
+			else if (_link_manager->arrive_slide >= 0)
 			{
-				const int count = (int)_presentation.slides[_arrive_slide].widgets.size();
-				_slide = _arrive_slide, _widget = _arrive_widget < count ? _arrive_widget : -1, _whole = false;
+				const int count = (int)_presentation.slides[_link_manager->arrive_slide].widgets.size();
+				_slide = _link_manager->arrive_slide, _widget = _link_manager->arrive_widget < count ? _link_manager->arrive_widget : -1, _whole = false;
 				_overview_shown = false;
 				_camera.set(framing(_slide, _widget));
-				_arrive_slide = -1;
+				_link_manager->arrive_slide = -1;
 			}
-			else if (_presenting && _following_talk)
+			else if (_presenting && _link_manager->following_talk)
 				begin_opening();
-			_following_talk = false;
+			_link_manager->following_talk = false;
 		}
 		refit(previous_size);
 		opening_layout();
@@ -657,19 +648,9 @@ namespace ui
 			view::route_connectors(slide);
 	}
 
-	ImVec2 App::view_center() const
-	{
-		const ImVec2 p = _camera.viewport_pos(), s = _camera.viewport_size();
-		return ImVec2(p.x + s.x * 0.5f, p.y + s.y * 0.5f);
-	}
+	ImVec2 App::view_center() const { return _camera_controller->view_center(); }
 
-	ImVec2 App::zoom_point() const
-	{
-		const ImGuiIO& io = ImGui::GetIO();
-		const ImVec2 p = _camera.viewport_pos(), s = _camera.viewport_size(), m = io.MousePos;
-		const bool over = m.x >= p.x && m.y >= p.y && m.x < p.x + s.x && m.y < p.y + s.y && (!io.WantCaptureMouse || _script_manager->script_hover);
-		return over && !_pointer_hidden ? m : view_center();
-	}
+	ImVec2 App::zoom_point() const { return _camera_controller->zoom_point(_script_manager->script_hover, _pointer_hidden); }
 
 	void App::hide_pointer()
 	{
@@ -695,21 +676,21 @@ namespace ui
 			// the view follows the recording; a click beside the controls takes it up again after a pause
 			if (_recording_manager->playback.paused && !inking && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
 				_recording_manager->playback.order = PlayOrder::Toggle;
-			_pressed = _panning = false;
+			_camera_controller->pressed = _camera_controller->panning = false;
 			return;
 		}
 		const bool grabbing = edit_input();
 		if (!io.WantCaptureMouse || _script_manager->script_hover)
 		{
 			if (io.MouseWheel != 0.0f)
-				_camera.move_to(_camera.zoomed_at(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost())), wheel_zoom_duration);
+				_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing && !inking)
-				_pressed = true, _dragged = false;
+				_camera_controller->pressed = true, _camera_controller->dragged = false;
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !grabbing)
-				_panning = true;
+				_camera_controller->panning = true;
 		}
 		// the right button moves the view
-		if (_panning)
+		if (_camera_controller->panning)
 		{
 			// the delta of the frame of the press belongs to the move before it
 			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Right) && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f))
@@ -717,22 +698,22 @@ namespace ui
 			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
 			if (!ImGui::IsMouseDown(ImGuiMouseButton_Right))
 			{
-				_panning = false;
+				_camera_controller->panning = false;
 				// a right click without a move: the menu of what is under the mouse
 				const float still = io.MouseDragThreshold;
 				if (_editing && _tool == Tool::None && io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < still * still)
 					context_click(io.MousePos);
 			}
 		}
-		if (_pressed)
+		if (_camera_controller->pressed)
 		{
 			if (ImGui::IsMouseDragging(ImGuiMouseButton_Left))
-				_dragged = true;
+				_camera_controller->dragged = true;
 			if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
 			{
-				if (!_dragged)
+				if (!_camera_controller->dragged)
 					click(io.MousePos);
-				_pressed = _dragged = false;
+				_camera_controller->pressed = _camera_controller->dragged = false;
 			}
 		}
 		// Text fields handle their own navigation keys, including the prose and Python editors.
@@ -755,7 +736,7 @@ namespace ui
 			if (pressed(ImGuiKey_Minus) || pressed(ImGuiKey_KeypadSubtract))
 				factor = 1.0f / std::pow((float)_prefs.zoom_step, zoom_boost());
 			if (factor != 1.0f)
-				_camera.move_to(_camera.zoomed_at(zoom_point(), factor), wheel_zoom_duration);
+				_camera_controller->zoom(zoom_point(), factor);
 			if (pressed(ImGuiKey_Home, false) || pressed(ImGuiKey_C, false))
 				overview(true);
 			if (pressed(ImGuiKey_UpArrow, false))
@@ -980,16 +961,9 @@ namespace ui
 		return true;
 	}
 
-	view::View App::framing(int slide, int widget) const
-	{
-		if (widget < 0 || widget >= (int)_presentation.slides[slide].widgets.size())
-			return _layout.real_view(slide, _camera.fit(_layout.slide_min(slide), _layout.slide_max(slide), (float)_prefs.frame_margin, 0.0f));
-		const model::Widget& w = *_presentation.slides[slide].widgets[widget];
-		view::View v = _camera.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), (float)_prefs.frame_margin, w.angle);
-		if (!_editing)
-			v.scale /= 1.0f + _presentation.highlight_of(w).zoom;	// room for the widget to grow
-		return _layout.real_view(slide, v);
-	}
+	view::Camera App::slide_camera(int slide) const { return _camera_controller->slide_camera(slide); }
+
+	view::View App::framing(int slide, int widget) const { return _camera_controller->framing(_presentation, slide, widget, (float)_prefs.frame_margin, _editing); }
 
 	void App::go_to(int slide, int widget, int dir, bool whole)
 	{
@@ -1085,61 +1059,15 @@ namespace ui
 		go_to(_slide, widget < (int)widgets.size() ? widget : -1);
 	}
 
-	// Backgrounds of the wheel of each theme: the default of one theme becomes the default of the other, a chosen colour stays
-	static constexpr uint32_t theme_backgrounds[3] = { 0x16181DFF, 0x2B2F37FF, 0xD5D9E0FF };
-	// defaults of earlier versions, replaced the same way
-	static constexpr uint32_t old_backgrounds[] = { 0x1A1C22FF, 0x353942FF, 0xC9CED6FF, 0xDDE1E8FF };
-
 	void App::set_theme(int theme)
 	{
-		theme = std::clamp(theme, 0, 2);
-		bool is_default = false;
-		for (uint32_t b : theme_backgrounds)
-			is_default |= _prefs.background == b;
-		for (uint32_t b : old_backgrounds)
-			is_default |= _prefs.background == b;
-		if (is_default)
-			_prefs.background = theme_backgrounds[theme];
-		_prefs.theme = theme;
+		PreferencesEditor::set_theme(_prefs, theme);
 		apply_theme();
-	}
-
-	// The windows stand apart from the background of the presentation: lighter in the dark and medium themes, a mid grey
-	// (never white) in the light one, with fields of a third tone
-	static imgui_app::Theme theme_of(int theme)
-	{
-		imgui_app::Theme t;
-		if (theme == 0)
-		{
-			t.window_bg = ImVec4(0.150f, 0.160f, 0.186f, 1.0f), t.child_bg = ImVec4(0.168f, 0.179f, 0.207f, 1.0f);
-			t.popup_bg = ImVec4(0.172f, 0.183f, 0.212f, 0.98f), t.menu_bg = ImVec4(0.125f, 0.134f, 0.157f, 1.0f);
-			t.border = ImVec4(0.27f, 0.29f, 0.34f, 1.0f);
-			t.frame = ImVec4(0.215f, 0.230f, 0.265f, 1.0f), t.frame_hovered = ImVec4(0.255f, 0.275f, 0.318f, 1.0f), t.frame_active = ImVec4(0.290f, 0.315f, 0.365f, 1.0f);
-			t.tab = ImVec4(0.190f, 0.205f, 0.240f, 1.0f);
-		}
-		else if (theme == 1)
-		{
-			t.window_bg = ImVec4(0.262f, 0.276f, 0.306f, 1.0f), t.child_bg = ImVec4(0.282f, 0.297f, 0.329f, 1.0f);
-			t.popup_bg = ImVec4(0.288f, 0.303f, 0.336f, 0.98f), t.menu_bg = ImVec4(0.228f, 0.241f, 0.268f, 1.0f);
-			t.border = ImVec4(0.40f, 0.42f, 0.47f, 1.0f);
-			t.frame = ImVec4(0.340f, 0.358f, 0.398f, 1.0f), t.frame_hovered = ImVec4(0.385f, 0.406f, 0.452f, 1.0f), t.frame_active = ImVec4(0.425f, 0.450f, 0.502f, 1.0f);
-			t.tab = ImVec4(0.305f, 0.321f, 0.357f, 1.0f);
-		}
-		else
-		{
-			t = imgui_app::Theme::light_theme();
-			t.window_bg = ImVec4(0.720f, 0.735f, 0.765f, 1.0f), t.child_bg = ImVec4(0.690f, 0.706f, 0.738f, 1.0f);
-			t.popup_bg = ImVec4(0.760f, 0.773f, 0.800f, 0.98f), t.menu_bg = ImVec4(0.665f, 0.682f, 0.715f, 1.0f);
-			t.border = ImVec4(0.540f, 0.560f, 0.600f, 1.0f);
-			t.frame = ImVec4(0.820f, 0.830f, 0.852f, 1.0f), t.frame_hovered = ImVec4(0.780f, 0.805f, 0.855f, 1.0f), t.frame_active = ImVec4(0.730f, 0.770f, 0.845f, 1.0f);
-			t.tab = ImVec4(0.660f, 0.676f, 0.710f, 1.0f);
-		}
-		return t;
 	}
 
 	void App::apply_theme()
 	{
-		imgui_app::apply_theme(theme_of(_prefs.theme));
+		imgui_app::apply_theme(PreferencesEditor::theme_of(_prefs.theme));
 		_presenter.set_style(ImGui::GetStyle());
 	}
 
@@ -1152,7 +1080,7 @@ namespace ui
 			record_step(-1, -1);
 		}
 		rest_layout();
-		_camera.move_to(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin), animated ? _prefs.animation_duration : 0.0, talk_curve());
+		_camera_controller->overview((float)_prefs.frame_margin, animated ? _prefs.animation_duration : 0.0, talk_curve());
 		_overview_shown = true;
 	}
 
@@ -1522,16 +1450,16 @@ namespace ui
 		media_clear();
 		camera_clear();
 		_document_manager->reset();
-		_callers.clear();
+		_link_manager->callers.clear();
 		_script_manager->talk_states.clear();
-		_arrive_slide = _arrive_widget = -1;
-		_then_slide = _then_widget = -1;
+		_link_manager->arrive_slide = _link_manager->arrive_widget = -1;
+		_link_manager->then_slide = _link_manager->then_widget = -1;
 		_editing = true;
 		_textures.clear();
 		_renderer.clear_drawings();
-		_fit_pending = true;
+		_camera_controller->fit_pending = true;
 		_slide = _widget = -1;
-		_links_trusted = _trust_choice = false;
+		_link_manager->links_trusted = _link_manager->trust_choice = false;
 		_script_manager->scripts_allowed = _script_manager->scripts_trusted = true;	// its scripts are the user's
 		pyscript::forget_all();
 		pyscript::set_data("");
@@ -1829,7 +1757,7 @@ namespace ui
 		else if (name == "split")
 			split_drawing();
 		else if (name == "prefs")
-			_show_preferences = !_show_preferences;
+			_preferences_editor->open = !_preferences_editor->open;
 		else if (name == "information")
 			_show_information = !_show_information;
 		else if (name == "properties")

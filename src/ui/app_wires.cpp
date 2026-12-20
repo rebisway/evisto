@@ -6,6 +6,7 @@
 // name are connected, whoever gave it.
 
 #include "ui/app.h"
+#include "ui/camera_controller.h"
 #include "common/i18n.h"
 #include <algorithm>
 #include <cfloat>
@@ -191,7 +192,7 @@ namespace ui
 				touch();
 			}
 			_wire_from = -1;
-			_pressed = _dragged = false;
+			_camera_controller->pressed = _camera_controller->dragged = false;
 			return true;
 		}
 		if (io.WantCaptureMouse || !wires_shown())
@@ -221,7 +222,7 @@ namespace ui
 			touch();
 		}
 		_pending_grab = 0;
-		_pressed = _dragged = false;
+		_camera_controller->pressed = _camera_controller->dragged = false;
 		return true;
 	}
 

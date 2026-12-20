@@ -9,6 +9,7 @@
 // The scripts of a plugin wait for the review of the user, as every script that comes from outside.
 
 #include "ui/app.h"
+#include "ui/link_manager.h"
 #include "ui/export_manager.h"
 #include "ui/script_manager.h"
 #include "ui/connection_manager.h"
@@ -229,14 +230,14 @@ namespace ui
 		const std::string guide = model::PluginInfo::pick(info.guide, language);
 		if (guide.empty())
 			return;
-		if (!_doc)
-			_doc = ImGuiMd::CreateDocument();
+		if (!_link_manager->doc)
+			_link_manager->doc = ImGuiMd::CreateDocument();
 		const std::string name = model::PluginInfo::pick(info.name, language);
-		_doc_path = platform::combine(new_work_folder(), (name.empty() ? std::string(TR("WDG_GUIDE")) : name) + " - " + TR("WDG_GUIDE"));
-		_doc_text = guide;
-		ImGuiMd::SetText(_doc, _doc_text.data(), _doc_text.data() + _doc_text.size());
-		_doc_widget = false;
-		_doc_open = _doc_focus = true;
+		_link_manager->doc_path = platform::combine(new_work_folder(), (name.empty() ? std::string(TR("WDG_GUIDE")) : name) + " - " + TR("WDG_GUIDE"));
+		_link_manager->doc_text = guide;
+		ImGuiMd::SetText(_link_manager->doc, _link_manager->doc_text.data(), _link_manager->doc_text.data() + _link_manager->doc_text.size());
+		_link_manager->doc_widget = false;
+		_link_manager->doc_open = _link_manager->doc_focus = true;
 	}
 
 	// ---- Window of the export ----

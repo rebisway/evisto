@@ -3,6 +3,8 @@
 // Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
 
 #include "ui/app.h"
+#include "ui/link_manager.h"
+#include "ui/camera_controller.h"
 #include "ui/export_manager.h"
 #include "ui/recording_manager.h"
 #include "ui/presentation_player.h"
@@ -97,7 +99,7 @@ namespace ui
 		_presenting = true;
 		_editing = false;
 		set_tool(Tool::None);
-		_refit_until = ImGui::GetTime() + refit_time;
+		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
 		if (from_start)
 			_slide = _widget = -1;
 		if (from_start || _slide < 0)
@@ -157,13 +159,13 @@ namespace ui
 		_presenting = false;
 		_editing = true;
 		_back_from_talk = true;
-		_refit_until = ImGui::GetTime() + refit_time;
+		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
 	}
 
 	void App::refit(const ImVec2& previous_size)
 	{
 		const ImVec2 size = _camera.viewport_size();
-		if (ImGui::GetTime() > _refit_until || (size.x == previous_size.x && size.y == previous_size.y))
+		if (ImGui::GetTime() > _camera_controller->refit_until || (size.x == previous_size.x && size.y == previous_size.y))
 			return;
 		_recording_manager->view_set = true;									// not a move of the presenter
 		if (_player->opening().kind != model::Opening::None && _player->opening().holds_view)
@@ -225,8 +227,8 @@ namespace ui
 
 	void App::fly_then()
 	{
-		const int slide = _then_slide, widget = _then_widget;
-		_then_slide = _then_widget = -1;
+		const int slide = _link_manager->then_slide, widget = _link_manager->then_widget;
+		_link_manager->then_slide = _link_manager->then_widget = -1;
 		if (slide < 0 || slide >= (int)_presentation.slides.size())
 			return;
 		go_to(slide, widget < (int)_presentation.slides[slide].widgets.size() ? widget : -1, 1);

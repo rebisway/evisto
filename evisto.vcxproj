@@ -188,6 +188,9 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app.cpp" />
     <ClCompile Include="src\ui\app_editor.cpp" />
     <ClCompile Include="src\ui\preferences.cpp" />
+    <ClCompile Include="src\ui\camera_controller.cpp" />
+    <ClCompile Include="src\ui\link_manager.cpp" />
+    <ClCompile Include="src\ui\preferences_editor.cpp" />
     <ClCompile Include="src\view\camera.cpp" />
     <ClCompile Include="src\view\fonts.cpp" />
     <ClCompile Include="src\view\renderer.cpp" />
@@ -293,6 +296,9 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\ui\editor_types.h" />
     <ClInclude Include="src\ui\connection_manager.h" />
     <ClInclude Include="src\ui\preferences.h" />
+    <ClInclude Include="src\ui\camera_controller.h" />
+    <ClInclude Include="src\ui\link_manager.h" />
+    <ClInclude Include="src\ui\preferences_editor.h" />
     <ClInclude Include="src\view\camera.h" />
     <ClInclude Include="src\view\fonts.h" />
     <ClInclude Include="src\view\highlight.h" />

@@ -50,6 +50,9 @@ namespace ui
 	class ScriptManager;
 	class RecordingManager;
 	class ExportManager;
+	class CameraController;
+	class LinkManager;
+	class PreferencesEditor;
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
 	void restore_window(GLFWwindow* window, const Preferences::Placement& placement);
 
@@ -112,7 +115,7 @@ namespace ui
 		// Changes the layout; the free layout keeps the places the slides have in the current one
 		void set_layout(model::LayoutKind kind);
 		// The camera as a slide sees it, upright and at its normal size: the one to use with the frames of its widgets
-		view::Camera slide_camera(int slide) const { return _layout.seen_from(slide, _camera); }
+		view::Camera slide_camera(int slide) const;
 		bool join_rows(model::Slide& slide);			// the links to other slides, in a form
 		bool slide_place_rows(model::Slide& slide);		// level, angle and scale, in a form
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
@@ -144,24 +147,15 @@ namespace ui
 		bool activate(int slide, int widget);
 		void run_link(const model::Widget& w);
 		// Another presentation reached from this one, then the way back, at the step that was left
-		struct Caller { std::string path; int slide, widget; };
-		std::vector<Caller> _callers;				// the last one is the one to come back to
-		bool _following_talk = false;				// its opening is to be played
-		bool _following = false;					// the presentation being opened is the next of the chain, or the previous one
-		int _arrive_slide = -1, _arrive_widget = -1;	// shown at once when the presentation opens
-		int _then_slide = -1, _then_widget = -1;		// reached by a flight once the opening is played
 		void fly_then();
 		std::string linked_path(const std::string& target, int& slide) const;
 		// chain: 0 = a link, the way back is kept; 1 = the presentation after this one, -1 = the one before, which opens at
 		// its last slide unless the target names one
 		void follow(const std::string& target, int chain = 0);	// asks first about the unsaved changes
 		void follow_now(const std::string& target);
-		int _link_chain = 0;
 		bool chain_on(int dir);					// opens the presentation after the last step or before the first one, if any
 		void come_back();
 		void link_order();						// does what follow() or come_back() asked during the last frame
-		Pending _link_order = Pending::None;
-		std::string _link_target;
 		void come_back_now();
 		void add_presentation_button();			// a shape with a text, linked to the presentation chosen
 		void add_presentation_thumbnail(std::string file = std::string());		// its thumbnail as an image, linked to it
@@ -615,18 +609,17 @@ namespace ui
 		std::unique_ptr<ScriptManager> _script_manager;
 		std::unique_ptr<RecordingManager> _recording_manager;
 		std::unique_ptr<ExportManager> _export_manager;
+		std::unique_ptr<CameraController> _camera_controller;
+		std::unique_ptr<LinkManager> _link_manager;
+		std::unique_ptr<PreferencesEditor> _preferences_editor;
 		std::unique_ptr<ChannelManager> _channels;
 		std::unique_ptr<ConnectionManager> _connection_manager;
 		bool _modified = false;
 
-		view::Camera _camera;
-		view::Layout _layout;
+		view::Camera& _camera;
+		view::Layout& _layout;
 		view::Textures _textures;
 		view::Renderer _renderer;
-		bool _fit_pending = true;					// show the whole wheel once the viewport is known
-		bool _pressed = false;						// left button went down on the wheel
-		bool _dragged = false;						// ... and moved beyond the drag threshold: not a click
-		bool _panning = false;						// right button went down on the wheel: the view follows the mouse
 		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
 		std::unique_ptr<Editor> _editor;
 		int _level_slide = -1, _level_widget = -1;	// widget left by going back, see change_level
@@ -644,11 +637,9 @@ namespace ui
 		Preferences::Placement _placement;
 		bool _window_maximized = false;				// the window as it was before the presentation
 		int _window_x = 0, _window_y = 0, _window_w = 0, _window_h = 0;
-		double _refit_until = -1.0;
 		float _panel_width = 340.0f;
 		bool _show_widget = false;
 		bool _was_editing = false, _back_from_talk = false;	// creation mode opens the properties, except when the talk ends
-		float _dock_width = 0.0f;					// of the docked properties in the last frame
 		view::FontCache _font_cache;
 		// grab of a widget (plain drag in creation mode, Ctrl+Shift drag elsewhere): bits of the edges that follow the mouse,
 		// all four = a move
@@ -748,7 +739,6 @@ namespace ui
 		Pending _pending = Pending::None;
 		std::string _pending_folder;
 		bool _show_unsaved = false;
-		bool _show_preferences = false;
 		bool _show_properties = false;
 		bool _show_information = false;
 		bool _open_about = false;
@@ -996,15 +986,6 @@ namespace ui
 		double _log_checked = 0.0;					// ImGui time the file was looked at last
 		long long _log_stamp = -1;					// write time of the file when it was read
 		bool _log_scroll = false, _log_errors_only = false;
-		bool _links_trusted = false;				// files and commands of this presentation run without asking, until another is opened
-		bool _trust_choice = false;					// check box of the confirmation
-		bool _open_confirm = false;
-		ImGuiMdDocument* _doc = nullptr;			// the document in the reader
-		std::string _doc_path, _doc_text;
-		bool _doc_open = false, _doc_focus = false, _doc_widget = false;
-		ProseField _doc_field;
-		WindowZoom _doc_zoom;
-		int _confirm_slide = -1, _confirm_widget = -1;					// the About box opens at the next frame
 		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit
 
 		std::string _status;

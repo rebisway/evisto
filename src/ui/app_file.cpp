@@ -4,6 +4,8 @@
 // working folder of the system's temporary folder, where the rest of the application finds it as any other one.
 
 #include "ui/app.h"
+#include "ui/link_manager.h"
+#include "ui/camera_controller.h"
 #include "ui/recording_manager.h"
 #include "ui/script_manager.h"
 #include "ui/history_manager.h"
@@ -160,15 +162,15 @@ namespace ui
 		camera_clear();
 		_textures.clear();
 		_renderer.clear_drawings();
-		_fit_pending = true;
+		_camera_controller->fit_pending = true;
 		_slide = _widget = -1;
-		_arrive_slide = _arrive_widget = -1;
-		_then_slide = _then_widget = -1;
-		if (!_following)
-			_callers.clear();
-		_links_trusted = _trust_choice = false;
+		_link_manager->arrive_slide = _link_manager->arrive_widget = -1;
+		_link_manager->then_slide = _link_manager->then_widget = -1;
+		if (!_link_manager->following)
+			_link_manager->callers.clear();
+		_link_manager->links_trusted = _link_manager->trust_choice = false;
 		_script_manager->scripts_used = _script_manager->used_in_creation = _script_manager->talk_changed = false;
-		if (_following)
+		if (_link_manager->following)
 			restore_talk_state();
 		else
 			_script_manager->talk_states.clear();

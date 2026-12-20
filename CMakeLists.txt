@@ -149,6 +149,9 @@ add_executable(evisto
 	third/implot/implot.cpp
 	third/implot/implot_items.cpp
 	src/ui/preferences.cpp
+	src/ui/camera_controller.cpp
+	src/ui/link_manager.cpp
+	src/ui/preferences_editor.cpp
 	src/ui/prose_field.cpp
 	src/view/camera.cpp
 	src/view/fonts.cpp

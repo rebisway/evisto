@@ -3,6 +3,8 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "ui/app.h"
+#include "ui/link_manager.h"
+#include "ui/camera_controller.h"
 #include "ui/script_manager.h"
 #include "ui/editor.h"
 #include "ui/history_manager.h"
@@ -304,7 +306,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || _doc_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Visible, locked ----
@@ -1671,7 +1673,7 @@ namespace ui
 			if (_grab != Marquee && (_grab == Move || (several && _grab != SlideMove) ? free_selection().empty() : is_locked(_pending_slide, _grab == SlideMove ? -1 : _widget)))
 				return _grab = 0, false;
 			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
-			_pressed = _dragged = false;				// not a click on the view
+			_camera_controller->pressed = _camera_controller->dragged = false;				// not a click on the view
 			if (_grab == Marquee)
 			{
 				if (_pending_slide != _slide)
