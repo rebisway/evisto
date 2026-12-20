@@ -85,9 +85,9 @@ namespace ui
 		remove_work_folders(false);						// left by a crash
 		// the document given, else the last presentation when the preferences ask for it
 		std::string start = folder;
-		if (start.empty() && _prefs.reopen_last && !_prefs.recent.empty()
-			&& can_open(_prefs.recent.front()))
-			start = _prefs.recent.front();
+		if (start.empty() && _prefs.reopen_last && !_prefs.last_document.empty()
+			&& can_open(_prefs.last_document))
+			start = _prefs.last_document;
 		// "file.evo#3" opens it at its slide 3
 		int first = 0;
 		if (const size_t mark = start.rfind('#'); mark != std::string::npos && mark + 1 < start.size() && !can_open(start)
@@ -1568,6 +1568,7 @@ namespace ui
 		_presentation = model::Presentation();
 		_archive.clear();
 		_callers.clear();
+		_talk_states.clear();
 		_arrive_slide = _arrive_widget = -1;
 		_then_slide = _then_widget = -1;
 		_editing = true;
@@ -1579,7 +1580,7 @@ namespace ui
 		_scripts_allowed = _scripts_trusted = true;	// its scripts are the user's
 		pyscript::forget_all();
 		pyscript::set_data("");
-		_shared_start.clear();
+		reset_channels();
 		_unreviewed.clear();
 		_scripts_used = _used_in_creation = _talk_changed = false;
 		_step_key = nullptr;
@@ -1588,7 +1589,21 @@ namespace ui
 		_presentation.meta.created = model::Meta::today();
 		reset_history();
 		_modified = false;
+		_prefs.last_document.clear();
+		save_preferences();
 		status(TR("MSG_NEW"));
+	}
+
+	// The new presentation owns its channels and the runtime state of its blocks and connections.
+	void App::reset_channels()
+	{
+		_shared_start.clear();
+		pyscript::set_shared("");
+		_fields = model::Fields();
+		_fields_time = -1.0;
+		_block_state.clear();
+		_gear_state.clear();
+		_connections_allowed = false, _connections.clear(), _connection_values.clear();
 	}
 
 	void App::default_styles()

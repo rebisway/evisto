@@ -619,6 +619,7 @@ namespace ui
 		bool import_office(const std::string& path);
 		void run_pending();
 		void new_presentation();
+		void reset_channels();
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);
 		// Title, body and note, named in the language of the interface

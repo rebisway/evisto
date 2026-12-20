@@ -71,6 +71,7 @@ namespace ui
 		};
 		Placement window;
 		std::vector<std::string> recent;			// folders of the presentations opened lately, most recent first
+		std::string last_document;				// presentation to reopen; empty after creating a new one
 		// Scripts allowed for good: the SHA-256 of the scripts of a presentation, with its title and the date
 		struct TrustedScripts
 		{

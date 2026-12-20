@@ -63,6 +63,8 @@ namespace ui
 			target = path.substr(0, path.size() - ext.size()) + "-" + std::to_string(i);
 		_archive = target + ".evo";
 		_prefs.recent.erase(std::remove(_prefs.recent.begin(), _prefs.recent.end(), folder), _prefs.recent.end());
+		_prefs.last_document.clear();
+		save_preferences();
 		if (_presentation.styles.empty())
 			default_styles();
 		_modified = true;
