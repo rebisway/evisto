@@ -3,6 +3,7 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "ui/app.h"
+#include "ui/history_manager.h"
 #include "common/association.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -60,10 +61,10 @@ namespace ui
 			if (icon_button("\xE2\x87\xA9", TR("TIP_SAVE"), false, _modified || _talk_changed || _presentation.folder().empty()))	// down arrow
 				save();
 			separator();
-			if (icon_button("\xE2\x86\xB6", TR("TIP_UNDO"), false, !_undo.empty()))			// anticlockwise arrow
+			if (icon_button("\xE2\x86\xB6", TR("TIP_UNDO"), false, _history->undo_count() != 0))			// anticlockwise arrow
 				undo();
 			ImGui::SameLine();
-			if (icon_button("\xE2\x86\xB7", TR("TIP_REDO"), false, !_redo.empty()))			// clockwise arrow
+			if (icon_button("\xE2\x86\xB7", TR("TIP_REDO"), false, _history->redo_count() != 0))			// clockwise arrow
 				redo();
 			ImGui::SameLine();
 			if (icon_button("\xE2\x9C\x8E", TR("TIP_CREATION_MODE"), _editing))				// pencil

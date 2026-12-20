@@ -89,7 +89,12 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_poll.cpp" />
     <ClCompile Include="src\ui\app_instrument.cpp" />
     <ClCompile Include="src\ui\app_wires.cpp" />
-    <ClCompile Include="src\ui\app_blocks.cpp" />
+    <ClCompile Include="src\ui\channel_manager.cpp" />
+    <ClCompile Include="src\ui\document_manager.cpp" />
+    <ClCompile Include="src\ui\history_manager.cpp" />
+    <ClCompile Include="src\ui\editor.cpp" />
+    <ClCompile Include="src\ui\presentation_player.cpp" />
+    <ClCompile Include="src\ui\connection_manager.cpp" />
     <ClCompile Include="src\ui\app_connections.cpp" />
     <ClCompile Include="src\view\instruments.cpp" />
     <ClCompile Include="src\view\controls.cpp" />
@@ -271,6 +276,13 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\common\association.h" />
     <ClInclude Include="src\media\offline.h" />
     <ClInclude Include="src\ui\app.h" />
+    <ClInclude Include="src\ui\channel_manager.h" />
+    <ClInclude Include="src\ui\document_manager.h" />
+    <ClInclude Include="src\ui\history_manager.h" />
+    <ClInclude Include="src\ui\editor.h" />
+    <ClInclude Include="src\ui\presentation_player.h" />
+    <ClInclude Include="src\ui\editor_types.h" />
+    <ClInclude Include="src\ui\connection_manager.h" />
     <ClInclude Include="src\ui\preferences.h" />
     <ClInclude Include="src\view\camera.h" />
     <ClInclude Include="src\view\fonts.h" />

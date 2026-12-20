@@ -5,6 +5,8 @@
 // the playback, so that the scripts react as they did.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
+#include "ui/channel_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_internal.h"
@@ -93,7 +95,7 @@ namespace ui
 			movie_frame();
 		if (_recording_now)
 			record_inputs();
-		else if (_playing)
+		else if (_player->playback().playing)
 			play_inputs();
 	}
 
@@ -292,7 +294,7 @@ namespace ui
 		if (!media::Microphone::available())
 			return;
 		start_playback();
-		if (!_playing)
+		if (!_player->playback().playing)
 			return;
 		_dubbing = true;
 		start_voice();
@@ -301,7 +303,7 @@ namespace ui
 	// Keeps the narration at the place of the talk: both go on at the same speed, so it is only moved after a jump
 	void App::play_voice()
 	{
-		const double at = _play_paused || _dubbing ? -1.0 : _recording.voice_at(_play_time);
+		const double at = _player->playback().paused || _dubbing ? -1.0 : _recording.voice_at(_player->playback().time);
 		if (at < 0.0)
 		{
 			if (_voice && _voice->playing())
@@ -341,11 +343,11 @@ namespace ui
 			return;
 		// the scripts start again from the data they had; what the user typed comes back at the end
 		keep_script_data(true);
-		_kept_scripts_used = _scripts_used;
+		_player->playback().kept_scripts_used = _scripts_used;
 		start_presenting(true);
 		if (!_presenting)
 			return;
-		_playing = true;
+		_player->playback().playing = true;
 		pyscript::set_repeatable(true);
 		rewind_playback();
 	}
@@ -353,27 +355,27 @@ namespace ui
 	void App::rewind_playback()
 	{
 		pyscript::forget_all();
-		_play_data = _recording.data;
-		pyscript::set_data(_play_data);
-		_fields_time = -1.0;
+		_player->playback().data = _recording.data;
+		pyscript::set_data(_player->playback().data);
+		_channels->invalidate();
 		release_inputs();
-		_play_moves.clear();
-		_play_time = 0.0;
-		_play_next = 0;
+		_player->playback().moves.clear();
+		_player->playback().time = 0.0;
+		_player->playback().next = 0;
 		clear_annotations();
 		_ink = Ink::Off;
-		_play_clock = play_now();
-		_play_moved = -bar_delay;
+		_player->playback().clock = play_now();
+		_player->playback().moved = -bar_delay;
 		pause_playback(false);
 	}
 
 	void App::stop_playback()
 	{
-		if (!_playing)
+		if (!_player->playback().playing)
 			return;
 		pause_playback(false);
 		release_inputs();
-		_playing = false;
+		_player->playback().playing = false;
 		_voice.reset();										// it holds its file open
 		_voice_failed = false;
 		if (_dubbing)
@@ -383,17 +385,17 @@ namespace ui
 			_show_recorder = true;
 		}
 		pyscript::set_repeatable(false);
-		_play_moves.clear();
+		_player->playback().moves.clear();
 		ImGui::GetIO().MouseDrawCursor = false;
 		pyscript::forget_all();
 		pyscript::set_data(_presentation.script_data);
-		_scripts_used = _kept_scripts_used;
-		_fields_time = -1.0;
+		_scripts_used = _player->playback().kept_scripts_used;
+		_channels->invalidate();
 	}
 
 	void App::pause_playback(bool paused)
 	{
-		_play_paused = paused;
+		_player->playback().paused = paused;
 		_microphone.pause(paused);
 		if (paused)
 			release_inputs();
@@ -407,27 +409,15 @@ namespace ui
 	void App::release_inputs()
 	{
 		ImGuiIO& io = ImGui::GetIO();
-		for (int button : _held_buttons)
+		for (int button : _player->playback().held_buttons)
 			io.AddMouseButtonEvent(button, false);
-		for (int key : _held_keys)
+		for (int key : _player->playback().held_keys)
 			io.AddKeyEvent((ImGuiKey)key, false);
-		_held_buttons.clear();
-		_held_keys.clear();
+		_player->playback().held_buttons.clear();
+		_player->playback().held_keys.clear();
 	}
 
-	int App::recorded_slide(int slide) const
-	{
-		const auto& slides = _presentation.slides;
-		if (slide < 0 || slide >= (int)_recording.slides.size())
-			return slide;
-		const std::string& title = _recording.slides[slide];
-		if (title.empty() || (slide < (int)slides.size() && slides[slide].title == title))
-			return slide;
-		for (int i = 0; i < (int)slides.size(); i++)
-			if (slides[i].title == title)
-				return i;
-		return slide;
-	}
+	int App::recorded_slide(int slide) const { return PresentationPlayer::recorded_slide(_presentation, _recording, slide); }
 
 	void App::play_inputs()
 	{
@@ -435,14 +425,14 @@ namespace ui
 		ImGuiIO& io = g.IO;
 		const double now = play_now();
 		// a window being built does not make the talk jump, but the one who speaks does not wait
-		const double elapsed = _dubbing ? now - _play_clock : std::min(now - _play_clock, 0.25);
-		_play_clock = now;
+		const double elapsed = _dubbing ? now - _player->playback().clock : std::min(now - _player->playback().clock, 0.25);
+		_player->playback().clock = now;
 
 		// the keys and the buttons of the user drive the playback; paused, they also reach the interface
 		ImVector<ImGuiInputEvent> kept;
 		for (const ImGuiInputEvent& in : g.InputEventsQueue)
 		{
-			if (std::find(_play_ids.begin(), _play_ids.end(), in.EventId) != _play_ids.end())
+			if (std::find(_player->playback().ids.begin(), _player->playback().ids.end(), in.EventId) != _player->playback().ids.end())
 			{
 				kept.push_back(in);
 				continue;
@@ -455,35 +445,35 @@ namespace ui
 					kept.push_back(in);
 				continue;
 			}
-			bool keep = _play_paused;
+			bool keep = _player->playback().paused;
 			if (in.Type == ImGuiInputEventType_MousePos)
 			{
 				if (in.MousePos.PosX != _mouse_at.x || in.MousePos.PosY != _mouse_at.y)
 				{
 					if (_mouse_known)
-						_play_moved = now;
+						_player->playback().moved = now;
 					_mouse_at = ImVec2(in.MousePos.PosX, in.MousePos.PosY);
 					_mouse_known = true;
 				}
 			}
 			else if (in.Type == ImGuiInputEventType_MouseButton)
 			{
-				if (in.MouseButton.Down && !_play_paused)
-					_play_order = PlayOrder::Toggle;
+				if (in.MouseButton.Down && !_player->playback().paused)
+					_player->playback().order = PlayOrder::Toggle;
 				keep |= !in.MouseButton.Down;
 			}
 			else if (in.Type == ImGuiInputEventType_Key)
 			{
-				if (in.Key.Down && !(_play_paused && io.WantTextInput))
+				if (in.Key.Down && !(_player->playback().paused && io.WantTextInput))
 				{
 					switch (in.Key.Key)
 					{
-					case ImGuiKey_Escape: _play_order = PlayOrder::Stop; keep = false; break;
-					case ImGuiKey_Space: _play_order = PlayOrder::Toggle; keep = false; break;
+					case ImGuiKey_Escape: _player->playback().order = PlayOrder::Stop; keep = false; break;
+					case ImGuiKey_Space: _player->playback().order = PlayOrder::Toggle; keep = false; break;
 					case ImGuiKey_RightArrow:
-					case ImGuiKey_PageDown: _play_order = PlayOrder::Next; keep = false; break;
+					case ImGuiKey_PageDown: _player->playback().order = PlayOrder::Next; keep = false; break;
 					case ImGuiKey_LeftArrow:
-					case ImGuiKey_PageUp: _play_order = PlayOrder::Previous; keep = false; break;
+					case ImGuiKey_PageUp: _player->playback().order = PlayOrder::Previous; keep = false; break;
 					default: break;
 					}
 				}
@@ -497,22 +487,22 @@ namespace ui
 		g.InputEventsQueue.swap(kept);
 		// what the playback adds from here is its own
 		const ImU32 first_id = g.InputEventsNextEventId;
-		_play_ids.erase(std::remove_if(_play_ids.begin(), _play_ids.end(), [&](ImU32 id) {
+		_player->playback().ids.erase(std::remove_if(_player->playback().ids.begin(), _player->playback().ids.end(), [&](ImU32 id) {
 			return std::none_of(g.InputEventsQueue.begin(), g.InputEventsQueue.end(), [&](const ImGuiInputEvent& in) { return in.EventId == id; });
-		}), _play_ids.end());
-		if (_play_paused)
+		}), _player->playback().ids.end());
+		if (_player->playback().paused)
 		{
 			io.AddMousePosEvent(_mouse_at.x, _mouse_at.y);			// the pointer of the user again
 			return;
 		}
 
-		_play_time = _movie ? now : _play_time + elapsed;
+		_player->playback().time = _movie ? now : _player->playback().time + elapsed;
 		const auto& events = _recording.events;
 		// a press, the last move and the release take a frame each: in a single one, a control would miss the end of a drag
-		for (bool more = true; more && _play_next < events.size() && events[_play_next].time <= _play_time; _play_next++)
+		for (bool more = true; more && _player->playback().next < events.size() && events[_player->playback().next].time <= _player->playback().time; _player->playback().next++)
 		{
-			const Event& e = events[_play_next];
-			more = e.kind != Event::Button && !(e.kind == Event::Mouse && !_held_buttons.empty());
+			const Event& e = events[_player->playback().next];
+			more = e.kind != Event::Button && !(e.kind == Event::Mouse && !_player->playback().held_buttons.empty());
 			switch (e.kind)
 			{
 			case Event::Mouse:
@@ -525,9 +515,9 @@ namespace ui
 				if (e.a < 0 || e.a >= ImGuiMouseButton_COUNT)
 					break;
 				io.AddMouseButtonEvent(e.a, e.b != 0);
-				_held_buttons.erase(std::remove(_held_buttons.begin(), _held_buttons.end(), e.a), _held_buttons.end());
+				_player->playback().held_buttons.erase(std::remove(_player->playback().held_buttons.begin(), _player->playback().held_buttons.end(), e.a), _player->playback().held_buttons.end());
 				if (e.b)
-					_held_buttons.push_back(e.a);
+					_player->playback().held_buttons.push_back(e.a);
 				break;
 			case Event::Wheel:
 				io.AddMouseWheelEvent(e.x, e.y);
@@ -536,27 +526,27 @@ namespace ui
 				if (const ImGuiKey key = key_named(e.key); key != ImGuiKey_None)
 				{
 					io.AddKeyEvent(key, e.b != 0);
-					_held_keys.erase(std::remove(_held_keys.begin(), _held_keys.end(), (int)key), _held_keys.end());
+					_player->playback().held_keys.erase(std::remove(_player->playback().held_keys.begin(), _player->playback().held_keys.end(), (int)key), _player->playback().held_keys.end());
 					if (e.b)
-						_held_keys.push_back(key);
+						_player->playback().held_keys.push_back(key);
 				}
 				break;
 			case Event::Text:
 				io.AddInputCharacter((unsigned int)e.a);
 				break;
 			default:
-				_play_moves.push_back(_play_next);				// in the frame: the view and the media
+				_player->playback().moves.push_back(_player->playback().next);				// in the frame: the view and the media
 				break;
 			}
 		}
 		for (ImU32 id = first_id; id < g.InputEventsNextEventId; id++)
-			_play_ids.push_back(id);
+			_player->playback().ids.push_back(id);
 	}
 
 	void App::play_event(const Event& e, bool at_once)
 	{
 		const int slide = recorded_slide(e.a);
-		_play_call = true;
+		_player->playback().call = true;
 		if (e.kind == Event::Overview)
 		{
 			overview(!at_once);
@@ -576,26 +566,26 @@ namespace ui
 		else if (e.kind == Event::Media && slide >= 0 && slide < (int)_presentation.slides.size()
 			&& e.b >= 0 && e.b < (int)_presentation.slides[slide].widgets.size())
 			media_toggle(*_presentation.slides[slide].widgets[e.b]);
-		_play_call = false;
+		_player->playback().call = false;
 	}
 
 	// At the start of a frame: the orders of the user, then the steps that are due
 	void App::playback()
 	{
-		if (!_playing)
+		if (!_player->playback().playing)
 			return;
 		if (movie_ended())
 			return;
-		const PlayOrder order = _play_order;
-		_play_order = PlayOrder::None;
+		const PlayOrder order = _player->playback().order;
+		_player->playback().order = PlayOrder::None;
 		switch (order)
 		{
 		case PlayOrder::Stop: stop_presenting(); return;
 		case PlayOrder::Toggle:
-			if (_play_paused && _play_time >= _recording.duration)
+			if (_player->playback().paused && _player->playback().time >= _recording.duration)
 				rewind_playback();
 			else
-				pause_playback(!_play_paused);
+				pause_playback(!_player->playback().paused);
 			break;
 		case PlayOrder::Next:
 		case PlayOrder::Previous:
@@ -604,11 +594,11 @@ namespace ui
 			break;
 		case PlayOrder::None: break;
 		}
-		for (size_t i : _play_moves)
+		for (size_t i : _player->playback().moves)
 			if (i < _recording.events.size())
 				play_event(_recording.events[i], false);
-		_play_moves.clear();
-		if (!_play_paused && !_movie && _play_time >= _recording.duration)
+		_player->playback().moves.clear();
+		if (!_player->playback().paused && !_movie && _player->playback().time >= _recording.duration)
 		{
 			if (_dubbing)
 				return stop_presenting();
@@ -616,13 +606,13 @@ namespace ui
 				rewind_playback();
 			else
 			{
-				_play_time = _recording.duration;
+				_player->playback().time = _recording.duration;
 				pause_playback(true);
 			}
 		}
 		play_voice();
-		ImGui::GetIO().MouseDrawCursor = !_play_paused && _prefs.playback_pointer && !_pointer_hidden;
-		if (!_play_paused && !_prefs.playback_pointer)
+		ImGui::GetIO().MouseDrawCursor = !_player->playback().paused && _prefs.playback_pointer && !_pointer_hidden;
+		if (!_player->playback().paused && !_prefs.playback_pointer)
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
 
@@ -631,27 +621,27 @@ namespace ui
 		const auto& events = _recording.events;
 		time = std::clamp(time, 0.0, _recording.duration);
 		release_inputs();
-		_play_moves.clear();
-		_play_time = time;
-		_play_clock = play_now();
-		_play_next = 0;
+		_player->playback().moves.clear();
+		_player->playback().time = time;
+		_player->playback().clock = play_now();
+		_player->playback().next = 0;
 		// the annotations as they were at that time
 		clear_annotations();
 		_ink = Ink::Off;
-		while (_play_next < events.size() && events[_play_next].time <= time)
+		while (_player->playback().next < events.size() && events[_player->playback().next].time <= time)
 		{
-			if (events[_play_next].kind == Event::Ink)
-				play_ink(events[_play_next]);
-			_play_next++;
+			if (events[_player->playback().next].kind == Event::Ink)
+				play_ink(events[_player->playback().next]);
+			_player->playback().next++;
 		}
 		// the step at that time, then the last move of the view since
-		size_t step = _play_next;
+		size_t step = _player->playback().next;
 		while (step > 0 && !events[step - 1].is_step())
 			step--;
 		if (step == 0)
 			return;
 		play_event(events[step - 1], false);
-		for (size_t i = _play_next; i > step; i--)
+		for (size_t i = _player->playback().next; i > step; i--)
 			if (events[i - 1].kind == Event::View)
 			{
 				play_event(events[i - 1], false);
@@ -667,14 +657,14 @@ namespace ui
 		{
 			if (!e.is_step())
 				continue;
-			if (e.time > _play_time)
+			if (e.time > _player->playback().time)
 			{
 				next = e.time;
 				break;
 			}
 			before = current, current = e.time;
 		}
-		seek_playback(dir > 0 ? next : _play_time - current > restart_after ? current : before);
+		seek_playback(dir > 0 ? next : _player->playback().time - current > restart_after ? current : before);
 	}
 
 	// ---- Interface ----
@@ -684,9 +674,9 @@ namespace ui
 	{
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		const float em = ImGui::GetFontSize();
-		if (_recording_now || (_dubbing && !_play_paused))
+		if (_recording_now || (_dubbing && !_player->playback().paused))
 		{
-			const std::string text = time_text(_dubbing ? _play_time : glfwGetTime() - _record_start);
+			const std::string text = time_text(_dubbing ? _player->playback().time : glfwGetTime() - _record_start);
 			const ImVec2 size = ImGui::CalcTextSize(text.c_str());
 			// level of the voice, or why it is not recorded
 			const bool voice = _microphone.running();
@@ -704,31 +694,31 @@ namespace ui
 				draw_level(dl, ImVec2(m.x, m.y + size.y * 0.3f), ImVec2(m.x + em * 4.0f, m.y + size.y * 0.7f), _microphone.level());
 			return;
 		}
-		if (!_playing || _movie || (!_play_paused && play_now() - _play_moved > bar_delay))
+		if (!_player->playback().playing || _movie || (!_player->playback().paused && play_now() - _player->playback().moved > bar_delay))
 			return;
 		ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y - em), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
 		ImGui::SetNextWindowBgAlpha(0.92f);
 		// during the playback the mouse is the recorded one: it must not use the bar
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize
-			| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | (_play_paused ? 0 : ImGuiWindowFlags_NoInputs);
+			| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | (_player->playback().paused ? 0 : ImGuiWindowFlags_NoInputs);
 		if (ImGui::Begin("##playback", nullptr, flags))
 		{
 			ImGui::BeginDisabled(_dubbing);
 			if (ImGui::ArrowButton("##previous", ImGuiDir_Left))
-				_play_order = PlayOrder::Previous;
+				_player->playback().order = PlayOrder::Previous;
 			ImGui::EndDisabled();
 			ImGui::SameLine();
-			const bool ended = _play_time >= _recording.duration;
-			if (ImGui::Button(TR(!_play_paused ? "PLAY_PAUSE" : ended ? "PLAY_AGAIN" : "PLAY_RESUME"), ImVec2(em * 8.0f, 0.0f)))
-				_play_order = PlayOrder::Toggle;
+			const bool ended = _player->playback().time >= _recording.duration;
+			if (ImGui::Button(TR(!_player->playback().paused ? "PLAY_PAUSE" : ended ? "PLAY_AGAIN" : "PLAY_RESUME"), ImVec2(em * 8.0f, 0.0f)))
+				_player->playback().order = PlayOrder::Toggle;
 			ImGui::SameLine();
 			ImGui::BeginDisabled(_dubbing);
 			if (ImGui::ArrowButton("##next", ImGuiDir_Right))
-				_play_order = PlayOrder::Next;
+				_player->playback().order = PlayOrder::Next;
 			ImGui::SameLine();
-			float at = (float)_play_time;
+			float at = (float)_player->playback().time;
 			ImGui::SetNextItemWidth(std::min(em * 22.0f, vp->Size.x * 0.35f));
-			if (ImGui::SliderFloat("##time", &at, 0.0f, (float)_recording.duration, (time_text(_play_time) + " / " + time_text(_recording.duration)).c_str(), ImGuiSliderFlags_NoInput))
+			if (ImGui::SliderFloat("##time", &at, 0.0f, (float)_recording.duration, (time_text(_player->playback().time) + " / " + time_text(_recording.duration)).c_str(), ImGuiSliderFlags_NoInput))
 				seek_playback(at);
 			ImGui::SameLine();
 			if (ImGui::Checkbox(TR("PLAY_LOOP"), &_prefs.playback_loop))
@@ -736,9 +726,9 @@ namespace ui
 			ImGui::EndDisabled();
 			ImGui::SameLine();
 			if (ImGui::Button(TR("PLAY_STOP")))
-				_play_order = PlayOrder::Stop;
+				_player->playback().order = PlayOrder::Stop;
 			if (!_dubbing)
-				ImGui::TextDisabled("%s", TR(_play_paused ? "PLAY_HINT_PAUSED" : "PLAY_HINT"));
+				ImGui::TextDisabled("%s", TR(_player->playback().paused ? "PLAY_HINT_PAUSED" : "PLAY_HINT"));
 		}
 		ImGui::End();
 	}

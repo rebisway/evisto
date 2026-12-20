@@ -1,6 +1,12 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
+#include "ui/editor.h"
+#include "ui/history_manager.h"
+#include "ui/document_manager.h"
+#include "ui/connection_manager.h"
+#include "ui/channel_manager.h"
 #include "ui/fields.h"
 #include "ui/curve_edit.h"
 #include "media/encoder.h"
@@ -55,17 +61,19 @@ namespace ui
 	}
 
 	App::App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder)
-		: _window(window), _prefs(prefs), _prefs_path(prefs_path), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })
+		: _window(window), _prefs(prefs), _prefs_path(prefs_path),
+		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
+		  _channels(std::make_unique<ChannelManager>()), _connection_manager(std::make_unique<ConnectionManager>()), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
 	{
 		set_icon(_window.handle());
 		accept_drops();
 		hook_inputs();
-		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _fields.fill(text, out); };
+		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _channels->fields().fill(text, out); };
 		_renderer.control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
-		_renderer.connection_state = [this](const model::ConnectionWidget& c) { return connection_state(c); };
-		_renderer.gear_angle = [this](const model::GearWidget& g) { return gear_angle(g); };
-		_renderer.block_value = [this](const model::BlockWidget& b) { return block_output(b); };
-		_renderer.channel_value = [this](const std::string& name, double& out) { return channel_value(name, out); };
+		_renderer.connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
+		_renderer.gear_angle = [this](const model::GearWidget& g) { return _channels->gear_angle(g); };
+		_renderer.block_value = [this](const model::BlockWidget& b) { return _channels->block_output(b); };
+		_renderer.channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {
@@ -146,9 +154,9 @@ namespace ui
 		media_frame();
 		camera_frame();
 		update_fields();
-		update_blocks();
-		update_gears();
-		update_connections();
+		_channels->update_blocks(_presentation);
+		_channels->update_gears(_presentation);
+		_connection_manager->update(_presentation, _prefs, *_channels);
 		_renderer.show_blocks = _editing;
 		canvas();
 		camera_buttons();
@@ -233,7 +241,7 @@ namespace ui
 		annotate_ui();
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
-		if (_changed && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+		if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
 		{
 			route_connectors();
 			commit();
@@ -251,7 +259,7 @@ namespace ui
 	// Shortcuts of the interface; a presentation only keeps Escape and the presenter screen
 	void App::shortcuts()
 	{
-		if (_playing && !_stop_presenting)
+		if (_player->playback().playing && !_stop_presenting)
 			return;													// its keys are read by the playback
 		if (_presenting)
 		{
@@ -447,11 +455,11 @@ namespace ui
 		}
 		if (ImGui::BeginMenu(TR("MENU_EDIT")))
 		{
-			const std::string undo_text = _undo.empty() ? std::string(TR("MENU_UNDO")) : std::string(TR("MENU_UNDO")) + " : " + undo_label();
-			const std::string redo_text = _redo.empty() ? std::string(TR("MENU_REDO")) : std::string(TR("MENU_REDO")) + " : " + redo_label();
-			if (ImGui::MenuItem((undo_text + "###undo").c_str(), "Ctrl+Z", false, !_undo.empty()))
+			const std::string undo_text = _history->undo_count() == 0 ? std::string(TR("MENU_UNDO")) : std::string(TR("MENU_UNDO")) + " : " + _history->undo_label();
+			const std::string redo_text = _history->redo_count() == 0 ? std::string(TR("MENU_REDO")) : std::string(TR("MENU_REDO")) + " : " + _history->redo_label();
+			if (ImGui::MenuItem((undo_text + "###undo").c_str(), "Ctrl+Z", false, _history->undo_count() != 0))
 				undo();
-			if (ImGui::MenuItem((redo_text + "###redo").c_str(), "Ctrl+Y", false, !_redo.empty()))
+			if (ImGui::MenuItem((redo_text + "###redo").c_str(), "Ctrl+Y", false, _history->redo_count() != 0))
 				redo();
 			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _show_history))
 				_show_history = !_show_history, _scroll_steps = true;
@@ -597,7 +605,7 @@ namespace ui
 				_then_slide = _arrive_slide, _then_widget = _arrive_widget;
 				_arrive_slide = -1;
 				begin_opening();
-				if (_opening.kind == model::Opening::None)
+				if (_player->opening().kind == model::Opening::None)
 					fly_then();
 			}
 			else if (_arrive_slide >= 0)
@@ -667,7 +675,7 @@ namespace ui
 			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 		if (!_presenting || used)
 			_pointer_time = now;
-		_pointer_hidden = _presenting && !(_playing && _play_paused) && _prefs.pointer_delay > 0.0 && now - _pointer_time > _prefs.pointer_delay;
+		_pointer_hidden = _presenting && !(_player->playback().playing && _player->playback().paused) && _prefs.pointer_delay > 0.0 && now - _pointer_time > _prefs.pointer_delay;
 		if (_pointer_hidden)
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
@@ -677,11 +685,11 @@ namespace ui
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		const bool inking = annotate_input();
-		if (_playing)
+		if (_player->playback().playing)
 		{
 			// the view follows the recording; a click beside the controls takes it up again after a pause
-			if (_play_paused && !inking && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
-				_play_order = PlayOrder::Toggle;
+			if (_player->playback().paused && !inking && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse)
+				_player->playback().order = PlayOrder::Toggle;
 			_pressed = _panning = false;
 			return;
 		}
@@ -836,23 +844,23 @@ namespace ui
 	bool App::draw_transition(ImDrawList* dl)
 	{
 		using model::Transition;
-		if (_transition.kind == Transition::Fly)
+		if (_player->transition().kind == Transition::Fly)
 			return false;
 		const double now = ImGui::GetTime();
-		if (_transition.start < 0.0)
-			_transition.start = now;
-		const float t = (float)std::clamp((now - _transition.start) / std::max(_transition.duration, 1e-3), 0.0, 1.0);
+		if (_player->transition().start < 0.0)
+			_player->transition().start = now;
+		const float t = (float)std::clamp((now - _player->transition().start) / std::max(_player->transition().duration, 1e-3), 0.0, 1.0);
 		if (t >= 1.0f)
 		{
-			_transition.kind = Transition::Fly;
-			_transition.picture.reset();
+			_player->transition().kind = Transition::Fly;
+			_player->transition().picture.reset();
 			return false;
 		}
 		// `e` may overshoot; `c` does not, for what cannot (a page beyond the screen, an opacity)
 		const Curve& curve = _presentation.transition_curve;
 		const float e = curve.set ? curve.at(t) : t * t * (3.0f - 2.0f * t), c = std::clamp(e, 0.0f, 1.0f);
 		view::Camera old = _camera;
-		old.set(_transition.from);
+		old.set(_player->transition().from);
 		const ImVec2 vp = _camera.viewport_pos(), vs = _camera.viewport_size();
 
 		// one view, on its own background, shifted by dx pixels, faded to `alpha`
@@ -879,15 +887,15 @@ namespace ui
 		// a whole view as one picture, to be bent or faded as such; false when the card cannot draw off screen
 		auto picture = [&](view::Camera cam, bool highlight) {
 			const int width = std::max((int)std::lround(vs.x), 1), height = std::max((int)std::lround(vs.y), 1);
-			if (!_transition.picture || width != _transition.width || height != _transition.height)
+			if (!_player->transition().picture || width != _player->transition().width || height != _player->transition().height)
 			{
-				_transition.picture = imgui_app::render::create_target(width, height);
-				_transition.width = width, _transition.height = height;
+				_player->transition().picture = imgui_app::render::create_target(width, height);
+				_player->transition().width = width, _player->transition().height = height;
 			}
-			if (!_transition.picture || !_transition.picture->valid())
+			if (!_player->transition().picture || !_player->transition().picture->valid())
 				return false;
 			cam.set_viewport(ImVec2(0.0f, 0.0f), vs);
-			draw_offscreen(*_transition.picture, width, height, [&](ImDrawList* list) {
+			draw_offscreen(*_player->transition().picture, width, height, [&](ImDrawList* list) {
 				list->AddRectFilled(ImVec2(0.0f, 0.0f), vs, to_imgui(_prefs.background));
 				_renderer.draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
 				_renderer.draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
@@ -901,10 +909,10 @@ namespace ui
 			cam.set(v);
 			return cam;
 		};
-		if (_transition.kind == Transition::Flip && picture(e < 0.5f ? old : _camera, e >= 0.5f))
+		if (_player->transition().kind == Transition::Flip && picture(e < 0.5f ? old : _camera, e >= 0.5f))
 		{
 			// the old view turns around the vertical axis until it is seen edge on, then the new one is on the other side
-			const float angle = pi * (e < 0.5f ? e : e - 1.0f) * (_transition.forward ? 1.0f : -1.0f);
+			const float angle = pi * (e < 0.5f ? e : e - 1.0f) * (_player->transition().forward ? 1.0f : -1.0f);
 			const float cs = std::cos(angle), sn = std::sin(angle), edge = std::fabs(sn);
 			const ImVec2 mid(vp.x + vs.x * 0.5f, vp.y + vs.y * 0.5f);
 			const float eye = vs.x * 1.6f, size = 1.0f - 0.22f * edge;	// further away while it turns: its near side stays on screen
@@ -912,7 +920,7 @@ namespace ui
 			dl->AddRectFilled(vp, ImVec2(vp.x + vs.x, vp.y + vs.y), ImGui::ColorConvertFloat4ToU32(ImVec4(bg.x * 0.4f, bg.y * 0.4f, bg.z * 0.4f, 1.0f)));
 			const int shade = (int)(255.0f * (1.0f - 0.5f * edge));
 			const ImU32 tint = IM_COL32(shade, shade, shade, 255);
-			const ImVec2 uv0 = _transition.picture->uv0(), uv1 = _transition.picture->uv1();
+			const ImVec2 uv0 = _player->transition().picture->uv0(), uv1 = _player->transition().picture->uv1();
 			// in narrow columns, each with its own size: a texture is stretched evenly, without perspective
 			static constexpr int columns = 96;
 			ImVec2 top, bottom;
@@ -924,33 +932,33 @@ namespace ui
 				if (i > 0)
 				{
 					const float ua = uv0.x + (uv1.x - uv0.x) * (i - 1) / columns, ub = uv0.x + (uv1.x - uv0.x) * u;
-					dl->AddImageQuad(_transition.picture->texture(), top, p, q, bottom, ImVec2(ua, uv0.y), ImVec2(ub, uv0.y), ImVec2(ub, uv1.y), ImVec2(ua, uv1.y), tint);
+					dl->AddImageQuad(_player->transition().picture->texture(), top, p, q, bottom, ImVec2(ua, uv0.y), ImVec2(ub, uv0.y), ImVec2(ub, uv1.y), ImVec2(ua, uv1.y), tint);
 				}
 				top = p, bottom = q;
 			}
 		}
-		else if (_transition.kind == Transition::Zoom)
+		else if (_player->transition().kind == Transition::Zoom)
 		{
 			// forward, the old view grows and fades while the new one comes from behind it; back, the same the other way
 			static constexpr float far_scale = 0.6f, near_scale = 4.0f;
-			const bool fwd = _transition.forward;
+			const bool fwd = _player->transition().forward;
 			const view::Camera behind = zoomed(fwd ? _camera : old, std::pow(far_scale, fwd ? 1.0f - e : e));
 			const view::Camera front = zoomed(fwd ? old : _camera, std::pow(near_scale, fwd ? e : 1.0f - e));
 			const float gone = std::clamp((fwd ? c : 1.0f - c) / 0.7f, 0.0f, 1.0f);
 			const float alpha = 1.0f - gone * gone * (3.0f - 2.0f * gone);
 			layer(behind, 0.0f, 1.0f, fwd);
 			if (alpha > 0.0f && picture(front, !fwd))
-				dl->AddImage(_transition.picture->texture(), vp, ImVec2(vp.x + vs.x, vp.y + vs.y), _transition.picture->uv0(), _transition.picture->uv1(),
+				dl->AddImage(_player->transition().picture->texture(), vp, ImVec2(vp.x + vs.x, vp.y + vs.y), _player->transition().picture->uv0(), _player->transition().picture->uv1(),
 					IM_COL32(255, 255, 255, (int)(alpha * 255.0f + 0.5f)));
 			else if (alpha > 0.0f)
 				layer(front, 0.0f, alpha, !fwd);
 		}
-		else if (_transition.kind != Transition::Page)
+		else if (_player->transition().kind != Transition::Page)
 		{
 			layer(old, 0.0f, 1.0f, false);
 			layer(_camera, 0.0f, c, true);
 		}
-		else if (_transition.forward)
+		else if (_player->transition().forward)
 		{
 			// the old page goes away to the left and uncovers the new one
 			layer(_camera, 0.0f, 1.0f, true);
@@ -980,7 +988,7 @@ namespace ui
 
 	void App::go_to(int slide, int widget, int dir, bool whole)
 	{
-		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_playing && !_play_call))
+		if (slide < 0 || slide >= (int)_presentation.slides.size() || (_player->playback().playing && !_player->playback().call))
 			return;
 		rest_layout();
 		record_step(slide, widget, whole);
@@ -988,89 +996,38 @@ namespace ui
 		const auto& widgets = _presentation.slides[slide].widgets;
 		if (widget >= (int)widgets.size())
 			widget = -1;
-		// the transition of the step: of the widget, else of the slide, else of the presentation; none in creation mode
-		model::Transition kind = widget >= 0 ? widgets[widget]->transition : model::Transition::Default;
-		if (kind == model::Transition::Default)
-			kind = _presentation.slides[slide].transition;
-		if (kind == model::Transition::Default)
-			kind = _presentation.transition;
+		const model::Transition kind = PresentationPlayer::transition_for(_presentation, slide, widget);
 		const bool forward = dir ? dir > 0 : slide > _slide || (slide == _slide && widget > _widget);
 		// a step that keeps the slide in view turns no page
 		const bool same = slide == _slide && (widget == _widget || whole);
 		_whole = whole && widget >= 0;
 		_slide = slide;
 		_widget = widget;
-		_more.clear();
+		_editor->clear_secondary();
 		const view::View target = framing(slide, _whole ? -1 : widget);
 		if (kind == model::Transition::Fly || _editing || same)
 		{
 			_camera.move_to(target, _prefs.animation_duration, talk_curve());
 			return;
 		}
-		_transition.kind = kind;
-		_transition.from = _camera.view();
-		_transition.start = -1.0;
-		_transition.duration = _presentation.transition_duration;
-		_transition.forward = forward;
+		_player->transition().kind = kind;
+		_player->transition().from = _camera.view();
+		_player->transition().start = -1.0;
+		_player->transition().duration = _presentation.transition_duration;
+		_player->transition().forward = forward;
 		_camera.set(target);
 	}
 
 	bool App::neighbour(int dir, int& slide, int& widget) const
 	{
-		const int count = (int)_presentation.slides.size();
-		if (count == 0)
-			return false;
-		slide = _slide;
-		widget = _widget;
-		if (slide < 0 || slide >= count)
-		{
-			// first step: the first slide, or the last one going back
-			slide = dir > 0 ? 0 : count - 1;
-			widget = -1;
-			while (_presentation.slides[slide].hidden)
-			{
-				slide += dir;
-				if (slide < 0 || slide >= count)
-					return false;
-			}
-			return true;
-		}
-		// the hidden slides and the widgets that take no focus are not steps
-		auto skip = [&](int s, int w) { return _presentation.slides[s].hidden || w >= 0 && (!_presentation.slides[s].widgets[w]->focusable || _presentation.slides[s].widgets[w]->hidden); };
-		int turns = 0;											// back to the other end: once, all may be hidden
-		do
-		{
-			if (dir > 0)
-			{
-				if (widget + 1 < (int)_presentation.slides[slide].widgets.size())
-					widget++;
-				else if (slide + 1 < count)
-					slide++, widget = -1;
-				else if (_presentation.loop && turns++ == 0)
-					slide = 0, widget = -1;
-				else
-					return false;								// end of the presentation
-			}
-			else
-			{
-				if (widget >= 0)
-					widget--;									// back to the previous widget, or to the whole slide
-				else if (slide > 0)
-					slide--, widget = (int)_presentation.slides[slide].widgets.size() - 1;
-				else if (_presentation.loop && turns++ == 0)
-					slide = count - 1, widget = (int)_presentation.slides[slide].widgets.size() - 1;
-				else
-					return false;
-			}
-		} while (skip(slide, widget));
-		return true;
+		return _player->neighbour(_presentation, _slide, _widget, dir, slide, widget);
 	}
 
 	void App::step(int dir, bool whole)
 	{
-		if (_playing)
+		if (_player->playback().playing)
 		{
-			_play_order = dir > 0 ? PlayOrder::Next : PlayOrder::Previous;	// the presenter screen
+			_player->playback().order = dir > 0 ? PlayOrder::Next : PlayOrder::Previous;	// the presenter screen
 			return;
 		}
 		int slide, widget;
@@ -1082,20 +1039,14 @@ namespace ui
 
 	void App::jump_slide(int dir)
 	{
-		if (_playing)
+		if (_player->playback().playing)
 			return step(dir);
-		const int count = (int)_presentation.slides.size();
-		int i = _slide < 0 || _slide >= count ? (dir > 0 ? -1 : count) : _slide;
-		for (int k = 0; k < count; k++)
-		{
-			i += dir;
-			if (_presentation.loop && count > 0)
-				i = (i + count) % count;
-			if (i < 0 || i >= count)
-				return !chain_on(dir) && dir > 0 && !_editing ? come_back() : void();
-			if (!_presentation.slides[i].hidden)
-				return go_to(i, -1, dir);
-		}
+		bool at_end;
+		const int slide = _player->next_slide(_presentation, _slide, dir, at_end);
+		if (slide >= 0)
+			go_to(slide, -1, dir);
+		else if (at_end && !chain_on(dir) && dir > 0 && !_editing)
+			come_back();
 	}
 
 	void App::change_level(int dir)
@@ -1191,7 +1142,7 @@ namespace ui
 	{
 		if (animated)
 		{
-			if (_playing && !_play_call)
+			if (_player->playback().playing && !_player->playback().call)
 				return;
 			record_step(-1, -1);
 		}
@@ -1565,8 +1516,7 @@ namespace ui
 	{
 		media_clear();
 		camera_clear();
-		_presentation = model::Presentation();
-		_archive.clear();
+		_document_manager->reset();
 		_callers.clear();
 		_talk_states.clear();
 		_arrive_slide = _arrive_widget = -1;
@@ -1597,13 +1547,8 @@ namespace ui
 	// The new presentation owns its channels and the runtime state of its blocks and connections.
 	void App::reset_channels()
 	{
-		_shared_start.clear();
-		pyscript::set_shared("");
-		_fields = model::Fields();
-		_fields_time = -1.0;
-		_block_state.clear();
-		_gear_state.clear();
-		_connections_allowed = false, _connections.clear(), _connection_values.clear();
+		_connection_manager->reset();
+		_channels->reset();
 	}
 
 	void App::default_styles()
@@ -1666,7 +1611,7 @@ namespace ui
 	void App::touch()
 	{
 		_modified = true;
-		_changed = true;
+		_history->set_changed(true);
 	}
 
 	void App::status(const std::string& text, bool error)
@@ -1858,7 +1803,7 @@ namespace ui
 			else if (arg == "dub")
 				start_dubbing();
 			else if (arg == "pause")
-				_play_order = PlayOrder::Toggle;
+				_player->playback().order = PlayOrder::Toggle;
 			else if (arg == "seek" && args.size() > 2)
 				seek_playback(std::atof(args[2].c_str()));
 			else if (arg == "step" && args.size() > 3)
@@ -1872,8 +1817,8 @@ namespace ui
 			else if (arg == "end")
 				stop_presenting();
 			std::printf("record: %zu events, %.2f s, playing %d paused %d at %.2f, slide %d widget %d\n", _recording.events.size(), _recording.duration,
-				_playing, _play_paused, _play_time, _slide + 1, _widget + 1);
-			std::printf("voice: %.2f s, wanted %.2f, player %.2f playing %d, level %.2f, file %s\n", _recording.voice_duration, _recording.voice_at(_play_time),
+				_player->playback().playing, _player->playback().paused, _player->playback().time, _slide + 1, _widget + 1);
+			std::printf("voice: %.2f s, wanted %.2f, player %.2f playing %d, level %.2f, file %s\n", _recording.voice_duration, _recording.voice_at(_player->playback().time),
 				_voice ? _voice->time() : -1.0, _voice && _voice->playing(), _microphone.level(), _recording.voice_file.c_str());
 		}
 		else if (name == "split")
@@ -1994,7 +1939,7 @@ namespace ui
 				static_cast<model::ScriptWidget&>(*_presentation.slides[s].widgets[k]).code = code, touch();
 		}
 		else if (name == "connections" && (arg == "allow" || arg == "deny"))
-			_connections_allowed = arg == "allow";
+			_connection_manager->set_allowed(arg == "allow");
 		else if (name == "scripts")
 		{
 			if (arg == "allow" || arg == "deny" || arg == "trust")

@@ -5,6 +5,7 @@
 
 #include "model/formula.h"
 #include "ui/app.h"
+#include "ui/channel_manager.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include "ui/fields.h"
@@ -61,7 +62,7 @@ namespace ui
 				ImGui::OpenPopup("##channel_list");
 			if (ImGui::BeginPopup("##channel_list"))
 			{
-				for (const std::string& n : _fields.names())
+				for (const std::string& n : _channels->fields().names())
 					if (ImGui::Selectable(n.c_str(), n == b.inputs[i].channel))
 						b.inputs[i].channel = n, touch();
 				ImGui::EndPopup();
@@ -79,7 +80,7 @@ namespace ui
 		ImGui::SetItemTooltip("%s", TR("PROP_CHANNEL_OUT_TIP"));
 		w::row("");
 		char figure[48];
-		std::snprintf(figure, sizeof(figure), "%g", block_output(b));
+		std::snprintf(figure, sizeof(figure), "%g", _channels->block_output(b));
 		ImGui::TextDisabled("%s", i18n::fmt(TR("PROP_CHANNEL_NOW"), figure).c_str());
 		auto number_row = [&](const char* key, double& v, double lo, double hi) {
 			label_row(key);
@@ -138,29 +139,6 @@ namespace ui
 		if (color_edit("##block_accent", b.accent)) touch();
 	}
 
-	// A number, a boolean (0 or 1) or a text that reads as a number
-	bool App::channel_value(const std::string& name, double& out) const
-	{
-		const json::Value* v = _fields.value(name);
-		if (!v)
-			return false;
-		switch (v->type)
-		{
-		case json::Value::Number: out = v->number; return true;
-		case json::Value::Bool: out = v->boolean ? 1.0 : 0.0; return true;
-		case json::Value::String:
-		{
-			char* end = nullptr;
-			const double d = std::strtod(v->string.c_str(), &end);
-			if (end == v->string.c_str())
-				return false;
-			out = d;
-			return true;
-		}
-		default: return false;
-		}
-	}
-
 	// The rows of the channel: the name, typed or picked among the names the scripts, the forms and the controls have
 	// written, then what it holds now. `writes`: the channel of a control, which it fills itself
 	bool App::channel_rows(std::string& channel, bool writes, const char* label)
@@ -176,7 +154,7 @@ namespace ui
 			ImGui::OpenPopup("##channel_list");
 		if (ImGui::BeginPopup("##channel_list"))
 		{
-			const std::vector<std::string> names = _fields.names();
+			const std::vector<std::string> names = _channels->fields().names();
 			if (names.empty())
 				ImGui::TextDisabled("%s", TR("PROP_CHANNEL_NONE"));
 			for (const std::string& name : names)
@@ -185,7 +163,7 @@ namespace ui
 			ImGui::EndPopup();
 		}
 		double now = 0.0;
-		const bool present = !channel.empty() && channel_value(channel, now);
+		const bool present = !channel.empty() && _channels->number(channel, now);
 		w::row("");
 		char figure[48];
 		std::snprintf(figure, sizeof(figure), "%g", now);
@@ -438,13 +416,13 @@ namespace ui
 		if (c.channel.empty())
 			return;
 		// the first value, written when the talk shows the control
-		if (live && !_fields.value(c.channel))
+		if (live && !_channels->fields().value(c.channel))
 			form_set(c.channel, json::Value::of(c.value), false);
 		if (live && c.kind == Kind::Mixer)
 			for (const std::string& strip : c.options)
-				if (!strip.empty() && !_fields.value(strip))
+				if (!strip.empty() && !_channels->fields().value(strip))
 					form_set(strip, json::Value::of(c.value), false);
-		if (live && c.kind == Kind::Joystick && !c.channel_y.empty() && !_fields.value(c.channel_y))
+		if (live && c.kind == Kind::Joystick && !c.channel_y.empty() && !_channels->fields().value(c.channel_y))
 			form_set(c.channel_y, json::Value::of((c.min + c.max) * 0.5), false);
 		ImGui::SetCursorScreenPos(lo);
 		ImGui::InvisibleButton("##control", ImVec2(std::max(hi.x - lo.x, 1.0f), std::max(hi.y - lo.y, 1.0f)));
@@ -482,7 +460,7 @@ namespace ui
 			if (x != current)
 				form_set(c.channel, json::Value::of(x), true);
 			double now_y = mid;
-			if (!c.channel_y.empty() && (!channel_value(c.channel_y, now_y) || now_y != y))
+			if (!c.channel_y.empty() && (!_channels->number(c.channel_y, now_y) || now_y != y))
 				form_set(c.channel_y, json::Value::of(y), true);
 			return;
 		}
@@ -510,7 +488,7 @@ namespace ui
 			const std::string& name = strip < (int)c.options.size() ? c.options[strip] : c.channel;
 			const double v = view::Renderer::mixer_value_at(c, lo, hi, ImGui::GetIO().MousePos);
 			double now = 0.0;
-			if (!name.empty() && (!channel_value(name, now) || now != v))
+			if (!name.empty() && (!_channels->number(name, now) || now != v))
 				form_set(name, json::Value::of(v), true);
 			return;
 		}

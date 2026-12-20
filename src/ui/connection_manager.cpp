@@ -1,0 +1,670 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Connection widgets: an MQTT client for each one, started once the user has allowed the connections of the presentation.
+// The rows that receive write their channel from the messages of their topic; the rows that send publish their channel
+// each time it changes. The values received are never saved.
+
+#include "ui/channel_manager.h"
+#include "ui/preferences.h"
+#include "model/presentation.h"
+#include "imgui.h"
+#include <map>
+#include <cstdio>
+#include "ui/connection_manager.h"
+#include "net/mqtt_client.h"
+#include "net/midi.h"
+#include "net/serial.h"
+#include "net/poller.h"
+#include "script/pyscript.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <random>
+#include <set>
+#include <GLFW/glfw3.h>
+
+namespace ui
+{
+	namespace
+	{
+		// The number in a message: a figure, ON/OFF and the like, or the value at `field` in a JSON object
+		bool read_payload(const std::string& payload, const std::string& field, double& out)
+		{
+			std::string text = payload;
+			if (!field.empty())
+			{
+				json::Value root;
+				if (!json::parse(payload, root))
+					return false;
+				const json::Value* v = &root;
+				size_t p = 0;
+				while (v && p <= field.size())
+				{
+					const size_t dot = std::min(field.find('.', p), field.size());
+					const std::string name = field.substr(p, dot - p);
+					p = dot + 1;
+					const json::Value* next = nullptr;
+					for (const auto& m : v->members)
+						if (m.first == name)
+							next = &m.second;
+					v = next;
+				}
+				if (!v)
+					return false;
+				if (v->type == json::Value::Number)
+					return out = v->number, true;
+				if (v->type == json::Value::Bool)
+					return out = v->boolean ? 1.0 : 0.0, true;
+				if (v->type != json::Value::String)
+					return false;
+				text = v->string;
+			}
+			// trimmed, then the words of the switches
+			const size_t a = text.find_first_not_of(" \t\r\n\""), b = text.find_last_not_of(" \t\r\n\"");
+			if (a == std::string::npos)
+				return false;
+			text = text.substr(a, b - a + 1);
+			std::string lower = text;
+			std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+			for (const char* on : { "on", "true", "open", "yes", "high" })
+				if (lower == on)
+					return out = 1.0, true;
+			for (const char* off : { "off", "false", "closed", "close", "no", "low" })
+				if (lower == off)
+					return out = 0.0, true;
+			char* end = nullptr;
+			const double d = std::strtod(text.c_str(), &end);
+			if (end == text.c_str() || !std::isfinite(d))
+				return false;
+			return out = d, true;
+		}
+
+		// A MIDI message as a row names it: cc7, note60, bend, program, pressure; /N keeps only the MIDI channel N (1 to 16)
+		struct MidiAddress
+		{
+			int kind = -1;							// status without channel: 0x90 note, 0xB0 cc, 0xC0 program, 0xD0 pressure, 0xE0 bend
+			int number = 0;							// the note or the controller
+			int channel = 0;						// 1 to 16; 0 for any
+		};
+
+		MidiAddress midi_address(const std::string& text)
+		{
+			MidiAddress a;
+			std::string t = text;
+			if (const size_t slash = t.find('/'); slash != std::string::npos)
+				a.channel = std::clamp(std::atoi(t.c_str() + slash + 1), 0, 16), t.resize(slash);
+			auto starts = [&](const char* word) { return t.rfind(word, 0) == 0; };
+			if (starts("cc"))
+				a.kind = 0xB0, a.number = std::atoi(t.c_str() + 2);
+			else if (starts("keys"))
+				a.kind = 0x100;
+			else if (starts("note"))
+				a.kind = 0x90, a.number = std::atoi(t.c_str() + 4);
+			else if (starts("bend"))
+				a.kind = 0xE0;
+			else if (starts("program"))
+				a.kind = 0xC0;
+			else if (starts("pressure"))
+				a.kind = 0xD0;
+			a.number = std::clamp(a.number, 0, 127);
+			return a;
+		}
+
+		// The name of a received message, for learning: cc7/1, note60/1...
+		std::string midi_name(const net::midi::Message& m)
+		{
+			const int kind = m[0] & 0xF0, channel = (m[0] & 0x0F) + 1;
+			const std::string where = "/" + std::to_string(channel);
+			switch (kind)
+			{
+			case 0x80: case 0x90: return "note" + std::to_string(m[1]) + where;
+			case 0xB0: return "cc" + std::to_string(m[1]) + where;
+			case 0xC0: return "program" + where;
+			case 0xD0: return "pressure" + where;
+			case 0xE0: return "bend" + where;
+			default: return "";
+			}
+		}
+
+		// The value a message gives a row: 0 to 127 (a note its velocity, 0 when released), the bend from -1 to 1
+		bool midi_value(const MidiAddress& a, const net::midi::Message& m, double& out)
+		{
+			int kind = m[0] & 0xF0;
+			const int channel = (m[0] & 0x0F) + 1;
+			const bool off = kind == 0x80 || (kind == 0x90 && m[2] == 0);
+			if (kind == 0x80)
+				kind = 0x90;
+			if (a.kind == 0x100 && kind == 0x90 && (!a.channel || a.channel == channel))
+			{
+				// keys: the number of the note pressed, 0 once released
+				out = off ? 0.0 : m[1];
+				return true;
+			}
+			if (a.kind != kind || (a.channel && a.channel != channel))
+				return false;
+			switch (kind)
+			{
+			case 0x90: if (m[1] != a.number) return false; out = off ? 0.0 : m[2]; return true;
+			case 0xB0: if (m[1] != a.number) return false; out = m[2]; return true;
+			case 0xC0: case 0xD0: out = m[1]; return true;
+			case 0xE0: out = std::clamp(((m[1] | (m[2] << 7)) - 8192) / 8191.0, -1.0, 1.0); return true;
+			default: return false;
+			}
+		}
+
+		// The message that sends a value: the inverse of midi_value; a note is on while the value is above 0
+		net::midi::Message midi_message(const MidiAddress& a, double v)
+		{
+			const unsigned char status = (unsigned char)(a.kind | (a.channel ? a.channel - 1 : 0));
+			const unsigned char byte = (unsigned char)std::clamp((int)std::lround(v), 0, 127);
+			switch (a.kind)
+			{
+			case 0x90: return { (unsigned char)(byte ? status : (0x80 | (status & 0x0F))), (unsigned char)a.number, (unsigned char)(byte ? byte : 64) };
+			case 0xB0: return { status, (unsigned char)a.number, byte };
+			case 0xE0:
+			{
+				const int bend = std::clamp((int)std::lround(v * 8191.0) + 8192, 0, 16383);
+				return { status, (unsigned char)(bend & 0x7F), (unsigned char)(bend >> 7) };
+			}
+			default: return { status, byte, 0 };
+			}
+		}
+
+
+		// The inputs of a gamepad by name, as GLFW maps the common ones on Windows, Linux and macOS alike
+		const char* pad_axes[] = { "left_x", "left_y", "right_x", "right_y", "left_trigger", "right_trigger" };
+		const char* pad_buttons[] = { "a", "b", "x", "y", "left_bumper", "right_bumper", "back", "start", "guide", "left_thumb", "right_thumb", "up", "right", "down", "left" };
+
+		// The value of an input of a joystick: an axis from -1 to 1 (up positive, a trigger from 0 to 1), a button 0 or 1, a
+		// hat as the sum of its directions (1 up, 2 right, 4 down, 8 left). The names of a gamepad, else axisN, buttonN, hatN
+		bool read_input(int device, const std::string& name, double& out)
+		{
+			const int jid = GLFW_JOYSTICK_1 + device;
+			if (!glfwJoystickPresent(jid))
+				return false;
+			GLFWgamepadstate pad;
+			if (glfwJoystickIsGamepad(jid) && glfwGetGamepadState(jid, &pad))
+			{
+				for (int i = 0; i < (int)std::size(pad_axes); i++)
+					if (name == pad_axes[i])
+					{
+						const float v = pad.axes[i];
+						out = i >= 4 ? (v + 1.0) * 0.5 : (i == 1 || i == 3) ? -v : v;
+						return true;
+					}
+				for (int i = 0; i < (int)std::size(pad_buttons); i++)
+					if (name == pad_buttons[i])
+						return out = pad.buttons[i] == GLFW_PRESS ? 1.0 : 0.0, true;
+			}
+			int count = 0;
+			auto index = [&](const char* stem) { return name.rfind(stem, 0) == 0 ? std::atoi(name.c_str() + std::strlen(stem)) : -1; };
+			if (const int i = index("axis"); i >= 0)
+			{
+				const float* axes = glfwGetJoystickAxes(jid, &count);
+				return i < count && axes ? (out = axes[i], true) : false;
+			}
+			if (const int i = index("button"); i >= 0)
+			{
+				const unsigned char* buttons = glfwGetJoystickButtons(jid, &count);
+				return i < count && buttons ? (out = buttons[i] == GLFW_PRESS ? 1.0 : 0.0, true) : false;
+			}
+			if (const int i = index("hat"); i >= 0)
+			{
+				const unsigned char* hats = glfwGetJoystickHats(jid, &count);
+				return i < count && hats ? (out = hats[i], true) : false;
+			}
+			return false;
+		}
+
+
+		std::string figure(double v)
+		{
+			char text[48];
+			std::snprintf(text, sizeof(text), "%.10g", v);
+			return text;
+		}
+	}
+
+	// The values of a line of a serial port, by name: "t=21.5 h=40", "t:21.5", "21.5,40" (named 0, 1...), or a JSON
+	// object of numbers
+	std::vector<std::pair<std::string, double>> ConnectionManager::serial_values(const std::string& line)
+	{
+		std::vector<std::pair<std::string, double>> out;
+		json::Value object;
+		if (!line.empty() && line[0] == '{' && json::parse(line, object) && object.type == json::Value::Object)
+		{
+			for (const auto& [name, v] : object.members)
+				if (v.type == json::Value::Number)
+					out.push_back({ name, v.number });
+				else if (v.type == json::Value::Bool)
+					out.push_back({ name, v.boolean ? 1.0 : 0.0 });
+			return out;
+		}
+		int place = 0;
+		size_t i = 0;
+		while (i < line.size())
+		{
+			const size_t end = line.find_first_of(",; 	", i);
+			const std::string token = line.substr(i, end == std::string::npos ? std::string::npos : end - i);
+			i = end == std::string::npos ? line.size() : end + 1;
+			if (token.empty())
+				continue;
+			const size_t sep = token.find_first_of("=:");
+			const std::string name = sep == std::string::npos ? std::to_string(place) : token.substr(0, sep);
+			const std::string figure = sep == std::string::npos ? token : token.substr(sep + 1);
+			char* stop = nullptr;
+			const double v = std::strtod(figure.c_str(), &stop);
+			if (stop != figure.c_str() && !name.empty())
+				out.push_back({ name, v });
+			place++;
+		}
+		return out;
+	}
+
+	// The input that moves most now, to fill a row by moving it; empty when all are at rest
+	std::string ConnectionManager::moving_input(int device)
+	{
+		const int jid = GLFW_JOYSTICK_1 + device;
+		if (!glfwJoystickPresent(jid))
+			return "";
+		int count = 0;
+		const float* axes = glfwGetJoystickAxes(jid, &count);
+		GLFWgamepadstate pad;
+		const bool mapped = glfwJoystickIsGamepad(jid) && glfwGetGamepadState(jid, &pad);
+		if (mapped)
+		{
+			for (int i = 0; i < (int)std::size(pad_buttons); i++)
+				if (pad.buttons[i] == GLFW_PRESS)
+					return pad_buttons[i];
+			for (int i = 0; i < 4; i++)
+				if (std::fabs(pad.axes[i]) > 0.6f)
+					return pad_axes[i];
+			for (int i = 4; i < 6; i++)
+				if (pad.axes[i] > 0.2f)
+					return pad_axes[i];
+			return "";
+		}
+		for (int i = 0; axes && i < count; i++)
+			if (std::fabs(axes[i]) > 0.6f)
+				return "axis" + std::to_string(i);
+		const unsigned char* buttons = glfwGetJoystickButtons(jid, &count);
+		for (int i = 0; buttons && i < count; i++)
+			if (buttons[i] == GLFW_PRESS)
+				return "button" + std::to_string(i);
+		return "";
+	}
+
+	struct ConnectionManager::State
+	{
+		struct ConnectionRun
+		{
+			std::unique_ptr<net::MqttClient> client;
+			std::string signature;					// what the client was started with
+			std::map<int, double> sent;				// last value sent by each row
+			std::string last_topic, last_payload;
+			std::unique_ptr<net::midi::Input> midi_in;	// Midi: the ports open, and their names
+			std::unique_ptr<net::midi::Output> midi_out;
+			std::string midi_in_name, midi_out_name;
+			std::unique_ptr<net::SerialPort> serial;		// Serial: the port open, and what it was opened with
+			std::string serial_signature;
+			double serial_retry = 0.0;					// when to try again a port that failed
+			std::unique_ptr<net::Poller> poller;		// Modbus, Http: the device asked at a steady pace
+		};
+		std::map<const void*, ConnectionRun> _connections;
+		std::map<std::string, double> _connection_values;	// channel: last value received
+	};
+
+	ConnectionManager::ConnectionManager() : _state(std::make_unique<State>()) {}
+	ConnectionManager::~ConnectionManager() = default;
+
+	void ConnectionManager::reset()
+	{
+		_allowed = false;
+		_state->_connections.clear();
+		_state->_connection_values.clear();
+	}
+
+	void ConnectionManager::update(const model::Presentation& presentation, const Preferences& prefs, ChannelManager& channels)
+	{
+		std::set<const void*> seen;
+		json::Value shared = json::Value::object();
+		for (const auto& slide : presentation.slides)
+			for (const auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Connection)
+					continue;
+				const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
+				seen.insert(&c);
+				State::ConnectionRun& run = _state->_connections[&c];
+				if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
+				{
+					// a device of this computer, read at each frame; no network, so nothing to allow
+					run.client.reset();
+					for (const auto& row : c.rows)
+					{
+						double v = 0.0;
+						if (!row.channel.empty() && !row.topic.empty() && read_input(c.device, row.topic, v))
+						{
+							const auto last = _state->_connection_values.find(row.channel);
+							if (last == _state->_connection_values.end() || last->second != v)
+								shared.set(row.channel, json::Value::of(v));
+							_state->_connection_values[row.channel] = v;
+						}
+					}
+					continue;
+				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Midi)
+				{
+					// ports of this computer, opened again when their names change; no network, so nothing to allow
+					run.client.reset();
+					if (!run.midi_in || run.midi_in_name != c.midi_in)
+					{
+						run.midi_in = std::make_unique<net::midi::Input>();
+						run.midi_in_name = c.midi_in;
+						if (!c.midi_in.empty())
+							run.midi_in->open(c.midi_in);
+					}
+					if (!run.midi_out || run.midi_out_name != c.midi_out)
+					{
+						run.midi_out = std::make_unique<net::midi::Output>();
+						run.midi_out_name = c.midi_out;
+						run.sent.clear();
+						if (!c.midi_out.empty())
+							run.midi_out->open(c.midi_out);
+					}
+					for (const auto& m : run.midi_in->take())
+					{
+						run.last_topic = midi_name(m);
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							double v = 0.0;
+							if (row.send || row.channel.empty() || !midi_value(midi_address(row.topic), m, v))
+								continue;
+							_state->_connection_values[row.channel] = v;
+							shared.set(row.channel, json::Value::of(v));
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = v;
+						}
+					}
+					for (int i = 0; run.midi_out->is_open() && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						const MidiAddress a = midi_address(row.topic);
+						if (!row.send || row.channel.empty() || a.kind < 0 || !channels.number(row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						if (a.kind == 0x100)
+						{
+							// keys: the note held before is released, the new one struck
+							const unsigned char ch = (unsigned char)(a.channel ? a.channel - 1 : 0);
+							if (last != run.sent.end() && last->second >= 1.0)
+								run.midi_out->send({ (unsigned char)(0x80 | ch), (unsigned char)std::clamp((int)std::lround(last->second), 0, 127), 64 });
+							if (v >= 1.0)
+								run.midi_out->send({ (unsigned char)(0x90 | ch), (unsigned char)std::clamp((int)std::lround(v), 0, 127), 100 });
+							run.sent[i] = v;
+							continue;
+						}
+						run.sent[i] = v;
+						run.midi_out->send(midi_message(a, v));
+					}
+					continue;
+				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+				{
+					// opened again when its port or its speed changes, and every 3 s while it cannot be
+					run.client.reset(), run.midi_in.reset(), run.midi_out.reset();
+					const std::string signature = c.serial_port + "@" + std::to_string(c.baud);
+					const double now = ImGui::GetTime();
+					if (!c.serial_port.empty() && (signature != run.serial_signature || ((!run.serial || !run.serial->is_open()) && now >= run.serial_retry)))
+					{
+						run.serial = std::make_unique<net::SerialPort>();
+						run.serial->open(c.serial_port, c.baud);
+						run.serial_signature = signature, run.serial_retry = now + 3.0;
+						run.sent.clear();
+					}
+					if (!run.serial)
+						continue;
+					for (const std::string& line : run.serial->take_lines())
+					{
+						run.last_topic = line.substr(0, 200);
+						for (const auto& [name, v] : serial_values(line))
+							for (int i = 0; i < (int)c.rows.size(); i++)
+							{
+								const auto& row = c.rows[i];
+								if (row.send || row.channel.empty() || row.topic != name)
+									continue;
+								_state->_connection_values[row.channel] = v;
+								shared.set(row.channel, json::Value::of(v));
+								for (int k = 0; k < (int)c.rows.size(); k++)
+									if (c.rows[k].send && c.rows[k].channel == row.channel)
+										run.sent[k] = v;
+							}
+					}
+					// a sent row writes "name=value" and a line end when its channel changes
+					for (int i = 0; run.serial->is_open() && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						run.serial->write(row.topic + "=" + figure(v) + "\n");
+					}
+					continue;
+				}
+				run.serial.reset();
+				run.midi_in.reset(), run.midi_out.reset();
+				if (!_allowed)
+				{
+					run.client.reset(), run.poller.reset();
+					run.signature.clear();
+					continue;
+				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+				{
+					// a device of the network asked at a steady pace; started again when what it must ask changes
+					const bool modbus = c.protocol == model::ConnectionWidget::Protocol::Modbus;
+					run.client.reset();
+					net::Poller::Settings settings;
+					settings.kind = modbus ? net::Poller::Kind::Modbus : net::Poller::Kind::Http;
+					settings.host = c.host, settings.port = c.port, settings.unit = c.unit, settings.path = c.path, settings.period = c.period;
+					for (const auto& row : c.rows)
+						if (!row.send && !row.topic.empty())
+							settings.points.push_back(row.topic);
+					std::string signature = (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period);
+					for (const std::string& p : settings.points)
+						signature += "\n" + p;
+					if (signature != run.signature || !run.poller)
+					{
+						run.poller = std::make_unique<net::Poller>();
+						run.poller->start(settings);
+						run.signature = signature;
+						run.sent.clear();
+					}
+					auto receive = [&](const std::string& topic, double v) {
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							if (row.send || row.channel.empty() || row.topic != topic)
+								continue;
+							_state->_connection_values[row.channel] = v;
+							shared.set(row.channel, json::Value::of(v));
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = v;
+						}
+					};
+					if (modbus)
+						for (const auto& [point, v] : run.poller->take_values())
+							receive(point, v);
+					else if (const std::string page = run.poller->take_page(); !page.empty())
+					{
+						run.last_topic = page.substr(0, 200);
+						for (const auto& row : c.rows)
+						{
+							double v = 0.0;
+							if (!row.send && read_payload(page, row.topic, v))
+								receive(row.topic, v);
+						}
+					}
+					for (int i = 0; i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						if (modbus)
+							run.poller->write(row.topic, v);
+						else
+						{
+							// {value} in the path takes the value; {on} takes on or off
+							std::string path = row.topic;
+							for (const auto& [key, text] : { std::pair<std::string, std::string>{ "{value}", figure(v) }, { "{on}", v > 0.5 ? "on" : "off" } })
+								for (size_t at = path.find(key); at != std::string::npos; at = path.find(key, at + text.size()))
+									path.replace(at, key.size(), text);
+							run.poller->request(path);
+						}
+					}
+					continue;
+				}
+				run.poller.reset();
+				// started again when what the broker must know changes
+				net::MqttClient::Settings settings;
+				settings.host = c.host, settings.port = c.port;
+				const auto found = prefs.brokers.find(c.broker());
+				if (found != prefs.brokers.end())
+					settings.user = found->second.user, settings.password = found->second.password;
+				for (const auto& row : c.rows)
+					if (!row.send && !row.topic.empty())
+						settings.topics.push_back(row.topic);
+				std::string signature = settings.host + "\n" + std::to_string(settings.port) + "\n" + c.client_id + "\n" + settings.user + "\n" + settings.password;
+				for (const std::string& t : settings.topics)
+					signature += "\n" + t;
+				if (signature != run.signature || !run.client)
+				{
+					static std::mt19937 random(std::random_device{}());
+					char id[32];
+					std::snprintf(id, sizeof(id), "evisto-%06x", (unsigned)(random() & 0xFFFFFF));
+					settings.client_id = c.client_id.empty() ? id : c.client_id;
+					run.client = std::make_unique<net::MqttClient>();
+					run.client->start(settings);
+					run.signature = signature;
+					run.sent.clear();
+				}
+				const bool connected = run.client->state() == net::MqttClient::State::Connected;
+				if (!connected)
+					run.sent.clear();							// everything is sent again once connected
+				for (const auto& [topic, payload] : run.client->take_messages())
+				{
+					run.last_topic = topic, run.last_payload = payload.substr(0, 200);
+					for (int i = 0; i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (row.send || row.channel.empty() || !net::MqttClient::matches(row.topic, topic) || !read_payload(payload, row.field, v))
+							continue;
+						_state->_connection_values[row.channel] = v;
+						shared.set(row.channel, json::Value::of(v));
+						// a row that sends the same channel does not send back what has just come
+						for (int k = 0; k < (int)c.rows.size(); k++)
+							if (c.rows[k].send && c.rows[k].channel == row.channel)
+								run.sent[k] = v;
+					}
+				}
+				for (int i = 0; connected && i < (int)c.rows.size(); i++)
+				{
+					const auto& row = c.rows[i];
+					double v = 0.0;
+					if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(row.channel, v))
+						continue;
+					const auto last = run.sent.find(i);
+					if (last != run.sent.end() && last->second == v)
+						continue;
+					run.sent[i] = v;
+					const std::string value = row.words ? (v > 0.5 ? "ON" : "OFF") : figure(v);
+					std::string payload = value;
+					if (!row.field.empty())
+					{
+						json::Value object = json::Value::object();
+						object.set(row.field, row.words ? json::Value::of(value) : json::Value::of(v));
+						payload = json::dump(object, false);
+					}
+					run.client->publish(row.topic, payload, row.retain);
+				}
+			}
+		for (auto it = _state->_connections.begin(); it != _state->_connections.end();)
+			it = seen.count(it->first) ? std::next(it) : _state->_connections.erase(it);
+		for (const auto& [channel, v] : _state->_connection_values)
+			channels.set_live(channel, v);
+		if (!shared.members.empty())
+			pyscript::set_values(json::dump(shared, false), false);
+	}
+
+	int ConnectionManager::status(const model::ConnectionWidget& c) const
+	{
+		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
+			return glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device) ? 2 : 3;
+		const auto it = _state->_connections.find(&c);
+		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+			return it == _state->_connections.end() || !it->second.serial ? 0 : it->second.serial->is_open() ? 2 : 3;
+		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
+		{
+			if (it == _state->_connections.end())
+				return 0;
+			const auto& run = it->second;
+			const bool in = run.midi_in && run.midi_in->is_open(), out = run.midi_out && run.midi_out->is_open();
+			return (c.midi_in.empty() || in) && (c.midi_out.empty() || out) && (in || out) ? 2 : 3;
+		}
+		if (!_allowed)
+			return -1;
+		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+		{
+			if (it == _state->_connections.end() || !it->second.poller)
+				return 0;
+			const auto s = it->second.poller->state();
+			return s == net::Poller::State::Connected ? 2 : s == net::Poller::State::Failed ? 3 : s == net::Poller::State::Connecting ? 1 : 0;
+		}
+		if (it == _state->_connections.end() || !it->second.client)
+			return 0;
+		return (int)it->second.client->state();
+	}
+
+	std::string ConnectionManager::error(const model::ConnectionWidget& c) const
+	{
+		const auto it = _state->_connections.find(&c);
+		if (it == _state->_connections.end()) return "";
+		const auto& run = it->second;
+		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+			return run.serial ? run.serial->error() : std::string();
+		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+			return run.poller ? run.poller->error() : std::string();
+		return run.client ? run.client->error() : std::string();
+	}
+
+	std::string ConnectionManager::last_topic(const model::ConnectionWidget& c) const
+	{
+		const auto it = _state->_connections.find(&c);
+		return it != _state->_connections.end() ? it->second.last_topic : std::string();
+	}
+
+	std::string ConnectionManager::last_payload(const model::ConnectionWidget& c) const
+	{
+		const auto it = _state->_connections.find(&c);
+		return it != _state->_connections.end() ? it->second.last_payload : std::string();
+	}
+
+}

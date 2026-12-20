@@ -4,6 +4,7 @@
 // original under the name of an .evo file.
 
 #include "ui/app.h"
+#include "ui/document_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "import/importer.h"
@@ -61,7 +62,7 @@ namespace ui
 		std::string target = path.substr(0, path.size() - ext.size());
 		for (int i = 2; platform::exists(target + ".evo"); i++)
 			target = path.substr(0, path.size() - ext.size()) + "-" + std::to_string(i);
-		_archive = target + ".evo";
+		_document_manager->use_archive(target + ".evo");
 		_prefs.recent.erase(std::remove(_prefs.recent.begin(), _prefs.recent.end(), folder), _prefs.recent.end());
 		_prefs.last_document.clear();
 		save_preferences();

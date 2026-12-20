@@ -9,6 +9,7 @@
 // The scripts of a plugin wait for the review of the user, as every script that comes from outside.
 
 #include "ui/app.h"
+#include "ui/connection_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "common/zip.h"
@@ -190,7 +191,7 @@ namespace ui
 			return false;
 		const bool scripts = has_script(root);
 		if (has_connection(root))
-			_connections_allowed = false;					// asked again for the ones of others
+			_connection_manager->set_allowed(false);					// asked again for the ones of others
 		insert_widgets(std::move(added));
 		_presentation.apply_styles();
 		touch();

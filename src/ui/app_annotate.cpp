@@ -5,6 +5,7 @@
 // one action keeps them as free shapes of their slides.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
 #include "view/path.h"
 #include "common/i18n.h"
 #include <GLFW/glfw3.h>
@@ -34,7 +35,7 @@ namespace ui
 	// The annotations need the mouse of the user: a talk, or a recording paused
 	bool App::can_annotate() const
 	{
-		return _presenting && (!_playing || _play_paused);
+		return _presenting && (!_player->playback().playing || _player->playback().paused);
 	}
 
 	void App::record_ink(int op, int b, const ImVec2& at, float size, const std::string& color)
@@ -102,7 +103,7 @@ namespace ui
 	bool App::annotate_input()
 	{
 		// a playback draws its strokes itself: the clicks it replays with the pen out are not steps of the talk
-		if (_playing && !_play_paused && _ink != Ink::Off)
+		if (_player->playback().playing && !_player->playback().paused && _ink != Ink::Off)
 			return !ImGui::GetIO().WantCaptureMouse;
 		if (_ink == Ink::Off || !can_annotate())
 		{

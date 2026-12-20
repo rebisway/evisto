@@ -8,20 +8,15 @@
 
 #include "imgui_app_render.h"
 #include "analysis/checker.h"
+#include "ui/editor_types.h"
 #include "imgui_app.h"
 #include "media/camera.h"
 #include "media/microphone.h"
 #include "media/player.h"
-#include "common/text_diff.h"
 #include "common/update_check.h"
 #include "model/presentation.h"
 #include "model/recording.h"
-#include "model/fields.h"
 #include "model/plugin_info.h"
-#include "net/mqtt_client.h"
-#include "net/midi.h"
-#include "net/serial.h"
-#include "net/poller.h"
 #include "net/vote_server.h"
 #include "remote/channel.h"
 #include "media/sound.h"
@@ -45,6 +40,13 @@ struct ImGuiWindow;
 
 namespace ui
 {
+	class DocumentManager;
+	class PresentationPlayer;
+	class Editor;
+	class HistoryManager;
+	struct HistoryChange;
+	class ChannelManager;
+	class ConnectionManager;
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
 	void restore_window(GLFWwindow* window, const Preferences::Placement& placement);
 
@@ -67,10 +69,7 @@ namespace ui
 	{
 	public:
 		// Box in slide units, x then y
-		struct Box { float lo[2], hi[2]; };
-		// What changed between two states: a sentence, and the texts that differ
-		struct TextChange { std::string name; std::vector<text_diff::Piece> pieces; };
-		struct Change { std::string label; std::vector<TextChange> texts; };
+		using Box = EditorBox;
 		// `folder`: presentation to open at the start, may be empty
 		App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder);
 		~App();
@@ -217,7 +216,6 @@ namespace ui
 		void vote_update();
 		void poll_properties(model::PollWidget& p);
 		// instruments (app_instrument)
-		bool channel_value(const std::string& name, double& out) const;
 		void instrument_properties(model::InstrumentWidget& m);
 		void control_properties(model::ControlWidget& c);
 		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL");
@@ -229,16 +227,11 @@ namespace ui
 		bool wires_shown() const;
 		bool wires_input();
 		void draw_wires(ImDrawList* dl);
-		// blocks of calculation (app_blocks)
-		void update_blocks();
-		double block_output(const model::BlockWidget& b) const;
+		// Block and gear properties (app_instrument)
 		void block_properties(model::BlockWidget& b);
-		void update_gears();
-		double gear_angle(const model::GearWidget& g) const;
+
 		void gear_properties(model::GearWidget& g);
-		void update_connections();
-		// -1 not allowed, then net::MqttClient::State: 0 stopped, 1 connecting, 2 connected, 3 failed
-		int connection_state(const model::ConnectionWidget& c) const;
+
 		void connection_properties(model::ConnectionWidget& c);
 		void gamepad_properties(model::ConnectionWidget& c);
 		void midi_properties(model::ConnectionWidget& c);
@@ -326,9 +319,9 @@ namespace ui
 		// Puts widgets on the current slide, over the selection, and selects them
 		void insert_widgets(std::vector<std::unique_ptr<model::Widget>> added);
 		void group_selection(bool on);
-		enum class Order { Front, Forward, Backward, Back };
+		using Order = EditorOrder;
 		void order_selection(Order order);
-		enum class Align { Left, Center, Right, Top, Middle, Bottom, SpreadH, SpreadV };
+		using Align = EditorAlign;
 		void align_selection(Align align);
 		// They select the slide they leave in place; the view does not move
 		void add_slide();
@@ -383,12 +376,7 @@ namespace ui
 		void slide_list();
 		// Drag of a row of a list: the row it starts from and the one it is dropped on, when it is
 		bool reorder_row(const char* type, int index, int& from, int& to);
-		std::vector<int> _more;						// selected with _widget, as long as it and the slide are these:
-		int _more_slide = -1, _more_widget = -1;
 		// Widgets that follow the mouse, and their frames at the press
-		std::vector<int> _grab_list;
-		std::vector<model::Rect> _grab_frames;
-		std::vector<std::array<model::Point, 2>> _grab_ends;	// of the connectors among them
 		void begin_widget_grab();
 		void move_grabbed(float dx, float dy);
 		static Box box_of(const model::Widget& w);	// slide units, its angle included
@@ -402,14 +390,8 @@ namespace ui
 		void begin_group_grab();
 		void drag_group(const ImVec2& mouse);
 		void draw_group(ImDrawList* dl, unsigned int color) const;
-		bool _grab_group = false;					// the grab is the one of the box
-		Box _grab_box{};							// at the press
-		float _grab_turn = 0.0f;					// degrees since the press
-		std::vector<float> _grab_angles;			// of the widgets of _grab_list at the press,
-		std::vector<std::vector<float>> _grab_lengths;	// and their lengths (see model::Widget::lengths)
 		// Line shown while a moved edge is on it: axis 0 = vertical, at x = `at`
 		struct Guide { int axis; float at, from, to; };
-		std::vector<Guide> _guides;
 		std::vector<Box> snap_targets() const;
 		// Shift which puts the nearest of some edges on a line of the other widgets or of the slide; 0 when none is close
 		float snap(int axis, const float* edges, int count) const;
@@ -531,34 +513,6 @@ namespace ui
 		void draw_slide_wires(ImDrawList* dl);
 		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
 		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
-		// what a block keeps from one frame to the next (app_blocks)
-		struct BlockState
-		{
-			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0;
-			double speed = 0.0;							// pendulum, spring: the derivative of `out`
-			bool last_high = false, started = false, running = false;	// running: a stopwatch started by a press
-		};
-		std::map<const void*, BlockState> _block_state;
-		struct GearState { double angle = 0.0; int frame = -1; };
-		std::map<const void*, GearState> _gear_state;
-		// the MQTT clients of the connection widgets (app_connections)
-		struct ConnectionRun
-		{
-			std::unique_ptr<net::MqttClient> client;
-			std::string signature;					// what the client was started with
-			std::map<int, double> sent;				// last value sent by each row
-			std::string last_topic, last_payload;
-			std::unique_ptr<net::midi::Input> midi_in;	// Midi: the ports open, and their names
-			std::unique_ptr<net::midi::Output> midi_out;
-			std::string midi_in_name, midi_out_name;
-			std::unique_ptr<net::SerialPort> serial;		// Serial: the port open, and what it was opened with
-			std::string serial_signature;
-			double serial_retry = 0.0;					// when to try again a port that failed
-			std::unique_ptr<net::Poller> poller;		// Modbus, Http: the device asked at a steady pace
-		};
-		std::map<const void*, ConnectionRun> _connections;
-		std::map<std::string, double> _connection_values;	// channel: last value received
-		bool _connections_allowed = false;			// asked again each time a presentation is opened						// control whose wire follows the mouse (app_wires)
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
 		bool connector_input();							// the tool: a press starts a connector
 		void drag_end();
@@ -630,14 +584,13 @@ namespace ui
 		bool save();
 		bool save_as();
 		bool save_as_folder();
-		bool save_to(const std::string& path);			// a file when the name ends with .evo, else a folder
+		bool save_to(std::string path);			// a file when the name ends with .evo, else a folder
 		static std::string ask_presentation();		// path chosen by the user; empty when cancelled
 		void ask_open();
 		void ask_open_folder();
 		static bool can_open(const std::string& path);
 		// What the user sees as the presentation: its file, or its folder; empty while it was never saved
 		const std::string& document() const;
-		std::string _archive;						// path of the file; empty when the presentation is a folder
 		// New empty folder for the content of a file
 		static std::string new_work_folder();
 		// Deletes the folders of the processes that have ended, and the ones of this process if `own`
@@ -651,7 +604,12 @@ namespace ui
 		imgui_app::Window& _window;
 		Preferences& _prefs;
 		std::string _prefs_path;
-		model::Presentation _presentation;
+		std::unique_ptr<DocumentManager> _document_manager;
+		std::unique_ptr<HistoryManager> _history;
+		std::unique_ptr<PresentationPlayer> _player;
+		model::Presentation& _presentation;
+		std::unique_ptr<ChannelManager> _channels;
+		std::unique_ptr<ConnectionManager> _connection_manager;
 		bool _modified = false;
 
 		view::Camera _camera;
@@ -663,6 +621,7 @@ namespace ui
 		bool _dragged = false;						// ... and moved beyond the drag threshold: not a click
 		bool _panning = false;						// right button went down on the wheel: the view follows the mouse
 		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
+		std::unique_ptr<Editor> _editor;
 		int _level_slide = -1, _level_widget = -1;	// widget left by going back, see change_level
 		bool _whole = false;						// the current widget was reached with its whole slide in view, and is not highlighted
 		bool _overview_shown = false;				// whole talk shown (Home): the position is kept, without its highlight
@@ -688,16 +647,6 @@ namespace ui
 		// all four = a move
 		enum Edge { Left = 1, Right = 2, Top = 4, Bottom = 8, Move = 15 };
 		int _grab = 0;
-		// A fade or a page running between two views (the camera is already on the new one)
-		struct TransitionState
-		{
-			model::Transition kind = model::Transition::Fly;	// Fly: none running
-			view::View from;
-			double start = -1.0, duration = 0.0;	// start < 0: begins at the next frame
-			bool forward = true;					// page: the old view leaves to the left; back: the new one comes from the left
-			std::unique_ptr<imgui_app::render::Target> picture;	// flip, zoom: a whole view as a texture
-			int width = 0, height = 0;				// of the picture
-		} _transition;
 		// Blurred pictures of the highlight; one per use in a frame: the draw lists keep their textures until its end
 		struct Blur
 		{
@@ -716,14 +665,6 @@ namespace ui
 		bool draw_transition(ImDrawList* dl);
 		// The effect that opens the presentation, played on the view of the whole talk. Any move of the view ends it: the
 		// slides then reach their places while the view goes.
-		struct OpeningState
-		{
-			model::Opening kind = model::Opening::None;	// None: none running
-			double start = -1.0, duration = 0.0;	// start < 0: begins at the next frame
-			float from = 0.0f;						// progress at `start`
-			bool holds_view = true;					// false once the view was moved
-			view::View last;						// the one it gave: another one is a move
-		} _opening;
 		void begin_opening();
 		bool opening_left() const;					// the view is no longer the one it gave
 		void end_opening();							// hurries the slides to their places
@@ -746,32 +687,16 @@ namespace ui
 		model::Rect _grab_frame;
 		float _grab_angle = 0.0f;					// degrees, angle of the widget when its grab began
 		bool _script_grab = false;
-		// Steps of undo: a state of the presentation, named by the change which led to it
-		struct Step
-		{
-			std::string state, label, time;
-		};
-		static constexpr size_t max_undo = 200;
-		std::vector<Step> _undo, _redo;
-		std::string _state;							// the presentation as recorded last
-		std::string _state_label, _state_time;
-		std::string _next_label;					// name of the next step, instead of the one found by comparing
-		// Changes from one JSON state to another, one line each
-		std::vector<Change> differences(const std::string& before, const std::string& after) const;
-		void show_changes(const std::vector<Change>& changes) const;
+		void show_changes(const std::vector<HistoryChange>& changes) const;
 		// Changes tab: the step whose details are shown, and what it was compared for
 		int _step_shown = 0, _step_compared = -1, _step_present = -1, _step_count = 0;
 		std::string _step_time;
-		std::vector<Change> _step_changes;
-		std::string change_label(const std::string& before, const std::string& after) const;
-		std::string undo_label() const;
-		std::string redo_label() const;
+		std::vector<HistoryChange> _step_changes;
 		// Versions on disk, in the data folder: history/<hash of the folder of the presentation>/<date>_<kind>.json
 		std::string versions_folder() const;
 		void add_version(const char* kind);
 		void version_tick();
 		void restore_version(const std::string& file);
-		double _version_due = 0.0;
 		// Window of the history: steps and versions
 		void history_window();
 		// First start: language of the interface, Python found or not, reopening of the last presentation
@@ -784,7 +709,7 @@ namespace ui
 		std::string _versions_folder;
 		bool _versions_dirty = true;
 		int _version_selected = -1;
-		std::vector<Change> _version_changes;
+		std::vector<HistoryChange> _version_changes;
 		// Clipboard of slides and widgets, through the one of the system (other instances included)
 		void copy_selection(bool cut);
 		// For the other programs: a picture of the widget or of the slide, the text held by a widget (app_copy.cpp)
@@ -804,7 +729,6 @@ namespace ui
 		const void* _form_copy_field = nullptr;
 		void paste();
 		bool clipboard_has_content() const;
-		bool _changed = false;						// changed since the last record
 		imgui_app::SecondWindow _presenter;
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
 		bool _presenter_failed = false;				// the second window could not be created: not retried
@@ -891,18 +815,7 @@ namespace ui
 		void record_view();
 		void record_inputs();
 		// The playback: the recorded events take the place of the mouse and of the keys, which drive it
-		enum class PlayOrder { None, Toggle, Next, Previous, Stop };
-		PlayOrder _play_order = PlayOrder::None;	// asked by the user, done at the next frame
-		bool _playing = false, _play_paused = false;
-		bool _play_call = false;					// the playback itself moves the view: nothing else does meanwhile
-		double _play_time = 0.0, _play_clock = 0.0;	// in the recording, and the clock when it was computed
-		double _play_moved = 0.0;					// last move of the mouse of the user
-		size_t _play_next = 0;						// first event to come
-		std::vector<ImU32> _play_ids;				// events put in the queue: ImGui may leave some there for the next frame
 		ImU32 _record_id = 0;						// last event of the queue recorded
-		std::vector<size_t> _play_moves;			// events due in this frame
-		std::vector<int> _held_buttons, _held_keys;	// pressed by the playback
-		bool _kept_scripts_used = false;
 		void start_playback();
 		void rewind_playback();
 		void stop_playback();
@@ -979,7 +892,6 @@ namespace ui
 			std::vector<uint8_t> pixels;
 			int width = 0, height = 0;
 		} _shot;
-		std::string _shared_start;					// ui.shared as given from outside before any script runs, as JSON
 		std::set<std::string> _unreviewed;			// codes of the scripts written from outside, until the user allows them
 		void remote_frame();
 		void remote_answer(const std::string& text, bool error, const std::string& image = "");
@@ -1079,12 +991,9 @@ namespace ui
 		void form_set(const std::string& name, json::Value value, bool user);
 		void form_properties(model::FormWidget& form);
 		int _form_field = 0;						// field being edited
-		model::Fields _fields;
-		double _fields_time = -1.0;
 		void script_requests();						// moves of the view and data of the scripts
 		// Takes ui.data into the presentation
 		void keep_script_data(bool now);
-		std::string _play_data;						// values of the widgets during a playback, until a script runs
 		bool _scripts_used = false;					// a control was used: the data that changes is the work of the user
 		bool _used_in_creation = false;				// ... in creation mode: what is typed there is saved, or asked about
 		// What the widgets change outside creation mode (forms, controls, votes) never asks whether to save

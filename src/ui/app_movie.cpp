@@ -4,6 +4,7 @@
 // picture of the video, at its size, and is drawn off screen. The window shows the picture and the progress instead.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -300,7 +301,7 @@ namespace ui
 	{
 		if (!_movie)
 			return false;
-		if (!_playing || _movie->cancelled)
+		if (!_player->playback().playing || _movie->cancelled)
 			finish_movie(true);
 		else if (_movie->done >= _movie->total || _movie->encoder.failed())
 			finish_movie(false);

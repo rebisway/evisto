@@ -3,6 +3,7 @@
 // Links between any two slides, chosen by the user: the tool that makes them and their properties
 
 #include "ui/app.h"
+#include "ui/history_manager.h"
 #include "ui/fields.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
@@ -41,7 +42,7 @@ namespace ui
 		select(from, {});
 		_join = link, _join_slide = from;
 		_show_widget = true;
-		_next_label = i18n::fmt(TR("HIST_JOINED"), std::to_string(from + 1).c_str(), std::to_string(to + 1).c_str());
+		_history->name_next(i18n::fmt(TR("HIST_JOINED"), std::to_string(from + 1).c_str(), std::to_string(to + 1).c_str()));
 		touch();
 	}
 

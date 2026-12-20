@@ -3,6 +3,7 @@
 // Creation mode on the view: selection of several widgets, groups, order, alignment, guides, context menu, text edited in place
 
 #include "ui/app.h"
+#include "ui/editor.h"
 #include "common/i18n.h"
 #include "media/pdf_render.h"
 #include <algorithm>
@@ -13,72 +14,17 @@ namespace ui
 {
 	static constexpr float snap_pixels = 6.0f;			// a moved edge closer than that to a guide takes its place
 	static constexpr float min_edit_pixels = 10.0f;		// a text smaller than that on screen is framed before its edition
-	static constexpr float pi = 3.14159265358979f;
 
-	// ---- Selection ----
-
-	// Box of a widget in slide units, its angle included
-	App::Box App::box_of(const model::Widget& w)
-	{
-		const float a = w.angle * pi / 180.0f, cs = std::fabs(std::cos(a)), sn = std::fabs(std::sin(a));
-		const float hw = (w.frame.w * cs + w.frame.h * sn) * 0.5f, hh = (w.frame.w * sn + w.frame.h * cs) * 0.5f;
-		const float cx = w.frame.x + w.frame.w * 0.5f, cy = w.frame.y + w.frame.h * 0.5f;
-		return { { cx - hw, cy - hh }, { cx + hw, cy + hh } };
-	}
-
-	// Box around several widgets
-	App::Box App::box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices)
-	{
-		App::Box all{ { FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX } };
-		for (int i : indices)
-		{
-			const App::Box b = box_of(*widgets[i]);
-			for (int k = 0; k < 2; k++)
-				all.lo[k] = std::min(all.lo[k], b.lo[k]), all.hi[k] = std::max(all.hi[k], b.hi[k]);
-		}
-		return all;
-	}
-
-	std::vector<int> App::selection() const
-	{
-		std::vector<int> out;
-		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
-			return out;
-		const auto& widgets = _presentation.slides[_slide].widgets;
-		const int n = (int)widgets.size();
-		if (_widget < 0 || _widget >= n)
-			return out;
-		std::vector<char> in(n, 0);
-		in[_widget] = 1;
-		if (_more_slide == _slide && _more_widget == _widget)
-			for (int k : _more)
-				if (k >= 0 && k < n)
-					in[k] = 1;
-		for (int i = 0; i < n; i++)
-			if (in[i] && widgets[i]->group)
-				for (int k = 0; k < n; k++)
-					if (widgets[k]->group == widgets[i]->group)
-						in[k] = 1;
-		for (int i = 0; i < n; i++)
-			if (in[i])
-				out.push_back(i);
-		return out;
-	}
-
-	bool App::is_locked(int slide, int widget) const
-	{
-		if (slide < 0 || slide >= (int)_presentation.slides.size())
-			return false;
-		const model::Slide& s = _presentation.slides[slide];
-		return s.locked || (widget >= 0 && widget < (int)s.widgets.size() && s.widgets[widget]->locked);
-	}
-
-	std::vector<int> App::free_selection() const
-	{
-		std::vector<int> s = selection();
-		s.erase(std::remove_if(s.begin(), s.end(), [&](int i) { return is_locked(_slide, i); }), s.end());
-		return s;
-	}
+	// User feedback and history stay with the window.
+	App::Box App::box_of(const model::Widget& w) { return Editor::box_of(w); }
+	App::Box App::box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices) { return Editor::box_of(widgets, indices); }
+	std::vector<int> App::selection() const { return _editor->selection(); }
+	bool App::is_locked(int slide, int widget) const { return _editor->is_locked(slide, widget); }
+	std::vector<int> App::free_selection() const { return _editor->free_selection(); }
+	bool App::is_selected(int slide, int widget) const { return _editor->is_selected(slide, widget); }
+	void App::select(int slide, const std::vector<int>& widgets) { _editor->select(slide, widgets); }
+	void App::toggle_selected(int slide, int widget) { _editor->toggle_selected(slide, widget); }
+	void App::select_all() { _editor->select_all(); }
 
 	bool App::refuse_locked(int slide)
 	{
@@ -87,104 +33,19 @@ namespace ui
 		return false;
 	}
 
-	bool App::is_selected(int slide, int widget) const
-	{
-		if (slide != _slide)
-			return false;
-		const std::vector<int> s = selection();
-		return std::find(s.begin(), s.end(), widget) != s.end();
-	}
-
-	void App::select(int slide, const std::vector<int>& widgets)
-	{
-		_slide = _more_slide = slide;
-		_widget = _more_widget = widgets.empty() ? -1 : widgets.back();
-		_more = widgets;
-	}
-
-	// Ctrl+click or Shift+click: adds the widget to the selection or takes it out
-	void App::toggle_selected(int slide, int widget)
-	{
-		std::vector<int> s = slide == _slide ? selection() : std::vector<int>();
-		if (std::find(s.begin(), s.end(), widget) == s.end())
-			s.push_back(widget);
-		else
-		{
-			// a group leaves whole
-			const auto& widgets = _presentation.slides[slide].widgets;
-			const int group = widgets[widget]->group;
-			s.erase(std::remove_if(s.begin(), s.end(), [&](int i) { return i == widget || (group && widgets[i]->group == group); }), s.end());
-		}
-		select(slide, s);
-	}
-
-	void App::select_all()
-	{
-		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
-			return;
-		std::vector<int> all;
-		for (int i = 0; i < (int)_presentation.slides[_slide].widgets.size(); i++)
-			all.push_back(i);
-		select(_slide, all);
-	}
-
-	// The locked widgets stay, with a message
 	void App::delete_selection()
 	{
-		const std::vector<int> s = free_selection();
-		if (s.size() < selection().size())
+		if (free_selection().size() < selection().size())
 			status(TR("MSG_LOCKED"), true);
-		if (s.empty())
-			return;
-		auto& widgets = _presentation.slides[_slide].widgets;
-		for (size_t i = s.size(); i-- > 0; )
-			widgets.erase(widgets.begin() + s[i]);
-		select(_slide, {});
-		touch();
+		if (_editor->delete_selection())
+			touch();
 	}
 
 	void App::insert_widgets(std::vector<std::unique_ptr<model::Widget>> added)
 	{
 		if (refuse_locked(_slide))
 			return;
-		for (auto& w : added)
-			w->locked = false;
-		auto& widgets = _presentation.slides[_slide].widgets;
-		// the groups of the copies are not the ones of their originals
-		int next = 1;
-		for (const auto& w : widgets)
-			next = std::max(next, w->group + 1);
-		std::map<int, int> groups;
-		for (auto& w : added)
-			if (w->group)
-			{
-				const auto it = groups.emplace(w->group, next);
-				if (it.second)
-					next++;
-				w->group = it.first->second;
-			}
-		// so are their numbers: a connector follows the copies, or stays in place when its widgets were not copied
-		std::map<int, int> ids;
-		next = 1;
-		for (const auto& w : widgets)
-			next = std::max(next, w->id + 1);
-		for (auto& w : added)
-			if (w->id)
-				w->id = ids[w->id] = next++;
-		for (auto& w : added)
-			if (model::is_connector(*w))
-				for (auto& end : static_cast<model::ShapeWidget&>(*w).ends)
-				{
-					const auto it = ids.find(end.id);
-					end.id = it == ids.end() ? 0 : it->second;
-				}
-		const std::vector<int> s = selection();
-		const int at = s.empty() ? (int)widgets.size() : s.back() + 1;
-		std::vector<int> inserted;
-		for (int i = 0; i < (int)added.size(); i++)
-			inserted.push_back(at + i);
-		widgets.insert(widgets.begin() + at, std::make_move_iterator(added.begin()), std::make_move_iterator(added.end()));
-		select(_slide, inserted);
+		_editor->insert_widgets(std::move(added));
 		touch();
 	}
 
@@ -201,130 +62,27 @@ namespace ui
 			insert_widgets(std::move(copies));
 	}
 
-	// Groups the selected widgets, or ungroups them
 	void App::group_selection(bool on)
 	{
-		const std::vector<int> s = selection();
-		if (s.empty() || (on && s.size() < 2) || refuse_locked(_slide))
+		const auto selected = selection();
+		if (selected.empty() || (on && selected.size() < 2) || refuse_locked(_slide))
 			return;
-		auto& widgets = _presentation.slides[_slide].widgets;
-		int group = 0;
-		if (on)
-			for (const auto& w : widgets)
-				group = std::max(group, w->group);
-		for (int i : s)
-			widgets[i]->group = on ? group + 1 : 0;
-		select(_slide, s);
-		touch();
+		if (_editor->group_selection(on))
+			touch();
 	}
 
-	// Moves the selected widgets to the front or to the back; their relative order is kept
 	void App::order_selection(Order order)
 	{
-		const std::vector<int> s = selection();
-		if (s.empty() || refuse_locked(_slide))
+		if (selection().empty() || refuse_locked(_slide))
 			return;
-		auto& widgets = _presentation.slides[_slide].widgets;
-		const int n = (int)widgets.size();
-		std::vector<int> rank;									// indices in their new order
-		std::vector<char> in(n, 0);
-		for (int i : s)
-			in[i] = 1;
-		for (int i = 0; i < n; i++)
-			rank.push_back(i);
-		if (order == Order::Front || order == Order::Back)
-			std::stable_partition(rank.begin(), rank.end(), [&](int i) { return (in[i] != 0) == (order == Order::Back); });
-		else if (order == Order::Forward)
-		{
-			for (int i = n - 2; i >= 0; i--)
-				if (in[rank[i]] && !in[rank[i + 1]])
-					std::swap(rank[i], rank[i + 1]);
-		}
-		else
-			for (int i = 1; i < n; i++)
-				if (in[rank[i]] && !in[rank[i - 1]])
-					std::swap(rank[i], rank[i - 1]);
-		if (std::is_sorted(rank.begin(), rank.end()))
-			return;
-		std::vector<std::unique_ptr<model::Widget>> sorted;
-		std::vector<int> selected;
-		int primary = -1;
-		for (int i : rank)
-		{
-			if (in[i] && i != _widget)
-				selected.push_back((int)sorted.size());
-			if (i == _widget)
-				primary = (int)sorted.size();
-			sorted.push_back(std::move(widgets[i]));
-		}
-		selected.push_back(primary);							// last: it stays the one of the properties
-		widgets = std::move(sorted);
-		select(_slide, selected);
-		touch();
+		if (_editor->order_selection(order))
+			touch();
 	}
 
-	// Aligns or distributes the selection; a widget alone is aligned on the slide
 	void App::align_selection(Align align)
 	{
-		std::vector<int> s = free_selection();
-		if (s.empty())
-			return;
-		auto& widgets = _presentation.slides[_slide].widgets;
-		// the connectors follow
-		s.erase(std::remove_if(s.begin(), s.end(), [&](int i) { return model::is_connector(*widgets[i]); }), s.end());
-		if (s.empty())
-			return;
-		// a group moves as one
-		std::vector<std::vector<int>> units;
-		for (int i : s)
-		{
-			const int group = widgets[i]->group;
-			auto it = std::find_if(units.begin(), units.end(), [&](const std::vector<int>& u) { return group && widgets[u[0]]->group == group; });
-			if (it == units.end())
-				units.push_back({ i });
-			else
-				it->push_back(i);
-		}
-		auto move = [&](const std::vector<int>& unit, int axis, float by) {
-			for (int i : unit)
-				(axis == 0 ? widgets[i]->frame.x : widgets[i]->frame.y) += by;
-		};
-		if (align == Align::SpreadH || align == Align::SpreadV)
-		{
-			const int axis = align == Align::SpreadH ? 0 : 1;
-			if (units.size() < 3)
-				return;
-			// the first and the last stay, the gaps between become equal
-			std::sort(units.begin(), units.end(), [&](const auto& a, const auto& b) {
-				const Box p = box_of(widgets, a), q = box_of(widgets, b);
-				return p.lo[axis] + p.hi[axis] < q.lo[axis] + q.hi[axis];
-			});
-			float sum = 0.0f;
-			for (const auto& u : units)
-				sum += box_of(widgets, u).hi[axis] - box_of(widgets, u).lo[axis];
-			float at = box_of(widgets, units.front()).lo[axis];
-			const float gap = (box_of(widgets, units.back()).hi[axis] - at - sum) / (units.size() - 1);
-			for (const auto& u : units)
-			{
-				const Box b = box_of(widgets, u);
-				move(u, axis, at - b.lo[axis]);
-				at += b.hi[axis] - b.lo[axis] + gap;
-			}
-		}
-		else
-		{
-			// one alone goes to the edge of the slide, several to the box around them
-			const int axis = align >= Align::Top ? 1 : 0, place = ((int)align) % 3;
-			const float d = _presentation.slide_diameter;
-			const Box all = units.size() == 1 ? Box{ { 0.0f, 0.0f }, { d, d } } : box_of(widgets, s);
-			for (const auto& u : units)
-			{
-				const Box b = box_of(widgets, u);
-				move(u, axis, place == 0 ? all.lo[axis] - b.lo[axis] : place == 2 ? all.hi[axis] - b.hi[axis]
-					: (all.lo[axis] + all.hi[axis] - b.lo[axis] - b.hi[axis]) * 0.5f);
-			}
-		}
-		touch();
+		if (_editor->align_selection(align))
+			touch();
 	}
 
 	// ---- Guides ----
@@ -335,7 +93,7 @@ namespace ui
 		std::vector<Box> out;
 		const auto& widgets = _presentation.slides[_slide].widgets;
 		for (int i = 0; i < (int)widgets.size(); i++)
-			if (!model::is_connector(*widgets[i]) && std::find(_grab_list.begin(), _grab_list.end(), i) == _grab_list.end())
+			if (!model::is_connector(*widgets[i]) && std::find(_editor->drag().list.begin(), _editor->drag().list.end(), i) == _editor->drag().list.end())
 				out.push_back(box_of(*widgets[i]));
 		// the slide: its centre, and its edges when it is a square
 		const float d = _presentation.slide_diameter, m = _presentation.slide_shape == model::SlideShape::Square ? 0.0f : d * 0.5f;
@@ -368,10 +126,10 @@ namespace ui
 					if (std::fabs(line - edges[i]) < 0.01f)
 					{
 						// from the far end of one to the far end of the other; at the centre of a disc, the whole slide
-						Guide g{ axis, line, std::min(t.lo[other], moved.lo[other]), std::max(t.hi[other], moved.hi[other]) };
+						Editor::Guide g{ axis, line, std::min(t.lo[other], moved.lo[other]), std::max(t.hi[other], moved.hi[other]) };
 						if (t.lo[0] == t.hi[0])
 							g.from = 0.0f, g.to = _presentation.slide_diameter;
-						_guides.push_back(g);
+						_editor->drag().guides.push_back(g);
 					}
 	}
 
@@ -382,15 +140,15 @@ namespace ui
 		// from the places at the press: the snap of the last frame must not add up
 		Box box{ { FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX } };
 		bool moved = false;
-		for (size_t k = 0; k < _grab_list.size() && k < _grab_frames.size(); k++)
+		for (size_t k = 0; k < _editor->drag().list.size() && k < _editor->drag().frames.size(); k++)
 		{
-			if (_grab_list[k] >= (int)widgets.size())
+			if (_editor->drag().list[k] >= (int)widgets.size())
 				return;
-			model::Widget& w = *widgets[_grab_list[k]];
+			model::Widget& w = *widgets[_editor->drag().list[k]];
 			if (model::is_connector(w))
 				continue;
 			const model::Rect now = w.frame;
-			w.frame = _grab_frames[k];
+			w.frame = _editor->drag().frames[k];
 			const Box b = box_of(w);
 			w.frame = now;
 			for (int a = 0; a < 2; a++)
@@ -410,22 +168,22 @@ namespace ui
 			const float edges[3] = { box.lo[a], (box.lo[a] + box.hi[a]) * 0.5f, box.hi[a] };
 			add_guides(a, edges, 3, box);
 		}
-		for (size_t k = 0; k < _grab_list.size() && k < _grab_frames.size(); k++)
+		for (size_t k = 0; k < _editor->drag().list.size() && k < _editor->drag().frames.size(); k++)
 		{
-			if (model::is_connector(*widgets[_grab_list[k]]))
+			if (model::is_connector(*widgets[_editor->drag().list[k]]))
 			{
 				// its free ends only: the others follow their widgets
-				auto& ends = static_cast<model::ShapeWidget&>(*widgets[_grab_list[k]]).ends;
+				auto& ends = static_cast<model::ShapeWidget&>(*widgets[_editor->drag().list[k]]).ends;
 				for (int i = 0; i < 2; i++)
 				{
-					const model::Point p{ _grab_ends[k][i].x + by[0], _grab_ends[k][i].y + by[1] };
+					const model::Point p{ _editor->drag().ends[k][i].x + by[0], _editor->drag().ends[k][i].y + by[1] };
 					if (!ends[i].id && (p.x != ends[i].at.x || p.y != ends[i].at.y))
 						ends[i].at = p, moved = true;
 				}
 				continue;
 			}
-			model::Rect& f = widgets[_grab_list[k]]->frame;
-			const float x = _grab_frames[k].x + by[0], y = _grab_frames[k].y + by[1];
+			model::Rect& f = widgets[_editor->drag().list[k]]->frame;
+			const float x = _editor->drag().frames[k].x + by[0], y = _editor->drag().frames[k].y + by[1];
 			moved |= x != f.x || y != f.y;
 			f.x = x, f.y = y;
 		}
@@ -439,22 +197,22 @@ namespace ui
 		const model::Widget& w = *selected_widget();
 		_grab_frame = w.frame;
 		_grab_angle = w.angle;
-		_grab_list = _grab == Move && !edited_points() ? free_selection() : std::vector<int>{ _widget };
-		_grab_group = (_grab == Rotate || (_grab > 0 && _grab < Move)) && !edited_points() && selection().size() > 1;
-		if (_grab_group)
-			_grab_list = free_selection();
-		_grab_frames.clear();
-		_grab_ends.clear();
-		for (int i : _grab_list)
+		_editor->drag().list = _grab == Move && !edited_points() ? free_selection() : std::vector<int>{ _widget };
+		_editor->drag().group = (_grab == Rotate || (_grab > 0 && _grab < Move)) && !edited_points() && selection().size() > 1;
+		if (_editor->drag().group)
+			_editor->drag().list = free_selection();
+		_editor->drag().frames.clear();
+		_editor->drag().ends.clear();
+		for (int i : _editor->drag().list)
 		{
 			const model::Widget& g = *_presentation.slides[_slide].widgets[i];
-			_grab_frames.push_back(g.frame);
-			_grab_ends.emplace_back();
+			_editor->drag().frames.push_back(g.frame);
+			_editor->drag().ends.emplace_back();
 			if (model::is_connector(g))
 				for (int k = 0; k < 2; k++)
-					_grab_ends.back()[k] = static_cast<const model::ShapeWidget&>(g).ends[k].at;
+					_editor->drag().ends.back()[k] = static_cast<const model::ShapeWidget&>(g).ends[k].at;
 		}
-		if (_grab_group)
+		if (_editor->drag().group)
 			begin_group_grab();
 	}
 
@@ -483,7 +241,7 @@ namespace ui
 	{
 		static const ImU32 color = IM_COL32(255, 90, 170, 255);
 		if (_slide >= 0 && _slide < (int)_layout.centers.size())
-			for (const Guide& g : _guides)
+			for (const Editor::Guide& g : _editor->drag().guides)
 			{
 				const ImVec2 o = _layout.slide_min(_slide);
 				const ImVec2 a = g.axis == 0 ? ImVec2(o.x + g.at, o.y + g.from) : ImVec2(o.x + g.from, o.y + g.at);

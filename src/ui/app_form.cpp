@@ -4,6 +4,8 @@
 // writing their values to ui.data. Also the panel of properties that edits the fields.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
+#include "ui/channel_manager.h"
 #include "ui/fields.h"
 #include "script/pyscript.h"
 #include "common/i18n.h"
@@ -22,27 +24,7 @@ namespace ui
 
 	void App::refresh_fields()
 	{
-		std::string data, shared;
-		// before any script runs: the values saved with the presentation
-		if (!pyscript::values(data, shared))
-			data = _playing ? _play_data : _presentation.script_data, shared = _shared_start;
-		_fields.set(data, shared);
-		json::Value defaults = json::Value::object();
-		for (const auto& slide : _presentation.slides)
-			for (const auto& w : slide.widgets)
-				if (w->type() == model::WidgetType::Form)
-				{
-					for (const Field& f : static_cast<const FormWidget&>(*w).fields)
-						if (f.kind != Field::Kind::Copy && !f.name.empty())
-							defaults.set(f.name, f.initial());
-				}
-				else if (w->type() == model::WidgetType::Control)
-				{
-					const auto& c = static_cast<const model::ControlWidget&>(*w);
-					if (!c.channel.empty())
-						defaults.set(c.channel, json::Value::of(c.value));
-				}
-		_fields.set_defaults(std::move(defaults));
+		_channels->refresh(_presentation, _player->playback().playing ? _player->playback().data : _presentation.script_data);
 	}
 
 	// Writes one value of ui.data. `user`: a value changed by the user, who has work to save; a first value is not
@@ -54,7 +36,7 @@ namespace ui
 		if (!live)
 		{
 			// no script has run: the values are the ones kept in the presentation, or those of the playback, which leaves it as it is
-			std::string& kept = _playing ? _play_data : _presentation.script_data;
+			std::string& kept = _player->playback().playing ? _player->playback().data : _presentation.script_data;
 			json::Value all;
 			if (!json::parse(kept, all) || all.type != json::Value::Object)
 				all = json::Value::object();
@@ -66,7 +48,7 @@ namespace ui
 				all.set(name, value);
 			kept = json::dump(all, false);
 			pyscript::set_data(kept);
-			if (user && !_playing)
+			if (user && !_player->playback().playing)
 				mark_used();
 		}
 		else if (user)
@@ -91,10 +73,10 @@ namespace ui
 				ImGui::PopID();
 				continue;
 			}
-			const json::Value* stored = _fields.value(f.name);
+			const json::Value* stored = _channels->fields().value(f.name);
 			// the first value, written when the talk shows the form
 			if (!stored && !_editing)
-				form_set(f.name, f.initial(), false), stored = _fields.value(f.name);
+				form_set(f.name, f.initial(), false), stored = _channels->fields().value(f.name);
 			const json::Value current = stored ? *stored : f.initial();
 			auto labelled = [&] {
 				ImGui::AlignTextToFramePadding();

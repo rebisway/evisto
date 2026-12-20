@@ -4,6 +4,7 @@
 // A file or a command comes from the presentation, which may come from someone else: it is confirmed first, once per opening.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "script/pyscript.h"
@@ -75,7 +76,7 @@ namespace ui
 
 	void App::follow(const std::string& target, int chain)
 	{
-		if (_recording_now || _playing || _movie)
+		if (_recording_now || _player->playback().playing || _movie)
 			return;											// a recording is the one of a single presentation
 		// asked while the slides are drawn: the presentation is replaced at the start of the next frame
 		_link_order = Pending::Follow, _link_target = target, _link_chain = chain;
@@ -115,7 +116,7 @@ namespace ui
 
 	void App::come_back()
 	{
-		if (!_callers.empty() && !_recording_now && !_playing && !_movie)
+		if (!_callers.empty() && !_recording_now && !_player->playback().playing && !_movie)
 			_link_order = Pending::Back;
 	}
 

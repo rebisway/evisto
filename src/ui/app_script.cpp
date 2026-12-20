@@ -5,6 +5,8 @@
 // their syntax tree, and one frame of a script can be recorded to be read step by step.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
+#include "ui/channel_manager.h"
 #include "script/pyscript.h"
 #include "imgui_internal.h"
 #include "common/i18n.h"
@@ -27,7 +29,7 @@ namespace ui
 		_script_hover = false;
 		_live_controls.clear();
 		media::sound::update();
-		if (_transition.kind == model::Transition::Fly && !_export && _page_frame != ImGui::GetFrameCount())	// the views of a fade or a page are pictures
+		if (_player->transition().kind == model::Transition::Fly && !_export && _page_frame != ImGui::GetFrameCount())	// the views of a fade or a page are pictures
 			live_windows(_camera, _slide, _widget, !_editing, false);
 	}
 
@@ -156,7 +158,7 @@ namespace ui
 
 	void App::keep_script_data(bool now)
 	{
-		if (_playing)
+		if (_player->playback().playing)
 			return;											// the forms are filled by the recording
 		// not while the examples only fill their first values
 		if (pyscript::data_changed(_presentation.script_data, now))
@@ -212,9 +214,8 @@ namespace ui
 	{
 		// ten times a second: the values are read again as a whole
 		const double now = ImGui::GetTime();
-		if (_fields_time < 0.0 || now - _fields_time > 0.1)
+		if (_channels->refresh_due(now))
 		{
-			_fields_time = now;
 			bool used = false;
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
@@ -253,7 +254,7 @@ namespace ui
 			for (int j = 0; j < (int)slide.widgets.size(); j++)
 			{
 				model::Widget& w = *slide.widgets[j];
-				w.hidden = talk && (!w.visible || (!w.visible_if.empty() && !_fields.holds(w.visible_if)));
+				w.hidden = talk && (!w.visible || (!w.visible_if.empty() && !_channels->fields().holds(w.visible_if)));
 				// the slides before the current one are complete, the ones after it not started
 				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_widget < brought[j]));
 				if (!unbuilt && w.unbuilt && animate)
@@ -285,7 +286,7 @@ namespace ui
 		pyscript::Move move;
 		if (!pyscript::take_move(move) || _editing)
 			return;
-		_fields_time = -1.0;									// the slide reached shows the last values
+		_channels->invalidate();									// the slide reached shows the last values
 		switch (move.kind)
 		{
 		case pyscript::Move::Next: step(1); break;

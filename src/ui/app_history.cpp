@@ -5,6 +5,8 @@
 // slides and widgets, shared with the other instances through the clipboard of the system.
 
 #include "ui/app.h"
+#include "ui/history_manager.h"
+#include "ui/connection_manager.h"
 #include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -21,237 +23,47 @@ namespace ui
 {
 	namespace platform = imgui_app::platform;
 
-	static constexpr size_t max_versions = 100;
-	static constexpr double version_interval = 120.0;		// seconds of changes between two automatic versions
 	static constexpr const char* clipboard_tag = "EVISTO-CLIPBOARD 1";
-
-	static std::string now_text(const char* format)
-	{
-		const std::time_t now = std::time(nullptr);
-		char text[32];
-		std::strftime(text, sizeof(text), format, std::localtime(&now));
-		return text;
-	}
-
-	// ---- What changed between two states ----
-
-	static std::string widget_name(const json::Value& w)
-	{
-		std::string key = "WIDGET_" + w.str("type");
-		std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return (char)std::toupper(c); });
-		return TR(key.c_str());
-	}
-
-	// Common start and end of two lists of JSON values: what lies between them changed
-	template <typename Same>
-	static void middle(size_t na, size_t nb, Same same, size_t& start, size_t& end_a, size_t& end_b)
-	{
-		start = 0;
-		while (start < na && start < nb && same(start, start))
-			start++;
-		end_a = na, end_b = nb;
-		while (end_a > start && end_b > start && same(end_a - 1, end_b - 1))
-			end_a--, end_b--;
-	}
-
-	// A text held by both states under the same key, when it differs
-	static void add_text(App::Change& change, const json::Value& a, const json::Value& b, const char* key, const char* name = "")
-	{
-		const std::string before = a.str(key), after = b.str(key);
-		if (before != after)
-			change.texts.push_back({ name, text_diff::compare(before, after) });
-	}
-
-	// Describes in words what has changed between two states of a slide
-	static void slide_differences(const json::Value& a, const json::Value& b, int number, std::vector<App::Change>& out)
-	{
-		const std::string n = std::to_string(number);
-		// anything but the widgets, compared below, and the number that the links give to a slide
-		auto other = [](const json::Value& one, const json::Value& two) {
-			return std::any_of(one.members.begin(), one.members.end(), [&](const auto& m) {
-				return m.first != "widgets" && m.first != "id" && json::dump(m.second, false) != json::dump(two.get(m.first.c_str()), false);
-			});
-		};
-		if (other(a, b) || other(b, a))
-		{
-			App::Change c{ i18n::fmt(TR("HIST_SLIDE_CHANGED"), n.c_str(), b.str("title").c_str()), {} };
-			add_text(c, a, b, "title", TR("PROP_TITLE"));
-			add_text(c, a, b, "notes", TR("PROP_NOTES"));
-			out.push_back(std::move(c));
-		}
-		const auto& wa = a.get("widgets").items;
-		const auto& wb = b.get("widgets").items;
-		size_t start, end_a, end_b;
-		middle(wa.size(), wb.size(), [&](size_t i, size_t j) { return json::dump(wa[i], false) == json::dump(wb[j], false); }, start, end_a, end_b);
-		for (size_t i = start, j = start; i < end_a || j < end_b; i++, j++)
-		{
-			if (i < end_a && j < end_b)
-			{
-				// moved or resized only, or changed
-				bool moved = true;
-				for (const auto& m : wb[j].members)
-					if (m.first != "frame" && m.first != "angle" && json::dump(m.second, false) != json::dump(wa[i].get(m.first.c_str()), false))
-						moved = false;
-				out.push_back({ i18n::fmt(TR(moved ? "HIST_WIDGET_MOVED" : "HIST_WIDGET_CHANGED"), n.c_str(), widget_name(wb[j]).c_str()), {} });
-				if (!moved && wa[i].str("type") == wb[j].str("type"))
-					for (const char* key : { "markdown", "code", "text", "data", "tooltip" })
-						add_text(out.back(), wa[i], wb[j], key);
-			}
-			else if (j < end_b)
-				out.push_back({ i18n::fmt(TR("HIST_WIDGET_ADDED"), n.c_str(), widget_name(wb[j]).c_str()), {} });
-			else
-				out.push_back({ i18n::fmt(TR("HIST_WIDGET_REMOVED"), n.c_str(), widget_name(wa[i]).c_str()), {} });
-		}
-	}
-
-	std::vector<App::Change> App::differences(const std::string& before, const std::string& after) const
-	{
-		std::vector<Change> out;
-		json::Value a, b;
-		if (!json::parse(before, a) || !json::parse(after, b))
-			return out;
-		for (const auto& m : b.members)
-			if (m.first != "slides" && json::dump(m.second, false) != json::dump(a.get(m.first.c_str()), false))
-			{
-				out.push_back({ TR("HIST_PROPERTIES"), {} });
-				break;
-			}
-		const auto& sa = a.get("slides").items;
-		const auto& sb = b.get("slides").items;
-		size_t start, end_a, end_b;
-		middle(sa.size(), sb.size(), [&](size_t i, size_t j) { return json::dump(sa[i], false) == json::dump(sb[j], false); }, start, end_a, end_b);
-		const size_t changed = std::min(end_a, end_b) - start;
-		for (size_t k = 0; k < changed; k++)
-			slide_differences(sa[start + k], sb[start + k], (int)(start + k + 1), out);
-		for (size_t j = start + changed; j < end_b; j++)
-			out.push_back({ i18n::fmt(TR("HIST_SLIDE_ADDED"), std::to_string(j + 1).c_str(), sb[j].str("title").c_str()), {} });
-		for (size_t i = start + changed; i < end_a; i++)
-			out.push_back({ i18n::fmt(TR("HIST_SLIDE_REMOVED"), std::to_string(i + 1).c_str(), sa[i].str("title").c_str()), {} });
-		return out;
-	}
-
-	// Name of a step of undo: the one announced by the action, otherwise its first difference
-	std::string App::change_label(const std::string& before, const std::string& after) const
-	{
-		if (!_next_label.empty())
-			return _next_label;
-		const std::vector<Change> list = differences(before, after);
-		if (list.empty())
-			return TR("HIST_CHANGE");
-		return list.size() == 1 ? list[0].label : list[0].label + i18n::fmt(TR("HIST_MORE"), std::to_string(list.size() - 1).c_str());
-	}
-
-	// ---- Steps of undo ----
 
 	void App::reset_history()
 	{
-		_undo.clear();
-		_redo.clear();
-		_state = json::dump(_presentation.to_json(), false);
-		_state_label = TR(_presentation.folder().empty() ? "HIST_NEW" : "HIST_OPENED");
-		_state_time = now_text("%H:%M:%S");
-		_changed = false;
-		_next_label.clear();
+		_history->reset(json::dump(_presentation.to_json(), false), !_presentation.folder().empty());
 	}
 
-	// Adds a step of undo if the presentation differs from the last state
 	void App::commit()
 	{
-		_changed = false;
-		std::string state = json::dump(_presentation.to_json(), false);
-		if (state == _state)
-		{
-			_next_label.clear();
-			return;
-		}
-		const std::string label = change_label(_state, state);
-		_next_label.clear();
-		_undo.push_back({ std::move(_state), std::move(_state_label), std::move(_state_time) });
-		if (_undo.size() > max_undo)
-			_undo.erase(_undo.begin());
-		_redo.clear();
-		_state = std::move(state);
-		_state_label = label;
-		_state_time = now_text("%H:%M:%S");
+		_history->commit(json::dump(_presentation.to_json(), false));
 	}
 
-	// A change still in progress is first made a step of its own
 	void App::undo()
 	{
-		if (_changed)
+		if (_history->changed())
 			commit();
-		if (_undo.empty())
-			return;
-		_redo.push_back({ std::move(_state), std::move(_state_label), std::move(_state_time) });
-		_state = std::move(_undo.back().state), _state_label = std::move(_undo.back().label), _state_time = std::move(_undo.back().time);
-		_undo.pop_back();
-		restore(_state);
+		if (_history->undo())
+			restore(_history->current().state);
 	}
 
 	void App::redo()
 	{
-		if (_redo.empty())
-			return;
-		_undo.push_back({ std::move(_state), std::move(_state_label), std::move(_state_time) });
-		_state = std::move(_redo.back().state), _state_label = std::move(_redo.back().label), _state_time = std::move(_redo.back().time);
-		_redo.pop_back();
-		restore(_state);
+		if (_history->redo())
+			restore(_history->current().state);
 	}
-
-	std::string App::undo_label() const
-	{
-		return _undo.empty() ? std::string() : _state_label;
-	}
-
-	std::string App::redo_label() const
-	{
-		return _redo.empty() ? std::string() : _redo.back().label;
-	}
-
-	// ---- Versions on disk ----
 
 	std::string App::versions_folder() const
 	{
-		if (_presentation.folder().empty())
-			return "";
-		return platform::combine(platform::combine(portable::data_folder(), "history"), sha256::hex(document()).substr(0, 16));
+		return _presentation.folder().empty() ? std::string() : HistoryManager::versions_folder(document());
 	}
 
-	// Keeps a dated copy of the presentation, unless it equals the latest one. `kind` tells what caused it
 	void App::add_version(const char* kind)
 	{
-		const std::string folder = versions_folder();
-		if (folder.empty())
-			return;
-		const std::string text = json::dump(_presentation.to_json()) + "\n";
-		std::vector<std::string> files = platform::list_files(folder);
-		std::string latest;
-		if (!files.empty() && platform::read_text(platform::combine(folder, files.back()), latest) && latest == text)
-			return;
-		const std::string name = now_text("%Y%m%d-%H%M%S") + "_" + kind + ".json";
-		if (!platform::write_text(platform::combine(folder, name), text))
-		{
-			Logger::error("cannot write the version " + name);
-			return;
-		}
-		files.push_back(name);
-		std::error_code ec;
-		for (size_t i = 0; files.size() - i > max_versions; i++)
-			std::filesystem::remove(std::filesystem::u8path(platform::combine(folder, files[i])), ec);
-		_versions_dirty = true;
+		if (HistoryManager::add_version(versions_folder(), json::dump(_presentation.to_json()) + "\n", kind))
+			_versions_dirty = true;
 	}
 
-	// Regular automatic version, only while there are unsaved changes
 	void App::version_tick()
 	{
-		const double now = ImGui::GetTime();
-		if (!_modified)
-			_version_due = now + version_interval;
-		else if (now > _version_due)
-		{
+		if (_history->version_due(ImGui::GetTime(), _modified))
 			add_version("auto");
-			_version_due = now + version_interval;
-		}
 	}
 
 	// "20261214-220503_save.json" as "14/12/2026 22:05:03 - save"
@@ -276,18 +88,18 @@ namespace ui
 			status(TR("MSG_VERSION_FAILED"), true);
 			return;
 		}
-		if (_changed)
+		if (_history->changed())
 			commit();
 		add_version("restore");								// the state left can be taken back from the versions too
 		const std::string data = _presentation.script_data;
 		_presentation.read(root);
 		_presentation.script_data = data;
 		restore(json::dump(_presentation.to_json(), false));
-		_next_label = i18n::fmt(TR("HIST_VERSION_RESTORED"), version_label(file).c_str());
+		_history->name_next(i18n::fmt(TR("HIST_VERSION_RESTORED"), version_label(file).c_str()));
 		touch();
 		commit();
 		_versions_dirty = true;
-		status(_state_label);
+		status(_history->current().label);
 	}
 
 	// ---- Window ----
@@ -393,14 +205,14 @@ namespace ui
 		ImGui::Dummy(ImVec2(room, x > 0.0f ? y + step : std::max(y, 1.0f)));
 	}
 
-	void App::show_changes(const std::vector<Change>& changes) const
+	void App::show_changes(const std::vector<HistoryChange>& changes) const
 	{
-		for (const Change& c : changes)
+		for (const HistoryChange& c : changes)
 		{
 			ImGui::Bullet();
 			ImGui::TextWrapped("%s", c.label.c_str());
 			ImGui::Indent();
-			for (const TextChange& t : c.texts)
+			for (const HistoryTextChange& t : c.texts)
 			{
 				if (!t.name.empty())
 					ImGui::TextDisabled("%s", t.name.c_str());
@@ -413,22 +225,22 @@ namespace ui
 	// Oldest first: the steps that undo reaches, the present one, then those that redo reaches; a click goes there
 	void App::history_steps()
 	{
-		if (_changed && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+		if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
 			commit();
 		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 		ImGui::TextWrapped("%s", TR("HIST_STEPS_HELP"));
 		ImGui::PopStyleColor();
-		const int present = (int)_undo.size(), count = present + 1 + (int)_redo.size();
+		const int present = (int)_history->undo_count(), count = present + 1 + (int)_history->redo_count();
 		// the details are the ones of the present step, until the mouse goes over another one
-		if (present != _step_present || count != _step_count || _state_time != _step_time)
-			_step_present = present, _step_count = count, _step_time = _state_time, _step_shown = present, _step_compared = -1;
+		if (present != _step_present || count != _step_count || _history->current().time != _step_time)
+			_step_present = present, _step_count = count, _step_time = _history->current().time, _step_shown = present, _step_compared = -1;
 		ImGui::BeginChild("##steps", ImVec2(0.0f, ImGui::GetContentRegionAvail().y * 0.55f), ImGuiChildFlags_Borders);
 		int target = -1;
 		for (int i = 0; i < count; i++)
 		{
-			const Step* s = i < present ? &_undo[i] : nullptr;
-			const std::string& label = s ? s->label : i == present ? _state_label : _redo[_redo.size() - 1 - (i - present - 1)].label;
-			const std::string& time = s ? s->time : i == present ? _state_time : _redo[_redo.size() - 1 - (i - present - 1)].time;
+			const auto& step = _history->step(i);
+			const std::string& label = step.label;
+			const std::string& time = step.time;
 			ImGui::PushID(i);
 			if (i > present)
 				ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
@@ -445,8 +257,8 @@ namespace ui
 		ImGui::EndChild();
 		if (_step_compared != _step_shown)
 		{
-			auto state = [&](int i) -> const std::string& { return i < present ? _undo[i].state : i == present ? _state : _redo[_redo.size() - 1 - (i - present - 1)].state; };
-			_step_changes = _step_shown > 0 ? differences(state(_step_shown - 1), state(_step_shown)) : std::vector<Change>();
+			auto state = [&](int i) -> const std::string& { return _history->step(i).state; };
+			_step_changes = _step_shown > 0 ? HistoryManager::differences(state(_step_shown - 1), state(_step_shown)) : std::vector<HistoryChange>();
 			_step_compared = _step_shown;
 		}
 		ImGui::BeginChild("##details");
@@ -454,9 +266,9 @@ namespace ui
 			ImGui::TextDisabled("%s", TR("HIST_DETAILS"));
 		show_changes(_step_changes);
 		ImGui::EndChild();
-		for (; target >= 0 && target < (int)_undo.size(); )
+		for (; target >= 0 && target < (int)_history->undo_count(); )
 			undo();
-		while (target > (int)_undo.size() && !_redo.empty())
+		while (target > (int)_history->undo_count() && _history->redo_count() != 0)
 			redo();
 	}
 
@@ -492,7 +304,7 @@ namespace ui
 				json::Value root;
 				_version_changes.clear();
 				if (platform::read_text(platform::combine(folder, _versions[i]), text) && json::parse(text, root))
-					_version_changes = differences(json::dump(_presentation.to_json(), false), json::dump(root, false));
+					_version_changes = HistoryManager::differences(json::dump(_presentation.to_json(), false), json::dump(root, false));
 			}
 		ImGui::EndChild();
 		if (_version_selected < 0)
@@ -687,7 +499,7 @@ namespace ui
 				_open_scripts_dialog = true;
 			}
 			if (has_connection(value))
-				_connections_allowed = false;				// so do its connections
+				_connection_manager->set_allowed(false);				// so do its connections
 		}
 
 		if (widget)

@@ -3,13 +3,13 @@
 // Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
 #include "view/opening.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 
 namespace ui
 {
-	static constexpr double hurry = 0.7;				// part of a flight left to the slides when a step interrupts the opening
 	static constexpr double refit_time = 1.0;			// seconds during which the new size of the window frames the step again
 
 	void restore_window(GLFWwindow* window, const Preferences::Placement& p)
@@ -141,7 +141,7 @@ namespace ui
 		finish_recording();
 		finish_rehearsal();
 		stop_playback();
-		_opening.kind = model::Opening::None;
+		_player->opening().kind = model::Opening::None;
 		GLFWwindow* window = _window.handle();
 		if (_covers_screen)
 		{
@@ -164,7 +164,7 @@ namespace ui
 		if (ImGui::GetTime() > _refit_until || (size.x == previous_size.x && size.y == previous_size.y))
 			return;
 		_view_set = true;									// not a move of the presenter
-		if (_opening.kind != model::Opening::None && _opening.holds_view)
+		if (_player->opening().kind != model::Opening::None && _player->opening().holds_view)
 			return;											// it frames the talk at each frame
 		if (_overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
 			overview(false);
@@ -172,72 +172,53 @@ namespace ui
 			_camera.set(framing(_slide, _whole ? -1 : _widget));
 	}
 
-	void App::begin_opening()
-	{
-		_opening = OpeningState();
-		_opening.kind = view::resolved(_presentation.opening, _presentation.layout);
-		_opening.duration = _presentation.opening_duration;
-		_transition.kind = model::Transition::Fly;
-	}
+	void App::begin_opening() { _player->begin_opening(_presentation); }
 
 	double App::opening_clock() const
 	{
-		return _playing ? _play_time : ImGui::GetTime();
+		return _player->playback().playing ? _player->playback().time : ImGui::GetTime();
 	}
 
-	float App::opening_progress() const
-	{
-		if (_opening.start < 0.0)
-			return _opening.from;
-		const double t = std::clamp((opening_clock() - _opening.start) / std::max(_opening.duration, 1e-3), 0.0, 1.0);
-		return _opening.from + (1.0f - _opening.from) * (float)t;
-	}
+	float App::opening_progress() const { return _player->opening_progress(opening_clock()); }
 
 	bool App::opening_left() const
 	{
-		const view::View& v = _camera.view(), & last = _opening.last;
+		const view::View& v = _camera.view(), & last = _player->opening().last;
 		return _camera.animating() || v.center.x != last.center.x || v.center.y != last.center.y || v.scale != last.scale || v.angle != last.angle;
 	}
 
-	void App::end_opening()
-	{
-		const float t = opening_progress();
-		_opening.holds_view = false;
-		_opening.duration = std::min(_opening.duration * (1.0 - t), _prefs.animation_duration * hurry);
-		_opening.from = t;
-		_opening.start = opening_clock();
-	}
+	void App::end_opening() { _player->end_opening(opening_clock(), _prefs.animation_duration); }
 
 	void App::rest_layout()
 	{
-		if (_opening.kind != model::Opening::None)
+		if (_player->opening().kind != model::Opening::None)
 			_layout = view::Layout::compute(_presentation);
 	}
 
 	void App::opening_layout()
 	{
-		if (_opening.kind == model::Opening::None)
+		if (_player->opening().kind == model::Opening::None)
 			return;
-		if (_opening.start < 0.0)
+		if (_player->opening().start < 0.0)
 		{
-			_opening.start = opening_clock();
+			_player->opening().start = opening_clock();
 			_slide = _widget = -1;
 			_overview_shown = true;
-			_opening.last = _camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin);
-			_camera.set(_opening.last);
+			_player->opening().last = _camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin);
+			_camera.set(_player->opening().last);
 		}
 		const float t = opening_progress();
 		if (t >= 1.0f)
 		{
-			if (_opening.holds_view && !opening_left())
+			if (_player->opening().holds_view && !opening_left())
 				_camera.set(_camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin));
-			_view_set |= _opening.holds_view;
-			_opening.kind = model::Opening::None;
+			_view_set |= _player->opening().holds_view;
+			_player->opening().kind = model::Opening::None;
 			fly_then();
 			return;
 		}
 		const view::View rest = _camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin);
-		view::open_layout(_opening.kind, t, _layout, rest, _camera.viewport_size());
+		view::open_layout(_player->opening().kind, t, _layout, rest, _camera.viewport_size());
 	}
 
 	void App::fly_then()
@@ -251,20 +232,20 @@ namespace ui
 
 	void App::opening_view()
 	{
-		if (_opening.kind == model::Opening::None)
+		if (_player->opening().kind == model::Opening::None)
 			return;
-		if (_opening.holds_view && opening_left())
+		if (_player->opening().holds_view && opening_left())
 			end_opening();
 		// a step taken in this frame was framed on the slides at rest
 		rest_layout();
 		const view::View rest = _camera.fit(_layout.bounds_min, _layout.bounds_max, (float)_prefs.frame_margin);
 		const float t = opening_progress();
-		const view::View opened = view::open_view(_opening.kind, t, _layout, rest, _camera.viewport_size());
-		view::open_layout(_opening.kind, t, _layout, rest, _camera.viewport_size());
-		if (!_opening.holds_view)
+		const view::View opened = view::open_view(_player->opening().kind, t, _layout, rest, _camera.viewport_size());
+		view::open_layout(_player->opening().kind, t, _layout, rest, _camera.viewport_size());
+		if (!_player->opening().holds_view)
 			return;
 		_camera.set(opened);
-		_opening.last = _camera.view();
+		_player->opening().last = _camera.view();
 		_view_set = true;									// not a move of the presenter
 	}
 }

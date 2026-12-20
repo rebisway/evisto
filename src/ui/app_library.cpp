@@ -4,6 +4,7 @@
 // the delivered ones are in templates/slides, those of the user in the folder "slides" of the data.
 
 #include "ui/app.h"
+#include "model/fields.h"
 #include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"

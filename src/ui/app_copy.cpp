@@ -4,6 +4,8 @@
 // form) as text.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
+#include "ui/channel_manager.h"
 #include "data/table.h"
 #include "common/clipboard.h"
 #include "common/i18n.h"
@@ -165,7 +167,7 @@ namespace ui
 	std::string App::content_of(const model::Widget& w)
 	{
 		std::string out;
-		auto filled = [&](const std::string& text) { return _fields.fill(text, out) ? out : text; };
+		auto filled = [&](const std::string& text) { return _channels->fields().fill(text, out) ? out : text; };
 		switch (w.type())
 		{
 		case model::WidgetType::Text: return filled(static_cast<const model::TextWidget&>(w).markdown);
@@ -177,7 +179,7 @@ namespace ui
 				using Kind = model::FormWidget::Field::Kind;
 				if (f.kind == Kind::Button || f.kind == Kind::Copy)
 					continue;
-				const json::Value* stored = _fields.value(f.name);
+				const json::Value* stored = _channels->fields().value(f.name);
 				const json::Value v = stored ? *stored : f.initial();
 				const std::string text = v.type == json::Value::String ? v.string : v.type == json::Value::Bool ? TR(v.boolean ? "ANSWER_YES" : "ANSWER_NO")
 					: json::dump(v, false);
@@ -224,7 +226,7 @@ namespace ui
 
 	bool App::copy_content(const model::Widget& w)
 	{
-		if (_playing || _movie)
+		if (_player->playback().playing || _movie)
 			return false;										// a recorded click must not touch the clipboard of the moment
 		const std::string text = content_of(w);
 		if (text.empty())

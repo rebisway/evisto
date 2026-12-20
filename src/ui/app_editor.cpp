@@ -3,6 +3,9 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "ui/app.h"
+#include "ui/editor.h"
+#include "ui/history_manager.h"
+#include "ui/connection_manager.h"
 #include "ui/fields.h"
 #include "view/path.h"
 #include "view/shapes.h"
@@ -1470,7 +1473,7 @@ namespace ui
 			const auto others = [](const model::Slide& s) {
 				return std::any_of(s.widgets.begin(), s.widgets.end(), [](const auto& o) { return o->type() == model::WidgetType::Connection; });
 			};
-			_connections_allowed |= std::none_of(_presentation.slides.begin(), _presentation.slides.end(), others);
+			_connection_manager->set_allowed(_connection_manager->allowed() || std::none_of(_presentation.slides.begin(), _presentation.slides.end(), others));
 			f.w = d * 0.34f, f.h = d * 0.2f;
 			break;
 		}
@@ -1625,7 +1628,7 @@ namespace ui
 			return true;
 		if (_stroke.empty() && !edited_points() && _editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false))
 			delete_selection();
-		_guides.clear();
+		_editor->drag().guides.clear();
 
 		if (_tool != Tool::None)
 			return tool_input();
@@ -1722,7 +1725,7 @@ namespace ui
 				_grab = 0;
 				return true;
 			}
-			if (_grab_group)
+			if (_editor->drag().group)
 			{
 				drag_group(io.MousePos);
 				set_cursor(_grab);
@@ -2000,9 +2003,9 @@ namespace ui
 		_presentation.read(root);
 		_presentation.script_data = data;				// what was typed in the forms is not undone
 		_modified = true;
-		_changed = false;
+		_history->set_changed(false);
 		_grab = _pending_grab = 0;
-		_more.clear();
+		_editor->clear_secondary();
 		if (_slide >= (int)_presentation.slides.size())
 			_slide = _widget = -1;
 		else if (_slide >= 0 && _widget >= (int)_presentation.slides[_slide].widgets.size())

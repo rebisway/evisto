@@ -4,6 +4,10 @@
 // remote/tools.cpp. Every change of the slides goes through the JSON of the presentation and is one step of the history.
 
 #include "ui/app.h"
+#include "ui/presentation_player.h"
+#include "ui/editor.h"
+#include "ui/history_manager.h"
+#include "ui/channel_manager.h"
 #include "model/theme.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -284,7 +288,7 @@ namespace ui
 			}
 			return true;
 		}
-		const bool moving = _camera.animating() || _transition.kind != model::Transition::Fly || _opening.kind != model::Opening::None || _fit_pending;
+		const bool moving = _camera.animating() || _player->transition().kind != model::Transition::Fly || _player->opening().kind != model::Opening::None || _fit_pending;
 		if ((moving || --_shot.frames > 0) && ImGui::GetTime() < _shot.limit)
 			return true;
 		if (_shot.asked)
@@ -340,7 +344,7 @@ namespace ui
 	// are: their scripts go on, their videos too.
 	void App::remote_apply(const Value& root)
 	{
-		if (_changed)
+		if (_history->changed())
 			commit();
 		const std::vector<std::string> codes = script_codes();
 		std::vector<std::pair<std::string, std::unique_ptr<model::Widget>>> former;
@@ -372,7 +376,7 @@ namespace ui
 			media_clear();
 		_step_key = nullptr;
 		_grab = _pending_grab = 0;
-		_more.clear();
+		_editor->clear_secondary();
 		if (_slide >= (int)_presentation.slides.size())
 			_slide = _widget = -1;
 		else if (_slide >= 0 && _widget >= (int)_presentation.slides[_slide].widgets.size())
@@ -399,7 +403,7 @@ namespace ui
 			throw Refusal{ "a video is being written: try again later" };
 
 		auto editable = [&] {
-			if (_playing || _recording_now)
+			if (_player->playback().playing || _recording_now)
 				throw Refusal{ "a talk is being recorded or played: wait for its end" };
 			if (_export)
 				throw Refusal{ "a PDF is being written: try again in a moment" };
@@ -659,7 +663,7 @@ namespace ui
 		if (tool == "redo")
 		{
 			editable();
-			const std::string label = redo_label();
+			const std::string label = _history->redo_label();
 			if (label.empty())
 				throw Refusal{ "nothing to redo" };
 			redo();
@@ -716,7 +720,7 @@ namespace ui
 		if (tool == "undo")
 		{
 			editable();
-			const std::string label = undo_label();
+			const std::string label = _history->undo_label();
 			if (label.empty())
 				throw Refusal{ "nothing to undo" };
 			undo();
@@ -730,20 +734,20 @@ namespace ui
 		{
 			std::string data, shared;
 			if (!pyscript::values(data, shared))
-				data = _presentation.script_data, shared = _shared_start;
+				data = _presentation.script_data, shared = _channels->shared_start();
 			Value kept = Value::object(), now = Value::object();
 			json::parse(data, kept);
 			json::parse(shared, now);
 			// every channel as the instruments read it now: controls, blocks, connections, scripts and forms
 			Value channels = Value::object();
-			for (const std::string& name : _fields.names())
-				if (const Value* v = _fields.value(name))
+			for (const std::string& name : _channels->fields().names())
+				if (const Value* v = _channels->fields().value(name))
 					channels.set(name, *v);
 			return json::dump(Value::object().set("saved", std::move(kept)).set("until_closed", std::move(now)).set("channels", std::move(channels)));
 		}
 		if (tool == "show")
 		{
-			if (_playing)
+			if (_player->playback().playing)
 				throw Refusal{ "a recorded talk is playing" };
 			const std::string to = a.str("to");
 			if (to == "overview")
@@ -778,7 +782,7 @@ namespace ui
 				if (first >= 0 && _presenting)
 				{
 					_then_slide = first, _then_widget = -1;
-					if (_opening.kind == model::Opening::None)
+					if (_player->opening().kind == model::Opening::None)
 						fly_then();
 				}
 			}
@@ -812,7 +816,7 @@ namespace ui
 	{
 		if (_presentation.folder().empty())
 			throw Refusal{ "save the presentation first, with save_presentation" };
-		if (_playing || _recording_now || _export)
+		if (_player->playback().playing || _recording_now || _export)
 			throw Refusal{ "try again in a moment" };
 		const std::string path = a.str("path"), name = a.str("name");
 		std::string result, error;
@@ -850,7 +854,7 @@ namespace ui
 
 	std::string App::remote_data(const Value& values, bool saved)
 	{
-		if (_playing || _recording_now)
+		if (_player->playback().playing || _recording_now)
 			throw Refusal{ "a talk is being recorded or played: its values are its own" };
 		auto merged = [&](const std::string& text) {
 			Value all;
@@ -873,9 +877,8 @@ namespace ui
 			mark_used();
 		}
 		else if (!live)
-			_shared_start = merged(_shared_start);
-		pyscript::set_shared(_shared_start);
-		_fields_time = -1.0;
+			_channels->set_shared_start(merged(_channels->shared_start()));
+		_channels->invalidate();
 		return "Done";
 	}
 }

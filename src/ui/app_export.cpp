@@ -3,6 +3,7 @@
 // Export of the talk as a PDF or as PNG images: one page per step (or per slide), each drawn off screen as the audience would see it.
 
 #include "ui/app.h"
+#include "ui/channel_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "export/pdf.h"
@@ -78,7 +79,7 @@ namespace ui
 			bool brings = false;
 			if (!slides_only)
 				for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
-					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; w.visible && _fields.holds(w.visible_if))
+					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; w.visible && _channels->fields().holds(w.visible_if))
 					{
 						brings |= w.appear != model::Appear::None;
 						if (!w.focusable)

@@ -57,7 +57,12 @@ add_executable(evisto
 	src/ui/app_poll.cpp
 	src/ui/app_instrument.cpp
 	src/ui/app_wires.cpp
-	src/ui/app_blocks.cpp
+	src/ui/channel_manager.cpp
+	src/ui/document_manager.cpp
+	src/ui/history_manager.cpp
+	src/ui/editor.cpp
+	src/ui/presentation_player.cpp
+	src/ui/connection_manager.cpp
 	src/ui/app_connections.cpp
 	src/view/instruments.cpp
 	src/view/controls.cpp

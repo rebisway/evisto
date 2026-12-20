@@ -4,6 +4,8 @@
 // folder "widgets" of the data. The user finds a widget by category or by name, reads what it does and adds it to the slide.
 
 #include "ui/app.h"
+#include "net/midi.h"
+#include "net/serial.h"
 #include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"

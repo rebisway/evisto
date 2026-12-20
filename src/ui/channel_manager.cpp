@@ -4,7 +4,11 @@
 // fields (texts, instruments, conditions) and, while a script runs, to ui.shared, where the scripts read them. They are
 // never saved: a block starts again from its first value when the presentation is opened.
 
-#include "ui/app.h"
+#include "ui/channel_manager.h"
+#include "model/presentation.h"
+#include "imgui.h"
+#include <map>
+#include <cstdlib>
 #include "script/pyscript.h"
 #include "model/formula.h"
 #include <algorithm>
@@ -20,7 +24,94 @@ namespace ui
 		constexpr double pi = 3.14159265358979;
 	}
 
-	void App::update_blocks()
+	struct ChannelManager::Simulation
+	{
+		struct BlockState
+		{
+			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0;
+			double speed = 0.0;							// pendulum, spring: the derivative of `out`
+			bool last_high = false, started = false, running = false;	// running: a stopwatch started by a press
+		};
+		std::map<const void*, BlockState> _block_state;
+		struct GearState { double angle = 0.0; int frame = -1; };
+		std::map<const void*, GearState> _gear_state;
+	};
+
+	ChannelManager::ChannelManager() : _simulation(std::make_unique<Simulation>()) {}
+	ChannelManager::~ChannelManager() = default;
+
+	void ChannelManager::reset()
+	{
+		set_shared_start("");
+		_fields = model::Fields();
+		invalidate();
+		_simulation->_block_state.clear();
+		_simulation->_gear_state.clear();
+	}
+
+	void ChannelManager::set_shared_start(const std::string& value)
+	{
+		_shared_start = value;
+		pyscript::set_shared(value);
+	}
+
+	bool ChannelManager::refresh_due(double now)
+	{
+		if (_fields_time >= 0.0 && now - _fields_time <= 0.1)
+			return false;
+		_fields_time = now;
+		return true;
+	}
+
+	// A number, a boolean (0 or 1) or a text that reads as a number
+	bool ChannelManager::number(const std::string& name, double& out) const
+	{
+		const json::Value* v = _fields.value(name);
+		if (!v)
+			return false;
+		switch (v->type)
+		{
+		case json::Value::Number: out = v->number; return true;
+		case json::Value::Bool: out = v->boolean ? 1.0 : 0.0; return true;
+		case json::Value::String:
+		{
+			char* end = nullptr;
+			const double d = std::strtod(v->string.c_str(), &end);
+			if (end == v->string.c_str())
+				return false;
+			out = d;
+			return true;
+		}
+		default: return false;
+		}
+	}
+
+	void ChannelManager::refresh(const model::Presentation& presentation, const std::string& fallback_data)
+	{
+		std::string data, shared;
+		// before any script runs: the values saved with the presentation
+		if (!pyscript::values(data, shared))
+			data = fallback_data, shared = _shared_start;
+		_fields.set(data, shared);
+		json::Value defaults = json::Value::object();
+		for (const auto& slide : presentation.slides)
+			for (const auto& w : slide.widgets)
+				if (w->type() == model::WidgetType::Form)
+				{
+					for (const model::FormWidget::Field& f : static_cast<const model::FormWidget&>(*w).fields)
+						if (f.kind != model::FormWidget::Field::Kind::Copy && !f.name.empty())
+							defaults.set(f.name, f.initial());
+				}
+				else if (w->type() == model::WidgetType::Control)
+				{
+					const auto& c = static_cast<const model::ControlWidget&>(*w);
+					if (!c.channel.empty())
+						defaults.set(c.channel, json::Value::of(c.value));
+				}
+		_fields.set_defaults(std::move(defaults));
+	}
+
+	void ChannelManager::update_blocks(const model::Presentation& presentation)
 	{
 		using Kind = model::BlockWidget::Kind;
 		const double dt = std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1);	// a long frame does not make a jump
@@ -29,18 +120,18 @@ namespace ui
 		json::Value shared = json::Value::object();
 		std::set<const void*> seen;
 
-		for (const auto& slide : _presentation.slides)
+		for (const auto& slide : presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{
 				if (widget->type() != model::WidgetType::Block)
 					continue;
 				const auto& b = static_cast<const model::BlockWidget&>(*widget);
 				seen.insert(&b);
-				BlockState& s = _block_state[&b];
+				Simulation::BlockState& s = _simulation->_block_state[&b];
 				auto in = [&](int i) {
 					double v = b.inputs[i].value;
 					if (!b.inputs[i].channel.empty())
-						channel_value(b.inputs[i].channel, v);
+						number(b.inputs[i].channel, v);
 					return v;
 				};
 				const double a = b.input_count() > 0 ? in(0) : 0.0, c = b.input_count() > 1 ? in(1) : 0.0;
@@ -197,21 +288,21 @@ namespace ui
 			}
 		// the blocks removed leave their state
 		bool removed = false;
-		for (auto it = _block_state.begin(); it != _block_state.end();)
+		for (auto it = _simulation->_block_state.begin(); it != _simulation->_block_state.end();)
 			if (seen.count(it->first))
 				++it;
 			else
-				it = _block_state.erase(it), removed = true;
+				it = _simulation->_block_state.erase(it), removed = true;
 		if (removed)
 			_fields.clear_live();						// written again at the next frame by the blocks that remain
 		if (!shared.members.empty())
 			pyscript::set_values(json::dump(shared, false), false);
 	}
 
-	double App::block_output(const model::BlockWidget& b) const
+	double ChannelManager::block_output(const model::BlockWidget& b) const
 	{
-		const auto it = _block_state.find(&b);
-		return it == _block_state.end() ? 0.0 : it->second.out;
+		const auto it = _simulation->_block_state.find(&b);
+		return it == _simulation->_block_state.end() ? 0.0 : it->second.out;
 	}
 }
 
@@ -219,16 +310,16 @@ namespace ui
 {
 	// The gears: one that turns by itself moves by its speed; one that meshes takes the angle of the other one, the other
 	// way and at the ratio of their teeth, so that its teeth fall between those of the other one
-	void App::update_gears()
+	void ChannelManager::update_gears(const model::Presentation& presentation)
 	{
 		const double dt = std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1);
 		std::set<const void*> seen;
-		for (const auto& slide : _presentation.slides)
+		for (const auto& slide : presentation.slides)
 		{
 			const auto& widgets = slide.widgets;
 			// the angle of a gear, after the one it meshes with (depth: a loop of gears stops)
 			std::function<double(const model::GearWidget&, int)> angle = [&](const model::GearWidget& g, int depth) -> double {
-				GearState& s = _gear_state[&g];
+				Simulation::GearState& s = _simulation->_gear_state[&g];
 				if (s.frame == ImGui::GetFrameCount())
 					return s.angle;
 				s.frame = ImGui::GetFrameCount();
@@ -251,7 +342,7 @@ namespace ui
 				{
 					double rpm = g.speed;
 					if (!g.channel.empty())
-						channel_value(g.channel, rpm);
+						number(g.channel, rpm);
 					s.angle = std::remainder(s.angle + rpm / 60.0 * 2.0 * 3.14159265358979 * dt, 2.0 * 3.14159265358979 * 1000.0);
 				}
 				return s.angle;
@@ -266,13 +357,13 @@ namespace ui
 						_fields.set_live(g.output, std::remainder(a * 180.0 / 3.14159265358979, 360.0));
 				}
 		}
-		for (auto it = _gear_state.begin(); it != _gear_state.end();)
-			it = seen.count(it->first) ? std::next(it) : _gear_state.erase(it);
+		for (auto it = _simulation->_gear_state.begin(); it != _simulation->_gear_state.end();)
+			it = seen.count(it->first) ? std::next(it) : _simulation->_gear_state.erase(it);
 	}
 
-	double App::gear_angle(const model::GearWidget& g) const
+	double ChannelManager::gear_angle(const model::GearWidget& g) const
 	{
-		const auto it = _gear_state.find(&g);
-		return it == _gear_state.end() ? 0.0 : it->second.angle;
+		const auto it = _simulation->_gear_state.find(&g);
+		return it == _simulation->_gear_state.end() ? 0.0 : it->second.angle;
 	}
 }
