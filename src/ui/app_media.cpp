@@ -140,9 +140,7 @@ namespace ui
 	void App::media_properties(model::MediaWidget& m)
 	{
 		label_row("PROP_FILE");
-		ImGui::TextUnformatted(m.file.empty() ? "-" : m.file.c_str());
-		w::row("");
-		if (ImGui::Button(TR("BTN_CHOOSE")))
+		if (path_button("media", m.file))
 		{
 			const std::string file = import_media();
 			if (!file.empty())

@@ -248,12 +248,15 @@ namespace ui
 	bool App::save_to(std::string path)
 	{
 		keep_script_data(true);
-		if (_presentation.meta.dates && _modified && _presentation.meta.modified != model::Meta::today())
+		const std::string today = model::Meta::today();
+		if (_presentation.meta.created.empty() || ((_modified || _presentation.meta.modified.empty()) && _presentation.meta.modified != today))
 		{
 			// not a step of undo
 			if (_history->changed())
 				commit();
-			_presentation.meta.modified = model::Meta::today();
+			if (_presentation.meta.created.empty())
+				_presentation.meta.created = today;
+			_presentation.meta.modified = today;
 			_history->replace_current(json::dump(_presentation.to_json(), false));
 		}
 		std::string error;

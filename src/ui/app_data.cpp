@@ -828,24 +828,18 @@ namespace ui
 	void App::data_properties(DataWidget& d)
 	{
 		label_row("PROP_FILE");
-		ImGui::TextUnformatted(!d.text.empty() ? TR("DATA_TYPED") : d.file.empty() ? "-" : d.file.c_str());
-		w::row("");
+		if (path_button("data", !d.text.empty() ? TR("DATA_TYPED") : d.file))
+			reload_data(d, true);
 		if (d.file.empty() && d.text.empty())
-		{
-			if (ImGui::Button(TR("BTN_CHOOSE")))
-				reload_data(d, true);
 			return;
-		}
 		if (!d.file.empty())
 		{
+			w::row("");
 			if (ImGui::Button(TR("DATA_RELOAD")))
 				reload_data(d, false);
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("DATA_RELOAD_TIP"));
-			ImGui::SameLine();
 		}
-		if (ImGui::Button(TR("BTN_CHOOSE")))
-			reload_data(d, true);
 		const data::Table* t = _renderer.table_of(d, _presentation);
 		if (!t)
 			return;

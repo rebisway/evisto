@@ -60,6 +60,11 @@ namespace ui
 		float log_height = 220.0f;				// of the docked panel, pixels
 		bool widget_docked = true;				// the properties of the widget: a panel along the right of the window, or a free window
 		float widget_width = 400.0f;			// of the docked panel, pixels
+		struct PropertySections
+		{
+			bool placement = true, behavior = true, parameters = true;
+		};
+		PropertySections widget_sections, slide_sections, presentation_sections;
 		bool spell_check = true;					// red wavy underlines in the text fields
 		bool grammar_check = true;					// blue wavy underlines
 		std::string grammar_ignored;				// grammar rules turned off, separated by commas				// second window with the notes, next widget and timer

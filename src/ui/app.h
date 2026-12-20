@@ -284,6 +284,7 @@ namespace ui
 		void editor_panel();
 		// Properties of the selected widget, by type
 		void widget_window();							// properties of the selected widget, else of the slide or of the presentation: docked on the right, or free
+		bool property_section(const char* label, bool& open);
 		void slide_properties(model::Slide& slide);
 		void presentation_properties();					// in its window, and in the panel when nothing is selected
 		std::string properties_title();

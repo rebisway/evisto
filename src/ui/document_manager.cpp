@@ -11,6 +11,8 @@
 #include "imgui_app_platform.h"
 #include <algorithm>
 #include <filesystem>
+#include <cstdio>
+#include <ctime>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #ifndef NOMINMAX
@@ -19,7 +21,11 @@
 #include <windows.h>
 #else
 #include <csignal>
+#include <sys/stat.h>
 #include <unistd.h>
+#ifdef __linux__
+#include <fcntl.h>
+#endif
 #endif
 
 namespace platform = imgui_app::platform;
@@ -124,6 +130,63 @@ namespace ui
 		_archive.clear();
 	}
 
+	// In old documents, recover the dates from the original file, never from an extracted copy.
+#ifdef _WIN32
+	static std::string file_date(const FILETIME& time)
+	{
+		SYSTEMTIME utc{}, local{};
+		if ((!time.dwLowDateTime && !time.dwHighDateTime) || !FileTimeToSystemTime(&time, &utc)
+			|| !SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local))
+			return {};
+		char text[32];
+		std::snprintf(text, sizeof(text), "%04u-%02u-%02u", (unsigned)local.wYear, (unsigned)local.wMonth, (unsigned)local.wDay);
+		return text;
+	}
+#else
+	static std::string file_date(std::time_t time)
+	{
+		std::tm local{};
+		if (!localtime_r(&time, &local))
+			return {};
+		char text[32];
+		std::strftime(text, sizeof(text), "%Y-%m-%d", &local);
+		return text;
+	}
+#endif
+
+	static void recover_file_dates(model::Meta& meta, const fs::path& file)
+	{
+		if (!meta.created.empty() && !meta.modified.empty())
+			return;
+		std::string created, modified;
+#ifdef _WIN32
+		WIN32_FILE_ATTRIBUTE_DATA info{};
+		if (GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &info))
+		{
+			created = file_date(info.ftCreationTime);
+			modified = file_date(info.ftLastWriteTime);
+		}
+#else
+		struct stat info{};
+		if (stat(file.c_str(), &info) == 0)
+		{
+			modified = file_date(info.st_mtime);
+#ifdef __APPLE__
+			if (info.st_birthtimespec.tv_sec)
+				created = file_date(info.st_birthtimespec.tv_sec);
+#elif defined(__linux__) && defined(STATX_BTIME)
+			struct statx extended{};
+			if (statx(AT_FDCWD, file.c_str(), 0, STATX_BTIME, &extended) == 0 && (extended.stx_mask & STATX_BTIME))
+				created = file_date((std::time_t)extended.stx_btime.tv_sec);
+#endif
+		}
+#endif
+		if (meta.created.empty())
+			meta.created = created.empty() ? modified : created;	// some file systems do not keep the creation time
+		if (meta.modified.empty())
+			meta.modified = modified;
+	}
+
 	bool DocumentManager::open(const std::string& path, model::Recording& recording, std::string& target, std::string& error)
 	{
 		std::error_code ec;
@@ -142,6 +205,7 @@ namespace ui
 		}
 		if (!ok || !_presentation.load(folder, error))
 			return false;
+		recover_file_dates(_presentation.meta, fs::u8path(archive ? target : platform::combine(target, model::Presentation::file_name)));
 		recording.load(folder);
 		_archive = archive ? target : std::string();
 		return true;

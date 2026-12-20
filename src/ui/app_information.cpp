@@ -22,9 +22,6 @@ namespace ui
 		if (ImGui::Begin((std::string(TR("DLG_INFORMATION")) + "###information").c_str(), &_show_information))
 		{
 			model::Meta& meta = _presentation.meta;
-			ImGui::PushTextWrapPos(0.0f);
-			ImGui::TextDisabled("%s", TR("INFO_NOTE"));
-			ImGui::PopTextWrapPos();
 			if (w::begin_form("##information_form", label_column()))
 			{
 				auto line = [&](const char* key, const char* id, std::string& text) {
@@ -46,22 +43,12 @@ namespace ui
 				block("INFO_DESCRIPTION", "##description", meta.description);
 				block("INFO_COMMENT", "##comment", meta.comment);
 				block("INFO_SOURCES", "##sources", meta.sources);
-				label_row("INFO_DATES");
-				if (ImGui::Checkbox("##dates", &meta.dates))
-				{
-					if (!meta.dates)
-						meta.created.clear(), meta.modified.clear();
-					touch();
-				}
 				label_row("INFO_CREATED");
 				ImGui::TextUnformatted(meta.created.empty() ? "-" : meta.created.c_str());
 				label_row("INFO_MODIFIED");
 				ImGui::TextUnformatted(meta.modified.empty() ? "-" : meta.modified.c_str());
 				w::end_form();
 			}
-			if (ImGui::Button(TR("BTN_INFORMATION_CLEAR")))
-				meta.clear(), touch();
-			ImGui::SetItemTooltip("%s", TR("BTN_INFORMATION_CLEAR_TIP"));
 		}
 		ImGui::End();
 	}

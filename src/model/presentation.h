@@ -96,12 +96,10 @@ namespace model
 	{
 		std::string author, organization, description, comment, copyright, license, version, keywords, sources;
 		std::string created, modified;				// "2026-12-19"; empty = unknown
-		bool dates = true;							// whether Evisto keeps the dates
 		json::Value other = json::Value::object();	// members of other programs, kept as they are
 
 		void read(const json::Value& v);
 		json::Value to_json() const;				// without members when there is nothing to write
-		void clear();								// also stops the dates, which would come back at the next save
 		static std::string today();
 	};
 

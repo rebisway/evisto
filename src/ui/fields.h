@@ -8,6 +8,7 @@
 
 #include "imgui.h"
 #include <cstdint>
+#include <string>
 
 namespace ui
 {
@@ -20,6 +21,8 @@ namespace ui
 	// Row of a form named by a key of the language file. Over the label, the text of the key followed by _TIP; without one, the
 	// label itself when the column cuts it
 	void label_row(const char* key);
+	// Read-only path with a browse button at the right edge of its row.
+	bool path_button(const char* id, const std::string& path);
 	// A multiline field on a std::string, which grows with its text
 	bool multiline_field(const char* id, std::string& text, const ImVec2& size);
 	// Number field on a float

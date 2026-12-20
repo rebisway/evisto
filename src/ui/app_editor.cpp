@@ -286,6 +286,22 @@ namespace ui
 		ImGui::SetNextItemWidth(-FLT_MIN);						// asked by the row, and lost to the tooltip
 	}
 
+	bool path_button(const char* id, const std::string& path)
+	{
+		ImGui::PushID(id);
+		std::string shown = path.empty() ? "-" : path;
+		const float button = ImGui::CalcTextSize("...").x + 2.0f * ImGui::GetStyle().FramePadding.x;
+		ImGui::SetNextItemWidth(std::max(1.0f, ImGui::GetContentRegionAvail().x - button - ImGui::GetStyle().ItemSpacing.x));
+		ImGui::InputText("##path", shown.data(), shown.size() + 1, ImGuiInputTextFlags_ReadOnly);
+		if (!path.empty())
+			ImGui::SetItemTooltip("%s", path.c_str());
+		ImGui::SameLine();
+		const bool choose = ImGui::Button("...");
+		ImGui::SetItemTooltip("%s", TR("BTN_CHOOSE"));
+		ImGui::PopID();
+		return choose;
+	}
+
 	// Number field on a float
 	bool number(const char* id, float& value, float speed, double lo, double hi, const char* format, const char* unit)
 	{
@@ -773,52 +789,77 @@ namespace ui
 		return changed;
 	}
 
+	bool App::property_section(const char* label, bool& open)
+	{
+		ImGui::SetNextItemOpen(open, ImGuiCond_Always);
+		const bool shown = ImGui::CollapsingHeader(label);
+		if (shown != open)
+		{
+			open = shown;
+			save_preferences();
+		}
+		return shown;
+	}
+
 	void App::slide_properties(model::Slide& slide)
 	{
-		if (!w::begin_form("##slide_properties", label_column()))
-			return;
-		lock_rows(slide.visible, slide.locked);
-		ImGui::BeginDisabled(slide.locked);
-		label_row("PROP_TITLE");
-		if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
-			touch();
-		if (_presentation.layout == model::LayoutKind::Free && slide.placed)
+		if (property_section(TR("PROP_SECTION_PLACEMENT###slide_placement"), _prefs.slide_sections.placement) && w::begin_form("##slide_placement", label_column()))
 		{
-			w::row("X");
-			if (number("##x", slide.x, 1.0f, -1e6, 1e6)) touch();
-			w::row("Y");
-			if (number("##y", slide.y, 1.0f, -1e6, 1e6)) touch();
-		}
-		if (_presentation.layout == model::LayoutKind::Star)
-		{
-			label_row("PROP_CENTER");
-			if (ImGui::Checkbox("##center", &slide.center))
+			ImGui::BeginDisabled(slide.locked);
+			if (_presentation.layout == model::LayoutKind::Free && slide.placed)
+			{
+				w::row("X");
+				if (number("##x", slide.x, 1.0f, -1e6, 1e6)) touch();
+				w::row("Y");
+				if (number("##y", slide.y, 1.0f, -1e6, 1e6)) touch();
+			}
+			if (_presentation.layout == model::LayoutKind::Star)
+			{
+				label_row("PROP_CENTER");
+				if (ImGui::Checkbox("##center", &slide.center))
+					touch();
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
+			}
+			if (slide_place_rows(slide))
 				touch();
-			if (ImGui::IsItemHovered())
-				ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
+			ImGui::EndDisabled();
+			w::end_form();
 		}
-		if (slide_place_rows(slide))
-			touch();
-		label_row("PROP_STILL");
-		if (ImGui::Checkbox("##still", &slide.still))
-			touch();
-		label_row("PROP_TRANSITION");
-		if (transition_combo("##transition", slide.transition, true))
-			touch();
-		label_row("PROP_OPENS");
-		if (opens_row(slide.opens))
-			touch();
-		if (join_rows(slide))
-			touch();
-		label_row("PROP_NOTES");
-		const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ImGui::GetTextLineHeight() * 8.0f);
-		if (_slide_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
-			touch();
-		ImGui::EndDisabled();
-		w::end_form();
-		// shape, colour and size are common to all the slides
-		if (ImGui::Button(TR("MENU_PROPERTIES"), ImVec2(-FLT_MIN, 0.0f)))
-			_show_properties = true;
+
+		if (property_section(TR("PROP_SECTION_BEHAVIOR###slide_behavior"), _prefs.slide_sections.behavior) && w::begin_form("##slide_behavior", label_column()))
+		{
+			lock_rows(slide.visible, slide.locked);
+			ImGui::BeginDisabled(slide.locked);
+			label_row("PROP_STILL");
+			if (ImGui::Checkbox("##still", &slide.still))
+				touch();
+			label_row("PROP_TRANSITION");
+			if (transition_combo("##transition", slide.transition, true))
+				touch();
+			label_row("PROP_OPENS");
+			if (opens_row(slide.opens))
+				touch();
+			if (join_rows(slide))
+				touch();
+			ImGui::EndDisabled();
+			w::end_form();
+		}
+
+		if (property_section(TR("PROP_SECTION_PARAMETERS###slide_parameters"), _prefs.slide_sections.parameters) && w::begin_form("##slide_parameters", label_column()))
+		{
+			ImGui::BeginDisabled(slide.locked);
+			label_row("PROP_TITLE");
+			if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
+				touch();
+			label_row("PROP_NOTES");
+			const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing(), ImGui::GetTextLineHeight() * 8.0f);
+			if (_slide_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
+				touch();
+			ImGui::EndDisabled();
+			w::end_form();
+		}
+
 	}
 
 	void App::widget_header(bool docked)
@@ -830,8 +871,8 @@ namespace ui
 			ImGui::SameLine();
 		}
 		// right: the arrow docks the properties on the right or frees them; the docked panel has its close button
-		const char* close = TR("BTN_CLOSE");
-		const float right = ImGui::GetFrameHeight() + (docked ? ImGui::CalcTextSize(close).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x : 0.0f);
+		const float size = ImGui::GetFrameHeight();
+		const float right = size + (docked ? size + ImGui::GetStyle().ItemSpacing.x : 0.0f);
 		ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - right));
 		if (ImGui::ArrowButton("##dock", docked ? ImGuiDir_Left : ImGuiDir_Right))
 		{
@@ -843,8 +884,9 @@ namespace ui
 		if (docked)
 		{
 			ImGui::SameLine();
-			if (ImGui::Button(close))
+			if (ImGui::Button("\xC3\x97##close", ImVec2(size, size)))
 				_show_widget = false;
+			ImGui::SetItemTooltip("%s", TR("BTN_CLOSE"));
 		}
 	}
 
@@ -854,8 +896,7 @@ namespace ui
 		if (const int count = (int)selection().size(); count > 1)
 			ImGui::TextWrapped("%s", i18n::fmt(TR("MSG_WIDGETS_SELECTED"), count).c_str());
 		model::Widget* widget = &selected;
-		ImGui::SeparatorText(TR("PROP_SECTION_PLACEMENT"));
-		if (w::begin_form("##frame", label_column()))
+		if (property_section(TR("PROP_SECTION_PLACEMENT###widget_placement"), _prefs.widget_sections.placement) && w::begin_form("##frame", label_column()))
 		{
 			model::Rect& f = widget->frame;
 			ImGui::BeginDisabled(is_locked(_slide, _widget));
@@ -876,8 +917,7 @@ namespace ui
 			w::end_form();
 		}
 
-		ImGui::SeparatorText(TR("PROP_SECTION_BEHAVIOR"));
-		if (w::begin_form("##behavior", label_column()))
+		if (property_section(TR("PROP_SECTION_BEHAVIOR###widget_behavior"), _prefs.widget_sections.behavior) && w::begin_form("##behavior", label_column()))
 		{
 			lock_rows(widget->visible, widget->locked);
 			ImGui::BeginDisabled(is_locked(_slide, _widget));
@@ -903,7 +943,7 @@ namespace ui
 				}
 				else if (widget->link == model::LinkKind::File)
 				{
-					ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+					ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("...").x - ImGui::GetStyle().FramePadding.x * 2.0f - ImGui::GetStyle().ItemSpacing.x);
 					if (w::input("##target", widget->target, hint))
 						touch();
 					ImGui::SameLine();
@@ -972,8 +1012,7 @@ namespace ui
 			w::end_form();
 		}
 
-		ImGui::SeparatorText(TR("PROP_SECTION_PARAMETERS"));
-		if (w::begin_form("##parameters", label_column()))
+		if (property_section(TR("PROP_SECTION_PARAMETERS###widget_parameters"), _prefs.widget_sections.parameters) && w::begin_form("##parameters", label_column()))
 		{
 			ImGui::BeginDisabled(is_locked(_slide, _widget));
 			// a widget from a widget file: its name, and its guide when it has one
@@ -1031,9 +1070,7 @@ namespace ui
 			{
 				auto& img = static_cast<model::ImageWidget&>(*widget);
 				label_row("PROP_FILE");
-				ImGui::TextUnformatted(img.file.empty() ? "-" : img.file.c_str());
-				w::row("");
-				if (ImGui::Button(TR("BTN_CHOOSE")))
+				if (path_button("image", img.file))
 				{
 					const std::string file = import_image();
 					if (!file.empty())
@@ -1311,9 +1348,7 @@ namespace ui
 			{
 				auto& d = static_cast<model::DrawingWidget&>(*widget);
 				label_row("PROP_FILE");
-				ImGui::TextUnformatted(d.file.empty() ? "-" : d.file.c_str());
-				w::row("");
-				if (ImGui::Button(TR("BTN_CHOOSE")) && import_drawing(d))
+				if (path_button("drawing", d.file) && import_drawing(d))
 					touch();
 				if (background_rows(d.background)) touch();
 				label_row("PROP_ONE_COLOR");

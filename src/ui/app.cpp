@@ -1132,21 +1132,9 @@ namespace ui
 
 	void App::presentation_properties()
 	{
-		if (w::begin_form("##presentation", std::min(ImGui::GetContentRegionAvail().x * 0.5f, 200.0f * ImGui::GetFontSize() / 16.0f)))
+		const float width = std::min(ImGui::GetContentRegionAvail().x * 0.5f, 200.0f * ImGui::GetFontSize() / 16.0f);
+		if (property_section(TR("PROP_SECTION_PLACEMENT###presentation_placement"), _prefs.presentation_sections.placement) && w::begin_form("##presentation_placement", width))
 		{
-			label_row("PROP_TITLE");
-			if (w::input("##title", _presentation.title))
-				touch();
-			double diameter = _presentation.slide_diameter;
-			label_row("PROP_LANGUAGE_TEXT");
-			static std::vector<std::string> languages;
-			if (ImGui::IsWindowAppearing() || languages.empty())
-				languages = Spell::languages();
-			if (w::combo("##language", languages, _presentation.language))
-				touch();
-			label_row("PROP_INFORMATION");
-			if (ImGui::Button(TR("BTN_INFORMATION")))
-				_show_information = true;
 			label_row("PROP_LAYOUT");
 			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR"), TR("LAYOUT_SPIRAL"), TR("LAYOUT_TREE"), TR("LAYOUT_NESTED") };
 			int layout = (int)_presentation.layout;
@@ -1180,6 +1168,7 @@ namespace ui
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##shape", &shape, shapes, IM_ARRAYSIZE(shapes)))
 				_presentation.slide_shape = (model::SlideShape)shape, touch();
+			double diameter = _presentation.slide_diameter;
 			label_row("PROP_SLIDE_DIAMETER");
 			if (w::number("##diameter", diameter, 1.0f, 100.0, 10000.0, "%.0f"))
 				_presentation.slide_diameter = (float)diameter, touch();
@@ -1190,52 +1179,6 @@ namespace ui
 				if (w::number("##radius", radius, 10.0f, 0.0, 1e6, radius > 0.0 ? "%.0f" : TR("PROP_AUTOMATIC")))
 					_presentation.wheel_radius = (float)radius, touch();
 			}
-			// a whole palette at once; each theme shows its slide colour and its accents
-			label_row("PROP_THEME");
-			ImGui::SetNextItemWidth(-FLT_MIN);
-			const model::Theme& current = model::theme_named(_presentation.theme);
-			if (ImGui::BeginCombo("##theme", TR(("THEME_" + upper(current.name)).c_str())))
-			{
-				for (const model::Theme& t : model::themes())
-				{
-					ImGui::PushID(t.name);
-					const ImVec2 at = ImGui::GetCursorScreenPos();
-					const float h = ImGui::GetTextLineHeight();
-					if (ImGui::Selectable("##pick", &t == &current, 0, ImVec2(0.0f, h)))
-					{
-						model::apply_theme(_presentation, t);
-						touch();
-					}
-					ImDrawList* dl = ImGui::GetWindowDrawList();
-					auto swatch = [&](float x, uint32_t rgb) {
-						dl->AddRectFilled(ImVec2(at.x + x, at.y + 1.0f), ImVec2(at.x + x + h * 0.9f, at.y + h - 1.0f), IM_COL32(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, 255), 2.0f);
-					};
-					swatch(0.0f, t.slide);
-					for (int k = 0; k < 5; k++)
-						swatch(h * (1.1f + k * 0.95f), t.accents[k]);
-					dl->AddText(ImVec2(at.x + h * 6.2f, at.y), ImGui::GetColorU32(ImGuiCol_Text), TR(("THEME_" + upper(t.name)).c_str()));
-					ImGui::PopID();
-				}
-				ImGui::EndCombo();
-			}
-			ImGui::SetItemTooltip("%s", TR("PROP_THEME_TIP"));
-			label_row("PROP_SLIDE_COLOR");
-			if (color_edit("##slide_color", _presentation.slide_color))
-				touch();
-			label_row("PROP_TITLE_COLOR");
-			if (color_edit("##title_color", _presentation.title_color))
-				touch();
-			double title_scale = _presentation.title_scale * 100.0;
-			label_row("PROP_TITLE_SIZE");
-			if (w::number("##title_size", title_scale, 1.0f, 20.0, 1000.0, "%.0f%%"))
-				_presentation.title_scale = (float)title_scale / 100.0f, touch();
-			double border = _presentation.slide_border;
-			label_row("PROP_SLIDE_BORDER");
-			if (w::number("##border", border, 0.2f, 0.0, 500.0, border > 0.0 ? "%.0f" : TR("PROP_NONE")))
-				_presentation.slide_border = (float)border, touch();
-			label_row("PROP_SLIDE_BORDER_COLOR");
-			if (color_edit("##border_color", _presentation.slide_border_color))
-				touch();
 			if (_presentation.layout == model::LayoutKind::Free)
 			{
 				label_row("PROP_FREE_LINKS");
@@ -1252,42 +1195,15 @@ namespace ui
 				if (color_edit("##ring_color", _presentation.ring_color))
 					touch();
 			}
-			label_row("PROP_SLIDE_NUMBERS");
-			if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
-				touch();
+			w::end_form();
+		}
+
+		if (property_section(TR("PROP_SECTION_BEHAVIOR###presentation_behavior"), _prefs.presentation_sections.behavior) && w::begin_form("##presentation_behavior", width))
+		{
 			label_row("PROP_TALK_WIRES");
 			if (ImGui::Checkbox("##talk_wires", &_presentation.talk_wires))
 				touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_TALK_WIRES_TIP"));
-			// image behind the talk, fixed on the screen
-			label_row("PROP_BACKGROUND_IMAGE");
-			ImGui::TextUnformatted(_presentation.background_image.empty() ? "-" : _presentation.background_image.c_str());
-			if (ImGui::IsItemHovered())
-				ImGui::SetTooltip("%s", TR("PROP_BACKGROUND_IMAGE_TIP"));
-			w::row("");
-			if (ImGui::Button(TR("BTN_CHOOSE##background")))
-			{
-				const std::string file = import_image();
-				if (!file.empty())
-					_presentation.background_image = file, touch();
-			}
-			if (!_presentation.background_image.empty())
-			{
-				ImGui::SameLine();
-				if (ImGui::Button(TR("BTN_BACKGROUND_REMOVE")))
-					_presentation.background_image.clear(), touch();
-				label_row("PROP_BACKGROUND_MODE");
-				const char* modes[] = { TR("BACKGROUND_STRETCH"), TR("BACKGROUND_FILL"), TR("BACKGROUND_TILE"), TR("BACKGROUND_CENTER") };
-				int mode = (int)_presentation.background_mode;
-				ImGui::SetNextItemWidth(-FLT_MIN);
-				if (ImGui::Combo("##background_mode", &mode, modes, IM_ARRAYSIZE(modes)))
-					_presentation.background_mode = (model::BackgroundMode)mode, touch();
-				label_row("PROP_BACKGROUND_OPACITY");
-				float opacity = _presentation.background_opacity * 100.0f;
-				ImGui::SetNextItemWidth(-FLT_MIN);
-				if (ImGui::SliderFloat("##background_opacity", &opacity, 0.0f, 100.0f, "%.0f %%"))
-					_presentation.background_opacity = opacity / 100.0f, touch();
-			}
 			// steps
 			label_row("PROP_TRANSITION");
 			const char* transitions[] = { TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE"), TR("TRANSITION_FLIP"), TR("TRANSITION_ZOOM") };
@@ -1352,29 +1268,123 @@ namespace ui
 				touch();
 			w::end_form();
 		}
-		ImGui::SeparatorText(TR("PROP_SLIDES"));
-		auto& slides = _presentation.slides;
-		for (int i = 0; i < (int)slides.size(); i++)
+
+		if (property_section(TR("PROP_SECTION_PARAMETERS###presentation_parameters"), _prefs.presentation_sections.parameters))
 		{
-			ImGui::PushID(i);
-			ImGui::Text("%d", i + 1);
-			ImGui::SameLine(40.0f);
-			ImGui::SetNextItemWidth(-110.0f);
-			if (w::input("##slide_title", slides[i].title, TR("PROP_SLIDE_TITLE_HINT")))
-				touch();
-			ImGui::SameLine();
-			const w::RowAction action = w::row_actions(i, (int)slides.size());
-			ImGui::PopID();
-			if (w::apply(slides, i, action))
+			if (w::begin_form("##presentation_parameters", width))
 			{
-				touch();
-				break;										// the rows moved: draw again next frame
+				label_row("PROP_TITLE");
+				if (w::input("##title", _presentation.title))
+					touch();
+				label_row("PROP_LANGUAGE_TEXT");
+				static std::vector<std::string> languages;
+				if (ImGui::IsWindowAppearing() || languages.empty())
+					languages = Spell::languages();
+				if (w::combo("##language", languages, _presentation.language))
+					touch();
+				label_row("PROP_INFORMATION");
+				if (ImGui::Button(TR("BTN_INFORMATION")))
+					_show_information = true;
+				// a whole palette at once; each theme shows its slide colour and its accents
+				label_row("PROP_THEME");
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				const model::Theme& current = model::theme_named(_presentation.theme);
+				if (ImGui::BeginCombo("##theme", TR(("THEME_" + upper(current.name)).c_str())))
+				{
+					for (const model::Theme& t : model::themes())
+					{
+						ImGui::PushID(t.name);
+						const ImVec2 at = ImGui::GetCursorScreenPos();
+						const float h = ImGui::GetTextLineHeight();
+						if (ImGui::Selectable("##pick", &t == &current, 0, ImVec2(0.0f, h)))
+						{
+							model::apply_theme(_presentation, t);
+							touch();
+						}
+						ImDrawList* dl = ImGui::GetWindowDrawList();
+						auto swatch = [&](float x, uint32_t rgb) {
+							dl->AddRectFilled(ImVec2(at.x + x, at.y + 1.0f), ImVec2(at.x + x + h * 0.9f, at.y + h - 1.0f), IM_COL32(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, 255), 2.0f);
+						};
+						swatch(0.0f, t.slide);
+						for (int k = 0; k < 5; k++)
+							swatch(h * (1.1f + k * 0.95f), t.accents[k]);
+						dl->AddText(ImVec2(at.x + h * 6.2f, at.y), ImGui::GetColorU32(ImGuiCol_Text), TR(("THEME_" + upper(t.name)).c_str()));
+						ImGui::PopID();
+					}
+					ImGui::EndCombo();
+				}
+				ImGui::SetItemTooltip("%s", TR("PROP_THEME_TIP"));
+				label_row("PROP_SLIDE_COLOR");
+				if (color_edit("##slide_color", _presentation.slide_color))
+					touch();
+				label_row("PROP_TITLE_COLOR");
+				if (color_edit("##title_color", _presentation.title_color))
+					touch();
+				double title_scale = _presentation.title_scale * 100.0;
+				label_row("PROP_TITLE_SIZE");
+				if (w::number("##title_size", title_scale, 1.0f, 20.0, 1000.0, "%.0f%%"))
+					_presentation.title_scale = (float)title_scale / 100.0f, touch();
+				double border = _presentation.slide_border;
+				label_row("PROP_SLIDE_BORDER");
+				if (w::number("##border", border, 0.2f, 0.0, 500.0, border > 0.0 ? "%.0f" : TR("PROP_NONE")))
+					_presentation.slide_border = (float)border, touch();
+				label_row("PROP_SLIDE_BORDER_COLOR");
+				if (color_edit("##border_color", _presentation.slide_border_color))
+					touch();
+				label_row("PROP_SLIDE_NUMBERS");
+				if (ImGui::Checkbox("##slide_numbers", &_presentation.slide_numbers))
+					touch();
+				// image behind the talk, fixed on the screen
+				label_row("PROP_BACKGROUND_IMAGE");
+				if (path_button("background", _presentation.background_image))
+				{
+					const std::string file = import_image();
+					if (!file.empty())
+						_presentation.background_image = file, touch();
+				}
+				if (!_presentation.background_image.empty())
+				{
+					w::row("");
+					if (ImGui::Button(TR("BTN_BACKGROUND_REMOVE")))
+						_presentation.background_image.clear(), touch();
+					label_row("PROP_BACKGROUND_MODE");
+					const char* modes[] = { TR("BACKGROUND_STRETCH"), TR("BACKGROUND_FILL"), TR("BACKGROUND_TILE"), TR("BACKGROUND_CENTER") };
+					int mode = (int)_presentation.background_mode;
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::Combo("##background_mode", &mode, modes, IM_ARRAYSIZE(modes)))
+						_presentation.background_mode = (model::BackgroundMode)mode, touch();
+					label_row("PROP_BACKGROUND_OPACITY");
+					float opacity = _presentation.background_opacity * 100.0f;
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::SliderFloat("##background_opacity", &opacity, 0.0f, 100.0f, "%.0f %%"))
+						_presentation.background_opacity = opacity / 100.0f, touch();
+				}
+				w::end_form();
 			}
-		}
-		if (ImGui::Button(TR("BTN_ADD_SLIDE")))
-		{
-			slides.emplace_back();
-			touch();
+			ImGui::SeparatorText(TR("PROP_SLIDES"));
+			auto& slides = _presentation.slides;
+			for (int i = 0; i < (int)slides.size(); i++)
+			{
+				ImGui::PushID(i);
+				ImGui::Text("%d", i + 1);
+				ImGui::SameLine(40.0f);
+				ImGui::SetNextItemWidth(-110.0f);
+				if (w::input("##slide_title", slides[i].title, TR("PROP_SLIDE_TITLE_HINT")))
+					touch();
+				ImGui::SameLine();
+				const w::RowAction action = w::row_actions(i, (int)slides.size());
+				ImGui::PopID();
+				if (w::apply(slides, i, action))
+				{
+					touch();
+					break;										// the rows moved: draw again next frame
+				}
+			}
+			if (ImGui::Button(TR("BTN_ADD_SLIDE")))
+			{
+				slides.emplace_back();
+				touch();
+			}
 		}
 	}
 

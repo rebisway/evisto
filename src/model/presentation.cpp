@@ -247,7 +247,6 @@ namespace model
 	void Meta::read(const json::Value& v)
 	{
 		*this = Meta();
-		dates = v.flag("dates", true);
 		for (const auto& [key, value] : v.members)
 		{
 			const auto known = std::find_if(std::begin(meta_texts), std::end(meta_texts), [&](const auto& t) { return key == t.first; });
@@ -267,17 +266,9 @@ namespace model
 		for (const auto& [key, text] : meta_texts)
 			if (!(this->*text).empty())
 				v.set(key, this->*text);
-		if (!dates)
-			v.set("dates", false);
 		for (const auto& [key, value] : other.members)
 			v.set(key, value);
 		return v;
-	}
-
-	void Meta::clear()
-	{
-		*this = Meta();
-		dates = false;
 	}
 
 	std::string Meta::today()
