@@ -300,7 +300,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || _doc_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Visible, locked ----

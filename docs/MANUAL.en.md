@@ -520,7 +520,7 @@ A wire simply represents a channel: typing the same channel name in the properti
 | PID regulator | SP, PV | the command that brings the measure PV to the setpoint SP, between its limits (Kp, Ki, Kd) |
 | Formula | A, B, C | any calculation written in **Formula** with `a`, `b`, `c`, the time `t`, the frame `dt` and its last value `out`: `sqrt(a^2 + b^2)`, `a > 50 ? 1 : 0`, `out + a * dt` |
 | Stopwatch | A, R | the seconds while A is on, or from a press on A to the next one; R puts it back to 0 |
-| Pendulum | L, D, R | the angle in degrees of a real pendulum of length L (m) with damping D, let go from its **Start angle**; R lets it go again |
+| Pendulum oscillator | L, D, R | the angle in degrees of a real pendulum of length L (m) with damping D, let go from its **Start angle**; R lets it go again |
 | Spring | K, M, D | the position of a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from its **Start position** |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.

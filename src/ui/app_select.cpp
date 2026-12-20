@@ -596,6 +596,8 @@ namespace ui
 		{
 			if (s.size() == 1 && !all_locked && inline_text(*selected_widget()) && ImGui::MenuItem(TR("MENU_EDIT_TEXT"), TR("KEY_ENTER")))
 				edit_inline();
+			if (s.size() == 1 && selected_widget()->type() == model::WidgetType::Text && ImGui::MenuItem(TR("MENU_MARKDOWN_EDITOR")))
+				open_markdown_editor();
 			if (s.size() == 1 && selected_widget()->type() == model::WidgetType::Script && ImGui::MenuItem(TR("MENU_EDIT_CODE"), TR("KEY_ENTER")))
 				open_script_editor();
 			if (s.size() == 1 && !all_locked && selected_widget()->type() == model::WidgetType::Data && ImGui::MenuItem(TR("DATA_EDIT"), TR("KEY_ENTER")))

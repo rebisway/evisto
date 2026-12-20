@@ -321,7 +321,7 @@
   },
   {
    "title": "Physics",
-   "notes": "Tutorial 3: a pendulum block whose length comes from a slider, drawn by a pendulum instrument and a recorder; a function plot reshaped live.",
+   "notes": "Tutorial 3: a pendulum oscillator block whose length comes from a slider, drawn by a pendulum instrument and a recorder; a function plot reshaped live.",
    "widgets": [
     {
      "type": "text",

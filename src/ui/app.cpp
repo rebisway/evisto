@@ -10,6 +10,7 @@
 #include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
+#include "imgui_md.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cfloat>
@@ -103,6 +104,8 @@ namespace ui
 
 	App::~App()
 	{
+		if (_doc)
+			ImGuiMd::DestroyDocument(_doc);
 		unhook_inputs();
 		media_clear();									// the players hold their files open
 		camera_clear();
@@ -475,6 +478,9 @@ namespace ui
 				import_plugin();
 			if (selection)
 				arrange_items();
+			const model::Widget* widget = selected_widget();
+			if (ImGui::MenuItem(TR("MENU_MARKDOWN_EDITOR"), nullptr, false, _editing && widget && widget->type() == model::WidgetType::Text && this->selection().size() == 1))
+				open_markdown_editor();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_CREATION_MODE"), "Ctrl+E", _editing))
 				_editing = !_editing;

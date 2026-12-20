@@ -520,7 +520,7 @@ Les **blocs** (catégorie *Simulation* de la bibliothèque) lisent des canaux et
 | Régulateur PID | SP, PV | la commande qui amène la mesure PV à la consigne SP, entre ses limites (Kp, Ki, Kd) |
 | Formule | A, B, C | tout calcul écrit dans **Formule** avec `a`, `b`, `c`, le temps `t`, l'image `dt` et sa dernière valeur `out` : `sqrt(a^2 + b^2)`, `a > 50 ? 1 : 0`, `out + a * dt` |
 | Chronomètre | A, R | les secondes tant que A est actif, ou d'un appui sur A au suivant ; R le remet à 0 |
-| Pendule | L, D, R | l'angle en degrés d'un vrai pendule de longueur L (m) amorti par D, lâché de son **Angle de départ** ; R le relâche |
+| Oscillateur pendulaire | L, D, R | l'angle en degrés d'un vrai pendule de longueur L (m) amorti par D, lâché de son **Angle de départ** ; R le relâche |
 | Ressort | K, M, D | la position d'une masse M (kg) sur un ressort de raideur K (N/m) amorti par D, lâchée de sa **Position de départ** |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.

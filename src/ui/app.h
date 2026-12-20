@@ -170,8 +170,9 @@ namespace ui
 		bool opens_row(std::string& target);		// choice of the presentation and of its slide, in a form
 		// Tooltip of the widget under the mouse, confirmation box
 		void links_ui();
-		// Reader of the Markdown files linked from a widget (.md), in a window of its own
+		// Reader of linked Markdown files and editor with preview for text widgets
 		void open_document(const std::string& path);
+		void open_markdown_editor();
 		void document_window();
 
 		// ---- Bar of icons and log (app_tools.cpp) ----
@@ -1155,7 +1156,8 @@ namespace ui
 		bool _open_confirm = false;
 		ImGuiMdDocument* _doc = nullptr;			// the document in the reader
 		std::string _doc_path, _doc_text;
-		bool _doc_open = false, _doc_focus = false;
+		bool _doc_open = false, _doc_focus = false, _doc_widget = false;
+		ProseField _doc_field;
 		WindowZoom _doc_zoom;
 		int _confirm_slide = -1, _confirm_widget = -1;					// the About box opens at the next frame
 		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit

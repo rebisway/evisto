@@ -43,7 +43,7 @@ During the presentation, the log records the time of every threshold crossing, a
 
 ![A pendulum whose length comes from a slider, and a curve changed with a knob](images/tutorial-3.png)
 
-1. Add a `length` slider from 0.2 to 3 m, then a **Pendulum** block. Wire `length` to its L input, set the starting angle to 40° and name the output `angle`.
+1. Add a `length` slider from 0.2 to 3 m, then a **Pendulum oscillator** block. Wire `length` to its L input, set the starting angle to 40° and name the output `angle`.
 2. Wire `angle` to a **Pendulum** instrument, which draws the swing, and to a recorder. Make the pendulum longer and the period increases, just as theory predicts.
 3. Add a **knob** `b` and a **Function plot** with the formula `a * sin(b * x) * exp(-x^2 / 40)`. Wire the slider to its input a and the knob to its input b.
 

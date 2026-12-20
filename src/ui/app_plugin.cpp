@@ -232,6 +232,7 @@ namespace ui
 		_doc_path = platform::combine(new_work_folder(), (name.empty() ? std::string(TR("WDG_GUIDE")) : name) + " - " + TR("WDG_GUIDE"));
 		_doc_text = guide;
 		ImGuiMd::SetText(_doc, _doc_text.data(), _doc_text.data() + _doc_text.size());
+		_doc_widget = false;
 		_doc_open = _doc_focus = true;
 	}
 

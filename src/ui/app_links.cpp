@@ -381,6 +381,7 @@ namespace ui
 		}
 		if (!_doc)
 			_doc = ImGuiMd::CreateDocument();
+		_doc_widget = false;
 		_doc_path = file;
 		_doc_text = text;
 		ImGuiMd::SetText(_doc, _doc_text.data(), _doc_text.data() + _doc_text.size());
@@ -389,30 +390,66 @@ namespace ui
 		Logger::log("document: " + file);
 	}
 
+	// The editor follows the selected text widget, like the script editor.
+	void App::open_markdown_editor()
+	{
+		if (!_doc)
+			_doc = ImGuiMd::CreateDocument();
+		_doc_widget = _doc_open = _doc_focus = true;
+		_in_place = false;
+	}
+
 	void App::document_window()
 	{
 		if (!_doc_open || !_doc)
 			return;
+		model::TextWidget* text = nullptr;
+		if (_doc_widget)
+		{
+			model::Widget* widget = selected_widget();
+			if (!_editing || _presenting || !widget || widget->type() != model::WidgetType::Text || selection().size() != 1)
+			{
+				_doc_open = false;
+				return;
+			}
+			text = static_cast<model::TextWidget*>(widget);
+		}
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 		ImGui::SetNextWindowSize(ImVec2(std::min(vp->Size.x * 0.8f, ImGui::GetFontSize() * 60.0f), vp->Size.y * 0.85f), ImGuiCond_Appearing);
 		zoom_begin(_doc_zoom);
+		const bool focus = _doc_focus;
 		if (_doc_focus)
 		{
 			ImGui::SetNextWindowFocus();
 			_doc_focus = false;
 		}
-		const std::string title = platform::file_name(_doc_path) + "###document";
+		const std::string title = (text ? std::string(TR("MENU_MARKDOWN_EDITOR")) : platform::file_name(_doc_path)) + "###document";
 		if (!ImGui::Begin(title.c_str(), &_doc_open, ImGuiWindowFlags_NoSavedSettings))
 		{
 			ImGui::End();
 			return;
 		}
 		zoom_button(_doc_zoom);
+		if (text)
+		{
+			// Edit the source and update the preview in the same frame.
+			_doc_field.view.read_only = is_locked(_slide, _widget);
+			if (focus)
+				ImGui::SetNextWindowFocus();
+			if (_doc_field.edit("##source", text->markdown, ImVec2(ImGui::GetContentRegionAvail().x * 0.5f, 0), &_checker, true))
+				touch();
+			if (_doc_text != text->markdown)
+			{
+				_doc_text = text->markdown;
+				ImGuiMd::SetText(_doc, _doc_text.data(), _doc_text.data() + _doc_text.size());
+			}
+			ImGui::SameLine();
+		}
 		ImGui::BeginChild("##document_text", ImVec2(0, 0), ImGuiChildFlags_None);
 
 		// laid out in its own units at the size of the interface, so the fonts of the slides serve here at any size
-		struct Context { App* app; std::string folder; } context{ this, platform::parent_path(_doc_path) };
+		struct Context { App* app; std::string folder; bool widget; } context{ this, platform::parent_path(_doc_path), text != nullptr };
 		ImGuiMdConfig config;
 		config.Fonts.Regular = _window.font("text");
 		config.Fonts.Bold = _font_cache.variant("", view::FontCache::Style::Bold, _presentation);
@@ -426,7 +463,9 @@ namespace ui
 			Context& c = *(Context*)user;
 			if (std::strstr(url, "://"))
 				return 0;
-			const view::Texture& tex = c.app->_textures.get(platform::combine(c.folder, url));
+			if (c.widget && c.app->_presentation.folder().empty())
+				return 0;
+			const view::Texture& tex = c.app->_textures.get(c.widget ? c.app->_presentation.path_of(url) : platform::combine(c.folder, url));
 			if (!tex.valid())
 				return 0;
 			*size = ImVec2((float)tex.width, (float)tex.height);

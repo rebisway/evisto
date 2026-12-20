@@ -43,7 +43,7 @@ Pendant la présentation, le journal note l'heure de chaque dépassement de seui
 
 ![Un pendule dont la longueur vient d'un curseur, et une courbe modifiée par un bouton rotatif](images/tutorial-3.png)
 
-1. Ajoutez un curseur `longueur` réglé de 0,2 à 3 m, puis un bloc **Pendule**. Reliez `longueur` à son entrée L, fixez l'angle de départ à 40° et nommez la sortie `angle`.
+1. Ajoutez un curseur `longueur` réglé de 0,2 à 3 m, puis un bloc **Oscillateur pendulaire**. Reliez `longueur` à son entrée L, fixez l'angle de départ à 40° et nommez la sortie `angle`.
 2. Reliez `angle` à un instrument **Pendule**, qui dessine l'oscillation, et à un enregistreur. Allongez le fil du pendule : la période augmente, comme le prévoit la théorie.
 3. Ajoutez un **bouton rotatif** `b` et un **traceur de fonction** avec la formule `a * sin(b * x) * exp(-x^2 / 40)`. Reliez le curseur à son entrée a et le bouton rotatif à son entrée b.
 
