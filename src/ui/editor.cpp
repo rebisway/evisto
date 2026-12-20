@@ -89,6 +89,7 @@ namespace ui
 
 	void Editor::select(int slide, const std::vector<int>& widgets)
 	{
+		slide_list_reveal = true;
 		_slide = _more_slide = slide;
 		_widget = _more_widget = widgets.empty() ? -1 : widgets.back();
 		_more = widgets;

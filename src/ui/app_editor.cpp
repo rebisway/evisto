@@ -17,6 +17,7 @@
 #include "imgui_app_platform.h"
 #include "media/pdf_render.h"
 #include "imgui_widgets.h"
+#include "imgui_internal.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -602,6 +603,9 @@ namespace ui
 		auto& slides = _presentation.slides;
 		const float thumb = (float)_prefs.thumbnail_size, text_h = ImGui::GetTextLineHeight();
 		const bool pictures = thumb >= 16.0f;
+		const bool reveal = _editor->slide_list_reveal || _editor->slide_list_selection != _slide;
+		_editor->slide_list_reveal = false;
+		_editor->slide_list_selection = _slide;
 		int from = -1, to = -1;
 		ImDrawList* dl = ImGui::GetWindowDrawList();
 		for (int i = 0; i < (int)slides.size(); i++)
@@ -612,6 +616,8 @@ namespace ui
 			ImGui::SetNextItemAllowOverlap();
 			if (ImGui::Selectable("##slide", i == _slide, ImGuiSelectableFlags_None, ImVec2(0.0f, row)))
 				go_to(i, -1);
+			if (reveal && i == _slide)
+				ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleEdgeY | ImGuiScrollFlags_NoScrollParent);
 			const bool visible = ImGui::IsItemVisible();
 			reorder_row("EVISTO_SLIDE", i, from, to);
 			row_flags(slides[i].visible, slides[i].locked);

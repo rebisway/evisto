@@ -29,6 +29,9 @@ namespace ui
 		bool group_selection(bool on);
 		bool order_selection(EditorOrder order);
 		bool align_selection(EditorAlign align);
+		// Keep the slide list in view when the selection changes.
+		int slide_list_selection = -1;
+		bool slide_list_reveal = false;
 		static EditorBox box_of(const model::Widget& widget);
 		static EditorBox box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices);
 
