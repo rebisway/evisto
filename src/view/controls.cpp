@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <vector>
 
 namespace view
@@ -612,7 +613,7 @@ namespace view
 		{
 		case Kind::Generator: return waves[std::min(op, 4)];
 		case Kind::Compare: return ">";
-		case Kind::Logic: return logic[std::min(op, 3)];
+		case Kind::Logic: return logic[op < 4 ? op : 0];
 		case Kind::Math: return math[std::min(op, 6)];
 		case Kind::Timer: return timers[std::min(op, 2)];
 		case Kind::Smooth: return "LAG";
@@ -625,6 +626,126 @@ namespace view
 		case Kind::Stopwatch: return watches[std::min(op, 1)];
 		}
 		return "";
+	}
+
+	// Standard logic gate outlines, with input and output terminals.
+	static void draw_logic_gate(ImDrawList* dl, ImVec2 c, float r, int op, ImU32 color)
+	{
+		const float width = std::max(1.0f, r * 0.1f);
+		auto p = [&](float x, float y) { return ImVec2(c.x + x * r, c.y + y * r); };
+		if (op == 3)
+		{
+			dl->AddTriangle(p(-1, -1), p(-1, 1), p(0.6f, 0), color, width);
+			dl->AddCircle(p(0.8f, 0), r * 0.2f, color, 16, width);
+			dl->AddLine(p(-1.4f, 0), p(-1, 0), color, width);
+		}
+		else
+		{
+			float input = -1.0f;
+			if (op == 1 || op == 2)
+			{
+				// OR has a curved input side; XOR adds a second curve behind it.
+				dl->PathLineTo(p(-1, -1));
+				dl->PathBezierCubicCurveTo(p(-0.2f, -1), p(0.45f, -0.8f), p(1, 0));
+				dl->PathBezierCubicCurveTo(p(0.45f, 0.8f), p(-0.2f, 1), p(-1, 1));
+				dl->PathBezierCubicCurveTo(p(-0.25f, 0.4f), p(-0.25f, -0.4f), p(-1, -1));
+				dl->PathStroke(color, ImDrawFlags_Closed, width);
+				input = -0.58f;
+				if (op == 2)
+				{
+					dl->PathLineTo(p(-1.22f, -1));
+					dl->PathBezierCubicCurveTo(p(-0.47f, -0.4f), p(-0.47f, 0.4f), p(-1.22f, 1));
+					dl->PathStroke(color, ImDrawFlags_None, width);
+					input -= 0.22f;
+				}
+			}
+			else
+			{
+				dl->PathLineTo(p(-1, -1));
+				dl->PathArcTo(c, r, -pi * 0.5f, pi * 0.5f, 24);
+				dl->PathLineTo(p(-1, 1));
+				dl->PathStroke(color, ImDrawFlags_Closed, width);
+			}
+			dl->AddLine(p(-1.4f, -0.5f), p(input, -0.5f), color, width);
+			dl->AddLine(p(-1.4f, 0.5f), p(input, 0.5f), color, width);
+		}
+		dl->AddLine(p(1, 0), p(1.4f, 0), color, width);
+	}
+
+	// Operation symbols and characteristic traces for the other block families.
+	void Renderer::draw_block_symbol(ImDrawList* dl, const model::BlockWidget& w, ImVec2 c, float r, ImU32 color)
+	{
+		using Kind = model::BlockWidget::Kind;
+		const float width = std::max(1.0f, r * 0.1f);
+		auto p = [&](float x, float y) { return ImVec2(c.x + x * r, c.y + y * r); };
+		auto trace = [&](std::initializer_list<ImVec2> points) {
+			dl->AddPolyline(points.begin(), (int)points.size(), color, ImDrawFlags_None, width);
+		};
+		switch (w.kind)
+		{
+		case Kind::Logic:
+			draw_logic_gate(dl, c, r, w.op, color);
+			break;
+		case Kind::Generator:
+			switch (w.op)
+			{
+			case 1: trace({ p(-1.3f, 0.7f), p(-1.3f, -0.7f), p(0, -0.7f), p(0, 0.7f), p(1.3f, 0.7f), p(1.3f, -0.7f) }); break;
+			case 2: trace({ p(-1.3f, 0.7f), p(0, -0.7f), p(1.3f, 0.7f) }); break;
+			case 3: trace({ p(-1.3f, 0.7f), p(0, -0.7f), p(0, 0.7f), p(1.3f, -0.7f) }); break;
+			case 4: trace({ p(-1.3f, 0.3f), p(-0.65f, 0.3f), p(-0.65f, -0.8f), p(0, -0.8f), p(0, 0.7f), p(0.65f, 0.7f), p(0.65f, -0.2f), p(1.3f, -0.2f) }); break;
+			default:
+				for (int i = 0; i <= 32; i++)
+					dl->PathLineTo(p(-1.3f + 2.6f * i / 32.0f, -0.8f * std::sin(2.0f * pi * i / 32.0f)));
+				dl->PathStroke(color, ImDrawFlags_None, width);
+				break;
+			}
+			break;
+		case Kind::Timer:
+			// Input above, timed output below.
+			trace({ p(-1.3f, -0.2f), p(-0.9f, -0.2f), p(-0.9f, -0.9f), p(1.3f, -0.9f) });
+			if (w.op == 1)
+				trace({ p(-1.3f, 0.9f), p(-0.9f, 0.9f), p(-0.9f, 0.2f), p(0.2f, 0.2f), p(0.2f, 0.9f), p(1.3f, 0.9f) });
+			else if (w.op == 2)
+				trace({ p(-1.3f, 0.9f), p(-0.9f, 0.9f), p(-0.9f, 0.2f), p(-0.35f, 0.2f), p(-0.35f, 0.9f), p(0.2f, 0.9f), p(0.2f, 0.2f), p(0.75f, 0.2f), p(0.75f, 0.9f), p(1.3f, 0.9f) });
+			else
+				trace({ p(-1.3f, 0.9f), p(0, 0.9f), p(0, 0.2f), p(1.3f, 0.2f) });
+			break;
+		case Kind::Smooth:
+			for (int i = 0; i <= 32; i++)
+				dl->PathLineTo(p(-1.3f + 2.6f * i / 32.0f, -0.8f + 1.6f * std::exp(-4.0f * i / 32.0f)));
+			dl->PathStroke(color, ImDrawFlags_None, width);
+			break;
+		case Kind::Pendulum:
+			trace({ p(-0.7f, -0.9f), p(0.7f, -0.9f) });
+			trace({ p(0, -0.9f), p(0.65f, 0.55f) });
+			dl->AddCircleFilled(p(0.65f, 0.55f), r * 0.32f, color, 24);
+			break;
+		case Kind::Spring:
+			trace({ p(-0.7f, -0.9f), p(0.7f, -0.9f) });
+			trace({ p(0, -0.9f), p(0, -0.7f), p(-0.45f, -0.55f), p(0.45f, -0.35f), p(-0.45f, -0.15f), p(0.45f, 0.05f), p(0, 0.2f), p(0, 0.4f) });
+			dl->AddRect(p(-0.5f, 0.4f), p(0.5f, 0.95f), color, 0, 0, width);
+			break;
+		case Kind::Stopwatch:
+			dl->AddCircle(c, r * 0.75f, color, 32, width);
+			trace({ p(-0.25f, -0.98f), p(0.25f, -0.98f) });
+			trace({ p(0, -0.98f), p(0, -0.75f) });
+			trace({ p(0, -0.48f), c, p(0.35f, 0.15f) });
+			if (w.op == 1)
+			{
+				trace({ p(1.0f, -0.3f), p(1.0f, 0.3f) });
+				trace({ p(1.25f, -0.3f), p(1.25f, 0.3f) });
+			}
+			break;
+		default:
+		{
+			std::string symbol = block_symbol(w);
+			if (w.kind == Kind::Math && w.op == 6) symbol = "|x|";
+			else if (w.kind == Kind::Counter) symbol = "n+1";
+			else if (w.kind == Kind::Pid) symbol = "P+I+D";
+			instrument_text(dl, symbol, c, r * 1.5f, r * 2.8f, color, 0.5f, 0.5f);
+			break;
+		}
+		}
 	}
 
 	void Renderer::draw_block(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::BlockWidget& w)
@@ -649,12 +770,13 @@ namespace view
 		// the inputs on the left, at the heights of their ports; the value on the right
 		const int n = w.input_count();
 		const float px = std::min(H * 0.2f, W * 0.14f);
+		draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
 		for (int i = 0; i < n; i++)
-			instrument_text(dl, w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.3f, dim, 0.0f, 0.5f);
+			instrument_text(dl, w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, 0.0f, 0.5f);
 		const double v = block_value ? block_value(w) : 0.0;
 		char figure[32];
 		std::snprintf(figure, sizeof(figure), std::fabs(v) >= 100.0 || v == std::floor(v) ? "%.0f" : "%.2f", v);
-		instrument_text(dl, figure, ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * 0.5f), px * 1.3f, W * 0.6f, ink, 1.0f, 0.5f);
+		instrument_text(dl, figure, ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * 0.5f), px * 1.3f, W * 0.20f, ink, 1.0f, 0.5f);
 	}
 }
 
