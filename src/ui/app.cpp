@@ -988,7 +988,7 @@ namespace ui
 		_whole = whole && widget >= 0;
 		_slide = slide;
 		_widget = widget;
-		_editor->slide_list_reveal = true;
+		_editor->slide_list_reveal = _editor->widget_list_reveal = true;
 		_editor->clear_secondary();
 		const view::View target = framing(slide, _whole ? -1 : widget);
 		if (kind == model::Transition::Fly || _editing || same)

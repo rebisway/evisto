@@ -535,6 +535,11 @@ namespace ui
 		int from = -1, to = -1;
 		const std::vector<int> selected = selection();
 		if (ImGui::BeginChild("##widgets", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders))
+		{
+			const bool reveal = _editor->widget_list_reveal || _editor->widget_list_slide != _slide || _editor->widget_list_selection != _widget;
+			_editor->widget_list_reveal = false;
+			_editor->widget_list_slide = _slide;
+			_editor->widget_list_selection = _widget;
 			for (int i = 0; i < (int)widgets.size(); i++)
 			{
 				const std::string label = std::to_string(i + 1) + "  " + widget_label(*widgets[i]) + "##w" + std::to_string(i);
@@ -551,6 +556,8 @@ namespace ui
 						go_to(_slide, i);
 					_show_widget = true;
 				}
+				if (reveal && i == _widget)
+					ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleEdgeY | ImGuiScrollFlags_NoScrollParent);
 				reorder_row("EVISTO_WIDGET", i, from, to);
 				if (!step)
 				{
@@ -562,6 +569,7 @@ namespace ui
 				row_flags(widgets[i]->visible, widgets[i]->locked);
 				ImGui::PopID();
 			}
+		}
 		ImGui::EndChild();
 		if (from >= 0)
 			move_widget(from, to);
@@ -861,9 +869,12 @@ namespace ui
 		if (docked)
 		{
 			ImGui::SameLine();
-			if (ImGui::Button("\xC3\x97##close", ImVec2(size, size)))
+			const float pad = (size - ImGui::GetFontSize()) * 0.5f;
+			const ImVec2 at = ImGui::GetCursorScreenPos();
+			if (ImGui::CloseButton(ImGui::GetID("##close"), ImVec2(at.x + pad, at.y + pad)))
 				_show_widget = false;
 			ImGui::SetItemTooltip("%s", TR("BTN_CLOSE"));
+			ImGui::Dummy(ImVec2(size, size));
 		}
 	}
 
