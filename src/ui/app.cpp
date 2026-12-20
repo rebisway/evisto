@@ -716,14 +716,17 @@ namespace ui
 				_pressed = _dragged = false;
 			}
 		}
-		if (!io.WantCaptureKeyboard && io.KeyAlt && !io.KeyCtrl)
+		// Text fields handle their own navigation keys, including the prose and Python editors.
+		if (io.WantCaptureKeyboard || text_editing())
+			return;
+		if (io.KeyAlt && !io.KeyCtrl)
 		{
 			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false))
 				come_back();
 			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_PageDown))
 				step(1, true);
 		}
-		else if (!io.WantCaptureKeyboard && !io.KeyCtrl)
+		else if (!io.KeyCtrl)
 		{
 			// not the keys a script of the slide uses
 			auto pressed = [](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && ImGui::IsKeyPressed(key, repeat); };
@@ -757,7 +760,7 @@ namespace ui
 			if (pressed(ImGuiKey_LeftArrow) || pressed(ImGuiKey_PageUp))
 				step(-1);
 		}
-		if (!io.WantCaptureKeyboard && io.KeyCtrl && !io.KeyAlt && !io.KeyShift && !pyscript::key_claimed(ImGuiKey_Space) && ImGui::IsKeyPressed(ImGuiKey_Space))
+		if (io.KeyCtrl && !io.KeyAlt && !io.KeyShift && !pyscript::key_claimed(ImGuiKey_Space) && ImGui::IsKeyPressed(ImGuiKey_Space))
 			jump_slide(-1);
 	}
 

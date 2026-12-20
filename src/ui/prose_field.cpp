@@ -49,7 +49,8 @@ namespace ui
 
 	bool ProseField::focused() const
 	{
-		return ImGuiProse::HasFocus(_editor);
+		// A field that was hidden or closed may still hold its last focus state.
+		return _drawn_frame >= ImGui::GetFrameCount() - 1 && ImGuiProse::HasFocus(_editor);
 	}
 
 	void ProseField::insert(const std::string& text)
@@ -216,6 +217,7 @@ namespace ui
 			_shown_current = view.current;
 		}
 		ImGuiProse::Render(_editor, id, config, size);
+		_drawn_frame = ImGui::GetFrameCount();
 		if (view.error > 0 && ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
 		{
 			ImGuiProsePos pos;

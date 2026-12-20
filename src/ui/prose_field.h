@@ -50,6 +50,7 @@ namespace ui
 
 	private:
 		ImGuiProseEditor* _editor;
+		int _drawn_frame = -2;
 		std::string _text;							// the text as the editor holds it
 		int _marked_version = -1, _marked_checker = -1;
 		int _read_version = -1;
