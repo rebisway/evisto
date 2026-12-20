@@ -155,6 +155,7 @@ MENU_WEBSITE=Site web
 MENU_ABOUT=Sobre o Evisto...
 ABOUT_TITLE=Sobre
 ABOUT_VERSION=Versão %s - compilada em %s
+ABOUT_PYTHON_MISSING=Python indisponível
 ABOUT_LICENSE=Licença GNU AGPL 3.0 ou posterior.
 ABOUT_COMPONENTS=Componentes
 BTN_CLOSE=Fechar

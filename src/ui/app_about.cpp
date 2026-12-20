@@ -74,6 +74,8 @@ namespace ui
 		const std::string python = pyhost::version();
 		if (!python.empty())
 			ImGui::TextDisabled("Python %s", python.c_str());
+		else
+			ImGui::TextDisabled("%s", TR("ABOUT_PYTHON_MISSING"));
 		const std::string device = imgui_app::render::device_name();
 		ImGui::TextDisabled("%s%s%s", imgui_app::render::api_name(), device.empty() ? "" : " - ", device.c_str());
 		ImGui::EndGroup();
