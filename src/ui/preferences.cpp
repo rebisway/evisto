@@ -185,221 +185,259 @@ namespace ui
 			recent.resize(max_recent);
 	}
 
+	// Draws the preferences by category; returns true when the caller needs to save them.
 	bool preferences_window(Preferences& prefs, bool& open)
 	{
 		if (!open)
 			return false;
 		bool changed = false;
 		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
-		ImGui::SetNextWindowSize(ImVec2(560, 0), ImGuiCond_FirstUseEver);
+		// Size the window in font units, within the available screen space.
+		const float font = ImGui::GetFontSize();
+		const ImVec2 space = ImGui::GetMainViewport()->WorkSize;
+		ImGui::SetNextWindowSize(ImVec2(std::min(42.0f * font, space.x), std::min(21.0f * font, space.y)), ImGuiCond_FirstUseEver);
 		if (ImGui::Begin((std::string(TR("DLG_PREFERENCES")) + "###preferences").c_str(), &open, ImGuiWindowFlags_NoCollapse))
 		{
-			if (w::begin_form("##prefs", 240.0f))
+			// Explain a field when the pointer rests on its control.
+			auto tip = [](const char* key) {
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR(key));
+			};
+			// Keep the translated tab title separate from its stable ID, so a change of language keeps the selected tab.
+			auto tab = [&](const char* key, auto fields) {
+				if (!ImGui::BeginTabItem((std::string(TR(key)) + "###" + key).c_str()))
+					return;
+				// Each tab has its own scrolling area and a common two-column form, with room for long labels.
+				if (ImGui::BeginChild("##page") && w::begin_form("##prefs", std::min(22.0f * font, ImGui::GetContentRegionAvail().x * 0.58f)))
+				{
+					fields();
+					w::end_form();
+				}
+				ImGui::EndChild();
+				ImGui::EndTabItem();
+			};
+			// The tab bar scrolls horizontally when the window is too narrow for all the titles.
+			if (ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_FittingPolicyScroll))
 			{
-				// language: index -1 is the language of the system
-				const auto languages = i18n::languages();
-				std::vector<std::string> names;
-				int index = -1;
-				for (int i = 0; i < (int)languages.size(); i++)
-				{
-					names.push_back(languages[i].second);
-					if (languages[i].first == prefs.language)
-						index = i;
-				}
-				label_row("PREF_LANGUAGE");
-				if (w::combo("##language", names, index, TR("PREF_LANGUAGE_SYSTEM")))
-				{
-					prefs.language = index < 0 ? std::string() : languages[index].first;
-					i18n::load(prefs.language);
-					changed = true;
-				}
-
-				double font_size = prefs.ui_font_size;
-				label_row("PREF_UI_FONT_SIZE");
-				if (w::number("##ui_font_size", font_size, 0.2f, 10.0, 40.0, "%.0f", "px"))
-				{
-					prefs.ui_font_size = (float)font_size;
-					changed = true;
-				}
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PREF_RESTART_TIP"));
-
-				float color[4] = { (prefs.background >> 24 & 0xFF) / 255.0f, (prefs.background >> 16 & 0xFF) / 255.0f,
-					(prefs.background >> 8 & 0xFF) / 255.0f, (prefs.background & 0xFF) / 255.0f };
-				label_row("PREF_BACKGROUND");
-				if (ImGui::ColorEdit3("##background", color))
-				{
-					auto byte = [](float v) { return (uint32_t)std::clamp((int)(v * 255.0f + 0.5f), 0, 255); };
-					prefs.background = byte(color[0]) << 24 | byte(color[1]) << 16 | byte(color[2]) << 8 | 0xFF;
-					changed = true;
-				}
-
-				label_row("PREF_ANIMATION_DURATION");
-				changed |= w::number("##animation", prefs.animation_duration, 0.01f, 0.0, 5.0, "%.2f", "s");
-				label_row("PREF_ZOOM_STEP");
-				changed |= w::number("##zoom_step", prefs.zoom_step, 0.005f, 1.01, 3.0, "%.2f", "x");
-				label_row("PREF_ZOOM_BOOST");
-				changed |= w::number("##zoom_boost", prefs.zoom_boost, 0.1f, 1.0, 20.0, "%.1f", "x");
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PREF_ZOOM_BOOST_TIP"));
-				label_row("PREF_SLIDE_CLICK_THRESHOLD");
-				changed |= w::number("##threshold", prefs.slide_click_threshold, 1.0f, 0.0, 10000.0, "%.0f", "px");
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PREF_SLIDE_CLICK_THRESHOLD_TIP"));
-				double margin = prefs.frame_margin * 100.0;
-				label_row("PREF_THEME");
-				const std::vector<std::string> themes = { TR("THEME_DARK"), TR("THEME_MEDIUM"), TR("THEME_LIGHT") };
-				changed |= w::combo("##theme", themes, prefs.theme);
-				label_row("PREF_FRAME_MARGIN");
-				if (w::number("##margin", margin, 0.1f, 0.0, 40.0, "%.0f", "%%"))
-				{
-					prefs.frame_margin = margin / 100.0;
-					changed = true;
-				}
-				auto tip = [](const char* key) {
-					if (ImGui::IsItemHovered())
-						ImGui::SetTooltip("%s", TR(key));
-				};
-				label_row("PREF_PNG_WIDTH");
-				{
-					static const int widths[] = { 1280, 1920, 2560, 3840, 7680 };
+				// Interface, startup and file association.
+				tab("PREF_TAB_GENERAL", [&]() {
+					// language: index -1 is the language of the system
+					const auto languages = i18n::languages();
 					std::vector<std::string> names;
-					int index = 1;
-					for (int k = 0; k < 5; k++)
+					int index = -1;
+					for (int i = 0; i < (int)languages.size(); i++)
 					{
-						names.push_back(std::to_string(widths[k]) + " x " + std::to_string(widths[k] * 9 / 16));
-						if (widths[k] == prefs.png_width)
-							index = k;
+						names.push_back(languages[i].second);
+						if (languages[i].first == prefs.language)
+							index = i;
 					}
-					if (w::combo("##png_width", names, index))
+					label_row("PREF_LANGUAGE");
+					if (w::combo("##language", names, index, TR("PREF_LANGUAGE_SYSTEM")))
 					{
-						prefs.png_width = widths[index];
+						prefs.language = index < 0 ? std::string() : languages[index].first;
+						i18n::load(prefs.language);
 						changed = true;
 					}
-				}
-				if (media::Encoder::available())
-				{
-					static const std::vector<int> heights{ 720, 1080, 1440, 2160 }, rates{ 25, 30, 50, 60 };
-					auto choose = [&](const char* label, const char* id, const std::vector<int>& values, int& value, bool size) {
-						std::vector<std::string> names;
-						int index = -1;
-						for (int i = 0; i < (int)values.size(); i++)
-						{
-							names.push_back(size ? std::to_string(values[i] * 16 / 9) + " x " + std::to_string(values[i]) : std::to_string(values[i]));
-							if (values[i] == value)
-								index = i;
-						}
-						label_row(label);
-						if (w::combo(id, names, index))
-							value = values[index], changed = true;
-					};
-					choose("PREF_MOVIE_SIZE", "##movie_size", heights, prefs.movie_height, true);
-					choose("PREF_MOVIE_FPS", "##movie_fps", rates, prefs.movie_fps, false);
-				}
-				// looked for when the list opens only
-				static std::vector<std::string> cameras;
-				label_row("PREF_CAMERA");
-				if (camera_combo("##camera", prefs.camera, cameras, TR("CAMERA_FIRST")))
-					changed = true;
-				label_row("PREF_CAMERA_AUTO");
-				changed |= ImGui::Checkbox("##camera_auto", &prefs.camera_auto);
-				tip("PREF_CAMERA_AUTO_TIP");
-				label_row("PREF_POINTER_DELAY");
-				changed |= w::number("##pointer", prefs.pointer_delay, 0.05f, 0.0, 60.0, "%.1f", "s");
-				tip("PREF_POINTER_DELAY_TIP");
-				label_row("PREF_PLAYBACK_LOOP");
-				changed |= ImGui::Checkbox("##loop", &prefs.playback_loop);
-				label_row("PREF_PLAYBACK_POINTER");
-				changed |= ImGui::Checkbox("##playback_pointer", &prefs.playback_pointer);
-				label_row("PREF_SNAP_GUIDES");
-				changed |= ImGui::Checkbox("##snap", &prefs.snap_guides);
-				tip("PREF_SNAP_GUIDES_TIP");
-				label_row("PREF_THUMBNAILS");
-				changed |= w::number("##thumbnails", prefs.thumbnail_size, 0.5f, 0.0, 300.0, "%.0f", "px");
-				tip("PREF_THUMBNAILS_TIP");
-				label_row("PREF_REOPEN_LAST");
-				changed |= ImGui::Checkbox("##reopen", &prefs.reopen_last);
-				label_row("PREF_SPLASH");
-				changed |= ImGui::Checkbox("##splash", &prefs.splash);
-				label_row("PREF_CHECK_UPDATES");
-				changed |= ImGui::Checkbox("##updates", &prefs.check_updates);
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PREF_CHECK_UPDATES_TIP"));
-				label_row("PREF_PRESENTER_SCREEN");
-				changed |= ImGui::Checkbox("##presenter", &prefs.presenter_screen);
-				label_row("PREF_SPELL_CHECK");
-				changed |= ImGui::Checkbox("##spell", &prefs.spell_check);
-				if (pygrammar::installed())					// the edition with the grammar engine
-				{
-					label_row("PREF_GRAMMAR_CHECK");
-					changed |= ImGui::Checkbox("##grammar", &prefs.grammar_check);
-					label_row("PREF_GRAMMAR_IGNORED");
-					ImGui::BeginDisabled(prefs.grammar_ignored.empty());
-					if (ImGui::Button(TR("BTN_RESTORE_RULES")))
-						prefs.grammar_ignored.clear(), changed = true;
-					ImGui::EndDisabled();
-				}
-				if (association::available())
-				{
-					// read when the window opens: another program may have changed it
-					static bool associated = false, failed = false;
-					if (ImGui::IsWindowAppearing())
-						associated = association::active(), failed = false;
-					label_row("PREF_ASSOCIATE");
-					if (ImGui::Checkbox("##associate", &associated))
+
+					label_row("PREF_THEME");
+					const std::vector<std::string> themes = { TR("THEME_DARK"), TR("THEME_MEDIUM"), TR("THEME_LIGHT") };
+					changed |= w::combo("##theme", themes, prefs.theme);
+					double font_size = prefs.ui_font_size;
+					label_row("PREF_UI_FONT_SIZE");
+					if (w::number("##ui_font_size", font_size, 0.2f, 10.0, 40.0, "%.0f", "px"))
 					{
-						const bool wanted = associated;
-						failed = !association::set(wanted);
-						associated = association::active();
-						failed |= wanted != associated;
+						prefs.ui_font_size = (float)font_size;
+						changed = true;
 					}
-					tip("PREF_ASSOCIATE_TIP");
-					if (failed)
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("PREF_RESTART_TIP"));
+
+					float color[4] = { (prefs.background >> 24 & 0xFF) / 255.0f, (prefs.background >> 16 & 0xFF) / 255.0f,
+						(prefs.background >> 8 & 0xFF) / 255.0f, (prefs.background & 0xFF) / 255.0f };
+					label_row("PREF_BACKGROUND");
+					if (ImGui::ColorEdit3("##background", color))
+					{
+						auto byte = [](float v) { return (uint32_t)std::clamp((int)(v * 255.0f + 0.5f), 0, 255); };
+						prefs.background = byte(color[0]) << 24 | byte(color[1]) << 16 | byte(color[2]) << 8 | 0xFF;
+						changed = true;
+					}
+
+					label_row("PREF_REOPEN_LAST");
+					changed |= ImGui::Checkbox("##reopen", &prefs.reopen_last);
+					label_row("PREF_SPLASH");
+					changed |= ImGui::Checkbox("##splash", &prefs.splash);
+					label_row("PREF_CHECK_UPDATES");
+					changed |= ImGui::Checkbox("##updates", &prefs.check_updates);
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("PREF_CHECK_UPDATES_TIP"));
+					if (association::available())
+					{
+						// read when the window opens: another program may have changed it
+						static bool associated = false, failed = false;
+						if (ImGui::IsWindowAppearing())
+							associated = association::active(), failed = false;
+						label_row("PREF_ASSOCIATE");
+						if (ImGui::Checkbox("##associate", &associated))
+						{
+							const bool wanted = associated;
+							failed = !association::set(wanted);
+							associated = association::active();
+							failed |= wanted != associated;
+						}
+						tip("PREF_ASSOCIATE_TIP");
+						if (failed)
+						{
+							ImGui::SameLine();
+							ImGui::TextDisabled("%s", TR("MSG_ASSOCIATE_FAILED"));
+						}
+					}
+				});
+				// Editing aids and text correction.
+				tab("PREF_TAB_EDITING", [&]() {
+					label_row("PREF_SNAP_GUIDES");
+					changed |= ImGui::Checkbox("##snap", &prefs.snap_guides);
+					tip("PREF_SNAP_GUIDES_TIP");
+					label_row("PREF_THUMBNAILS");
+					changed |= w::number("##thumbnails", prefs.thumbnail_size, 0.5f, 0.0, 300.0, "%.0f", "px");
+					tip("PREF_THUMBNAILS_TIP");
+					label_row("PREF_SPELL_CHECK");
+					changed |= ImGui::Checkbox("##spell", &prefs.spell_check);
+					if (pygrammar::installed())					// the edition with the grammar engine
+					{
+						label_row("PREF_GRAMMAR_CHECK");
+						changed |= ImGui::Checkbox("##grammar", &prefs.grammar_check);
+						label_row("PREF_GRAMMAR_IGNORED");
+						ImGui::BeginDisabled(prefs.grammar_ignored.empty());
+						if (ImGui::Button(TR("BTN_RESTORE_RULES")))
+							prefs.grammar_ignored.clear(), changed = true;
+						ImGui::EndDisabled();
+					}
+				});
+				// Camera movements, zoom and framing.
+				tab("PREF_TAB_NAVIGATION", [&]() {
+					label_row("PREF_ANIMATION_DURATION");
+					changed |= w::number("##animation", prefs.animation_duration, 0.01f, 0.0, 5.0, "%.2f", "s");
+					label_row("PREF_ZOOM_STEP");
+					changed |= w::number("##zoom_step", prefs.zoom_step, 0.005f, 1.01, 3.0, "%.2f", "x");
+					label_row("PREF_ZOOM_BOOST");
+					changed |= w::number("##zoom_boost", prefs.zoom_boost, 0.1f, 1.0, 20.0, "%.1f", "x");
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("PREF_ZOOM_BOOST_TIP"));
+					label_row("PREF_SLIDE_CLICK_THRESHOLD");
+					changed |= w::number("##threshold", prefs.slide_click_threshold, 1.0f, 0.0, 10000.0, "%.0f", "px");
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", TR("PREF_SLIDE_CLICK_THRESHOLD_TIP"));
+					double margin = prefs.frame_margin * 100.0;
+					label_row("PREF_FRAME_MARGIN");
+					if (w::number("##margin", margin, 0.1f, 0.0, 40.0, "%.0f", "%%"))
+					{
+						prefs.frame_margin = margin / 100.0;
+						changed = true;
+					}
+				});
+				// Presenter screen, replay, pointer and camera.
+				tab("PREF_TAB_PRESENTATION", [&]() {
+					label_row("PREF_PRESENTER_SCREEN");
+					changed |= ImGui::Checkbox("##presenter", &prefs.presenter_screen);
+					label_row("PREF_POINTER_DELAY");
+					changed |= w::number("##pointer", prefs.pointer_delay, 0.05f, 0.0, 60.0, "%.1f", "s");
+					tip("PREF_POINTER_DELAY_TIP");
+					label_row("PREF_PLAYBACK_LOOP");
+					changed |= ImGui::Checkbox("##loop", &prefs.playback_loop);
+					label_row("PREF_PLAYBACK_POINTER");
+					changed |= ImGui::Checkbox("##playback_pointer", &prefs.playback_pointer);
+					// looked for when the list opens only
+					static std::vector<std::string> cameras;
+					label_row("PREF_CAMERA");
+					if (camera_combo("##camera", prefs.camera, cameras, TR("CAMERA_FIRST")))
+						changed = true;
+					label_row("PREF_CAMERA_AUTO");
+					changed |= ImGui::Checkbox("##camera_auto", &prefs.camera_auto);
+					tip("PREF_CAMERA_AUTO_TIP");
+				});
+				// Image and video export defaults.
+				tab("PREF_TAB_EXPORT", [&]() {
+					label_row("PREF_PNG_WIDTH");
+					{
+						static const int widths[] = { 1280, 1920, 2560, 3840, 7680 };
+						std::vector<std::string> names;
+						int index = 1;
+						for (int k = 0; k < 5; k++)
+						{
+							names.push_back(std::to_string(widths[k]) + " x " + std::to_string(widths[k] * 9 / 16));
+							if (widths[k] == prefs.png_width)
+								index = k;
+						}
+						if (w::combo("##png_width", names, index))
+						{
+							prefs.png_width = widths[index];
+							changed = true;
+						}
+					}
+					// Video settings are available only when the encoder is present.
+					if (media::Encoder::available())
+					{
+						static const std::vector<int> heights{ 720, 1080, 1440, 2160 }, rates{ 25, 30, 50, 60 };
+						auto choose = [&](const char* label, const char* id, const std::vector<int>& values, int& value, bool size) {
+							std::vector<std::string> names;
+							int index = -1;
+							for (int i = 0; i < (int)values.size(); i++)
+							{
+								names.push_back(size ? std::to_string(values[i] * 16 / 9) + " x " + std::to_string(values[i]) : std::to_string(values[i]));
+								if (values[i] == value)
+									index = i;
+							}
+							label_row(label);
+							if (w::combo(id, names, index))
+								value = values[index], changed = true;
+						};
+						choose("PREF_MOVIE_SIZE", "##movie_size", heights, prefs.movie_height, true);
+						choose("PREF_MOVIE_FPS", "##movie_fps", rates, prefs.movie_fps, false);
+					}
+				});
+				// External control, audience voting and script permissions.
+				tab("PREF_TAB_ACCESS", [&]() {
+					label_row("PREF_REMOTE");
+					changed |= ImGui::Checkbox("##remote", &prefs.remote_control);
+					tip("PREF_REMOTE_TIP");
+					if (prefs.remote_control)
 					{
 						ImGui::SameLine();
-						ImGui::TextDisabled("%s", TR("MSG_ASSOCIATE_FAILED"));
+						if (ImGui::Button(TR("BTN_REMOTE_COPY")))
+							ImGui::SetClipboardText(remote::client_settings().c_str());
+						tip("BTN_REMOTE_COPY_TIP");
 					}
-				}
-				label_row("PREF_REMOTE");
-				changed |= ImGui::Checkbox("##remote", &prefs.remote_control);
-				tip("PREF_REMOTE_TIP");
-				if (prefs.remote_control)
-				{
-					ImGui::SameLine();
-					if (ImGui::Button(TR("BTN_REMOTE_COPY")))
-						ImGui::SetClipboardText(remote::client_settings().c_str());
-					tip("BTN_REMOTE_COPY_TIP");
-				}
-				label_row("PREF_VOTE_PORT");
-				ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
-				if (ImGui::InputInt("##vote_port", &prefs.vote_port, 0, 0))
-				{
-					prefs.vote_port = std::clamp(prefs.vote_port, 1024, 65535);
-					changed = true;
-				}
-				tip("PREF_VOTE_PORT_TIP");
-				// scripts allowed for good, each one revoked by its button
-				label_row("PREF_TRUSTED_SCRIPTS");
-				if (prefs.trusted_scripts.empty())
-					ImGui::TextDisabled("%s", TR("PREF_TRUSTED_NONE"));
-				for (size_t i = 0; i < prefs.trusted_scripts.size(); i++)
-				{
-					const Preferences::TrustedScripts& t = prefs.trusted_scripts[i];
-					ImGui::PushID((int)i);
-					if (ImGui::SmallButton(TR("BTN_REVOKE")))
+					label_row("PREF_VOTE_PORT");
+					ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+					if (ImGui::InputInt("##vote_port", &prefs.vote_port, 0, 0))
 					{
-						prefs.trusted_scripts.erase(prefs.trusted_scripts.begin() + i);
+						prefs.vote_port = std::clamp(prefs.vote_port, 1024, 65535);
 						changed = true;
-						ImGui::PopID();
-						break;
 					}
-					ImGui::SameLine();
-					ImGui::Text("%s  %s", t.date.c_str(), t.title.empty() ? "-" : t.title.c_str());
-					if (ImGui::IsItemHovered())
-						ImGui::SetTooltip("SHA-256 %s", t.hash.c_str());
-					ImGui::PopID();
-				}
-				w::end_form();
+					tip("PREF_VOTE_PORT_TIP");
+					// scripts allowed for good, each one revoked by its button
+					label_row("PREF_TRUSTED_SCRIPTS");
+					if (prefs.trusted_scripts.empty())
+						ImGui::TextDisabled("%s", TR("PREF_TRUSTED_NONE"));
+					for (size_t i = 0; i < prefs.trusted_scripts.size(); i++)
+					{
+						const Preferences::TrustedScripts& t = prefs.trusted_scripts[i];
+						ImGui::PushID((int)i);
+						if (ImGui::SmallButton(TR("BTN_REVOKE")))
+						{
+							prefs.trusted_scripts.erase(prefs.trusted_scripts.begin() + i);
+							changed = true;
+							ImGui::PopID();
+							break;
+						}
+						ImGui::SameLine();
+						ImGui::Text("%s  %s", t.date.c_str(), t.title.empty() ? "-" : t.title.c_str());
+						if (ImGui::IsItemHovered())
+							ImGui::SetTooltip("SHA-256 %s", t.hash.c_str());
+						ImGui::PopID();
+					}
+				});
+				ImGui::EndTabBar();
 			}
 		}
 		ImGui::End();
