@@ -322,7 +322,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _notes_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Visible, locked ----
@@ -454,35 +454,6 @@ namespace ui
 			return;
 		}
 		model::Slide& slide = slides[_slide];
-		ImGui::BeginDisabled(slide.locked);
-		if (w::begin_form("##slide", 70.0f))
-		{
-			label_row("PROP_TITLE");
-			if (w::input("##slide_title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
-				touch();
-			label_row("PROP_NOTES");
-			if (_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 6.0f), &_checker, false))
-				touch();
-			if (_presentation.layout == model::LayoutKind::Star)
-			{
-				label_row("PROP_CENTER");
-				if (ImGui::Checkbox("##slide_center", &slide.center))
-					touch();
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
-			}
-			if (slide_place_rows(slide))
-				touch();
-			label_row("PROP_STILL");
-			if (ImGui::Checkbox("##slide_still", &slide.still))
-				touch();
-			label_row("PROP_TRANSITION");
-			if (transition_combo("##slide_transition", slide.transition, true))
-				touch();
-			w::end_form();
-		}
-		ImGui::EndDisabled();
-
 		// widgets of the slide, in navigation order
 		ImGui::SeparatorText(TR("PANEL_WIDGETS"));
 		ImGui::BeginDisabled(slide.locked);

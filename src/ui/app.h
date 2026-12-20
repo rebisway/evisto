@@ -732,7 +732,7 @@ namespace ui
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
 		bool _presenter_failed = false;				// the second window could not be created: not retried
 		analysis::Checker _checker;
-		ProseField _markdown_field, _notes_field, _slide_notes_field, _code_field, _script_field;
+		ProseField _markdown_field, _slide_notes_field, _code_field, _script_field;
 		// Notches counted for one while Shift is held (1 otherwise): the wheel and the +/- keys zoom faster, then back to normal
 		float zoom_boost() const { return ImGui::GetIO().KeyShift ? (float)_prefs.zoom_boost : 1.0f; }
 		bool text_editing() const;					// typing in a field: the shortcuts of the wheel and of the history are off
