@@ -848,18 +848,17 @@ namespace ui
 		}
 	}
 
-	// Properties of the selected widget: its frame, what its type has, then its link and its conditions
+	// Properties of the selected widget: its placement, behaviour and type-specific parameters
 	void App::widget_properties(model::Widget& selected)
 	{
 		if (const int count = (int)selection().size(); count > 1)
 			ImGui::TextWrapped("%s", i18n::fmt(TR("MSG_WIDGETS_SELECTED"), count).c_str());
 		model::Widget* widget = &selected;
+		ImGui::SeparatorText(TR("PROP_SECTION_PLACEMENT"));
 		if (w::begin_form("##frame", label_column()))
 		{
 			model::Rect& f = widget->frame;
-			lock_rows(widget->visible, widget->locked);
-			const bool locked = is_locked(_slide, _widget);
-			ImGui::BeginDisabled(locked);
+			ImGui::BeginDisabled(is_locked(_slide, _widget));
 			ImGui::BeginDisabled(model::is_connector(*widget));		// its ends decide
 			w::row("X");
 			if (number("##x", f.x, 1.0f, -1e5, 1e5)) touch();
@@ -873,6 +872,110 @@ namespace ui
 			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
 				touch();
 			ImGui::EndDisabled();
+			ImGui::EndDisabled();
+			w::end_form();
+		}
+
+		ImGui::SeparatorText(TR("PROP_SECTION_BEHAVIOR"));
+		if (w::begin_form("##behavior", label_column()))
+		{
+			lock_rows(widget->visible, widget->locked);
+			ImGui::BeginDisabled(is_locked(_slide, _widget));
+			// Alt+click during the talk, and the tooltip
+			label_row("PROP_LINK");
+			int kind = (int)widget->link;
+			static const char* const link_keys[] = { "LINK_NONE", "LINK_URL", "LINK_FILE", "LINK_COMMAND", "LINK_PRESENTATION", "LINK_ACTION" };
+			if (w::combo("##link", 6, [](int i) { return TR(link_keys[i]); }, kind))
+			{
+				widget->link = (model::LinkKind)kind;
+				touch();
+			}
+			ImGui::SetItemTooltip("%s", TR("PROP_LINK_TIP"));
+			if (widget->link != model::LinkKind::None)
+			{
+				label_row("PROP_TARGET");
+				const char* hint = widget->link == model::LinkKind::Url ? "https://..." : widget->link == model::LinkKind::File ? TR("LINK_FILE_HINT")
+					: widget->link == model::LinkKind::Action ? TR("LINK_ACTION_HINT") : TR("LINK_COMMAND_HINT");
+				if (widget->link == model::LinkKind::Presentation)
+				{
+					if (opens_row(widget->target))
+						touch();
+				}
+				else if (widget->link == model::LinkKind::File)
+				{
+					ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+					if (w::input("##target", widget->target, hint))
+						touch();
+					ImGui::SameLine();
+					if (ImGui::Button("...##target"))
+					{
+						const std::string filter = std::string(TR("FILTER_ALL")) + '\0' + "*.*" + '\0' + '\0';
+						const std::string file = platform::open_file_dialog(filter.c_str());
+						if (!file.empty())
+						{
+							widget->target = file;
+							touch();
+						}
+					}
+				}
+				else if (w::input("##target", widget->target, hint))
+					touch();
+			}
+			label_row("PROP_TOOLTIP");
+			if (w::input("##tooltip", widget->tooltip, TR("PROP_TOOLTIP_HINT")))
+				touch();
+			label_row("PROP_VISIBLE_IF");
+			if (w::input("##visible_if", widget->visible_if, TR("PROP_VISIBLE_IF_HINT")))
+				touch();
+			label_row("PROP_TRANSITION");
+			if (transition_combo("##widget_transition", widget->transition, true))
+				touch();
+			label_row("PROP_APPEAR");
+			const char* appears[] = { TR("APPEAR_NONE"), TR("APPEAR_FADE"), TR("APPEAR_RISE"), TR("APPEAR_LEFT"), TR("APPEAR_RIGHT"),
+				TR("APPEAR_ZOOM"), TR("APPEAR_POP") };
+			int appear = (int)widget->appear;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::Combo("##appear", &appear, appears, IM_ARRAYSIZE(appears)))
+			{
+				widget->appear = (model::Appear)appear;
+				widget->appear_start = opening_clock();			// played here at once
+				touch();
+			}
+			ImGui::SetItemTooltip("%s", TR("PROP_APPEAR_TIP"));
+			if (widget->appear != model::Appear::None)
+			{
+				label_row("PROP_APPEAR_DURATION");
+				double duration = widget->appear_duration;
+				if (w::number("##appear_duration", duration, 0.01f, 0.05, 10.0, "%.2f s"))
+					widget->appear_duration = (float)duration, widget->appear_start = opening_clock(), touch();
+			}
+			label_row("PROP_FOCUSABLE");
+			if (ImGui::Checkbox("##focusable", &widget->focusable))
+				touch();
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
+			if (widget->focusable)
+			{
+				label_row("PROP_OWN_HIGHLIGHT");
+				if (ImGui::Checkbox("##own_highlight", &widget->own_highlight))
+				{
+					if (widget->own_highlight)					// starts from what is seen
+						widget->highlight = _presentation.highlight;
+					touch();
+				}
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_OWN_HIGHLIGHT_TIP"));
+				if (widget->own_highlight && highlight_rows(widget->highlight))
+					touch();
+			}
+			ImGui::EndDisabled();
+			w::end_form();
+		}
+
+		ImGui::SeparatorText(TR("PROP_SECTION_PARAMETERS"));
+		if (w::begin_form("##parameters", label_column()))
+		{
+			ImGui::BeginDisabled(is_locked(_slide, _widget));
 			// a widget from a widget file: its name, and its guide when it has one
 			if (widget->plugin.type == json::Value::Object)
 			{
@@ -1255,94 +1358,6 @@ namespace ui
 			}
 			}
 
-			// Alt+click during the talk, and the tooltip
-			ImGui::Spacing();
-			label_row("PROP_LINK");
-			int kind = (int)widget->link;
-			static const char* const link_keys[] = { "LINK_NONE", "LINK_URL", "LINK_FILE", "LINK_COMMAND", "LINK_PRESENTATION", "LINK_ACTION" };
-			if (w::combo("##link", 6, [](int i) { return TR(link_keys[i]); }, kind))
-			{
-				widget->link = (model::LinkKind)kind;
-				touch();
-			}
-			ImGui::SetItemTooltip("%s", TR("PROP_LINK_TIP"));
-			if (widget->link != model::LinkKind::None)
-			{
-				label_row("PROP_TARGET");
-				const char* hint = widget->link == model::LinkKind::Url ? "https://..." : widget->link == model::LinkKind::File ? TR("LINK_FILE_HINT")
-					: widget->link == model::LinkKind::Action ? TR("LINK_ACTION_HINT") : TR("LINK_COMMAND_HINT");
-				if (widget->link == model::LinkKind::Presentation)
-				{
-					if (opens_row(widget->target))
-						touch();
-				}
-				else if (widget->link == model::LinkKind::File)
-				{
-					ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
-					if (w::input("##target", widget->target, hint))
-						touch();
-					ImGui::SameLine();
-					if (ImGui::Button("...##target"))
-					{
-						const std::string filter = std::string(TR("FILTER_ALL")) + '\0' + "*.*" + '\0' + '\0';
-						const std::string file = platform::open_file_dialog(filter.c_str());
-						if (!file.empty())
-						{
-							widget->target = file;
-							touch();
-						}
-					}
-				}
-				else if (w::input("##target", widget->target, hint))
-					touch();
-			}
-			label_row("PROP_TOOLTIP");
-			if (w::input("##tooltip", widget->tooltip, TR("PROP_TOOLTIP_HINT")))
-				touch();
-			label_row("PROP_VISIBLE_IF");
-			if (w::input("##visible_if", widget->visible_if, TR("PROP_VISIBLE_IF_HINT")))
-				touch();
-			label_row("PROP_TRANSITION");
-			if (transition_combo("##widget_transition", widget->transition, true))
-				touch();
-			label_row("PROP_APPEAR");
-			const char* appears[] = { TR("APPEAR_NONE"), TR("APPEAR_FADE"), TR("APPEAR_RISE"), TR("APPEAR_LEFT"), TR("APPEAR_RIGHT"),
-				TR("APPEAR_ZOOM"), TR("APPEAR_POP") };
-			int appear = (int)widget->appear;
-			ImGui::SetNextItemWidth(-FLT_MIN);
-			if (ImGui::Combo("##appear", &appear, appears, IM_ARRAYSIZE(appears)))
-			{
-				widget->appear = (model::Appear)appear;
-				widget->appear_start = opening_clock();			// played here at once
-				touch();
-			}
-			ImGui::SetItemTooltip("%s", TR("PROP_APPEAR_TIP"));
-			if (widget->appear != model::Appear::None)
-			{
-				label_row("PROP_APPEAR_DURATION");
-				double duration = widget->appear_duration;
-				if (w::number("##appear_duration", duration, 0.01f, 0.05, 10.0, "%.2f s"))
-					widget->appear_duration = (float)duration, widget->appear_start = opening_clock(), touch();
-			}
-			label_row("PROP_FOCUSABLE");
-			if (ImGui::Checkbox("##focusable", &widget->focusable))
-				touch();
-			if (ImGui::IsItemHovered())
-				ImGui::SetTooltip("%s", TR("PROP_FOCUSABLE_TIP"));
-			if (widget->focusable)
-			{
-				label_row("PROP_OWN_HIGHLIGHT");
-				if (ImGui::Checkbox("##own_highlight", &widget->own_highlight))
-				{
-					if (widget->own_highlight)					// starts from what is seen
-						widget->highlight = _presentation.highlight;
-					touch();
-				}
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PROP_OWN_HIGHLIGHT_TIP"));
-				if (widget->own_highlight && highlight_rows(widget->highlight))
-					touch();
-			}
 			ImGui::EndDisabled();
 			w::end_form();
 			if (split)
