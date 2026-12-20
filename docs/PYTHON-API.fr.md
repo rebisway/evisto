@@ -177,7 +177,7 @@ def draw(ui):
 
 ### Remplir d'autres diapos
 
-N'importe quel texte ou forme peut afficher ces valeurs entre doubles accolades : `{{participants}}`, `{{reponses.0}}` pour le premier élément d'une liste, `{{quiz.score}}` pour une valeur rangée dans un dictionnaire. Evisto cherche d'abord dans `ui.shared`, puis dans `ui.data`.
+N'importe quel texte ou forme peut afficher ces valeurs entre doubles accolades : `{{participants}}`, `{{reponses.0}}` pour le premier élément d'une liste, `{{quiz.score}}` pour une valeur rangée dans un dictionnaire. Evisto retient la dernière écriture d’un canal, quelle que soit sa source. Les accès par nom (`ui.shared["speed"]`, `ui.data.get("speed")`) lisent tous deux cette valeur. Les écritures dans `ui.data` sont enregistrées ; celles dans `ui.shared` restent temporaires.
 
 | Écrit dans le texte | Affiché |
 |---|---|

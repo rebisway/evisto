@@ -841,6 +841,87 @@ import ast, json, sys
 def dump(d):
     return json.dumps(d, default=str, skipkeys=True)
 
+# Saved writes invalidate a temporary value of the same channel, even when the value is unchanged.
+# Direct channel lookups in either dictionary resolve the newest write; JSON keeps the stores separate.
+class SavedChannels(dict):
+    def __init__(self, data, shared):
+        super().__init__(data)
+        self.shared = shared
+
+    def __getitem__(self, key):
+        if dict.__contains__(self.shared, key):
+            return dict.__getitem__(self.shared, key)
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or dict.__contains__(self.shared, key)
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        dict.pop(self.shared, key, None)
+
+    def __delitem__(self, key):
+        super().__delitem__(key)
+        dict.pop(self.shared, key, None)
+
+    def update(self, *args, **kwargs):
+        for key, value in dict(*args, **kwargs).items():
+            self[key] = value
+
+    def setdefault(self, key, default=None):
+        if key not in self:
+            self[key] = default
+        return self[key]
+
+    def pop(self, key, *default):
+        if dict.__contains__(self, key):
+            dict.pop(self.shared, key, None)
+        return super().pop(key, *default)
+
+    def popitem(self):
+        key, value = super().popitem()
+        dict.pop(self.shared, key, None)
+        return key, value
+
+    def clear(self):
+        for key in self:
+            dict.pop(self.shared, key, None)
+        super().clear()
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
+
+class SharedChannels(dict):
+    def __missing__(self, key):
+        return dict.__getitem__(self.saved, key)
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or dict.__contains__(self.saved, key)
+
+    def setdefault(self, key, default=None):
+        if key not in self:
+            self[key] = default
+        return self[key]
+
+def channel_dicts(data, shared):
+    shared = SharedChannels(shared)
+    data = SavedChannels(data, shared)
+    shared.saved = data
+    return data, shared
+
 SAFE = {'math', 'cmath', 'random', 'statistics', 'time', 'datetime', 'calendar', 'itertools', 'functools',
         'collections', 'fractions', 'decimal', 'colorsys', 'string', 're', 'json', 'bisect', 'heapq', 'operator',
         'dataclasses', 'enum', 'typing', 'textwrap', 'numbers', 'copy', 'evisto_ui', 'rondo_ui'}
@@ -984,15 +1065,23 @@ def record(fn, arg, limit):
 	}
 
 	// Creates ui.data from the JSON kept in the presentation, and ui.shared from what was given before
-	static void make_data()
+	static bool make_data(std::string& error)
 	{
-		g_data_new = false;
+		if (!tools(error))
+			return false;
 		PyObject* data = dictionary(g_data);
 		PyObject* shared = dictionary(g_shared);
-		PyObject_SetAttrString(g_ui, "data", data);
-		PyObject_SetAttrString(g_ui, "shared", shared);
+		PyObject* factory = PyDict_GetItemString(g_tools, "channel_dicts");
+		PyObject* pair = PyObject_CallFunctionObjArgs(factory, data, shared, nullptr);
 		Py_XDECREF(data);
 		Py_XDECREF(shared);
+		if (!pair)
+			return error = exception_text(), false;
+		PyObject_SetAttrString(g_ui, "data", PyTuple_GetItem(pair, 0));
+		PyObject_SetAttrString(g_ui, "shared", PyTuple_GetItem(pair, 1));
+		Py_DECREF(pair);
+		g_data_new = false;
+		return true;
 	}
 
 	void set_data(const std::string& json)
@@ -1105,8 +1194,8 @@ def record(fn, arg, limit):
 			PyDict_SetItemString(PyImport_GetModuleDict(), "evisto_ui", g_ui);
 			PyDict_SetItemString(PyImport_GetModuleDict(), "rondo_ui", g_ui);		// name used by the scripts written for version 1.0
 		}
-		if (g_data_new)
-			make_data();
+		if (g_data_new && !make_data(s.error))
+			return false;
 		// a module of its own: exec(compile(code, "<script>", "exec"), globals), with print() to the log
 		s.globals = PyDict_New();
 		PyDict_SetItemString(s.globals, "__builtins__", PyEval_GetBuiltins());

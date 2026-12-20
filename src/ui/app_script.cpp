@@ -139,6 +139,8 @@ namespace ui
 						ImGui::PopFont();
 						ImGui::PopStyleColor();
 					}
+					if (!is_control && !is_form && _script_manager->scripts_allowed)
+						_channels->sync();
 					if (talk && !page && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
 					{
 						// a press that comes at once on a control (touch screen) was taken by the view first

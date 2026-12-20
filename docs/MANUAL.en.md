@@ -442,6 +442,8 @@ An instrument shows the value of a **channel**: a name, such as `speed` or `temp
 - **a value written by a script** in `ui.shared` (or `ui.data`): `ui.shared["speed"] = 87` moves the needle (see [the Python reference](PYTHON-API.en.md));
 - several instruments may read the same channel, on the same slide or on others.
 
+If several outputs write to a channel, the last write processed by Evisto wins, regardless of its source. A block or generator that writes every frame can therefore replace a value written by a control or script.
+
 The arrow beside the field offers the existing channel names, and the line below shows the current value. With no channel, or while the channel is empty, the instrument shows its **Fixed value**, so you can lay out the slide before the data are available. A value `True` or `False` counts as 1 or 0, and a text that reads as a number counts as that number.
 
 ![Instruments driven by a script](images/instruments-script.png)

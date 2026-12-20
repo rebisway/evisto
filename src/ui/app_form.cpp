@@ -34,7 +34,7 @@ namespace ui
 	{
 		json::Value one = json::Value::object();
 		one.set(name, value);
-		const bool live = pyscript::set_values(json::dump(one, false), true);
+		const bool live = _channels->write(one, true);
 		if (!live)
 		{
 			// no script has run: the values are the ones kept in the presentation, or those of the playback, which leaves it as it is

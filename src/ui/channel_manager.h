@@ -26,7 +26,9 @@ namespace ui
 		void invalidate() { _fields_time = -1.0; }
 		const model::Fields& fields() const { return _fields; }
 		bool number(const std::string& name, double& out) const;
-		void set_live(const std::string& name, double value) { _fields.set_live(name, value); }
+		void set_live(const std::string& name, double value);
+		bool write(const json::Value& values, bool saved);
+		void sync();
 		const std::string& shared_start() const { return _shared_start; }
 		void set_shared_start(const std::string& value);
 		void update_blocks(const model::Presentation& presentation);

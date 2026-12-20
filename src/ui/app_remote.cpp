@@ -855,7 +855,7 @@ namespace ui
 			return all.members.empty() ? std::string() : json::dump(all, false);
 		};
 		// a script has run: the dictionaries of Python are the ones in use
-		const bool live = pyscript::set_values(json::dump(values, false), saved);
+		const bool live = _channels->write(values, saved);
 		if (saved)
 		{
 			_presentation.script_data = merged(_presentation.script_data);
@@ -863,8 +863,6 @@ namespace ui
 				pyscript::set_data(_presentation.script_data);
 			mark_used();
 		}
-		else if (!live)
-			_channels->set_shared_start(merged(_channels->shared_start()));
 		_channels->invalidate();
 		return "Done";
 	}

@@ -76,6 +76,28 @@ namespace model
 		return out;
 	}
 
+	void Fields::write(const json::Value& values, bool saved)
+	{
+		auto erase = [](json::Value& object, const std::string& name) {
+			object.members.erase(std::remove_if(object.members.begin(), object.members.end(),
+				[&](const auto& member) { return member.first == name; }), object.members.end());
+		};
+		json::Value& target = saved ? _data : _shared;
+		if (target.type != json::Value::Object)
+			target = json::Value::object();
+		for (const auto& [name, value] : values.members)
+		{
+			erase(target, name);
+			if (value.type != json::Value::Null)
+				target.set(name, value);
+			if (saved)
+				erase(_shared, name);
+		}
+		// The next complete snapshot may differ even if its JSON matches the previous snapshot.
+		_data_text.assign(1, '\0');
+		_shared_text.assign(1, '\0');
+	}
+
 	void Fields::set_live(const std::string& name, double value)
 	{
 		for (auto& m : _live.members)

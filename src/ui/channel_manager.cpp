@@ -55,6 +55,27 @@ namespace ui
 		pyscript::set_shared(value);
 	}
 
+	bool ChannelManager::write(const json::Value& values, bool saved)
+	{
+		const bool running = pyscript::set_values(json::dump(values, false), saved);
+		_fields.write(values, saved);
+		if (!running)
+			set_shared_start(_fields.shared_json());
+		return running;
+	}
+
+	void ChannelManager::set_live(const std::string& name, double value)
+	{
+		write(json::Value::object().set(name, json::Value::of(value)), false);
+	}
+
+	void ChannelManager::sync()
+	{
+		std::string data, shared;
+		if (pyscript::values(data, shared))
+			_fields.set(data, shared);
+	}
+
 	bool ChannelManager::refresh_due(double now)
 	{
 		if (_fields_time >= 0.0 && now - _fields_time <= 0.1)
@@ -117,7 +138,6 @@ namespace ui
 		const double dt = std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1);	// a long frame does not make a jump
 		const double now = ImGui::GetTime();
 		static std::mt19937 random(12345);
-		json::Value shared = json::Value::object();
 		std::set<const void*> seen;
 
 		for (const auto& slide : presentation.slides)
@@ -281,22 +301,11 @@ namespace ui
 				s.last_high = high;
 				s.started = true;
 				if (!b.output.empty())
-				{
-					_fields.set_live(b.output, out);
-					shared.set(b.output, json::Value::of(out));
-				}
+					set_live(b.output, out);
 			}
 		// the blocks removed leave their state
-		bool removed = false;
 		for (auto it = _simulation->_block_state.begin(); it != _simulation->_block_state.end();)
-			if (seen.count(it->first))
-				++it;
-			else
-				it = _simulation->_block_state.erase(it), removed = true;
-		if (removed)
-			_fields.clear_live();						// written again at the next frame by the blocks that remain
-		if (!shared.members.empty())
-			pyscript::set_values(json::dump(shared, false), false);
+			it = seen.count(it->first) ? std::next(it) : _simulation->_block_state.erase(it);
 	}
 
 	double ChannelManager::block_output(const model::BlockWidget& b) const
@@ -354,7 +363,7 @@ namespace ui
 					seen.insert(&g);
 					const double a = angle(g, 0);
 					if (!g.output.empty())
-						_fields.set_live(g.output, std::remainder(a * 180.0 / 3.14159265358979, 360.0));
+						set_live(g.output, std::remainder(a * 180.0 / 3.14159265358979, 360.0));
 				}
 		}
 		for (auto it = _simulation->_gear_state.begin(); it != _simulation->_gear_state.end();)

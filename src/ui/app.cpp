@@ -166,7 +166,6 @@ namespace ui
 		_renderer.show_blocks = _editing;
 		canvas();
 		camera_buttons();
-		script_windows();
 		rest_layout();									// the thumbnails and the presenter screen do not follow the opening
 		script_requests();
 		if (!_presenting)
@@ -634,6 +633,8 @@ namespace ui
 			ImVec2(_camera.viewport_pos().x + _camera.viewport_size().x, _camera.viewport_pos().y + _camera.viewport_size().y));
 		_renderer.set_light(_prefs.light());
 		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown && !_whole);
+		// Run the visible producers before drawing the channel consumers of this frame.
+		script_windows();
 		if (!draw_transition(dl))
 		{
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);

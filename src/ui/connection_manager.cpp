@@ -313,7 +313,7 @@ namespace ui
 			std::unique_ptr<net::Poller> poller;		// Modbus, Http: the device asked at a steady pace
 		};
 		std::map<const void*, ConnectionRun> _connections;
-		std::map<std::string, double> _connection_values;	// channel: last value received
+
 	};
 
 	ConnectionManager::ConnectionManager() : _state(std::make_unique<State>()) {}
@@ -323,13 +323,11 @@ namespace ui
 	{
 		_allowed = false;
 		_state->_connections.clear();
-		_state->_connection_values.clear();
 	}
 
 	void ConnectionManager::update(const model::Presentation& presentation, const Preferences& prefs, ChannelManager& channels)
 	{
 		std::set<const void*> seen;
-		json::Value shared = json::Value::object();
 		for (const auto& slide : presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{
@@ -346,12 +344,7 @@ namespace ui
 					{
 						double v = 0.0;
 						if (!row.channel.empty() && !row.topic.empty() && read_input(c.device, row.topic, v))
-						{
-							const auto last = _state->_connection_values.find(row.channel);
-							if (last == _state->_connection_values.end() || last->second != v)
-								shared.set(row.channel, json::Value::of(v));
-							_state->_connection_values[row.channel] = v;
-						}
+							channels.set_live(row.channel, v);
 					}
 					continue;
 				}
@@ -383,8 +376,7 @@ namespace ui
 							double v = 0.0;
 							if (row.send || row.channel.empty() || !midi_value(midi_address(row.topic), m, v))
 								continue;
-							_state->_connection_values[row.channel] = v;
-							shared.set(row.channel, json::Value::of(v));
+							channels.set_live(row.channel, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
 									run.sent[k] = v;
@@ -440,8 +432,7 @@ namespace ui
 								const auto& row = c.rows[i];
 								if (row.send || row.channel.empty() || row.topic != name)
 									continue;
-								_state->_connection_values[row.channel] = v;
-								shared.set(row.channel, json::Value::of(v));
+								channels.set_live(row.channel, v);
 								for (int k = 0; k < (int)c.rows.size(); k++)
 									if (c.rows[k].send && c.rows[k].channel == row.channel)
 										run.sent[k] = v;
@@ -497,8 +488,7 @@ namespace ui
 							const auto& row = c.rows[i];
 							if (row.send || row.channel.empty() || row.topic != topic)
 								continue;
-							_state->_connection_values[row.channel] = v;
-							shared.set(row.channel, json::Value::of(v));
+							channels.set_live(row.channel, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
 									run.sent[k] = v;
@@ -577,8 +567,7 @@ namespace ui
 						double v = 0.0;
 						if (row.send || row.channel.empty() || !net::MqttClient::matches(row.topic, topic) || !read_payload(payload, row.field, v))
 							continue;
-						_state->_connection_values[row.channel] = v;
-						shared.set(row.channel, json::Value::of(v));
+						channels.set_live(row.channel, v);
 						// a row that sends the same channel does not send back what has just come
 						for (int k = 0; k < (int)c.rows.size(); k++)
 							if (c.rows[k].send && c.rows[k].channel == row.channel)
@@ -608,10 +597,6 @@ namespace ui
 			}
 		for (auto it = _state->_connections.begin(); it != _state->_connections.end();)
 			it = seen.count(it->first) ? std::next(it) : _state->_connections.erase(it);
-		for (const auto& [channel, v] : _state->_connection_values)
-			channels.set_live(channel, v);
-		if (!shared.members.empty())
-			pyscript::set_values(json::dump(shared, false), false);
 	}
 
 	int ConnectionManager::status(const model::ConnectionWidget& c) const

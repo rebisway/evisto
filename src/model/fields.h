@@ -29,6 +29,9 @@ namespace model
 		// Values computed by the blocks at each frame, read before all the others and never saved
 		void set_live(const std::string& name, double value);
 		void clear_live() { _live = json::Value::object(); }
+		// Apply channel writes immediately, with saved writes superseding temporary values.
+		void write(const json::Value& values, bool saved);
+		std::string shared_json() const { return json::dump(_shared, false); }
 
 	private:
 		const json::Value* find(const std::string& path) const;
