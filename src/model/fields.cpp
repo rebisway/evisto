@@ -65,9 +65,19 @@ namespace model
 		read(shared, _shared_text, _shared);
 	}
 
+	const json::Value* Fields::constant(const std::string& name)
+	{
+		static const json::Value zero = json::Value::of(0.0), one = json::Value::of(1.0);
+		if (name == "on" || name == "true")
+			return &one;
+		if (name == "off" || name == "false")
+			return &zero;
+		return nullptr;
+	}
+
 	std::vector<std::string> Fields::names() const
 	{
-		std::vector<std::string> out;
+		std::vector<std::string> out = { "on", "off", "true", "false" };
 		for (const json::Value* v : { &_live, &_shared, &_data, &_defaults })
 			for (const auto& m : v->members)
 				out.push_back(m.first);
@@ -87,6 +97,8 @@ namespace model
 			target = json::Value::object();
 		for (const auto& [name, value] : values.members)
 		{
+			if (constant(name))
+				continue;
 			erase(target, name);
 			if (value.type != json::Value::Null)
 				target.set(name, value);
@@ -100,6 +112,8 @@ namespace model
 
 	void Fields::set_live(const std::string& name, double value)
 	{
+		if (constant(name))
+			return;
 		for (auto& m : _live.members)
 			if (m.first == name)
 			{
@@ -113,6 +127,8 @@ namespace model
 	// defaults; null when there is none
 	const json::Value* Fields::find(const std::string& path) const
 	{
+		if (const json::Value* v = constant(path))
+			return v;
 		for (const json::Value* v : { &_live, &_shared, &_data, &_defaults })
 		{
 			size_t p = 0;
@@ -206,11 +222,15 @@ namespace model
 		const size_t size = at + 1 < c.size() && c[at + 1] == '=' ? 2 : 1;
 		const std::string op = c.substr(at, size);
 		std::string right = trimmed(c.substr(at + size));
-		if (right.size() >= 2 && (right[0] == '"' || right[0] == '\'') && right.back() == right[0])
+		const bool quoted = right.size() >= 2 && (right[0] == '"' || right[0] == '\'') && right.back() == right[0];
+		if (quoted)
 			right = right.substr(1, right.size() - 2);
 		const json::Value* v = find(trimmed(c.substr(0, at)));
 		if (!v)
 			return op == "!=";
+		if (!quoted && (v->type == json::Value::Number || v->type == json::Value::Bool))
+			if (const json::Value* logic = constant(right); logic && (op == "=" || op == "==" || op == "!="))
+				return (truth(*v) == truth(*logic)) != (op == "!=");
 		char* end = nullptr;
 		const double number = std::strtod(right.c_str(), &end);
 		int order;

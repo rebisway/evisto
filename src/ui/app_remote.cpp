@@ -843,6 +843,9 @@ namespace ui
 	{
 		if (_recording_manager->playback.playing || _recording_manager->recording_now)
 			throw Refusal{ "a talk is being recorded or played: its values are its own" };
+		for (const auto& [key, value] : values.members)
+			if (model::Fields::constant(key))
+				throw Refusal{ "The channel  + key +  is a read-only constant" };
 		auto merged = [&](const std::string& text) {
 			Value all;
 			if (!json::parse(text, all) || all.type != Value::Object)

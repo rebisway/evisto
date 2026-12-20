@@ -667,7 +667,7 @@ namespace view
 			}
 			log.level = level;
 			double ack = 0.0;
-			const bool acking = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, ack) && ack > 0.5;
+			const bool acking = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, ack) && ack != 0.0;
 			if (acking && !log.ack)
 				for (Alarm& e : log.entries)
 					e.acknowledged = true;

@@ -195,7 +195,7 @@ namespace net
 				continue;
 			std::string pdu;
 			if (p.function == 1)
-				pdu += (char)5, word(pdu, p.address), word(pdu, value > 0.5 ? 0xFF00 : 0);
+				pdu += (char)5, word(pdu, p.address), word(pdu, value != 0.0 ? 0xFF00 : 0);
 			else if (p.type == 'f')
 			{
 				const float f = (float)value;

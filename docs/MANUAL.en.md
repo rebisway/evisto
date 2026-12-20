@@ -442,6 +442,8 @@ An instrument shows the value of a **channel**: a name, such as `speed` or `temp
 - **a value written by a script** in `ui.shared` (or `ui.data`): `ui.shared["speed"] = 87` moves the needle (see [the Python reference](PYTHON-API.en.md));
 - several instruments may read the same channel, on the same slide or on others.
 
+The global constants `on` and `true` are 1, `off` and `false` are 0. They appear in the channel list and remain read-only, even if an output uses their name. For logical inputs, zero means false and any nonzero value means true.
+
 If several outputs write to a channel, the last write processed by Evisto wins, regardless of its source. A block or generator that writes every frame can therefore replace a value written by a control or script.
 
 The arrow beside the field offers the existing channel names, and the line below shows the current value. With no channel, or while the channel is empty, the instrument shows its **Fixed value**, so you can lay out the slide before the data are available. A value `True` or `False` counts as 1 or 0, and a text that reads as a number counts as that number.
@@ -513,7 +515,7 @@ A wire simply represents a channel: typing the same channel name in the properti
 |---|---|---|
 | Generator | none | a sine, square, triangle, saw tooth or random wave: offset + amplitude × the wave, over its period |
 | Threshold | A | 1 when A goes above the threshold, 0 when it goes below; the hysteresis avoids flickering |
-| Logic gate | A, B | AND, OR, XOR, NOT: 1 or 0 (a value above 0.5 counts as on) |
+| Logic gate | A, B | AND, OR, XOR, NOT: 1 or 0 (any nonzero value counts as on) |
 | Operation | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
 | Timer | A | delay (1 once A has been on for the duration), pulse (1 during the duration after A turns on), blinker |
 | Smoothing | A | follows A slowly, by its time constant |

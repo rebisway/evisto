@@ -122,8 +122,7 @@ namespace ui
 			int direction = row.send ? 1 : 0;
 			if (w::combo("##direction", directions, direction))
 				row.send = direction == 1, touch();
-			label_row("PROP_CHANNEL");
-			if (w::input("##channel", row.channel, TR("PROP_CHANNEL_HINT"))) touch();
+			if (channel_rows(row.channel, !row.send)) touch();
 			label_row("PROP_CONNECTION_FIELD");
 			if (w::input("##field", row.field, row.send ? "state" : "temperature")) touch();
 			if (row.send)

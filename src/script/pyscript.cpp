@@ -841,16 +841,13 @@ import ast, json, sys
 def dump(d):
     return json.dumps(d, default=str, skipkeys=True)
 
-# Saved writes invalidate a temporary value of the same channel, even when the value is unchanged.
 # Direct channel lookups in either dictionary resolve the newest write; JSON keeps the stores separate.
-class SavedChannels(dict):
-    def __init__(self, data, shared):
-        super().__init__(data)
-        self.shared = shared
+CONSTANT_CHANNELS = {'on': 1, 'off': 0, 'true': 1, 'false': 0}
 
+class ChannelDictionary(dict):
     def __getitem__(self, key):
-        if dict.__contains__(self.shared, key):
-            return dict.__getitem__(self.shared, key)
+        if key in CONSTANT_CHANNELS:
+            return CONSTANT_CHANNELS[key]
         return super().__getitem__(key)
 
     def get(self, key, default=None):
@@ -860,15 +857,11 @@ class SavedChannels(dict):
             return default
 
     def __contains__(self, key):
-        return dict.__contains__(self, key) or dict.__contains__(self.shared, key)
+        return key in CONSTANT_CHANNELS or dict.__contains__(self, key)
 
     def __setitem__(self, key, value):
-        super().__setitem__(key, value)
-        dict.pop(self.shared, key, None)
-
-    def __delitem__(self, key):
-        super().__delitem__(key)
-        dict.pop(self.shared, key, None)
+        if key not in CONSTANT_CHANNELS:
+            super().__setitem__(key, value)
 
     def update(self, *args, **kwargs):
         for key, value in dict(*args, **kwargs).items():
@@ -878,6 +871,33 @@ class SavedChannels(dict):
         if key not in self:
             self[key] = default
         return self[key]
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
+
+# Saved writes invalidate a temporary value of the same channel, even when the value is unchanged.
+class SavedChannels(ChannelDictionary):
+    def __init__(self, data, shared):
+        super().__init__(data)
+        self.shared = shared
+
+    def __getitem__(self, key):
+        if key not in CONSTANT_CHANNELS and dict.__contains__(self.shared, key):
+            return dict.__getitem__(self.shared, key)
+        return super().__getitem__(key)
+
+    def __contains__(self, key):
+        return super().__contains__(key) or dict.__contains__(self.shared, key)
+
+    def __setitem__(self, key, value):
+        if key not in CONSTANT_CHANNELS:
+            super().__setitem__(key, value)
+            dict.pop(self.shared, key, None)
+
+    def __delitem__(self, key):
+        super().__delitem__(key)
+        dict.pop(self.shared, key, None)
 
     def pop(self, key, *default):
         if dict.__contains__(self, key):
@@ -894,27 +914,12 @@ class SavedChannels(dict):
             dict.pop(self.shared, key, None)
         super().clear()
 
-    def __ior__(self, other):
-        self.update(other)
-        return self
-
-class SharedChannels(dict):
+class SharedChannels(ChannelDictionary):
     def __missing__(self, key):
         return dict.__getitem__(self.saved, key)
 
-    def get(self, key, default=None):
-        try:
-            return self[key]
-        except KeyError:
-            return default
-
     def __contains__(self, key):
-        return dict.__contains__(self, key) or dict.__contains__(self.saved, key)
-
-    def setdefault(self, key, default=None):
-        if key not in self:
-            self[key] = default
-        return self[key]
+        return super().__contains__(key) or dict.__contains__(self.saved, key)
 
 def channel_dicts(data, shared):
     shared = SharedChannels(shared)

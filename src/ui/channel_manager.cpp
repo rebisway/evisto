@@ -66,6 +66,8 @@ namespace ui
 
 	void ChannelManager::set_live(const std::string& name, double value)
 	{
+		if (model::Fields::constant(name))
+			return;
 		write(json::Value::object().set(name, json::Value::of(value)), false);
 	}
 
@@ -155,7 +157,7 @@ namespace ui
 					return v;
 				};
 				const double a = b.input_count() > 0 ? in(0) : 0.0, c = b.input_count() > 1 ? in(1) : 0.0;
-				const bool high = a > 0.5, rising = high && !s.last_high;
+				const bool high = a != 0.0, rising = high && !s.last_high;
 				double out = s.out;
 				switch (b.kind)
 				{
@@ -188,7 +190,7 @@ namespace ui
 					break;
 				case Kind::Logic:
 				{
-					const bool x = high, y = c > 0.5;
+					const bool x = high, y = c != 0.0;
 					out = (b.op == 1 ? x || y : b.op == 2 ? x != y : b.op == 3 ? !x : x && y) ? 1.0 : 0.0;
 					break;
 				}
@@ -226,10 +228,10 @@ namespace ui
 					out = s.started ? s.out + (a - s.out) * std::min(1.0, dt / b.period) : a;
 					break;
 				case Kind::Integrator:
-					out = c > 0.5 ? 0.0 : std::clamp(s.out + a * b.gain * dt, std::min(b.min, b.max), std::max(b.min, b.max));
+					out = c != 0.0 ? 0.0 : std::clamp(s.out + a * b.gain * dt, std::min(b.min, b.max), std::max(b.min, b.max));
 					break;
 				case Kind::Counter:
-					out = c > 0.5 ? 0.0 : s.out + (rising && s.started ? 1.0 : 0.0);
+					out = c != 0.0 ? 0.0 : s.out + (rising && s.started ? 1.0 : 0.0);
 					break;
 				case Kind::Pid:
 				{
@@ -258,8 +260,8 @@ namespace ui
 				{
 					// theta'' = -g/L sin(theta) - D theta', in small steps for a steady swing
 					const double length = std::max(a, 0.01), damping = std::max(c, 0.0);
-					const bool release = in(2) > 0.5 && !s.running;
-					s.running = in(2) > 0.5;
+					const bool release = in(2) != 0.0 && !s.running;
+					s.running = in(2) != 0.0;
 					double theta = s.started && !release ? s.out * pi / 180.0 : b.amplitude * pi / 180.0;
 					if (!s.started || release)
 						s.speed = 0.0;
@@ -292,7 +294,7 @@ namespace ui
 					// counts while A is on, or from a press on A to the next one; R brings it back to 0
 					if (b.op == 1 && rising && s.started)
 						s.running = !s.running;
-					out = c > 0.5 ? 0.0 : s.out + ((b.op == 1 ? s.running : high) ? dt : 0.0);
+					out = c != 0.0 ? 0.0 : s.out + ((b.op == 1 ? s.running : high) ? dt : 0.0);
 					break;
 				}
 				if (!std::isfinite(out))

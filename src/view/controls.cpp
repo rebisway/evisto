@@ -275,7 +275,7 @@ namespace view
 		case Kind::Switch:
 		{
 			// a rocker: a pill whose knob goes to the right, in the accent colour, when on
-			const bool on = v > 0.5;
+			const bool on = v != 0.0;
 			const float h = std::min(s.radius * 1.1f, W * 0.32f), len = h * 1.9f;
 			const ImVec2 p(s.centre.x - len * 0.5f, s.centre.y - h * 0.5f), q(s.centre.x + len * 0.5f, s.centre.y + h * 0.5f);
 			dl->AddRectFilled(p, q, on ? col(w.accent, 0.9f) : track, h * 0.5f);
@@ -289,7 +289,7 @@ namespace view
 		case Kind::Button:
 		{
 			// a round push button in its ring: lit and pressed in while its value is 1
-			const bool on = v > 0.5;
+			const bool on = v != 0.0;
 			const float r = s.radius;
 			dl->AddCircleFilled(s.centre, r, track, 48);
 			dl->AddCircle(s.centre, r, dim, 48, std::max(1.0f, r * 0.04f));
@@ -446,7 +446,7 @@ namespace view
 		case Kind::Stop:
 		{
 			// an emergency stop: a red mushroom on a yellow plate; struck, it sinks and its plate reads STOP
-			const bool struck = v > 0.5;
+			const bool struck = v != 0.0;
 			const float r = s.radius;
 			dl->AddCircleFilled(s.centre, r, IM_COL32(242, 196, 48, 255), 64);
 			dl->AddCircle(s.centre, r, IM_COL32(0, 0, 0, 90), 64, std::max(1.0f, r * 0.03f));
@@ -579,7 +579,7 @@ namespace view
 		case Kind::Lever:
 		{
 			// a toggle switch: a plate, a lever up when on, down when off, ON and OFF written at its ends
-			const bool on = v > 0.5;
+			const bool on = v != 0.0;
 			const float r = s.radius;
 			const ImVec2 c = s.centre;
 			dl->AddRectFilled(ImVec2(c.x - r * 0.55f, c.y - r), ImVec2(c.x + r * 0.55f, c.y + r), col(0x3A404CFFu), r * 0.12f);

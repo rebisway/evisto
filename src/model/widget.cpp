@@ -741,7 +741,7 @@ namespace model
 		case Kind::Switch:
 		case Kind::Button:
 		case Kind::Stop:
-		case Kind::Lever: return v > 0.5 ? 1.0 : 0.0;
+		case Kind::Lever: return v != 0.0 ? 1.0 : 0.0;
 		case Kind::Selector:
 		case Kind::Radio: return std::clamp(std::round(v), 0.0, (double)positions() - 1.0);
 		case Kind::Piano: return v < 0.5 ? 0.0 : std::clamp(std::round(v), std::min(min, max), std::max(min, max));

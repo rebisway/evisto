@@ -24,6 +24,8 @@ namespace model
 		bool holds(const std::string& condition) const;
 		// Value of a name, as {{name}} reads it; null when there is none
 		const json::Value* value(const std::string& name) const { return find(name); }
+		// Reserved read-only channels, shared by every presentation. Null for other names.
+		static const json::Value* constant(const std::string& name);
 		// The names of the first level, in ui.shared, ui.data and the forms, sorted and without repeats
 		std::vector<std::string> names() const;
 		// Values computed by the blocks at each frame, read before all the others and never saved

@@ -523,7 +523,7 @@ namespace ui
 						{
 							// {value} in the path takes the value; {on} takes on or off
 							std::string path = row.topic;
-							for (const auto& [key, text] : { std::pair<std::string, std::string>{ "{value}", figure(v) }, { "{on}", v > 0.5 ? "on" : "off" } })
+							for (const auto& [key, text] : { std::pair<std::string, std::string>{ "{value}", figure(v) }, { "{on}", v != 0.0 ? "on" : "off" } })
 								for (size_t at = path.find(key); at != std::string::npos; at = path.find(key, at + text.size()))
 									path.replace(at, key.size(), text);
 							run.poller->request(path);
@@ -584,7 +584,7 @@ namespace ui
 					if (last != run.sent.end() && last->second == v)
 						continue;
 					run.sent[i] = v;
-					const std::string value = row.words ? (v > 0.5 ? "ON" : "OFF") : figure(v);
+					const std::string value = row.words ? (v != 0.0 ? "ON" : "OFF") : figure(v);
 					std::string payload = value;
 					if (!row.field.empty())
 					{

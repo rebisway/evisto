@@ -177,7 +177,7 @@ def draw(ui):
 
 ### Filling in other slides
 
-Any text or shape can display these values between double braces: `{{people}}`, `{{answers.0}}` for the first item of a list, `{{quiz.score}}` for a value inside a dictionary. Evisto uses the latest write to a channel, regardless of its source. Both name lookups (`ui.shared["speed"]`, `ui.data.get("speed")`) read that value. Writes to `ui.data` are saved; writes to `ui.shared` remain temporary.
+Any text or shape can display these values between double braces: `{{people}}`, `{{answers.0}}` for the first item of a list, `{{quiz.score}}` for a value inside a dictionary. Evisto uses the latest write to a channel, regardless of its source. Both name lookups (`ui.shared["speed"]`, `ui.data.get("speed")`) read that value. Writes to `ui.data` are saved; writes to `ui.shared` remain temporary. The global constants `on`, `true` (1), `off`, `false` (0) are available by name in both dictionaries and remain fixed.
 
 | Written in the text | Displayed |
 |---|---|

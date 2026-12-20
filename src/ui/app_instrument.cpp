@@ -77,11 +77,12 @@ namespace ui
 		}
 		label_row("PROP_BLOCK_OUTPUT");
 		if (w::input("##block_out", b.output, TR("PROP_CHANNEL_HINT"))) touch();
-		ImGui::SetItemTooltip("%s", TR("PROP_CHANNEL_OUT_TIP"));
+		const json::Value* constant = model::Fields::constant(b.output);
+		ImGui::SetItemTooltip("%s", TR(constant ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_CHANNEL_OUT_TIP"));
 		w::row("");
 		char figure[48];
-		std::snprintf(figure, sizeof(figure), "%g", _channels->block_output(b));
-		ImGui::TextDisabled("%s", i18n::fmt(TR("PROP_CHANNEL_NOW"), figure).c_str());
+		std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : _channels->block_output(b));
+		ImGui::TextDisabled("%s", i18n::fmt(TR(constant ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
 		auto number_row = [&](const char* key, double& v, double lo, double hi) {
 			label_row(key);
 			if (w::number((std::string("##") + key).c_str(), v, 0.05f, lo, hi, "%g"))
@@ -148,7 +149,7 @@ namespace ui
 		label_row(label);
 		ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 2.2f);
 		changed |= w::input("##channel", channel, TR("PROP_CHANNEL_HINT"));
-		ImGui::SetItemTooltip("%s", TR(writes ? "PROP_CHANNEL_OUT_TIP" : "PROP_CHANNEL_TIP"));
+		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(channel) ? "PROP_CHANNEL_CONSTANT_TIP" : writes ? "PROP_CHANNEL_OUT_TIP" : "PROP_CHANNEL_TIP"));
 		ImGui::SameLine();
 		if (ImGui::ArrowButton("##channels", ImGuiDir_Down))
 			ImGui::OpenPopup("##channel_list");
@@ -168,7 +169,7 @@ namespace ui
 		char figure[48];
 		std::snprintf(figure, sizeof(figure), "%g", now);
 		if (present)
-			ImGui::TextDisabled("%s", i18n::fmt(TR("PROP_CHANNEL_NOW"), figure).c_str());
+			ImGui::TextDisabled("%s", i18n::fmt(TR(model::Fields::constant(channel) ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
 		else
 			ImGui::TextDisabled("%s", TR(channel.empty() ? (writes ? "PROP_CHANNEL_NEEDED" : "PROP_CHANNEL_EMPTY") : "PROP_CHANNEL_MISSING"));
 		ImGui::PopID();
@@ -230,7 +231,7 @@ namespace ui
 		case Kind::Stop:
 		case Kind::Lever:
 		{
-			bool on = c.value > 0.5;
+			bool on = c.value != 0.0;
 			if (ImGui::Checkbox("##control_on", &on))
 				c.value = on ? 1.0 : 0.0, touch();
 			if (c.kind == Kind::Button)
@@ -438,7 +439,7 @@ namespace ui
 		case Kind::Stop:
 		case Kind::Lever:
 			if (ImGui::IsItemActivated())
-				next = current > 0.5 ? 0.0 : 1.0;
+				next = current != 0.0 ? 0.0 : 1.0;
 			break;
 		case Kind::Joystick:
 		{
@@ -520,7 +521,7 @@ namespace ui
 			if (c.latch)
 			{
 				if (ImGui::IsItemActivated())
-					next = current > 0.5 ? 0.0 : 1.0;
+					next = current != 0.0 ? 0.0 : 1.0;
 			}
 			else if (ImGui::IsItemActivated())
 				next = 1.0;
@@ -641,7 +642,7 @@ namespace ui
 		}
 		label_row("PROP_BLOCK_OUTPUT");
 		if (w::input("##gear_out", g.output, TR("PROP_CHANNEL_HINT"))) touch();
-		ImGui::SetItemTooltip("%s", TR("PROP_GEAR_OUTPUT_TIP"));
+		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(g.output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_GEAR_OUTPUT_TIP"));
 		label_row("PROP_COLOR");
 		if (color_edit("##gear_color", g.color)) touch();
 		label_row("PROP_GEAR_EDGE");

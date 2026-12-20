@@ -32,6 +32,8 @@ namespace ui
 	// Writes one value of ui.data. `user`: a value changed by the user, who has work to save; a first value is not
 	void App::form_set(const std::string& name, json::Value value, bool user)
 	{
+		if (model::Fields::constant(name))
+			return;
 		json::Value one = json::Value::object();
 		one.set(name, value);
 		const bool live = _channels->write(one, true);
@@ -131,7 +133,7 @@ namespace ui
 			}
 			case Field::Kind::Check:
 			{
-				bool on = current.type == json::Value::Bool ? current.boolean : f.value != 0.0;
+				bool on = current.type == json::Value::Bool ? current.boolean : current.type == json::Value::Number ? current.number != 0.0 : f.value != 0.0;
 				if (ImGui::Checkbox(label.c_str(), &on))
 					form_set(f.name, json::Value::of(on), true);
 				break;
