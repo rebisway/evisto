@@ -1700,3 +1700,9 @@ SOUND_STOP=Detener
 SOUND_USE=Usar sonido
 SOUND_REMOVE=Quitar
 SOUND_CONFIRM_REMOVE=Confirmar eliminación
+
+MEDIA_LIBRARY=Biblioteca multimedia
+MEDIA_SOUNDS=Sonidos
+MEDIA_IMAGES=Imágenes
+MEDIA_ADD_IMAGE=Añadir imagen
+MEDIA_USE=Usar archivo

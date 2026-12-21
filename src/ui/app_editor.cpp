@@ -1116,12 +1116,7 @@ namespace ui
 			{
 				auto& img = static_cast<model::ImageWidget&>(*widget);
 				label_row("PROP_FILE");
-				if (path_button("image", img.file))
-				{
-					const std::string file = import_image();
-					if (!file.empty())
-						img.file = file, touch();
-				}
+				if (path_button("image", img.file)) open_media_library(true, &img);
 				if (!img.pdf.empty())
 				{
 					label_row("PROP_PDF_PAGE");
@@ -1553,7 +1548,7 @@ namespace ui
 		case model::WidgetType::Image:
 		{
 			auto& img = static_cast<model::ImageWidget&>(*widget);
-			img.file = import_image();
+			img.file = file.empty() ? import_image() : file;
 			if (img.file.empty())
 				return;
 			// the frame takes the proportions of the image
@@ -1676,6 +1671,7 @@ namespace ui
 			f.w = d * 0.6f, f.h = d * 0.5f;
 			break;
 		case model::WidgetType::Speaker:
+			static_cast<model::SpeakerWidget&>(*widget).file = file;
 			widget->focusable = false;
 			f.w = d * 0.25f, f.h = d * 0.22f;
 			break;

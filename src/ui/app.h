@@ -774,11 +774,15 @@ namespace ui
 		void media_properties(model::MediaWidget& m);
 		struct SpeakerEntry { std::string key; bool gate = false; };
 		std::map<const model::SpeakerWidget*, SpeakerEntry> _speakers;
-		std::string _sound_library_selection;
-		bool _sound_remove_pending = false;
+		bool _show_media_library = false, _media_library_images = false, _media_library_focus = false;
+		std::string _media_library_selection;
+		bool _media_remove_pending = false;
+		const model::Widget* _media_library_target = nullptr;
+		view::Textures _media_library_textures;
 		void speaker_frame();
 		void speaker_properties(model::SpeakerWidget& speaker);
-		void sound_library(model::SpeakerWidget& speaker);
+		void open_media_library(bool images, const model::Widget* target = nullptr);
+		void media_library_window();
 		// Cameras (app_camera.cpp). One is open only while its widget is on the current slide and it was started, by its button, or by
 		// itself during the talk with the preference. The talk and the creation mode each have their own state
 		struct CameraEntry

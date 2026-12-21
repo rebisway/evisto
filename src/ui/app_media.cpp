@@ -192,8 +192,10 @@ namespace ui
 	{
 		media::sound::stop_all();
 		_speakers.clear();
-		_sound_library_selection.clear();
-		_sound_remove_pending = false;
+		_media_library_selection.clear();
+		_media_remove_pending = false;
+		_media_library_target = nullptr;
+		_media_library_textures.clear();
 		_media.clear();
 		_media_focus = nullptr;
 	}
@@ -273,13 +275,7 @@ namespace ui
 		if (speaker.source == Source::File)
 		{
 			label_row("PROP_FILE");
-			if (path_button("speaker_sound", speaker.file))
-			{
-				_sound_library_selection.clear();
-				_sound_remove_pending = false;
-				ImGui::OpenPopup("##sound_library");
-			}
-			sound_library(speaker);
+			if (path_button("speaker_sound", speaker.file)) open_media_library(false, &speaker);
 			label_row("SPEAKER_LOOP");
 			if (ImGui::Checkbox("##speaker_loop", &speaker.loop)) touch();
 		}
@@ -311,33 +307,74 @@ namespace ui
 		channel("SPEAKER_VOLUME", speaker.volume_channel, &speaker.volume, 100.0);
 	}
 
-	void App::sound_library(model::SpeakerWidget& speaker)
+	void App::open_media_library(bool images, const model::Widget* target)
 	{
+		media::sound::stop(&_media_library_selection);
+		_show_media_library = _media_library_focus = true;
+		_media_library_images = images;
+		_media_library_target = target;
+		_media_library_selection.clear();
+		_media_remove_pending = false;
+	}
+
+	void App::media_library_window()
+	{
+		const void* preview = &_media_library_selection;
+		if (!_show_media_library || _presenting)
+		{
+			if (media::sound::playing(preview)) media::sound::stop(preview);
+			_show_media_library = false;
+			_media_library_target = nullptr;
+			_media_library_textures.clear();
+			return;
+		}
 		namespace fs = std::filesystem;
 		auto utf8 = [](const fs::path& path) {
 			const auto s = path.generic_u8string();
 			return std::string(s.begin(), s.end());
 		};
-		const fs::path root = fs::u8path(platform::combine(portable::data_folder(), "sounds"));
-		auto audio_file = [&](const fs::path& path) {
-			std::string ext = utf8(path.extension());
-			std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-			return ext == ".wav" || ext == ".mp3" || ext == ".m4a" || ext == ".aac" || ext == ".wma" || ext == ".flac";
-		};
-		const void* preview = &_sound_library_selection;
 		const float em = ImGui::GetFontSize();
-		ImGui::SetNextWindowSize(ImVec2(em * 32.0f, em * 22.0f), ImGuiCond_Appearing);
-		if (!ImGui::BeginPopup("##sound_library"))
+		const bool focus = _media_library_focus;
+		if (focus) ImGui::SetNextWindowFocus();
+		_media_library_focus = false;
+		ImGui::SetNextWindowSize(ImVec2(em * 50.0f, em * 30.0f), ImGuiCond_FirstUseEver);
+		if (!ImGui::Begin((std::string(TR("MEDIA_LIBRARY")) + "###media_library").c_str(), &_show_media_library))
 		{
-			media::sound::stop(preview);
+			ImGui::End();
 			return;
 		}
-		ImGui::SeparatorText(TR("SOUND_LIBRARY"));
+		bool images = _media_library_images;
+		if (ImGui::BeginTabBar("##media_kinds"))
+		{
+			for (int i = 0; i < 2; i++)
+				if (ImGui::BeginTabItem(TR(i ? "MEDIA_IMAGES" : "MEDIA_SOUNDS"), nullptr,
+					focus && (bool)i == _media_library_images ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None))
+				{
+					if (!focus || (bool)i == _media_library_images) images = i != 0;
+					ImGui::EndTabItem();
+				}
+			ImGui::EndTabBar();
+		}
+		if (images != _media_library_images)
+		{
+			media::sound::stop(preview);
+			_media_library_selection.clear();
+			_media_remove_pending = false;
+			_media_library_images = images;
+		}
+		const fs::path root = fs::u8path(platform::combine(portable::data_folder(), images ? "images" : "sounds"));
+		auto supported = [&](const fs::path& path) {
+			std::string ext = utf8(path.extension());
+			std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+			if (images) return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".gif" || ext == ".tga";
+			return ext == ".wav" || ext == ".mp3" || ext == ".m4a" || ext == ".aac" || ext == ".wma" || ext == ".flac";
+		};
 		std::error_code ec;
 		fs::create_directories(root, ec);
-		if (ImGui::Button(TR("SOUND_ADD")))
+		if (ImGui::Button(TR(images ? "MEDIA_ADD_IMAGE" : "SOUND_ADD")))
 		{
-			const std::string filter = std::string(TR("SPEAKER_FILE")) + '\0' + "*.wav;*.mp3;*.m4a;*.aac;*.wma;*.flac" + '\0' + '\0';
+			const std::string filter = std::string(TR(images ? "FILTER_IMAGES" : "SPEAKER_FILE")) + '\0'
+				+ (images ? "*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tga" : "*.wav;*.mp3;*.m4a;*.aac;*.wma;*.flac") + '\0' + '\0';
 			const std::string path = platform::open_file_dialog(filter.c_str());
 			if (!path.empty())
 			{
@@ -345,65 +382,122 @@ namespace ui
 				fs::path target = root / source.filename();
 				for (int n = 2; fs::exists(target, ec); n++)
 					target = root / fs::u8path(utf8(source.stem()) + "-" + std::to_string(n) + utf8(source.extension()));
-				if (audio_file(source) && fs::copy_file(source, target, fs::copy_options::none, ec)) _sound_library_selection = utf8(target.filename());
+				if (supported(source) && fs::copy_file(source, target, fs::copy_options::none, ec))
+				{
+					media::sound::stop(preview);
+					_media_library_selection = utf8(target.filename());
+					_media_library_textures.clear();
+				}
 				else status(i18n::fmt(TR("MSG_IMPORT_FAILED"), path.c_str()), true);
-				_sound_remove_pending = false;
+				_media_remove_pending = false;
 			}
 		}
 		ImGui::SameLine();
 		if (ImGui::Button(TR("SOUND_FOLDER"))) platform::open_with_system(utf8(root));
 		std::vector<std::string> files;
 		for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
-			if (it->is_regular_file(ec) && audio_file(it->path())) files.push_back(utf8(it->path().filename()));
+			if (it->is_regular_file(ec) && supported(it->path())) files.push_back(utf8(it->path().filename()));
 		std::sort(files.begin(), files.end());
-		ImGui::BeginChild("##sounds", ImVec2(em * 32.0f, em * 12.0f), ImGuiChildFlags_Borders);
+		const float height = std::max(em * 5.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing());
+		const float width = ImGui::GetContentRegionAvail().x;
+		ImGui::BeginChild("##media_files", ImVec2(images ? width * 0.46f : width, height), ImGuiChildFlags_Borders);
 		for (const auto& name : files)
-			if (ImGui::Selectable(name.c_str(), name == _sound_library_selection))
+			if (ImGui::Selectable(name.c_str(), name == _media_library_selection))
 			{
 				media::sound::stop(preview);
-				_sound_library_selection = name;
-				_sound_remove_pending = false;
+				_media_library_selection = name;
+				_media_remove_pending = false;
 			}
 		ImGui::EndChild();
-		const bool selected = std::find(files.begin(), files.end(), _sound_library_selection) != files.end();
-		ImGui::BeginDisabled(!selected);
-		const std::string path = utf8(root / fs::u8path(_sound_library_selection));
-		if (ImGui::Button(TR(media::sound::playing(preview) ? "SOUND_STOP" : "SOUND_PREVIEW")))
+		const bool selected = std::find(files.begin(), files.end(), _media_library_selection) != files.end();
+		const std::string path = utf8(root / fs::u8path(_media_library_selection));
+		if (images)
 		{
-			if (media::sound::playing(preview)) media::sound::stop(preview);
-			else media::sound::play_file(preview, path, 0.35f, false);
+			ImGui::SameLine();
+			ImGui::BeginChild("##image_preview", ImVec2(0, height), ImGuiChildFlags_Borders);
+			if (selected)
+			{
+				const view::Texture& tex = _media_library_textures.get(path);
+				if (tex.valid())
+				{
+					const ImVec2 room = ImGui::GetContentRegionAvail();
+					const float scale = std::min(room.x / tex.width, room.y / tex.height);
+					if (scale > 0) ImGui::Image(tex.ref(), ImVec2(tex.width * scale, tex.height * scale));
+				}
+			}
+			ImGui::EndChild();
 		}
-		ImGui::SameLine();
-		if (ImGui::Button(TR("SOUND_USE")))
+		ImGui::BeginDisabled(!selected);
+		if (!images)
+		{
+			if (ImGui::Button(TR(media::sound::playing(preview) ? "SOUND_STOP" : "SOUND_PREVIEW")))
+			{
+				if (media::sound::playing(preview)) media::sound::stop(preview);
+				else media::sound::play_file(preview, path, 0.35f, false);
+			}
+			ImGui::SameLine();
+		}
+		model::Widget* target = selected_widget();
+		const auto type = images ? model::WidgetType::Image : model::WidgetType::Speaker;
+		const bool replace = target && target == _media_library_target && target->type() == type;
+		const bool can_use = _editing && _slide >= 0 && _slide < (int)_presentation.slides.size() && !is_locked(_slide, replace ? _widget : -1);
+		ImGui::BeginDisabled(!can_use);
+		auto use = [&](const std::string& relative) {
+			if (relative.empty()) return;
+			if (replace)
+			{
+				if (images)
+				{
+					auto& image = static_cast<model::ImageWidget&>(*target);
+					image.file = relative;
+					image.pdf.clear();
+					image.thumbnail = false;
+				}
+				else
+				{
+					auto& speaker = static_cast<model::SpeakerWidget&>(*target);
+					speaker.file = relative;
+					speaker.source = model::SpeakerWidget::Source::File;
+				}
+				touch();
+				_show_media_library = false;
+			}
+			else add_widget(type, model::ShapeWidget::Kind::Rectangle, relative);
+			media::sound::stop(preview);
+		};
+		if (ImGui::Button(TR(replace ? "MEDIA_USE" : "BTN_INSERT")))
 		{
 			if (!_presentation.folder().empty() || save_as())
 			{
 				std::string error;
 				const std::string relative = _presentation.import_asset(path, error);
-				if (!relative.empty())
-				{
-					speaker.file = relative;
-					media::sound::stop(preview);
-					touch();
-					ImGui::CloseCurrentPopup();
-				}
+				if (!relative.empty()) use(relative);
 				else status(i18n::fmt(TR("MSG_IMPORT_FAILED"), path.c_str()), true);
 			}
 		}
+		ImGui::EndDisabled();
 		ImGui::SameLine();
-		if (ImGui::Button(TR(_sound_remove_pending ? "SOUND_CONFIRM_REMOVE" : "SOUND_REMOVE")))
+		if (ImGui::Button(TR(_media_remove_pending ? "SOUND_CONFIRM_REMOVE" : "SOUND_REMOVE")))
 		{
-			if (_sound_remove_pending)
+			if (_media_remove_pending)
 			{
 				media::sound::stop(preview);
-				if (fs::remove(fs::u8path(path), ec)) _sound_library_selection.clear();
+				if (fs::remove(fs::u8path(path), ec)) _media_library_selection.clear();
 				else status(ec.message(), true);
-				_sound_remove_pending = false;
+				_media_library_textures.clear();
+				_media_remove_pending = false;
 			}
-			else _sound_remove_pending = true;
+			else _media_remove_pending = true;
 		}
 		ImGui::EndDisabled();
-		ImGui::EndPopup();
+		if (images && replace)
+		{
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!can_use);
+			if (ImGui::Button(TR("BTN_CHOOSE"))) use(import_image());
+			ImGui::EndDisabled();
+		}
+		ImGui::End();
 	}
 
 	std::string App::import_media()

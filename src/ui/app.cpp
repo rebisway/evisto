@@ -222,6 +222,7 @@ namespace ui
 			_data_manager->edit_data = false, edit_data();
 		import_window();
 		library_window();
+		media_library_window();
 		new_window();
 		about_window();
 		rehearse_tick();
@@ -538,6 +539,11 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_PLAY"), "F6", false, !_recording_manager->recording.empty()))
 				start_playback();
 			ImGui::Separator();
+			if (ImGui::MenuItem(TR("MEDIA_LIBRARY"), nullptr, _show_media_library))
+			{
+				if (_show_media_library) _show_media_library = false;
+				else open_media_library(_media_library_images);
+			}
 			if (ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _editing && _show_widget))
 				toggle_properties();
 			if (ImGui::BeginMenu((std::string(TR("MENU_CHANNEL_WIRES")) + " (Ctrl+W)").c_str()))
