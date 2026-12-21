@@ -31,6 +31,16 @@ namespace ui
 			return rows;
 		}
 
+		// A form publishes each field except the clipboard button.
+		std::vector<model::FormWidget::Field*> fields_of(model::Widget& w)
+		{
+			std::vector<model::FormWidget::Field*> fields;
+			for (auto& field : static_cast<model::FormWidget&>(w).fields)
+				if (field.kind != model::FormWidget::Field::Kind::Copy)
+					fields.push_back(&field);
+			return fields;
+		}
+
 		const pyscript::RegisteredChannels& script_channels(const model::Widget& w)
 		{
 			return pyscript::registered_channels(&w, static_cast<const model::ScriptWidget&>(w).code);
@@ -46,7 +56,9 @@ namespace ui
 				const auto& c = static_cast<const model::ControlWidget&>(w);
 				return c.kind == model::ControlWidget::Kind::Joystick ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 1 : 1;
 			}
-			case model::WidgetType::Block: return 1;
+			case model::WidgetType::Block:
+			case model::WidgetType::Gear: return 1;
+			case model::WidgetType::Form: return (int)fields_of(const_cast<model::Widget&>(w)).size();
 			case model::WidgetType::Script: return (int)script_channels(w).outputs.size();
 			case model::WidgetType::Connection: return (int)rows_of(const_cast<model::Widget&>(w), false).size();
 			default: return 0;
@@ -65,9 +77,26 @@ namespace ui
 				return slot == 1 ? &c.channel_y : &c.channel;
 			}
 			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output;
+			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
+			case model::WidgetType::Form: return &fields_of(w)[slot]->name;
 			case model::WidgetType::Connection: return &rows_of(w, false)[slot]->channel;
 			default: return nullptr;
 			}
+		}
+
+		// Fixed script inputs may rename an output. A form field must keep a valid, unique name.
+		bool name_output(model::Widget& w, std::string& out, const std::string& name)
+		{
+			if (w.type() == model::WidgetType::Form)
+			{
+				if (name.empty() || name.find_first_of(" .{}") != std::string::npos)
+					return false;
+				for (const auto& field : static_cast<const model::FormWidget&>(w).fields)
+					if (&field.name != &out && field.name == name)
+						return false;
+			}
+			out = name;
+			return true;
 		}
 
 		const std::string& channel_out(const model::Widget& w, int slot)
@@ -86,6 +115,7 @@ namespace ui
 				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
+			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
 			case model::WidgetType::Script: return (int)script_channels(w).inputs.size();
 			case model::WidgetType::Connection:
 				return static_cast<const model::ConnectionWidget&>(w).protocol != model::ConnectionWidget::Protocol::Gamepad ? (int)rows_of(const_cast<model::Widget&>(w), true).size() : 0;
@@ -107,6 +137,7 @@ namespace ui
 				auto& b = static_cast<model::BlockWidget&>(w);
 				return b.kind == model::BlockWidget::Kind::Generator ? &b.enabled_if : &b.inputs[slot].channel;
 			}
+			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).channel;
 			case model::WidgetType::Connection: return &rows_of(w, true)[slot]->channel;
 			default: return nullptr;
 			}
@@ -256,15 +287,18 @@ namespace ui
 				if (!to.hidden && in)
 				{
 					if (out && out->empty())
-						*out = new_channel_name(source.type() == model::WidgetType::Block ? "block" : source.type() == model::WidgetType::Connection ? "mqtt" : "switch");
+					{
+						const auto kind = source.type();
+						*out = new_channel_name(kind == model::WidgetType::Block ? "block" : kind == model::WidgetType::Connection ? "mqtt"
+							: kind == model::WidgetType::Gear ? "gear" : kind == model::WidgetType::Form ? "field" : "switch");
+					}
 					*in = channel_out(source, from.slot);
 					changed = true;
 				}
 				else if (!to.hidden && out && !is_locked(from.slide, from.widget) && !model::Fields::constant(channel_in(to, target.slot)))
 				{
 					// A fixed script input gives its channel name to an editable output.
-					*out = channel_in(to, target.slot);
-					changed = true;
+					changed = name_output(source, *out, channel_in(to, target.slot));
 				}
 				if (changed)
 				{

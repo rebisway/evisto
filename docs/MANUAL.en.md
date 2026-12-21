@@ -496,13 +496,13 @@ The last slide of the example *Instruments* is a control panel built this way.
 
 ### Wires
 
-In creation mode, each control shows an output dot on its right edge, each instrument an input dot on its left edge, and a wire links a control to every instrument that reads its channel.
+In creation mode, each control shows an output dot on its right edge, each instrument an input dot on its left edge, and a wire links a control to every instrument that reads its channel. A form has an output for each field (except the copy button). A gear has an output for its angle and, when it turns by itself, an input for its speed.
 
 ![Wires between controls and instruments](images/wires.png)
 
 - **Connect**: drag a control's output onto an instrument. The instrument takes the control's channel; if the control has none, it is given a name.
 - **Disconnect**: drag an instrument's input onto an empty area. To move the wire, drop it on another instrument.
-- The channel name appears beside each output, and beside inputs fed by a script or a form.
+- The channel name appears beside each output, beside inputs without a drawn source, and beside script inputs.
 - **View > Channel wires**, the toolbar button and `Ctrl+W` show or hide wires, including between widgets on different slides. In creation mode this setting is remembered in preferences. During the talk, the command controls the presentation's **Wires during the talk** option. In the overview, cross-slide wires remain visible; zoom in to grab their ports.
 
 A wire simply represents a channel: typing the same channel name in the properties of two widgets connects them just as well.

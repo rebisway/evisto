@@ -9,6 +9,7 @@
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include "ui/fields.h"
+#include <algorithm>
 #include <cfloat>
 #include <cstdlib>
 #include <cstdio>
@@ -562,10 +563,11 @@ namespace ui
 {
 	std::string App::new_channel_name(const std::string& stem) const
 	{
+		const auto names = _channels->fields().names();
 		for (int n = 1;; n++)
 		{
 			const std::string name = stem + std::to_string(n);
-			bool used = false;
+			bool used = std::binary_search(names.begin(), names.end(), name);
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 					if ((w->type() == model::WidgetType::Control && static_cast<const model::ControlWidget&>(*w).channel == name)

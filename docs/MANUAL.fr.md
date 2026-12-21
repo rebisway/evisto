@@ -496,13 +496,13 @@ La dernière diapo de l'exemple *Instruments* est un pupitre de commande constru
 
 ### Fils
 
-En mode création, chaque commande affiche un point de sortie sur son bord droit, chaque instrument un point d'entrée sur son bord gauche, et un fil relie une commande à tous les instruments qui lisent son canal.
+En mode création, chaque commande affiche un point de sortie sur son bord droit, chaque instrument un point d'entrée sur son bord gauche, et un fil relie une commande à tous les instruments qui lisent son canal. Un formulaire offre une sortie par champ (sauf le bouton de copie). Un engrenage offre une sortie pour son angle et, s'il tourne seul, une entrée pour sa vitesse.
 
 ![Des fils entre commandes et instruments](images/wires.png)
 
 - **Brancher** : faites glisser la sortie d'une commande jusqu'à un instrument. L'instrument prend le canal de la commande ; si la commande n'en a pas, un nom lui est attribué.
 - **Débrancher** : faites glisser l'entrée d'un instrument vers une zone vide. Pour déplacer le fil, relâchez-le sur un autre instrument.
-- Le nom du canal s'affiche à côté de chaque sortie, ainsi qu'à côté des entrées alimentées par un script ou un formulaire.
+- Le nom du canal s'affiche à côté de chaque sortie et des entrées qui n'ont pas de source dessinée, ainsi que des entrées des scripts.
 - Le menu **Affichage > Fils de canaux**, le bouton de la barre d'icônes et `Ctrl+W` affichent ou masquent les fils, y compris entre widgets de diapos différentes. En création, cet état est mémorisé dans les préférences. Pendant l'exposé, la commande agit sur l'option **Fils pendant l'exposé** de la présentation. En vue d'ensemble, les fils interdiapos restent visibles ; zoomez pour saisir les connecteurs.
 
 Un fil ne fait que représenter un canal : saisir le même nom de canal dans les propriétés de deux widgets les relie de la même façon.
