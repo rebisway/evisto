@@ -391,7 +391,7 @@ namespace media::sound
 
 	float audio_level(const std::string& bus) { return g_graph.level(bus); }
 	audio::RecordingInfo recording(const void* owner) { return g_graph.recording(reinterpret_cast<uintptr_t>(owner)); }
-	bool save_wav(const void* owner, const std::string& path) { return g_graph.save_wav(reinterpret_cast<uintptr_t>(owner), path); }
+	bool select_wav(const void* owner, const std::string& path) { return g_graph.select_wav(reinterpret_cast<uintptr_t>(owner), path); }
 
 	void stop_all()
 	{
@@ -491,7 +491,7 @@ namespace media::sound
 	void route(std::vector<audio::Node>, std::vector<audio::MidiEvent>) {}
 	float audio_level(const std::string&) { return 0.0f; }
 	audio::RecordingInfo recording(const void*) { return {}; }
-	bool save_wav(const void*, const std::string&) { return false; }
+	bool select_wav(const void*, const std::string&) { return false; }
 	void close() {}
 }
 #endif

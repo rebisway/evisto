@@ -21,7 +21,8 @@ namespace media::audio
 	struct RecordingInfo
 	{
 		float seconds = 0.0f;
-		bool recording = false, full = false;
+		bool recording = false, error = false;
+		std::string path;
 	};
 	struct Input
 	{
@@ -53,7 +54,7 @@ namespace media::audio
 		void reset(); // with the consumer stopped
 		float level(const std::string& bus) const;
 		RecordingInfo recording(uintptr_t id) const;
-		bool save_wav(uintptr_t id, const std::string& path) const;
+		bool select_wav(uintptr_t id, const std::string& path);
 	private:
 		struct Impl;
 		std::unique_ptr<Impl> _impl;

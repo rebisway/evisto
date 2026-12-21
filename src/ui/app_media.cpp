@@ -469,20 +469,20 @@ namespace ui
 			const auto take = media::sound::recording(&a);
 			label_row("AUDIO_RECORD_DURATION");
 			ImGui::Text("%.1f s", take.seconds);
-			if (take.full) ImGui::TextWrapped("%s", TR("AUDIO_RECORD_FULL"));
+			if (take.error) ImGui::TextWrapped("%s", TR("AUDIO_RECORD_ERROR"));
 			label_row("AUDIO_RECORD_FILE");
-			ImGui::BeginDisabled(take.recording || take.seconds <= 0.0f);
-			if (ImGui::Button(TR("AUDIO_SAVE_WAV")))
+			ImGui::BeginDisabled(take.recording);
+			if (path_button("recording_file", take.path))
 			{
 				const std::string filter = std::string("WAV (*.wav)") + '\0' + "*.wav" + '\0' + '\0';
-				std::string file = platform::save_file_dialog(filter.c_str(), "recording.wav");
+				std::string file = platform::save_file_dialog(filter.c_str(), take.path.empty() ? "recording.wav" : platform::file_name(take.path));
 				while (!file.empty() && std::filesystem::u8path(file).extension() != ".wav")
 				{
 					file += ".wav";
 					if (platform::exists(file)) file = platform::save_file_dialog(filter.c_str(), platform::file_name(file));
 				}
 				if (!file.empty())
-					if (media::sound::save_wav(&a, file)) status(file);
+					if (media::sound::select_wav(&a, file)) status(file);
 					else status(i18n::fmt(TR("MSG_SAVE_FAILED"), file.c_str()), true);
 			}
 			ImGui::EndDisabled();

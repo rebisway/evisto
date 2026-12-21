@@ -36,8 +36,84 @@ namespace media::audio
 		};
 		struct Capture
 		{
-			std::vector<int16_t> pcm;
-			bool gate = false, full = false;
+			std::ofstream file;
+			std::string path;
+			uint64_t bytes = 0, checkpoint = 0;
+			bool gate = false, error = false;
+
+			~Capture() { close(); }
+			// Reserve a JUNK chunk for RF64 so even recordings above 4 GiB keep a valid WAV header.
+			bool header()
+			{
+				if (!file.is_open()) return false;
+				const bool large = bytes > UINT32_MAX - 72;
+				file.clear();
+				file.seekp(0);
+				auto number = [&](uint64_t value, int size) {
+					for (int i = 0; i < size; i++) file.put((char)(value >> (8 * i)));
+				};
+				file.write(large ? "RF64" : "RIFF", 4);
+				number(large ? UINT32_MAX : bytes + 72, 4);
+				file.write("WAVE", 4);
+				file.write(large ? "ds64" : "JUNK", 4);
+				number(28, 4);
+				number(large ? bytes + 72 : 0, 8);
+				number(large ? bytes : 0, 8);
+				number(large ? bytes / 4 : 0, 8);
+				number(0, 4);
+				file.write("fmt ", 4);
+				number(16, 4); number(1, 2); number(2, 2); number(rate, 4);
+				number(rate * 4, 4); number(4, 2); number(16, 2);
+				file.write("data", 4); number(large ? UINT32_MAX : bytes, 4);
+				file.seekp((std::streamoff)(80 + bytes));
+				file.flush();
+				checkpoint = bytes;
+				return !file.fail();
+			}
+			void close()
+			{
+				if (file.is_open())
+				{
+					if (!header()) error = true;
+					file.close();
+					if (file.fail()) error = true;
+				}
+				gate = false;
+			}
+			bool open(const std::string& filename)
+			{
+				close();
+				path = filename;
+				bytes = checkpoint = 0;
+				file.clear();
+				file.open(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
+				error = !file || !header();
+				if (error) close();
+				return !error;
+			}
+			void set_gate(bool on)
+			{
+				if (gate && !on && file.is_open() && !header()) error = true;
+				gate = on;
+			}
+			bool recording() const { return gate && file.is_open() && !error; }
+			void write(const Buffer& buf, int frames)
+			{
+				if (!recording()) return;
+				std::array<int16_t, block_size * 2> pcm;
+				for (int k = 0; k < frames * 2; k++)
+					pcm[k] = (int16_t)std::lround(std::clamp(buf[k], -1.0f, 1.0f) * 32767.0f);
+				const auto count = (std::streamsize)frames * 4;
+				file.write(reinterpret_cast<const char*>(pcm.data()), count);
+				if (!file) { error = true; close(); return; }
+				bytes += count;
+				// Keep the recorded part readable even during long sessions.
+				if (bytes - checkpoint >= (uint64_t)rate * 4 && !header())
+				{
+					error = true;
+					close();
+				}
+			}
 		};
 		struct State
 		{
@@ -97,8 +173,6 @@ namespace media::audio
 		bool changed = false;
 		std::map<uintptr_t, State> states;
 		std::map<uintptr_t, Capture> captures;
-		// Limit the total retained PCM to ten minutes of stereo audio.
-		static constexpr size_t capture_limit = (size_t)rate * 2 * 600;
 		std::map<std::string, float> levels;
 		std::vector<Buffer> buffers;
 		std::vector<std::vector<std::vector<int>>> sources;
@@ -147,6 +221,11 @@ namespace media::audio
 					const int i = ready.front(); ready.pop(); order.push_back(i);
 					for (int to : consumers[i]) if (--degree[to] == 0) ready.push(to);
 				}
+				// Finalize a running recording if its input is caught in a routing cycle.
+				std::lock_guard lock(mutex);
+				for (int i = 0; i < count; i++)
+					if (nodes[i].kind == Kind::Recorder && degree[i] > 0)
+						if (auto it = captures.find(nodes[i].id); it != captures.end()) it->second.set_gate(false);
 			}
 			// Cycles and dependent nodes are left silent; echo feedback is local to the effect.
 			for (const Node& n : nodes)
@@ -303,17 +382,8 @@ namespace media::audio
 				{
 					std::lock_guard lock(mutex);
 					Capture& take = captures[n.id];
-					if (n.gate && !take.gate) { std::vector<int16_t>().swap(take.pcm); take.full = false; }
-					take.gate = n.gate;
-					if (take.gate && !take.full)
-					{
-						size_t total = 0;
-						for (const auto& entry : captures) total += entry.second.pcm.size();
-						const size_t count = std::min((size_t)frames * 2, capture_limit - std::min(total, capture_limit));
-						for (size_t k = 0; k < count; k++)
-							take.pcm.push_back((int16_t)std::lround(std::clamp(buf[k], -1.0f, 1.0f) * 32767.0f));
-						take.full = total + count >= capture_limit;
-					}
+					take.set_gate(n.gate);
+					take.write(buf, frames);
 				}
 				s.gate = n.gate;
 				for (int k = 0; k < frames * 2; k++) buf[k] *= n.gain;
@@ -356,30 +426,21 @@ namespace media::audio
 		const auto it = _impl->captures.find(id);
 		if (it == _impl->captures.end()) return {};
 		const auto& take = it->second;
-		return { (float)take.pcm.size() / (rate * 2), take.gate && !take.full, take.full };
+		return { (float)((double)take.bytes / (rate * 4)), take.recording(), take.error, take.path };
 	}
-	bool Graph::save_wav(uintptr_t id, const std::string& path) const
+	bool Graph::select_wav(uintptr_t id, const std::string& path)
 	{
-		std::vector<int16_t> pcm;
-		{
-			std::lock_guard lock(_impl->mutex);
-			const auto it = _impl->captures.find(id);
-			if (it == _impl->captures.end() || it->second.pcm.empty() || (it->second.gate && !it->second.full)) return false;
-			pcm = it->second.pcm;
-		}
-		std::ofstream out(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
-		if (!out) return false;
-		const uint32_t bytes = (uint32_t)(pcm.size() * sizeof(int16_t));
-		auto number = [&](uint32_t value, int size) {
-			for (int i = 0; i < size; i++) out.put((char)(value >> (8 * i)));
-		};
-		out.write("RIFF", 4); number(36 + bytes, 4); out.write("WAVEfmt ", 8);
-		number(16, 4); number(1, 2); number(2, 2); number(rate, 4); number(rate * 4, 4); number(4, 2); number(16, 2);
-		out.write("data", 4); number(bytes, 4);
-		// Native audio PCM is little-endian on supported platforms.
-		out.write(reinterpret_cast<const char*>(pcm.data()), bytes);
-		out.close();
-		return !out.fail();
+		std::lock_guard lock(_impl->mutex);
+		auto& take = _impl->captures[id];
+		if (take.recording() || path.empty()) return false;
+		// Two recorders must never truncate or write the same file at the same time.
+		for (const auto& [other, capture] : _impl->captures)
+			if (other != id && capture.file.is_open())
+			{
+				std::error_code ec;
+				if (std::filesystem::equivalent(std::filesystem::u8path(capture.path), std::filesystem::u8path(path), ec)) return false;
+			}
+		return take.open(path);
 	}
 	float Graph::level(const std::string& bus) const
 	{

@@ -983,7 +983,7 @@
 		},
 		{
 			"title": "Record a WAV",
-			"notes": "Turn recording on, trigger the chime, then turn recording off. In creation mode select the recorder and save the WAV file in its properties.",
+			"notes": "In creation mode, select the recorder and choose a WAV output file. In presentation mode, turn recording on, trigger the chime, then switch recording off. The sound is already in the file. The same file can be resumed.",
 			"widgets": [
 				{
 					"type": "text",
@@ -1009,7 +1009,7 @@
 						"h": 110
 					},
 					"focus": false,
-					"markdown": "Start recording, trigger the chime, then stop recording.",
+					"markdown": "Choose a WAV file in the recorder properties before starting.",
 					"font": "DejaVuSans.ttf",
 					"size": 28,
 					"color": "#EBEBF0FF",
@@ -1102,7 +1102,7 @@
 						"h": 110
 					},
 					"focus": false,
-					"markdown": "Return to creation mode, select the recorder and choose Save WAV in its properties.",
+					"markdown": "Start recording, trigger the chime, then stop. The WAV file is saved directly to disk.",
 					"font": "DejaVuSans.ttf",
 					"size": 28,
 					"color": "#EBEBF0FF",
