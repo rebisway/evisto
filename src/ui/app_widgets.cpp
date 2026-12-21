@@ -28,8 +28,8 @@ namespace ui
 	namespace
 	{
 		// by type, so that a dashboard or a simulation is built from single pieces; the last one holds the widget files delivered with Evisto
-		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Connections, Examples };
-		constexpr int category_count = 9;
+		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Connections, Examples };
+		constexpr int category_count = 10;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
 		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
@@ -96,6 +96,7 @@ namespace ui
 				b.inputs[0].value = 1.0, b.inputs[1].value = 0.1, b.amplitude = 30.0;
 			else if (b.kind == BK::Spring)
 				b.inputs[0].value = 20.0, b.inputs[1].value = 1.0, b.inputs[2].value = 0.3, b.amplitude = 50.0;
+			else if (b.kind == BK::BinaryCounter) b.inputs[0].value = 1.0;
 		}
 
 		// The kind of an instrument entry, and for a ready-made one its unit, scale and name
@@ -150,6 +151,7 @@ namespace ui
 			{ 3, Category::Content, "BTN_ADD_SHAPE", "WDG_SHAPE_TIP" },
 			{ 4, Category::Content, "BTN_ADD_PDF", "BTN_ADD_PDF_TIP" },
 			{ 5, Category::Media, "BTN_ADD_MEDIA", "BTN_ADD_MEDIA_TIP" },
+			{ 28, Category::Media, "WIDGET_SPEAKER", "SPEAKER_TIP" },
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
@@ -213,14 +215,14 @@ namespace ui
 			{ control_base + 54, Category::Controls, "PRESET_SETPOINT", "PRESET_CONTROL_TIP" },
 			{ block_base + 0, Category::Simulation, "BLOCK_GENERATOR", "BLOCK_GENERATOR_TIP" },
 			{ block_base + 1, Category::Simulation, "BLOCK_COMPARE", "BLOCK_COMPARE_TIP" },
-			{ logic_base + 0, Category::Simulation, "LOGIC_AND", "BLOCK_LOGIC_TIP" },
-			{ logic_base + 1, Category::Simulation, "LOGIC_OR", "BLOCK_LOGIC_TIP" },
-			{ logic_base + 2, Category::Simulation, "LOGIC_XOR", "BLOCK_LOGIC_TIP" },
-			{ logic_base + 3, Category::Simulation, "LOGIC_NOT", "BLOCK_LOGIC_TIP" },
-			{ logic_base + 4, Category::Simulation, "LOGIC_NAND", "BLOCK_LOGIC_TIP" },
-			{ logic_base + 5, Category::Simulation, "LOGIC_NOR", "BLOCK_LOGIC_TIP" },
-			{ logic_base + 6, Category::Simulation, "LOGIC_XNOR", "BLOCK_LOGIC_TIP" },
-			{ logic_base + 7, Category::Simulation, "LOGIC_BUF", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 0, Category::Logic, "LOGIC_AND", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 1, Category::Logic, "LOGIC_OR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 2, Category::Logic, "LOGIC_XOR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 3, Category::Logic, "LOGIC_NOT", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 4, Category::Logic, "LOGIC_NAND", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 5, Category::Logic, "LOGIC_NOR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 6, Category::Logic, "LOGIC_XNOR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 7, Category::Logic, "LOGIC_BUF", "BLOCK_LOGIC_TIP" },
 			{ block_base + 3, Category::Simulation, "BLOCK_MATH", "BLOCK_MATH_TIP" },
 			{ block_base + 4, Category::Simulation, "BLOCK_TIMER", "BLOCK_TIMER_TIP" },
 			{ block_base + 5, Category::Simulation, "BLOCK_SMOOTH", "BLOCK_SMOOTH_TIP" },
@@ -231,12 +233,14 @@ namespace ui
 			{ block_base + 10, Category::Simulation, "BLOCK_STOPWATCH", "BLOCK_STOPWATCH_TIP" },
 			{ block_base + 11, Category::Simulation, "BLOCK_PENDULUM", "BLOCK_PENDULUM_TIP" },
 			{ block_base + 12, Category::Simulation, "BLOCK_SPRING", "BLOCK_SPRING_TIP" },
-			{ block_base + 13, Category::Simulation, "BLOCK_RELAY", "BLOCK_RELAY_TIP" },
-			{ 27, Category::Simulation, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
-			{ flip_base + 0, Category::Simulation, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
-			{ flip_base + 1, Category::Simulation, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },
-			{ flip_base + 2, Category::Simulation, "FLIP_JK", "BLOCK_FLIP_FLOP_TIP" },
-			{ flip_base + 3, Category::Simulation, "FLIP_T", "BLOCK_FLIP_FLOP_TIP" },
+			{ block_base + 13, Category::Logic, "BLOCK_RELAY", "BLOCK_RELAY_TIP" },
+			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
+			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
+			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },
+			{ flip_base + 2, Category::Logic, "FLIP_JK", "BLOCK_FLIP_FLOP_TIP" },
+			{ flip_base + 3, Category::Logic, "FLIP_T", "BLOCK_FLIP_FLOP_TIP" },
+			{ block_base + 15, Category::Logic, "BLOCK_SHIFT_REGISTER", "BLOCK_SHIFT_REGISTER_TIP" },
+			{ block_base + 16, Category::Logic, "BLOCK_BINARY_COUNTER", "BLOCK_BINARY_COUNTER_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -256,6 +260,7 @@ namespace ui
 			case Category::Instruments: return "WDG_CAT_INSTRUMENTS";
 			case Category::Controls: return "WDG_CAT_CONTROLS";
 			case Category::Simulation: return "WDG_CAT_SIMULATION";
+			case Category::Logic: return "WDG_CAT_LOGIC";
 			case Category::Connections: return "WDG_CAT_CONNECTIONS";
 			case Category::Examples: return "WDG_CAT_EXAMPLES";
 			default: return "WDG_CAT_DATA";
@@ -475,6 +480,10 @@ namespace ui
 		}
 		switch (widget ? -1 : id)
 		{
+		case 28:
+			widget = model::Widget::create(WidgetType::Speaker);
+			size = { 0.0f, 0.0f, d * 0.40f, d * 0.36f };
+			break;
 		case 27:
 			widget = model::Widget::create(WidgetType::TruthTable);
 			size = { 0.0f, 0.0f, d * 0.46f, d * 0.5f };
@@ -737,6 +746,7 @@ namespace ui
 		case 20: add_widget(WidgetType::Gear); break;
 		case 21: add_widget(WidgetType::Connection); break;
 		case 27: add_widget(WidgetType::TruthTable); break;
+		case 28: add_widget(WidgetType::Speaker); break;
 		case 25:
 		case 26:
 		{
@@ -857,6 +867,12 @@ namespace ui
 					auto& b = static_cast<model::BlockWidget&>(*w);
 					b.kind = (model::BlockWidget::Kind)(id - block_base);
 					block_defaults(b);
+					if (b.bit_register())
+					{
+						for (auto& name : b.bit_outputs) name = new_channel_name("bit");
+						b.frame.h *= 2.0f;
+						b.frame.w *= 1.5f;
+					}
 				}
 			}
 			break;		// the shapes and the data ask a second question, in the window

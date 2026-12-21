@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -59,6 +59,7 @@ namespace model
 		case WidgetType::Gear: return std::make_unique<GearWidget>();
 		case WidgetType::Connection: return std::make_unique<ConnectionWidget>();
 		case WidgetType::TruthTable: return std::make_unique<TruthTableWidget>();
+		case WidgetType::Speaker: return std::make_unique<SpeakerWidget>();
 		}
 		return nullptr;
 	}
@@ -197,6 +198,7 @@ namespace model
 		case WidgetType::Gear:
 		case WidgetType::Connection:
 		case WidgetType::TruthTable:
+		case WidgetType::Speaker:
 			break;
 		}
 		return {};
@@ -570,6 +572,27 @@ namespace model
 		value.set("file", file).set("autoplay", autoplay).set("loop", loop).set("volume", volume);
 	}
 
+	void SpeakerWidget::read(const json::Value& v)
+	{
+		const std::string mode = v.str("source");
+		source = mode == "tone" ? Source::Tone : mode == "midi" ? Source::Midi : Source::File;
+		file = v.str("file");
+		gate = v.str("gate", "off");
+		pitch = v.str("pitch");
+		volume_channel = v.str("volume_channel");
+		pitch_value = std::clamp(v.num("pitch_value", source == Source::Midi ? 0.0 : 440.0), 0.0, 20000.0);
+		volume = std::clamp(v.num("volume", volume), 0.0, 100.0);
+		wave = std::clamp((int)v.num("wave"), 0, 3);
+		loop = v.flag("loop");
+	}
+
+	void SpeakerWidget::write(json::Value& v) const
+	{
+		static const char* names[] = { "file", "tone", "midi" };
+		v.set("source", names[(int)source]).set("file", file).set("gate", gate).set("pitch", pitch).set("volume_channel", volume_channel)
+			.set("pitch_value", pitch_value).set("volume", volume).set("wave", wave).set("loop", loop);
+	}
+
 	void DrawingWidget::read(const json::Value& value)
 	{
 		file = value.str("file");
@@ -915,7 +938,7 @@ namespace model
 		}
 	}
 
-	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop" };
+	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter" };
 
 	int BlockWidget::input_count() const
 	{
@@ -933,6 +956,8 @@ namespace model
 		case Kind::Stopwatch:
 		case Kind::Relay: return 2;
 		case Kind::FlipFlop: return op == 0 ? 2 : op == 2 ? 4 : 3;
+		case Kind::ShiftRegister:
+		case Kind::BinaryCounter: return 3;
 		case Kind::Formula:
 		case Kind::Pendulum:
 		case Kind::Spring: return 3;
@@ -942,6 +967,7 @@ namespace model
 
 	const char* BlockWidget::input_name(int i) const
 	{
+		if (bit_register()) return i == 0 ? (kind == Kind::ShiftRegister ? "D" : "EN") : i == 1 ? "CLK" : "R";
 		if (kind == Kind::FlipFlop)
 		{
 			if (op == 0) return i == 0 ? "S" : "R";
@@ -962,6 +988,12 @@ namespace model
 		return i == 0 ? "A" : i == 1 ? "B" : "C";
 	}
 
+	std::string BlockWidget::output_name(int i) const
+	{
+		if (bit_register()) return i == 0 ? "N" : "Q" + std::to_string(i - 1);
+		return i == 0 ? "Q" : "Q\xcc\x85";
+	}
+
 	void BlockWidget::read(const json::Value& v)
 	{
 		const std::string name = v.str("kind");
@@ -971,6 +1003,7 @@ namespace model
 		op = std::max((int)v.num("op", op), 0);
 		if (kind == Kind::FlipFlop) op = std::min(op, 3);
 		const json::Value& list = v.get("inputs");
+		if (kind == Kind::BinaryCounter) inputs[0].value = 1.0;
 		for (int i = 0; i < input_slots && i < (int)list.items.size(); i++)
 		{
 			const json::Value& in = list.items[i];
@@ -982,6 +1015,13 @@ namespace model
 		output = v.str("output");
 		output_not = v.str("output_not");
 		initial_q = v.flag("initial_q", false);
+		if (bit_register())
+		{
+			const auto& names = v.get("bit_outputs").items;
+			bit_outputs.resize(std::clamp((int)v.num("bits", names.empty() ? 4 : (int)names.size()), 1, max_bits));
+			for (int i = 0; i < (int)bit_outputs.size() && i < (int)names.size(); i++)
+				if (names[i].type == json::Value::String) bit_outputs[i] = names[i].string;
+		}
 		period = std::max(v.num("period", period), 1e-3);
 		amplitude = v.num("amplitude", amplitude);
 		offset = v.num("offset", offset);
@@ -996,7 +1036,7 @@ namespace model
 		if (!v.str("formula").empty())
 			formula = v.str("formula");
 		shown = v.flag("shown", shown);
-		if (kind != Kind::Generator && kind != Kind::Relay && kind != Kind::FlipFlop && v.get("enabled_if").type != json::Value::String && !shown
+		if (kind != Kind::Generator && kind != Kind::Relay && !sequential() && v.get("enabled_if").type != json::Value::String && !shown
 			&& (v.get("shown").type == json::Value::Bool || v.get("visible_if").type != json::Value::String))
 			set_visibility(false);
 		if (kind == Kind::Generator && v.get("enabled_if").type != json::Value::String)
@@ -1029,6 +1069,14 @@ namespace model
 		switch (kind)
 		{
 		case Kind::FlipFlop: v.set("output_not", output_not).set("initial_q", initial_q); break;
+		case Kind::ShiftRegister:
+		case Kind::BinaryCounter:
+		{
+			json::Value names = json::Value::array();
+			for (const auto& name : bit_outputs) names.add(json::Value::of(name));
+			v.set("bits", (int)bit_outputs.size()).set("bit_outputs", names);
+			break;
+		}
 		case Kind::Generator: v.set("period", period).set("amplitude", amplitude).set("offset", offset); break;
 		case Kind::Compare: v.set("threshold", threshold).set("hysteresis", hysteresis); break;
 		case Kind::Timer:

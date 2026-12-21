@@ -261,6 +261,49 @@ namespace media::sound
 			g_voices.push_back(std::move(v));
 	}
 
+	// A sustained oscillator uses an integral number of periods, without the envelope of a short note.
+	void play_tone(const void* owner, double frequency, Wave wave, float volume)
+	{
+		if (!std::isfinite(frequency) || frequency <= 0.0) return;
+		frequency = std::clamp(frequency, 8.0, 20000.0);
+		const std::string key = "tone " + std::to_string(frequency) + ":" + std::to_string((int)wave);
+		if (!wanted(owner, key, volume, true)) return;
+		auto pcm = std::make_shared<Pcm>();
+		const int periods = std::max(1, (int)std::round(frequency * 0.1));
+		const int count = std::max(2, (int)std::round(periods * rate / frequency));
+		uint32_t noise = 0x12345678;
+		for (int i = 0; i < count; i++)
+		{
+			const double phase = std::fmod((double)i * periods / count, 1.0);
+			double sample = 0.0;
+			switch (wave)
+			{
+			case Wave::Sine: sample = std::sin(phase * 6.283185307179586); break;
+			case Wave::Square: sample = phase < 0.5 ? 0.6 : -0.6; break;
+			case Wave::Triangle: sample = 1.0 - 4.0 * std::fabs(phase - 0.5); break;
+			case Wave::Noise:
+				noise ^= noise << 13, noise ^= noise >> 17, noise ^= noise << 5;
+				sample = noise / 2147483648.0 - 1.0;
+				break;
+			}
+			const int16_t q = (int16_t)(sample * 30000.0);
+			for (int c = 0; c < channels; c++) pcm->samples.push_back(q);
+		}
+		Voice v;
+		v.owner = owner, v.key = key, v.loop = true, v.volume = volume, v.pcm = pcm;
+		if (begin(v)) g_voices.push_back(std::move(v));
+	}
+
+	void set_volume(const void* owner, float volume)
+	{
+		for (auto& v : g_voices)
+			if (v.owner == owner)
+			{
+				v.volume = volume;
+				if (v.voice) v.voice->SetVolume(volume);
+			}
+	}
+
 	bool playing(const void* owner)
 	{
 		return std::any_of(g_voices.begin(), g_voices.end(), [&](const Voice& v) { return v.owner == owner; });
@@ -355,6 +398,8 @@ namespace media::sound
 {
 	void play_file(const void*, const std::string&, float, bool) {}
 	void play_notes(const void*, const std::vector<Note>&, Wave, float, bool) {}
+	void play_tone(const void*, double, Wave, float) {}
+	void set_volume(const void*, float) {}
 	bool playing(const void*) { return false; }
 	void stop(const void*) {}
 	void stop_all() {}

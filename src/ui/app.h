@@ -772,6 +772,13 @@ namespace ui
 		// Plays or pauses a media widget; false for another widget
 		bool media_toggle(const model::Widget& widget);
 		void media_properties(model::MediaWidget& m);
+		struct SpeakerEntry { std::string key; bool gate = false; };
+		std::map<const model::SpeakerWidget*, SpeakerEntry> _speakers;
+		std::string _sound_library_selection;
+		bool _sound_remove_pending = false;
+		void speaker_frame();
+		void speaker_properties(model::SpeakerWidget& speaker);
+		void sound_library(model::SpeakerWidget& speaker);
 		// Cameras (app_camera.cpp). One is open only while its widget is on the current slide and it was started, by its button, or by
 		// itself during the talk with the preference. The talk and the creation mode each have their own state
 		struct CameraEntry

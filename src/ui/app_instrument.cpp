@@ -109,17 +109,22 @@ namespace ui
 		label_row("PROP_BLOCK_KIND");
 		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
-			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP") };
+			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
 			b.kind = (Kind)kind, b.op = 0;
 			if (b.kind == Kind::FlipFlop && b.output_not.empty()) b.output_not = new_channel_name("not_q");
+			if (b.bit_register())
+			{
+				for (auto& name : b.bit_outputs) if (name.empty()) name = new_channel_name("bit");
+				if (b.kind == Kind::BinaryCounter && b.inputs[0].channel.empty()) b.inputs[0].value = 1.0;
+			}
 			touch();
 		}
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
 			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
-			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : b.kind == Kind::Relay ? "RELAY" : b.kind == Kind::FlipFlop ? "FLIP_FLOP" : "PID") + "_TIP").c_str()));
+			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : b.kind == Kind::Relay ? "RELAY" : b.kind == Kind::FlipFlop ? "FLIP_FLOP" : b.kind == Kind::ShiftRegister ? "SHIFT_REGISTER" : b.kind == Kind::BinaryCounter ? "BINARY_COUNTER" : "PID") + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
 		switch (b.kind)
@@ -138,6 +143,17 @@ namespace ui
 			label_row("PROP_BLOCK_OP");
 			if (w::combo("##block_op", ops, b.op))
 				touch();
+		}
+		if (b.bit_register())
+		{
+			label_row("PROP_BIT_COUNT");
+			int bits = (int)b.bit_outputs.size();
+			if (ImGui::InputInt("##bits", &bits))
+			{
+				b.bit_outputs.resize(std::clamp(bits, 1, model::BlockWidget::max_bits));
+				for (auto& name : b.bit_outputs) if (name.empty()) name = new_channel_name("bit");
+				touch();
+			}
 		}
 		// The generator EN port is the common activation property; other inputs have their own channels.
 		for (int i = 0; b.kind != Kind::Generator && i < b.input_count(); i++)
@@ -162,9 +178,9 @@ namespace ui
 		for (int i = 0; i < b.output_count(); i++)
 		{
 			ImGui::PushID(i);
-			std::string& output = i == 0 ? b.output : b.output_not;
-			if (b.kind == Kind::FlipFlop)
-				w::row(i18n::fmt(TR("TRUTH_OUTPUT"), i == 0 ? "Q" : "Q\xcc\x85").c_str());
+			std::string& output = b.output_channel(i);
+			if (b.sequential())
+				w::row(i18n::fmt(TR("TRUTH_OUTPUT"), b.output_name(i).c_str()).c_str());
 			else label_row("PROP_BLOCK_OUTPUT");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) touch();
@@ -177,7 +193,8 @@ namespace ui
 			w::row("");
 			char figure[48];
 			const double current = _channels->block_output(b);
-			std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : i == 0 ? current : b.active && current == 0.0 ? 1.0 : 0.0);
+			const double value = i == 0 ? current : b.bit_register() ? double(((unsigned)current >> (i - 1)) & 1u) : b.active && current == 0.0 ? 1.0 : 0.0;
+			std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : value);
 			ImGui::TextDisabled("%s", i18n::fmt(TR(constant ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
 			ImGui::PopID();
 		}
@@ -642,6 +659,11 @@ namespace ui
 						|| (w->type() == model::WidgetType::Block && (static_cast<const model::BlockWidget&>(*w).output == name || static_cast<const model::BlockWidget&>(*w).output_not == name))
 						|| (w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == name))
 						used = true;
+					else if (w->type() == model::WidgetType::Block)
+					{
+						const auto& b = static_cast<const model::BlockWidget&>(*w);
+						used |= std::find(b.bit_outputs.begin(), b.bit_outputs.end(), name) != b.bit_outputs.end();
+					}
 					else if (w->type() == model::WidgetType::TruthTable)
 					{
 						const auto& table = static_cast<const model::TruthTableWidget&>(*w);

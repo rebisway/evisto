@@ -625,9 +625,37 @@ namespace view
 		case Kind::Spring: return "SPRING";
 		case Kind::Relay: return op == 1 ? "RELAY NC" : "RELAY NO";
 		case Kind::FlipFlop: return model::BlockWidget::flip_names[std::min(op, 3)];
+		case Kind::ShiftRegister: return TR("BLOCK_SHIFT_REGISTER");
+		case Kind::BinaryCounter: return TR("BLOCK_BINARY_COUNTER");
 		case Kind::Stopwatch: return watches[std::min(op, 1)];
 		}
 		return "";
+	}
+
+	void Renderer::draw_speaker(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::SpeakerWidget& speaker)
+	{
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float W = b.x - a.x, H = b.y - a.y;
+		if (W < 8.0f || H < 8.0f) return;
+		const ImU32 color = speaker.sounding ? IM_COL32(255, 200, 74, 255) : IM_COL32(170, 182, 199, 255);
+		const float r = std::min(W, H) * 0.2f, px = std::min(W * 0.11f, H * 0.11f);
+		const ImVec2 c(a.x + W * 0.57f, a.y + H * 0.5f);
+		auto p = [&](float x, float y) { return ImVec2(c.x + r * x, c.y + r * y); };
+		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 235), r * 0.5f);
+		dl->AddRect(a, b, color, r * 0.5f, 0, std::max(1.0f, r * 0.05f));
+		dl->AddRectFilled(p(-1, -0.38f), p(-0.55f, 0.38f), color);
+		dl->AddQuadFilled(p(-0.55f, -0.38f), p(0.15f, -0.95f), p(0.15f, 0.95f), p(-0.55f, 0.38f), color);
+		for (int i = 1; i <= 2; i++)
+		{
+			dl->PathArcTo(p(0.12f,0), r * i * 0.52f, -pi * 0.32f, pi * 0.32f, 20);
+			dl->PathStroke(color, ImDrawFlags_None, std::max(1.0f, r * 0.07f));
+		}
+		for (int i = 0; i < speaker.input_count(); i++)
+		{
+			const char* name = i == 0 ? "EN" : i == speaker.input_count() - 1 ? "VOL" : speaker.source == model::SpeakerWidget::Source::Midi ? "NOTE" : "Hz";
+			instrument_text(dl, name, ImVec2(a.x + W * 0.05f, a.y + H * (i + 1.0f) / (speaker.input_count() + 1)), px, W * 0.23f, color, 0.0f, 0.5f);
+		}
+		instrument_text(dl, TR("WIDGET_SPEAKER"), ImVec2((a.x + b.x) * 0.5f, a.y + H * 0.12f), px, W * 0.9f, color, 0.5f, 0.5f);
 	}
 
 	void Renderer::draw_truth_table(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::TruthTableWidget& table)
@@ -828,11 +856,31 @@ namespace view
 		// the inputs on the left, at the heights of their ports; the value on the right
 		const int n = w.input_count();
 		const bool flip = w.kind == model::BlockWidget::Kind::FlipFlop;
-		const float px = flip ? std::min(H * 0.12f, W * 0.105f) : std::min(H * 0.2f, W * 0.14f);
-		draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
+		const float px = w.sequential() ? std::min(H * 0.12f, W * 0.105f) : std::min(H * 0.2f, W * 0.14f);
+		if (!w.bit_register()) draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
 		for (int i = 0; i < n; i++)
 			instrument_text(dl, w.kind == model::BlockWidget::Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, 0.0f, 0.5f);
 		const double v = block_value ? block_value(w) : 0.0;
+		if (w.bit_register())
+		{
+			const int bits = (int)w.bit_outputs.size(), columns = std::min(bits, 8), rows = (bits + columns - 1) / columns;
+			const float cell = std::min(W * 0.44f / columns, (H - band) * 0.6f / rows);
+			const unsigned value = (unsigned)v;
+			for (int i = 0; i < bits; i++)
+			{
+				const bool high = (value >> (bits - 1 - i)) & 1u;
+				const ImVec2 at(a.x + W * 0.5f + ((i % columns) - (columns - 1) * 0.5f) * cell, a.y + band + (H - band) * 0.5f + ((i / columns) - (rows - 1) * 0.5f) * cell);
+				dl->AddRectFilled(ImVec2(at.x - cell * 0.46f, at.y - cell * 0.46f), ImVec2(at.x + cell * 0.46f, at.y + cell * 0.46f), high ? accent : IM_COL32(55, 62, 78, 255), 2.0f);
+				instrument_text(dl, high ? "1" : "0", at, cell * 0.7f, cell * 0.9f, high ? IM_COL32(24, 28, 38, 255) : ink, 0.5f, 0.5f);
+			}
+			const float out_px = std::min(px, (H - band) * 0.75f / (w.output_count() + 1));
+			for (int i = 0; i < w.output_count(); i++)
+			{
+				const unsigned n = i == 0 ? value : (value >> (i - 1)) & 1u;
+				instrument_text(dl, w.output_name(i) + " = " + std::to_string(n), ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (w.output_count() + 1)), out_px, W * 0.23f, n ? accent : dim, 1.0f, 0.5f);
+			}
+			return;
+		}
 		if (flip)
 		{
 			for (int i = 0; i < 2; i++)

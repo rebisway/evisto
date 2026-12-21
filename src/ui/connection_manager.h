@@ -33,6 +33,7 @@ namespace ui
 		std::string last_topic(const model::ConnectionWidget& connection) const;
 		std::string last_payload(const model::ConnectionWidget& connection) const;
 		static std::string moving_input(int device);
+		static std::vector<std::string> gamepad_inputs(int device);
 		static std::vector<std::pair<std::string, double>> serial_values(const std::string& line);
 
 	private:

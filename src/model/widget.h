@@ -25,7 +25,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -284,6 +284,25 @@ namespace model
 	};
 
 	// A SVG or DXF file of the assets folder, sharp at any zoom (see drawing/drawing.h), fitted in the frame
+	// A channel-controlled local speaker, playing an asset or a sustained tone.
+	class SpeakerWidget : public Widget
+	{
+	public:
+		enum class Source { File, Tone, Midi };
+		WidgetType type() const override { return WidgetType::Speaker; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<SpeakerWidget>(*this); }
+		Source source = Source::File;
+		std::string file, gate = "off", pitch, volume_channel;
+		double pitch_value = 440.0, volume = 35.0; // percent
+		int wave = 0;
+		bool loop = false, sounding = false; // sounding is runtime only
+		int input_count() const { return source == Source::File ? 2 : 3; }
+		std::string& input_channel(int i) { return i == 0 ? gate : i == input_count() - 1 ? volume_channel : pitch; }
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
 	class DrawingWidget : public Widget
 	{
 	public:
@@ -485,7 +504,7 @@ namespace model
 		void write(json::Value& value) const override;
 	};
 
-	// A block of calculation: it reads up to four channels and writes one or two, at each frame, without code. Its inputs and its
+	// A block of calculation: it reads and writes channels at each frame, without code. Its inputs and its
 	// output are connected by wires like those of the controls and the instruments
 	class BlockWidget : public Widget
 	{
@@ -497,8 +516,8 @@ namespace model
 		// while A is on (op 0) or between two presses on A (op 1), back to 0 by R. Pendulum: the angle in degrees of a
 		// pendulum of length L (m) and damping D, let go from `amplitude` degrees, again when R rises. Spring: the position of
 		// a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from `amplitude`
-		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop };
-		static constexpr int input_slots = 4;
+		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop, ShiftRegister, BinaryCounter };
+		static constexpr int input_slots = 4, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
 		{
@@ -514,6 +533,7 @@ namespace model
 		std::string output;							// channel written
 		std::string output_not;						// complementary output of a flip-flop
 		bool initial_q = false;
+		std::vector<std::string> bit_outputs = std::vector<std::string>(4); // Q0 is the least significant bit
 		double period = 4.0;						// generator (s); timer: duration (s); smooth: time constant (s)
 		double amplitude = 50.0, offset = 50.0;		// generator
 		double threshold = 50.0, hysteresis = 0.0;	// compare
@@ -528,8 +548,12 @@ namespace model
 		// Number of inputs the kind reads, and their names on the block
 		int input_count() const;
 		const char* input_name(int i) const;
-		int output_count() const { return kind == Kind::FlipFlop ? 2 : 1; }
-		int clock_input() const { return op == 0 ? -1 : op == 2 ? 2 : 1; }
+		bool bit_register() const { return kind == Kind::ShiftRegister || kind == Kind::BinaryCounter; }
+		bool sequential() const { return kind == Kind::FlipFlop || bit_register(); }
+		int output_count() const { return bit_register() ? 1 + (int)bit_outputs.size() : kind == Kind::FlipFlop ? 2 : 1; }
+		std::string& output_channel(int i) { return i == 0 ? output : bit_register() ? bit_outputs[i - 1] : output_not; }
+		std::string output_name(int i) const;
+		int clock_input() const { return bit_register() ? 1 : op == 0 ? -1 : op == 2 ? 2 : 1; }
 
 	protected:
 		void read(const json::Value& value) override;

@@ -97,6 +97,7 @@ namespace ui
 		case model::WidgetType::Shape: return "WIDGET_SHAPE";
 		case model::WidgetType::Script: return "WIDGET_SCRIPT";
 		case model::WidgetType::Media: return "WIDGET_MEDIA";
+		case model::WidgetType::Speaker: return "WIDGET_SPEAKER";
 		case model::WidgetType::Drawing: return "WIDGET_DRAWING";
 		case model::WidgetType::Data: return "WIDGET_DATA";
 		case model::WidgetType::Form: return "WIDGET_FORM";
@@ -1316,6 +1317,9 @@ namespace ui
 				script_test(sc);
 				break;
 			}
+			case model::WidgetType::Speaker:
+				speaker_properties(static_cast<model::SpeakerWidget&>(*widget));
+				break;
 			case model::WidgetType::Media:
 				media_properties(static_cast<model::MediaWidget&>(*widget));
 				break;
@@ -1670,6 +1674,10 @@ namespace ui
 				"    xs = [i / 50 * math.pi for i in range(101)]\n"
 				"    ui.plot([math.sin(freq * x + t) for x in xs], xs)\n";
 			f.w = d * 0.6f, f.h = d * 0.5f;
+			break;
+		case model::WidgetType::Speaker:
+			widget->focusable = false;
+			f.w = d * 0.25f, f.h = d * 0.22f;
 			break;
 		case model::WidgetType::Media:
 		{

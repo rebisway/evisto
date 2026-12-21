@@ -773,6 +773,328 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "Registers and counters",
+			"notes": "Clock and reset are shared. Shift register inserts D into Q0, increments toward higher bits. Counter wraps at 15. EN pauses the count.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 40,
+						"w": 1080,
+						"h": 80
+					},
+					"focus": false,
+					"markdown": "Registers and counters",
+					"font": "DejaVuSans.ttf",
+					"size": 50,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 125,
+						"w": 1080,
+						"h": 65
+					},
+					"focus": false,
+					"markdown": "Each rising edge inserts one bit or advances the enabled counter.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 250,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "reg_d",
+					"label": "D",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 460,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "reg_clock",
+					"label": "CLK",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 670,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "reg_en",
+					"label": "EN",
+					"value": 1,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 880,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "reg_reset",
+					"label": "Reset",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 345,
+						"y": 230,
+						"w": 490,
+						"h": 330
+					},
+					"focus": false,
+					"kind": "shift_register",
+					"inputs": [
+						"reg_d",
+						"reg_clock",
+						"reg_reset"
+					],
+					"output": "shift_n",
+					"bits": 4,
+					"bit_outputs": [
+						"shift_q0",
+						"shift_q1",
+						"shift_q2",
+						"shift_q3"
+					]
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 345,
+						"y": 690,
+						"w": 490,
+						"h": 330
+					},
+					"focus": false,
+					"kind": "binary_counter",
+					"inputs": [
+						"reg_en",
+						"reg_clock",
+						"reg_reset"
+					],
+					"output": "count_n",
+					"bits": 4,
+					"bit_outputs": [
+						"count_q0",
+						"count_q1",
+						"count_q2",
+						"count_q3"
+					]
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 345,
+						"y": 570,
+						"w": 490,
+						"h": 65
+					},
+					"focus": false,
+					"markdown": "Register = {{shift_n|0}}",
+					"font": "DejaVuSans.ttf",
+					"size": 31,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 345,
+						"y": 1030,
+						"w": 490,
+						"h": 65
+					},
+					"focus": false,
+					"markdown": "Counter = {{count_n|0}}",
+					"font": "DejaVuSans.ttf",
+					"size": 31,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 255,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "shift_q0",
+					"label": "Q0",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 715,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "count_q0",
+					"label": "Q0",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 338,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "shift_q1",
+					"label": "Q1",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 798,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "count_q1",
+					"label": "Q1",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 421,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "shift_q2",
+					"label": "Q2",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 881,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "count_q2",
+					"label": "Q2",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 504,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "shift_q3",
+					"label": "Q3",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 950,
+						"y": 964,
+						"w": 135,
+						"h": 80
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "count_q3",
+					"label": "Q3",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				}
+			]
 		}
 	]
 }

@@ -248,8 +248,17 @@ namespace ui
 					const auto& block = static_cast<const model::BlockWidget&>(*w);
 					add(block.output);
 					if (block.kind == model::BlockWidget::Kind::FlipFlop) add(block.output_not);
+					if (block.bit_register()) for (const auto& name : block.bit_outputs) add(name);
 					for (int i = 0; block.kind != model::BlockWidget::Kind::Generator && i < block.input_count(); i++)
 						add(block.inputs[i].channel);
+					break;
+				}
+				case model::WidgetType::Speaker:
+				{
+					const auto& speaker = static_cast<const model::SpeakerWidget&>(*w);
+					add(speaker.gate);
+					if (speaker.source != model::SpeakerWidget::Source::File) add(speaker.pitch);
+					add(speaker.volume_channel);
 					break;
 				}
 				case model::WidgetType::TruthTable:
@@ -316,7 +325,7 @@ namespace ui
 				if (widget->type() != model::WidgetType::Block)
 					continue;
 				const auto& b = static_cast<const model::BlockWidget&>(*widget);
-				if (b.kind == Kind::FlipFlop) continue;
+				if (b.sequential()) continue;
 				seen.insert(&b);
 				Simulation::BlockState& s = _simulation->_block_state[&b];
 				if (s.flip_op >= 0) s = Simulation::BlockState();
@@ -469,7 +478,9 @@ namespace ui
 					out = x;
 					break;
 				}
-				case Kind::FlipFlop: break; // evaluated together below
+				case Kind::FlipFlop:
+				case Kind::ShiftRegister:
+				case Kind::BinaryCounter: break; // evaluated together below
 				case Kind::Stopwatch:
 					// counts while A is on, or from a press on A to the next one; R brings it back to 0
 					if (b.op == 1 && rising && s.started)
@@ -485,23 +496,23 @@ namespace ui
 				if (!b.output.empty())
 					set_live(b.output, out);
 			}
-		// Sample every flip-flop before publishing any of their outputs. A common clock thus advances
+		// Sample every sequential component before publishing any of their outputs. A common clock thus advances
 		// a synchronous circuit by exactly one state, regardless of the ordering of its widgets.
-		struct FlipOutput { const model::BlockWidget* block; bool enabled, q; };
-		std::vector<FlipOutput> flip_outputs;
+		struct ClockOutput { const model::BlockWidget* block; bool enabled; unsigned value; };
+		std::vector<ClockOutput> clock_outputs;
 		for (const auto& slide : presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{
 				if (widget->type() != model::WidgetType::Block) continue;
 				const auto& b = static_cast<const model::BlockWidget&>(*widget);
-				if (b.kind != Kind::FlipFlop) continue;
+				if (!b.sequential()) continue;
 				seen.insert(&b);
 				Simulation::BlockState& s = _simulation->_block_state[&b];
 				const bool enabled = active(b);
 				if (!enabled)
 				{
 					s = Simulation::BlockState();
-					flip_outputs.push_back({ &b, false, false });
+					clock_outputs.push_back({ &b, false, 0 });
 					continue;
 				}
 				auto high = [&](int i) {
@@ -510,14 +521,30 @@ namespace ui
 					return value != 0.0;
 				};
 				const bool clock = b.clock_input() >= 0 && high(b.clock_input());
-				if (!s.started || s.flip_op != b.op || s.initial_q != b.initial_q)
+				const int operation = b.bit_register() ? (b.kind == Kind::ShiftRegister ? 4 : 5) : b.op;
+				if (!s.started || s.flip_op != operation || s.initial_q != b.initial_q)
 				{
 					s = Simulation::BlockState();
-					s.out = b.initial_q;
+					s.out = !b.bit_register() && b.initial_q;
 					s.initial_q = b.initial_q;
-					s.flip_op = b.op;
+					s.flip_op = operation;
 					s.last_high = clock;
 					s.started = true;
+				}
+				if (b.bit_register())
+				{
+					const unsigned mask = (1u << b.bit_outputs.size()) - 1u;
+					unsigned value = (unsigned)s.out & mask;
+					if (high(2)) value = 0;
+					else if (clock && !s.last_high)
+					{
+						if (b.kind == Kind::ShiftRegister) value = ((value << 1) | (high(0) ? 1u : 0u)) & mask;
+						else if (high(0)) value = (value + 1u) & mask;
+					}
+					s.out = value;
+					s.last_high = clock;
+					clock_outputs.push_back({ &b, true, value });
+					continue;
 				}
 				bool q = s.out != 0.0;
 				if (high(b.input_count() - 1)) q = false; // asynchronous, reset has priority
@@ -531,12 +558,18 @@ namespace ui
 				}
 				s.out = q;
 				s.last_high = clock;
-				flip_outputs.push_back({ &b, true, q });
+				clock_outputs.push_back({ &b, true, q ? 1u : 0u });
 			}
-		for (const auto& state : flip_outputs)
+		for (const auto& state : clock_outputs)
 		{
-			if (!state.block->output.empty()) set_live(state.block->output, state.q ? 1.0 : 0.0);
-			if (!state.block->output_not.empty()) set_live(state.block->output_not, state.enabled && !state.q ? 1.0 : 0.0);
+			const auto& b = *state.block;
+			if (!b.output.empty()) set_live(b.output, state.value);
+			if (b.bit_register())
+			{
+				for (int i = 0; i < (int)b.bit_outputs.size(); i++)
+					if (!b.bit_outputs[i].empty()) set_live(b.bit_outputs[i], (state.value >> i) & 1u);
+			}
+			else if (!b.output_not.empty()) set_live(b.output_not, state.enabled && !state.value ? 1.0 : 0.0);
 		}
 		// the blocks removed leave their state
 		for (auto it = _simulation->_block_state.begin(); it != _simulation->_block_state.end();)

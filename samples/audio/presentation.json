@@ -1,0 +1,306 @@
+{
+	"format": 1,
+	"title": "Audio studio",
+	"language": "en_US",
+	"layout": "line",
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"slide_color": "#23262EFF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 6,
+	"slide_border_color": "#3A4050FF",
+	"ring": 40,
+	"slide_numbers": true,
+	"talk_wires": true,
+	"transition": "fly",
+	"slides": [
+		{
+			"title": "Audio studio",
+			"notes": "The piano publishes a MIDI note number, the mixer publishes levels. Gain blocks control the speaker volume. Note 0 is silence.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 40,
+						"w": 1080,
+						"h": 85
+					},
+					"focus": false,
+					"markdown": "Audio studio",
+					"font": "DejaVuSans.ttf",
+					"size": 50,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 125,
+						"w": 1080,
+						"h": 85
+					},
+					"focus": false,
+					"markdown": "Play the piano. Adjust its strip and master faders to control the speaker.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 280,
+						"w": 490,
+						"h": 340
+					},
+					"focus": false,
+					"kind": "mixer",
+					"channel": "master_level",
+					"label": "Mixer",
+					"min": 0,
+					"max": 100,
+					"value": 35,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"options": [
+						"piano_level",
+						"tone_level"
+					]
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 610,
+						"y": 310,
+						"w": 220,
+						"h": 155
+					},
+					"focus": false,
+					"kind": "formula",
+					"formula": "a*b/100",
+					"inputs": [
+						"piano_level",
+						"master_level",
+						0
+					],
+					"output": "piano_gain",
+					"label": "Gain",
+					"visible_if": "on"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 610,
+						"y": 515,
+						"w": 220,
+						"h": 155
+					},
+					"focus": false,
+					"kind": "formula",
+					"formula": "a*b/100",
+					"inputs": [
+						"tone_level",
+						"master_level",
+						0
+					],
+					"output": "tone_gain",
+					"label": "Gain",
+					"visible_if": "on"
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 910,
+						"y": 275,
+						"w": 250,
+						"h": 195
+					},
+					"focus": false,
+					"source": "midi",
+					"gate": "on",
+					"pitch": "piano_note",
+					"volume_channel": "piano_gain",
+					"wave": 0,
+					"pitch_value": 0
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 910,
+						"y": 505,
+						"w": 250,
+						"h": 195
+					},
+					"focus": false,
+					"source": "tone",
+					"gate": "tone_on",
+					"pitch": "tone_freq",
+					"volume_channel": "tone_gain",
+					"wave": 2,
+					"pitch_value": 440
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 735,
+						"w": 795,
+						"h": 255
+					},
+					"focus": false,
+					"kind": "piano",
+					"channel": "piano_note",
+					"label": "Piano",
+					"min": 48,
+					"max": 72,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 930,
+						"y": 780,
+						"w": 205,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "tone_on",
+					"label": "Tone",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 930,
+						"y": 925,
+						"w": 205,
+						"h": 135
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "tone_freq",
+					"label": "Frequency",
+					"min": 110,
+					"max": 880,
+					"value": 440,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 65,
+						"y": 1050,
+						"w": 795,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "The gain blocks multiply the strip volume by the master volume.",
+					"font": "DejaVuSans.ttf",
+					"size": 27,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Sound sampler",
+			"notes": "A rising trigger plays the synthetic chime once. Choose loop in the speaker properties to sustain a sample.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 45,
+						"w": 1080,
+						"h": 85
+					},
+					"focus": false,
+					"markdown": "Sound sampler",
+					"font": "DejaVuSans.ttf",
+					"size": 50,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 130,
+						"w": 1080,
+						"h": 95
+					},
+					"focus": false,
+					"markdown": "Press the trigger to play the chime. In creation mode, open the speaker file selector to use the sound library.",
+					"font": "DejaVuSans.ttf",
+					"size": 30,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 100,
+						"y": 400,
+						"w": 270,
+						"h": 160
+					},
+					"focus": false,
+					"kind": "button",
+					"channel": "chime_trigger",
+					"label": "Trigger",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 100,
+						"y": 660,
+						"w": 270,
+						"h": 175
+					},
+					"focus": false,
+					"kind": "slider",
+					"channel": "chime_volume",
+					"label": "Level",
+					"min": 0,
+					"max": 100,
+					"value": 35,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 660,
+						"y": 395,
+						"w": 390,
+						"h": 400
+					},
+					"focus": false,
+					"source": "file",
+					"gate": "chime_trigger",
+					"pitch": "",
+					"volume_channel": "chime_volume",
+					"file": "assets/chime.wav",
+					"volume": 35,
+					"loop": false
+				}
+			]
+		}
+	]
+}

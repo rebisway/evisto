@@ -99,7 +99,7 @@ namespace ui
 					return slot < (int)c.options.size() ? &c.options[slot] : &c.channel;
 				return slot == 1 ? &c.channel_y : &c.channel;
 			}
-			case model::WidgetType::Block: return slot == 0 ? &static_cast<model::BlockWidget&>(w).output : &static_cast<model::BlockWidget&>(w).output_not;
+			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output_channel(slot);
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).outputs[slot];
 			case model::WidgetType::Form: return &fields_of(w)[slot]->name;
@@ -141,6 +141,7 @@ namespace ui
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
 			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).inputs.size();
+			case model::WidgetType::Speaker: return static_cast<const model::SpeakerWidget&>(w).input_count();
 			case model::WidgetType::Script: return (int)script_channels(w).inputs.size();
 			case model::WidgetType::Connection:
 				return static_cast<const model::ConnectionWidget&>(w).protocol != model::ConnectionWidget::Protocol::Gamepad ? (int)rows_of(const_cast<model::Widget&>(w), true).size() : 0;
@@ -164,6 +165,7 @@ namespace ui
 			}
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).channel;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).inputs[slot];
+			case model::WidgetType::Speaker: return &static_cast<model::SpeakerWidget&>(w).input_channel(slot);
 			case model::WidgetType::Connection: return &rows_of(w, true)[slot]->channel;
 			default: return nullptr;
 			}
@@ -176,7 +178,7 @@ namespace ui
 
 		bool feedback_allowed(const model::Widget& w)
 		{
-			return w.type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(w).kind == model::BlockWidget::Kind::FlipFlop;
+			return w.type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(w).sequential();
 		}
 
 		void bezier(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float thickness)

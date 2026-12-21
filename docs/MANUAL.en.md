@@ -513,6 +513,8 @@ A wire simply represents a channel: typing the same channel name in the properti
 
 The **Truth table** widget (Simulation category) evaluates combinational logic and highlights the current input combination. Logic mode includes the eight gates, half/full adders, multiplexer, demultiplexer and decoder. Custom mode supports 1–6 inputs and 1–8 outputs; check each output bit in the properties table. The inputs read channels and the outputs publish 0 or 1. See the **logic** sample.
 
+Use the **Logic** category for the gates, truth table, relays, flip-flops, shift register and binary counter. The last two have 1–16 configurable bits, one channel per bit, an unsigned numeric output N and asynchronous reset R.
+
 | Kind | Inputs | Writes |
 |---|---|---|
 | Generator | EN (optional activation) | a sine, square, triangle, saw tooth or random wave: offset + amplitude × the wave, over its period |
@@ -520,6 +522,8 @@ The **Truth table** widget (Simulation category) evaluates combinational logic a
 | Threshold | A | 1 when A goes above the threshold, 0 when it goes below; the hysteresis avoids flickering |
 | Logic gate | A, B | AND, OR, XOR, NOT, NAND, NOR, XNOR, BUF: 1 or 0 (any nonzero value counts as on) |
 | Flip-flop RS, D, JK, T | S/R or D/CLK/R, J/K/CLK/R, T/CLK/R | RS stores asynchronously with reset priority. D, JK and T update on the rising edge of CLK; R resets asynchronously. Q and its complement are channel outputs. |
+| Shift register | D, CLK, R | Shifts towards the high bit and stores D in Q0 on the rising edge of CLK. |
+| Binary counter | EN, CLK, R | Counts rising edges while enabled, modulo 2 to the power of the bit count. |
 | Operation | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
 | Timer | A | delay (1 once A has been on for the duration), pulse (1 during the duration after A turns on), blinker |
 | Smoothing | A | follows A slowly, by its time constant |
@@ -956,3 +960,7 @@ Give the full path of `evisto.exe` if its folder is not in your `PATH`. Run the 
 Open the `dashboard` example from the **Help** menu to try it.
 
 A program can do everything an assistant does, without any AI: create slides, move the view, read the answers of a form. [Driving Evisto from outside](MCP.en.md) explains how, with examples ready to run.
+
+## Channel-controlled sound
+
+The **Speaker** in Media plays an audio file on a rising trigger, or loops it while enabled. Tone and MIDI note modes sustain a waveform while enabled; note 0 is silence. The volume input accepts 0–100%. The file selector opens the user sound library: add files, audition them, use them in the project (a portable asset copy) or remove them from the library. Mixers write volume channels; a formula `a*b/100` combines a strip and master level. The **audio** example contains a piano, mixer, tone and sampler. The current native sound playback uses the Windows audio backend.

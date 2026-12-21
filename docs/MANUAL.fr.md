@@ -513,6 +513,8 @@ Les **blocs** (catégorie *Simulation* de la bibliothèque) lisent des canaux et
 
 Le widget **Table de vérité** (catégorie Simulation) évalue une fonction logique combinatoire et surligne la combinaison des entrées courantes. Le mode Logique contient les huit portes, les demi-additionneur et additionneur complet, le multiplexeur, le démultiplexeur et le décodeur. Le mode Personnalisé accepte 1 à 6 entrées et 1 à 8 sorties ; cochez les bits de sortie dans la table des propriétés. Les entrées lisent les canaux et les sorties publient 0 ou 1. Voir l’exemple **logic**.
 
+La catégorie **Logique** regroupe les portes, la table de vérité, le relais, les bascules, le registre à décalage et le compteur binaire. Les deux derniers ont 1 à 16 bits configurables, un canal par bit, une sortie numérique non signée N et une réinitialisation asynchrone R.
+
 | Type | Entrées | Écrit |
 |---|---|---|
 | Générateur | EN (activation facultative) | une onde sinus, carrée, triangle, dent de scie ou au hasard : décalage + amplitude × l'onde, sur sa période ; 0 lorsqu’il est désactivé |
@@ -520,6 +522,8 @@ Le widget **Table de vérité** (catégorie Simulation) évalue une fonction log
 | Seuil | A | 1 quand A dépasse le seuil, 0 quand il redescend ; l'hystérésis évite le clignotement |
 | Porte logique | A, B | ET, OU, OU exclusif, NON, NAND, NOR, XNOR, BUF : 1 ou 0 (toute valeur non nulle compte pour vrai) |
 | Bascule RS, D, JK, T | S/R ou D/CLK/R, J/K/CLK/R, T/CLK/R | RS mémorise de façon asynchrone avec R prioritaire. D, JK et T évoluent au front montant de CLK ; R réinitialise de façon asynchrone. Q et son complément sont des sorties par canaux. |
+| Registre à décalage | D, CLK, R | Décale vers le bit de poids fort et mémorise D dans Q0 au front montant de CLK. |
+| Compteur binaire | EN, CLK, R | Compte les fronts montants tant que EN est vrai, modulo 2 puissance le nombre de bits. |
 | Opération | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
 | Minuterie | A | retard (1 quand A est vrai depuis la durée), impulsion (1 pendant la durée après que A devient vrai), clignotant |
 | Lissage | A | suit A lentement, selon sa constante de temps |
@@ -956,3 +960,7 @@ Indiquez le chemin complet de `evisto.exe` si son dossier n'est pas dans votre `
 Pour essayer, ouvrez l'exemple `dashboard` depuis le menu **Aide**.
 
 Un programme peut faire tout ce que fait un assistant, sans aucune IA : créer des diapos, déplacer la vue, lire les réponses d'un formulaire. [Piloter Evisto depuis un autre programme](MCP.fr.md) explique comment, avec des exemples prêts à lancer.
+
+## Son piloté par canaux
+
+Le **Haut-parleur** de la catégorie Média joue un fichier sonore au front montant du déclenchement ou le boucle tant qu’il est actif. Les modes fréquence et note MIDI maintiennent une forme d’onde tant que le haut-parleur est actif ; la note 0 correspond au silence. L’entrée volume reçoit 0 à 100 %. Le sélecteur de fichier ouvre la bibliothèque de sons de l’utilisateur : ajouter, écouter, utiliser dans le projet (copie de la ressource portable) ou retirer de la bibliothèque. La table de mixage écrit des canaux de volume ; une formule `a*b/100` combine le niveau d’une piste et le niveau général. L’exemple **audio** contient piano, table de mixage, tonalité et échantillonneur. La lecture native utilise actuellement le moteur audio Windows.

@@ -5,12 +5,18 @@
 
 #include "ui/app.h"
 #include "ui/fields.h"
+#include "ui/channel_manager.h"
+#include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include <algorithm>
 #include <cstdio>
+#include <cmath>
+#include <cfloat>
+#include <cctype>
+#include <filesystem>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
@@ -63,6 +69,61 @@ namespace ui
 		return e.player.get();
 	}
 
+	void App::speaker_frame()
+	{
+		using Speaker = model::SpeakerWidget;
+		std::set<const Speaker*> seen;
+		for (int i = 0; i < (int)_presentation.slides.size(); i++)
+			for (const auto& widget : _presentation.slides[i].widgets)
+			{
+				if (widget->type() != model::WidgetType::Speaker) continue;
+				auto& speaker = static_cast<Speaker&>(*widget);
+				speaker.sounding = false;
+				if (i != _slide || !speaker.active || (!_editing && speaker.unbuilt)) continue;
+				seen.insert(&speaker);
+				auto& state = _speakers[&speaker];
+				double gate_value = 0.0, pitch = speaker.pitch_value, volume = speaker.volume;
+				_channels->number(speaker.gate, gate_value);
+				if (!speaker.pitch.empty()) _channels->number(speaker.pitch, pitch);
+				if (!speaker.volume_channel.empty()) _channels->number(speaker.volume_channel, volume);
+				const bool gate = std::isfinite(gate_value) && gate_value != 0.0;
+				const float gain = std::isfinite(volume) ? (float)std::clamp(volume / 100.0, 0.0, 1.0) : 0.0f;
+				const double frequency = speaker.source == Speaker::Source::Midi ? 440.0 * std::pow(2.0, (std::clamp(pitch, 0.0, 127.0) - 69.0) / 12.0) : pitch;
+				const std::string path = speaker.source == Speaker::Source::File ? _presentation.path_of(speaker.file) : "";
+				const std::string key = std::to_string((int)speaker.source) + ":" + (speaker.source == Speaker::Source::File ? path + (speaker.loop ? ":loop" : ":once") : std::to_string(frequency) + ":" + std::to_string(speaker.wave));
+				if (state.key != key)
+				{
+					media::sound::stop(&speaker);
+					state.key = key;
+					state.gate = false;
+				}
+				if (speaker.source == Speaker::Source::File)
+				{
+					if (gate && !speaker.file.empty() && !path.empty() && (speaker.loop || !state.gate))
+					{
+						if (!speaker.loop) media::sound::stop(&speaker);
+						media::sound::play_file(&speaker, path, gain, speaker.loop);
+					}
+					else if (!gate && speaker.loop) media::sound::stop(&speaker);
+					media::sound::set_volume(&speaker, gain);
+				}
+				else if (gate && std::isfinite(pitch) && std::isfinite(frequency) && pitch > 0.0)
+					media::sound::play_tone(&speaker, frequency, (media::sound::Wave)speaker.wave, gain);
+				else media::sound::stop(&speaker);
+				state.gate = gate;
+				speaker.sounding = media::sound::playing(&speaker);
+			}
+		for (auto it = _speakers.begin(); it != _speakers.end();)
+		{
+			if (seen.count(it->first)) ++it;
+			else
+			{
+				media::sound::stop(it->first);
+				it = _speakers.erase(it);
+			}
+		}
+	}
+
 	// State of a video or a sound for the renderer; the file is only opened when the widget is large enough on screen
 	view::MediaView App::media_view(const model::MediaWidget& m)
 	{
@@ -86,6 +147,7 @@ namespace ui
 	// The media widget of the active step plays (when it plays by itself); the one left pauses
 	void App::media_frame()
 	{
+		speaker_frame();
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)
 				if (widget->type() == model::WidgetType::Media && !widget->active)
@@ -129,6 +191,9 @@ namespace ui
 	void App::media_clear()
 	{
 		media::sound::stop_all();
+		_speakers.clear();
+		_sound_library_selection.clear();
+		_sound_remove_pending = false;
 		_media.clear();
 		_media_focus = nullptr;
 	}
@@ -192,6 +257,153 @@ namespace ui
 			p->seek(t);
 		if (!p->error().empty())
 			ImGui::TextColored(ImVec4(0.95f, 0.42f, 0.38f, 1.0f), "%s", p->error().c_str());
+	}
+
+	void App::speaker_properties(model::SpeakerWidget& speaker)
+	{
+		using Source = model::SpeakerWidget::Source;
+		label_row("SPEAKER_SOURCE");
+		int source = (int)speaker.source;
+		if (w::combo("##speaker_source", { TR("SPEAKER_FILE"), TR("SPEAKER_TONE"), TR("SPEAKER_MIDI") }, source))
+		{
+			speaker.source = (Source)source;
+			speaker.pitch_value = speaker.source == Source::Midi ? 0.0 : 440.0;
+			touch();
+		}
+		if (speaker.source == Source::File)
+		{
+			label_row("PROP_FILE");
+			if (path_button("speaker_sound", speaker.file))
+			{
+				_sound_library_selection.clear();
+				_sound_remove_pending = false;
+				ImGui::OpenPopup("##sound_library");
+			}
+			sound_library(speaker);
+			label_row("SPEAKER_LOOP");
+			if (ImGui::Checkbox("##speaker_loop", &speaker.loop)) touch();
+		}
+		else
+		{
+			label_row("PROP_BLOCK_OP");
+			if (w::combo("##speaker_wave", { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM") }, speaker.wave)) touch();
+		}
+		auto channel = [&](const char* key, std::string& name, double* fixed, double maximum) {
+			ImGui::PushID(key);
+			label_row(key);
+			ImGui::SetNextItemWidth(fixed ? -ImGui::GetFontSize() * 5.5f : -ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##channel", name, TR("PROP_CHANNEL_HINT"))) touch();
+			ImGui::SameLine();
+			if (channel_picker(_channels->fields(), name)) touch();
+			if (fixed)
+			{
+				ImGui::SameLine();
+				ImGui::BeginDisabled(!name.empty());
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (w::number("##fixed", *fixed, 1.0f, 0.0, maximum, "%.0f")) touch();
+				ImGui::EndDisabled();
+			}
+			ImGui::PopID();
+		};
+		channel("SPEAKER_GATE", speaker.gate, nullptr, 1.0);
+		if (speaker.source != Source::File)
+			channel(speaker.source == Source::Midi ? "SPEAKER_NOTE" : "SPEAKER_FREQUENCY", speaker.pitch, &speaker.pitch_value, speaker.source == Source::Midi ? 127.0 : 20000.0);
+		channel("SPEAKER_VOLUME", speaker.volume_channel, &speaker.volume, 100.0);
+	}
+
+	void App::sound_library(model::SpeakerWidget& speaker)
+	{
+		namespace fs = std::filesystem;
+		auto utf8 = [](const fs::path& path) {
+			const auto s = path.generic_u8string();
+			return std::string(s.begin(), s.end());
+		};
+		const fs::path root = fs::u8path(platform::combine(portable::data_folder(), "sounds"));
+		auto audio_file = [&](const fs::path& path) {
+			std::string ext = utf8(path.extension());
+			std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+			return ext == ".wav" || ext == ".mp3" || ext == ".m4a" || ext == ".aac" || ext == ".wma" || ext == ".flac";
+		};
+		const void* preview = &_sound_library_selection;
+		const float em = ImGui::GetFontSize();
+		ImGui::SetNextWindowSize(ImVec2(em * 32.0f, em * 22.0f), ImGuiCond_Appearing);
+		if (!ImGui::BeginPopup("##sound_library"))
+		{
+			media::sound::stop(preview);
+			return;
+		}
+		ImGui::SeparatorText(TR("SOUND_LIBRARY"));
+		std::error_code ec;
+		fs::create_directories(root, ec);
+		if (ImGui::Button(TR("SOUND_ADD")))
+		{
+			const std::string filter = std::string(TR("SPEAKER_FILE")) + '\0' + "*.wav;*.mp3;*.m4a;*.aac;*.wma;*.flac" + '\0' + '\0';
+			const std::string path = platform::open_file_dialog(filter.c_str());
+			if (!path.empty())
+			{
+				const fs::path source = fs::u8path(path);
+				fs::path target = root / source.filename();
+				for (int n = 2; fs::exists(target, ec); n++)
+					target = root / fs::u8path(utf8(source.stem()) + "-" + std::to_string(n) + utf8(source.extension()));
+				if (audio_file(source) && fs::copy_file(source, target, fs::copy_options::none, ec)) _sound_library_selection = utf8(target.filename());
+				else status(i18n::fmt(TR("MSG_IMPORT_FAILED"), path.c_str()), true);
+				_sound_remove_pending = false;
+			}
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(TR("SOUND_FOLDER"))) platform::open_with_system(utf8(root));
+		std::vector<std::string> files;
+		for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
+			if (it->is_regular_file(ec) && audio_file(it->path())) files.push_back(utf8(it->path().filename()));
+		std::sort(files.begin(), files.end());
+		ImGui::BeginChild("##sounds", ImVec2(em * 32.0f, em * 12.0f), ImGuiChildFlags_Borders);
+		for (const auto& name : files)
+			if (ImGui::Selectable(name.c_str(), name == _sound_library_selection))
+			{
+				media::sound::stop(preview);
+				_sound_library_selection = name;
+				_sound_remove_pending = false;
+			}
+		ImGui::EndChild();
+		const bool selected = std::find(files.begin(), files.end(), _sound_library_selection) != files.end();
+		ImGui::BeginDisabled(!selected);
+		const std::string path = utf8(root / fs::u8path(_sound_library_selection));
+		if (ImGui::Button(TR(media::sound::playing(preview) ? "SOUND_STOP" : "SOUND_PREVIEW")))
+		{
+			if (media::sound::playing(preview)) media::sound::stop(preview);
+			else media::sound::play_file(preview, path, 0.35f, false);
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(TR("SOUND_USE")))
+		{
+			if (!_presentation.folder().empty() || save_as())
+			{
+				std::string error;
+				const std::string relative = _presentation.import_asset(path, error);
+				if (!relative.empty())
+				{
+					speaker.file = relative;
+					media::sound::stop(preview);
+					touch();
+					ImGui::CloseCurrentPopup();
+				}
+				else status(i18n::fmt(TR("MSG_IMPORT_FAILED"), path.c_str()), true);
+			}
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(TR(_sound_remove_pending ? "SOUND_CONFIRM_REMOVE" : "SOUND_REMOVE")))
+		{
+			if (_sound_remove_pending)
+			{
+				media::sound::stop(preview);
+				if (fs::remove(fs::u8path(path), ec)) _sound_library_selection.clear();
+				else status(ec.message(), true);
+				_sound_remove_pending = false;
+			}
+			else _sound_remove_pending = true;
+		}
+		ImGui::EndDisabled();
+		ImGui::EndPopup();
 	}
 
 	std::string App::import_media()

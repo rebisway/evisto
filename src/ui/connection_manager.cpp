@@ -264,6 +264,28 @@ namespace ui
 	}
 
 	// The input that moves most now, to fill a row by moving it; empty when all are at rest
+	std::vector<std::string> ConnectionManager::gamepad_inputs(int device)
+	{
+		const int jid = GLFW_JOYSTICK_1 + device;
+		std::vector<std::string> names;
+		if (!glfwJoystickPresent(jid) || glfwJoystickIsGamepad(jid))
+		{
+			for (const char* name : pad_axes) names.emplace_back(name);
+			for (const char* name : pad_buttons) names.emplace_back(name);
+		}
+		if (glfwJoystickPresent(jid))
+		{
+			int count = 0;
+			glfwGetJoystickAxes(jid, &count);
+			for (int i = 0; i < count; i++) names.push_back("axis" + std::to_string(i));
+			glfwGetJoystickButtons(jid, &count);
+			for (int i = 0; i < count; i++) names.push_back("button" + std::to_string(i));
+			glfwGetJoystickHats(jid, &count);
+			for (int i = 0; i < count; i++) names.push_back("hat" + std::to_string(i));
+		}
+		return names;
+	}
+
 	std::string ConnectionManager::moving_input(int device)
 	{
 		const int jid = GLFW_JOYSTICK_1 + device;
@@ -302,6 +324,7 @@ namespace ui
 		{
 			std::unique_ptr<net::MqttClient> client;
 			std::string signature;					// what the client was started with
+			std::set<std::string> pad_channels; // last inputs read successfully
 			std::map<int, double> sent;				// last value sent by each row
 			std::string last_topic, last_payload;
 			std::unique_ptr<net::midi::Input> midi_in;	// Midi: the ports open, and their names
@@ -340,12 +363,19 @@ namespace ui
 				{
 					// a device of this computer, read at each frame; no network, so nothing to allow
 					run.client.reset();
+					std::set<std::string> read;
 					for (const auto& row : c.rows)
 					{
 						double v = 0.0;
 						if (!row.channel.empty() && !row.topic.empty() && read_input(c.device, row.topic, v))
+						{
 							channels.set_live(row.channel, v);
+							read.insert(row.channel);
+						}
 					}
+					for (const auto& name : run.pad_channels)
+						if (!read.count(name)) channels.set_live(name, 0.0);
+					run.pad_channels = std::move(read);
 					continue;
 				}
 				if (c.protocol == model::ConnectionWidget::Protocol::Midi)

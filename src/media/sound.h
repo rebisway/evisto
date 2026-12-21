@@ -19,6 +19,8 @@ namespace media::sound
 	// `owner` is the script that plays. A looping sound already played by its owner only takes the new volume.
 	void play_file(const void* owner, const std::string& path, float volume, bool loop);
 	void play_notes(const void* owner, const std::vector<Note>& notes, Wave wave, float volume, bool loop);
+	void play_tone(const void* owner, double frequency, Wave wave, float volume);
+	void set_volume(const void* owner, float volume);
 	bool playing(const void* owner);
 	void stop(const void* owner);
 	void stop_all();

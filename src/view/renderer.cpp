@@ -788,6 +788,9 @@ namespace view
 			dl->AddRectFilled(a, b, _light ? IM_COL32(228, 232, 240, 255) : IM_COL32(34, 38, 48, 255), px * 0.3f);
 			break;
 		}
+		case model::WidgetType::Speaker:
+			draw_speaker(dl, cam, lo, hi, static_cast<const model::SpeakerWidget&>(w));
+			break;
 		case model::WidgetType::Media:
 			draw_media(dl, cam, lo, hi, static_cast<const model::MediaWidget&>(w));
 			break;

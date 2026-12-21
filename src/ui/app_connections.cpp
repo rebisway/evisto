@@ -168,15 +168,24 @@ namespace ui
 
 		ImGui::SeparatorText(TR("PROP_CONNECTION_INPUTS"));
 		const std::string moving = ConnectionManager::moving_input(c.device);
+		const auto inputs = ConnectionManager::gamepad_inputs(c.device);
 		int remove = -1;
 		for (int i = 0; i < (int)c.rows.size(); i++)
 		{
 			auto& row = c.rows[i];
 			ImGui::PushID(i);
 			label_row("PROP_CONNECTION_INPUT");
-			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.x * 2.0f);
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() * 3.0f - ImGui::GetStyle().ItemSpacing.x * 3.0f);
 			if (w::input("##input", row.topic, "left_x")) touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_INPUT_TIP"));
+			ImGui::SameLine();
+			if (ImGui::ArrowButton("##input_list", ImGuiDir_Down)) ImGui::OpenPopup("##input_names");
+			if (ImGui::BeginPopup("##input_names"))
+			{
+				for (const std::string& name : inputs)
+					if (ImGui::Selectable(name.c_str(), row.topic == name)) row.topic = name, _gamepad_learn = -1, touch();
+				ImGui::EndPopup();
+			}
 			ImGui::SameLine();
 			// learn: the next input moved fills the row
 			const bool learning = _gamepad_learn == i;
