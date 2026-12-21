@@ -16,15 +16,15 @@
 	"slides": [
 		{
 			"title": "Polyphonic audio studio",
-			"notes": "The piano and external MIDI device publish events on keys. The synth allocates independent voices. Disto, echo, mixer and amplifier process stereo audio buses.",
+			"notes": "The piano and external MIDI device publish events on keys. The synth allocates independent voices. Disto, echo, mixer and amplifier process stereo audio buses. Knobs control distortion drive and mix, echo time, feedback and mix, and amplifier gain.",
 			"widgets": [
 				{
 					"type": "text",
 					"frame": {
 						"x": 60,
-						"y": 40,
+						"y": 30,
 						"w": 1080,
-						"h": 80
+						"h": 75
 					},
 					"focus": false,
 					"markdown": "Polyphonic audio studio",
@@ -37,14 +37,14 @@
 					"type": "text",
 					"frame": {
 						"x": 60,
-						"y": 120,
+						"y": 105,
 						"w": 1080,
-						"h": 100
+						"h": 70
 					},
 					"focus": false,
 					"markdown": "Click the piano, then play chords with A W S E D F T G Y H U J K. Connect an external MIDI keyboard to the same event bus.",
 					"font": "DejaVuSans.ttf",
-					"size": 28,
+					"size": 25,
 					"color": "#EBEBF0FF",
 					"align": "center"
 				},
@@ -52,9 +52,9 @@
 					"type": "control",
 					"frame": {
 						"x": 65,
-						"y": 235,
+						"y": 190,
 						"w": 715,
-						"h": 210
+						"h": 145
 					},
 					"focus": false,
 					"kind": "piano",
@@ -66,15 +66,16 @@
 					"accent": "#5AA0FFFF",
 					"background": "#1C2230FF",
 					"midi_out_bus": "keys",
-					"midi_in_bus": "keys"
+					"midi_in_bus": "keys",
+					"mirror_ports": true
 				},
 				{
 					"type": "connection",
 					"frame": {
 						"x": 840,
-						"y": 235,
+						"y": 190,
 						"w": 305,
-						"h": 130
+						"h": 120
 					},
 					"focus": false,
 					"protocol": "midi",
@@ -88,10 +89,10 @@
 				{
 					"type": "audio",
 					"frame": {
-						"x": 60,
-						"y": 530,
-						"w": 220,
-						"h": 170
+						"x": 55,
+						"y": 355,
+						"w": 200,
+						"h": 125
 					},
 					"focus": false,
 					"kind": 1,
@@ -104,25 +105,27 @@
 				{
 					"type": "audio",
 					"frame": {
-						"x": 320,
-						"y": 530,
-						"w": 220,
-						"h": 170
+						"x": 510,
+						"y": 365,
+						"w": 250,
+						"h": 220
 					},
 					"focus": false,
 					"kind": 4,
 					"audio_out": "distorted",
 					"audio_in": "synth",
 					"drive": 12,
-					"mix": 45
+					"mix": 45,
+					"drive_channel": "studio_drive",
+					"mix_channel": "studio_disto_mix"
 				},
 				{
 					"type": "audio",
 					"frame": {
-						"x": 580,
-						"y": 530,
-						"w": 220,
-						"h": 170
+						"x": 510,
+						"y": 650,
+						"w": 250,
+						"h": 230
 					},
 					"focus": false,
 					"kind": 5,
@@ -130,15 +133,19 @@
 					"audio_in": "distorted",
 					"delay_ms": 220,
 					"feedback": 35,
-					"mix": 25
+					"mix": 25,
+					"mirror_ports": true,
+					"time_channel": "studio_echo_time",
+					"feedback_channel": "studio_echo_feedback",
+					"mix_channel": "studio_echo_mix"
 				},
 				{
 					"type": "control",
 					"frame": {
-						"x": 850,
-						"y": 460,
-						"w": 275,
-						"h": 250
+						"x": 245,
+						"y": 640,
+						"w": 220,
+						"h": 220
 					},
 					"focus": false,
 					"kind": "mixer",
@@ -155,29 +162,31 @@
 					"audio_inputs": [
 						"echoed"
 					],
-					"audio_out": "mix"
+					"audio_out": "mix",
+					"mirror_ports": true
 				},
 				{
 					"type": "audio",
 					"frame": {
-						"x": 850,
-						"y": 775,
-						"w": 275,
-						"h": 150
+						"x": 245,
+						"y": 930,
+						"w": 235,
+						"h": 145
 					},
 					"focus": false,
 					"kind": 3,
 					"audio_out": "master_audio",
 					"audio_in": "mix",
-					"gain": 0
+					"gain": 0,
+					"gain_channel": "studio_amp_gain"
 				},
 				{
 					"type": "speaker",
 					"frame": {
-						"x": 495,
-						"y": 785,
-						"w": 280,
-						"h": 190
+						"x": 555,
+						"y": 930,
+						"w": 225,
+						"h": 145
 					},
 					"focus": false,
 					"source": "bus",
@@ -187,31 +196,160 @@
 				{
 					"type": "text",
 					"frame": {
-						"x": 80,
-						"y": 1040,
-						"w": 1030,
+						"x": 65,
+						"y": 1100,
+						"w": 1070,
+						"h": 60
+					},
+					"focus": false,
+					"markdown": "Adjust drive, echo time, feedback, mix and amplifier gain while playing.",
+					"font": "DejaVuSans.ttf",
+					"size": 25,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 320,
+						"y": 435,
+						"w": 160,
 						"h": 90
 					},
 					"focus": false,
-					"markdown": "MIDI events create independent voices. The mixer fader controls the audio gain.",
-					"font": "DejaVuSans.ttf",
-					"size": 28,
-					"color": "#EBEBF0FF",
-					"align": "center"
+					"kind": "knob",
+					"channel": "studio_drive",
+					"label": "Drive",
+					"min": 0,
+					"max": 60,
+					"value": 12,
+					"step": 1,
+					"decimals": 0,
+					"unit": "dB",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 320,
+						"y": 535,
+						"w": 160,
+						"h": 90
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "studio_disto_mix",
+					"label": "Mix",
+					"min": 0,
+					"max": 100,
+					"value": 45,
+					"step": 1,
+					"decimals": 0,
+					"unit": "%",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 900,
+						"y": 650,
+						"w": 160,
+						"h": 90
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "studio_echo_time",
+					"label": "Time",
+					"min": 1,
+					"max": 2000,
+					"value": 220,
+					"step": 10,
+					"decimals": 0,
+					"unit": "ms",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"mirror_ports": true
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 900,
+						"y": 750,
+						"w": 160,
+						"h": 90
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "studio_echo_feedback",
+					"label": "Feedback",
+					"min": 0,
+					"max": 95,
+					"value": 35,
+					"step": 1,
+					"decimals": 0,
+					"unit": "%",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"mirror_ports": true
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 900,
+						"y": 850,
+						"w": 160,
+						"h": 90
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "studio_echo_mix",
+					"label": "Mix",
+					"min": 0,
+					"max": 100,
+					"value": 25,
+					"step": 1,
+					"decimals": 0,
+					"unit": "%",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"mirror_ports": true
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 45,
+						"y": 985,
+						"w": 160,
+						"h": 90
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "studio_amp_gain",
+					"label": "Gain",
+					"min": -60,
+					"max": 24,
+					"value": 0,
+					"step": 1,
+					"decimals": 0,
+					"unit": "dB",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
 				}
 			]
 		},
 		{
 			"title": "Sampler and buzzer",
-			"notes": "The audio player reads a project asset, the buzzer makes a sustained tone. Delay, mixer, amplifier and speaker form the audio route.",
+			"notes": "The audio player reads a project asset, the buzzer makes a sustained tone. Delay, mixer, amplifier and speaker form the audio route. Knobs control delay time and mix, and amplifier gain.",
 			"widgets": [
 				{
 					"type": "text",
 					"frame": {
 						"x": 60,
-						"y": 40,
+						"y": 30,
 						"w": 1080,
-						"h": 80
+						"h": 75
 					},
 					"focus": false,
 					"markdown": "Sampler, buzzer and delay",
@@ -224,7 +362,7 @@
 					"type": "text",
 					"frame": {
 						"x": 60,
-						"y": 125,
+						"y": 105,
 						"w": 1080,
 						"h": 75
 					},
@@ -238,9 +376,9 @@
 				{
 					"type": "control",
 					"frame": {
-						"x": 65,
-						"y": 270,
-						"w": 190,
+						"x": 55,
+						"y": 235,
+						"w": 170,
 						"h": 115
 					},
 					"focus": false,
@@ -256,10 +394,10 @@
 				{
 					"type": "audio",
 					"frame": {
-						"x": 300,
-						"y": 245,
-						"w": 275,
-						"h": 185
+						"x": 255,
+						"y": 215,
+						"w": 250,
+						"h": 155
 					},
 					"focus": false,
 					"kind": 0,
@@ -272,9 +410,9 @@
 				{
 					"type": "control",
 					"frame": {
-						"x": 65,
-						"y": 540,
-						"w": 190,
+						"x": 55,
+						"y": 515,
+						"w": 170,
 						"h": 115
 					},
 					"focus": false,
@@ -290,9 +428,9 @@
 				{
 					"type": "control",
 					"frame": {
-						"x": 65,
-						"y": 745,
-						"w": 190,
+						"x": 55,
+						"y": 665,
+						"w": 170,
 						"h": 150
 					},
 					"focus": false,
@@ -308,10 +446,10 @@
 				{
 					"type": "audio",
 					"frame": {
-						"x": 300,
-						"y": 565,
-						"w": 275,
-						"h": 205
+						"x": 250,
+						"y": 510,
+						"w": 220,
+						"h": 150
 					},
 					"focus": false,
 					"kind": 2,
@@ -324,25 +462,27 @@
 				{
 					"type": "audio",
 					"frame": {
-						"x": 605,
-						"y": 565,
+						"x": 525,
+						"y": 510,
 						"w": 220,
-						"h": 205
+						"h": 225
 					},
 					"focus": false,
 					"kind": 6,
 					"audio_out": "delayed",
 					"audio_in": "buzz",
 					"delay_ms": 300,
-					"mix": 50
+					"mix": 50,
+					"time_channel": "sampler_delay_time",
+					"mix_channel": "sampler_delay_mix"
 				},
 				{
 					"type": "control",
 					"frame": {
-						"x": 875,
-						"y": 280,
-						"w": 270,
-						"h": 320
+						"x": 800,
+						"y": 230,
+						"w": 235,
+						"h": 300
 					},
 					"focus": false,
 					"kind": "mixer",
@@ -366,44 +506,478 @@
 				{
 					"type": "audio",
 					"frame": {
-						"x": 875,
-						"y": 665,
-						"w": 270,
+						"x": 800,
+						"y": 650,
+						"w": 235,
 						"h": 165
 					},
 					"focus": false,
 					"kind": 3,
 					"audio_out": "sampler_out",
 					"audio_in": "sampler_mix",
-					"gain": 0
+					"gain": 0,
+					"mirror_ports": true,
+					"gain_channel": "sampler_amp_gain"
 				},
 				{
 					"type": "speaker",
 					"frame": {
-						"x": 875,
+						"x": 525,
 						"y": 875,
-						"w": 270,
-						"h": 180
+						"w": 220,
+						"h": 160
 					},
 					"focus": false,
 					"source": "bus",
 					"audio_in": "sampler_out",
-					"volume": 65
+					"volume": 65,
+					"mirror_ports": true
 				},
 				{
 					"type": "text",
 					"frame": {
 						"x": 65,
-						"y": 1040,
-						"w": 770,
+						"y": 1070,
+						"w": 1070,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "Change the delay time and mix, then adjust the amplifier gain.",
+					"font": "DejaVuSans.ttf",
+					"size": 25,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 320,
+						"y": 680,
+						"w": 160,
 						"h": 90
 					},
 					"focus": false,
-					"markdown": "Delay adds a delayed copy. Echo adds feedback and repeating tails.",
+					"kind": "knob",
+					"channel": "sampler_delay_time",
+					"label": "Time",
+					"min": 1,
+					"max": 2000,
+					"value": 300,
+					"step": 10,
+					"decimals": 0,
+					"unit": "ms",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 320,
+						"y": 780,
+						"w": 160,
+						"h": 90
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "sampler_delay_mix",
+					"label": "Mix",
+					"min": 0,
+					"max": 100,
+					"value": 50,
+					"step": 1,
+					"decimals": 0,
+					"unit": "%",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 1060,
+						"y": 730,
+						"w": 130,
+						"h": 90
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "sampler_amp_gain",
+					"label": "Gain",
+					"min": -60,
+					"max": 24,
+					"value": 0,
+					"step": 1,
+					"decimals": 0,
+					"unit": "dB",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"mirror_ports": true
+				}
+			]
+		},
+		{
+			"title": "Chorus, reverb and equalizer",
+			"notes": "Play the chime repeatedly and adjust the chorus rate, depth and mix, the reverb decay and mix, and bass, midrange and treble gains. Each switch bypasses its effect. The mirrored reverb and its knobs keep audio and control wires on the appropriate sides.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 30,
+						"w": 1080,
+						"h": 75
+					},
+					"focus": false,
+					"markdown": "Chorus, reverb and equalizer",
 					"font": "DejaVuSans.ttf",
-					"size": 28,
+					"size": 50,
 					"color": "#EBEBF0FF",
 					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 110,
+						"w": 1080,
+						"h": 50
+					},
+					"focus": false,
+					"markdown": "Trigger the chime, toggle each effect and turn the knobs to shape the sound.",
+					"font": "DejaVuSans.ttf",
+					"size": 25,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 40,
+						"y": 170,
+						"w": 155,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "button",
+					"channel": "effects_trigger",
+					"label": "Trigger",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 55,
+						"y": 335,
+						"w": 200,
+						"h": 125
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "chorus_on",
+					"label": "Chorus",
+					"min": 0,
+					"max": 1,
+					"value": 1,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 950,
+						"y": 465,
+						"w": 200,
+						"h": 85
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "reverb_on",
+					"label": "Reverb",
+					"min": 0,
+					"max": 1,
+					"value": 1,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"mirror_ports": true
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 55,
+						"y": 915,
+						"w": 200,
+						"h": 125
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "equalizer_on",
+					"label": "Equalizer",
+					"min": 0,
+					"max": 1,
+					"value": 1,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 225,
+						"y": 170,
+						"w": 235,
+						"h": 100
+					},
+					"focus": false,
+					"kind": 0,
+					"audio_out": "effects_dry",
+					"file": "assets/chime.wav",
+					"gate": "effects_trigger",
+					"gain": 65,
+					"loop": false
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 540,
+						"y": 185,
+						"w": 280,
+						"h": 270
+					},
+					"focus": false,
+					"kind": 8,
+					"audio_in": "effects_dry",
+					"audio_out": "effects_chorus",
+					"enabled_if": "chorus_on",
+					"rate": 0.8,
+					"depth": 5,
+					"mix": 45,
+					"rate_channel": "chorus_rate",
+					"depth_channel": "chorus_depth",
+					"mix_channel": "chorus_mix"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 540,
+						"y": 500,
+						"w": 280,
+						"h": 255
+					},
+					"focus": false,
+					"kind": 7,
+					"audio_in": "effects_chorus",
+					"audio_out": "effects_reverb",
+					"enabled_if": "reverb_on",
+					"decay": 2.2,
+					"mix": 40,
+					"mirror_ports": true,
+					"decay_channel": "reverb_decay",
+					"mix_channel": "reverb_mix"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 540,
+						"y": 800,
+						"w": 280,
+						"h": 280
+					},
+					"focus": false,
+					"kind": 9,
+					"audio_in": "effects_reverb",
+					"audio_out": "effects_eq",
+					"enabled_if": "equalizer_on",
+					"low": 4,
+					"mid": -6,
+					"high": 5,
+					"low_channel": "eq_bass",
+					"mid_channel": "eq_mid",
+					"high_channel": "eq_treble"
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 950,
+						"y": 865,
+						"w": 200,
+						"h": 155
+					},
+					"focus": false,
+					"source": "bus",
+					"audio_in": "effects_eq",
+					"volume": 65
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 330,
+						"y": 275,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "chorus_rate",
+					"label": "Rate",
+					"min": 0.1,
+					"max": 5,
+					"value": 0.8,
+					"step": 0.1,
+					"decimals": 1,
+					"unit": "Hz",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 330,
+						"y": 365,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "chorus_depth",
+					"label": "Depth",
+					"min": 0,
+					"max": 10,
+					"value": 5,
+					"step": 0.1,
+					"decimals": 1,
+					"unit": "ms",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 330,
+						"y": 455,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "chorus_mix",
+					"label": "Mix",
+					"min": 0,
+					"max": 100,
+					"value": 45,
+					"step": 1,
+					"decimals": 0,
+					"unit": "%",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 950,
+						"y": 565,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "reverb_decay",
+					"label": "Decay",
+					"min": 0.1,
+					"max": 10,
+					"value": 2.2,
+					"step": 0.1,
+					"decimals": 1,
+					"unit": "s",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"mirror_ports": true
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 950,
+						"y": 665,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "reverb_mix",
+					"label": "Mix",
+					"min": 0,
+					"max": 100,
+					"value": 40,
+					"step": 1,
+					"decimals": 0,
+					"unit": "%",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"mirror_ports": true
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 330,
+						"y": 820,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "eq_bass",
+					"label": "Bass",
+					"min": -24,
+					"max": 24,
+					"value": 4,
+					"step": 0.5,
+					"decimals": 1,
+					"unit": "dB",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 330,
+						"y": 910,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "eq_mid",
+					"label": "Mid",
+					"min": -24,
+					"max": 24,
+					"value": -6,
+					"step": 0.5,
+					"decimals": 1,
+					"unit": "dB",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 330,
+						"y": 1000,
+						"w": 160,
+						"h": 82
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "eq_treble",
+					"label": "Treble",
+					"min": -24,
+					"max": 24,
+					"value": 5,
+					"step": 0.5,
+					"decimals": 1,
+					"unit": "dB",
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
 				}
 			]
 		}
