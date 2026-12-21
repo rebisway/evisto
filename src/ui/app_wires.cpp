@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Wires between the widgets of a slide, in the creation mode. A control or a block has an output on its right edge; an
+// Wires between widgets of the presentation, including widgets on different slides. A control or a block has an output on its right edge; an
 // instrument has an input on its left edge, a block one per value it reads. A wire drawn from an output to an input
 // gives the input the channel of the output. The wires are only a picture of the channels: two widgets that share a
 // name are connected, whoever gave it.
@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <map>
 
 namespace ui
 {
@@ -123,140 +124,186 @@ namespace ui
 		}
 	}
 
-	// A port of a widget on the screen: the middle of its right edge for its output, its left edge for its inputs, spread
-	// over the height
-	ImVec2 App::port_position(int widget, bool output, int slot) const
+	// A port on the left or right edge of a widget, in the view of its own slide.
+	ImVec2 App::port_position(WirePort port, bool output) const
 	{
-		const model::Widget& w = *_presentation.slides[wires_slide()].widgets[widget];
+		const model::Widget& w = *_presentation.slides[port.slide].widgets[port.widget];
 		ImVec2 k[4];
-		_layout.widget_corners(wires_slide(), w, k);
-		const view::Camera cam = slide_camera(wires_slide());
-		// on a block the ports share the part under its band (view/controls.cpp draws the names of the inputs there)
+		_layout.widget_corners(port.slide, w, k);
+		const view::Camera cam = slide_camera(port.slide);
+		// On a block the ports share the part under its band.
 		const float body = w.type() == model::WidgetType::Block ? 0.3f : 0.0f;
-		const float f = body + (1.0f - body) * (slot + 1.0f) / ((output ? output_count(w) : input_count(w)) + 1.0f);
+		const float f = body + (1.0f - body) * (port.slot + 1.0f) / ((output ? output_count(w) : input_count(w)) + 1.0f);
 		const ImVec2 p = output ? ImVec2(k[1].x + (k[2].x - k[1].x) * f, k[1].y + (k[2].y - k[1].y) * f)
 			: ImVec2(k[0].x + (k[3].x - k[0].x) * f, k[0].y + (k[3].y - k[0].y) * f);
-		return cam.to_screen(p);
+		ImVec2 screen = cam.to_screen(p);
+		if (port.slide < (int)_layout.shown.size() && _layout.shown[port.slide] < 1.0f)
+		{
+			const ImVec2 center = _camera.to_screen(_layout.centers[port.slide]);
+			const float shown = _layout.shown[port.slide];
+			screen = ImVec2(center.x + (screen.x - center.x) * shown, center.y + (screen.y - center.y) * shown);
+		}
+		return screen;
 	}
 
-	// The widget whose port is under the mouse, of the kind asked, and the slot of that port; -1 when none
-	int App::port_at(ImVec2 screen, bool output, int* slot) const
+	bool App::wire_display() const
 	{
-		if (!wires_shown())
-			return -1;
-		const auto& widgets = _presentation.slides[wires_slide()].widgets;
-		for (int i = (int)widgets.size() - 1; i >= 0; i--)
+		return _editing ? _prefs.show_wires : _presentation.talk_wires;
+	}
+
+	void App::toggle_wires()
+	{
+		_wire_from = {};
+		if (_editing)
 		{
-			if (widgets[i]->hidden)
+			_prefs.show_wires = !_prefs.show_wires;
+			save_preferences();
+		}
+		else
+		{
+			_presentation.talk_wires = !_presentation.talk_wires;
+			touch();
+		}
+	}
+
+	bool App::wires_shown() const
+	{
+		return wire_display() && (!_editing || _tool == Tool::None);
+	}
+
+	bool App::wire_slide_shown(int slide) const
+	{
+		return slide >= 0 && slide < (int)_presentation.slides.size() && slide < (int)_layout.centers.size()
+			&& !_presentation.slides[slide].hidden && (slide >= (int)_layout.shown.size() || _layout.shown[slide] > 0.0f);
+	}
+
+	// Find the closest port on any slide; small ports remain visible in the overview but cannot be dragged there.
+	App::WirePort App::port_at(ImVec2 screen, bool output) const
+	{
+		WirePort found;
+		float best = FLT_MAX;
+		if (!wires_shown())
+			return found;
+		for (int s = (int)_presentation.slides.size() - 1; s >= 0; s--)
+		{
+			if (!wire_slide_shown(s))
 				continue;
-			const int count = output ? output_count(*widgets[i]) : input_count(*widgets[i]);
-			for (int k = 0; k < count; k++)
+			const float size = _layout.diameter * slide_camera(s).scale();
+			if (size < 100.0f)
+				continue;
+			const float r = std::clamp(size / 55.0f, 2.0f, port_radius) + 4.0f;
+			const auto& widgets = _presentation.slides[s].widgets;
+			for (int i = (int)widgets.size() - 1; i >= 0; i--)
 			{
-				const ImVec2 p = port_position(i, output, k);
-				const float dx = screen.x - p.x, dy = screen.y - p.y, r = port_radius + 4.0f;
-				if (dx * dx + dy * dy <= r * r)
+				if (widgets[i]->hidden)
+					continue;
+				const int count = output ? output_count(*widgets[i]) : input_count(*widgets[i]);
+				for (int k = 0; k < count; k++)
 				{
-					if (slot)
-						*slot = k;
-					return i;
+					const ImVec2 p = port_position({ s, i, k }, output);
+					const float dx = screen.x - p.x, dy = screen.y - p.y, distance = dx * dx + dy * dy;
+					if (distance <= r * r && distance < best)
+						found = { s, i, k }, best = distance;
 				}
 			}
 		}
-		return -1;
-	}
-
-	// Ports and wires are drawn when the current slide is large enough on the screen to aim at them
-	bool App::wires_shown() const
-	{
-		return (_editing ? _tool == Tool::None : _presentation.talk_wires) && wires_slide() >= 0 && wires_slide() < (int)_presentation.slides.size() && wires_slide() < (int)_layout.centers.size()
-			&& _layout.diameter * slide_camera(wires_slide()).scale() >= 300.0f;
+		return found;
 	}
 
 	bool App::wires_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		if (!_editing)
-			return _wire_from = -1, false;
-		if (_wire_from >= 0)
+		if (!_editing || !wires_shown())
+			return _wire_from = {}, false;
+		if (_wire_from)
 		{
-			// a wire follows the mouse until it is let go; over an input it gives that input the channel of the output
-			if (!wires_shown() || _wire_from >= (int)_presentation.slides[wires_slide()].widgets.size()
-				|| _wire_slot >= output_count(*_presentation.slides[wires_slide()].widgets[_wire_from]))
-				return _wire_from = -1, false;
+			const WirePort from = _wire_from;
+			if (!wire_slide_shown(from.slide) || from.widget >= (int)_presentation.slides[from.slide].widgets.size())
+				return _wire_from = {}, false;
+			model::Widget& source = *_presentation.slides[from.slide].widgets[from.widget];
+			if (from.slot >= output_count(source) || source.hidden)
+				return _wire_from = {}, false;
 			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 			if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
 				return true;
-			auto& widgets = _presentation.slides[wires_slide()].widgets;
-			int slot = 0;
-			int target = port_at(io.MousePos, false, &slot);
-			if (target < 0)
+			WirePort target = io.WantCaptureMouse ? WirePort{} : port_at(io.MousePos, false);
+			if (!target && !io.WantCaptureMouse)
 			{
-				// let go on the widget itself: its first free input, else its first one
-				const int under = _layout.widget_at(_presentation, wires_slide(), slide_camera(wires_slide()).to_world(io.MousePos));
-				if (under >= 0 && input_count(*widgets[under]) > 0)
+				// Let go on a widget: its first free input, else its first one.
+				const int s = _layout.slide_at(_camera.to_world(io.MousePos));
+				if (wire_slide_shown(s))
 				{
-					target = under;
-					for (int k = input_count(*widgets[under]) - 1; k >= 0; k--)
-						if (channel_in(*widgets[under], k).empty())
-							slot = k;
+					const int under = _layout.widget_at(_presentation, s, slide_camera(s).to_world(io.MousePos));
+					if (under >= 0)
+					{
+						const model::Widget& w = *_presentation.slides[s].widgets[under];
+						if (input_count(w) > 0)
+						{
+							target = { s, under, 0 };
+							for (int k = input_count(w) - 1; k >= 0; k--)
+								if (channel_in(w, k).empty())
+									target.slot = k;
+						}
+					}
 				}
 			}
-			if (target >= 0 && target != _wire_from && !widgets[target]->hidden && !is_locked(wires_slide(), target))
+			if (target && !target.same_widget(from) && !is_locked(target.slide, target.widget))
 			{
-				model::Widget& from = *widgets[_wire_from], &to = *widgets[target];
-				std::string* out = output_of(from, _wire_slot);
-				std::string* in = input_of(to, slot);
-				// Script ports are declared in Python. A wire to one assigns its name to an editable output.
-				if (in)
+				model::Widget& to = *_presentation.slides[target.slide].widgets[target.widget];
+				std::string* out = output_of(source, from.slot);
+				std::string* in = input_of(to, target.slot);
+				bool changed = false;
+				if (!to.hidden && in)
 				{
 					if (out && out->empty())
-						*out = new_channel_name(from.type() == model::WidgetType::Block ? "block" : from.type() == model::WidgetType::Connection ? "mqtt" : "switch");
-					*in = channel_out(from, _wire_slot);
-					select(wires_slide(), { target });
-					touch();
+						*out = new_channel_name(source.type() == model::WidgetType::Block ? "block" : source.type() == model::WidgetType::Connection ? "mqtt" : "switch");
+					*in = channel_out(source, from.slot);
+					changed = true;
 				}
-				else if (out && !is_locked(wires_slide(), _wire_from) && !model::Fields::constant(channel_in(to, slot)))
+				else if (!to.hidden && out && !is_locked(from.slide, from.widget) && !model::Fields::constant(channel_in(to, target.slot)))
 				{
-					*out = channel_in(to, slot);
-					select(wires_slide(), { target });
+					// A fixed script input gives its channel name to an editable output.
+					*out = channel_in(to, target.slot);
+					changed = true;
+				}
+				if (changed)
+				{
+					select(target.slide, { target.widget });
 					touch();
 				}
 			}
-			_wire_from = -1;
+			_wire_from = {};
 			_camera_controller->pressed = _camera_controller->dragged = false;
 			return true;
 		}
-		if (io.WantCaptureMouse || !wires_shown())
+		if (io.WantCaptureMouse)
 			return false;
-		int slot = 0;
-		const int out = port_at(io.MousePos, true, &slot), in = out < 0 ? port_at(io.MousePos, false, &slot) : -1;
-		if (out < 0 && in < 0)
+		const WirePort out = port_at(io.MousePos, true), in = out ? WirePort{} : port_at(io.MousePos, false);
+		if (!out && !in)
 			return false;
+		const WirePort hovered = out ? out : in;
+		auto& w = *_presentation.slides[hovered.slide].widgets[hovered.widget];
 		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-		const auto& hovered = *_presentation.slides[wires_slide()].widgets[out >= 0 ? out : in];
-		if (hovered.type() == model::WidgetType::Script)
-			ImGui::SetTooltip("%s", TR(out >= 0 ? "SCRIPT_WIRE_OUT_TIP" : "SCRIPT_WIRE_IN_TIP"));
-		else
-			ImGui::SetTooltip("%s", TR(out >= 0 ? "WIRE_OUT_TIP" : "WIRE_IN_TIP"));
+		ImGui::SetTooltip("%s", TR(w.type() == model::WidgetType::Script ? (out ? "SCRIPT_WIRE_OUT_TIP" : "SCRIPT_WIRE_IN_TIP") : (out ? "WIRE_OUT_TIP" : "WIRE_IN_TIP")));
 		if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 			return true;
-		auto& widgets = _presentation.slides[wires_slide()].widgets;
-		if (out >= 0)
-			_wire_from = out, _wire_slot = slot;
+		if (out)
+			_wire_from = out;
 		else
 		{
-			// a press on a connected input picks its wire up: let go elsewhere, the input is disconnected
-			std::string* editable = input_of(*widgets[in], slot);
-			if (!editable)
+			// Pick up a connected input, wherever the source is in the presentation.
+			std::string* channel = input_of(w, in.slot);
+			if (!channel || channel->empty() || is_locked(in.slide, in.widget))
 				return true;
-			std::string& channel = *editable;
-			if (channel.empty() || is_locked(wires_slide(), in))
-				return true;
-			for (int i = 0; i < (int)widgets.size(); i++)
-				for (int k = 0; k < output_count(*widgets[i]); k++)
-					if (channel_out(*widgets[i], k) == channel)
-						_wire_from = i, _wire_slot = k;
-			channel.clear();
+			for (int s = 0; s < (int)_presentation.slides.size(); s++)
+			{
+				const auto& widgets = _presentation.slides[s].widgets;
+				for (int i = 0; i < (int)widgets.size(); i++)
+					for (int k = 0; k < output_count(*widgets[i]); k++)
+						if (channel_out(*widgets[i], k) == *channel && !in.same_widget({ s, i, k }))
+							_wire_from = { s, i, k };
+			}
+			channel->clear();
 			touch();
 		}
 		_pending_grab = 0;
@@ -264,76 +311,85 @@ namespace ui
 		return true;
 	}
 
-	// In the creation mode the wires of the current slide; during the talk those of every slide large enough on the screen
 	void App::draw_wires(ImDrawList* dl)
-	{
-		if (_editing)
-		{
-			draw_slide_wires(dl);
-			return;
-		}
-		for (_wires_slide = 0; _wires_slide < (int)_presentation.slides.size(); _wires_slide++)
-			if (_presentation.slides[_wires_slide].visible)
-				draw_slide_wires(dl);
-	}
-
-	void App::draw_slide_wires(ImDrawList* dl)
 	{
 		if (!wires_shown())
 			return;
-		const auto& widgets = _presentation.slides[wires_slide()].widgets;
-		// during the talk, only the widgets drawn: not the blocks nor the connections kept out of it
-		auto gone = [&](int i) {
-			const model::Widget& w = *widgets[i];
-			return w.hidden;
+		struct Port
+		{
+			WirePort at;
+			ImVec2 screen;
+			std::string name;
+			float size, scale;
+			bool output;
 		};
-		const float scale = std::clamp(slide_camera(wires_slide()).scale() * 1.5f, 0.6f, 1.6f);
-		auto source = [&](const std::string& channel) {
+		std::vector<Port> ports;
+		std::map<std::string, std::vector<size_t>> outputs;
+		// Collect all ports once, using each slide's own camera.
+		for (int s = 0; s < (int)_presentation.slides.size(); s++)
+		{
+			if (!wire_slide_shown(s))
+				continue;
+			const float scale = slide_camera(s).scale(), size = _layout.diameter * scale;
+			const auto& widgets = _presentation.slides[s].widgets;
 			for (int i = 0; i < (int)widgets.size(); i++)
-				for (int k = 0; !gone(i) && k < output_count(*widgets[i]); k++)
-					if (channel_out(*widgets[i], k) == channel)
-						return i;
-			return -1;
-		};
-		// the wires: from each output to each input that reads its channel
-		for (int j = 0; j < (int)widgets.size(); j++)
-			for (int k = 0; !gone(j) && k < input_count(*widgets[j]); k++)
 			{
-				const std::string& channel = channel_in(*widgets[j], k);
-				for (int i = 0; i < (int)widgets.size() && !channel.empty(); i++)
-					for (int o = 0; i != j && !gone(i) && o < output_count(*widgets[i]); o++)
-						if (channel_out(*widgets[i], o) == channel)
-						{
-							bezier(dl, port_position(i, true, o), port_position(j, false, k), IM_COL32(0, 0, 0, 90), 4.0f * scale);
-							bezier(dl, port_position(i, true, o), port_position(j, false, k), wire_color, 2.0f * scale);
-						}
+				const auto& w = *widgets[i];
+				if (w.hidden)
+					continue;
+				for (int k = 0; k < input_count(w); k++)
+					ports.push_back({ { s, i, k }, port_position({ s, i, k }, false), channel_in(w, k), size, scale, false });
+				for (int k = 0; k < output_count(w); k++)
+				{
+					const std::string& name = channel_out(w, k);
+					if (!name.empty() && !model::Fields::constant(name))
+						outputs[name].push_back(ports.size());
+					ports.push_back({ { s, i, k }, port_position({ s, i, k }, true), name, size, scale, true });
+				}
 			}
-		if (_wire_from >= 0 && _wire_from < (int)widgets.size() && _wire_slot < output_count(*widgets[_wire_from]))
-			bezier(dl, port_position(_wire_from, true, _wire_slot), ImGui::GetIO().MousePos, wire_color, 2.0f * scale);
+		}
+		// Each input receives a wire from every output of the same name, including on other slides.
+		for (const Port& in : ports)
+		{
+			if (in.output)
+				continue;
+			const auto found = outputs.find(in.name);
+			if (found == outputs.end())
+				continue;
+			for (size_t index : found->second)
+			{
+				const Port& out = ports[index];
+				if (out.at.same_widget(in.at))
+					continue;
+				const float scale = std::clamp(std::min(out.scale, in.scale) * 1.5f, 0.5f, 1.6f);
+				bezier(dl, out.screen, in.screen, IM_COL32(0, 0, 0, 90), 4.0f * scale);
+				bezier(dl, out.screen, in.screen, wire_color, 2.0f * scale);
+			}
+		}
+		if (_editing && _wire_from && wire_slide_shown(_wire_from.slide)
+			&& _wire_from.widget < (int)_presentation.slides[_wire_from.slide].widgets.size()
+			&& _wire_from.slot < output_count(*_presentation.slides[_wire_from.slide].widgets[_wire_from.widget]))
+			bezier(dl, port_position(_wire_from, true), ImGui::GetIO().MousePos, wire_color, 2.0f);
 
-		// the ports, filled once connected; the name of the channel beside each output, and beside an input fed from elsewhere
+		// In the overview keep the dots small and omit the labels; names are readable when the slide is larger.
 		ImFont* font = ImGui::GetFont();
 		const float px = ImGui::GetFontSize() * 0.85f;
-		auto port = [&](ImVec2 p, const std::string& name, bool out, bool named) {
-			if (name.empty() && !_editing)
-				return;							// during the talk, only the ports in use
-			dl->AddCircleFilled(p, port_radius, name.empty() ? IM_COL32(28, 34, 48, 255) : wire_color, 20);
-			dl->AddCircle(p, port_radius, IM_COL32(255, 255, 255, 220), 20, 1.5f);
-			if (name.empty() || !named || !_editing)
-				return;
-			const ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, name.c_str());
-			const ImVec2 at(out ? p.x + port_radius + 4.0f : p.x - port_radius - 4.0f - size.x, p.y - size.y - port_radius * 0.5f);
-			dl->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), IM_COL32(20, 24, 32, 200), 3.0f);
-			dl->AddText(font, px, at, IM_COL32(200, 220, 255, 255), name.c_str());
-		};
-		for (int i = 0; i < (int)widgets.size(); i++)
+		for (const Port& port : ports)
 		{
-			if (gone(i))
+			const ImVec2 p = port.screen;
+			if (port.name.empty() && (!_editing || port.size < 100.0f))
 				continue;
-			for (int k = 0; k < input_count(*widgets[i]); k++)
-				port(port_position(i, false, k), channel_in(*widgets[i], k), false, widgets[i]->type() == model::WidgetType::Script || source(channel_in(*widgets[i], k)) < 0);
-			for (int k = 0; k < output_count(*widgets[i]); k++)
-				port(port_position(i, true, k), channel_out(*widgets[i], k), true, true);
+			const float radius = std::clamp(port.size / 55.0f, 2.0f, port_radius);
+			dl->AddCircleFilled(p, radius, port.name.empty() ? IM_COL32(28, 34, 48, 255) : wire_color, 20);
+			dl->AddCircle(p, radius, IM_COL32(255, 255, 255, 220), 20, std::min(radius * 0.5f, 1.5f));
+			const auto& widget = *_presentation.slides[port.at.slide].widgets[port.at.widget];
+			if (port.name.empty() || !_editing || port.size < 300.0f
+				|| (!port.output && widget.type() != model::WidgetType::Script && outputs.count(port.name)))
+				continue;
+			const ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, port.name.c_str());
+			const ImVec2 at(port.output ? p.x + radius + 4.0f : p.x - radius - 4.0f - size.x, p.y - size.y - radius * 0.5f);
+			dl->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), IM_COL32(20, 24, 32, 200), 3.0f);
+			dl->AddText(font, px, at, IM_COL32(200, 220, 255, 255), port.name.c_str());
 		}
 	}
 }

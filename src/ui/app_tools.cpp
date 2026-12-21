@@ -72,6 +72,9 @@ namespace ui
 			ImGui::SameLine();
 			if (icon_button("\xE2\x9C\x8E", TR("TIP_CREATION_MODE"), _editing))				// pencil
 				_editing = !_editing;
+			ImGui::SameLine();
+			if (icon_button("\xE2\x86\x9D", TR("TIP_CHANNEL_WIRES"), wire_display()))			// wave arrow
+				toggle_wires();
 			separator();
 			if (icon_button("\xE2\x97\x8E", TR("TIP_OVERVIEW")))								// bullseye
 				overview(true);

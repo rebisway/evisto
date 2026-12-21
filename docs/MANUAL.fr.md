@@ -503,7 +503,7 @@ En mode création, chaque commande affiche un point de sortie sur son bord droit
 - **Brancher** : faites glisser la sortie d'une commande jusqu'à un instrument. L'instrument prend le canal de la commande ; si la commande n'en a pas, un nom lui est attribué.
 - **Débrancher** : faites glisser l'entrée d'un instrument vers une zone vide. Pour déplacer le fil, relâchez-le sur un autre instrument.
 - Le nom du canal s'affiche à côté de chaque sortie, ainsi qu'à côté des entrées alimentées par un script ou un formulaire.
-- L'option **Fils pendant l'exposé**, dans les propriétés de la présentation, laisse les fils visibles pendant la présentation, pour que le public voie ce qui pilote quoi.
+- Le menu **Affichage > Fils de canaux**, le bouton de la barre d'icônes et `Ctrl+W` affichent ou masquent les fils, y compris entre widgets de diapos différentes. En création, cet état est mémorisé dans les préférences. Pendant l'exposé, la commande agit sur l'option **Fils pendant l'exposé** de la présentation. En vue d'ensemble, les fils interdiapos restent visibles ; zoomez pour saisir les connecteurs.
 
 Un fil ne fait que représenter un canal : saisir le même nom de canal dans les propriétés de deux widgets les relie de la même façon.
 

@@ -503,7 +503,7 @@ In creation mode, each control shows an output dot on its right edge, each instr
 - **Connect**: drag a control's output onto an instrument. The instrument takes the control's channel; if the control has none, it is given a name.
 - **Disconnect**: drag an instrument's input onto an empty area. To move the wire, drop it on another instrument.
 - The channel name appears beside each output, and beside inputs fed by a script or a form.
-- The **Wires during the talk** option, in the presentation properties, keeps the wires visible while you present, so the audience can see what drives what.
+- **View > Channel wires**, the toolbar button and `Ctrl+W` show or hide wires, including between widgets on different slides. In creation mode this setting is remembered in preferences. During the talk, the command controls the presentation's **Wires during the talk** option. In the overview, cross-slide wires remain visible; zoom in to grab their ports.
 
 A wire simply represents a channel: typing the same channel name in the properties of two widgets connects them just as well.
 

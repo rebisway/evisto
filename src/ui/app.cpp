@@ -267,6 +267,8 @@ namespace ui
 	{
 		if (_recording_manager->playback.playing && !_stop_presenting)
 			return;													// its keys are read by the playback
+		if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_W))
+			toggle_wires();
 		if (_presenting)
 		{
 			// Escape first closes a dialog or leaves a field of a script; the shortcuts of the interface hidden here do nothing
@@ -536,6 +538,8 @@ namespace ui
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _editing && _show_widget))
 				toggle_properties();
+			if (ImGui::MenuItem(TR("MENU_CHANNEL_WIRES"), "Ctrl+W", wire_display()))
+				toggle_wires();
 			if (ImGui::MenuItem(TR("MENU_TOOLBAR"), nullptr, _prefs.show_toolbar))
 			{
 				_prefs.show_toolbar = !_prefs.show_toolbar;

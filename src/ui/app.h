@@ -219,8 +219,17 @@ namespace ui
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const;
 		// wires between controls and instruments (app_wires)
-		ImVec2 port_position(int widget, bool output, int slot = 0) const;
-		int port_at(ImVec2 screen, bool output, int* slot = nullptr) const;
+		struct WirePort
+		{
+			int slide = -1, widget = -1, slot = 0;
+			explicit operator bool() const { return slide >= 0; }
+			bool same_widget(const WirePort& other) const { return slide == other.slide && widget == other.widget; }
+		};
+		ImVec2 port_position(WirePort port, bool output) const;
+		WirePort port_at(ImVec2 screen, bool output) const;
+		bool wire_slide_shown(int slide) const;
+		bool wire_display() const;
+		void toggle_wires();
 		bool wires_shown() const;
 		bool wires_input();
 		void draw_wires(ImDrawList* dl);
@@ -504,11 +513,7 @@ namespace ui
 		bool select_join(const ImVec2& screen);			// click on the line of a link: shows its properties
 		void draw_join_tool(ImDrawList* dl) const;
 		int _join_from = -1;
-		int _wire_from = -1;
-		int _wire_slot = 0;
-		int _wires_slide = 0;						// during the talk, the slide whose wires are drawn
-		int wires_slide() const { return _editing ? _slide : _wires_slide; }
-		void draw_slide_wires(ImDrawList* dl);
+		WirePort _wire_from;
 		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
 		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
