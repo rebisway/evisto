@@ -980,6 +980,135 @@
 					"background": "#1C2230FF"
 				}
 			]
+		},
+		{
+			"title": "Record a WAV",
+			"notes": "Turn recording on, trigger the chime, then turn recording off. In creation mode select the recorder and save the WAV file in its properties.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 40,
+						"w": 1080,
+						"h": 110
+					},
+					"focus": false,
+					"markdown": "Record a WAV",
+					"font": "DejaVuSans.ttf",
+					"size": 50,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 155,
+						"w": 1080,
+						"h": 110
+					},
+					"focus": false,
+					"markdown": "Start recording, trigger the chime, then stop recording.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 40,
+						"y": 440,
+						"w": 185,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "button",
+					"channel": "record_chime_trigger",
+					"label": "Trigger",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 330,
+						"y": 640,
+						"w": 220,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "record_gate",
+					"label": "Record",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 270,
+						"y": 410,
+						"w": 245,
+						"h": 180
+					},
+					"focus": false,
+					"kind": 0,
+					"audio_out": "record_chime",
+					"file": "assets/chime.wav",
+					"gate": "record_chime_trigger",
+					"gain": 65
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 580,
+						"y": 410,
+						"w": 250,
+						"h": 180
+					},
+					"focus": false,
+					"kind": 10,
+					"audio_in": "record_chime",
+					"audio_out": "record_monitor",
+					"gate": "record_gate"
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 895,
+						"y": 410,
+						"w": 255,
+						"h": 180
+					},
+					"focus": false,
+					"source": "bus",
+					"audio_in": "record_monitor",
+					"volume": 65
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 890,
+						"w": 1080,
+						"h": 110
+					},
+					"focus": false,
+					"markdown": "Return to creation mode, select the recorder and choose Save WAV in its properties.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
 		}
 	]
 }

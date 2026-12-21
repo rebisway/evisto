@@ -223,10 +223,10 @@ namespace ui
 			return w.type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(w).sequential();
 		}
 
-		void bezier(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float thickness)
+		void bezier(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float thickness, bool from_right, bool to_right)
 		{
 			const float pull = std::max(std::fabs(b.x - a.x) * 0.5f, 40.0f);
-			dl->AddBezierCubic(a, ImVec2(a.x + pull, a.y), ImVec2(b.x - pull, b.y), b, color, thickness);
+			dl->AddBezierCubic(a, ImVec2(a.x + (from_right ? pull : -pull), a.y), ImVec2(b.x + (to_right ? pull : -pull), b.y), b, color, thickness);
 		}
 	}
 
@@ -274,7 +274,7 @@ namespace ui
 		// On a block the ports share the part under its band.
 		const float body = w.type() == model::WidgetType::Block ? 0.3f : 0.0f;
 		const float f = body + (1.0f - body) * (port.slot + 1.0f) / ((output ? output_count(w) : input_count(w)) + 1.0f);
-		const ImVec2 p = output ? ImVec2(k[1].x + (k[2].x - k[1].x) * f, k[1].y + (k[2].y - k[1].y) * f)
+		const ImVec2 p = (output != w.mirror_ports) ? ImVec2(k[1].x + (k[2].x - k[1].x) * f, k[1].y + (k[2].y - k[1].y) * f)
 			: ImVec2(k[0].x + (k[3].x - k[0].x) * f, k[0].y + (k[3].y - k[0].y) * f);
 		ImVec2 screen = cam.to_screen(p);
 		if (port.slide < (int)_layout.shown.size() && _layout.shown[port.slide] < 1.0f)
@@ -477,7 +477,7 @@ namespace ui
 			ImVec2 screen;
 			std::string name;
 			float size, scale;
-			bool output;
+			bool output, right;
 			model::PortType type;
 		};
 		using Channel = std::pair<model::PortType, std::string>;
@@ -496,13 +496,13 @@ namespace ui
 				if (w.hidden)
 					continue;
 				for (int k = 0; k < input_count(w); k++)
-					ports.push_back({ { s, i, k }, port_position({ s, i, k }, false), channel_in(w, k), size, scale, false, port_type(w, k, false) });
+					ports.push_back({ { s, i, k }, port_position({ s, i, k }, false), channel_in(w, k), size, scale, false, w.mirror_ports, port_type(w, k, false) });
 				for (int k = 0; k < output_count(w); k++)
 				{
 					const std::string& name = channel_out(w, k);
 					const auto type = port_type(w, k, true);
 					if (!name.empty() && (type != model::PortType::Control || !model::Fields::constant(name))) outputs[{ type, name }].push_back(ports.size());
-					ports.push_back({ { s, i, k }, port_position({ s, i, k }, true), name, size, scale, true, type });
+					ports.push_back({ { s, i, k }, port_position({ s, i, k }, true), name, size, scale, true, !w.mirror_ports, type });
 				}
 			}
 		}
@@ -542,15 +542,15 @@ namespace ui
 					if (!feedback_allowed(w)) continue;
 					const float gap = 18.0f * scale;
 					const float bottom = std::max(out.screen.y, in.screen.y) + w.frame.h * out.scale * 0.5f + gap;
-					const ImVec2 points[] = { out.screen, { out.screen.x + gap, out.screen.y }, { out.screen.x + gap, bottom },
-						{ in.screen.x - gap, bottom }, { in.screen.x - gap, in.screen.y }, in.screen };
+					const ImVec2 points[] = { out.screen, { out.screen.x + (out.right ? gap : -gap), out.screen.y }, { out.screen.x + (out.right ? gap : -gap), bottom },
+						{ in.screen.x + (in.right ? gap : -gap), bottom }, { in.screen.x + (in.right ? gap : -gap), in.screen.y }, in.screen };
 					dl->AddPolyline(points, 6, shadow, ImDrawFlags_None, 4.0f * scale);
 					dl->AddPolyline(points, 6, color, ImDrawFlags_None, 2.0f * scale);
 				}
 				else
 				{
-					bezier(dl, out.screen, in.screen, shadow, 4.0f * scale);
-					bezier(dl, out.screen, in.screen, color, 2.0f * scale);
+					bezier(dl, out.screen, in.screen, shadow, 4.0f * scale, out.right, in.right);
+					bezier(dl, out.screen, in.screen, color, 2.0f * scale, out.right, in.right);
 				}
 			}
 		}
@@ -559,7 +559,7 @@ namespace ui
 			&& _wire_from.slot < output_count(*_presentation.slides[_wire_from.slide].widgets[_wire_from.widget]))
 		{
 			const auto& source = *_presentation.slides[_wire_from.slide].widgets[_wire_from.widget];
-			bezier(dl, port_position(_wire_from, true), ImGui::GetIO().MousePos, channel_color(channel_out(source, _wire_from.slot), _prefs.light()), 2.0f);
+			bezier(dl, port_position(_wire_from, true), ImGui::GetIO().MousePos, channel_color(channel_out(source, _wire_from.slot), _prefs.light()), 2.0f, !source.mirror_ports, source.mirror_ports);
 		}
 
 		// In the overview keep the dots small and omit the labels; names are readable when the slide is larger.
@@ -593,7 +593,7 @@ namespace ui
 				|| (!port.output && widget.type() != model::WidgetType::Script && outputs.count({ port.type, port.name })))
 				continue;
 			const ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, port.name.c_str());
-			const ImVec2 at(port.output ? p.x + radius + 4.0f : p.x - radius - 4.0f - size.x, p.y - size.y - radius * 0.5f);
+			const ImVec2 at(port.right ? p.x + radius + 4.0f : p.x - radius - 4.0f - size.x, p.y - size.y - radius * 0.5f);
 			dl->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), faded(IM_COL32(20, 24, 32, 200), style.opacity), 3.0f);
 			dl->AddText(font, px, at, faded(IM_COL32(200, 220, 255, 255), style.opacity), port.name.c_str());
 		}

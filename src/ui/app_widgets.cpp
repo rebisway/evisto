@@ -159,6 +159,10 @@ namespace ui
 			{ audio_base + 4, Category::Audio, "AUDIO_DISTORTION", "AUDIO_TIP" },
 			{ audio_base + 5, Category::Audio, "AUDIO_ECHO", "AUDIO_TIP" },
 			{ audio_base + 6, Category::Audio, "AUDIO_DELAY", "AUDIO_TIP" },
+			{ audio_base + 7, Category::Audio, "AUDIO_REVERB", "AUDIO_TIP" },
+			{ audio_base + 8, Category::Audio, "AUDIO_CHORUS", "AUDIO_TIP" },
+			{ audio_base + 9, Category::Audio, "AUDIO_EQUALIZER", "AUDIO_TIP" },
+			{ audio_base + 10, Category::Audio, "AUDIO_RECORDER", "AUDIO_TIP" },
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
@@ -473,7 +477,7 @@ namespace ui
 			}
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.22f };
 		}
-		if (id >= audio_base && id < audio_base + 7)
+		if (id >= audio_base && id < audio_base + (int)std::size(model::AudioWidget::keys))
 		{
 			widget = model::Widget::create(WidgetType::Audio);
 			static_cast<model::AudioWidget&>(*widget).kind = (model::AudioWidget::Kind)(id - audio_base);
@@ -838,7 +842,7 @@ namespace ui
 						m.frame.h *= 0.6f;
 				}
 			}
-			else if (id >= audio_base && id < audio_base + 7)
+			else if (id >= audio_base && id < audio_base + (int)std::size(model::AudioWidget::keys))
 			{
 				add_widget(WidgetType::Audio);
 				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Audio)

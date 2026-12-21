@@ -640,19 +640,22 @@ namespace view
 		const float W = b.x - a.x, H = b.y - a.y;
 		if (W < 8.0f || H < 8.0f) return;
 		using K = model::AudioWidget::Kind;
-		const ImU32 color = audio.active ? IM_COL32(92, 207, 183, 255) : IM_COL32(115, 124, 137, 255);
+		const auto take = audio.kind == K::Recorder ? media::sound::recording(&audio) : media::audio::RecordingInfo{};
+		const ImU32 color = take.recording ? IM_COL32(240, 85, 85, 255) : audio.active ? IM_COL32(92, 207, 183, 255) : IM_COL32(115, 124, 137, 255);
 		const float px = std::min(W * 0.1f, H * 0.11f);
 		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 235), 5.0f);
 		dl->AddRect(a, b, color, 5.0f, 0, std::max(1.0f, W * 0.005f));
 		instrument_text(dl, TR(model::AudioWidget::keys[(int)audio.kind]), ImVec2(a.x + W * 0.5f, a.y + H * 0.12f), px, W * 0.9f, color, 0.5f, 0.5f);
 		for (int i = 0; i < audio.input_count(); i++)
-			instrument_text(dl, audio.input_name(i), ImVec2(a.x + W * 0.04f, a.y + H * (i + 1.0f) / (audio.input_count() + 1)), px, W * 0.24f, color, 0.0f, 0.5f);
-		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY" };
-		instrument_text(dl, symbols[(int)audio.kind], ImVec2(a.x + W * 0.55f, a.y + H * 0.53f), px * 1.6f, W * 0.53f, color, 0.5f, 0.5f);
-		instrument_text(dl, "OUT", ImVec2(b.x - W * 0.04f, a.y + H * 0.5f), px, W * 0.23f, color, 1.0f, 0.5f);
+			instrument_text(dl, audio.input_name(i), ImVec2(a.x + W * (audio.mirror_ports ? 0.96f : 0.04f), a.y + H * (i + 1.0f) / (audio.input_count() + 1)), px, W * 0.24f, color, audio.mirror_ports ? 1.0f : 0.0f, 0.5f);
+		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY", "REV", "CHORUS", "EQ", "REC" };
+		char duration[32];
+		std::snprintf(duration, sizeof(duration), "%s %d:%02d", take.recording ? "REC" : "WAV", (int)take.seconds / 60, (int)take.seconds % 60);
+		instrument_text(dl, audio.kind == K::Recorder ? duration : symbols[(int)audio.kind], ImVec2(a.x + W * 0.5f, a.y + H * 0.53f), px * 1.6f, W * 0.46f, color, 0.5f, 0.5f);
+		instrument_text(dl, "OUT", ImVec2(a.x + W * (audio.mirror_ports ? 0.04f : 0.96f), a.y + H * 0.5f), px, W * 0.23f, color, audio.mirror_ports ? 0.0f : 1.0f, 0.5f);
 		const float level = std::clamp(media::sound::audio_level(audio.audio_out), 0.0f, 1.0f);
-		dl->AddRectFilled(ImVec2(a.x + W * 0.3f, a.y + H * 0.78f), ImVec2(a.x + W * 0.8f, a.y + H * 0.88f), IM_COL32(55, 62, 78, 255), 2.0f);
-		dl->AddRectFilled(ImVec2(a.x + W * 0.3f, a.y + H * 0.78f), ImVec2(a.x + W * (0.3f + 0.5f * level), a.y + H * 0.88f), color, 2.0f);
+		dl->AddRectFilled(ImVec2(a.x + W * 0.30f, a.y + H * 0.78f), ImVec2(a.x + W * 0.70f, a.y + H * 0.88f), IM_COL32(55, 62, 78, 255), 2.0f);
+		dl->AddRectFilled(ImVec2(a.x + W * 0.30f, a.y + H * 0.78f), ImVec2(a.x + W * (0.30f + 0.40f * level), a.y + H * 0.88f), color, 2.0f);
 	}
 
 	void Renderer::draw_speaker(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::SpeakerWidget& speaker)
@@ -676,9 +679,9 @@ namespace view
 		for (int i = 0; i < speaker.input_count(); i++)
 		{
 			const char* name = i == 0 ? (speaker.source == model::SpeakerWidget::Source::Bus ? "IN" : "EN") : i == speaker.input_count() - 1 ? "VOL" : speaker.source == model::SpeakerWidget::Source::Midi ? "NOTE" : "Hz";
-			instrument_text(dl, name, ImVec2(a.x + W * 0.05f, a.y + H * (i + 1.0f) / (speaker.input_count() + 1)), px, W * 0.23f, color, 0.0f, 0.5f);
+			instrument_text(dl, name, ImVec2(a.x + W * (speaker.mirror_ports ? 0.95f : 0.05f), a.y + H * (i + 1.0f) / (speaker.input_count() + 1)), px, W * 0.23f, color, speaker.mirror_ports ? 1.0f : 0.0f, 0.5f);
 		}
-		if (speaker.source == model::SpeakerWidget::Source::Bus) instrument_text(dl, "OUT", ImVec2(b.x - W * 0.04f, c.y), px, W * 0.24f, color, 1.0f, 0.5f);
+		if (speaker.source == model::SpeakerWidget::Source::Bus) instrument_text(dl, "OUT", ImVec2(a.x + W * (speaker.mirror_ports ? 0.04f : 0.96f), c.y), px, W * 0.24f, color, speaker.mirror_ports ? 0.0f : 1.0f, 0.5f);
 		instrument_text(dl, TR("WIDGET_SPEAKER"), ImVec2((a.x + b.x) * 0.5f, a.y + H * 0.12f), px, W * 0.9f, color, 0.5f, 0.5f);
 	}
 
@@ -881,9 +884,15 @@ namespace view
 		const int n = w.input_count();
 		const bool flip = w.kind == model::BlockWidget::Kind::FlipFlop;
 		const float px = w.sequential() ? std::min(H * 0.12f, W * 0.105f) : std::min(H * 0.2f, W * 0.14f);
-		if (!w.bit_register()) draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
+		if (!w.bit_register())
+		{
+			const int first = dl->VtxBuffer.Size;
+			draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
+			if (w.mirror_ports && w.kind == model::BlockWidget::Kind::Logic)
+				for (int i = first; i < dl->VtxBuffer.Size; i++) dl->VtxBuffer[i].pos.x = a.x + b.x - dl->VtxBuffer[i].pos.x;
+		}
 		for (int i = 0; i < n; i++)
-			instrument_text(dl, w.kind == model::BlockWidget::Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, 0.0f, 0.5f);
+			instrument_text(dl, w.kind == model::BlockWidget::Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : w.input_name(i), ImVec2(a.x + W * (w.mirror_ports ? 0.94f : 0.06f), a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, w.mirror_ports ? 1.0f : 0.0f, 0.5f);
 		const double v = block_value ? block_value(w) : 0.0;
 		if (w.bit_register())
 		{
@@ -901,7 +910,7 @@ namespace view
 			for (int i = 0; i < w.output_count(); i++)
 			{
 				const unsigned n = i == 0 ? value : (value >> (i - 1)) & 1u;
-				instrument_text(dl, w.output_name(i) + " = " + std::to_string(n), ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (w.output_count() + 1)), out_px, W * 0.23f, n ? accent : dim, 1.0f, 0.5f);
+				instrument_text(dl, w.output_name(i) + " = " + std::to_string(n), ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), a.y + band + (H - band) * (i + 1.0f) / (w.output_count() + 1)), out_px, W * 0.23f, n ? accent : dim, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
 			}
 			return;
 		}
@@ -911,7 +920,7 @@ namespace view
 			{
 				const bool high = i == 0 ? v != 0.0 : w.active && v == 0.0;
 				const std::string text = std::string(i == 0 ? "Q = " : "Q\xcc\x85 = ") + (high ? "1" : "0");
-				instrument_text(dl, text, ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / 3.0f), px, W * 0.28f, high ? accent : dim, 1.0f, 0.5f);
+				instrument_text(dl, text, ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), a.y + band + (H - band) * (i + 1.0f) / 3.0f), px, W * 0.28f, high ? accent : dim, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
 			}
 			return;
 		}
@@ -920,8 +929,8 @@ namespace view
 		const float out_y = a.y + band + (H - band) * 0.5f;
 		const bool relay = w.kind == model::BlockWidget::Kind::Relay;
 		if (relay)
-			instrument_text(dl, TR("PROP_BLOCK_OUTPUT"), ImVec2(b.x - W * 0.06f, out_y - px * 0.7f), px * 0.75f, W * 0.20f, dim, 1.0f, 0.5f);
-		instrument_text(dl, figure, ImVec2(b.x - W * 0.06f, out_y + (relay ? px * 0.25f : 0.0f)), px * 1.3f, W * 0.20f, ink, 1.0f, 0.5f);
+			instrument_text(dl, TR("PROP_BLOCK_OUTPUT"), ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), out_y - px * 0.7f), px * 0.75f, W * 0.20f, dim, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
+		instrument_text(dl, figure, ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), out_y + (relay ? px * 0.25f : 0.0f)), px * 1.3f, W * 0.20f, ink, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
 	}
 }
 

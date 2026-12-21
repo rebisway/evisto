@@ -971,6 +971,8 @@ namespace ui
 			label_row("PROP_LOCKED");
 			if (ImGui::Checkbox("##locked", &widget->locked)) touch();
 			ImGui::BeginDisabled(is_locked(_slide, _widget));
+			label_row("PROP_MIRROR_PORTS");
+			if (ImGui::Checkbox("##mirror_ports", &widget->mirror_ports)) touch();
 			// Alt+click during the talk, and the tooltip
 			label_row("PROP_LINK");
 			int kind = (int)widget->link;

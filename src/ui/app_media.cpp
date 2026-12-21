@@ -168,7 +168,8 @@ namespace ui
 					continue;
 				}
 				const bool pedal = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind >= A::Kind::Distortion;
-				if ((!w->active && !pedal) || (!_editing && w->unbuilt)) continue;
+				const bool recorder = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind == A::Kind::Recorder;
+				if (!recorder && ((!w->active && !pedal) || (!_editing && w->unbuilt))) continue;
 				media::audio::Node node; node.id = reinterpret_cast<uintptr_t>(w.get());
 				if (w->type() == model::WidgetType::Speaker)
 				{
@@ -186,6 +187,7 @@ namespace ui
 					node.midi = a.midi_in;
 					node.file = a.kind == A::Kind::Player && !a.file.empty() ? _presentation.path_of(a.file) : "";
 					node.gate = number(a.gate, 0, -1e12, 1e12) != 0.0f;
+					if (recorder) node.gate = node.gate && w->active && !w->unbuilt && !a.audio_in.empty();
 					node.loop = a.loop; node.wave = a.wave;
 					node.frequency = number(a.frequency_channel, a.frequency, 8, 20000);
 					if (kind < 3) node.gain = percent(a.gain_channel, a.gain);
@@ -195,6 +197,13 @@ namespace ui
 					node.wet = w->active ? percent(a.mix_channel, a.mix) : 0.0f;
 					node.delay_ms = number(a.time_channel, a.delay_ms, 1, 2000);
 					node.feedback = std::min(0.95f, percent(a.feedback_channel, a.feedback));
+					node.decay = number(a.decay_channel, a.decay, 0.1, 10);
+					node.chorus_rate = number(a.rate_channel, a.rate, 0.1, 5);
+					node.depth = number(a.depth_channel, a.depth, 0, 10);
+					node.low = std::pow(10.0f, number(a.low_channel, a.low, -24, 24) / 20.0f);
+					node.mid = std::pow(10.0f, number(a.mid_channel, a.mid, -24, 24) / 20.0f);
+					node.high = std::pow(10.0f, number(a.high_channel, a.high, -24, 24) / 20.0f);
+					if (a.kind == A::Kind::Equalizer) node.wet = w->active ? 1.0f : 0.0f;
 				}
 				else continue;
 				nodes.push_back(std::move(node));
@@ -423,7 +432,7 @@ namespace ui
 				continue;
 			}
 			double* fixed = nullptr, min = 0, max = 100;
-			const char* label = "SPEAKER_GATE";
+			const char* label = a.kind == K::Recorder ? "AUDIO_RECORD_GATE" : "SPEAKER_GATE";
 			if (&name == &a.frequency_channel) fixed = &a.frequency, min = 8, max = 20000, label = "SPEAKER_FREQUENCY";
 			else if (&name == &a.gain_channel)
 			{
@@ -434,6 +443,12 @@ namespace ui
 			else if (&name == &a.time_channel) fixed = &a.delay_ms, min = 1, max = 2000, label = "AUDIO_TIME";
 			else if (&name == &a.feedback_channel) fixed = &a.feedback, max = 95, label = "AUDIO_FEEDBACK";
 			else if (&name == &a.mix_channel) fixed = &a.mix, label = "AUDIO_MIX";
+			else if (&name == &a.decay_channel) fixed = &a.decay, min = 0.1, max = 10, label = "AUDIO_DECAY";
+			else if (&name == &a.rate_channel) fixed = &a.rate, min = 0.1, max = 5, label = "AUDIO_RATE";
+			else if (&name == &a.depth_channel) fixed = &a.depth, max = 10, label = "AUDIO_DEPTH";
+			else if (&name == &a.low_channel) fixed = &a.low, min = -24, max = 24, label = "AUDIO_LOW";
+			else if (&name == &a.mid_channel) fixed = &a.mid, min = -24, max = 24, label = "AUDIO_MID";
+			else if (&name == &a.high_channel) fixed = &a.high, min = -24, max = 24, label = "AUDIO_HIGH";
 			ImGui::PushID(i);
 			label_row(label);
 			ImGui::SetNextItemWidth(fixed ? -ImGui::GetFontSize() * 5.5f : -ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
@@ -442,12 +457,36 @@ namespace ui
 			if (fixed)
 			{
 				ImGui::SameLine(); ImGui::BeginDisabled(!name.empty()); ImGui::SetNextItemWidth(-FLT_MIN);
-				if (w::number("##fixed", *fixed, 1.0f, min, max, "%.0f")) touch();
+				const bool fractional = &name == &a.decay_channel || &name == &a.rate_channel || &name == &a.depth_channel;
+				if (w::number("##fixed", *fixed, fractional ? 0.1f : 1.0f, min, max, fractional ? "%.1f" : "%.0f")) touch();
 				ImGui::EndDisabled();
 			}
 			ImGui::PopID();
 		}
 		if (typed_port_row(TR("AUDIO_OUT"), a.audio_out, model::PortType::Audio)) touch();
+		if (a.kind == K::Recorder)
+		{
+			const auto take = media::sound::recording(&a);
+			label_row("AUDIO_RECORD_DURATION");
+			ImGui::Text("%.1f s", take.seconds);
+			if (take.full) ImGui::TextWrapped("%s", TR("AUDIO_RECORD_FULL"));
+			label_row("AUDIO_RECORD_FILE");
+			ImGui::BeginDisabled(take.recording || take.seconds <= 0.0f);
+			if (ImGui::Button(TR("AUDIO_SAVE_WAV")))
+			{
+				const std::string filter = std::string("WAV (*.wav)") + '\0' + "*.wav" + '\0' + '\0';
+				std::string file = platform::save_file_dialog(filter.c_str(), "recording.wav");
+				while (!file.empty() && std::filesystem::u8path(file).extension() != ".wav")
+				{
+					file += ".wav";
+					if (platform::exists(file)) file = platform::save_file_dialog(filter.c_str(), platform::file_name(file));
+				}
+				if (!file.empty())
+					if (media::sound::save_wav(&a, file)) status(file);
+					else status(i18n::fmt(TR("MSG_SAVE_FAILED"), file.c_str()), true);
+			}
+			ImGui::EndDisabled();
+		}
 	}
 
 	void App::open_media_library(bool images, const model::Widget* target)

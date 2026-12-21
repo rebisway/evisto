@@ -163,6 +163,7 @@ namespace model
 				widget->set_visibility(false);
 			widget->visible = widget->visible_if != "off" && widget->visible_if != "false";
 			widget->active = widget->enabled_if != "off" && widget->enabled_if != "false";
+			widget->mirror_ports = value.flag("mirror_ports");
 			widget->locked = value.flag("locked", false);
 			widget->id = std::max(0, (int)value.num("id", 0.0));
 			widget->group = std::max(0, (int)value.num("group", 0.0));
@@ -236,6 +237,7 @@ namespace model
 		value.set("enabled_if", enabled_if.empty() ? "on" : enabled_if);
 		if (appear != Appear::None)
 			value.set("appear", appear_name(appear)).set("appear_duration", appear_duration);
+		if (mirror_ports) value.set("mirror_ports", true);
 		if (locked)
 			value.set("locked", true);
 		if (id)
@@ -598,7 +600,7 @@ namespace model
 
 	int AudioWidget::input_count() const
 	{
-		return kind == Kind::Echo ? 4 : kind == Kind::Player || kind == Kind::Amplifier ? 2 : 3;
+		return kind == Kind::Echo || kind == Kind::Chorus || kind == Kind::Equalizer ? 4 : kind == Kind::Player || kind == Kind::Amplifier || kind == Kind::Recorder ? 2 : 3;
 	}
 
 	PortType AudioWidget::input_type(int slot) const
@@ -616,7 +618,11 @@ namespace model
 		if (kind == Kind::Buzzer) return slot == 0 ? "EN" : slot == 1 ? "Hz" : "VOL";
 		if (slot == 0) return "IN";
 		if (kind == Kind::Amplifier) return "dB";
+		if (kind == Kind::Recorder) return "REC";
 		if (kind == Kind::Distortion) return slot == 1 ? "DRIVE" : "MIX";
+		if (kind == Kind::Reverb) return slot == 1 ? "DECAY" : "MIX";
+		if (kind == Kind::Chorus) return slot == 1 ? "RATE" : slot == 2 ? "DEPTH" : "MIX";
+		if (kind == Kind::Equalizer) return slot == 1 ? "LOW" : slot == 2 ? "MID" : "HIGH";
 		return slot == 1 ? "ms" : kind == Kind::Echo && slot == 2 ? "FB" : "MIX";
 	}
 
@@ -627,18 +633,26 @@ namespace model
 		if (kind == Kind::Buzzer) return slot == 0 ? gate : slot == 1 ? frequency_channel : gain_channel;
 		if (slot == 0) return audio_in;
 		if (kind == Kind::Amplifier) return gain_channel;
+		if (kind == Kind::Recorder) return gate;
 		if (kind == Kind::Distortion) return slot == 1 ? drive_channel : mix_channel;
+		if (kind == Kind::Reverb) return slot == 1 ? decay_channel : mix_channel;
+		if (kind == Kind::Chorus) return slot == 1 ? rate_channel : slot == 2 ? depth_channel : mix_channel;
+		if (kind == Kind::Equalizer) return slot == 1 ? low_channel : slot == 2 ? mid_channel : high_channel;
 		return slot == 1 ? time_channel : kind == Kind::Echo && slot == 2 ? feedback_channel : mix_channel;
 	}
 
 	void AudioWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind"), 0, 6);
+		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Recorder);
 		file = v.str("file"), audio_in = v.str("audio_in"), audio_out = v.str("audio_out"), midi_in = v.str("midi_in");
 		gate = v.str("gate", kind == Kind::Synth ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");
 		drive_channel = v.str("drive_channel"), time_channel = v.str("time_channel"), feedback_channel = v.str("feedback_channel"), mix_channel = v.str("mix_channel");
 		frequency = v.num("frequency", frequency), gain = v.num("gain", kind == Kind::Amplifier ? 0.0 : gain), drive = v.num("drive", drive);
 		delay_ms = v.num("delay_ms", delay_ms), feedback = v.num("feedback", feedback), mix = v.num("mix", mix);
+		decay_channel = v.str("decay_channel"), rate_channel = v.str("rate_channel"), depth_channel = v.str("depth_channel");
+		low_channel = v.str("low_channel"), mid_channel = v.str("mid_channel"), high_channel = v.str("high_channel");
+		decay = v.num("decay", decay), rate = v.num("rate", rate), depth = v.num("depth", depth);
+		low = v.num("low", low), mid = v.num("mid", mid), high = v.num("high", high);
 		wave = std::clamp((int)v.num("wave"), 0, 3), loop = v.flag("loop");
 	}
 
@@ -647,6 +661,9 @@ namespace model
 		v.set("kind", (int)kind).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("midi_in", midi_in)
 			.set("gate", gate).set("frequency_channel", frequency_channel).set("gain_channel", gain_channel).set("drive_channel", drive_channel)
 			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)
+			.set("decay_channel", decay_channel).set("rate_channel", rate_channel).set("depth_channel", depth_channel)
+			.set("low_channel", low_channel).set("mid_channel", mid_channel).set("high_channel", high_channel)
+			.set("decay", decay).set("rate", rate).set("depth", depth).set("low", low).set("mid", mid).set("high", high)
 			.set("frequency", frequency).set("gain", gain).set("drive", drive).set("delay_ms", delay_ms).set("feedback", feedback).set("mix", mix).set("wave", wave).set("loop", loop);
 	}
 

@@ -7,6 +7,8 @@
 #include <queue>
 #include <iterator>
 #include <tuple>
+#include <filesystem>
+#include <fstream>
 
 namespace media::audio
 {
@@ -32,6 +34,11 @@ namespace media::audio
 			double phase = 0.0;
 			bool held = true, releasing = false;
 		};
+		struct Capture
+		{
+			std::vector<int16_t> pcm;
+			bool gate = false, full = false;
+		};
 		struct State
 		{
 			Kind kind = Kind::Player;
@@ -45,6 +52,9 @@ namespace media::audio
 			std::map<std::pair<uintptr_t, int>, bool> sustain;
 			std::map<std::pair<uintptr_t, int>, float> bend;
 			std::vector<float> delay;
+			std::array<std::vector<float>, 8> reverb;
+			std::array<size_t, 8> reverb_position{};
+			std::array<float, 2> eq_low{}, eq_high{};
 		};
 		void event(State& s, const MidiEvent& e)
 		{
@@ -86,6 +96,9 @@ namespace media::audio
 		std::vector<MidiEvent> events;
 		bool changed = false;
 		std::map<uintptr_t, State> states;
+		std::map<uintptr_t, Capture> captures;
+		// Limit the total retained PCM to ten minutes of stereo audio.
+		static constexpr size_t capture_limit = (size_t)rate * 2 * 600;
 		std::map<std::string, float> levels;
 		std::vector<Buffer> buffers;
 		std::vector<std::vector<std::vector<int>>> sources;
@@ -101,6 +114,12 @@ namespace media::audio
 					for (int j = 0; !topology && j < (int)a.inputs.size(); j++) topology = a.inputs[j].bus != b.inputs[j].bus;
 				}
 			nodes = std::move(next);
+			{
+				std::lock_guard lock(mutex);
+				std::erase_if(captures, [&](const auto& entry) {
+					return std::none_of(nodes.begin(), nodes.end(), [&](const Node& n) { return n.id == entry.first && n.kind == Kind::Recorder; });
+				});
+			}
 			for (auto it = states.begin(); it != states.end();)
 				if (std::none_of(nodes.begin(), nodes.end(), [&](const Node& n) { return n.id == it->first; })) it = states.erase(it); else ++it;
 			const int count = (int)nodes.size();
@@ -138,6 +157,12 @@ namespace media::audio
 					s = State(); s.kind = n.kind; s.midi = n.midi; s.file = n.file;
 				}
 				if ((n.kind == Kind::Echo || n.kind == Kind::Delay) && s.delay.empty()) s.delay.resize(rate * 4 + 2);
+				if (n.kind == Kind::Chorus && s.delay.empty()) s.delay.resize(rate / 10 * 2);
+				if (n.kind == Kind::Reverb && s.reverb[0].empty())
+				{
+					const int lengths[] = { 1307, 1637, 1987, 2237, 1429, 1723, 2081, 2371 };
+					for (int k = 0; k < 8; k++) s.reverb[k].resize(lengths[k]);
+				}
 				if (n.kind == Kind::Synth && s.voices.capacity() < 48) s.voices.reserve(48);
 			}
 		}
@@ -216,6 +241,80 @@ namespace media::audio
 						buf[k] = dry * (1.0f - n.wet) + wet * n.wet;
 					}
 				}
+				else if (n.kind == Kind::Reverb)
+				{
+					// Parallel feedback combs with different stereo lengths, calibrated to the RT60 decay time.
+					std::array<float, 8> feedback{};
+					for (int j = 0; j < 8; j++)
+						feedback[j] = std::pow(0.001f, (float)s.reverb[j].size() / (rate * std::clamp(n.decay, 0.1f, 10.0f)));
+					for (int k = 0; k < frames; k++)
+						for (int ch = 0; ch < 2; ch++)
+						{
+							const float dry = buf[k * 2 + ch];
+							float wet = 0.0f;
+							for (int j = ch * 4; j < ch * 4 + 4; j++)
+							{
+								auto& line = s.reverb[j]; auto& pos = s.reverb_position[j];
+								const float sample = line[pos];
+								line[pos] = dry + sample * feedback[j];
+								pos = (pos + 1) % line.size();
+								wet += sample * 0.25f;
+							}
+							buf[k * 2 + ch] = dry * (1.0f - n.wet) + wet * n.wet;
+						}
+				}
+				else if (n.kind == Kind::Chorus)
+				{
+					const size_t length = s.delay.size() / 2;
+					for (int k = 0; k < frames; k++)
+					{
+						for (int ch = 0; ch < 2; ch++)
+						{
+							const float dry = buf[k * 2 + ch];
+							const double delay = (15.0 + std::clamp(n.depth, 0.0f, 10.0f) * std::sin(2.0 * pi * s.phase + ch * pi * 0.5)) * rate / 1000.0;
+							const size_t samples = (size_t)delay;
+							const float fraction = (float)(delay - samples);
+							const size_t at = (s.delay_position + length - samples) % length;
+							const float wet = s.delay[at * 2 + ch] * (1.0f - fraction) + s.delay[((at + length - 1) % length) * 2 + ch] * fraction;
+							s.delay[s.delay_position * 2 + ch] = dry;
+							buf[k * 2 + ch] = dry * (1.0f - n.wet) + wet * n.wet;
+						}
+						s.delay_position = (s.delay_position + 1) % length;
+						s.phase = std::fmod(s.phase + std::clamp(n.chorus_rate, 0.1f, 5.0f) / rate, 1.0);
+					}
+				}
+				else if (n.kind == Kind::Equalizer)
+				{
+					// Complementary bands sum exactly to the dry signal at unity gain.
+					const float low_alpha = 1.0f - (float)std::exp(-2.0 * pi * 250.0 / rate);
+					const float high_alpha = 1.0f - (float)std::exp(-2.0 * pi * 4000.0 / rate);
+					for (int k = 0; k < frames; k++)
+						for (int ch = 0; ch < 2; ch++)
+						{
+							const float dry = buf[k * 2 + ch];
+							s.eq_low[ch] += low_alpha * (dry - s.eq_low[ch]);
+							s.eq_high[ch] += high_alpha * (dry - s.eq_high[ch]);
+							const float wet = n.low * s.eq_low[ch] + n.mid * (s.eq_high[ch] - s.eq_low[ch]) + n.high * (dry - s.eq_high[ch]);
+							buf[k * 2 + ch] = dry * (1.0f - n.wet) + wet * n.wet;
+						}
+				}
+
+				if (n.kind == Kind::Recorder)
+				{
+					std::lock_guard lock(mutex);
+					Capture& take = captures[n.id];
+					if (n.gate && !take.gate) { std::vector<int16_t>().swap(take.pcm); take.full = false; }
+					take.gate = n.gate;
+					if (take.gate && !take.full)
+					{
+						size_t total = 0;
+						for (const auto& entry : captures) total += entry.second.pcm.size();
+						const size_t count = std::min((size_t)frames * 2, capture_limit - std::min(total, capture_limit));
+						for (size_t k = 0; k < count; k++)
+							take.pcm.push_back((int16_t)std::lround(std::clamp(buf[k], -1.0f, 1.0f) * 32767.0f));
+						take.full = total + count >= capture_limit;
+					}
+				}
 				s.gate = n.gate;
 				for (int k = 0; k < frames * 2; k++) buf[k] *= n.gain;
 				if (n.kind == Kind::Speaker)
@@ -248,8 +347,39 @@ namespace media::audio
 	void Graph::reset()
 	{
 		std::lock_guard lock(_impl->mutex);
-		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear();
+		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear(); _impl->captures.clear();
 		_impl->order.clear(); _impl->sources.clear(); _impl->buffers.clear(); _impl->changed = false;
+	}
+	RecordingInfo Graph::recording(uintptr_t id) const
+	{
+		std::lock_guard lock(_impl->mutex);
+		const auto it = _impl->captures.find(id);
+		if (it == _impl->captures.end()) return {};
+		const auto& take = it->second;
+		return { (float)take.pcm.size() / (rate * 2), take.gate && !take.full, take.full };
+	}
+	bool Graph::save_wav(uintptr_t id, const std::string& path) const
+	{
+		std::vector<int16_t> pcm;
+		{
+			std::lock_guard lock(_impl->mutex);
+			const auto it = _impl->captures.find(id);
+			if (it == _impl->captures.end() || it->second.pcm.empty() || (it->second.gate && !it->second.full)) return false;
+			pcm = it->second.pcm;
+		}
+		std::ofstream out(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
+		if (!out) return false;
+		const uint32_t bytes = (uint32_t)(pcm.size() * sizeof(int16_t));
+		auto number = [&](uint32_t value, int size) {
+			for (int i = 0; i < size; i++) out.put((char)(value >> (8 * i)));
+		};
+		out.write("RIFF", 4); number(36 + bytes, 4); out.write("WAVEfmt ", 8);
+		number(16, 4); number(1, 2); number(2, 2); number(rate, 4); number(rate * 4, 4); number(4, 2); number(16, 2);
+		out.write("data", 4); number(bytes, 4);
+		// Native audio PCM is little-endian on supported platforms.
+		out.write(reinterpret_cast<const char*>(pcm.data()), bytes);
+		out.close();
+		return !out.fail();
 	}
 	float Graph::level(const std::string& bus) const
 	{

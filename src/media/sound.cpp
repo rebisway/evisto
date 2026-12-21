@@ -367,7 +367,7 @@ namespace media::sound
 
 	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events)
 	{
-		const bool sink = std::any_of(nodes.begin(), nodes.end(), [](const audio::Node& n) { return n.kind == audio::Kind::Speaker && !n.inputs.empty() && !n.inputs[0].bus.empty(); });
+		const bool sink = std::any_of(nodes.begin(), nodes.end(), [](const audio::Node& n) { return n.kind == audio::Kind::Recorder || (n.kind == audio::Kind::Speaker && !n.inputs.empty() && !n.inputs[0].bus.empty()); });
 		if (!sink)
 		{
 			stop_stream();
@@ -390,6 +390,8 @@ namespace media::sound
 	}
 
 	float audio_level(const std::string& bus) { return g_graph.level(bus); }
+	audio::RecordingInfo recording(const void* owner) { return g_graph.recording(reinterpret_cast<uintptr_t>(owner)); }
+	bool save_wav(const void* owner, const std::string& path) { return g_graph.save_wav(reinterpret_cast<uintptr_t>(owner), path); }
 
 	void stop_all()
 	{
@@ -488,6 +490,8 @@ namespace media::sound
 	void mix(float*, int) {}
 	void route(std::vector<audio::Node>, std::vector<audio::MidiEvent>) {}
 	float audio_level(const std::string&) { return 0.0f; }
+	audio::RecordingInfo recording(const void*) { return {}; }
+	bool save_wav(const void*, const std::string&) { return false; }
 	void close() {}
 }
 #endif

@@ -36,6 +36,8 @@ namespace media::sound
 	// Dedicated routed audio; decoded assets are attached before submitting to the consumer.
 	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events);
 	float audio_level(const std::string& bus);
+	audio::RecordingInfo recording(const void* owner);
+	bool save_wav(const void* owner, const std::string& path);
 	// Before the end of the application
 	void close();
 }
