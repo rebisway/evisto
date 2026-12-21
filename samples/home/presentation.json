@@ -15,6 +15,7 @@
 	"ring": 40,
 	"ring_color": "#5AA0FF60",
 	"slide_numbers": true,
+	"talk_wires": true,
 	"transition": "fly",
 	"transition_duration": 0.7,
 	"opening": "auto",
@@ -22,7 +23,7 @@
 	"slides": [
 		{
 			"title": "My home",
-			"notes": "The connection card is drawn only in the creation mode. Without a broker, the instruments show their fixed values.",
+			"notes": "The channel wires show how the instruments and the switch are connected to the broker. Without a broker, the instruments show their fixed values.",
 			"widgets": [
 				{
 					"type": "text",

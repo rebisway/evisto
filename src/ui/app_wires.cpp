@@ -201,7 +201,7 @@ namespace ui
 
 	model::WireMode App::wire_display() const
 	{
-		return _editing ? _prefs.show_wires : _presentation.talk_wires;
+		return _editing ? _prefs.show_wires : _talk_wire_override.value_or(_presentation.talk_wires);
 	}
 
 	const char* App::wire_mode_label(model::WireMode mode)
@@ -222,10 +222,7 @@ namespace ui
 			save_preferences();
 		}
 		else
-		{
-			_presentation.talk_wires = mode;
-			touch();
-		}
+			_talk_wire_override = mode;
 	}
 
 	void App::toggle_wires()

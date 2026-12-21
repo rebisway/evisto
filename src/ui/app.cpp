@@ -235,6 +235,8 @@ namespace ui
 		widgets_window();
 		plugin_export_window();
 		splash_screen();
+		if (_editing)
+			_talk_wire_override.reset();
 		if (_editing && !_was_editing && !_back_from_talk)
 			_show_widget = true;
 		_back_from_talk = false;
@@ -1485,6 +1487,7 @@ namespace ui
 		media_clear();
 		camera_clear();
 		_document_manager->reset();
+		_talk_wire_override.reset();
 		_link_manager->callers.clear();
 		_script_manager->talk_states.clear();
 		_link_manager->arrive_slide = _link_manager->arrive_widget = -1;

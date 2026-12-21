@@ -158,6 +158,7 @@ namespace ui
 			status(i18n::fmt(TR("MSG_OPEN_FAILED"), target.c_str()), true);
 			return false;
 		}
+		_talk_wire_override.reset();
 		media_clear();
 		camera_clear();
 		_textures.clear();

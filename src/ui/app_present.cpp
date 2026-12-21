@@ -96,6 +96,7 @@ namespace ui
 			cover_screen();
 		if (!_export_manager->movie && !_covers_screen)
 			return;
+		_talk_wire_override.reset();
 		_presenting = true;
 		_editing = false;
 		set_tool(Tool::None);
