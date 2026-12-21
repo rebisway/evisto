@@ -519,6 +519,7 @@ Le widget **Table de vérité** (catégorie Simulation) évalue une fonction log
 | Relais | Signal, Commande | transmet le Signal lorsque le contact est fermé, sinon 0 ; la Commande active la bobine à toute valeur non nulle (contact NO ou NF) |
 | Seuil | A | 1 quand A dépasse le seuil, 0 quand il redescend ; l'hystérésis évite le clignotement |
 | Porte logique | A, B | ET, OU, OU exclusif, NON, NAND, NOR, XNOR, BUF : 1 ou 0 (toute valeur non nulle compte pour vrai) |
+| Bascule RS, D, JK, T | S/R ou D/CLK/R, J/K/CLK/R, T/CLK/R | RS mémorise de façon asynchrone avec R prioritaire. D, JK et T évoluent au front montant de CLK ; R réinitialise de façon asynchrone. Q et son complément sont des sorties par canaux. |
 | Opération | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
 | Minuterie | A | retard (1 quand A est vrai depuis la durée), impulsion (1 pendant la durée après que A devient vrai), clignotant |
 | Lissage | A | suit A lentement, selon sa constante de temps |

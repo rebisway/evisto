@@ -1665,3 +1665,11 @@ LOGIC_NAND=NAND gate
 LOGIC_NOR=NOR gate
 LOGIC_XNOR=XNOR gate
 LOGIC_BUF=Buffer (BUF)
+
+BLOCK_FLIP_FLOP=Flip-flop
+BLOCK_FLIP_FLOP_TIP=RS stores S with priority to R. D, JK and T respond to rising clock edges; R resets asynchronously. Q and its complement are published.
+FLIP_RS=RS flip-flop
+FLIP_D=D flip-flop
+FLIP_JK=JK flip-flop
+FLIP_T=T flip-flop
+FLIP_INITIAL_Q=Initial Q

@@ -78,7 +78,7 @@ namespace ui
 				const auto& c = static_cast<const model::ControlWidget&>(w);
 				return c.kind == model::ControlWidget::Kind::Joystick ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 1 : 1;
 			}
-			case model::WidgetType::Block:
+			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).output_count();
 			case model::WidgetType::Gear: return 1;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).outputs.size();
 			case model::WidgetType::Form: return (int)fields_of(const_cast<model::Widget&>(w)).size();
@@ -99,7 +99,7 @@ namespace ui
 					return slot < (int)c.options.size() ? &c.options[slot] : &c.channel;
 				return slot == 1 ? &c.channel_y : &c.channel;
 			}
-			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output;
+			case model::WidgetType::Block: return slot == 0 ? &static_cast<model::BlockWidget&>(w).output : &static_cast<model::BlockWidget&>(w).output_not;
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).outputs[slot];
 			case model::WidgetType::Form: return &fields_of(w)[slot]->name;
@@ -172,6 +172,11 @@ namespace ui
 		const std::string& channel_in(const model::Widget& w, int slot)
 		{
 			return w.type() == model::WidgetType::Script ? script_channels(w).inputs[slot] : *input_of(const_cast<model::Widget&>(w), slot);
+		}
+
+		bool feedback_allowed(const model::Widget& w)
+		{
+			return w.type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(w).kind == model::BlockWidget::Kind::FlipFlop;
 		}
 
 		void bezier(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float thickness)
@@ -315,7 +320,7 @@ namespace ui
 					}
 				}
 			}
-			if (target && !target.same_widget(from) && !is_locked(target.slide, target.widget))
+			if (target && (!target.same_widget(from) || feedback_allowed(source)) && !is_locked(target.slide, target.widget))
 			{
 				model::Widget& to = *_presentation.slides[target.slide].widgets[target.widget];
 				std::string* out = output_of(source, from.slot);
@@ -371,7 +376,7 @@ namespace ui
 				const auto& widgets = _presentation.slides[s].widgets;
 				for (int i = 0; i < (int)widgets.size(); i++)
 					for (int k = 0; k < output_count(*widgets[i]); k++)
-						if (channel_out(*widgets[i], k) == *channel && !in.same_widget({ s, i, k }))
+						if (channel_out(*widgets[i], k) == *channel && (!in.same_widget({ s, i, k }) || feedback_allowed(w)))
 							_wire_from = { s, i, k };
 			}
 			channel->clear();
@@ -441,11 +446,24 @@ namespace ui
 			for (size_t index : found->second)
 			{
 				const Port& out = ports[index];
-				if (out.at.same_widget(in.at))
-					continue;
 				const float scale = std::clamp(std::min(out.scale, in.scale) * 1.5f, 0.5f, 1.6f);
-				bezier(dl, out.screen, in.screen, faded(IM_COL32(0, 0, 0, 90), style.opacity), 4.0f * scale);
-				bezier(dl, out.screen, in.screen, faded(style.color, style.opacity), 2.0f * scale);
+				const ImU32 shadow = faded(IM_COL32(0, 0, 0, 90), style.opacity), color = faded(style.color, style.opacity);
+				if (out.at.same_widget(in.at))
+				{
+					const auto& w = *_presentation.slides[out.at.slide].widgets[out.at.widget];
+					if (!feedback_allowed(w)) continue;
+					const float gap = 18.0f * scale;
+					const float bottom = std::max(out.screen.y, in.screen.y) + w.frame.h * out.scale * 0.5f + gap;
+					const ImVec2 points[] = { out.screen, { out.screen.x + gap, out.screen.y }, { out.screen.x + gap, bottom },
+						{ in.screen.x - gap, bottom }, { in.screen.x - gap, in.screen.y }, in.screen };
+					dl->AddPolyline(points, 6, shadow, ImDrawFlags_None, 4.0f * scale);
+					dl->AddPolyline(points, 6, color, ImDrawFlags_None, 2.0f * scale);
+				}
+				else
+				{
+					bezier(dl, out.screen, in.screen, shadow, 4.0f * scale);
+					bezier(dl, out.screen, in.screen, color, 2.0f * scale);
+				}
 			}
 		}
 		if (_editing && _wire_from && wire_slide_shown(_wire_from.slide)

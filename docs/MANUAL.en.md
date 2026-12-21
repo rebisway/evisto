@@ -519,6 +519,7 @@ The **Truth table** widget (Simulation category) evaluates combinational logic a
 | Relay | Signal, Trigger | passes the Signal when the contact is closed, otherwise 0; a non-zero Trigger energizes the coil (NO or NC contact) |
 | Threshold | A | 1 when A goes above the threshold, 0 when it goes below; the hysteresis avoids flickering |
 | Logic gate | A, B | AND, OR, XOR, NOT, NAND, NOR, XNOR, BUF: 1 or 0 (any nonzero value counts as on) |
+| Flip-flop RS, D, JK, T | S/R or D/CLK/R, J/K/CLK/R, T/CLK/R | RS stores asynchronously with reset priority. D, JK and T update on the rising edge of CLK; R resets asynchronously. Q and its complement are channel outputs. |
 | Operation | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
 | Timer | A | delay (1 once A has been on for the duration), pulse (1 during the duration after A turns on), blinker |
 | Smoothing | A | follows A slowly, by its time constant |

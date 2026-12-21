@@ -1665,3 +1665,11 @@ LOGIC_NAND=Puerta NAND
 LOGIC_NOR=Puerta NOR
 LOGIC_XNOR=Puerta XNOR
 LOGIC_BUF=Búfer (BUF)
+
+BLOCK_FLIP_FLOP=Biestable
+BLOCK_FLIP_FLOP_TIP=RS memoriza S con prioridad de R. D, JK y T responden al flanco ascendente de CLK; R reinicia de forma asíncrona. Publica Q y su complemento.
+FLIP_RS=Biestable RS
+FLIP_D=Biestable D
+FLIP_JK=Biestable JK
+FLIP_T=Biestable T
+FLIP_INITIAL_Q=Q inicial

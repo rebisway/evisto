@@ -50,6 +50,8 @@ namespace ui
 		{
 			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0;
 			double speed = 0.0;							// pendulum, spring: the derivative of `out`
+			int flip_op = -1;
+			bool initial_q = false;
 			bool last_high = false, started = false, running = false;	// running: a stopwatch started by a press
 		};
 		std::map<const void*, BlockState> _block_state;
@@ -245,6 +247,7 @@ namespace ui
 				{
 					const auto& block = static_cast<const model::BlockWidget&>(*w);
 					add(block.output);
+					if (block.kind == model::BlockWidget::Kind::FlipFlop) add(block.output_not);
 					for (int i = 0; block.kind != model::BlockWidget::Kind::Generator && i < block.input_count(); i++)
 						add(block.inputs[i].channel);
 					break;
@@ -313,8 +316,10 @@ namespace ui
 				if (widget->type() != model::WidgetType::Block)
 					continue;
 				const auto& b = static_cast<const model::BlockWidget&>(*widget);
+				if (b.kind == Kind::FlipFlop) continue;
 				seen.insert(&b);
 				Simulation::BlockState& s = _simulation->_block_state[&b];
+				if (s.flip_op >= 0) s = Simulation::BlockState();
 				if (!active(b))
 				{
 					s = Simulation::BlockState();
@@ -464,6 +469,7 @@ namespace ui
 					out = x;
 					break;
 				}
+				case Kind::FlipFlop: break; // evaluated together below
 				case Kind::Stopwatch:
 					// counts while A is on, or from a press on A to the next one; R brings it back to 0
 					if (b.op == 1 && rising && s.started)
@@ -479,6 +485,59 @@ namespace ui
 				if (!b.output.empty())
 					set_live(b.output, out);
 			}
+		// Sample every flip-flop before publishing any of their outputs. A common clock thus advances
+		// a synchronous circuit by exactly one state, regardless of the ordering of its widgets.
+		struct FlipOutput { const model::BlockWidget* block; bool enabled, q; };
+		std::vector<FlipOutput> flip_outputs;
+		for (const auto& slide : presentation.slides)
+			for (const auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Block) continue;
+				const auto& b = static_cast<const model::BlockWidget&>(*widget);
+				if (b.kind != Kind::FlipFlop) continue;
+				seen.insert(&b);
+				Simulation::BlockState& s = _simulation->_block_state[&b];
+				const bool enabled = active(b);
+				if (!enabled)
+				{
+					s = Simulation::BlockState();
+					flip_outputs.push_back({ &b, false, false });
+					continue;
+				}
+				auto high = [&](int i) {
+					double value = b.inputs[i].value;
+					if (!b.inputs[i].channel.empty()) number(b.inputs[i].channel, value);
+					return value != 0.0;
+				};
+				const bool clock = b.clock_input() >= 0 && high(b.clock_input());
+				if (!s.started || s.flip_op != b.op || s.initial_q != b.initial_q)
+				{
+					s = Simulation::BlockState();
+					s.out = b.initial_q;
+					s.initial_q = b.initial_q;
+					s.flip_op = b.op;
+					s.last_high = clock;
+					s.started = true;
+				}
+				bool q = s.out != 0.0;
+				if (high(b.input_count() - 1)) q = false; // asynchronous, reset has priority
+				else if (b.op == 0)
+					q = high(0) || q;
+				else if (clock && !s.last_high)
+				{
+					if (b.op == 1) q = high(0);
+					else if (b.op == 2) q = (high(0) && !q) || (!high(1) && q);
+					else if (high(0)) q = !q;
+				}
+				s.out = q;
+				s.last_high = clock;
+				flip_outputs.push_back({ &b, true, q });
+			}
+		for (const auto& state : flip_outputs)
+		{
+			if (!state.block->output.empty()) set_live(state.block->output, state.q ? 1.0 : 0.0);
+			if (!state.block->output_not.empty()) set_live(state.block->output_not, state.enabled && !state.q ? 1.0 : 0.0);
+		}
 		// the blocks removed leave their state
 		for (auto it = _simulation->_block_state.begin(); it != _simulation->_block_state.end();)
 			it = seen.count(it->first) ? std::next(it) : _simulation->_block_state.erase(it);

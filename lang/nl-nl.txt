@@ -1665,3 +1665,11 @@ LOGIC_NAND=NAND-poort
 LOGIC_NOR=NOR-poort
 LOGIC_XNOR=XNOR-poort
 LOGIC_BUF=Buffer (BUF)
+
+BLOCK_FLIP_FLOP=Flipflop
+BLOCK_FLIP_FLOP_TIP=RS onthoudt S met voorrang voor R. D, JK en T reageren op stijgende klokflanken; R reset asynchroon. Publiceert Q en zijn complement.
+FLIP_RS=RS-flipflop
+FLIP_D=D-flipflop
+FLIP_JK=JK-flipflop
+FLIP_T=T-flipflop
+FLIP_INITIAL_Q=Beginwaarde Q

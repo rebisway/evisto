@@ -915,7 +915,7 @@ namespace model
 		}
 	}
 
-	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay" };
+	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop" };
 
 	int BlockWidget::input_count() const
 	{
@@ -932,6 +932,7 @@ namespace model
 		case Kind::Pid:
 		case Kind::Stopwatch:
 		case Kind::Relay: return 2;
+		case Kind::FlipFlop: return op == 0 ? 2 : op == 2 ? 4 : 3;
 		case Kind::Formula:
 		case Kind::Pendulum:
 		case Kind::Spring: return 3;
@@ -941,6 +942,13 @@ namespace model
 
 	const char* BlockWidget::input_name(int i) const
 	{
+		if (kind == Kind::FlipFlop)
+		{
+			if (op == 0) return i == 0 ? "S" : "R";
+			if (i == clock_input()) return "CLK";
+			if (i == input_count() - 1) return "R";
+			return op == 1 ? "D" : op == 2 ? (i == 0 ? "J" : "K") : "T";
+		}
 		if (kind == Kind::Generator || (kind == Kind::Relay && i == 1))
 			return "EN";
 		if (kind == Kind::Pid)
@@ -961,6 +969,7 @@ namespace model
 			if (name == block_kind_names[i])
 				kind = (Kind)i;
 		op = std::max((int)v.num("op", op), 0);
+		if (kind == Kind::FlipFlop) op = std::min(op, 3);
 		const json::Value& list = v.get("inputs");
 		for (int i = 0; i < input_slots && i < (int)list.items.size(); i++)
 		{
@@ -971,6 +980,8 @@ namespace model
 				inputs[i].value = in.number;
 		}
 		output = v.str("output");
+		output_not = v.str("output_not");
+		initial_q = v.flag("initial_q", false);
 		period = std::max(v.num("period", period), 1e-3);
 		amplitude = v.num("amplitude", amplitude);
 		offset = v.num("offset", offset);
@@ -985,7 +996,7 @@ namespace model
 		if (!v.str("formula").empty())
 			formula = v.str("formula");
 		shown = v.flag("shown", shown);
-		if (kind != Kind::Generator && kind != Kind::Relay && v.get("enabled_if").type != json::Value::String && !shown
+		if (kind != Kind::Generator && kind != Kind::Relay && kind != Kind::FlipFlop && v.get("enabled_if").type != json::Value::String && !shown
 			&& (v.get("shown").type == json::Value::Bool || v.get("visible_if").type != json::Value::String))
 			set_visibility(false);
 		if (kind == Kind::Generator && v.get("enabled_if").type != json::Value::String)
@@ -1017,6 +1028,7 @@ namespace model
 			v.set("output", output);
 		switch (kind)
 		{
+		case Kind::FlipFlop: v.set("output_not", output_not).set("initial_q", initial_q); break;
 		case Kind::Generator: v.set("period", period).set("amplitude", amplitude).set("offset", offset); break;
 		case Kind::Compare: v.set("threshold", threshold).set("hysteresis", hysteresis); break;
 		case Kind::Timer:

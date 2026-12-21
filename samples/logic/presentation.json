@@ -368,6 +368,411 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "RS and D memory",
+			"notes": "RS is a reset-dominant asynchronous latch. D samples on a rising clock edge.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 45,
+						"w": 1080,
+						"h": 80
+					},
+					"focus": false,
+					"markdown": "Sequential memory",
+					"font": "DejaVuSans.ttf",
+					"size": 52,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 130,
+						"w": 1080,
+						"h": 75
+					},
+					"focus": false,
+					"markdown": "RS stores a state. D samples its input on a rising clock edge.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 250,
+						"w": 210,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "memory_set",
+					"label": "S",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 410,
+						"w": 210,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "memory_reset",
+					"label": "R",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 375,
+						"y": 245,
+						"w": 420,
+						"h": 290
+					},
+					"focus": false,
+					"kind": "flip_flop",
+					"op": 0,
+					"inputs": [
+						"memory_set",
+						"memory_reset"
+					],
+					"output": "rs_q",
+					"output_not": "rs_nq",
+					"initial_q": false,
+					"label": ""
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 930,
+						"y": 300,
+						"w": 165,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "rs_q",
+					"label": "Q",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 930,
+						"y": 445,
+						"w": 165,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "rs_nq",
+					"label": "Q̅",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 660,
+						"w": 210,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "memory_data",
+					"label": "D",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 820,
+						"w": 210,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "memory_clock",
+					"label": "CLK",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 375,
+						"y": 655,
+						"w": 420,
+						"h": 290
+					},
+					"focus": false,
+					"kind": "flip_flop",
+					"op": 1,
+					"inputs": [
+						"memory_data",
+						"memory_clock",
+						0
+					],
+					"output": "d_q",
+					"output_not": "d_nq",
+					"initial_q": false,
+					"label": ""
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 930,
+						"y": 710,
+						"w": 165,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "d_q",
+					"label": "Q",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 930,
+						"y": 855,
+						"w": 165,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "d_nq",
+					"label": "Q̅",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 1030,
+						"w": 1000,
+						"h": 90
+					},
+					"focus": false,
+					"markdown": "RS: S sets, R resets. D: change D, then switch CLK from 0 to 1.",
+					"font": "DejaVuSans.ttf",
+					"size": 29,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Synchronous counter",
+			"notes": "Toggle CLK from 0 to 1. T toggles Q0, JK toggles Q1 only if the previous Q0 was 1. Reset returns both bits to zero.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 45,
+						"w": 1080,
+						"h": 80
+					},
+					"focus": false,
+					"markdown": "Synchronous 2-bit counter",
+					"font": "DejaVuSans.ttf",
+					"size": 52,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 130,
+						"w": 1080,
+						"h": 85
+					},
+					"focus": false,
+					"markdown": "Each rising clock edge advances the counter by one. Both flip-flops share CLK.",
+					"font": "DejaVuSans.ttf",
+					"size": 29,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 60,
+						"y": 365,
+						"w": 210,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "counter_clock",
+					"label": "CLK",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 60,
+						"y": 700,
+						"w": 210,
+						"h": 120
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "counter_reset",
+					"label": "Reset",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 365,
+						"y": 270,
+						"w": 440,
+						"h": 280
+					},
+					"focus": false,
+					"kind": "flip_flop",
+					"op": 3,
+					"inputs": [
+						"on",
+						"counter_clock",
+						"counter_reset"
+					],
+					"output": "counter_q0",
+					"output_not": "counter_nq0",
+					"initial_q": false,
+					"label": "Bit 0"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 365,
+						"y": 630,
+						"w": 440,
+						"h": 280
+					},
+					"focus": false,
+					"kind": "flip_flop",
+					"op": 2,
+					"inputs": [
+						"counter_q0",
+						"counter_q0",
+						"counter_clock",
+						"counter_reset"
+					],
+					"output": "counter_q1",
+					"output_not": "counter_nq1",
+					"initial_q": false,
+					"label": "Bit 1"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 945,
+						"y": 345,
+						"w": 165,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "counter_q0",
+					"label": "Q0",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 945,
+						"y": 710,
+						"w": 165,
+						"h": 100
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "counter_q1",
+					"label": "Q1",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 110,
+						"y": 975,
+						"w": 980,
+						"h": 60
+					},
+					"focus": false,
+					"markdown": "Count: {{counter_q1|0}}{{counter_q0|0}}",
+					"font": "DejaVuSans.ttf",
+					"size": 44,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 110,
+						"y": 1045,
+						"w": 980,
+						"h": 70
+					},
+					"focus": false,
+					"markdown": "00 → 01 → 10 → 11 → 00",
+					"font": "DejaVuSans.ttf",
+					"size": 30,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
 		}
 	]
 }

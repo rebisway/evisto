@@ -109,13 +109,17 @@ namespace ui
 		label_row("PROP_BLOCK_KIND");
 		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
-			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY") };
+			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
-			b.kind = (Kind)kind, b.op = 0, touch();
+		{
+			b.kind = (Kind)kind, b.op = 0;
+			if (b.kind == Kind::FlipFlop && b.output_not.empty()) b.output_not = new_channel_name("not_q");
+			touch();
+		}
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
 			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
-			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : b.kind == Kind::Relay ? "RELAY" : "PID") + "_TIP").c_str()));
+			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : b.kind == Kind::Relay ? "RELAY" : b.kind == Kind::FlipFlop ? "FLIP_FLOP" : "PID") + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
 		switch (b.kind)
@@ -126,6 +130,7 @@ namespace ui
 		case Kind::Timer: ops = { TR("TIMER_DELAY"), TR("TIMER_PULSE"), TR("TIMER_BLINK") }; break;
 		case Kind::Stopwatch: ops = { TR("STOPWATCH_WHILE"), TR("STOPWATCH_TOGGLE") }; break;
 		case Kind::Relay: ops = { TR("RELAY_NO"), TR("RELAY_NC") }; break;
+		case Kind::FlipFlop: for (const char* name : model::BlockWidget::flip_names) ops.emplace_back(name); break;
 		default: break;
 		}
 		if (!ops.empty())
@@ -154,19 +159,28 @@ namespace ui
 			ImGui::EndDisabled();
 			ImGui::PopID();
 		}
-		label_row("PROP_BLOCK_OUTPUT");
-		ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
-		if (w::input("##block_out", b.output, TR("PROP_CHANNEL_HINT"))) touch();
-		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(b.output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_CHANNEL_OUT_TIP"));
-		ImGui::SameLine();
-		ImGui::PushID("block_output");
-		if (channel_picker(_channels->fields(), b.output)) touch();
-		ImGui::PopID();
-		const json::Value* constant = model::Fields::constant(b.output);
-		w::row("");
-		char figure[48];
-		std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : _channels->block_output(b));
-		ImGui::TextDisabled("%s", i18n::fmt(TR(constant ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
+		for (int i = 0; i < b.output_count(); i++)
+		{
+			ImGui::PushID(i);
+			std::string& output = i == 0 ? b.output : b.output_not;
+			if (b.kind == Kind::FlipFlop)
+				w::row(i18n::fmt(TR("TRUTH_OUTPUT"), i == 0 ? "Q" : "Q\xcc\x85").c_str());
+			else label_row("PROP_BLOCK_OUTPUT");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) touch();
+			ImGui::SetItemTooltip("%s", TR(model::Fields::constant(output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_CHANNEL_OUT_TIP"));
+			ImGui::SameLine();
+			ImGui::PushID("block_output");
+			if (channel_picker(_channels->fields(), output)) touch();
+			ImGui::PopID();
+			const json::Value* constant = model::Fields::constant(output);
+			w::row("");
+			char figure[48];
+			const double current = _channels->block_output(b);
+			std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : i == 0 ? current : b.active && current == 0.0 ? 1.0 : 0.0);
+			ImGui::TextDisabled("%s", i18n::fmt(TR(constant ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
+			ImGui::PopID();
+		}
 		auto number_row = [&](const char* key, double& v, double lo, double hi) {
 			label_row(key);
 			if (w::number((std::string("##") + key).c_str(), v, 0.05f, lo, hi, "%g"))
@@ -207,6 +221,10 @@ namespace ui
 			}
 			break;
 		}
+		case Kind::FlipFlop:
+			label_row("FLIP_INITIAL_Q");
+			if (ImGui::Checkbox("##initial_q", &b.initial_q)) touch();
+			break;
 		case Kind::Pid:
 			number_row("PROP_BLOCK_KP", b.kp, -1e12, 1e12);
 			number_row("PROP_BLOCK_KI", b.ki, -1e12, 1e12);
@@ -621,7 +639,7 @@ namespace ui
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 					if ((w->type() == model::WidgetType::Control && static_cast<const model::ControlWidget&>(*w).channel == name)
-						|| (w->type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(*w).output == name)
+						|| (w->type() == model::WidgetType::Block && (static_cast<const model::BlockWidget&>(*w).output == name || static_cast<const model::BlockWidget&>(*w).output_not == name))
 						|| (w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == name))
 						used = true;
 					else if (w->type() == model::WidgetType::TruthTable)

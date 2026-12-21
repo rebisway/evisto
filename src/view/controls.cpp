@@ -624,6 +624,7 @@ namespace view
 		case Kind::Pendulum: return "PENDULUM";
 		case Kind::Spring: return "SPRING";
 		case Kind::Relay: return op == 1 ? "RELAY NC" : "RELAY NO";
+		case Kind::FlipFlop: return model::BlockWidget::flip_names[std::min(op, 3)];
 		case Kind::Stopwatch: return watches[std::min(op, 1)];
 		}
 		return "";
@@ -775,6 +776,12 @@ namespace view
 			trace({ p(0, 0.45f), p(0, 0.05f) });
 			break;
 		}
+		case Kind::FlipFlop:
+			dl->AddRect(p(-0.9f, -0.85f), p(0.9f, 0.85f), color, 0, 0, width);
+			if (w.clock_input() >= 0)
+				trace({ p(-0.9f, -0.24f), p(-0.58f, 0), p(-0.9f, 0.24f) });
+			instrument_text(dl, block_symbol(w), c, r * 0.85f, r * 1.3f, color, 0.5f, 0.5f);
+			break;
 		case Kind::Stopwatch:
 			dl->AddCircle(c, r * 0.75f, color, 32, width);
 			trace({ p(-0.25f, -0.98f), p(0.25f, -0.98f) });
@@ -820,11 +827,22 @@ namespace view
 
 		// the inputs on the left, at the heights of their ports; the value on the right
 		const int n = w.input_count();
-		const float px = std::min(H * 0.2f, W * 0.14f);
+		const bool flip = w.kind == model::BlockWidget::Kind::FlipFlop;
+		const float px = flip ? std::min(H * 0.12f, W * 0.105f) : std::min(H * 0.2f, W * 0.14f);
 		draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
 		for (int i = 0; i < n; i++)
 			instrument_text(dl, w.kind == model::BlockWidget::Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, 0.0f, 0.5f);
 		const double v = block_value ? block_value(w) : 0.0;
+		if (flip)
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				const bool high = i == 0 ? v != 0.0 : w.active && v == 0.0;
+				const std::string text = std::string(i == 0 ? "Q = " : "Q\xcc\x85 = ") + (high ? "1" : "0");
+				instrument_text(dl, text, ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / 3.0f), px, W * 0.28f, high ? accent : dim, 1.0f, 0.5f);
+			}
+			return;
+		}
 		char figure[32];
 		std::snprintf(figure, sizeof(figure), std::fabs(v) >= 100.0 || v == std::floor(v) ? "%.0f" : "%.2f", v);
 		const float out_y = a.y + band + (H - band) * 0.5f;

@@ -1665,3 +1665,11 @@ LOGIC_NAND=Porta NAND
 LOGIC_NOR=Porta NOR
 LOGIC_XNOR=Porta XNOR
 LOGIC_BUF=Buffer (BUF)
+
+BLOCK_FLIP_FLOP=Flip-flop
+BLOCK_FLIP_FLOP_TIP=RS memoriza S com prioridade para R. D, JK e T respondem à borda de subida do clock; R reinicia de forma assíncrona. Publica Q e seu complemento.
+FLIP_RS=Flip-flop RS
+FLIP_D=Flip-flop D
+FLIP_JK=Flip-flop JK
+FLIP_T=Flip-flop T
+FLIP_INITIAL_Q=Q inicial

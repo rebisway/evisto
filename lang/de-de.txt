@@ -1665,3 +1665,11 @@ LOGIC_NAND=NAND-Gatter
 LOGIC_NOR=NOR-Gatter
 LOGIC_XNOR=XNOR-Gatter
 LOGIC_BUF=Puffer (BUF)
+
+BLOCK_FLIP_FLOP=Flipflop
+BLOCK_FLIP_FLOP_TIP=RS speichert S mit Vorrang für R. D, JK und T reagieren auf steigende Taktflanken; R setzt asynchron zurück. Gibt Q und sein Komplement aus.
+FLIP_RS=RS-Flipflop
+FLIP_D=D-Flipflop
+FLIP_JK=JK-Flipflop
+FLIP_T=T-Flipflop
+FLIP_INITIAL_Q=Anfangswert Q

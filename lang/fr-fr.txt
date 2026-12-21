@@ -1665,3 +1665,11 @@ LOGIC_NAND=Porte NAND
 LOGIC_NOR=Porte NOR
 LOGIC_XNOR=Porte XNOR
 LOGIC_BUF=Tampon (BUF)
+
+BLOCK_FLIP_FLOP=Bascule
+BLOCK_FLIP_FLOP_TIP=RS mémorise S, avec priorité à R. D, JK et T réagissent au front montant de CLK ; R réinitialise de façon asynchrone. Publie Q et son complément.
+FLIP_RS=Bascule RS
+FLIP_D=Bascule D
+FLIP_JK=Bascule JK
+FLIP_T=Bascule T
+FLIP_INITIAL_Q=Q initial

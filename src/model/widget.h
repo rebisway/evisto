@@ -485,7 +485,7 @@ namespace model
 		void write(json::Value& value) const override;
 	};
 
-	// A block of calculation: it reads up to three channels and writes one, at each frame, without code. Its inputs and its
+	// A block of calculation: it reads up to four channels and writes one or two, at each frame, without code. Its inputs and its
 	// output are connected by wires like those of the controls and the instruments
 	class BlockWidget : public Widget
 	{
@@ -497,8 +497,9 @@ namespace model
 		// while A is on (op 0) or between two presses on A (op 1), back to 0 by R. Pendulum: the angle in degrees of a
 		// pendulum of length L (m) and damping D, let go from `amplitude` degrees, again when R rises. Spring: the position of
 		// a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from `amplitude`
-		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay };
-		static constexpr int input_slots = 3;
+		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop };
+		static constexpr int input_slots = 4;
+		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
 		{
 			std::string channel;					// empty: `value`
@@ -511,6 +512,8 @@ namespace model
 		int op = 0;									// the wave, the logic or math operation, the mode of the timer
 		Input inputs[input_slots];
 		std::string output;							// channel written
+		std::string output_not;						// complementary output of a flip-flop
+		bool initial_q = false;
 		double period = 4.0;						// generator (s); timer: duration (s); smooth: time constant (s)
 		double amplitude = 50.0, offset = 50.0;		// generator
 		double threshold = 50.0, hysteresis = 0.0;	// compare
@@ -525,6 +528,8 @@ namespace model
 		// Number of inputs the kind reads, and their names on the block
 		int input_count() const;
 		const char* input_name(int i) const;
+		int output_count() const { return kind == Kind::FlipFlop ? 2 : 1; }
+		int clock_input() const { return op == 0 ? -1 : op == 2 ? 2 : 1; }
 
 	protected:
 		void read(const json::Value& value) override;
