@@ -514,7 +514,7 @@ Les **blocs** (catégorie *Simulation* de la bibliothèque) lisent des canaux et
 | Type | Entrées | Écrit |
 |---|---|---|
 | Générateur | EN (activation facultative) | une onde sinus, carrée, triangle, dent de scie ou au hasard : décalage + amplitude × l'onde, sur sa période ; 0 lorsqu’il est désactivé |
-| Relais | A, EN | transmet A quand EN ferme le contact (normalement ouvert ou fermé), sinon 0 |
+| Relais | Signal, Commande | transmet le Signal lorsque le contact est fermé, sinon 0 ; la Commande active la bobine à toute valeur non nulle (contact NO ou NF) |
 | Seuil | A | 1 quand A dépasse le seuil, 0 quand il redescend ; l'hystérésis évite le clignotement |
 | Porte logique | A, B | ET, OU, OU exclusif, NON : 1 ou 0 (toute valeur non nulle compte pour vrai) |
 | Opération | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |

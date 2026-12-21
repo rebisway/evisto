@@ -4,6 +4,7 @@
 // the same geometry gives the value under the mouse (control_value_at), so that what is drawn is what is grabbed.
 
 #include "view/renderer.h"
+#include "common/i18n.h"
 #include "imgui_internal.h"
 #include <algorithm>
 #include <cmath>
@@ -790,11 +791,15 @@ namespace view
 		const float px = std::min(H * 0.2f, W * 0.14f);
 		draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
 		for (int i = 0; i < n; i++)
-			instrument_text(dl, w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, 0.0f, 0.5f);
+			instrument_text(dl, w.kind == model::BlockWidget::Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : w.input_name(i), ImVec2(a.x + W * 0.06f, a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, 0.0f, 0.5f);
 		const double v = block_value ? block_value(w) : 0.0;
 		char figure[32];
 		std::snprintf(figure, sizeof(figure), std::fabs(v) >= 100.0 || v == std::floor(v) ? "%.0f" : "%.2f", v);
-		instrument_text(dl, figure, ImVec2(b.x - W * 0.06f, a.y + band + (H - band) * 0.5f), px * 1.3f, W * 0.20f, ink, 1.0f, 0.5f);
+		const float out_y = a.y + band + (H - band) * 0.5f;
+		const bool relay = w.kind == model::BlockWidget::Kind::Relay;
+		if (relay)
+			instrument_text(dl, TR("PROP_BLOCK_OUTPUT"), ImVec2(b.x - W * 0.06f, out_y - px * 0.7f), px * 0.75f, W * 0.20f, dim, 1.0f, 0.5f);
+		instrument_text(dl, figure, ImVec2(b.x - W * 0.06f, out_y + (relay ? px * 0.25f : 0.0f)), px * 1.3f, W * 0.20f, ink, 1.0f, 0.5f);
 	}
 }
 

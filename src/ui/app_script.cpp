@@ -211,13 +211,13 @@ namespace ui
 		const double now = ImGui::GetTime();
 		if (_channels->refresh_due(now))
 		{
-			bool used = false;
+			bool used = _editing;
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 				{
 					used |= (!w->visible_if.empty() && !model::Fields::constant(w->visible_if))
 						|| (!w->enabled_if.empty() && !model::Fields::constant(w->enabled_if)) || w->type() == model::WidgetType::Form || w->type() == model::WidgetType::Control
-						|| w->type() == model::WidgetType::Instrument;
+						|| w->type() == model::WidgetType::Instrument || w->type() == model::WidgetType::Script;
 					if (w->type() == model::WidgetType::Qr)
 						used |= static_cast<const model::QrWidget&>(*w).text.find("{{") != std::string::npos;
 					if (w->type() == model::WidgetType::Text)

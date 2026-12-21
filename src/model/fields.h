@@ -26,7 +26,9 @@ namespace model
 		const json::Value* value(const std::string& name) const { return find(name); }
 		// Reserved read-only channels, shared by every presentation. Null for other names.
 		static const json::Value* constant(const std::string& name);
-		// The names of the first level, in ui.shared, ui.data and the forms, sorted and without repeats
+		// Declared channels are known names, even before they have a value.
+		void set_declared(std::vector<std::string> names) { _declared = std::move(names); }
+		// Channel names, sorted and without repeats
 		std::vector<std::string> names() const;
 		// Values computed by the blocks at each frame, read before all the others and never saved
 		void set_live(const std::string& name, double value);
@@ -39,5 +41,6 @@ namespace model
 		const json::Value* find(const std::string& path) const;
 		json::Value _data, _shared, _defaults, _live = json::Value::object();
 		std::string _data_text, _shared_text;
+		std::vector<std::string> _declared;
 	};
 }

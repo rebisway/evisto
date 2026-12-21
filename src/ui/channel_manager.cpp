@@ -122,6 +122,7 @@ namespace ui
 			data = fallback_data, shared = _shared_start;
 		_fields.set(data, shared);
 		json::Value defaults = json::Value::object();
+		std::vector<std::string> declared;
 		for (const auto& slide : presentation.slides)
 			for (const auto& w : slide.widgets)
 				if (w->type() == model::WidgetType::Form)
@@ -130,6 +131,13 @@ namespace ui
 						if (f.kind != model::FormWidget::Field::Kind::Copy && !f.name.empty())
 							defaults.set(f.name, f.initial());
 				}
+				else if (w->type() == model::WidgetType::Script)
+				{
+					const auto& script = static_cast<const model::ScriptWidget&>(*w);
+					const auto& channels = pyscript::registered_channels(w.get(), script.code);
+					declared.insert(declared.end(), channels.inputs.begin(), channels.inputs.end());
+					declared.insert(declared.end(), channels.outputs.begin(), channels.outputs.end());
+				}
 				else if (w->type() == model::WidgetType::Control)
 				{
 					const auto& c = static_cast<const model::ControlWidget&>(*w);
@@ -137,6 +145,7 @@ namespace ui
 						defaults.set(c.channel, json::Value::of(c.value));
 				}
 		_fields.set_defaults(std::move(defaults));
+		_fields.set_declared(std::move(declared));
 	}
 
 	void ChannelManager::update_blocks(const model::Presentation& presentation)

@@ -87,12 +87,12 @@ namespace ui
 		for (int i = 0; b.kind != Kind::Generator && i < b.input_count(); i++)
 		{
 			ImGui::PushID(i);
-			const std::string name = i18n::fmt(TR("PROP_BLOCK_INPUT"), b.input_name(i));
+			const std::string name = b.kind == Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : i18n::fmt(TR("PROP_BLOCK_INPUT"), b.input_name(i));
 			w::row(name.c_str());
 			ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.5f);
 			if (w::input("##in", b.inputs[i].channel, TR("PROP_CHANNEL_HINT")))
 				touch();
-			ImGui::SetItemTooltip("%s", TR("PROP_BLOCK_INPUT_TIP"));
+			ImGui::SetItemTooltip("%s", TR(b.kind == Kind::Relay ? (i == 0 ? "RELAY_SIGNAL_TIP" : "RELAY_TRIGGER_TIP") : "PROP_BLOCK_INPUT_TIP"));
 			ImGui::SameLine();
 			if (channel_picker(_channels->fields(), b.inputs[i].channel)) touch();
 			ImGui::SameLine();

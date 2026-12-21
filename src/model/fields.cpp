@@ -88,6 +88,7 @@ namespace model
 		for (const json::Value* v : { &_live, &_shared, &_data, &_defaults })
 			for (const auto& m : v->members)
 				out.push_back(m.first);
+		out.insert(out.end(), _declared.begin(), _declared.end());
 		std::sort(out.begin(), out.end());
 		out.erase(std::unique(out.begin(), out.end()), out.end());
 		return out;

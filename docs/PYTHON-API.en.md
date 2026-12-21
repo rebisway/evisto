@@ -190,7 +190,7 @@ The same names work in the **Shown if** property of a widget, with conditions su
 
 ### Declaring script channels
 
-Use `ui.register(name, direction="inout")` to show a channel in the Script widget's properties and on its connectors. The directions are `"in"` (left), `"out"` (right) and `"inout"` (both). Registration returns the channel name and does not change its value. Literal declarations are visible before running a script when Python is available; dynamically calculated names appear when the declaration is executed. Repeated declarations are combined.
+Use `ui.register(name, direction="inout")` to show a channel in the Script widget's properties and on its connectors. The directions are `"in"` (left), `"out"` (right) and `"inout"` (both). Registration returns the channel name and does not change its value. Literal declarations are visible before running a script when Python is available; dynamically calculated names appear when the declaration is executed. Repeated declarations are combined. Declared channels also appear in other widgets' channel lists, even before they have a value.
 
 ```python
 ui.register("temperature", "in")

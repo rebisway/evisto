@@ -514,7 +514,7 @@ A wire simply represents a channel: typing the same channel name in the properti
 | Kind | Inputs | Writes |
 |---|---|---|
 | Generator | EN (optional activation) | a sine, square, triangle, saw tooth or random wave: offset + amplitude × the wave, over its period |
-| Relay | A, EN | passes A when EN closes the contact (normally open or normally closed), otherwise 0 |
+| Relay | Signal, Trigger | passes the Signal when the contact is closed, otherwise 0; a non-zero Trigger energizes the coil (NO or NC contact) |
 | Threshold | A | 1 when A goes above the threshold, 0 when it goes below; the hysteresis avoids flickering |
 | Logic gate | A, B | AND, OR, XOR, NOT: 1 or 0 (any nonzero value counts as on) |
 | Operation | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |

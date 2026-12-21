@@ -190,7 +190,7 @@ Les mêmes noms servent dans la propriété **Visible si** d'un widget, avec des
 
 ### Déclarer les canaux d'un script
 
-Utilisez `ui.register(name, direction="inout")` pour afficher un canal dans les propriétés du widget Script et sur ses connecteurs. Les directions sont `"in"` (à gauche), `"out"` (à droite) et `"inout"` (des deux côtés). La fonction retourne le nom du canal et ne modifie pas sa valeur. Les déclarations littérales sont visibles avant l'exécution si Python est disponible. Les noms calculés dynamiquement apparaissent lors de l'exécution de la déclaration. Les déclarations répétées sont fusionnées.
+Utilisez `ui.register(name, direction="inout")` pour afficher un canal dans les propriétés du widget Script et sur ses connecteurs. Les directions sont `"in"` (à gauche), `"out"` (à droite) et `"inout"` (des deux côtés). La fonction retourne le nom du canal et ne modifie pas sa valeur. Les déclarations littérales sont visibles avant l'exécution si Python est disponible. Les noms calculés dynamiquement apparaissent lors de l'exécution de la déclaration. Les déclarations répétées sont fusionnées. Les canaux déclarés apparaissent aussi dans les listes déroulantes de canaux des autres widgets, même avant d'avoir reçu une valeur.
 
 ```python
 ui.register("temperature", "in")
