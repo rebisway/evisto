@@ -12,6 +12,8 @@
 #include "script/pyscript.h"
 #include "model/formula.h"
 #include <algorithm>
+#include <deque>
+#include <tuple>
 #include <cmath>
 #include <random>
 #include <functional>
@@ -64,6 +66,11 @@ namespace ui
 			double changed = -1.0;
 		};
 		std::map<std::string, WireActivity> _wire_activity;
+		std::deque<media::audio::MidiEvent> midi_events;
+		uint64_t midi_serial = 0;
+		std::set<std::tuple<uintptr_t, std::string, int, int>> midi_held;
+		std::set<std::tuple<uintptr_t, std::string, int>> midi_sources;
+		std::map<std::string, double> midi_activity, audio_activity;
 	};
 
 	ChannelManager::ChannelManager() : _simulation(std::make_unique<Simulation>()) {}
@@ -77,6 +84,11 @@ namespace ui
 		_simulation->_block_state.clear();
 		_simulation->_gear_state.clear();
 		clear_wire_activity();
+		_simulation->midi_events.clear();
+		_simulation->midi_serial = 0;
+		_simulation->midi_held.clear();
+		_simulation->midi_sources.clear();
+		_simulation->midi_activity.clear();
 	}
 
 	void ChannelManager::set_shared_start(const std::string& value)
@@ -108,9 +120,72 @@ namespace ui
 			_fields.set(data, shared);
 	}
 
+	void ChannelManager::midi_event(const std::string& bus, const void* owner, std::array<unsigned char, 3> bytes)
+	{
+		if (bus.empty()) return;
+		auto& s = *_simulation;
+		const uintptr_t source = reinterpret_cast<uintptr_t>(owner);
+		const int kind = bytes[0] & 0xF0, channel = bytes[0] & 15, note = bytes[1] & 127;
+		s.midi_events.push_back({ bus, source, bytes, ++s.midi_serial });
+		if (s.midi_events.size() > 8192) s.midi_events.pop_front();
+		s.midi_activity[bus] = ImGui::GetTime();
+		s.midi_sources.emplace(source, bus, channel);
+		const auto key = std::make_tuple(source, bus, channel, note);
+		if (kind == 0x90 && bytes[2]) s.midi_held.insert(key);
+		else if (kind == 0x80 || kind == 0x90) s.midi_held.erase(key);
+		else if (kind == 0xB0 && (note == 120 || note == 123))
+			std::erase_if(s.midi_held, [&](const auto& k) { return std::get<0>(k) == source && std::get<1>(k) == bus && std::get<2>(k) == channel; });
+	}
+
+	uint64_t ChannelManager::midi_serial() const { return _simulation->midi_serial; }
+
+	std::vector<media::audio::MidiEvent> ChannelManager::midi_since(uint64_t& serial) const
+	{
+		std::vector<media::audio::MidiEvent> events;
+		if (serial != _simulation->midi_serial)
+			for (const auto& e : _simulation->midi_events) if (e.serial > serial) events.push_back(e);
+		serial = _simulation->midi_serial;
+		return events;
+	}
+
+	void ChannelManager::midi_release(const void* owner)
+	{
+		const uintptr_t source = reinterpret_cast<uintptr_t>(owner);
+		std::vector<std::tuple<uintptr_t, std::string, int>> channels;
+		for (const auto& key : _simulation->midi_sources) if (std::get<0>(key) == source) channels.push_back(key);
+		for (const auto& [id, bus, channel] : channels)
+		{
+			midi_event(bus, owner, { (unsigned char)(0xB0 | channel), 64, 0 });
+			midi_event(bus, owner, { (unsigned char)(0xB0 | channel), 123, 0 });
+		}
+		std::erase_if(_simulation->midi_sources, [&](const auto& key) { return std::get<0>(key) == source; });
+	}
+
+	std::vector<int> ChannelManager::midi_notes(const std::string& bus) const
+	{
+		std::vector<int> result;
+		for (const auto& [source, name, channel, note] : _simulation->midi_held) if (name == bus) result.push_back(note);
+		return result;
+	}
+
+	float ChannelManager::midi_activity(const std::string& bus, double now, double duration) const
+	{
+		const auto it = _simulation->midi_activity.find(bus);
+		return it == _simulation->midi_activity.end() ? 0.0f : (float)std::clamp(1.0 - (now - it->second) / duration, 0.0, 1.0);
+	}
+
+	float ChannelManager::audio_activity(const std::string& bus, float level, double now, double duration)
+	{
+		if (level > 0.0001f) _simulation->audio_activity[bus] = now;
+		const auto it = _simulation->audio_activity.find(bus);
+		return it == _simulation->audio_activity.end() ? 0.0f : (float)std::clamp(1.0 - (now - it->second) / duration, 0.0, 1.0);
+	}
+
 	void ChannelManager::clear_wire_activity()
 	{
 		_simulation->_wire_activity.clear();
+		_simulation->audio_activity.clear();
+		_simulation->midi_activity.clear();
 	}
 
 	float ChannelManager::wire_activity(const std::string& name, double now, double duration)
@@ -257,8 +332,14 @@ namespace ui
 				{
 					const auto& speaker = static_cast<const model::SpeakerWidget&>(*w);
 					add(speaker.gate);
-					if (speaker.source != model::SpeakerWidget::Source::File) add(speaker.pitch);
+					if (speaker.source != model::SpeakerWidget::Source::File && speaker.source != model::SpeakerWidget::Source::Bus) add(speaker.pitch);
 					add(speaker.volume_channel);
+					break;
+				}
+				case model::WidgetType::Audio:
+				{
+					auto& audio = static_cast<model::AudioWidget&>(*w);
+					for (int i = 0; i < audio.input_count(); i++) if (audio.input_type(i) == model::PortType::Control) add(audio.input_channel(i));
 					break;
 				}
 				case model::WidgetType::TruthTable:

@@ -10,6 +10,7 @@
 #include "ui/channel_manager.h"
 #include "common/i18n.h"
 #include "model/fields.h"
+#include "imgui_widgets.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -76,14 +77,16 @@ namespace ui
 			case model::WidgetType::Control:
 			{
 				const auto& c = static_cast<const model::ControlWidget&>(w);
-				return c.kind == model::ControlWidget::Kind::Joystick ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 1 : 1;
+				return c.kind == model::ControlWidget::Kind::Joystick || c.kind == model::ControlWidget::Kind::Piano ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).output_count();
 			case model::WidgetType::Gear: return 1;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).outputs.size();
 			case model::WidgetType::Form: return (int)fields_of(const_cast<model::Widget&>(w)).size();
 			case model::WidgetType::Script: return (int)script_channels(w).outputs.size();
-			case model::WidgetType::Connection: return (int)rows_of(const_cast<model::Widget&>(w), false).size();
+			case model::WidgetType::Speaker: return static_cast<const model::SpeakerWidget&>(w).source == model::SpeakerWidget::Source::Bus ? 1 : 0;
+			case model::WidgetType::Audio: return 1;
+			case model::WidgetType::Connection: return (int)rows_of(const_cast<model::Widget&>(w), false).size() + (static_cast<const model::ConnectionWidget&>(w).protocol == model::ConnectionWidget::Protocol::Midi ? 1 : 0);
 			default: return 0;
 			}
 		}
@@ -96,14 +99,21 @@ namespace ui
 			{
 				auto& c = static_cast<model::ControlWidget&>(w);
 				if (c.kind == model::ControlWidget::Kind::Mixer)
-					return slot < (int)c.options.size() ? &c.options[slot] : &c.channel;
+					return slot < (int)c.options.size() ? &c.options[slot] : slot == (int)c.options.size() ? &c.channel : &c.audio_out;
+				if (c.kind == model::ControlWidget::Kind::Piano && slot == 1) return &c.midi_out_bus;
 				return slot == 1 ? &c.channel_y : &c.channel;
 			}
 			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output_channel(slot);
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).outputs[slot];
 			case model::WidgetType::Form: return &fields_of(w)[slot]->name;
-			case model::WidgetType::Connection: return &rows_of(w, false)[slot]->channel;
+			case model::WidgetType::Speaker: return &static_cast<model::SpeakerWidget&>(w).audio_out;
+			case model::WidgetType::Audio: return &static_cast<model::AudioWidget&>(w).audio_out;
+			case model::WidgetType::Connection:
+			{
+				auto rows = rows_of(w, false);
+				return slot < (int)rows.size() ? &rows[slot]->channel : &static_cast<model::ConnectionWidget&>(w).midi_out_bus;
+			}
 			default: return nullptr;
 			}
 		}
@@ -142,9 +152,15 @@ namespace ui
 			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).inputs.size();
 			case model::WidgetType::Speaker: return static_cast<const model::SpeakerWidget&>(w).input_count();
+			case model::WidgetType::Audio: return static_cast<const model::AudioWidget&>(w).input_count();
+			case model::WidgetType::Control:
+			{
+				const auto& c = static_cast<const model::ControlWidget&>(w);
+				return c.kind == model::ControlWidget::Kind::Piano ? 1 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.audio_inputs.size() : 0;
+			}
 			case model::WidgetType::Script: return (int)script_channels(w).inputs.size();
 			case model::WidgetType::Connection:
-				return static_cast<const model::ConnectionWidget&>(w).protocol != model::ConnectionWidget::Protocol::Gamepad ? (int)rows_of(const_cast<model::Widget&>(w), true).size() : 0;
+				return static_cast<const model::ConnectionWidget&>(w).protocol != model::ConnectionWidget::Protocol::Gamepad ? (int)rows_of(const_cast<model::Widget&>(w), true).size() + (static_cast<const model::ConnectionWidget&>(w).protocol == model::ConnectionWidget::Protocol::Midi ? 1 : 0) : 0;
 			default: return 0;
 			}
 		}
@@ -166,7 +182,17 @@ namespace ui
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).channel;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).inputs[slot];
 			case model::WidgetType::Speaker: return &static_cast<model::SpeakerWidget&>(w).input_channel(slot);
-			case model::WidgetType::Connection: return &rows_of(w, true)[slot]->channel;
+			case model::WidgetType::Audio: return &static_cast<model::AudioWidget&>(w).input_channel(slot);
+			case model::WidgetType::Control:
+			{
+				auto& c = static_cast<model::ControlWidget&>(w);
+				return c.kind == model::ControlWidget::Kind::Piano ? &c.midi_in_bus : &c.audio_inputs[slot];
+			}
+			case model::WidgetType::Connection:
+			{
+				auto rows = rows_of(w, true);
+				return slot < (int)rows.size() ? &rows[slot]->channel : &static_cast<model::ConnectionWidget&>(w).midi_in_bus;
+			}
 			default: return nullptr;
 			}
 		}
@@ -174,6 +200,22 @@ namespace ui
 		const std::string& channel_in(const model::Widget& w, int slot)
 		{
 			return w.type() == model::WidgetType::Script ? script_channels(w).inputs[slot] : *input_of(const_cast<model::Widget&>(w), slot);
+		}
+
+		model::PortType port_type(const model::Widget& w, int slot, bool output)
+		{
+			using P = model::PortType;
+			if (w.type() == model::WidgetType::Audio) return output ? P::Audio : static_cast<const model::AudioWidget&>(w).input_type(slot);
+			if (w.type() == model::WidgetType::Speaker && static_cast<const model::SpeakerWidget&>(w).source == model::SpeakerWidget::Source::Bus && (output || slot == 0)) return P::Audio;
+			if (w.type() == model::WidgetType::Control)
+			{
+				const auto& c = static_cast<const model::ControlWidget&>(w);
+				if (c.kind == model::ControlWidget::Kind::Piano && (!output || slot == 1)) return P::Midi;
+				if (c.kind == model::ControlWidget::Kind::Mixer && (!output || slot > (int)c.options.size())) return P::Audio;
+			}
+			if (w.type() == model::WidgetType::Connection && static_cast<const model::ConnectionWidget&>(w).protocol == model::ConnectionWidget::Protocol::Midi
+				&& slot == (output ? output_count(w) : input_count(w)) - 1) return P::Midi;
+			return P::Control;
 		}
 
 		bool feedback_allowed(const model::Widget& w)
@@ -186,6 +228,40 @@ namespace ui
 			const float pull = std::max(std::fabs(b.x - a.x) * 0.5f, 40.0f);
 			dl->AddBezierCubic(a, ImVec2(a.x + pull, a.y), ImVec2(b.x - pull, b.y), b, color, thickness);
 		}
+	}
+
+	std::set<std::string> typed_names(const model::Presentation& presentation, model::PortType type)
+	{
+		std::set<std::string> names;
+		for (const auto& slide : presentation.slides)
+			for (const auto& w : slide.widgets)
+			{
+				for (int i = 0; i < input_count(*w); i++) if (port_type(*w, i, false) == type) names.insert(channel_in(*w, i));
+				for (int i = 0; i < output_count(*w); i++) if (port_type(*w, i, true) == type) names.insert(channel_out(*w, i));
+			}
+		return names;
+	}
+	std::string App::new_typed_channel(model::PortType type, const std::string& stem) const
+	{
+		const auto names = typed_names(_presentation, type);
+		for (int i = 1;; i++) { const std::string name = stem + std::to_string(i); if (!names.count(name)) return name; }
+	}
+
+	bool App::typed_port_row(const std::string& label, std::string& name, model::PortType type)
+	{
+		ImGui::PushID(label.c_str());
+		imgui_widgets::row(label.c_str());
+		ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+		bool changed = imgui_widgets::input("##typed_channel", name, TR("PROP_CHANNEL_HINT"));
+		ImGui::SameLine();
+		if (ImGui::ArrowButton("##typed_channels", ImGuiDir_Down)) ImGui::OpenPopup("##typed_list");
+		if (ImGui::BeginPopup("##typed_list"))
+		{
+			for (const auto& n : typed_names(_presentation, type)) if (!n.empty() && ImGui::Selectable(n.c_str(), n == name)) name = n, changed = true;
+			ImGui::EndPopup();
+		}
+		ImGui::PopID();
+		return changed;
 	}
 
 	// A port on the left or right edge of a widget, in the view of its own slide.
@@ -301,7 +377,14 @@ namespace ui
 			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 			if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
 				return true;
+			const auto source_type = port_type(source, from.slot, true);
 			WirePort target = io.WantCaptureMouse ? WirePort{} : port_at(io.MousePos, false);
+			if (target && port_type(*_presentation.slides[target.slide].widgets[target.widget], target.slot, false) != source_type)
+			{
+				_wire_from = {};
+				_camera_controller->pressed = _camera_controller->dragged = false;
+				return true;
+			}
 			if (!target && !io.WantCaptureMouse)
 			{
 				// Let go on a widget: its first free input, else its first one.
@@ -312,13 +395,8 @@ namespace ui
 					if (under >= 0)
 					{
 						const model::Widget& w = *_presentation.slides[s].widgets[under];
-						if (input_count(w) > 0)
-						{
-							target = { s, under, 0 };
-							for (int k = input_count(w) - 1; k >= 0; k--)
-								if (channel_in(w, k).empty())
-									target.slot = k;
-						}
+						for (int k = input_count(w) - 1; k >= 0; k--)
+							if (port_type(w, k, false) == source_type && (!target || channel_in(w, k).empty())) target = { s, under, k };
 					}
 				}
 			}
@@ -333,7 +411,7 @@ namespace ui
 					if (out && out->empty())
 					{
 						const auto kind = source.type();
-						*out = new_channel_name(kind == model::WidgetType::Block ? "block" : kind == model::WidgetType::TruthTable ? "logic" : kind == model::WidgetType::Connection ? "mqtt"
+						*out = source_type != model::PortType::Control ? new_typed_channel(source_type, source_type == model::PortType::Audio ? "audio" : "midi") : new_channel_name(kind == model::WidgetType::Block ? "block" : kind == model::WidgetType::TruthTable ? "logic" : kind == model::WidgetType::Connection ? "mqtt"
 							: kind == model::WidgetType::Gear ? "gear" : kind == model::WidgetType::Form ? "field" : "switch");
 					}
 					*in = channel_out(source, from.slot);
@@ -378,7 +456,7 @@ namespace ui
 				const auto& widgets = _presentation.slides[s].widgets;
 				for (int i = 0; i < (int)widgets.size(); i++)
 					for (int k = 0; k < output_count(*widgets[i]); k++)
-						if (channel_out(*widgets[i], k) == *channel && (!in.same_widget({ s, i, k }) || feedback_allowed(w)))
+						if (port_type(*widgets[i], k, true) == port_type(w, in.slot, false) && channel_out(*widgets[i], k) == *channel && (!in.same_widget({ s, i, k }) || feedback_allowed(w)))
 							_wire_from = { s, i, k };
 			}
 			channel->clear();
@@ -400,9 +478,11 @@ namespace ui
 			std::string name;
 			float size, scale;
 			bool output;
+			model::PortType type;
 		};
+		using Channel = std::pair<model::PortType, std::string>;
 		std::vector<Port> ports;
-		std::map<std::string, std::vector<size_t>> outputs;
+		std::map<Channel, std::vector<size_t>> outputs;
 		// Collect all ports once, using each slide's own camera.
 		for (int s = 0; s < (int)_presentation.slides.size(); s++)
 		{
@@ -416,33 +496,39 @@ namespace ui
 				if (w.hidden)
 					continue;
 				for (int k = 0; k < input_count(w); k++)
-					ports.push_back({ { s, i, k }, port_position({ s, i, k }, false), channel_in(w, k), size, scale, false });
+					ports.push_back({ { s, i, k }, port_position({ s, i, k }, false), channel_in(w, k), size, scale, false, port_type(w, k, false) });
 				for (int k = 0; k < output_count(w); k++)
 				{
 					const std::string& name = channel_out(w, k);
-					if (!name.empty() && !model::Fields::constant(name))
-						outputs[name].push_back(ports.size());
-					ports.push_back({ { s, i, k }, port_position({ s, i, k }, true), name, size, scale, true });
+					const auto type = port_type(w, k, true);
+					if (!name.empty() && (type != model::PortType::Control || !model::Fields::constant(name))) outputs[{ type, name }].push_back(ports.size());
+					ports.push_back({ { s, i, k }, port_position({ s, i, k }, true), name, size, scale, true, type });
 				}
 			}
 		}
 		struct ChannelStyle { ImU32 color; float opacity; };
-		std::map<std::string, ChannelStyle> styles;
+		std::map<Channel, ChannelStyle> styles;
 		const bool activity = wire_display() == model::WireMode::Activity;
 		const double now = ImGui::GetTime(), duration = _prefs.wire_fade_ms / 1000.0;
 		for (const Port& port : ports)
-			if (!styles.count(port.name))
-			{
-				const float opacity = activity ? (port.name.empty() ? 0.0f : _channels->wire_activity(port.name, now, duration)) : 1.0f;
-				styles.emplace(port.name, ChannelStyle{ channel_color(port.name, _prefs.light()), opacity });
-			}
+		{
+			const Channel key{ port.type, port.name };
+			if (styles.count(key)) continue;
+			float opacity = 1.0f;
+			if (activity)
+				opacity = port.name.empty() ? 0.0f : port.type == model::PortType::Midi ? _channels->midi_activity(port.name, now, duration)
+					: port.type == model::PortType::Audio ? _channels->audio_activity(port.name, media::sound::audio_level(port.name), now, duration) : _channels->wire_activity(port.name, now, duration);
+			const std::string color_name = port.type == model::PortType::Control ? port.name : std::to_string((int)port.type) + port.name;
+			styles.emplace(key, ChannelStyle{ channel_color(color_name, _prefs.light()), opacity });
+		}
 		// Each input receives a wire from every output of the same name, including on other slides.
 		for (const Port& in : ports)
 		{
 			if (in.output)
 				continue;
-			const auto found = outputs.find(in.name);
-			const auto& style = styles.at(in.name);
+			const Channel key{ in.type, in.name };
+			const auto found = outputs.find(key);
+			const auto& style = styles.at(key);
 			if (found == outputs.end() || style.opacity <= 0.0f)
 				continue;
 			for (size_t index : found->second)
@@ -482,15 +568,29 @@ namespace ui
 		for (const Port& port : ports)
 		{
 			const ImVec2 p = port.screen;
-			const auto& style = styles.at(port.name);
+			const auto& style = styles.at({ port.type, port.name });
 			if (style.opacity <= 0.0f || (port.name.empty() && (!_editing || port.size < 100.0f)))
 				continue;
 			const float radius = std::clamp(port.size / 55.0f, 2.0f, port_radius);
-			dl->AddCircleFilled(p, radius, faded(port.name.empty() ? IM_COL32(28, 34, 48, 255) : style.color, style.opacity), 20);
-			dl->AddCircle(p, radius, faded(IM_COL32(255, 255, 255, 220), style.opacity), 20, std::min(radius * 0.5f, 1.5f));
+			const ImU32 fill = faded(port.name.empty() ? IM_COL32(28, 34, 48, 255) : style.color, style.opacity), edge = faded(IM_COL32(255, 255, 255, 220), style.opacity);
+			if (port.type == model::PortType::Audio)
+			{
+				dl->AddRectFilled(ImVec2(p.x-radius,p.y-radius), ImVec2(p.x+radius,p.y+radius), fill);
+				dl->AddRect(ImVec2(p.x-radius,p.y-radius), ImVec2(p.x+radius,p.y+radius), edge);
+			}
+			else if (port.type == model::PortType::Midi)
+			{
+				const ImVec2 points[] = { {p.x,p.y-radius}, {p.x+radius,p.y}, {p.x,p.y+radius}, {p.x-radius,p.y} };
+				dl->AddConvexPolyFilled(points, 4, fill); dl->AddPolyline(points, 4, edge, ImDrawFlags_Closed, 1.0f);
+			}
+			else
+			{
+				dl->AddCircleFilled(p, radius, fill, 20);
+				dl->AddCircle(p, radius, edge, 20, std::min(radius * 0.5f, 1.5f));
+			}
 			const auto& widget = *_presentation.slides[port.at.slide].widgets[port.at.widget];
 			if (port.name.empty() || !_editing || port.size < 300.0f
-				|| (!port.output && widget.type() != model::WidgetType::Script && outputs.count(port.name)))
+				|| (!port.output && widget.type() != model::WidgetType::Script && outputs.count({ port.type, port.name })))
 				continue;
 			const ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, port.name.c_str());
 			const ImVec2 at(port.output ? p.x + radius + 4.0f : p.x - radius - 4.0f - size.x, p.y - size.y - radius * 0.5f);

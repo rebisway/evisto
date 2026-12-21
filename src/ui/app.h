@@ -236,6 +236,8 @@ namespace ui
 		bool wires_shown() const;
 		bool wires_input();
 		void draw_wires(ImDrawList* dl);
+		std::string new_typed_channel(model::PortType type, const std::string& stem) const;
+		bool typed_port_row(const std::string& label, std::string& name, model::PortType type);
 		// Block and gear properties (app_instrument)
 		void block_properties(model::BlockWidget& b);
 		void truth_table_properties(model::TruthTableWidget& table);
@@ -519,6 +521,10 @@ namespace ui
 		int _join_from = -1;
 		WirePort _wire_from;
 		std::optional<model::WireMode> _talk_wire_override;
+		struct PianoState { std::vector<int> notes; std::string bus; int frame = -1; };
+		std::map<const model::ControlWidget*, PianoState> _pianos;
+		const model::ControlWidget* _piano_keyboard = nullptr;
+		uint64_t _audio_midi_cursor = 0;
 		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
 		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
@@ -780,6 +786,8 @@ namespace ui
 		const model::Widget* _media_library_target = nullptr;
 		view::Textures _media_library_textures;
 		void speaker_frame();
+		void audio_frame();
+		void audio_properties(model::AudioWidget& audio);
 		void speaker_properties(model::SpeakerWidget& speaker);
 		void open_media_library(bool images, const model::Widget* target = nullptr);
 		void media_library_window();

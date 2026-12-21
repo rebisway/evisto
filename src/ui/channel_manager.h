@@ -2,6 +2,7 @@
 
 #pragma once
 #include "model/fields.h"
+#include "media/audio_graph.h"
 #include <memory>
 #include <string>
 
@@ -31,6 +32,13 @@ namespace ui
 		void set_live(const std::string& name, double value);
 		bool write(const json::Value& values, bool saved);
 		void sync();
+		void midi_event(const std::string& bus, const void* source, std::array<unsigned char, 3> bytes);
+		std::vector<media::audio::MidiEvent> midi_since(uint64_t& serial) const;
+		uint64_t midi_serial() const;
+		void midi_release(const void* source);
+		std::vector<int> midi_notes(const std::string& bus) const;
+		float midi_activity(const std::string& bus, double now, double duration) const;
+		float audio_activity(const std::string& bus, float level, double now, double duration);
 		// Opacity of a channel pulse, based on changes of its effective value.
 		float wire_activity(const std::string& name, double now, double duration);
 		void clear_wire_activity();

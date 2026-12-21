@@ -285,9 +285,9 @@ namespace ui
 			auto choose = [&](Ink ink) { set_ink(_ink == ink ? Ink::Off : ink); };
 			if (pressed(ImGuiKey_P))
 				choose(Ink::Pen);
-			if (pressed(ImGuiKey_H))
+			if (!_piano_keyboard && pressed(ImGuiKey_H))
 				choose(Ink::Highlighter);
-			if (pressed(ImGuiKey_E))
+			if (!_piano_keyboard && pressed(ImGuiKey_E))
 				choose(Ink::Eraser);
 		}
 		if (_ink == Ink::Off)

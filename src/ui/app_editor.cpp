@@ -98,6 +98,7 @@ namespace ui
 		case model::WidgetType::Script: return "WIDGET_SCRIPT";
 		case model::WidgetType::Media: return "WIDGET_MEDIA";
 		case model::WidgetType::Speaker: return "WIDGET_SPEAKER";
+		case model::WidgetType::Audio: return "WIDGET_AUDIO";
 		case model::WidgetType::Drawing: return "WIDGET_DRAWING";
 		case model::WidgetType::Data: return "WIDGET_DATA";
 		case model::WidgetType::Form: return "WIDGET_FORM";
@@ -1312,6 +1313,9 @@ namespace ui
 				script_test(sc);
 				break;
 			}
+			case model::WidgetType::Audio:
+				audio_properties(static_cast<model::AudioWidget&>(*widget));
+				break;
 			case model::WidgetType::Speaker:
 				speaker_properties(static_cast<model::SpeakerWidget&>(*widget));
 				break;
@@ -1669,6 +1673,12 @@ namespace ui
 				"    xs = [i / 50 * math.pi for i in range(101)]\n"
 				"    ui.plot([math.sin(freq * x + t) for x in xs], xs)\n";
 			f.w = d * 0.6f, f.h = d * 0.5f;
+			break;
+		case model::WidgetType::Audio:
+			static_cast<model::AudioWidget&>(*widget).file = file;
+			static_cast<model::AudioWidget&>(*widget).audio_out = new_typed_channel(model::PortType::Audio, "audio");
+			widget->focusable = false;
+			f.w = d * 0.30f, f.h = d * 0.22f;
 			break;
 		case model::WidgetType::Speaker:
 			static_cast<model::SpeakerWidget&>(*widget).file = file;

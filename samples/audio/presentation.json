@@ -15,8 +15,8 @@
 	"transition": "fly",
 	"slides": [
 		{
-			"title": "Audio studio",
-			"notes": "The piano publishes a MIDI note number, the mixer publishes levels. Gain blocks control the speaker volume. Note 0 is silence.",
+			"title": "Polyphonic audio studio",
+			"notes": "The piano and external MIDI device publish events on keys. The synth allocates independent voices. Disto, echo, mixer and amplifier process stereo audio buses.",
 			"widgets": [
 				{
 					"type": "text",
@@ -24,10 +24,197 @@
 						"x": 60,
 						"y": 40,
 						"w": 1080,
-						"h": 85
+						"h": 80
 					},
 					"focus": false,
-					"markdown": "Audio studio",
+					"markdown": "Polyphonic audio studio",
+					"font": "DejaVuSans.ttf",
+					"size": 50,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 120,
+						"w": 1080,
+						"h": 100
+					},
+					"focus": false,
+					"markdown": "Click the piano, then play chords with A W S E D F T G Y H U J K. Connect an external MIDI keyboard to the same event bus.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 235,
+						"w": 715,
+						"h": 210
+					},
+					"focus": false,
+					"kind": "piano",
+					"channel": "note",
+					"label": "Piano",
+					"min": 48,
+					"max": 72,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"midi_out_bus": "keys",
+					"midi_in_bus": "keys"
+				},
+				{
+					"type": "connection",
+					"frame": {
+						"x": 840,
+						"y": 235,
+						"w": 305,
+						"h": 130
+					},
+					"focus": false,
+					"protocol": "midi",
+					"midi_out_bus": "keys",
+					"midi_in_bus": "",
+					"midi_in": "",
+					"midi_out": "",
+					"rows": [],
+					"label": "External MIDI"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 60,
+						"y": 530,
+						"w": 220,
+						"h": 170
+					},
+					"focus": false,
+					"kind": 1,
+					"audio_out": "synth",
+					"midi_in": "keys",
+					"gate": "on",
+					"wave": 0,
+					"gain": 70
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 320,
+						"y": 530,
+						"w": 220,
+						"h": 170
+					},
+					"focus": false,
+					"kind": 4,
+					"audio_out": "distorted",
+					"audio_in": "synth",
+					"drive": 12,
+					"mix": 45
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 580,
+						"y": 530,
+						"w": 220,
+						"h": 170
+					},
+					"focus": false,
+					"kind": 5,
+					"audio_out": "echoed",
+					"audio_in": "distorted",
+					"delay_ms": 220,
+					"feedback": 35,
+					"mix": 25
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 850,
+						"y": 460,
+						"w": 275,
+						"h": 250
+					},
+					"focus": false,
+					"kind": "mixer",
+					"channel": "master_level",
+					"label": "Mixer",
+					"min": 0,
+					"max": 100,
+					"value": 60,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"options": [
+						"synth_level"
+					],
+					"audio_inputs": [
+						"echoed"
+					],
+					"audio_out": "mix"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 850,
+						"y": 775,
+						"w": 275,
+						"h": 150
+					},
+					"focus": false,
+					"kind": 3,
+					"audio_out": "master_audio",
+					"audio_in": "mix",
+					"gain": 0
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 495,
+						"y": 785,
+						"w": 280,
+						"h": 190
+					},
+					"focus": false,
+					"source": "bus",
+					"audio_in": "master_audio",
+					"volume": 65
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 80,
+						"y": 1040,
+						"w": 1030,
+						"h": 90
+					},
+					"focus": false,
+					"markdown": "MIDI events create independent voices. The mixer fader controls the audio gain.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		},
+		{
+			"title": "Sampler and buzzer",
+			"notes": "The audio player reads a project asset, the buzzer makes a sustained tone. Delay, mixer, amplifier and speaker form the audio route.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 40,
+						"w": 1080,
+						"h": 80
+					},
+					"focus": false,
+					"markdown": "Sampler, buzzer and delay",
 					"font": "DejaVuSans.ttf",
 					"size": 50,
 					"color": "#EBEBF0FF",
@@ -39,10 +226,10 @@
 						"x": 60,
 						"y": 125,
 						"w": 1080,
-						"h": 85
+						"h": 75
 					},
 					"focus": false,
-					"markdown": "Play the piano. Adjust its strip and master faders to control the speaker.",
+					"markdown": "Trigger the sample, enable the buzzer, then mix their audio buses.",
 					"font": "DejaVuSans.ttf",
 					"size": 28,
 					"color": "#EBEBF0FF",
@@ -52,208 +239,9 @@
 					"type": "control",
 					"frame": {
 						"x": 65,
-						"y": 280,
-						"w": 490,
-						"h": 340
-					},
-					"focus": false,
-					"kind": "mixer",
-					"channel": "master_level",
-					"label": "Mixer",
-					"min": 0,
-					"max": 100,
-					"value": 35,
-					"accent": "#5AA0FFFF",
-					"background": "#1C2230FF",
-					"options": [
-						"piano_level",
-						"tone_level"
-					]
-				},
-				{
-					"type": "block",
-					"frame": {
-						"x": 610,
-						"y": 310,
-						"w": 220,
-						"h": 155
-					},
-					"focus": false,
-					"kind": "formula",
-					"formula": "a*b/100",
-					"inputs": [
-						"piano_level",
-						"master_level",
-						0
-					],
-					"output": "piano_gain",
-					"label": "Gain",
-					"visible_if": "on"
-				},
-				{
-					"type": "block",
-					"frame": {
-						"x": 610,
-						"y": 515,
-						"w": 220,
-						"h": 155
-					},
-					"focus": false,
-					"kind": "formula",
-					"formula": "a*b/100",
-					"inputs": [
-						"tone_level",
-						"master_level",
-						0
-					],
-					"output": "tone_gain",
-					"label": "Gain",
-					"visible_if": "on"
-				},
-				{
-					"type": "speaker",
-					"frame": {
-						"x": 910,
-						"y": 275,
-						"w": 250,
-						"h": 195
-					},
-					"focus": false,
-					"source": "midi",
-					"gate": "on",
-					"pitch": "piano_note",
-					"volume_channel": "piano_gain",
-					"wave": 0,
-					"pitch_value": 0
-				},
-				{
-					"type": "speaker",
-					"frame": {
-						"x": 910,
-						"y": 505,
-						"w": 250,
-						"h": 195
-					},
-					"focus": false,
-					"source": "tone",
-					"gate": "tone_on",
-					"pitch": "tone_freq",
-					"volume_channel": "tone_gain",
-					"wave": 2,
-					"pitch_value": 440
-				},
-				{
-					"type": "control",
-					"frame": {
-						"x": 65,
-						"y": 735,
-						"w": 795,
-						"h": 255
-					},
-					"focus": false,
-					"kind": "piano",
-					"channel": "piano_note",
-					"label": "Piano",
-					"min": 48,
-					"max": 72,
-					"value": 0,
-					"accent": "#5AA0FFFF",
-					"background": "#1C2230FF"
-				},
-				{
-					"type": "control",
-					"frame": {
-						"x": 930,
-						"y": 780,
-						"w": 205,
-						"h": 120
-					},
-					"focus": false,
-					"kind": "switch",
-					"channel": "tone_on",
-					"label": "Tone",
-					"min": 0,
-					"max": 1,
-					"value": 0,
-					"accent": "#5AA0FFFF",
-					"background": "#1C2230FF"
-				},
-				{
-					"type": "control",
-					"frame": {
-						"x": 930,
-						"y": 925,
-						"w": 205,
-						"h": 135
-					},
-					"focus": false,
-					"kind": "knob",
-					"channel": "tone_freq",
-					"label": "Frequency",
-					"min": 110,
-					"max": 880,
-					"value": 440,
-					"accent": "#5AA0FFFF",
-					"background": "#1C2230FF"
-				},
-				{
-					"type": "text",
-					"frame": {
-						"x": 65,
-						"y": 1050,
-						"w": 795,
-						"h": 70
-					},
-					"focus": false,
-					"markdown": "The gain blocks multiply the strip volume by the master volume.",
-					"font": "DejaVuSans.ttf",
-					"size": 27,
-					"color": "#EBEBF0FF",
-					"align": "center"
-				}
-			]
-		},
-		{
-			"title": "Sound sampler",
-			"notes": "A rising trigger plays the synthetic chime once. Choose loop in the speaker properties to sustain a sample.",
-			"widgets": [
-				{
-					"type": "text",
-					"frame": {
-						"x": 60,
-						"y": 45,
-						"w": 1080,
-						"h": 85
-					},
-					"focus": false,
-					"markdown": "Sound sampler",
-					"font": "DejaVuSans.ttf",
-					"size": 50,
-					"color": "#EBEBF0FF",
-					"align": "center"
-				},
-				{
-					"type": "text",
-					"frame": {
-						"x": 60,
-						"y": 130,
-						"w": 1080,
-						"h": 95
-					},
-					"focus": false,
-					"markdown": "Press the trigger to play the chime. In creation mode, open the speaker file selector to use the sound library.",
-					"font": "DejaVuSans.ttf",
-					"size": 30,
-					"color": "#EBEBF0FF",
-					"align": "center"
-				},
-				{
-					"type": "control",
-					"frame": {
-						"x": 100,
-						"y": 400,
-						"w": 270,
-						"h": 160
+						"y": 270,
+						"w": 190,
+						"h": 115
 					},
 					"focus": false,
 					"kind": "button",
@@ -266,39 +254,156 @@
 					"background": "#1C2230FF"
 				},
 				{
-					"type": "control",
+					"type": "audio",
 					"frame": {
-						"x": 100,
-						"y": 660,
-						"w": 270,
-						"h": 175
+						"x": 300,
+						"y": 245,
+						"w": 275,
+						"h": 185
 					},
 					"focus": false,
-					"kind": "slider",
-					"channel": "chime_volume",
-					"label": "Level",
+					"kind": 0,
+					"audio_out": "chime",
+					"file": "assets/chime.wav",
+					"gate": "chime_trigger",
+					"gain": 65,
+					"loop": false
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 540,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "tone_on",
+					"label": "Buzzer",
 					"min": 0,
-					"max": 100,
-					"value": 35,
+					"max": 1,
+					"value": 0,
 					"accent": "#5AA0FFFF",
 					"background": "#1C2230FF"
 				},
 				{
-					"type": "speaker",
+					"type": "control",
 					"frame": {
-						"x": 660,
-						"y": 395,
-						"w": 390,
-						"h": 400
+						"x": 65,
+						"y": 745,
+						"w": 190,
+						"h": 150
 					},
 					"focus": false,
-					"source": "file",
-					"gate": "chime_trigger",
-					"pitch": "",
-					"volume_channel": "chime_volume",
-					"file": "assets/chime.wav",
-					"volume": 35,
-					"loop": false
+					"kind": "knob",
+					"channel": "tone_freq",
+					"label": "Frequency",
+					"min": 110,
+					"max": 880,
+					"value": 440,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 300,
+						"y": 565,
+						"w": 275,
+						"h": 205
+					},
+					"focus": false,
+					"kind": 2,
+					"audio_out": "buzz",
+					"gate": "tone_on",
+					"frequency_channel": "tone_freq",
+					"wave": 2,
+					"gain": 35
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 605,
+						"y": 565,
+						"w": 220,
+						"h": 205
+					},
+					"focus": false,
+					"kind": 6,
+					"audio_out": "delayed",
+					"audio_in": "buzz",
+					"delay_ms": 300,
+					"mix": 50
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 875,
+						"y": 280,
+						"w": 270,
+						"h": 320
+					},
+					"focus": false,
+					"kind": "mixer",
+					"channel": "sampler_master",
+					"label": "Mixer",
+					"min": 0,
+					"max": 100,
+					"value": 55,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF",
+					"options": [
+						"chime_level",
+						"buzz_level"
+					],
+					"audio_inputs": [
+						"chime",
+						"delayed"
+					],
+					"audio_out": "sampler_mix"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 875,
+						"y": 665,
+						"w": 270,
+						"h": 165
+					},
+					"focus": false,
+					"kind": 3,
+					"audio_out": "sampler_out",
+					"audio_in": "sampler_mix",
+					"gain": 0
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 875,
+						"y": 875,
+						"w": 270,
+						"h": 180
+					},
+					"focus": false,
+					"source": "bus",
+					"audio_in": "sampler_out",
+					"volume": 65
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 65,
+						"y": 1040,
+						"w": 770,
+						"h": 90
+					},
+					"focus": false,
+					"markdown": "Delay adds a delayed copy. Echo adds feedback and repeating tails.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
 				}
 			]
 		}

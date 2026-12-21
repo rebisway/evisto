@@ -329,7 +329,8 @@ namespace ui
 			std::string last_topic, last_payload;
 			std::unique_ptr<net::midi::Input> midi_in;	// Midi: the ports open, and their names
 			std::unique_ptr<net::midi::Output> midi_out;
-			std::string midi_in_name, midi_out_name;
+			std::string midi_in_name, midi_out_name, midi_bus;
+			uint64_t midi_cursor = 0;
 			std::unique_ptr<net::SerialPort> serial;		// Serial: the port open, and what it was opened with
 			std::string serial_signature;
 			double serial_retry = 0.0;					// when to try again a port that failed
@@ -359,6 +360,7 @@ namespace ui
 				const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
 				seen.insert(&c);
 				State::ConnectionRun& run = _state->_connections[&c];
+				if (c.protocol != model::ConnectionWidget::Protocol::Midi && !run.midi_bus.empty()) channels.midi_release(&c), run.midi_bus.clear();
 				if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 				{
 					// a device of this computer, read at each frame; no network, so nothing to allow
@@ -382,8 +384,10 @@ namespace ui
 				{
 					// ports of this computer, opened again when their names change; no network, so nothing to allow
 					run.client.reset();
+					if (run.midi_bus != c.midi_out_bus) channels.midi_release(&c), run.midi_bus = c.midi_out_bus;
 					if (!run.midi_in || run.midi_in_name != c.midi_in)
 					{
+						channels.midi_release(&c);
 						run.midi_in = std::make_unique<net::midi::Input>();
 						run.midi_in_name = c.midi_in;
 						if (!c.midi_in.empty())
@@ -393,6 +397,7 @@ namespace ui
 					{
 						run.midi_out = std::make_unique<net::midi::Output>();
 						run.midi_out_name = c.midi_out;
+						run.midi_cursor = channels.midi_serial();
 						run.sent.clear();
 						if (!c.midi_out.empty())
 							run.midi_out->open(c.midi_out);
@@ -400,6 +405,7 @@ namespace ui
 					for (const auto& m : run.midi_in->take())
 					{
 						run.last_topic = midi_name(m);
+						channels.midi_event(c.midi_out_bus, &c, m);
 						for (int i = 0; i < (int)c.rows.size(); i++)
 						{
 							const auto& row = c.rows[i];
@@ -412,6 +418,8 @@ namespace ui
 									run.sent[k] = v;
 						}
 					}
+					for (const auto& event : channels.midi_since(run.midi_cursor))
+						if (run.midi_out->is_open() && event.bus == c.midi_in_bus && event.source != reinterpret_cast<uintptr_t>(&c)) run.midi_out->send(event.bytes);
 					for (int i = 0; run.midi_out->is_open() && i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
@@ -626,7 +634,10 @@ namespace ui
 				}
 			}
 		for (auto it = _state->_connections.begin(); it != _state->_connections.end();)
-			it = seen.count(it->first) ? std::next(it) : _state->_connections.erase(it);
+		{
+			if (seen.count(it->first)) ++it;
+			else { channels.midi_release(it->first); it = _state->_connections.erase(it); }
+		}
 	}
 
 	int ConnectionManager::status(const model::ConnectionWidget& c) const

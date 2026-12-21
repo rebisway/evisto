@@ -133,6 +133,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_media.cpp" />
     <ClCompile Include="src\media\player.cpp" />
     <ClCompile Include="src\media\sound.cpp" />
+    <ClCompile Include="src\media\audio_graph.cpp" />
     <ClCompile Include="src\media\microphone.cpp" />
     <ClCompile Include="src\media\camera_thread.cpp" />
     <ClCompile Include="src\media\camera_windows.cpp" />
@@ -276,6 +277,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\net\vote_server.h" />
     <ClInclude Include="src\ui\window_zoom.h" />
     <ClInclude Include="src\media\sound.h" />
+    <ClInclude Include="src\media\audio_graph.h" />
     <ClInclude Include="src\media\microphone.h" />
     <ClInclude Include="src\media\camera.h" />
     <ClInclude Include="src\media\camera_device.h" />

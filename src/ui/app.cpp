@@ -656,6 +656,7 @@ namespace ui
 		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown && !_whole);
 		// Run the visible producers before drawing the channel consumers of this frame.
 		script_windows();
+		audio_frame();
 		if (!draw_transition(dl))
 		{
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
@@ -1526,6 +1527,9 @@ namespace ui
 	{
 		_connection_manager->reset();
 		_channels->reset();
+		_audio_midi_cursor = 0;
+		_pianos.clear();
+		_piano_keyboard = nullptr;
 	}
 
 	void App::default_styles()
@@ -1687,7 +1691,7 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Speaker; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Audio; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));
@@ -2043,6 +2047,12 @@ namespace ui
 			for (size_t i = 2; i < args.size(); i++)
 				list.push_back(std::atoi(args[i].c_str()) - 1);
 			select(std::atoi(arg.c_str()) - 1, list);
+		}
+		else if (name == "holdkeys")
+		{
+			// Test several simultaneous computer keyboard notes without a physical MIDI device.
+			for (int i = 0; i < 26; i++)
+				ImGui::GetIO().AddKeyEvent((ImGuiKey)(ImGuiKey_A + i), std::find(args.begin() + 1, args.end(), std::string(1, char('a' + i))) != args.end());
 		}
 		else if (name == "hold")
 		{

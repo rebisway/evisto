@@ -305,6 +305,11 @@ namespace ui
 			touch();
 		if (c.kind == Kind::Joystick && channel_rows(c.channel_y, true, "PROP_CHANNEL_Y"))
 			touch();
+		if (c.kind == Kind::Piano)
+		{
+			if (typed_port_row(TR("MIDI_IN_BUS"), c.midi_in_bus, model::PortType::Midi)) touch();
+			if (typed_port_row(TR("MIDI_OUT_BUS"), c.midi_out_bus, model::PortType::Midi)) touch();
+		}
 		if (c.kind == Kind::Mixer)
 		{
 			// one channel per line, a strip each
@@ -326,6 +331,14 @@ namespace ui
 				touch();
 			}
 			ImGui::SetItemTooltip("%s", TR("PROP_MIXER_STRIPS_TIP"));
+			c.audio_inputs.resize(c.options.size());
+			for (int i = 0; i < (int)c.audio_inputs.size(); i++)
+			{
+				ImGui::PushID(i);
+				if (typed_port_row(std::string(TR("AUDIO_IN")) + " " + std::to_string(i + 1), c.audio_inputs[i], model::PortType::Audio)) touch();
+				ImGui::PopID();
+			}
+			if (typed_port_row(TR("AUDIO_OUT"), c.audio_out, model::PortType::Audio)) touch();
 		}
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##control_label", c.label, "")) touch();
@@ -520,10 +533,10 @@ namespace ui
 	void App::use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live)
 	{
 		using Kind = model::ControlWidget::Kind;
-		if (c.channel.empty())
+		if (c.channel.empty() && c.kind != Kind::Piano)
 			return;
 		// the first value, written when the talk shows the control
-		if (live && !_channels->fields().value(c.channel))
+		if (live && !c.channel.empty() && !_channels->fields().value(c.channel))
 			form_set(c.channel, json::Value::of(c.value), false);
 		if (live && c.kind == Kind::Mixer)
 			for (const std::string& strip : c.options)
@@ -573,15 +586,33 @@ namespace ui
 		}
 		case Kind::Piano:
 		{
-			// the note under the mouse while it is held, sliding from key to key; 0 once let go
+			if (ImGui::IsItemActivated()) _piano_keyboard = &c;
+			else if (_piano_keyboard == &c && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsItemHovered()) _piano_keyboard = nullptr;
+			std::vector<int> notes;
 			if (ImGui::IsItemActive())
 			{
 				const int key = view::Renderer::piano_key(c, lo, hi, ImGui::GetIO().MousePos);
-				if (key >= 0)
-					next = key;
+				if (key >= 0) notes.push_back(key);
 			}
-			else if (ImGui::IsItemDeactivated())
-				next = 0.0;
+			const auto& io = ImGui::GetIO();
+			if (_piano_keyboard == &c && !io.WantTextInput && !io.KeyCtrl && !io.KeyAlt && !io.KeySuper)
+			{
+				static constexpr ImGuiKey keys[] = { ImGuiKey_A, ImGuiKey_W, ImGuiKey_S, ImGuiKey_E, ImGuiKey_D, ImGuiKey_F, ImGuiKey_T, ImGuiKey_G, ImGuiKey_Y, ImGuiKey_H, ImGuiKey_U, ImGuiKey_J, ImGuiKey_K };
+				const int first = std::clamp((int)std::min(c.min, c.max), 0, 127);
+				for (int i = 0; i < (int)std::size(keys); i++)
+					if (first + i <= std::min(127.0, std::max(c.min, c.max)) && ImGui::IsKeyDown(keys[i])) notes.push_back(first + i);
+			}
+			std::sort(notes.begin(), notes.end()); notes.erase(std::unique(notes.begin(), notes.end()), notes.end());
+			auto& state = _pianos[&c];
+			if (state.bus != c.midi_out_bus) { _channels->midi_release(&c); state.notes.clear(); state.bus = c.midi_out_bus; }
+			for (int key : state.notes) if (!std::binary_search(notes.begin(), notes.end(), key)) _channels->midi_event(state.bus, &c, { 0x80, (unsigned char)key, 0 });
+			for (int key : notes) if (!std::binary_search(state.notes.begin(), state.notes.end(), key)) _channels->midi_event(state.bus, &c, { 0x90, (unsigned char)key, 100 });
+			if (!notes.empty()) next = notes.back();
+			else if (!state.notes.empty() || ImGui::IsItemDeactivated()) next = 0.0;
+			state.notes = notes; state.frame = ImGui::GetFrameCount();
+			c.pressed_notes = notes;
+			const auto external = _channels->midi_notes(c.midi_in_bus);
+			c.pressed_notes.insert(c.pressed_notes.end(), external.begin(), external.end());
 			break;
 		}
 		case Kind::Mixer:
@@ -639,7 +670,7 @@ namespace ui
 				next = view::Renderer::control_value_at(c, lo, hi, ImGui::GetIO().MousePos, current);
 			break;
 		}
-		if (next != current)
+		if (!c.channel.empty() && next != current)
 			form_set(c.channel, json::Value::of(next), true);
 	}
 }

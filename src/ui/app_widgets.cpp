@@ -28,10 +28,10 @@ namespace ui
 	namespace
 	{
 		// by type, so that a dashboard or a simulation is built from single pieces; the last one holds the widget files delivered with Evisto
-		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Connections, Examples };
-		constexpr int category_count = 10;
+		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples };
+		constexpr int category_count = 11;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
-		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360;
+		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
 		constexpr int preset_base = instrument_base + 50;
 		struct Preset
@@ -151,7 +151,14 @@ namespace ui
 			{ 3, Category::Content, "BTN_ADD_SHAPE", "WDG_SHAPE_TIP" },
 			{ 4, Category::Content, "BTN_ADD_PDF", "BTN_ADD_PDF_TIP" },
 			{ 5, Category::Media, "BTN_ADD_MEDIA", "BTN_ADD_MEDIA_TIP" },
-			{ 28, Category::Media, "WIDGET_SPEAKER", "SPEAKER_TIP" },
+			{ 28, Category::Audio, "WIDGET_SPEAKER", "SPEAKER_TIP" },
+			{ audio_base + 0, Category::Audio, "AUDIO_PLAYER", "AUDIO_TIP" },
+			{ audio_base + 1, Category::Audio, "AUDIO_SYNTH", "AUDIO_TIP" },
+			{ audio_base + 2, Category::Audio, "AUDIO_BUZZER", "AUDIO_TIP" },
+			{ audio_base + 3, Category::Audio, "AUDIO_AMPLIFIER", "AUDIO_TIP" },
+			{ audio_base + 4, Category::Audio, "AUDIO_DISTORTION", "AUDIO_TIP" },
+			{ audio_base + 5, Category::Audio, "AUDIO_ECHO", "AUDIO_TIP" },
+			{ audio_base + 6, Category::Audio, "AUDIO_DELAY", "AUDIO_TIP" },
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
@@ -206,8 +213,8 @@ namespace ui
 			{ control_base + 8, Category::Controls, "CONTROL_LEVER", "BTN_ADD_CONTROL_TIP" },
 			{ control_base + 9, Category::Controls, "CONTROL_JOYSTICK", "CONTROL_JOYSTICK_TIP" },
 			{ control_base + 10, Category::Controls, "CONTROL_KEYPAD", "CONTROL_KEYPAD_TIP" },
-			{ control_base + 11, Category::Controls, "CONTROL_PIANO", "CONTROL_PIANO_TIP" },
-			{ control_base + 12, Category::Controls, "CONTROL_MIXER", "CONTROL_MIXER_TIP" },
+			{ control_base + 11, Category::Audio, "CONTROL_PIANO", "CONTROL_PIANO_TIP" },
+			{ control_base + 12, Category::Audio, "CONTROL_MIXER", "CONTROL_MIXER_TIP" },
 			{ control_base + 50, Category::Controls, "PRESET_DIMMER", "PRESET_CONTROL_TIP" },
 			{ control_base + 51, Category::Controls, "PRESET_THERMOSTAT", "PRESET_CONTROL_TIP" },
 			{ control_base + 52, Category::Controls, "PRESET_FADER", "PRESET_CONTROL_TIP" },
@@ -261,6 +268,7 @@ namespace ui
 			case Category::Controls: return "WDG_CAT_CONTROLS";
 			case Category::Simulation: return "WDG_CAT_SIMULATION";
 			case Category::Logic: return "WDG_CAT_LOGIC";
+			case Category::Audio: return "WDG_CAT_AUDIO";
 			case Category::Connections: return "WDG_CAT_CONNECTIONS";
 			case Category::Examples: return "WDG_CAT_EXAMPLES";
 			default: return "WDG_CAT_DATA";
@@ -464,6 +472,12 @@ namespace ui
 				c.rows.push_back(row);
 			}
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.22f };
+		}
+		if (id >= audio_base && id < audio_base + 7)
+		{
+			widget = model::Widget::create(WidgetType::Audio);
+			static_cast<model::AudioWidget&>(*widget).kind = (model::AudioWidget::Kind)(id - audio_base);
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 		}
 		if (!widget && id == 22)
 		{
@@ -824,6 +838,17 @@ namespace ui
 						m.frame.h *= 0.6f;
 				}
 			}
+			else if (id >= audio_base && id < audio_base + 7)
+			{
+				add_widget(WidgetType::Audio);
+				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Audio)
+				{
+					auto& a = static_cast<model::AudioWidget&>(*w);
+					a.kind = (model::AudioWidget::Kind)(id - audio_base);
+					if (a.kind == model::AudioWidget::Kind::Synth) a.gate = "on";
+					if (a.kind == model::AudioWidget::Kind::Amplifier) a.gain = 0.0;
+				}
+			}
 			else if (id >= control_base && id < control_base + 100)
 			{
 				add_widget(WidgetType::Control);
@@ -832,6 +857,8 @@ namespace ui
 					auto& c = static_cast<model::ControlWidget&>(*w);
 					bool tall = false;
 					apply_control(c, id, tall);
+					if (c.kind == model::ControlWidget::Kind::Piano) c.midi_out_bus = new_typed_channel(model::PortType::Midi, "midi");
+					if (c.kind == model::ControlWidget::Kind::Mixer) { c.audio_inputs.resize(c.options.size()); c.audio_out = new_typed_channel(model::PortType::Audio, "mix"); }
 					if (c.kind == model::ControlWidget::Kind::Joystick)
 						c.channel_y = c.channel + "_y";
 					if (tall)

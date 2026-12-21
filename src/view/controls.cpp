@@ -4,6 +4,7 @@
 // the same geometry gives the value under the mouse (control_value_at), so that what is drawn is what is grabbed.
 
 #include "view/renderer.h"
+#include "media/sound.h"
 #include "common/i18n.h"
 #include "imgui_internal.h"
 #include <algorithm>
@@ -518,6 +519,7 @@ namespace view
 			float white;
 			piano_layout(w, a, b, lo, hi, k0, k1, white);
 			const int held = (int)std::lround(v);
+			auto is_held = [&](int note) { return note == held || std::find(w.pressed_notes.begin(), w.pressed_notes.end(), note) != w.pressed_notes.end(); };
 			const float kh = k1.y - k0.y, r = std::min(white * 0.12f, kh * 0.04f);
 			if (!w.label.empty())
 				instrument_text(dl, w.label + (held > 0 ? "   " + std::string("C C#D D#E F F#G G#A A#B ").substr((held % 12) * 2, 2) + std::to_string(held / 12 - 1) : ""),
@@ -527,7 +529,7 @@ namespace view
 				if (!black_key(n))
 				{
 					const float x = k0.x + piano_place(lo, n) * white;
-					dl->AddRectFilled(ImVec2(x + 1.0f, k0.y), ImVec2(x + white - 1.0f, k1.y), n == held ? accent : IM_COL32(236, 236, 230, 255), r, ImDrawFlags_RoundCornersBottom);
+					dl->AddRectFilled(ImVec2(x + 1.0f, k0.y), ImVec2(x + white - 1.0f, k1.y), is_held(n) ? accent : IM_COL32(236, 236, 230, 255), r, ImDrawFlags_RoundCornersBottom);
 					if (n % 12 == 0 && white > 14.0f)
 						instrument_text(dl, "C" + std::to_string(n / 12 - 1), ImVec2(x + white * 0.5f, k1.y - kh * 0.08f), std::min(white * 0.4f, kh * 0.1f), white, IM_COL32(120, 120, 120, 255), 0.5f, 0.5f);
 				}
@@ -535,8 +537,8 @@ namespace view
 				if (black_key(n))
 				{
 					const float x = k0.x + piano_place(lo, n) * white;
-					dl->AddRectFilled(ImVec2(x - white * 0.3f, k0.y), ImVec2(x + white * 0.3f, k0.y + kh * 0.6f), n == held ? accent : IM_COL32(28, 28, 32, 255), r * 0.6f, ImDrawFlags_RoundCornersBottom);
-					if (n != held)
+					dl->AddRectFilled(ImVec2(x - white * 0.3f, k0.y), ImVec2(x + white * 0.3f, k0.y + kh * 0.6f), is_held(n) ? accent : IM_COL32(28, 28, 32, 255), r * 0.6f, ImDrawFlags_RoundCornersBottom);
+					if (!is_held(n))
 						dl->AddRectFilled(ImVec2(x - white * 0.22f, k0.y + kh * 0.5f), ImVec2(x + white * 0.22f, k0.y + kh * 0.57f), IM_COL32(70, 70, 78, 255), r * 0.4f);
 				}
 			break;
@@ -632,6 +634,27 @@ namespace view
 		return "";
 	}
 
+	void Renderer::draw_audio(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::AudioWidget& audio)
+	{
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float W = b.x - a.x, H = b.y - a.y;
+		if (W < 8.0f || H < 8.0f) return;
+		using K = model::AudioWidget::Kind;
+		const ImU32 color = audio.active ? IM_COL32(92, 207, 183, 255) : IM_COL32(115, 124, 137, 255);
+		const float px = std::min(W * 0.1f, H * 0.11f);
+		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 235), 5.0f);
+		dl->AddRect(a, b, color, 5.0f, 0, std::max(1.0f, W * 0.005f));
+		instrument_text(dl, TR(model::AudioWidget::keys[(int)audio.kind]), ImVec2(a.x + W * 0.5f, a.y + H * 0.12f), px, W * 0.9f, color, 0.5f, 0.5f);
+		for (int i = 0; i < audio.input_count(); i++)
+			instrument_text(dl, audio.input_name(i), ImVec2(a.x + W * 0.04f, a.y + H * (i + 1.0f) / (audio.input_count() + 1)), px, W * 0.24f, color, 0.0f, 0.5f);
+		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY" };
+		instrument_text(dl, symbols[(int)audio.kind], ImVec2(a.x + W * 0.55f, a.y + H * 0.53f), px * 1.6f, W * 0.53f, color, 0.5f, 0.5f);
+		instrument_text(dl, "OUT", ImVec2(b.x - W * 0.04f, a.y + H * 0.5f), px, W * 0.23f, color, 1.0f, 0.5f);
+		const float level = std::clamp(media::sound::audio_level(audio.audio_out), 0.0f, 1.0f);
+		dl->AddRectFilled(ImVec2(a.x + W * 0.3f, a.y + H * 0.78f), ImVec2(a.x + W * 0.8f, a.y + H * 0.88f), IM_COL32(55, 62, 78, 255), 2.0f);
+		dl->AddRectFilled(ImVec2(a.x + W * 0.3f, a.y + H * 0.78f), ImVec2(a.x + W * (0.3f + 0.5f * level), a.y + H * 0.88f), color, 2.0f);
+	}
+
 	void Renderer::draw_speaker(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::SpeakerWidget& speaker)
 	{
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
@@ -652,9 +675,10 @@ namespace view
 		}
 		for (int i = 0; i < speaker.input_count(); i++)
 		{
-			const char* name = i == 0 ? "EN" : i == speaker.input_count() - 1 ? "VOL" : speaker.source == model::SpeakerWidget::Source::Midi ? "NOTE" : "Hz";
+			const char* name = i == 0 ? (speaker.source == model::SpeakerWidget::Source::Bus ? "IN" : "EN") : i == speaker.input_count() - 1 ? "VOL" : speaker.source == model::SpeakerWidget::Source::Midi ? "NOTE" : "Hz";
 			instrument_text(dl, name, ImVec2(a.x + W * 0.05f, a.y + H * (i + 1.0f) / (speaker.input_count() + 1)), px, W * 0.23f, color, 0.0f, 0.5f);
 		}
+		if (speaker.source == model::SpeakerWidget::Source::Bus) instrument_text(dl, "OUT", ImVec2(b.x - W * 0.04f, c.y), px, W * 0.24f, color, 1.0f, 0.5f);
 		instrument_text(dl, TR("WIDGET_SPEAKER"), ImVec2((a.x + b.x) * 0.5f, a.y + H * 0.12f), px, W * 0.9f, color, 0.5f, 0.5f);
 	}
 

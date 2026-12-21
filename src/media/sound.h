@@ -4,6 +4,7 @@
 // files being decoded once by Media Foundation in a thread. Other systems: silent.
 
 #pragma once
+#include "media/audio_graph.h"
 #include <string>
 #include <vector>
 
@@ -32,6 +33,9 @@ namespace media::sound
 	void set_offline(bool offline);
 	// Adds the next `frames` samples to `out` (interleaved stereo at 44100 Hz)
 	void mix(float* out, int frames);
+	// Dedicated routed audio; decoded assets are attached before submitting to the consumer.
+	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events);
+	float audio_level(const std::string& bus);
 	// Before the end of the application
 	void close();
 }

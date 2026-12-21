@@ -25,7 +25,8 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio };
+	enum class PortType { Control, Midi, Audio };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -288,19 +289,41 @@ namespace model
 	class SpeakerWidget : public Widget
 	{
 	public:
-		enum class Source { File, Tone, Midi };
+		enum class Source { File, Tone, Midi, Bus };
 		WidgetType type() const override { return WidgetType::Speaker; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<SpeakerWidget>(*this); }
-		Source source = Source::File;
-		std::string file, gate = "off", pitch, volume_channel;
+		Source source = Source::Bus;
+		std::string file, gate = "off", pitch, volume_channel, audio_in, audio_out;
 		double pitch_value = 440.0, volume = 35.0; // percent
 		int wave = 0;
 		bool loop = false, sounding = false; // sounding is runtime only
-		int input_count() const { return source == Source::File ? 2 : 3; }
-		std::string& input_channel(int i) { return i == 0 ? gate : i == input_count() - 1 ? volume_channel : pitch; }
+		int input_count() const { return source == Source::File || source == Source::Bus ? 2 : 3; }
+		std::string& input_channel(int i) { return i == 0 ? (source == Source::Bus ? audio_in : gate) : i == input_count() - 1 ? volume_channel : pitch; }
 	protected:
 		void read(const json::Value& value) override;
 		void write(json::Value& value) const override;
+	};
+
+	// Routed audio sources and processors. Native audio and MIDI ports are distinct from numeric channels.
+	class AudioWidget : public Widget
+	{
+	public:
+		enum class Kind { Player, Synth, Buzzer, Amplifier, Distortion, Echo, Delay };
+		static constexpr const char* keys[] = { "AUDIO_PLAYER", "AUDIO_SYNTH", "AUDIO_BUZZER", "AUDIO_AMPLIFIER", "AUDIO_DISTORTION", "AUDIO_ECHO", "AUDIO_DELAY" };
+		WidgetType type() const override { return WidgetType::Audio; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<AudioWidget>(*this); }
+		Kind kind = Kind::Player;
+		std::string file, audio_in, audio_out, midi_in, gate = "off", frequency_channel, gain_channel, drive_channel, time_channel, feedback_channel, mix_channel;
+		double frequency = 440.0, gain = 35.0, drive = 12.0, delay_ms = 250.0, feedback = 35.0, mix = 50.0;
+		int wave = 0;
+		bool loop = false;
+		int input_count() const;
+		PortType input_type(int slot) const;
+		const char* input_name(int slot) const;
+		std::string& input_channel(int slot);
+	protected:
+		void read(const json::Value& v) override;
+		void write(json::Value& v) const override;
 	};
 
 	class DrawingWidget : public Widget
@@ -457,6 +480,9 @@ namespace model
 		Kind kind = Kind::Switch;
 		std::string channel;						// name of the value written
 		std::string channel_y;						// Joystick: the upward value
+		std::string midi_in_bus, midi_out_bus, audio_out;
+		std::vector<std::string> audio_inputs; // mixer inputs, one per strip
+		mutable std::vector<int> pressed_notes; // piano runtime, local and monitored notes
 		double value = 0.0;							// the value before the first use
 		double min = 0.0, max = 100.0;
 		double step = 0.0;							// 0 = continuous
@@ -625,6 +651,7 @@ namespace model
 		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http };
 		Protocol protocol = Protocol::Mqtt;
 		int device = 0;								// Gamepad: the place of the device, 0 for the first one plugged in
+		std::string midi_in_bus, midi_out_bus;
 		std::string midi_in, midi_out;				// Midi: the names of the ports, empty for none
 		std::string serial_port;					// Serial: COM3, /dev/ttyUSB0...
 		int baud = 115200;

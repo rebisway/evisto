@@ -197,6 +197,7 @@ namespace view
 		void draw_qr_square(ImDrawList* dl, const std::string& text, const ImVec2& o, float side, ImU32 ink, ImU32 paper);
 		void draw_clock(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ClockWidget& w);
 		void draw_camera(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::CameraWidget& w);
+		void draw_audio(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::AudioWidget& audio);
 		void draw_speaker(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::SpeakerWidget& speaker);
 		void draw_media(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::MediaWidget& m);
 		void draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& world_min, const ImVec2& world_max, const model::ImageWidget& img,

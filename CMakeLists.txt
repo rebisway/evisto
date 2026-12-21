@@ -112,6 +112,7 @@ add_executable(evisto
 	src/ui/app_media.cpp
 	src/media/player.cpp
 	src/media/sound.cpp
+	src/media/audio_graph.cpp
 	src/media/microphone.cpp
 	src/media/camera_thread.cpp
 	src/common/clipboard.cpp

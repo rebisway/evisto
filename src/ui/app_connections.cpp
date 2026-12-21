@@ -241,6 +241,8 @@ namespace ui
 		};
 		port_combo("PROP_CONNECTION_MIDI_IN", "##midi_in", c.midi_in, net::midi::inputs());
 		port_combo("PROP_CONNECTION_MIDI_OUT", "##midi_out", c.midi_out, net::midi::outputs());
+		if (typed_port_row(TR("MIDI_IN_BUS"), c.midi_in_bus, model::PortType::Midi)) touch();
+		if (typed_port_row(TR("MIDI_OUT_BUS"), c.midi_out_bus, model::PortType::Midi)) touch();
 		w::row("");
 		const int state = _connection_manager->status(c);
 		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR(state == 2 ? "CONNECTION_CONNECTED" : "CONNECTION_MIDI_CHOOSE"));

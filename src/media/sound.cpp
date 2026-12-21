@@ -18,6 +18,9 @@
 #include <future>
 #include <map>
 #include <memory>
+#include <atomic>
+#include <thread>
+#include <cstdlib>
 #include "common/logger.h"
 
 #pragma comment(lib, "xaudio2.lib")
@@ -59,6 +62,11 @@ namespace media::sound
 	static std::map<std::string, std::shared_future<PcmPtr>> g_files;
 	static std::map<const void*, Clock::time_point> g_kept;
 
+	static audio::Graph g_graph;
+	static std::thread g_stream_thread;
+	static std::atomic<bool> g_stream_stop = false;
+	static IXAudio2SourceVoice* g_stream = nullptr;
+	static std::array<std::array<float, audio::block_size * 2>, 5> g_stream_buffers{};
 	static bool g_offline = false;
 	static Clock::time_point g_offline_now;
 
@@ -314,8 +322,78 @@ namespace media::sound
 		drop([&](const Voice& v) { return v.owner == owner; });
 	}
 
+	static void stop_stream()
+	{
+		g_stream_stop = true;
+		if (g_stream_thread.joinable()) g_stream_thread.join();
+		if (g_stream) g_stream->DestroyVoice(), g_stream = nullptr;
+	}
+
+	static void start_stream()
+	{
+		if (g_stream || g_offline || std::getenv("EVISTO_NO_AUDIO") || !start()) return;
+		WAVEFORMATEX f{};
+		f.wFormatTag = WAVE_FORMAT_IEEE_FLOAT;
+		f.nChannels = channels;
+		f.nSamplesPerSec = rate;
+		f.wBitsPerSample = 32;
+		f.nBlockAlign = channels * 4;
+		f.nAvgBytesPerSec = rate * f.nBlockAlign;
+		if (FAILED(g_engine->CreateSourceVoice(&g_stream, &f))) { g_stream = nullptr; return; }
+		if (FAILED(g_stream->Start())) { stop_stream(); return; }
+		g_stream_stop = false;
+		g_stream_thread = std::thread([] {
+			auto& buffers = g_stream_buffers;
+			int next = 0;
+			while (!g_stream_stop)
+			{
+				XAUDIO2_VOICE_STATE state{};
+				g_stream->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+				if (state.BuffersQueued < 4)
+				{
+					auto& buffer = buffers[next]; buffer.fill(0);
+					g_graph.mix(buffer.data(), audio::block_size);
+					for (float& sample : buffer) sample = std::clamp(sample, -1.0f, 1.0f);
+					XAUDIO2_BUFFER b{}; b.AudioBytes = sizeof(buffer); b.pAudioData = reinterpret_cast<const BYTE*>(buffer.data());
+					if (FAILED(g_stream->SubmitSourceBuffer(&b))) break;
+					next = (next + 1) % (int)buffers.size();
+				}
+				else std::this_thread::sleep_for(std::chrono::milliseconds(2));
+			}
+			// The consumer owns these buffers until XAudio2 has stopped using them.
+			g_stream->Stop(); g_stream->FlushSourceBuffers();
+		});
+	}
+
+	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events)
+	{
+		const bool sink = std::any_of(nodes.begin(), nodes.end(), [](const audio::Node& n) { return n.kind == audio::Kind::Speaker && !n.inputs.empty() && !n.inputs[0].bus.empty(); });
+		if (!sink)
+		{
+			stop_stream();
+			g_graph.reset();
+			return;
+		}
+		for (auto& n : nodes)
+			if (n.kind == audio::Kind::Player && !n.file.empty())
+			{
+				auto it = g_files.find(n.file);
+				if (it == g_files.end()) it = g_files.emplace(n.file, std::async(std::launch::async, decode, n.file).share()).first;
+				if (g_offline || it->second.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+				{
+					auto pcm = it->second.get();
+					n.pcm = std::shared_ptr<const std::vector<int16_t>>(pcm, &pcm->samples);
+				}
+			}
+		g_graph.submit(std::move(nodes), std::move(events));
+		start_stream();
+	}
+
+	float audio_level(const std::string& bus) { return g_graph.level(bus); }
+
 	void stop_all()
 	{
+		stop_stream(); g_graph.reset();
 		drop([](const Voice&) { return true; });
 		g_files.clear();
 		g_kept.clear();
@@ -363,6 +441,7 @@ namespace media::sound
 
 	void mix(float* out, int frames)
 	{
+		if (g_offline) g_graph.mix(out, frames);
 		for (Voice& v : g_voices)
 		{
 			if (!v.pcm || v.pcm->samples.empty())
@@ -407,6 +486,8 @@ namespace media::sound
 	void update() {}
 	void set_offline(bool) {}
 	void mix(float*, int) {}
+	void route(std::vector<audio::Node>, std::vector<audio::MidiEvent>) {}
+	float audio_level(const std::string&) { return 0.0f; }
 	void close() {}
 }
 #endif

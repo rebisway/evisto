@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker", "audio" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -60,6 +60,7 @@ namespace model
 		case WidgetType::Connection: return std::make_unique<ConnectionWidget>();
 		case WidgetType::TruthTable: return std::make_unique<TruthTableWidget>();
 		case WidgetType::Speaker: return std::make_unique<SpeakerWidget>();
+		case WidgetType::Audio: return std::make_unique<AudioWidget>();
 		}
 		return nullptr;
 	}
@@ -199,6 +200,7 @@ namespace model
 		case WidgetType::Connection:
 		case WidgetType::TruthTable:
 		case WidgetType::Speaker:
+		case WidgetType::Audio:
 			break;
 		}
 		return {};
@@ -575,7 +577,8 @@ namespace model
 	void SpeakerWidget::read(const json::Value& v)
 	{
 		const std::string mode = v.str("source");
-		source = mode == "tone" ? Source::Tone : mode == "midi" ? Source::Midi : Source::File;
+		source = mode == "bus" ? Source::Bus : mode == "tone" ? Source::Tone : mode == "midi" ? Source::Midi : Source::File;
+		audio_in = v.str("audio_in"), audio_out = v.str("audio_out");
 		file = v.str("file");
 		gate = v.str("gate", "off");
 		pitch = v.str("pitch");
@@ -588,9 +591,63 @@ namespace model
 
 	void SpeakerWidget::write(json::Value& v) const
 	{
-		static const char* names[] = { "file", "tone", "midi" };
-		v.set("source", names[(int)source]).set("file", file).set("gate", gate).set("pitch", pitch).set("volume_channel", volume_channel)
+		static const char* names[] = { "file", "tone", "midi", "bus" };
+		v.set("source", names[(int)source]).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("gate", gate).set("pitch", pitch).set("volume_channel", volume_channel)
 			.set("pitch_value", pitch_value).set("volume", volume).set("wave", wave).set("loop", loop);
+	}
+
+	int AudioWidget::input_count() const
+	{
+		return kind == Kind::Echo ? 4 : kind == Kind::Player || kind == Kind::Amplifier ? 2 : 3;
+	}
+
+	PortType AudioWidget::input_type(int slot) const
+	{
+		if (slot != 0) return PortType::Control;
+		if (kind == Kind::Synth) return PortType::Midi;
+		if (kind == Kind::Player || kind == Kind::Buzzer) return PortType::Control;
+		return PortType::Audio;
+	}
+
+	const char* AudioWidget::input_name(int slot) const
+	{
+		if (kind == Kind::Player) return slot == 0 ? "EN" : "VOL";
+		if (kind == Kind::Synth) return slot == 0 ? "MIDI" : slot == 1 ? "EN" : "VOL";
+		if (kind == Kind::Buzzer) return slot == 0 ? "EN" : slot == 1 ? "Hz" : "VOL";
+		if (slot == 0) return "IN";
+		if (kind == Kind::Amplifier) return "dB";
+		if (kind == Kind::Distortion) return slot == 1 ? "DRIVE" : "MIX";
+		return slot == 1 ? "ms" : kind == Kind::Echo && slot == 2 ? "FB" : "MIX";
+	}
+
+	std::string& AudioWidget::input_channel(int slot)
+	{
+		if (kind == Kind::Player) return slot == 0 ? gate : gain_channel;
+		if (kind == Kind::Synth) return slot == 0 ? midi_in : slot == 1 ? gate : gain_channel;
+		if (kind == Kind::Buzzer) return slot == 0 ? gate : slot == 1 ? frequency_channel : gain_channel;
+		if (slot == 0) return audio_in;
+		if (kind == Kind::Amplifier) return gain_channel;
+		if (kind == Kind::Distortion) return slot == 1 ? drive_channel : mix_channel;
+		return slot == 1 ? time_channel : kind == Kind::Echo && slot == 2 ? feedback_channel : mix_channel;
+	}
+
+	void AudioWidget::read(const json::Value& v)
+	{
+		kind = (Kind)std::clamp((int)v.num("kind"), 0, 6);
+		file = v.str("file"), audio_in = v.str("audio_in"), audio_out = v.str("audio_out"), midi_in = v.str("midi_in");
+		gate = v.str("gate", kind == Kind::Synth ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");
+		drive_channel = v.str("drive_channel"), time_channel = v.str("time_channel"), feedback_channel = v.str("feedback_channel"), mix_channel = v.str("mix_channel");
+		frequency = v.num("frequency", frequency), gain = v.num("gain", kind == Kind::Amplifier ? 0.0 : gain), drive = v.num("drive", drive);
+		delay_ms = v.num("delay_ms", delay_ms), feedback = v.num("feedback", feedback), mix = v.num("mix", mix);
+		wave = std::clamp((int)v.num("wave"), 0, 3), loop = v.flag("loop");
+	}
+
+	void AudioWidget::write(json::Value& v) const
+	{
+		v.set("kind", (int)kind).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("midi_in", midi_in)
+			.set("gate", gate).set("frequency_channel", frequency_channel).set("gain_channel", gain_channel).set("drive_channel", drive_channel)
+			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)
+			.set("frequency", frequency).set("gain", gain).set("drive", drive).set("delay_ms", delay_ms).set("feedback", feedback).set("mix", mix).set("wave", wave).set("loop", loop);
 	}
 
 	void DrawingWidget::read(const json::Value& value)
@@ -788,6 +845,7 @@ namespace model
 				kind = (Kind)i;
 		channel = v.str("channel");
 		channel_y = v.str("channel_y");
+		midi_in_bus = v.str("midi_in_bus"), midi_out_bus = v.str("midi_out_bus"), audio_out = v.str("audio_out");
 		min = v.num("min", min);
 		max = v.num("max", max);
 		if (max == min)
@@ -801,6 +859,11 @@ namespace model
 		for (const json::Value& o : v.get("options").items)
 			if (o.type == json::Value::String)
 				options.push_back(o.string);
+		if (kind == Kind::Mixer)
+		{
+			for (const auto& a : v.get("audio_inputs").items) if (a.type == json::Value::String) audio_inputs.push_back(a.string);
+			audio_inputs.resize(options.size());
+		}
 		value = clamp(v.num("value", value));
 		color = color_from_text(v.str("color"), color);
 		accent = color_from_text(v.str("accent"), accent);
@@ -810,6 +873,13 @@ namespace model
 	void ControlWidget::write(json::Value& v) const
 	{
 		v.set("kind", control_kind_names[(int)kind]);
+		if (kind == Kind::Piano) v.set("midi_in_bus", midi_in_bus).set("midi_out_bus", midi_out_bus);
+		if (kind == Kind::Mixer)
+		{
+			json::Value inputs = json::Value::array();
+			for (const auto& name : audio_inputs) inputs.add(json::Value::of(name));
+			v.set("audio_inputs", inputs).set("audio_out", audio_out);
+		}
 		if (!channel.empty())
 			v.set("channel", channel);
 		if (!channel_y.empty())
@@ -1210,6 +1280,7 @@ namespace model
 		serial_port = v.str("serial_port");
 		baud = std::clamp((int)v.num("baud", baud), 300, 4000000);
 		midi_in = v.str("midi_in"), midi_out = v.str("midi_out");
+		midi_in_bus = v.str("midi_in_bus"), midi_out_bus = v.str("midi_out_bus");
 		device = std::clamp((int)v.num("device", 0.0), 0, 15);
 		host = v.str("host");
 		if (host.empty())
@@ -1240,7 +1311,7 @@ namespace model
 		if (protocol == Protocol::Gamepad)
 			v.set("protocol", "gamepad").set("device", device);
 		else if (protocol == Protocol::Midi)
-			v.set("protocol", "midi").set("midi_in", midi_in).set("midi_out", midi_out);
+			v.set("protocol", "midi").set("midi_in", midi_in).set("midi_out", midi_out).set("midi_in_bus", midi_in_bus).set("midi_out_bus", midi_out_bus);
 		else if (protocol == Protocol::Serial)
 			v.set("protocol", "serial").set("serial_port", serial_port).set("baud", baud);
 		else if (protocol == Protocol::Modbus)
