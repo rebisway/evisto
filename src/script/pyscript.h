@@ -27,6 +27,13 @@ namespace pyscript
 	// Every script and the module, before Python goes
 	void clear();
 
+	// Channels declared by ui.register, including literal declarations before the script runs.
+	struct RegisteredChannels
+	{
+		std::vector<std::string> inputs, outputs;
+	};
+	const RegisteredChannels& registered_channels(const void* key, const std::string& code);
+
 	// ---- Data of the scripts ----
 
 	// ui.data of the presentation just opened, as JSON, before its scripts run; ui.shared starts empty

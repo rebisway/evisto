@@ -1245,6 +1245,17 @@ namespace ui
 			case model::WidgetType::Script:
 			{
 				auto& sc = static_cast<model::ScriptWidget&>(*widget);
+				const auto& channels = pyscript::registered_channels(&sc, sc.code);
+				for (const std::string& name : channels.inputs)
+				{
+					label_row("PROP_CONNECTION_INPUT");
+					ImGui::TextWrapped("%s", name.c_str());
+				}
+				for (const std::string& name : channels.outputs)
+				{
+					label_row("PROP_BLOCK_OUTPUT");
+					ImGui::TextWrapped("%s", name.c_str());
+				}
 				label_row("PROP_CODE");
 				ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
 				_code_field.set_language("python");

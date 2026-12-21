@@ -25,6 +25,7 @@ namespace pyscript
 	}
 
 	int error_line(const void*, std::string&) { return 0; }
+	const RegisteredChannels& registered_channels(const void*, const std::string&) { static const RegisteredChannels empty; return empty; }
 	void forget(const void*) {}
 	void forget_all() {}
 	void trigger_action(const std::string&) {}
@@ -700,7 +701,10 @@ namespace pyscript
 		return none();
 	}
 
+	static PyObject* ui_register(PyObject*, PyObject* args, PyObject* kwargs);
+
 	static PyMethodDef g_methods[] = {
+		{ "register", (PyCFunction)(void (*)(void))ui_register, METH_VARARGS | METH_KEYWORDS, "register(name, direction='inout'): declares a channel port" },
 		{ "text", (PyCFunction)(void (*)(void))ui_text, METH_VARARGS | METH_KEYWORDS, "text(s, color=None): a paragraph; color as \"#RRGGBB\"" },
 		{ "button", ui_button, METH_VARARGS, "button(label) -> True when clicked" },
 		{ "slider", ui_slider, METH_VARARGS, "slider(label, value, low, high) -> the value" },
@@ -760,6 +764,37 @@ namespace pyscript
 	static Script* g_current = nullptr;
 	static const void* g_current_key = nullptr;
 	static bool g_muted = false;
+
+	struct Declarations
+	{
+		std::string code;
+		RegisteredChannels channels;
+	};
+	static std::map<const void*, Declarations> g_declarations;
+
+	static void add_channel(RegisteredChannels& channels, const std::string& name, const std::string& direction)
+	{
+		auto add = [&](std::vector<std::string>& names) {
+			if (std::find(names.begin(), names.end(), name) == names.end())
+				names.push_back(name);
+		};
+		if (direction == "in" || direction == "inout") add(channels.inputs);
+		if (direction == "out" || direction == "inout") add(channels.outputs);
+	}
+
+	static PyObject* ui_register(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		const char* name = nullptr, *direction = "inout";
+		static const char* keywords[] = { "name", "direction", nullptr };
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|s", (char**)keywords, &name, &direction))
+			return nullptr;
+		if (!*name || (std::strcmp(direction, "in") && std::strcmp(direction, "out") && std::strcmp(direction, "inout")))
+			return value_error("register: expected a non-empty name and in, out or inout");
+		if (g_current)
+			add_channel(g_declarations[g_current_key].channels, name, direction);
+		return PyUnicode_FromString(name);
+	}
+
 
 	const void* current_script() { return g_current_key; }
 	bool muted() { return g_muted; }
@@ -972,6 +1007,25 @@ def analyze(code):
     found.sort()
     return found
 
+def registered_channels(code):
+    try:
+        tree = ast.parse(code, '<script>')
+    except SyntaxError:
+        return []
+    found = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == 'ui'
+                and node.func.attr == 'register'):
+            continue
+        args = dict(zip(('name', 'direction'), node.args))
+        args.update((kw.arg, kw.value) for kw in node.keywords)
+        name = args.get('name')
+        direction = args.get('direction', ast.Constant(value='inout'))
+        if isinstance(name, ast.Constant) and isinstance(name.value, str) and name.value and isinstance(direction, ast.Constant) and direction.value in ('in', 'out', 'inout'):
+            found.append((node.lineno, node.col_offset, name.value, direction.value))
+    return [(name, direction) for _, _, name, direction in sorted(found)]
+
 def short(v):
     try:
         r = repr(v)
@@ -1032,6 +1086,31 @@ def record(fn, arg, limit):
 	{
 		const char* c = o ? PyUnicode_AsUTF8AndSize(o, nullptr) : nullptr;
 		return c ? c : "";
+	}
+
+	const RegisteredChannels& registered_channels(const void* key, const std::string& code)
+	{
+		auto [it, inserted] = g_declarations.try_emplace(key);
+		Declarations& entry = it->second;
+		if (!inserted && entry.code == code)
+			return entry.channels;
+		entry = { code, {} };
+		std::string error;
+		if (!tools(error))
+			return entry.channels;
+		PyObject* fn = PyDict_GetItemString(g_tools, "registered_channels");
+		PyObject* r = fn ? PyObject_CallFunction(fn, "s", code.c_str()) : nullptr;
+		if (r)
+		{
+			for (Py_ssize_t i = 0; i < PyList_Size(r); i++)
+			{
+				PyObject* t = PyList_GetItem(r, i);
+				add_channel(entry.channels, to_string(PyTuple_GetItem(t, 0)), to_string(PyTuple_GetItem(t, 1)));
+			}
+			Py_DECREF(r);
+		}
+		PyErr_Clear();
+		return entry.channels;
 	}
 
 	// [(name, value)] as pairs
@@ -1273,10 +1352,11 @@ def record(fn, arg, limit):
 		const bool repeatable = g_repeatable;
 		if (repeatable)
 			random_enter(s, name);
+		registered_channels(key, code);
+		g_current = &s;
 		if (!s.globals || s.code != code)
 			load(s, name, code);
 		g_name = name;
-		g_current = &s;
 		const double time = script_time();
 		s.step = s.last_time < 0.0 ? 0.0 : std::clamp(time - s.last_time, 0.0, 0.1);
 		s.last_time = time;
@@ -1325,6 +1405,7 @@ def record(fn, arg, limit):
 
 	void forget(const void* key)
 	{
+		g_declarations.erase(key);
 		auto it = g_scripts.find(key);
 		if (it == g_scripts.end())
 			return;
@@ -1335,6 +1416,7 @@ def record(fn, arg, limit):
 
 	void forget_all()
 	{
+		g_declarations.clear();
 		g_start = -1.0;								// time() starts again: a replay shows what was recorded
 		if (!pyhost::initialized())
 			return g_scripts.clear();

@@ -188,6 +188,20 @@ N'importe quel texte ou forme peut afficher ces valeurs entre doubles accolades 
 
 Les mêmes noms servent dans la propriété **Visible si** d'un widget, avec des conditions comme `quiz`, `!quiz`, `quiz.score >= 3` ou `ville == Paris`. Le [manuel](MANUAL.fr.md#8-des-diapos-interactives) montre comment s'en servir.
 
+### Déclarer les canaux d'un script
+
+Utilisez `ui.register(name, direction="inout")` pour afficher un canal dans les propriétés du widget Script et sur ses connecteurs. Les directions sont `"in"` (à gauche), `"out"` (à droite) et `"inout"` (des deux côtés). La fonction retourne le nom du canal et ne modifie pas sa valeur. Les déclarations littérales sont visibles avant l'exécution si Python est disponible. Les noms calculés dynamiquement apparaissent lors de l'exécution de la déclaration. Les déclarations répétées sont fusionnées.
+
+```python
+ui.register("temperature", "in")
+ui.register("alarme", "out")
+
+def draw(ui):
+    ui.shared["alarme"] = ui.shared.get("temperature", 0) > 80
+```
+
+Tirez un fil d'une sortie de script vers l'entrée d'un autre widget. Déposer une sortie modifiable sur une entrée de script attribue le nom du canal déclaré à cette sortie. Les noms des connecteurs du script se définissent dans le code Python.
+
 ### Piloter des instruments
 
 Un widget **Instrument** montre la valeur d'un nom de `ui.shared` ou de `ui.data`, donné dans sa propriété **Canal**. Un script qui écrit la valeur fait bouger l'aiguille, sans code de dessin :

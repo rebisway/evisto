@@ -8,6 +8,7 @@
 #include "ui/app.h"
 #include "ui/camera_controller.h"
 #include "common/i18n.h"
+#include "model/fields.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -29,6 +30,11 @@ namespace ui
 			return rows;
 		}
 
+		const pyscript::RegisteredChannels& script_channels(const model::Widget& w)
+		{
+			return pyscript::registered_channels(&w, static_cast<const model::ScriptWidget&>(w).code);
+		}
+
 		// The outputs of a widget: a control (a joystick has two), a block, the received rows of a connection
 		int output_count(const model::Widget& w)
 		{
@@ -40,6 +46,7 @@ namespace ui
 				return c.kind == model::ControlWidget::Kind::Joystick ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 1 : 1;
 			}
 			case model::WidgetType::Block: return 1;
+			case model::WidgetType::Script: return (int)script_channels(w).outputs.size();
 			case model::WidgetType::Connection: return (int)rows_of(const_cast<model::Widget&>(w), false).size();
 			default: return 0;
 			}
@@ -62,7 +69,10 @@ namespace ui
 			}
 		}
 
-		const std::string& channel_out(const model::Widget& w, int slot) { return *output_of(const_cast<model::Widget&>(w), slot); }
+		const std::string& channel_out(const model::Widget& w, int slot)
+		{
+			return w.type() == model::WidgetType::Script ? script_channels(w).outputs[slot] : *output_of(const_cast<model::Widget&>(w), slot);
+		}
 
 		// The inputs: an instrument (an XY oscilloscope has two), the values a block reads, the sent rows of a connection
 		int input_count(const model::Widget& w)
@@ -75,6 +85,7 @@ namespace ui
 				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
+			case model::WidgetType::Script: return (int)script_channels(w).inputs.size();
 			case model::WidgetType::Connection:
 				return static_cast<const model::ConnectionWidget&>(w).protocol != model::ConnectionWidget::Protocol::Gamepad ? (int)rows_of(const_cast<model::Widget&>(w), true).size() : 0;
 			default: return 0;
@@ -100,7 +111,10 @@ namespace ui
 			}
 		}
 
-		const std::string& channel_in(const model::Widget& w, int slot) { return *input_of(const_cast<model::Widget&>(w), slot); }
+		const std::string& channel_in(const model::Widget& w, int slot)
+		{
+			return w.type() == model::WidgetType::Script ? script_channels(w).inputs[slot] : *input_of(const_cast<model::Widget&>(w), slot);
+		}
 
 		void bezier(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float thickness)
 		{
@@ -166,7 +180,8 @@ namespace ui
 		if (_wire_from >= 0)
 		{
 			// a wire follows the mouse until it is let go; over an input it gives that input the channel of the output
-			if (!wires_shown() || _wire_from >= (int)_presentation.slides[wires_slide()].widgets.size())
+			if (!wires_shown() || _wire_from >= (int)_presentation.slides[wires_slide()].widgets.size()
+				|| _wire_slot >= output_count(*_presentation.slides[wires_slide()].widgets[_wire_from]))
 				return _wire_from = -1, false;
 			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 			if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
@@ -188,12 +203,24 @@ namespace ui
 			}
 			if (target >= 0 && target != _wire_from && !widgets[target]->hidden && !is_locked(wires_slide(), target))
 			{
-				std::string& out = *output_of(*widgets[_wire_from], _wire_slot);
-				if (out.empty())
-					out = new_channel_name(widgets[_wire_from]->type() == model::WidgetType::Block ? "block" : widgets[_wire_from]->type() == model::WidgetType::Connection ? "mqtt" : "switch");
-				*input_of(*widgets[target], slot) = out;
-				select(wires_slide(), { target });
-				touch();
+				model::Widget& from = *widgets[_wire_from], &to = *widgets[target];
+				std::string* out = output_of(from, _wire_slot);
+				std::string* in = input_of(to, slot);
+				// Script ports are declared in Python. A wire to one assigns its name to an editable output.
+				if (in)
+				{
+					if (out && out->empty())
+						*out = new_channel_name(from.type() == model::WidgetType::Block ? "block" : from.type() == model::WidgetType::Connection ? "mqtt" : "switch");
+					*in = channel_out(from, _wire_slot);
+					select(wires_slide(), { target });
+					touch();
+				}
+				else if (out && !is_locked(wires_slide(), _wire_from) && !model::Fields::constant(channel_in(to, slot)))
+				{
+					*out = channel_in(to, slot);
+					select(wires_slide(), { target });
+					touch();
+				}
 			}
 			_wire_from = -1;
 			_camera_controller->pressed = _camera_controller->dragged = false;
@@ -206,7 +233,11 @@ namespace ui
 		if (out < 0 && in < 0)
 			return false;
 		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-		ImGui::SetTooltip("%s", TR(out >= 0 ? "WIRE_OUT_TIP" : "WIRE_IN_TIP"));
+		const auto& hovered = *_presentation.slides[wires_slide()].widgets[out >= 0 ? out : in];
+		if (hovered.type() == model::WidgetType::Script)
+			ImGui::SetTooltip("%s", TR(out >= 0 ? "SCRIPT_WIRE_OUT_TIP" : "SCRIPT_WIRE_IN_TIP"));
+		else
+			ImGui::SetTooltip("%s", TR(out >= 0 ? "WIRE_OUT_TIP" : "WIRE_IN_TIP"));
 		if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 			return true;
 		auto& widgets = _presentation.slides[wires_slide()].widgets;
@@ -215,7 +246,10 @@ namespace ui
 		else
 		{
 			// a press on a connected input picks its wire up: let go elsewhere, the input is disconnected
-			std::string& channel = *input_of(*widgets[in], slot);
+			std::string* editable = input_of(*widgets[in], slot);
+			if (!editable)
+				return true;
+			std::string& channel = *editable;
 			if (channel.empty() || is_locked(wires_slide(), in))
 				return true;
 			for (int i = 0; i < (int)widgets.size(); i++)
@@ -274,7 +308,7 @@ namespace ui
 							bezier(dl, port_position(i, true, o), port_position(j, false, k), wire_color, 2.0f * scale);
 						}
 			}
-		if (_wire_from >= 0 && _wire_from < (int)widgets.size())
+		if (_wire_from >= 0 && _wire_from < (int)widgets.size() && _wire_slot < output_count(*widgets[_wire_from]))
 			bezier(dl, port_position(_wire_from, true, _wire_slot), ImGui::GetIO().MousePos, wire_color, 2.0f * scale);
 
 		// the ports, filled once connected; the name of the channel beside each output, and beside an input fed from elsewhere
@@ -297,7 +331,7 @@ namespace ui
 			if (gone(i))
 				continue;
 			for (int k = 0; k < input_count(*widgets[i]); k++)
-				port(port_position(i, false, k), channel_in(*widgets[i], k), false, source(channel_in(*widgets[i], k)) < 0);
+				port(port_position(i, false, k), channel_in(*widgets[i], k), false, widgets[i]->type() == model::WidgetType::Script || source(channel_in(*widgets[i], k)) < 0);
 			for (int k = 0; k < output_count(*widgets[i]); k++)
 				port(port_position(i, true, k), channel_out(*widgets[i], k), true, true);
 		}

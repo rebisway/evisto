@@ -188,6 +188,20 @@ Any text or shape can display these values between double braces: `{{people}}`, 
 
 The same names work in the **Shown if** property of a widget, with conditions such as `quiz`, `!quiz`, `quiz.score >= 3` or `city == Paris`. The [manual](MANUAL.en.md#8-interactive-slides) shows how to use them.
 
+### Declaring script channels
+
+Use `ui.register(name, direction="inout")` to show a channel in the Script widget's properties and on its connectors. The directions are `"in"` (left), `"out"` (right) and `"inout"` (both). Registration returns the channel name and does not change its value. Literal declarations are visible before running a script when Python is available; dynamically calculated names appear when the declaration is executed. Repeated declarations are combined.
+
+```python
+ui.register("temperature", "in")
+ui.register("alarm", "out")
+
+def draw(ui):
+    ui.shared["alarm"] = ui.shared.get("temperature", 0) > 80
+```
+
+Connect a script output to another widget's input by dragging a wire. Dropping an editable output onto a script input assigns the declared channel name to that output. Script port names are defined in the Python code.
+
 ### Driving instruments
 
 An **Instrument** widget shows the value of a name of `ui.shared` or `ui.data`, given in its **Channel** property. A script that writes the value moves the needle, with no drawing code:
