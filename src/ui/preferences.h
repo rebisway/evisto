@@ -6,6 +6,7 @@
 #ifndef _PREFERENCES_H
 #define _PREFERENCES_H
 
+#include "model/wire_mode.h"
 #include <cstdint>
 #include <map>
 #include <string>
@@ -49,7 +50,8 @@ namespace ui
 		int theme = 0;								// 0 dark, 1 medium, 2 light
 		bool light() const { return theme == 2; }
 		bool show_toolbar = true;
-		bool show_wires = true;						// creation mode: channel wires
+		model::WireMode show_wires = model::WireMode::Permanent;	// creation mode: channel wires
+		double wire_fade_ms = 500.0;				// activity mode fade duration, milliseconds
 		bool show_comments = true, show_done_comments = false;	// review comments on the slides, in creation mode
 		std::string author;							// name signed under the comments
 		bool welcome_done = false;					// the window of the first start was answered

@@ -228,7 +228,9 @@ namespace ui
 		ImVec2 port_position(WirePort port, bool output) const;
 		WirePort port_at(ImVec2 screen, bool output) const;
 		bool wire_slide_shown(int slide) const;
-		bool wire_display() const;
+		model::WireMode wire_display() const;
+		static const char* wire_mode_label(model::WireMode mode);
+		void set_wire_mode(model::WireMode mode);
 		void toggle_wires();
 		bool wires_shown() const;
 		bool wires_input();

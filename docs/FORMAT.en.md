@@ -31,7 +31,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `slide_diameter` | side of the square of a slide, in units |
 | `slide_color`, `slide_border`, `slide_border_color` | background of the slides; width and colour of their edge |
 | `title_color`, `title_scale` | the title at the centre of the wheel |
-| `ring`, `ring_color`, `free_links`, `slide_numbers`, `talk_wires` | the link between slides (width, colour), links in the free layout, numbers at the bottom of the slides, wires drawn during the talk |
+| `ring`, `ring_color`, `free_links`, `slide_numbers`, `talk_wires` | the link between slides (width, colour), links in the free layout, numbers at the bottom of the slides, wires drawn during the talk (`false` hidden, `true` permanent, `"activity"` activity) |
 | `highlight_dim`, `highlight_shadow`, `highlight_frame`, `highlight_frame_color`, `highlight_glow`, `highlight_glow_color`, `highlight_zoom`, `highlight_blur` | how a widget stands out during the talk |
 | `background_image`, `background_mode`, `background_opacity` | picture behind the talk; `stretch`, `fill`, `tile`, `center` |
 | `transition`, `transition_duration`, `transition_curve` | default transition (`fly`, `fade`, `page`, `flip`, `zoom`); `[x1, y1, x2, y2]` as in CSS |

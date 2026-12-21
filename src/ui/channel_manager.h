@@ -31,6 +31,9 @@ namespace ui
 		void set_live(const std::string& name, double value);
 		bool write(const json::Value& values, bool saved);
 		void sync();
+		// Opacity of a channel pulse, based on changes of its effective value.
+		float wire_activity(const std::string& name, double now, double duration);
+		void clear_wire_activity();
 		const std::string& shared_start() const { return _shared_start; }
 		void set_shared_start(const std::string& value);
 		void update_blocks(const model::Presentation& presentation);

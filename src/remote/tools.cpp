@@ -165,7 +165,7 @@ A small simulation, a tank filled by a slider and emptied at a steady rate:
  {"type": "instrument", "frame": {"x": 740, "y": 200, "w": 400, "h": 300}, "kind": "trend", "channel": "level", "min": 0, "max": 100, "label": "Level"}
 
 Watch it run with get_data: `channels` holds the value of every channel now. set_data writes a channel as a control would.
-Set "talk_wires": true on the presentation to keep the wires visible while presenting.
+Set "talk_wires": true on the presentation to keep the wires visible while presenting, "activity" to show changing channels, or false to hide them.
 )guide";
 
 	std::string guide(const std::string& topic)

@@ -538,8 +538,16 @@ namespace ui
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("PANEL_PROPERTIES"), "F4", _editing && _show_widget))
 				toggle_properties();
-			if (ImGui::MenuItem(TR("MENU_CHANNEL_WIRES"), "Ctrl+W", wire_display()))
-				toggle_wires();
+			if (ImGui::BeginMenu((std::string(TR("MENU_CHANNEL_WIRES")) + " (Ctrl+W)").c_str()))
+			{
+				for (int i = 0; i < 3; i++)
+				{
+					const auto mode = (model::WireMode)i;
+					if (ImGui::MenuItem(wire_mode_label(mode), nullptr, wire_display() == mode))
+						set_wire_mode(mode);
+				}
+				ImGui::EndMenu();
+			}
 			if (ImGui::MenuItem(TR("MENU_TOOLBAR"), nullptr, _prefs.show_toolbar))
 			{
 				_prefs.show_toolbar = !_prefs.show_toolbar;
@@ -645,9 +653,11 @@ namespace ui
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
 			draw_annotations(dl, _camera);							// a transition draws them in each of its views
 		}
+		if (wire_display() != model::WireMode::Activity)
+			_channels->clear_wire_activity();
 		if (_editing || _grab)
 			draw_selection(dl);
-		else if (_presentation.talk_wires)
+		else
 			draw_wires(dl);
 		draw_comments(dl);
 		dl->PopClipRect();
@@ -1207,8 +1217,11 @@ namespace ui
 		if (property_section(TR("PROP_SECTION_BEHAVIOR###presentation_behavior"), _prefs.presentation_sections.behavior) && w::begin_form("##presentation_behavior", width))
 		{
 			label_row("PROP_TALK_WIRES");
-			if (ImGui::Checkbox("##talk_wires", &_presentation.talk_wires))
-				touch();
+			const char* wire_modes[] = { wire_mode_label(model::WireMode::Hidden), wire_mode_label(model::WireMode::Permanent), wire_mode_label(model::WireMode::Activity) };
+			int wire_mode = (int)_presentation.talk_wires;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::Combo("##talk_wires", &wire_mode, wire_modes, IM_ARRAYSIZE(wire_modes)))
+				_presentation.talk_wires = (model::WireMode)wire_mode, touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_TALK_WIRES_TIP"));
 			// steps
 			label_row("PROP_TRANSITION");

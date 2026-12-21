@@ -7,6 +7,7 @@
 
 #include "ui/app.h"
 #include "ui/camera_controller.h"
+#include "ui/channel_manager.h"
 #include "common/i18n.h"
 #include "model/fields.h"
 #include <algorithm>
@@ -19,7 +20,28 @@ namespace ui
 	namespace
 	{
 		constexpr float port_radius = 6.0f;					// pixels
-		const ImU32 wire_color = IM_COL32(90, 160, 255, 255);
+		const ImU32 unnamed_wire = IM_COL32(90, 160, 255, 255);
+
+		// A channel keeps the same hue wherever it is drawn. Mix the hash so similar names get different hues.
+		ImU32 channel_color(const std::string& name, bool light)
+		{
+			if (name.empty())
+				return unnamed_wire;
+			uint32_t hash = 2166136261u;
+			for (unsigned char c : name)
+				hash = (hash ^ c) * 16777619u;
+			hash ^= hash >> 16;
+			hash *= 0x7feb352du;
+			hash ^= hash >> 15;
+			float r, g, b;
+			ImGui::ColorConvertHSVtoRGB((hash % 3600u) / 3600.0f, light ? 0.85f : 0.65f, light ? 0.75f : 1.0f, r, g, b);
+			return ImGui::ColorConvertFloat4ToU32(ImVec4(r, g, b, 1.0f));
+		}
+
+		ImU32 faded(ImU32 color, float opacity)
+		{
+			return (color & ~IM_COL32_A_MASK) | (ImU32)((color >> IM_COL32_A_SHIFT) * opacity) << IM_COL32_A_SHIFT;
+		}
 
 		// The rows of a connection that write a channel (outputs: `send` false) or read one (inputs: `send` true)
 		std::vector<model::ConnectionWidget::Row*> rows_of(model::Widget& w, bool send)
@@ -177,29 +199,43 @@ namespace ui
 		return screen;
 	}
 
-	bool App::wire_display() const
+	model::WireMode App::wire_display() const
 	{
 		return _editing ? _prefs.show_wires : _presentation.talk_wires;
 	}
 
-	void App::toggle_wires()
+	const char* App::wire_mode_label(model::WireMode mode)
 	{
+		static const char* keys[] = { "WIRE_MODE_HIDDEN", "WIRE_MODE_PERMANENT", "WIRE_MODE_ACTIVITY" };
+		return TR(keys[(int)mode]);
+	}
+
+	void App::set_wire_mode(model::WireMode mode)
+	{
+		if (wire_display() == mode)
+			return;
 		_wire_from = {};
+		_channels->clear_wire_activity();
 		if (_editing)
 		{
-			_prefs.show_wires = !_prefs.show_wires;
+			_prefs.show_wires = mode;
 			save_preferences();
 		}
 		else
 		{
-			_presentation.talk_wires = !_presentation.talk_wires;
+			_presentation.talk_wires = mode;
 			touch();
 		}
 	}
 
+	void App::toggle_wires()
+	{
+		set_wire_mode((model::WireMode)(((int)wire_display() + 1) % 3));
+	}
+
 	bool App::wires_shown() const
 	{
-		return wire_display() && (!_editing || _tool == Tool::None);
+		return wire_display() != model::WireMode::Hidden && (!_editing || _tool == Tool::None);
 	}
 
 	bool App::wire_slide_shown(int slide) const
@@ -244,7 +280,7 @@ namespace ui
 	bool App::wires_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		if (!_editing || !wires_shown())
+		if (!_editing || !wires_shown() || wire_display() != model::WireMode::Permanent)
 			return _wire_from = {}, false;
 		if (_wire_from)
 		{
@@ -382,13 +418,24 @@ namespace ui
 				}
 			}
 		}
+		struct ChannelStyle { ImU32 color; float opacity; };
+		std::map<std::string, ChannelStyle> styles;
+		const bool activity = wire_display() == model::WireMode::Activity;
+		const double now = ImGui::GetTime(), duration = _prefs.wire_fade_ms / 1000.0;
+		for (const Port& port : ports)
+			if (!styles.count(port.name))
+			{
+				const float opacity = activity ? (port.name.empty() ? 0.0f : _channels->wire_activity(port.name, now, duration)) : 1.0f;
+				styles.emplace(port.name, ChannelStyle{ channel_color(port.name, _prefs.light()), opacity });
+			}
 		// Each input receives a wire from every output of the same name, including on other slides.
 		for (const Port& in : ports)
 		{
 			if (in.output)
 				continue;
 			const auto found = outputs.find(in.name);
-			if (found == outputs.end())
+			const auto& style = styles.at(in.name);
+			if (found == outputs.end() || style.opacity <= 0.0f)
 				continue;
 			for (size_t index : found->second)
 			{
@@ -396,14 +443,17 @@ namespace ui
 				if (out.at.same_widget(in.at))
 					continue;
 				const float scale = std::clamp(std::min(out.scale, in.scale) * 1.5f, 0.5f, 1.6f);
-				bezier(dl, out.screen, in.screen, IM_COL32(0, 0, 0, 90), 4.0f * scale);
-				bezier(dl, out.screen, in.screen, wire_color, 2.0f * scale);
+				bezier(dl, out.screen, in.screen, faded(IM_COL32(0, 0, 0, 90), style.opacity), 4.0f * scale);
+				bezier(dl, out.screen, in.screen, faded(style.color, style.opacity), 2.0f * scale);
 			}
 		}
 		if (_editing && _wire_from && wire_slide_shown(_wire_from.slide)
 			&& _wire_from.widget < (int)_presentation.slides[_wire_from.slide].widgets.size()
 			&& _wire_from.slot < output_count(*_presentation.slides[_wire_from.slide].widgets[_wire_from.widget]))
-			bezier(dl, port_position(_wire_from, true), ImGui::GetIO().MousePos, wire_color, 2.0f);
+		{
+			const auto& source = *_presentation.slides[_wire_from.slide].widgets[_wire_from.widget];
+			bezier(dl, port_position(_wire_from, true), ImGui::GetIO().MousePos, channel_color(channel_out(source, _wire_from.slot), _prefs.light()), 2.0f);
+		}
 
 		// In the overview keep the dots small and omit the labels; names are readable when the slide is larger.
 		ImFont* font = ImGui::GetFont();
@@ -411,19 +461,20 @@ namespace ui
 		for (const Port& port : ports)
 		{
 			const ImVec2 p = port.screen;
-			if (port.name.empty() && (!_editing || port.size < 100.0f))
+			const auto& style = styles.at(port.name);
+			if (style.opacity <= 0.0f || (port.name.empty() && (!_editing || port.size < 100.0f)))
 				continue;
 			const float radius = std::clamp(port.size / 55.0f, 2.0f, port_radius);
-			dl->AddCircleFilled(p, radius, port.name.empty() ? IM_COL32(28, 34, 48, 255) : wire_color, 20);
-			dl->AddCircle(p, radius, IM_COL32(255, 255, 255, 220), 20, std::min(radius * 0.5f, 1.5f));
+			dl->AddCircleFilled(p, radius, faded(port.name.empty() ? IM_COL32(28, 34, 48, 255) : style.color, style.opacity), 20);
+			dl->AddCircle(p, radius, faded(IM_COL32(255, 255, 255, 220), style.opacity), 20, std::min(radius * 0.5f, 1.5f));
 			const auto& widget = *_presentation.slides[port.at.slide].widgets[port.at.widget];
 			if (port.name.empty() || !_editing || port.size < 300.0f
 				|| (!port.output && widget.type() != model::WidgetType::Script && outputs.count(port.name)))
 				continue;
 			const ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, port.name.c_str());
 			const ImVec2 at(port.output ? p.x + radius + 4.0f : p.x - radius - 4.0f - size.x, p.y - size.y - radius * 0.5f);
-			dl->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), IM_COL32(20, 24, 32, 200), 3.0f);
-			dl->AddText(font, px, at, IM_COL32(200, 220, 255, 255), port.name.c_str());
+			dl->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), faded(IM_COL32(20, 24, 32, 200), style.opacity), 3.0f);
+			dl->AddText(font, px, at, faded(IM_COL32(200, 220, 255, 255), style.opacity), port.name.c_str());
 		}
 	}
 }

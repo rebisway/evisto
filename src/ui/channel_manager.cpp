@@ -22,6 +22,26 @@ namespace ui
 	namespace
 	{
 		constexpr double pi = 3.14159265358979;
+
+		// Compare actual values without rounding numbers for display or JSON serialization.
+		bool same_value(const json::Value& a, const json::Value& b)
+		{
+			if (a.type != b.type)
+				return false;
+			switch (a.type)
+			{
+			case json::Value::Null: return true;
+			case json::Value::Bool: return a.boolean == b.boolean;
+			case json::Value::Number: return a.number == b.number || (std::isnan(a.number) && std::isnan(b.number));
+			case json::Value::String: return a.string == b.string;
+			case json::Value::Array: return std::equal(a.items.begin(), a.items.end(), b.items.begin(), b.items.end(), same_value);
+			case json::Value::Object:
+				return std::equal(a.members.begin(), a.members.end(), b.members.begin(), b.members.end(), [](const auto& x, const auto& y) {
+					return x.first == y.first && same_value(x.second, y.second);
+				});
+			}
+			return false;
+		}
 	}
 
 	struct ChannelManager::Simulation
@@ -35,6 +55,13 @@ namespace ui
 		std::map<const void*, BlockState> _block_state;
 		struct GearState { double angle = 0.0; int frame = -1; };
 		std::map<const void*, GearState> _gear_state;
+		struct WireActivity
+		{
+			json::Value value;
+			bool present = false;
+			double changed = -1.0;
+		};
+		std::map<std::string, WireActivity> _wire_activity;
 	};
 
 	ChannelManager::ChannelManager() : _simulation(std::make_unique<Simulation>()) {}
@@ -47,6 +74,7 @@ namespace ui
 		invalidate();
 		_simulation->_block_state.clear();
 		_simulation->_gear_state.clear();
+		clear_wire_activity();
 	}
 
 	void ChannelManager::set_shared_start(const std::string& value)
@@ -76,6 +104,29 @@ namespace ui
 		std::string data, shared;
 		if (pyscript::values(data, shared))
 			_fields.set(data, shared);
+	}
+
+	void ChannelManager::clear_wire_activity()
+	{
+		_simulation->_wire_activity.clear();
+	}
+
+	float ChannelManager::wire_activity(const std::string& name, double now, double duration)
+	{
+		const json::Value* value = _fields.value(name);
+		auto [it, first] = _simulation->_wire_activity.try_emplace(name);
+		auto& state = it->second;
+		if (first || state.present != (value != nullptr) || (value && !same_value(state.value, *value)))
+		{
+			state.present = value != nullptr;
+			state.value = value ? *value : json::Value();
+			// The current value establishes the baseline when a channel first appears.
+			if (!first)
+				state.changed = now;
+		}
+		if (state.changed < 0.0)
+			return 0.0f;
+		return (float)std::clamp(1.0 - (now - state.changed) / duration, 0.0, 1.0);
 	}
 
 	bool ChannelManager::refresh_due(double now)

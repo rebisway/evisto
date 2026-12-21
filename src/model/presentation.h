@@ -9,6 +9,7 @@
 
 #include "common/curve.h"
 #include "model/widget.h"
+#include "model/wire_mode.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -132,7 +133,7 @@ namespace model
 		std::string theme;							// colour theme last given (model::themes); empty = the default one
 		const Highlight& highlight_of(const Widget& w) const { return w.own_highlight ? w.highlight : highlight; }
 		bool slide_numbers = true;
-		bool talk_wires = false;					// the wires between the widgets shown are drawn during the talk too					// number of each slide at the bottom of it
+		WireMode talk_wires = WireMode::Hidden;	// channel wires during the talk
 		bool tree_across = false;					// tree layout: grows to the right instead of down
 		float duration = 0.0f;						// planned length of the talk, minutes; 0 = none
 		bool loop = false;							// the talk starts again after its last step, and goes back before its first one

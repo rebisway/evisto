@@ -264,6 +264,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\model\recording.h" />
     <ClInclude Include="src\model\widget.h" />
     <ClInclude Include="src\model\fields.h" />
+    <ClInclude Include="src\model\wire_mode.h" />
     <ClInclude Include="src\model\theme.h" />
     <ClInclude Include="src\model\plugin_info.h" />
     <ClInclude Include="src\model\formula.h" />

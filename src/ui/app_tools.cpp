@@ -73,7 +73,9 @@ namespace ui
 			if (icon_button("\xE2\x9C\x8E", TR("TIP_CREATION_MODE"), _editing))				// pencil
 				_editing = !_editing;
 			ImGui::SameLine();
-			if (icon_button("\xE2\x86\x9D", TR("TIP_CHANNEL_WIRES"), wire_display()))			// wave arrow
+			const model::WireMode wires = wire_display();
+			const std::string wire_tip = std::string(TR("TIP_CHANNEL_WIRES")) + " - " + wire_mode_label(wires);
+			if (icon_button(wires == model::WireMode::Activity ? "\xE2\x9A\xA1" : "\xE2\x86\x9D", wire_tip.c_str(), wires != model::WireMode::Hidden))
 				toggle_wires();
 			separator();
 			if (icon_button("\xE2\x97\x8E", TR("TIP_OVERVIEW")))								// bullseye

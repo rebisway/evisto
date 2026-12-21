@@ -31,7 +31,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 | `slide_diameter` | côté du carré d'une diapo, en unités |
 | `slide_color`, `slide_border`, `slide_border_color` | fond des diapos ; largeur et couleur de leur bord |
 | `title_color`, `title_scale` | le titre au centre de la roue |
-| `ring`, `ring_color`, `free_links`, `slide_numbers`, `talk_wires` | le lien entre les diapos (largeur, couleur), les liens de la mise en page libre, les numéros au bas des diapos, les fils dessinés pendant l'exposé |
+| `ring`, `ring_color`, `free_links`, `slide_numbers`, `talk_wires` | le lien entre les diapos (largeur, couleur), les liens de la mise en page libre, les numéros au bas des diapos, les fils dessinés pendant l'exposé (`false` masqués, `true` permanents, `"activity"` activité) |
 | `highlight_dim`, `highlight_shadow`, `highlight_frame`, `highlight_frame_color`, `highlight_glow`, `highlight_glow_color`, `highlight_zoom`, `highlight_blur` | la mise en valeur d'un widget pendant l'exposé |
 | `background_image`, `background_mode`, `background_opacity` | image derrière l'exposé ; `stretch`, `fill`, `tile`, `center` |
 | `transition`, `transition_duration`, `transition_curve` | transition par défaut (`fly`, `fade`, `page`, `flip`, `zoom`) ; `[x1, y1, x2, y2]` comme en CSS |

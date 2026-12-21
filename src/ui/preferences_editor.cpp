@@ -200,6 +200,8 @@ namespace ui
 					label_row("PREF_SNAP_GUIDES");
 					changed |= ImGui::Checkbox("##snap", &prefs.snap_guides);
 					tip("PREF_SNAP_GUIDES_TIP");
+					label_row("PREF_WIRE_FADE");
+					changed |= w::number("##wire_fade", prefs.wire_fade_ms, 10.0f, 10.0, 10000.0, "%.0f", "ms");
 					label_row("PREF_THUMBNAILS");
 					changed |= w::number("##thumbnails", prefs.thumbnail_size, 0.5f, 0.0, 300.0, "%.0f", "px");
 					tip("PREF_THUMBNAILS_TIP");
