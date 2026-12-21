@@ -446,7 +446,7 @@ The global constants `on` and `true` are 1, `off` and `false` are 0. `pi`, `tau`
 
 If several outputs write to a channel, the last write processed by Evisto wins, regardless of its source. A block or generator that writes every frame can therefore replace a value written by a control or script.
 
-The arrow beside the field offers the existing channel names, and the line below shows the current value. With no channel, or while the channel is empty, the instrument shows its **Fixed value**, so you can lay out the slide before the data are available. A value `True` or `False` counts as 1 or 0, and a text that reads as a number counts as that number.
+The arrow beside the field offers all channels configured in the presentation's widgets or declared with `ui.register()`, even before their first value. The line below shows the current value. With no channel, or while the channel is empty, the instrument shows its **Fixed value**, so you can lay out the slide before the data are available. A value `True` or `False` counts as 1 or 0, and a text that reads as a number counts as that number.
 
 ![Instruments driven by a script](images/instruments-script.png)
 

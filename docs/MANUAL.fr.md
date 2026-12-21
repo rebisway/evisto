@@ -446,7 +446,7 @@ Les constantes globales `on` et `true` valent 1, `off` et `false` valent 0. `pi`
 
 Si plusieurs sorties écrivent dans un canal, la dernière écriture traitée par Evisto l’emporte, quelle que soit sa source. Un bloc ou un générateur qui écrit à chaque image peut donc remplacer une valeur écrite par une commande ou un script.
 
-La flèche à côté du champ propose les noms de canaux existants, et la ligne en dessous indique la valeur actuelle. Sans canal, ou tant que le canal est vide, l'instrument affiche sa **Valeur fixe**, ce qui permet de mettre la diapo en page avant d'avoir les données. Une valeur `True` ou `False` compte pour 1 ou 0, et un texte qui se lit comme un nombre compte pour ce nombre.
+La flèche à côté du champ propose tous les canaux configurés dans les widgets de la présentation ou déclarés par `ui.register()`, même avant leur première valeur. La ligne en dessous indique la valeur actuelle. Sans canal, ou tant que le canal est vide, l'instrument affiche sa **Valeur fixe**, ce qui permet de mettre la diapo en page avant d'avoir les données. Une valeur `True` ou `False` compte pour 1 ou 0, et un texte qui se lit comme un nombre compte pour ce nombre.
 
 ![Des instruments pilotés par un script](images/instruments-script.png)
 

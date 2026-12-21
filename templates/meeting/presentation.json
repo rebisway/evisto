@@ -222,7 +222,7 @@
 						"w": 1020,
 						"h": 850
 					},
-					"code": "# The list is saved with the presentation; the last slide shows how many actions are done\nrows = ui.data.setdefault(\"tasks\", [\n    [\"{{TPL_TASK}} 1\", \"{{TPL_NAME}}\", \"\", True], [\"{{TPL_TASK}} 2\", \"{{TPL_NAME}}\", \"\", False], [\"{{TPL_TASK}} 3\", \"{{TPL_NAME}}\", \"\", False]])\n\ndef draw(ui):\n    ui.table(\"tasks\", [\"{{TPL_TASK}}\", \"{{TPL_WHO}}\", \"{{TPL_DUE}}\", \"{{TPL_DONE}}\"], rows, edit=True,\n             new_row=[\"\", \"\", \"\", False], widths=[4, 2, 2, 1.2])\n    ui.data[\"actions\"] = {\"done\": sum(r[3] for r in rows), \"total\": len(rows)}\n",
+					"code": "# The list is saved with the presentation; the last slide shows how many actions are done\nui.register(\"tasks\", \"inout\")\nui.register(\"actions\", \"out\")\n\nrows = ui.data.setdefault(\"tasks\", [\n    [\"{{TPL_TASK}} 1\", \"{{TPL_NAME}}\", \"\", True], [\"{{TPL_TASK}} 2\", \"{{TPL_NAME}}\", \"\", False], [\"{{TPL_TASK}} 3\", \"{{TPL_NAME}}\", \"\", False]])\n\ndef draw(ui):\n    ui.table(\"tasks\", [\"{{TPL_TASK}}\", \"{{TPL_WHO}}\", \"{{TPL_DUE}}\", \"{{TPL_DONE}}\"], rows, edit=True,\n             new_row=[\"\", \"\", \"\", False], widths=[4, 2, 2, 1.2])\n    ui.data[\"actions\"] = {\"done\": sum(r[3] for r in rows), \"total\": len(rows)}\n",
 					"size": 36
 				}
 			]

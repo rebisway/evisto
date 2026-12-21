@@ -228,7 +228,7 @@
 						"w": 980,
 						"h": 880
 					},
-					"code": "# Click a cell to change it: the curve follows, and the figures are saved with the presentation\nrows = ui.data.setdefault(\"trend\", [[\"1\", 12.0], [\"2\", 19.0], [\"3\", 15.0], [\"4\", 24.0]])\n\ndef draw(ui):\n    if ui.begin_chart(\"{{TPL_TREND}}\", height=0.5, x_label=\"{{TPL_PERIOD}}\", legend=False):\n        xs = list(range(1, len(rows) + 1))\n        values = [r[1] for r in rows]\n        ui.shade(\"{{TPL_RESULT}}\", values, xs, color=\"#5AA0FF\")\n        ui.line(\"{{TPL_RESULT}}\", values, xs, color=\"#5AA0FF\", width=4, markers=True)\n        ui.end_chart()\n    ui.table(\"trend\", [\"{{TPL_PERIOD}}\", \"{{TPL_RESULT}}\"], rows, edit=True,\n             new_row=[str(len(rows) + 1), 0.0], format=\"%.1f\")\n",
+					"code": "# Click a cell to change it: the curve follows, and the figures are saved with the presentation\nui.register(\"trend\", \"inout\")\n\nrows = ui.data.setdefault(\"trend\", [[\"1\", 12.0], [\"2\", 19.0], [\"3\", 15.0], [\"4\", 24.0]])\n\ndef draw(ui):\n    if ui.begin_chart(\"{{TPL_TREND}}\", height=0.5, x_label=\"{{TPL_PERIOD}}\", legend=False):\n        xs = list(range(1, len(rows) + 1))\n        values = [r[1] for r in rows]\n        ui.shade(\"{{TPL_RESULT}}\", values, xs, color=\"#5AA0FF\")\n        ui.line(\"{{TPL_RESULT}}\", values, xs, color=\"#5AA0FF\", width=4, markers=True)\n        ui.end_chart()\n    ui.table(\"trend\", [\"{{TPL_PERIOD}}\", \"{{TPL_RESULT}}\"], rows, edit=True,\n             new_row=[str(len(rows) + 1), 0.0], format=\"%.1f\")\n",
 					"size": 36
 				}
 			]

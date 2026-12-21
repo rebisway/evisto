@@ -123,27 +123,104 @@ namespace ui
 		_fields.set(data, shared);
 		json::Value defaults = json::Value::object();
 		std::vector<std::string> declared;
+		auto add = [&](const std::string& name) {
+			if (!name.empty())
+				declared.push_back(name);
+		};
+		auto add_trimmed = [&](const std::string& name) {
+			const size_t first = name.find_first_not_of(" \t"), last = name.find_last_not_of(" \t");
+			if (first != std::string::npos)
+				add(name.substr(first, last - first + 1));
+		};
+		// Conditions and text substitutions also refer to channels, even if they have no producer yet.
+		auto condition = [&](const std::string& text) {
+			const size_t first = text.find_first_not_of(" \t");
+			if (first == std::string::npos)
+				return;
+			const size_t name = first + (text[first] == '!');
+			const size_t end = text.find_first_of("=<>!", name);
+			add_trimmed(text.substr(name, end == std::string::npos ? end : end - name));
+		};
+		auto substitutions = [&](const std::string& text) {
+			for (size_t open = text.find("{{"); open != std::string::npos; open = text.find("{{", open))
+			{
+				const size_t close = text.find("}}", open + 2);
+				if (close == std::string::npos)
+					break;
+				const size_t end = std::min(close, text.find_first_of("|:", open + 2));
+				add_trimmed(text.substr(open + 2, end - open - 2));
+				open = close + 2;
+			}
+		};
 		for (const auto& slide : presentation.slides)
 			for (const auto& w : slide.widgets)
-				if (w->type() == model::WidgetType::Form)
+			{
+				condition(w->visible_if);
+				condition(w->enabled_if);
+				switch (w->type())
 				{
+				case model::WidgetType::Form:
 					for (const model::FormWidget::Field& f : static_cast<const model::FormWidget&>(*w).fields)
 						if (f.kind != model::FormWidget::Field::Kind::Copy && !f.name.empty())
 							defaults.set(f.name, f.initial());
-				}
-				else if (w->type() == model::WidgetType::Script)
+					break;
+				case model::WidgetType::Script:
 				{
 					const auto& script = static_cast<const model::ScriptWidget&>(*w);
 					const auto& channels = pyscript::registered_channels(w.get(), script.code);
 					declared.insert(declared.end(), channels.inputs.begin(), channels.inputs.end());
 					declared.insert(declared.end(), channels.outputs.begin(), channels.outputs.end());
+					break;
 				}
-				else if (w->type() == model::WidgetType::Control)
+				case model::WidgetType::Control:
 				{
 					const auto& c = static_cast<const model::ControlWidget&>(*w);
 					if (!c.channel.empty())
 						defaults.set(c.channel, json::Value::of(c.value));
+					add(c.channel_y);
+					if (c.kind == model::ControlWidget::Kind::Mixer)
+						for (const auto& name : c.options)
+							add(name);
+					break;
 				}
+				case model::WidgetType::Instrument:
+				{
+					const auto& instrument = static_cast<const model::InstrumentWidget&>(*w);
+					add(instrument.channel);
+					add(instrument.channel_y);
+					break;
+				}
+				case model::WidgetType::Block:
+				{
+					const auto& block = static_cast<const model::BlockWidget&>(*w);
+					add(block.output);
+					for (int i = 0; block.kind != model::BlockWidget::Kind::Generator && i < block.input_count(); i++)
+						add(block.inputs[i].channel);
+					break;
+				}
+				case model::WidgetType::Gear:
+				{
+					const auto& gear = static_cast<const model::GearWidget&>(*w);
+					add(gear.mesh.empty() ? gear.channel : gear.mesh);
+					add(gear.output);
+					break;
+				}
+				case model::WidgetType::Connection:
+					for (const auto& row : static_cast<const model::ConnectionWidget&>(*w).rows)
+						add(row.channel);
+					break;
+				case model::WidgetType::Text:
+					substitutions(static_cast<const model::TextWidget&>(*w).markdown);
+					break;
+				case model::WidgetType::Shape:
+					substitutions(static_cast<const model::ShapeWidget&>(*w).text);
+					break;
+				case model::WidgetType::Qr:
+					substitutions(static_cast<const model::QrWidget&>(*w).text);
+					break;
+				default: break;
+				}
+			}
 		_fields.set_defaults(std::move(defaults));
 		_fields.set_declared(std::move(declared));
 	}

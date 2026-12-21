@@ -78,6 +78,7 @@ def draw(ui):
 Voici un quiz d'une seule question :
 
 ```python
+ui.register("quiz", "out")
 reponse = -1
 
 def draw(ui):
@@ -107,6 +108,7 @@ Une zone de dessin a ses propres coordonnées :
 ```python
 import math
 
+ui.register("perimetre", "out")
 A, B, C = (-4, -3), (5, -3), (-1, 4)
 
 def draw(ui):

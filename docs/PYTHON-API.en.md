@@ -162,6 +162,8 @@ Two dictionaries are common to all the scripts of a presentation:
 `ui.data` holds anything that can be written as JSON: text, numbers, booleans, lists and dictionaries.
 
 ```python
+ui.register("answers", "inout")
+ui.register("people", "out")
 answers = ui.data.setdefault("answers", [])
 name = ""
 
@@ -208,6 +210,9 @@ An **Instrument** widget shows the value of a name of `ui.shared` or `ui.data`, 
 
 ```python
 import math
+
+ui.register("speed", "out")
+ui.register("overheat", "out")
 
 def draw(ui):
     ui.shared["speed"] = 100 + 60 * math.sin(ui.time())

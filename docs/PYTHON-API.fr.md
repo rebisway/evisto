@@ -162,6 +162,8 @@ Deux dictionnaires sont communs à tous les scripts d'une présentation :
 `ui.data` contient tout ce qui s'écrit en JSON : textes, nombres, booléens, listes et dictionnaires.
 
 ```python
+ui.register("reponses", "inout")
+ui.register("participants", "out")
 reponses = ui.data.setdefault("reponses", [])
 nom = ""
 
@@ -208,6 +210,9 @@ Un widget **Instrument** montre la valeur d'un nom de `ui.shared` ou de `ui.data
 
 ```python
 import math
+
+ui.register("speed", "out")
+ui.register("overheat", "out")
 
 def draw(ui):
     ui.shared["speed"] = 100 + 60 * math.sin(ui.time())

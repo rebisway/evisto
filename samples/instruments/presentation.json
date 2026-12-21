@@ -497,7 +497,7 @@
 						"w": 1040,
 						"h": 110
 					},
-					"code": "# A simulated engine: its values are written in ui.shared, where the instruments of the slide read them.\n# Each instrument names its value in its Channel property: rpm, oil_pressure, battery, coolant, overheat.\nimport math\n\ndef draw(ui):\n    t = ui.time()\n    rpm = 2600 + 1900 * math.sin(t * 0.6) + 300 * math.sin(t * 2.3)\n    coolant = 82 + 14 * math.sin(t * 0.25)\n    ui.shared[\"rpm\"] = rpm\n    ui.shared[\"oil_pressure\"] = 1.2 + rpm / 2000\n    ui.shared[\"battery\"] = 12.6 + 0.4 * math.sin(t * 0.9)\n    ui.shared[\"coolant\"] = coolant\n    ui.shared[\"overheat\"] = coolant > 93\n    ui.text(\"Engine simulator\")\n    ui.text(\"%.0f rpm, %.0f °C\" % (rpm, coolant))\n",
+					"code": "# A simulated engine: its values are written in ui.shared, where the instruments of the slide read them.\n# Each instrument names its value in its Channel property: rpm, oil_pressure, battery, coolant, overheat.\nui.register(\"rpm\", \"out\")\nui.register(\"oil_pressure\", \"out\")\nui.register(\"battery\", \"out\")\nui.register(\"coolant\", \"out\")\nui.register(\"overheat\", \"out\")\n\nimport math\n\ndef draw(ui):\n    t = ui.time()\n    rpm = 2600 + 1900 * math.sin(t * 0.6) + 300 * math.sin(t * 2.3)\n    coolant = 82 + 14 * math.sin(t * 0.25)\n    ui.shared[\"rpm\"] = rpm\n    ui.shared[\"oil_pressure\"] = 1.2 + rpm / 2000\n    ui.shared[\"battery\"] = 12.6 + 0.4 * math.sin(t * 0.9)\n    ui.shared[\"coolant\"] = coolant\n    ui.shared[\"overheat\"] = coolant > 93\n    ui.text(\"Engine simulator\")\n    ui.text(\"%.0f rpm, %.0f °C\" % (rpm, coolant))\n",
 					"size": 28
 				},
 				{

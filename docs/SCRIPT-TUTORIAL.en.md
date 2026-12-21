@@ -78,6 +78,7 @@ def draw(ui):
 Here is a quiz with a single question:
 
 ```python
+ui.register("quiz", "out")
 answer = -1
 
 def draw(ui):
@@ -107,6 +108,7 @@ A canvas is a drawing area with its own coordinates:
 ```python
 import math
 
+ui.register("perimeter", "out")
 A, B, C = (-4, -3), (5, -3), (-1, 4)
 
 def draw(ui):
