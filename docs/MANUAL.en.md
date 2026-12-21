@@ -511,12 +511,14 @@ A wire simply represents a channel: typing the same channel name in the properti
 
 **Blocks** (*Simulation* category in the library) read channels and compute a new one on every frame, without code. Their inputs are on the left and their output on the right, and they are wired like controls and instruments. An input with no channel uses the fixed value shown beside it.
 
+The **Truth table** widget (Simulation category) evaluates combinational logic and highlights the current input combination. Logic mode includes the eight gates, half/full adders, multiplexer, demultiplexer and decoder. Custom mode supports 1–6 inputs and 1–8 outputs; check each output bit in the properties table. The inputs read channels and the outputs publish 0 or 1. See the **logic** sample.
+
 | Kind | Inputs | Writes |
 |---|---|---|
 | Generator | EN (optional activation) | a sine, square, triangle, saw tooth or random wave: offset + amplitude × the wave, over its period |
 | Relay | Signal, Trigger | passes the Signal when the contact is closed, otherwise 0; a non-zero Trigger energizes the coil (NO or NC contact) |
 | Threshold | A | 1 when A goes above the threshold, 0 when it goes below; the hysteresis avoids flickering |
-| Logic gate | A, B | AND, OR, XOR, NOT: 1 or 0 (any nonzero value counts as on) |
+| Logic gate | A, B | AND, OR, XOR, NOT, NAND, NOR, XNOR, BUF: 1 or 0 (any nonzero value counts as on) |
 | Operation | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
 | Timer | A | delay (1 once A has been on for the duration), pulse (1 during the duration after A turns on), blinker |
 | Smoothing | A | follows A slowly, by its time constant |

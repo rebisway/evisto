@@ -238,6 +238,7 @@ namespace ui
 		void draw_wires(ImDrawList* dl);
 		// Block and gear properties (app_instrument)
 		void block_properties(model::BlockWidget& b);
+		void truth_table_properties(model::TruthTableWidget& table);
 
 		void gear_properties(model::GearWidget& g);
 

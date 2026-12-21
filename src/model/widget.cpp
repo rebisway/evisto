@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -58,6 +58,7 @@ namespace model
 		case WidgetType::Block: return std::make_unique<BlockWidget>();
 		case WidgetType::Gear: return std::make_unique<GearWidget>();
 		case WidgetType::Connection: return std::make_unique<ConnectionWidget>();
+		case WidgetType::TruthTable: return std::make_unique<TruthTableWidget>();
 		}
 		return nullptr;
 	}
@@ -195,6 +196,7 @@ namespace model
 		case WidgetType::Block:
 		case WidgetType::Gear:
 		case WidgetType::Connection:
+		case WidgetType::TruthTable:
 			break;
 		}
 		return {};
@@ -814,6 +816,105 @@ namespace model
 
 	// ---- Block ----
 
+	bool logic_value(int op, bool a, bool b)
+	{
+		switch (op)
+		{
+		case 1: return a || b;
+		case 2: return a != b;
+		case 3: return !a;
+		case 4: return !(a && b);
+		case 5: return !(a || b);
+		case 6: return a == b;
+		case 7: return a;
+		default: return a && b;
+		}
+	}
+
+	int TruthTableWidget::result(int row) const
+	{
+		if (op == custom)
+			return rows[row];
+		const bool a = (row >> (inputs.size() - 1)) & 1, b = inputs.size() > 1 && ((row >> (inputs.size() - 2)) & 1), c = row & 1;
+		switch (op)
+		{
+		case 8: return (a != b) | ((a && b) << 1); // sum, carry
+		case 9: return (a ^ b ^ c) | (((a && b) || (a && c) || (b && c)) << 1);
+		case 10: return c ? b : a; // multiplexer, select C
+		case 11: return a ? (b ? 2 : 1) : 0; // demultiplexer, select B
+		case 12: return 1 << row; // two-bit decoder
+		default: return logic_value(op, a, b);
+		}
+	}
+
+	void TruthTableWidget::configure(int operation, int input_count, int output_count)
+	{
+		const int old_inputs = (int)inputs.size();
+		std::vector<int> previous;
+		if (operation == custom)
+			for (int row = 0; row < row_count(); row++)
+				previous.push_back(result(row));
+		op = std::clamp(operation, 0, custom);
+		if (op != custom)
+		{
+			input_count = op == 3 || op == 7 ? 1 : op == 9 || op == 10 ? 3 : 2;
+			output_count = op == 12 ? 4 : op == 8 || op == 9 || op == 11 ? 2 : 1;
+		}
+		inputs.resize(std::clamp(input_count, 1, max_inputs), "off");
+		outputs.resize(std::clamp(output_count, 1, max_outputs));
+		rows.resize(row_count());
+		if (op == custom)
+		{
+			const int n = (int)inputs.size(), mask = (1 << outputs.size()) - 1;
+			for (int row = 0; row < row_count(); row++)
+				rows[row] = previous[n >= old_inputs ? row >> (n - old_inputs) : row << (old_inputs - n)] & mask;
+		}
+		active_row = -1;
+	}
+
+	std::string TruthTableWidget::input_name(int i) const
+	{
+		if ((op == 10 && i == 2) || (op == 11 && i == 1)) return "SEL";
+		if (op == 9 && i == 2) return "Cin";
+		return std::string(1, char('A' + i));
+	}
+
+	std::string TruthTableWidget::output_name(int i) const
+	{
+		if (op == 8 || op == 9) return i ? "Cout" : "S";
+		return outputs.size() == 1 ? "S" : "S" + std::to_string(i + 1);
+	}
+
+	void TruthTableWidget::read(const json::Value& v)
+	{
+		const auto& in = v.get("inputs").items;
+		const auto& out = v.get("outputs").items;
+		configure(std::clamp((int)v.num("op", 0), 0, custom), (int)in.size(), (int)out.size());
+		for (int i = 0; i < (int)inputs.size() && i < (int)in.size(); i++)
+			if (in[i].type == json::Value::String) inputs[i] = in[i].string;
+		for (int i = 0; i < (int)outputs.size() && i < (int)out.size(); i++)
+			if (out[i].type == json::Value::String) outputs[i] = out[i].string;
+		if (op == custom)
+		{
+			const auto& data = v.get("rows").items;
+			for (int i = 0; i < row_count(); i++)
+				rows[i] = i < (int)data.size() && data[i].type == json::Value::Number ? (int)std::clamp(data[i].number, 0.0, double((1 << outputs.size()) - 1)) : 0;
+		}
+	}
+
+	void TruthTableWidget::write(json::Value& v) const
+	{
+		json::Value in = json::Value::array(), out = json::Value::array(), data = json::Value::array();
+		for (const auto& name : inputs) in.add(json::Value::of(name));
+		for (const auto& name : outputs) out.add(json::Value::of(name));
+		v.set("op", op).set("inputs", in).set("outputs", out);
+		if (op == custom)
+		{
+			for (int bits : rows) data.add(json::Value::of(bits));
+			v.set("rows", data);
+		}
+	}
+
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay" };
 
 	int BlockWidget::input_count() const
@@ -823,7 +924,7 @@ namespace model
 		case Kind::Generator: return 1;					// optional activation channel
 		case Kind::Compare:
 		case Kind::Smooth: return 1;
-		case Kind::Logic: return op == 3 ? 1 : 2;				// NOT reads A alone
+		case Kind::Logic: return op == 3 || op == 7 ? 1 : 2;				// NOT reads A alone
 		case Kind::Timer: return 1;
 		case Kind::Integrator:
 		case Kind::Counter:

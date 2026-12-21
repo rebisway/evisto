@@ -249,6 +249,13 @@ namespace ui
 						add(block.inputs[i].channel);
 					break;
 				}
+				case model::WidgetType::TruthTable:
+				{
+					const auto& table = static_cast<const model::TruthTableWidget&>(*w);
+					for (const auto& name : table.inputs) add(name);
+					for (const auto& name : table.outputs) add(name);
+					break;
+				}
 				case model::WidgetType::Gear:
 				{
 					const auto& gear = static_cast<const model::GearWidget&>(*w);
@@ -287,6 +294,22 @@ namespace ui
 		for (const auto& slide : presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{
+				if (widget->type() == model::WidgetType::TruthTable)
+				{
+					auto& table = static_cast<model::TruthTableWidget&>(*widget);
+					int row = 0;
+					for (const auto& name : table.inputs)
+					{
+						double value = 0.0;
+						number(name, value);
+						row = (row << 1) | (value != 0.0);
+					}
+					table.active_row = active(table) ? row : -1;
+					const int bits = table.active_row >= 0 ? table.result(row) : 0;
+					for (int i = 0; i < (int)table.outputs.size(); i++)
+						if (!table.outputs[i].empty()) set_live(table.outputs[i], double((bits >> i) & 1));
+					continue;
+				}
 				if (widget->type() != model::WidgetType::Block)
 					continue;
 				const auto& b = static_cast<const model::BlockWidget&>(*widget);
@@ -339,7 +362,7 @@ namespace ui
 				case Kind::Logic:
 				{
 					const bool x = high, y = c != 0.0;
-					out = (b.op == 1 ? x || y : b.op == 2 ? x != y : b.op == 3 ? !x : x && y) ? 1.0 : 0.0;
+					out = model::logic_value(b.op, x, y) ? 1.0 : 0.0;
 					break;
 				}
 				case Kind::Relay:

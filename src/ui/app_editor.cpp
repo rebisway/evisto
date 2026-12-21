@@ -107,6 +107,7 @@ namespace ui
 		case model::WidgetType::Instrument: return "WIDGET_INSTRUMENT";
 		case model::WidgetType::Control: return "WIDGET_CONTROL";
 		case model::WidgetType::Block: return "WIDGET_BLOCK";
+		case model::WidgetType::TruthTable: return "WIDGET_TRUTH_TABLE";
 		case model::WidgetType::Gear: return "WIDGET_GEAR";
 		case model::WidgetType::Connection: return "WIDGET_CONNECTION";
 		}
@@ -883,6 +884,48 @@ namespace ui
 	}
 
 	// Properties of the selected widget: its placement, behaviour and type-specific parameters
+	static bool truth_table_rows(model::TruthTableWidget& table)
+	{
+		const int ni = (int)table.inputs.size(), no = (int)table.outputs.size();
+		const bool custom = table.op == model::TruthTableWidget::custom;
+		bool changed = false;
+		const float column_width = std::max(ImGui::GetFrameHeight(), ImGui::GetContentRegionAvail().x / (ni + no) - ImGui::GetStyle().CellPadding.x * 2.0f);
+		if (ImGui::BeginTable("##truth_rows", ni + no, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit,
+			ImVec2(0, ImGui::GetFrameHeightWithSpacing() * std::min(table.row_count() + 2, 12))))
+		{
+			ImGui::TableSetupScrollFreeze(0, 1);
+			for (int i = 0; i < ni; i++) ImGui::TableSetupColumn(table.input_name(i).c_str(), ImGuiTableColumnFlags_WidthFixed, column_width);
+			for (int i = 0; i < no; i++) ImGui::TableSetupColumn(table.output_name(i).c_str(), ImGuiTableColumnFlags_WidthFixed, column_width);
+			ImGui::TableHeadersRow();
+			for (int row = 0; row < table.row_count(); row++)
+			{
+				ImGui::PushID(row);
+				ImGui::TableNextRow();
+				if (row == table.active_row) ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_Header));
+				for (int i = 0; i < ni; i++)
+				{
+					ImGui::TableSetColumnIndex(i);
+					ImGui::Text("%d", (row >> (ni - i - 1)) & 1);
+				}
+				for (int i = 0; i < no; i++)
+				{
+					ImGui::TableSetColumnIndex(ni + i);
+					bool value = (table.result(row) >> i) & 1;
+					if (custom)
+					{
+						ImGui::PushID(i);
+						if (ImGui::Checkbox("##bit", &value)) table.rows[row] ^= 1 << i, changed = true;
+						ImGui::PopID();
+					}
+					else ImGui::Text("%d", (int)value);
+				}
+				ImGui::PopID();
+			}
+			ImGui::EndTable();
+		}
+		return changed;
+	}
+
 	void App::widget_properties(model::Widget& selected)
 	{
 		if (const int count = (int)selection().size(); count > 1)
@@ -1331,6 +1374,9 @@ namespace ui
 			case model::WidgetType::Gear:
 				gear_properties(static_cast<model::GearWidget&>(*widget));
 				break;
+			case model::WidgetType::TruthTable:
+				truth_table_properties(static_cast<model::TruthTableWidget&>(*widget));
+				break;
 			case model::WidgetType::Block:
 				block_properties(static_cast<model::BlockWidget&>(*widget));
 				break;
@@ -1408,6 +1454,12 @@ namespace ui
 
 			ImGui::EndDisabled();
 			w::end_form();
+			if (widget->type() == model::WidgetType::TruthTable)
+			{
+				ImGui::BeginDisabled(is_locked(_slide, _widget));
+				if (truth_table_rows(static_cast<model::TruthTableWidget&>(*widget))) touch();
+				ImGui::EndDisabled();
+			}
 			if (split)
 				split_drawing();						// the widget is gone after that
 		}
@@ -1548,6 +1600,14 @@ namespace ui
 			auto& g = static_cast<model::GearWidget&>(*widget);
 			g.output = new_channel_name("gear");
 			f.w = f.h = d * 0.36f;
+			break;
+		}
+		case model::WidgetType::TruthTable:
+		{
+			auto& table = static_cast<model::TruthTableWidget&>(*widget);
+			table.outputs[0] = new_channel_name("logic");
+			widget->focusable = false;
+			f.w = d * 0.32f, f.h = d * 0.34f;
 			break;
 		}
 		case model::WidgetType::Block:

@@ -80,6 +80,7 @@ namespace ui
 			}
 			case model::WidgetType::Block:
 			case model::WidgetType::Gear: return 1;
+			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).outputs.size();
 			case model::WidgetType::Form: return (int)fields_of(const_cast<model::Widget&>(w)).size();
 			case model::WidgetType::Script: return (int)script_channels(w).outputs.size();
 			case model::WidgetType::Connection: return (int)rows_of(const_cast<model::Widget&>(w), false).size();
@@ -100,6 +101,7 @@ namespace ui
 			}
 			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output;
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
+			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).outputs[slot];
 			case model::WidgetType::Form: return &fields_of(w)[slot]->name;
 			case model::WidgetType::Connection: return &rows_of(w, false)[slot]->channel;
 			default: return nullptr;
@@ -138,6 +140,7 @@ namespace ui
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
 			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
+			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).inputs.size();
 			case model::WidgetType::Script: return (int)script_channels(w).inputs.size();
 			case model::WidgetType::Connection:
 				return static_cast<const model::ConnectionWidget&>(w).protocol != model::ConnectionWidget::Protocol::Gamepad ? (int)rows_of(const_cast<model::Widget&>(w), true).size() : 0;
@@ -160,6 +163,7 @@ namespace ui
 				return b.kind == model::BlockWidget::Kind::Generator ? &b.enabled_if : &b.inputs[slot].channel;
 			}
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).channel;
+			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).inputs[slot];
 			case model::WidgetType::Connection: return &rows_of(w, true)[slot]->channel;
 			default: return nullptr;
 			}
@@ -322,7 +326,7 @@ namespace ui
 					if (out && out->empty())
 					{
 						const auto kind = source.type();
-						*out = new_channel_name(kind == model::WidgetType::Block ? "block" : kind == model::WidgetType::Connection ? "mqtt"
+						*out = new_channel_name(kind == model::WidgetType::Block ? "block" : kind == model::WidgetType::TruthTable ? "logic" : kind == model::WidgetType::Connection ? "mqtt"
 							: kind == model::WidgetType::Gear ? "gear" : kind == model::WidgetType::Form ? "field" : "switch");
 					}
 					*in = channel_out(source, from.slot);

@@ -815,6 +815,9 @@ namespace view
 		case model::WidgetType::Gear:
 			draw_gear(dl, cam, lo, hi, static_cast<const model::GearWidget&>(w));
 			break;
+		case model::WidgetType::TruthTable:
+			draw_truth_table(dl, cam, lo, hi, static_cast<const model::TruthTableWidget&>(w));
+			break;
 		case model::WidgetType::Block:
 			draw_block(dl, cam, lo, hi, static_cast<const model::BlockWidget&>(w));
 			break;

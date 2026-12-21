@@ -605,7 +605,6 @@ namespace view
 	{
 		using Kind = model::BlockWidget::Kind;
 		static const char* waves[] = { "SIN", "SQR", "TRI", "SAW", "RND" };
-		static const char* logic[] = { "AND", "OR", "XOR", "NOT" };
 		static const char* math[] = { "+", "\xe2\x88\x92", "\xc3\x97", "\xc3\xb7", "MIN", "MAX", "ABS" };
 		static const char* timers[] = { "TON", "PULSE", "BLINK" };
 		static const char* watches[] = { "RUN", "START" };
@@ -614,7 +613,7 @@ namespace view
 		{
 		case Kind::Generator: return waves[std::min(op, 4)];
 		case Kind::Compare: return ">";
-		case Kind::Logic: return logic[op < 4 ? op : 0];
+		case Kind::Logic: return model::logic_names[op < (int)std::size(model::logic_names) ? op : 0];
 		case Kind::Math: return math[std::min(op, 6)];
 		case Kind::Timer: return timers[std::min(op, 2)];
 		case Kind::Smooth: return "LAG";
@@ -630,21 +629,53 @@ namespace view
 		return "";
 	}
 
+	void Renderer::draw_truth_table(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::TruthTableWidget& table)
+	{
+		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+		const float W = b.x - a.x, H = b.y - a.y;
+		if (W < 8.0f || H < 8.0f) return;
+		const int ni = (int)table.inputs.size(), no = (int)table.outputs.size(), count = table.row_count();
+		const float title = std::min(H * 0.18f, W * 0.12f), cell = (H - title) / (count + 1), col = W / (ni + no);
+		const float px = std::min(cell * 0.72f, col * 0.55f);
+		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 255), 3.0f);
+		dl->AddRectFilled(a, ImVec2(b.x, a.y + title), IM_COL32(49, 63, 88, 255), 3.0f);
+		const char* key = model::TruthTableWidget::operation_keys[table.op];
+		instrument_text(dl, table.op < 8 ? key : TR(key), ImVec2((a.x + b.x) * 0.5f, a.y + title * 0.5f), title * 0.65f, W * 0.92f, IM_COL32_WHITE, 0.5f, 0.5f);
+		for (int row = -1; row < count; row++)
+		{
+			const float top = a.y + title + (row + 1) * cell;
+			const bool selected = row >= 0 && row == table.active_row;
+			if (selected || row == -1 || row % 2 == 0)
+				dl->AddRectFilled(ImVec2(a.x, top), ImVec2(b.x, top + cell), selected ? IM_COL32(43, 107, 138, 255) : IM_COL32(54, 60, 73, 255));
+			const int bits = row >= 0 ? table.result(row) : 0;
+			if (px >= 3.0f)
+				for (int i = 0; i < ni + no; i++)
+				{
+					const std::string text = row == -1 ? (i < ni ? table.input_name(i) : table.output_name(i - ni)) : std::to_string(i < ni ? (row >> (ni - i - 1)) & 1 : (bits >> (i - ni)) & 1);
+					instrument_text(dl, text, ImVec2(a.x + (i + 0.5f) * col, top + cell * 0.5f), px, col * 0.92f, i < ni ? IM_COL32(235, 235, 240, 255) : IM_COL32(153, 222, 169, 255), 0.5f, 0.5f);
+				}
+		}
+		dl->AddLine(ImVec2(a.x + ni * col, a.y + title), ImVec2(a.x + ni * col, b.y), IM_COL32(145, 160, 185, 255), 1.5f);
+		dl->AddRect(a, b, IM_COL32(110, 125, 150, 255), 3.0f);
+	}
+
 	// Standard logic gate outlines, with input and output terminals.
 	static void draw_logic_gate(ImDrawList* dl, ImVec2 c, float r, int op, ImU32 color)
 	{
 		const float width = std::max(1.0f, r * 0.1f);
 		auto p = [&](float x, float y) { return ImVec2(c.x + x * r, c.y + y * r); };
-		if (op == 3)
+		const bool inverted = op == 3 || (op >= 4 && op <= 6);
+		const int shape = op >= 4 && op <= 6 ? op - 4 : op;
+		if (op == 3 || op == 7)
 		{
-			dl->AddTriangle(p(-1, -1), p(-1, 1), p(0.6f, 0), color, width);
-			dl->AddCircle(p(0.8f, 0), r * 0.2f, color, 16, width);
+			dl->AddTriangle(p(-1, -1), p(-1, 1), p(inverted ? 0.6f : 1.0f, 0), color, width);
+			if (inverted) dl->AddCircle(p(0.8f, 0), r * 0.2f, color, 16, width);
 			dl->AddLine(p(-1.4f, 0), p(-1, 0), color, width);
 		}
 		else
 		{
 			float input = -1.0f;
-			if (op == 1 || op == 2)
+			if (shape == 1 || shape == 2)
 			{
 				// OR has a curved input side; XOR adds a second curve behind it.
 				dl->PathLineTo(p(-1, -1));
@@ -653,7 +684,7 @@ namespace view
 				dl->PathBezierCubicCurveTo(p(-0.25f, 0.4f), p(-0.25f, -0.4f), p(-1, -1));
 				dl->PathStroke(color, ImDrawFlags_Closed, width);
 				input = -0.58f;
-				if (op == 2)
+				if (shape == 2)
 				{
 					dl->PathLineTo(p(-1.22f, -1));
 					dl->PathBezierCubicCurveTo(p(-0.47f, -0.4f), p(-0.47f, 0.4f), p(-1.22f, 1));
@@ -671,7 +702,8 @@ namespace view
 			dl->AddLine(p(-1.4f, -0.5f), p(input, -0.5f), color, width);
 			dl->AddLine(p(-1.4f, 0.5f), p(input, 0.5f), color, width);
 		}
-		dl->AddLine(p(1, 0), p(1.4f, 0), color, width);
+		if (inverted && op != 3) dl->AddCircle(p(1.2f, 0), r * 0.2f, color, 16, width);
+		else dl->AddLine(p(1, 0), p(1.4f, 0), color, width);
 	}
 
 	// Operation symbols and characteristic traces for the other block families.

@@ -53,6 +53,56 @@ namespace ui
 		return changed;
 	}
 
+	void App::truth_table_properties(model::TruthTableWidget& table)
+	{
+		using Table = model::TruthTableWidget;
+		auto configure = [&](int op, int in, int out) {
+			table.configure(op, in, out);
+			for (auto& name : table.outputs)
+				if (name.empty()) name = new_channel_name("logic");
+			touch();
+		};
+		label_row("TRUTH_MODE");
+		int mode = table.op == Table::custom ? 1 : 0;
+		if (w::combo("##truth_mode", { TR("TRUTH_LOGIC"), TR("TRUTH_CUSTOM") }, mode))
+			configure(mode ? Table::custom : 0, (int)table.inputs.size(), (int)table.outputs.size());
+		if (table.op != Table::custom)
+		{
+			label_row("PROP_BLOCK_OP");
+			std::vector<std::string> ops;
+			for (int i = 0; i < Table::custom; i++)
+				ops.emplace_back(i < 8 ? TR((std::string("LOGIC_") + Table::operation_keys[i]).c_str()) : TR(Table::operation_keys[i]));
+			int op = table.op;
+			if (w::combo("##truth_op", ops, op)) configure(op, 0, 0);
+		}
+		else
+		{
+			int in = (int)table.inputs.size(), out = (int)table.outputs.size();
+			label_row("TRUTH_INPUTS");
+			if (ImGui::InputInt("##truth_inputs", &in)) configure(Table::custom, std::clamp(in, 1, Table::max_inputs), out);
+			label_row("TRUTH_OUTPUTS");
+			if (ImGui::InputInt("##truth_outputs", &out)) configure(Table::custom, (int)table.inputs.size(), std::clamp(out, 1, Table::max_outputs));
+		}
+		for (int group = 0; group < 2; group++)
+		{
+			auto& channels = group ? table.outputs : table.inputs;
+			ImGui::PushID(group);
+			for (int i = 0; i < (int)channels.size(); i++)
+			{
+				ImGui::PushID(i);
+				const std::string label = group ? table.output_name(i) : table.input_name(i);
+				w::row(i18n::fmt(TR(group ? "TRUTH_OUTPUT" : "PROP_BLOCK_INPUT"), label.c_str()).c_str());
+				ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+				if (w::input("##truth_channel", channels[i], TR("PROP_CHANNEL_HINT"))) touch();
+				ImGui::SameLine();
+				if (channel_picker(_channels->fields(), channels[i])) touch();
+				ImGui::PopID();
+			}
+			ImGui::PopID();
+		}
+
+	}
+
 	void App::block_properties(model::BlockWidget& b)
 	{
 		using Kind = model::BlockWidget::Kind;
@@ -71,7 +121,7 @@ namespace ui
 		switch (b.kind)
 		{
 		case Kind::Generator: ops = { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_SAW"), TR("WAVE_RANDOM") }; break;
-		case Kind::Logic: ops = { "AND", "OR", "XOR", "NOT" }; break;
+		case Kind::Logic: for (const char* name : model::logic_names) ops.emplace_back(TR((std::string("LOGIC_") + name).c_str())); break;
 		case Kind::Math: ops = { "A + B", "A \xe2\x88\x92 B", "A \xc3\x97 B", "A \xc3\xb7 B", "min(A, B)", "max(A, B)", "|A|" }; break;
 		case Kind::Timer: ops = { TR("TIMER_DELAY"), TR("TIMER_PULSE"), TR("TIMER_BLINK") }; break;
 		case Kind::Stopwatch: ops = { TR("STOPWATCH_WHILE"), TR("STOPWATCH_TOGGLE") }; break;
@@ -574,6 +624,11 @@ namespace ui
 						|| (w->type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(*w).output == name)
 						|| (w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == name))
 						used = true;
+					else if (w->type() == model::WidgetType::TruthTable)
+					{
+						const auto& table = static_cast<const model::TruthTableWidget&>(*w);
+						used |= std::find(table.outputs.begin(), table.outputs.end(), name) != table.outputs.end();
+					}
 			if (!used)
 				return name;
 		}

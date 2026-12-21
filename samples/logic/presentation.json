@@ -1,0 +1,373 @@
+{
+	"format": 1,
+	"title": "Digital logic",
+	"language": "en_US",
+	"layout": "line",
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"slide_color": "#23262EFF",
+	"title_color": "#EBEBF0FF",
+	"slide_border": 6,
+	"slide_border_color": "#3A4050FF",
+	"ring": 40,
+	"slide_numbers": true,
+	"talk_wires": true,
+	"transition": "fly",
+	"slides": [
+		{
+			"title": "Logic gates",
+			"notes": "Change A and B to compare AND, NAND, NOT and XNOR.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 55,
+						"w": 1080,
+						"h": 80
+					},
+					"focus": false,
+					"markdown": "Logic gates",
+					"font": "DejaVuSans.ttf",
+					"size": 54,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 80,
+						"y": 140,
+						"w": 1040,
+						"h": 65
+					},
+					"focus": false,
+					"markdown": "Change the inputs A and B to explore the active rows.",
+					"font": "DejaVuSans.ttf",
+					"size": 30,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 345,
+						"w": 210,
+						"h": 135
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "gate_a",
+					"label": "A",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 635,
+						"w": 210,
+						"h": 135
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "gate_b",
+					"label": "B",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "truth_table",
+					"frame": {
+						"x": 380,
+						"y": 230,
+						"w": 380,
+						"h": 195
+					},
+					"focus": false,
+					"op": 0,
+					"inputs": [
+						"gate_a",
+						"gate_b"
+					],
+					"outputs": [
+						"gate_and"
+					]
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 920,
+						"y": 270,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "gate_and",
+					"label": "AND",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "truth_table",
+					"frame": {
+						"x": 380,
+						"y": 460,
+						"w": 380,
+						"h": 195
+					},
+					"focus": false,
+					"op": 4,
+					"inputs": [
+						"gate_a",
+						"gate_b"
+					],
+					"outputs": [
+						"gate_nand"
+					]
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 920,
+						"y": 500,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "gate_nand",
+					"label": "NAND",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "truth_table",
+					"frame": {
+						"x": 380,
+						"y": 690,
+						"w": 380,
+						"h": 195
+					},
+					"focus": false,
+					"op": 3,
+					"inputs": [
+						"gate_a"
+					],
+					"outputs": [
+						"gate_not"
+					]
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 920,
+						"y": 730,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "gate_not",
+					"label": "NOT",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "truth_table",
+					"frame": {
+						"x": 380,
+						"y": 920,
+						"w": 380,
+						"h": 195
+					},
+					"focus": false,
+					"op": 6,
+					"inputs": [
+						"gate_a",
+						"gate_b"
+					],
+					"outputs": [
+						"gate_xnor"
+					]
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 920,
+						"y": 960,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "gate_xnor",
+					"label": "XNOR",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				}
+			]
+		},
+		{
+			"title": "Custom truth table",
+			"notes": "The two outputs are the sum and carry of a half adder.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 55,
+						"w": 1080,
+						"h": 85
+					},
+					"focus": false,
+					"markdown": "A custom logic circuit",
+					"font": "DejaVuSans.ttf",
+					"size": 54,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 140,
+						"w": 1080,
+						"h": 85
+					},
+					"focus": false,
+					"markdown": "A half adder: the sum and carry are two independent outputs.",
+					"font": "DejaVuSans.ttf",
+					"size": 32,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 365,
+						"w": 210,
+						"h": 135
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "adder_a",
+					"label": "A",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 65,
+						"y": 645,
+						"w": 210,
+						"h": 135
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "adder_b",
+					"label": "B",
+					"value": 0,
+					"accent": "#FFC84AFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "truth_table",
+					"frame": {
+						"x": 340,
+						"y": 300,
+						"w": 450,
+						"h": 460
+					},
+					"focus": false,
+					"op": 13,
+					"inputs": [
+						"adder_a",
+						"adder_b"
+					],
+					"outputs": [
+						"adder_sum",
+						"adder_carry"
+					],
+					"rows": [
+						0,
+						1,
+						1,
+						2
+					]
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 930,
+						"y": 350,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "adder_sum",
+					"label": "Sum",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 930,
+						"y": 650,
+						"w": 190,
+						"h": 115
+					},
+					"focus": false,
+					"kind": "led",
+					"channel": "adder_carry",
+					"label": "Carry",
+					"value": 0,
+					"min": 0,
+					"max": 1,
+					"accent": "#60D090FF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 180,
+						"y": 890,
+						"w": 840,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "00 → 00   ·   01 → 10   ·   10 → 10   ·   11 → 01\nOutputs: S1 = sum, S2 = carry.",
+					"font": "DejaVuSans.ttf",
+					"size": 30,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
+		}
+	]
+}

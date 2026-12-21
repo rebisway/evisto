@@ -25,7 +25,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable };
 	const char* type_name(WidgetType type);
 
 	// What Alt+click on a widget does during the talk
@@ -454,6 +454,32 @@ namespace model
 		// Number of positions of a selector, at least 2
 		int positions() const { return std::max((int)options.size(), 2); }
 
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	inline constexpr const char* logic_names[] = { "AND", "OR", "XOR", "NOT", "NAND", "NOR", "XNOR", "BUF" };
+	bool logic_value(int op, bool a, bool b);
+
+	// A combinational truth table: input bits index a row, output bits are published to channels.
+	class TruthTableWidget : public Widget
+	{
+	public:
+		static constexpr int max_inputs = 6, max_outputs = 8, custom = 13;
+		static constexpr const char* operation_keys[] = { "AND", "OR", "XOR", "NOT", "NAND", "NOR", "XNOR", "BUF",
+			"TRUTH_HALF_ADDER", "TRUTH_FULL_ADDER", "TRUTH_MUX", "TRUTH_DEMUX", "TRUTH_DECODER", "TRUTH_CUSTOM" };
+		WidgetType type() const override { return WidgetType::TruthTable; }
+		std::unique_ptr<Widget> clone() const override { return std::make_unique<TruthTableWidget>(*this); }
+		int op = 0;
+		std::vector<std::string> inputs = { "off", "off" }, outputs = { "" };
+		std::vector<int> rows = { 0, 0, 0, 1 }; // output bits, low bit is the first output
+		int active_row = -1; // runtime only
+		void configure(int operation, int input_count, int output_count);
+		int row_count() const { return 1 << (int)inputs.size(); }
+		int result(int row) const;
+		std::string input_name(int i) const;
+		std::string output_name(int i) const;
 	protected:
 		void read(const json::Value& value) override;
 		void write(json::Value& value) const override;

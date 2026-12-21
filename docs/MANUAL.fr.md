@@ -511,12 +511,14 @@ Un fil ne fait que représenter un canal : saisir le même nom de canal dans les
 
 Les **blocs** (catégorie *Simulation* de la bibliothèque) lisent des canaux et en calculent un nouveau à chaque image, sans code. Leurs entrées sont à gauche et leur sortie à droite, et se relient par des fils comme les commandes et les instruments. Une entrée sans canal utilise la valeur fixe indiquée à côté.
 
+Le widget **Table de vérité** (catégorie Simulation) évalue une fonction logique combinatoire et surligne la combinaison des entrées courantes. Le mode Logique contient les huit portes, les demi-additionneur et additionneur complet, le multiplexeur, le démultiplexeur et le décodeur. Le mode Personnalisé accepte 1 à 6 entrées et 1 à 8 sorties ; cochez les bits de sortie dans la table des propriétés. Les entrées lisent les canaux et les sorties publient 0 ou 1. Voir l’exemple **logic**.
+
 | Type | Entrées | Écrit |
 |---|---|---|
 | Générateur | EN (activation facultative) | une onde sinus, carrée, triangle, dent de scie ou au hasard : décalage + amplitude × l'onde, sur sa période ; 0 lorsqu’il est désactivé |
 | Relais | Signal, Commande | transmet le Signal lorsque le contact est fermé, sinon 0 ; la Commande active la bobine à toute valeur non nulle (contact NO ou NF) |
 | Seuil | A | 1 quand A dépasse le seuil, 0 quand il redescend ; l'hystérésis évite le clignotement |
-| Porte logique | A, B | ET, OU, OU exclusif, NON : 1 ou 0 (toute valeur non nulle compte pour vrai) |
+| Porte logique | A, B | ET, OU, OU exclusif, NON, NAND, NOR, XNOR, BUF : 1 ou 0 (toute valeur non nulle compte pour vrai) |
 | Opération | A, B | A + B, A − B, A × B, A ÷ B, min, max, \|A\| |
 | Minuterie | A | retard (1 quand A est vrai depuis la durée), impulsion (1 pendant la durée après que A devient vrai), clignotant |
 | Lissage | A | suit A lentement, selon sa constante de temps |

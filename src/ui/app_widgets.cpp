@@ -31,7 +31,7 @@ namespace ui
 		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Connections, Examples };
 		constexpr int category_count = 9;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
-		constexpr int instrument_base = 100, control_base = 200, block_base = 300;
+		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
 		constexpr int preset_base = instrument_base + 50;
 		struct Preset
@@ -213,7 +213,14 @@ namespace ui
 			{ control_base + 54, Category::Controls, "PRESET_SETPOINT", "PRESET_CONTROL_TIP" },
 			{ block_base + 0, Category::Simulation, "BLOCK_GENERATOR", "BLOCK_GENERATOR_TIP" },
 			{ block_base + 1, Category::Simulation, "BLOCK_COMPARE", "BLOCK_COMPARE_TIP" },
-			{ block_base + 2, Category::Simulation, "BLOCK_LOGIC", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 0, Category::Simulation, "LOGIC_AND", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 1, Category::Simulation, "LOGIC_OR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 2, Category::Simulation, "LOGIC_XOR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 3, Category::Simulation, "LOGIC_NOT", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 4, Category::Simulation, "LOGIC_NAND", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 5, Category::Simulation, "LOGIC_NOR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 6, Category::Simulation, "LOGIC_XNOR", "BLOCK_LOGIC_TIP" },
+			{ logic_base + 7, Category::Simulation, "LOGIC_BUF", "BLOCK_LOGIC_TIP" },
 			{ block_base + 3, Category::Simulation, "BLOCK_MATH", "BLOCK_MATH_TIP" },
 			{ block_base + 4, Category::Simulation, "BLOCK_TIMER", "BLOCK_TIMER_TIP" },
 			{ block_base + 5, Category::Simulation, "BLOCK_SMOOTH", "BLOCK_SMOOTH_TIP" },
@@ -225,6 +232,7 @@ namespace ui
 			{ block_base + 11, Category::Simulation, "BLOCK_PENDULUM", "BLOCK_PENDULUM_TIP" },
 			{ block_base + 12, Category::Simulation, "BLOCK_SPRING", "BLOCK_SPRING_TIP" },
 			{ block_base + 13, Category::Simulation, "BLOCK_RELAY", "BLOCK_RELAY_TIP" },
+			{ 27, Category::Simulation, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -302,6 +310,7 @@ namespace ui
 				case 19: return w.type() == WidgetType::Block;
 				case 20: return w.type() == WidgetType::Gear;
 				case 21: return w.type() == WidgetType::Connection;
+				case 27: return w.type() == WidgetType::TruthTable;
 				case 15: return w.type() == WidgetType::Data && static_cast<const model::DataWidget&>(w).view != model::DataWidget::View::Table;
 				default: return false;
 				}
@@ -391,6 +400,13 @@ namespace ui
 				c.value = c.kind == model::ControlWidget::Kind::Piano ? 0.0 : 75.0, c.channel = c.kind == model::ControlWidget::Kind::Mixer ? "master" : "note";
 			size = c.kind == model::ControlWidget::Kind::Piano ? model::Rect{ 0.0f, 0.0f, d * 0.7f, d * 0.24f } : c.kind == model::ControlWidget::Kind::Mixer ? model::Rect{ 0.0f, 0.0f, d * 0.55f, d * 0.45f } : tall ? model::Rect{ 0.0f, 0.0f, d * 0.2f, d * 0.5f } : wide ? model::Rect{ 0.0f, 0.0f, d * 0.5f, d * 0.22f } : model::Rect{ 0.0f, 0.0f, d * 0.4f, d * 0.34f };
 		}
+		else if (id >= logic_base && id < logic_base + 8)
+		{
+			widget = model::Widget::create(WidgetType::Block);
+			auto& b = static_cast<model::BlockWidget&>(*widget);
+			b.kind = model::BlockWidget::Kind::Logic, b.op = id - logic_base;
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
+		}
 		else if (id >= block_base && id < block_base + 50)
 		{
 			widget = model::Widget::create(WidgetType::Block);
@@ -454,6 +470,10 @@ namespace ui
 		}
 		switch (widget ? -1 : id)
 		{
+		case 27:
+			widget = model::Widget::create(WidgetType::TruthTable);
+			size = { 0.0f, 0.0f, d * 0.46f, d * 0.5f };
+			break;
 		case 0:
 			widget = model::Widget::create(WidgetType::Text);
 			static_cast<model::TextWidget&>(*widget).markdown = TR("NEW_TEXT");
@@ -711,6 +731,7 @@ namespace ui
 		case 19: add_widget(WidgetType::Block); break;
 		case 20: add_widget(WidgetType::Gear); break;
 		case 21: add_widget(WidgetType::Connection); break;
+		case 27: add_widget(WidgetType::TruthTable); break;
 		case 25:
 		case 26:
 		{
@@ -806,6 +827,15 @@ namespace ui
 						c.frame.w *= 1.8f, c.frame.h *= 0.7f;
 					else if (c.kind == model::ControlWidget::Kind::Mixer)
 						c.frame.w *= 1.4f, c.frame.h *= 1.3f;
+				}
+			}
+			else if (id >= logic_base && id < logic_base + 8)
+			{
+				add_widget(WidgetType::Block);
+				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Block)
+				{
+					auto& b = static_cast<model::BlockWidget&>(*w);
+					b.kind = model::BlockWidget::Kind::Logic, b.op = id - logic_base;
 				}
 			}
 			else if (id >= block_base && id < block_base + 50)
