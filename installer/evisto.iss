@@ -62,6 +62,7 @@ Type: filesandordirs; Name: "{app}\grammar-engine"
 
 [Files]
 Source: "..\bin\Release\evisto.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\third\miniaudio\LICENSE"; DestDir: "{app}"; DestName: "LICENSE-miniaudio.txt"; Flags: ignoreversion
 #ifdef RuntimeDir
 Source: "{#RuntimeDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion

@@ -580,6 +580,7 @@ namespace model
 	{
 		const std::string mode = v.str("source");
 		source = mode == "bus" ? Source::Bus : mode == "tone" ? Source::Tone : mode == "midi" ? Source::Midi : Source::File;
+		device = v.str("device");
 		audio_in = v.str("audio_in"), audio_out = v.str("audio_out");
 		file = v.str("file");
 		gate = v.str("gate", "off");
@@ -594,26 +595,26 @@ namespace model
 	void SpeakerWidget::write(json::Value& v) const
 	{
 		static const char* names[] = { "file", "tone", "midi", "bus" };
-		v.set("source", names[(int)source]).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("gate", gate).set("pitch", pitch).set("volume_channel", volume_channel)
+		v.set("source", names[(int)source]).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("device", device).set("gate", gate).set("pitch", pitch).set("volume_channel", volume_channel)
 			.set("pitch_value", pitch_value).set("volume", volume).set("wave", wave).set("loop", loop);
 	}
 
 	int AudioWidget::input_count() const
 	{
-		return kind == Kind::Echo || kind == Kind::Chorus || kind == Kind::Equalizer ? 4 : kind == Kind::Player || kind == Kind::Amplifier || kind == Kind::Recorder ? 2 : 3;
+		return kind == Kind::Echo || kind == Kind::Chorus || kind == Kind::Equalizer ? 4 : kind == Kind::Player || kind == Kind::Amplifier || kind == Kind::Recorder || kind == Kind::AudioInput ? 2 : 3;
 	}
 
 	PortType AudioWidget::input_type(int slot) const
 	{
 		if (slot != 0) return PortType::Control;
 		if (kind == Kind::Synth) return PortType::Midi;
-		if (kind == Kind::Player || kind == Kind::Buzzer) return PortType::Control;
+		if (kind == Kind::Player || kind == Kind::Buzzer || kind == Kind::AudioInput) return PortType::Control;
 		return PortType::Audio;
 	}
 
 	const char* AudioWidget::input_name(int slot) const
 	{
-		if (kind == Kind::Player) return slot == 0 ? "EN" : "VOL";
+		if (kind == Kind::Player || kind == Kind::AudioInput) return slot == 0 ? "EN" : "VOL";
 		if (kind == Kind::Synth) return slot == 0 ? "MIDI" : slot == 1 ? "EN" : "VOL";
 		if (kind == Kind::Buzzer) return slot == 0 ? "EN" : slot == 1 ? "Hz" : "VOL";
 		if (slot == 0) return "IN";
@@ -628,7 +629,7 @@ namespace model
 
 	std::string& AudioWidget::input_channel(int slot)
 	{
-		if (kind == Kind::Player) return slot == 0 ? gate : gain_channel;
+		if (kind == Kind::Player || kind == Kind::AudioInput) return slot == 0 ? gate : gain_channel;
 		if (kind == Kind::Synth) return slot == 0 ? midi_in : slot == 1 ? gate : gain_channel;
 		if (kind == Kind::Buzzer) return slot == 0 ? gate : slot == 1 ? frequency_channel : gain_channel;
 		if (slot == 0) return audio_in;
@@ -643,9 +644,10 @@ namespace model
 
 	void AudioWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Recorder);
+		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::AudioInput);
 		file = v.str("file"), audio_in = v.str("audio_in"), audio_out = v.str("audio_out"), midi_in = v.str("midi_in");
-		gate = v.str("gate", kind == Kind::Synth ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");
+		device = v.str("device");
+		gate = v.str("gate", kind == Kind::Synth || kind == Kind::AudioInput ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");
 		drive_channel = v.str("drive_channel"), time_channel = v.str("time_channel"), feedback_channel = v.str("feedback_channel"), mix_channel = v.str("mix_channel");
 		frequency = v.num("frequency", frequency), gain = v.num("gain", kind == Kind::Amplifier ? 0.0 : gain), drive = v.num("drive", drive);
 		delay_ms = v.num("delay_ms", delay_ms), feedback = v.num("feedback", feedback), mix = v.num("mix", mix);
@@ -659,7 +661,7 @@ namespace model
 	void AudioWidget::write(json::Value& v) const
 	{
 		v.set("kind", (int)kind).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("midi_in", midi_in)
-			.set("gate", gate).set("frequency_channel", frequency_channel).set("gain_channel", gain_channel).set("drive_channel", drive_channel)
+			.set("device", device).set("gate", gate).set("frequency_channel", frequency_channel).set("gain_channel", gain_channel).set("drive_channel", drive_channel)
 			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)
 			.set("decay_channel", decay_channel).set("rate_channel", rate_channel).set("depth_channel", depth_channel)
 			.set("low_channel", low_channel).set("mid_channel", mid_channel).set("high_channel", high_channel)

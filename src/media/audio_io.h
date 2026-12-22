@@ -1,0 +1,21 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+#include "media/audio_graph.h"
+
+namespace media::audio_io
+{
+	struct InputInfo { bool allowed = false, running = false, error = false; };
+	std::vector<std::string> input_devices();
+	std::vector<std::string> output_devices();
+	bool output_error(const std::string& device);
+	InputInfo input_info(const void* owner);
+	void allow_input(const void* owner, bool allow);
+	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events);
+	void reset();
+	void offline(bool enabled);
+	void mix(float* out, int frames);
+	float level(const std::string& bus);
+	float speaker_level(const void* owner);
+	audio::RecordingInfo recording(const void* owner);
+	bool select_wav(const void* owner, const std::string& path);
+}

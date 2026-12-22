@@ -1,7 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Writes a MP4 file (H.264 and AAC), in a thread: the pictures are drawn while the former ones are encoded. Windows: Media
-// Foundation. Other systems: not available yet.
+// Foundation. Linux and macOS: GStreamer.
 
 #pragma once
 #ifndef _ENCODER_H

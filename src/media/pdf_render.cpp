@@ -101,11 +101,47 @@ namespace media::pdf
 
 #else
 
+#include <poppler-document.h>
+#include <poppler-page.h>
+#include <poppler-page-renderer.h>
+#include <algorithm>
+#include <cmath>
+#include <memory>
+
 namespace media::pdf
 {
-	bool available() { return false; }
-	int page_count(const std::string&, std::string& error) { return error = "PDF pages are not available on this system", 0; }
-	bool render_page(const std::string&, int, int, const std::string&, std::string& error) { return error = "PDF pages are not available on this system", false; }
+	namespace
+	{
+		std::unique_ptr<poppler::document> open(const std::string& path, std::string& error)
+		{
+			std::unique_ptr<poppler::document> doc(poppler::document::load_from_file(path));
+			if (!doc || doc->is_locked()) { error = "Cannot open PDF"; return {}; }
+			return doc;
+		}
+	}
+	bool available() { return poppler::page_renderer::can_render(); }
+	int page_count(const std::string& path, std::string& error)
+	{
+		auto doc = open(path, error);
+		return doc ? doc->pages() : 0;
+	}
+	bool render_page(const std::string& path, int page, int width, const std::string& png, std::string& error)
+	{
+		auto doc = open(path, error);
+		if (!doc) return false;
+		if (page < 1 || page > doc->pages()) { error = "No such PDF page"; return false; }
+		std::unique_ptr<poppler::page> contents(doc->create_page(page - 1));
+		if (!contents) { error = "Cannot read PDF page"; return false; }
+		const auto rect = contents->page_rect();
+		if (rect.width() <= 0 || rect.height() <= 0) { error = "Invalid PDF page size"; return false; }
+		const double dpi = 72.0 * std::clamp(width, 64, 8000) / rect.width();
+		if (!std::isfinite(dpi) || rect.height() * dpi / 72.0 > 16000) { error = "PDF page is too large"; return false; }
+		poppler::page_renderer renderer;
+		renderer.set_render_hint(poppler::page_renderer::antialiasing);
+		renderer.set_render_hint(poppler::page_renderer::text_antialiasing);
+		const auto image = renderer.render_page(contents.get(), dpi, dpi);
+		if (!image.is_valid() || !image.save(png, "png")) { error = "Cannot render PDF page"; return false; }
+		return true;
+	}
 }
-
 #endif

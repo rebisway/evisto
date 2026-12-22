@@ -338,16 +338,159 @@ namespace media
 
 #else
 
+#include "media/gst_media.h"
+#include "media/audio_io.h"
+#include "miniaudio.h"
+#include "common/logger.h"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+
 namespace media
 {
-	bool Microphone::available() { return false; }
-	std::vector<MicrophoneInfo> Microphone::list() { return {}; }
-	void Microphone::use_test_signal() {}
-	void Microphone::start(const std::string&, const std::string&) {}
-	double Microphone::stop() { return 0.0; }
-	std::string Microphone::error() const { return _error; }
-	void Microphone::fail(const char*, long) {}
-	void Microphone::run(std::string, std::string) {}
-}
+	namespace
+	{
+		using Clock = std::chrono::steady_clock;
+		constexpr int rate = 44100;
+		std::atomic<bool> test_signal{ false };
+		void capture_callback(ma_device* device, void*, const void* input, ma_uint32 frames)
+		{
+			if (input) static_cast<audio::SampleQueue*>(device->pUserData)->push(static_cast<const float*>(input), (int)frames);
+		}
+	}
+	bool Microphone::available() { return gst::Writer::supported(false); }
+	std::vector<MicrophoneInfo> Microphone::list()
+	{
+		std::vector<MicrophoneInfo> found;
+		for (const auto& device : audio_io::input_devices()) found.push_back({device, device});
+		return found;
+	}
+	void Microphone::use_test_signal() { test_signal = true; }
+	std::string Microphone::error() const
+	{
+		const std::lock_guard<std::mutex> lock(_mutex);
+		return _error;
+	}
 
+	void Microphone::fail(const char* key, long code)
+	{
+		char text[16];
+		std::snprintf(text, sizeof(text), "%08lX", (unsigned long)code);
+		Logger::error(std::string("Microphone: ") + key + " (" + text + ")");
+		const std::lock_guard<std::mutex> lock(_mutex);
+		_error = key;
+	}
+
+	void Microphone::start(const std::string& device, const std::string& path)
+	{
+		stop();
+		_quit = _paused = false;
+		_level = 0.0f;
+		_length = 0.0;
+		_error.clear();
+		_thread = std::thread(&Microphone::run, this, device, path);
+	}
+
+	double Microphone::stop()
+	{
+		if (!_thread.joinable())
+			return 0.0;
+		_quit = true;
+		_thread.join();
+		_level = 0.0f;
+		return _length;
+	}
+
+
+	void Microphone::run(std::string name, std::string path)
+	{
+		const bool test = test_signal;
+		gst::Writer writer;
+		const bool writing = !path.empty();
+		if (writing && !writer.open(path, rate, 1)) { fail("MIC_FILE", 0); return; }
+		audio::SampleQueue samples;
+		ma_context context{};
+		ma_device device{};
+		bool context_open = false, device_open = false;
+		if (!test)
+		{
+			if (!std::getenv("EVISTO_NO_AUDIO"))
+				context_open = ma_context_init(nullptr, 0, nullptr, &context) == MA_SUCCESS;
+			if (context_open && context.backend != ma_backend_null)
+			{
+				auto config = ma_device_config_init(ma_device_type_capture);
+				ma_device_id selected{};
+				if (!name.empty())
+				{
+					ma_device_info* list = nullptr; ma_uint32 count = 0;
+					if (ma_context_get_devices(&context, nullptr, nullptr, &list, &count) == MA_SUCCESS)
+						for (ma_uint32 i = 0; i < count; i++)
+							if (name == list[i].name) { selected = list[i].id; config.capture.pDeviceID = &selected; break; }
+				}
+				config.capture.format = ma_format_f32;
+				config.capture.channels = 2;
+				config.sampleRate = rate;
+				config.dataCallback = capture_callback;
+				config.pUserData = &samples;
+				device_open = ma_device_init(&context, &config, &device) == MA_SUCCESS;
+				if (device_open && ma_device_start(&device) != MA_SUCCESS) ma_device_uninit(&device), device_open = false;
+			}
+			if (!device_open)
+			{
+				if (context_open) ma_context_uninit(&context);
+				fail("MIC_NONE", 0);
+				return;
+			}
+		}
+
+		uint64_t written = 0;
+		double elapsed = 0.0;
+		auto last = Clock::now();
+		std::array<float, 4096 * 2> stereo;
+		std::array<float, 4096> mono;
+		bool ok = true;
+		while (!_quit && ok)
+		{
+			const auto now = Clock::now();
+			const double delta = std::chrono::duration<double>(now - last).count();
+			last = now;
+			if (_paused)
+			{
+				samples.clear();
+				_level = 0.0f;
+			}
+			else
+			{
+				elapsed += delta;
+				const uint64_t target = (uint64_t)(elapsed * rate);
+				float peak = 0.0f;
+				while (written < target && !_quit)
+				{
+					const int count = (int)std::min<uint64_t>(target - written, mono.size());
+					if (!test) samples.read(stereo.data(), count);
+					for (int i = 0; i < count; i++)
+					{
+						const double t = (double)(written + i) / rate;
+						mono[i] = test ? (t - std::floor(t) < 0.15 ? (float)(0.3 * std::sin(6.28318530718 * (440 + 50 * std::floor(t)) * t)) : 0.0f)
+							: (stereo[i * 2] + stereo[i * 2 + 1]) * 0.5f;
+						peak = std::max(peak, std::fabs(mono[i]));
+					}
+					if (writing && !writer.push_audio(mono.data(), count, written, rate, 1))
+					{
+						fail("MIC_FILE", 0); ok = false; break;
+					}
+					written += count;
+				}
+				_level = peak;
+			}
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		if (device_open) ma_device_uninit(&device);
+		if (context_open) ma_context_uninit(&context);
+		if (writing && ok && writer.finish()) _length = (double)written / rate;
+		else if (writing && ok) fail("MIC_FILE", 0);
+	}
+}
 #endif

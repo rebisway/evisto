@@ -1109,6 +1109,172 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "Live audio input",
+			"notes": "Select and connect an input device in the widget properties, then choose a WAV file in the recorder. Enable the input and start recording. Monitor is off by default; enable only if using headphones or a suitable audio interface.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 40,
+						"w": 1080,
+						"h": 110
+					},
+					"focus": false,
+					"markdown": "Live audio input",
+					"font": "DejaVuSans.ttf",
+					"size": 50,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 150,
+						"w": 1080,
+						"h": 110
+					},
+					"focus": false,
+					"markdown": "Choose and connect a microphone or audio interface in the input properties.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 55,
+						"y": 335,
+						"w": 200,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "live_input_on",
+					"label": "Input",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 55,
+						"y": 520,
+						"w": 200,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "knob",
+					"channel": "live_input_gain",
+					"label": "Gain",
+					"min": 0,
+					"max": 100,
+					"value": 45,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 325,
+						"y": 405,
+						"w": 250,
+						"h": 195
+					},
+					"focus": false,
+					"kind": 11,
+					"gate": "live_input_on",
+					"gain_channel": "live_input_gain",
+					"gain": 45,
+					"audio_out": "live_capture"
+				},
+				{
+					"type": "audio",
+					"frame": {
+						"x": 650,
+						"y": 405,
+						"w": 250,
+						"h": 195
+					},
+					"focus": false,
+					"kind": 10,
+					"gate": "live_record_on",
+					"audio_in": "live_capture",
+					"audio_out": "live_monitor"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 390,
+						"y": 710,
+						"w": 200,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "live_record_on",
+					"label": "Record",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "speaker",
+					"frame": {
+						"x": 930,
+						"y": 695,
+						"w": 220,
+						"h": 170
+					},
+					"focus": false,
+					"source": "bus",
+					"audio_in": "live_monitor",
+					"volume": 45,
+					"enabled_if": "live_monitor_on"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 700,
+						"y": 710,
+						"w": 200,
+						"h": 140
+					},
+					"focus": false,
+					"kind": "switch",
+					"channel": "live_monitor_on",
+					"label": "Monitor",
+					"min": 0,
+					"max": 1,
+					"value": 0,
+					"accent": "#5AA0FFFF",
+					"background": "#1C2230FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 60,
+						"y": 940,
+						"w": 1080,
+						"h": 110
+					},
+					"focus": false,
+					"markdown": "Choose the WAV file before recording. Use headphones for live monitoring.",
+					"font": "DejaVuSans.ttf",
+					"size": 28,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				}
+			]
 		}
 	]
 }

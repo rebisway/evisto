@@ -45,6 +45,7 @@ namespace ui
 		} view;
 		// Inserts text at the caret; edit() gives it at its next call
 		void insert(const std::string& text);
+		bool format_buttons(std::string& text);
 		// Font size of the menus of corrections, for a field in another font than the interface; 0 = the current font
 		float menu_size = 0.0f;
 
@@ -67,6 +68,11 @@ namespace ui
 
 		int _marked_error = 0, _shown_current = 0;
 		bool read(std::string& text);
+		void md_wrap(const char* left, const char* right);
+		void md_lines(int kind, int level);
+		void md_link();
+		void md_code_block();
+		void md_rule();
 		bool code_keys();
 		void mark(analysis::Checker* checker);
 		void open_menu(analysis::Checker* checker, ImVec2 mouse);

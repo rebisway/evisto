@@ -40,7 +40,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(ImGuiAppDir)\third\vulkan\include;$(ImGuiAppDir)\third\volk;$(ImGuiAppDir)\third\vma;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ProjectDir)third\miniaudio;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(ImGuiAppDir)\third\vulkan\include;$(ImGuiAppDir)\third\volk;$(ImGuiAppDir)\third\vma;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;IMGUI_APP_HAS_VULKAN;IMGUI_IMPL_VULKAN_USE_VOLK;HUNSPELL_STATIC;EVISTO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DisableSpecificWarnings>4244;4267;4996;4305</DisableSpecificWarnings>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
@@ -134,6 +134,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\media\player.cpp" />
     <ClCompile Include="src\media\sound.cpp" />
     <ClCompile Include="src\media\audio_graph.cpp" />
+    <ClCompile Include="src\media\audio_io.cpp" />
+    <ClCompile Include="third\miniaudio\miniaudio.c"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="src\media\microphone.cpp" />
     <ClCompile Include="src\media\camera_thread.cpp" />
     <ClCompile Include="src\media\camera_windows.cpp" />
@@ -278,6 +280,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\ui\window_zoom.h" />
     <ClInclude Include="src\media\sound.h" />
     <ClInclude Include="src\media\audio_graph.h" />
+    <ClInclude Include="src\media\audio_io.h" />
+    <ClInclude Include="third\miniaudio\miniaudio.h" />
     <ClInclude Include="src\media\microphone.h" />
     <ClInclude Include="src\media\camera.h" />
     <ClInclude Include="src\media\camera_device.h" />

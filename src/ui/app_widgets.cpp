@@ -163,6 +163,7 @@ namespace ui
 			{ audio_base + 8, Category::Audio, "AUDIO_CHORUS", "AUDIO_TIP" },
 			{ audio_base + 9, Category::Audio, "AUDIO_EQUALIZER", "AUDIO_TIP" },
 			{ audio_base + 10, Category::Audio, "AUDIO_RECORDER", "AUDIO_TIP" },
+			{ audio_base + 11, Category::Audio, "AUDIO_INPUT", "AUDIO_TIP" },
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
@@ -849,7 +850,7 @@ namespace ui
 				{
 					auto& a = static_cast<model::AudioWidget&>(*w);
 					a.kind = (model::AudioWidget::Kind)(id - audio_base);
-					if (a.kind == model::AudioWidget::Kind::Synth) a.gate = "on";
+					if (a.kind == model::AudioWidget::Kind::Synth || a.kind == model::AudioWidget::Kind::AudioInput) a.gate = "on";
 					if (a.kind == model::AudioWidget::Kind::Amplifier) a.gain = 0.0;
 				}
 			}

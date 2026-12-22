@@ -1,10 +1,10 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Short sounds of the scripts: files of the presentation and synthesized notes, mixed together. Windows: XAudio2, the
-// files being decoded once by Media Foundation in a thread. Other systems: silent.
+// Short sounds of the scripts and routed audio: miniaudio, with Media Foundation as a Windows decoder fallback.
 
 #pragma once
 #include "media/audio_graph.h"
+#include "media/audio_io.h"
 #include <string>
 #include <vector>
 
@@ -36,8 +36,15 @@ namespace media::sound
 	// Dedicated routed audio; decoded assets are attached before submitting to the consumer.
 	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events);
 	float audio_level(const std::string& bus);
+	float speaker_level(const void* owner);
+	std::vector<std::string> output_devices();
+	bool output_error(const std::string& device);
 	audio::RecordingInfo recording(const void* owner);
 	bool select_wav(const void* owner, const std::string& path);
+	using InputInfo = audio_io::InputInfo;
+	std::vector<std::string> input_devices();
+	InputInfo input_info(const void* owner);
+	void allow_input(const void* owner, bool allow);
 	// Before the end of the application
 	void close();
 }

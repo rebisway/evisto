@@ -641,6 +641,7 @@ namespace view
 		if (W < 8.0f || H < 8.0f) return;
 		using K = model::AudioWidget::Kind;
 		const auto take = audio.kind == K::Recorder ? media::sound::recording(&audio) : media::audio::RecordingInfo{};
+		const auto input = audio.kind == K::AudioInput ? media::sound::input_info(&audio) : media::sound::InputInfo{};
 		const ImU32 color = take.recording ? IM_COL32(240, 85, 85, 255) : audio.active ? IM_COL32(92, 207, 183, 255) : IM_COL32(115, 124, 137, 255);
 		const float px = std::min(W * 0.1f, H * 0.11f);
 		dl->AddRectFilled(a, b, IM_COL32(24, 28, 38, 235), 5.0f);
@@ -648,10 +649,10 @@ namespace view
 		instrument_text(dl, TR(model::AudioWidget::keys[(int)audio.kind]), ImVec2(a.x + W * 0.5f, a.y + H * 0.12f), px, W * 0.9f, color, 0.5f, 0.5f);
 		for (int i = 0; i < audio.input_count(); i++)
 			instrument_text(dl, audio.input_name(i), ImVec2(a.x + W * (audio.mirror_ports ? 0.96f : 0.04f), a.y + H * (i + 1.0f) / (audio.input_count() + 1)), px, W * 0.24f, color, audio.mirror_ports ? 1.0f : 0.0f, 0.5f);
-		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY", "REV", "CHORUS", "EQ", "REC" };
+		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY", "REV", "CHORUS", "EQ", "REC", "IN" };
 		char duration[32];
 		std::snprintf(duration, sizeof(duration), "%s %d:%02d", take.recording ? "REC" : "WAV", (int)take.seconds / 60, (int)take.seconds % 60);
-		instrument_text(dl, audio.kind == K::Recorder ? duration : symbols[(int)audio.kind], ImVec2(a.x + W * 0.5f, a.y + H * 0.53f), px * 1.6f, W * 0.46f, color, 0.5f, 0.5f);
+		instrument_text(dl, audio.kind == K::Recorder ? duration : audio.kind == K::AudioInput && !input.running ? "OFF" : symbols[(int)audio.kind], ImVec2(a.x + W * 0.5f, a.y + H * 0.53f), px * 1.6f, W * 0.46f, color, 0.5f, 0.5f);
 		instrument_text(dl, "OUT", ImVec2(a.x + W * (audio.mirror_ports ? 0.04f : 0.96f), a.y + H * 0.5f), px, W * 0.23f, color, audio.mirror_ports ? 0.0f : 1.0f, 0.5f);
 		const float level = std::clamp(media::sound::audio_level(audio.audio_out), 0.0f, 1.0f);
 		dl->AddRectFilled(ImVec2(a.x + W * 0.30f, a.y + H * 0.78f), ImVec2(a.x + W * 0.70f, a.y + H * 0.88f), IM_COL32(55, 62, 78, 255), 2.0f);

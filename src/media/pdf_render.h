@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Pages of a PDF file as pictures. Windows: the Windows.Data.Pdf component of the system. Other systems: not available yet.
+// Pages of a PDF file as pictures. Windows: the Windows.Data.Pdf component of the system. Linux and macOS: Poppler.
 
 #pragma once
 #ifndef _MEDIA_PDF_H

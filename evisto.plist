@@ -6,6 +6,8 @@
 	<string>org.evisto.evisto</string>
 	<key>CFBundleName</key>
 	<string>Evisto</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Routes a selected audio input into a presentation after it is enabled in the widget properties.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Shows the picture of the camera in a slide. It is never saved.</string>
 </dict>

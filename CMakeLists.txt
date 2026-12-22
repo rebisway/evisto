@@ -113,6 +113,8 @@ add_executable(evisto
 	src/media/player.cpp
 	src/media/sound.cpp
 	src/media/audio_graph.cpp
+	src/media/audio_io.cpp
+	third/miniaudio/miniaudio.c
 	src/media/microphone.cpp
 	src/media/camera_thread.cpp
 	src/common/clipboard.cpp
@@ -166,10 +168,17 @@ add_executable(evisto
 	src/view/polygon.cpp
 	src/view/connector.cpp
 	src/view/shapes.cpp)
-target_include_directories(evisto PRIVATE src third/implot)
+target_include_directories(evisto PRIVATE src third/implot third/miniaudio)
+find_package(Threads REQUIRED)
+target_link_libraries(evisto PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 target_link_libraries(evisto PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 if(WIN32)
 	target_link_libraries(evisto PRIVATE ws2_32)
+else()
+	find_package(PkgConfig REQUIRED)
+	pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0>=1.16 gstreamer-app-1.0 gstreamer-video-1.0 gstreamer-audio-1.0)
+	pkg_check_modules(POPPLER REQUIRED IMPORTED_TARGET poppler-cpp)
+	target_link_libraries(evisto PRIVATE PkgConfig::GSTREAMER PkgConfig::POPPLER)
 endif()
 
 # The camera, by the library of each system
@@ -179,7 +188,7 @@ elseif(APPLE)
 	enable_language(OBJCXX)
 	target_sources(evisto PRIVATE src/media/camera_mac.mm)
 	set_source_files_properties(src/media/camera_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-	target_link_libraries(evisto PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework Foundation" "-framework CoreMIDI")
+	target_link_libraries(evisto PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework Foundation" "-framework CoreMIDI" "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation")
 	# macOS stops a program that opens the camera without saying why
 	target_link_options(evisto PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${CMAKE_CURRENT_SOURCE_DIR}/evisto.plist")
 else()
@@ -246,6 +255,7 @@ if(UNIX AND NOT APPLE)
 		install(FILES icons/evisto-${size}.png DESTINATION share/icons/hicolor/${size}x${size}/apps RENAME evisto.png)
 	endforeach()
 	install(FILES LICENSE DESTINATION share/doc/evisto RENAME copyright)
+	install(FILES third/miniaudio/LICENSE DESTINATION share/doc/evisto RENAME miniaudio-license)
 
 	# the version comes from src/common/version.h
 	file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/src/common/version.h version_line REGEX "^#define EVISTO_VERSION ")
@@ -265,7 +275,7 @@ if(UNIX AND NOT APPLE)
 	# Python 3.12 or later: the scripts and the grammar checker use its stable ABI and its standard library
 	set(CPACK_DEBIAN_PACKAGE_DEPENDS "python3 (>= 3.12), libgl1")
 	# file dialogs, update check, links, copy as a picture (Wayland or X11), Vulkan
-	set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "zenity | kdialog, curl, xdg-utils, wl-clipboard | xclip, libvulkan1")
+	set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "zenity | kdialog, curl, xdg-utils, wl-clipboard | xclip, libvulkan1, libpulse0 | libasound2t64 | libasound2, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav, gstreamer1.0-pulseaudio | gstreamer1.0-alsa")
 	set(CPACK_DEBIAN_PACKAGE_SUGGESTS "fonts-noto-cjk")
 	# see linux/portable-python.sh
 	if(Python3_Development.Embed_FOUND)

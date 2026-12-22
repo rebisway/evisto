@@ -272,15 +272,92 @@ namespace media
 
 #else
 
+#include "media/gst_media.h"
+#include <cstdio>
+
 namespace media
 {
-	bool Encoder::available() { return false; }
-	void Encoder::open(const std::string&, int, int, int) { _failed = true; }
-	void Encoder::add(std::vector<uint8_t>&&, std::vector<float>&&) {}
-	bool Encoder::close() { return false; }
-	std::string Encoder::error() const { return "not available on this system yet"; }
-	void Encoder::fail(const char*, long) {}
-	void Encoder::run(std::string, int, int, int) {}
-}
+	bool Encoder::available() { return gst::Writer::supported(true); }
+	void Encoder::open(const std::string& path, int width, int height, int fps)
+	{
+		close();
+		_failed = _ended = false;
+		_error.clear();
+		_thread = std::thread(&Encoder::run, this, path, width, height, fps);
+	}
 
+	void Encoder::add(std::vector<uint8_t>&& rgba, std::vector<float>&& sound)
+	{
+		std::unique_lock<std::mutex> lock(_mutex);
+		_changed.wait(lock, [&] { return _frames.size() < max_waiting || _failed; });
+		if (_failed)
+			return;
+		_frames.push_back({ std::move(rgba), std::move(sound) });
+		_changed.notify_all();
+	}
+
+	bool Encoder::close()
+	{
+		if (!_thread.joinable())
+			return false;
+		{
+			const std::lock_guard<std::mutex> lock(_mutex);
+			_ended = true;
+		}
+		_changed.notify_all();
+		_thread.join();
+		_frames.clear();
+		return !_failed;
+	}
+
+	std::string Encoder::error() const
+	{
+		const std::lock_guard<std::mutex> lock(_mutex);
+		return _error;
+	}
+
+	void Encoder::fail(const char* what, long code)
+	{
+		char text[96];
+		std::snprintf(text, sizeof(text), "%s (%08lX)", what, (unsigned long)code);
+		{
+			const std::lock_guard<std::mutex> lock(_mutex);
+			_error = text;
+			_failed = true;
+		}
+		_changed.notify_all();
+	}
+
+
+	void Encoder::run(std::string path, int width, int height, int fps)
+	{
+		gst::Writer writer;
+		if (!writer.open(path, sound_rate, sound_channels, width, height, fps))
+		{
+			fail(writer.error.c_str(), 0);
+			return;
+		}
+		uint64_t picture = 0, sample = 0;
+		while (!_failed)
+		{
+			Frame frame;
+			{
+				std::unique_lock<std::mutex> lock(_mutex);
+				_changed.wait(lock, [&] { return !_frames.empty() || _ended; });
+				if (_frames.empty()) break;
+				frame = std::move(_frames.front());
+				_frames.pop_front();
+			}
+			_changed.notify_all();
+			if (!writer.push_video(frame.rgba.data(), frame.rgba.size(), picture++, fps) ||
+				!writer.push_audio(frame.sound.data(), frame.sound.size(), sample, sound_rate, sound_channels))
+			{
+				fail(writer.error.c_str(), 0);
+				break;
+			}
+			sample += frame.sound.size() / sound_channels;
+		}
+		if (!_failed && !writer.finish()) fail(writer.error.c_str(), 0);
+	}
+}
 #endif

@@ -1,7 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Voice of the presenter: the microphone written into an AAC file (.m4a) by a thread. Windows: WASAPI and Media
-// Foundation. Other systems: not available yet.
+// Foundation. Linux and macOS: miniaudio and GStreamer.
 
 #pragma once
 #ifndef _MICROPHONE_H

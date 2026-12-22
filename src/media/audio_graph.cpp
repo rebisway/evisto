@@ -12,6 +12,30 @@
 
 namespace media::audio
 {
+	void SampleQueue::push(const float* samples, int frames)
+	{
+		std::lock_guard lock(_mutex);
+		if (frames > capacity) samples += (frames - capacity) * 2, frames = capacity;
+		const int overflow = std::max(0, _count + frames - capacity);
+		_first = (_first + overflow) % capacity;
+		_count -= overflow;
+		const int end = (_first + _count) % capacity, first = std::min(frames, capacity - end);
+		std::copy_n(samples, first * 2, _samples.data() + end * 2);
+		std::copy_n(samples + first * 2, (frames - first) * 2, _samples.data());
+		_count += frames;
+	}
+	void SampleQueue::read(float* samples, int frames)
+	{
+		std::lock_guard lock(_mutex);
+		const int count = std::min(frames, _count), first = std::min(count, capacity - _first);
+		std::copy_n(_samples.data() + _first * 2, first * 2, samples);
+		std::copy_n(_samples.data(), (count - first) * 2, samples + first * 2);
+		std::fill(samples + count * 2, samples + frames * 2, 0.0f);
+		_first = (_first + count) % capacity;
+		_count -= count;
+	}
+	int SampleQueue::available() const { std::lock_guard lock(_mutex); return _count; }
+	void SampleQueue::clear() { std::lock_guard lock(_mutex); _first = _count = 0; }
 	namespace
 	{
 		constexpr double pi = 3.14159265358979323846;
@@ -119,7 +143,7 @@ namespace media::audio
 		{
 			Kind kind = Kind::Player;
 			std::string file, midi;
-			bool gate = false, playing = false;
+			bool gate = false, playing = false, input_ready = false, loop = false;
 			size_t position = 0, delay_position = 0;
 			double phase = 0.0;
 			float envelope = 0.0f;
@@ -174,6 +198,7 @@ namespace media::audio
 		std::map<uintptr_t, State> states;
 		std::map<uintptr_t, Capture> captures;
 		std::map<std::string, float> levels;
+		std::map<uintptr_t, float> speaker_levels;
 		std::vector<Buffer> buffers;
 		std::vector<std::vector<std::vector<int>>> sources;
 		std::vector<int> order;
@@ -231,9 +256,9 @@ namespace media::audio
 			for (const Node& n : nodes)
 			{
 				State& s = states[n.id];
-				if (s.kind != n.kind || s.midi != n.midi || s.file != n.file)
+				if (s.kind != n.kind || s.midi != n.midi || s.file != n.file || (n.kind == Kind::Player && n.speaker && s.loop != n.loop))
 				{
-					s = State(); s.kind = n.kind; s.midi = n.midi; s.file = n.file;
+					s = State(); s.kind = n.kind; s.midi = n.midi; s.file = n.file; s.loop = n.loop;
 				}
 				if ((n.kind == Kind::Echo || n.kind == Kind::Delay) && s.delay.empty()) s.delay.resize(rate * 4 + 2);
 				if (n.kind == Kind::Chorus && s.delay.empty()) s.delay.resize(rate / 10 * 2);
@@ -245,7 +270,7 @@ namespace media::audio
 				if (n.kind == Kind::Synth && s.voices.capacity() < 48) s.voices.reserve(48);
 			}
 		}
-		void block(float* out, int frames)
+		void block(float* out, int frames, DeviceMix* outputs = nullptr)
 		{
 			std::vector<Node> next;
 			std::vector<MidiEvent> received;
@@ -305,6 +330,18 @@ namespace media::audio
 						const float v = oscillator(s.phase, n.wave, s.noise) * s.envelope * 0.7f;
 						s.phase = std::fmod(s.phase + std::clamp(n.frequency, 8.0f, 20000.0f) / rate, 1.0);
 						buf[k*2] = buf[k*2+1] = v;
+					}
+				}
+				else if (n.kind == Kind::AudioInput)
+				{
+					if (!n.gate || !n.capture) s.input_ready = false;
+					else
+					{
+						const int available = n.capture->available();
+						// Prime the queue before consuming another packet after an underrun.
+						if (available < frames) s.input_ready = false;
+						if (available >= block_size * 2) s.input_ready = true;
+						if (s.input_ready) n.capture->read(buf.data(), frames);
 					}
 				}
 				else if (n.kind == Kind::Distortion)
@@ -387,18 +424,28 @@ namespace media::audio
 				}
 				s.gate = n.gate;
 				for (int k = 0; k < frames * 2; k++) buf[k] *= n.gain;
-				if (n.kind == Kind::Speaker)
-					for (int k = 0; k < frames * 2; k++) out[k] += buf[k];
+				if (n.is_speaker())
+				{
+					float* target = out;
+					if (outputs)
+					{
+						const auto it = outputs->find(n.device);
+						target = it == outputs->end() ? nullptr : it->second.data();
+					}
+					if (target) for (int k = 0; k < frames * 2; k++) target[k] += buf[k];
+				}
 			}
 			std::map<std::string, float> measured;
+			std::map<uintptr_t, float> speakers;
 			for (int i = 0; i < (int)nodes.size(); i++)
-				if (!nodes[i].output.empty())
+				if (!nodes[i].output.empty() || nodes[i].is_speaker())
 				{
 					float peak = 0.0f;
 					for (int k = 0; k < frames * 2; k++) peak = std::max(peak, std::fabs(buffers[i][k]));
-					measured[nodes[i].output] = std::max(measured[nodes[i].output], peak);
+					if (!nodes[i].output.empty()) measured[nodes[i].output] = std::max(measured[nodes[i].output], peak);
+					if (nodes[i].is_speaker()) speakers[nodes[i].id] = peak;
 				}
-			{ std::lock_guard lock(mutex); levels = std::move(measured); }
+			{ std::lock_guard lock(mutex); levels = std::move(measured); speaker_levels = std::move(speakers); }
 		}
 	};
 	Graph::Graph() : _impl(std::make_unique<Impl>()) {}
@@ -414,10 +461,15 @@ namespace media::audio
 	{
 		for (int offset = 0; offset < frames; offset += block_size) _impl->block(out + offset * 2, std::min(block_size, frames - offset));
 	}
+	void Graph::mix_outputs(DeviceMix& outputs)
+	{
+		for (auto& [name, buffer] : outputs) buffer.fill(0);
+		_impl->block(nullptr, block_size, &outputs);
+	}
 	void Graph::reset()
 	{
 		std::lock_guard lock(_impl->mutex);
-		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear(); _impl->captures.clear();
+		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear(); _impl->speaker_levels.clear(); _impl->captures.clear();
 		_impl->order.clear(); _impl->sources.clear(); _impl->buffers.clear(); _impl->changed = false;
 	}
 	RecordingInfo Graph::recording(uintptr_t id) const
@@ -441,6 +493,12 @@ namespace media::audio
 				if (std::filesystem::equivalent(std::filesystem::u8path(capture.path), std::filesystem::u8path(path), ec)) return false;
 			}
 		return take.open(path);
+	}
+	float Graph::node_level(uintptr_t id) const
+	{
+		std::lock_guard lock(_impl->mutex);
+		const auto it = _impl->speaker_levels.find(id);
+		return it == _impl->speaker_levels.end() ? 0.0f : it->second;
 	}
 	float Graph::level(const std::string& bus) const
 	{

@@ -778,14 +778,11 @@ namespace ui
 		// Plays or pauses a media widget; false for another widget
 		bool media_toggle(const model::Widget& widget);
 		void media_properties(model::MediaWidget& m);
-		struct SpeakerEntry { std::string key; bool gate = false; };
-		std::map<const model::SpeakerWidget*, SpeakerEntry> _speakers;
 		bool _show_media_library = false, _media_library_images = false, _media_library_focus = false;
 		std::string _media_library_selection;
 		bool _media_remove_pending = false;
 		const model::Widget* _media_library_target = nullptr;
 		view::Textures _media_library_textures;
-		void speaker_frame();
 		void audio_frame();
 		void audio_properties(model::AudioWidget& audio);
 		void speaker_properties(model::SpeakerWidget& speaker);

@@ -10,7 +10,12 @@
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
-#include <xaudio2.h>
+#else
+#include "media/gst_media.h"
+#include <gst/app/gstappsink.h>
+#endif
+#include "miniaudio.h"
+#include <filesystem>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -23,11 +28,12 @@
 #include <cstdlib>
 #include "common/logger.h"
 
-#pragma comment(lib, "xaudio2.lib")
+#ifdef _WIN32
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 #pragma comment(lib, "ole32.lib")
+#endif
 
 namespace media::sound
 {
@@ -52,21 +58,17 @@ namespace media::sound
 		float volume = 1.0f;
 		PcmPtr pcm;									// read by the voice while it plays
 		std::shared_future<PcmPtr> decoding;		// not started while valid
-		IXAudio2SourceVoice* voice = nullptr;
+		std::unique_ptr<ma_audio_buffer> buffer;
+		std::unique_ptr<ma_sound> voice;
 		size_t next = 0;							// out of real time: sample to mix
 	};
 
-	static IXAudio2* g_engine = nullptr;
-	static IXAudio2MasteringVoice* g_master = nullptr;
+	static ma_engine g_engine{};
+	static bool g_engine_open = false;
 	static std::vector<Voice> g_voices;
 	static std::map<std::string, std::shared_future<PcmPtr>> g_files;
 	static std::map<const void*, Clock::time_point> g_kept;
 
-	static audio::Graph g_graph;
-	static std::thread g_stream_thread;
-	static std::atomic<bool> g_stream_stop = false;
-	static IXAudio2SourceVoice* g_stream = nullptr;
-	static std::array<std::array<float, audio::block_size * 2>, 5> g_stream_buffers{};
 	static bool g_offline = false;
 	static Clock::time_point g_offline_now;
 
@@ -78,14 +80,16 @@ namespace media::sound
 	// Without an audio device the sounds are dropped; asked again at each sound, in case one is plugged
 	static bool start()
 	{
-		if (g_master || g_offline)
+		if (g_engine_open || g_offline) return true;
+		if (std::getenv("EVISTO_NO_AUDIO")) return false;
+		auto config = ma_engine_config_init();
+		config.sampleRate = rate;
+		config.channels = channels;
+		if (ma_engine_init(&config, &g_engine) == MA_SUCCESS)
+		{
+			g_engine_open = true;
 			return true;
-		CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-		if (!g_engine && FAILED(XAudio2Create(&g_engine)))
-			g_engine = nullptr;
-		if (g_engine && SUCCEEDED(g_engine->CreateMasteringVoice(&g_master)))
-			return true;
-		g_master = nullptr;
+		}
 		static bool reported = false;
 		if (!reported)
 			Logger::warning("Sound: no audio device");
@@ -93,6 +97,7 @@ namespace media::sound
 		return false;
 	}
 
+#ifdef _WIN32
 	template <typename T> struct Com
 	{
 		T* p = nullptr;
@@ -134,25 +139,87 @@ namespace media::sound
 		}
 	}
 
+#else
+	// GStreamer supplies codecs which miniaudio does not decode (AAC, M4A, WMA).
+	static void read_samples(const std::string& path, std::vector<int16_t>& out)
+	{
+		if (!gst::available()) return;
+		GstElement* pipe = gst_element_factory_make("playbin", nullptr);
+		GstElement* sink = gst_element_factory_make("appsink", nullptr);
+		if (pipe) gst_object_ref_sink(pipe);
+		if (sink) gst_object_ref_sink(sink);
+		gchar* uri = gst_filename_to_uri(path.c_str(), nullptr);
+		if (pipe && sink && uri)
+		{
+			GstCaps* caps = gst_caps_new_simple("audio/x-raw", "format", G_TYPE_STRING, "S16LE", "layout", G_TYPE_STRING, "interleaved",
+				"rate", G_TYPE_INT, rate, "channels", G_TYPE_INT, channels, nullptr);
+			g_object_set(sink, "caps", caps, "sync", FALSE, "max-buffers", 4u, "wait-on-eos", FALSE, nullptr);
+			gst_caps_unref(caps);
+			g_object_set(pipe, "uri", uri, "audio-sink", sink, "flags", 2u, nullptr);
+			g_signal_connect(pipe, "source-setup", G_CALLBACK(gst::local_source), nullptr);
+			if (gst_element_set_state(pipe, GST_STATE_PLAYING) != GST_STATE_CHANGE_FAILURE)
+				while (out.size() < max_samples)
+				{
+					GstSample* sample = gst_app_sink_try_pull_sample(GST_APP_SINK(sink), 3 * GST_SECOND);
+					if (!sample) break;
+					GstBuffer* buffer = gst_sample_get_buffer(sample);
+					GstMapInfo map{};
+					if (gst_buffer_map(buffer, &map, GST_MAP_READ))
+					{
+						const auto* data = reinterpret_cast<const int16_t*>(map.data);
+						const size_t count = std::min(max_samples - out.size(), map.size / sizeof(int16_t));
+						out.insert(out.end(), data, data + count);
+						gst_buffer_unmap(buffer, &map);
+					}
+					gst_sample_unref(sample);
+				}
+		}
+		if (uri) g_free(uri);
+		if (pipe) gst_element_set_state(pipe, GST_STATE_NULL), gst_object_unref(pipe);
+		if (sink) gst_object_unref(sink);
+	}
+#endif
+
 	// Samples of a sound file; empty, with a line in the log, when it cannot be read
 	static PcmPtr decode(const std::string& path)
 	{
 		auto pcm = std::make_shared<Pcm>();
-		const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
-		HRESULT hr = MFStartup(MF_VERSION);
-		if (SUCCEEDED(hr))
+		ma_decoder decoder{};
+		const auto config = ma_decoder_config_init(ma_format_s16, channels, rate);
+#ifdef _WIN32
+		const auto filename = std::filesystem::u8path(path).wstring();
+		const ma_result result = ma_decoder_init_file_w(filename.c_str(), &config, &decoder);
+#else
+		const ma_result result = ma_decoder_init_file(path.c_str(), &config, &decoder);
+#endif
+		if (result == MA_SUCCESS)
 		{
-			read_samples(path, pcm->samples, hr);
-			MFShutdown();
+			std::array<int16_t, 4096 * channels> samples;
+			while (pcm->samples.size() < max_samples)
+			{
+				ma_uint64 frames = 0;
+				const auto read = ma_decoder_read_pcm_frames(&decoder, samples.data(), 4096, &frames);
+				pcm->samples.insert(pcm->samples.end(), samples.begin(), samples.begin() + frames * channels);
+				if (read != MA_SUCCESS || !frames) break;
+			}
+			ma_decoder_uninit(&decoder);
 		}
-		if (com)
-			CoUninitialize();
+#ifdef _WIN32
 		if (pcm->samples.empty())
 		{
-			char code[16];
-			std::snprintf(code, sizeof(code), "%08lX", (unsigned long)hr);
-			pcm->error = std::string("cannot be decoded (") + code + ")";
+			const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
+			HRESULT hr = MFStartup(MF_VERSION);
+			if (SUCCEEDED(hr))
+			{
+				read_samples(path, pcm->samples, hr);
+				MFShutdown();
+			}
+			if (com) CoUninitialize();
 		}
+#else
+		if (pcm->samples.empty()) read_samples(path, pcm->samples);
+#endif
+		if (pcm->samples.empty()) pcm->error = "cannot be decoded";
 		return pcm;
 	}
 
@@ -161,25 +228,27 @@ namespace media::sound
 	{
 		if (g_offline)
 			return v.next = 0, !v.pcm->samples.empty();
-		WAVEFORMATEX f{};
-		f.wFormatTag = WAVE_FORMAT_PCM;
-		f.nChannels = channels;
-		f.nSamplesPerSec = rate;
-		f.wBitsPerSample = 16;
-		f.nBlockAlign = channels * 2;
-		f.nAvgBytesPerSec = rate * f.nBlockAlign;
-		if (v.pcm->samples.empty() || FAILED(g_engine->CreateSourceVoice(&v.voice, &f)))
-			return v.voice = nullptr, false;
-		XAUDIO2_BUFFER b{};
-		b.Flags = XAUDIO2_END_OF_STREAM;
-		b.AudioBytes = (UINT32)(v.pcm->samples.size() * sizeof(int16_t));
-		b.pAudioData = (const BYTE*)v.pcm->samples.data();
-		b.LoopCount = v.loop ? XAUDIO2_LOOP_INFINITE : 0;
-		v.voice->SetVolume(v.volume);
-		if (SUCCEEDED(v.voice->SubmitSourceBuffer(&b)) && SUCCEEDED(v.voice->Start()))
-			return true;
-		v.voice->DestroyVoice();
-		return v.voice = nullptr, false;
+		if (v.pcm->samples.empty()) return false;
+		auto buffer = std::make_unique<ma_audio_buffer>();
+		auto config = ma_audio_buffer_config_init(ma_format_s16, channels, v.pcm->samples.size() / channels, v.pcm->samples.data(), nullptr);
+		config.sampleRate = rate;
+		if (ma_audio_buffer_init(&config, buffer.get()) != MA_SUCCESS) return false;
+		auto voice = std::make_unique<ma_sound>();
+		if (ma_sound_init_from_data_source(&g_engine, buffer.get(), MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, voice.get()) != MA_SUCCESS)
+		{
+			ma_audio_buffer_uninit(buffer.get());
+			return false;
+		}
+		ma_sound_set_looping(voice.get(), v.loop);
+		ma_sound_set_volume(voice.get(), v.volume);
+		if (ma_sound_start(voice.get()) != MA_SUCCESS)
+		{
+			ma_sound_uninit(voice.get());
+			ma_audio_buffer_uninit(buffer.get());
+			return false;
+		}
+		v.buffer = std::move(buffer); v.voice = std::move(voice);
+		return true;
 	}
 
 	// Stops and removes the voices for which `gone` is true
@@ -189,7 +258,8 @@ namespace media::sound
 			if (gone(g_voices[i]))
 			{
 				if (g_voices[i].voice)
-					g_voices[i].voice->DestroyVoice();	// waits for the voice to leave its samples
+					ma_sound_uninit(g_voices[i].voice.get());
+				if (g_voices[i].buffer) ma_audio_buffer_uninit(g_voices[i].buffer.get());
 				g_voices.erase(g_voices.begin() + i);
 			}
 	}
@@ -205,7 +275,7 @@ namespace media::sound
 				{
 					v.volume = volume;
 					if (v.voice)
-						v.voice->SetVolume(volume);
+						ma_sound_set_volume(v.voice.get(), volume);
 					return false;
 				}
 		}
@@ -308,7 +378,7 @@ namespace media::sound
 			if (v.owner == owner)
 			{
 				v.volume = volume;
-				if (v.voice) v.voice->SetVolume(volume);
+				if (v.voice) ma_sound_set_volume(v.voice.get(), volume);
 			}
 	}
 
@@ -322,59 +392,13 @@ namespace media::sound
 		drop([&](const Voice& v) { return v.owner == owner; });
 	}
 
-	static void stop_stream()
-	{
-		g_stream_stop = true;
-		if (g_stream_thread.joinable()) g_stream_thread.join();
-		if (g_stream) g_stream->DestroyVoice(), g_stream = nullptr;
-	}
-
-	static void start_stream()
-	{
-		if (g_stream || g_offline || std::getenv("EVISTO_NO_AUDIO") || !start()) return;
-		WAVEFORMATEX f{};
-		f.wFormatTag = WAVE_FORMAT_IEEE_FLOAT;
-		f.nChannels = channels;
-		f.nSamplesPerSec = rate;
-		f.wBitsPerSample = 32;
-		f.nBlockAlign = channels * 4;
-		f.nAvgBytesPerSec = rate * f.nBlockAlign;
-		if (FAILED(g_engine->CreateSourceVoice(&g_stream, &f))) { g_stream = nullptr; return; }
-		if (FAILED(g_stream->Start())) { stop_stream(); return; }
-		g_stream_stop = false;
-		g_stream_thread = std::thread([] {
-			auto& buffers = g_stream_buffers;
-			int next = 0;
-			while (!g_stream_stop)
-			{
-				XAUDIO2_VOICE_STATE state{};
-				g_stream->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-				if (state.BuffersQueued < 4)
-				{
-					auto& buffer = buffers[next]; buffer.fill(0);
-					g_graph.mix(buffer.data(), audio::block_size);
-					for (float& sample : buffer) sample = std::clamp(sample, -1.0f, 1.0f);
-					XAUDIO2_BUFFER b{}; b.AudioBytes = sizeof(buffer); b.pAudioData = reinterpret_cast<const BYTE*>(buffer.data());
-					if (FAILED(g_stream->SubmitSourceBuffer(&b))) break;
-					next = (next + 1) % (int)buffers.size();
-				}
-				else std::this_thread::sleep_for(std::chrono::milliseconds(2));
-			}
-			// The consumer owns these buffers until XAudio2 has stopped using them.
-			g_stream->Stop(); g_stream->FlushSourceBuffers();
-		});
-	}
-
 	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events)
 	{
-		const bool sink = std::any_of(nodes.begin(), nodes.end(), [](const audio::Node& n) { return n.kind == audio::Kind::Recorder || (n.kind == audio::Kind::Speaker && !n.inputs.empty() && !n.inputs[0].bus.empty()); });
-		if (!sink)
-		{
-			stop_stream();
-			g_graph.reset();
-			return;
-		}
-		for (auto& n : nodes)
+		const bool sink = std::any_of(nodes.begin(), nodes.end(), [](const audio::Node& n) {
+			return n.kind == audio::Kind::Recorder || n.is_speaker()
+				|| (n.kind == audio::Kind::AudioInput && n.gate && !n.output.empty());
+		});
+		if (sink) for (auto& n : nodes)
 			if (n.kind == audio::Kind::Player && !n.file.empty())
 			{
 				auto it = g_files.find(n.file);
@@ -385,17 +409,12 @@ namespace media::sound
 					n.pcm = std::shared_ptr<const std::vector<int16_t>>(pcm, &pcm->samples);
 				}
 			}
-		g_graph.submit(std::move(nodes), std::move(events));
-		start_stream();
+		audio_io::route(std::move(nodes), std::move(events));
 	}
-
-	float audio_level(const std::string& bus) { return g_graph.level(bus); }
-	audio::RecordingInfo recording(const void* owner) { return g_graph.recording(reinterpret_cast<uintptr_t>(owner)); }
-	bool select_wav(const void* owner, const std::string& path) { return g_graph.select_wav(reinterpret_cast<uintptr_t>(owner), path); }
 
 	void stop_all()
 	{
-		stop_stream(); g_graph.reset();
+		audio_io::reset();
 		drop([](const Voice&) { return true; });
 		g_files.clear();
 		g_kept.clear();
@@ -428,9 +447,7 @@ namespace media::sound
 			}
 			if (g_offline)
 				return !v.loop && v.next >= v.pcm->samples.size();
-			XAUDIO2_VOICE_STATE state;
-			v.voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-			return state.BuffersQueued == 0;
+			return !v.voice || ma_sound_at_end(v.voice.get());
 		});
 	}
 
@@ -438,12 +455,14 @@ namespace media::sound
 	{
 		stop_all();
 		g_offline = offline;
+		audio_io::offline(offline);
 		g_offline_now = Clock::now();
 	}
 
 	void mix(float* out, int frames)
 	{
-		if (g_offline) g_graph.mix(out, frames);
+		audio_io::mix(out, frames);
+		if (!g_offline) return;
 		for (Voice& v : g_voices)
 		{
 			if (!v.pcm || v.pcm->samples.empty())
@@ -466,32 +485,19 @@ namespace media::sound
 	void close()
 	{
 		stop_all();
-		if (g_master)
-			g_master->DestroyVoice();
-		if (g_engine)
-			g_engine->Release();
-		g_master = nullptr;
-		g_engine = nullptr;
+		if (g_engine_open) ma_engine_uninit(&g_engine), g_engine_open = false;
 	}
 }
-#else
+
 namespace media::sound
 {
-	void play_file(const void*, const std::string&, float, bool) {}
-	void play_notes(const void*, const std::vector<Note>&, Wave, float, bool) {}
-	void play_tone(const void*, double, Wave, float) {}
-	void set_volume(const void*, float) {}
-	bool playing(const void*) { return false; }
-	void stop(const void*) {}
-	void stop_all() {}
-	void keep(const void*) {}
-	void update() {}
-	void set_offline(bool) {}
-	void mix(float*, int) {}
-	void route(std::vector<audio::Node>, std::vector<audio::MidiEvent>) {}
-	float audio_level(const std::string&) { return 0.0f; }
-	audio::RecordingInfo recording(const void*) { return {}; }
-	bool select_wav(const void*, const std::string&) { return false; }
-	void close() {}
+	float audio_level(const std::string& bus) { return audio_io::level(bus); }
+	float speaker_level(const void* owner) { return audio_io::speaker_level(owner); }
+	std::vector<std::string> output_devices() { return audio_io::output_devices(); }
+	bool output_error(const std::string& device) { return audio_io::output_error(device); }
+	audio::RecordingInfo recording(const void* owner) { return audio_io::recording(owner); }
+	bool select_wav(const void* owner, const std::string& path) { return audio_io::select_wav(owner, path); }
+	std::vector<std::string> input_devices() { return audio_io::input_devices(); }
+	InputInfo input_info(const void* owner) { return audio_io::input_info(owner); }
+	void allow_input(const void* owner, bool allow) { audio_io::allow_input(owner, allow); }
 }
-#endif

@@ -294,7 +294,7 @@ namespace model
 		WidgetType type() const override { return WidgetType::Speaker; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<SpeakerWidget>(*this); }
 		Source source = Source::Bus;
-		std::string file, gate = "off", pitch, volume_channel, audio_in, audio_out;
+		std::string file, gate = "off", pitch, volume_channel, audio_in, audio_out, device;
 		double pitch_value = 440.0, volume = 35.0; // percent
 		int wave = 0;
 		bool loop = false, sounding = false; // sounding is runtime only
@@ -309,12 +309,12 @@ namespace model
 	class AudioWidget : public Widget
 	{
 	public:
-		enum class Kind { Player, Synth, Buzzer, Amplifier, Distortion, Echo, Delay, Reverb, Chorus, Equalizer, Recorder };
-		static constexpr const char* keys[] = { "AUDIO_PLAYER", "AUDIO_SYNTH", "AUDIO_BUZZER", "AUDIO_AMPLIFIER", "AUDIO_DISTORTION", "AUDIO_ECHO", "AUDIO_DELAY", "AUDIO_REVERB", "AUDIO_CHORUS", "AUDIO_EQUALIZER", "AUDIO_RECORDER" };
+		enum class Kind { Player, Synth, Buzzer, Amplifier, Distortion, Echo, Delay, Reverb, Chorus, Equalizer, Recorder, AudioInput };
+		static constexpr const char* keys[] = { "AUDIO_PLAYER", "AUDIO_SYNTH", "AUDIO_BUZZER", "AUDIO_AMPLIFIER", "AUDIO_DISTORTION", "AUDIO_ECHO", "AUDIO_DELAY", "AUDIO_REVERB", "AUDIO_CHORUS", "AUDIO_EQUALIZER", "AUDIO_RECORDER", "AUDIO_INPUT" };
 		WidgetType type() const override { return WidgetType::Audio; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<AudioWidget>(*this); }
 		Kind kind = Kind::Player;
-		std::string file, audio_in, audio_out, midi_in, gate = "off", frequency_channel, gain_channel, drive_channel, time_channel, feedback_channel, mix_channel;
+		std::string file, audio_in, audio_out, midi_in, device, gate = "off", frequency_channel, gain_channel, drive_channel, time_channel, feedback_channel, mix_channel;
 		double frequency = 440.0, gain = 35.0, drive = 12.0, delay_ms = 250.0, feedback = 35.0, mix = 50.0;
 		std::string decay_channel, rate_channel, depth_channel, low_channel, mid_channel, high_channel;
 		double decay = 1.5, rate = 0.8, depth = 4.0, low = 0.0, mid = 0.0, high = 0.0;

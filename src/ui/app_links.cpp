@@ -345,6 +345,7 @@ namespace ui
 		{
 			// Edit the source and update the preview in the same frame.
 			_link_manager->doc_field.view.read_only = is_locked(_slide, _widget);
+			if (_link_manager->doc_field.format_buttons(text->markdown)) touch();
 			if (focus)
 				ImGui::SetNextWindowFocus();
 			if (_link_manager->doc_field.edit("##source", text->markdown, ImVec2(ImGui::GetContentRegionAvail().x * 0.5f, 0), &_checker, true))

@@ -69,61 +69,6 @@ namespace ui
 		return e.player.get();
 	}
 
-	void App::speaker_frame()
-	{
-		using Speaker = model::SpeakerWidget;
-		std::set<const Speaker*> seen;
-		for (int i = 0; i < (int)_presentation.slides.size(); i++)
-			for (const auto& widget : _presentation.slides[i].widgets)
-			{
-				if (widget->type() != model::WidgetType::Speaker) continue;
-				auto& speaker = static_cast<Speaker&>(*widget);
-				speaker.sounding = false;
-				if (speaker.source == Speaker::Source::Bus || i != _slide || !speaker.active || (!_editing && speaker.unbuilt)) continue;
-				seen.insert(&speaker);
-				auto& state = _speakers[&speaker];
-				double gate_value = 0.0, pitch = speaker.pitch_value, volume = speaker.volume;
-				_channels->number(speaker.gate, gate_value);
-				if (!speaker.pitch.empty()) _channels->number(speaker.pitch, pitch);
-				if (!speaker.volume_channel.empty()) _channels->number(speaker.volume_channel, volume);
-				const bool gate = std::isfinite(gate_value) && gate_value != 0.0;
-				const float gain = std::isfinite(volume) ? (float)std::clamp(volume / 100.0, 0.0, 1.0) : 0.0f;
-				const double frequency = speaker.source == Speaker::Source::Midi ? 440.0 * std::pow(2.0, (std::clamp(pitch, 0.0, 127.0) - 69.0) / 12.0) : pitch;
-				const std::string path = speaker.source == Speaker::Source::File ? _presentation.path_of(speaker.file) : "";
-				const std::string key = std::to_string((int)speaker.source) + ":" + (speaker.source == Speaker::Source::File ? path + (speaker.loop ? ":loop" : ":once") : std::to_string(frequency) + ":" + std::to_string(speaker.wave));
-				if (state.key != key)
-				{
-					media::sound::stop(&speaker);
-					state.key = key;
-					state.gate = false;
-				}
-				if (speaker.source == Speaker::Source::File)
-				{
-					if (gate && !speaker.file.empty() && !path.empty() && (speaker.loop || !state.gate))
-					{
-						if (!speaker.loop) media::sound::stop(&speaker);
-						media::sound::play_file(&speaker, path, gain, speaker.loop);
-					}
-					else if (!gate && speaker.loop) media::sound::stop(&speaker);
-					media::sound::set_volume(&speaker, gain);
-				}
-				else if (gate && std::isfinite(pitch) && std::isfinite(frequency) && pitch > 0.0)
-					media::sound::play_tone(&speaker, frequency, (media::sound::Wave)speaker.wave, gain);
-				else media::sound::stop(&speaker);
-				state.gate = gate;
-				speaker.sounding = media::sound::playing(&speaker);
-			}
-		for (auto it = _speakers.begin(); it != _speakers.end();)
-		{
-			if (seen.count(it->first)) ++it;
-			else
-			{
-				media::sound::stop(it->first);
-				it = _speakers.erase(it);
-			}
-		}
-	}
-
 	// Build the routed audio configuration after the controls have published their values and MIDI events.
 	void App::audio_frame()
 	{
@@ -167,16 +112,39 @@ namespace ui
 					node.gain = level(c.channel); nodes.push_back(std::move(node));
 					continue;
 				}
+				if (w->type() == model::WidgetType::Speaker) static_cast<model::SpeakerWidget&>(*w).sounding = false;
 				const bool pedal = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind >= A::Kind::Distortion;
 				const bool recorder = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind == A::Kind::Recorder;
-				if (!recorder && ((!w->active && !pedal) || (!_editing && w->unbuilt))) continue;
+				const bool input = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind == A::Kind::AudioInput;
+				if (!recorder && !input && ((!w->active && !pedal) || (!_editing && w->unbuilt))) continue;
 				media::audio::Node node; node.id = reinterpret_cast<uintptr_t>(w.get());
 				if (w->type() == model::WidgetType::Speaker)
 				{
 					auto& s = static_cast<model::SpeakerWidget&>(*w);
-					if (s.source != model::SpeakerWidget::Source::Bus || i != _slide || s.audio_in.empty()) continue;
-					node.kind = K::Speaker; node.output = s.audio_out; node.inputs.push_back({ s.audio_in, 1.0f }); node.gain = percent(s.volume_channel, s.volume);
-					s.sounding = media::sound::audio_level(s.audio_in) > 0.001f;
+					if (i != _slide) continue;
+					using Source = model::SpeakerWidget::Source;
+					node.speaker = true; node.device = s.device; node.gain = percent(s.volume_channel, s.volume);
+					if (s.source == Source::Bus)
+					{
+						if (s.audio_in.empty()) continue;
+						node.kind = K::Speaker; node.output = s.audio_out; node.inputs.push_back({ s.audio_in, 1.0f });
+					}
+					else
+					{
+						node.gate = number(s.gate, 0, -1e12, 1e12) != 0.0f;
+						if (s.source == Source::File)
+						{
+							node.kind = K::Player; node.file = s.file.empty() ? "" : _presentation.path_of(s.file); node.loop = s.loop;
+						}
+						else
+						{
+							node.kind = K::Buzzer; node.wave = s.wave; node.gain *= 30000.0f / (32768.0f * 0.7f);
+							const float pitch = number(s.pitch, s.pitch_value, 0, s.source == Source::Midi ? 127 : 20000);
+							node.frequency = s.source == Source::Midi ? 440.0f * std::pow(2.0f, (pitch - 69.0f) / 12.0f) : pitch;
+							node.gate = node.gate && pitch > 0;
+						}
+					}
+					s.sounding = media::sound::speaker_level(&s) > 0.001f;
 				}
 				else if (w->type() == model::WidgetType::Audio)
 				{
@@ -185,12 +153,14 @@ namespace ui
 					node.kind = (K)(kind < 3 ? kind : kind + 1);
 					node.output = a.audio_out;
 					node.midi = a.midi_in;
+					node.device = a.device;
 					node.file = a.kind == A::Kind::Player && !a.file.empty() ? _presentation.path_of(a.file) : "";
 					node.gate = number(a.gate, 0, -1e12, 1e12) != 0.0f;
 					if (recorder) node.gate = node.gate && w->active && !w->unbuilt && !a.audio_in.empty();
+					if (input) node.gate = node.gate && w->active && !w->unbuilt && !a.audio_out.empty();
 					node.loop = a.loop; node.wave = a.wave;
 					node.frequency = number(a.frequency_channel, a.frequency, 8, 20000);
-					if (kind < 3) node.gain = percent(a.gain_channel, a.gain);
+					if (kind < 3 || input) node.gain = percent(a.gain_channel, a.gain);
 					else node.inputs.push_back({ a.audio_in, 1.0f });
 					if (a.kind == A::Kind::Amplifier) node.gain = std::pow(10.0f, number(a.gain_channel, a.gain, -60, 30) / 20.0f);
 					node.drive = std::pow(10.0f, number(a.drive_channel, a.drive, 0, 60) / 20.0f);
@@ -234,7 +204,6 @@ namespace ui
 	// The media widget of the active step plays (when it plays by itself); the one left pauses
 	void App::media_frame()
 	{
-		speaker_frame();
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)
 				if (widget->type() == model::WidgetType::Media && !widget->active)
@@ -278,7 +247,6 @@ namespace ui
 	void App::media_clear()
 	{
 		media::sound::stop_all();
-		_speakers.clear();
 		_media_library_selection.clear();
 		_media_remove_pending = false;
 		_media_library_target = nullptr;
@@ -351,6 +319,18 @@ namespace ui
 	void App::speaker_properties(model::SpeakerWidget& speaker)
 	{
 		using Source = model::SpeakerWidget::Source;
+		label_row("SPEAKER_DEVICE");
+		const std::string device = speaker.device.empty() ? TR("SPEAKER_DEFAULT") : speaker.device;
+		if (ImGui::BeginCombo("##speaker_device", device.c_str()))
+		{
+			auto choice = [&](const std::string& name, const char* label) {
+				if (ImGui::Selectable(label, speaker.device == name) && speaker.device != name) speaker.device = name, touch();
+			};
+			choice("", TR("SPEAKER_DEFAULT"));
+			for (const auto& name : media::sound::output_devices()) choice(name, name.c_str());
+			ImGui::EndCombo();
+		}
+		if (media::sound::output_error(speaker.device)) ImGui::TextWrapped("%s", TR("SPEAKER_DEVICE_ERROR"));
 		label_row("SPEAKER_SOURCE");
 		int source = (int)speaker.source;
 		if (w::combo("##speaker_source", { TR("SPEAKER_FILE"), TR("SPEAKER_TONE"), TR("SPEAKER_MIDI"), TR("AUDIO_IN") }, source))
@@ -408,7 +388,29 @@ namespace ui
 		int kind = (int)a.kind;
 		if (w::combo("##audio_kind", kinds, kind))
 		{
-			a.kind = (K)kind; a.gain = a.kind == K::Amplifier ? 0.0 : 35.0; a.gate = a.kind == K::Synth ? "on" : "off"; touch();
+			a.kind = (K)kind; a.gain = a.kind == K::Amplifier ? 0.0 : 35.0; a.gate = a.kind == K::Synth || a.kind == K::AudioInput ? "on" : "off"; touch();
+		}
+		if (a.kind == K::AudioInput)
+		{
+			label_row("AUDIO_INPUT_DEVICE");
+			const std::string name = a.device.empty() ? TR("MIC_DEFAULT") : a.device;
+			if (ImGui::BeginCombo("##audio_device", name.c_str()))
+			{
+				auto choice = [&](const std::string& device, const char* label) {
+					if (ImGui::Selectable(label, a.device == device))
+					{
+						if (a.device != device) media::sound::allow_input(&a, false), a.device = device, touch();
+					}
+				};
+				choice("", TR("MIC_DEFAULT"));
+				for (const auto& device : media::sound::input_devices()) choice(device, device.c_str());
+				ImGui::EndCombo();
+			}
+			const auto info = media::sound::input_info(&a);
+			label_row("AUDIO_INPUT_ACCESS");
+			if (ImGui::Button(TR(info.allowed ? "AUDIO_INPUT_DISCONNECT" : "AUDIO_INPUT_CONNECT")))
+				media::sound::allow_input(&a, !info.allowed);
+			if (info.error) ImGui::TextWrapped("%s", TR("AUDIO_INPUT_ERROR"));
 		}
 		if (a.kind == K::Player)
 		{

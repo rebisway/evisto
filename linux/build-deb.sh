@@ -21,8 +21,8 @@ fi
 echo "== Packages of the build (sudo asks for the password)"
 sudo apt-get update
 sudo apt-get install -y build-essential cmake pkg-config git patchelf \
-	libglfw3-dev libgl1-mesa-dev libx11-dev \
-	python3-dev zenity curl
+	libglfw3-dev libgl1-mesa-dev libx11-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpoppler-cpp-dev \
+	python3-dev zenity curl gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
 
 if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
 	echo "Python 3.12 or later is needed, this system has $(python3 --version 2>&1)." >&2

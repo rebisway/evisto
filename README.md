@@ -175,7 +175,7 @@ Three libraries come as submodules in `third/`:
 
 To work on one of these libraries and on Evisto at the same time, place it in a folder of the same name beside `evisto` (`../imgui-app`...) and leave the submodule out. Hunspell, ImPlot and the Python headers are in `third/` too.
 
-**Video and sound** use Media Foundation and XAudio2, both part of Windows.
+**Multimedia** uses miniaudio for audio on all platforms. Windows uses Media Foundation for video and Windows.Data.Pdf for PDF rendering. Linux and macOS use GStreamer and Poppler. On macOS, install the development dependencies with `brew install gstreamer poppler pkg-config` before building.
 
 **Python 3.12 or later** powers the script widgets and the full grammar checker. Evisto loads it on demand, and the build copies the `grammar-engine` package beside the executable.
 
@@ -209,7 +209,7 @@ The package puts the program and its resources in `/usr/lib/evisto`, with a link
 | `src/ui` | Application: navigation, creation mode, presenter screen, history, links, toolbar, log, preferences |
 | `src/analysis` | Spelling and grammar |
 | `src/script` | Python: script widgets, forms, canvas, charts, keys and sounds, risk analysis |
-| `src/media` | Video and its export (Media Foundation) and the sounds of scripts (XAudio2) |
+| `src/media` | Audio routing and scripts (miniaudio), video and export (Media Foundation or GStreamer), PDF (Windows.Data.Pdf or Poppler) |
 | `src/export` | PDF export (PNG images: `ui/app_export`) |
 | `src/common` | Languages, log, JSON, SHA-256, utilities |
 | `lang` | Interface languages |

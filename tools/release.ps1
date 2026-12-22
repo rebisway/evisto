@@ -63,6 +63,7 @@ $stage = Join-Path $env:TEMP "evisto-release\$name"
 if (Test-Path (Split-Path $stage)) { Remove-Item -Recurse -Force (Split-Path $stage) }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$bin\evisto.exe", 'LICENSE' $stage
+Copy-Item 'third\miniaudio\LICENSE' "$stage\LICENSE-miniaudio.txt"
 $runtimeFiles | ForEach-Object { Copy-Item "$runtime\$_" $stage }
 foreach ($dir in $dirs) {
 	Copy-Item -Recurse "$bin\$dir" "$stage\$dir"
