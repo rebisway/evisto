@@ -295,9 +295,11 @@ namespace ui
 				case model::WidgetType::Algorithm:
 				{
 					const auto& a = static_cast<const model::AlgorithmWidget&>(*w);
-					add(a.output);
+					add(a.output); add(a.left_channel); add(a.right_channel);
 					if (a.left.starts_with("$")) add(a.left.substr(1));
 					if (a.right.starts_with("$")) add(a.right.substr(1));
+					if (a.argument.starts_with("$")) add(a.argument.substr(1));
+					if (a.return_value.starts_with("$")) add(a.return_value.substr(1));
 					break;
 				}
 				case model::WidgetType::Script:

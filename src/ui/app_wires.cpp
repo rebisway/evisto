@@ -151,6 +151,12 @@ namespace ui
 				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
+			case model::WidgetType::Algorithm:
+			{
+				using Kind = model::AlgorithmWidget::Kind;
+				const auto kind = static_cast<const model::AlgorithmWidget&>(w).kind;
+				return kind == Kind::Assign || kind == Kind::Condition || kind == Kind::Loop ? 2 : 0;
+			}
 			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).inputs.size();
 			case model::WidgetType::Speaker: return static_cast<const model::SpeakerWidget&>(w).input_count();
@@ -181,6 +187,7 @@ namespace ui
 				auto& b = static_cast<model::BlockWidget&>(w);
 				return b.kind == model::BlockWidget::Kind::Generator ? &b.enabled_if : &b.inputs[slot].channel;
 			}
+			case model::WidgetType::Algorithm: { auto& a = static_cast<model::AlgorithmWidget&>(w); return slot == 0 ? &a.left_channel : &a.right_channel; }
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).channel;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).inputs[slot];
 			case model::WidgetType::Speaker: return &static_cast<model::SpeakerWidget&>(w).input_channel(slot);
@@ -363,8 +370,154 @@ namespace ui
 		return found;
 	}
 
+	ImVec2 App::algorithm_port_position(WirePort port, bool output) const
+	{
+		const auto& node = static_cast<const model::AlgorithmWidget&>(*_presentation.slides[port.slide].widgets[port.widget]);
+		ImVec2 corners[4];
+		_layout.widget_corners(port.slide, node, corners);
+		const bool right = output != node.mirror_ports;
+		const ImVec2 a = corners[right ? 1 : 0], b = corners[right ? 2 : 3];
+		const float fraction = output ? (port.slot == 0 ? 0.25f : 0.75f) : 0.5f;
+		return slide_camera(port.slide).to_screen(ImVec2(a.x + (b.x-a.x)*fraction, a.y + (b.y-a.y)*fraction));
+	}
+
+	App::WirePort App::algorithm_port_at(ImVec2 screen, bool output) const
+	{
+		WirePort found;
+		float best = 100.0f;
+		for (int s = 0; s < (int)_presentation.slides.size(); ++s)
+		{
+			if (!wire_slide_shown(s) || _layout.diameter * slide_camera(s).scale() < 100.0f) continue;
+			const auto& widgets = _presentation.slides[s].widgets;
+			for (int i = 0; i < (int)widgets.size(); ++i)
+			{
+				if (widgets[i]->type() != model::WidgetType::Algorithm || widgets[i]->hidden || widgets[i]->unbuilt) continue;
+				const auto& node = static_cast<const model::AlgorithmWidget&>(*widgets[i]);
+				const int count = output ? node.flow_outputs() : (int)node.flow_input();
+				for (int k = 0; k < count; ++k)
+				{
+					const ImVec2 p = algorithm_port_position({s,i,k}, output);
+					const float dx = p.x-screen.x, dy = p.y-screen.y, distance = dx*dx+dy*dy;
+					if (distance < best) found = {s,i,k}, best = distance;
+				}
+			}
+		}
+		return found;
+	}
+
+	bool App::algorithm_wires_input()
+	{
+		using Node = model::AlgorithmWidget;
+		const auto& io = ImGui::GetIO();
+		if (!_editing || _tool != Tool::None || ImGui::IsKeyPressed(ImGuiKey_Escape)) { _algorithm_wire_from = {}; return false; }
+		if (_algorithm_wire_from)
+		{
+			const WirePort from = _algorithm_wire_from;
+			if (!wire_slide_shown(from.slide) || from.widget >= (int)_presentation.slides[from.slide].widgets.size()) { _algorithm_wire_from = {}; return false; }
+			auto& source = *_presentation.slides[from.slide].widgets[from.widget];
+			if (source.type() != model::WidgetType::Algorithm || is_locked(from.slide,from.widget)) { _algorithm_wire_from = {}; return false; }
+			auto& node = static_cast<Node&>(source);
+			if (from.slot >= node.flow_outputs()) { _algorithm_wire_from = {}; return false; }
+			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+			if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) return true;
+			const WirePort target = io.WantCaptureMouse ? WirePort{} : algorithm_port_at(io.MousePos, false);
+			if (target && target.slide == from.slide && !from.same_widget(target))
+			{
+				const auto& to = static_cast<const Node&>(*_presentation.slides[target.slide].widgets[target.widget]);
+				if (to.program == node.program && !to.name.empty() && node.accepts_flow(from.slot, to.kind))
+				{
+					node.flow_target(from.slot) = to.name;
+					touch();
+				}
+			}
+			_algorithm_wire_from = {};
+			_camera_controller->pressed = _camera_controller->dragged = false;
+			return true;
+		}
+		if (io.WantCaptureMouse) return false;
+		const WirePort out = algorithm_port_at(io.MousePos, true), in = out ? WirePort{} : algorithm_port_at(io.MousePos, false);
+		if (!out && !in) return false;
+		const WirePort hovered = out ? out : in;
+		// Both kinds of connector may sit on the same edge. Give the closest one the click.
+		if (wires_shown() && wire_display() == model::WireMode::Permanent)
+		{
+			const WirePort data_out = port_at(io.MousePos,true), data_in = port_at(io.MousePos,false);
+			const ImVec2 flow = algorithm_port_position(hovered,(bool)out);
+			const float flow_distance = std::hypot(flow.x-io.MousePos.x,flow.y-io.MousePos.y);
+			for (bool output : {true,false})
+			{
+				const WirePort data = output ? data_out : data_in;
+				if (!data) continue;
+				const ImVec2 p = port_position(data,output);
+				if (std::hypot(p.x-io.MousePos.x,p.y-io.MousePos.y) < flow_distance) return false;
+			}
+		}
+		const auto& node = static_cast<const Node&>(*_presentation.slides[hovered.slide].widgets[hovered.widget]);
+		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+		ImGui::SetTooltip("%s", TR(out ? node.flow_label(out.slot) : "ALGO_FLOW_IN"));
+		if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left)) return true;
+		if (out && !is_locked(out.slide,out.widget)) _algorithm_wire_from = out;
+		else if (in)
+		{
+			auto& widgets = _presentation.slides[in.slide].widgets;
+			for (int i = 0; i < (int)widgets.size() && !_algorithm_wire_from; ++i)
+			{
+				if (widgets[i]->type() != model::WidgetType::Algorithm || is_locked(in.slide,i)) continue;
+				auto& source = static_cast<Node&>(*widgets[i]);
+				if (source.program != node.program) continue;
+				for (int k = 0; k < source.flow_outputs(); ++k)
+					if (!node.name.empty() && source.flow_target(k) == node.name)
+					{
+						_algorithm_wire_from = {in.slide,i,k}; source.flow_target(k).clear(); touch(); break;
+					}
+			}
+		}
+		_pending_grab = 0;
+		_camera_controller->pressed = _camera_controller->dragged = false;
+		return true;
+	}
+
+	void App::draw_algorithm_ports(ImDrawList* dl)
+	{
+		if (!_editing || _tool != Tool::None) return;
+		for (int s = 0; s < (int)_presentation.slides.size(); ++s)
+		{
+			if (!wire_slide_shown(s)) continue;
+			const float size = _layout.diameter * slide_camera(s).scale();
+			if (size < 100.0f) continue;
+			const float radius = std::clamp(size / 65.0f, 3.0f, 6.0f);
+			const auto& widgets = _presentation.slides[s].widgets;
+			for (int i = 0; i < (int)widgets.size(); ++i)
+			{
+				if (widgets[i]->type() != model::WidgetType::Algorithm || widgets[i]->hidden || widgets[i]->unbuilt) continue;
+				const auto& node = static_cast<const model::AlgorithmWidget&>(*widgets[i]);
+				auto draw = [&](int slot, bool output) {
+					const ImVec2 p = algorithm_port_position({s,i,slot},output);
+					const ImU32 color = output && slot == 1 ? IM_COL32(239,177,82,255) : IM_COL32(92,192,235,255);
+					dl->AddRectFilled(ImVec2(p.x-radius,p.y-radius),ImVec2(p.x+radius,p.y+radius),color,2.0f);
+					dl->AddRect(ImVec2(p.x-radius,p.y-radius),ImVec2(p.x+radius,p.y+radius),IM_COL32_WHITE,2.0f);
+					if (output && node.flow_outputs() == 2 && size >= 300.0f)
+					{
+						const char* label = TR(node.flow_label(slot));
+						const ImVec2 text = ImGui::CalcTextSize(label);
+						dl->AddText(ImVec2(node.mirror_ports ? p.x-radius-4-text.x : p.x+radius+4,p.y-text.y*0.5f),color,label);
+					}
+				};
+				if (node.flow_input()) draw(0,false);
+				for (int k=0;k<node.flow_outputs();++k) draw(k,true);
+			}
+		}
+		if (_algorithm_wire_from && wire_slide_shown(_algorithm_wire_from.slide) && _algorithm_wire_from.widget < (int)_presentation.slides[_algorithm_wire_from.slide].widgets.size())
+		{
+			const auto& widget = *_presentation.slides[_algorithm_wire_from.slide].widgets[_algorithm_wire_from.widget];
+			if (widget.type() == model::WidgetType::Algorithm && _algorithm_wire_from.slot < static_cast<const model::AlgorithmWidget&>(widget).flow_outputs())
+				bezier(dl, algorithm_port_position(_algorithm_wire_from,true), ImGui::GetIO().MousePos, IM_COL32(92,192,235,255), 2.0f, !widget.mirror_ports, widget.mirror_ports);
+		}
+	}
+
 	bool App::wires_input()
 	{
+		if (!_wire_from && algorithm_wires_input()) return true;
 		const ImGuiIO& io = ImGui::GetIO();
 		if (!_editing || !wires_shown() || wire_display() != model::WireMode::Permanent)
 			return _wire_from = {}, false;
@@ -471,6 +624,7 @@ namespace ui
 
 	void App::draw_wires(ImDrawList* dl)
 	{
+		draw_algorithm_ports(dl);
 		if (!wires_shown())
 			return;
 		struct Port

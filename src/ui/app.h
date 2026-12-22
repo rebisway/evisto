@@ -235,6 +235,10 @@ namespace ui
 		void toggle_wires();
 		bool wires_shown() const;
 		bool wires_input();
+		bool algorithm_wires_input();
+		void draw_algorithm_ports(ImDrawList* dl);
+		WirePort algorithm_port_at(ImVec2 screen, bool output) const;
+		ImVec2 algorithm_port_position(WirePort port, bool output) const;
 		void draw_wires(ImDrawList* dl);
 		std::string new_typed_channel(model::PortType type, const std::string& stem) const;
 		bool typed_port_row(const std::string& label, std::string& name, model::PortType type);
@@ -519,7 +523,7 @@ namespace ui
 		bool select_join(const ImVec2& screen);			// click on the line of a link: shows its properties
 		void draw_join_tool(ImDrawList* dl) const;
 		int _join_from = -1;
-		WirePort _wire_from;
+		WirePort _wire_from, _algorithm_wire_from;
 		std::optional<model::WireMode> _talk_wire_override;
 		struct PianoState { std::vector<int> notes; std::string bus; int frame = -1; };
 		std::map<const model::ControlWidget*, PianoState> _pianos;

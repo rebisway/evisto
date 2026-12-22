@@ -61,6 +61,11 @@ namespace ui
 					duplicate |= node.name.empty() || !nodes.emplace(node.name, &node).second;
 			}
 		ImGui::TextUnformatted(TR(control.kind_key(control.kind)));
+		const char* speeds[] = { TR("ALGO_SPEED_STEP"), TR("ALGO_SPEED_SLOW"), TR("ALGO_SPEED_NORMAL"), TR("ALGO_SPEED_INSTANT") };
+		ImGui::BeginDisabled(!interactive);
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::Combo("##algorithm_speed", &control.speed, speeds, 4)) { start.running = false; touch(); }
+		ImGui::EndDisabled();
 		ImGui::BeginDisabled(!interactive);
 		const bool reset = ImGui::Button(TR("ALGO_RESET"));
 		ImGui::SameLine();
@@ -70,19 +75,21 @@ namespace ui
 		ImGui::EndDisabled();
 		if (interactive && (reset || ((step || run) && (!start.started || start.current.empty()))))
 		{
-			start.variables.clear(); start.error.clear(); start.current = start.name;
+			start.variables.clear(); start.returns.clear(); start.error.clear(); start.current = start.name;
 			start.started = true; start.running = false; start.next_step_time = 0.0;
 		}
 		if (interactive && run && !start.current.empty())
 		{
 			if (start.running) { start.running = false; start.started = false; start.current.clear(); }
-			else start.running = true;
+			else start.running = control.speed != 0;
 		}
 		if (interactive && step) start.running = false;
-		if (interactive && (step || (start.running && ImGui::GetTime() >= start.next_step_time)) && !start.current.empty())
+		const int budget = step ? 1 : control.speed == 3 ? 256 : 1;
+		for (int instruction = 0; interactive && instruction < budget && !start.current.empty() &&
+			(step || (start.running && (control.speed == 3 || ImGui::GetTime() >= start.next_step_time))); ++instruction)
 		{
 			// Pace continuous execution so each highlighted instruction can be seen.
-			start.next_step_time = ImGui::GetTime() + 0.25;
+			start.next_step_time = ImGui::GetTime() + (control.speed == 1 ? 1.0 : 0.15);
 			auto fail = [&](const std::string& error) { start.error = error; start.running = false; };
 			auto value = [&](const std::string& operand, double& result) {
 				if (operand.empty()) return false;
@@ -98,7 +105,41 @@ namespace ui
 				Node& node = *current->second;
 				start.error.clear();
 				if (node.kind == Kind::End) { start.current.clear(); start.running = false; }
-				else if (node.kind == Kind::Start) start.current = node.next;
+				else if (node.kind == Kind::Start || node.kind == Kind::Function) start.current = node.next;
+				else if (node.kind == Kind::Call)
+				{
+					auto function = nodes.find(node.otherwise);
+					if (function == nodes.end() || function->second->kind != Kind::Function || nodes.find(node.next) == nodes.end() || start.returns.size() >= 128)
+						fail(TR("ALGO_BAD_LINK"));
+					else
+					{
+						double argument = 0;
+						const std::string& parameter = function->second->parameter;
+						if (!parameter.empty() && !value(node.argument, argument)) fail(TR("ALGO_BAD_VALUE"));
+						else
+						{
+							if (!parameter.empty()) start.variables[parameter] = argument;
+							start.returns.push_back({node.next,node.result_variable});
+							start.current = node.otherwise;
+						}
+					}
+				}
+				else if (node.kind == Kind::Return)
+				{
+					if (start.returns.empty()) fail(TR("ALGO_BAD_LINK"));
+					else
+					{
+						const auto& frame = start.returns.back();
+						double result = 0;
+						if (!frame.result.empty() && !value(node.return_value,result)) fail(TR("ALGO_BAD_VALUE"));
+						else
+						{
+							if (!frame.result.empty()) start.variables[frame.result] = result;
+							start.current = frame.next;
+							start.returns.pop_back();
+						}
+					}
+				}
 				else if (node.kind == Kind::LoopEnd)
 				{
 					auto loop = nodes.find(node.next);
@@ -108,7 +149,9 @@ namespace ui
 				else
 				{
 					double a = 0, b = 0;
-					if (!value(node.left, a) || ((node.kind != Kind::Assign || node.operation != 0) && !value(node.right, b))) fail(TR("ALGO_BAD_VALUE"));
+					const bool left_ok = node.left_channel.empty() ? value(node.left, a) : _channels->number(node.left_channel, a);
+					const bool right_ok = node.right_channel.empty() ? value(node.right, b) : _channels->number(node.right_channel, b);
+					if (!left_ok || ((node.kind != Kind::Assign || node.operation != 0) && !right_ok)) fail(TR("ALGO_BAD_VALUE"));
 					else if (node.kind == Kind::Assign)
 					{
 						double result = a;

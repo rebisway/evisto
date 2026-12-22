@@ -260,6 +260,9 @@ namespace ui
 			{ 504, Category::Algorithm, "ALGO_LOOP", "ALGO_TIP" },
 			{ 505, Category::Algorithm, "ALGO_LOOP_END", "ALGO_TIP" },
 			{ 506, Category::Algorithm, "ALGO_CONTROLLER", "ALGO_TIP" },
+			{ 507, Category::Algorithm, "ALGO_FUNCTION", "ALGO_TIP" },
+			{ 508, Category::Algorithm, "ALGO_CALL", "ALGO_TIP" },
+			{ 509, Category::Algorithm, "ALGO_RETURN", "ALGO_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -492,7 +495,7 @@ namespace ui
 			static_cast<model::AudioWidget&>(*widget).kind = (model::AudioWidget::Kind)(id - audio_base);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 		}
-		if (!widget && id >= 500 && id < 507)
+		if (!widget && id >= 500 && id < 510)
 		{
 			widget = model::Widget::create(WidgetType::Algorithm);
 			auto& a = static_cast<model::AlgorithmWidget&>(*widget);
@@ -758,7 +761,7 @@ namespace ui
 	void App::add_builtin_widget(int id)
 	{
 		using model::WidgetType;
-		if (id >= 500 && id < 507)
+		if (id >= 500 && id < 510)
 		{
 			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide)) return;
 			add_widget(WidgetType::Algorithm);

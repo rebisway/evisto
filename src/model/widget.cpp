@@ -486,8 +486,23 @@ namespace model
 
 	const char* AlgorithmWidget::kind_key(Kind kind)
 	{
-		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER" };
+		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER", "ALGO_FUNCTION", "ALGO_CALL", "ALGO_RETURN" };
 		return keys[(int)kind];
+	}
+
+	bool AlgorithmWidget::accepts_flow(int slot, Kind target) const
+	{
+		if (kind == Kind::Controller) return target == Kind::Start;
+		if (kind == Kind::LoopEnd) return target == Kind::Loop;
+		if (kind == Kind::Call && slot == 1) return target == Kind::Function;
+		return target != Kind::Controller && target != Kind::Start && target != Kind::Function;
+	}
+
+	const char* AlgorithmWidget::flow_label(int slot) const
+	{
+		if (kind == Kind::Condition || kind == Kind::Loop) return slot == 0 ? "ALGO_TRUE" : "ALGO_FALSE";
+		if (kind == Kind::Call && slot == 1) return "ALGO_FUNCTION";
+		return "ALGO_NEXT";
 	}
 
 	std::unique_ptr<Widget> AlgorithmWidget::clone() const
@@ -497,18 +512,22 @@ namespace model
 
 	void AlgorithmWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, 6);
+		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, 9);
 		program = v.str("program", "main"); name = v.str("name", "start");
 		next = v.str("next"); otherwise = v.str("otherwise");
 		variable = v.str("variable", "x"); left = v.str("left", "0"); right = v.str("right", "1");
 		operation = std::clamp((int)v.num("operation", 0), 0, 5); output = v.str("output");
+		left_channel = v.str("left_channel"); right_channel = v.str("right_channel");
+		speed = std::clamp((int)v.num("speed", 2), 0, 3);
+		parameter = v.str("parameter"); argument = v.str("argument"); result_variable = v.str("result_variable"); return_value = v.str("return_value");
 	}
 
 	void AlgorithmWidget::write(json::Value& v) const
 	{
 		v.set("kind", (int)kind).set("program", program).set("name", name).set("next", next)
 			.set("otherwise", otherwise).set("variable", variable).set("left", left).set("right", right)
-			.set("operation", operation).set("output", output);
+			.set("operation", operation).set("output", output).set("left_channel", left_channel).set("right_channel", right_channel).set("speed", speed)
+			.set("parameter", parameter).set("argument", argument).set("result_variable", result_variable).set("return_value", return_value);
 	}
 
 	void ScriptWidget::read(const json::Value& value)

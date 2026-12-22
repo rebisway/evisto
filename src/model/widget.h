@@ -273,16 +273,27 @@ namespace model
 	class AlgorithmWidget : public Widget
 	{
 	public:
-		 enum class Kind { Start, End, Assign, Condition, Loop, LoopEnd, Controller };
+		 enum class Kind { Start, End, Assign, Condition, Loop, LoopEnd, Controller, Function, Call, Return };
 		 WidgetType type() const override { return WidgetType::Algorithm; }
 		 std::unique_ptr<Widget> clone() const override;
 		 static const char* kind_key(Kind kind);
+		 bool flow_input() const { return kind != Kind::Controller; }
+		 int flow_outputs() const { return kind == Kind::End || kind == Kind::Return ? 0 : kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Call ? 2 : 1; }
+		 std::string& flow_target(int slot) { return slot == 0 ? next : otherwise; }
+		 const std::string& flow_target(int slot) const { return slot == 0 ? next : otherwise; }
+		 bool accepts_flow(int slot, Kind target) const;
+		 const char* flow_label(int slot) const;
 		 Kind kind = Kind::Start;
 		 std::string program = "main", name = "start", next, otherwise;
 		 std::string variable = "x", left = "0", right = "1", output;
+		 std::string left_channel, right_channel;
+		 std::string parameter, argument, result_variable, return_value;
+		 int speed = 2;	// step, slow, normal, instant
 		 int operation = 0;
 		 std::string current, error;
 		 std::map<std::string, double> variables;
+		 struct ReturnFrame { std::string next, result; };
+		 std::vector<ReturnFrame> returns;
 		 bool running = false, started = false, highlighted = false;
 		 double next_step_time = 0.0;
 	 protected:

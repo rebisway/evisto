@@ -198,6 +198,196 @@
           "focus": false
         }
       ]
+    },
+    {
+      "title": "Function and live channels",
+      "notes": "The function returns the state of the request switch; the result drives the lamp.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 45,
+            "y": 25,
+            "w": 1100,
+            "h": 75
+          },
+          "markdown": "Function and live channels",
+          "size": 48,
+          "align": "center",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 40,
+            "y": 120,
+            "w": 400,
+            "h": 335
+          },
+          "kind": 6,
+          "program": "lamp",
+          "name": "control",
+          "next": "start",
+          "speed": 2
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 50,
+            "y": 490,
+            "w": 300,
+            "h": 120
+          },
+          "kind": "switch",
+          "channel": "lamp_request",
+          "label": "Request",
+          "value": 0,
+          "focus": false
+        },
+        {
+          "type": "instrument",
+          "frame": {
+            "x": 80,
+            "y": 665,
+            "w": 240,
+            "h": 200
+          },
+          "kind": "led",
+          "channel": "lamp_state",
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "label": "Lamp",
+          "accent": "#4CC38AFF",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 130,
+            "w": 300,
+            "h": 80
+          },
+          "kind": 0,
+          "program": "lamp",
+          "name": "start",
+          "next": "call"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 245,
+            "w": 300,
+            "h": 110
+          },
+          "kind": 8,
+          "program": "lamp",
+          "name": "call",
+          "next": "publish",
+          "otherwise": "lamp_function",
+          "argument": "$lamp_request",
+          "result_variable": "lamp"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 420,
+            "w": 300,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "lamp",
+          "name": "publish",
+          "next": "end",
+          "variable": "state",
+          "left": "lamp",
+          "output": "lamp_state"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 555,
+            "w": 300,
+            "h": 80
+          },
+          "kind": 1,
+          "program": "lamp",
+          "name": "end"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 850,
+            "y": 130,
+            "w": 310,
+            "h": 95
+          },
+          "kind": 7,
+          "program": "lamp",
+          "name": "lamp_function",
+          "next": "check",
+          "parameter": "request"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 850,
+            "y": 255,
+            "w": 310,
+            "h": 110
+          },
+          "kind": 3,
+          "program": "lamp",
+          "name": "check",
+          "left": "request",
+          "right": "0",
+          "operation": 1,
+          "next": "yes",
+          "otherwise": "no"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 850,
+            "y": 410,
+            "w": 310,
+            "h": 80
+          },
+          "kind": 9,
+          "program": "lamp",
+          "name": "yes",
+          "return_value": "1"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 850,
+            "y": 555,
+            "w": 310,
+            "h": 80
+          },
+          "kind": 9,
+          "program": "lamp",
+          "name": "no",
+          "return_value": "0"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 470,
+            "y": 745,
+            "w": 675,
+            "h": 260
+          },
+          "markdown": "Toggle Request, then Start. The function receives the channel value and returns 0 or 1. The assignment publishes the result on lamp_state to drive the LED.",
+          "size": 31,
+          "focus": false
+        }
+      ]
     }
   ]
 }
