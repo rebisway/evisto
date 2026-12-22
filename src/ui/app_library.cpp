@@ -89,7 +89,7 @@ namespace ui
 		p.title.clear();
 		// alone in the picture, as it will be added
 		model::Slide& slide = p.slides[0];
-		slide.placed = slide.center = slide.locked = false;
+		slide.placed = slide.free_placement = slide.center = slide.locked = false;
 		slide.visible = true;
 		slide.angle = 0.0f, slide.scale = 1.0f, slide.level = 1;
 		p.styles = _presentation.styles;

@@ -53,9 +53,11 @@ namespace model
 		std::string notes;							// speaker notes, shown on the presenter screen only
 		std::vector<Comment> comments;
 		float rehearsed = 0.0f;						// seconds spent on it at the last rehearsal; 0 = never rehearsed
-		// centre in world units, used by the free layout once the slide was placed
+		// Centre in world units, used when the slide is freely placed
 		float x = 0.0f, y = 0.0f;
 		bool placed = false;
+		bool free_placement = false;			// independent of the automatic layout
+		bool is_free(LayoutKind layout) const { return layout == LayoutKind::Free || free_placement; }
 		bool center = false;						// star layout: the slides after this one, up to the next centre, go around it
 		int id = 0;									// given when a link reaches the slide: it follows it when the order changes; 0 = none
 		std::vector<SlideLink> links;

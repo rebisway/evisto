@@ -524,7 +524,10 @@ namespace ui
 		else
 		{
 			model::Slide slide = model::Slide::from_json(value);
-			slide.placed = false;
+			if (slide.free_placement && _presentation.layout != model::LayoutKind::Free)
+				slide.x += 40.0f, slide.y += 40.0f, slide.placed = true;
+			else
+				slide.placed = false;
 			slide.id = 0, slide.links.clear();				// they belong to the original
 			const int at = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _slide + 1 : (int)_presentation.slides.size();
 			_presentation.slides.insert(_presentation.slides.begin() + at, std::move(slide));

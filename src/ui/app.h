@@ -692,11 +692,13 @@ namespace ui
 		int _pending_grab = 0, _pending_slide = -1, _pending_widget = -1;
 		// free layout, creation mode: a drag on a slide outside its widgets moves the slide
 		static constexpr int SlideMove = 16;
+		static constexpr int SlideResize = 512;
 		// the knob above the selected widget turns it
 		static constexpr int Rotate = 32;
 		// Shift+drag from an empty place: a box that selects the widgets inside
 		static constexpr int Marquee = 128;
 		static constexpr int EndGrab = 256;			// an end of a connector follows the mouse
+		float _grab_slide_scale = 1.0f;
 		ImVec2 _grab_slide{ 0.0f, 0.0f };			// centre of the slide when its grab began
 		ImVec2 _grab_mouse{ 0.0f, 0.0f };
 		model::Rect _grab_frame;

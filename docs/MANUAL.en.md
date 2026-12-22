@@ -254,6 +254,8 @@ Click outside the slides with the properties open, or choose **Edit > Presentati
 
 Click a link to change its curve, its colour, its width, its style and its heads in the properties of the slide it starts from. It stays attached when you reorder the slides or choose another layout. The same panel also lists the links that arrive at a slide, and a click takes you to the other end.
 
+**Slide placement.** In the placement properties, choose **Linked** (default) to follow the presentation layout or **Free** to move the slide with the mouse and adjust its X/Y coordinates, scale and angle. Free slides do not occupy a slot in the automatic layout and keep their presentation order and links. For example, place a summary slide in the centre of a wheel of chapters. In a presentation using the free layout, this setting has no effect.
+
 **Size and angle of a slide.** In any layout, the properties of a slide hold its **Scale** and its **Angle**. A slide at 200 % is twice as large in the whole view, with everything on it, and its neighbours make room for it. The view turns and zooms to reach each slide, so the audience always sees it upright and full size: the movement in between is what they notice.
 
 | Setting | What it does |

@@ -254,6 +254,8 @@ Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Éd
 
 Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son style et ses pointes dans les propriétés de la diapo d'où il part. Il reste attaché quand vous changez l'ordre des diapos ou la mise en page. Le même panneau liste aussi les liens qui arrivent à une diapo, et un clic vous mène à l'autre bout.
 
+**Placement d’une diapo.** Dans les propriétés d’emplacement, choisissez **Lié** (par défaut) pour suivre la mise en page de la présentation ou **Libre** pour déplacer la diapo à la souris, régler ses coordonnées X/Y, son échelle et son angle. Une diapo libre n’occupe aucune place dans la disposition automatique des autres diapos ; elle garde son ordre de présentation et ses liens. Par exemple, placez une diapo de synthèse au centre d’un cercle de chapitres. Dans une présentation en mise en page libre, ce réglage est sans effet.
+
 **Taille et angle d'une diapo.** Quelle que soit la mise en page, les propriétés d'une diapo contiennent son **Échelle** et son **Angle**. À 200 %, la diapo est deux fois plus grande dans la vue d'ensemble, avec tout ce qu'elle porte, et ses voisines lui font de la place. La vue tourne et zoome pour rejoindre chaque diapo : le public la voit toujours droite et en grand, et c'est le mouvement entre les deux qu'il remarque.
 
 | Réglage | Son rôle |

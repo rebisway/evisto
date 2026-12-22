@@ -46,15 +46,15 @@ namespace view
 	// centre, go around it on a circle. The centres are linked in a chain, and each is placed away from the ones before it,
 	// at a direction that wanders from one to the next so the whole looks like a network rather than a grid. The slides of a
 	// star keep clear of the directions of the links of their centre, so no link crosses a slide.
-	static void place_stars(const model::Presentation& p, Layout& l, float spacing, const std::vector<float>& cuts)
+	static void place_stars(const model::Presentation& p, const std::vector<const model::Slide*>& slides, Layout& l, float spacing, const std::vector<float>& cuts)
 	{
-		const int n = (int)p.slides.size();
+		const int n = (int)slides.size();
 		const float d = p.slide_diameter, tau = 2.0f * pi;
 		std::vector<int> hubs;							// slide index of each centre
 		std::vector<std::vector<int>> arms;				// slides around each one
 		for (int i = 0; i < n; i++)
 		{
-			if (i == 0 || p.slides[i].center)
+			if (i == 0 || slides[i]->center)
 			{
 				hubs.push_back(i);
 				arms.emplace_back();
@@ -259,7 +259,7 @@ namespace view
 	// Tree layout. The order of the slides is the one of an outline: a slide is under the last one before it whose level is lower,
 	// and the first slide is above them all. The slides of a level share a row; each slide keeps the width of all that is under
 	// it, so nothing overlaps.
-	static void place_tree(const model::Presentation& p, Layout& l, int n, float spacing, const std::vector<float>& cuts)
+	static void place_tree(const model::Presentation& p, const std::vector<const model::Slide*>& slides, Layout& l, int n, float spacing, const std::vector<float>& cuts)
 	{
 		if (n == 0)
 			return;
@@ -268,7 +268,7 @@ namespace view
 		std::vector<std::vector<int>> under(n);
 		for (int i = 1; i < n; i++)
 		{
-			level[i] = std::clamp(p.slides[i].level, 1, level[i - 1] + 1);
+			level[i] = std::clamp(slides[i]->level, 1, level[i - 1] + 1);
 			for (parent[i] = i - 1; level[parent[i]] >= level[i];)
 				parent[i] = parent[parent[i]];
 			under[parent[i]].push_back(i);
@@ -331,13 +331,13 @@ namespace view
 	// Nested layout. The outline of the tree layout, but a slide is drawn inside the one it hangs from: the slides under a slide go
 	// round a ring in the lower part of its disc, which leaves its top for its own title, and are smaller by what it takes to fit.
 	// Going down the outline is a zoom into the slide; each slide turns with the one that holds it.
-	static void place_nested(const model::Presentation& p, Layout& l, int n)
+	static void place_nested(const std::vector<const model::Slide*>& slides, Layout& l, int n)
 	{
 		std::vector<int> level(n, 0), parent(n, -1);
 		std::vector<std::vector<int>> inside(n);
 		for (int i = 1; i < n; i++)
 		{
-			level[i] = std::clamp(p.slides[i].level, 1, level[i - 1] + 1);
+			level[i] = std::clamp(slides[i]->level, 1, level[i - 1] + 1);
 			for (parent[i] = i - 1; level[parent[i]] >= level[i];)
 				parent[i] = parent[parent[i]];
 			inside[parent[i]].push_back(i);
@@ -360,7 +360,7 @@ namespace view
 				// from the top of the ring, clockwise, in the slide as it stands upright, then turned with it
 				const float ox = ring * std::sin(a) * l.diameter * l.scales[i], oy = (drop - ring * std::cos(a)) * l.diameter * l.scales[i];
 				l.centers[c] = ImVec2(l.centers[i].x + ox * cs - oy * sn, l.centers[i].y + ox * sn + oy * cs);
-				l.scales[c] = l.scales[i] * child * 2.0f * p.slides[c].scale;
+				l.scales[c] = l.scales[i] * child * 2.0f * slides[c]->scale;
 				l.turns[c] += l.turns[i];
 			}
 		}
@@ -501,12 +501,17 @@ namespace view
 		const float gap = d * std::max(p.layout_spacing, 0.5f);		// between neighbour centres
 		// the link is cut at the edge of a slide, except under a square, which hides it
 		const bool cut = p.slide_shape != model::SlideShape::Square;
-		const int n = (int)p.slides.size();
+		// Automatic layouts operate on linked slides only, in presentation order.
+		std::vector<const model::Slide*> slides;
+		for (const model::Slide& s : p.slides)
+			if (p.layout == LayoutKind::Free || !s.free_placement)
+				slides.push_back(&s);
+		const int n = (int)slides.size();
 		std::vector<float> cuts;								// half of each slide, where a link stops
 		float widest = n ? 0.0f : 1.0f;							// room of the largest slide
 		for (int i = 0; i < n; i++)
 		{
-			const model::Slide& s = p.slides[i];
+			const model::Slide& s = *slides[i];
 			l.hidden.push_back(s.hidden);
 			l.turns.push_back(s.angle * pi / 180.0f), l.scales.push_back(s.scale);
 			l.largest = std::max(l.largest, s.scale);
@@ -587,16 +592,16 @@ namespace view
 			break;
 		}
 		case LayoutKind::Star:
-			place_stars(p, l, gap / d, cuts);
+			place_stars(p, slides, l, gap / d, cuts);
 			break;
 		case LayoutKind::Spiral:
 			place_spiral(l, n, gap / d, cuts);
 			break;
 		case LayoutKind::Tree:
-			place_tree(p, l, n, gap / d, cuts);
+			place_tree(p, slides, l, n, gap / d, cuts);
 			break;
 		case LayoutKind::Nested:
-			place_nested(p, l, n);
+			place_nested(slides, l, n);
 			l.links_over_slides = false;
 			break;
 		case LayoutKind::Free:
@@ -618,16 +623,45 @@ namespace view
 		}
 		}
 
+		// Restore original indices before computing bounds and explicit links.
+		const int total = (int)p.slides.size();
+		if (n != total)
+		{
+			const auto centers = std::move(l.centers);
+			const auto scales = std::move(l.scales);
+			const auto turns = std::move(l.turns);
+			l.centers.clear(), l.scales.clear(), l.turns.clear(), l.hidden.clear();
+			size_t linked = 0;
+			for (const model::Slide& s : p.slides)
+			{
+				if (s.free_placement)
+				{
+					l.centers.emplace_back(s.x, s.y);
+					l.scales.push_back(s.scale);
+					l.turns.push_back(s.angle * pi / 180.0f);
+					l.largest = std::max(l.largest, s.scale);
+				}
+				else
+				{
+					const size_t index = linked++;
+					l.centers.push_back(centers[index]);
+					l.scales.push_back(scales[index]);
+					l.turns.push_back(turns[index]);
+				}
+				l.hidden.push_back(s.hidden);
+			}
+		}
+
 		l.bounds_min = l.kind == LayoutKind::Wheel ? ImVec2(-l.radius * 0.5f, -l.radius * 0.5f) : ImVec2(FLT_MAX, FLT_MAX);
 		l.bounds_max = l.kind == LayoutKind::Wheel ? ImVec2(l.radius * 0.5f, l.radius * 0.5f) : ImVec2(-FLT_MAX, -FLT_MAX);
-		for (int i = 0; i < n; i++)
+		for (int i = 0; i < total; i++)
 		{
 			const float half = d * 0.5f * l.room(i);
 			const ImVec2 c = l.centers[i], lo(c.x - half, c.y - half), hi(c.x + half, c.y + half);
 			l.bounds_min = ImVec2(std::min(l.bounds_min.x, lo.x), std::min(l.bounds_min.y, lo.y));
 			l.bounds_max = ImVec2(std::max(l.bounds_max.x, hi.x), std::max(l.bounds_max.y, hi.y));
 		}
-		for (int i = 0; i < n; i++)
+		for (int i = 0; i < total; i++)
 			for (int k = 0; k < (int)p.slides[i].links.size(); k++)
 			{
 				const int to = p.slide_of(p.slides[i].links[k].to);
@@ -641,7 +675,7 @@ namespace view
 						l.bounds_max = ImVec2(std::max(l.bounds_max.x, q.x), std::max(l.bounds_max.y, q.y));
 					}
 			}
-		if (n == 0)
+		if (total == 0)
 			l.bounds_min = ImVec2(-d * 0.5f, -d * 0.5f), l.bounds_max = ImVec2(d * 0.5f, d * 0.5f);
 		l.title_size = d * 0.25f;
 		if (l.kind != LayoutKind::Wheel)

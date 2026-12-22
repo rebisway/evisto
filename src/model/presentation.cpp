@@ -22,6 +22,7 @@ namespace model
 		copy.title = title;
 		copy.notes = notes, copy.opens = opens;
 		copy.x = x, copy.y = y, copy.placed = placed, copy.center = center;
+		copy.free_placement = free_placement;
 		copy.level = level, copy.angle = angle, copy.scale = scale;
 		copy.transition = transition;
 		copy.visible = visible, copy.locked = locked, copy.still = still;
@@ -392,6 +393,7 @@ namespace model
 		slide.level = std::clamp((int)s.num("level", 1.0), 1, 20);
 		slide.angle = (float)s.num("angle", 0.0);
 		slide.scale = std::clamp((float)s.num("scale", 1.0), min_scale, max_scale);
+		slide.free_placement = s.str("placement") == "free";
 		slide.placed = s.get("x").type == json::Value::Number && s.get("y").type == json::Value::Number;
 		slide.x = (float)s.num("x", 0.0), slide.y = (float)s.num("y", 0.0);
 		for (const json::Value& w : s.get("widgets").items)
@@ -408,6 +410,8 @@ namespace model
 		json::Value slide = json::Value::object().set("title", title).set("notes", notes);
 		if (placed)
 			slide.set("x", x).set("y", y);
+		if (free_placement)
+			slide.set("placement", "free");
 		if (rehearsed > 0.0f)
 			slide.set("rehearsed", std::round(rehearsed * 10.0f) / 10.0f);
 		json::Value notes_list = json::Value::array();

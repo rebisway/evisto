@@ -764,7 +764,7 @@ namespace ui
 	bool App::slide_place_rows(model::Slide& slide)
 	{
 		bool changed = false;
-		if ((_presentation.layout == model::LayoutKind::Tree || _presentation.layout == model::LayoutKind::Nested) && &slide != &_presentation.slides[0])
+		if (!slide.is_free(_presentation.layout) && (_presentation.layout == model::LayoutKind::Tree || _presentation.layout == model::LayoutKind::Nested) && &slide != &_presentation.slides[0])
 		{
 			label_row("PROP_LEVEL");
 			ImGui::SetNextItemWidth(-FLT_MIN);
@@ -798,14 +798,40 @@ namespace ui
 		if (property_section(TR("PROP_SECTION_PLACEMENT###slide_placement"), _prefs.slide_sections.placement) && w::begin_form("##slide_placement", label_column()))
 		{
 			ImGui::BeginDisabled(slide.locked);
-			if (_presentation.layout == model::LayoutKind::Free && slide.placed)
+			const int index = (int)(&slide - _presentation.slides.data());
+			label_row("PROP_PLACEMENT");
+			const char* placements[] = { TR("PROP_PLACEMENT_LINKED"), TR("LAYOUT_FREE") };
+			int placement = slide.free_placement ? 1 : 0;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			ImGui::BeginDisabled(_presentation.layout == model::LayoutKind::Free);
+			if (ImGui::Combo("##placement", &placement, placements, IM_ARRAYSIZE(placements)))
 			{
-				w::row("X");
-				if (number("##x", slide.x, 1.0f, -1e6, 1e6)) touch();
-				w::row("Y");
-				if (number("##y", slide.y, 1.0f, -1e6, 1e6)) touch();
+				if (placement == 1)
+				{
+					// Start at the position and size computed by the previous layout.
+					const view::Layout current = view::Layout::compute(_presentation);
+					slide.x = current.centers[index].x, slide.y = current.centers[index].y;
+					slide.scale = std::clamp(current.scales[index], model::Slide::min_scale, model::Slide::max_scale);
+					slide.angle = current.turns[index] * 180.0f / pi;
+					slide.placed = true;
+				}
+				slide.free_placement = placement == 1;
+				touch();
 			}
-			if (_presentation.layout == model::LayoutKind::Star)
+			ImGui::EndDisabled();
+			if (slide.is_free(_presentation.layout))
+			{
+				float x = slide.x, y = slide.y;
+				if (!slide.placed && index < (int)_layout.centers.size())
+					x = _layout.centers[index].x, y = _layout.centers[index].y;
+				w::row("X");
+				bool changed = number("##x", x, 1.0f, -1e6, 1e6);
+				w::row("Y");
+				changed |= number("##y", y, 1.0f, -1e6, 1e6);
+				if (changed)
+					slide.x = x, slide.y = y, slide.placed = true, touch();
+			}
+			if (!slide.is_free(_presentation.layout) && _presentation.layout == model::LayoutKind::Star)
 			{
 				label_row("PROP_CENTER");
 				if (ImGui::Checkbox("##center", &slide.center))
@@ -1780,8 +1806,10 @@ namespace ui
 			return true;
 
 		auto set_cursor = [](int edges) {
-			if (edges == Move)
+			if (edges == Move || edges == SlideMove)
 				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			else if (edges == SlideResize)
+				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNWSE);
 			else if (edges == Rotate || edges == EndGrab)
 				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 			else if (edges == (Left | Top) || edges == (Right | Bottom))
@@ -1809,7 +1837,8 @@ namespace ui
 			_grab = _pending_grab;
 			_pending_grab = 0;
 			const bool several = selection().size() > 1 && !edited_points();
-			if (_grab != Marquee && (_grab == Move || (several && _grab != SlideMove) ? free_selection().empty() : is_locked(_pending_slide, _grab == SlideMove ? -1 : _widget)))
+			const bool slide_grab = _grab == SlideMove || _grab == SlideResize;
+			if (_grab != Marquee && (_grab == Move || (several && !slide_grab) ? free_selection().empty() : is_locked(_pending_slide, slide_grab ? -1 : _widget)))
 				return _grab = 0, false;
 			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
 			_camera_controller->pressed = _camera_controller->dragged = false;				// not a click on the view
@@ -1818,11 +1847,12 @@ namespace ui
 				if (_pending_slide != _slide)
 					select(_pending_slide, {});
 			}
-			else if (_grab == SlideMove)
+			else if (slide_grab)
 			{
 				if (_slide < 0 || _slide >= (int)_presentation.slides.size())
 					return _grab = 0, false;
 				_grab_slide = _layout.centers[_slide];
+				_grab_slide_scale = _presentation.slides[_slide].scale;
 			}
 			else if (!selected_widget())
 				return _grab = 0, false;
@@ -1837,7 +1867,7 @@ namespace ui
 			return true;
 		}
 
-		if (_grab == SlideMove)
+		if (_grab == SlideMove || _grab == SlideResize)
 		{
 			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || !ImGui::IsMouseDown(ImGuiMouseButton_Left))
 			{
@@ -1846,10 +1876,21 @@ namespace ui
 			}
 			model::Slide& s = _presentation.slides[_slide];
 			const ImVec2 w0 = _camera.to_world(_grab_mouse), w1 = _camera.to_world(io.MousePos);
-			const float x = _grab_slide.x + w1.x - w0.x, y = _grab_slide.y + w1.y - w0.y;
-			if (!s.placed || x != s.x || y != s.y)
-				s.x = x, s.y = y, s.placed = true, touch();
-			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			if (_grab == SlideResize)
+			{
+				const float before = std::hypot(w0.x - _grab_slide.x, w0.y - _grab_slide.y);
+				const float after = std::hypot(w1.x - _grab_slide.x, w1.y - _grab_slide.y);
+				const float scale = std::clamp(_grab_slide_scale * after / std::max(before, 1e-3f), model::Slide::min_scale, model::Slide::max_scale);
+				if (scale != s.scale)
+					s.scale = scale, touch();
+			}
+			else
+			{
+				const float x = _grab_slide.x + w1.x - w0.x, y = _grab_slide.y + w1.y - w0.y;
+				if (!s.placed || x != s.x || y != s.y)
+					s.x = x, s.y = y, s.placed = true, touch();
+			}
+			set_cursor(_grab);
 			return true;
 		}
 
@@ -1997,6 +2038,17 @@ namespace ui
 		}
 		if (!modifiers)
 		{
+			// Drag the edge of a selected free slide to resize it around its centre.
+			if (!edges && _widget < 0 && _slide >= 0 && _slide < (int)_layout.centers.size() &&
+				_presentation.slides[_slide].is_free(_presentation.layout) && !is_locked(_slide, -1) && !io.KeyShift)
+			{
+				const view::Camera cam = slide_camera(_slide);
+				const ImVec2 q = cam.to_world(io.MousePos), c = _layout.centers[_slide];
+				const float dx = q.x - c.x, dy = q.y - c.y;
+				const float radius = _presentation.slide_shape == model::SlideShape::Disc ? std::hypot(dx, dy) : std::max(std::fabs(dx), std::fabs(dy));
+				if (std::fabs(radius - _layout.diameter * 0.5f) * cam.scale() <= handle_tolerance)
+					edges = SlideResize;
+			}
 			set_cursor(edges);
 			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 				return false;
@@ -2013,8 +2065,8 @@ namespace ui
 				}
 				else if (widget < 0)
 				{
-					// free layout: the slide itself moves
-					if (slide < 0 || _presentation.layout != model::LayoutKind::Free)
+					// A free slide can move independently of the layout.
+					if (slide < 0 || !_presentation.slides[slide].is_free(_presentation.layout))
 						return false;
 					edges = SlideMove;
 				}
