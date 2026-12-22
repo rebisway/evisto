@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <sstream>
 
 namespace ui
@@ -27,6 +28,127 @@ namespace ui
 	// Height in pixels of the text of a live script: under the first one only its panel is drawn, under the second one its
 	// controls are drawn but do not take the mouse
 	static constexpr float min_script_px = 0.4f, min_usable_px = 7.0f;
+
+	void App::algorithm_controls(model::AlgorithmWidget& control, int slide, bool interactive)
+	{
+		using Node = model::AlgorithmWidget;
+		using Kind = Node::Kind;
+		if (slide < 0 || slide >= (int)_presentation.slides.size()) return;
+		Node* entry = &control;
+		if (control.kind == Kind::Controller)
+		{
+			entry = nullptr;
+			for (auto& widget : _presentation.slides[slide].widgets)
+				if (widget->type() == model::WidgetType::Algorithm)
+				{
+					auto& node = static_cast<Node&>(*widget);
+					if (node.kind == Kind::Start && node.program == control.program && (control.next.empty() || node.name == control.next))
+					{
+						if (entry) { ImGui::TextWrapped("%s", TR("ALGO_BAD_LINK")); return; }
+						entry = &node;
+					}
+				}
+		}
+		if (!entry) { ImGui::TextWrapped("%s", TR("ALGO_BAD_LINK")); return; }
+		Node& start = *entry;
+		std::map<std::string, Node*> nodes;
+		bool duplicate = false;
+		for (auto& widget : _presentation.slides[slide].widgets)
+			if (widget->type() == model::WidgetType::Algorithm)
+			{
+				auto& node = static_cast<Node&>(*widget);
+				if (node.program == start.program && node.kind != Kind::Controller)
+					duplicate |= node.name.empty() || !nodes.emplace(node.name, &node).second;
+			}
+		ImGui::TextUnformatted(TR(control.kind_key(control.kind)));
+		ImGui::BeginDisabled(!interactive);
+		const bool reset = ImGui::Button(TR("ALGO_RESET"));
+		ImGui::SameLine();
+		const bool step = ImGui::Button(TR("ALGO_STEP"));
+		ImGui::SameLine();
+		const bool run = ImGui::Button(TR(start.running ? "ALGO_STOP" : "ALGO_RUN"));
+		ImGui::EndDisabled();
+		if (interactive && (reset || ((step || run) && (!start.started || start.current.empty()))))
+		{
+			start.variables.clear(); start.error.clear(); start.current = start.name;
+			start.started = true; start.running = false; start.next_step_time = 0.0;
+		}
+		if (interactive && run && !start.current.empty())
+		{
+			if (start.running) { start.running = false; start.started = false; start.current.clear(); }
+			else start.running = true;
+		}
+		if (interactive && step) start.running = false;
+		if (interactive && (step || (start.running && ImGui::GetTime() >= start.next_step_time)) && !start.current.empty())
+		{
+			// Pace continuous execution so each highlighted instruction can be seen.
+			start.next_step_time = ImGui::GetTime() + 0.25;
+			auto fail = [&](const std::string& error) { start.error = error; start.running = false; };
+			auto value = [&](const std::string& operand, double& result) {
+				if (operand.empty()) return false;
+				if (operand[0] == '$') return _channels->number(operand.substr(1), result);
+				if (auto it = start.variables.find(operand); it != start.variables.end()) { result = it->second; return true; }
+				char* end = nullptr; result = std::strtod(operand.c_str(), &end);
+				return end != operand.c_str() && *end == 0 && std::isfinite(result);
+			};
+			auto current = nodes.find(start.current);
+			if (duplicate || current == nodes.end()) fail(TR("ALGO_BAD_LINK"));
+			else if (_channels->active(*current->second))
+			{
+				Node& node = *current->second;
+				start.error.clear();
+				if (node.kind == Kind::End) { start.current.clear(); start.running = false; }
+				else if (node.kind == Kind::Start) start.current = node.next;
+				else if (node.kind == Kind::LoopEnd)
+				{
+					auto loop = nodes.find(node.next);
+					if (loop == nodes.end() || loop->second->kind != Kind::Loop) fail(TR("ALGO_BAD_LINK"));
+					else start.current = node.next;
+				}
+				else
+				{
+					double a = 0, b = 0;
+					if (!value(node.left, a) || ((node.kind != Kind::Assign || node.operation != 0) && !value(node.right, b))) fail(TR("ALGO_BAD_VALUE"));
+					else if (node.kind == Kind::Assign)
+					{
+						double result = a;
+						switch (node.operation)
+						{
+						case 1: result = a + b; break;
+						case 2: result = a - b; break;
+						case 3: result = a * b; break;
+						case 4: result = b == 0 ? NAN : a / b; break;
+						case 5: result = b == 0 ? NAN : std::fmod(a, b); break;
+						}
+						if (!std::isfinite(result) || node.variable.empty()) fail(TR("ALGO_BAD_VALUE"));
+						else { start.variables[node.variable] = result; if (!node.output.empty()) _channels->set_live(node.output, result); start.current = node.next; }
+					}
+					else
+					{
+						const bool comparisons[] = { a == b, a != b, a < b, a <= b, a > b, a >= b };
+						start.current = comparisons[node.operation] ? node.next : node.otherwise;
+					}
+				}
+				if (node.kind != Kind::End && start.current.empty()) fail(TR("ALGO_BAD_LINK"));
+			}
+			else start.running = false;
+		}
+		if (interactive)
+			for (const auto& entry : nodes) entry.second->highlighted = start.started && entry.first == start.current;
+		if (!start.error.empty()) ImGui::TextWrapped("%s", start.error.c_str());
+		else if (start.started) ImGui::TextUnformatted(start.current.empty() ? TR("ALGO_END") : start.current.c_str());
+		// Same name/value table as the Python step inspector, with live numeric locals.
+		if (ImGui::BeginTable("##values", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp))
+		{
+			ImGui::TableSetupColumn(TR("SCRIPT_NAME")); ImGui::TableSetupColumn(TR("SCRIPT_VALUE")); ImGui::TableHeadersRow();
+			for (const auto& entry : start.variables)
+			{
+				ImGui::TableNextRow(); ImGui::TableNextColumn(); ImGui::TextUnformatted(entry.first.c_str());
+				ImGui::TableNextColumn(); ImGui::Text("%.8g", entry.second);
+			}
+			ImGui::EndTable();
+		}
+	}
 
 	void App::script_windows()
 	{
@@ -59,13 +181,26 @@ namespace ui
 			const auto& widgets = _presentation.slides[i].widgets;
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
+				bool is_algorithm = false;
+				if (widgets[k]->type() == model::WidgetType::Algorithm)
+				{
+					using Kind = model::AlgorithmWidget::Kind;
+					const auto& node = static_cast<const model::AlgorithmWidget&>(*widgets[k]);
+					is_algorithm = node.kind == Kind::Controller;
+					if (node.kind == Kind::Start)
+						is_algorithm = std::none_of(widgets.begin(), widgets.end(), [&](const auto& other) {
+							if (other->type() != model::WidgetType::Algorithm) return false;
+							const auto& controller = static_cast<const model::AlgorithmWidget&>(*other);
+							return controller.kind == Kind::Controller && controller.program == node.program && (controller.next.empty() || controller.next == node.name);
+						});
+				}
 				const bool is_form = widgets[k]->type() == model::WidgetType::Form, is_control = widgets[k]->type() == model::WidgetType::Control;
-				if ((widgets[k]->type() != model::WidgetType::Script && !is_form && !is_control) || widgets[k]->hidden || widgets[k]->unbuilt)
+				if ((widgets[k]->type() != model::WidgetType::Script && !is_form && !is_control && !is_algorithm) || widgets[k]->hidden || widgets[k]->unbuilt)
 					continue;
 				const model::Widget& w = *widgets[k];
 				const bool active = _channels->active(w);
 				// a control has no text of its own: the size of a text of a panel decides when it is too small to be used
-				const float text_size = is_control ? 30.0f : is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
+				const float text_size = is_algorithm ? 24.0f : is_control ? 30.0f : is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
 				// upright on screen: the controls of ImGui cannot turn
 				const float net = std::remainder(w.angle + camera_degrees, 360.0f);
 				if (std::fabs(net) > 0.5f)
@@ -121,7 +256,9 @@ namespace ui
 					std::string error;
 					char name[48];
 					std::snprintf(name, sizeof(name), "slide %d, element %d", i + 1, k + 1);
-					if (is_control)
+					if (is_algorithm)
+						algorithm_controls(static_cast<model::AlgorithmWidget&>(*widgets[k]), i, active && talk && !page && i == slide);
+					else if (is_control)
 						use_control(static_cast<const model::ControlWidget&>(w), lo, hi, active && talk && !page);
 					else if (is_form)
 					{

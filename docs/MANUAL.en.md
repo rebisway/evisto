@@ -976,3 +976,9 @@ The WAV recorder captures an audio bus while its record channel is high and pass
 ### Markdown formatting
 
 The Markdown editor includes buttons for bold, italic, strikethrough, inline code, headings, lists, task lists, quotes, links, code blocks and horizontal rules. They act on the selection or the current line and share the editor undo history.
+
+### Visual algorithms
+
+**Algorithm** widgets (Start, End, Assignment, Condition, Loop, End loop, Run control) form a program on a slide. Give each block a unique name within its program and specify the next block names (true and false for branches). Operands accept a number, a local variable or a channel prefixed with `$`. Assignments can publish their result to a channel. Reset, step, resume, pause and inspect variables from the Start block. See the `algorithms` sample.
+
+The Run control targets the Start node and offers start/stop, reset and single stepping. End loop returns to the Loop node to test its condition again. Coloured arrows show execution flow.

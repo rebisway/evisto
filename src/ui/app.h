@@ -948,6 +948,7 @@ namespace ui
 		// Windows of the live scripts, over their widgets
 		void script_windows();
 		// The same ones for a camera and a focused widget; `page`: for a page drawn off screen, they take no input and stay hidden
+		void algorithm_controls(model::AlgorithmWidget& start, int slide, bool interactive);
 		void live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page);
 		int _page_frame = -1;						// frame in which they were drawn for a page: not on the screen then
 		// what is shown now; `talk`: as the audience sees it, the widgets with an appearance built up to the step

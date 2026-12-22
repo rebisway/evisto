@@ -976,3 +976,9 @@ L’enregistreur WAV capte un bus audio tant que son canal d’enregistrement es
 ### Mise en forme Markdown
 
 L’éditeur Markdown comporte des boutons pour le gras, l’italique, le barré, le code, les titres, les listes, les tâches, les citations, les liens, les blocs de code et les séparateurs. Ils agissent sur la sélection ou la ligne courante et utilisent l’historique d’annulation de l’éditeur.
+
+### Algorithmes visuels
+
+Les widgets **Algorithmes** (Début, Fin, Affectation, Condition, Boucle, Fin de boucle, Commande) forment un programme sur une diapo. Donnez à chaque bloc un nom unique dans son programme et indiquez les noms des blocs suivants (vrai et faux pour les branches). Les opérandes acceptent un nombre, une variable locale ou un canal préfixé par `$`. Une affectation peut publier son résultat sur un canal. Le bloc Début permet de réinitialiser, avancer pas à pas, reprendre ou suspendre et inspecter les variables. Voir l’exemple `algorithms`.
+
+Le bloc Commande cible le Début du programme et permet de démarrer ou arrêter, de réinitialiser et de progresser pas à pas. La Fin de boucle revient au bloc Boucle pour réévaluer sa condition. Les flèches colorées visualisent le flux.

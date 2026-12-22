@@ -13,6 +13,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -25,7 +26,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio, Algorithm };
 	enum class PortType { Control, Midi, Audio };
 	const char* type_name(WidgetType type);
 
@@ -266,6 +267,27 @@ namespace model
 	protected:
 		void read(const json::Value& value) override;
 		void write(json::Value& value) const override;
+	};
+
+	// A node of a visual program. Runtime state is held by its Start node and never saved.
+	class AlgorithmWidget : public Widget
+	{
+	public:
+		 enum class Kind { Start, End, Assign, Condition, Loop, LoopEnd, Controller };
+		 WidgetType type() const override { return WidgetType::Algorithm; }
+		 std::unique_ptr<Widget> clone() const override;
+		 static const char* kind_key(Kind kind);
+		 Kind kind = Kind::Start;
+		 std::string program = "main", name = "start", next, otherwise;
+		 std::string variable = "x", left = "0", right = "1", output;
+		 int operation = 0;
+		 std::string current, error;
+		 std::map<std::string, double> variables;
+		 bool running = false, started = false, highlighted = false;
+		 double next_step_time = 0.0;
+	 protected:
+		 void read(const json::Value& value) override;
+		 void write(json::Value& value) const override;
 	};
 
 	// A video or a sound (see media/player.h); during the talk it plays while it is the active step

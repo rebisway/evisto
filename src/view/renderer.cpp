@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/renderer.h"
+#include "common/i18n.h"
 #include "view/text_trace.h"
 #include "common/qrcode.h"
 #include "view/data_view.h"
@@ -406,6 +407,54 @@ namespace view
 		// nothing of the slide goes beyond its square; for a disc, mask_outside covers the rest outside it
 		dl->PushClipRect(a, b, true);
 		const model::Slide& slide = p.slides[index];
+		// Flow links are independent of data channels. Draw arrows between matching node names.
+		for (const auto& source : slide.widgets)
+		{
+			if (source->type() != model::WidgetType::Algorithm || source->hidden || source->unbuilt) continue;
+			const auto& node = static_cast<const model::AlgorithmWidget&>(*source);
+			for (const auto& target : slide.widgets)
+			{
+				if (target.get() == source.get() || target->type() != model::WidgetType::Algorithm || target->hidden || target->unbuilt) continue;
+				const auto& next = static_cast<const model::AlgorithmWidget&>(*target);
+				if (node.program != next.program || next.name.empty() || (node.next != next.name && node.otherwise != next.name)) continue;
+				using Kind = model::AlgorithmWidget::Kind;
+				if (node.kind == Kind::Controller || node.kind == Kind::End) continue;
+				const ImVec2 from = cam.to_screen(layout.widget_center(index, source->frame));
+				const ImVec2 to = cam.to_screen(layout.widget_center(index, target->frame));
+				const float scale = cam.scale(), arrow = std::max(4.0f, 10.0f * scale);
+				const bool back = node.kind == Kind::LoopEnd || to.y < from.y;
+				const bool branch = node.otherwise == next.name;
+				const ImU32 ink = branch ? IM_COL32(239, 177, 82, 255) : back ? IM_COL32(179, 132, 247, 255) : IM_COL32(92, 192, 235, 255);
+				const float thickness = std::max(1.5f, 4.0f * scale);
+				ImVec2 start, tip, before;
+				if (back || branch || std::fabs(to.x - from.x) > std::max(source->frame.w, target->frame.w) * scale * 0.3f)
+				{
+					const float direction = back ? 1.0f : branch ? -1.0f : (to.x > from.x ? 1.0f : -1.0f);
+					start = ImVec2(from.x + direction * source->frame.w * scale * 0.5f, from.y);
+					const bool same_column = std::fabs(to.x - from.x) < std::min(source->frame.w, target->frame.w) * scale * 0.3f;
+					const float end_direction = back || (branch && same_column) ? direction : -direction;
+					tip = ImVec2(to.x + end_direction * target->frame.w * scale * 0.5f, to.y);
+					const float pull = std::max(25.0f * scale, std::fabs(tip.x - start.x) * 0.5f);
+					const float rail = back || (branch && same_column) ? (direction > 0 ? std::max(start.x, tip.x) + pull : std::min(start.x, tip.x) - pull) : (start.x + tip.x) * 0.5f;
+					before = ImVec2(rail, tip.y);
+					dl->AddBezierCubic(start, ImVec2(rail, start.y), before, tip, ink, thickness);
+				}
+				else
+				{
+					start = ImVec2(from.x, from.y + source->frame.h * scale * 0.5f);
+					tip = ImVec2(to.x, to.y - target->frame.h * scale * 0.5f);
+					before = ImVec2(tip.x, (start.y + tip.y) * 0.5f);
+					dl->AddBezierCubic(start, ImVec2(start.x, before.y), before, tip, ink, thickness);
+				}
+				const float dx = tip.x - before.x, dy = tip.y - before.y, length = std::hypot(dx, dy);
+				if (length > 0.1f)
+				{
+					const float ux = dx / length, uy = dy / length;
+					dl->AddTriangleFilled(tip, ImVec2(tip.x - ux * arrow - uy * arrow * 0.5f, tip.y - uy * arrow + ux * arrow * 0.5f), ImVec2(tip.x - ux * arrow + uy * arrow * 0.5f, tip.y - uy * arrow - ux * arrow * 0.5f), ink);
+				}
+
+			}
+		}
 		const int count = (int)slide.widgets.size();
 		const int focus = index == _focus_slide && _focus_widget < count ? _focus_widget : -1;
 		for (int k = 0; k < count; k++)
@@ -786,6 +835,44 @@ namespace view
 			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 			const float px = (w.type() == model::WidgetType::Form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size) * cam.scale();
 			dl->AddRectFilled(a, b, _light ? IM_COL32(228, 232, 240, 255) : IM_COL32(34, 38, 48, 255), px * 0.3f);
+			break;
+		}
+		case model::WidgetType::Algorithm:
+		{
+			const auto& node = static_cast<const model::AlgorithmWidget&>(w);
+			using Kind = model::AlgorithmWidget::Kind;
+			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+			const float px = std::min((b.x - a.x) / 12.0f, (b.y - a.y) / 4.0f);
+			const ImU32 colors[] = { IM_COL32(36, 112, 82, 255), IM_COL32(136, 55, 66, 255), IM_COL32(43, 82, 130, 255), IM_COL32(143, 95, 37, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(43, 74, 88, 255) };
+			const ImU32 color = colors[(int)node.kind];
+			dl->AddRectFilled(a, b, color, px * 0.3f);
+			if (node.highlighted) dl->AddRect(a, b, IM_COL32(126, 255, 155, 255), px * 0.3f, 0, std::max(2.0f, px * 0.12f));
+			if (node.kind != Kind::Controller)
+			{
+				const ImVec2 icon(a.x + px, a.y + px);
+				const float radius = px * 0.4f, stroke = std::max(1.0f, px * 0.08f);
+				if (node.kind == Kind::Start) dl->AddTriangleFilled(ImVec2(icon.x-radius,icon.y-radius), ImVec2(icon.x-radius,icon.y+radius), ImVec2(icon.x+radius,icon.y), IM_COL32_WHITE);
+				else if (node.kind == Kind::End) dl->AddRectFilled(ImVec2(icon.x-radius,icon.y-radius), ImVec2(icon.x+radius,icon.y+radius), IM_COL32_WHITE);
+				else if (node.kind == Kind::Assign) instrument_text(dl, "=", icon, px, px, IM_COL32_WHITE, 0.5f, 0.5f);
+				else if (node.kind == Kind::Condition) instrument_text(dl, "?", icon, px, px, IM_COL32_WHITE, 0.5f, 0.5f);
+				else
+				{
+					dl->PathArcTo(icon, radius, 0.2f, 5.5f, 15); dl->PathStroke(IM_COL32_WHITE, 0, stroke);
+					dl->AddTriangleFilled(ImVec2(icon.x+radius,icon.y), ImVec2(icon.x+radius*0.1f,icon.y-radius*0.4f), ImVec2(icon.x+radius*1.1f,icon.y-radius*0.9f), IM_COL32_WHITE);
+				}
+				instrument_text(dl, i18n::tr(node.kind_key(node.kind)), ImVec2((a.x+b.x)*0.5f + px*0.4f, a.y+px), px, b.x-a.x-px*2, IM_COL32_WHITE, 0.5f, 0.5f);
+				const char* arithmetic[] = { "", "+", "-", "*", "/", "%" };
+				const char* comparisons[] = { "==", "!=", "<", "<=", ">", ">=" };
+				std::string expression;
+				if (node.kind == Kind::Assign) expression = node.variable + " = " + node.left + (node.operation ? std::string(" ") + arithmetic[node.operation] + " " + node.right : "");
+				else if (node.kind == Kind::Loop || node.kind == Kind::Condition) expression = node.left + " " + comparisons[node.operation] + " " + node.right;
+				if (!expression.empty())
+				{
+					dl->AddLine(ImVec2(a.x+px*0.5f,a.y+px*1.65f), ImVec2(b.x-px*0.5f,a.y+px*1.65f), IM_COL32(255,255,255,75), stroke);
+					instrument_text(dl, expression, ImVec2((a.x+b.x)*0.5f, a.y+(b.y-a.y)*0.72f), px, b.x-a.x, IM_COL32_WHITE, 0.5f, 0.5f);
+				}
+			}
+
 			break;
 		}
 		case model::WidgetType::Audio:

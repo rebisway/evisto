@@ -1,0 +1,203 @@
+{
+  "format": 1,
+  "title": "Visual algorithms",
+  "language": "en_US",
+  "layout": "line",
+  "slide_shape": "square",
+  "slide_diameter": 1200,
+  "slides": [
+    {
+      "title": "Sum with a loop",
+      "notes": "Trace each instruction; the answer is 15.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 45,
+            "y": 25,
+            "w": 1100,
+            "h": 80
+          },
+          "markdown": "Sum from 1 to 5",
+          "size": 48,
+          "align": "center",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 50,
+            "y": 125,
+            "w": 510,
+            "h": 330
+          },
+          "kind": 6,
+          "program": "sum",
+          "name": "control",
+          "next": "start"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 650,
+            "y": 110,
+            "w": 425,
+            "h": 75
+          },
+          "kind": 0,
+          "program": "sum",
+          "name": "start",
+          "next": "init_i"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 650,
+            "y": 210,
+            "w": 425,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "sum",
+          "name": "init_i",
+          "variable": "i",
+          "left": "1",
+          "next": "init_sum"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 650,
+            "y": 335,
+            "w": 425,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "sum",
+          "name": "init_sum",
+          "variable": "sum",
+          "left": "0",
+          "next": "loop"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 650,
+            "y": 460,
+            "w": 425,
+            "h": 120
+          },
+          "kind": 4,
+          "program": "sum",
+          "name": "loop",
+          "left": "i",
+          "right": "5",
+          "operation": 3,
+          "next": "add",
+          "otherwise": "check"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 650,
+            "y": 605,
+            "w": 425,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "sum",
+          "name": "add",
+          "variable": "sum",
+          "left": "sum",
+          "right": "i",
+          "operation": 1,
+          "next": "increment",
+          "output": "total"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 650,
+            "y": 730,
+            "w": 425,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "sum",
+          "name": "increment",
+          "variable": "i",
+          "left": "i",
+          "right": "1",
+          "operation": 1,
+          "next": "loop_end"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 110,
+            "y": 830,
+            "w": 370,
+            "h": 80
+          },
+          "kind": 1,
+          "program": "sum",
+          "name": "end"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 110,
+            "y": 635,
+            "w": 370,
+            "h": 125
+          },
+          "kind": 3,
+          "program": "sum",
+          "name": "check",
+          "left": "sum",
+          "right": "15",
+          "operation": 0,
+          "next": "end",
+          "otherwise": "wrong"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 110,
+            "y": 985,
+            "w": 370,
+            "h": 80
+          },
+          "kind": 1,
+          "program": "sum",
+          "name": "wrong"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 650,
+            "y": 855,
+            "w": 425,
+            "h": 80
+          },
+          "kind": 5,
+          "program": "sum",
+          "name": "loop_end",
+          "next": "loop"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 50,
+            "y": 485,
+            "w": 500,
+            "h": 130
+          },
+          "markdown": "Step through the loop or press Start. Follow the highlighted block. Purple arrows repeat the loop; orange arrows leave it.",
+          "size": 26,
+          "focus": false
+        }
+      ]
+    }
+  ]
+}

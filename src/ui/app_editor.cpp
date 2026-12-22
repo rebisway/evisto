@@ -96,6 +96,7 @@ namespace ui
 		case model::WidgetType::Code: return "WIDGET_CODE";
 		case model::WidgetType::Shape: return "WIDGET_SHAPE";
 		case model::WidgetType::Script: return "WIDGET_SCRIPT";
+		case model::WidgetType::Algorithm: return "WDG_CAT_ALGORITHM";
 		case model::WidgetType::Media: return "WIDGET_MEDIA";
 		case model::WidgetType::Speaker: return "WIDGET_SPEAKER";
 		case model::WidgetType::Audio: return "WIDGET_AUDIO";
@@ -1341,6 +1342,34 @@ namespace ui
 				script_test(sc);
 				break;
 			}
+			case model::WidgetType::Algorithm:
+			{
+				auto& a = static_cast<model::AlgorithmWidget&>(*widget);
+				using Kind = model::AlgorithmWidget::Kind;
+				const char* kinds[] = { TR("ALGO_START"), TR("ALGO_END"), TR("ALGO_ASSIGN"), TR("ALGO_CONDITION"), TR("ALGO_LOOP"), TR("ALGO_LOOP_END"), TR("ALGO_CONTROLLER") };
+				int kind = (int)a.kind;
+				label_row("PROP_TYPE"); ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo("##kind", &kind, kinds, 7)) a.kind = (Kind)kind, touch();
+				auto field = [&](const char* label, std::string& value) {
+					label_row(label); ImGui::PushID(label);
+					if (w::input("##value", value)) touch();
+					ImGui::PopID();
+				};
+				field("ALGO_PROGRAM", a.program); field("SCRIPT_NAME", a.name);
+				if (a.kind != Kind::End) field(a.kind == Kind::LoopEnd ? "ALGO_LOOP" : a.kind == Kind::Controller ? "ALGO_START" : "ALGO_NEXT", a.next);
+				if (a.kind == Kind::Condition || a.kind == Kind::Loop) field("ALGO_ELSE", a.otherwise);
+				if (a.kind == Kind::Assign || a.kind == Kind::Condition || a.kind == Kind::Loop)
+				{
+					const char* arithmetic[] = { "=", "+", "-", "*", "/", "%" };
+					const char* comparisons[] = { "==", "!=", "<", "<=", ">", ">=" };
+					field("ALGO_LEFT", a.left); field("ALGO_RIGHT", a.right);
+					label_row("ALGO_OPERATOR"); ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::Combo("##op", &a.operation, a.kind == Kind::Assign ? arithmetic : comparisons, 6)) touch();
+					if (a.kind == Kind::Assign) { field("ALGO_VARIABLE", a.variable); if (channel_rows(a.output, true, "PROP_BLOCK_OUTPUT")) touch(); }
+				}
+				if (a.kind == Kind::Start || a.kind == Kind::Controller) { label_row("PROP_TEST"); algorithm_controls(a, _slide, true); }
+				break;
+			}
 			case model::WidgetType::Audio:
 				audio_properties(static_cast<model::AudioWidget&>(*widget));
 				break;
@@ -1701,6 +1730,9 @@ namespace ui
 				"    xs = [i / 50 * math.pi for i in range(101)]\n"
 				"    ui.plot([math.sin(freq * x + t) for x in xs], xs)\n";
 			f.w = d * 0.6f, f.h = d * 0.5f;
+			break;
+		case model::WidgetType::Algorithm:
+			f.w = d * 0.23f; f.h = d * 0.09f;
 			break;
 		case model::WidgetType::Audio:
 			static_cast<model::AudioWidget&>(*widget).file = file;

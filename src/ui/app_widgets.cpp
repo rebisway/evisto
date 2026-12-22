@@ -28,8 +28,8 @@ namespace ui
 	namespace
 	{
 		// by type, so that a dashboard or a simulation is built from single pieces; the last one holds the widget files delivered with Evisto
-		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples };
-		constexpr int category_count = 11;
+		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm };
+		constexpr int category_count = 12;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
 		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
@@ -253,6 +253,13 @@ namespace ui
 			{ flip_base + 3, Category::Logic, "FLIP_T", "BLOCK_FLIP_FLOP_TIP" },
 			{ block_base + 15, Category::Logic, "BLOCK_SHIFT_REGISTER", "BLOCK_SHIFT_REGISTER_TIP" },
 			{ block_base + 16, Category::Logic, "BLOCK_BINARY_COUNTER", "BLOCK_BINARY_COUNTER_TIP" },
+			{ 500, Category::Algorithm, "ALGO_START", "ALGO_TIP" },
+			{ 501, Category::Algorithm, "ALGO_END", "ALGO_TIP" },
+			{ 502, Category::Algorithm, "ALGO_ASSIGN", "ALGO_TIP" },
+			{ 503, Category::Algorithm, "ALGO_CONDITION", "ALGO_TIP" },
+			{ 504, Category::Algorithm, "ALGO_LOOP", "ALGO_TIP" },
+			{ 505, Category::Algorithm, "ALGO_LOOP_END", "ALGO_TIP" },
+			{ 506, Category::Algorithm, "ALGO_CONTROLLER", "ALGO_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -273,6 +280,7 @@ namespace ui
 			case Category::Controls: return "WDG_CAT_CONTROLS";
 			case Category::Simulation: return "WDG_CAT_SIMULATION";
 			case Category::Logic: return "WDG_CAT_LOGIC";
+			case Category::Algorithm: return "WDG_CAT_ALGORITHM";
 			case Category::Audio: return "WDG_CAT_AUDIO";
 			case Category::Connections: return "WDG_CAT_CONNECTIONS";
 			case Category::Examples: return "WDG_CAT_EXAMPLES";
@@ -483,6 +491,14 @@ namespace ui
 			widget = model::Widget::create(WidgetType::Audio);
 			static_cast<model::AudioWidget&>(*widget).kind = (model::AudioWidget::Kind)(id - audio_base);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
+		}
+		if (!widget && id >= 500 && id < 507)
+		{
+			widget = model::Widget::create(WidgetType::Algorithm);
+			auto& a = static_cast<model::AlgorithmWidget&>(*widget);
+			a.kind = (model::AlgorithmWidget::Kind)(id - 500);
+			a.name = "node";
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.25f };
 		}
 		if (!widget && id == 22)
 		{
@@ -742,6 +758,21 @@ namespace ui
 	void App::add_builtin_widget(int id)
 	{
 		using model::WidgetType;
+		if (id >= 500 && id < 507)
+		{
+			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide)) return;
+			add_widget(WidgetType::Algorithm);
+			if (auto* w = selected_widget(); w && w->type() == WidgetType::Algorithm)
+			{
+				auto& a = static_cast<model::AlgorithmWidget&>(*w);
+				a.kind = (model::AlgorithmWidget::Kind)(id - 500);
+				const float d = _presentation.slide_diameter;
+				if (a.kind == model::AlgorithmWidget::Kind::Controller) a.frame.w = d * 0.36f, a.frame.h = d * 0.24f;
+				a.name = "node" + std::to_string(_presentation.slides[_slide].widgets.size());
+				touch();
+			}
+			return;
+		}
 		switch (id)
 		{
 		case 0: add_widget(WidgetType::Text); break;

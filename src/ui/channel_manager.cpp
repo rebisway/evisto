@@ -292,6 +292,14 @@ namespace ui
 						if (f.kind != model::FormWidget::Field::Kind::Copy && !f.name.empty())
 							defaults.set(f.name, f.initial());
 					break;
+				case model::WidgetType::Algorithm:
+				{
+					const auto& a = static_cast<const model::AlgorithmWidget&>(*w);
+					add(a.output);
+					if (a.left.starts_with("$")) add(a.left.substr(1));
+					if (a.right.starts_with("$")) add(a.right.substr(1));
+					break;
+				}
 				case model::WidgetType::Script:
 				{
 					const auto& script = static_cast<const model::ScriptWidget&>(*w);

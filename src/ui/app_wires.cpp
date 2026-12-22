@@ -80,6 +80,7 @@ namespace ui
 				return c.kind == model::ControlWidget::Kind::Joystick || c.kind == model::ControlWidget::Kind::Piano ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).output_count();
+			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign ? 1 : 0;
 			case model::WidgetType::Gear: return 1;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).outputs.size();
 			case model::WidgetType::Form: return (int)fields_of(const_cast<model::Widget&>(w)).size();
@@ -104,6 +105,7 @@ namespace ui
 				return slot == 1 ? &c.channel_y : &c.channel;
 			}
 			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output_channel(slot);
+			case model::WidgetType::Algorithm: return &static_cast<model::AlgorithmWidget&>(w).output;
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).outputs[slot];
 			case model::WidgetType::Form: return &fields_of(w)[slot]->name;

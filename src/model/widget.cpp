@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker", "audio" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker", "audio", "algorithm" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -61,6 +61,7 @@ namespace model
 		case WidgetType::TruthTable: return std::make_unique<TruthTableWidget>();
 		case WidgetType::Speaker: return std::make_unique<SpeakerWidget>();
 		case WidgetType::Audio: return std::make_unique<AudioWidget>();
+		case WidgetType::Algorithm: return std::make_unique<AlgorithmWidget>();
 		}
 		return nullptr;
 	}
@@ -482,6 +483,33 @@ namespace model
 		}
 	}
 	// ---- Script ----
+
+	const char* AlgorithmWidget::kind_key(Kind kind)
+	{
+		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER" };
+		return keys[(int)kind];
+	}
+
+	std::unique_ptr<Widget> AlgorithmWidget::clone() const
+	{
+		return Widget::from_json(to_json());
+	}
+
+	void AlgorithmWidget::read(const json::Value& v)
+	{
+		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, 6);
+		program = v.str("program", "main"); name = v.str("name", "start");
+		next = v.str("next"); otherwise = v.str("otherwise");
+		variable = v.str("variable", "x"); left = v.str("left", "0"); right = v.str("right", "1");
+		operation = std::clamp((int)v.num("operation", 0), 0, 5); output = v.str("output");
+	}
+
+	void AlgorithmWidget::write(json::Value& v) const
+	{
+		v.set("kind", (int)kind).set("program", program).set("name", name).set("next", next)
+			.set("otherwise", otherwise).set("variable", variable).set("left", left).set("right", right)
+			.set("operation", operation).set("output", output);
+	}
 
 	void ScriptWidget::read(const json::Value& value)
 	{
