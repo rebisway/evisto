@@ -5,6 +5,7 @@
 // their syntax tree, and one frame of a script can be recorded to be read step by step.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "ui/camera_controller.h"
 #include "ui/recording_manager.h"
 #include "ui/export_manager.h"
@@ -447,7 +448,7 @@ namespace ui
 	std::string App::talk_key() const
 	{
 		std::error_code ec;
-		const std::u8string path = std::filesystem::weakly_canonical(std::filesystem::u8path(document()), ec).generic_u8string();
+		const std::u8string path = std::filesystem::weakly_canonical(portable::utf8_path(document()), ec).generic_u8string();
 		return ec ? document() : std::string(path.begin(), path.end());
 	}
 

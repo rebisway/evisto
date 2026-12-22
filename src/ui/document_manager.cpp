@@ -84,7 +84,7 @@ namespace ui
 
 	static fs::path work_root()
 	{
-		return fs::u8path(portable::temp_folder()) / "evisto";
+		return portable::utf8_path(portable::temp_folder()) / "evisto";
 	}
 
 	std::string DocumentManager::new_work_folder()
@@ -205,7 +205,7 @@ namespace ui
 		}
 		if (!ok || !_presentation.load(folder, error))
 			return false;
-		recover_file_dates(_presentation.meta, fs::u8path(archive ? target : platform::combine(target, model::Presentation::file_name)));
+		recover_file_dates(_presentation.meta, portable::utf8_path(archive ? target : platform::combine(target, model::Presentation::file_name)));
 		recording.load(folder);
 		_archive = archive ? target : std::string();
 		return true;

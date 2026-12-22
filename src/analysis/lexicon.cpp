@@ -3,6 +3,7 @@
 // Lexicon of the grammar checker
 
 #include "analysis/lexicon.h"
+#include "common/portable.h"
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
@@ -14,7 +15,7 @@ namespace lexicon
 	bool Lexicon::load(const std::string& path)
 	{
 		_forms = _lemmas = _analyses = 0;
-		std::ifstream f(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
+		std::ifstream f(portable::utf8_path(path), std::ios::binary | std::ios::ate);
 		if (!f)
 			return false;
 		const std::streamsize size = f.tellg();

@@ -53,14 +53,14 @@ namespace ui
 			return false;
 		}
 		std::error_code ec;
-		return fs::copy_file(fs::u8path(platform::combine(file, model::Presentation::thumbnail_name)), fs::u8path(copy), ec);
+		return fs::copy_file(portable::utf8_path(platform::combine(file, model::Presentation::thumbnail_name)), portable::utf8_path(copy), ec);
 	}
 
 	// Modification time of what holds the thumbnail of a presentation
 	static bool thumbnail_time(const std::string& file, fs::file_time_type& time)
 	{
 		std::error_code ec;
-		time = fs::last_write_time(fs::u8path(DocumentManager::is_archive(file) ? file : platform::combine(file, model::Presentation::thumbnail_name)), ec);
+		time = fs::last_write_time(portable::utf8_path(DocumentManager::is_archive(file) ? file : platform::combine(file, model::Presentation::thumbnail_name)), ec);
 		return !ec;
 	}
 
@@ -87,7 +87,7 @@ namespace ui
 					continue;
 				int ignored;
 				const std::string source = linked_path(image.target, ignored);
-				const fs::path asset = fs::u8path(_presentation.path_of(image.file));
+				const fs::path asset = portable::utf8_path(_presentation.path_of(image.file));
 				fs::file_time_type from;
 				std::error_code ec;
 				if (!platform::exists(source) || !thumbnail_time(source, from) || (fs::exists(asset, ec) && fs::last_write_time(asset, ec) == from))
@@ -95,7 +95,7 @@ namespace ui
 				const std::string copy = platform::combine(new_work_folder(), "thumbnail.png");
 				if (!extract_thumbnail(source, copy))
 					continue;
-				fs::copy_file(fs::u8path(copy), asset, fs::copy_options::overwrite_existing, ec);
+				fs::copy_file(portable::utf8_path(copy), asset, fs::copy_options::overwrite_existing, ec);
 				if (ec)
 					continue;
 				fs::last_write_time(asset, from, ec);

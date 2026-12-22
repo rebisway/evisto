@@ -4,6 +4,7 @@
 // original under the name of an .evo file.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "ui/document_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -40,7 +41,7 @@ namespace ui
 		else
 			error = "unknown format";
 		std::error_code ignored;
-		fs::remove_all(fs::u8path(scratch), ignored);
+		fs::remove_all(portable::utf8_path(scratch), ignored);
 		if (ok)
 		{
 			if (imported.title.empty())

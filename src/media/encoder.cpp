@@ -2,6 +2,11 @@
 
 #include "media/encoder.h"
 
+namespace media
+{
+	static constexpr size_t max_waiting = 4;				// pictures drawn in advance
+}
+
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -22,7 +27,6 @@
 
 namespace media
 {
-	static constexpr size_t max_waiting = 4;				// pictures drawn in advance
 	static constexpr UINT32 sharpness = 85;					// of 100
 	static constexpr double bits_per_pixel = 0.12;			// for an encoder that only knows a rate
 	static constexpr int sound_bytes_per_second = 20000;	// 160 kbit/s

@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/export_movie_state.h"
+#include "common/portable.h"
 #include "media/offline.h"
 #include "media/sound.h"
 
@@ -93,7 +94,7 @@ namespace ui
 				{
 					for (size_t i = 3; i < rgba.size(); i += 4)
 						rgba[i] = 255;
-					const std::filesystem::path file = std::filesystem::u8path(e.path) / png_name(e.next, slide, widget);
+					const std::filesystem::path file = portable::utf8_path(e.path) / png_name(e.next, slide, widget);
 					// encoded in memory, so that a path with accents is opened through the wide-character API
 					std::string png;
 					stbi_write_png_to_func([](void* out, void* data, int size) { static_cast<std::string*>(out)->append((const char*)data, size); },
@@ -151,9 +152,9 @@ namespace ui
 		m.target.reset();
 
 		std::error_code ec;
-		const std::filesystem::path part = std::filesystem::u8path(m.part);
+		const std::filesystem::path part = portable::utf8_path(m.part);
 		if (written)
-			std::filesystem::rename(part, std::filesystem::u8path(m.path), ec);
+			std::filesystem::rename(part, portable::utf8_path(m.path), ec);
 		if (!written || ec)
 		{
 			std::error_code ignored;

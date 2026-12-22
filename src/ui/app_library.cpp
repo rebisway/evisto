@@ -195,9 +195,9 @@ namespace ui
 	void App::delete_model(const SlideModel& m)
 	{
 		// only a folder of the user
-		const std::filesystem::path folder = std::filesystem::u8path(m.look.folder());
+		const std::filesystem::path folder = portable::utf8_path(m.look.folder());
 		std::error_code ec;
-		if (!m.own || !std::filesystem::equivalent(folder.parent_path(), std::filesystem::u8path(own_root()), ec))
+		if (!m.own || !std::filesystem::equivalent(folder.parent_path(), portable::utf8_path(own_root()), ec))
 			return;
 		std::filesystem::remove_all(folder, ec);
 		if (ec)

@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "import/importer.h"
+#include "common/portable.h"
 #include "common/logger.h"
 #include <algorithm>
 #include <filesystem>
@@ -31,7 +32,7 @@ namespace import
 
 	std::string read_file(const std::string& file)
 	{
-		std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+		std::ifstream in(portable::utf8_path(file), std::ios::binary);
 		std::stringstream ss;
 		ss << in.rdbuf();
 		return ss.str();

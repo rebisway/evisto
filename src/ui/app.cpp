@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "ui/preferences_editor.h"
 #include "ui/link_manager.h"
 #include "ui/camera_controller.h"
@@ -59,7 +60,7 @@ namespace ui
 	// Whole file as text; false when it cannot be read
 	static bool read_text(const std::string& path, std::string& out)
 	{
-		std::ifstream f(std::filesystem::u8path(path), std::ios::binary);
+		std::ifstream f(portable::utf8_path(path), std::ios::binary);
 		if (!f)
 			return false;
 		out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());

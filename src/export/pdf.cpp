@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "export/pdf.h"
+#include "common/portable.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -230,7 +231,7 @@ namespace exporter
 		out += "trailer\n<< /Size " + std::to_string(offsets.size() + 1) + " /Root 1 0 R /Info 3 0 R >>\nstartxref\n"
 			+ std::to_string(xref) + "\n%%EOF\n";
 
-		std::ofstream f(std::filesystem::u8path(path), std::ios::binary);
+		std::ofstream f(portable::utf8_path(path), std::ios::binary);
 		if (!f || !f.write(out.data(), (std::streamsize)out.size()))
 		{
 			error = "cannot write " + path;

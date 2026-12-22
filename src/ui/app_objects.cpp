@@ -111,7 +111,7 @@ namespace ui
 
 	static std::filesystem::path as_path(const std::string& utf8)
 	{
-		return std::filesystem::u8path(utf8);
+		return portable::utf8_path(utf8);
 	}
 
 	// The SVG files of a folder become a category of the same name; a name already taken gets a number

@@ -3,6 +3,7 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "ui/preferences_editor.h"
 #include "ui/recording_manager.h"
 #include "ui/script_manager.h"
@@ -132,7 +133,7 @@ namespace ui
 			_log_checked = now;
 			Logger::flush();
 			std::error_code ec;
-			const auto time = std::filesystem::last_write_time(std::filesystem::u8path(Logger::path()), ec);
+			const auto time = std::filesystem::last_write_time(portable::utf8_path(Logger::path()), ec);
 			const long long stamp = ec ? 0 : (long long)time.time_since_epoch().count();
 			if (stamp != _log_stamp)
 			{

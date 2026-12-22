@@ -4,6 +4,7 @@
 
 #ifdef EVISTO_PYTHON
 #include "script/pyui.h"
+#include "common/portable.h"
 #include "script/pyscript.h"
 #include "media/sound.h"
 #include <algorithm>
@@ -134,7 +135,7 @@ namespace pyscript
 			return nullptr;
 		const std::string path = g_files ? g_files(file) : file;
 		std::error_code ec;
-		if (!std::filesystem::is_regular_file(std::filesystem::u8path(path), ec))
+		if (!std::filesystem::is_regular_file(portable::utf8_path(path), ec))
 			return value_error((std::string("no sound file ") + file).c_str());
 		if (!muted())
 			media::sound::play_file(current_script(), path, read_volume(volume), loop != 0);

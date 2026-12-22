@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "media/pdf_render.h"
+#include "common/portable.h"
 
 #ifdef _WIN32
 
@@ -56,7 +57,7 @@ namespace media::pdf
 
 		winrt_pdf::PdfDocument open(const std::string& path)
 		{
-			const std::filesystem::path p = std::filesystem::absolute(std::filesystem::u8path(path));
+			const std::filesystem::path p = std::filesystem::absolute(portable::utf8_path(path));
 			const auto file = winrt::Windows::Storage::StorageFile::GetFileFromPathAsync(p.wstring()).get();
 			return winrt_pdf::PdfDocument::LoadFromFileAsync(file).get();
 		}
@@ -91,7 +92,7 @@ namespace media::pdf
 			reader.LoadAsync(size).get();
 			std::string bytes(size, '\0');
 			reader.ReadBytes(winrt::array_view<uint8_t>((uint8_t*)bytes.data(), (uint8_t*)bytes.data() + size));
-			std::ofstream out(std::filesystem::u8path(png), std::ios::binary);
+			std::ofstream out(portable::utf8_path(png), std::ios::binary);
 			out.write(bytes.data(), (std::streamsize)bytes.size());
 			if (!out)
 				throw std::runtime_error("cannot write " + png);

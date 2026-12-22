@@ -54,7 +54,7 @@ std::vector<std::string> Spell::languages(bool bundled_only)
 	std::vector<std::string> codes;
 	std::error_code ec;
 	for (const std::string& dir : dictionary_folders(bundled_only))
-		for (const auto& e : std::filesystem::directory_iterator(std::filesystem::u8path(dir), ec))
+		for (const auto& e : std::filesystem::directory_iterator(portable::utf8_path(dir), ec))
 		{
 			if (e.path().extension() != ".dic")
 				continue;

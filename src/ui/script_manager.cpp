@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/script_manager.h"
+#include "common/portable.h"
 #include "common/sha256.h"
 #include "common/logger.h"
 #include "ui/preferences.h"
@@ -86,7 +87,7 @@ namespace ui
 		std::string title = presentation.title;
 		if (title.empty())
 		{
-			const std::u8string name = std::filesystem::u8path(path).filename().u8string();
+			const std::u8string name = portable::utf8_path(path).filename().u8string();
 			title.assign(name.begin(), name.end());
 		}
 		prefs.trust(hash, title);

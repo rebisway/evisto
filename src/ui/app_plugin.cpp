@@ -9,6 +9,7 @@
 // The scripts of a plugin wait for the review of the user, as every script that comes from outside.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "ui/link_manager.h"
 #include "ui/export_manager.h"
 #include "ui/script_manager.h"
@@ -119,13 +120,13 @@ namespace ui
 		if (ok && !thumbnail.empty())
 		{
 			std::error_code copied;
-			fs::copy_file(fs::u8path(thumbnail), fs::u8path(platform::combine(folder, thumbnail_file)), fs::copy_options::overwrite_existing, copied);
+			fs::copy_file(portable::utf8_path(thumbnail), portable::utf8_path(platform::combine(folder, thumbnail_file)), fs::copy_options::overwrite_existing, copied);
 			ok = !copied;
 		}
 		if (ok)
 			ok = zip::pack(folder, file, error);
 		std::error_code ignored;
-		fs::remove_all(fs::u8path(folder), ignored);
+		fs::remove_all(portable::utf8_path(folder), ignored);
 		_plugin_meta.erase(file);
 		if (!ok)
 		{
@@ -166,7 +167,7 @@ namespace ui
 		if (!ok || root.get("widgets").items.empty())
 		{
 			std::error_code ignored;
-			fs::remove_all(fs::u8path(folder), ignored);
+			fs::remove_all(portable::utf8_path(folder), ignored);
 			Logger::error("Widget file " + file + ": " + (error.empty() ? "not a widget file" : error));
 			status(i18n::fmt(TR("MSG_PLUGIN_IMPORT_FAILED"), file.c_str()), true);
 			return false;
@@ -189,7 +190,7 @@ namespace ui
 			}
 		}
 		std::error_code ignored;
-		fs::remove_all(fs::u8path(folder), ignored);
+		fs::remove_all(portable::utf8_path(folder), ignored);
 		if (added.empty())
 			return false;
 		const bool scripts = has_script(root);
@@ -460,7 +461,7 @@ namespace ui
 				for (char c : model::PluginInfo::pick(info.name, d.language))
 					stem += std::strchr("<>:\"/\\|?*", c) || (unsigned char)c < 32 ? '-' : c;
 				std::error_code ignored;
-				fs::create_directories(fs::u8path(own_widgets_root()), ignored);
+				fs::create_directories(portable::utf8_path(own_widgets_root()), ignored);
 				target = platform::combine(own_widgets_root(), stem + plugin_extension);
 				for (int n = 2; platform::exists(target); n++)
 					target = platform::combine(own_widgets_root(), stem + "-" + std::to_string(n) + plugin_extension);

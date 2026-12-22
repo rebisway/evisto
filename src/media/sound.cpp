@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "media/sound.h"
+#include "common/portable.h"
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -187,7 +188,7 @@ namespace media::sound
 		ma_decoder decoder{};
 		const auto config = ma_decoder_config_init(ma_format_s16, channels, rate);
 #ifdef _WIN32
-		const auto filename = std::filesystem::u8path(path).wstring();
+		const auto filename = portable::utf8_path(path).wstring();
 		const ma_result result = ma_decoder_init_file_w(filename.c_str(), &config, &decoder);
 #else
 		const ma_result result = ma_decoder_init_file(path.c_str(), &config, &decoder);

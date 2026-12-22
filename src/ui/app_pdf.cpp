@@ -4,6 +4,7 @@
 // assets too, named after the PDF and the page. Choosing another page draws it (once) and gives it to the widget.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -21,7 +22,7 @@ namespace ui
 	// Size of a PNG file from its header; false when it is not one
 	static bool png_size(const std::string& path, int& w, int& h)
 	{
-		std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+		std::ifstream in(portable::utf8_path(path), std::ios::binary);
 		unsigned char head[24] = {};
 		if (!in.read((char*)head, sizeof(head)) || head[1] != 'P' || head[2] != 'N' || head[3] != 'G')
 			return false;

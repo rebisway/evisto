@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/recording.h"
+#include "common/portable.h"
 #include "common/json.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -137,13 +138,13 @@ namespace model
 	bool Recording::save(const std::string& folder)
 	{
 		namespace fs = std::filesystem;
-		const fs::path voice = fs::u8path(platform::combine(folder, voice_name));
+		const fs::path voice = portable::utf8_path(platform::combine(folder, voice_name));
 		std::error_code error;
 		if (empty() || voice_file.empty())
 			fs::remove(voice, error);
-		else if (!fs::equivalent(fs::u8path(voice_file), voice, error))
+		else if (!fs::equivalent(portable::utf8_path(voice_file), voice, error))
 		{
-			if (!fs::copy_file(fs::u8path(voice_file), voice, fs::copy_options::overwrite_existing, error))
+			if (!fs::copy_file(portable::utf8_path(voice_file), voice, fs::copy_options::overwrite_existing, error))
 				return false;
 			voice_file = platform::combine(folder, voice_name);
 		}
@@ -151,7 +152,7 @@ namespace model
 		if (empty())
 		{
 			std::error_code ec;
-			std::filesystem::remove(std::filesystem::u8path(path), ec);
+			std::filesystem::remove(portable::utf8_path(path), ec);
 			return !ec;
 		}
 		// a thousandth of a second, a hundredth of a unit: a line per event stays short

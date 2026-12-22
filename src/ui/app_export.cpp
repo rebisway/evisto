@@ -3,6 +3,7 @@
 // Export of the talk as a PDF or as PNG images: one page per step (or per slide), each drawn off screen as the audience would see it.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "ui/export_manager.h"
 #include "ui/channel_manager.h"
 #include "common/i18n.h"
@@ -60,7 +61,7 @@ namespace ui
 		if (folder.empty())
 			return;
 		std::error_code ec;
-		std::filesystem::create_directories(std::filesystem::u8path(folder), ec);
+		std::filesystem::create_directories(portable::utf8_path(folder), ec);
 		_export_manager->job = std::make_shared<ExportManager::Export>();
 		_export_manager->job->path = folder;
 		_export_manager->job->png = true;
@@ -226,7 +227,7 @@ namespace ui
 		std::string png;
 		stbi_write_png_to_func([](void* out, void* data, int size) { static_cast<std::string*>(out)->append((const char*)data, size); },
 			&png, width, height, 4, rgba.data(), width * 4);
-		std::ofstream out(std::filesystem::u8path(folder) / model::Presentation::thumbnail_name, std::ios::binary);
+		std::ofstream out(portable::utf8_path(folder) / model::Presentation::thumbnail_name, std::ios::binary);
 		return (bool)out.write(png.data(), (std::streamsize)png.size());
 	}
 

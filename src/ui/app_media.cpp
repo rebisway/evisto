@@ -478,7 +478,7 @@ namespace ui
 			{
 				const std::string filter = std::string("WAV (*.wav)") + '\0' + "*.wav" + '\0' + '\0';
 				std::string file = platform::save_file_dialog(filter.c_str(), take.path.empty() ? "recording.wav" : platform::file_name(take.path));
-				while (!file.empty() && std::filesystem::u8path(file).extension() != ".wav")
+				while (!file.empty() && portable::utf8_path(file).extension() != ".wav")
 				{
 					file += ".wav";
 					if (platform::exists(file)) file = platform::save_file_dialog(filter.c_str(), platform::file_name(file));
@@ -546,7 +546,7 @@ namespace ui
 			_media_remove_pending = false;
 			_media_library_images = images;
 		}
-		const fs::path root = fs::u8path(platform::combine(portable::data_folder(), images ? "images" : "sounds"));
+		const fs::path root = portable::utf8_path(platform::combine(portable::data_folder(), images ? "images" : "sounds"));
 		auto supported = [&](const fs::path& path) {
 			std::string ext = utf8(path.extension());
 			std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -562,10 +562,10 @@ namespace ui
 			const std::string path = platform::open_file_dialog(filter.c_str());
 			if (!path.empty())
 			{
-				const fs::path source = fs::u8path(path);
+				const fs::path source = portable::utf8_path(path);
 				fs::path target = root / source.filename();
 				for (int n = 2; fs::exists(target, ec); n++)
-					target = root / fs::u8path(utf8(source.stem()) + "-" + std::to_string(n) + utf8(source.extension()));
+					target = root / portable::utf8_path(utf8(source.stem()) + "-" + std::to_string(n) + utf8(source.extension()));
 				if (supported(source) && fs::copy_file(source, target, fs::copy_options::none, ec))
 				{
 					media::sound::stop(preview);
@@ -594,7 +594,7 @@ namespace ui
 			}
 		ImGui::EndChild();
 		const bool selected = std::find(files.begin(), files.end(), _media_library_selection) != files.end();
-		const std::string path = utf8(root / fs::u8path(_media_library_selection));
+		const std::string path = utf8(root / portable::utf8_path(_media_library_selection));
 		if (images)
 		{
 			ImGui::SameLine();
@@ -667,7 +667,7 @@ namespace ui
 			if (_media_remove_pending)
 			{
 				media::sound::stop(preview);
-				if (fs::remove(fs::u8path(path), ec)) _media_library_selection.clear();
+				if (fs::remove(portable::utf8_path(path), ec)) _media_library_selection.clear();
 				else status(ec.message(), true);
 				_media_library_textures.clear();
 				_media_remove_pending = false;

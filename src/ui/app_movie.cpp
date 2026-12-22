@@ -4,6 +4,7 @@
 // picture of the video, at its size, and is drawn off screen. The window shows the picture and the progress instead.
 
 #include "ui/app.h"
+#include "common/portable.h"
 #include "ui/export_movie_state.h"
 #include "ui/recording_manager.h"
 #include "ui/presentation_player.h"
@@ -232,7 +233,7 @@ namespace ui
 			ImGui::TextDisabled("%s", TR("MOVIE_AUTO_NOTE"));
 		// music: a sound file, looped under the video
 		{
-			const auto base = fs::u8path(_prefs.movie_music).filename().u8string();
+			const auto base = portable::utf8_path(_prefs.movie_music).filename().u8string();
 			const std::string name = _prefs.movie_music.empty() ? std::string(TR("MOVIE_MUSIC_NONE")) : std::string(base.begin(), base.end());
 			ImGui::AlignTextToFramePadding();
 			ImGui::Text("%s: %s", TR("MOVIE_MUSIC"), name.c_str());

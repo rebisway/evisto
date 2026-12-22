@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 #include "media/audio_graph.h"
+#include "common/portable.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -110,7 +111,7 @@ namespace media::audio
 				path = filename;
 				bytes = checkpoint = 0;
 				file.clear();
-				file.open(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
+				file.open(portable::utf8_path(path), std::ios::binary | std::ios::trunc);
 				error = !file || !header();
 				if (error) close();
 				return !error;
@@ -490,7 +491,7 @@ namespace media::audio
 			if (other != id && capture.file.is_open())
 			{
 				std::error_code ec;
-				if (std::filesystem::equivalent(std::filesystem::u8path(capture.path), std::filesystem::u8path(path), ec)) return false;
+				if (std::filesystem::equivalent(portable::utf8_path(capture.path), portable::utf8_path(path), ec)) return false;
 			}
 		return take.open(path);
 	}

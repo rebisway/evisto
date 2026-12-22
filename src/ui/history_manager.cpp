@@ -214,7 +214,7 @@ namespace ui
 		files.push_back(name);
 		std::error_code ec;
 		for (size_t i = 0; files.size() - i > max_versions; i++)
-			std::filesystem::remove(std::filesystem::u8path(platform::combine(folder, files[i])), ec);
+			std::filesystem::remove(portable::utf8_path(platform::combine(folder, files[i])), ec);
 		return true;
 	}
 

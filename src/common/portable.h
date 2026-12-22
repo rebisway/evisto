@@ -8,6 +8,7 @@
 #ifndef _PORTABLE_H
 #define _PORTABLE_H
 
+#include <filesystem>
 #include <string>
 
 namespace portable
@@ -19,6 +20,8 @@ namespace portable
 	std::string data_folder();
 	// Folder for temporary files: `data/tmp` when portable, else the one of the system
 	std::string temp_folder();
+	// Path from a UTF-8 string (std::filesystem::u8path is deprecated in C++20)
+	inline std::filesystem::path utf8_path(const std::string& utf8) { return std::u8string(utf8.begin(), utf8.end()); }
 }
 
 #endif
