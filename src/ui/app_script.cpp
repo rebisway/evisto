@@ -12,6 +12,7 @@
 #include "ui/presentation_player.h"
 #include "ui/channel_manager.h"
 #include "script/pyscript.h"
+#include "model/algorithm_expression.h"
 #include "imgui_internal.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -75,7 +76,8 @@ namespace ui
 		ImGui::EndDisabled();
 		if (interactive && (reset || ((step || run) && (!start.started || start.current.empty()))))
 		{
-			start.variables.clear(); start.returns.clear(); start.error.clear(); start.current = start.name;
+			start.variables.clear(); start.lists.clear(); start.for_counters.clear(); start.returns.clear(); start.error.clear();
+			start.waiting.clear(); start.breakpoint_pass.clear(); start.trace.clear(); start.trace_index = -1; start.current = start.name;
 			start.started = true; start.running = false; start.next_step_time = 0.0;
 		}
 		if (interactive && run && !start.current.empty())
@@ -91,18 +93,23 @@ namespace ui
 			// Pace continuous execution so each highlighted instruction can be seen.
 			start.next_step_time = ImGui::GetTime() + (control.speed == 1 ? 1.0 : 0.15);
 			auto fail = [&](const std::string& error) { start.error = error; start.running = false; };
+			model::AlgorithmExpression expression(start.variables,start.lists,[&](const std::string& name,double& out) { return _channels->number(name,out); });
 			auto value = [&](const std::string& operand, double& result) {
-				if (operand.empty()) return false;
-				if (operand[0] == '$') return _channels->number(operand.substr(1), result);
+				if (!operand.empty() && operand[0] == '$' && _channels->number(operand.substr(1),result)) return std::isfinite(result);
 				if (auto it = start.variables.find(operand); it != start.variables.end()) { result = it->second; return true; }
-				char* end = nullptr; result = std::strtod(operand.c_str(), &end);
-				return end != operand.c_str() && *end == 0 && std::isfinite(result);
+				return expression.evaluate(operand,result);
 			};
 			auto current = nodes.find(start.current);
 			if (duplicate || current == nodes.end()) fail(TR("ALGO_BAD_LINK"));
 			else if (_channels->active(*current->second))
 			{
 				Node& node = *current->second;
+				auto left_value = [&](double& out) { return node.left_channel.empty() ? value(node.left,out) : _channels->number(node.left_channel,out) && std::isfinite(out); };
+				auto right_value = [&](double& out) { return node.right_channel.empty() ? value(node.right,out) : _channels->number(node.right_channel,out) && std::isfinite(out); };
+				if (node.breakpoint && !step && start.breakpoint_pass != node.name)
+				{
+					start.breakpoint_pass = node.name; start.running = false; break;
+				}
 				start.error.clear();
 				if (node.kind == Kind::End) { start.current.clear(); start.running = false; }
 				else if (node.kind == Kind::Start || node.kind == Kind::Function) start.current = node.next;
@@ -140,17 +147,66 @@ namespace ui
 						}
 					}
 				}
-				else if (node.kind == Kind::LoopEnd)
+				else if (node.kind == Kind::LoopEnd || node.kind == Kind::Break || node.kind == Kind::Continue)
 				{
 					auto loop = nodes.find(node.next);
-					if (loop == nodes.end() || loop->second->kind != Kind::Loop) fail(TR("ALGO_BAD_LINK"));
+					if (loop == nodes.end() || !node.accepts_flow(0,loop->second->kind)) fail(TR("ALGO_BAD_LINK"));
+					else if (node.kind == Kind::Break)
+					{
+						start.for_counters.erase(node.next);
+						start.current = loop->second->kind == Kind::Repeat ? loop->second->next : loop->second->otherwise;
+					}
 					else start.current = node.next;
+				}
+				else if (node.kind == Kind::Delay)
+				{
+					double seconds = 0;
+					if (!left_value(seconds) || seconds < 0) fail(TR("ALGO_BAD_VALUE"));
+					else
+					{
+						if (start.waiting != node.name) { start.waiting = node.name; start.wait_until = ImGui::GetTime()+seconds; }
+						if (ImGui::GetTime() < start.wait_until) break;
+						start.waiting.clear(); start.current = node.next;
+					}
+				}
+				else if (node.kind == Kind::For)
+				{
+					double first = 0, last = 0, increment = 0;
+					if (node.variable.empty() || !left_value(first) || !right_value(last) || !value(node.increment,increment) || increment == 0) fail(TR("ALGO_BAD_VALUE"));
+					else
+					{
+						auto previous = start.for_counters.find(node.name);
+						const double current = previous == start.for_counters.end() ? first : previous->second + increment;
+						if (!std::isfinite(current) || (previous != start.for_counters.end() && current == previous->second)) fail(TR("ALGO_BAD_VALUE"));
+						else if (increment > 0 ? current <= last : current >= last)
+						{
+							start.for_counters[node.name] = current; start.variables[node.variable] = current; start.current = node.next;
+						}
+						else { start.for_counters.erase(node.name); start.current = node.otherwise; }
+					}
+				}
+				else if (node.kind == Kind::List || node.kind == Kind::Append || node.kind == Kind::ListSet)
+				{
+					if (node.variable.empty()) fail(TR("ALGO_BAD_VALUE"));
+					else if (node.kind == Kind::List) { start.lists[node.variable].clear(); start.current = node.next; }
+					else
+					{
+						auto list = start.lists.find(node.variable); double a = 0, b = 0;
+						if (list == start.lists.end() || !left_value(a)) fail(TR("ALGO_BAD_VALUE"));
+						else if (node.kind == Kind::Append)
+						{
+							if (list->second.size() >= 65536) fail(TR("ALGO_BAD_VALUE"));
+							else { list->second.push_back(a); start.current = node.next; }
+						}
+						else if (a < 0 || a != std::floor(a) || a >= list->second.size() || !right_value(b)) fail(TR("ALGO_BAD_VALUE"));
+						else { list->second[(size_t)a] = b; start.current = node.next; }
+					}
 				}
 				else
 				{
 					double a = 0, b = 0;
-					const bool left_ok = node.left_channel.empty() ? value(node.left, a) : _channels->number(node.left_channel, a);
-					const bool right_ok = node.right_channel.empty() ? value(node.right, b) : _channels->number(node.right_channel, b);
+					const bool left_ok = left_value(a);
+					const bool right_ok = right_value(b);
 					if (!left_ok || ((node.kind != Kind::Assign || node.operation != 0) && !right_ok)) fail(TR("ALGO_BAD_VALUE"));
 					else if (node.kind == Kind::Assign)
 					{
@@ -169,10 +225,17 @@ namespace ui
 					else
 					{
 						const bool comparisons[] = { a == b, a != b, a < b, a <= b, a > b, a >= b };
+						if (node.kind == Kind::Wait && !comparisons[node.operation]) break;
 						start.current = comparisons[node.operation] ? node.next : node.otherwise;
 					}
 				}
 				if (node.kind != Kind::End && start.current.empty()) fail(TR("ALGO_BAD_LINK"));
+				if (start.error.empty())
+				{
+					start.breakpoint_pass.clear();
+					if (start.trace.size() >= 256) start.trace.erase(start.trace.begin());
+					start.trace.push_back({node.name,start.variables}); start.trace_index = -1;
+				}
 			}
 			else start.running = false;
 		}
@@ -180,17 +243,35 @@ namespace ui
 			for (const auto& entry : nodes) entry.second->highlighted = start.started && entry.first == start.current;
 		if (!start.error.empty()) ImGui::TextWrapped("%s", start.error.c_str());
 		else if (start.started) ImGui::TextUnformatted(start.current.empty() ? TR("ALGO_END") : start.current.c_str());
-		// Same name/value table as the Python step inspector, with live numeric locals.
+		// Inspect the recorded values independently of the live execution, as in the Python step inspector.
+		if (!start.trace.empty() && ImGui::CollapsingHeader(TR("ALGO_TRACE")))
+		{
+			int index = start.trace_index < 0 ? (int)start.trace.size() : start.trace_index;
+			if (ImGui::ArrowButton("##trace_previous",ImGuiDir_Left) && index > 0) --index;
+			ImGui::SameLine();
+			if (ImGui::ArrowButton("##trace_next",ImGuiDir_Right) && index < (int)start.trace.size()) ++index;
+			ImGui::SameLine();
+			if (ImGui::Button(TR("ALGO_LIVE"))) index = (int)start.trace.size();
+			start.trace_index = index == (int)start.trace.size() ? -1 : index;
+			if (start.trace_index >= 0) ImGui::Text("%d / %d - %s",index+1,(int)start.trace.size(),start.trace[index].node.c_str());
+		}
+		const auto& values = start.trace_index >= 0 && start.trace_index < (int)start.trace.size() ? start.trace[start.trace_index].values : start.variables;
 		if (ImGui::BeginTable("##values", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp))
 		{
 			ImGui::TableSetupColumn(TR("SCRIPT_NAME")); ImGui::TableSetupColumn(TR("SCRIPT_VALUE")); ImGui::TableHeadersRow();
-			for (const auto& entry : start.variables)
+			for (const auto& entry : values)
 			{
 				ImGui::TableNextRow(); ImGui::TableNextColumn(); ImGui::TextUnformatted(entry.first.c_str());
 				ImGui::TableNextColumn(); ImGui::Text("%.8g", entry.second);
 			}
 			ImGui::EndTable();
 		}
+		if (start.trace_index < 0 && !start.lists.empty() && ImGui::CollapsingHeader(TR("ALGO_LIST")))
+			for (const auto& entry : start.lists)
+			{
+				ImGui::Text("%s [%zu]",entry.first.c_str(),entry.second.size());
+				for (size_t i = 0; i < std::min<size_t>(entry.second.size(),32); ++i) ImGui::Text("  [%zu] %.8g",i,entry.second[i]);
+			}
 	}
 
 	void App::script_windows()

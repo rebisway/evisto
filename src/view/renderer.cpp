@@ -837,9 +837,10 @@ namespace view
 			using Kind = model::AlgorithmWidget::Kind;
 			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 			const float px = std::min((b.x - a.x) / 12.0f, (b.y - a.y) / 4.0f);
-			const ImU32 colors[] = { IM_COL32(36, 112, 82, 255), IM_COL32(136, 55, 66, 255), IM_COL32(43, 82, 130, 255), IM_COL32(143, 95, 37, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(43, 74, 88, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255) };
+			const ImU32 colors[] = { IM_COL32(36, 112, 82, 255), IM_COL32(136, 55, 66, 255), IM_COL32(43, 82, 130, 255), IM_COL32(143, 95, 37, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(43, 74, 88, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(110, 91, 48, 255), IM_COL32(110, 91, 48, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(136, 55, 66, 255), IM_COL32(100, 65, 150, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255) };
 			const ImU32 color = colors[(int)node.kind];
 			dl->AddRectFilled(a, b, color, px * 0.3f);
+			if (node.breakpoint) dl->AddCircleFilled(ImVec2(b.x-px*0.55f,a.y+px*0.55f),px*0.25f,IM_COL32(255,87,87,255));
 			if (node.highlighted) dl->AddRect(a, b, IM_COL32(126, 255, 155, 255), px * 0.3f, 0, std::max(2.0f, px * 0.12f));
 			if (node.kind != Kind::Controller)
 			{
@@ -849,6 +850,8 @@ namespace view
 				else if (node.kind == Kind::End) dl->AddRectFilled(ImVec2(icon.x-radius,icon.y-radius), ImVec2(icon.x+radius,icon.y+radius), IM_COL32_WHITE);
 				else if (node.kind == Kind::Assign) instrument_text(dl, "=", icon, px, px, IM_COL32_WHITE, 0.5f, 0.5f);
 				else if (node.kind == Kind::Function || node.kind == Kind::Call || node.kind == Kind::Return) instrument_text(dl, "f()", icon, px*0.7f, px*1.5f, IM_COL32_WHITE, 0.5f, 0.5f);
+				else if (node.kind == Kind::Delay || node.kind == Kind::Wait) instrument_text(dl, "t", icon, px, px, IM_COL32_WHITE, 0.5f, 0.5f);
+				else if (node.kind == Kind::List || node.kind == Kind::Append || node.kind == Kind::ListSet) instrument_text(dl, "[]", icon, px*0.8f, px*1.5f, IM_COL32_WHITE, 0.5f, 0.5f);
 				else if (node.kind == Kind::Condition) instrument_text(dl, "?", icon, px, px, IM_COL32_WHITE, 0.5f, 0.5f);
 				else
 				{
@@ -862,7 +865,12 @@ namespace view
 				const std::string left = node.left_channel.empty() ? node.left : "$" + node.left_channel;
 				const std::string right = node.right_channel.empty() ? node.right : "$" + node.right_channel;
 				if (node.kind == Kind::Assign) expression = node.variable + " = " + left + (node.operation ? std::string(" ") + arithmetic[node.operation] + " " + right : "");
-				else if (node.kind == Kind::Loop || node.kind == Kind::Condition) expression = left + " " + comparisons[node.operation] + " " + right;
+				else if (node.kind == Kind::Loop || node.kind == Kind::Condition || node.kind == Kind::Repeat || node.kind == Kind::Wait) expression = left + " " + comparisons[node.operation] + " " + right;
+				else if (node.kind == Kind::Delay) expression = left + " s";
+				else if (node.kind == Kind::For) expression = node.variable + " = " + left + " .. " + right + " (" + node.increment + ")";
+				else if (node.kind == Kind::List) expression = node.variable + " = []";
+				else if (node.kind == Kind::Append) expression = node.variable + " + [" + left + "]";
+				else if (node.kind == Kind::ListSet) expression = node.variable + "[" + left + "] = " + right;
 				else if (node.kind == Kind::Call) expression = node.otherwise;
 				else if (node.kind == Kind::Function) expression = node.name;
 				if (!expression.empty())

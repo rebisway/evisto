@@ -263,6 +263,15 @@ namespace ui
 			{ 507, Category::Algorithm, "ALGO_FUNCTION", "ALGO_TIP" },
 			{ 508, Category::Algorithm, "ALGO_CALL", "ALGO_TIP" },
 			{ 509, Category::Algorithm, "ALGO_RETURN", "ALGO_TIP" },
+			{ 510, Category::Algorithm, "ALGO_DELAY", "ALGO_TIP" },
+			{ 511, Category::Algorithm, "ALGO_WAIT", "ALGO_TIP" },
+			{ 512, Category::Algorithm, "ALGO_FOR", "ALGO_TIP" },
+			{ 513, Category::Algorithm, "ALGO_REPEAT", "ALGO_TIP" },
+			{ 514, Category::Algorithm, "ALGO_BREAK", "ALGO_TIP" },
+			{ 515, Category::Algorithm, "ALGO_CONTINUE", "ALGO_TIP" },
+			{ 516, Category::Algorithm, "ALGO_LIST", "ALGO_TIP" },
+			{ 517, Category::Algorithm, "ALGO_APPEND", "ALGO_TIP" },
+			{ 518, Category::Algorithm, "ALGO_LIST_SET", "ALGO_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -495,7 +504,7 @@ namespace ui
 			static_cast<model::AudioWidget&>(*widget).kind = (model::AudioWidget::Kind)(id - audio_base);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 		}
-		if (!widget && id >= 500 && id < 510)
+		if (!widget && id >= 500 && id < 519)
 		{
 			widget = model::Widget::create(WidgetType::Algorithm);
 			auto& a = static_cast<model::AlgorithmWidget&>(*widget);
@@ -761,7 +770,7 @@ namespace ui
 	void App::add_builtin_widget(int id)
 	{
 		using model::WidgetType;
-		if (id >= 500 && id < 510)
+		if (id >= 500 && id < 519)
 		{
 			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide)) return;
 			add_widget(WidgetType::Algorithm);

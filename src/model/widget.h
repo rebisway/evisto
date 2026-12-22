@@ -273,12 +273,12 @@ namespace model
 	class AlgorithmWidget : public Widget
 	{
 	public:
-		 enum class Kind { Start, End, Assign, Condition, Loop, LoopEnd, Controller, Function, Call, Return };
+		 enum class Kind { Start, End, Assign, Condition, Loop, LoopEnd, Controller, Function, Call, Return, Delay, Wait, For, Repeat, Break, Continue, List, Append, ListSet };
 		 WidgetType type() const override { return WidgetType::Algorithm; }
 		 std::unique_ptr<Widget> clone() const override;
 		 static const char* kind_key(Kind kind);
 		 bool flow_input() const { return kind != Kind::Controller; }
-		 int flow_outputs() const { return kind == Kind::End || kind == Kind::Return ? 0 : kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Call ? 2 : 1; }
+		 int flow_outputs() const { return kind == Kind::End || kind == Kind::Return ? 0 : kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Call || kind == Kind::For || kind == Kind::Repeat ? 2 : 1; }
 		 std::string& flow_target(int slot) { return slot == 0 ? next : otherwise; }
 		 const std::string& flow_target(int slot) const { return slot == 0 ? next : otherwise; }
 		 bool accepts_flow(int slot, Kind target) const;
@@ -288,10 +288,19 @@ namespace model
 		 std::string variable = "x", left = "0", right = "1", output;
 		 std::string left_channel, right_channel;
 		 std::string parameter, argument, result_variable, return_value;
+		 std::string increment = "1";
+		 bool breakpoint = false;
 		 int speed = 2;	// step, slow, normal, instant
 		 int operation = 0;
 		 std::string current, error;
 		 std::map<std::string, double> variables;
+		 std::map<std::string, std::vector<double>> lists;
+		 std::map<std::string, double> for_counters;
+		 std::string waiting, breakpoint_pass;
+		 double wait_until = 0.0;
+		 struct Trace { std::string node; std::map<std::string,double> values; };
+		 std::vector<Trace> trace;
+		 int trace_index = -1;
 		 struct ReturnFrame { std::string next, result; };
 		 std::vector<ReturnFrame> returns;
 		 bool running = false, started = false, highlighted = false;

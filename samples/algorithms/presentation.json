@@ -388,6 +388,403 @@
           "focus": false
         }
       ]
+    },
+    {
+      "title": "For loop and lists",
+      "notes": "The result is 27. The list is [1,10,16].",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 40,
+            "y": 20,
+            "w": 1100,
+            "h": 65
+          },
+          "markdown": "For loop, lists and expressions",
+          "size": 44,
+          "align": "center",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 35,
+            "y": 110,
+            "w": 400,
+            "h": 410
+          },
+          "kind": 6,
+          "program": "advanced",
+          "name": "control",
+          "next": "start"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 490,
+            "y": 100,
+            "w": 310,
+            "h": 75
+          },
+          "kind": 0,
+          "program": "advanced",
+          "name": "start",
+          "next": "list"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 490,
+            "y": 195,
+            "w": 310,
+            "h": 80
+          },
+          "kind": 16,
+          "program": "advanced",
+          "name": "list",
+          "next": "for",
+          "variable": "squares"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 490,
+            "y": 295,
+            "w": 310,
+            "h": 100
+          },
+          "kind": 12,
+          "program": "advanced",
+          "name": "for",
+          "next": "skip",
+          "otherwise": "edit",
+          "variable": "i",
+          "left": "1",
+          "right": "5",
+          "increment": "1"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 490,
+            "y": 415,
+            "w": 310,
+            "h": 100
+          },
+          "kind": 3,
+          "program": "advanced",
+          "name": "skip",
+          "next": "continue",
+          "otherwise": "append",
+          "left": "i",
+          "right": "2"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 860,
+            "y": 425,
+            "w": 280,
+            "h": 80
+          },
+          "kind": 15,
+          "program": "advanced",
+          "name": "continue",
+          "next": "for"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 490,
+            "y": 535,
+            "w": 310,
+            "h": 100
+          },
+          "kind": 17,
+          "program": "advanced",
+          "name": "append",
+          "next": "limit",
+          "variable": "squares",
+          "left": "i^2"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 490,
+            "y": 655,
+            "w": 310,
+            "h": 100
+          },
+          "kind": 3,
+          "program": "advanced",
+          "name": "limit",
+          "next": "break",
+          "otherwise": "loop_end",
+          "left": "i",
+          "right": "4"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 860,
+            "y": 655,
+            "w": 280,
+            "h": 80
+          },
+          "kind": 14,
+          "program": "advanced",
+          "name": "break",
+          "next": "for"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 490,
+            "y": 775,
+            "w": 310,
+            "h": 75
+          },
+          "kind": 5,
+          "program": "advanced",
+          "name": "loop_end",
+          "next": "for"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 35,
+            "y": 635,
+            "w": 370,
+            "h": 100
+          },
+          "kind": 18,
+          "program": "advanced",
+          "name": "edit",
+          "next": "result",
+          "variable": "squares",
+          "left": "1",
+          "right": "10"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 35,
+            "y": 755,
+            "w": 370,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "advanced",
+          "name": "result",
+          "next": "end",
+          "variable": "total",
+          "left": "squares[0]+squares[1]+squares[2]",
+          "output": "advanced_total"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 35,
+            "y": 875,
+            "w": 370,
+            "h": 75
+          },
+          "kind": 1,
+          "program": "advanced",
+          "name": "end"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 35,
+            "y": 525,
+            "w": 400,
+            "h": 100
+          },
+          "markdown": "Skip 2, stop at 4. Set one list item, then compute the result (27).",
+          "size": 25,
+          "focus": false
+        }
+      ]
+    },
+    {
+      "title": "Wait and repeat",
+      "notes": "Wait for the switch, count three times with a real delay, stop at the breakpoint.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 40,
+            "y": 20,
+            "w": 1100,
+            "h": 65
+          },
+          "markdown": "Event, delay and repeat until",
+          "size": 44,
+          "align": "center",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 40,
+            "y": 105,
+            "w": 400,
+            "h": 420
+          },
+          "kind": 6,
+          "program": "events",
+          "name": "control",
+          "next": "start"
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 55,
+            "y": 560,
+            "w": 300,
+            "h": 120
+          },
+          "kind": "switch",
+          "channel": "event_request",
+          "label": "Event",
+          "value": 0,
+          "focus": false
+        },
+        {
+          "type": "instrument",
+          "frame": {
+            "x": 95,
+            "y": 730,
+            "w": 220,
+            "h": 170
+          },
+          "kind": "led",
+          "channel": "event_lamp",
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "label": "Running",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 610,
+            "y": 100,
+            "w": 400,
+            "h": 75
+          },
+          "kind": 0,
+          "program": "events",
+          "name": "start",
+          "next": "wait"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 610,
+            "y": 200,
+            "w": 400,
+            "h": 100
+          },
+          "kind": 11,
+          "program": "events",
+          "name": "wait",
+          "next": "init",
+          "left_channel": "event_request",
+          "right": "0",
+          "operation": 1
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 610,
+            "y": 325,
+            "w": 400,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "events",
+          "name": "init",
+          "next": "body",
+          "variable": "count",
+          "left": "0"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 610,
+            "y": 450,
+            "w": 400,
+            "h": 100
+          },
+          "kind": 2,
+          "program": "events",
+          "name": "body",
+          "next": "delay",
+          "variable": "count",
+          "left": "count+1",
+          "output": "event_lamp"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 610,
+            "y": 575,
+            "w": 400,
+            "h": 100
+          },
+          "kind": 10,
+          "program": "events",
+          "name": "delay",
+          "next": "repeat",
+          "left": "0.5"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 610,
+            "y": 700,
+            "w": 400,
+            "h": 100
+          },
+          "kind": 13,
+          "program": "events",
+          "name": "repeat",
+          "next": "end",
+          "otherwise": "body",
+          "left": "count",
+          "right": "3",
+          "operation": 5,
+          "breakpoint": true
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 610,
+            "y": 850,
+            "w": 400,
+            "h": 80
+          },
+          "kind": 1,
+          "program": "events",
+          "name": "end"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 35,
+            "y": 950,
+            "w": 510,
+            "h": 150
+          },
+          "markdown": "Start, then toggle Event. A breakpoint stops at the repeat condition. Resume or Step to continue.",
+          "size": 25,
+          "focus": false
+        }
+      ]
     }
   ]
 }

@@ -155,7 +155,8 @@ namespace ui
 			{
 				using Kind = model::AlgorithmWidget::Kind;
 				const auto kind = static_cast<const model::AlgorithmWidget&>(w).kind;
-				return kind == Kind::Assign || kind == Kind::Condition || kind == Kind::Loop ? 2 : 0;
+				if (kind == Kind::Delay || kind == Kind::Append) return 1;
+				return kind == Kind::Assign || kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Repeat || kind == Kind::Wait || kind == Kind::For || kind == Kind::ListSet ? 2 : 0;
 			}
 			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).inputs.size();

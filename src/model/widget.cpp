@@ -486,21 +486,21 @@ namespace model
 
 	const char* AlgorithmWidget::kind_key(Kind kind)
 	{
-		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER", "ALGO_FUNCTION", "ALGO_CALL", "ALGO_RETURN" };
+		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER", "ALGO_FUNCTION", "ALGO_CALL", "ALGO_RETURN", "ALGO_DELAY", "ALGO_WAIT", "ALGO_FOR", "ALGO_REPEAT", "ALGO_BREAK", "ALGO_CONTINUE", "ALGO_LIST", "ALGO_APPEND", "ALGO_LIST_SET" };
 		return keys[(int)kind];
 	}
 
 	bool AlgorithmWidget::accepts_flow(int slot, Kind target) const
 	{
 		if (kind == Kind::Controller) return target == Kind::Start;
-		if (kind == Kind::LoopEnd) return target == Kind::Loop;
+		if (kind == Kind::LoopEnd || kind == Kind::Break || kind == Kind::Continue) return target == Kind::Loop || target == Kind::For || target == Kind::Repeat;
 		if (kind == Kind::Call && slot == 1) return target == Kind::Function;
 		return target != Kind::Controller && target != Kind::Start && target != Kind::Function;
 	}
 
 	const char* AlgorithmWidget::flow_label(int slot) const
 	{
-		if (kind == Kind::Condition || kind == Kind::Loop) return slot == 0 ? "ALGO_TRUE" : "ALGO_FALSE";
+		if (kind == Kind::Condition || kind == Kind::Loop || kind == Kind::For || kind == Kind::Repeat) return slot == 0 ? "ALGO_TRUE" : "ALGO_FALSE";
 		if (kind == Kind::Call && slot == 1) return "ALGO_FUNCTION";
 		return "ALGO_NEXT";
 	}
@@ -512,7 +512,7 @@ namespace model
 
 	void AlgorithmWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, 9);
+		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, 18);
 		program = v.str("program", "main"); name = v.str("name", "start");
 		next = v.str("next"); otherwise = v.str("otherwise");
 		variable = v.str("variable", "x"); left = v.str("left", "0"); right = v.str("right", "1");
@@ -520,6 +520,7 @@ namespace model
 		left_channel = v.str("left_channel"); right_channel = v.str("right_channel");
 		speed = std::clamp((int)v.num("speed", 2), 0, 3);
 		parameter = v.str("parameter"); argument = v.str("argument"); result_variable = v.str("result_variable"); return_value = v.str("return_value");
+		increment = v.str("increment", "1"); breakpoint = v.flag("breakpoint", false);
 	}
 
 	void AlgorithmWidget::write(json::Value& v) const
@@ -527,7 +528,7 @@ namespace model
 		v.set("kind", (int)kind).set("program", program).set("name", name).set("next", next)
 			.set("otherwise", otherwise).set("variable", variable).set("left", left).set("right", right)
 			.set("operation", operation).set("output", output).set("left_channel", left_channel).set("right_channel", right_channel).set("speed", speed)
-			.set("parameter", parameter).set("argument", argument).set("result_variable", result_variable).set("return_value", return_value);
+			.set("parameter", parameter).set("argument", argument).set("result_variable", result_variable).set("return_value", return_value).set("increment", increment).set("breakpoint", breakpoint);
 	}
 
 	void ScriptWidget::read(const json::Value& value)

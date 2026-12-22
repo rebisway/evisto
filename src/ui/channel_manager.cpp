@@ -15,6 +15,7 @@
 #include <deque>
 #include <tuple>
 #include <cmath>
+#include <cctype>
 #include <random>
 #include <functional>
 #include <set>
@@ -296,10 +297,16 @@ namespace ui
 				{
 					const auto& a = static_cast<const model::AlgorithmWidget&>(*w);
 					add(a.output); add(a.left_channel); add(a.right_channel);
-					if (a.left.starts_with("$")) add(a.left.substr(1));
-					if (a.right.starts_with("$")) add(a.right.substr(1));
-					if (a.argument.starts_with("$")) add(a.argument.substr(1));
-					if (a.return_value.starts_with("$")) add(a.return_value.substr(1));
+					for (const std::string* expression : {&a.left,&a.right,&a.argument,&a.return_value,&a.increment})
+						for (size_t i = 0; i < expression->size(); ++i)
+							if ((*expression)[i] == '$')
+							{
+								const size_t first = ++i;
+								while (i < expression->size() && (std::isalnum((unsigned char)(*expression)[i]) || (*expression)[i] == '_' || (*expression)[i] == '.')) ++i;
+								if (i > first) add(expression->substr(first,i-first));
+								if (i == expression->size()) break;
+								--i;
+							}
 					break;
 				}
 				case model::WidgetType::Script:

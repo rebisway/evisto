@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <set>
 
 namespace ui
 {
@@ -44,8 +45,56 @@ namespace ui
 
 	void App::insert_widgets(std::vector<std::unique_ptr<model::Widget>> added)
 	{
-		if (refuse_locked(_slide))
+		if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide))
 			return;
+		// Saved function groups keep their internal execution links when reused on a slide.
+		using Algo = model::AlgorithmWidget;
+		// A function-only group imported while a program node is selected joins that program.
+		const auto* selected = selected_widget();
+		if (selected && selected->type() == model::WidgetType::Algorithm)
+		{
+			bool function = false, standalone = false;
+			for (const auto& widget : added)
+				if (widget->type() == model::WidgetType::Algorithm)
+				{
+					const auto kind = static_cast<const Algo&>(*widget).kind;
+					function |= kind == Algo::Kind::Function;
+					standalone |= kind == Algo::Kind::Start || kind == Algo::Kind::Controller;
+				}
+			if (function && !standalone)
+				for (auto& widget : added)
+					if (widget->type() == model::WidgetType::Algorithm)
+						static_cast<Algo&>(*widget).program = static_cast<const Algo&>(*selected).program;
+		}
+		using Name = std::pair<std::string,std::string>;
+		std::set<Name> used;
+		std::map<Name,std::string> renamed;
+		for (const auto& widget : _presentation.slides[_slide].widgets)
+			if (widget->type() == model::WidgetType::Algorithm)
+			{
+				const auto& node = static_cast<const Algo&>(*widget);
+				used.emplace(node.program,node.name);
+			}
+		for (auto& widget : added)
+			if (widget->type() == model::WidgetType::Algorithm)
+			{
+				auto& node = static_cast<Algo&>(*widget);
+				const std::string original = node.name;
+				for (int suffix=2; node.name.empty() || used.count({node.program,node.name}); ++suffix)
+					node.name = (original.empty() ? "node" : original) + "_" + std::to_string(suffix);
+				used.emplace(node.program,node.name);
+				renamed.emplace(Name{node.program,original},node.name);
+			}
+		for (auto& widget : added)
+			if (widget->type() == model::WidgetType::Algorithm)
+			{
+				auto& node = static_cast<Algo&>(*widget);
+				for (int slot=0; slot<node.flow_outputs(); ++slot)
+				{
+					auto& target = node.flow_target(slot);
+					if (!target.empty()) if (auto match = renamed.find({node.program,target}); match != renamed.end()) target = match->second;
+				}
+			}
 		_editor->insert_widgets(std::move(added));
 		touch();
 	}
