@@ -599,6 +599,9 @@ namespace ui
 		void run_pending();
 		void new_presentation();
 		void reset_channels();
+		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
+		void step_simulation();
+		double _simulation_due = 0.0;			// time elapsed and not simulated yet, in seconds
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);
 		// Title, body and note, named in the language of the interface

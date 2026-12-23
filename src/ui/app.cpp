@@ -162,8 +162,7 @@ namespace ui
 		_channels->set_time(ImGui::GetTime());
 		update_fields();
 		update_project_channels();
-		// a long frame does not make a jump
-		_simulation->step(_presentation, std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1), ImGui::GetTime());
+		step_simulation();
 		_connection_manager->update(_presentation, _prefs, *_channels);
 		update_hidden(!_editing);
 		media_frame();
@@ -1527,11 +1526,25 @@ namespace ui
 	}
 
 	// The new presentation owns its channels and the runtime state of its blocks and connections.
+	void App::step_simulation()
+	{
+		constexpr double step = 1.0 / 60.0;
+		// a long frame does not make a jump
+		_simulation_due += std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1);
+		// rounded to the nearest step: a display at the same rate gets one step per frame despite its jitter
+		while (_simulation_due >= step * 0.5)
+		{
+			_simulation_due -= step;
+			_simulation->step(_presentation, step, ImGui::GetTime() - _simulation_due);
+		}
+	}
+
 	void App::reset_channels()
 	{
 		_connection_manager->reset();
 		_channels->reset();
 		_simulation->reset();
+		_simulation_due = 0.0;
 		_audio_midi_cursor = 0;
 		_pianos.clear();
 		_piano_keyboard = nullptr;
