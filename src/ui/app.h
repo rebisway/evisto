@@ -38,6 +38,11 @@
 
 struct ImGuiWindow;
 
+namespace engine
+{
+	class Simulation;
+}
+
 namespace ui
 {
 	class DocumentManager;
@@ -636,6 +641,7 @@ namespace ui
 		std::unique_ptr<LinkManager> _link_manager;
 		std::unique_ptr<PreferencesEditor> _preferences_editor;
 		std::unique_ptr<ChannelManager> _channels;
+		std::unique_ptr<engine::Simulation> _simulation;
 		std::unique_ptr<ConnectionManager> _connection_manager;
 		bool _modified = false;
 

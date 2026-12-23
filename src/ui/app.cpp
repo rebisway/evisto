@@ -15,6 +15,7 @@
 #include "ui/document_manager.h"
 #include "ui/connection_manager.h"
 #include "ui/channel_manager.h"
+#include "engine/simulation.h"
 #include "ui/fields.h"
 #include "ui/curve_edit.h"
 #include "media/encoder.h"
@@ -72,7 +73,7 @@ namespace ui
 		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
 		  _data_manager(std::make_unique<DataManager>()), _script_manager(std::make_unique<ScriptManager>()), _recording_manager(std::make_unique<RecordingManager>()), _export_manager(std::make_unique<ExportManager>()),
 		  _camera_controller(std::make_unique<CameraController>()), _link_manager(std::make_unique<LinkManager>()), _preferences_editor(std::make_unique<PreferencesEditor>()),
-		  _channels(std::make_unique<ChannelManager>()), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
+		  _channels(std::make_unique<ChannelManager>()), _simulation(std::make_unique<engine::Simulation>(*_channels)), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
 	{
 		set_icon(_window.handle());
 		accept_drops();
@@ -80,8 +81,8 @@ namespace ui
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _channels->fields().fill(text, out); };
 		_renderer.control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
 		_renderer.connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
-		_renderer.gear_angle = [this](const model::GearWidget& g) { return _channels->gear_angle(g); };
-		_renderer.block_value = [this](const model::BlockWidget& b) { return _channels->block_output(b); };
+		_renderer.gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
+		_renderer.block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
 		_renderer.channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
@@ -161,8 +162,8 @@ namespace ui
 		_channels->set_time(ImGui::GetTime());
 		update_fields();
 		update_project_channels();
-		_channels->update_blocks(_presentation);
-		_channels->update_gears(_presentation);
+		// a long frame does not make a jump
+		_simulation->step(_presentation, std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1), ImGui::GetTime());
 		_connection_manager->update(_presentation, _prefs, *_channels);
 		update_hidden(!_editing);
 		media_frame();
@@ -1530,6 +1531,7 @@ namespace ui
 	{
 		_connection_manager->reset();
 		_channels->reset();
+		_simulation->reset();
 		_audio_midi_cursor = 0;
 		_pianos.clear();
 		_piano_keyboard = nullptr;

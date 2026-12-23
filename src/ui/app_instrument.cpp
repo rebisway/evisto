@@ -6,6 +6,7 @@
 #include "model/formula.h"
 #include "ui/app.h"
 #include "ui/channel_manager.h"
+#include "engine/simulation.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include "ui/fields.h"
@@ -192,7 +193,7 @@ namespace ui
 			const json::Value* constant = model::Fields::constant(output);
 			w::row("");
 			char figure[48];
-			const double current = _channels->block_output(b);
+			const double current = _simulation->block_output(b);
 			const double value = i == 0 ? current : b.bit_register() ? double(((unsigned)current >> (i - 1)) & 1u) : b.active && current == 0.0 ? 1.0 : 0.0;
 			std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : value);
 			ImGui::TextDisabled("%s", i18n::fmt(TR(constant ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
