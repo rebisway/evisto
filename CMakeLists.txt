@@ -33,6 +33,18 @@ if(MSVC)
 	target_compile_options(hunspell PRIVATE /w)
 endif()
 
+# Engines of the presentation: they are built without the folders of the interface libraries, which they cannot include
+add_library(evisto_engine STATIC
+	src/engine/algorithm.cpp
+	src/engine/channels.cpp
+	src/engine/simulation.cpp
+)
+target_include_directories(evisto_engine PRIVATE src)
+if(MSVC)
+	target_compile_options(evisto_engine PRIVATE /utf-8 /W3 /wd4244 /wd4267 /wd4996)
+	target_compile_definitions(evisto_engine PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
 add_executable(evisto
 	src/main.cpp
 	src/analysis/checker.cpp
@@ -58,9 +70,6 @@ add_executable(evisto
 	src/ui/app_instrument.cpp
 	src/ui/app_wires.cpp
 	src/ui/channel_manager.cpp
-	src/engine/channels.cpp
-	src/engine/algorithm.cpp
-	src/engine/simulation.cpp
 	src/ui/document_manager.cpp
 	src/ui/history_manager.cpp
 	src/ui/editor.cpp
@@ -175,7 +184,7 @@ add_executable(evisto
 target_include_directories(evisto PRIVATE src third/implot third/miniaudio)
 find_package(Threads REQUIRED)
 target_link_libraries(evisto PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-target_link_libraries(evisto PRIVATE imgui_app imgui_widgets imgui_md imgui_prose hunspell)
+target_link_libraries(evisto PRIVATE evisto_engine imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 if(WIN32)
 	target_link_libraries(evisto PRIVATE ws2_32)
 else()
