@@ -91,6 +91,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\ui\app_wires.cpp" />
     <ClCompile Include="src\ui\channel_manager.cpp" />
     <ClCompile Include="src\engine\channels.cpp" />
+    <ClCompile Include="src\engine\algorithm.cpp" />
     <ClCompile Include="src\engine\simulation.cpp" />
     <ClCompile Include="src\ui\document_manager.cpp" />
     <ClCompile Include="src\ui\history_manager.cpp" />
@@ -297,6 +298,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\ui\app.h" />
     <ClInclude Include="src\ui\channel_manager.h" />
     <ClInclude Include="src\engine\channels.h" />
+    <ClInclude Include="src\engine\algorithm.h" />
     <ClInclude Include="src\engine\simulation.h" />
     <ClInclude Include="src\ui\document_manager.h" />
     <ClInclude Include="src\ui\history_manager.h" />
