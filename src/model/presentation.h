@@ -9,6 +9,7 @@
 
 #include "common/curve.h"
 #include "model/widget.h"
+#include "model/project.h"
 #include "model/wire_mode.h"
 #include <memory>
 #include <string>
@@ -156,6 +157,9 @@ namespace model
 		Meta meta;
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;
+		std::vector<Project> projects;
+		Project* project(int id) { for(auto& p:projects) if(p.id==id) return &p; return nullptr; }
+		const Project* project(int id) const { for(const auto& p:projects) if(p.id==id) return &p; return nullptr; }
 
 		// Index of the slide of an id; -1 if none
 		int slide_of(int id) const;

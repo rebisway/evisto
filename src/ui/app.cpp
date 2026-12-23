@@ -159,6 +159,7 @@ namespace ui
 		export_step();
 		plugin_capture_step();
 		update_fields();
+		update_project_channels();
 		_channels->update_blocks(_presentation);
 		_channels->update_gears(_presentation);
 		_connection_manager->update(_presentation, _prefs, *_channels);
@@ -1692,7 +1693,7 @@ namespace ui
 			const int slide = std::atoi(arg.c_str()) - 1;			// slides are numbered from 1 as on screen
 			if (slide < 0 || slide >= (int)_presentation.slides.size())
 				return std::printf("no slide %s\n", arg.c_str()), true;
-			for (int t = 0; t <= (int)model::WidgetType::Algorithm; t++)
+			for (int t = 0; t <= (int)model::WidgetType::Kanban; t++)
 				if (args[2] == model::type_name((model::WidgetType)t))
 				{
 					_presentation.slides[slide].widgets.push_back(model::Widget::create((model::WidgetType)t));

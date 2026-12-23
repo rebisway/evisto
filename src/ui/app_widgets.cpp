@@ -28,8 +28,8 @@ namespace ui
 	namespace
 	{
 		// by type, so that a dashboard or a simulation is built from single pieces; the last one holds the widget files delivered with Evisto
-		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm };
-		constexpr int category_count = 12;
+		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm, Project };
+		constexpr int category_count = 13;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
 		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
@@ -263,6 +263,8 @@ namespace ui
 			{ 507, Category::Algorithm, "ALGO_FUNCTION", "ALGO_TIP" },
 			{ 508, Category::Algorithm, "ALGO_CALL", "ALGO_TIP" },
 			{ 509, Category::Algorithm, "ALGO_RETURN", "ALGO_TIP" },
+			{ 520, Category::Project, "PROJECT_GANTT", "PROJECT_TIP" },
+			{ 521, Category::Project, "PROJECT_KANBAN", "PROJECT_TIP" },
 			{ 510, Category::Algorithm, "ALGO_DELAY", "ALGO_TIP" },
 			{ 511, Category::Algorithm, "ALGO_WAIT", "ALGO_TIP" },
 			{ 512, Category::Algorithm, "ALGO_FOR", "ALGO_TIP" },
@@ -293,6 +295,7 @@ namespace ui
 			case Category::Simulation: return "WDG_CAT_SIMULATION";
 			case Category::Logic: return "WDG_CAT_LOGIC";
 			case Category::Algorithm: return "WDG_CAT_ALGORITHM";
+			case Category::Project: return "PROJECT_CATEGORY";
 			case Category::Audio: return "WDG_CAT_AUDIO";
 			case Category::Connections: return "WDG_CAT_CONNECTIONS";
 			case Category::Examples: return "WDG_CAT_EXAMPLES";
@@ -504,6 +507,7 @@ namespace ui
 			static_cast<model::AudioWidget&>(*widget).kind = (model::AudioWidget::Kind)(id - audio_base);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 		}
+		if (!widget && (id == 520 || id == 521)) { widget=model::Widget::create(id==520?WidgetType::Gantt:WidgetType::Kanban); size={0,0,d*0.85f,d*0.65f}; }
 		if (!widget && id >= 500 && id < 519)
 		{
 			widget = model::Widget::create(WidgetType::Algorithm);
@@ -770,6 +774,7 @@ namespace ui
 	void App::add_builtin_widget(int id)
 	{
 		using model::WidgetType;
+		if (id == 520 || id == 521) { add_widget(id==520?WidgetType::Gantt:WidgetType::Kanban); return; }
 		if (id >= 500 && id < 519)
 		{
 			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide)) return;

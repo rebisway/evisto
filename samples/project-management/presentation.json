@@ -1,0 +1,423 @@
+{
+  "format": 1,
+  "title": "Project management",
+  "language": "en_US",
+  "layout": "line",
+  "slide_shape": "square",
+  "slide_diameter": 1200,
+  "slide_color": "#23262EFF",
+  "projects": [
+    {
+      "id": 1,
+      "next_id": 11,
+      "title": "Workshop controller",
+      "channel_prefix": "workshop",
+      "automatic": true,
+      "actual_dates": true,
+      "statuses": [
+        "",
+        "",
+        "",
+        ""
+      ],
+      "limits": [
+        0,
+        2,
+        2,
+        0
+      ],
+      "tasks": [
+        {
+          "id": 1,
+          "title": "Design",
+          "start": 20804,
+          "duration": 1,
+          "status": 0,
+          "progress": 0,
+          "parent": 0,
+          "owner": "",
+          "predecessors": [],
+          "baseline_start": 20804,
+          "baseline_duration": 1,
+          "group": true
+        },
+        {
+          "id": 2,
+          "title": "Requirements",
+          "start": 20804,
+          "duration": 3,
+          "status": 3,
+          "progress": 100,
+          "parent": 1,
+          "owner": "Alice",
+          "predecessors": [],
+          "baseline_start": 20804,
+          "baseline_duration": 3,
+          "tags": "scope",
+          "priority": 2,
+          "actual_start": 20804,
+          "actual_end": 20806
+        },
+        {
+          "id": 3,
+          "title": "Architecture",
+          "start": 20807,
+          "duration": 4,
+          "status": 1,
+          "progress": 65,
+          "parent": 1,
+          "owner": "Bob",
+          "predecessors": [
+            2
+          ],
+          "baseline_start": 20807,
+          "baseline_duration": 4,
+          "tags": "design",
+          "deadline": 20811,
+          "actual_start": 20807
+        },
+        {
+          "id": 4,
+          "title": "Design approval",
+          "start": 20811,
+          "duration": 1,
+          "status": 0,
+          "progress": 0,
+          "parent": 1,
+          "owner": "Alice",
+          "predecessors": [
+            3
+          ],
+          "baseline_start": 20811,
+          "baseline_duration": 1,
+          "milestone": true
+        },
+        {
+          "id": 5,
+          "title": "Implementation",
+          "start": 20811,
+          "duration": 1,
+          "status": 0,
+          "progress": 0,
+          "parent": 0,
+          "owner": "",
+          "predecessors": [],
+          "baseline_start": 20811,
+          "baseline_duration": 1,
+          "group": true
+        },
+        {
+          "id": 6,
+          "title": "Prototype",
+          "start": 20811,
+          "duration": 5,
+          "status": 0,
+          "progress": 0,
+          "parent": 5,
+          "owner": "Chen",
+          "predecessors": [
+            4
+          ],
+          "baseline_start": 20811,
+          "baseline_duration": 5,
+          "tags": "build",
+          "priority": 2
+        },
+        {
+          "id": 7,
+          "title": "Integration",
+          "start": 20816,
+          "duration": 4,
+          "status": 0,
+          "progress": 0,
+          "parent": 5,
+          "owner": "Bob",
+          "predecessors": [
+            6
+          ],
+          "baseline_start": 20816,
+          "baseline_duration": 4,
+          "tags": "build"
+        },
+        {
+          "id": 8,
+          "title": "Validation",
+          "start": 20820,
+          "duration": 1,
+          "status": 0,
+          "progress": 0,
+          "parent": 0,
+          "owner": "",
+          "predecessors": [],
+          "baseline_start": 20820,
+          "baseline_duration": 1,
+          "group": true
+        },
+        {
+          "id": 9,
+          "title": "Test and review",
+          "start": 20820,
+          "duration": 4,
+          "status": 0,
+          "progress": 0,
+          "parent": 8,
+          "owner": "Alice",
+          "predecessors": [
+            7
+          ],
+          "baseline_start": 20820,
+          "baseline_duration": 4,
+          "tags": "test"
+        },
+        {
+          "id": 10,
+          "title": "Release",
+          "start": 20824,
+          "duration": 1,
+          "status": 0,
+          "progress": 0,
+          "parent": 8,
+          "owner": "Chen",
+          "predecessors": [
+            9
+          ],
+          "baseline_start": 20824,
+          "baseline_duration": 1,
+          "milestone": true,
+          "deadline": 20824
+        }
+      ]
+    }
+  ],
+  "slides": [
+    {
+      "title": "Project dashboard",
+      "notes": "The project metrics are calculated from the shared tasks and published on channels.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 55,
+            "y": 40,
+            "w": 1090,
+            "h": 80
+          },
+          "markdown": "# Workshop controller",
+          "size": 56,
+          "focus": false
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 55,
+            "y": 145,
+            "w": 1090,
+            "h": 110
+          },
+          "markdown": "A project from requirements to release. Use the Gantt and Kanban slides to edit the same tasks.",
+          "size": 33,
+          "focus": false
+        },
+        {
+          "type": "instrument",
+          "kind": "ring",
+          "frame": {
+            "x": 75,
+            "y": 310,
+            "w": 330,
+            "h": 330
+          },
+          "label": "Progress (%)",
+          "channel": "workshop_progress",
+          "value": 0,
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "focus": false
+        },
+        {
+          "type": "instrument",
+          "kind": "panel",
+          "frame": {
+            "x": 440,
+            "y": 325,
+            "w": 300,
+            "h": 140
+          },
+          "label": "Remaining",
+          "channel": "workshop_remaining",
+          "value": 0,
+          "min": 0,
+          "max": 10,
+          "decimals": 0,
+          "focus": false
+        },
+        {
+          "type": "instrument",
+          "kind": "panel",
+          "frame": {
+            "x": 805,
+            "y": 325,
+            "w": 300,
+            "h": 140
+          },
+          "label": "Late",
+          "channel": "workshop_late",
+          "value": 0,
+          "min": 0,
+          "max": 10,
+          "decimals": 0,
+          "focus": false
+        },
+        {
+          "type": "instrument",
+          "kind": "panel",
+          "frame": {
+            "x": 440,
+            "y": 530,
+            "w": 300,
+            "h": 140
+          },
+          "label": "Milestones",
+          "channel": "workshop_milestones",
+          "value": 0,
+          "min": 0,
+          "max": 5,
+          "decimals": 0,
+          "focus": false
+        },
+        {
+          "type": "instrument",
+          "kind": "panel",
+          "frame": {
+            "x": 805,
+            "y": 530,
+            "w": 300,
+            "h": 140
+          },
+          "label": "Work (days)",
+          "channel": "workshop_work",
+          "value": 0,
+          "min": 0,
+          "max": 40,
+          "decimals": 0,
+          "focus": false
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 65,
+            "y": 765,
+            "w": 1070,
+            "h": 250
+          },
+          "markdown": "1. Review the plan and dependencies.\n2. Move a card to Done in Kanban.\n3. Return to the plan and dashboard to see the progress update.",
+          "size": 34,
+          "focus": false
+        }
+      ]
+    },
+    {
+      "title": "Gantt planning",
+      "notes": "Move or resize a bar. Drag a task name onto another task name to create a finish-to-start dependency. Double-click to edit.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 45,
+            "y": 28,
+            "w": 1110,
+            "h": 85
+          },
+          "markdown": "# Gantt — planning",
+          "size": 48,
+          "focus": false
+        },
+        {
+          "type": "gantt",
+          "frame": {
+            "x": 40,
+            "y": 125,
+            "w": 1120,
+            "h": 960
+          },
+          "project_id": 1,
+          "focus": false,
+          "timeline_scale": 1
+        }
+      ]
+    },
+    {
+      "title": "Kanban board",
+      "notes": "Drag a card between columns; the status and progress are shared with Gantt. Double-click a card to edit.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 45,
+            "y": 28,
+            "w": 1110,
+            "h": 85
+          },
+          "markdown": "# Kanban — delivery",
+          "size": 48,
+          "focus": false
+        },
+        {
+          "type": "kanban",
+          "frame": {
+            "x": 40,
+            "y": 125,
+            "w": 1120,
+            "h": 960
+          },
+          "project_id": 1,
+          "focus": false
+        }
+      ]
+    },
+    {
+      "title": "Design review",
+      "notes": "Both widgets refer to the Design group of the same project. Changes are visible in both views.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 45,
+            "y": 24,
+            "w": 1110,
+            "h": 75
+          },
+          "markdown": "# Design group — synchronized views",
+          "size": 44,
+          "focus": false
+        },
+        {
+          "type": "gantt",
+          "frame": {
+            "x": 40,
+            "y": 110,
+            "w": 1120,
+            "h": 485
+          },
+          "project_id": 1,
+          "focus": false,
+          "group": 1,
+          "timeline_scale": 0
+        },
+        {
+          "type": "kanban",
+          "frame": {
+            "x": 40,
+            "y": 615,
+            "w": 1120,
+            "h": 490
+          },
+          "project_id": 1,
+          "focus": false,
+          "group": 1
+        }
+      ]
+    }
+  ]
+}

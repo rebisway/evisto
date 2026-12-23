@@ -953,6 +953,12 @@ namespace ui
 		void script_windows();
 		// The same ones for a camera and a focused widget; `page`: for a page drawn off screen, they take no input and stay hidden
 		void algorithm_controls(model::AlgorithmWidget& start, int slide, bool interactive);
+		void update_project_channels();
+		void project_view(model::ProjectWidget& widget, bool interactive);
+		void project_properties(model::ProjectWidget& widget);
+		void project_task_editor(model::Project& project, int id);
+		void kanban_view(model::ProjectWidget& widget, model::Project& project, bool interactive);
+		void gantt_view(model::ProjectWidget& widget, model::Project& project, bool interactive);
 		void live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page);
 		int _page_frame = -1;						// frame in which they were drawn for a page: not on the screen then
 		// what is shown now; `talk`: as the audience sees it, the widgets with an appearance built up to the step

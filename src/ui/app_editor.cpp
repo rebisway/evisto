@@ -97,6 +97,8 @@ namespace ui
 		case model::WidgetType::Shape: return "WIDGET_SHAPE";
 		case model::WidgetType::Script: return "WIDGET_SCRIPT";
 		case model::WidgetType::Algorithm: return "WDG_CAT_ALGORITHM";
+		case model::WidgetType::Gantt: return "PROJECT_GANTT";
+		case model::WidgetType::Kanban: return "PROJECT_KANBAN";
 		case model::WidgetType::Media: return "WIDGET_MEDIA";
 		case model::WidgetType::Speaker: return "WIDGET_SPEAKER";
 		case model::WidgetType::Audio: return "WIDGET_AUDIO";
@@ -974,7 +976,7 @@ namespace ui
 			label_row("PROP_HEIGHT");
 			if (number("##h", f.h, 1.0f, min_widget_size, 1e5)) touch();
 			label_row("PROP_ANGLE");
-			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
+			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "Â°"))
 				touch();
 			ImGui::EndDisabled();
 			ImGui::EndDisabled();
@@ -1342,6 +1344,10 @@ namespace ui
 				script_test(sc);
 				break;
 			}
+			case model::WidgetType::Gantt:
+			case model::WidgetType::Kanban:
+				project_properties(static_cast<model::ProjectWidget&>(*widget));
+				break;
 			case model::WidgetType::Algorithm:
 			{
 				auto& a = static_cast<model::AlgorithmWidget&>(*widget);
@@ -1745,6 +1751,15 @@ namespace ui
 				"    ui.plot([math.sin(freq * x + t) for x in xs], xs)\n";
 			f.w = d * 0.6f, f.h = d * 0.5f;
 			break;
+		case model::WidgetType::Gantt:
+		case model::WidgetType::Kanban:
+		{
+			auto& view=static_cast<model::ProjectWidget&>(*widget);
+			if (_presentation.projects.empty()) { model::Project project; project.title=TR("PROJECT_NEW"); project.channel_prefix="project1"; _presentation.projects.push_back(std::move(project)); }
+			view.project_id=_presentation.projects.front().id;
+			f.w=d*0.86f; f.h=d*0.63f; widget->focusable=false;
+			break;
+		}
 		case model::WidgetType::Algorithm:
 			f.w = d * 0.23f; f.h = d * 0.09f;
 			break;

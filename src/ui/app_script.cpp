@@ -319,13 +319,14 @@ namespace ui
 							return controller.kind == Kind::Controller && controller.program == node.program && (controller.next.empty() || controller.next == node.name);
 						});
 				}
+				const bool is_project = widgets[k]->type() == model::WidgetType::Gantt || widgets[k]->type() == model::WidgetType::Kanban;
 				const bool is_form = widgets[k]->type() == model::WidgetType::Form, is_control = widgets[k]->type() == model::WidgetType::Control;
-				if ((widgets[k]->type() != model::WidgetType::Script && !is_form && !is_control && !is_algorithm) || widgets[k]->hidden || widgets[k]->unbuilt)
+				if ((widgets[k]->type() != model::WidgetType::Script && !is_form && !is_control && !is_algorithm && !is_project) || widgets[k]->hidden || widgets[k]->unbuilt)
 					continue;
 				const model::Widget& w = *widgets[k];
 				const bool active = _channels->active(w);
 				// a control has no text of its own: the size of a text of a panel decides when it is too small to be used
-				const float text_size = is_algorithm ? 24.0f : is_control ? 30.0f : is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
+				const float text_size = is_project ? 23.0f : is_algorithm ? 24.0f : is_control ? 30.0f : is_form ? static_cast<const model::FormWidget&>(w).size : static_cast<const model::ScriptWidget&>(w).size;
 				// upright on screen: the controls of ImGui cannot turn
 				const float net = std::remainder(w.angle + camera_degrees, 360.0f);
 				if (std::fabs(net) > 0.5f)
@@ -355,8 +356,10 @@ namespace ui
 				ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground
 					| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav
 					| ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar;
+				if (is_project) flags &= ~ImGuiWindowFlags_NoBackground;
 				// creation mode: the widget is moved, not used; too small to be used: a click frames the slide
-				if (!active || !talk || page || px < min_usable_px)
+				const bool project_editing = is_project && _editing && _slide == i && _widget == k;
+				if (!active || (!talk && !project_editing) || page || px < min_usable_px)
 					flags |= ImGuiWindowFlags_NoInputs;
 				const bool open = ImGui::Begin(id, nullptr, flags);
 				ImGui::PopStyleVar(3);
@@ -381,7 +384,9 @@ namespace ui
 					std::string error;
 					char name[48];
 					std::snprintf(name, sizeof(name), "slide %d, element %d", i + 1, k + 1);
-					if (is_algorithm)
+					if (is_project)
+						project_view(static_cast<model::ProjectWidget&>(*widgets[k]), active && !page && (talk || project_editing) && !w.locked && !_presentation.slides[i].locked);
+					else if (is_algorithm)
 						algorithm_controls(static_cast<model::AlgorithmWidget&>(*widgets[k]), i, active && talk && !page && i == slide);
 					else if (is_control)
 						use_control(static_cast<const model::ControlWidget&>(w), lo, hi, active && talk && !page);
@@ -410,7 +415,7 @@ namespace ui
 					}
 					if (!is_control && !is_form && _script_manager->scripts_allowed)
 						_channels->sync();
-					if (talk && !page && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+					if ((talk || is_project) && !page && ImGui::IsAnyItemActive() && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
 					{
 						// a press that comes at once on a control (touch screen) was taken by the view first
 						_script_manager->scripts_used = true, _script_manager->used_in_creation |= _editing;

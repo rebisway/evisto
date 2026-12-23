@@ -831,6 +831,41 @@ namespace view
 			dl->AddRectFilled(a, b, _light ? IM_COL32(228, 232, 240, 255) : IM_COL32(34, 38, 48, 255), px * 0.3f);
 			break;
 		}
+		case model::WidgetType::Gantt:
+		case model::WidgetType::Kanban:
+		{
+			const auto& view=static_cast<const model::ProjectWidget&>(w);
+			const ImVec2 a=cam.to_screen(lo), b=cam.to_screen(hi);
+			const float px=23.0f*cam.scale();
+			dl->AddRectFilled(a,b,_light?IM_COL32(232,237,245,255):IM_COL32(30,37,48,255),px*.3f);
+			const ImU32 ink=_light?IM_COL32_BLACK:IM_COL32_WHITE;
+			const ImU32 colors[]={IM_COL32(105,119,145,255),IM_COL32(70,151,226,255),IM_COL32(221,164,72,255),IM_COL32(72,174,122,255)};
+			if (const auto* project=p.project(view.project_id)) {
+				const auto summary=project->summary(view.group);
+				instrument_text(dl,project->title,ImVec2((a.x+b.x)*.5f,a.y+px),std::max(px,3.0f),b.x-a.x,ink,.5f,.5f);
+				if(view.gantt) {
+					const float left=a.x+(b.x-a.x)*.3f, span=std::max(1,summary.last-summary.first);
+					const float row=std::max(2.0f,(b.y-a.y-px*2)/std::max(1,std::min(summary.count,12)));
+					float y=a.y+px*2;
+					for(const auto& t:project->tasks) if(!t.group && !t.archived && project->inside(t,view.group) && y+row<=b.y) {
+						instrument_text(dl,t.title,ImVec2(a.x+2,y+row*.5f),std::min(px,row*.65f),left-a.x-4,ink,0,.5f);
+						const float x=left+(b.x-left-4)*(t.start-summary.first)/span, width=std::max(2.0f,(b.x-left-4)*(project->finish(t)-t.start)/span);
+						dl->AddRectFilled(ImVec2(x,y+row*.2f),ImVec2(x+width,y+row*.8f),colors[t.status],2); y+=row;
+					}
+				} else {
+					const float width=(b.x-a.x)/4;
+					const char* labels[]={"PROJECT_TODO","PROJECT_DOING","PROJECT_REVIEW","PROJECT_DONE"};
+					for(int state=0;state<4;++state) {
+						const float x=a.x+state*width; float y=a.y+px*2;
+						instrument_text(dl,project->statuses[state].empty()?i18n::tr(labels[state]):project->statuses[state],ImVec2(x+width*.5f,y),px*.7f,width-2,ink,.5f,.5f); y+=px;
+						for(const auto& t:project->tasks) if(!t.group && !t.archived && t.status==state && project->inside(t,view.group) && y+px*1.6f<b.y) {
+							dl->AddRectFilled(ImVec2(x+2,y),ImVec2(x+width-2,y+px*1.4f),colors[state],2); instrument_text(dl,t.title,ImVec2(x+width*.5f,y+px*.7f),px*.65f,width-6,IM_COL32_WHITE,.5f,.5f); y+=px*1.6f;
+						}
+					}
+				}
+			} else instrument_text(dl,i18n::tr(view.gantt?"PROJECT_GANTT":"PROJECT_KANBAN"),ImVec2((a.x+b.x)*.5f,(a.y+b.y)*.5f),px*1.5f,b.x-a.x,ink,.5f,.5f);
+			break;
+		}
 		case model::WidgetType::Algorithm:
 		{
 			const auto& node = static_cast<const model::AlgorithmWidget&>(w);

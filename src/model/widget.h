@@ -26,7 +26,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio, Algorithm };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio, Algorithm, Gantt, Kanban };
 	enum class PortType { Control, Midi, Audio };
 	const char* type_name(WidgetType type);
 
@@ -308,6 +308,25 @@ namespace model
 	 protected:
 		 void read(const json::Value& value) override;
 		 void write(json::Value& value) const override;
+	};
+
+	// Both views reference the same project in Presentation::projects.
+	class ProjectWidget : public Widget
+	{
+	public:
+		bool gantt = true;
+		WidgetType type() const override { return gantt ? WidgetType::Gantt : WidgetType::Kanban; }
+		std::unique_ptr<Widget> clone() const override { return Widget::from_json(to_json()); }
+		int project_id=1, group=0, grouping=0, state_filter=-1, timeline_scale=1;
+		std::string filter;
+		std::vector<int> collapsed_groups;
+		bool editable=true, show_archived=false;
+		int drag_task=0, drag_start=0, drag_duration=0, drag_mode=0;
+		float drag_mouse=0;
+		bool edit_requested=false;
+	protected:
+		void read(const json::Value& v) override;
+		void write(json::Value& v) const override;
 	};
 
 	// A video or a sound (see media/player.h); during the talk it plays while it is the active step

@@ -281,6 +281,8 @@ namespace ui
 				open = close + 2;
 			}
 		};
+		for (const auto& project : presentation.projects) if (!project.channel_prefix.empty())
+			for (const char* suffix : {"progress","remaining","late","work","milestones"}) add(project.channel_prefix+"_"+suffix);
 		for (const auto& slide : presentation.slides)
 			for (const auto& w : slide.widgets)
 			{
