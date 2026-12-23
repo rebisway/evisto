@@ -98,6 +98,8 @@ namespace ui
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
 		// | splash SECONDS|play (stopped at this time, or played) | welcome show|done | historywindow | copy | cut | paste | template NAME
 		// | style new|apply|size|rename|delete SLIDE WIDGET [VALUE] (style of a text widget)
+		// | set CHANNEL NUMBER | channels FILE [LABEL] (appends the channel values)
+		// | algorithm SLIDE WIDGET reset|step|run (button of an algorithm widget, on a slide in view)
 		bool command(const std::vector<std::string>& args) override;
 
 	private:
@@ -735,6 +737,8 @@ namespace ui
 		void copy_selection(bool cut);
 		// For the other programs: a picture of the widget or of the slide, the text held by a widget (app_copy.cpp)
 		struct LiveControls { int slide, widget; ImGuiWindow* window; };
+		const model::Widget* _algorithm_target = nullptr;	// widget a test script presses a button of
+		std::string _algorithm_request;
 		std::vector<LiveControls> _live_controls;	// the forms and the scripts drawn in this frame
 		bool _copy_picture = false;					// asked for: done at the end of the frame, once everything is drawn
 		std::string _test_picture;					// tests: the file written instead of the clipboard
@@ -957,6 +961,7 @@ namespace ui
 		void project_view(model::ProjectWidget& widget, bool interactive);
 		void project_properties(model::ProjectWidget& widget);
 		void project_task_editor(model::Project& project, int id);
+		void project_settings(model::Project& project);
 		void kanban_view(model::ProjectWidget& widget, model::Project& project, bool interactive);
 		void gantt_view(model::ProjectWidget& widget, model::Project& project, bool interactive);
 		void live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page);

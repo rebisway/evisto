@@ -69,12 +69,20 @@ namespace ui
 		if (ImGui::Combo("##algorithm_speed", &control.speed, speeds, 4)) { start.running = false; touch(); }
 		ImGui::EndDisabled();
 		ImGui::BeginDisabled(!interactive);
-		const bool reset = ImGui::Button(TR("ALGO_RESET"));
+		bool reset = ImGui::Button(TR("ALGO_RESET"));
 		ImGui::SameLine();
-		const bool step = ImGui::Button(TR("ALGO_STEP"));
+		bool step = ImGui::Button(TR("ALGO_STEP"));
 		ImGui::SameLine();
-		const bool run = ImGui::Button(TR(start.running ? "ALGO_STOP" : "ALGO_RUN"));
+		bool run = ImGui::Button(TR(start.running ? "ALGO_STOP" : "ALGO_RUN"));
 		ImGui::EndDisabled();
+		// Same actions requested by a test script
+		if (interactive && _algorithm_target == &control)
+		{
+			reset |= _algorithm_request == "reset";
+			step |= _algorithm_request == "step";
+			run |= _algorithm_request == "run";
+			_algorithm_target = nullptr;
+		}
 		if (interactive && (reset || ((step || run) && (!start.started || start.current.empty()))))
 		{
 			start.variables.clear(); start.lists.clear(); start.for_counters.clear(); start.returns.clear(); start.error.clear();

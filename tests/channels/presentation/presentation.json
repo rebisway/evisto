@@ -1,0 +1,674 @@
+{
+ "format": 1,
+ "title": "Channel reference",
+ "language": "en_US",
+ "layout": "line",
+ "slide_shape": "square",
+ "slide_diameter": 1200,
+ "slides": [
+  {
+   "title": "Combinational",
+   "widgets": [
+    {
+     "type": "block",
+     "frame": {
+      "x": 40,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "logic",
+     "inputs": [
+      "a",
+      "b"
+     ],
+     "output": "logic0",
+     "op": 0
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 270,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "logic",
+     "inputs": [
+      "a",
+      "b"
+     ],
+     "output": "logic1",
+     "op": 1
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 500,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "logic",
+     "inputs": [
+      "a",
+      "b"
+     ],
+     "output": "logic2",
+     "op": 2
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 730,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "logic",
+     "inputs": [
+      "a",
+      "b"
+     ],
+     "output": "logic3",
+     "op": 3
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 960,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "math0",
+     "op": 0
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 40,
+      "y": 180,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "math1",
+     "op": 1
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 270,
+      "y": 180,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "math2",
+     "op": 2
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 500,
+      "y": 180,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "math3",
+     "op": 3
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 730,
+      "y": 180,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "math4",
+     "op": 4
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 960,
+      "y": 180,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "math5",
+     "op": 5
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 40,
+      "y": 300,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "math6",
+     "op": 6
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 270,
+      "y": 300,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "compare",
+     "inputs": [
+      "x"
+     ],
+     "output": "cmp",
+     "threshold": 5,
+     "hysteresis": 2
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 500,
+      "y": 300,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "relay",
+     "inputs": [
+      "x",
+      "a"
+     ],
+     "output": "relay",
+     "op": 0
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 730,
+      "y": 300,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "formula",
+     "inputs": [
+      "x",
+      "y",
+      2
+     ],
+     "output": "formula",
+     "formula": "(a+b)*c"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 960,
+      "y": 300,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "chain",
+      1
+     ],
+     "output": "late"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 40,
+      "y": 420,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "math",
+     "inputs": [
+      "x",
+      "y"
+     ],
+     "output": "chain"
+    },
+    {
+     "type": "truth_table",
+     "frame": {
+      "x": 270,
+      "y": 420,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "op": 0,
+     "inputs": [
+      "a",
+      "b"
+     ],
+     "outputs": [
+      "tt0"
+     ]
+    },
+    {
+     "type": "truth_table",
+     "frame": {
+      "x": 500,
+      "y": 420,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "op": 4,
+     "inputs": [
+      "a",
+      "b"
+     ],
+     "outputs": [
+      "tt4"
+     ]
+    },
+    {
+     "type": "truth_table",
+     "frame": {
+      "x": 730,
+      "y": 420,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "op": 6,
+     "inputs": [
+      "a",
+      "b"
+     ],
+     "outputs": [
+      "tt6"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Sequential",
+   "widgets": [
+    {
+     "type": "block",
+     "frame": {
+      "x": 40,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "flip_flop",
+     "inputs": [
+      "set_in",
+      "reset_in"
+     ],
+     "output": "sr",
+     "op": 0,
+     "output_not": "sr_not"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 270,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "flip_flop",
+     "inputs": [
+      "d",
+      "clk",
+      "clr"
+     ],
+     "output": "dq",
+     "op": 1,
+     "output_not": "dq_not"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 500,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "flip_flop",
+     "inputs": [
+      "j",
+      "k",
+      "clk",
+      "clr"
+     ],
+     "output": "jk",
+     "op": 2,
+     "output_not": "jk_not"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 730,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "flip_flop",
+     "inputs": [
+      "t",
+      "clk",
+      "clr"
+     ],
+     "output": "tq",
+     "op": 3,
+     "output_not": "tq_not"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 960,
+      "y": 60,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "binary_counter",
+     "inputs": [
+      1,
+      "clk",
+      "clr"
+     ],
+     "output": "count",
+     "bits": 3,
+     "bit_outputs": [
+      "c0",
+      "c1",
+      "c2"
+     ]
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 40,
+      "y": 180,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "shift_register",
+     "inputs": [
+      "d",
+      "clk",
+      "clr"
+     ],
+     "output": "shift",
+     "bits": 3,
+     "bit_outputs": [
+      "s0",
+      "s1",
+      "s2"
+     ]
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 270,
+      "y": 180,
+      "w": 200,
+      "h": 100
+     },
+     "focus": false,
+     "kind": "counter",
+     "inputs": [
+      "clk",
+      "clr"
+     ],
+     "output": "edges"
+    }
+   ]
+  },
+  {
+   "title": "Gears",
+   "widgets": [
+    {
+     "type": "gear",
+     "frame": {
+      "x": 100,
+      "y": 200,
+      "w": 240,
+      "h": 240
+     },
+     "focus": false,
+     "teeth": 20,
+     "speed": 0,
+     "output": "g1"
+    },
+    {
+     "type": "gear",
+     "frame": {
+      "x": 330,
+      "y": 200,
+      "w": 240,
+      "h": 240
+     },
+     "focus": false,
+     "teeth": 30,
+     "speed": 0,
+     "mesh": "g1",
+     "output": "g2"
+    },
+    {
+     "type": "gear",
+     "frame": {
+      "x": 560,
+      "y": 200,
+      "w": 240,
+      "h": 240
+     },
+     "focus": false,
+     "teeth": 12,
+     "speed": 0,
+     "mesh": "g2",
+     "output": "g3"
+    }
+   ]
+  },
+  {
+   "title": "Algorithm",
+   "widgets": [
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 50,
+      "y": 100,
+      "w": 510,
+      "h": 330
+     },
+     "focus": false,
+     "kind": 6,
+     "program": "sum",
+     "name": "control",
+     "next": "start",
+     "speed": 3
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 40,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 0,
+     "program": "sum",
+     "name": "start",
+     "next": "init_i"
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 150,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 2,
+     "program": "sum",
+     "name": "init_i",
+     "variable": "i",
+     "left": "1",
+     "next": "init_sum"
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 260,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 2,
+     "program": "sum",
+     "name": "init_sum",
+     "variable": "sum",
+     "left": "0",
+     "next": "loop"
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 370,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 4,
+     "program": "sum",
+     "name": "loop",
+     "left": "i",
+     "right": "$limit",
+     "operation": 3,
+     "next": "add",
+     "otherwise": "end"
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 480,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 2,
+     "program": "sum",
+     "name": "add",
+     "variable": "sum",
+     "left": "sum + i",
+     "output": "total",
+     "next": "inc"
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 590,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 2,
+     "program": "sum",
+     "name": "inc",
+     "variable": "i",
+     "left": "i + 1",
+     "output": "index",
+     "next": "back"
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 700,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 5,
+     "program": "sum",
+     "name": "back",
+     "next": "loop"
+    },
+    {
+     "type": "algorithm",
+     "frame": {
+      "x": 650,
+      "y": 810,
+      "w": 425,
+      "h": 95
+     },
+     "focus": false,
+     "kind": 1,
+     "program": "sum",
+     "name": "end"
+    }
+   ]
+  }
+ ]
+}

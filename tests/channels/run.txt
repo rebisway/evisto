@@ -1,0 +1,64 @@
+# Reference run of the channels and of the simulation; {dir} and {out} are filled in by tools/reference.ps1
+open "{dir}/presentation"
+wait 60
+channels "{out}" start
+
+# Combinational blocks and truth tables
+set a 1
+set b 0
+set x 8
+set y 3
+wait 30
+channels "{out}" a1-b0-x8
+set b 1
+set x 5
+set y 0
+wait 30
+channels "{out}" a1-b1-x5
+set a 0
+set x 2
+wait 30
+channels "{out}" a0-x2
+
+# Sequential blocks: asynchronous set and reset, then clock pulses
+set set_in 1
+wait 10
+set set_in 0
+wait 10
+channels "{out}" set
+set reset_in 1
+wait 10
+set reset_in 0
+set d 1
+set j 1
+set t 1
+wait 10
+set clk 1
+wait 10
+set clk 0
+wait 10
+channels "{out}" clock1
+set clk 1
+wait 10
+set clk 0
+wait 10
+channels "{out}" clock2
+set clk 1
+wait 10
+set clk 0
+wait 10
+channels "{out}" clock3
+set clr 1
+wait 10
+channels "{out}" clear
+
+# Algorithm: sum of 1..limit, run at instant speed on the slide in view
+set limit 10
+goto 4
+wait 120
+algorithm 4 1 reset
+wait 5
+algorithm 4 1 run
+wait 60
+channels "{out}" algorithm
+quit

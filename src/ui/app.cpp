@@ -2105,6 +2105,30 @@ namespace ui
 			set_ink(arg == "pen" ? Ink::Pen : arg == "highlighter" ? Ink::Highlighter : arg == "eraser" ? Ink::Eraser : Ink::Off);
 		else if (name == "editgrab")
 			_script_grab = !_script_grab;
+		else if (name == "set" && args.size() > 2)
+		{
+			// Temporary write of a number, as a control does
+			_channels->write(json::Value::object().set(arg, json::Value::of(std::atof(args[2].c_str()))), false);
+		}
+		else if (name == "channels" && !arg.empty())
+		{
+			// Appends the value of every channel to the file, sorted by name; the constants are left out
+			std::ofstream out(arg, std::ios::binary | std::ios::app);
+			out << "[" << (args.size() > 2 ? args[2] : std::string()) << "]\n";
+			for (const std::string& channel : _channels->fields().names())
+				if (const json::Value* v = _channels->fields().value(channel); v && !model::Fields::constant(channel))
+					out << channel << "=" << json::dump(*v, false) << "\n";
+			if (!out)
+				std::printf("cannot write %s\n", arg.c_str());
+		}
+		else if (name == "algorithm" && args.size() > 3)
+		{
+			const int s = std::atoi(arg.c_str()) - 1, k = std::atoi(args[2].c_str()) - 1;
+			if (s < 0 || s >= (int)_presentation.slides.size() || k < 0 || k >= (int)_presentation.slides[s].widgets.size())
+				return std::printf("no widget %s %s\n", arg.c_str(), args[2].c_str()), true;
+			_algorithm_target = _presentation.slides[s].widgets[k].get();
+			_algorithm_request = args[3];
+		}
 		else if (name == "dump")
 		{
 			std::printf("%s\n", json::dump(_presentation.to_json()).c_str());
