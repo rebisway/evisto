@@ -158,6 +158,7 @@ namespace ui
 		version_tick();
 		export_step();
 		plugin_capture_step();
+		_channels->set_time(ImGui::GetTime());
 		update_fields();
 		update_project_channels();
 		_channels->update_blocks(_presentation);

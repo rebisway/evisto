@@ -12,10 +12,7 @@
 #include "script/pyscript.h"
 #include "model/formula.h"
 #include <algorithm>
-#include <deque>
-#include <tuple>
 #include <cmath>
-#include <cctype>
 #include <random>
 #include <functional>
 #include <set>
@@ -26,25 +23,19 @@ namespace ui
 	{
 		constexpr double pi = 3.14159265358979;
 
-		// Compare actual values without rounding numbers for display or JSON serialization.
-		bool same_value(const json::Value& a, const json::Value& b)
+		class PythonBridge : public engine::ScriptBridge
 		{
-			if (a.type != b.type)
-				return false;
-			switch (a.type)
+			bool values(std::string& data, std::string& shared) override { return pyscript::values(data, shared); }
+			bool set_values(const std::string& json, bool saved) override { return pyscript::set_values(json, saved); }
+			void set_shared(const std::string& json) override { pyscript::set_shared(json); }
+			void registered_channels(const void* owner, const std::string& code, std::vector<std::string>& names) override
 			{
-			case json::Value::Null: return true;
-			case json::Value::Bool: return a.boolean == b.boolean;
-			case json::Value::Number: return a.number == b.number || (std::isnan(a.number) && std::isnan(b.number));
-			case json::Value::String: return a.string == b.string;
-			case json::Value::Array: return std::equal(a.items.begin(), a.items.end(), b.items.begin(), b.items.end(), same_value);
-			case json::Value::Object:
-				return std::equal(a.members.begin(), a.members.end(), b.members.begin(), b.members.end(), [](const auto& x, const auto& y) {
-					return x.first == y.first && same_value(x.second, y.second);
-				});
+				const auto& channels = pyscript::registered_channels(owner, code);
+				names.insert(names.end(), channels.inputs.begin(), channels.inputs.end());
+				names.insert(names.end(), channels.outputs.begin(), channels.outputs.end());
 			}
-			return false;
-		}
+		};
+		PythonBridge python_bridge;
 	}
 
 	struct ChannelManager::Simulation
@@ -60,339 +51,16 @@ namespace ui
 		std::map<const void*, BlockState> _block_state;
 		struct GearState { double angle = 0.0; int frame = -1; };
 		std::map<const void*, GearState> _gear_state;
-		struct WireActivity
-		{
-			json::Value value;
-			bool present = false;
-			double changed = -1.0;
-		};
-		std::map<std::string, WireActivity> _wire_activity;
-		std::deque<media::audio::MidiEvent> midi_events;
-		uint64_t midi_serial = 0;
-		std::set<std::tuple<uintptr_t, std::string, int, int>> midi_held;
-		std::set<std::tuple<uintptr_t, std::string, int>> midi_sources;
-		std::map<std::string, double> midi_activity, audio_activity;
 	};
 
-	ChannelManager::ChannelManager() : _simulation(std::make_unique<Simulation>()) {}
+	ChannelManager::ChannelManager() : engine::Channels(python_bridge), _simulation(std::make_unique<Simulation>()) {}
 	ChannelManager::~ChannelManager() = default;
 
 	void ChannelManager::reset()
 	{
-		set_shared_start("");
-		_fields = model::Fields();
-		invalidate();
+		engine::Channels::reset();
 		_simulation->_block_state.clear();
 		_simulation->_gear_state.clear();
-		clear_wire_activity();
-		_simulation->midi_events.clear();
-		_simulation->midi_serial = 0;
-		_simulation->midi_held.clear();
-		_simulation->midi_sources.clear();
-		_simulation->midi_activity.clear();
-	}
-
-	void ChannelManager::set_shared_start(const std::string& value)
-	{
-		_shared_start = value;
-		pyscript::set_shared(value);
-	}
-
-	bool ChannelManager::write(const json::Value& values, bool saved)
-	{
-		const bool running = pyscript::set_values(json::dump(values, false), saved);
-		_fields.write(values, saved);
-		if (!running)
-			set_shared_start(_fields.shared_json());
-		return running;
-	}
-
-	void ChannelManager::set_live(const std::string& name, double value)
-	{
-		if (model::Fields::constant(name))
-			return;
-		write(json::Value::object().set(name, json::Value::of(value)), false);
-	}
-
-	void ChannelManager::sync()
-	{
-		std::string data, shared;
-		if (pyscript::values(data, shared))
-			_fields.set(data, shared);
-	}
-
-	void ChannelManager::midi_event(const std::string& bus, const void* owner, std::array<unsigned char, 3> bytes)
-	{
-		if (bus.empty()) return;
-		auto& s = *_simulation;
-		const uintptr_t source = reinterpret_cast<uintptr_t>(owner);
-		const int kind = bytes[0] & 0xF0, channel = bytes[0] & 15, note = bytes[1] & 127;
-		s.midi_events.push_back({ bus, source, bytes, ++s.midi_serial });
-		if (s.midi_events.size() > 8192) s.midi_events.pop_front();
-		s.midi_activity[bus] = ImGui::GetTime();
-		s.midi_sources.emplace(source, bus, channel);
-		const auto key = std::make_tuple(source, bus, channel, note);
-		if (kind == 0x90 && bytes[2]) s.midi_held.insert(key);
-		else if (kind == 0x80 || kind == 0x90) s.midi_held.erase(key);
-		else if (kind == 0xB0 && (note == 120 || note == 123))
-			std::erase_if(s.midi_held, [&](const auto& k) { return std::get<0>(k) == source && std::get<1>(k) == bus && std::get<2>(k) == channel; });
-	}
-
-	uint64_t ChannelManager::midi_serial() const { return _simulation->midi_serial; }
-
-	std::vector<media::audio::MidiEvent> ChannelManager::midi_since(uint64_t& serial) const
-	{
-		std::vector<media::audio::MidiEvent> events;
-		if (serial != _simulation->midi_serial)
-			for (const auto& e : _simulation->midi_events) if (e.serial > serial) events.push_back(e);
-		serial = _simulation->midi_serial;
-		return events;
-	}
-
-	void ChannelManager::midi_release(const void* owner)
-	{
-		const uintptr_t source = reinterpret_cast<uintptr_t>(owner);
-		std::vector<std::tuple<uintptr_t, std::string, int>> channels;
-		for (const auto& key : _simulation->midi_sources) if (std::get<0>(key) == source) channels.push_back(key);
-		for (const auto& [id, bus, channel] : channels)
-		{
-			midi_event(bus, owner, { (unsigned char)(0xB0 | channel), 64, 0 });
-			midi_event(bus, owner, { (unsigned char)(0xB0 | channel), 123, 0 });
-		}
-		std::erase_if(_simulation->midi_sources, [&](const auto& key) { return std::get<0>(key) == source; });
-	}
-
-	std::vector<int> ChannelManager::midi_notes(const std::string& bus) const
-	{
-		std::vector<int> result;
-		for (const auto& [source, name, channel, note] : _simulation->midi_held) if (name == bus) result.push_back(note);
-		return result;
-	}
-
-	float ChannelManager::midi_activity(const std::string& bus, double now, double duration) const
-	{
-		const auto it = _simulation->midi_activity.find(bus);
-		return it == _simulation->midi_activity.end() ? 0.0f : (float)std::clamp(1.0 - (now - it->second) / duration, 0.0, 1.0);
-	}
-
-	float ChannelManager::audio_activity(const std::string& bus, float level, double now, double duration)
-	{
-		if (level > 0.0001f) _simulation->audio_activity[bus] = now;
-		const auto it = _simulation->audio_activity.find(bus);
-		return it == _simulation->audio_activity.end() ? 0.0f : (float)std::clamp(1.0 - (now - it->second) / duration, 0.0, 1.0);
-	}
-
-	void ChannelManager::clear_wire_activity()
-	{
-		_simulation->_wire_activity.clear();
-		_simulation->audio_activity.clear();
-		_simulation->midi_activity.clear();
-	}
-
-	float ChannelManager::wire_activity(const std::string& name, double now, double duration)
-	{
-		const json::Value* value = _fields.value(name);
-		auto [it, first] = _simulation->_wire_activity.try_emplace(name);
-		auto& state = it->second;
-		if (first || state.present != (value != nullptr) || (value && !same_value(state.value, *value)))
-		{
-			state.present = value != nullptr;
-			state.value = value ? *value : json::Value();
-			// The current value establishes the baseline when a channel first appears.
-			if (!first)
-				state.changed = now;
-		}
-		if (state.changed < 0.0)
-			return 0.0f;
-		return (float)std::clamp(1.0 - (now - state.changed) / duration, 0.0, 1.0);
-	}
-
-	bool ChannelManager::refresh_due(double now)
-	{
-		if (_fields_time >= 0.0 && now - _fields_time <= 0.1)
-			return false;
-		_fields_time = now;
-		return true;
-	}
-
-	bool ChannelManager::active(const model::Widget& widget) const
-	{
-		return _fields.holds(widget.enabled_if);
-	}
-
-	// A number, a boolean (0 or 1) or a text that reads as a number
-	bool ChannelManager::number(const std::string& name, double& out) const
-	{
-		const json::Value* v = _fields.value(name);
-		if (!v)
-			return false;
-		switch (v->type)
-		{
-		case json::Value::Number: out = v->number; return true;
-		case json::Value::Bool: out = v->boolean ? 1.0 : 0.0; return true;
-		case json::Value::String:
-		{
-			char* end = nullptr;
-			const double d = std::strtod(v->string.c_str(), &end);
-			if (end == v->string.c_str())
-				return false;
-			out = d;
-			return true;
-		}
-		default: return false;
-		}
-	}
-
-	void ChannelManager::refresh(const model::Presentation& presentation, const std::string& fallback_data)
-	{
-		std::string data, shared;
-		// before any script runs: the values saved with the presentation
-		if (!pyscript::values(data, shared))
-			data = fallback_data, shared = _shared_start;
-		_fields.set(data, shared);
-		json::Value defaults = json::Value::object();
-		std::vector<std::string> declared;
-		auto add = [&](const std::string& name) {
-			if (!name.empty())
-				declared.push_back(name);
-		};
-		auto add_trimmed = [&](const std::string& name) {
-			const size_t first = name.find_first_not_of(" \t"), last = name.find_last_not_of(" \t");
-			if (first != std::string::npos)
-				add(name.substr(first, last - first + 1));
-		};
-		// Conditions and text substitutions also refer to channels, even if they have no producer yet.
-		auto condition = [&](const std::string& text) {
-			const size_t first = text.find_first_not_of(" \t");
-			if (first == std::string::npos)
-				return;
-			const size_t name = first + (text[first] == '!');
-			const size_t end = text.find_first_of("=<>!", name);
-			add_trimmed(text.substr(name, end == std::string::npos ? end : end - name));
-		};
-		auto substitutions = [&](const std::string& text) {
-			for (size_t open = text.find("{{"); open != std::string::npos; open = text.find("{{", open))
-			{
-				const size_t close = text.find("}}", open + 2);
-				if (close == std::string::npos)
-					break;
-				const size_t end = std::min(close, text.find_first_of("|:", open + 2));
-				add_trimmed(text.substr(open + 2, end - open - 2));
-				open = close + 2;
-			}
-		};
-		for (const auto& project : presentation.projects) if (!project.channel_prefix.empty())
-			for (const char* suffix : {"progress","remaining","late","work","milestones"}) add(project.channel_prefix+"_"+suffix);
-		for (const auto& slide : presentation.slides)
-			for (const auto& w : slide.widgets)
-			{
-				condition(w->visible_if);
-				condition(w->enabled_if);
-				switch (w->type())
-				{
-				case model::WidgetType::Form:
-					for (const model::FormWidget::Field& f : static_cast<const model::FormWidget&>(*w).fields)
-						if (f.kind != model::FormWidget::Field::Kind::Copy && !f.name.empty())
-							defaults.set(f.name, f.initial());
-					break;
-				case model::WidgetType::Algorithm:
-				{
-					const auto& a = static_cast<const model::AlgorithmWidget&>(*w);
-					add(a.output); add(a.left_channel); add(a.right_channel);
-					for (const std::string* expression : {&a.left,&a.right,&a.argument,&a.return_value,&a.increment})
-						for (size_t i = 0; i < expression->size(); ++i)
-							if ((*expression)[i] == '$')
-							{
-								const size_t first = ++i;
-								while (i < expression->size() && (std::isalnum((unsigned char)(*expression)[i]) || (*expression)[i] == '_' || (*expression)[i] == '.')) ++i;
-								if (i > first) add(expression->substr(first,i-first));
-								if (i == expression->size()) break;
-								--i;
-							}
-					break;
-				}
-				case model::WidgetType::Script:
-				{
-					const auto& script = static_cast<const model::ScriptWidget&>(*w);
-					const auto& channels = pyscript::registered_channels(w.get(), script.code);
-					declared.insert(declared.end(), channels.inputs.begin(), channels.inputs.end());
-					declared.insert(declared.end(), channels.outputs.begin(), channels.outputs.end());
-					break;
-				}
-				case model::WidgetType::Control:
-				{
-					const auto& c = static_cast<const model::ControlWidget&>(*w);
-					if (!c.channel.empty())
-						defaults.set(c.channel, json::Value::of(c.value));
-					add(c.channel_y);
-					if (c.kind == model::ControlWidget::Kind::Mixer)
-						for (const auto& name : c.options)
-							add(name);
-					break;
-				}
-				case model::WidgetType::Instrument:
-				{
-					const auto& instrument = static_cast<const model::InstrumentWidget&>(*w);
-					add(instrument.channel);
-					add(instrument.channel_y);
-					break;
-				}
-				case model::WidgetType::Block:
-				{
-					const auto& block = static_cast<const model::BlockWidget&>(*w);
-					add(block.output);
-					if (block.kind == model::BlockWidget::Kind::FlipFlop) add(block.output_not);
-					if (block.bit_register()) for (const auto& name : block.bit_outputs) add(name);
-					for (int i = 0; block.kind != model::BlockWidget::Kind::Generator && i < block.input_count(); i++)
-						add(block.inputs[i].channel);
-					break;
-				}
-				case model::WidgetType::Speaker:
-				{
-					const auto& speaker = static_cast<const model::SpeakerWidget&>(*w);
-					add(speaker.gate);
-					if (speaker.source != model::SpeakerWidget::Source::File && speaker.source != model::SpeakerWidget::Source::Bus) add(speaker.pitch);
-					add(speaker.volume_channel);
-					break;
-				}
-				case model::WidgetType::Audio:
-				{
-					auto& audio = static_cast<model::AudioWidget&>(*w);
-					for (int i = 0; i < audio.input_count(); i++) if (audio.input_type(i) == model::PortType::Control) add(audio.input_channel(i));
-					break;
-				}
-				case model::WidgetType::TruthTable:
-				{
-					const auto& table = static_cast<const model::TruthTableWidget&>(*w);
-					for (const auto& name : table.inputs) add(name);
-					for (const auto& name : table.outputs) add(name);
-					break;
-				}
-				case model::WidgetType::Gear:
-				{
-					const auto& gear = static_cast<const model::GearWidget&>(*w);
-					add(gear.mesh.empty() ? gear.channel : gear.mesh);
-					add(gear.output);
-					break;
-				}
-				case model::WidgetType::Connection:
-					for (const auto& row : static_cast<const model::ConnectionWidget&>(*w).rows)
-						add(row.channel);
-					break;
-				case model::WidgetType::Text:
-					substitutions(static_cast<const model::TextWidget&>(*w).markdown);
-					break;
-				case model::WidgetType::Shape:
-					substitutions(static_cast<const model::ShapeWidget&>(*w).text);
-					break;
-				case model::WidgetType::Qr:
-					substitutions(static_cast<const model::QrWidget&>(*w).text);
-					break;
-				default: break;
-				}
-			}
-		_fields.set_defaults(std::move(defaults));
-		_fields.set_declared(std::move(declared));
 	}
 
 	void ChannelManager::update_blocks(const model::Presentation& presentation)

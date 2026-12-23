@@ -58,6 +58,7 @@ add_executable(evisto
 	src/ui/app_instrument.cpp
 	src/ui/app_wires.cpp
 	src/ui/channel_manager.cpp
+	src/engine/channels.cpp
 	src/ui/document_manager.cpp
 	src/ui/history_manager.cpp
 	src/ui/editor.cpp
