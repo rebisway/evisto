@@ -45,6 +45,21 @@ if(MSVC)
 	target_compile_definitions(evisto_engine PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+# Core of the channels, sequences and threads, independent of the application; its console tests are built on demand
+find_package(Threads REQUIRED)
+add_library(evisto_core STATIC
+	src/core/channels.cpp
+	src/core/sequence.cpp
+	src/core/thread.cpp
+)
+target_include_directories(evisto_core PUBLIC src)
+target_link_libraries(evisto_core PUBLIC Threads::Threads)
+add_executable(evisto_core_tests EXCLUDE_FROM_ALL tests/core/main.cpp)
+target_link_libraries(evisto_core_tests PRIVATE evisto_core)
+if(MSVC)
+	target_compile_options(evisto_core PRIVATE /utf-8 /W3)
+endif()
+
 add_executable(evisto
 	src/main.cpp
 	src/analysis/checker.cpp

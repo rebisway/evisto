@@ -1,0 +1,106 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The widgets of a slide as a sequence of steps: the flow goes to the next one, unless a step jumps to another, named by
+// its identifier. A sequence holds no run state, so several threads can go through it.
+
+#pragma once
+#include "core/channels.h"
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace core
+{
+	// What a step reads and writes while a thread is on it
+	class Context
+	{
+	public:
+		virtual ~Context() = default;
+		virtual Value read(const std::string& channel) const = 0;
+		virtual void write(Write write) = 0;
+		virtual double elapsed() const = 0;		// seconds since the thread arrived on the step
+		// "name" or "!name"; an empty condition holds
+		bool holds(const std::string& condition) const;
+	};
+
+	struct Flow
+	{
+		enum class Kind { Next, Jump, Call, Return, Wait, Stop };
+		Kind kind = Kind::Next;
+		std::string target;						// Jump, Call
+	};
+
+	class Step
+	{
+	public:
+		virtual ~Step() = default;
+		virtual Flow run(Context& context) const = 0;
+		std::string id;							// empty: no jump can reach it
+		std::string enabled;					// condition; the flow passes over a step that is not enabled
+	};
+
+	class Sequence
+	{
+	public:
+		template<class T> T& add(T step, const std::string& id = std::string())
+		{
+			auto owned = std::make_unique<T>(std::move(step));
+			owned->id = id;
+			T& ref = *owned;
+			_steps.push_back(std::move(owned));
+			return ref;
+		}
+		size_t size() const { return _steps.size(); }
+		const Step& at(size_t i) const { return *_steps[i]; }
+		// Position of the step with this identifier; false when there is none, or more than one
+		bool find(const std::string& id, size_t& position) const;
+
+	private:
+		std::vector<std::unique_ptr<Step>> _steps;
+	};
+
+	// ---- Steps of flow ----
+
+	// Writes a value, or the value of the channel `from`
+	struct Assign : Step
+	{
+		Write write;
+		std::string from;
+		Assign(Write w, std::string source = std::string()) : write(std::move(w)), from(std::move(source)) {}
+		Flow run(Context& context) const override;
+	};
+
+	// Jumps to a step, or calls it when `call` is set, if the condition holds
+	struct Jump : Step
+	{
+		std::string target, condition;
+		bool call = false;
+		Jump(std::string to, std::string when = std::string(), bool as_call = false)
+			: target(std::move(to)), condition(std::move(when)), call(as_call) {}
+		Flow run(Context& context) const override;
+	};
+
+	struct Return : Step
+	{
+		Flow run(Context&) const override { return { Flow::Kind::Return, {} }; }
+	};
+
+	struct Delay : Step
+	{
+		double seconds;
+		explicit Delay(double duration) : seconds(duration) {}
+		Flow run(Context& context) const override;
+	};
+
+	struct WaitFor : Step
+	{
+		std::string condition;
+		explicit WaitFor(std::string until) : condition(std::move(until)) {}
+		Flow run(Context& context) const override;
+	};
+
+	struct End : Step
+	{
+		Flow run(Context&) const override { return { Flow::Kind::Stop, {} }; }
+	};
+}

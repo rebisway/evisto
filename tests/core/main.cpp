@@ -1,0 +1,125 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Console tests of the core; the exit code is the number of failed checks
+
+#include "core/thread.h"
+#include <chrono>
+#include <cstdio>
+
+using namespace core;
+using Op = Write::Operation;
+
+static int failures = 0;
+#define CHECK(condition) do { if (!(condition)) ++failures, std::printf("%s(%d): %s\n", __FILE__, __LINE__, #condition); } while (false)
+
+static double value(const Channels& channels, const std::string& name)
+{
+	return number_of(channels.snapshot()->get(name));
+}
+
+// Synchronous mode: one tick, then the writes are applied
+static void run(Thread& thread, Channels& channels, double now = 0.0)
+{
+	thread.tick(now);
+	channels.apply();
+}
+
+static void test_channels()
+{
+	Channels channels;
+	const auto before = channels.snapshot();
+	channels.post({ { "a", 2.0 }, { "a", 3.0, Op::Add }, { "pi", 0.0 }, { "lamp", {}, Op::Toggle } });
+	CHECK(value(channels, "a") == 0.0);			// nothing before apply()
+	channels.apply();
+	CHECK(value(channels, "a") == 5.0);
+	CHECK(value(channels, "lamp") == 1.0);
+	CHECK(value(channels, "pi") > 3.14);		// constants cannot be written
+	CHECK(before->values.empty());				// a snapshot never changes
+}
+
+static void test_loop_and_jump()
+{
+	Channels channels;
+	Sequence s;
+	s.add(Assign({ "count", 0.0 }));
+	s.add(Assign({ "count", 1.0, Op::Add }), "again");
+	s.add(Assign({ "last", {} }, "count"));
+	s.add(WaitFor("go"), "hold");
+	s.add(Jump("again", "!stop"));
+	Thread thread(s, channels);
+	run(thread, channels);
+	CHECK(value(channels, "last") == 1.0);		// a thread reads its own writes
+	CHECK(thread.position() == 3);
+	channels.post({ { "go", true } });
+	channels.apply();
+	run(thread, channels);						// endless loop: stopped by the budget
+	CHECK(thread.state() == Thread::State::Running);
+	CHECK(value(channels, "last") > 2.0);
+	channels.post({ { "stop", true } });
+	channels.apply();
+	run(thread, channels);
+	CHECK(thread.state() == Thread::State::Done);
+}
+
+static void test_call_delay_enabled()
+{
+	Channels channels;
+	Sequence s;
+	s.add(Jump("sub", "", true));
+	s.add(Delay(1.0));
+	s.add(Assign({ "after", true }));
+	Assign& hidden = s.add(Assign({ "skipped", true }));
+	hidden.enabled = "off";
+	s.add(End());
+	s.add(Assign({ "called", true }), "sub");
+	s.add(Return());
+	Thread thread(s, channels);
+	run(thread, channels, 10.0);
+	CHECK(value(channels, "called") == 1.0 && value(channels, "after") == 0.0);
+	run(thread, channels, 10.5);
+	CHECK(value(channels, "after") == 0.0);
+	run(thread, channels, 11.0);
+	CHECK(value(channels, "after") == 1.0 && value(channels, "skipped") == 0.0);
+	CHECK(thread.state() == Thread::State::Done);
+}
+
+static void test_bad_target()
+{
+	Channels channels;
+	Sequence s;
+	s.add(Jump("nowhere"));
+	Thread thread(s, channels);
+	run(thread, channels);
+	CHECK(thread.state() == Thread::State::Failed);
+}
+
+// Two system threads add to one channel while the owner applies: nothing is lost
+static void test_concurrent_writers()
+{
+	Channels channels;
+	Sequence s;
+	s.add(Assign({ "mine", 1.0, Op::Add }), "again");
+	s.add(Assign({ "total", 1.0, Op::Add }));
+	s.add(Assign({ "done", true }, ""));
+	s.add(End());
+	Thread first(s, channels), second(s, channels);
+	{
+		Runner a(first, 0.001), b(second, 0.001);
+		const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+		while (value(channels, "total") < 2.0 && std::chrono::steady_clock::now() < limit)
+			channels.apply();
+	}
+	CHECK(value(channels, "total") == 2.0);
+	CHECK(value(channels, "mine") == 2.0);
+}
+
+int main()
+{
+	test_channels();
+	test_loop_and_jump();
+	test_call_delay_enabled();
+	test_bad_target();
+	test_concurrent_writers();
+	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
+	return failures;
+}
