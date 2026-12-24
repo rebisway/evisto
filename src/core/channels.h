@@ -19,7 +19,7 @@ namespace core
 	// monostate: the channel has no value
 	using Value = std::variant<std::monostate, bool, double, std::string>;
 
-	double number_of(const Value& value);	// a boolean is 0 or 1; no value and a text are 0
+	double number_of(const Value& value);	// a boolean is 0 or 1, a text the number it starts with; 0 otherwise
 	bool truth(const Value& value);			// true for a number other than 0 and for a text that is not empty
 
 	struct Write

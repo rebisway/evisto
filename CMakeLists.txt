@@ -50,6 +50,7 @@ find_package(Threads REQUIRED)
 add_library(evisto_core STATIC
 	src/core/channels.cpp
 	src/core/load.cpp
+	src/core/mirror.cpp
 	src/core/sequence.cpp
 	src/core/thread.cpp
 	src/core/widgets/algorithm.cpp

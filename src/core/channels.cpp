@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "core/channels.h"
+#include <cstdlib>
 #include <numbers>
 
 namespace core
@@ -11,6 +12,9 @@ namespace core
 			return *d;
 		if (const bool* b = std::get_if<bool>(&value))
 			return *b ? 1.0 : 0.0;
+		// a text which reads as a number counts as one
+		if (const std::string* s = std::get_if<std::string>(&value))
+			return std::strtod(s->c_str(), nullptr);
 		return 0.0;
 	}
 

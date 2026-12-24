@@ -4,6 +4,8 @@
 
 #include "core/widgets/devices.h"
 #include "core/load.h"
+#include "core/mirror.h"
+#include "common/json.h"
 #include "core/widgets/flow.h"
 #include "core/widgets/gear.h"
 #include "core/widgets/oscillator.h"
@@ -587,6 +589,60 @@ static void test_control()
 	CHECK(!std::holds_alternative<std::monostate>(channels.snapshot()->get("@0.5")));
 }
 
+// Dictionaries of scripts, as the application holds them
+struct Ledger : Dictionaries
+{
+	json::Value data, shared;
+	int writes = 0;
+	void read(std::string& d, std::string& s) override { d = json::dump(data, false), s = json::dump(shared, false); }
+	void write(const std::string& text, bool saved) override
+	{
+		json::Value values;
+		json::parse(text, values);
+		json::Value& target = saved ? data : shared;
+		for (const auto& [name, value] : values.members)
+		{
+			std::erase_if(target.members, [&](const auto& m) { return m.first == name; });
+			target.set(name, value);
+		}
+		++writes;
+	}
+};
+
+static void test_mirror()
+{
+	Ledger ledger;
+	json::parse(R"J({"age":"12","scores":[4,5]})J", ledger.data);
+	json::parse(R"J({})J", ledger.shared);
+	Channels channels;
+	Mirror mirror(channels, ledger, { "name" });
+	mirror.sync();
+	CHECK(value(channels, "age") == 12.0 && value(channels, "scores.1") == 5.0 && ledger.writes == 0);
+	channels.post({ { "total", 1.0 / 3.0 }, { "name", std::string("Ada") }, { "@t/state", true } });
+	mirror.sync();
+	CHECK(ledger.shared.num("total") > 0.33 && ledger.data.str("name") == "Ada" && ledger.shared.members.size() == 1);
+	const int written = ledger.writes;
+	mirror.sync();
+	CHECK(ledger.writes == written && value(channels, "total") == 1.0 / 3.0);
+	ledger.shared = json::Value::object().set("total", 7.0);
+	channels.post({ { "total", 2.0 } });
+	mirror.sync();
+	CHECK(value(channels, "total") == 7.0);		// the script wins
+
+	Sequence sequence;
+	Thread thread(sequence, channels);
+	struct Probe : Widget
+	{
+		mutable bool held = false;
+		Flow run(Context& c) const override { held = c.holds("total >= 6") && c.holds("name == Ada") && !c.holds("total < 2"); return {}; }
+	};
+	Sequence conditions;
+	const Probe& probe = conditions.add(Probe());
+	Thread checker(conditions, channels);
+	::run(checker, channels);
+	CHECK(probe.held);
+}
+
 int main()
 {
 	test_channels();
@@ -602,6 +658,7 @@ int main()
 	test_scripts();
 	test_devices();
 	test_control();
+	test_mirror();
 	test_blocks();
 	test_algorithm_nodes();
 	test_reference();
