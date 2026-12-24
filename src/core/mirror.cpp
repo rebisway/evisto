@@ -60,6 +60,31 @@ namespace core
 	}
 
 	// A name which is, or belongs to, a list or an object of a script
+	void Mirror::put(const std::string& text)
+	{
+		json::Value root;
+		if (!json::parse(text, root))
+			return;
+		std::map<std::string, Value> values;
+		for (const auto& [name, value] : root.members)
+			if (value.type == json::Value::Null)
+				values[name] = {};
+			else
+				flatten(name, value, values, _containers);
+		std::vector<Write> writes;
+		for (const auto& [name, value] : values)
+		{
+			writes.push_back({ name, value });
+			if (std::holds_alternative<std::monostate>(value))
+				_scripts.erase(name), _seen.erase(name);
+			else
+				_scripts[name] = _seen[name] = value;
+		}
+		_channels.apply();					// the writes of the widgets first
+		_channels.post(std::move(writes));
+		_channels.apply();
+	}
+
 	bool Mirror::contained(const std::string& name) const
 	{
 		for (size_t dot = name.find('.'); dot != std::string::npos; dot = name.find('.', dot + 1))

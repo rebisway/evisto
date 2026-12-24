@@ -1536,7 +1536,7 @@ namespace ui
 		int steps = 0;
 		while (_simulation_due >= step * 0.5)
 			_simulation_due -= step, ++steps;
-		_simulation->run(_presentation, steps, step, ImGui::GetTime() - _simulation_due);
+		_simulation->run(_presentation, steps, step, ImGui::GetTime() - _simulation_due, _script_manager->scripts_allowed);
 		// the row of each truth table which is drawn as selected
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)

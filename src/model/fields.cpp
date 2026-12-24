@@ -131,12 +131,24 @@ namespace model
 		_live.set(name, json::Value::of(value));
 	}
 
-	// Value at a path such as "quote.lines.0", in the values of the blocks first, then in ui.shared, ui.data and the
-	// defaults; null when there is none
 	const json::Value* Fields::find(const std::string& path) const
 	{
 		if (const json::Value* v = constant(path))
 			return v;
+		const json::Value* stored = kept(path);
+		// a list or an object keeps its shape: its channel only holds it as a text
+		if (stored && (stored->type == json::Value::Array || stored->type == json::Value::Object))
+			return stored;
+		json::Value current;
+		if (_channels && _channels(path, current))
+			return &(_read[path] = std::move(current));
+		return stored;
+	}
+
+	// Value at a path such as "quote.lines.0", in the values of the blocks first, then in ui.shared, ui.data and the
+	// defaults; null when there is none
+	const json::Value* Fields::kept(const std::string& path) const
+	{
 		for (const json::Value* v : { &_live, &_shared, &_data, &_defaults })
 		{
 			size_t p = 0;

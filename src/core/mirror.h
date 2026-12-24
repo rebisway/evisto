@@ -30,6 +30,9 @@ namespace core
 		// Both directions; a script wins over a widget which wrote since the previous call. Owner thread of the channels:
 		// it applies the queued writes.
 		void sync();
+		// Members of a JSON object which the application has just written into the dictionaries: their channels take them
+		// at once. Owner thread of the channels.
+		void put(const std::string& json);
 
 	private:
 		bool contained(const std::string& name) const;

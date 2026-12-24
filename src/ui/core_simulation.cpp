@@ -4,6 +4,8 @@
 #include "ui/channel_manager.h"
 #include "ui/core_services.h"
 #include "common/json.h"
+#include "script/pyhost.h"
+#include "script/python_runtime.h"
 #include <numbers>
 
 namespace ui
@@ -23,10 +25,11 @@ namespace ui
 	}
 
 	// Reads the presentation again when a simulated widget changes; the others keep their place, empty
-	void CoreSimulation::build(const model::Presentation& presentation)
+	void CoreSimulation::build(const model::Presentation& presentation, bool scripts)
 	{
 		json::Value slides = json::Value::array();
 		std::vector<std::pair<const void*, std::string>> places;
+		bool stepping = false;
 		for (size_t s = 0; s < presentation.slides.size(); s++)
 		{
 			json::Value widgets = json::Value::array();
@@ -36,7 +39,11 @@ namespace ui
 				const model::WidgetType type = list[w]->type();
 				const bool mixer = type == model::WidgetType::Control && !static_cast<const model::ControlWidget&>(*list[w]).audio_out.empty()
 					&& static_cast<const model::ControlWidget&>(*list[w]).kind == model::ControlWidget::Kind::Mixer;
-				const bool simulated = mixer || type == model::WidgetType::Block || type == model::WidgetType::TruthTable || type == model::WidgetType::Gear
+				// a script which only draws is left to the view
+				const bool script = scripts && type == model::WidgetType::Script
+					&& static_cast<const model::ScriptWidget&>(*list[w]).code.find("def step(") != std::string::npos;
+				stepping |= script;
+				const bool simulated = script || mixer || type == model::WidgetType::Block || type == model::WidgetType::TruthTable || type == model::WidgetType::Gear
 					|| type == model::WidgetType::Speaker || type == model::WidgetType::Audio || type == model::WidgetType::Connection;
 				widgets.add(simulated ? list[w]->to_json() : json::Value::object());
 				if (simulated)
@@ -52,6 +59,13 @@ namespace ui
 		auto loaded = std::make_unique<core::Loaded>();
 		loaded->single_group = true;
 		loaded->devices = &_devices;
+		if (stepping && !_runtime)
+		{
+			std::string error;
+			if (pyhost::initialize(error))
+				_runtime = std::make_unique<pyscript::CoreRuntime>(false);		// run by this thread
+		}
+		loaded->scripts = _runtime.get();
 		_devices.silence();
 		core::load(_source, *loaded);
 		std::unique_ptr<core::Thread> thread;
@@ -65,10 +79,10 @@ namespace ui
 		_loaded = std::move(loaded);
 	}
 
-	void CoreSimulation::run(const model::Presentation& presentation, int steps, double dt, double now)
+	void CoreSimulation::run(const model::Presentation& presentation, int steps, double dt, double now, bool scripts)
 	{
 		const std::string before = _source;
-		build(presentation);
+		build(presentation, scripts);
 		// made again: one tick at once, so that no sound is missing
 		if (steps <= 0 && before != _source)
 			steps = 1;

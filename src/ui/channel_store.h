@@ -74,6 +74,10 @@ namespace ui
 		void read(std::string& data, std::string& shared) override;
 		void write(const std::string& json, bool saved) override;
 
+		bool store_values(const json::Value& values, bool saved);	// into the dictionaries only
+
+		void read_channels();
+
 		struct Signals;
 		std::unique_ptr<core::Channels> _store;
 		std::unique_ptr<core::Mirror> _mirror;

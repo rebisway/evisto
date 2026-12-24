@@ -6,7 +6,7 @@
 
 namespace core
 {
-	bool Context::holds(const std::string& condition) const
+	bool holds(const std::string& condition, const std::function<Value(const std::string&)>& read)
 	{
 		auto trimmed = [](const std::string& s) {
 			const size_t a = s.find_first_not_of(" \t"), b = s.find_last_not_of(" \t");

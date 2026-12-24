@@ -6,6 +6,11 @@
 #include "core/load.h"
 #include <memory>
 
+namespace pyscript
+{
+	class CoreRuntime;
+}
+
 namespace model
 {
 	class Presentation;
@@ -26,8 +31,8 @@ namespace ui
 		~CoreSimulation();
 		// Every block, gear and algorithm starts again; before the channels are reset
 		void reset();
-		// Runs `steps` steps of `dt` seconds, the last one at the time `now`
-		void run(const model::Presentation& presentation, int steps, double dt, double now);
+		// Runs `steps` steps of `dt` seconds, the last one at the time `now`; `scripts`: those allowed to run step(io)
+		void run(const model::Presentation& presentation, int steps, double dt, double now, bool scripts);
 		// The algorithm commanded by a start node or a controller, as it stands
 		struct Algorithm
 		{
@@ -48,7 +53,7 @@ namespace ui
 		double gear_angle(const model::GearWidget& gear) const;			// radians
 
 	private:
-		void build(const model::Presentation& presentation);
+		void build(const model::Presentation& presentation, bool scripts);
 		void build_algorithms(const model::Presentation& presentation);
 		struct Running { const core::Program* program; std::unique_ptr<core::Thread> thread; };
 		Running* find(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control);
@@ -56,6 +61,7 @@ namespace ui
 
 		ChannelManager& _app;
 		CoreDevices& _devices;
+		std::unique_ptr<pyscript::CoreRuntime> _runtime;	// outlives the widgets and the thread which use it
 		std::unique_ptr<core::Loaded> _loaded;
 		std::unique_ptr<core::Thread> _thread;
 		std::string _source;						// what the widgets were made from

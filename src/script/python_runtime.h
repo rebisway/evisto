@@ -11,11 +11,12 @@
 namespace pyscript
 {
 	// Made and destroyed by the main thread, after pyhost::initialize(), and it must outlive the threads of the scripts.
-	// While it lives the main thread no longer holds the interpreter: any other use of Python there has to take it.
+	// While a threaded one lives, the main thread does not hold the interpreter: any other use of Python there takes it.
 	class CoreRuntime : public core::ScriptRuntime
 	{
 	public:
-		CoreRuntime();
+		// `threaded`: the scripts run on other threads, so the main thread lets the interpreter go
+		explicit CoreRuntime(bool threaded = true);
 		~CoreRuntime() override;
 		void channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs) override;
 		bool step(const std::string& code, std::any& state, core::Context& context, double dt) override;

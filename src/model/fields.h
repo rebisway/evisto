@@ -5,6 +5,8 @@
 
 #pragma once
 #include "common/json.h"
+#include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -27,6 +29,10 @@ namespace model
 		const json::Value& data() const { return _data; }
 		const json::Value& shared() const { return _shared; }
 		const json::Value& defaults() const { return _defaults; }
+		// The value of a channel; false when it has none
+		using Channels = std::function<bool(const std::string&, json::Value&)>;
+		// Names are then read in the channels first; the dictionaries give the lists, the objects and what has no channel
+		void set_channels(Channels channels) { _channels = std::move(channels); }
 		// Reserved read-only channels, shared by every presentation. Null for other names.
 		static const json::Value* constant(const std::string& name);
 		// Declared channels are known names, even before they have a value.
@@ -42,6 +48,9 @@ namespace model
 
 	private:
 		const json::Value* find(const std::string& path) const;
+		const json::Value* kept(const std::string& path) const;		// in the dictionaries
+		Channels _channels;
+		mutable std::map<std::string, json::Value> _read;			// values handed out, by name
 		json::Value _data, _shared, _defaults, _live = json::Value::object();
 		std::string _data_text, _shared_text;
 		std::vector<std::string> _declared;

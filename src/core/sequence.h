@@ -7,6 +7,7 @@
 #pragma once
 #include "core/channels.h"
 #include <any>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -14,6 +15,9 @@
 
 namespace core
 {
+	// "name", "!name", "score >= 10", "city == Paris"; an empty condition holds
+	bool holds(const std::string& condition, const std::function<Value(const std::string&)>& read);
+
 	// What a step reads and writes while a thread is on it
 	class Context
 	{
@@ -26,8 +30,7 @@ namespace core
 		virtual double elapsed() const = 0;		// seconds since the thread arrived on the widget
 		// What a thread keeps for `key`, empty at first: shared by the widgets which give the same key
 		virtual std::any& memory(const void* key) = 0;
-		// "name" or "!name"; an empty condition holds
-		bool holds(const std::string& condition) const;
+		bool holds(const std::string& condition) const { return core::holds(condition, [this](const std::string& name) { return read(name); }); }
 	};
 
 	struct Flow

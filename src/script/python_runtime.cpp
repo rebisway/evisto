@@ -143,11 +143,12 @@ namespace pyscript
 		}
 	};
 
-	CoreRuntime::CoreRuntime() : _main(PyEval_SaveThread()) {}
+	CoreRuntime::CoreRuntime(bool threaded) : _main(threaded ? PyEval_SaveThread() : nullptr) {}
 
 	CoreRuntime::~CoreRuntime()
 	{
-		PyEval_RestoreThread(static_cast<PyThreadState*>(_main));
+		if (_main)
+			PyEval_RestoreThread(static_cast<PyThreadState*>(_main));
 	}
 
 	std::string CoreRuntime::error() const

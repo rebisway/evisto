@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "ui/channel_store.h"
+#include "core/sequence.h"
 #include "model/presentation.h"
 #include <algorithm>
 #include <cctype>
@@ -53,8 +54,25 @@ namespace ui
 	};
 
 	ChannelStore::ChannelStore(ScriptBridge& bridge) : _bridge(bridge), _signals(std::make_unique<Signals>()),
-		_store(std::make_unique<core::Channels>()), _mirror(std::make_unique<core::Mirror>(*_store, static_cast<core::Dictionaries&>(*this))) {}
+		_store(std::make_unique<core::Channels>()), _mirror(std::make_unique<core::Mirror>(*_store, static_cast<core::Dictionaries&>(*this))) { read_channels(); }
 	ChannelStore::~ChannelStore() = default;
+
+	// The texts, the conditions and the lists of names read the channels of the core
+	void ChannelStore::read_channels()
+	{
+		_fields.set_channels([this](const std::string& name, json::Value& out) {
+			const core::Value value = _store->snapshot()->get(name);
+			if (const bool* b = std::get_if<bool>(&value))
+				out = json::Value::of(*b);
+			else if (const double* d = std::get_if<double>(&value))
+				out = json::Value::of(*d);
+			else if (const std::string* text = std::get_if<std::string>(&value))
+				out = json::Value::of(*text);
+			else
+				return false;
+			return true;
+		});
+	}
 
 	// The values of the application; the first values of the forms count while nothing else is written
 	void ChannelStore::read(std::string& data, std::string& shared)
@@ -78,13 +96,14 @@ namespace ui
 		// the variables of an algorithm ("program/name") stay in the core
 		std::erase_if(values.members, [](const auto& m) { return m.first.find('/') != std::string::npos; });
 		if (!values.members.empty())
-			write(values, false);
+			store_values(values, false);
 	}
 
 	void ChannelStore::reset()
 	{
 		set_shared_start("");
 		_fields = model::Fields();
+		read_channels();
 		_mirror.reset();
 		_store = std::make_unique<core::Channels>();
 		_mirror = std::make_unique<core::Mirror>(*_store, static_cast<core::Dictionaries&>(*this));
@@ -105,6 +124,13 @@ namespace ui
 
 	bool ChannelStore::write(const json::Value& values, bool saved)
 	{
+		const bool running = store_values(values, saved);
+		_mirror->put(json::dump(values, false));
+		return running;
+	}
+
+	bool ChannelStore::store_values(const json::Value& values, bool saved)
+	{
 		const bool running = _bridge.set_values(json::dump(values, false), saved);
 		_fields.write(values, saved);
 		if (!running)
@@ -124,6 +150,7 @@ namespace ui
 		std::string data, shared;
 		if (_bridge.values(data, shared))
 			_fields.set(data, shared);
+		exchange();
 	}
 
 	void ChannelStore::midi_event(const std::string& bus, const void* owner, std::array<unsigned char, 3> bytes)
@@ -222,30 +249,27 @@ namespace ui
 
 	bool ChannelStore::active(const model::Widget& widget) const
 	{
-		return _fields.holds(widget.enabled_if);
+		const auto snapshot = _store->snapshot();
+		return core::holds(widget.enabled_if, [&](const std::string& name) { return snapshot->get(name); });
 	}
 
 	// A number, a boolean (0 or 1) or a text that reads as a number
 	bool ChannelStore::number(const std::string& name, double& out) const
 	{
-		const json::Value* v = _fields.value(name);
-		if (!v)
+		const core::Value value = _store->snapshot()->get(name);
+		if (std::holds_alternative<std::monostate>(value))
 			return false;
-		switch (v->type)
-		{
-		case json::Value::Number: out = v->number; return true;
-		case json::Value::Bool: out = v->boolean ? 1.0 : 0.0; return true;
-		case json::Value::String:
+		if (const std::string* text = std::get_if<std::string>(&value))
 		{
 			char* end = nullptr;
-			const double d = std::strtod(v->string.c_str(), &end);
-			if (end == v->string.c_str())
+			const double d = std::strtod(text->c_str(), &end);
+			if (end == text->c_str())
 				return false;
 			out = d;
 			return true;
 		}
-		default: return false;
-		}
+		out = core::number_of(value);
+		return true;
 	}
 
 	void ChannelStore::refresh(const model::Presentation& presentation, const std::string& fallback_data)
@@ -396,5 +420,6 @@ namespace ui
 			}
 		_fields.set_defaults(std::move(defaults));
 		_fields.set_declared(std::move(declared));
+		exchange();
 	}
 }
