@@ -6,6 +6,7 @@
 #ifndef _FIELDS_H
 #define _FIELDS_H
 
+#include "editor/panels/rows.h"
 #include "imgui.h"
 #include <cstdint>
 #include <string>
@@ -19,10 +20,8 @@ namespace ui
 	// Rows of a form: a box for an optional background, then its colour; alpha 0 = none
 	bool background_rows(uint32_t& color);
 	// Width of the labels of the panels, which follows the size of the text
-	float label_column();
 	// Row of a form named by a key of the language file. Over the label, the text of the key followed by _TIP; without one, the
 	// label itself when the column cuts it
-	void label_row(const char* key);
 	// Channel picker, with constants displayed separately from the other channels.
 	bool channel_picker(const model::Fields& fields, std::string& channel);
 	// Read-only path with a browse button at the right edge of its row.

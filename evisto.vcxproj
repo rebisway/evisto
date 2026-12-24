@@ -134,7 +134,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\app\recording_manager.cpp" />
     <ClCompile Include="src\app\export_manager.cpp" />
     <ClCompile Include="src\devices\connection_manager.cpp" />
-    <ClCompile Include="src\editor\app_connections.cpp" />
+    <ClCompile Include="src\editor\panels\connection_panel.cpp" />
+    <ClCompile Include="src\editor\panels\rows.cpp" />
     <ClCompile Include="src\view\instruments.cpp" />
     <ClCompile Include="src\view\controls.cpp" />
     <ClCompile Include="src\devices\net\vote_server.cpp" />
@@ -226,7 +227,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\model\widget.cpp" />
     <ClCompile Include="src\app\app.cpp" />
     <ClCompile Include="src\editor\app_editor.cpp" />
-    <ClCompile Include="src\app\preferences.cpp" />
+    <ClCompile Include="src\settings\preferences.cpp" />
     <ClCompile Include="src\app\camera_controller.cpp" />
     <ClCompile Include="src\app\link_manager.cpp" />
     <ClCompile Include="src\app\preferences_editor.cpp" />
@@ -341,7 +342,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClInclude Include="src\app\export_movie_state.h" />
     <ClInclude Include="src\editor\editor_types.h" />
     <ClInclude Include="src\devices\connection_manager.h" />
-    <ClInclude Include="src\app\preferences.h" />
+    <ClInclude Include="src\settings\preferences.h" />
     <ClInclude Include="src\app\camera_controller.h" />
     <ClInclude Include="src\app\link_manager.h" />
     <ClInclude Include="src\app\preferences_editor.h" />

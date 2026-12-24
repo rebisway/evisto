@@ -2,7 +2,7 @@
 
 #include "app/preferences_editor.h"
 #include "analysis/pygrammar.h"
-#include "app/preferences.h"
+#include "settings/preferences.h"
 #include "app/fields.h"
 #include "common/association.h"
 #include "devices/media/camera.h"

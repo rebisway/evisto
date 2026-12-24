@@ -3,6 +3,7 @@
 // The application: menu, files of the presentation, preferences, and the commands of the test scripts
 
 #pragma once
+#include "editor/panels/connection_panel.h"
 #ifndef _APP_H
 #define _APP_H
 
@@ -19,7 +20,7 @@
 #include "devices/net/vote_server.h"
 #include "remote/channel.h"
 #include "devices/media/sound.h"
-#include "app/preferences.h"
+#include "settings/preferences.h"
 #include "script/pyscript.h"
 #include "editor/prose_field.h"
 #include "app/window_zoom.h"
@@ -75,7 +76,7 @@ namespace ui
 	// True for the JSON of a script, or of a slide that holds one
 	bool has_script(const json::Value& value);
 
-	class App : public imgui_app::Application
+	class App : public imgui_app::Application, public PanelHost
 	{
 	public:
 		// Box in slide units, x then y
@@ -221,9 +222,9 @@ namespace ui
 		// instruments (app_instrument)
 		void instrument_properties(model::InstrumentWidget& m);
 		void control_properties(model::ControlWidget& c);
-		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL");
+		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
-		std::string new_channel_name(const std::string& stem) const;
+		std::string new_channel_name(const std::string& stem) const override;
 		// wires between controls and instruments (app_wires)
 		struct WirePort
 		{
@@ -246,20 +247,13 @@ namespace ui
 		ImVec2 algorithm_port_position(WirePort port, bool output) const;
 		void draw_wires(ImDrawList* dl);
 		std::string new_typed_channel(model::PortType type, const std::string& stem) const;
-		bool typed_port_row(const std::string& label, std::string& name, model::PortType type);
+		bool typed_port_row(const std::string& label, std::string& name, model::PortType type) override;
 		// Block and gear properties (app_instrument)
 		void block_properties(model::BlockWidget& b);
 		void truth_table_properties(model::TruthTableWidget& table);
 
 		void gear_properties(model::GearWidget& g);
 
-		void connection_properties(model::ConnectionWidget& c);
-		void gamepad_properties(model::ConnectionWidget& c);
-		void midi_properties(model::ConnectionWidget& c);
-		void serial_properties(model::ConnectionWidget& c);
-		void poller_properties(model::ConnectionWidget& c);
-		int _gamepad_learn = -1;
-		std::string _midi_learn_from;				// the last MIDI message when learning started: the row waits for another					// the row filled by the next input moved
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
 		void place_gear(model::GearWidget& g);
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
@@ -621,10 +615,10 @@ namespace ui
 		// Deletes the folders of the processes that have ended, and the ones of this process if `own`
 		static void remove_work_folders(bool own);
 
-		void touch();								// the presentation changed
+		void touch() override;								// the presentation changed
 		void status(const std::string& text, bool error = false);
 		void update_title();
-		void save_preferences();
+		void save_preferences() override;
 
 		imgui_app::Window& _window;
 		Preferences& _prefs;
@@ -644,6 +638,7 @@ namespace ui
 		std::unique_ptr<CoreDevices> _devices;	// before the simulation, whose widgets use them
 		std::unique_ptr<CoreSimulation> _simulation;
 		std::unique_ptr<ConnectionManager> _connection_manager;
+		std::unique_ptr<ConnectionPanel> _connection_panel;	// after what it uses
 		bool _modified = false;
 
 		view::Camera& _camera;

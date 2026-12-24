@@ -269,31 +269,6 @@ namespace ui
 		return changed;
 	}
 
-	float label_column()
-	{
-		return 150.0f * ImGui::GetFontSize() / 16.0f;
-	}
-
-	void label_row(const char* key)
-	{
-		const char* label = TR(key);
-		w::row(label);
-		// the label is still the last item
-		if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
-			return;
-		const std::string tip = std::string(key) + "_TIP";
-		const char* text = TR(tip.c_str());
-		const bool explained = tip != text;					// a missing key answers itself
-		if (!explained && ImGui::GetItemRectSize().x <= label_column())
-			return;
-		ImGui::BeginTooltip();
-		ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24.0f);
-		ImGui::TextUnformatted(explained ? text : label);
-		ImGui::PopTextWrapPos();
-		ImGui::EndTooltip();
-		ImGui::SetNextItemWidth(-FLT_MIN);						// asked by the row, and lost to the tooltip
-	}
-
 	bool path_button(const char* id, const std::string& path)
 	{
 		ImGui::PushID(id);
@@ -1449,7 +1424,7 @@ namespace ui
 				poll_properties(static_cast<model::PollWidget&>(*widget));
 				break;
 			case model::WidgetType::Connection:
-				connection_properties(static_cast<model::ConnectionWidget&>(*widget));
+				_connection_panel->draw(static_cast<model::ConnectionWidget&>(*widget));
 				break;
 			case model::WidgetType::Gear:
 				gear_properties(static_cast<model::GearWidget&>(*widget));

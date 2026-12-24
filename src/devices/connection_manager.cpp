@@ -5,7 +5,7 @@
 // each time it changes. The values received are never saved.
 
 #include "devices/connection_link.h"
-#include "app/preferences.h"
+#include "settings/preferences.h"
 #include "model/presentation.h"
 #include "imgui.h"
 #include <map>

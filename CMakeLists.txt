@@ -33,6 +33,18 @@ if(MSVC)
 	target_compile_options(hunspell PRIVATE /w)
 endif()
 
+# Property panels of the editor: they see App only through PanelHost
+add_library(evisto_panels STATIC
+	src/editor/panels/connection_panel.cpp
+	src/editor/panels/rows.cpp
+)
+target_include_directories(evisto_panels PRIVATE src)
+target_link_libraries(evisto_panels PRIVATE imgui_app imgui_widgets)
+if(MSVC)
+	target_compile_options(evisto_panels PRIVATE /utf-8 /W3 /wd4244 /wd4267 /wd4996)
+	target_compile_definitions(evisto_panels PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
 # Core of the channels, sequences and threads, independent of the application; its console tests are built on demand
 find_package(Threads REQUIRED)
 add_library(evisto_core STATIC
@@ -127,7 +139,6 @@ add_executable(evisto
 	src/devices/core_services.cpp
 	src/app/runtime/core_simulation.cpp
 	src/script/python_runtime.cpp
-	src/editor/app_connections.cpp
 	src/view/instruments.cpp
 	src/view/controls.cpp
 	src/devices/net/vote_server.cpp
@@ -212,7 +223,7 @@ add_executable(evisto
 	src/script/pyui_play.cpp
 	third/implot/implot.cpp
 	third/implot/implot_items.cpp
-	src/app/preferences.cpp
+	src/settings/preferences.cpp
 	src/app/camera_controller.cpp
 	src/app/link_manager.cpp
 	src/app/preferences_editor.cpp
@@ -232,7 +243,7 @@ add_executable(evisto
 target_include_directories(evisto PRIVATE src third/implot third/miniaudio)
 find_package(Threads REQUIRED)
 target_link_libraries(evisto PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-target_link_libraries(evisto PRIVATE evisto_core imgui_app imgui_widgets imgui_md imgui_prose hunspell)
+target_link_libraries(evisto PRIVATE evisto_panels evisto_core imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 if(WIN32)
 	target_link_libraries(evisto PRIVATE ws2_32)
 else()

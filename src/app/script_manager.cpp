@@ -4,7 +4,7 @@
 #include "common/portable.h"
 #include "common/sha256.h"
 #include "common/logger.h"
-#include "app/preferences.h"
+#include "settings/preferences.h"
 #include <algorithm>
 #include <filesystem>
 
