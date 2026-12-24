@@ -19,6 +19,9 @@ namespace core
 			int kind = 0, operation = 0;
 			std::string program, name, next, otherwise, variable, left, right, output, left_channel, right_channel, enabled;
 			std::string parameter, argument, result, returned, increment;
+			bool breakpoint = false;
+			int speed = 2;
+			Place place;
 		};
 
 		// What the nodes of one program share
@@ -213,6 +216,8 @@ namespace core
 			n.result = w.str("result_variable");
 			n.returned = w.str("return_value");
 			n.increment = w.str("increment", "1");
+			n.breakpoint = w.flag("breakpoint");
+			n.speed = std::clamp((int)w.num("speed", 2), 0, 3);
 			return n;
 		}
 
@@ -254,12 +259,14 @@ namespace core
 				NodeStep step;
 				step.node = n;
 				step.shared = shared;
+				step.breakpoint = n.breakpoint;
 				if (n.kind == Break)
 					for (const Node& loop : nodes)
 						if (loop.name == n.next && (loop.kind == Loop || loop.kind == For || loop.kind == Repeat))
 							step.loop_exit = loop.kind == Repeat ? loop.next : loop.otherwise;
 				group.content.add(std::move(step), n.name);
 			};
+			group.locals.assign(shared->variables.begin(), shared->variables.end());
 			add(start);
 			for (const Node& n : nodes)
 				if (&n != &start)
@@ -273,13 +280,20 @@ namespace core
 	void add_algorithms(const json::Value& slide, int number, std::set<std::string>& names, Loaded& out)
 	{
 		std::map<std::string, std::vector<Node>> programs;
+		std::vector<Node> controllers;
+		int index = 0;
 		for (const json::Value& w : slide.get("widgets").items)
 		{
+			const Place place{ number - 1, index++ };
 			if (w.str("type") != "algorithm")
 				continue;
 			Node node = read_node(w);
+			node.place = place;
 			if (node.kind == Controller)
+			{
+				controllers.push_back(std::move(node));
 				continue;
+			}
 			programs[node.program].push_back(std::move(node));
 		}
 		for (const auto& [program, nodes] : programs)
@@ -290,7 +304,15 @@ namespace core
 					std::string name = program;
 					for (int i = 2; !names.insert(name).second; i++)
 						name = program + "#" + std::to_string(number) + "." + std::to_string(i);
-					out.programs.push_back(build(nodes, start, name));
+					Program built = build(nodes, start, name);
+					built.control = { name, start.speed };
+					built.places.push_back(start.place);
+					// a controller commands the start it names, or the only one of its program
+					const auto starts = std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.kind == Start; });
+					for (const Node& c : controllers)
+						if (c.program == program && (c.next.empty() ? starts == 1 : c.next == start.name))
+							built.places.push_back(c.place);
+					out.programs.push_back(std::move(built));
 				}
 	}
 }

@@ -5,6 +5,8 @@
 
 #pragma once
 #include "core/sequence.h"
+#include "core/thread.h"
+#include "core/widgets/source.h"
 #include <memory>
 #include <set>
 #include <string>
@@ -19,6 +21,8 @@ namespace core
 	{
 		std::string name;						// its variables are the channels "name/variable"
 		std::unique_ptr<Sequence> sequence;		// for one thread
+		Thread::Control control = {};			// of its thread, when the view commands it
+		std::vector<Place> places = {};			// widgets which command it
 	};
 
 	struct Loaded

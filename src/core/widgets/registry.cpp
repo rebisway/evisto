@@ -73,6 +73,7 @@ namespace core
 			++out.ignored[key];
 			widget = std::make_unique<Widget>();
 		}
+		widget->probe = "@" + std::to_string(place.slide) + "." + std::to_string(place.widget);
 		if (const std::string condition = w.str("enabled_if"); !condition.empty())
 			widget->enabled = condition;
 		return widget;

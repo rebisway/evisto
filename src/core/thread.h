@@ -5,6 +5,9 @@
 // reason, leaves the outputs of the groups it entered at their rest values.
 // The continuous widgets of the sequence and of its groups are refreshed by this thread at every tick, drivers first; a
 // thread which holds some does not end at the last widget.
+// A controlled thread waits for commands, sent as events to the channels "@name/run" (start, or stop when running),
+// "@name/step" and "@name/reset". "@name/speed" sets its pace: 0 by steps only, 1 slow, 2 normal, 3 as fast as possible.
+// It publishes "@name/state" (idle, running, paused, done, failed) and "@name/node", the widget about to run.
 // tick() runs it from any caller (synchronous mode: tests, replay); a Runner calls it on a thread of its own.
 
 #pragma once
@@ -23,8 +26,16 @@ namespace core
 		static constexpr int budget = 256;
 		static constexpr size_t max_calls = 128;
 
+		struct Control
+		{
+			std::string name;					// empty: the thread is not controlled and runs at once
+			int speed = 2;						// while "@name/speed" has no value
+		};
+
 		// The events emitted from now on are kept for the widgets which await them
-		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } { subscribe(); collect(); order(); }
+		Thread(const Sequence& sequence, Channels& channels, Control control = {});
+		// False once a tick can have no more effect
+		bool alive() const { return !_control.name.empty() || _state == State::Running; }
 		~Thread() { stop(); }
 		// Ends the run and queues the rest values; the owner of the channels still has to apply them
 		void stop();
@@ -44,6 +55,11 @@ namespace core
 		// One level of the position: the root sequence, then the groups entered
 		struct Frame { const Sequence* sequence; size_t position; const Group* group; };
 
+		enum class Mode { Idle, Running, Paused };
+		void command(double now);
+		void restart();
+		void show();
+
 		void move(size_t position);
 		void next() { move(_stack.back().position + 1); }
 		// Name in the channels of a name used at the level `depth`
@@ -60,6 +76,13 @@ namespace core
 		struct Computed { const Widget* widget; std::vector<Frame> stack; std::any state; };
 
 		Channels& _channels;
+		Control _control;
+		std::shared_ptr<Subscription> _run, _step, _reset;
+		Mode _mode = Mode::Idle;
+		bool _single = false;					// one step is asked
+		double _next_step = 0.0;
+		const Widget* _passed = nullptr;		// breakpoint which has already paused the thread
+		std::string _shown_state, _shown_node;
 		std::shared_ptr<const Snapshot> _snapshot;
 		// Values written by this thread, read until the snapshot holds their batch; 0: not queued yet
 		std::map<std::string, Own> _own;

@@ -44,6 +44,8 @@ namespace core
 		virtual ~Widget() = default;
 		std::string id;							// empty: no jump can reach it
 		std::string enabled;					// condition; a widget that is not enabled neither runs nor refreshes
+		bool breakpoint = false;				// a controlled thread pauses before running it
+		std::string probe;						// channel where a widget publishes what the view draws of it
 
 		// When the flow arrives on the widget
 		virtual Flow run(Context&) const { return {}; }
@@ -100,6 +102,7 @@ namespace core
 		// Safe values of the outputs, under the names inside: written when the group is not enabled, and when a thread which
 		// entered it ends, fails or is stopped
 		std::map<std::string, Value> rest;
+		std::vector<std::string> locals;		// names inside, emptied when a controlled thread starts again
 		Flow run(Context&) const override { return { Flow::Kind::Enter, {} }; }
 		const Sequence* children() const override { return &content; }
 	};

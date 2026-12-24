@@ -51,6 +51,7 @@ namespace core
 		}
 		if (!output.empty())
 			context.write({ output, spring ? swing.position : std::remainder(swing.position * 180.0 / pi, 360.0) });
+		context.write({ probe, spring ? swing.position : std::remainder(swing.position * 180.0 / pi, 360.0) });
 	}
 
 	void Oscillator::idle(Context& context, std::any& state) const
@@ -58,5 +59,6 @@ namespace core
 		state.reset();
 		if (!output.empty())
 			context.write({ output, 0.0 });
+		context.write({ probe, 0.0 });
 	}
 }

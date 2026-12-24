@@ -29,6 +29,7 @@ namespace core
 		m.started = true;
 		if (!output.empty())
 			context.write({ output, out });
+		context.write({ probe, out });
 	}
 
 	void Block::idle(Context& context, std::any& state) const
@@ -36,5 +37,6 @@ namespace core
 		state.reset();
 		if (!output.empty())
 			context.write({ output, 0.0 });
+		context.write({ probe, 0.0 });
 	}
 }

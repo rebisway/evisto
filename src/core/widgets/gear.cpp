@@ -55,5 +55,6 @@ namespace core
 			angle = std::remainder(angle + speed.read(context) / 60.0 * 2.0 * pi * dt, 2.0 * pi * 1000.0);
 		if (!output.empty())
 			context.write({ output, std::remainder(angle * 180.0 / pi, 360.0) });
+		context.write({ probe, std::remainder(angle * 180.0 / pi, 360.0) });
 	}
 }

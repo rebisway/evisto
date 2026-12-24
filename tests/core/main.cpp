@@ -544,6 +544,49 @@ static void test_devices()
 	CHECK((bench.nodes[Place{ 0, 1 }].wet == 0.0f));
 }
 
+// Commands, breakpoints and pace of an algorithm, and what the view reads
+static void test_control()
+{
+	const char* text = R"J({ "slides": [ { "widgets": [
+		{ "type": "algorithm", "kind": 0, "name": "start", "next": "a" },
+		{ "type": "algorithm", "kind": 2, "name": "a", "variable": "n", "left": "1", "next": "b" },
+		{ "type": "algorithm", "kind": 2, "name": "b", "variable": "n", "left": "2", "next": "end", "breakpoint": true },
+		{ "type": "algorithm", "kind": 1, "name": "end" },
+		{ "type": "algorithm", "kind": 6, "name": "panel" },
+		{ "type": "block", "kind": "math", "inputs": [ { "constant": 3 } ] } ] } ] })J";
+	Loaded loaded;
+	CHECK(load(text, loaded) && loaded.programs.size() == 1 && loaded.groups.size() == 1);
+	if (loaded.programs.size() != 1 || loaded.groups.size() != 1)
+		return;
+	CHECK(loaded.programs[0].places.size() == 2);
+	Channels channels;
+	Thread thread(*loaded.programs[0].sequence, channels, loaded.programs[0].control);
+	double now = 0.0;
+	const auto send = [&](const char* name) { channels.post({ { name, true, Op::Emit } }); channels.apply(); };
+	const auto tick = [&] { run(thread, channels, now += 1.0); };
+	const auto shown = [&](const char* name) { const Value v = channels.snapshot()->get(name); return std::holds_alternative<std::string>(v) ? std::get<std::string>(v) : std::string(); };
+	tick();
+	CHECK(shown("@main/state") == "idle" && value(channels, "main/n") == 0.0);
+	send("@main/step");
+	tick();
+	CHECK(shown("@main/state") == "paused" && shown("@main/node") == "a");
+	send("@main/run");
+	tick();
+	tick();
+	CHECK(shown("@main/state") == "paused" && shown("@main/node") == "b" && value(channels, "main/n") == 1.0);
+	send("@main/run");
+	tick();
+	tick();
+	CHECK(shown("@main/state") == "done" && value(channels, "main/n") == 2.0 && thread.alive());
+	send("@main/reset");
+	tick();
+	CHECK(shown("@main/state") == "paused" && shown("@main/node") == "start");
+	CHECK(std::holds_alternative<std::monostate>(channels.snapshot()->get("main/n")));
+	Thread blocks(*loaded.groups[0].sequence, channels);
+	run(blocks, channels);
+	CHECK(!std::holds_alternative<std::monostate>(channels.snapshot()->get("@0.5")));
+}
+
 int main()
 {
 	test_channels();
@@ -558,6 +601,7 @@ int main()
 	test_first_values();
 	test_scripts();
 	test_devices();
+	test_control();
 	test_blocks();
 	test_algorithm_nodes();
 	test_reference();

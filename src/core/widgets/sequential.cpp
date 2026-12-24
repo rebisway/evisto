@@ -37,6 +37,7 @@ namespace core
 			{
 				if (!output.empty())
 					context.write({ output, double(value) });
+				context.write({ probe, double(value) });
 				for (size_t i = 0; i < bits.size(); i++)
 					if (!bits[i].empty())
 						context.write({ bits[i], double((value >> i) & 1u) });

@@ -6,10 +6,108 @@
 
 namespace core
 {
+	Thread::Thread(const Sequence& sequence, Channels& channels, Control control) : _channels(channels), _control(std::move(control)), _stack{ { &sequence, 0, nullptr } }
+	{
+		if (!_control.name.empty())
+		{
+			_run = channels.subscribe("@" + _control.name + "/run");
+			_step = channels.subscribe("@" + _control.name + "/step");
+			_reset = channels.subscribe("@" + _control.name + "/reset");
+		}
+		subscribe();
+		collect();
+		order();
+	}
+
+	// Back to the first widget, as a new thread
+	void Thread::restart()
+	{
+		_stack.resize(1);
+		move(0);
+		_returns.clear();
+		_memory.clear();
+		_computed.clear();
+		_resting.clear();
+		collect();
+		order();
+		const Sequence& root = *_stack.back().sequence;
+		for (size_t i = 0; i < root.size(); i++)
+			if (const Group* group = dynamic_cast<const Group*>(&root.at(i)))
+			{
+				_stack.push_back({ &group->content, 0, group });
+				for (const std::string& name : group->locals)
+					write({ name, {} });
+				_stack.pop_back();
+			}
+		_state = State::Running;
+		_suspended_at = -1.0;
+		_passed = nullptr;
+		_next_step = 0.0;
+	}
+
+	// The commands received since the previous tick
+	void Thread::command(double now)
+	{
+		auto received = [](Subscription& events) {
+			Value value;
+			bool any = false;
+			while (events.take(value))
+				any = true;
+			return any;
+		};
+		const Value set = _snapshot->get("@" + _control.name + "/speed");
+		const int speed = std::holds_alternative<std::monostate>(set) ? _control.speed : (int)number_of(set);
+		_single = false;
+		if (received(*_reset))
+			restart(), _mode = Mode::Paused;
+		const bool over = _state != State::Running || _mode == Mode::Idle;
+		if (received(*_run))
+		{
+			if (_mode == Mode::Running && !over)
+				_mode = Mode::Idle;
+			else
+			{
+				if (over)
+					restart();
+				_mode = speed != 0 ? Mode::Running : Mode::Paused;
+				_next_step = now;
+			}
+		}
+		if (received(*_step))
+		{
+			if (_state != State::Running || _mode == Mode::Idle)
+				restart();
+			_mode = Mode::Paused;
+			_single = true;
+		}
+	}
+
+	void Thread::show()
+	{
+		std::string state = _state == State::Done ? "done" : _state == State::Failed ? "failed"
+			: _mode == Mode::Running ? "running" : _mode == Mode::Paused ? "paused" : "idle";
+		std::string node;
+		if (state == "running" || state == "paused")
+		{
+			const Frame& frame = _stack.back();
+			if (frame.position < frame.sequence->size())
+			{
+				const Widget* widget = &frame.sequence->at(frame.position);
+				while (widget->children() && widget->children()->size())
+					widget = &widget->children()->at(0);
+				node = widget->id;
+			}
+		}
+		if (state != _shown_state)
+			_writes.push_back({ "@" + _control.name + "/state", _shown_state = state });
+		if (node != _shown_node)
+			_writes.push_back({ "@" + _control.name + "/node", _shown_node = node });
+	}
+
 	std::string Thread::resolve(std::string name, size_t depth) const
 	{
-		if (name.empty())
-			return name;
+		if (name.empty() || name.front() == '@')
+			return name;				// the channels of the threads and of the view belong to no group
 		for (size_t d = depth; d > 0 && !constant(name); d--)
 		{
 			const Group& group = *_stack[d].group;
@@ -255,6 +353,7 @@ namespace core
 
 	void Thread::stop()
 	{
+		_control.name.clear();
 		if (_state != State::Running)
 			return;
 		_state = State::Done;
@@ -263,17 +362,27 @@ namespace core
 
 	void Thread::tick(double now)
 	{
-		if (_state != State::Running)
+		if (!alive())
 			return;
 		_now = now;
 		_snapshot = _channels.snapshot();
 		std::erase_if(_own, [&](const auto& own) { return own.second.batch > 0 && own.second.batch <= _snapshot->batch; });
+		const bool controlled = !_control.name.empty();
+		if (controlled)
+			command(now);
 		// a late tick does not make a jump
 		const double dt = _last < 0.0 ? 0.0 : std::clamp(now - _last, 0.0, 0.1);
 		_last = now;
-		compute(dt);
+		if (_state == State::Running)
+			compute(dt);
 
-		for (int count = 0; count < budget && _state == State::Running && !suspended(now); count++)
+		const Value set = controlled ? _snapshot->get("@" + _control.name + "/speed") : Value();
+		const int speed = std::holds_alternative<std::monostate>(set) ? _control.speed : (int)number_of(set);
+		// a controlled thread runs one widget at a time, unless as fast as possible
+		const bool paced = controlled && speed != 3;
+		int allowed = !controlled ? budget : _single ? 1 : _mode != Mode::Running ? 0 : !paced ? budget : now >= _next_step ? 1 : 0;
+
+		for (int count = 0; count < budget && allowed > 0 && _state == State::Running && !suspended(now); count++)
 		{
 			const Frame frame = _stack.back();
 			if (frame.position >= frame.sequence->size())
@@ -302,9 +411,22 @@ namespace core
 				next();
 				continue;
 			}
+			if (controlled && step.breakpoint && !_single && _passed != &step)
+			{
+				_passed = &step, _mode = Mode::Paused;
+				break;
+			}
 			const Flow flow = step.run(*this);
 			if (flow.kind == Flow::Kind::Wait)
 				break;
+			// entering a group is not a step of its own
+			if (controlled && flow.kind != Flow::Kind::Enter)
+			{
+				--allowed;
+				_passed = nullptr;
+				if (paced)
+					_next_step = now + (speed == 1 ? 1.0 : 0.15);
+			}
 			switch (flow.kind)
 			{
 			case Flow::Kind::Next: next(); break;
@@ -332,6 +454,8 @@ namespace core
 			}
 		}
 
+		if (controlled)
+			show();
 		publish();
 	}
 
@@ -341,7 +465,7 @@ namespace core
 			using Clock = std::chrono::steady_clock;
 			const auto start = Clock::now();
 			auto next = start;
-			while (!_stop && thread.state() == Thread::State::Running)
+			while (!_stop && thread.alive())
 			{
 				thread.tick(std::chrono::duration<double>(Clock::now() - start).count());
 				next += std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(period));
