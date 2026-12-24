@@ -24,8 +24,9 @@ namespace core
 
 	struct Write
 	{
-		// Add and Toggle are applied to the latest value, so that concurrent writers lose nothing; Emit sends an event
-		enum class Operation { Set, Add, Toggle, Emit };
+		// Add and Toggle are applied to the latest value, so that concurrent writers lose nothing; Emit sends an event;
+		// Default sets a channel which has no value yet
+		enum class Operation { Set, Add, Toggle, Emit, Default };
 		std::string channel;
 		Value value;
 		Operation operation = Operation::Set;

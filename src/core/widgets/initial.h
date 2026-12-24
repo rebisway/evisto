@@ -1,0 +1,18 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// A widget which the user operates: the view writes its channels, and the widget gives them their first value
+
+#pragma once
+#include "core/sequence.h"
+#include <utility>
+
+namespace core
+{
+	struct InitialValues : Widget
+	{
+		std::vector<std::pair<std::string, Value>> values;		// channel, first value
+		bool continuous() const override { return true; }
+		std::vector<std::string> outputs() const override;
+		void update(Context& context, std::any& state, double dt) const override;
+	};
+}

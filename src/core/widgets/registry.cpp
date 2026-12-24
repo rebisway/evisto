@@ -2,6 +2,8 @@
 
 #include "core/widgets/registry.h"
 #include "core/widgets/algorithm.h"
+#include "core/widgets/control.h"
+#include "core/widgets/form.h"
 #include "core/widgets/gear.h"
 #include "core/widgets/oscillator.h"
 #include "core/widgets/table.h"
@@ -17,6 +19,8 @@ namespace core
 			{ "block/logic", create_logic },
 			{ "block/pendulum", create_oscillator },
 			{ "block/spring", create_oscillator },
+			{ "control", create_control },
+			{ "form", create_form },
 			{ "gear", create_gear },
 			{ "truth_table", create_table } };
 		const std::string type = w.str("type"), key = type == "block" ? type + "/" + w.str("kind") : type;

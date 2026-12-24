@@ -229,6 +229,29 @@ static void test_pendulum()
 	CHECK(thread.state() == Thread::State::Running);
 }
 
+// Forms and controls give their channels a first value, and leave what the user wrote
+static void test_first_values()
+{
+	const char* text = R"({ "slides": [ { "widgets": [
+		{ "type": "control", "kind": "slider", "channel": "level", "value": 140 },
+		{ "type": "form", "fields": [ { "kind": "choice", "name": "city", "options": [ "Paris", "Lyon" ] },
+			{ "kind": "check", "name": "news", "value": 1 } ] } ] } ] })";
+	Loaded loaded;
+	CHECK(load(text, loaded) && loaded.groups.size() == 1 && loaded.ignored.empty());
+	if (loaded.groups.size() != 1)
+		return;
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	channels.post({ { "news", false } });		// written by the user before the first tick is applied
+	run(thread, channels);
+	CHECK(value(channels, "level") == 100.0 && value(channels, "news") == 0.0);
+	CHECK(channels.snapshot()->get("city") == Value(std::string("Paris")));
+	channels.post({ { "level", 30.0 } });
+	channels.apply();
+	run(thread, channels);
+	CHECK(value(channels, "level") == 30.0);
+}
+
 // Every subscriber receives every event once, in order, with the values written before it
 static void test_events()
 {
@@ -332,6 +355,7 @@ int main()
 	test_rest_at_end();
 	test_gears();
 	test_pendulum();
+	test_first_values();
 	test_events();
 	test_emit_to_group();
 	test_load();

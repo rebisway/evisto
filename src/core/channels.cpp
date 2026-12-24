@@ -27,6 +27,7 @@ namespace core
 		{
 		case Write::Operation::Add: return number_of(current) + number_of(write.value);
 		case Write::Operation::Toggle: return !truth(current);
+		case Write::Operation::Default: return std::holds_alternative<std::monostate>(current) ? write.value : current;
 		default: return write.value;
 		}
 	}

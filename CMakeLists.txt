@@ -53,6 +53,9 @@ add_library(evisto_core STATIC
 	src/core/sequence.cpp
 	src/core/thread.cpp
 	src/core/widgets/algorithm.cpp
+	src/core/widgets/control.cpp
+	src/core/widgets/form.cpp
+	src/core/widgets/initial.cpp
 	src/core/widgets/flow.cpp
 	src/core/widgets/gear.cpp
 	src/core/widgets/oscillator.cpp
