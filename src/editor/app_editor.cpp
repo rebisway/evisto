@@ -3,7 +3,7 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "app/app.h"
-#include "editor/panels/script_panel.h"
+#include "editor/panels/algorithm_panel.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
 #include "app/script_manager.h"
@@ -51,13 +51,6 @@ namespace ui
 	}
 
 	// "SHAPE_" and the name of the kind in capitals
-	static std::string shape_key(model::ShapeWidget::Kind k)
-	{
-		std::string key = std::string("SHAPE_") + model::ShapeWidget::kind_name(k);
-		std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return (char)std::toupper(c); });
-		return key;
-	}
-
 	// Pictures of the kinds of shapes; true when one is picked
 	bool App::shape_grid(model::ShapeWidget::Kind& picked)
 	{
@@ -934,285 +927,24 @@ namespace ui
 			switch (widget->type())
 			{
 			case model::WidgetType::Text:
-			{
-				auto& t = static_cast<model::TextWidget&>(*widget);
-				label_row("PROP_TEXT");
-				if (_markdown_field.edit("##markdown", t.markdown, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 10.0f), &_checker, true))
-					touch();
-				w::row("");
-				// a floating image, copied into the assets: the text goes around it
-				if (ImGui::Button(TR("BTN_INSERT_IMAGE")))
-				{
-					const std::string file = import_image();
-					if (!file.empty())
-						_markdown_field.insert("<img src=\"" + file + "\" align=\"right\" width=\"40%\">");
-				}
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("BTN_INSERT_IMAGE_TIP"));
-				style_rows(t);
-				// the look of a styled text is the one of its style: a change goes to all its texts
-				auto restyle = [&] { _presentation.update_style(t); touch(); };
-				label_row("PROP_FONT");
-				if (w::combo("##font", view::FontCache::available(_presentation), t.font, TR("FONT_DEFAULT")))
-					restyle();
-				label_row("PROP_SIZE");
-				if (number("##size", t.size, 0.5f, 1.0, 5000.0, "%.1f")) restyle();
-				label_row("PROP_COLOR");
-				if (color_edit("##color", t.color)) restyle();
-				const std::vector<std::string> aligns = { TR("ALIGN_LEFT"), TR("ALIGN_CENTER"), TR("ALIGN_RIGHT") };
-				int align = (int)t.align;
-				label_row("PROP_ALIGN");
-				if (w::combo("##align", aligns, align) && align >= 0)
-					t.align = (model::TextWidget::Align)align, restyle();
+				_content_panel.text(static_cast<model::TextWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Image:
-			{
-				auto& img = static_cast<model::ImageWidget&>(*widget);
-				label_row("PROP_FILE");
-				if (path_button("image", img.file)) open_media_library(true, &img);
-				if (!img.pdf.empty())
-				{
-					label_row("PROP_PDF_PAGE");
-					const int pages = pdf_pages(img.pdf);
-					double page = img.page;
-					const std::string format = "%.0f / " + std::to_string(pages);
-					if (w::number("##pdf_page", page, 0.1f, 1.0, std::max(pages, 1), format.c_str()))
-						set_pdf_page(img, (int)page);
-				}
-				if (background_rows(img.background)) touch();
-				label_row("PROP_CROP");
-				if (ImGui::DragFloat4("##crop", &img.crop.x, 0.002f, 0.0f, 1.0f, "%.3f")) touch();
-				label_row("PROP_ROTATION");
-				if (number("##rotation", img.rotation, 0.5f, -360.0, 360.0, "%.1f", "deg")) touch();
-				const char* corner_keys[4] = { "CORNER_TOP_LEFT", "CORNER_TOP_RIGHT", "CORNER_BOTTOM_RIGHT", "CORNER_BOTTOM_LEFT" };
-				for (int i = 0; i < 4; i++)
-				{
-					label_row(corner_keys[i]);
-					if (ImGui::DragFloat2(("##corner" + std::to_string(i)).c_str(), &img.corners[i].x, 0.002f, -1.0f, 1.0f, "%.3f")) touch();
-				}
-				w::row("");
-				if (ImGui::Button(TR("BTN_RESET_PERSPECTIVE")))
-					img.corners = {}, touch();
+				_content_panel.image(static_cast<model::ImageWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Shape:
-			{
-				auto& s = static_cast<model::ShapeWidget&>(*widget);
-				using Kind = model::ShapeWidget::Kind;
-				label_row("PROP_SHAPE");
-				ImGui::SetNextItemWidth(-FLT_MIN);
-				// a free shape keeps its kind: its points make no other shape
-				ImGui::BeginDisabled(s.kind == Kind::Freehand || s.kind == Kind::Connector);
-				if (ImGui::BeginCombo("##shape_kind", TR(shape_key(s.kind).c_str()), ImGuiComboFlags_HeightLargest))
-				{
-					Kind kind = s.kind;
-					if (shape_grid(kind) && kind != s.kind)
-						s.set_kind(kind), touch();
-					ImGui::EndCombo();
-				}
-				ImGui::EndDisabled();
-				if (can_convert(s))
-				{
-					w::row("");
-					if (ImGui::Button(TR("BTN_TO_POINTS"), ImVec2(-FLT_MIN, 0.0f)))
-						convert_to_points(s);
-					if (ImGui::IsItemHovered())
-						ImGui::SetTooltip("%s", TR("BTN_TO_POINTS_TIP"));
-				}
-				if (s.kind == Kind::RegularPolygon || s.kind == Kind::Star)
-				{
-					label_row(s.kind == Kind::Star ? "PROP_BRANCHES" : "PROP_SIDES");
-					ImGui::SetNextItemWidth(-FLT_MIN);
-					if (ImGui::SliderInt("##sides", &s.sides, 3, 24, "%d", ImGuiSliderFlags_AlwaysClamp)) touch();
-				}
-				const bool has_ratio = s.kind == Kind::Triangle || s.kind == Kind::Parallelogram || s.kind == Kind::Trapezoid || s.kind == Kind::Star
-					|| s.kind == Kind::Cross || s.kind == Kind::BlockArrow || s.kind == Kind::BlockDoubleArrow || s.kind == Kind::Chevron
-					|| s.kind == Kind::Bubble || s.kind == Kind::Cylinder;
-				if (has_ratio)
-				{
-					label_row("PROP_RATIO");
-					ImGui::SetNextItemWidth(-FLT_MIN);
-					if (ImGui::SliderFloat("##ratio", &s.ratio, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) touch();
-				}
-				if (s.kind == Kind::Freehand)
-				{
-					bool changed = false;
-					label_row("PROP_POINTS");
-					bool points = edited_points() != nullptr;
-					if (ImGui::Checkbox("##points", &points))
-						edit_points(points);
-					if (ImGui::IsItemHovered())
-						ImGui::SetTooltip("%s", TR("POINTS_HELP"));
-					label_row("PROP_CLOSED");
-					changed |= ImGui::Checkbox("##closed", &s.closed);
-					label_row("PROP_SMOOTH");
-					changed |= ImGui::Checkbox("##smooth", &s.smooth);
-					if (changed)
-					{
-						const model::Rect f = s.frame;
-						fit_points(s, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), local_points(s));
-						touch();
-					}
-				}
-				if (s.is_closed())
-				{
-					label_row("PROP_SHAPE_TEXT");
-					if (_markdown_field.edit("##shape_text", s.text, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 4.0f), &_checker, false)) touch();
-					if (!s.text.empty())
-					{
-						label_row("PROP_SIZE");
-						if (number("##text_size", s.text_size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
-						label_row("PROP_TEXT_COLOR");
-						if (color_edit("##text_color", s.text_color)) touch();
-					}
-				}
-				if (s.is_closed())
-				{
-					label_row("PROP_FILL");
-					if (color_edit("##fill", s.fill)) touch();
-				}
-				label_row("PROP_STROKE");
-				if (color_edit("##stroke", s.stroke)) touch();
-				label_row("PROP_STROKE_WIDTH");
-				if (number("##stroke_width", s.stroke_width, 0.2f, 0.0, 500.0, "%.1f")) touch();
-				label_row("PROP_DASH");
-				const char* dashes[] = { TR("DASH_SOLID"), TR("DASH_DASHED"), TR("DASH_DOTTED") };
-				int dash = (int)s.dash;
-				ImGui::SetNextItemWidth(-FLT_MIN);
-				if (ImGui::Combo("##dash", &dash, dashes, IM_ARRAYSIZE(dashes)))
-					s.dash = (model::ShapeWidget::Dash)dash, touch();
-				if (s.kind == Kind::Connector)
-				{
-					label_row("PROP_ROUTE");
-					const std::vector<std::string> routes = { TR("ROUTE_STRAIGHT"), TR("ROUTE_ELBOW"), TR("ROUTE_CURVE") };
-					int route = (int)s.route;
-					if (w::combo("##route", routes, route))
-						s.route = (model::ShapeWidget::Route)route, touch();
-				}
-				if (s.has_heads())
-				{
-					const std::vector<std::string> names = { TR("HEAD_NONE"), TR("HEAD_TRIANGLE"), TR("HEAD_STEALTH"), TR("HEAD_OPEN"), TR("HEAD_CIRCLE"), TR("HEAD_DIAMOND"), TR("HEAD_BAR") };
-					bool changed = false;
-					for (int i = 0; i < 2; i++)
-					{
-						label_row(i == 0 ? "PROP_HEAD_START" : "PROP_HEAD_END");
-						int head = (int)s.heads[i];
-						if (w::combo(i == 0 ? "##head0" : "##head1", names, head))
-							s.heads[i] = (model::ShapeWidget::Head)head, changed = true;
-					}
-					if (s.heads[0] != model::ShapeWidget::Head::None || s.heads[1] != model::ShapeWidget::Head::None)
-					{
-						label_row("PROP_HEAD_SIZE");
-						changed |= number("##head_size", s.head_size, 0.01f, 0.1, 20.0, "%.2f", "x");
-					}
-					if (changed)
-					{
-						// the frame cuts what goes beyond it once it is turned
-						const model::Rect f = s.frame;
-						const float least = view::head_width(s, s.stroke_width);
-						if (s.kind == Kind::Freehand)
-							fit_points(s, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), local_points(s));
-						else if (s.kind != Kind::Connector && f.h < least)
-							s.frame.y -= (least - f.h) * 0.5f, s.frame.h = least;
-						touch();
-					}
-				}
-				if (s.is_closed())
-				{
-					label_row("PROP_GROW");
-					number("##grow", _grow_by, 0.5f, -2000.0, 2000.0, "%.0f");
-					if (ImGui::IsItemHovered())
-						ImGui::SetTooltip("%s", TR("PROP_GROW_TIP"));
-					w::row("");
-					if (ImGui::Button(TR("BTN_GROW"), ImVec2(-FLT_MIN, 0.0f)))
-						grow_shape(s, _grow_by);
-				}
-				if (s.kind == Kind::Rectangle || s.kind == Kind::Bubble)
-				{
-					label_row("PROP_RADIUS");
-					if (number("##radius", s.radius, 0.5f, 0.0, 5000.0, "%.0f")) touch();
-				}
+				_content_panel.shape(static_cast<model::ShapeWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Script:
-			{
-				auto& sc = static_cast<model::ScriptWidget&>(*widget);
-				const auto& channels = pyscript::registered_channels(&sc, sc.code);
-				for (const std::string& name : channels.inputs)
-				{
-					label_row("PROP_CONNECTION_INPUT");
-					ImGui::TextWrapped("%s", name.c_str());
-				}
-				for (const std::string& name : channels.outputs)
-				{
-					label_row("PROP_BLOCK_OUTPUT");
-					ImGui::TextWrapped("%s", name.c_str());
-				}
-				script_properties(*this, sc, channels.properties);
-				label_row("PROP_CODE");
-				ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
-				_code_field.set_language("python");
-				if (_code_field.edit("##script", sc.code, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 16.0f), nullptr, false))
-					touch();
-				ImGui::PopFont();
-				w::row("");
-				if (ImGui::Button(TR("BTN_SCRIPT_EDITOR"), ImVec2(-FLT_MIN, 0.0f)))
-					open_script_editor();
-				label_row("PROP_SIZE");
-				if (number("##size", sc.size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
-				w::row("");
-				ImGui::TextDisabled("%s", TR("SCRIPT_HELP"));
-				label_row("PROP_TEST");
-				script_test(sc);
+				_content_panel.script(static_cast<model::ScriptWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Gantt:
 			case model::WidgetType::Kanban:
 				_project_panel.draw(static_cast<model::ProjectWidget&>(*widget));
 				break;
 			case model::WidgetType::Algorithm:
-			{
-				auto& a = static_cast<model::AlgorithmWidget&>(*widget);
-				using Kind = model::AlgorithmWidget::Kind;
-				const char* kinds[] = { TR("ALGO_START"), TR("ALGO_END"), TR("ALGO_ASSIGN"), TR("ALGO_CONDITION"), TR("ALGO_LOOP"), TR("ALGO_LOOP_END"), TR("ALGO_CONTROLLER"), TR("ALGO_FUNCTION"), TR("ALGO_CALL"), TR("ALGO_RETURN"), TR("ALGO_DELAY"), TR("ALGO_WAIT"), TR("ALGO_FOR"), TR("ALGO_REPEAT"), TR("ALGO_BREAK"), TR("ALGO_CONTINUE"), TR("ALGO_LIST"), TR("ALGO_APPEND"), TR("ALGO_LIST_SET") };
-				int kind = (int)a.kind;
-				label_row("PROP_TYPE"); ImGui::SetNextItemWidth(-FLT_MIN);
-				if (ImGui::Combo("##kind", &kind, kinds, 19)) a.kind = (Kind)kind, touch();
-				auto field = [&](const char* label, std::string& value) {
-					label_row(label); ImGui::PushID(label);
-					if (w::input("##value", value)) touch();
-					ImGui::PopID();
-				};
-				field("ALGO_PROGRAM", a.program); field("SCRIPT_NAME", a.name);
-				if (a.flow_outputs()) field((a.kind == Kind::LoopEnd || a.kind == Kind::Break || a.kind == Kind::Continue) ? "ALGO_LOOP" : a.kind == Kind::Controller ? "ALGO_START" : a.flow_label(0), a.next);
-				if (a.flow_outputs() == 2) field(a.flow_label(1), a.otherwise);
-				if (a.kind == Kind::Function) field("ALGO_PARAMETER", a.parameter);
-				if (a.kind == Kind::Call) { field("ALGO_ARGUMENT", a.argument); field("ALGO_RESULT", a.result_variable); }
-				if (a.kind == Kind::Return) field("ALGO_RETURN_VALUE", a.return_value);
-				if (a.kind != Kind::Controller) { label_row("ALGO_BREAKPOINT"); if (ImGui::Checkbox("##breakpoint", &a.breakpoint)) touch(); }
-				if (a.kind == Kind::Delay || a.kind == Kind::Append) field(a.kind == Kind::Delay ? "ALGO_SECONDS" : "SCRIPT_VALUE", a.left);
-				if (a.kind == Kind::List || a.kind == Kind::Append || a.kind == Kind::ListSet) field("ALGO_LIST_NAME", a.variable);
-				if (a.kind == Kind::ListSet) { field("ALGO_INDEX", a.left); field("SCRIPT_VALUE", a.right); }
-				if (a.kind == Kind::For) { field("ALGO_VARIABLE", a.variable); field("ALGO_FROM", a.left); field("ALGO_TO", a.right); field("ALGO_INCREMENT", a.increment); }
-				if (a.kind == Kind::Delay || a.kind == Kind::Append || a.kind == Kind::For || a.kind == Kind::ListSet)
-					if (channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL")) touch();
-				if (a.kind == Kind::For || a.kind == Kind::ListSet)
-					if (channel_rows(a.right_channel, false, "ALGO_RIGHT_CHANNEL")) touch();
-				if (a.kind == Kind::Assign || a.kind == Kind::Condition || a.kind == Kind::Loop || a.kind == Kind::Repeat || a.kind == Kind::Wait)
-				{
-					const char* arithmetic[] = { "=", "+", "-", "*", "/", "%" };
-					const char* comparisons[] = { "==", "!=", "<", "<=", ">", ">=" };
-					field("ALGO_LEFT", a.left); field("ALGO_RIGHT", a.right);
-					if (channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL")) touch();
-					if (channel_rows(a.right_channel, false, "ALGO_RIGHT_CHANNEL")) touch();
-					label_row("ALGO_OPERATOR"); ImGui::SetNextItemWidth(-FLT_MIN);
-					if (ImGui::Combo("##op", &a.operation, a.kind == Kind::Assign ? arithmetic : comparisons, 6)) touch();
-					if (a.kind == Kind::Assign) { field("ALGO_VARIABLE", a.variable); if (channel_rows(a.output, true, "PROP_BLOCK_OUTPUT")) touch(); }
-				}
-				if (a.kind == Kind::Start || a.kind == Kind::Controller) { label_row("PROP_TEST"); algorithm_controls(a, _slide, true); }
+				algorithm_properties(*this, static_cast<model::AlgorithmWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Audio:
 				_sound_panel.audio(static_cast<model::AudioWidget&>(*widget));
 				break;
@@ -1240,34 +972,8 @@ namespace ui
 				break;
 			}
 			case model::WidgetType::Clock:
-			{
-				auto& c = static_cast<model::ClockWidget&>(*widget);
-				label_row("PROP_CLOCK_KIND");
-				const std::vector<std::string> kinds = { TR("CLOCK_ANALOG"), TR("CLOCK_DIGITAL"), TR("CLOCK_COUNTDOWN"), TR("CLOCK_STOPWATCH") };
-				int kind = (int)c.kind;
-				if (w::combo("##clock_kind", kinds, kind) && kind >= 0)
-					c.kind = (model::ClockWidget::Kind)kind, touch();
-				if (c.kind == model::ClockWidget::Kind::Countdown)
-				{
-					label_row("PROP_CLOCK_MINUTES");
-					double minutes = c.seconds / 60.0;
-					if (w::number("##clock_minutes", minutes, 0.05f, 0.1, 1440.0, "%.2f min"))
-						c.seconds = (float)(minutes * 60.0), touch();
-					if (ImGui::IsItemHovered())
-						ImGui::SetTooltip("%s", TR("PROP_CLOCK_MINUTES_TIP"));
-				}
-				else if (c.kind != model::ClockWidget::Kind::Stopwatch)
-				{
-					label_row("PROP_CLOCK_SECONDS");
-					if (ImGui::Checkbox("##clock_seconds", &c.show_seconds)) touch();
-				}
-				label_row("PROP_COLOR");
-				if (color_edit("##clock_color", c.color)) touch();
-				label_row("PROP_CLOCK_ACCENT");
-				if (color_edit("##clock_accent", c.accent)) touch();
-				if (background_rows(c.background)) touch();
+				_basic_panel.clock(static_cast<model::ClockWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Poll:
 				_poll_panel.draw(static_cast<model::PollWidget&>(*widget));
 				break;
@@ -1290,69 +996,14 @@ namespace ui
 				_instrument_panel.instrument(static_cast<model::InstrumentWidget&>(*widget));
 				break;
 			case model::WidgetType::Qr:
-			{
-				auto& q = static_cast<model::QrWidget&>(*widget);
-				label_row("PROP_QR_TEXT");
-				if (w::input("##qr_text", q.text, "https://")) touch();
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PROP_QR_TEXT_TIP"));
-				label_row("PROP_QR_LEVEL");
-				const std::vector<std::string> levels = { "7 %", "15 %", "25 %", "30 %" };
-				if (w::combo("##qr_level", levels, q.level)) touch();
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PROP_QR_LEVEL_TIP"));
-				label_row("PROP_COLOR");
-				if (color_edit("##qr_color", q.color)) touch();
-				if (background_rows(q.background)) touch();
+				_basic_panel.qr(static_cast<model::QrWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Drawing:
-			{
-				auto& d = static_cast<model::DrawingWidget&>(*widget);
-				label_row("PROP_FILE");
-				if (path_button("drawing", d.file) && import_drawing(d))
-					touch();
-				if (background_rows(d.background)) touch();
-				label_row("PROP_ONE_COLOR");
-				bool one = (d.tint & 0xFF) != 0;
-				if (ImGui::Checkbox("##one_color", &one))
-					d.tint = one ? 0xFFFFFFFF : 0, touch();
-				if (one)
-				{
-					label_row("PROP_COLOR");
-					if (color_edit("##tint", d.tint))
-					{
-						d.tint |= 1;									// fully transparent would mean its own colours
-						touch();
-					}
-				}
-				label_row("PROP_THIN_LINES");
-				if (number("##line_width", d.line_width, 0.05f, 0.1, 100.0, "%.1f")) touch();
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PROP_THIN_LINES_TIP"));
-				w::row("");
-				split = ImGui::Button(TR("BTN_SPLIT_DRAWING"), ImVec2(-FLT_MIN, 0.0f));
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("BTN_SPLIT_DRAWING_TIP"));
+				split = _basic_panel.drawing(static_cast<model::DrawingWidget&>(*widget));
 				break;
-			}
 			case model::WidgetType::Code:
-			{
-				auto& c = static_cast<model::CodeWidget&>(*widget);
-				label_row("PROP_CODE");
-				ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
-				_code_field.set_language(c.language);
-				if (_code_field.edit("##code", c.code, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 12.0f), nullptr, false))
-					touch();
-				ImGui::PopFont();
-				label_row("PROP_LANGUAGE");
-				static const std::vector<std::string> languages = { "c", "cpp", "csharp", "java", "javascript", "json", "python", "rust", "shell", "sql" };
-				if (w::combo("##language", languages, c.language, "-"))
-					touch();
-				label_row("PROP_SIZE");
-				if (number("##size", c.size, 0.5f, 1.0, 5000.0, "%.1f")) touch();
+				_basic_panel.code(static_cast<model::CodeWidget&>(*widget));
 				break;
-			}
 			}
 
 			ImGui::EndDisabled();

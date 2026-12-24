@@ -13,6 +13,8 @@
 #include "editor/panels/instrument_panel.h"
 #include "editor/panels/poll_panel.h"
 #include "editor/panels/sound_panel.h"
+#include "editor/panels/basic_panel.h"
+#include "editor/panels/content_panel.h"
 #include "editor/panels/project_panel.h"
 #include "editor/panels/slide_panel.h"
 #ifndef _APP_H
@@ -87,7 +89,7 @@ namespace ui
 	// True for the JSON of a script, or of a slide that holds one
 	bool has_script(const json::Value& value);
 
-	class App : public imgui_app::Application, public PanelHost, public SlideHost
+	class App : public imgui_app::Application, public ContentHost, public SlideHost
 	{
 	public:
 		// Box in slide units, x then y
@@ -236,6 +238,13 @@ namespace ui
 		const data::Table* table_of(const model::DataWidget& d) override;
 		void request_data_editor() override;
 		model::Presentation& presentation() override { return _presentation; }
+		ImFont* mono_font() override { return _window.font("mono"); }
+		float& grow_by() override { return _grow_by; }
+		bool pick_shape(model::ShapeWidget::Kind& picked) override { return shape_grid(picked); }
+		bool convertible(const model::ShapeWidget& shape) override { return can_convert(shape); }
+		std::vector<ImVec2> points_of(const model::ShapeWidget& shape) override { return local_points(shape); }
+		void refit(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points) override { fit_points(shape, center, points); }
+		void algorithm_test(model::AlgorithmWidget& node) override { algorithm_controls(node, _slide, true); }
 		const model::Slide& slide() const override { return _presentation.slides[_slide]; }
 		double block_output(const model::BlockWidget& b) override;
 		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
@@ -323,7 +332,7 @@ namespace ui
 		void widget_properties(model::Widget& widget);
 		float widget_dock_width() const;				// 0 when it is not docked or not shown
 		// Rows of the style of a text: choice, new from the text, rename, delete
-		void style_rows(model::TextWidget& text);
+		void style_rows(model::TextWidget& text) override;
 		char _style_name[128] = {};					// name typed in the rename box
 		// Left drag on the wheel in creation mode (Ctrl+Shift+left drag elsewhere): moves the widget under the mouse, or resizes the
 		// selected one by its edges.
@@ -499,8 +508,8 @@ namespace ui
 		ImVec2 _point_offset{ 0.0f, 0.0f };				// from the mouse to the grabbed point, in the axes of the shape
 		static constexpr int PointGrab = 64;			// value of _grab while a point follows the mouse
 		// The shape whose points are edited, null when none
-		model::ShapeWidget* edited_points();
-		void edit_points(bool on);
+		model::ShapeWidget* edited_points() override;
+		void edit_points(bool on) override;
 		// Where the points, and the places that would take a new one between two of them, are on the screen
 		void point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const;
 		// Handles the points; true when it took the mouse
@@ -511,7 +520,7 @@ namespace ui
 		// Shapes made of few points: the polygons and the ellipse
 		static bool can_convert(const model::ShapeWidget& shape);
 		// Makes it a free shape of the same look, whose points are then edited
-		void convert_to_points(model::ShapeWidget& shape);
+		void convert_to_points(model::ShapeWidget& shape) override;
 		// Gives a free shape its points, in its axes and from `center` (slide), and the frame that holds them
 		static void fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points);
 
@@ -519,7 +528,7 @@ namespace ui
 		std::vector<int> selected_shapes() const;		// the closed ones of the selection
 		// The selected shapes become one, in place of the lowest
 		void combine_selection(view::Boolean operation);
-		void grow_shape(model::ShapeWidget& shape, float by);	// shrinks when negative
+		void grow_shape(model::ShapeWidget& shape, float by) override;	// shrinks when negative
 		// Makes it a free shape of these contours (slide units)
 		static void set_contours(model::ShapeWidget& shape, const view::Contours& contours);
 		float _grow_by = 20.0f;
@@ -553,7 +562,7 @@ namespace ui
 		bool _connector_new = false;
 
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
-		std::string import_image();
+		std::string import_image() override;
 		std::string _next_image;					// taken by import_image() instead of asking for a file
 		// Undo history: snapshots of the presentation as JSON. A change is recorded once no field is being edited, so a drag
 		// or a typed text makes one step.
@@ -594,8 +603,8 @@ namespace ui
 		bool import_plugin(const std::string& path = "");
 		// A page of a PDF in an image widget (app_pdf.cpp)
 		bool add_pdf(const std::string& path = "", int page = 1);
-		bool set_pdf_page(model::ImageWidget& image, int page);
-		int pdf_pages(const std::string& relative);					// 0 when it cannot be read
+		bool set_pdf_page(model::ImageWidget& image, int page) override;
+		int pdf_pages(const std::string& relative) override;					// 0 when it cannot be read
 		std::string pdf_page_file(const std::string& pdf, int page);
 		std::map<std::string, int> _pdf_pages;
 		bool import_office(const std::string& path);
@@ -781,6 +790,8 @@ namespace ui
 		bool _presenter_failed = false;				// the second window could not be created: not retried
 		analysis::Checker _checker;
 		SlidePanel _slide_panel{ *this, *this, _prefs, _checker };
+		BasicPanel _basic_panel{ *this, _code_field };
+		ContentPanel _content_panel{ *this, _markdown_field, _code_field, _checker };
 		ProseField _markdown_field, _code_field, _script_field;
 		// Notches counted for one while Shift is held (1 otherwise): the wheel and the +/- keys zoom faster, then back to normal
 		float zoom_boost() const { return ImGui::GetIO().KeyShift ? (float)_prefs.zoom_boost : 1.0f; }
@@ -848,7 +859,7 @@ namespace ui
 		std::string import_chosen(const std::string& filter);
 		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame
 		// takes its proportions; false if cancelled or failed
-		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
+		bool import_drawing(model::DrawingWidget& widget, std::string source = "") override;
 		// ---- Recorder (app_record.cpp) ----
 		void hook_inputs();
 		void unhook_inputs();
@@ -1024,11 +1035,11 @@ namespace ui
 		const std::vector<pyscript::Finding>& script_findings(const std::string& code);
 		void findings_list(const std::vector<pyscript::Finding>& findings);
 		// Test section of the properties of a script: risks, pause, recording read step by step
-		void script_test(model::ScriptWidget& script, bool with_code = true);	// with_code: the lines around the step
+		void script_test(model::ScriptWidget& script, bool with_code = true) override;	// with_code: the lines around the step
 		// Window of the code of the selected script, with its errors and its test (app_script_editor.cpp)
 		void script_editor();
 		void insert_script_file(std::string source);	// copies a file beside the presentation and writes its name at the caret; empty = asks for it
-		void open_script_editor();
+		void open_script_editor() override;
 		// PDF export running: one page drawn per frame
 		// Asks where to write when `path` is empty; `slides_only`: a page per slide instead of a page per step
 		void export_pdf(const std::string& path, bool slides_only);

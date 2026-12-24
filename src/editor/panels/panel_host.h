@@ -7,6 +7,8 @@
 #include "model/widget.h"
 #include <string>
 
+struct ImFont;
+
 namespace data
 {
 	struct Table;
@@ -45,6 +47,9 @@ namespace ui
 		virtual void request_data_editor() = 0;				// opened after the panel: the widget must not change while it is drawn
 		virtual std::string import_file() = 0;				// any file copied into the presentation, or empty
 		virtual model::Presentation& presentation() = 0;
+		virtual ImFont* mono_font() = 0;					// of the source code
+		virtual bool import_drawing(model::DrawingWidget& widget, std::string source = "") = 0;
+		virtual void algorithm_test(model::AlgorithmWidget& node) = 0;	// runs the program of the node
 		virtual void touch() = 0;					// the presentation changed
 		virtual void save_preferences() = 0;
 	};
