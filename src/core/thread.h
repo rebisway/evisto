@@ -3,8 +3,8 @@
 // A thread goes through a sequence and its groups: it holds the position, the return addresses and the writes not
 // published yet. A group that stops being enabled while the thread is inside suspends it. A thread which ends, for any
 // reason, leaves the outputs of the groups it entered at their rest values.
-// The continuous nodes of the sequence and of its groups are computed by this thread at every tick, drivers first; a
-// thread which holds some does not end at the last step.
+// The continuous widgets of the sequence and of its groups are refreshed by this thread at every tick, drivers first; a
+// thread which holds some does not end at the last widget.
 // tick() runs it from any caller (synchronous mode: tests, replay); a Runner calls it on a thread of its own.
 
 #pragma once
@@ -19,16 +19,16 @@ namespace core
 	{
 	public:
 		enum class State { Running, Done, Failed };
-		// Steps run by one tick at most, so that an endless loop does not hold the caller
+		// Widgets run by one tick at most, so that an endless loop does not hold the caller
 		static constexpr int budget = 256;
 		static constexpr size_t max_calls = 128;
 
-		// The events emitted from now on are kept for the steps which await them
+		// The events emitted from now on are kept for the widgets which await them
 		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } { subscribe(); collect(); order(); }
 		~Thread() { stop(); }
 		// Ends the run and queues the rest values; the owner of the channels still has to apply them
 		void stop();
-		// Runs the steps due at the time `now` (seconds), then queues their writes as one batch
+		// Runs the widgets due at the time `now` (seconds), then queues their writes as one batch
 		void tick(double now);
 		State state() const { return _state; }
 		size_t position() const { return _stack.back().position; }	// in the innermost group
@@ -37,7 +37,7 @@ namespace core
 		Value read(const std::string& channel) const override;
 		void write(Write write) override;
 		bool take(const std::string& channel, Value& value) override;
-		// To the events awaited by the steps of the innermost level, and of its groups
+		// To the events awaited by the widgets of the innermost level, and of its groups
 		void subscribe();
 		double elapsed() const override { return _now - _arrived; }
 		// One level of the position: the root sequence, then the groups entered
@@ -51,12 +51,12 @@ namespace core
 		bool suspended(double now);
 		bool jump(const Flow& flow);
 		void publish();
-		void collect();							// the nodes of the innermost level and of its groups
+		void collect();							// the continuous widgets of the innermost level and of its groups
 		void order();
 		void compute(double dt);
 
 		struct Own { Value value; uint64_t batch; };
-		struct Computed { const Continuous* node; std::vector<Frame> stack; double state = 0.0; };
+		struct Computed { const Widget* widget; std::vector<Frame> stack; std::any state; };
 
 		Channels& _channels;
 		std::shared_ptr<const Snapshot> _snapshot;

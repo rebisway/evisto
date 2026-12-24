@@ -3,7 +3,9 @@
 // Console tests of the core; the exit code is the number of failed checks
 
 #include "core/load.h"
-#include "core/nodes.h"
+#include "core/widgets/flow.h"
+#include "core/widgets/gear.h"
+#include "core/widgets/oscillator.h"
 #include "core/thread.h"
 #include <chrono>
 #include <cmath>
@@ -192,8 +194,8 @@ static void test_gears()
 	Group group;
 	group.enabled = "power";
 	group.rest = { { "first", 0.0 } };
-	group.content.add_node(driven);
-	group.content.add_node(driver);
+	group.content.add(driven);
+	group.content.add(driver);
 	Sequence s;
 	s.add(std::move(group));
 	channels.post({ { "power", true } });
@@ -208,6 +210,23 @@ static void test_gears()
 	channels.apply();
 	run(thread, channels, 1.2);
 	CHECK(value(channels, "first") == 0.0 && thread.state() == Thread::State::Running);
+}
+
+// A pendulum is a continuous widget like any other
+static void test_pendulum()
+{
+	Channels channels;
+	Oscillator pendulum;
+	pendulum.first = { "", 1.0 };				// one metre
+	pendulum.amplitude = 10.0;
+	pendulum.output = "angle";
+	Sequence s;
+	s.add(pendulum);
+	Thread thread(s, channels);
+	for (int i = 0; i <= 60; i++)				// one second: about half a period
+		run(thread, channels, i / 60.0);
+	CHECK(value(channels, "angle") < -9.0 && value(channels, "angle") > -10.5);
+	CHECK(thread.state() == Thread::State::Running);
 }
 
 // Every subscriber receives every event once, in order, with the values written before it
@@ -312,6 +331,7 @@ int main()
 	test_rest_on_failure();
 	test_rest_at_end();
 	test_gears();
+	test_pendulum();
 	test_events();
 	test_emit_to_group();
 	test_load();

@@ -1,11 +1,12 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Reads the presentations of the application into the core, without changing their format. The algorithms, the logic
-// and the gears are read so far: the other widgets are counted.
+// Reads the presentations of the application into the core, without changing their format. What each kind of widget does
+// is in core/widgets.
 
 #pragma once
 #include "core/sequence.h"
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 

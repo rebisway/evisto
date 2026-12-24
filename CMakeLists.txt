@@ -50,9 +50,14 @@ find_package(Threads REQUIRED)
 add_library(evisto_core STATIC
 	src/core/channels.cpp
 	src/core/load.cpp
-	src/core/nodes.cpp
 	src/core/sequence.cpp
 	src/core/thread.cpp
+	src/core/widgets/algorithm.cpp
+	src/core/widgets/flow.cpp
+	src/core/widgets/gear.cpp
+	src/core/widgets/oscillator.cpp
+	src/core/widgets/registry.cpp
+	src/core/widgets/table.cpp
 )
 target_include_directories(evisto_core PUBLIC src)
 target_link_libraries(evisto_core PUBLIC Threads::Threads)

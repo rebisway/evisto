@@ -33,12 +33,12 @@ namespace core
 		const Sequence& sequence = *_stack.back().sequence;
 		for (size_t i = 0; i < sequence.size(); i++)
 		{
-			const Step& step = sequence.at(i);
-			if (const std::string name = resolve(step.awaited(), _stack.size() - 1); !name.empty() && !_events.count(name))
+			const Widget& widget = sequence.at(i);
+			if (const std::string name = resolve(widget.awaited(), _stack.size() - 1); !name.empty() && !_events.count(name))
 				_events[name] = _channels.subscribe(name);
-			if (const Sequence* content = step.steps())
+			if (const Sequence* content = widget.children())
 			{
-				_stack.push_back({ content, 0, static_cast<const Group*>(&step) });
+				_stack.push_back({ content, 0, static_cast<const Group*>(&widget) });
 				subscribe();
 				_stack.pop_back();
 			}
@@ -48,20 +48,23 @@ namespace core
 	void Thread::collect()
 	{
 		const Sequence& sequence = *_stack.back().sequence;
-		for (const auto& node : sequence.nodes())
-		{
-			_computed.push_back({ node.get(), _stack });
-			for (size_t d = 1; d < _stack.size(); d++)
-				for (const auto& [name, value] : _stack[d].group->rest)
-					_rest[resolve(name, d)] = value;
-		}
 		for (size_t i = 0; i < sequence.size(); i++)
-			if (const Sequence* content = sequence.at(i).steps())
+		{
+			const Widget& widget = sequence.at(i);
+			if (widget.continuous())
 			{
-				_stack.push_back({ content, 0, static_cast<const Group*>(&sequence.at(i)) });
+				_computed.push_back({ &widget, _stack, {} });
+				for (size_t d = 1; d < _stack.size(); d++)
+					for (const auto& [name, value] : _stack[d].group->rest)
+						_rest[resolve(name, d)] = value;
+			}
+			if (const Sequence* content = widget.children())
+			{
+				_stack.push_back({ content, 0, static_cast<const Group*>(&widget) });
 				collect();
 				_stack.pop_back();
 			}
+		}
 	}
 
 	// Drivers before driven; the declared order is kept between independent nodes and inside a loop
@@ -78,7 +81,7 @@ namespace core
 		};
 		std::vector<std::set<std::string>> reads, writes;
 		for (const Computed& computed : _computed)
-			reads.push_back(names(computed, computed.node->inputs())), writes.push_back(names(computed, computed.node->outputs()));
+			reads.push_back(names(computed, computed.widget->inputs())), writes.push_back(names(computed, computed.widget->outputs()));
 		_stack = root;
 
 		std::vector<Computed> sorted;
@@ -124,10 +127,10 @@ namespace core
 			if (!active)
 				continue;
 			_stack = stack;
-			if (holds(computed.node->enabled))
-				computed.node->compute(*this, computed.state, dt);
+			if (holds(computed.widget->enabled))
+				computed.widget->update(*this, computed.state, dt);
 			else
-				computed.node->idle(*this, computed.state);
+				computed.widget->idle(*this, computed.state);
 		}
 		_stack = position;
 	}
@@ -261,7 +264,7 @@ namespace core
 				if (_stack.size() == 1)
 				{
 					if (!_computed.empty())
-						break;					// the nodes keep the thread running
+						break;					// the continuous widgets keep the thread running
 					_state = State::Done;
 				}
 				else
@@ -270,7 +273,7 @@ namespace core
 			}
 			if (_fresh)
 				_arrived = now, _fresh = false;
-			const Step& step = frame.sequence->at(frame.position);
+			const Widget& step = frame.sequence->at(frame.position);
 			if (!holds(step.enabled))
 			{
 				if (const Group* group = dynamic_cast<const Group*>(&step))
