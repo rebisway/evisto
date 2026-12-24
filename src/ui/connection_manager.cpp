@@ -4,7 +4,7 @@
 // The rows that receive write their channel from the messages of their topic; the rows that send publish their channel
 // each time it changes. The values received are never saved.
 
-#include "ui/channel_manager.h"
+#include "ui/connection_link.h"
 #include "ui/preferences.h"
 #include "model/presentation.h"
 #include "imgui.h"
@@ -349,15 +349,17 @@ namespace ui
 		_state->_connections.clear();
 	}
 
-	void ConnectionManager::update(const model::Presentation& presentation, const Preferences& prefs, ChannelManager& channels)
+	void ConnectionManager::update(const model::Presentation& presentation, const Preferences& prefs, ConnectionLink& channels)
 	{
 		std::set<const void*> seen;
 		for (const auto& slide : presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{
-				if (widget->type() != model::WidgetType::Connection || !channels.active(*widget))
+				if (widget->type() != model::WidgetType::Connection)
 					continue;
 				const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
+				if (!channels.active(c))
+					continue;
 				seen.insert(&c);
 				State::ConnectionRun& run = _state->_connections[&c];
 				if (c.protocol != model::ConnectionWidget::Protocol::Midi && !run.midi_bus.empty()) channels.midi_release(&c), run.midi_bus.clear();
@@ -371,12 +373,12 @@ namespace ui
 						double v = 0.0;
 						if (!row.channel.empty() && !row.topic.empty() && read_input(c.device, row.topic, v))
 						{
-							channels.set_live(row.channel, v);
+							channels.set_live(c, row.channel, v);
 							read.insert(row.channel);
 						}
 					}
 					for (const auto& name : run.pad_channels)
-						if (!read.count(name)) channels.set_live(name, 0.0);
+						if (!read.count(name)) channels.set_live(c, name, 0.0);
 					run.pad_channels = std::move(read);
 					continue;
 				}
@@ -412,7 +414,7 @@ namespace ui
 							double v = 0.0;
 							if (row.send || row.channel.empty() || !midi_value(midi_address(row.topic), m, v))
 								continue;
-							channels.set_live(row.channel, v);
+							channels.set_live(c, row.channel, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
 									run.sent[k] = v;
@@ -425,7 +427,7 @@ namespace ui
 						const auto& row = c.rows[i];
 						double v = 0.0;
 						const MidiAddress a = midi_address(row.topic);
-						if (!row.send || row.channel.empty() || a.kind < 0 || !channels.number(row.channel, v))
+						if (!row.send || row.channel.empty() || a.kind < 0 || !channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
@@ -470,7 +472,7 @@ namespace ui
 								const auto& row = c.rows[i];
 								if (row.send || row.channel.empty() || row.topic != name)
 									continue;
-								channels.set_live(row.channel, v);
+								channels.set_live(c, row.channel, v);
 								for (int k = 0; k < (int)c.rows.size(); k++)
 									if (c.rows[k].send && c.rows[k].channel == row.channel)
 										run.sent[k] = v;
@@ -481,7 +483,7 @@ namespace ui
 					{
 						const auto& row = c.rows[i];
 						double v = 0.0;
-						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(row.channel, v))
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
@@ -526,7 +528,7 @@ namespace ui
 							const auto& row = c.rows[i];
 							if (row.send || row.channel.empty() || row.topic != topic)
 								continue;
-							channels.set_live(row.channel, v);
+							channels.set_live(c, row.channel, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
 									run.sent[k] = v;
@@ -549,7 +551,7 @@ namespace ui
 					{
 						const auto& row = c.rows[i];
 						double v = 0.0;
-						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(row.channel, v))
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
@@ -605,7 +607,7 @@ namespace ui
 						double v = 0.0;
 						if (row.send || row.channel.empty() || !net::MqttClient::matches(row.topic, topic) || !read_payload(payload, row.field, v))
 							continue;
-						channels.set_live(row.channel, v);
+						channels.set_live(c, row.channel, v);
 						// a row that sends the same channel does not send back what has just come
 						for (int k = 0; k < (int)c.rows.size(); k++)
 							if (c.rows[k].send && c.rows[k].channel == row.channel)
@@ -616,7 +618,7 @@ namespace ui
 				{
 					const auto& row = c.rows[i];
 					double v = 0.0;
-					if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(row.channel, v))
+					if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
 						continue;
 					const auto last = run.sent.find(i);
 					if (last != run.sent.end() && last->second == v)

@@ -14,7 +14,7 @@ namespace model
 
 namespace ui
 {
-	class ChannelManager;
+	class ConnectionLink;
 	struct Preferences;
 
 	// Live connections of the presentation, including their permission and last received values.
@@ -26,7 +26,7 @@ namespace ui
 		void reset();
 		bool allowed() const { return _allowed; }
 		void set_allowed(bool allowed) { _allowed = allowed; }
-		void update(const model::Presentation& presentation, const Preferences& prefs, ChannelManager& channels);
+		void update(const model::Presentation& presentation, const Preferences& prefs, ConnectionLink& channels);
 		// -1 not allowed, 0 stopped, 1 connecting, 2 connected, 3 failed
 		int status(const model::ConnectionWidget& connection) const;
 		std::string error(const model::ConnectionWidget& connection) const;

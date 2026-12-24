@@ -135,6 +135,8 @@ add_executable(evisto
 	src/ui/recording_manager.cpp
 	src/ui/export_manager.cpp
 	src/ui/connection_manager.cpp
+	src/ui/core_services.cpp
+	src/script/python_runtime.cpp
 	src/ui/app_connections.cpp
 	src/view/instruments.cpp
 	src/view/controls.cpp
@@ -240,7 +242,7 @@ add_executable(evisto
 target_include_directories(evisto PRIVATE src third/implot third/miniaudio)
 find_package(Threads REQUIRED)
 target_link_libraries(evisto PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-target_link_libraries(evisto PRIVATE evisto_engine imgui_app imgui_widgets imgui_md imgui_prose hunspell)
+target_link_libraries(evisto PRIVATE evisto_engine evisto_core imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 if(WIN32)
 	target_link_libraries(evisto PRIVATE ws2_32)
 else()
