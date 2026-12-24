@@ -51,6 +51,7 @@ namespace ui
 	struct HistoryChange;
 	class ChannelManager;
 	class CoreSimulation;
+	class CoreDevices;
 	class ConnectionManager;
 	class DataManager;
 	class ScriptManager;
@@ -535,7 +536,6 @@ namespace ui
 		struct PianoState { std::vector<int> notes; std::string bus; int frame = -1; };
 		std::map<const model::ControlWidget*, PianoState> _pianos;
 		const model::ControlWidget* _piano_keyboard = nullptr;
-		uint64_t _audio_midi_cursor = 0;
 		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
 		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
@@ -644,6 +644,7 @@ namespace ui
 		std::unique_ptr<LinkManager> _link_manager;
 		std::unique_ptr<PreferencesEditor> _preferences_editor;
 		std::unique_ptr<ChannelManager> _channels;
+		std::unique_ptr<CoreDevices> _devices;	// before the simulation, whose widgets use them
 		std::unique_ptr<CoreSimulation> _simulation;
 		std::unique_ptr<ConnectionManager> _connection_manager;
 		bool _modified = false;

@@ -16,6 +16,7 @@
 #include "ui/connection_manager.h"
 #include "ui/channel_manager.h"
 #include "ui/core_simulation.h"
+#include "ui/core_services.h"
 #include "ui/fields.h"
 #include "ui/curve_edit.h"
 #include "media/encoder.h"
@@ -73,7 +74,7 @@ namespace ui
 		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
 		  _data_manager(std::make_unique<DataManager>()), _script_manager(std::make_unique<ScriptManager>()), _recording_manager(std::make_unique<RecordingManager>()), _export_manager(std::make_unique<ExportManager>()),
 		  _camera_controller(std::make_unique<CameraController>()), _link_manager(std::make_unique<LinkManager>()), _preferences_editor(std::make_unique<PreferencesEditor>()),
-		  _channels(std::make_unique<ChannelManager>()), _simulation(std::make_unique<CoreSimulation>(*_channels)), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
+		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
 	{
 		set_icon(_window.handle());
 		accept_drops();
@@ -163,7 +164,7 @@ namespace ui
 		update_fields();
 		update_project_channels();
 		step_simulation();
-		_connection_manager->update(_presentation, _prefs, *_channels);
+		_devices->connect(_presentation, *_connection_manager, _prefs);
 		update_hidden(!_editing);
 		media_frame();
 		camera_frame();
@@ -1557,9 +1558,9 @@ namespace ui
 	{
 		_connection_manager->reset();
 		_channels->reset();
+		_devices->reset();
 		_simulation->reset();
 		_simulation_due = 0.0;
-		_audio_midi_cursor = 0;
 		_pianos.clear();
 		_piano_keyboard = nullptr;
 	}

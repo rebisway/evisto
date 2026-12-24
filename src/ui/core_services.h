@@ -29,8 +29,11 @@ namespace ui
 		void sound(core::Place place, const media::audio::Node* node) override;
 		std::vector<core::Exchange> exchange(core::Place place, const std::vector<core::Exchange>& sent) override;
 		void close(core::Place place) override;
-		// Routes the sounds asked, speakers of the current slide only, and runs the connections
-		void frame(const model::Presentation& presentation, int slide, ConnectionManager& connections, const Preferences& prefs);
+		// Routes the sounds asked: speakers of the current slide only; widgets not built yet stay silent unless `editing`
+		void route(const model::Presentation& presentation, int slide, bool editing);
+		void connect(const model::Presentation& presentation, ConnectionManager& connections, const Preferences& prefs);
+		// The widgets are read again: their nodes come back at the next tick
+		void silence();
 		void reset();
 
 	private:

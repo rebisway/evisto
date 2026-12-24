@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Blocks, truth tables, gears and algorithms, run by the core on the channels of the application
+// Blocks, truth tables, gears, algorithms, sounds and connections, run by the core on the channels of the application
 
 #pragma once
 #include "core/load.h"
@@ -18,11 +18,12 @@ namespace model
 namespace ui
 {
 	class ChannelManager;
+	class CoreDevices;
 
 	class CoreSimulation : private core::Dictionaries
 	{
 	public:
-		explicit CoreSimulation(ChannelManager& channels);
+		CoreSimulation(ChannelManager& channels, CoreDevices& devices);
 		~CoreSimulation() override;
 		// Every block and gear starts again from its first value
 		void reset();
@@ -57,6 +58,7 @@ namespace ui
 		double probe(const void* widget) const;
 
 		ChannelManager& _app;
+		CoreDevices& _devices;
 		std::unique_ptr<core::Channels> _channels;
 		std::unique_ptr<core::Mirror> _mirror;
 		std::unique_ptr<core::Loaded> _loaded;

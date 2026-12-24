@@ -3,6 +3,7 @@
 // Media widgets: one player per widget, opened when the widget is seen large enough, closed when it has not been seen
 // for a while. During the talk a media widget plays while it is the active step.
 
+#include "ui/core_services.h"
 #include "ui/app.h"
 #include "ui/fields.h"
 #include "ui/channel_manager.h"
@@ -84,13 +85,6 @@ namespace ui
 				it = _pianos.erase(it);
 			}
 		}
-		auto number = [&](const std::string& channel, double fallback, double lo, double hi) {
-			double v = fallback;
-			if (!channel.empty()) _channels->number(channel, v);
-			return (float)std::clamp(std::isfinite(v) ? v : fallback, lo, hi);
-		};
-		auto percent = [&](const std::string& channel, double fallback) { return number(channel, fallback, 0.0, 100.0) / 100.0f; };
-		std::vector<media::audio::Node> nodes;
 		for (int i = 0; i < (int)_presentation.slides.size(); i++)
 			for (const auto& w : _presentation.slides[i].widgets)
 			{
@@ -102,86 +96,14 @@ namespace ui
 						c.pressed_notes = _channels->midi_notes(c.midi_in_bus);
 						if (const auto it = _pianos.find(&c); it != _pianos.end()) c.pressed_notes.insert(c.pressed_notes.end(), it->second.notes.begin(), it->second.notes.end());
 					}
-					if (!w->active || c.kind != model::ControlWidget::Kind::Mixer || c.audio_out.empty()) continue;
-					media::audio::Node node; node.id = reinterpret_cast<uintptr_t>(w.get()); node.kind = K::Mixer; node.output = c.audio_out;
-					auto level = [&](const std::string& channel) {
-						const double min = std::min(c.min, c.max), max = std::max(c.min, c.max);
-						return (float)((number(channel, c.value, min, max) - min) / std::max(max - min, 1e-6));
-					};
-					for (int j = 0; j < (int)c.audio_inputs.size() && j < (int)c.options.size(); j++) node.inputs.push_back({ c.audio_inputs[j], level(c.options[j]) });
-					node.gain = level(c.channel); nodes.push_back(std::move(node));
-					continue;
 				}
-				if (w->type() == model::WidgetType::Speaker) static_cast<model::SpeakerWidget&>(*w).sounding = false;
-				const bool pedal = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind >= A::Kind::Distortion;
-				const bool recorder = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind == A::Kind::Recorder;
-				const bool input = w->type() == model::WidgetType::Audio && static_cast<const A&>(*w).kind == A::Kind::AudioInput;
-				if (!recorder && !input && ((!w->active && !pedal) || (!_editing && w->unbuilt))) continue;
-				media::audio::Node node; node.id = reinterpret_cast<uintptr_t>(w.get());
-				if (w->type() == model::WidgetType::Speaker)
-				{
-					auto& s = static_cast<model::SpeakerWidget&>(*w);
-					if (i != _slide) continue;
-					using Source = model::SpeakerWidget::Source;
-					node.speaker = true; node.device = s.device; node.gain = percent(s.volume_channel, s.volume);
-					if (s.source == Source::Bus)
-					{
-						if (s.audio_in.empty()) continue;
-						node.kind = K::Speaker; node.output = s.audio_out; node.inputs.push_back({ s.audio_in, 1.0f });
-					}
-					else
-					{
-						node.gate = number(s.gate, 0, -1e12, 1e12) != 0.0f;
-						if (s.source == Source::File)
-						{
-							node.kind = K::Player; node.file = s.file.empty() ? "" : _presentation.path_of(s.file); node.loop = s.loop;
-						}
-						else
-						{
-							node.kind = K::Buzzer; node.wave = s.wave; node.gain *= 30000.0f / (32768.0f * 0.7f);
-							const float pitch = number(s.pitch, s.pitch_value, 0, s.source == Source::Midi ? 127 : 20000);
-							node.frequency = s.source == Source::Midi ? 440.0f * std::pow(2.0f, (pitch - 69.0f) / 12.0f) : pitch;
-							node.gate = node.gate && pitch > 0;
-						}
-					}
-					s.sounding = media::sound::speaker_level(&s) > 0.001f;
-				}
-				else if (w->type() == model::WidgetType::Audio)
-				{
-					const auto& a = static_cast<const A&>(*w);
-					const int kind = (int)a.kind;
-					node.kind = (K)(kind < 3 ? kind : kind + 1);
-					node.output = a.audio_out;
-					node.midi = a.midi_in;
-					node.device = a.device;
-					node.file = a.kind == A::Kind::Player && !a.file.empty() ? _presentation.path_of(a.file) : "";
-					node.gate = number(a.gate, 0, -1e12, 1e12) != 0.0f;
-					if (recorder) node.gate = node.gate && w->active && !w->unbuilt && !a.audio_in.empty();
-					if (input) node.gate = node.gate && w->active && !w->unbuilt && !a.audio_out.empty();
-					node.loop = a.loop; node.wave = a.wave;
-					node.frequency = number(a.frequency_channel, a.frequency, 8, 20000);
-					if (kind < 3 || input) node.gain = percent(a.gain_channel, a.gain);
-					else node.inputs.push_back({ a.audio_in, 1.0f });
-					if (a.kind == A::Kind::Amplifier) node.gain = std::pow(10.0f, number(a.gain_channel, a.gain, -60, 30) / 20.0f);
-					node.drive = std::pow(10.0f, number(a.drive_channel, a.drive, 0, 60) / 20.0f);
-					node.wet = w->active ? percent(a.mix_channel, a.mix) : 0.0f;
-					node.delay_ms = number(a.time_channel, a.delay_ms, 1, 2000);
-					node.feedback = std::min(0.95f, percent(a.feedback_channel, a.feedback));
-					node.decay = number(a.decay_channel, a.decay, 0.1, 10);
-					node.chorus_rate = number(a.rate_channel, a.rate, 0.1, 5);
-					node.depth = number(a.depth_channel, a.depth, 0, 10);
-					node.low = std::pow(10.0f, number(a.low_channel, a.low, -24, 24) / 20.0f);
-					node.mid = std::pow(10.0f, number(a.mid_channel, a.mid, -24, 24) / 20.0f);
-					node.high = std::pow(10.0f, number(a.high_channel, a.high, -24, 24) / 20.0f);
-					if (a.kind == A::Kind::Equalizer) node.wet = w->active ? 1.0f : 0.0f;
-				}
-				else continue;
-				nodes.push_back(std::move(node));
+				else if (w->type() == model::WidgetType::Speaker)
+					static_cast<model::SpeakerWidget&>(*w).sounding = i == _slide && media::sound::speaker_level(w.get()) > 0.001f;
 			}
-		media::sound::route(std::move(nodes), _channels->midi_since(_audio_midi_cursor));
+		// the nodes are those asked by the widgets of the core
+		_devices->route(_presentation, _slide, _editing);
 	}
 
-	// State of a video or a sound for the renderer; the file is only opened when the widget is large enough on screen
 	view::MediaView App::media_view(const model::MediaWidget& m)
 	{
 		view::MediaView v;

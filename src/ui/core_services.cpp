@@ -40,6 +40,13 @@ namespace ui
 		_sounds.clear();
 		_links.clear();
 		_places.clear();
+		_cursor = 0;						// the MIDI events are numbered again
+	}
+
+	void CoreDevices::silence()
+	{
+		std::lock_guard lock(_mutex);
+		_sounds.clear();
 	}
 
 	// The widget of the presentation at a place; null when there is none
@@ -51,7 +58,7 @@ namespace ui
 		return place.widget >= 0 && place.widget < (int)widgets.size() ? widgets[place.widget].get() : nullptr;
 	}
 
-	void CoreDevices::frame(const model::Presentation& presentation, int slide, ConnectionManager& connections, const Preferences& prefs)
+	void CoreDevices::route(const model::Presentation& presentation, int slide, bool editing)
 	{
 		std::vector<media::audio::Node> nodes;
 		{
@@ -62,17 +69,31 @@ namespace ui
 				if (!widget || (widget->type() == model::WidgetType::Speaker && place.slide != slide))
 					continue;
 				media::audio::Node node = sound;
+				if (!editing && widget->unbuilt && widget->type() != model::WidgetType::Control)
+				{
+					// recorders and inputs keep their node, gated off, so that a take is not lost
+					if (node.kind != media::audio::Kind::Recorder && node.kind != media::audio::Kind::AudioInput)
+						continue;
+					node.gate = false;
+				}
 				node.id = reinterpret_cast<uintptr_t>(widget);
 				if (!node.file.empty())
 					node.file = presentation.path_of(node.file);
 				nodes.push_back(std::move(node));
 			}
+		}
+		media::sound::route(std::move(nodes), _midi.midi_since(_cursor));
+	}
+
+	void CoreDevices::connect(const model::Presentation& presentation, ConnectionManager& connections, const Preferences& prefs)
+	{
+		{
+			std::lock_guard lock(_mutex);
 			_places.clear();
 			for (const auto& [place, link] : _links)
 				if (const model::Widget* widget = at(presentation, place))
 					_places[widget] = place;
 		}
-		media::sound::route(std::move(nodes), _midi.midi_since(_cursor));
 		connections.update(presentation, prefs, *this);
 	}
 
