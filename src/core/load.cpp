@@ -15,6 +15,7 @@ namespace core
 		create_shared(root, out);
 		std::set<std::string> names;
 		int number = 0;
+		Program all{ "slides", std::make_unique<Sequence>() };
 		for (const json::Value& slide : root.get("slides").items)
 		{
 			++number;
@@ -22,13 +23,17 @@ namespace core
 			bool refreshed = false;
 			int index = 0;
 			for (const json::Value& w : slide.get("widgets").items)
-				if (std::unique_ptr<Widget> widget = create(w, slide, { number - 1, index++ }, out))
+				if (w.str("type").empty())
+					++index;						// a place left empty by the caller
+				else if (std::unique_ptr<Widget> widget = create(w, slide, { number - 1, index++ }, out))
 				{
 					refreshed |= widget->continuous();
 					group.content.add(std::move(widget));
 				}
 			// a slide with nothing to refresh needs no thread
-			if (refreshed)
+			if (refreshed && out.single_group)
+				all.sequence->add(std::move(group));
+			else if (refreshed)
 			{
 				Program program{ "slide " + std::to_string(number), std::make_unique<Sequence>() };
 				program.sequence->add(std::move(group));
@@ -36,6 +41,8 @@ namespace core
 			}
 			create_programs(slide, number, names, out);
 		}
+		if (all.sequence->size())
+			out.groups.push_back(std::move(all));
 		return true;
 	}
 }

@@ -3,6 +3,7 @@
 #include "core/thread.h"
 #include <algorithm>
 #include <chrono>
+#include <typeinfo>
 
 namespace core
 {
@@ -17,6 +18,14 @@ namespace core
 		subscribe();
 		collect();
 		order();
+	}
+
+	void Thread::adopt(Thread& previous)
+	{
+		for (Computed& computed : _computed)
+			for (Computed& old : previous._computed)
+				if (!computed.widget->probe.empty() && old.widget->probe == computed.widget->probe && typeid(*old.widget) == typeid(*computed.widget))
+					computed.state = std::move(old.state);
 	}
 
 	// Back to the first widget, as a new thread

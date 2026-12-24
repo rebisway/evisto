@@ -6,7 +6,7 @@
 #include "model/formula.h"
 #include "ui/app.h"
 #include "ui/channel_manager.h"
-#include "engine/simulation.h"
+#include "ui/core_simulation.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include "ui/fields.h"

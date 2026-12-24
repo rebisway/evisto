@@ -34,6 +34,9 @@ namespace core
 
 		// The events emitted from now on are kept for the widgets which await them
 		Thread(const Sequence& sequence, Channels& channels, Control control = {});
+		// Takes the states of the continuous widgets of `previous` which are at the same place and of the same class, so that
+		// a presentation can be read again while it runs
+		void adopt(Thread& previous);
 		// False once a tick can have no more effect
 		bool alive() const { return !_control.name.empty() || _state == State::Running; }
 		~Thread() { stop(); }

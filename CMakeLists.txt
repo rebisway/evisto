@@ -37,7 +37,6 @@ endif()
 add_library(evisto_engine STATIC
 	src/engine/algorithm.cpp
 	src/engine/channels.cpp
-	src/engine/simulation.cpp
 )
 target_include_directories(evisto_engine PRIVATE src)
 if(MSVC)
@@ -136,6 +135,7 @@ add_executable(evisto
 	src/ui/export_manager.cpp
 	src/ui/connection_manager.cpp
 	src/ui/core_services.cpp
+	src/ui/core_simulation.cpp
 	src/script/python_runtime.cpp
 	src/ui/app_connections.cpp
 	src/view/instruments.cpp

@@ -27,6 +27,7 @@ namespace core
 
 	struct Loaded
 	{
+		bool single_group = false;				// set before load(): the continuous widgets of all the slides in one program
 		ScriptRuntime* scripts = nullptr;		// set before load() to run the scripts; it must outlive the widgets
 		Devices* devices = nullptr;				// set before load() to drive the equipment; it must outlive the widgets
 		std::vector<Program> programs;			// one per start node

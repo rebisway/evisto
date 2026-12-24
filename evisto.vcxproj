@@ -124,8 +124,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\core\widgets\table.cpp"><ObjectFileName>$(IntDir)core\</ObjectFileName></ClCompile>
     <ClCompile Include="src\script\python_runtime.cpp" />
     <ClCompile Include="src\ui\core_services.cpp" />
+    <ClCompile Include="src\ui\core_simulation.cpp" />
     <ClCompile Include="src\engine\algorithm.cpp" />
-    <ClCompile Include="src\engine\simulation.cpp" />
     <ClCompile Include="src\ui\document_manager.cpp" />
     <ClCompile Include="src\ui\history_manager.cpp" />
     <ClCompile Include="src\ui\editor.cpp" />

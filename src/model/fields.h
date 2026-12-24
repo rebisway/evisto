@@ -24,6 +24,9 @@ namespace model
 		bool holds(const std::string& condition) const;
 		// Value of a name, as {{name}} reads it; null when there is none
 		const json::Value* value(const std::string& name) const { return find(name); }
+		const json::Value& data() const { return _data; }
+		const json::Value& shared() const { return _shared; }
+		const json::Value& defaults() const { return _defaults; }
 		// Reserved read-only channels, shared by every presentation. Null for other names.
 		static const json::Value* constant(const std::string& name);
 		// Declared channels are known names, even before they have a value.
