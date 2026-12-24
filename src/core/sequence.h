@@ -24,6 +24,8 @@ namespace core
 		// The next event of a channel; false when there is none
 		virtual bool take(const std::string& channel, Value& value) = 0;
 		virtual double elapsed() const = 0;		// seconds since the thread arrived on the widget
+		// What a thread keeps for `key`, empty at first: shared by the widgets which give the same key
+		virtual std::any& memory(const void* key) = 0;
 		// "name" or "!name"; an empty condition holds
 		bool holds(const std::string& condition) const;
 	};
@@ -49,6 +51,9 @@ namespace core
 		// A continuous widget is refreshed at every tick of its thread, wherever the flow is, after the widgets which write
 		// what it reads
 		virtual bool continuous() const { return false; }
+		// A latched widget is refreshed after the others, and what it writes is only seen once all latched widgets are: those
+		// which share a clock advance together, whatever their order
+		virtual bool latched() const { return false; }
 		virtual std::vector<std::string> inputs() const { return {}; }
 		virtual std::vector<std::string> outputs() const { return {}; }
 		// `state` belongs to the widget in the thread and is empty at first; `dt`: seconds since the previous tick

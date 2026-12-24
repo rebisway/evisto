@@ -12,6 +12,7 @@ namespace core
 		json::Value root;
 		if (!json::parse(text, root))
 			return false;
+		create_shared(root, out);
 		std::set<std::string> names;
 		int number = 0;
 		for (const json::Value& slide : root.get("slides").items)

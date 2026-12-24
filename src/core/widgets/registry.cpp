@@ -2,6 +2,10 @@
 
 #include "core/widgets/registry.h"
 #include "core/widgets/algorithm.h"
+#include "core/widgets/block.h"
+#include "core/widgets/project.h"
+#include "core/widgets/sequential.h"
+#include "core/widgets/view.h"
 #include "core/widgets/control.h"
 #include "core/widgets/form.h"
 #include "core/widgets/gear.h"
@@ -17,6 +21,33 @@ namespace core
 		using Factory = std::unique_ptr<Widget> (*)(const json::Value&, const Source&);
 		static const std::map<std::string, Factory> registry = {
 			{ "algorithm", nullptr },
+			{ "camera", create_view },
+			{ "clock", create_view },
+			{ "code", create_view },
+			{ "data", create_view },
+			{ "drawing", create_view },
+			{ "gantt", create_view },
+			{ "image", create_view },
+			{ "instrument", create_view },
+			{ "kanban", create_view },
+			{ "poll", create_view },
+			{ "qr", create_view },
+			{ "shape", create_view },
+			{ "text", create_view },
+			{ "block/compare", create_compare },
+			{ "block/counter", create_counter },
+			{ "block/formula", create_formula },
+			{ "block/generator", create_generator },
+			{ "block/integrator", create_integrator },
+			{ "block/math", create_math },
+			{ "block/pid", create_pid },
+			{ "block/relay", create_relay },
+			{ "block/smooth", create_smooth },
+			{ "block/stopwatch", create_stopwatch },
+			{ "block/timer", create_timer },
+			{ "block/binary_counter", create_sequential },
+			{ "block/flip_flop", create_sequential },
+			{ "block/shift_register", create_sequential },
 			{ "block/logic", create_logic },
 			{ "block/pendulum", create_oscillator },
 			{ "block/spring", create_oscillator },
@@ -36,12 +67,18 @@ namespace core
 			++out.ignored[key];
 			widget = std::make_unique<Widget>();
 		}
-		widget->enabled = w.str("enabled_if");
+		if (const std::string condition = w.str("enabled_if"); !condition.empty())
+			widget->enabled = condition;
 		return widget;
 	}
 
 	void create_programs(const json::Value& slide, int number, std::set<std::string>& names, Loaded& out)
 	{
 		add_algorithms(slide, number, names, out);
+	}
+
+	void create_shared(const json::Value& presentation, Loaded& out)
+	{
+		add_projects(presentation, out);
 	}
 }

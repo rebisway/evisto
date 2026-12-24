@@ -40,6 +40,7 @@ namespace core
 		// To the events awaited by the widgets of the innermost level, and of its groups
 		void subscribe();
 		double elapsed() const override { return _now - _arrived; }
+		std::any& memory(const void* key) override { return _memory[key]; }
 		// One level of the position: the root sequence, then the groups entered
 		struct Frame { const Sequence* sequence; size_t position; const Group* group; };
 
@@ -66,7 +67,9 @@ namespace core
 		std::vector<Write> _writes;
 		std::map<std::string, Value> _rest;		// of the groups entered, under the names in the channels
 		std::vector<Frame> _stack;
-		std::vector<Computed> _computed;		// in the order of the calculation
+		std::vector<Computed> _computed;
+		std::map<const void*, std::any> _memory;
+		bool _latching = false;					// the writes of the latched widgets are not yet seen		// in the order of the calculation
 		std::set<const Group*> _resting;		// disabled groups whose rest values are written
 		double _last = -1.0;					// time of the previous tick
 		std::vector<std::vector<Frame>> _returns;

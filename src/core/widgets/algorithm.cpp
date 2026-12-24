@@ -12,19 +12,28 @@ namespace core
 	namespace
 	{
 		// Values of AlgorithmWidget::Kind, as saved
-		enum Kind { Start, End_, Assign_, Condition, Loop, LoopEnd, Controller, Function, Call, Return_, Delay_, Wait, For, Repeat, Break, Continue };
+		enum Kind { Start, End_, Assign_, Condition, Loop, LoopEnd, Controller, Function, Call, Return_, Delay_, Wait, For, Repeat, Break, Continue, List, Append, ListSet };
 
 		struct Node
 		{
 			int kind = 0, operation = 0;
 			std::string program, name, next, otherwise, variable, left, right, output, left_channel, right_channel, enabled;
+			std::string parameter, argument, result, returned, increment;
 		};
 
-		bool supported(int kind)
+		// What the nodes of one program share
+		struct Shared
 		{
-			return kind == Start || kind == End_ || kind == Assign_ || kind == Condition || kind == Loop || kind == LoopEnd
-				|| kind == Delay_ || kind == Wait || kind == Break || kind == Continue;
-		}
+			std::set<std::string> variables, functions;
+		};
+
+		// What a program keeps while it runs, besides its variables which are channels
+		struct Memory
+		{
+			std::map<std::string, double> counters;				// of the For loops running
+			model::AlgorithmExpression::Lists lists;
+			std::vector<std::pair<std::string, std::string>> returns;	// node to go back to, variable of the result
+		};
 
 		Flow jump(const std::string& target)
 		{
@@ -35,8 +44,16 @@ namespace core
 		struct NodeStep : Widget
 		{
 			Node node;
-			std::shared_ptr<const std::set<std::string>> variables;		// of the program
+			std::shared_ptr<const Shared> shared;						// of the program
 			std::string loop_exit;										// Break: where its loop leads
+
+			Memory& memory(Context& context) const
+			{
+				std::any& kept = context.memory(shared.get());
+				if (!kept.has_value())
+					kept = Memory();
+				return std::any_cast<Memory&>(kept);
+			}
 
 			// An operand is "$channel", a variable or an expression
 			bool value(Context& context, const std::string& operand, const std::string& channel, double& out) const
@@ -49,15 +66,14 @@ namespace core
 				if (!channel.empty())
 					return channel_number(channel, out);
 				model::AlgorithmExpression::Variables values;
-				for (const std::string& name : *variables)
+				for (const std::string& name : shared->variables)
 					if (const Value v = context.read(name); !std::holds_alternative<std::monostate>(v))
 						values[name] = number_of(v);
 				if (const auto it = values.find(operand); it != values.end())
 					return out = it->second, true;
 				if (!operand.empty() && operand[0] == '$' && channel_number(operand.substr(1), out))
 					return true;
-				const model::AlgorithmExpression::Lists lists;
-				model::AlgorithmExpression expression(values, lists, channel_number);
+				model::AlgorithmExpression expression(values, memory(context).lists, channel_number);
 				return expression.evaluate(operand, out);
 			}
 
@@ -67,15 +83,95 @@ namespace core
 					return { Flow::Kind::Wait, {} };		// an inactive node holds the run
 				if (node.kind == End_)
 					return { Flow::Kind::Stop, {} };
-				if (node.kind == Start || node.kind == LoopEnd || node.kind == Continue)
+				const Flow fail{ Flow::Kind::Fail, {} };
+				if (node.kind == Start || node.kind == Function || node.kind == LoopEnd || node.kind == Continue)
 					return jump(node.next);
 				if (node.kind == Break)
+				{
+					memory(context).counters.erase(node.next);
 					return jump(loop_exit);
+				}
 				double a = 0.0, b = 0.0;
+				if (node.kind == Call)
+				{
+					Memory& m = memory(context);
+					if (!shared->functions.count(node.otherwise) || node.next.empty() || m.returns.size() >= 128)
+						return fail;
+					if (!node.parameter.empty())
+					{
+						if (!value(context, node.argument, {}, a))
+							return fail;
+						context.write({ node.parameter, a });
+					}
+					m.returns.emplace_back(node.next, node.result);
+					return jump(node.otherwise);
+				}
+				if (node.kind == Return_)
+				{
+					Memory& m = memory(context);
+					if (m.returns.empty())
+						return fail;
+					const auto [next, result] = m.returns.back();
+					if (!result.empty())
+					{
+						if (!value(context, node.returned, {}, a))
+							return fail;
+						context.write({ result, a });
+					}
+					m.returns.pop_back();
+					return jump(next);
+				}
+				if (node.kind == List)
+				{
+					if (node.variable.empty())
+						return fail;
+					memory(context).lists[node.variable].clear();
+					return jump(node.next);
+				}
 				if (!value(context, node.left, node.left_channel, a))
 					return { Flow::Kind::Fail, {} };
 				if (node.kind == Delay_)
-					return context.elapsed() < a ? Flow{ Flow::Kind::Wait, {} } : jump(node.next);
+					return a < 0.0 ? fail : context.elapsed() < a ? Flow{ Flow::Kind::Wait, {} } : jump(node.next);
+				if (node.kind == Append || node.kind == ListSet)
+				{
+					auto& lists = memory(context).lists;
+					const auto list = lists.find(node.variable);
+					if (list == lists.end())
+						return fail;
+					if (node.kind == Append)
+					{
+						if (list->second.size() >= 65536)
+							return fail;
+						list->second.push_back(a);
+					}
+					else
+					{
+						if (a < 0 || a != std::floor(a) || a >= list->second.size() || !value(context, node.right, node.right_channel, b))
+							return fail;
+						list->second[(size_t)a] = b;
+					}
+					return jump(node.next);
+				}
+				if (node.kind == For)
+				{
+					double increment = 0.0;
+					if (node.variable.empty() || !value(context, node.right, node.right_channel, b)
+						|| !value(context, node.increment, {}, increment) || increment == 0.0)
+						return fail;
+					auto& counters = memory(context).counters;
+					const auto previous = counters.find(node.name);
+					const double current = previous == counters.end() ? a : previous->second + increment;
+					if (!std::isfinite(current) || (previous != counters.end() && current == previous->second))
+						return fail;
+					if (increment > 0 ? current > b : current < b)
+					{
+						counters.erase(node.name);
+						return jump(node.otherwise);
+					}
+					counters[node.name] = current;
+					context.write({ node.variable, current });
+					return jump(node.next);
+				}
 				const bool binary = node.kind != Assign_ || node.operation != 0;
 				if (binary && !value(context, node.right, node.right_channel, b))
 					return { Flow::Kind::Fail, {} };
@@ -99,7 +195,7 @@ namespace core
 		Node read_node(const json::Value& w)
 		{
 			Node n;
-			n.kind = (int)w.num("kind");
+			n.kind = std::clamp((int)w.num("kind"), 0, (int)ListSet);
 			n.operation = std::clamp((int)w.num("operation"), 0, 5);
 			n.program = w.str("program", "main");
 			n.name = w.str("name", "start");
@@ -112,6 +208,11 @@ namespace core
 			n.left_channel = w.str("left_channel");
 			n.right_channel = w.str("right_channel");
 			n.enabled = w.str("enabled_if");
+			n.parameter = w.str("parameter");
+			n.argument = w.str("argument");
+			n.result = w.str("result_variable");
+			n.returned = w.str("return_value");
+			n.increment = w.str("increment", "1");
 			return n;
 		}
 
@@ -129,13 +230,18 @@ namespace core
 
 		Program build(const std::vector<Node>& nodes, const Node& start, const std::string& name)
 		{
-			auto variables = std::make_shared<std::set<std::string>>();
+			auto shared = std::make_shared<Shared>();
 			std::set<std::string> outer;		// channels of the presentation that the program reads or writes
 			for (const Node& n : nodes)
 			{
-				if (n.kind == Assign_)
-					variables->insert(n.variable);
-				for (const std::string* operand : { &n.left, &n.right })
+				if (n.kind == Assign_ || n.kind == For)
+					shared->variables.insert(n.variable);
+				if (n.kind == Function)
+					shared->functions.insert(n.name);
+				for (const std::string* variable : { &n.parameter, &n.result })
+					if (!variable->empty())
+						shared->variables.insert(*variable);
+				for (const std::string* operand : { &n.left, &n.right, &n.argument, &n.returned, &n.increment })
 					channels_of(*operand, outer);
 				outer.insert({ n.output, n.left_channel, n.right_channel, n.enabled.substr(n.enabled.starts_with('!') ? 1 : 0) });
 			}
@@ -147,11 +253,11 @@ namespace core
 			auto add = [&](const Node& n) {
 				NodeStep step;
 				step.node = n;
-				step.variables = variables;
+				step.shared = shared;
 				if (n.kind == Break)
 					for (const Node& loop : nodes)
-						if (loop.name == n.next && loop.kind == Loop)
-							step.loop_exit = loop.otherwise;
+						if (loop.name == n.next && (loop.kind == Loop || loop.kind == For || loop.kind == Repeat))
+							step.loop_exit = loop.kind == Repeat ? loop.next : loop.otherwise;
 				group.content.add(std::move(step), n.name);
 			};
 			add(start);
@@ -174,10 +280,7 @@ namespace core
 			Node node = read_node(w);
 			if (node.kind == Controller)
 				continue;
-			if (supported(node.kind))
-				programs[node.program].push_back(std::move(node));
-			else
-				++out.ignored["algorithm/" + std::to_string(node.kind)];
+			programs[node.program].push_back(std::move(node));
 		}
 		for (const auto& [program, nodes] : programs)
 			for (const Node& start : nodes)

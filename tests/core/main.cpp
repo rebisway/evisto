@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <sstream>
 
 using namespace core;
@@ -285,6 +286,122 @@ static void test_scripts()
 	CHECK(value(channels, "twice") == 42.0);
 }
 
+// Two flip-flops which read each other swap on their common clock; blocks and views load without being ignored
+static void test_blocks()
+{
+	const char* text = R"({ "projects": [ { "id": 1, "channel_prefix": "site" } ], "slides": [ { "widgets": [
+		{ "type": "block", "kind": "flip_flop", "op": 1, "inputs": [ "q2", "clock", 0 ], "output": "q1", "initial_q": true },
+		{ "type": "block", "kind": "flip_flop", "op": 1, "inputs": [ "q1", "clock", 0 ], "output": "q2" },
+		{ "type": "block", "kind": "math", "op": 2, "inputs": [ "level", 3 ], "output": "triple" },
+		{ "type": "block", "kind": "formula", "formula": "a + 1", "inputs": [ "triple" ], "output": "next" },
+		{ "type": "block", "kind": "counter", "inputs": [ "clock", 0 ], "output": "rises" },
+		{ "type": "text" }, { "type": "gantt" } ] } ] })";
+	Loaded loaded;
+	CHECK(load(text, loaded) && loaded.groups.size() == 2 && loaded.ignored.empty());
+	if (loaded.groups.size() != 2)
+		return;
+	Channels channels;
+	channels.post({ { "level", 4.0 }, { "clock", 0.0 } });
+	channels.apply();
+	Thread project(*loaded.groups[0].sequence, channels), slide(*loaded.groups[1].sequence, channels);
+	run(project, channels);
+	run(slide, channels);
+	CHECK(value(channels, "site_progress") == 0.0 && value(channels, "triple") == 12.0 && value(channels, "next") == 13.0);
+	CHECK(value(channels, "q1") == 1.0 && value(channels, "q2") == 0.0);
+	channels.post({ { "clock", 1.0 } });
+	channels.apply();
+	run(slide, channels, 0.1);
+	CHECK(value(channels, "q1") == 0.0 && value(channels, "q2") == 1.0 && value(channels, "rises") == 1.0);
+}
+
+// A function, a For loop and a list
+static void test_algorithm_nodes()
+{
+	const char* text = R"J({ "slides": [ { "widgets": [
+		{ "type": "algorithm", "kind": 0, "name": "start", "next": "list" },
+		{ "type": "algorithm", "kind": 16, "name": "list", "variable": "l", "next": "for" },
+		{ "type": "algorithm", "kind": 12, "name": "for", "variable": "i", "left": "1", "right": "4", "next": "call", "otherwise": "size" },
+		{ "type": "algorithm", "kind": 8, "name": "call", "otherwise": "square", "parameter": "x", "argument": "i", "result_variable": "y", "next": "append" },
+		{ "type": "algorithm", "kind": 17, "name": "append", "variable": "l", "left": "y", "next": "end_for" },
+		{ "type": "algorithm", "kind": 5, "name": "end_for", "next": "for" },
+		{ "type": "algorithm", "kind": 2, "name": "size", "variable": "n", "left": "len(l)", "output": "count", "next": "last" },
+		{ "type": "algorithm", "kind": 2, "name": "last", "variable": "n", "left": "l[3]", "output": "last", "next": "end" },
+		{ "type": "algorithm", "kind": 1, "name": "end" },
+		{ "type": "algorithm", "kind": 7, "name": "square", "next": "return" },
+		{ "type": "algorithm", "kind": 9, "name": "return", "return_value": "x * x" } ] } ] })J";
+	Loaded loaded;
+	CHECK(load(text, loaded) && loaded.programs.size() == 1 && loaded.ignored.empty());
+	if (loaded.programs.size() != 1)
+		return;
+	Channels channels;
+	Thread thread(*loaded.programs[0].sequence, channels);
+	run(thread, channels);
+	CHECK(thread.state() == Thread::State::Done);
+	CHECK(value(channels, "count") == 4.0 && value(channels, "last") == 16.0);
+}
+
+// The reference run of the application, replayed on the core: every channel of its expected values is compared. The gears
+// are left out, their angle depends on the time of the run.
+static void test_reference()
+{
+	const auto read = [](const char* name) {
+		std::ifstream file(std::string(EVISTO_TESTS_DIR "/channels/") + name, std::ios::binary);
+		std::stringstream text;
+		text << file.rdbuf();
+		return text.str();
+	};
+	std::map<std::string, std::map<std::string, double>> expected;
+	std::istringstream values(read("expected.txt"));
+	std::string line, section;
+	while (std::getline(values, line))
+	{
+		if (!line.empty() && line.back() == '\r')
+			line.pop_back();
+		if (line.starts_with("["))
+			section = line.substr(1, line.size() - 2);
+		else if (const size_t equal = line.find('='); equal != std::string::npos)
+			expected[section][line.substr(0, equal)] = std::atof(line.c_str() + equal + 1);
+	}
+
+	Loaded loaded;
+	CHECK(load(read("presentation/presentation.json"), loaded));
+	Channels channels;
+	std::vector<std::unique_ptr<Thread>> threads;
+	for (const Program& group : loaded.groups)
+		threads.push_back(std::make_unique<Thread>(*group.sequence, channels));
+	double now = 0.0;
+	int compared = 0;
+	std::istringstream script(read("run.txt"));
+	while (std::getline(script, line))
+	{
+		std::istringstream words(line);
+		std::string command, first, second;
+		words >> command >> first >> second;
+		if (command == "set")
+			channels.post({ { first, std::atof(second.c_str()) } });
+		else if (command == "wait")
+			for (int i = std::atoi(first.c_str()); i > 0; i--)
+			{
+				channels.apply();
+				for (auto& thread : threads)
+					run(*thread, channels, now);
+				now += 1.0 / 60.0;
+			}
+		else if (command == "algorithm" && line.find(" run") != std::string::npos)
+			threads.push_back(std::make_unique<Thread>(*loaded.programs.at(0).sequence, channels));
+		else if (command == "channels")
+			for (const auto& [name, wanted] : expected[second])
+			{
+				if (name == "g1" || name == "g2" || name == "g3")
+					continue;
+				++compared;
+				if (std::abs(value(channels, name.c_str()) - wanted) > 1e-4)
+					std::printf("[%s] %s: %g instead of %g\n", second.c_str(), name.c_str(), value(channels, name.c_str()), wanted), ++failures;
+			}
+	}
+	CHECK(compared > 200);
+}
+
 // Every subscriber receives every event once, in order, with the values written before it
 static void test_events()
 {
@@ -331,7 +448,7 @@ static void test_load()
 	text << file.rdbuf();
 	Loaded loaded;
 	CHECK(load(text.str(), loaded));
-	CHECK(loaded.programs.size() == 1 && loaded.groups.size() == 2);	// logic and gears
+	CHECK(loaded.programs.size() == 1 && loaded.groups.size() == 3 && loaded.ignored.empty());
 	if (loaded.programs.size() != 1)
 		return;
 	Channels channels;
@@ -390,6 +507,9 @@ int main()
 	test_pendulum();
 	test_first_values();
 	test_scripts();
+	test_blocks();
+	test_algorithm_nodes();
+	test_reference();
 	test_events();
 	test_emit_to_group();
 	test_load();

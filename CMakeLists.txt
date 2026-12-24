@@ -53,6 +53,20 @@ add_library(evisto_core STATIC
 	src/core/sequence.cpp
 	src/core/thread.cpp
 	src/core/widgets/algorithm.cpp
+	src/core/widgets/block.cpp
+	src/core/widgets/project.cpp
+	src/core/widgets/sequential.cpp
+	src/core/widgets/blocks/compare.cpp
+	src/core/widgets/blocks/counter.cpp
+	src/core/widgets/blocks/formula.cpp
+	src/core/widgets/blocks/generator.cpp
+	src/core/widgets/blocks/integrator.cpp
+	src/core/widgets/blocks/math.cpp
+	src/core/widgets/blocks/pid.cpp
+	src/core/widgets/blocks/relay.cpp
+	src/core/widgets/blocks/smooth.cpp
+	src/core/widgets/blocks/stopwatch.cpp
+	src/core/widgets/blocks/timer.cpp
 	src/core/widgets/control.cpp
 	src/core/widgets/form.cpp
 	src/core/widgets/initial.cpp
@@ -62,6 +76,7 @@ add_library(evisto_core STATIC
 	src/core/widgets/registry.cpp
 	src/core/widgets/script.cpp
 	src/core/widgets/table.cpp
+	src/model/formula.cpp
 )
 target_include_directories(evisto_core PUBLIC src)
 target_link_libraries(evisto_core PUBLIC Threads::Threads)
@@ -69,7 +84,8 @@ add_executable(evisto_core_tests EXCLUDE_FROM_ALL tests/core/main.cpp)
 target_link_libraries(evisto_core_tests PRIVATE evisto_core)
 target_compile_definitions(evisto_core_tests PRIVATE EVISTO_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 if(MSVC)
-	target_compile_options(evisto_core PRIVATE /utf-8 /W3)
+	target_compile_options(evisto_core PRIVATE /utf-8 /W3 /wd4244 /wd4267)
+	target_compile_definitions(evisto_core PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 # step() of the scripts run by the core, with the embedded Python
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)

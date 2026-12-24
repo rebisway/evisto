@@ -81,7 +81,11 @@ namespace core
 		};
 		std::vector<std::set<std::string>> reads, writes;
 		for (const Computed& computed : _computed)
-			reads.push_back(names(computed, computed.widget->inputs())), writes.push_back(names(computed, computed.widget->outputs()));
+			{
+			// a latched widget is read one tick later: nothing waits for it
+			reads.push_back(names(computed, computed.widget->inputs()));
+			writes.push_back(computed.widget->latched() ? std::set<std::string>() : names(computed, computed.widget->outputs()));
+		}
 		_stack = root;
 
 		std::vector<Computed> sorted;
@@ -110,8 +114,16 @@ namespace core
 	void Thread::compute(double dt)
 	{
 		const std::vector<Frame> position = _stack;
-		for (Computed& computed : _computed)
+		const size_t first = _writes.size();
+		std::vector<Computed*> turn;
+		for (const bool latched : { false, true })
+			for (Computed& computed : _computed)
+				if (computed.widget->latched() == latched)
+					turn.push_back(&computed);
+		for (Computed* next_computed : turn)
 		{
+			Computed& computed = *next_computed;
+			_latching = computed.widget->latched();
 			const std::vector<Frame>& stack = computed.stack;
 			bool active = true;
 			for (size_t d = 1; d < stack.size() && active; d++)
@@ -132,6 +144,11 @@ namespace core
 			else
 				computed.widget->idle(*this, computed.state);
 		}
+		_latching = false;
+		// the latched writes are now seen by the steps of this tick
+		for (size_t i = first; i < _writes.size(); i++)
+			if (const Write& w = _writes[i]; w.operation == Write::Operation::Set)
+				_own[w.channel] = { w.value, 0 };
 		_stack = position;
 	}
 
@@ -150,7 +167,7 @@ namespace core
 		w.channel = resolve(w.channel, _stack.size() - 1);
 		if (w.channel.empty() || constant(w.channel))
 			return;
-		if (w.operation != Write::Operation::Emit)
+		if (w.operation != Write::Operation::Emit && !_latching)
 			_own[w.channel] = { applied(current, w), 0 };
 		_writes.push_back(std::move(w));
 	}
