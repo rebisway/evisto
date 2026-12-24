@@ -3,11 +3,14 @@
 // A thread goes through a sequence and its groups: it holds the position, the return addresses and the writes not
 // published yet. A group that stops being enabled while the thread is inside suspends it. A thread which ends, for any
 // reason, leaves the outputs of the groups it entered at their rest values.
+// The continuous nodes of the sequence and of its groups are computed by this thread at every tick, drivers first; a
+// thread which holds some does not end at the last step.
 // tick() runs it from any caller (synchronous mode: tests, replay); a Runner calls it on a thread of its own.
 
 #pragma once
 #include "core/sequence.h"
 #include <atomic>
+#include <set>
 #include <thread>
 
 namespace core
@@ -21,7 +24,7 @@ namespace core
 		static constexpr size_t max_calls = 128;
 
 		// The events emitted from now on are kept for the steps which await them
-		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } { subscribe(); }
+		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } { subscribe(); collect(); order(); }
 		~Thread() { stop(); }
 		// Ends the run and queues the rest values; the owner of the channels still has to apply them
 		void stop();
@@ -48,8 +51,12 @@ namespace core
 		bool suspended(double now);
 		bool jump(const Flow& flow);
 		void publish();
+		void collect();							// the nodes of the innermost level and of its groups
+		void order();
+		void compute(double dt);
 
 		struct Own { Value value; uint64_t batch; };
+		struct Computed { const Continuous* node; std::vector<Frame> stack; double state = 0.0; };
 
 		Channels& _channels;
 		std::shared_ptr<const Snapshot> _snapshot;
@@ -59,6 +66,9 @@ namespace core
 		std::vector<Write> _writes;
 		std::map<std::string, Value> _rest;		// of the groups entered, under the names in the channels
 		std::vector<Frame> _stack;
+		std::vector<Computed> _computed;		// in the order of the calculation
+		std::set<const Group*> _resting;		// disabled groups whose rest values are written
+		double _last = -1.0;					// time of the previous tick
 		std::vector<std::vector<Frame>> _returns;
 		double _now = 0.0, _arrived = 0.0;
 		double _suspended_at = -1.0;			// negative: not suspended

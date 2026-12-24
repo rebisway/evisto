@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "core/thread.h"
+#include <algorithm>
 #include <chrono>
 
 namespace core
@@ -42,6 +43,93 @@ namespace core
 				_stack.pop_back();
 			}
 		}
+	}
+
+	void Thread::collect()
+	{
+		const Sequence& sequence = *_stack.back().sequence;
+		for (const auto& node : sequence.nodes())
+		{
+			_computed.push_back({ node.get(), _stack });
+			for (size_t d = 1; d < _stack.size(); d++)
+				for (const auto& [name, value] : _stack[d].group->rest)
+					_rest[resolve(name, d)] = value;
+		}
+		for (size_t i = 0; i < sequence.size(); i++)
+			if (const Sequence* content = sequence.at(i).steps())
+			{
+				_stack.push_back({ content, 0, static_cast<const Group*>(&sequence.at(i)) });
+				collect();
+				_stack.pop_back();
+			}
+	}
+
+	// Drivers before driven; the declared order is kept between independent nodes and inside a loop
+	void Thread::order()
+	{
+		const std::vector<Frame> root = _stack;
+		auto names = [&](const Computed& computed, const std::vector<std::string>& local) {
+			std::set<std::string> result;
+			_stack = computed.stack;
+			for (const std::string& name : local)
+				if (!name.empty() && !constant(name))
+					result.insert(resolve(name, _stack.size() - 1));
+			return result;
+		};
+		std::vector<std::set<std::string>> reads, writes;
+		for (const Computed& computed : _computed)
+			reads.push_back(names(computed, computed.node->inputs())), writes.push_back(names(computed, computed.node->outputs()));
+		_stack = root;
+
+		std::vector<Computed> sorted;
+		std::vector<bool> done(_computed.size(), false);
+		auto waits = [&](size_t i) {
+			for (size_t j = 0; j < _computed.size(); j++)
+				if (j != i && !done[j] && std::any_of(reads[i].begin(), reads[i].end(), [&](const std::string& n) { return writes[j].count(n) > 0; }))
+					return true;
+			return false;
+		};
+		while (sorted.size() < _computed.size())
+		{
+			size_t pick = _computed.size();
+			for (size_t i = 0; i < _computed.size() && pick == _computed.size(); i++)
+				if (!done[i] && !waits(i))
+					pick = i;
+			for (size_t i = 0; i < _computed.size() && pick == _computed.size(); i++)
+				if (!done[i])
+					pick = i;					// a loop: one step of delay
+			done[pick] = true;
+			sorted.push_back(_computed[pick]);
+		}
+		_computed = std::move(sorted);
+	}
+
+	void Thread::compute(double dt)
+	{
+		const std::vector<Frame> position = _stack;
+		for (Computed& computed : _computed)
+		{
+			const std::vector<Frame>& stack = computed.stack;
+			bool active = true;
+			for (size_t d = 1; d < stack.size() && active; d++)
+			{
+				_stack.assign(stack.begin(), stack.begin() + d);
+				active = holds(stack[d].group->enabled);
+				_stack = stack;
+				if (active)
+					_resting.erase(stack[d].group);
+				else if (_resting.insert(stack[d].group).second)
+					write_rest(d);
+			}
+			if (!active)
+				continue;
+			_stack = stack;
+			if (holds(computed.node->enabled))
+				computed.node->compute(*this, computed.state, dt);
+			else
+				computed.node->idle(*this, computed.state);
+		}
+		_stack = position;
 	}
 
 	bool Thread::take(const std::string& channel, Value& value)
@@ -160,6 +248,10 @@ namespace core
 		_now = now;
 		_snapshot = _channels.snapshot();
 		std::erase_if(_own, [&](const auto& own) { return own.second.batch > 0 && own.second.batch <= _snapshot->batch; });
+		// a late tick does not make a jump
+		const double dt = _last < 0.0 ? 0.0 : std::clamp(now - _last, 0.0, 0.1);
+		_last = now;
+		compute(dt);
 
 		for (int count = 0; count < budget && _state == State::Running && !suspended(now); count++)
 		{
@@ -167,7 +259,11 @@ namespace core
 			if (frame.position >= frame.sequence->size())
 			{
 				if (_stack.size() == 1)
+				{
+					if (!_computed.empty())
+						break;					// the nodes keep the thread running
 					_state = State::Done;
+				}
 				else
 					_stack.pop_back(), next();
 				continue;
@@ -193,6 +289,7 @@ namespace core
 			{
 			case Flow::Kind::Next: next(); break;
 			case Flow::Kind::Stop: _state = State::Done; break;
+			case Flow::Kind::Fail: _state = State::Failed; break;
 			case Flow::Kind::Enter:
 			{
 				const Group& group = static_cast<const Group&>(step);

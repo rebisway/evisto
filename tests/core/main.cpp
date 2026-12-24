@@ -2,9 +2,14 @@
 
 // Console tests of the core; the exit code is the number of failed checks
 
+#include "core/load.h"
+#include "core/nodes.h"
 #include "core/thread.h"
 #include <chrono>
+#include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <sstream>
 
 using namespace core;
 using Op = Write::Operation;
@@ -175,6 +180,36 @@ static void test_rest_at_end()
 	CHECK(value(channels, "heater") == 0.0);
 }
 
+// The driven gear is computed after its driver in the same tick, even when declared first
+static void test_gears()
+{
+	Channels channels;
+	Gear driven, driver;
+	driven.mesh = "first";
+	driven.output = "second";
+	driver.speed = { "", 10.0 };				// 60 degrees per second
+	driver.output = "first";
+	Group group;
+	group.enabled = "power";
+	group.rest = { { "first", 0.0 } };
+	group.content.add_node(driven);
+	group.content.add_node(driver);
+	Sequence s;
+	s.add(std::move(group));
+	channels.post({ { "power", true } });
+	channels.apply();
+	Thread thread(s, channels);
+	run(thread, channels, 1.0);
+	run(thread, channels, 1.1);
+	CHECK(std::abs(value(channels, "first") - 6.0) < 1e-6);
+	// pi - pi / 20 - 6 degrees
+	CHECK(std::abs(value(channels, "second") - 165.0) < 1e-6);
+	channels.post({ { "power", false } });
+	channels.apply();
+	run(thread, channels, 1.2);
+	CHECK(value(channels, "first") == 0.0 && thread.state() == Thread::State::Running);
+}
+
 // Every subscriber receives every event once, in order, with the values written before it
 static void test_events()
 {
@@ -213,6 +248,40 @@ static void test_emit_to_group()
 	CHECK(value(channels, "door/heard") == 1.0 && b.state() == Thread::State::Done);
 }
 
+// The algorithm of the reference presentation gives the same results as in the application
+static void test_load()
+{
+	std::ifstream file(EVISTO_TESTS_DIR "/channels/presentation/presentation.json", std::ios::binary);
+	std::stringstream text;
+	text << file.rdbuf();
+	Loaded loaded;
+	CHECK(load(text.str(), loaded));
+	CHECK(loaded.programs.size() == 1 && loaded.groups.size() == 2);	// logic and gears
+	if (loaded.programs.size() != 1)
+		return;
+	Channels channels;
+	channels.post({ { "limit", 10.0 } });
+	channels.apply();
+	Thread thread(*loaded.programs[0].sequence, channels);
+	run(thread, channels);
+	CHECK(thread.state() == Thread::State::Done);
+	CHECK(value(channels, "total") == 55.0 && value(channels, "index") == 11.0);
+	CHECK(value(channels, "sum/sum") == 55.0);
+	// the values of the application for a = 1, b = 0
+	channels.post({ { "a", 1.0 }, { "b", 0.0 } });
+	channels.apply();
+	for (const Program& group : loaded.groups)
+	{
+		Thread continuous(*group.sequence, channels);
+		run(continuous, channels);
+		CHECK(continuous.state() == Thread::State::Running);
+		channels.apply();
+	}
+	CHECK(value(channels, "logic0") == 0.0 && value(channels, "logic1") == 1.0 && value(channels, "logic3") == 0.0);
+	CHECK(value(channels, "tt0") == 0.0 && value(channels, "tt4") == 1.0 && value(channels, "tt6") == 0.0);
+	CHECK(value(channels, "g1") == 0.0 && std::abs(value(channels, "g2") - 174.0) < 1e-6 && std::abs(value(channels, "g3") - 90.0) < 1e-6);
+}
+
 // Two system threads add to one channel while the owner applies: nothing is lost
 static void test_concurrent_writers()
 {
@@ -242,8 +311,10 @@ int main()
 	test_groups();
 	test_rest_on_failure();
 	test_rest_at_end();
+	test_gears();
 	test_events();
 	test_emit_to_group();
+	test_load();
 	test_concurrent_writers();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;

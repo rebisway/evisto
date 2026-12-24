@@ -28,7 +28,7 @@ namespace core
 
 	struct Flow
 	{
-		enum class Kind { Next, Jump, Call, Return, Wait, Stop, Enter };	// Enter: into a Group
+		enum class Kind { Next, Jump, Call, Return, Wait, Stop, Enter, Fail };	// Enter: into a Group
 		Kind kind = Kind::Next;
 		std::string target;						// Jump, Call
 	};
@@ -45,6 +45,21 @@ namespace core
 		virtual const class Sequence* steps() const { return nullptr; }
 	};
 
+	// A node computed continuously: at every tick of its thread, wherever the flow is
+	class Continuous
+	{
+	public:
+		virtual ~Continuous() = default;
+		std::string enabled;					// condition
+		// Channels read and written: a node is computed after those which write what it reads
+		virtual std::vector<std::string> inputs() const = 0;
+		virtual std::vector<std::string> outputs() const = 0;
+		// `state` belongs to the node in the thread and starts at 0; `dt`: seconds since the previous tick
+		virtual void compute(Context& context, double& state, double dt) const = 0;
+		// Instead of compute() while the node is not enabled
+		virtual void idle(Context&, double&) const {}
+	};
+
 	class Sequence
 	{
 	public:
@@ -56,6 +71,14 @@ namespace core
 			_steps.push_back(std::move(owned));
 			return ref;
 		}
+		template<class T> T& add_node(T node)
+		{
+			auto owned = std::make_unique<T>(std::move(node));
+			T& ref = *owned;
+			_nodes.push_back(std::move(owned));
+			return ref;
+		}
+		const std::vector<std::unique_ptr<Continuous>>& nodes() const { return _nodes; }
 		size_t size() const { return _steps.size(); }
 		const Step& at(size_t i) const { return *_steps[i]; }
 		// Position of the step with this identifier; false when there is none, or more than one
@@ -63,6 +86,7 @@ namespace core
 
 	private:
 		std::vector<std::unique_ptr<Step>> _steps;
+		std::vector<std::unique_ptr<Continuous>> _nodes;
 	};
 
 	// Steps of their own, such as a slide or a reusable part. A channel named inside a group belongs to it, under the name
