@@ -3,6 +3,7 @@
 // What surrounds a widget being created
 
 #pragma once
+#include <compare>
 
 namespace json
 {
@@ -12,10 +13,20 @@ namespace json
 namespace core
 {
 	class ScriptRuntime;
+	class Devices;
+
+	// Where a widget is in the presentation, both from 0
+	struct Place
+	{
+		int slide = 0, widget = 0;
+		auto operator<=>(const Place&) const = default;
+	};
 
 	struct Source
 	{
 		const json::Value& slide;
 		ScriptRuntime* scripts;					// null: scripts are not allowed to run
+		Devices* devices = nullptr;				// null: the equipment is not driven
+		Place place = {};
 	};
 }

@@ -4,6 +4,7 @@
 
 #pragma once
 #include "core/load.h"
+#include "core/widgets/source.h"
 
 namespace json
 {
@@ -14,7 +15,7 @@ namespace core
 {
 	// The behaviour of a widget of a slide; a plain Widget, counted as ignored, when its kind has none yet; null when the
 	// kind is read for the whole slide
-	std::unique_ptr<Widget> create(const json::Value& widget, const json::Value& slide, Loaded& out);
+	std::unique_ptr<Widget> create(const json::Value& widget, const json::Value& slide, Place place, Loaded& out);
 	// What belongs to the presentation and not to a slide
 	void create_shared(const json::Value& presentation, Loaded& out);
 	// The kinds made of several widgets of a slide

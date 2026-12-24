@@ -2,6 +2,7 @@
 
 #include "core/widgets/control.h"
 #include "core/widgets/initial.h"
+#include "core/widgets/sound.h"
 #include "common/json.h"
 #include <algorithm>
 #include <cmath>
@@ -27,7 +28,7 @@ namespace core
 		}
 	}
 
-	std::unique_ptr<Widget> create_control(const json::Value& w, const Source&)
+	std::unique_ptr<Widget> create_control(const json::Value& w, const Source& source)
 	{
 		auto control = std::make_unique<InitialValues>();
 		const std::string kind = w.str("kind", "switch"), channel = w.str("channel");
@@ -41,6 +42,8 @@ namespace core
 					control->values.emplace_back(strip.string, value);
 		if (kind == "joystick" && !w.str("channel_y").empty())
 			control->values.emplace_back(w.str("channel_y"), (w.num("min", 0.0) + w.num("max", 100.0)) * 0.5);
+		if (kind == "mixer" && source.devices && !w.str("audio_out").empty())
+			return create_mixer(w, source, std::move(*control));
 		return control;
 	}
 }

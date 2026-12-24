@@ -1,0 +1,59 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "core/widgets/connection.h"
+#include "core/widgets/devices.h"
+#include "common/json.h"
+
+namespace core
+{
+	namespace
+	{
+		struct Connection : Widget
+		{
+			struct Row { int index; std::string channel; };
+			Devices* devices = nullptr;
+			Place place;
+			std::vector<Row> received, sent;
+			bool continuous() const override { return true; }
+			static std::vector<std::string> names(const std::vector<Row>& rows)
+			{
+				std::vector<std::string> result;
+				for (const Row& row : rows)
+					result.push_back(row.channel);
+				return result;
+			}
+			std::vector<std::string> inputs() const override { return names(sent); }
+			std::vector<std::string> outputs() const override { return names(received); }
+
+			void update(Context& context, std::any&, double) const override
+			{
+				std::vector<Exchange> values;
+				for (const Row& row : sent)
+					if (const Value value = context.read(row.channel); !std::holds_alternative<std::monostate>(value))
+						values.push_back({ row.index, value });
+				for (const Exchange& in : devices->exchange(place, values))
+					for (const Row& row : received)
+						if (row.index == in.row)
+							context.write({ row.channel, in.value });
+			}
+			void idle(Context&, std::any&) const override { devices->close(place); }
+		};
+	}
+
+	std::unique_ptr<Widget> create_connection(const json::Value& w, const Source& source)
+	{
+		if (!source.devices)
+			return std::make_unique<Widget>();
+		auto connection = std::make_unique<Connection>();
+		connection->devices = source.devices;
+		connection->place = source.place;
+		int index = 0;
+		for (const json::Value& row : w.get("rows").items)
+		{
+			if (const std::string channel = row.str("channel"); !channel.empty())
+				(row.flag("send") ? connection->sent : connection->received).push_back({ index, channel });
+			++index;
+		}
+		return connection;
+	}
+}

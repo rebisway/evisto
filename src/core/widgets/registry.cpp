@@ -3,6 +3,8 @@
 #include "core/widgets/registry.h"
 #include "core/widgets/algorithm.h"
 #include "core/widgets/block.h"
+#include "core/widgets/connection.h"
+#include "core/widgets/sound.h"
 #include "core/widgets/project.h"
 #include "core/widgets/sequential.h"
 #include "core/widgets/view.h"
@@ -15,12 +17,16 @@
 
 namespace core
 {
-	std::unique_ptr<Widget> create(const json::Value& w, const json::Value& slide, Loaded& out)
+	std::unique_ptr<Widget> create(const json::Value& w, const json::Value& slide, Place place, Loaded& out)
 	{
 		// one line per kind: "type", or "block/kind"; no factory: see create_programs()
 		using Factory = std::unique_ptr<Widget> (*)(const json::Value&, const Source&);
 		static const std::map<std::string, Factory> registry = {
 			{ "algorithm", nullptr },
+			{ "audio", create_audio },
+			{ "connection", create_connection },
+			{ "media", create_view },
+			{ "speaker", create_speaker },
 			{ "camera", create_view },
 			{ "clock", create_view },
 			{ "code", create_view },
@@ -60,7 +66,7 @@ namespace core
 		const auto it = registry.find(key);
 		if (it != registry.end() && !it->second)
 			return nullptr;
-		std::unique_ptr<Widget> widget = it == registry.end() ? nullptr : it->second(w, { slide, out.scripts });
+		std::unique_ptr<Widget> widget = it == registry.end() ? nullptr : it->second(w, { slide, out.scripts, out.devices, place });
 		if (!widget)
 		{
 			// it keeps its place in the sequence, without behaviour

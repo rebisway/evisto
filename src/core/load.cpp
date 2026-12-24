@@ -20,8 +20,9 @@ namespace core
 			++number;
 			Group group;						// without identifier: the channels are those of the presentation
 			bool refreshed = false;
+			int index = 0;
 			for (const json::Value& w : slide.get("widgets").items)
-				if (std::unique_ptr<Widget> widget = create(w, slide, out))
+				if (std::unique_ptr<Widget> widget = create(w, slide, { number - 1, index++ }, out))
 				{
 					refreshed |= widget->continuous();
 					group.content.add(std::move(widget));

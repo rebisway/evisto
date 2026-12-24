@@ -67,6 +67,7 @@ add_library(evisto_core STATIC
 	src/core/widgets/blocks/smooth.cpp
 	src/core/widgets/blocks/stopwatch.cpp
 	src/core/widgets/blocks/timer.cpp
+	src/core/widgets/connection.cpp
 	src/core/widgets/control.cpp
 	src/core/widgets/form.cpp
 	src/core/widgets/initial.cpp
@@ -75,6 +76,7 @@ add_library(evisto_core STATIC
 	src/core/widgets/oscillator.cpp
 	src/core/widgets/registry.cpp
 	src/core/widgets/script.cpp
+	src/core/widgets/sound.cpp
 	src/core/widgets/table.cpp
 	src/model/formula.cpp
 )

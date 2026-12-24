@@ -2,6 +2,7 @@
 
 // Console tests of the core; the exit code is the number of failed checks
 
+#include "core/widgets/devices.h"
 #include "core/load.h"
 #include "core/widgets/flow.h"
 #include "core/widgets/gear.h"
@@ -494,6 +495,55 @@ static void test_concurrent_writers()
 	CHECK(value(channels, "mine") == 2.0);
 }
 
+// Equipment which keeps what the widgets ask for
+struct Bench : Devices
+{
+	std::map<core::Place, media::audio::Node> nodes;
+	std::vector<core::Exchange> sent;
+	int closed = 0;
+	void sound(core::Place place, const media::audio::Node* node) override
+	{
+		if (node)
+			nodes[place] = *node;
+		else
+			nodes.erase(place);
+	}
+	std::vector<core::Exchange> exchange(core::Place, const std::vector<core::Exchange>& values) override
+	{
+		sent = values;
+		return { { 0, 21.5 } };
+	}
+	void close(core::Place) override { ++closed; }
+};
+
+static void test_devices()
+{
+	Bench bench;
+	core::Loaded loaded;
+	loaded.devices = &bench;
+	CHECK(core::load(R"J({"slides":[{"widgets":[
+		{"type":"speaker","source":"tone","gate":"run","pitch":"hz","volume":50},
+		{"type":"audio","kind":4,"audio_in":"a","audio_out":"b","mix":80,"enabled_if":"fx"},
+		{"type":"control","kind":"mixer","channel":"main","value":100,"options":["s1"],"audio_inputs":["b"],"audio_out":"m"},
+		{"type":"connection","rows":[{"channel":"temp"},{"channel":"hz","send":true}]}]}]})J", loaded));
+	CHECK(loaded.ignored.empty() && loaded.groups.size() == 1);
+	core::Channels channels;
+	channels.post({ { "run", 1.0 }, { "hz", 220.0 }, { "fx", 1.0 } });
+	channels.apply();
+	core::Thread thread(*loaded.groups[0].sequence, channels);
+	for (int i = 0; i < 3; i++)
+		thread.tick(i * 0.02), channels.apply();
+	CHECK((bench.nodes[Place{ 0, 0 }].gate && bench.nodes[Place{ 0, 0 }].frequency == 220.0f));
+	CHECK((bench.nodes[Place{ 0, 1 }].wet == 0.8f));
+	CHECK((bench.nodes[Place{ 0, 2 }].gain == 1.0f && bench.nodes[Place{ 0, 2 }].inputs.size() == 1));
+	CHECK(number_of(channels.snapshot()->get("temp")) == 21.5);
+	CHECK(bench.sent.size() == 1 && bench.sent[0].row == 1);
+	channels.post({ { "fx", 0.0 } });
+	channels.apply();
+	thread.tick(0.1);
+	CHECK((bench.nodes[Place{ 0, 1 }].wet == 0.0f));
+}
+
 int main()
 {
 	test_channels();
@@ -507,6 +557,7 @@ int main()
 	test_pendulum();
 	test_first_values();
 	test_scripts();
+	test_devices();
 	test_blocks();
 	test_algorithm_nodes();
 	test_reference();
