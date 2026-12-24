@@ -12,7 +12,7 @@
 #include "imgui_app.h"
 #include "imgui_app_platform.h"
 #include "remote/mcp.h"
-#include "ui/app.h"
+#include "app/app.h"
 
 namespace platform = imgui_app::platform;
 

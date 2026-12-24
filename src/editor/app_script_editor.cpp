@@ -1,0 +1,168 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Window of the code of a script, in creation mode: line numbers, the line at fault underlined, and the test beside it
+// with the line run highlighted. The slide runs the code as it is typed.
+
+#include "app/app.h"
+#include "app/script_manager.h"
+#include "script/pyscript.h"
+#include "common/i18n.h"
+#include "common/logger.h"
+#include "imgui_app_platform.h"
+#include <algorithm>
+
+namespace platform = imgui_app::platform;
+
+namespace ui
+{
+	void App::open_script_editor()
+	{
+		_script_manager->show_script_editor = true;
+		_script_manager->script_editor_focus = 2;
+	}
+
+	void App::insert_script_file(std::string source)
+	{
+		// the file is copied into the folder of the presentation, which must exist
+		if (_presentation.folder().empty())
+		{
+			status(TR("MSG_SAVE_FIRST"));
+			if (!save_as())
+				return;
+		}
+		if (source.empty())
+		{
+			const std::string filter = std::string(TR("FILTER_SCRIPT_FILE")) + '\0' + "*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tga;*.mp3;*.wav;*.m4a;*.aac;*.wma;*.flac" + '\0'
+				+ TR("FILTER_ALL") + '\0' + "*.*" + '\0' + '\0';
+			source = platform::open_file_dialog(filter.c_str());
+		}
+		if (source.empty())
+			return;
+		std::string error;
+		const std::string relative = _presentation.import_asset(source, error);
+		if (relative.empty())
+		{
+			Logger::error(error);
+			status(i18n::fmt(TR("MSG_IMPORT_FAILED"), source.c_str()), true);
+			return;
+		}
+		_script_field.insert("\"" + relative + "\"");
+		_script_manager->script_editor_focus = 1;
+	}
+
+	void App::script_editor()
+	{
+		if (!_script_manager->show_script_editor || !_editing || _presenting)
+			return;
+		const ImGuiViewport* vp = ImGui::GetMainViewport();
+		const float em = ImGui::GetFontSize();
+		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - em, vp->WorkPos.y + vp->WorkSize.y * 0.5f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.5f));
+		ImGui::SetNextWindowSize(ImVec2(std::min(em * 62.0f, vp->WorkSize.x * 0.65f), std::min(em * 40.0f, vp->WorkSize.y * 0.85f)), ImGuiCond_FirstUseEver);
+		if (_script_manager->script_editor_focus == 2)
+			ImGui::SetNextWindowFocus();
+		zoom_begin(_script_manager->script_zoom);
+		const std::string title = std::string(TR("DLG_SCRIPT_EDITOR")) + "###script_editor";
+		if (!ImGui::Begin(title.c_str(), &_script_manager->show_script_editor))
+		{
+			ImGui::End();
+			return;
+		}
+
+		// the scripts of the presentation: choosing one selects its widget
+		model::Widget* widget = selected_widget();
+		model::ScriptWidget* script = widget && widget->type() == model::WidgetType::Script ? static_cast<model::ScriptWidget*>(widget) : nullptr;
+		auto name = [&](int slide, int element) {
+			const std::string& t = _presentation.slides[slide].title;
+			return std::to_string(slide + 1) + "." + std::to_string(element + 1) + (t.empty() ? "" : "  " + t);
+		};
+		ImGui::SetNextItemWidth(em * 22.0f);
+		if (ImGui::BeginCombo("##script", script ? name(_slide, _widget).c_str() : TR("SCRIPT_CHOOSE"), ImGuiComboFlags_HeightLarge))
+		{
+			for (int i = 0; i < (int)_presentation.slides.size(); i++)
+				for (int k = 0; k < (int)_presentation.slides[i].widgets.size(); k++)
+				{
+					model::Widget* w = _presentation.slides[i].widgets[k].get();
+					if (w->type() != model::WidgetType::Script)
+						continue;
+					ImGui::PushID(w);
+					if (ImGui::Selectable(name(i, k).c_str(), w == script))
+					{
+						go_to(i, k);								// in view, so that it runs
+						script = static_cast<model::ScriptWidget*>(w);
+						_script_manager->script_editor_focus = 1;
+					}
+					ImGui::PopID();
+				}
+			ImGui::EndCombo();
+		}
+		zoom_button(_script_manager->script_zoom);
+		if (!script)
+		{
+			ImGui::End();
+			return;
+		}
+		ImGui::SameLine();
+		ImGui::BeginDisabled(is_locked(_slide, _widget));
+		if (ImGui::Button(TR("BTN_SCRIPT_FILE")))
+			insert_script_file("");
+		ImGui::SetItemTooltip("%s", TR("BTN_SCRIPT_FILE_TIP"));
+		ImGui::EndDisabled();
+
+		// the syntax is read as it is typed; the other errors come from the last run
+		int line = 0;
+		std::string message;
+		for (const pyscript::Finding& f : script_findings(script->code))
+			if (f.kind == "syntax")
+			{
+				line = f.line;
+				message = i18n::fmt(TR("RISK_SYNTAX"), f.detail.c_str());
+			}
+		if (message.empty() && _script_manager->scripts_allowed)
+			line = pyscript::error_line(script, message);
+
+		const std::vector<pyscript::Step>* steps = _script_manager->step_key == script ? pyscript::steps(script) : nullptr;
+		const float status = ImGui::GetFrameHeightWithSpacing();
+		ImGui::BeginChild("##test", ImVec2(em * 17.0f, -status), ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders);
+		script_test(*script, false);
+		ImGui::EndChild();
+		ImGui::SameLine();
+
+		_script_field.set_language("python");
+		_script_field.view.on = true;
+		_script_field.view.read_only = is_locked(_slide, _widget);
+		_script_field.view.current = steps && !steps->empty() ? (*steps)[std::clamp(_script_manager->step, 0, (int)steps->size() - 1)].line : 0;
+		_script_field.view.error = line;
+		_script_field.view.message = message;
+		ImGui::PushFont(_window.font("mono"), em);
+		if (_script_manager->script_editor_focus > 0)
+			_script_manager->script_editor_focus--, ImGui::SetNextWindowFocus();
+		if (_script_field.edit("##code", script->code, ImVec2(-1.0f, -status), nullptr, false))
+		{
+			touch();
+			_script_manager->step_key = nullptr;									// the lines recorded are no longer these ones
+		}
+		ImGui::PopFont();
+
+		// state of the script; a click goes to the line at fault
+		if (message.empty())
+			ImGui::TextDisabled("%s", TR("SCRIPT_OK"));
+		else
+		{
+			const std::string text = (line > 0 ? std::string(TR("SCRIPT_LINE")) + " " + std::to_string(line) + " : " : std::string()) + message;
+			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg).x > 0.5f ? ImVec4(0.70f, 0.12f, 0.10f, 1.0f) : ImVec4(0.95f, 0.42f, 0.38f, 1.0f));
+			if (ImGui::Selectable(text.c_str(), false, 0, ImVec2(ImGui::GetContentRegionAvail().x - em * 14.0f, 0.0f)) && line > 0)
+			{
+				_script_field.go_to_line(line);
+				_script_manager->script_editor_focus = 1;
+			}
+			ImGui::PopStyleColor();
+			if (line > 0 && ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("SCRIPT_GO_ERROR"));
+		}
+		const auto [row, column] = _script_field.caret();
+		const std::string place = i18n::fmt(TR("SCRIPT_CARET"), std::to_string(row).c_str(), std::to_string(column).c_str());
+		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize(place.c_str()).x);
+		ImGui::TextDisabled("%s", place.c_str());
+		ImGui::End();
+	}
+}

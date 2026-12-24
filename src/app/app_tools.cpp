@@ -1,0 +1,380 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Bar of icons under the menu bar, and the window of the log
+
+#include "app/app.h"
+#include "common/portable.h"
+#include "app/preferences_editor.h"
+#include "app/recording_manager.h"
+#include "app/script_manager.h"
+#include "app/history_manager.h"
+#include "common/association.h"
+#include "common/i18n.h"
+#include "common/logger.h"
+#include "common/version.h"
+#include "imgui_app_platform.h"
+#include "imgui_internal.h"
+#include "script/pyhost.h"
+#include <algorithm>
+#include <filesystem>
+
+namespace platform = imgui_app::platform;
+
+namespace ui
+{
+	// A small button showing a glyph of the font (DejaVu holds the symbols), with its text as tooltip; `on` draws it pressed
+	static bool icon_button(const char* icon, const char* tooltip, bool on = false, bool enabled = true)
+	{
+		if (on)
+			ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+		ImGui::BeginDisabled(!enabled);
+		const bool clicked = ImGui::Button(icon, ImVec2(ImGui::GetFrameHeight() * 1.25f, 0.0f));
+		ImGui::EndDisabled();
+		if (on)
+			ImGui::PopStyleColor();
+		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			ImGui::SetTooltip("%s", tooltip);
+		return clicked;
+	}
+
+	static void separator()
+	{
+		ImGui::SameLine();
+		ImGui::TextDisabled("|");
+		ImGui::SameLine();
+	}
+
+	void App::toolbar()
+	{
+		if (!_prefs.show_toolbar)
+			return;
+		const float height = ImGui::GetFrameHeight() + ImGui::GetStyle().WindowPadding.y * 2.0f - 4.0f;
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 3.0f));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f, 4.0f));
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(5.0f, ImGui::GetStyle().FramePadding.y));
+		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings;
+		// the bar takes its height from the work area: the wheel and the panels start below it
+		if (ImGui::BeginViewportSideBar("##toolbar", ImGui::GetMainViewport(), ImGuiDir_Up, height, flags))
+		{
+			if (icon_button("+", TR("TIP_NEW")))
+				request(Pending::New);
+			ImGui::SameLine();
+			if (icon_button("\xE2\x8F\x8F", TR("TIP_OPEN")))									// eject
+				ask_open();
+			ImGui::SameLine();
+			if (icon_button("\xE2\x87\xA9", TR("TIP_SAVE"), false, _modified || _script_manager->talk_changed || _presentation.folder().empty()))	// down arrow
+				save();
+			separator();
+			if (icon_button("\xE2\x86\xB6", TR("TIP_UNDO"), false, _history->undo_count() != 0))			// anticlockwise arrow
+				undo();
+			ImGui::SameLine();
+			if (icon_button("\xE2\x86\xB7", TR("TIP_REDO"), false, _history->redo_count() != 0))			// clockwise arrow
+				redo();
+			ImGui::SameLine();
+			if (icon_button("\xE2\x9C\x8E", TR("TIP_CREATION_MODE"), _editing))				// pencil
+				_editing = !_editing;
+			ImGui::SameLine();
+			const model::WireMode wires = wire_display();
+			const std::string wire_tip = std::string(TR("TIP_CHANNEL_WIRES")) + " - " + wire_mode_label(wires);
+			if (icon_button(wires == model::WireMode::Activity ? "\xE2\x9A\xA1" : "\xE2\x86\x9D", wire_tip.c_str(), wires != model::WireMode::Hidden))
+				toggle_wires();
+			separator();
+			if (icon_button("\xE2\x97\x8E", TR("TIP_OVERVIEW")))								// bullseye
+				overview(true);
+			ImGui::SameLine();
+			if (icon_button("\xE2\x97\x80", TR("TIP_PREVIOUS")))								// left triangle
+				step(-1);
+			ImGui::SameLine();
+			if (icon_button("\xE2\x96\xB6", TR("TIP_NEXT")))									// right triangle
+				step(1);
+			ImGui::SameLine();
+			const ImVec2 center = view_center();
+			if (icon_button("\xE2\x8A\x96", TR("TIP_ZOOM_OUT")))								// circled minus
+				_camera.move_to(_camera.zoomed_at(center, 1.0f / (float)_prefs.zoom_step), _prefs.animation_duration * 0.3);
+			ImGui::SameLine();
+			if (icon_button("\xE2\x8A\x95", TR("TIP_ZOOM_IN")))									// circled plus
+				_camera.move_to(_camera.zoomed_at(center, (float)_prefs.zoom_step), _prefs.animation_duration * 0.3);
+			separator();
+			if (icon_button("\xE2\x96\xA3", TR("TIP_PRESENT")))									// square holding a square
+				start_presenting(true);
+			ImGui::SameLine();
+			if (icon_button("\xE2\x97\xAB", TR("TIP_PRESENTER"), _presenter.is_open()))			// square with a vertical bisector
+				toggle_presenter();
+			ImGui::SameLine();
+			if (icon_button("\xE2\x97\x89", TR("TIP_RECORDER"), _recording_manager->show_recorder))					// fisheye
+				_recording_manager->show_recorder = !_recording_manager->show_recorder;
+			ImGui::SameLine();
+			// the glyph of the theme shown (moon, half disc, sun); a click goes to the next one
+			static const char* glyphs[] = { "\xE2\x98\xBE", "\xE2\x97\x90", "\xE2\x98\x80" };
+			if (icon_button(glyphs[std::clamp(_prefs.theme, 0, 2)], TR("TIP_THEME")))
+			{
+				set_theme((_prefs.theme + 1) % 3);
+				save_preferences();
+			}
+			ImGui::SameLine();
+			if (icon_button("\xE2\x98\xB0", TR("TIP_LOG"), _show_log))							// trigram
+				_show_log = !_show_log;
+			ImGui::SameLine();
+			if (icon_button("\xE2\x9A\x99", TR("TIP_PREFERENCES"), _preferences_editor->open))			// gear
+				_preferences_editor->open = !_preferences_editor->open;
+		}
+		ImGui::End();
+		ImGui::PopStyleVar(3);
+	}
+
+	void App::log_window()
+	{
+		if (!_show_log)
+			return;
+		// the file is read again when it changed, at most once per second
+		const double now = ImGui::GetTime();
+		if (now - _log_checked > 1.0)
+		{
+			_log_checked = now;
+			Logger::flush();
+			std::error_code ec;
+			const auto time = std::filesystem::last_write_time(portable::utf8_path(Logger::path()), ec);
+			const long long stamp = ec ? 0 : (long long)time.time_since_epoch().count();
+			if (stamp != _log_stamp)
+			{
+				_log_stamp = stamp;
+				std::string text;
+				platform::read_text(Logger::path(), text);
+				_log_lines = platform::split_lines(text);
+				if (_log_lines.size() > 3000)
+					_log_lines.erase(_log_lines.begin(), _log_lines.end() - 3000);
+				_log_scroll = true;
+			}
+		}
+
+		const ImGuiViewport* vp = ImGui::GetMainViewport();
+		if (_prefs.log_docked)
+		{
+			// a panel along the bottom of the window, in front of the others, whose top edge resizes it
+			const float h = log_dock_height();
+			ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x, vp->WorkPos.y + vp->WorkSize.y - h));
+			ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x, h));
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+			ImGui::Begin("###log_dock", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
+				| ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse);
+			ImGui::PopStyleVar();
+			ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+			const ImVec2 top = ImGui::GetCursorScreenPos();
+			ImGui::SetCursorScreenPos(ImVec2(top.x, ImGui::GetWindowPos().y));
+			ImGui::InvisibleButton("##splitter", ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetStyle().WindowPadding.y));
+			if (ImGui::IsItemHovered() || ImGui::IsItemActive())
+				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+			if (ImGui::IsItemActive())
+				_prefs.log_height = std::clamp(_prefs.log_height - ImGui::GetIO().MouseDelta.y, ImGui::GetFrameHeight() * 3.0f, vp->WorkSize.y * 0.8f);
+			if (ImGui::IsItemDeactivated())
+				save_preferences();
+			ImGui::SetCursorScreenPos(top);
+			log_contents(true);
+			ImGui::End();
+			return;
+		}
+		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y - 20.0f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 1.0f));
+		ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * 0.7f, vp->WorkSize.y * 0.35f), ImGuiCond_FirstUseEver);
+		const std::string title = std::string(TR("DLG_LOG")) + "###log";
+		if (ImGui::Begin(title.c_str(), &_show_log))
+			log_contents(false);
+		ImGui::End();
+	}
+
+	float App::log_dock_height() const
+	{
+		if (!_show_log || !_prefs.log_docked || _presenting)
+			return 0.0f;
+		return std::min(_prefs.log_height, ImGui::GetMainViewport()->WorkSize.y * 0.8f);
+	}
+
+	// Buttons, filter and lines of the log, in the free window or the docked panel
+	void App::log_contents(bool docked)
+	{
+		if (ImGui::Button(TR("LOG_CLEAR")))
+		{
+			Logger::clear();
+			_log_lines.clear();
+			_log_stamp = -1;
+			_log_checked = 0.0;
+		}
+		ImGui::SameLine();
+		_log_filter.Draw(TR("LOG_FILTER"), ImGui::GetFontSize() * 16.0f);
+		ImGui::SameLine();
+		ImGui::Checkbox(TR("LOG_ERRORS_ONLY"), &_log_errors_only);
+		// right: the arrow docks the log at the bottom (down) or frees it (up); the docked panel has its close button
+		const float arrow = ImGui::GetFrameHeight();
+		const char* close = TR("BTN_CLOSE");
+		const float right = arrow + (docked ? ImGui::CalcTextSize(close).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x : 0.0f);
+		ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - right));
+		if (ImGui::ArrowButton("##dock", docked ? ImGuiDir_Up : ImGuiDir_Down))
+		{
+			_prefs.log_docked = !docked;
+			save_preferences();
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR(docked ? "LOG_FREE" : "LOG_DOCK"));
+		if (docked)
+		{
+			ImGui::SameLine();
+			if (ImGui::Button(close))
+				_show_log = false;
+		}
+		ImGui::Separator();
+
+		ImGui::BeginChild("##log_text", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 1.0f));
+		ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
+		const bool light = _prefs.light();
+		const ImVec4 error_col = light ? ImVec4(0.75f, 0.12f, 0.10f, 1.0f) : ImVec4(0.95f, 0.45f, 0.40f, 1.0f);
+		const ImVec4 warning_col = light ? ImVec4(0.65f, 0.42f, 0.0f, 1.0f) : ImVec4(0.95f, 0.75f, 0.35f, 1.0f);
+		const ImVec4 success_col = light ? ImVec4(0.10f, 0.50f, 0.20f, 1.0f) : ImVec4(0.50f, 0.85f, 0.55f, 1.0f);
+		for (const std::string& line : _log_lines)
+		{
+			const bool error = line.find("[ERROR]") != std::string::npos, warning = line.find("[WARNING]") != std::string::npos;
+			if ((_log_errors_only && !error && !warning) || !_log_filter.PassFilter(line.c_str()))
+				continue;
+			if (error || warning || line.find("[SUCCESS]") != std::string::npos)
+				ImGui::TextColored(error ? error_col : warning ? warning_col : success_col, "%s", line.c_str());
+			else
+				ImGui::TextUnformatted(line.c_str());
+		}
+		if (_log_scroll)
+			ImGui::SetScrollHereY(1.0f);
+		_log_scroll = false;
+		ImGui::PopFont();
+		ImGui::PopStyleVar();
+		ImGui::EndChild();
+	}
+
+	void App::welcome_window()
+	{
+		if (_prefs.welcome_done)
+			return;
+		if (!ImGui::IsPopupOpen("###welcome"))
+			ImGui::OpenPopup("###welcome");
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		const std::string title = std::string(TR("WELCOME_TITLE")) + "###welcome";
+		if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+			return;
+		const float wrap = ImGui::GetFontSize() * 34.0f;
+		ImGui::PushTextWrapPos(wrap);
+		ImGui::TextUnformatted(TR("WELCOME_TEXT"));
+		ImGui::Spacing();
+		ImGui::SeparatorText(TR("PREF_LANGUAGE"));
+		const auto languages = i18n::languages();
+		const auto current = std::find_if(languages.begin(), languages.end(), [](const auto& l) { return l.first == i18n::current(); });
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
+		if (ImGui::BeginCombo("##language", current != languages.end() ? current->second.c_str() : "", ImGuiComboFlags_HeightLargest))
+		{
+			for (const auto& lang : languages)
+			{
+				const bool chosen = i18n::current() == lang.first;
+				if (ImGui::Selectable(lang.second.c_str(), chosen))
+				{
+					_prefs.language = lang.first;
+					i18n::load(lang.first);
+				}
+				if (chosen)
+					ImGui::SetItemDefaultFocus();
+			}
+			ImGui::EndCombo();
+		}
+
+		// Python, looked for once: the scripts of the slides and the grammar engine need it
+		ImGui::SeparatorText("Python");
+		static int found = -1;
+		static std::string reason;
+		if (found < 0)
+			found = pyhost::initialize(reason) ? 1 : 0;
+		if (found)
+			ImGui::TextColored(_prefs.light() ? ImVec4(0.10f, 0.45f, 0.18f, 1.0f) : ImVec4(0.45f, 0.8f, 0.5f, 1.0f), "%s", i18n::fmt(TR("WELCOME_PYTHON_FOUND"), pyhost::version().c_str()).c_str());
+		else
+		{
+			ImGui::TextColored(_prefs.light() ? ImVec4(0.60f, 0.35f, 0.0f, 1.0f) : ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WELCOME_PYTHON_MISSING"));
+			ImGui::TextDisabled("%s", reason.c_str());
+			if (ImGui::Button(TR("WELCOME_PYTHON_DOWNLOAD")))
+				platform::open_with_system("https://www.python.org/downloads/");
+		}
+
+		ImGui::SeparatorText(TR("WELCOME_START"));
+		ImGui::Checkbox(TR("PREF_REOPEN_LAST"), &_prefs.reopen_last);
+		ImGui::Checkbox(TR("PREF_CHECK_UPDATES"), &_prefs.check_updates);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PREF_CHECK_UPDATES_TIP"));
+		static bool associate = true;
+		if (association::available())
+		{
+			ImGui::Checkbox(TR("PREF_ASSOCIATE"), &associate);
+			ImGui::SetItemTooltip("%s", TR("PREF_ASSOCIATE_TIP"));
+		}
+		ImGui::PopTextWrapPos();
+		ImGui::Spacing();
+		const float width = ImGui::GetFontSize() * 7.0f;
+		ImGui::SetCursorPosX((ImGui::GetWindowContentRegionMax().x - width) * 0.5f);
+		if (ImGui::Button("OK", ImVec2(width, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Enter))
+		{
+			_prefs.welcome_done = true;
+			if (associate && association::available() && !association::active() && !association::set(true))
+				status(TR("MSG_ASSOCIATE_FAILED"), true);
+			save_preferences();
+			ImGui::CloseCurrentPopup();
+			if (_updates_allowed)
+				ask_for_updates();
+		}
+		ImGui::EndPopup();
+	}
+
+	// The latest version is asked in the background: the application never waits for the network
+	void App::ask_for_updates()
+	{
+		_updates_allowed = true;
+		if (_prefs.check_updates && _prefs.welcome_done)	// at the first start the preference is chosen in the welcome window
+			_update.start();
+	}
+
+	// Answer of the update check that runs in the background
+	void App::update_tick()
+	{
+		std::string version, error;
+		if (!_update.finished(version, error))
+			return;
+		// without a network nothing is shown: the log tells why
+		if (version.empty())
+			Logger::log("Update check: " + error);
+		else if (update::newer(version, EVISTO_VERSION))
+		{
+			_new_version = version;
+			Logger::log("Update check: version " + version + " is available");
+		}
+		else
+			Logger::log(std::string("Update check: version ") + EVISTO_VERSION + " is up to date (latest release " + version + ")");
+	}
+
+	void App::new_version_window()
+	{
+		if (_new_version.empty())
+			return;
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		bool open = true;
+		const std::string title = std::string(TR("UPDATE_TITLE")) + "###new_version";
+		if (ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize
+			| ImGuiWindowFlags_NoSavedSettings))
+		{
+			ImGui::Text("%s %s", TR("UPDATE_AVAILABLE"), _new_version.c_str());
+			ImGui::Text("%s %s", TR("UPDATE_CURRENT"), EVISTO_VERSION);
+			ImGui::Spacing();
+			if (ImGui::Button(TR("UPDATE_DOWNLOAD")))
+			{
+				platform::open_with_system(update::latest_release);
+				open = false;
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(TR("UPDATE_LATER")))
+				open = false;
+		}
+		ImGui::End();
+		if (!open)
+			_new_version.clear();
+	}
+}

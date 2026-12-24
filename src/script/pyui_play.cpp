@@ -6,7 +6,7 @@
 #include "script/pyui.h"
 #include "common/portable.h"
 #include "script/pyscript.h"
-#include "media/sound.h"
+#include "devices/media/sound.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

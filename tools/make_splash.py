@@ -1,7 +1,7 @@
 # Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Draws the splash screen as a picture: the icon, the name and the version, as in the middle of the animation of
-# src/ui/app_splash.cpp. Writes docs/images/splash.png, or FILE [WIDTH HEIGHT]. Needs Pillow.
+# src/app/app_splash.cpp. Writes docs/images/splash.png, or FILE [WIDTH HEIGHT]. Needs Pillow.
 
 import os
 import re

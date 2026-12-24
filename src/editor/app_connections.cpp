@@ -1,0 +1,494 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Properties of connection widgets.
+
+#include "app/app.h"
+#include "devices/connection_manager.h"
+#include "app/fields.h"
+#include "common/i18n.h"
+#include "imgui_widgets.h"
+#include "devices/net/midi.h"
+#include "devices/net/serial.h"
+#include "devices/net/poller.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <GLFW/glfw3.h>
+
+namespace w = imgui_widgets;
+
+namespace ui
+{
+	void App::connection_properties(model::ConnectionWidget& c)
+	{
+		label_row("PROP_CONNECTION_PROTOCOL");
+		{
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)" };
+			int p = (int)c.protocol;
+			if (w::combo("##protocol", protocols, p))
+			{
+				// the usual port of the new protocol, when the port was the usual one of the former
+				using P = model::ConnectionWidget::Protocol;
+				const int usual[] = { 1883, 0, 0, 0, 502, 80 };
+				const int before = usual[(int)c.protocol];
+				c.protocol = (P)p;
+				if (usual[p] && (c.port == before || !before))
+					c.port = usual[p];
+				touch();
+			}
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
+		{
+			gamepad_properties(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
+		{
+			midi_properties(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+		{
+			serial_properties(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+		{
+			poller_properties(c);
+			return;
+		}
+		// the connections of a presentation start only once allowed, each time it is opened
+		if (!_connection_manager->allowed())
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connection_manager->set_allowed(true);
+			ImGui::Separator();
+		}
+		label_row("PROP_CONNECTION_HOST");
+		if (w::input("##host", c.host, "192.168.1.10")) touch();
+		label_row("PROP_CONNECTION_PORT");
+		double port = c.port;
+		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
+			c.port = (int)port, touch();
+		label_row("PROP_CONNECTION_ID");
+		if (w::input("##client_id", c.client_id, TR("PROP_CONNECTION_ID_HINT"))) touch();
+
+		// the credentials go to the preferences of this computer
+		auto& broker = _prefs.brokers[c.broker()];
+		label_row("PROP_CONNECTION_USER");
+		if (w::input("##user", broker.user, ""))
+			save_preferences();
+		label_row("PROP_CONNECTION_PASSWORD");
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		char password[256];
+		std::snprintf(password, sizeof(password), "%s", broker.password.c_str());
+		if (ImGui::InputText("##password", password, sizeof(password), ImGuiInputTextFlags_Password))
+			broker.password = password, save_preferences();
+
+		// where it stands
+		w::row("");
+		const int state = _connection_manager->status(c);
+		const std::string error = _connection_manager->error(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 1 ? "CONNECTION_CONNECTING" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		if (state == 3 && !error.empty())
+			status += " " + error;
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "%s", status.c_str());
+		if (!_connection_manager->last_topic(c).empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", (_connection_manager->last_topic(c) + " : " + _connection_manager->last_payload(c)).c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		// the rows: a topic, a direction, a channel
+		ImGui::SeparatorText(TR("PROP_CONNECTION_ROWS"));
+		const std::vector<std::string> directions = { TR("CONNECTION_RECEIVE"), TR("CONNECTION_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_TOPIC");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##topic", row.topic, row.send ? "zigbee2mqtt/lamp/set" : "zigbee2mqtt/sensor")) touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			if (channel_rows(row.channel, !row.send)) touch();
+			label_row("PROP_CONNECTION_FIELD");
+			if (w::input("##field", row.field, row.send ? "state" : "temperature")) touch();
+			if (row.send)
+			{
+				label_row("PROP_CONNECTION_WORDS");
+				if (ImGui::Checkbox("##words", &row.words)) touch();
+				label_row("PROP_CONNECTION_RETAIN");
+				if (ImGui::Checkbox("##retain", &row.retain)) touch();
+			}
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_ROW")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = new_channel_name("mqtt");
+			c.rows.push_back(row);
+			touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+	}
+
+	// A joystick or a gamepad of this computer: which one, then a row per input, filled by moving that input
+	void App::gamepad_properties(model::ConnectionWidget& c)
+	{
+		label_row("PROP_CONNECTION_DEVICE");
+		std::vector<std::string> devices;
+		for (int i = 0; i < 16; i++)
+		{
+			const char* name = glfwJoystickPresent(GLFW_JOYSTICK_1 + i) ? glfwGetJoystickName(GLFW_JOYSTICK_1 + i) : nullptr;
+			devices.push_back(std::to_string(i + 1) + "  " + (name ? name : TR("CONNECTION_NO_DEVICE")));
+		}
+		if (w::combo("##device", devices, c.device))
+			touch();
+		w::row("");
+		const bool present = glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device);
+		ImGui::TextColored(present ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s",
+			TR(present ? (glfwJoystickIsGamepad(GLFW_JOYSTICK_1 + c.device) ? "CONNECTION_GAMEPAD_READY" : "CONNECTION_JOYSTICK_READY") : "CONNECTION_PLUG_DEVICE"));
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_INPUTS"));
+		const std::string moving = ConnectionManager::moving_input(c.device);
+		const auto inputs = ConnectionManager::gamepad_inputs(c.device);
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_INPUT");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() * 3.0f - ImGui::GetStyle().ItemSpacing.x * 3.0f);
+			if (w::input("##input", row.topic, "left_x")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_INPUT_TIP"));
+			ImGui::SameLine();
+			if (ImGui::ArrowButton("##input_list", ImGuiDir_Down)) ImGui::OpenPopup("##input_names");
+			if (ImGui::BeginPopup("##input_names"))
+			{
+				for (const std::string& name : inputs)
+					if (ImGui::Selectable(name.c_str(), row.topic == name)) row.topic = name, _gamepad_learn = -1, touch();
+				ImGui::EndPopup();
+			}
+			ImGui::SameLine();
+			// learn: the next input moved fills the row
+			const bool learning = _gamepad_learn == i;
+			if (learning)
+				ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+			if (ImGui::Button("?", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				_gamepad_learn = learning ? -1 : i;
+			if (learning)
+				ImGui::PopStyleColor();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_LEARN_TIP"));
+			if (learning && !moving.empty())
+				row.topic = moving, _gamepad_learn = -1, touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			if (channel_rows(row.channel, true))
+				touch();
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _gamepad_learn = -1, touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_INPUT")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = new_channel_name("pad");
+			c.rows.push_back(row);
+			_gamepad_learn = (int)c.rows.size() - 1;
+			touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+	}
+
+	// MIDI ports of this computer: an input, an output, then a row per message, filled by the next message received
+	void App::midi_properties(model::ConnectionWidget& c)
+	{
+		auto port_combo = [&](const char* key, const char* id, std::string& name, const std::vector<std::string>& ports) {
+			label_row(key);
+			std::vector<std::string> items = { TR("CONNECTION_NO_PORT") };
+			int current = 0;
+			for (const std::string& p : ports)
+			{
+				items.push_back(p);
+				if (p == name)
+					current = (int)items.size() - 1;
+			}
+			if (!name.empty() && current == 0)
+				items.push_back(name + "  (" + TR("CONNECTION_ABSENT") + ")"), current = (int)items.size() - 1;
+			if (w::combo(id, items, current) && current <= (int)ports.size())
+				name = current == 0 ? "" : ports[current - 1], touch();
+		};
+		port_combo("PROP_CONNECTION_MIDI_IN", "##midi_in", c.midi_in, net::midi::inputs());
+		port_combo("PROP_CONNECTION_MIDI_OUT", "##midi_out", c.midi_out, net::midi::outputs());
+		if (typed_port_row(TR("MIDI_IN_BUS"), c.midi_in_bus, model::PortType::Midi)) touch();
+		if (typed_port_row(TR("MIDI_OUT_BUS"), c.midi_out_bus, model::PortType::Midi)) touch();
+		w::row("");
+		const int state = _connection_manager->status(c);
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR(state == 2 ? "CONNECTION_CONNECTED" : "CONNECTION_MIDI_CHOOSE"));
+		const std::string last = _connection_manager->last_topic(c);
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_MESSAGES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_MIDI_RECEIVE"), TR("CONNECTION_MIDI_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_MESSAGE");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.x * 2.0f);
+			if (w::input("##message", row.topic, "cc7")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_MESSAGE_TIP"));
+			ImGui::SameLine();
+			// learn: the next message received fills the row
+			const bool learning = _gamepad_learn == i;
+			if (learning)
+				ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+			if (ImGui::Button("?", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				_gamepad_learn = learning ? -1 : i, _midi_learn_from = last;
+			if (learning)
+				ImGui::PopStyleColor();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_MIDI_LEARN_TIP"));
+			if (learning && !last.empty() && last != _midi_learn_from)
+				row.topic = last, _gamepad_learn = -1, touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			if (channel_rows(row.channel, !row.send))
+				touch();
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _gamepad_learn = -1, touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_MESSAGE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = new_channel_name("midi");
+			c.rows.push_back(row);
+			_gamepad_learn = (int)c.rows.size() - 1, _midi_learn_from = last;
+			touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+	}
+
+	// A serial port of this computer: which one and its speed, then a row per value of its lines
+	void App::serial_properties(model::ConnectionWidget& c)
+	{
+		label_row("PROP_CONNECTION_SERIAL_PORT");
+		{
+			const auto ports = net::SerialPort::ports();
+			std::vector<std::string> items = { TR("CONNECTION_NO_PORT") };
+			int current = 0;
+			for (const std::string& p : ports)
+			{
+				items.push_back(p);
+				if (p == c.serial_port)
+					current = (int)items.size() - 1;
+			}
+			if (!c.serial_port.empty() && current == 0)
+				items.push_back(c.serial_port + "  (" + TR("CONNECTION_ABSENT") + ")"), current = (int)items.size() - 1;
+			if (w::combo("##serial_port", items, current) && current <= (int)ports.size())
+				c.serial_port = current == 0 ? "" : ports[current - 1], touch();
+		}
+		label_row("PROP_CONNECTION_BAUD");
+		{
+			static const int speeds[] = { 9600, 19200, 38400, 57600, 115200, 230400 };
+			std::vector<std::string> items;
+			int current = 4;
+			for (int i = 0; i < (int)std::size(speeds); i++)
+			{
+				items.push_back(std::to_string(speeds[i]));
+				if (speeds[i] == c.baud)
+					current = i;
+			}
+			if (w::combo("##baud", items, current))
+				c.baud = speeds[current], touch();
+		}
+		w::row("");
+		const int state = _connection_manager->status(c);
+		const std::string error = _connection_manager->error(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_SERIAL_CHOOSE");
+		if (state == 3 && !error.empty())
+			status += " " + error;
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", status.c_str());
+		const std::string last = _connection_manager->last_topic(c);
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_VALUE_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_NAME");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##name", row.topic, "temperature")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_SERIAL_NAME_TIP"));
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			if (channel_rows(row.channel, !row.send))
+				touch();
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), touch();
+		// the names of the last line, each one a row away
+		std::vector<std::string> names;
+		for (const auto& [name, v] : ConnectionManager::serial_values(last))
+			if (std::none_of(c.rows.begin(), c.rows.end(), [&](const auto& r) { return r.topic == name; }))
+				names.push_back(name);
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.topic = names.empty() ? "" : names[0];
+			row.channel = new_channel_name(names.empty() ? "serial" : names[0] + "_");
+			c.rows.push_back(row);
+			touch();
+		}
+		ImGui::SetItemTooltip("%s", TR("BTN_CONNECTION_ADD_VALUE_TIP"));
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+	}
+
+	// Modbus TCP or HTTP: the device, how often it is asked, then a row per point or per value of its page
+	void App::poller_properties(model::ConnectionWidget& c)
+	{
+		const bool modbus = c.protocol == model::ConnectionWidget::Protocol::Modbus;
+		if (!_connection_manager->allowed())
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connection_manager->set_allowed(true);
+			ImGui::Separator();
+		}
+		label_row("PROP_CONNECTION_HOST");
+		if (w::input("##host", c.host, "192.168.1.20")) touch();
+		label_row("PROP_CONNECTION_PORT");
+		double port = c.port;
+		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
+			c.port = (int)port, touch();
+		if (modbus)
+		{
+			label_row("PROP_CONNECTION_UNIT");
+			double unit = c.unit;
+			if (w::number("##unit", unit, 0.1f, 0.0, 255.0, "%.0f"))
+				c.unit = (int)unit, touch();
+		}
+		else
+		{
+			label_row("PROP_CONNECTION_PATH");
+			if (w::input("##path", c.path, "/rpc/Switch.GetStatus?id=0")) touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_PATH_TIP"));
+		}
+		label_row("PROP_CONNECTION_PERIOD");
+		if (w::number("##period", c.period, 0.02f, 0.1, 3600.0, "%.1f s")) touch();
+
+		w::row("");
+		const int state = _connection_manager->status(c);
+		const std::string error = _connection_manager->error(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 1 ? "CONNECTION_CONNECTING" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		if (!error.empty() && state != 1)
+			status += "  " + error;
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "%s", status.c_str());
+		if (!modbus && !_connection_manager->last_topic(c).empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", _connection_manager->last_topic(c).c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR(modbus ? "CONNECTION_MODBUS_SEND" : "CONNECTION_HTTP_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row(modbus ? "PROP_CONNECTION_POINT" : row.send ? "PROP_CONNECTION_PATH" : "PROP_CONNECTION_FIELD");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##topic", row.topic, modbus ? "hr100" : row.send ? "/relay/0?turn={on}" : "apower")) touch();
+			ImGui::SetItemTooltip("%s", TR(modbus ? "PROP_CONNECTION_POINT_TIP" : row.send ? "PROP_CONNECTION_HTTP_SEND_TIP" : "PROP_CONNECTION_HTTP_FIELD_TIP"));
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, touch();
+			if (channel_rows(row.channel, !row.send))
+				touch();
+			if (modbus && !row.topic.empty())
+			{
+				net::Poller::Point point;
+				if (!net::Poller::parse_point(row.topic, point) || (row.send && point.function != 1 && point.function != 3))
+				{
+					w::row("");
+					ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR(row.send ? "CONNECTION_MODBUS_NOT_WRITABLE" : "CONNECTION_MODBUS_BAD_POINT"));
+				}
+			}
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.topic = modbus ? "hr" + std::to_string(c.rows.size()) : "";
+			row.channel = new_channel_name(modbus ? "modbus" : "http");
+			c.rows.push_back(row);
+			touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) touch();
+	}
+}

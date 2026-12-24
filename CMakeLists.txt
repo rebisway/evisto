@@ -103,91 +103,91 @@ add_executable(evisto
 	src/model/presentation.cpp
 	src/model/recording.cpp
 	src/model/widget.cpp
-	src/ui/app.cpp
-	src/ui/app_editor.cpp
-	src/ui/app_presenter.cpp
-	src/ui/app_rehearse.cpp
-	src/ui/app_comments.cpp
-	src/ui/app_objects.cpp
-	src/ui/app_widgets.cpp
-	src/ui/app_poll.cpp
-	src/ui/app_instrument.cpp
-	src/ui/app_wires.cpp
-	src/ui/channel_manager.cpp
-	src/ui/document_manager.cpp
-	src/ui/history_manager.cpp
-	src/ui/editor.cpp
-	src/ui/presentation_player.cpp
-	src/ui/data_manager.cpp
-	src/ui/script_manager.cpp
-	src/ui/recording_manager.cpp
-	src/ui/export_manager.cpp
-	src/ui/connection_manager.cpp
-	src/ui/channel_store.cpp
-	src/ui/core_services.cpp
-	src/ui/core_simulation.cpp
+	src/app/app.cpp
+	src/editor/app_editor.cpp
+	src/app/app_presenter.cpp
+	src/app/app_rehearse.cpp
+	src/app/app_comments.cpp
+	src/app/app_objects.cpp
+	src/editor/app_widgets.cpp
+	src/app/app_poll.cpp
+	src/app/app_instrument.cpp
+	src/editor/app_wires.cpp
+	src/app/runtime/channel_manager.cpp
+	src/app/document_manager.cpp
+	src/app/history_manager.cpp
+	src/editor/editor.cpp
+	src/app/presentation_player.cpp
+	src/app/data_manager.cpp
+	src/app/script_manager.cpp
+	src/app/recording_manager.cpp
+	src/app/export_manager.cpp
+	src/devices/connection_manager.cpp
+	src/app/runtime/channel_store.cpp
+	src/devices/core_services.cpp
+	src/app/runtime/core_simulation.cpp
 	src/script/python_runtime.cpp
-	src/ui/app_connections.cpp
+	src/editor/app_connections.cpp
 	src/view/instruments.cpp
 	src/view/controls.cpp
-	src/net/vote_server.cpp
+	src/devices/net/vote_server.cpp
 	src/model/formula.cpp
-	src/net/midi.cpp
-	src/net/serial.cpp
-	src/net/poller.cpp
-	src/net/socket.cpp
-	src/net/mqtt_client.cpp
-	src/ui/app_path.cpp
-	src/ui/app_present.cpp
-	src/ui/app_record.cpp
-	src/ui/app_movie.cpp
-	src/ui/app_import.cpp
-	src/ui/app_information.cpp
-	src/ui/app_plugin.cpp
-	src/ui/app_pdf.cpp
-	src/media/pdf_render.cpp
+	src/devices/net/midi.cpp
+	src/devices/net/serial.cpp
+	src/devices/net/poller.cpp
+	src/devices/net/socket.cpp
+	src/devices/net/mqtt_client.cpp
+	src/editor/app_path.cpp
+	src/app/app_present.cpp
+	src/app/app_record.cpp
+	src/app/app_movie.cpp
+	src/app/app_import.cpp
+	src/app/app_information.cpp
+	src/app/app_plugin.cpp
+	src/app/app_pdf.cpp
+	src/devices/media/pdf_render.cpp
 	src/import/xml.cpp
 	src/import/builder.cpp
 	src/import/pptx.cpp
 	src/import/odp.cpp
-	src/ui/app_bench.cpp
-	src/ui/app_remote.cpp
+	src/app/app_bench.cpp
+	src/app/app_remote.cpp
 	src/remote/channel.cpp
 	src/remote/mcp.cpp
 	src/remote/tools.cpp
-	src/ui/app_about.cpp
-	src/ui/app_splash.cpp
-	src/ui/app_copy.cpp
-	src/ui/app_joins.cpp
-	src/ui/app_library.cpp
-	src/ui/app_new.cpp
-	src/ui/app_links.cpp
-	src/ui/app_tools.cpp
-	src/ui/app_export.cpp
-	src/ui/curve_edit.cpp
-	src/ui/app_file.cpp
+	src/app/app_about.cpp
+	src/app/app_splash.cpp
+	src/app/app_copy.cpp
+	src/editor/app_joins.cpp
+	src/app/app_library.cpp
+	src/app/app_new.cpp
+	src/app/app_links.cpp
+	src/app/app_tools.cpp
+	src/app/app_export.cpp
+	src/editor/curve_edit.cpp
+	src/app/app_file.cpp
 	src/export/pdf.cpp
-	src/ui/app_script.cpp
-	src/ui/app_project.cpp
-	src/ui/app_script_editor.cpp
-	src/ui/app_media.cpp
-	src/media/player.cpp
-	src/media/sound.cpp
-	src/media/audio_graph.cpp
-	src/media/audio_io.cpp
+	src/app/app_script.cpp
+	src/app/app_project.cpp
+	src/editor/app_script_editor.cpp
+	src/app/app_media.cpp
+	src/devices/media/player.cpp
+	src/devices/media/sound.cpp
+	src/devices/media/audio_graph.cpp
+	src/devices/media/audio_io.cpp
 	third/miniaudio/miniaudio.c
-	src/media/microphone.cpp
-	src/media/camera_thread.cpp
+	src/devices/media/microphone.cpp
+	src/devices/media/camera_thread.cpp
 	src/common/clipboard.cpp
 	src/common/qrcode.cpp
-	src/ui/app_camera.cpp
-	src/media/encoder.cpp
+	src/app/app_camera.cpp
+	src/devices/media/encoder.cpp
 	src/common/association.cpp
-	src/media/offline.cpp
+	src/devices/media/offline.cpp
 	src/model/fields.cpp
 	src/model/theme.cpp
 	src/model/plugin_info.cpp
-	src/ui/app_history.cpp
+	src/app/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
 	src/common/text_diff.cpp
@@ -196,15 +196,15 @@ add_executable(evisto
 	src/drawing/drawing.cpp
 	src/drawing/dxf.cpp
 	src/drawing/svg.cpp
-	src/ui/app_annotate.cpp
-	src/ui/app_data.cpp
-	src/ui/app_form.cpp
-	src/ui/app_group.cpp
-	src/ui/app_drawing.cpp
+	src/app/app_annotate.cpp
+	src/app/app_data.cpp
+	src/app/app_form.cpp
+	src/editor/app_group.cpp
+	src/app/app_drawing.cpp
 	src/view/data_view.cpp
 	src/view/data_charts.cpp
-	src/ui/app_select.cpp
-	src/ui/app_shapes.cpp
+	src/editor/app_select.cpp
+	src/editor/app_shapes.cpp
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	src/script/pyui_canvas.cpp
@@ -212,11 +212,11 @@ add_executable(evisto
 	src/script/pyui_play.cpp
 	third/implot/implot.cpp
 	third/implot/implot_items.cpp
-	src/ui/preferences.cpp
-	src/ui/camera_controller.cpp
-	src/ui/link_manager.cpp
-	src/ui/preferences_editor.cpp
-	src/ui/prose_field.cpp
+	src/app/preferences.cpp
+	src/app/camera_controller.cpp
+	src/app/link_manager.cpp
+	src/app/preferences_editor.cpp
+	src/editor/prose_field.cpp
 	src/view/camera.cpp
 	src/view/fonts.cpp
 	src/view/highlight.cpp
@@ -244,16 +244,16 @@ endif()
 
 # The camera, by the library of each system
 if(WIN32)
-	target_sources(evisto PRIVATE evisto.rc src/media/camera_windows.cpp)
+	target_sources(evisto PRIVATE evisto.rc src/devices/media/camera_windows.cpp)
 elseif(APPLE)
 	enable_language(OBJCXX)
-	target_sources(evisto PRIVATE src/media/camera_mac.mm)
-	set_source_files_properties(src/media/camera_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+	target_sources(evisto PRIVATE src/devices/media/camera_mac.mm)
+	set_source_files_properties(src/devices/media/camera_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	target_link_libraries(evisto PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo" "-framework Foundation" "-framework CoreMIDI" "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation")
 	# macOS stops a program that opens the camera without saying why
 	target_link_options(evisto PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${CMAKE_CURRENT_SOURCE_DIR}/evisto.plist")
 else()
-	target_sources(evisto PRIVATE src/media/camera_linux.cpp)
+	target_sources(evisto PRIVATE src/devices/media/camera_linux.cpp)
 endif()
 
 # Python 3.12 or later for grammar-engine, optional at run time: stable ABI; on Windows python3.dll is loaded on first use

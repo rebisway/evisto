@@ -4,7 +4,7 @@
 // the same geometry gives the value under the mouse (control_value_at), so that what is drawn is what is grabbed.
 
 #include "view/renderer.h"
-#include "media/sound.h"
+#include "devices/media/sound.h"
 #include "common/i18n.h"
 #include "imgui_internal.h"
 #include <algorithm>
