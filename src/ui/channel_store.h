@@ -1,9 +1,11 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Exchange channels of a presentation: their values, their declaration and the MIDI and audio signals.
-// The engine depends neither on the interface nor on Python, which it reaches through ScriptBridge.
+// Their values are in the channels of the core, which the dictionaries of the scripts mirror; Python is reached through
+// ScriptBridge.
 
 #pragma once
+#include "core/mirror.h"
 #include "model/fields.h"
 #include "media/audio_graph.h"
 #include <memory>
@@ -16,7 +18,7 @@ namespace model
 	class Widget;
 }
 
-namespace engine
+namespace ui
 {
 	// The dictionaries of the running scripts
 	class ScriptBridge
@@ -33,12 +35,17 @@ namespace engine
 		virtual void registered_channels(const void* owner, const std::string& code, std::vector<std::string>& names) = 0;
 	};
 
-	class Channels
+	class ChannelStore : private core::Dictionaries
 	{
 	public:
-		explicit Channels(ScriptBridge& bridge);
-		~Channels();
+		explicit ChannelStore(ScriptBridge& bridge);
+		~ChannelStore() override;
+		// The widgets which use store() must be gone
 		void reset();
+		// The channels of the core, shared by its threads
+		core::Channels& store() { return *_store; }
+		// Both directions between the channels and the dictionaries
+		void exchange() { _mirror->sync(); }
 		// Time in seconds of the current frame, which dates the signals received
 		void set_time(double now) { _now = now; }
 		void refresh(const model::Presentation& presentation, const std::string& fallback_data);
@@ -64,7 +71,12 @@ namespace engine
 		void set_shared_start(const std::string& value);
 
 	private:
+		void read(std::string& data, std::string& shared) override;
+		void write(const std::string& json, bool saved) override;
+
 		struct Signals;
+		std::unique_ptr<core::Channels> _store;
+		std::unique_ptr<core::Mirror> _mirror;
 		ScriptBridge& _bridge;
 		std::unique_ptr<Signals> _signals;
 		model::Fields _fields;

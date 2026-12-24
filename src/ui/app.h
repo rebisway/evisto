@@ -38,9 +38,6 @@
 
 struct ImGuiWindow;
 
-namespace engine
-{
-}
 
 namespace ui
 {

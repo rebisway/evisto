@@ -8,7 +8,7 @@
 
 namespace ui
 {
-	CoreSimulation::CoreSimulation(ChannelManager& channels, CoreDevices& devices) : _app(channels), _devices(devices) { reset(); }
+	CoreSimulation::CoreSimulation(ChannelManager& channels, CoreDevices& devices) : _app(channels), _devices(devices) {}
 	CoreSimulation::~CoreSimulation() = default;
 
 	void CoreSimulation::reset()
@@ -20,34 +20,6 @@ namespace ui
 		_algorithms.reset();
 		_algorithm_source.clear();
 		_probes.clear();
-		_channels = std::make_unique<core::Channels>();
-		_mirror = std::make_unique<core::Mirror>(*_channels, static_cast<core::Dictionaries&>(*this));
-	}
-
-	// The values of the application; the first values of the forms count while nothing else is written
-	void CoreSimulation::read(std::string& data, std::string& shared)
-	{
-		const model::Fields& fields = _app.fields();
-		json::Value values = fields.data();
-		if (values.type != json::Value::Object)
-			values = json::Value::object();
-		for (const auto& [name, value] : fields.defaults().members)
-			if (values.get(name.c_str()).type == json::Value::Null)
-				values.set(name, value);
-		data = json::dump(values, false);
-		shared = json::dump(fields.shared(), false);
-	}
-
-	// What the blocks compute is never saved
-	void CoreSimulation::write(const std::string& text, bool)
-	{
-		json::Value values;
-		if (!json::parse(text, values))
-			return;
-		// the variables of an algorithm ("program/name") stay in the core
-		std::erase_if(values.members, [](const auto& m) { return m.first.find('/') != std::string::npos; });
-		if (!values.members.empty())
-			_app.write(values, false);
 	}
 
 	// Reads the presentation again when a simulated widget changes; the others keep their place, empty
@@ -85,7 +57,7 @@ namespace ui
 		std::unique_ptr<core::Thread> thread;
 		if (!loaded->groups.empty())
 		{
-			thread = std::make_unique<core::Thread>(*loaded->groups[0].sequence, *_channels);
+			thread = std::make_unique<core::Thread>(*loaded->groups[0].sequence, _app.store());
 			if (_thread)
 				thread->adopt(*_thread);
 		}
@@ -102,13 +74,13 @@ namespace ui
 			steps = 1;
 		if (!_thread || steps <= 0)
 			return;
-		_mirror->sync();
+		_app.exchange();
 		for (int i = steps - 1; i >= 0; i--)
 		{
 			_thread->tick(now - i * dt);
-			_channels->apply();
+			_app.store().apply();
 		}
-		_mirror->sync();
+		_app.exchange();
 	}
 
 	// The programs are made again when a node changes, but not its frame or its speed, which is a channel
@@ -138,7 +110,7 @@ namespace ui
 		_algorithms = std::make_unique<core::Loaded>();
 		core::load(_algorithm_source, *_algorithms);
 		for (const core::Program& program : _algorithms->programs)
-			_running.push_back({ &program, std::make_unique<core::Thread>(*program.sequence, *_channels, program.control) });
+			_running.push_back({ &program, std::make_unique<core::Thread>(*program.sequence, _app.store(), program.control) });
 	}
 
 	CoreSimulation::Running* CoreSimulation::find(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control)
@@ -168,15 +140,15 @@ namespace ui
 				commands.push_back({ at + name, true, core::Write::Operation::Emit });
 		if (live)
 		{
-			_mirror->sync();
-			_channels->post(std::move(commands));
-			_channels->apply();
+			_app.exchange();
+			_app.store().post(std::move(commands));
+			_app.store().apply();
 			running->thread->tick(now);
-			_channels->apply();
-			_mirror->sync();
+			_app.store().apply();
+			_app.exchange();
 		}
 
-		const auto snapshot = _channels->snapshot();
+		const auto snapshot = _app.store().snapshot();
 		auto text = [&](const std::string& name) {
 			const core::Value value = snapshot->get(name);
 			const std::string* s = std::get_if<std::string>(&value);
@@ -213,20 +185,20 @@ namespace ui
 		Running* running = find(presentation, slide, control);
 		if (!running)
 			return;
-		const auto state = _channels->snapshot()->get("@" + running->program->control.name + "/state");
+		const auto state = _app.store().snapshot()->get("@" + running->program->control.name + "/state");
 		if (const std::string* s = std::get_if<std::string>(&state); s && *s == "running")
 		{
-			_channels->post({ { "@" + running->program->control.name + "/run", true, core::Write::Operation::Emit } });
-			_channels->apply();
+			_app.store().post({ { "@" + running->program->control.name + "/run", true, core::Write::Operation::Emit } });
+			_app.store().apply();
 			running->thread->tick(0.0);
-			_channels->apply();
+			_app.store().apply();
 		}
 	}
 
 	double CoreSimulation::probe(const void* widget) const
 	{
 		const auto it = _probes.find(widget);
-		return it == _probes.end() ? 0.0 : core::number_of(_channels->snapshot()->get(it->second));
+		return it == _probes.end() ? 0.0 : core::number_of(_app.store().snapshot()->get(it->second));
 	}
 
 	double CoreSimulation::block_output(const model::BlockWidget& block) const { return probe(&block); }

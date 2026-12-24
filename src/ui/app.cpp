@@ -1557,9 +1557,9 @@ namespace ui
 	void App::reset_channels()
 	{
 		_connection_manager->reset();
+		_simulation->reset();
 		_channels->reset();
 		_devices->reset();
-		_simulation->reset();
 		_simulation_due = 0.0;
 		_pianos.clear();
 		_piano_keyboard = nullptr;

@@ -9,7 +9,7 @@ namespace ui
 {
 	namespace
 	{
-		class PythonBridge : public engine::ScriptBridge
+		class PythonBridge : public ScriptBridge
 		{
 			bool values(std::string& data, std::string& shared) override { return pyscript::values(data, shared); }
 			bool set_values(const std::string& json, bool saved) override { return pyscript::set_values(json, saved); }
@@ -24,5 +24,5 @@ namespace ui
 		PythonBridge python_bridge;
 	}
 
-	ChannelManager::ChannelManager() : engine::Channels(python_bridge) {}
+	ChannelManager::ChannelManager() : ChannelStore(python_bridge) {}
 }

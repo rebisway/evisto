@@ -4,7 +4,6 @@
 
 #pragma once
 #include "core/load.h"
-#include "core/mirror.h"
 #include <memory>
 
 namespace model
@@ -20,12 +19,12 @@ namespace ui
 	class ChannelManager;
 	class CoreDevices;
 
-	class CoreSimulation : private core::Dictionaries
+	class CoreSimulation
 	{
 	public:
 		CoreSimulation(ChannelManager& channels, CoreDevices& devices);
-		~CoreSimulation() override;
-		// Every block and gear starts again from its first value
+		~CoreSimulation();
+		// Every block, gear and algorithm starts again; before the channels are reset
 		void reset();
 		// Runs `steps` steps of `dt` seconds, the last one at the time `now`
 		void run(const model::Presentation& presentation, int steps, double dt, double now);
@@ -49,8 +48,6 @@ namespace ui
 		double gear_angle(const model::GearWidget& gear) const;			// radians
 
 	private:
-		void read(std::string& data, std::string& shared) override;
-		void write(const std::string& json, bool saved) override;
 		void build(const model::Presentation& presentation);
 		void build_algorithms(const model::Presentation& presentation);
 		struct Running { const core::Program* program; std::unique_ptr<core::Thread> thread; };
@@ -59,8 +56,6 @@ namespace ui
 
 		ChannelManager& _app;
 		CoreDevices& _devices;
-		std::unique_ptr<core::Channels> _channels;
-		std::unique_ptr<core::Mirror> _mirror;
 		std::unique_ptr<core::Loaded> _loaded;
 		std::unique_ptr<core::Thread> _thread;
 		std::string _source;						// what the widgets were made from

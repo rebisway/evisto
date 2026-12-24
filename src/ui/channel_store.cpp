@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "engine/channels.h"
+#include "ui/channel_store.h"
 #include "model/presentation.h"
 #include <algorithm>
 #include <cctype>
@@ -11,7 +11,7 @@
 #include <set>
 #include <tuple>
 
-namespace engine
+namespace ui
 {
 	namespace
 	{
@@ -36,7 +36,7 @@ namespace engine
 		}
 	}
 
-	struct Channels::Signals
+	struct ChannelStore::Signals
 	{
 		struct WireActivity
 		{
@@ -52,13 +52,42 @@ namespace engine
 		std::map<std::string, double> midi_activity, audio_activity;
 	};
 
-	Channels::Channels(ScriptBridge& bridge) : _bridge(bridge), _signals(std::make_unique<Signals>()) {}
-	Channels::~Channels() = default;
+	ChannelStore::ChannelStore(ScriptBridge& bridge) : _bridge(bridge), _signals(std::make_unique<Signals>()),
+		_store(std::make_unique<core::Channels>()), _mirror(std::make_unique<core::Mirror>(*_store, static_cast<core::Dictionaries&>(*this))) {}
+	ChannelStore::~ChannelStore() = default;
 
-	void Channels::reset()
+	// The values of the application; the first values of the forms count while nothing else is written
+	void ChannelStore::read(std::string& data, std::string& shared)
+	{
+		json::Value values = _fields.data();
+		if (values.type != json::Value::Object)
+			values = json::Value::object();
+		for (const auto& [name, value] : _fields.defaults().members)
+			if (values.get(name.c_str()).type == json::Value::Null)
+				values.set(name, value);
+		data = json::dump(values, false);
+		shared = json::dump(_fields.shared(), false);
+	}
+
+	// What the widgets of the core write is never saved
+	void ChannelStore::write(const std::string& text, bool)
+	{
+		json::Value values;
+		if (!json::parse(text, values))
+			return;
+		// the variables of an algorithm ("program/name") stay in the core
+		std::erase_if(values.members, [](const auto& m) { return m.first.find('/') != std::string::npos; });
+		if (!values.members.empty())
+			write(values, false);
+	}
+
+	void ChannelStore::reset()
 	{
 		set_shared_start("");
 		_fields = model::Fields();
+		_mirror.reset();
+		_store = std::make_unique<core::Channels>();
+		_mirror = std::make_unique<core::Mirror>(*_store, static_cast<core::Dictionaries&>(*this));
 		invalidate();
 		clear_wire_activity();
 		_signals->midi_events.clear();
@@ -68,13 +97,13 @@ namespace engine
 		_signals->midi_activity.clear();
 	}
 
-	void Channels::set_shared_start(const std::string& value)
+	void ChannelStore::set_shared_start(const std::string& value)
 	{
 		_shared_start = value;
 		_bridge.set_shared(value);
 	}
 
-	bool Channels::write(const json::Value& values, bool saved)
+	bool ChannelStore::write(const json::Value& values, bool saved)
 	{
 		const bool running = _bridge.set_values(json::dump(values, false), saved);
 		_fields.write(values, saved);
@@ -83,21 +112,21 @@ namespace engine
 		return running;
 	}
 
-	void Channels::set_live(const std::string& name, double value)
+	void ChannelStore::set_live(const std::string& name, double value)
 	{
 		if (model::Fields::constant(name))
 			return;
 		write(json::Value::object().set(name, json::Value::of(value)), false);
 	}
 
-	void Channels::sync()
+	void ChannelStore::sync()
 	{
 		std::string data, shared;
 		if (_bridge.values(data, shared))
 			_fields.set(data, shared);
 	}
 
-	void Channels::midi_event(const std::string& bus, const void* owner, std::array<unsigned char, 3> bytes)
+	void ChannelStore::midi_event(const std::string& bus, const void* owner, std::array<unsigned char, 3> bytes)
 	{
 		if (bus.empty()) return;
 		auto& s = *_signals;
@@ -114,9 +143,9 @@ namespace engine
 			std::erase_if(s.midi_held, [&](const auto& k) { return std::get<0>(k) == source && std::get<1>(k) == bus && std::get<2>(k) == channel; });
 	}
 
-	uint64_t Channels::midi_serial() const { return _signals->midi_serial; }
+	uint64_t ChannelStore::midi_serial() const { return _signals->midi_serial; }
 
-	std::vector<media::audio::MidiEvent> Channels::midi_since(uint64_t& serial) const
+	std::vector<media::audio::MidiEvent> ChannelStore::midi_since(uint64_t& serial) const
 	{
 		std::vector<media::audio::MidiEvent> events;
 		if (serial != _signals->midi_serial)
@@ -125,7 +154,7 @@ namespace engine
 		return events;
 	}
 
-	void Channels::midi_release(const void* owner)
+	void ChannelStore::midi_release(const void* owner)
 	{
 		const uintptr_t source = reinterpret_cast<uintptr_t>(owner);
 		std::vector<std::tuple<uintptr_t, std::string, int>> channels;
@@ -138,34 +167,34 @@ namespace engine
 		std::erase_if(_signals->midi_sources, [&](const auto& key) { return std::get<0>(key) == source; });
 	}
 
-	std::vector<int> Channels::midi_notes(const std::string& bus) const
+	std::vector<int> ChannelStore::midi_notes(const std::string& bus) const
 	{
 		std::vector<int> result;
 		for (const auto& [source, name, channel, note] : _signals->midi_held) if (name == bus) result.push_back(note);
 		return result;
 	}
 
-	float Channels::midi_activity(const std::string& bus, double now, double duration) const
+	float ChannelStore::midi_activity(const std::string& bus, double now, double duration) const
 	{
 		const auto it = _signals->midi_activity.find(bus);
 		return it == _signals->midi_activity.end() ? 0.0f : (float)std::clamp(1.0 - (now - it->second) / duration, 0.0, 1.0);
 	}
 
-	float Channels::audio_activity(const std::string& bus, float level, double now, double duration)
+	float ChannelStore::audio_activity(const std::string& bus, float level, double now, double duration)
 	{
 		if (level > 0.0001f) _signals->audio_activity[bus] = now;
 		const auto it = _signals->audio_activity.find(bus);
 		return it == _signals->audio_activity.end() ? 0.0f : (float)std::clamp(1.0 - (now - it->second) / duration, 0.0, 1.0);
 	}
 
-	void Channels::clear_wire_activity()
+	void ChannelStore::clear_wire_activity()
 	{
 		_signals->wire_activity.clear();
 		_signals->audio_activity.clear();
 		_signals->midi_activity.clear();
 	}
 
-	float Channels::wire_activity(const std::string& name, double now, double duration)
+	float ChannelStore::wire_activity(const std::string& name, double now, double duration)
 	{
 		const json::Value* value = _fields.value(name);
 		auto [it, first] = _signals->wire_activity.try_emplace(name);
@@ -183,7 +212,7 @@ namespace engine
 		return (float)std::clamp(1.0 - (now - state.changed) / duration, 0.0, 1.0);
 	}
 
-	bool Channels::refresh_due(double now)
+	bool ChannelStore::refresh_due(double now)
 	{
 		if (_fields_time >= 0.0 && now - _fields_time <= 0.1)
 			return false;
@@ -191,13 +220,13 @@ namespace engine
 		return true;
 	}
 
-	bool Channels::active(const model::Widget& widget) const
+	bool ChannelStore::active(const model::Widget& widget) const
 	{
 		return _fields.holds(widget.enabled_if);
 	}
 
 	// A number, a boolean (0 or 1) or a text that reads as a number
-	bool Channels::number(const std::string& name, double& out) const
+	bool ChannelStore::number(const std::string& name, double& out) const
 	{
 		const json::Value* v = _fields.value(name);
 		if (!v)
@@ -219,7 +248,7 @@ namespace engine
 		}
 	}
 
-	void Channels::refresh(const model::Presentation& presentation, const std::string& fallback_data)
+	void ChannelStore::refresh(const model::Presentation& presentation, const std::string& fallback_data)
 	{
 		std::string data, shared;
 		// before any script runs: the values saved with the presentation
