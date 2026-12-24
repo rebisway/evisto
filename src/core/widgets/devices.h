@@ -6,7 +6,7 @@
 #pragma once
 #include "core/channels.h"
 #include "core/widgets/source.h"
-#include "devices/media/audio_graph.h"
+#include "core/sound_node.h"
 #include <vector>
 
 namespace core

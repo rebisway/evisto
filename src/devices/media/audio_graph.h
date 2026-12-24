@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "core/sound_node.h"
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -20,7 +21,6 @@ namespace media::audio
 		std::array<unsigned char, 3> bytes{};
 		uint64_t serial = 0;
 	};
-	enum class Kind { Player, Synth, Buzzer, Mixer, Amplifier, Distortion, Echo, Delay, Reverb, Chorus, Equalizer, Recorder, AudioInput, Speaker };
 	// Bounded stereo queue. Capture/playback callbacks never allocate or render the graph.
 	class SampleQueue
 	{
@@ -40,27 +40,6 @@ namespace media::audio
 		float seconds = 0.0f;
 		bool recording = false, error = false;
 		std::string path;
-	};
-	struct Input
-	{
-		std::string bus;
-		float gain = 1.0f;
-		bool operator==(const Input&) const = default;
-	};
-	struct Node
-	{
-		uintptr_t id = 0;
-		Kind kind = Kind::Player;
-		std::vector<Input> inputs;
-		std::string output, midi, file, device;
-		std::shared_ptr<SampleQueue> capture;
-		std::shared_ptr<const std::vector<int16_t>> pcm; // decoded interleaved stereo PCM, shared without copying
-		float gain = 1.0f, frequency = 440.0f, drive = 1.0f, wet = 0.5f, delay_ms = 250.0f, feedback = 0.35f;
-		float decay = 1.5f, chorus_rate = 0.8f, depth = 4.0f, low = 1.0f, mid = 1.0f, high = 1.0f;
-		bool gate = false, loop = false, speaker = false;
-		bool is_speaker() const { return speaker || kind == Kind::Speaker; }
-		int wave = 0;
-		bool operator==(const Node&) const = default;
 	};
 	// The GUI submits immutable configurations and MIDI events. Only the consumer thread renders.
 	class Graph
