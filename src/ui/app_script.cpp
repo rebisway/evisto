@@ -17,7 +17,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "common/sha256.h"
-#include "engine/algorithm.h"
+#include "ui/core_simulation.h"
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
@@ -33,24 +33,19 @@ namespace ui
 
 	void App::algorithm_controls(model::AlgorithmWidget& control, int slide, bool interactive)
 	{
-		using Node = model::AlgorithmWidget;
-		using Kind = Node::Kind;
 		if (slide < 0 || slide >= (int)_presentation.slides.size()) return;
-		engine::Program program = engine::find_program(_presentation.slides[slide], control);
-		if (!program.start) { ImGui::TextWrapped("%s", TR("ALGO_BAD_LINK")); return; }
-		Node& start = *program.start;
 		ImGui::TextUnformatted(TR(control.kind_key(control.kind)));
 		const char* speeds[] = { TR("ALGO_SPEED_STEP"), TR("ALGO_SPEED_SLOW"), TR("ALGO_SPEED_NORMAL"), TR("ALGO_SPEED_INSTANT") };
 		ImGui::BeginDisabled(!interactive);
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (ImGui::Combo("##algorithm_speed", &control.speed, speeds, 4)) { start.running = false; touch(); }
+		if (ImGui::Combo("##algorithm_speed", &control.speed, speeds, 4)) { _simulation->stop(slide, control, _presentation); touch(); }
 		ImGui::EndDisabled();
 		ImGui::BeginDisabled(!interactive);
 		bool reset = ImGui::Button(TR("ALGO_RESET"));
 		ImGui::SameLine();
 		bool step = ImGui::Button(TR("ALGO_STEP"));
 		ImGui::SameLine();
-		bool run = ImGui::Button(TR(start.running ? "ALGO_STOP" : "ALGO_RUN"));
+		bool run = ImGui::Button(TR(control.running ? "ALGO_STOP" : "ALGO_RUN"));
 		ImGui::EndDisabled();
 		// Same actions requested by a test script
 		if (interactive && _algorithm_target == &control)
@@ -60,23 +55,35 @@ namespace ui
 			run |= _algorithm_request == "run";
 			_algorithm_target = nullptr;
 		}
-		if (interactive)
-			engine::advance(program, *_channels, reset, step, run, control.speed, ImGui::GetTime());
-		if (!start.error.empty()) ImGui::TextWrapped("%s", TR(start.error.c_str()));
-		else if (start.started) ImGui::TextUnformatted(start.current.empty() ? TR("ALGO_END") : start.current.c_str());
+		const auto algorithm = _simulation->advance(_presentation, slide, control, reset, step, run, interactive, ImGui::GetTime());
+		if (!algorithm.found) { ImGui::TextWrapped("%s", TR("ALGO_BAD_LINK")); return; }
+		control.running = algorithm.state == "running";
+		// the node about to run is framed on the slide
+		for (auto& widget : _presentation.slides[slide].widgets)
+			if (widget->type() == model::WidgetType::Algorithm)
+			{
+				auto& node = static_cast<model::AlgorithmWidget&>(*widget);
+				if (node.program == control.program && node.kind != model::AlgorithmWidget::Kind::Controller)
+					node.highlighted = !algorithm.node.empty() && node.name == algorithm.node;
+			}
+		if (!algorithm.error.empty()) ImGui::TextWrapped("%s", TR(algorithm.error.c_str()));
+		else if (algorithm.state == "done") ImGui::TextUnformatted(TR("ALGO_END"));
+		else if (!algorithm.node.empty()) ImGui::TextUnformatted(algorithm.node.c_str());
 		// Inspect the recorded values independently of the live execution, as in the Python step inspector.
-		if (!start.trace.empty() && ImGui::CollapsingHeader(TR("ALGO_TRACE")))
+		const int recorded = (int)algorithm.history.size();
+		if (recorded && ImGui::CollapsingHeader(TR("ALGO_TRACE")))
 		{
-			int index = start.trace_index < 0 ? (int)start.trace.size() : start.trace_index;
+			int index = control.trace_index < 0 ? recorded : std::min(control.trace_index, recorded);
 			if (ImGui::ArrowButton("##trace_previous",ImGuiDir_Left) && index > 0) --index;
 			ImGui::SameLine();
-			if (ImGui::ArrowButton("##trace_next",ImGuiDir_Right) && index < (int)start.trace.size()) ++index;
+			if (ImGui::ArrowButton("##trace_next",ImGuiDir_Right) && index < recorded) ++index;
 			ImGui::SameLine();
-			if (ImGui::Button(TR("ALGO_LIVE"))) index = (int)start.trace.size();
-			start.trace_index = index == (int)start.trace.size() ? -1 : index;
-			if (start.trace_index >= 0) ImGui::Text("%d / %d - %s",index+1,(int)start.trace.size(),start.trace[index].node.c_str());
+			if (ImGui::Button(TR("ALGO_LIVE"))) index = recorded;
+			control.trace_index = index == recorded ? -1 : index;
+			if (control.trace_index >= 0) ImGui::Text("%d / %d - %s", index + 1, recorded, algorithm.history[index].node.c_str());
 		}
-		const auto& values = start.trace_index >= 0 && start.trace_index < (int)start.trace.size() ? start.trace[start.trace_index].values : start.variables;
+		const bool past = control.trace_index >= 0 && control.trace_index < recorded;
+		const auto& values = past ? algorithm.history[control.trace_index].variables : algorithm.variables;
 		if (ImGui::BeginTable("##values", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp))
 		{
 			ImGui::TableSetupColumn(TR("SCRIPT_NAME")); ImGui::TableSetupColumn(TR("SCRIPT_VALUE")); ImGui::TableHeadersRow();
@@ -87,11 +94,17 @@ namespace ui
 			}
 			ImGui::EndTable();
 		}
-		if (start.trace_index < 0 && !start.lists.empty() && ImGui::CollapsingHeader(TR("ALGO_LIST")))
-			for (const auto& entry : start.lists)
+		if (!past && !algorithm.lists.empty() && ImGui::CollapsingHeader(TR("ALGO_LIST")))
+			for (const auto& [name, text] : algorithm.lists)
 			{
-				ImGui::Text("%s [%zu]",entry.first.c_str(),entry.second.size());
-				for (size_t i = 0; i < std::min<size_t>(entry.second.size(),32); ++i) ImGui::Text("  [%zu] %.8g",i,entry.second[i]);
+				ImGui::Text("%s [%d]", name.c_str(), std::atoi(text.c_str()));
+				size_t at = text.find(':') + 1;
+				for (int i = 0; at < text.size(); ++i)
+				{
+					const size_t end = text.find(',', at);
+					ImGui::Text("  [%d] %s", i, text.substr(at, end - at).c_str());
+					at = end + 1;
+				}
 			}
 	}
 

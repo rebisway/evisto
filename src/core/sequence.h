@@ -34,7 +34,7 @@ namespace core
 	{
 		enum class Kind { Next, Jump, Call, Return, Wait, Stop, Enter, Fail };	// Enter: into a Group
 		Kind kind = Kind::Next;
-		std::string target;						// Jump, Call
+		std::string target;						// Jump, Call; Fail: the key of the message, if any
 	};
 
 	// Nothing here is specific to a kind of widget: each one overrides what it needs

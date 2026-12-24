@@ -13,6 +13,7 @@
 #pragma once
 #include "core/sequence.h"
 #include <atomic>
+#include <deque>
 #include <set>
 #include <thread>
 
@@ -34,6 +35,15 @@ namespace core
 
 		// The events emitted from now on are kept for the widgets which await them
 		Thread(const Sequence& sequence, Channels& channels, Control control = {});
+		// A step run by a controlled thread, with the values of the variables of its group after it
+		struct Step
+		{
+			std::string node;
+			std::map<std::string, Value> values;
+		};
+		static constexpr size_t max_history = 256;
+		const std::deque<Step>& history() const { return _history; }
+
 		// Takes the states of the continuous widgets of `previous` which are at the same place and of the same class, so that
 		// a presentation can be read again while it runs
 		void adopt(Thread& previous);
@@ -86,7 +96,9 @@ namespace core
 		bool _single = false;					// one step is asked
 		double _next_step = 0.0;
 		const Widget* _passed = nullptr;		// breakpoint which has already paused the thread
-		std::string _shown_state, _shown_node;
+		std::string _shown_state, _shown_node, _shown_error;
+		std::string _error;						// of the step which failed
+		std::deque<Step> _history;
 		std::shared_ptr<const Snapshot> _snapshot;
 		// Values written by this thread, read until the snapshot holds their batch (0 while they are in _writes)
 		std::map<std::string, Own> _own;

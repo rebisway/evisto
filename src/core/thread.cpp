@@ -35,6 +35,8 @@ namespace core
 		move(0);
 		_returns.clear();
 		_memory.clear();
+		_history.clear();
+		_error.clear();
 		_computed.clear();
 		_resting.clear();
 		collect();
@@ -110,6 +112,8 @@ namespace core
 		}
 		if (state != _shown_state)
 			_writes.push_back({ "@" + _control.name + "/state", _shown_state = state });
+		if (_error != _shown_error)
+			_writes.push_back({ "@" + _control.name + "/error", _shown_error = _error });
 		if (node != _shown_node)
 			_writes.push_back({ "@" + _control.name + "/node", _shown_node = node });
 	}
@@ -446,11 +450,22 @@ namespace core
 				if (paced)
 					_next_step = now + (speed == 1 ? 1.0 : 0.15);
 			}
+			if (controlled && flow.kind != Flow::Kind::Enter && flow.kind != Flow::Kind::Fail)
+			{
+				Step done{ step.id, {} };
+				if (frame.group)
+					for (const std::string& name : frame.group->locals)
+						if (const Value value = read(name); !std::holds_alternative<std::monostate>(value))
+							done.values[name] = value;
+				if (_history.size() >= max_history)
+					_history.pop_front();
+				_history.push_back(std::move(done));
+			}
 			switch (flow.kind)
 			{
 			case Flow::Kind::Next: next(); break;
 			case Flow::Kind::Stop: _state = State::Done; break;
-			case Flow::Kind::Fail: _state = State::Failed; break;
+			case Flow::Kind::Fail: _state = State::Failed, _error = flow.target; break;
 			case Flow::Kind::Enter:
 			{
 				const Group& group = static_cast<const Group&>(step);
@@ -462,13 +477,13 @@ namespace core
 			}
 			case Flow::Kind::Return:
 				if (_returns.empty())
-					_state = State::Failed;
+					_state = State::Failed, _error = "ALGO_BAD_LINK";
 				else
 					_stack = std::move(_returns.back()), _returns.pop_back(), _fresh = true;
 				break;
 			default:
 				if (!jump(flow))
-					_state = State::Failed;
+					_state = State::Failed, _error = "ALGO_BAD_LINK";
 				break;
 			}
 		}

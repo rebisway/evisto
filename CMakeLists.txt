@@ -35,7 +35,6 @@ endif()
 
 # Engines of the presentation: they are built without the folders of the interface libraries, which they cannot include
 add_library(evisto_engine STATIC
-	src/engine/algorithm.cpp
 	src/engine/channels.cpp
 )
 target_include_directories(evisto_engine PRIVATE src)

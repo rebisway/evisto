@@ -41,7 +41,20 @@ namespace core
 		// An empty target is an error: an algorithm has no implicit next node
 		Flow jump(const std::string& target)
 		{
-			return { target.empty() ? Flow::Kind::Fail : Flow::Kind::Jump, target };
+			return target.empty() ? Flow{ Flow::Kind::Fail, "ALGO_BAD_LINK" } : Flow{ Flow::Kind::Jump, target };
+		}
+
+		// What the view shows of a list: its size, then its first items
+		void show(Context& context, const std::string& name, const std::vector<double>& items)
+		{
+			std::string text = std::to_string(items.size()) + ":";
+			for (size_t i = 0; i < items.size() && i < 32; i++)
+			{
+				char item[32];
+				std::snprintf(item, sizeof(item), "%.8g,", items[i]);
+				text += item;
+			}
+			context.write({ name + "[]", text });
 		}
 
 		// One node of an algorithm; the nodes are linked by their names, not by their order
@@ -89,7 +102,7 @@ namespace core
 					return { Flow::Kind::Wait, {} };		// an inactive node holds the run
 				if (node.kind == End_)
 					return { Flow::Kind::Stop, {} };
-				const Flow fail{ Flow::Kind::Fail, {} };
+				const Flow fail{ Flow::Kind::Fail, "ALGO_BAD_VALUE" }, unlinked{ Flow::Kind::Fail, "ALGO_BAD_LINK" };
 				if (node.kind == Start || node.kind == Function || node.kind == LoopEnd || node.kind == Continue)
 					return jump(node.next);
 				if (node.kind == Break)
@@ -102,7 +115,7 @@ namespace core
 				{
 					Memory& m = memory(context);
 					if (!shared->functions.count(node.otherwise) || node.next.empty() || m.returns.size() >= 128)
-						return fail;
+						return unlinked;
 					if (!node.parameter.empty())
 					{
 						if (!value(context, node.argument, {}, a))
@@ -116,7 +129,7 @@ namespace core
 				{
 					Memory& m = memory(context);
 					if (m.returns.empty())
-						return fail;
+						return unlinked;
 					const auto [next, result] = m.returns.back();
 					if (!result.empty())
 					{
@@ -132,10 +145,11 @@ namespace core
 					if (node.variable.empty())
 						return fail;
 					memory(context).lists[node.variable].clear();
+					show(context, node.variable, {});
 					return jump(node.next);
 				}
 				if (!value(context, node.left, node.left_channel, a))
-					return { Flow::Kind::Fail, {} };
+					return fail;
 				if (node.kind == Delay_)
 					return a < 0.0 ? fail : context.elapsed() < a ? Flow{ Flow::Kind::Wait, {} } : jump(node.next);
 				if (node.kind == Append || node.kind == ListSet)
@@ -156,6 +170,7 @@ namespace core
 							return fail;
 						list->second[(size_t)a] = b;
 					}
+					show(context, node.variable, list->second);
 					return jump(node.next);
 				}
 				if (node.kind == For)
@@ -180,12 +195,12 @@ namespace core
 				}
 				const bool binary = node.kind != Assign_ || node.operation != 0;
 				if (binary && !value(context, node.right, node.right_channel, b))
-					return { Flow::Kind::Fail, {} };
+					return fail;
 				if (node.kind == Assign_)
 				{
 					const double results[] = { a, a + b, a - b, a * b, b == 0 ? NAN : a / b, b == 0 ? NAN : std::fmod(a, b) };
 					if (!std::isfinite(results[node.operation]) || node.variable.empty())
-						return { Flow::Kind::Fail, {} };
+						return fail;
 					context.write({ node.variable, results[node.operation] });
 					if (!node.output.empty())
 						context.write({ node.output, results[node.operation] });
@@ -273,6 +288,9 @@ namespace core
 				group.content.add(std::move(step), n.name);
 			};
 			group.locals.assign(shared->variables.begin(), shared->variables.end());
+			for (const Node& n : nodes)
+				if (n.kind == List)
+					group.locals.push_back(n.variable + "[]");
 			add(start);
 			for (const Node& n : nodes)
 				if (&n != &start)

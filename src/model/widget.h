@@ -292,19 +292,9 @@ namespace model
 		 bool breakpoint = false;
 		 int speed = 2;	// step, slow, normal, instant
 		 int operation = 0;
-		 std::string current, error;
-		 std::map<std::string, double> variables;
-		 std::map<std::string, std::vector<double>> lists;
-		 std::map<std::string, double> for_counters;
-		 std::string waiting, breakpoint_pass;
-		 double wait_until = 0.0;
-		 struct Trace { std::string node; std::map<std::string,double> values; };
-		 std::vector<Trace> trace;
+		 // of the run, as the view shows it
 		 int trace_index = -1;
-		 struct ReturnFrame { std::string next, result; };
-		 std::vector<ReturnFrame> returns;
-		 bool running = false, started = false, highlighted = false;
-		 double next_step_time = 0.0;
+		 bool running = false, highlighted = false;
 	 protected:
 		 void read(const json::Value& value) override;
 		 void write(json::Value& value) const override;
