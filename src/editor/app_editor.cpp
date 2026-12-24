@@ -202,34 +202,6 @@ namespace ui
 		return std::string(TR(type_key(widget.type()))) + (excerpt.empty() ? "" : " - " + excerpt);
 	}
 
-	bool color_edit(const char* id, uint32_t& rgba, ImGuiColorEditFlags flags)
-	{
-		float c[4] = { (rgba >> 24 & 0xFF) / 255.0f, (rgba >> 16 & 0xFF) / 255.0f, (rgba >> 8 & 0xFF) / 255.0f, (rgba & 0xFF) / 255.0f };
-		if (!ImGui::ColorEdit4(id, c, ImGuiColorEditFlags_AlphaBar | flags))
-			return false;
-		auto byte = [](float v) { return (uint32_t)std::clamp((int)(v * 255.0f + 0.5f), 0, 255); };
-		rgba = byte(c[0]) << 24 | byte(c[1]) << 16 | byte(c[2]) << 8 | byte(c[3]);
-		return true;
-	}
-
-	// Colour behind a picture; alpha 0 = transparent
-	bool background_rows(uint32_t& color)
-	{
-		bool changed = false, on = (color & 0xFF) != 0;
-		label_row("PROP_BACKGROUND_COLOR");
-		if (ImGui::Checkbox("##has_background", &on))
-			color = on ? 0xFFFFFFFF : 0, changed = true;
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR("PROP_BACKGROUND_COLOR_TIP"));
-		if (on)
-		{
-			w::row("");
-			if (color_edit("##background", color))
-				color |= 1, changed = true;				// the field stays while its opacity goes through 0
-		}
-		return changed;
-	}
-
 	// Combo of the transitions; `with_default` offers "as the slide / presentation" first
 	static bool transition_combo(const char* id, model::Transition& t, bool with_default)
 	{
@@ -286,15 +258,6 @@ namespace ui
 	}
 
 	// Number field on a float
-	bool number(const char* id, float& value, float speed, double lo, double hi, const char* format, const char* unit)
-	{
-		double v = value;
-		if (!w::number(id, v, speed, lo, hi, format, unit))
-			return false;
-		value = (float)v;
-		return true;
-	}
-
 	model::Widget* App::selected_widget()
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
@@ -1378,7 +1341,7 @@ namespace ui
 				data_properties(static_cast<model::DataWidget&>(*widget));
 				break;
 			case model::WidgetType::Form:
-				form_properties(static_cast<model::FormWidget&>(*widget));
+				_form_panel.draw(static_cast<model::FormWidget&>(*widget));
 				break;
 			case model::WidgetType::Camera:
 			{
@@ -1436,10 +1399,10 @@ namespace ui
 				block_properties(static_cast<model::BlockWidget&>(*widget));
 				break;
 			case model::WidgetType::Control:
-				control_properties(static_cast<model::ControlWidget&>(*widget));
+				_instrument_panel.control(static_cast<model::ControlWidget&>(*widget));
 				break;
 			case model::WidgetType::Instrument:
-				instrument_properties(static_cast<model::InstrumentWidget&>(*widget));
+				_instrument_panel.instrument(static_cast<model::InstrumentWidget&>(*widget));
 				break;
 			case model::WidgetType::Qr:
 			{

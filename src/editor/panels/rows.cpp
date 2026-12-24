@@ -3,6 +3,7 @@
 #include "editor/panels/rows.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include <algorithm>
 #include <cfloat>
 #include <string>
 
@@ -33,5 +34,57 @@ namespace ui
 		ImGui::PopTextWrapPos();
 		ImGui::EndTooltip();
 		ImGui::SetNextItemWidth(-FLT_MIN);						// asked by the row, and lost to the tooltip
+	}
+
+	bool color_edit(const char* id, uint32_t& rgba, ImGuiColorEditFlags flags)
+	{
+		float c[4] = { (rgba >> 24 & 0xFF) / 255.0f, (rgba >> 16 & 0xFF) / 255.0f, (rgba >> 8 & 0xFF) / 255.0f, (rgba & 0xFF) / 255.0f };
+		if (!ImGui::ColorEdit4(id, c, ImGuiColorEditFlags_AlphaBar | flags))
+			return false;
+		auto byte = [](float v) { return (uint32_t)std::clamp((int)(v * 255.0f + 0.5f), 0, 255); };
+		rgba = byte(c[0]) << 24 | byte(c[1]) << 16 | byte(c[2]) << 8 | byte(c[3]);
+		return true;
+	}
+
+	// Colour behind a picture; alpha 0 = transparent
+	bool background_rows(uint32_t& color)
+	{
+		bool changed = false, on = (color & 0xFF) != 0;
+		label_row("PROP_BACKGROUND_COLOR");
+		if (ImGui::Checkbox("##has_background", &on))
+			color = on ? 0xFFFFFFFF : 0, changed = true;
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PROP_BACKGROUND_COLOR_TIP"));
+		if (on)
+		{
+			w::row("");
+			if (color_edit("##background", color))
+				color |= 1, changed = true;				// the field stays while its opacity goes through 0
+		}
+		return changed;
+	}
+
+	bool number(const char* id, float& value, float speed, double lo, double hi, const char* format, const char* unit)
+	{
+		double v = value;
+		if (!w::number(id, v, speed, lo, hi, format, unit))
+			return false;
+		value = (float)v;
+		return true;
+	}
+
+	// A multiline field on a std::string, grown as the text grows
+	bool multiline_field(const char* id, std::string& text, const ImVec2& size)
+	{
+		auto grow = [](ImGuiInputTextCallbackData* data) {
+			if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+			{
+				auto* s = static_cast<std::string*>(data->UserData);
+				s->resize((size_t)data->BufTextLen);
+				data->Buf = s->data();
+			}
+			return 0;
+		};
+		return ImGui::InputTextMultiline(id, text.data(), text.capacity() + 1, size, ImGuiInputTextFlags_CallbackResize, grow, &text);
 	}
 }

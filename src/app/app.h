@@ -4,6 +4,8 @@
 
 #pragma once
 #include "editor/panels/connection_panel.h"
+#include "editor/panels/form_panel.h"
+#include "editor/panels/instrument_panel.h"
 #ifndef _APP_H
 #define _APP_H
 
@@ -220,8 +222,6 @@ namespace ui
 		void vote_update();
 		void poll_properties(model::PollWidget& p);
 		// instruments (app_instrument)
-		void instrument_properties(model::InstrumentWidget& m);
-		void control_properties(model::ControlWidget& c);
 		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const override;
@@ -639,6 +639,8 @@ namespace ui
 		std::unique_ptr<CoreSimulation> _simulation;
 		std::unique_ptr<ConnectionManager> _connection_manager;
 		std::unique_ptr<ConnectionPanel> _connection_panel;	// after what it uses
+		FormPanel _form_panel{ *this };
+		InstrumentPanel _instrument_panel{ *this };
 		bool _modified = false;
 
 		view::Camera& _camera;
@@ -988,8 +990,6 @@ namespace ui
 		// Form widgets (app_form.cpp): the fields drawn in the window of the widget, a value written to ui.data, the panel
 		void draw_form(const model::FormWidget& form);
 		void form_set(const std::string& name, json::Value value, bool user);
-		void form_properties(model::FormWidget& form);
-		int _form_field = 0;						// field being edited
 		void script_requests();						// moves of the view and data of the scripts
 		// Takes ui.data into the presentation
 		void keep_script_data(bool now);

@@ -17,21 +17,6 @@ namespace ui
 	static constexpr float pin_radius = 13.0f;		// pixels
 	static const ImU32 pin_color = IM_COL32(255, 200, 74, 255), pin_done_color = IM_COL32(120, 128, 140, 220);
 
-	// A multiline field on a std::string, grown as the text grows
-	bool multiline_field(const char* id, std::string& text, const ImVec2& size)
-	{
-		auto grow = [](ImGuiInputTextCallbackData* data) {
-			if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
-			{
-				auto* s = static_cast<std::string*>(data->UserData);
-				s->resize((size_t)data->BufTextLen);
-				data->Buf = s->data();
-			}
-			return 0;
-		};
-		return ImGui::InputTextMultiline(id, text.data(), text.capacity() + 1, size, ImGuiInputTextFlags_CallbackResize, grow, &text);
-	}
-
 	static std::string now_text()
 	{
 		const std::time_t now = std::time(nullptr);
