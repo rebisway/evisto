@@ -17,6 +17,11 @@ namespace ui
 		virtual bool typed_port_row(const std::string& label, std::string& name, model::PortType type) = 0;
 		// A name starting with `stem` which no channel has
 		virtual std::string new_channel_name(const std::string& stem) const = 0;
+		// Button listing the known channels
+		virtual bool pick_channel(std::string& channel) = 0;
+		// Chooses the file of a widget in the media library
+		virtual void open_media_library(bool images, const model::Widget* target = nullptr) = 0;
+		virtual void status(const std::string& text, bool error = false) = 0;
 		virtual void touch() = 0;					// the presentation changed
 		virtual void save_preferences() = 0;
 	};

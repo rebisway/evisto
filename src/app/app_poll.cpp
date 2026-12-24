@@ -82,48 +82,4 @@ namespace ui
 							p.counts[choice]++, mark_used();
 					}
 	}
-
-	void App::poll_properties(model::PollWidget& p)
-	{
-		const float em = ImGui::GetFontSize();
-		label_row("PROP_POLL_QUESTION");
-		if (w::input("##poll_question", p.question, TR("PROP_POLL_QUESTION"))) touch();
-		label_row("PROP_POLL_OPTIONS");
-		std::string lines;
-		for (size_t i = 0; i < p.options.size(); i++)
-			lines += (i ? "\n" : "") + p.options[i];
-		if (multiline_field("##poll_options", lines, ImVec2(-FLT_MIN, em * 5.0f)))
-		{
-			p.options.clear();
-			for (size_t start = 0; start <= lines.size();)
-			{
-				const size_t end = std::min(lines.find('\n', start), lines.size());
-				p.options.push_back(lines.substr(start, end - start));
-				start = end + 1;
-			}
-			p.counts.resize(p.options.size(), 0);
-			touch();
-		}
-		ImGui::SetItemTooltip("%s", TR("PROP_POLL_OPTIONS_TIP"));
-		label_row("PROP_POLL_QR");
-		if (ImGui::Checkbox("##poll_qr", &p.show_qr)) touch();
-		label_row("PROP_POLL_HIDE");
-		if (ImGui::Checkbox("##poll_hide", &p.hide_results)) touch();
-		ImGui::SetItemTooltip("%s", TR("PROP_POLL_HIDE_TIP"));
-		label_row("PROP_COLOR");
-		if (color_edit("##poll_color", p.color)) touch();
-		label_row("PROP_CLOCK_ACCENT");
-		if (color_edit("##poll_accent", p.accent)) touch();
-		w::row("");
-		ImGui::BeginDisabled(p.total() == 0);
-		if (ImGui::Button(TR("BTN_POLL_RESET")))
-		{
-			std::fill(p.counts.begin(), p.counts.end(), 0);
-			_vote_server.reset_poll(p.id);
-			touch();
-		}
-		ImGui::EndDisabled();
-		ImGui::SameLine();
-		ImGui::TextDisabled("%s", _vote_server.running() ? _vote_server.address().c_str() : "");
-	}
 }

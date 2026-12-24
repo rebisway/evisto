@@ -6,6 +6,8 @@
 #include "editor/panels/connection_panel.h"
 #include "editor/panels/form_panel.h"
 #include "editor/panels/instrument_panel.h"
+#include "editor/panels/poll_panel.h"
+#include "editor/panels/sound_panel.h"
 #ifndef _APP_H
 #define _APP_H
 
@@ -220,8 +222,8 @@ namespace ui
 		// live votes of the audience (app_poll)
 		static std::string new_poll_id();
 		void vote_update();
-		void poll_properties(model::PollWidget& p);
 		// instruments (app_instrument)
+		bool pick_channel(std::string& channel) override;
 		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const override;
@@ -616,7 +618,7 @@ namespace ui
 		static void remove_work_folders(bool own);
 
 		void touch() override;								// the presentation changed
-		void status(const std::string& text, bool error = false);
+		void status(const std::string& text, bool error = false) override;
 		void update_title();
 		void save_preferences() override;
 
@@ -641,6 +643,7 @@ namespace ui
 		std::unique_ptr<ConnectionPanel> _connection_panel;	// after what it uses
 		FormPanel _form_panel{ *this };
 		InstrumentPanel _instrument_panel{ *this };
+		SoundPanel _sound_panel{ *this };
 		bool _modified = false;
 
 		view::Camera& _camera;
@@ -798,9 +801,7 @@ namespace ui
 		const model::Widget* _media_library_target = nullptr;
 		view::Textures _media_library_textures;
 		void audio_frame();
-		void audio_properties(model::AudioWidget& audio);
-		void speaker_properties(model::SpeakerWidget& speaker);
-		void open_media_library(bool images, const model::Widget* target = nullptr);
+		void open_media_library(bool images, const model::Widget* target = nullptr) override;
 		void media_library_window();
 		// Cameras (app_camera.cpp). One is open only while its widget is on the current slide and it was started, by its button, or by
 		// itself during the talk with the preference. The talk and the creation mode each have their own state
@@ -857,6 +858,7 @@ namespace ui
 		void recorder_window();
 		bool _rehearsing = false, _show_rehearsal = false;
 		net::VoteServer _vote_server;
+		PollPanel _poll_panel{ *this, _vote_server };
 		int _vote_port = 0;							// the preference the server was started with
 		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
 		std::vector<ObjectCategory> _objects;		// loaded when the window first opens

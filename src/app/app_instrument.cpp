@@ -258,6 +258,8 @@ namespace ui
 		if (color_edit("##block_accent", b.accent)) touch();
 	}
 
+	bool App::pick_channel(std::string& channel) { return channel_picker(_channels->fields(), channel); }
+
 	// The rows of the channel: the name, typed or picked among the names the scripts, the forms and the controls have
 	// written, then what it holds now. `writes`: the channel of a control, which it fills itself
 	bool App::channel_rows(std::string& channel, bool writes, const char* label)

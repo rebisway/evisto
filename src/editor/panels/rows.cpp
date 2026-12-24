@@ -87,4 +87,20 @@ namespace ui
 		};
 		return ImGui::InputTextMultiline(id, text.data(), text.capacity() + 1, size, ImGuiInputTextFlags_CallbackResize, grow, &text);
 	}
+
+	bool path_button(const char* id, const std::string& path)
+	{
+		ImGui::PushID(id);
+		std::string shown = path.empty() ? "-" : path;
+		const float button = ImGui::CalcTextSize("...").x + 2.0f * ImGui::GetStyle().FramePadding.x;
+		ImGui::SetNextItemWidth(std::max(1.0f, ImGui::GetContentRegionAvail().x - button - ImGui::GetStyle().ItemSpacing.x));
+		ImGui::InputText("##path", shown.data(), shown.size() + 1, ImGuiInputTextFlags_ReadOnly);
+		if (!path.empty())
+			ImGui::SetItemTooltip("%s", path.c_str());
+		ImGui::SameLine();
+		const bool choose = ImGui::Button("...");
+		ImGui::SetItemTooltip("%s", TR("BTN_CHOOSE"));
+		ImGui::PopID();
+		return choose;
+	}
 }

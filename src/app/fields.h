@@ -17,8 +17,6 @@ namespace ui
 {
 	// Channel picker, with constants displayed separately from the other channels.
 	bool channel_picker(const model::Fields& fields, std::string& channel);
-	// Read-only path with a browse button at the right edge of its row.
-	bool path_button(const char* id, const std::string& path);
 }
 
 #endif

@@ -241,22 +241,6 @@ namespace ui
 		return changed;
 	}
 
-	bool path_button(const char* id, const std::string& path)
-	{
-		ImGui::PushID(id);
-		std::string shown = path.empty() ? "-" : path;
-		const float button = ImGui::CalcTextSize("...").x + 2.0f * ImGui::GetStyle().FramePadding.x;
-		ImGui::SetNextItemWidth(std::max(1.0f, ImGui::GetContentRegionAvail().x - button - ImGui::GetStyle().ItemSpacing.x));
-		ImGui::InputText("##path", shown.data(), shown.size() + 1, ImGuiInputTextFlags_ReadOnly);
-		if (!path.empty())
-			ImGui::SetItemTooltip("%s", path.c_str());
-		ImGui::SameLine();
-		const bool choose = ImGui::Button("...");
-		ImGui::SetItemTooltip("%s", TR("BTN_CHOOSE"));
-		ImGui::PopID();
-		return choose;
-	}
-
 	// Number field on a float
 	model::Widget* App::selected_widget()
 	{
@@ -1329,10 +1313,10 @@ namespace ui
 				break;
 			}
 			case model::WidgetType::Audio:
-				audio_properties(static_cast<model::AudioWidget&>(*widget));
+				_sound_panel.audio(static_cast<model::AudioWidget&>(*widget));
 				break;
 			case model::WidgetType::Speaker:
-				speaker_properties(static_cast<model::SpeakerWidget&>(*widget));
+				_sound_panel.speaker(static_cast<model::SpeakerWidget&>(*widget));
 				break;
 			case model::WidgetType::Media:
 				media_properties(static_cast<model::MediaWidget&>(*widget));
@@ -1384,7 +1368,7 @@ namespace ui
 				break;
 			}
 			case model::WidgetType::Poll:
-				poll_properties(static_cast<model::PollWidget&>(*widget));
+				_poll_panel.draw(static_cast<model::PollWidget&>(*widget));
 				break;
 			case model::WidgetType::Connection:
 				_connection_panel->draw(static_cast<model::ConnectionWidget&>(*widget));
