@@ -24,6 +24,7 @@
     <IntDir>$(ProjectDir)build-vs\obj\$(Configuration)\evisto_panels\</IntDir>
   </PropertyGroup>
   <ItemGroup>
+    <ClCompile Include="src\pch.cpp"><PrecompiledHeader>Create</PrecompiledHeader><PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile><PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile><ForcedIncludeFiles>pch.h</ForcedIncludeFiles></ClCompile>
     <ClCompile Include="src\editor\panels\connection_panel.cpp" />
     <ClCompile Include="src\editor\panels\rows.cpp" />
     <ClCompile Include="src\editor\panels\algorithm_panel.cpp" />

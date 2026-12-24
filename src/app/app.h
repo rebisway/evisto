@@ -3,24 +3,24 @@
 // The application: menu, files of the presentation, preferences, and the commands of the test scripts
 
 #pragma once
-#include "editor/panels/camera_panel.h"
-#include "editor/panels/connection_panel.h"
-#include "editor/panels/data_panel.h"
-#include "editor/panels/media_panel.h"
-#include "editor/panels/form_panel.h"
-#include "editor/panels/gear_panel.h"
-#include "editor/panels/logic_panel.h"
-#include "editor/panels/instrument_panel.h"
-#include "editor/panels/poll_panel.h"
-#include "editor/panels/sound_panel.h"
-#include "editor/panels/basic_panel.h"
-#include "editor/panels/content_panel.h"
-#include "editor/panels/project_panel.h"
-#include "editor/panels/slide_panel.h"
 #ifndef _APP_H
 #define _APP_H
 
 #include "imgui_app_render.h"
+#include "editor/panels/basic_panel.h"
+#include "editor/panels/camera_panel.h"
+#include "editor/panels/connection_panel.h"
+#include "editor/panels/content_panel.h"
+#include "editor/panels/data_panel.h"
+#include "editor/panels/form_panel.h"
+#include "editor/panels/gear_panel.h"
+#include "editor/panels/instrument_panel.h"
+#include "editor/panels/logic_panel.h"
+#include "editor/panels/media_panel.h"
+#include "editor/panels/poll_panel.h"
+#include "editor/panels/project_panel.h"
+#include "editor/panels/slide_panel.h"
+#include "editor/panels/sound_panel.h"
 #include "analysis/checker.h"
 #include "editor/editor_types.h"
 #include "imgui_app.h"
