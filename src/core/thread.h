@@ -1,7 +1,8 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // A thread goes through a sequence and its groups: it holds the position, the return addresses and the writes not
-// published yet. A group that stops being enabled while the thread is inside suspends it.
+// published yet. A group that stops being enabled while the thread is inside suspends it. A thread which ends, for any
+// reason, leaves the outputs of the groups it entered at their rest values.
 // tick() runs it from any caller (synchronous mode: tests, replay); a Runner calls it on a thread of its own.
 
 #pragma once
@@ -21,6 +22,9 @@ namespace core
 
 		// The events emitted from now on are kept for the steps which await them
 		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } { subscribe(); }
+		~Thread() { stop(); }
+		// Ends the run and queues the rest values; the owner of the channels still has to apply them
+		void stop();
 		// Runs the steps due at the time `now` (seconds), then queues their writes as one batch
 		void tick(double now);
 		State state() const { return _state; }
@@ -43,7 +47,7 @@ namespace core
 		void write_rest(size_t depth);
 		bool suspended(double now);
 		bool jump(const Flow& flow);
-		void fail();
+		void publish();
 
 		struct Own { Value value; uint64_t batch; };
 
@@ -53,6 +57,7 @@ namespace core
 		std::map<std::string, Own> _own;
 		std::map<std::string, std::shared_ptr<Subscription>> _events;
 		std::vector<Write> _writes;
+		std::map<std::string, Value> _rest;		// of the groups entered, under the names in the channels
 		std::vector<Frame> _stack;
 		std::vector<std::vector<Frame>> _returns;
 		double _now = 0.0, _arrived = 0.0;

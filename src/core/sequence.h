@@ -72,7 +72,8 @@ namespace core
 	{
 		Sequence content;
 		std::map<std::string, std::string> ports;	// name inside -> channel outside
-		// Values written, under the names inside, when the group is not enabled or when its thread fails
+		// Safe values of the outputs, under the names inside: written when the group is not enabled, and when a thread which
+		// entered it ends, fails or is stopped
 		std::map<std::string, Value> rest;
 		Flow run(Context&) const override { return { Flow::Kind::Enter, {} }; }
 		const Sequence* steps() const override { return &content; }

@@ -143,6 +143,38 @@ static void test_rest_on_failure()
 	CHECK(thread.state() == Thread::State::Failed && value(channels, "heater") == 0.0);
 }
 
+// The outputs of a group go to rest when its thread ends, is stopped or is destroyed
+static void test_rest_at_end()
+{
+	Channels channels;
+	Sequence s;
+	Group group;
+	group.rest = { { "heater", false } };
+	group.content.add(Assign({ "heater", true }));
+	s.add(std::move(group));
+	s.add(WaitFor("go"));
+	Thread ending(s, channels), stopped(s, channels);
+	run(ending, channels);
+	CHECK(value(channels, "heater") == 1.0);		// left normally: the run goes on
+	channels.post({ { "go", true } });
+	channels.apply();
+	run(ending, channels);
+	CHECK(ending.state() == Thread::State::Done && value(channels, "heater") == 0.0);
+	channels.post({ { "go", false } });
+	channels.apply();
+	run(stopped, channels);
+	stopped.stop();
+	channels.apply();
+	CHECK(value(channels, "heater") == 0.0);
+	{
+		Thread closed(s, channels);
+		run(closed, channels);
+		CHECK(value(channels, "heater") == 1.0);
+	}
+	channels.apply();
+	CHECK(value(channels, "heater") == 0.0);
+}
+
 // Every subscriber receives every event once, in order, with the values written before it
 static void test_events()
 {
@@ -209,6 +241,7 @@ int main()
 	test_bad_target();
 	test_groups();
 	test_rest_on_failure();
+	test_rest_at_end();
 	test_events();
 	test_emit_to_group();
 	test_concurrent_writers();

@@ -126,11 +126,31 @@ namespace core
 		return false;
 	}
 
-	void Thread::fail()
+	// Queues the writes as one batch, followed by the rest values when the run is over
+	void Thread::publish()
 	{
-		for (size_t d = _stack.size() - 1; d > 0; d--)
-			write_rest(d);
-		_state = State::Failed;
+		if (_state != State::Running)
+		{
+			for (const auto& [channel, value] : _rest)
+				if (!channel.empty() && !constant(channel))
+					_writes.push_back({ channel, value });
+			_rest.clear();
+		}
+		if (_writes.empty())
+			return;
+		const uint64_t batch = _channels.post(std::move(_writes));
+		_writes.clear();
+		for (auto& [channel, own] : _own)
+			if (own.batch == 0)
+				own.batch = batch;
+	}
+
+	void Thread::stop()
+	{
+		if (_state != State::Running)
+			return;
+		_state = State::Done;
+		publish();
 	}
 
 	void Thread::tick(double now)
@@ -178,28 +198,24 @@ namespace core
 				const Group& group = static_cast<const Group&>(step);
 				_stack.push_back({ &group.content, 0, &group });
 				_fresh = true;
+				for (const auto& [name, value] : group.rest)
+					_rest[resolve(name, _stack.size() - 1)] = value;
 				break;
 			}
 			case Flow::Kind::Return:
 				if (_returns.empty())
-					fail();
+					_state = State::Failed;
 				else
 					_stack = std::move(_returns.back()), _returns.pop_back(), _fresh = true;
 				break;
 			default:
 				if (!jump(flow))
-					fail();
+					_state = State::Failed;
 				break;
 			}
 		}
 
-		if (_writes.empty())
-			return;
-		const uint64_t batch = _channels.post(std::move(_writes));
-		_writes.clear();
-		for (auto& [channel, own] : _own)
-			if (own.batch == 0)
-				own.batch = batch;
+		publish();
 	}
 
 	Runner::Runner(Thread& thread, double period)
