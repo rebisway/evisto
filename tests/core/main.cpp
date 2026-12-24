@@ -628,6 +628,10 @@ static void test_mirror()
 	channels.post({ { "total", 2.0 } });
 	mirror.sync();
 	CHECK(value(channels, "total") == 7.0);		// the script wins
+	channels.post({ { "sum/i", 3.0 } });
+	mirror.sync();
+	mirror.sync();
+	CHECK(value(channels, "sum/i") == 3.0 && ledger.shared.get("sum/i").type == json::Value::Null);
 	mirror.put(R"J({"volume":3,"scores":[9]})J");
 	CHECK(value(channels, "volume") == 3.0 && value(channels, "scores.0") == 9.0);
 

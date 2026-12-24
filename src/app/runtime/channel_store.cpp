@@ -93,8 +93,6 @@ namespace ui
 		json::Value values;
 		if (!json::parse(text, values))
 			return;
-		// the variables of an algorithm ("program/name") stay in the core
-		std::erase_if(values.members, [](const auto& m) { return m.first.find('/') != std::string::npos; });
 		if (!values.members.empty())
 			store_values(values, false);
 	}

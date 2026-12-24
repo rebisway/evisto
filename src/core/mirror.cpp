@@ -125,12 +125,13 @@ namespace core
 		if (!writes.empty())
 			_channels.post(std::move(writes)), _channels.apply();
 
-		// the other way: what the widgets have written since both sides agreed
+		// the other way: what the widgets have written since both sides agreed. The threads ("@...") and the variables of the
+		// programs ("program/name") stay in the core: taken as sent, they would be erased as removed by a script
 		const auto snapshot = _channels.snapshot();
 		json::Value kept = json::Value::object(), live = json::Value::object();
 		for (const auto& [name, value] : snapshot->values)
 		{
-			if (name.empty() || name.front() == '@' || contained(name))
+			if (name.empty() || name.front() == '@' || name.find('/') != std::string::npos || contained(name))
 				continue;
 			const auto it = _seen.find(name);
 			if (it == _seen.end() ? std::holds_alternative<std::monostate>(value) : same(it->second, value))
