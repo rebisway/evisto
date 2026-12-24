@@ -3,6 +3,7 @@
 // Rows of the property panels
 
 #pragma once
+#include "model/presentation.h"
 #include "imgui.h"
 #include <cstdint>
 #include <string>
@@ -22,4 +23,6 @@ namespace ui
 	bool number(const char* id, float& value, float speed, double lo, double hi, const char* format = "%.0f", const char* unit = nullptr);
 	// Read-only path with a browse button at the right edge of its row
 	bool path_button(const char* id, const std::string& path);
+	// Combo of the transitions; `with_default` offers "as the slide / presentation" first
+	bool transition_combo(const char* id, model::Transition& t, bool with_default);
 }

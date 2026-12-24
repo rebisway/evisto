@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "app/app.h"
+#include "editor/panels/project_panel.h"
 #include "app/runtime/channel_manager.h"
 #include "app/fields.h"
 #include "common/i18n.h"
@@ -18,12 +19,10 @@ namespace ui
 	{
 		using Task = model::ProjectTask;
 		using Project = model::Project;
-		const char* status_keys[] = {"PROJECT_TODO","PROJECT_DOING","PROJECT_REVIEW","PROJECT_DONE"};
 		const char* priority_keys[] = {"PROJECT_LOW","PROJECT_NORMAL","PROJECT_HIGH"};
 		const char* dependency_keys[] = {"PROJECT_FS","PROJECT_SS","PROJECT_FF","PROJECT_SF"};
 		const char* weekday_keys[] = {"PROJECT_MON","PROJECT_TUE","PROJECT_WED","PROJECT_THU","PROJECT_FRI","PROJECT_SAT","PROJECT_SUN"};
 		const ImU32 colors[] = {IM_COL32(105,119,145,255),IM_COL32(70,151,226,255),IM_COL32(221,164,72,255),IM_COL32(72,174,122,255)};
-		std::string project_status_text(const Project& p,int i) { return p.statuses[i].empty()?TR(status_keys[i]):p.statuses[i]; }
 		struct Payload { int project,task; };
 		bool matches(const model::ProjectWidget& view,const Project& p,const Task& t)
 		{
@@ -47,17 +46,6 @@ namespace ui
 			if(ImGui::Button(TR("PROJECT_ADD_DAY"))) { days.push_back(model::project_today()); changed=true; }
 			return changed;
 		}
-		bool group_combo(const char* id,const Project& p,int& group,const Task* task=nullptr)
-		{
-			const auto* current=p.task(group); bool changed=false;
-			if(ImGui::BeginCombo(id,current?current->title.c_str():TR("PROJECT_ALL"))) {
-				if(ImGui::Selectable(TR("PROJECT_ALL"),group==0)) group=0,changed=true;
-				for(const auto& t:p.tasks) if(t.group && (!task || p.parent_allowed(*task,t.id))) {
-					ImGui::PushID(t.id); if(ImGui::Selectable(t.title.c_str(),group==t.id)) group=t.id,changed=true; ImGui::PopID();
-				}
-				ImGui::EndCombo();
-			} return changed;
-		}
 	}
 
 	void App::update_project_channels()
@@ -66,40 +54,6 @@ namespace ui
 			const auto s=p.summary();
 			const std::pair<const char*,double> metrics[]={{"progress",s.progress},{"remaining",double(s.remaining)},{"late",double(s.late)},{"work",double(s.work)},{"milestones",double(s.milestones)}};
 			for(const auto& [suffix,value]:metrics) { const std::string name=p.channel_prefix+"_"+suffix; double previous=0; if(!_channels->number(name,previous) || previous!=value) _channels->set_live(name,value); }
-		}
-	}
-
-	void App::project_properties(model::ProjectWidget& view)
-	{
-		w::row(TR("PROJECT_CATEGORY"));
-		auto* project=_presentation.project(view.project_id);
-		ImGui::SetNextItemWidth(-FLT_MIN);
-		if(ImGui::BeginCombo("##project",project?project->title.c_str():TR("PROJECT_NEW"))) {
-			for(const auto& p:_presentation.projects) { ImGui::PushID(p.id); if(ImGui::Selectable(p.title.c_str(),p.id==view.project_id)) { view.project_id=p.id; view.group=0; view.collapsed_groups.clear(); touch(); } ImGui::PopID(); }
-			ImGui::EndCombo();
-		}
-		w::row("");
-		if(ImGui::Button(TR("PROJECT_NEW"))) {
-			model::Project p; for(const auto& other:_presentation.projects) p.id=std::max(p.id,other.id+1);
-			p.title=TR("PROJECT_NEW"); p.channel_prefix="project"+std::to_string(p.id); view.project_id=p.id; view.group=0; _presentation.projects.push_back(std::move(p)); touch();
-		}
-		project=_presentation.project(view.project_id); if(!project) return;
-		w::row(TR("PROP_TITLE")); if(w::input("##project_title",project->title)) touch();
-		w::row(TR("PROJECT_GROUP")); ImGui::SetNextItemWidth(-FLT_MIN); if(group_combo("##group",*project,view.group)) touch();
-		w::row(TR("PROJECT_EDITABLE")); if(ImGui::Checkbox("##editable",&view.editable)) touch();
-		w::row(TR("PROJECT_ARCHIVED")); if(ImGui::Checkbox("##show_archived",&view.show_archived)) touch();
-		w::row(TR("PROJECT_STATUS")); ImGui::SetNextItemWidth(-FLT_MIN);
-		if(ImGui::BeginCombo("##state_filter",view.state_filter<0?TR("PROJECT_ALL"):project_status_text(*project,view.state_filter).c_str())) {
-			if(ImGui::Selectable(TR("PROJECT_ALL"),view.state_filter<0)) view.state_filter=-1,touch();
-			for(int i=0;i<4;++i) if(ImGui::Selectable(project_status_text(*project,i).c_str(),view.state_filter==i)) view.state_filter=i,touch();
-			ImGui::EndCombo();
-		}
-		w::row(TR("PROJECT_AUTOMATIC")); if(ImGui::Checkbox("##automatic",&project->automatic)) { project->schedule(project->automatic); touch(); }
-		w::row(TR("PROJECT_ACTUAL_DATES")); if(ImGui::Checkbox("##actual_dates",&project->actual_dates)) touch();
-		w::row(TR("PROJECT_CHANNEL_PREFIX")); if(w::input("##prefix",project->channel_prefix)) touch();
-		for(int i=0;i<4;++i) {
-			ImGui::PushID(i); w::row(TR(status_keys[i])); if(w::input("##status",project->statuses[i],TR(status_keys[i]))) touch();
-			w::row(TR("PROJECT_WIP")); if(ImGui::InputInt("##limit",&project->limits[i])) { project->limits[i]=std::clamp(project->limits[i],0,10000); touch(); } ImGui::PopID();
 		}
 	}
 

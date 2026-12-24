@@ -6,6 +6,7 @@
 // as its code does not change: they hold its state. print() writes to the log.
 
 #pragma once
+#include "model/widget.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -31,8 +32,12 @@ namespace pyscript
 	struct RegisteredChannels
 	{
 		std::vector<std::string> inputs, outputs;
+		std::vector<model::ScriptProperty> properties;	// declared by ui.property
 	};
 	const RegisteredChannels& registered_channels(const void* key, const std::string& code);
+
+	// The values which the panel gave to the properties of a script, as a JSON object; before it is drawn
+	void set_properties(const void* key, const std::string& json);
 
 	// ---- Data of the scripts ----
 

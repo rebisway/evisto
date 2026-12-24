@@ -3,6 +3,7 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "app/app.h"
+#include "editor/panels/script_panel.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
 #include "app/script_manager.h"
@@ -202,20 +203,6 @@ namespace ui
 		return std::string(TR(type_key(widget.type()))) + (excerpt.empty() ? "" : " - " + excerpt);
 	}
 
-	// Combo of the transitions; `with_default` offers "as the slide / presentation" first
-	static bool transition_combo(const char* id, model::Transition& t, bool with_default)
-	{
-		const char* names[] = { TR("TRANSITION_DEFAULT"), TR("TRANSITION_FLY"), TR("TRANSITION_FADE"), TR("TRANSITION_PAGE"),
-			TR("TRANSITION_FLIP"), TR("TRANSITION_ZOOM") };
-		const int first = with_default ? 0 : 1;
-		int k = (int)t - first;
-		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (!ImGui::Combo(id, &k, names + first, IM_ARRAYSIZE(names) - first))
-			return false;
-		t = (model::Transition)(k + first);
-		return true;
-	}
-
 	bool App::highlight_rows(model::Highlight& h)
 	{
 		bool changed = false;
@@ -252,7 +239,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _slide_notes_field.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _slide_panel.notes.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Visible, locked ----
@@ -641,7 +628,7 @@ namespace ui
 				if (widget)
 					widget_properties(*widget);
 				else if (slide)
-					slide_properties(*slide);
+					_slide_panel.draw(*slide, _layout);
 				else
 					presentation_properties();
 			}
@@ -658,7 +645,7 @@ namespace ui
 			if (widget)
 				widget_properties(*widget);
 			else if (slide)
-				slide_properties(*slide);
+				_slide_panel.draw(*slide, _layout);
 			else
 				presentation_properties();
 		}
@@ -716,93 +703,6 @@ namespace ui
 			save_preferences();
 		}
 		return shown;
-	}
-
-	void App::slide_properties(model::Slide& slide)
-	{
-		if (property_section(TR("PROP_SECTION_PLACEMENT###slide_placement"), _prefs.slide_sections.placement) && w::begin_form("##slide_placement", label_column()))
-		{
-			ImGui::BeginDisabled(slide.locked);
-			const int index = (int)(&slide - _presentation.slides.data());
-			label_row("PROP_PLACEMENT");
-			const char* placements[] = { TR("PROP_PLACEMENT_LINKED"), TR("LAYOUT_FREE") };
-			int placement = slide.free_placement ? 1 : 0;
-			ImGui::SetNextItemWidth(-FLT_MIN);
-			ImGui::BeginDisabled(_presentation.layout == model::LayoutKind::Free);
-			if (ImGui::Combo("##placement", &placement, placements, IM_ARRAYSIZE(placements)))
-			{
-				if (placement == 1)
-				{
-					// Start at the position and size computed by the previous layout.
-					const view::Layout current = view::Layout::compute(_presentation);
-					slide.x = current.centers[index].x, slide.y = current.centers[index].y;
-					slide.scale = std::clamp(current.scales[index], model::Slide::min_scale, model::Slide::max_scale);
-					slide.angle = current.turns[index] * 180.0f / pi;
-					slide.placed = true;
-				}
-				slide.free_placement = placement == 1;
-				touch();
-			}
-			ImGui::EndDisabled();
-			if (slide.is_free(_presentation.layout))
-			{
-				float x = slide.x, y = slide.y;
-				if (!slide.placed && index < (int)_layout.centers.size())
-					x = _layout.centers[index].x, y = _layout.centers[index].y;
-				w::row("X");
-				bool changed = number("##x", x, 1.0f, -1e6, 1e6);
-				w::row("Y");
-				changed |= number("##y", y, 1.0f, -1e6, 1e6);
-				if (changed)
-					slide.x = x, slide.y = y, slide.placed = true, touch();
-			}
-			if (!slide.is_free(_presentation.layout) && _presentation.layout == model::LayoutKind::Star)
-			{
-				label_row("PROP_CENTER");
-				if (ImGui::Checkbox("##center", &slide.center))
-					touch();
-				if (ImGui::IsItemHovered())
-					ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
-			}
-			if (slide_place_rows(slide))
-				touch();
-			ImGui::EndDisabled();
-			w::end_form();
-		}
-
-		if (property_section(TR("PROP_SECTION_BEHAVIOR###slide_behavior"), _prefs.slide_sections.behavior) && w::begin_form("##slide_behavior", label_column()))
-		{
-			lock_rows(slide.visible, slide.locked);
-			ImGui::BeginDisabled(slide.locked);
-			label_row("PROP_STILL");
-			if (ImGui::Checkbox("##still", &slide.still))
-				touch();
-			label_row("PROP_TRANSITION");
-			if (transition_combo("##transition", slide.transition, true))
-				touch();
-			label_row("PROP_OPENS");
-			if (opens_row(slide.opens))
-				touch();
-			if (join_rows(slide))
-				touch();
-			ImGui::EndDisabled();
-			w::end_form();
-		}
-
-		if (property_section(TR("PROP_SECTION_PARAMETERS###slide_parameters"), _prefs.slide_sections.parameters) && w::begin_form("##slide_parameters", label_column()))
-		{
-			ImGui::BeginDisabled(slide.locked);
-			label_row("PROP_TITLE");
-			if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
-				touch();
-			label_row("PROP_NOTES");
-			const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing(), ImGui::GetTextLineHeight() * 8.0f);
-			if (_slide_notes_field.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
-				touch();
-			ImGui::EndDisabled();
-			w::end_form();
-		}
-
 	}
 
 	void App::widget_header(bool docked)
@@ -1249,6 +1149,7 @@ namespace ui
 					label_row("PROP_BLOCK_OUTPUT");
 					ImGui::TextWrapped("%s", name.c_str());
 				}
+				script_properties(*this, sc, channels.properties);
 				label_row("PROP_CODE");
 				ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
 				_code_field.set_language("python");
@@ -1268,7 +1169,7 @@ namespace ui
 			}
 			case model::WidgetType::Gantt:
 			case model::WidgetType::Kanban:
-				project_properties(static_cast<model::ProjectWidget&>(*widget));
+				_project_panel.draw(static_cast<model::ProjectWidget&>(*widget));
 				break;
 			case model::WidgetType::Algorithm:
 			{

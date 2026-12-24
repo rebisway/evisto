@@ -550,11 +550,21 @@ namespace model
 	{
 		code = value.str("code");
 		size = (float)value.num("size", size);
+		properties.clear();
+		for (const auto& [name, v] : value.get("properties").members)
+			properties[name] = v;
 	}
 
 	void ScriptWidget::write(json::Value& value) const
 	{
 		value.set("code", code).set("size", size);
+		if (!properties.empty())
+		{
+			json::Value kept = json::Value::object();
+			for (const auto& [name, v] : properties)
+				kept.set(name, v);
+			value.set("properties", std::move(kept));
+		}
 	}
 
 	static const char* const field_kinds[] = { "text", "number", "choice", "check", "slider", "button", "copy" };

@@ -136,6 +136,9 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\devices\connection_manager.cpp" />
     <ClCompile Include="src\editor\panels\connection_panel.cpp" />
     <ClCompile Include="src\editor\panels\rows.cpp" />
+    <ClCompile Include="src\editor\panels\project_panel.cpp" />
+    <ClCompile Include="src\editor\panels\slide_panel.cpp" />
+    <ClCompile Include="src\editor\panels\script_panel.cpp" />
     <ClCompile Include="src\editor\panels\camera_panel.cpp" />
     <ClCompile Include="src\editor\panels\data_panel.cpp" />
     <ClCompile Include="src\editor\panels\media_panel.cpp" />

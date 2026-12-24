@@ -43,6 +43,8 @@ namespace ui
 		virtual const data::Table* table_of(const model::DataWidget& d) = 0;
 		virtual void reload_data(model::DataWidget& d, bool ask) = 0;
 		virtual void request_data_editor() = 0;				// opened after the panel: the widget must not change while it is drawn
+		virtual std::string import_file() = 0;				// any file copied into the presentation, or empty
+		virtual model::Presentation& presentation() = 0;
 		virtual void touch() = 0;					// the presentation changed
 		virtual void save_preferences() = 0;
 	};

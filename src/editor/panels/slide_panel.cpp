@@ -1,0 +1,104 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "editor/panels/slide_panel.h"
+#include "editor/panels/rows.h"
+#include "settings/preferences.h"
+#include "view/layout.h"
+#include "common/i18n.h"
+#include "imgui_widgets.h"
+#include <algorithm>
+#include <cfloat>
+
+namespace w = imgui_widgets;
+
+namespace ui
+{
+	static constexpr float pi = 3.14159265358979f;
+
+	void SlidePanel::draw(model::Slide& slide, const view::Layout& layout)
+	{
+		if (_slides.property_section(TR("PROP_SECTION_PLACEMENT###slide_placement"), _prefs.slide_sections.placement) && w::begin_form("##slide_placement", label_column()))
+		{
+			ImGui::BeginDisabled(slide.locked);
+			const int index = (int)(&slide - _panels.presentation().slides.data());
+			label_row("PROP_PLACEMENT");
+			const char* placements[] = { TR("PROP_PLACEMENT_LINKED"), TR("LAYOUT_FREE") };
+			int placement = slide.free_placement ? 1 : 0;
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			ImGui::BeginDisabled(_panels.presentation().layout == model::LayoutKind::Free);
+			if (ImGui::Combo("##placement", &placement, placements, IM_ARRAYSIZE(placements)))
+			{
+				if (placement == 1)
+				{
+					// Start at the position and size computed by the previous layout.
+					const view::Layout current = view::Layout::compute(_panels.presentation());
+					slide.x = current.centers[index].x, slide.y = current.centers[index].y;
+					slide.scale = std::clamp(current.scales[index], model::Slide::min_scale, model::Slide::max_scale);
+					slide.angle = current.turns[index] * 180.0f / pi;
+					slide.placed = true;
+				}
+				slide.free_placement = placement == 1;
+				_panels.touch();
+			}
+			ImGui::EndDisabled();
+			if (slide.is_free(_panels.presentation().layout))
+			{
+				float x = slide.x, y = slide.y;
+				if (!slide.placed && index < (int)layout.centers.size())
+					x = layout.centers[index].x, y = layout.centers[index].y;
+				w::row("X");
+				bool changed = number("##x", x, 1.0f, -1e6, 1e6);
+				w::row("Y");
+				changed |= number("##y", y, 1.0f, -1e6, 1e6);
+				if (changed)
+					slide.x = x, slide.y = y, slide.placed = true, _panels.touch();
+			}
+			if (!slide.is_free(_panels.presentation().layout) && _panels.presentation().layout == model::LayoutKind::Star)
+			{
+				label_row("PROP_CENTER");
+				if (ImGui::Checkbox("##center", &slide.center))
+					_panels.touch();
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", TR("PROP_CENTER_TIP"));
+			}
+			if (_slides.slide_place_rows(slide))
+				_panels.touch();
+			ImGui::EndDisabled();
+			w::end_form();
+		}
+
+		if (_slides.property_section(TR("PROP_SECTION_BEHAVIOR###slide_behavior"), _prefs.slide_sections.behavior) && w::begin_form("##slide_behavior", label_column()))
+		{
+			_slides.lock_rows(slide.visible, slide.locked);
+			ImGui::BeginDisabled(slide.locked);
+			label_row("PROP_STILL");
+			if (ImGui::Checkbox("##still", &slide.still))
+				_panels.touch();
+			label_row("PROP_TRANSITION");
+			if (transition_combo("##transition", slide.transition, true))
+				_panels.touch();
+			label_row("PROP_OPENS");
+			if (_slides.opens_row(slide.opens))
+				_panels.touch();
+			if (_slides.join_rows(slide))
+				_panels.touch();
+			ImGui::EndDisabled();
+			w::end_form();
+		}
+
+		if (_slides.property_section(TR("PROP_SECTION_PARAMETERS###slide_parameters"), _prefs.slide_sections.parameters) && w::begin_form("##slide_parameters", label_column()))
+		{
+			ImGui::BeginDisabled(slide.locked);
+			label_row("PROP_TITLE");
+			if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
+				_panels.touch();
+			label_row("PROP_NOTES");
+			const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing(), ImGui::GetTextLineHeight() * 8.0f);
+			if (notes.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))
+				_panels.touch();
+			ImGui::EndDisabled();
+			w::end_form();
+		}
+
+	}
+}

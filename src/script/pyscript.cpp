@@ -28,6 +28,7 @@ namespace pyscript
 	int error_line(const void*, std::string&) { return 0; }
 	const RegisteredChannels& registered_channels(const void*, const std::string&) { static const RegisteredChannels empty; return empty; }
 	void forget(const void*) {}
+	void set_properties(const void*, const std::string&) {}
 	void forget_all() {}
 	void trigger_action(const std::string&) {}
 	void clear() {}
@@ -703,9 +704,11 @@ namespace pyscript
 	}
 
 	static PyObject* ui_register(PyObject*, PyObject* args, PyObject* kwargs);
+	static PyObject* ui_property(PyObject*, PyObject* args, PyObject* kwargs);
 
 	static PyMethodDef g_methods[] = {
 		{ "register", (PyCFunction)(void (*)(void))ui_register, METH_VARARGS | METH_KEYWORDS, "register(name, direction='inout'): declares a channel port" },
+		{ "property", (PyCFunction)(void (*)(void))ui_property, METH_VARARGS | METH_KEYWORDS, "property(name, default='', kind=None, options=None) -> the value set in the panel" },
 		{ "text", (PyCFunction)(void (*)(void))ui_text, METH_VARARGS | METH_KEYWORDS, "text(s, color=None): a paragraph; color as \"#RRGGBB\"" },
 		{ "button", ui_button, METH_VARARGS, "button(label) -> True when clicked" },
 		{ "slider", ui_slider, METH_VARARGS, "slider(label, value, low, high) -> the value" },
@@ -772,6 +775,7 @@ namespace pyscript
 		RegisteredChannels channels;
 	};
 	static std::map<const void*, Declarations> g_declarations;
+	static std::map<const void*, std::string> g_properties;		// values of the panel, JSON by script
 
 	static void add_channel(RegisteredChannels& channels, const std::string& name, const std::string& direction)
 	{
@@ -1078,6 +1082,8 @@ def record(fn, arg, limit):
 		return c ? c : "";
 	}
 
+	static void add_property(RegisteredChannels& channels, const char* name, PyObject* initial, const char* kind, PyObject* options);
+
 	const RegisteredChannels& registered_channels(const void* key, const std::string& code)
 	{
 		auto [it, inserted] = g_declarations.try_emplace(key);
@@ -1099,6 +1105,17 @@ def record(fn, arg, limit):
 			}
 			Py_DECREF(r);
 		}
+		PyErr_Clear();
+		fn = PyDict_GetItemString(g_tools, "registered_properties");
+		r = fn ? PyObject_CallFunction(fn, "s", code.c_str()) : nullptr;
+		for (Py_ssize_t i = 0; r && i < PyList_Size(r); i++)
+		{
+			PyObject* d = PyList_GetItem(r, i);
+			PyObject* kind = PyDict_GetItemString(d, "kind");
+			add_property(entry.channels, PyUnicode_AsUTF8AndSize(PyDict_GetItemString(d, "name"), nullptr), PyDict_GetItemString(d, "default"),
+				kind && PyUnicode_Check(kind) ? PyUnicode_AsUTF8AndSize(kind, nullptr) : nullptr, PyDict_GetItemString(d, "options"));
+		}
+		Py_XDECREF(r);
 		PyErr_Clear();
 		return entry.channels;
 	}
@@ -1124,6 +1141,83 @@ def record(fn, arg, limit):
 		Py_XDECREF(module);
 		return r;
 	}
+
+	static std::string json_text(PyObject* value)
+	{
+		PyObject* text = value ? json_call("dumps", value) : nullptr;
+		const char* c = text ? PyUnicode_AsUTF8AndSize(text, nullptr) : nullptr;
+		const std::string out = c ? c : "";
+		Py_XDECREF(text);
+		PyErr_Clear();
+		return out;
+	}
+
+	// The kind asked, or the one which suits the default value and the options
+	static std::string property_kind(const char* asked, PyObject* initial, bool options)
+	{
+		if (asked && *asked)
+			return asked;
+		const std::string json = json_text(initial);
+		return options ? "choice" : json == "true" || json == "false" ? "check" : json.empty() || json[0] == '"' || json == "null" ? "text"
+			: json[0] == '[' ? "list" : "number";
+	}
+
+	static void add_property(RegisteredChannels& channels, const char* name, PyObject* initial, const char* kind, PyObject* options)
+	{
+		model::ScriptProperty p;
+		p.name = name;
+		const bool listed = options && PySequence_Check(options);
+		p.kind = property_kind(kind, initial, listed);
+		for (Py_ssize_t i = 0; listed && i < PySequence_Size(options); i++)
+		{
+			PyObject* item = PySequence_GetItem(options, i);
+			PyObject* text = item ? PyObject_Str(item) : nullptr;
+			const char* option = text ? PyUnicode_AsUTF8AndSize(text, nullptr) : nullptr;
+			p.options.push_back(option ? option : "");
+			Py_XDECREF(text);
+			Py_XDECREF(item);
+		}
+		p.initial = initial ? json_text(initial) : p.kind == "check" ? "false" : p.kind == "number" ? "0" : p.kind == "list" ? "[]"
+			: p.kind == "choice" && !p.options.empty() ? json::dump(json::Value::of(p.options[0]), false) : "\"\"";
+		for (model::ScriptProperty& known : channels.properties)
+			if (known.name == p.name)
+			{
+				known = std::move(p);
+				return;
+			}
+		channels.properties.push_back(std::move(p));
+	}
+
+	static PyObject* ui_property(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		const char* name = nullptr, *kind = nullptr;
+		PyObject* initial = nullptr, *options = nullptr;
+		static const char* keywords[] = { "name", "default", "kind", "options", nullptr };
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|OzO", (char**)keywords, &name, &initial, &kind, &options))
+			return nullptr;
+		if (!*name)
+			return value_error("property: expected a non-empty name");
+		if (!g_current)
+			return value_error("property: only inside a script of a slide");
+		RegisteredChannels& declared = g_declarations[g_current_key].channels;
+		add_property(declared, name, initial, kind, options);
+		std::string json;
+		json::Value kept;
+		if (json::parse(g_properties[g_current_key], kept))
+			for (const auto& [known, value] : kept.members)
+				if (known == name)
+					json = json::dump(value, false);
+		if (json.empty())
+			for (const model::ScriptProperty& p : declared.properties)
+				if (p.name == name)
+					json = p.initial;
+		PyObject* text = PyUnicode_FromString(json.c_str());
+		PyObject* value = text ? json_call("loads", text) : nullptr;
+		Py_XDECREF(text);
+		return value;
+	}
+
+	void set_properties(const void* key, const std::string& json) { g_properties[key] = json; }
 
 	// Dictionary of a JSON object; empty when the text is not one
 	static PyObject* dictionary(const std::string& json)

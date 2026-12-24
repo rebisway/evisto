@@ -13,6 +13,8 @@
 #include "editor/panels/instrument_panel.h"
 #include "editor/panels/poll_panel.h"
 #include "editor/panels/sound_panel.h"
+#include "editor/panels/project_panel.h"
+#include "editor/panels/slide_panel.h"
 #ifndef _APP_H
 #define _APP_H
 
@@ -85,7 +87,7 @@ namespace ui
 	// True for the JSON of a script, or of a slide that holds one
 	bool has_script(const json::Value& value);
 
-	class App : public imgui_app::Application, public PanelHost
+	class App : public imgui_app::Application, public PanelHost, public SlideHost
 	{
 	public:
 		// Box in slide units, x then y
@@ -132,8 +134,8 @@ namespace ui
 		void set_layout(model::LayoutKind kind);
 		// The camera as a slide sees it, upright and at its normal size: the one to use with the frames of its widgets
 		view::Camera slide_camera(int slide) const;
-		bool join_rows(model::Slide& slide);			// the links to other slides, in a form
-		bool slide_place_rows(model::Slide& slide);		// level, angle and scale, in a form
+		bool join_rows(model::Slide& slide) override;			// the links to other slides, in a form
+		bool slide_place_rows(model::Slide& slide) override;		// level, angle and scale, in a form
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen
 		void click(const ImVec2& screen);
 		// Animated move to a slide (widget -1: the whole slide) or one of its widgets; it becomes the current position
@@ -179,7 +181,7 @@ namespace ui
 		bool write_thumbnail(const std::string& folder);
 		int update_thumbnails();				// of the linked presentations, in the assets; the number replaced
 		std::string presentation_target(const std::string& file) const;	// its name alone when it is beside this one
-		bool opens_row(std::string& target);		// choice of the presentation and of its slide, in a form
+		bool opens_row(std::string& target) override;		// choice of the presentation and of its slide, in a form
 		// Tooltip of the widget under the mouse, confirmation box
 		void links_ui();
 		// Reader of linked Markdown files and editor with preview for text widgets
@@ -233,6 +235,7 @@ namespace ui
 		std::string media_error(const model::MediaWidget& m) const override;
 		const data::Table* table_of(const model::DataWidget& d) override;
 		void request_data_editor() override;
+		model::Presentation& presentation() override { return _presentation; }
 		const model::Slide& slide() const override { return _presentation.slides[_slide]; }
 		double block_output(const model::BlockWidget& b) override;
 		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
@@ -312,8 +315,7 @@ namespace ui
 		void editor_panel();
 		// Properties of the selected widget, by type
 		void widget_window();							// properties of the selected widget, else of the slide or of the presentation: docked on the right, or free
-		bool property_section(const char* label, bool& open);
-		void slide_properties(model::Slide& slide);
+		bool property_section(const char* label, bool& open) override;
 		void presentation_properties();					// in its window, and in the panel when nothing is selected
 		std::string properties_title();
 		void toggle_properties();						// shown in creation mode only, which it starts
@@ -653,6 +655,7 @@ namespace ui
 		InstrumentPanel _instrument_panel{ *this };
 		SoundPanel _sound_panel{ *this };
 		GearPanel _gear_panel{ *this };
+		ProjectPanel _project_panel{ *this };
 		MediaPanel _media_panel{ *this };
 		DataPanel _data_panel{ *this };
 		LogicPanel _logic_panel{ *this };
@@ -777,7 +780,8 @@ namespace ui
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
 		bool _presenter_failed = false;				// the second window could not be created: not retried
 		analysis::Checker _checker;
-		ProseField _markdown_field, _slide_notes_field, _code_field, _script_field;
+		SlidePanel _slide_panel{ *this, *this, _prefs, _checker };
+		ProseField _markdown_field, _code_field, _script_field;
 		// Notches counted for one while Shift is held (1 otherwise): the wheel and the +/- keys zoom faster, then back to normal
 		float zoom_boost() const { return ImGui::GetIO().KeyShift ? (float)_prefs.zoom_boost : 1.0f; }
 		bool text_editing() const;					// typing in a field: the shortcuts of the wheel and of the history are off
@@ -840,6 +844,8 @@ namespace ui
 		bool camera_click(int slide, int widget);
 		// Asks for a video or sound file and copies it into the assets; empty if cancelled or failed
 		std::string import_media() override;
+		std::string import_file() override;
+		std::string import_chosen(const std::string& filter);
 		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame
 		// takes its proportions; false if cancelled or failed
 		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
@@ -975,7 +981,6 @@ namespace ui
 		void algorithm_controls(model::AlgorithmWidget& start, int slide, bool interactive);
 		void update_project_channels();
 		void project_view(model::ProjectWidget& widget, bool interactive);
-		void project_properties(model::ProjectWidget& widget);
 		void project_task_editor(model::Project& project, int id);
 		void project_settings(model::Project& project);
 		void kanban_view(model::ProjectWidget& widget, model::Project& project, bool interactive);
@@ -996,7 +1001,7 @@ namespace ui
 		bool refuse_locked(int slide);				// says so when the slide is locked
 		// An eye and a padlock at the right end of a row of a list; true when one was clicked
 		bool row_flags(bool& visible, bool& locked);
-		void lock_rows(bool& visible, bool& locked);	// the same in a form
+		void lock_rows(bool& visible, bool& locked) override;	// the same in a form
 		void update_fields();						// values of the scripts shown by the texts, widgets shown under a condition
 		void refresh_fields();						// the values read again now
 		// Form widgets (app_form.cpp): the fields drawn in the window of the widget, a value written to ui.data, the panel

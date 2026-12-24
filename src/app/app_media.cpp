@@ -389,6 +389,16 @@ namespace ui
 
 	std::string App::import_media()
 	{
+		const std::string filter = std::string(TR("FILTER_MEDIA")) + '\0' + "*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm;*.mp3;*.wav;*.m4a;*.aac;*.wma;*.flac" + '\0'
+			+ TR("FILTER_ALL") + '\0' + "*.*" + '\0' + '\0';
+		return import_chosen(filter);
+	}
+
+	std::string App::import_file() { return import_chosen(std::string(TR("FILTER_ALL")) + '\0' + "*.*" + '\0' + '\0'); }
+
+	// A file chosen in a dialog with this filter, copied into the presentation
+	std::string App::import_chosen(const std::string& filter)
+	{
 		// the file is copied into the folder of the presentation, which must exist
 		if (_presentation.folder().empty())
 		{
@@ -396,8 +406,6 @@ namespace ui
 			if (!save_as())
 				return "";
 		}
-		const std::string filter = std::string(TR("FILTER_MEDIA")) + '\0' + "*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm;*.mp3;*.wav;*.m4a;*.aac;*.wma;*.flac" + '\0'
-			+ TR("FILTER_ALL") + '\0' + "*.*" + '\0' + '\0';
 		const std::string source = platform::open_file_dialog(filter.c_str());
 		if (source.empty())
 			return "";

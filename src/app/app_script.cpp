@@ -238,7 +238,12 @@ namespace ui
 						if (talk && !page && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
 							_script_manager->open_scripts_dialog = true;
 					}
-					else if (!pyscript::draw(&w, name, static_cast<const model::ScriptWidget&>(w).code, error))
+					else if (json::Value kept = json::Value::object(); [&] {
+						for (const auto& [property, value] : static_cast<const model::ScriptWidget&>(w).properties)
+							kept.set(property, value);
+						pyscript::set_properties(&w, json::dump(kept, false));
+						return !pyscript::draw(&w, name, static_cast<const model::ScriptWidget&>(w).code, error);
+					}())
 					{
 						ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 110, 100, 255));
 						ImGui::PushFont(_window.font("mono"), px * 0.6f);

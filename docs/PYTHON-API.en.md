@@ -204,6 +204,18 @@ def draw(ui):
 
 Connect a script output to another widget's input by dragging a wire. Dropping an editable output onto a script input assigns the declared channel name to that output. Script port names are defined in the Python code.
 
+### Declaring properties
+
+`ui.property(name, default="", kind=None, options=None)` adds a row to the Script widget's properties and returns the value set there, or `default`. `kind` is `"text"`, `"number"`, `"check"`, `"color"` (`"#RRGGBB"`), `"file"` (a file of the presentation), `"choice"` (one of `options`) or `"list"` (a list of texts, one per line); without it, the kind follows `default` and `options`. Use literal arguments so that the rows show before the script runs.
+
+```python
+def draw(ui):
+    title = ui.property("title", "Hello")
+    color = ui.property("color", "#3090E0", kind="color")
+    unit = ui.property("unit", "km", options=["km", "mi"])
+    ui.text(f"{title} ({unit})", color=color)
+```
+
 ### Driving instruments
 
 An **Instrument** widget shows the value of a name of `ui.shared` or `ui.data`, given in its **Channel** property. A script that writes the value moves the needle, with no drawing code:
