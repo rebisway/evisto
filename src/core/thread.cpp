@@ -5,24 +5,105 @@
 
 namespace core
 {
+	std::string Thread::resolve(std::string name, size_t depth) const
+	{
+		if (name.empty())
+			return name;
+		for (size_t d = depth; d > 0 && !constant(name); d--)
+		{
+			const Group& group = *_stack[d].group;
+			if (const auto port = group.ports.find(name); port != group.ports.end())
+				name = port->second;
+			else if (!group.id.empty())
+				name = group.id + "/" + name;
+		}
+		return name;
+	}
+
 	Value Thread::read(const std::string& channel) const
 	{
-		const auto it = _own.find(channel);
-		return it == _own.end() ? _snapshot->get(channel) : it->second.value;
+		const std::string name = resolve(channel, _stack.size() - 1);
+		const auto it = _own.find(name);
+		return it == _own.end() ? _snapshot->get(name) : it->second.value;
 	}
 
 	void Thread::write(Write w)
 	{
+		const Value current = read(w.channel);
+		w.channel = resolve(w.channel, _stack.size() - 1);
 		if (w.channel.empty() || constant(w.channel))
 			return;
-		_own[w.channel] = { applied(read(w.channel), w), 0 };
+		_own[w.channel] = { applied(current, w), 0 };
 		_writes.push_back(std::move(w));
 	}
 
 	void Thread::move(size_t position)
 	{
-		_position = position;
+		_stack.back().position = position;
 		_fresh = true;
+	}
+
+	// The innermost group of the stack is at `depth`: its rest values are written
+	void Thread::write_rest(size_t depth)
+	{
+		const std::vector<Frame> inner(_stack.begin() + depth + 1, _stack.end());
+		_stack.resize(depth + 1);
+		for (const auto& [name, value] : _stack.back().group->rest)
+			write({ name, value });
+		_stack.insert(_stack.end(), inner.begin(), inner.end());
+	}
+
+	bool Thread::suspended(double now)
+	{
+		const std::vector<Frame> all = _stack;
+		for (size_t d = 1; d < all.size(); d++)
+		{
+			// the condition of a group is read at the level which holds it
+			_stack.assign(all.begin(), all.begin() + d);
+			const bool enabled = holds(all[d].group->enabled);
+			_stack = all;
+			if (enabled)
+				continue;
+			if (_suspended_at < 0.0)
+			{
+				_suspended_at = now;
+				for (size_t inner = all.size() - 1; inner >= d; inner--)
+					write_rest(inner);
+			}
+			return true;
+		}
+		if (_suspended_at >= 0.0)
+			_arrived += now - _suspended_at, _suspended_at = -1.0;	// a delay does not run while suspended
+		return false;
+	}
+
+	bool Thread::jump(const Flow& flow)
+	{
+		for (size_t d = _stack.size(); d-- > 0;)
+		{
+			size_t target = 0;
+			if (!_stack[d].sequence->find(flow.target, target))
+				continue;
+			if (flow.kind == Flow::Kind::Call)
+			{
+				if (_returns.size() >= max_calls)
+					return false;
+				std::vector<Frame> back = _stack;
+				++back.back().position;
+				_returns.push_back(std::move(back));
+			}
+			_stack.resize(d + 1);
+			move(target);
+			return true;
+		}
+		return false;
+	}
+
+	void Thread::fail()
+	{
+		for (size_t d = _stack.size() - 1; d > 0; d--)
+			write_rest(d);
+		_state = State::Failed;
 	}
 
 	void Thread::tick(double now)
@@ -31,44 +112,57 @@ namespace core
 			return;
 		_now = now;
 		_snapshot = _channels.snapshot();
-		std::erase_if(_own, [&](const auto& own) { return own.second.batch <= _snapshot->batch; });
+		std::erase_if(_own, [&](const auto& own) { return own.second.batch > 0 && own.second.batch <= _snapshot->batch; });
 
-		for (int count = 0; count < budget && _state == State::Running; count++)
+		for (int count = 0; count < budget && _state == State::Running && !suspended(now); count++)
 		{
-			if (_position >= _sequence.size())
+			const Frame frame = _stack.back();
+			if (frame.position >= frame.sequence->size())
 			{
-				_state = State::Done;
-				break;
+				if (_stack.size() == 1)
+					_state = State::Done;
+				else
+					_stack.pop_back(), next();
+				continue;
 			}
 			if (_fresh)
 				_arrived = now, _fresh = false;
-			const Step& step = _sequence.at(_position);
-			const Flow flow = holds(step.enabled) ? step.run(*this) : Flow();
+			const Step& step = frame.sequence->at(frame.position);
+			if (!holds(step.enabled))
+			{
+				if (const Group* group = dynamic_cast<const Group*>(&step))
+				{
+					_stack.push_back({ &group->content, 0, group });
+					write_rest(_stack.size() - 1);
+					_stack.pop_back();
+				}
+				next();
+				continue;
+			}
+			const Flow flow = step.run(*this);
 			if (flow.kind == Flow::Kind::Wait)
 				break;
 			switch (flow.kind)
 			{
-			case Flow::Kind::Next: move(_position + 1); break;
+			case Flow::Kind::Next: next(); break;
 			case Flow::Kind::Stop: _state = State::Done; break;
-			case Flow::Kind::Return:
-				if (_returns.empty())
-					_state = State::Failed;
-				else
-					move(_returns.back()), _returns.pop_back();
-				break;
-			default:
+			case Flow::Kind::Enter:
 			{
-				size_t target = 0;
-				if (!_sequence.find(flow.target, target) || (flow.kind == Flow::Kind::Call && _returns.size() >= max_calls))
-				{
-					_state = State::Failed;
-					break;
-				}
-				if (flow.kind == Flow::Kind::Call)
-					_returns.push_back(_position + 1);
-				move(target);
+				const Group& group = static_cast<const Group&>(step);
+				_stack.push_back({ &group.content, 0, &group });
+				_fresh = true;
 				break;
 			}
+			case Flow::Kind::Return:
+				if (_returns.empty())
+					fail();
+				else
+					_stack = std::move(_returns.back()), _returns.pop_back(), _fresh = true;
+				break;
+			default:
+				if (!jump(flow))
+					fail();
+				break;
 			}
 		}
 

@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A thread goes through a sequence: it holds the position, the return addresses and the writes not published yet.
+// A thread goes through a sequence and its groups: it holds the position, the return addresses and the writes not
+// published yet. A group that stops being enabled while the thread is inside suspends it.
 // tick() runs it from any caller (synchronous mode: tests, replay); a Runner calls it on a thread of its own.
 
 #pragma once
@@ -18,29 +19,39 @@ namespace core
 		static constexpr int budget = 256;
 		static constexpr size_t max_calls = 128;
 
-		Thread(const Sequence& sequence, Channels& channels) : _sequence(sequence), _channels(channels) {}
+		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } {}
 		// Runs the steps due at the time `now` (seconds), then queues their writes as one batch
 		void tick(double now);
 		State state() const { return _state; }
-		size_t position() const { return _position; }
+		size_t position() const { return _stack.back().position; }	// in the innermost group
 
 	private:
 		Value read(const std::string& channel) const override;
 		void write(Write write) override;
 		double elapsed() const override { return _now - _arrived; }
+		// One level of the position: the root sequence, then the groups entered
+		struct Frame { const Sequence* sequence; size_t position; const Group* group; };
+
 		void move(size_t position);
+		void next() { move(_stack.back().position + 1); }
+		// Name in the channels of a name used at the level `depth`
+		std::string resolve(std::string name, size_t depth) const;
+		void write_rest(size_t depth);
+		bool suspended(double now);
+		bool jump(const Flow& flow);
+		void fail();
 
 		struct Own { Value value; uint64_t batch; };
 
-		const Sequence& _sequence;
 		Channels& _channels;
 		std::shared_ptr<const Snapshot> _snapshot;
 		// Values written by this thread, read until the snapshot holds their batch; 0: not queued yet
 		std::map<std::string, Own> _own;
 		std::vector<Write> _writes;
-		std::vector<size_t> _returns;
-		size_t _position = 0;
+		std::vector<Frame> _stack;
+		std::vector<std::vector<Frame>> _returns;
 		double _now = 0.0, _arrived = 0.0;
+		double _suspended_at = -1.0;			// negative: not suspended
 		bool _fresh = true;						// the arrival time of the position is not set yet
 		State _state = State::Running;
 	};

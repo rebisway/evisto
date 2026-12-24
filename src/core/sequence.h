@@ -1,10 +1,11 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The widgets of a slide as a sequence of steps: the flow goes to the next one, unless a step jumps to another, named by
-// its identifier. A sequence holds no run state, so several threads can go through it.
+// its identifier. A step can be a group of steps. A sequence holds no run state, so several threads can go through it.
 
 #pragma once
 #include "core/channels.h"
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -25,7 +26,7 @@ namespace core
 
 	struct Flow
 	{
-		enum class Kind { Next, Jump, Call, Return, Wait, Stop };
+		enum class Kind { Next, Jump, Call, Return, Wait, Stop, Enter };	// Enter: into a Group
 		Kind kind = Kind::Next;
 		std::string target;						// Jump, Call
 	};
@@ -57,6 +58,18 @@ namespace core
 
 	private:
 		std::vector<std::unique_ptr<Step>> _steps;
+	};
+
+	// Steps of their own, such as a slide or a reusable part. A channel named inside a group belongs to it, under the name
+	// "id/channel" outside, unless a port links it to a channel of the enclosing level. A group without an identifier shares
+	// the channels of its level. A jump looks for its target in the group, then in the enclosing ones.
+	struct Group : Step
+	{
+		Sequence content;
+		std::map<std::string, std::string> ports;	// name inside -> channel outside
+		// Values written, under the names inside, when the group is not enabled or when its thread fails
+		std::map<std::string, Value> rest;
+		Flow run(Context&) const override { return { Flow::Kind::Enter, {} }; }
 	};
 
 	// ---- Steps of flow ----

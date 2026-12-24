@@ -93,6 +93,56 @@ static void test_bad_target()
 	CHECK(thread.state() == Thread::State::Failed);
 }
 
+// A group has its own channels, ports to the outer ones, and rest values while it is not enabled
+static void test_groups()
+{
+	Channels channels;
+	Sequence s;
+	for (const char* name : { "left", "right" })
+	{
+		Group group;
+		group.enabled = "power";
+		group.ports = { { "order", std::string(name) + "_order" } };
+		group.rest = { { "order", false } };
+		group.content.add(Assign({ "local", 1.0, Op::Add }));
+		group.content.add(Assign({ "order", true }));
+		group.content.add(WaitFor("go"));
+		group.content.add(Jump("after"));		// a target of the enclosing level
+		s.add(std::move(group), name);
+	}
+	s.add(End(), "after");
+	channels.post({ { "power", true } });
+	channels.apply();
+	Thread thread(s, channels);
+	run(thread, channels);
+	CHECK(value(channels, "left/local") == 1.0 && value(channels, "left_order") == 1.0);
+	CHECK(value(channels, "local") == 0.0);
+	channels.post({ { "power", false } });
+	channels.apply();
+	run(thread, channels);						// suspended: the output goes to its rest value
+	CHECK(value(channels, "left_order") == 0.0 && thread.state() == Thread::State::Running);
+	channels.post({ { "power", true }, { "left/go", true } });
+	channels.apply();
+	run(thread, channels);
+	CHECK(thread.state() == Thread::State::Done);
+	CHECK(value(channels, "right/local") == 0.0);	// jumped over
+}
+
+// A thread which fails leaves the outputs of its groups at rest
+static void test_rest_on_failure()
+{
+	Channels channels;
+	Sequence s;
+	Group group;
+	group.rest = { { "heater", false } };
+	group.content.add(Assign({ "heater", true }));
+	group.content.add(Jump("nowhere"));
+	s.add(std::move(group));
+	Thread thread(s, channels);
+	run(thread, channels);
+	CHECK(thread.state() == Thread::State::Failed && value(channels, "heater") == 0.0);
+}
+
 // Two system threads add to one channel while the owner applies: nothing is lost
 static void test_concurrent_writers()
 {
@@ -119,6 +169,8 @@ int main()
 	test_loop_and_jump();
 	test_call_delay_enabled();
 	test_bad_target();
+	test_groups();
+	test_rest_on_failure();
 	test_concurrent_writers();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;
