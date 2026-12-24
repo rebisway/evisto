@@ -1538,6 +1538,8 @@ namespace ui
 			_simulation_due -= step, ++steps;
 		_simulation->run(_presentation, steps, step, ImGui::GetTime() - _simulation_due, _script_manager->scripts_allowed);
 		_simulation->run_programs(_presentation, ImGui::GetTime());
+		if (!_editing)
+			start_controls();						// their first values, during the talk
 		_renderer.sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
 		// the row of each truth table which is drawn as selected
 		for (const auto& slide : _presentation.slides)

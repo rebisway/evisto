@@ -119,20 +119,35 @@ namespace ui
 
 namespace ui
 {
+	void App::start_controls()
+	{
+		using Kind = model::ControlWidget::Kind;
+		auto start = [&](const std::string& name, double value) {
+			if (!name.empty() && !_channels->fields().value(name))
+				form_set(name, json::Value::of(value), false);
+		};
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Control || !_channels->active(*widget))
+					continue;
+				const auto& c = static_cast<const model::ControlWidget&>(*widget);
+				if (c.channel.empty() && c.kind != Kind::Piano)
+					continue;
+				start(c.channel, c.value);
+				if (c.kind == Kind::Mixer)
+					for (const std::string& strip : c.options)
+						start(strip, c.value);
+				if (c.kind == Kind::Joystick)
+					start(c.channel_y, (c.min + c.max) * 0.5);
+			}
+	}
+
 	void App::use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live)
 	{
 		using Kind = model::ControlWidget::Kind;
 		if (c.channel.empty() && c.kind != Kind::Piano)
 			return;
-		// the first value, written when the talk shows the control
-		if (live && !c.channel.empty() && !_channels->fields().value(c.channel))
-			form_set(c.channel, json::Value::of(c.value), false);
-		if (live && c.kind == Kind::Mixer)
-			for (const std::string& strip : c.options)
-				if (!strip.empty() && !_channels->fields().value(strip))
-					form_set(strip, json::Value::of(c.value), false);
-		if (live && c.kind == Kind::Joystick && !c.channel_y.empty() && !_channels->fields().value(c.channel_y))
-			form_set(c.channel_y, json::Value::of((c.min + c.max) * 0.5), false);
 		ImGui::SetCursorScreenPos(lo);
 		ImGui::InvisibleButton("##control", ImVec2(std::max(hi.x - lo.x, 1.0f), std::max(hi.y - lo.y, 1.0f)));
 		if (!live)

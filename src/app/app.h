@@ -280,6 +280,7 @@ namespace ui
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
 		void place_gear(model::GearWidget& g) override;
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
+		void start_controls();		// writes the first values of the controls, shown or not
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
 		// libraries of drawn objects (app_objects)
 		struct ObjectEntry { std::string path, label; };
