@@ -109,6 +109,68 @@ namespace view
 		dl->AddText(font, px, ImVec2(at.x - size.x * align_x, at.y - size.y * align_y), color, text.c_str());
 	}
 
+	void Renderer::sample_instruments(const model::Presentation& presentation, const std::function<bool(const model::Widget&)>& active)
+	{
+		using Kind = model::InstrumentWidget::Kind;
+		for (const auto& slide : presentation.slides)
+			for (const auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Instrument || !active(*widget))
+					continue;
+				const auto& w = static_cast<const model::InstrumentWidget&>(*widget);
+				if (w.kind != Kind::Trend && w.kind != Kind::Xy && w.kind != Kind::Alarms)
+					continue;
+				double raw = 0.0;
+				const bool present = !w.channel.empty() && channel_value && channel_value(w.channel, raw);
+				const double target = w.shown(raw, present);
+				double other = 0.0;
+				const bool has_other = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, other);
+				if (w.kind == Kind::Trend)
+				{
+					// one value each tenth of a second, the last 30 seconds
+					std::vector<float>& history = _instrument_trend[&w];
+					double& last = _instrument_trend_time[&w];
+					const double now = ImGui::GetTime();
+					if (history.empty() || now - last >= 0.1)
+					{
+						history.push_back((float)target);
+						if (history.size() > 300)
+							history.erase(history.begin(), history.begin() + (history.size() - 300));
+						last = now;
+					}
+				}
+				else if (w.kind == Kind::Xy)
+				{
+					const double span = w.max - w.min, up = has_other ? other * w.scale + w.offset : w.value;
+					std::vector<ImVec2>& trail = _instrument_xy[&w];
+					trail.push_back(ImVec2((float)std::clamp((target - w.min) / span, 0.0, 1.0), (float)std::clamp((up - w.min) / span, 0.0, 1.0)));
+					if (trail.size() > 240)
+						trail.erase(trail.begin(), trail.begin() + (trail.size() - 240));
+				}
+				else
+				{
+					AlarmLog& log = _instrument_alarms[&w];
+					const uint32_t zone = w.zone_color(target);
+					const int level = !present ? 0 : zone == 0xE5484DFFu ? 2 : zone == 0xF2A93BFFu ? 1 : 0;
+					if (level > log.level)
+					{
+						const std::time_t now = std::time(nullptr);
+						char when[16];
+						std::strftime(when, sizeof(when), "%H:%M:%S", std::localtime(&now));
+						log.entries.push_back({ when, level, target, false });
+						if (log.entries.size() > 100)
+							log.entries.erase(log.entries.begin());
+					}
+					log.level = level;
+					const bool acking = has_other && other != 0.0;
+					if (acking && !log.ack)
+						for (Alarm& e : log.entries)
+							e.acknowledged = true;
+					log.ack = acking;
+				}
+			}
+	}
+
 	void Renderer::draw_instrument(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::InstrumentWidget& w)
 	{
 		using Kind = model::InstrumentWidget::Kind;
@@ -417,16 +479,7 @@ namespace view
 		case Kind::Trend:
 		{
 			// a recorder: one value each tenth of a second, the last 30 seconds from left to right
-			std::vector<float>& history = _instrument_trend[&w];
-			double& last = _instrument_trend_time[&w];
-			const double now = ImGui::GetTime();
-			if (history.empty() || now - last >= 0.1)
-			{
-				history.push_back((float)target);
-				if (history.size() > 300)
-					history.erase(history.begin(), history.begin() + (history.size() - 300));
-				last = now;
-			}
+			const std::vector<float>& history = _instrument_trend[&w];
 			const float head = std::min(H * 0.18f, W * 0.08f);
 			const ImVec2 p(a.x + W * 0.04f, a.y + head * 1.4f), q(b.x - W * 0.04f, b.y - H * 0.06f);
 			instrument_text(dl, w.label, ImVec2(p.x, a.y + head * 0.7f), head * 0.6f, W * 0.55f, dim, 0.0f, 0.5f);
@@ -519,14 +572,11 @@ namespace view
 		case Kind::Xy:
 		{
 			// a green screen with its graticule; the spot at (channel, channel_y), its last positions fading behind it
+			const std::vector<ImVec2>& trail = _instrument_xy[&w];
 			double ry = 0.0;
 			const bool has_y = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, ry);
 			const double ty = has_y ? ry * w.scale + w.offset : w.value;
 			const float fx = (float)std::clamp((target - w.min) / span, 0.0, 1.0), fy = (float)std::clamp((ty - w.min) / span, 0.0, 1.0);
-			std::vector<ImVec2>& trail = _instrument_xy[&w];
-			trail.push_back(ImVec2(fx, fy));
-			if (trail.size() > 240)
-				trail.erase(trail.begin(), trail.begin() + (trail.size() - 240));
 			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
 			const float side = std::min(W * 0.92f, (H - label_h) * 0.92f);
 			const ImVec2 p(a.x + (W - side) * 0.5f, a.y + label_h + (H - label_h - side) * 0.5f), q(p.x + side, p.y + side);
@@ -660,25 +710,7 @@ namespace view
 		case Kind::Alarms:
 		{
 			// each entry into the warning or the alarm zone is written with its time; those not acknowledged blink
-			AlarmLog& log = _instrument_alarms[&w];
-			const uint32_t zc = w.zone_color(target);
-			const int level = !present ? 0 : zc == 0xE5484DFFu ? 2 : zc == 0xF2A93BFFu ? 1 : 0;
-			if (level > log.level)
-			{
-				const std::time_t now = std::time(nullptr);
-				char when[16];
-				std::strftime(when, sizeof(when), "%H:%M:%S", std::localtime(&now));
-				log.entries.push_back({ when, level, target, false });
-				if (log.entries.size() > 100)
-					log.entries.erase(log.entries.begin());
-			}
-			log.level = level;
-			double ack = 0.0;
-			const bool acking = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, ack) && ack != 0.0;
-			if (acking && !log.ack)
-				for (Alarm& e : log.entries)
-					e.acknowledged = true;
-			log.ack = acking;
+			const AlarmLog& log = _instrument_alarms[&w];
 			int waiting = 0;
 			for (const Alarm& e : log.entries)
 				waiting += !e.acknowledged;
@@ -686,7 +718,7 @@ namespace view
 			dl->AddRectFilled(a, b, IM_COL32(20, 23, 30, 235), rounding);
 			const ImU32 head = waiting ? col(0xE5484DFFu) : col(0x4CC38AFFu);
 			dl->AddRectFilled(a, ImVec2(b.x, a.y + line * 1.2f), col(waiting ? 0xE5484DFFu : 0x4CC38AFFu, 0.18f), rounding, ImDrawFlags_RoundCornersTop);
-			instrument_text(dl, w.label.empty() ? std::string("â ") : w.label, ImVec2(a.x + pad, a.y + line * 0.6f), line * 0.6f, W * 0.6f, ink, 0.0f, 0.5f);
+			instrument_text(dl, w.label.empty() ? std::string("\xe2\x9a\xa0") : w.label, ImVec2(a.x + pad, a.y + line * 0.6f), line * 0.6f, W * 0.6f, ink, 0.0f, 0.5f);
 			instrument_text(dl, std::to_string(waiting), ImVec2(b.x - pad, a.y + line * 0.6f), line * 0.7f, W * 0.3f, head, 1.0f, 0.5f);
 			const bool blink = std::fmod(ImGui::GetTime(), 1.0) < 0.6;
 			float y = a.y + line * 1.8f;

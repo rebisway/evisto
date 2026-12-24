@@ -69,6 +69,8 @@ namespace view
 		std::string votes_format = "%d";			// "%d votes", in the language of the interface
 		// Value of a channel of the instruments (a number, or a boolean as 0 and 1); false when it has none
 		std::function<bool(const std::string& name, double& value)> channel_value;
+		// Records what the trends, the XY oscilloscopes and the alarm logs show over time; once a frame, drawn or not
+		void sample_instruments(const model::Presentation& presentation, const std::function<bool(const model::Widget&)>& active);
 		// The value a block of calculation has just computed; the blocks are drawn only with `show_blocks` or when marked shown
 		std::function<double(const model::BlockWidget&)> block_value;
 		bool show_blocks = false;
