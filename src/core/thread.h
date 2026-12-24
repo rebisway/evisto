@@ -19,7 +19,8 @@ namespace core
 		static constexpr int budget = 256;
 		static constexpr size_t max_calls = 128;
 
-		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } {}
+		// The events emitted from now on are kept for the steps which await them
+		Thread(const Sequence& sequence, Channels& channels) : _channels(channels), _stack{ { &sequence, 0, nullptr } } { subscribe(); }
 		// Runs the steps due at the time `now` (seconds), then queues their writes as one batch
 		void tick(double now);
 		State state() const { return _state; }
@@ -28,6 +29,9 @@ namespace core
 	private:
 		Value read(const std::string& channel) const override;
 		void write(Write write) override;
+		bool take(const std::string& channel, Value& value) override;
+		// To the events awaited by the steps of the innermost level, and of its groups
+		void subscribe();
 		double elapsed() const override { return _now - _arrived; }
 		// One level of the position: the root sequence, then the groups entered
 		struct Frame { const Sequence* sequence; size_t position; const Group* group; };
@@ -47,6 +51,7 @@ namespace core
 		std::shared_ptr<const Snapshot> _snapshot;
 		// Values written by this thread, read until the snapshot holds their batch; 0: not queued yet
 		std::map<std::string, Own> _own;
+		std::map<std::string, std::shared_ptr<Subscription>> _events;
 		std::vector<Write> _writes;
 		std::vector<Frame> _stack;
 		std::vector<std::vector<Frame>> _returns;

@@ -19,6 +19,8 @@ namespace core
 		virtual ~Context() = default;
 		virtual Value read(const std::string& channel) const = 0;
 		virtual void write(Write write) = 0;
+		// The next event of a channel; false when there is none
+		virtual bool take(const std::string& channel, Value& value) = 0;
 		virtual double elapsed() const = 0;		// seconds since the thread arrived on the step
 		// "name" or "!name"; an empty condition holds
 		bool holds(const std::string& condition) const;
@@ -38,6 +40,9 @@ namespace core
 		virtual Flow run(Context& context) const = 0;
 		std::string id;							// empty: no jump can reach it
 		std::string enabled;					// condition; the flow passes over a step that is not enabled
+		// Channel whose events the step takes, and steps it holds: a thread subscribes to them before it runs
+		virtual std::string awaited() const { return {}; }
+		virtual const class Sequence* steps() const { return nullptr; }
 	};
 
 	class Sequence
@@ -70,6 +75,7 @@ namespace core
 		// Values written, under the names inside, when the group is not enabled or when its thread fails
 		std::map<std::string, Value> rest;
 		Flow run(Context&) const override { return { Flow::Kind::Enter, {} }; }
+		const Sequence* steps() const override { return &content; }
 	};
 
 	// ---- Steps of flow ----
@@ -110,6 +116,15 @@ namespace core
 		std::string condition;
 		explicit WaitFor(std::string until) : condition(std::move(until)) {}
 		Flow run(Context& context) const override;
+	};
+
+	// Waits for an event, and writes its value into the channel `into` when one is named
+	struct WaitEvent : Step
+	{
+		std::string channel, into;
+		explicit WaitEvent(std::string event, std::string target = std::string()) : channel(std::move(event)), into(std::move(target)) {}
+		Flow run(Context& context) const override;
+		std::string awaited() const override { return channel; }
 	};
 
 	struct End : Step

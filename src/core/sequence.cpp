@@ -37,6 +37,16 @@ namespace core
 		return { call ? Flow::Kind::Call : Flow::Kind::Jump, target };
 	}
 
+	Flow WaitEvent::run(Context& context) const
+	{
+		Value value;
+		if (!context.take(channel, value))
+			return { Flow::Kind::Wait, {} };
+		if (!into.empty())
+			context.write({ into, value });
+		return {};
+	}
+
 	Flow Delay::run(Context& context) const
 	{
 		return { context.elapsed() < seconds ? Flow::Kind::Wait : Flow::Kind::Next, {} };

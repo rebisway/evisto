@@ -27,13 +27,40 @@ namespace core
 		return it == _own.end() ? _snapshot->get(name) : it->second.value;
 	}
 
+	void Thread::subscribe()
+	{
+		const Sequence& sequence = *_stack.back().sequence;
+		for (size_t i = 0; i < sequence.size(); i++)
+		{
+			const Step& step = sequence.at(i);
+			if (const std::string name = resolve(step.awaited(), _stack.size() - 1); !name.empty() && !_events.count(name))
+				_events[name] = _channels.subscribe(name);
+			if (const Sequence* content = step.steps())
+			{
+				_stack.push_back({ content, 0, static_cast<const Group*>(&step) });
+				subscribe();
+				_stack.pop_back();
+			}
+		}
+	}
+
+	bool Thread::take(const std::string& channel, Value& value)
+	{
+		const auto it = _events.find(resolve(channel, _stack.size() - 1));
+		if (it == _events.end() || !it->second->take(value))
+			return false;
+		_snapshot = _channels.snapshot();		// holds what was written before the event
+		return true;
+	}
+
 	void Thread::write(Write w)
 	{
 		const Value current = read(w.channel);
 		w.channel = resolve(w.channel, _stack.size() - 1);
 		if (w.channel.empty() || constant(w.channel))
 			return;
-		_own[w.channel] = { applied(current, w), 0 };
+		if (w.operation != Write::Operation::Emit)
+			_own[w.channel] = { applied(current, w), 0 };
 		_writes.push_back(std::move(w));
 	}
 

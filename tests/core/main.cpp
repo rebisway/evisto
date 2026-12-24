@@ -143,6 +143,44 @@ static void test_rest_on_failure()
 	CHECK(thread.state() == Thread::State::Failed && value(channels, "heater") == 0.0);
 }
 
+// Every subscriber receives every event once, in order, with the values written before it
+static void test_events()
+{
+	Channels channels;
+	Sequence s;
+	s.add(WaitEvent("order", "got"), "again");
+	s.add(Assign({ "sum", {} , Op::Add }, "got"));
+	s.add(Assign({ "seen", {} }, "level"));
+	s.add(Jump("again"));
+	Thread first(s, channels), second(s, channels);
+	channels.post({ { "level", 7.0 }, { "order", 1.0, Op::Emit }, { "order", 2.0, Op::Emit } });
+	channels.apply();
+	CHECK(channels.snapshot()->values.count("order") == 0);
+	run(first, channels);
+	CHECK(value(channels, "sum") == 3.0 && value(channels, "seen") == 7.0);
+	run(second, channels);
+	CHECK(value(channels, "sum") == 6.0);
+	run(first, channels);						// nothing left
+	CHECK(value(channels, "sum") == 6.0);
+}
+
+// A thread emits, another one in a group receives through a port
+static void test_emit_to_group()
+{
+	Channels channels;
+	Sequence sender, receiver;
+	sender.add(Assign({ "bell", true, Op::Emit }));
+	Group group;
+	group.ports = { { "ring", "bell" } };
+	group.content.add(WaitEvent("ring"));
+	group.content.add(Assign({ "heard", true }));
+	receiver.add(std::move(group), "door");
+	Thread a(sender, channels), b(receiver, channels);
+	run(a, channels);
+	run(b, channels);
+	CHECK(value(channels, "door/heard") == 1.0 && b.state() == Thread::State::Done);
+}
+
 // Two system threads add to one channel while the owner applies: nothing is lost
 static void test_concurrent_writers()
 {
@@ -171,6 +209,8 @@ int main()
 	test_bad_target();
 	test_groups();
 	test_rest_on_failure();
+	test_events();
+	test_emit_to_group();
 	test_concurrent_writers();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;

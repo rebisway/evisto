@@ -55,6 +55,24 @@ namespace core
 		return ++_posted;
 	}
 
+	bool Subscription::take(Value& value)
+	{
+		std::lock_guard<std::mutex> lock(_mutex);
+		if (_events.empty())
+			return false;
+		value = std::move(_events.front());
+		_events.pop_front();
+		return true;
+	}
+
+	std::shared_ptr<Subscription> Channels::subscribe(const std::string& channel)
+	{
+		auto subscription = std::make_shared<Subscription>();
+		std::lock_guard<std::mutex> lock(_mutex);
+		_subscribers.emplace(channel, subscription);
+		return subscription;
+	}
+
 	void Channels::apply()
 	{
 		std::vector<std::vector<Write>> batches;
@@ -68,15 +86,32 @@ namespace core
 			return;
 		// built without the lock: the writers and the readers are not blocked
 		auto next = std::make_shared<Snapshot>(*previous);
+		std::vector<const Write*> events;
 		for (const auto& batch : batches)
 		{
 			for (const Write& write : batch)
-				if (!write.channel.empty() && !constant(write.channel))
+				if (write.operation == Write::Operation::Emit)
+					events.push_back(&write);
+				else if (!write.channel.empty() && !constant(write.channel))
 					next->values[write.channel] = applied(next->get(write.channel), write);
 			++next->batch;
 		}
 		std::lock_guard<std::mutex> lock(_mutex);
 		_snapshot = std::move(next);
+		// after the values, under the same lock: who takes an event finds the values written before it
+		for (const Write* event : events)
+		{
+			auto [it, end] = _subscribers.equal_range(event->channel);
+			while (it != end)
+				if (const auto subscriber = it->second.lock())
+				{
+					std::lock_guard<std::mutex> queue(subscriber->_mutex);
+					subscriber->_events.push_back(event->value);
+					++it;
+				}
+				else
+					it = _subscribers.erase(it);
+		}
 	}
 
 	std::shared_ptr<const Snapshot> Channels::snapshot() const

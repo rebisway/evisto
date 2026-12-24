@@ -1,10 +1,12 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Channels shared between threads. No thread touches the values: writes are queued in batches, one owner applies them and
-// publishes an immutable snapshot, which the readers keep as long as they need it.
+// publishes an immutable snapshot, which the readers keep as long as they need it. An event is not a value: it is handed
+// once to the queue of every subscriber of its channel.
 
 #pragma once
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -22,8 +24,8 @@ namespace core
 
 	struct Write
 	{
-		// Add and Toggle are applied to the latest value, so that concurrent writers lose nothing
-		enum class Operation { Set, Add, Toggle };
+		// Add and Toggle are applied to the latest value, so that concurrent writers lose nothing; Emit sends an event
+		enum class Operation { Set, Add, Toggle, Emit };
 		std::string channel;
 		Value value;
 		Operation operation = Operation::Set;
@@ -42,6 +44,19 @@ namespace core
 		Value get(const std::string& name) const;
 	};
 
+	// The events of one channel received by one reader and not taken yet
+	class Subscription
+	{
+	public:
+		// The oldest event and the value it carries; false when there is none. Any thread.
+		bool take(Value& value);
+
+	private:
+		friend class Channels;
+		std::mutex _mutex;
+		std::deque<Value> _events;
+	};
+
 	class Channels
 	{
 	public:
@@ -51,11 +66,14 @@ namespace core
 		void apply();
 		// The values published by the last apply(). Any thread.
 		std::shared_ptr<const Snapshot> snapshot() const;
+		// Receives the events of a channel applied from now on, until the subscription is released. Any thread.
+		std::shared_ptr<Subscription> subscribe(const std::string& channel);
 
 	private:
 		mutable std::mutex _mutex;			// protects what follows
 		std::vector<std::vector<Write>> _queue;
 		uint64_t _posted = 0;
+		std::multimap<std::string, std::weak_ptr<Subscription>> _subscribers;
 		std::shared_ptr<const Snapshot> _snapshot = std::make_shared<Snapshot>();
 	};
 }
