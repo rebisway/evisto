@@ -31,9 +31,13 @@ namespace ui
 			c.value = c.clamp(c.value);
 			_host.touch();
 		}
-		if (_host.channel_rows(c.channel, true, c.kind == Kind::Joystick ? "PROP_CHANNEL_X" : "PROP_CHANNEL"))
+		Expected produced{ Expected::Number, c.min, c.max, {}, c.unit };
+		if (c.kind == Kind::Switch || c.kind == Kind::Button || c.kind == Kind::Stop || c.kind == Kind::Lever) produced = { Expected::Switch };
+		else if (c.kind == Kind::Selector || c.kind == Kind::Radio) produced = { Expected::Index };
+		else if (c.kind == Kind::Piano) produced = { Expected::Note };
+		if (_host.channel_rows(c.channel, true, c.kind == Kind::Joystick ? "PROP_CHANNEL_X" : "PROP_CHANNEL", produced))
 			_host.touch();
-		if (c.kind == Kind::Joystick && _host.channel_rows(c.channel_y, true, "PROP_CHANNEL_Y"))
+		if (c.kind == Kind::Joystick && _host.channel_rows(c.channel_y, true, "PROP_CHANNEL_Y", produced))
 			_host.touch();
 		if (c.kind == Kind::Piano)
 		{
@@ -174,9 +178,17 @@ namespace ui
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, _host.touch();
 
-		if (_host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL"))
+		// the range applies to the channel only when its value is shown as it is
+		Expected read{ Expected::Number };
+		const bool ranged = m.kind != Kind::Digital && m.kind != Kind::Segments && m.kind != Kind::Trend && m.kind != Kind::Led && m.kind != Kind::Light
+			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump;
+		if (ranged && m.scale == 1.0 && m.offset == 0.0) read = { Expected::Number, m.min, m.max };
+		if (m.kind == Kind::Compass || m.kind == Kind::Pendulum) read.quantity = TR("QTY_ANGLE");
+		else if (m.scale == 1.0 && m.offset == 0.0) read.unit = m.unit;
+		if (_host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL", read))
 			_host.touch();
-		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms || m.kind == Kind::Plot) && _host.channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : m.kind == Kind::Plot ? "PROP_CHANNEL_B" : "PROP_CHANNEL_ACK"))
+		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms || m.kind == Kind::Plot) && _host.channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : m.kind == Kind::Plot ? "PROP_CHANNEL_B" : "PROP_CHANNEL_ACK",
+			m.kind == Kind::Alarms ? Expected{ Expected::Switch } : read))
 			_host.touch();
 		if (m.kind == Kind::Plot)
 		{

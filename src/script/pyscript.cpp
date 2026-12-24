@@ -707,7 +707,7 @@ namespace pyscript
 	static PyObject* ui_property(PyObject*, PyObject* args, PyObject* kwargs);
 
 	static PyMethodDef g_methods[] = {
-		{ "register", (PyCFunction)(void (*)(void))ui_register, METH_VARARGS | METH_KEYWORDS, "register(name, direction='inout'): declares a channel port" },
+		{ "register", (PyCFunction)(void (*)(void))ui_register, METH_VARARGS | METH_KEYWORDS, "register(name, direction='inout', kind=None, label=None, low=None, high=None): declares a channel port" },
 		{ "property", (PyCFunction)(void (*)(void))ui_property, METH_VARARGS | METH_KEYWORDS, "property(name, default='', kind=None, options=None) -> the value set in the panel" },
 		{ "text", (PyCFunction)(void (*)(void))ui_text, METH_VARARGS | METH_KEYWORDS, "text(s, color=None): a paragraph; color as \"#RRGGBB\"" },
 		{ "button", ui_button, METH_VARARGS, "button(label) -> True when clicked" },
@@ -790,13 +790,25 @@ namespace pyscript
 	static PyObject* ui_register(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		const char* name = nullptr, *direction = "inout";
-		static const char* keywords[] = { "name", "direction", nullptr };
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|s", (char**)keywords, &name, &direction))
+		const char* kind = nullptr, *label = nullptr;
+		PyObject* low = nullptr, *high = nullptr;
+		static const char* keywords[] = { "name", "direction", "kind", "label", "low", "high", nullptr };
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|szzOO", (char**)keywords, &name, &direction, &kind, &label, &low, &high))
 			return nullptr;
 		if (!*name || (std::strcmp(direction, "in") && std::strcmp(direction, "out") && std::strcmp(direction, "inout")))
 			return value_error("register: expected a non-empty name and in, out or inout");
 		if (g_current)
-			add_channel(g_declarations[g_current_key].channels, name, direction);
+		{
+			RegisteredChannels& declared = g_declarations[g_current_key].channels;
+			add_channel(declared, name, direction);
+			double from = 0.0, to = 0.0;
+			if (low && high)
+				from = PyFloat_AsDouble(low), to = PyFloat_AsDouble(high);
+			if (PyErr_Occurred())
+				PyErr_Clear(), from = to = 0.0;		// not numbers: no range
+			if (kind || label || from != to)
+				declared.descriptions[name] = { kind ? kind : from != to ? "number" : "", label ? label : "", from, to };
+		}
 		return PyUnicode_FromString(name);
 	}
 
@@ -1105,6 +1117,16 @@ def record(fn, arg, limit):
 			}
 			Py_DECREF(r);
 		}
+		PyErr_Clear();
+		fn = PyDict_GetItemString(g_tools, "channel_descriptions");
+		r = fn ? PyObject_CallFunction(fn, "s", code.c_str()) : nullptr;
+		for (Py_ssize_t i = 0; r && i < PyList_Size(r); i++)
+		{
+			PyObject* t = PyList_GetItem(r, i);
+			entry.channels.descriptions[to_string(PyTuple_GetItem(t, 0))] = { to_string(PyTuple_GetItem(t, 1)), to_string(PyTuple_GetItem(t, 2)),
+				PyFloat_AsDouble(PyTuple_GetItem(t, 3)), PyFloat_AsDouble(PyTuple_GetItem(t, 4)) };
+		}
+		Py_XDECREF(r);
 		PyErr_Clear();
 		fn = PyDict_GetItemString(g_tools, "registered_properties");
 		r = fn ? PyObject_CallFunction(fn, "s", code.c_str()) : nullptr;

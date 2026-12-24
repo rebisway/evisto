@@ -55,6 +55,7 @@ namespace ui
 				w::row(i18n::fmt(TR(group ? "TRUTH_OUTPUT" : "PROP_BLOCK_INPUT"), label.c_str()).c_str());
 				ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 				if (w::input("##truth_channel", channels[i], TR("PROP_CHANNEL_HINT"))) _host.touch();
+				_host.channel_tip(channels[i], { Expected::Switch });
 				ImGui::SameLine();
 				if (_host.pick_channel(channels[i])) _host.touch();
 				ImGui::PopID();
@@ -125,7 +126,10 @@ namespace ui
 			ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.5f);
 			if (w::input("##in", b.inputs[i].channel, TR("PROP_CHANNEL_HINT")))
 				_host.touch();
-			ImGui::SetItemTooltip("%s", TR(b.kind == Kind::Relay ? (i == 0 ? "RELAY_SIGNAL_TIP" : "RELAY_TRIGGER_TIP") : "PROP_BLOCK_INPUT_TIP"));
+			// logic inputs are 0 or 1; a relay switches any number, on a 0 or 1 trigger
+			const bool binary = b.kind == Kind::Logic || b.kind == Kind::FlipFlop || b.kind == Kind::ShiftRegister || b.kind == Kind::BinaryCounter
+				|| (b.kind == Kind::Relay && i == 1);
+			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : Expected::Number });
 			ImGui::SameLine();
 			if (_host.pick_channel(b.inputs[i].channel)) _host.touch();
 			ImGui::SameLine();
@@ -145,7 +149,8 @@ namespace ui
 			else label_row("PROP_BLOCK_OUTPUT");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) _host.touch();
-			ImGui::SetItemTooltip("%s", TR(model::Fields::constant(output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_CHANNEL_OUT_TIP"));
+			const bool logical = b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::FlipFlop || b.bit_register();
+			_host.channel_tip(output, { logical ? Expected::Switch : Expected::Number });
 			ImGui::SameLine();
 			ImGui::PushID("block_output");
 			if (_host.pick_channel(output)) _host.touch();

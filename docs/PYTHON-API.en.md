@@ -202,6 +202,15 @@ def draw(ui):
     ui.shared["alarm"] = ui.shared.get("temperature", 0) > 80
 ```
 
+A channel may be described, for the tooltip of its port: `kind` (`"switch"` for 0 or 1, `"number"`, `"index"`, `"note"`), `label`, with its unit in brackets, and a range `low`, `high`. This one reads "Pressure in bar: real number from 0 to 10":
+
+```python
+ui.register("pressure", "in", kind="number", label="Pressure (bar)", low=0, high=10)
+
+def draw(ui):
+    ui.text(str(ui.shared.get("pressure", 0)))
+```
+
 Connect a script output to another widget's input by dragging a wire. Dropping an editable output onto a script input assigns the declared channel name to that output. Script port names are defined in the Python code.
 
 ### Declaring properties

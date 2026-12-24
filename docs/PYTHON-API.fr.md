@@ -202,6 +202,15 @@ def draw(ui):
     ui.shared["alarme"] = ui.shared.get("temperature", 0) > 80
 ```
 
+Un canal peut être décrit, pour l'infobulle de son port : `kind` (`"switch"` pour 0 ou 1, `"number"`, `"index"`, `"note"`), `label`, avec son unité entre parenthèses, et une plage `low`, `high`. Celui-ci affiche « Pression en bar : nombre réel de 0 à 10 » :
+
+```python
+ui.register("pression", "in", kind="number", label="Pression (bar)", low=0, high=10)
+
+def draw(ui):
+    ui.text(str(ui.shared.get("pression", 0)))
+```
+
 Tirez un fil d'une sortie de script vers l'entrée d'un autre widget. Déposer une sortie modifiable sur une entrée de script attribue le nom du canal déclaré à cette sortie. Les noms des connecteurs du script se définissent dans le code Python.
 
 ### Piloter des instruments

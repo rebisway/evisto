@@ -60,14 +60,43 @@ namespace ui
 
 	// The rows of the channel: the name, typed or picked among the names the scripts, the forms and the controls have
 	// written, then what it holds now. `writes`: the channel of a control, which it fills itself
-	bool App::channel_rows(std::string& channel, bool writes, const char* label)
+	void App::channel_tip(const std::string& channel, const Expected& expected)
+	{
+		if (model::Fields::constant(channel))
+		{
+			ImGui::SetItemTooltip("%s", TR("PROP_CHANNEL_CONSTANT_TIP"));
+			return;
+		}
+		const char* kinds[] = { "VALUE_ANY", "VALUE_SWITCH", "VALUE_NUMBER", "VALUE_INDEX", "VALUE_NOTE" };
+		std::string tip = TR(kinds[expected.kind]);
+		if (!expected.unit.empty())
+			tip = i18n::fmt(TR("VALUE_IN_UNIT"), tip.c_str(), expected.unit.c_str());
+		if (expected.min != expected.max)
+		{
+			char low[32], high[32];
+			std::snprintf(low, sizeof(low), "%g", expected.min);
+			std::snprintf(high, sizeof(high), "%g", expected.max);
+			tip = i18n::fmt(TR("VALUE_RANGE"), tip.c_str(), low, high);
+		}
+		if (!expected.quantity.empty())
+		{
+			// "Gain (dB)" reads "Gain in dB"
+			std::string what = expected.quantity;
+			if (const size_t open = what.find(" ("); open != std::string::npos && what.back() == ')')
+				what = i18n::fmt(TR("VALUE_IN_UNIT"), what.substr(0, open).c_str(), what.substr(open + 2, what.size() - open - 3).c_str());
+			tip = what + TR("VALUE_SEPARATOR") + tip;
+		}
+		ImGui::SetItemTooltip("%s", tip.c_str());
+	}
+
+	bool App::channel_rows(std::string& channel, bool writes, const char* label, Expected expected)
 	{
 		bool changed = false;
 		ImGui::PushID(label);
 		label_row(label);
 		ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 2.2f);
 		changed |= w::input("##channel", channel, TR("PROP_CHANNEL_HINT"));
-		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(channel) ? "PROP_CHANNEL_CONSTANT_TIP" : writes ? "PROP_CHANNEL_OUT_TIP" : "PROP_CHANNEL_TIP"));
+		channel_tip(channel, expected);
 		ImGui::SameLine();
 		changed |= channel_picker(_channels->fields(), channel);
 		double now = 0.0;
@@ -77,6 +106,9 @@ namespace ui
 		std::snprintf(figure, sizeof(figure), "%g", now);
 		if (present)
 			ImGui::TextDisabled("%s", i18n::fmt(TR(model::Fields::constant(channel) ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
+		// every kind is read as a number: a text or a list there is worth a warning
+		else if (expected.kind != Expected::Any && !channel.empty() && _channels->fields().value(channel))
+			ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", TR("PROP_CHANNEL_NOT_NUMBER"));
 		else
 			ImGui::TextDisabled("%s", TR(channel.empty() ? (writes ? "PROP_CHANNEL_NEEDED" : "PROP_CHANNEL_EMPTY") : "PROP_CHANNEL_MISSING"));
 		ImGui::PopID();

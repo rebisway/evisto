@@ -26,6 +26,31 @@ def registered_channels(code):
             found.append((node.lineno, node.col_offset, name.value, direction.value))
     return [(name, direction) for _, _, name, direction in sorted(found)]
 
+def channel_descriptions(code):
+    try:
+        tree = ast.parse(code, '<script>')
+    except SyntaxError:
+        return []
+    found = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == 'ui'
+                and node.func.attr == 'register'):
+            continue
+        args = dict(zip(('name', 'direction', 'kind', 'label', 'low', 'high'), node.args))
+        args.update((kw.arg, kw.value) for kw in node.keywords)
+        try:
+            values = {key: ast.literal_eval(value) for key, value in args.items()}
+        except (ValueError, SyntaxError):
+            continue
+        name, low, high = values.get('name'), values.get('low'), values.get('high')
+        ranged = isinstance(low, (int, float)) and isinstance(high, (int, float))
+        kind = values.get('kind') or ('number' if ranged else '')
+        label = values.get('label') or ''
+        if isinstance(name, str) and name and isinstance(kind, str) and isinstance(label, str) and (kind or label):
+            found.append((name, kind, label, float(low) if ranged else 0.0, float(high) if ranged else 0.0))
+    return found
+
 def registered_properties(code):
     try:
         tree = ast.parse(code, '<script>')

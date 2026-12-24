@@ -9,6 +9,7 @@
 #include "model/widget.h"
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,8 +30,16 @@ namespace pyscript
 	void clear();
 
 	// Channels declared by ui.register, including literal declarations before the script runs.
+	// What ui.register tells of a channel, for the tooltip of its port
+	struct ChannelDescription
+	{
+		std::string kind, label;				// "switch", "number", "index", "note" or empty; "Pressure (bar)"
+		double low = 0.0, high = 0.0;			// equal: no range
+	};
+
 	struct RegisteredChannels
 	{
+		std::map<std::string, ChannelDescription> descriptions;
 		std::vector<std::string> inputs, outputs;
 		std::vector<model::ScriptProperty> properties;	// declared by ui.property
 	};

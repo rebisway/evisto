@@ -60,6 +60,7 @@ namespace ui
 			label_row(key);
 			ImGui::SetNextItemWidth(fixed ? -ImGui::GetFontSize() * 5.5f : -ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##channel", name, TR("PROP_CHANNEL_HINT"))) _host.touch();
+			_host.channel_tip(name, { fixed ? Expected::Number : Expected::Switch, 0.0, fixed ? maximum : 0.0, TR(key) });
 			ImGui::SameLine();
 			if (_host.pick_channel(name)) _host.touch();
 			if (fixed)
@@ -154,6 +155,7 @@ namespace ui
 			label_row(label);
 			ImGui::SetNextItemWidth(fixed ? -ImGui::GetFontSize() * 5.5f : -ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##audio_control", name, TR("PROP_CHANNEL_HINT"))) _host.touch();
+			_host.channel_tip(name, { fixed ? Expected::Number : Expected::Switch, fixed ? min : 0.0, fixed ? max : 0.0, TR(label) });
 			ImGui::SameLine(); if (_host.pick_channel(name)) _host.touch();
 			if (fixed)
 			{

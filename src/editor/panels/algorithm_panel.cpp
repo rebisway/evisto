@@ -35,19 +35,19 @@ namespace ui
 		if (a.kind == Kind::ListSet) { field("ALGO_INDEX", a.left); field("SCRIPT_VALUE", a.right); }
 		if (a.kind == Kind::For) { field("ALGO_VARIABLE", a.variable); field("ALGO_FROM", a.left); field("ALGO_TO", a.right); field("ALGO_INCREMENT", a.increment); }
 		if (a.kind == Kind::Delay || a.kind == Kind::Append || a.kind == Kind::For || a.kind == Kind::ListSet)
-			if (_host.channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL")) _host.touch();
+			if (_host.channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL", { Expected::Number })) _host.touch();
 		if (a.kind == Kind::For || a.kind == Kind::ListSet)
-			if (_host.channel_rows(a.right_channel, false, "ALGO_RIGHT_CHANNEL")) _host.touch();
+			if (_host.channel_rows(a.right_channel, false, "ALGO_RIGHT_CHANNEL", { Expected::Number })) _host.touch();
 		if (a.kind == Kind::Assign || a.kind == Kind::Condition || a.kind == Kind::Loop || a.kind == Kind::Repeat || a.kind == Kind::Wait)
 		{
 			const char* arithmetic[] = { "=", "+", "-", "*", "/", "%" };
 			const char* comparisons[] = { "==", "!=", "<", "<=", ">", ">=" };
 			field("ALGO_LEFT", a.left); field("ALGO_RIGHT", a.right);
-			if (_host.channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL")) _host.touch();
-			if (_host.channel_rows(a.right_channel, false, "ALGO_RIGHT_CHANNEL")) _host.touch();
+			if (_host.channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL", { Expected::Number })) _host.touch();
+			if (_host.channel_rows(a.right_channel, false, "ALGO_RIGHT_CHANNEL", { Expected::Number })) _host.touch();
 			label_row("ALGO_OPERATOR"); ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##op", &a.operation, a.kind == Kind::Assign ? arithmetic : comparisons, 6)) _host.touch();
-			if (a.kind == Kind::Assign) { field("ALGO_VARIABLE", a.variable); if (_host.channel_rows(a.output, true, "PROP_BLOCK_OUTPUT")) _host.touch(); }
+			if (a.kind == Kind::Assign) { field("ALGO_VARIABLE", a.variable); if (_host.channel_rows(a.output, true, "PROP_BLOCK_OUTPUT", { Expected::Number })) _host.touch(); }
 		}
 		if (a.kind == Kind::Start || a.kind == Kind::Controller) { label_row("PROP_TEST"); _host.algorithm_test(a); }
 	}

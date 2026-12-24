@@ -247,7 +247,8 @@ namespace ui
 		void algorithm_test(model::AlgorithmWidget& node) override { algorithm_controls(node, _slide, true); }
 		const model::Slide& slide() const override { return _presentation.slides[_slide]; }
 		double block_output(const model::BlockWidget& b) override;
-		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
+		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL", Expected expected = {}) override;
+		void channel_tip(const std::string& channel, const Expected& expected) override;
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const override;
 		// wires between controls and instruments (app_wires)

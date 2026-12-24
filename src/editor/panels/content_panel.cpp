@@ -226,15 +226,28 @@ namespace ui
 	void ContentPanel::script(model::ScriptWidget& sc)
 	{
 		const auto& channels = pyscript::registered_channels(&sc, sc.code);
+		// what ui.register tells of the port, else any value
+		auto describe = [&](const std::string& name) {
+			Expected expected;
+			if (const auto found = channels.descriptions.find(name); found != channels.descriptions.end())
+			{
+				const auto& d = found->second;
+				expected = { d.kind == "switch" ? Expected::Switch : d.kind == "number" ? Expected::Number : d.kind == "index" ? Expected::Index
+					: d.kind == "note" ? Expected::Note : Expected::Any, d.low, d.high, d.label };
+			}
+			_host.channel_tip(name, expected);
+		};
 		for (const std::string& name : channels.inputs)
 		{
 			label_row("PROP_CONNECTION_INPUT");
 			ImGui::TextWrapped("%s", name.c_str());
+			describe(name);
 		}
 		for (const std::string& name : channels.outputs)
 		{
 			label_row("PROP_BLOCK_OUTPUT");
 			ImGui::TextWrapped("%s", name.c_str());
+			describe(name);
 		}
 		script_properties(_host, sc, channels.properties);
 		label_row("PROP_CODE");

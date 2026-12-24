@@ -56,7 +56,7 @@ namespace ui
 		{
 			label_row("PROP_GEAR_SPEED");
 			if (w::number("##speed", g.speed, 0.1f, -1e6, 1e6, "%g")) _host.touch();
-			if (_host.channel_rows(g.channel, false))
+			if (_host.channel_rows(g.channel, false, "PROP_CHANNEL", { Expected::Number, 0.0, 0.0, TR("PROP_GEAR_SPEED") }))
 				_host.touch();
 		}
 		else
@@ -69,7 +69,7 @@ namespace ui
 		label_row("PROP_BLOCK_OUTPUT");
 		ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 		if (w::input("##gear_out", g.output, TR("PROP_CHANNEL_HINT"))) _host.touch();
-		ImGui::SetItemTooltip("%s", TR(model::Fields::constant(g.output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_GEAR_OUTPUT_TIP"));
+		_host.channel_tip(g.output, { Expected::Number, -180.0, 180.0, TR("QTY_ANGLE") });
 		ImGui::SameLine();
 		ImGui::PushID("gear_output");
 		if (_host.pick_channel(g.output)) _host.touch();

@@ -20,12 +20,24 @@ namespace media
 
 namespace ui
 {
+	// What a channel holds, told by the tooltip of its row ("angle in °: real number"): nothing is enforced
+	struct Expected
+	{
+		enum Kind { Any, Switch, Number, Index, Note };
+		Kind kind = Any;
+		double min = 0.0, max = 0.0;			// of a number; equal: no range
+		std::string quantity = {};				// translated, with its unit in brackets if any: "Gain (dB)"
+		std::string unit = {};					// when there is no quantity
+	};
+
 	class PanelHost
 	{
 	public:
 		virtual ~PanelHost() = default;
 		// Rows which choose a channel, shared by the panels; true when the value changed
-		virtual bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") = 0;
+		virtual bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL", Expected expected = {}) = 0;
+		// Tooltip of the last item: what `channel` holds
+		virtual void channel_tip(const std::string& channel, const Expected& expected) = 0;
 		virtual bool typed_port_row(const std::string& label, std::string& name, model::PortType type) = 0;
 		// A name starting with `stem` which no channel has
 		virtual std::string new_channel_name(const std::string& stem) const = 0;
