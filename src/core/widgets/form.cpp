@@ -7,7 +7,7 @@
 
 namespace core
 {
-	std::unique_ptr<Widget> create_form(const json::Value& w, const json::Value&)
+	std::unique_ptr<Widget> create_form(const json::Value& w, const Source&)
 	{
 		auto form = std::make_unique<InitialValues>();
 		for (const json::Value& field : w.get("fields").items)

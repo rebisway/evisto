@@ -3,6 +3,7 @@
 // Gears
 
 #pragma once
+#include "core/widgets/source.h"
 #include "core/widgets/input.h"
 
 namespace core
@@ -20,5 +21,5 @@ namespace core
 		void update(Context& context, std::any& state, double dt) const override;
 	};
 
-	std::unique_ptr<Widget> create_gear(const json::Value& widget, const json::Value& slide);
+	std::unique_ptr<Widget> create_gear(const json::Value& widget, const Source& source);
 }

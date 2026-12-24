@@ -36,7 +36,7 @@ namespace core
 		}
 	}
 
-	std::unique_ptr<Widget> create_logic(const json::Value& w, const json::Value&)
+	std::unique_ptr<Widget> create_logic(const json::Value& w, const Source&)
 	{
 		auto table = std::make_unique<Table>();
 		const int op = (int)w.num("op"), count = op == 3 || op == 7 ? 1 : 2;
@@ -48,7 +48,7 @@ namespace core
 		return table;
 	}
 
-	std::unique_ptr<Widget> create_table(const json::Value& w, const json::Value&)
+	std::unique_ptr<Widget> create_table(const json::Value& w, const Source&)
 	{
 		auto table = std::make_unique<Table>();
 		for (const json::Value& input : w.get("inputs").items)

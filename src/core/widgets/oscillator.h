@@ -3,6 +3,7 @@
 // Pendulums and springs
 
 #pragma once
+#include "core/widgets/source.h"
 #include "core/widgets/input.h"
 
 namespace core
@@ -21,5 +22,5 @@ namespace core
 		void idle(Context& context, std::any& state) const override;
 	};
 
-	std::unique_ptr<Widget> create_oscillator(const json::Value& widget, const json::Value& slide);
+	std::unique_ptr<Widget> create_oscillator(const json::Value& widget, const Source& source);
 }

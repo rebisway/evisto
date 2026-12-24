@@ -60,6 +60,7 @@ add_library(evisto_core STATIC
 	src/core/widgets/gear.cpp
 	src/core/widgets/oscillator.cpp
 	src/core/widgets/registry.cpp
+	src/core/widgets/script.cpp
 	src/core/widgets/table.cpp
 )
 target_include_directories(evisto_core PUBLIC src)
@@ -69,6 +70,16 @@ target_link_libraries(evisto_core_tests PRIVATE evisto_core)
 target_compile_definitions(evisto_core_tests PRIVATE EVISTO_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 if(MSVC)
 	target_compile_options(evisto_core PRIVATE /utf-8 /W3)
+endif()
+# step() of the scripts run by the core, with the embedded Python
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+	add_executable(evisto_python_tests EXCLUDE_FROM_ALL tests/core/python.cpp
+		src/script/python_runtime.cpp src/script/pyhost.cpp src/common/logger.cpp src/common/portable.cpp)
+	target_include_directories(evisto_python_tests PRIVATE third/python/include)
+	target_link_libraries(evisto_python_tests PRIVATE evisto_core imgui_app ${CMAKE_CURRENT_SOURCE_DIR}/third/python/lib/python3.lib delayimp)
+	target_link_options(evisto_python_tests PRIVATE /DELAYLOAD:python3.dll)
+	target_compile_definitions(evisto_python_tests PRIVATE EVISTO_PYTHON _CRT_SECURE_NO_WARNINGS)
+	target_compile_options(evisto_python_tests PRIVATE /utf-8 /W3)
 endif()
 
 add_executable(evisto

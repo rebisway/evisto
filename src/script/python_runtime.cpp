@@ -1,0 +1,247 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "script/python_runtime.h"
+#include "script/python_api.h"
+#include "script/register_scan.h"
+#include "common/logger.h"
+
+namespace pyscript
+{
+	using core::Value;
+	using core::Write;
+
+	namespace
+	{
+		// The interpreter, held by the calling thread
+		struct Lock
+		{
+			PyGILState_STATE state = PyGILState_Ensure();
+			~Lock() { PyGILState_Release(state); }
+		};
+
+		constexpr const char* capsule_name = "evisto.context";
+
+		// The context of the step running; an exception is raised outside of a step
+		core::Context* context_of(PyObject* capsule)
+		{
+			auto slot = static_cast<core::Context**>(PyCapsule_GetPointer(capsule, capsule_name));
+			if (slot && !*slot)
+				PyErr_SetString(PyDict_GetItemString(PyEval_GetBuiltins(), "RuntimeError"), "io is only usable inside step()");
+			return slot ? *slot : nullptr;
+		}
+
+		// None and bool are reached through functions: their data symbols cannot be imported with a delay loaded Python
+		PyObject* none() { return Py_BuildValue(""); }
+
+		bool same_type(PyObject* object, PyObject* sample)		// takes the reference of `sample`
+		{
+			PyObject *a = PyObject_Type(object), *b = PyObject_Type(sample);
+			const bool same = a == b;
+			Py_XDECREF(a);
+			Py_XDECREF(b);
+			Py_XDECREF(sample);
+			return same;
+		}
+
+		PyObject* to_python(const Value& value)
+		{
+			if (const bool* b = std::get_if<bool>(&value))
+				return PyBool_FromLong(*b);
+			if (const double* d = std::get_if<double>(&value))
+				return PyFloat_FromDouble(*d);
+			if (const std::string* s = std::get_if<std::string>(&value))
+				return PyUnicode_FromStringAndSize(s->data(), (Py_ssize_t)s->size());
+			return none();
+		}
+
+		bool from_python(PyObject* object, Value& value)
+		{
+			if (same_type(object, none()))
+				value = std::monostate();
+			else if (same_type(object, PyBool_FromLong(1)))
+				value = PyObject_IsTrue(object) == 1;
+			else if (PyUnicode_Check(object))
+			{
+				const char* c = PyUnicode_AsUTF8AndSize(object, nullptr);
+				if (!c)
+					return false;
+				value = std::string(c);
+			}
+			else
+			{
+				const double d = PyFloat_AsDouble(object);
+				if (PyErr_Occurred())
+					return false;
+				value = d;
+			}
+			return true;
+		}
+
+		PyObject* io_read(PyObject* self, PyObject* args)
+		{
+			const char* name = nullptr;
+			core::Context* context = context_of(self);
+			if (!context || !PyArg_ParseTuple(args, "s", &name))
+				return nullptr;
+			return to_python(context->read(name));
+		}
+
+		PyObject* put(PyObject* self, PyObject* args, Write::Operation operation)
+		{
+			const char* name = nullptr;
+			PyObject* object = nullptr;
+			core::Context* context = context_of(self);
+			Value value;
+			if (!context || !PyArg_ParseTuple(args, "s|O", &name, &object) || (object && !from_python(object, value)))
+				return nullptr;
+			context->write({ name, std::move(value), operation });
+			return none();
+		}
+
+		PyObject* io_write(PyObject* self, PyObject* args) { return put(self, args, Write::Operation::Set); }
+		PyObject* io_add(PyObject* self, PyObject* args) { return put(self, args, Write::Operation::Add); }
+		PyObject* io_emit(PyObject* self, PyObject* args) { return put(self, args, Write::Operation::Emit); }
+
+		PyMethodDef io_methods[] = {
+			{ "read", io_read, METH_VARARGS, nullptr },
+			{ "write", io_write, METH_VARARGS, nullptr },
+			{ "add", io_add, METH_VARARGS, nullptr },
+			{ "emit", io_emit, METH_VARARGS, nullptr } };
+
+		// A types.SimpleNamespace which holds the four functions; null with an exception raised
+		PyObject* make_io(core::Context** slot)
+		{
+			PyObject* types = PyImport_ImportModule("types");
+			PyObject* io = types ? PyObject_CallMethod(types, "SimpleNamespace", nullptr) : nullptr;
+			PyObject* capsule = io ? PyCapsule_New(slot, capsule_name, nullptr) : nullptr;
+			for (PyMethodDef& method : io_methods)
+			{
+				PyObject* function = capsule ? PyCFunction_NewEx(&method, capsule, nullptr) : nullptr;
+				if (!function || PyObject_SetAttrString(io, method.ml_name, function) < 0)
+					Py_CLEAR(io);
+				Py_XDECREF(function);
+				if (!io)
+					break;
+			}
+			Py_XDECREF(capsule);
+			Py_XDECREF(types);
+			return io;
+		}
+	}
+
+	// One script widget in one thread
+	struct CoreRuntime::State
+	{
+		core::Context* context = nullptr;		// set while step() runs
+		PyObject* globals = nullptr;
+		PyObject* io = nullptr;
+		~State()
+		{
+			Lock lock;
+			Py_XDECREF(io);
+			Py_XDECREF(globals);
+		}
+	};
+
+	CoreRuntime::CoreRuntime() : _main(PyEval_SaveThread()) {}
+
+	CoreRuntime::~CoreRuntime()
+	{
+		PyEval_RestoreThread(static_cast<PyThreadState*>(_main));
+	}
+
+	std::string CoreRuntime::error() const
+	{
+		std::lock_guard lock(_mutex);
+		return _error;
+	}
+
+	// Keeps and logs the exception raised
+	void CoreRuntime::report()
+	{
+		PyObject* exception = PyErr_GetRaisedException();
+		PyObject* shown = exception ? PyObject_Repr(exception) : nullptr;
+		const char* c = shown ? PyUnicode_AsUTF8AndSize(shown, nullptr) : nullptr;
+		const std::string text = c ? c : "error";
+		Py_XDECREF(shown);
+		Py_XDECREF(exception);
+		PyErr_Clear();
+		Logger::error("Script step(): " + text);
+		std::lock_guard lock(_mutex);
+		_error = text;
+	}
+
+	void CoreRuntime::channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs)
+	{
+		Lock lock;
+		PyObject* globals = PyDict_New();
+		PyDict_SetItemString(globals, "__builtins__", PyEval_GetBuiltins());
+		PyObject* exec = PyDict_GetItemString(PyEval_GetBuiltins(), "exec");		// borrowed
+		PyObject* defined = exec ? PyObject_CallFunction(exec, "sO", register_scan_source, globals) : nullptr;
+		PyObject* scan = defined ? PyDict_GetItemString(globals, "registered_channels") : nullptr;
+		PyObject* found = scan ? PyObject_CallFunction(scan, "s", code.c_str()) : nullptr;
+		for (Py_ssize_t i = 0; found && i < PyList_Size(found); i++)
+		{
+			const char *name = nullptr, *direction = nullptr;
+			if (!PyArg_ParseTuple(PyList_GetItem(found, i), "ss", &name, &direction))
+				break;
+			if (std::string(direction) != "out")
+				inputs.push_back(name);
+			if (std::string(direction) != "in")
+				outputs.push_back(name);
+		}
+		if (PyErr_Occurred())
+			report();
+		Py_XDECREF(found);
+		Py_XDECREF(defined);
+		Py_DECREF(globals);
+	}
+
+	// Runs the code of a script; null when it fails
+	std::shared_ptr<CoreRuntime::State> CoreRuntime::load(const std::string& code)
+	{
+		auto state = std::make_shared<State>();
+		state->globals = PyDict_New();
+		PyDict_SetItemString(state->globals, "__builtins__", PyEval_GetBuiltins());
+		state->io = make_io(&state->context);
+		PyObject* compiled = state->io ? Py_CompileString(code.c_str(), "<script>", Py_file_input) : nullptr;
+		PyObject* result = compiled ? PyEval_EvalCode(compiled, state->globals, state->globals) : nullptr;
+		Py_XDECREF(compiled);
+		if (!result)
+		{
+			report();
+			return nullptr;
+		}
+		Py_DECREF(result);
+		return state;
+	}
+
+	bool CoreRuntime::step(const std::string& code, std::any& state, core::Context& context, double dt)
+	{
+		Lock lock;
+		if (!state.has_value())
+		{
+			std::shared_ptr<State> loaded = load(code);
+			if (!loaded)
+				return false;
+			state = std::move(loaded);
+		}
+		State& script = *std::any_cast<std::shared_ptr<State>&>(state);
+		PyObject* function = PyDict_GetItemString(script.globals, "step");		// borrowed
+		if (!function)
+			return true;						// a script which only draws
+		PyObject* elapsed = PyFloat_FromDouble(dt);
+		PyObject_SetAttrString(script.io, "dt", elapsed);
+		Py_XDECREF(elapsed);
+		script.context = &context;
+		PyObject* result = PyObject_CallFunctionObjArgs(function, script.io, nullptr);
+		script.context = nullptr;
+		if (!result)
+		{
+			report();
+			return false;
+		}
+		Py_DECREF(result);
+		return true;
+	}
+}

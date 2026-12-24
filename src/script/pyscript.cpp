@@ -3,6 +3,7 @@
 #include "script/pyscript.h"
 #include "script/pyhost.h"
 #include "script/pyui.h"
+#include "script/register_scan.h"
 #include "imgui.h"
 #include "implot.h"
 #include "implot_internal.h"
@@ -1007,25 +1008,6 @@ def analyze(code):
     found.sort()
     return found
 
-def registered_channels(code):
-    try:
-        tree = ast.parse(code, '<script>')
-    except SyntaxError:
-        return []
-    found = []
-    for node in ast.walk(tree):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name) and node.func.value.id == 'ui'
-                and node.func.attr == 'register'):
-            continue
-        args = dict(zip(('name', 'direction'), node.args))
-        args.update((kw.arg, kw.value) for kw in node.keywords)
-        name = args.get('name')
-        direction = args.get('direction', ast.Constant(value='inout'))
-        if isinstance(name, ast.Constant) and isinstance(name.value, str) and name.value and isinstance(direction, ast.Constant) and direction.value in ('in', 'out', 'inout'):
-            found.append((node.lineno, node.col_offset, name.value, direction.value))
-    return [(name, direction) for _, _, name, direction in sorted(found)]
-
 def short(v):
     try:
         r = repr(v)
@@ -1072,6 +1054,14 @@ def record(fn, arg, limit):
 		PyDict_SetItemString(g_tools, "__builtins__", PyEval_GetBuiltins());
 		PyObject* exec = PyDict_GetItemString(PyEval_GetBuiltins(), "exec");		// borrowed
 		PyObject* r = exec ? PyObject_CallFunction(exec, "sO", g_tools_source, g_tools) : nullptr;
+		if (!r)
+		{
+			error = exception_text();
+			Py_CLEAR(g_tools);
+			return false;
+		}
+		Py_DECREF(r);
+		r = PyObject_CallFunction(exec, "sO", register_scan_source, g_tools);
 		if (!r)
 		{
 			error = exception_text();

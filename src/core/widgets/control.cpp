@@ -27,7 +27,7 @@ namespace core
 		}
 	}
 
-	std::unique_ptr<Widget> create_control(const json::Value& w, const json::Value&)
+	std::unique_ptr<Widget> create_control(const json::Value& w, const Source&)
 	{
 		auto control = std::make_unique<InitialValues>();
 		const std::string kind = w.str("kind", "switch"), channel = w.str("channel");

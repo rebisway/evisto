@@ -3,6 +3,7 @@
 // Forms
 
 #pragma once
+#include "core/widgets/source.h"
 #include "core/sequence.h"
 
 namespace json
@@ -12,5 +13,5 @@ namespace json
 
 namespace core
 {
-	std::unique_ptr<Widget> create_form(const json::Value& widget, const json::Value& slide);
+	std::unique_ptr<Widget> create_form(const json::Value& widget, const Source& source);
 }

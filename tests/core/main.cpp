@@ -6,6 +6,7 @@
 #include "core/widgets/flow.h"
 #include "core/widgets/gear.h"
 #include "core/widgets/oscillator.h"
+#include "core/widgets/script.h"
 #include "core/thread.h"
 #include <chrono>
 #include <cmath>
@@ -252,6 +253,38 @@ static void test_first_values()
 	CHECK(value(channels, "level") == 30.0);
 }
 
+// Stands for Python: the code names one input and one output, the step doubles the input
+struct Doubler : ScriptRuntime
+{
+	void channels(const std::string&, std::vector<std::string>& inputs, std::vector<std::string>& outputs) override
+	{
+		inputs = { "level" }, outputs = { "twice" };
+	}
+	bool step(const std::string& code, std::any&, Context& context, double) override
+	{
+		context.write({ "twice", 2.0 * number_of(context.read("level")) });
+		return code != "broken";
+	}
+};
+
+// A script is computed after the widget it reads; without a runtime it does not run
+static void test_scripts()
+{
+	const char* text = R"({ "slides": [ { "widgets": [ { "type": "script", "code": "x" },
+		{ "type": "control", "kind": "slider", "channel": "level", "value": 21 } ] } ] })";
+	Doubler doubler;
+	Loaded loaded, refused;
+	loaded.scripts = &doubler;
+	CHECK(load(text, loaded) && loaded.groups.size() == 1);
+	CHECK(load(text, refused) && refused.ignored["script"] == 1);
+	if (loaded.groups.size() != 1)
+		return;
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	run(thread, channels);
+	CHECK(value(channels, "twice") == 42.0);
+}
+
 // Every subscriber receives every event once, in order, with the values written before it
 static void test_events()
 {
@@ -356,6 +389,7 @@ int main()
 	test_gears();
 	test_pendulum();
 	test_first_values();
+	test_scripts();
 	test_events();
 	test_emit_to_group();
 	test_load();

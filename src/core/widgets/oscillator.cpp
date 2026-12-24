@@ -14,7 +14,7 @@ namespace core
 		struct Swing { double position = 0.0, speed = 0.0; bool running = false; };
 	}
 
-	std::unique_ptr<Widget> create_oscillator(const json::Value& w, const json::Value&)
+	std::unique_ptr<Widget> create_oscillator(const json::Value& w, const Source&)
 	{
 		auto widget = std::make_unique<Oscillator>();
 		const auto& inputs = w.get("inputs").items;

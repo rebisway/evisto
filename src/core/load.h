@@ -12,6 +12,8 @@
 
 namespace core
 {
+	class ScriptRuntime;
+
 	struct Program
 	{
 		std::string name;						// its variables are the channels "name/variable"
@@ -20,6 +22,7 @@ namespace core
 
 	struct Loaded
 	{
+		ScriptRuntime* scripts = nullptr;		// set before load() to run the scripts; it must outlive the widgets
 		std::vector<Program> programs;			// one per start node
 		std::vector<Program> groups;			// the continuous nodes, one per slide which has some
 		std::map<std::string, int> ignored;		// widgets left out, by type ("algorithm/KIND" for a node of an algorithm)

@@ -21,14 +21,14 @@ namespace core
 		}
 	}
 
-	std::unique_ptr<Widget> create_gear(const json::Value& w, const json::Value& slide)
+	std::unique_ptr<Widget> create_gear(const json::Value& w, const Source& source)
 	{
 		auto gear = std::make_unique<Gear>();
 		gear->teeth = std::clamp((int)w.num("teeth", 20), 3, 400);
 		gear->speed = { w.str("channel"), w.num("speed", 10.0) };
 		gear->output = w.str("output");
 		const std::string mesh = w.str("mesh");
-		if (const json::Value* driver = mesh.empty() ? nullptr : driver_of(slide, mesh); driver && driver != &w)
+		if (const json::Value* driver = mesh.empty() ? nullptr : driver_of(source.slide, mesh); driver && driver != &w)
 		{
 			const json::Value &from = driver->get("frame"), &to = w.get("frame");
 			const double dx = to.num("x") + to.num("w") * 0.5 - from.num("x") - from.num("w") * 0.5;

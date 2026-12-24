@@ -3,6 +3,7 @@
 // Truth tables and logic blocks
 
 #pragma once
+#include "core/widgets/source.h"
 #include "core/widgets/input.h"
 
 namespace core
@@ -20,6 +21,6 @@ namespace core
 		void idle(Context& context, std::any& state) const override;
 	};
 
-	std::unique_ptr<Widget> create_logic(const json::Value& widget, const json::Value& slide);
-	std::unique_ptr<Widget> create_table(const json::Value& widget, const json::Value& slide);
+	std::unique_ptr<Widget> create_logic(const json::Value& widget, const Source& source);
+	std::unique_ptr<Widget> create_table(const json::Value& widget, const Source& source);
 }

@@ -1,0 +1,33 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Runs step(io) of the scripts for the core. io.read(channel), io.write, io.add and io.emit(channel, value) reach the
+// channels; io.dt is the time since the previous step, in seconds. The globals of a script are its state.
+
+#pragma once
+#include "core/widgets/script.h"
+#include <memory>
+#include <mutex>
+
+namespace pyscript
+{
+	// Made and destroyed by the main thread, after pyhost::initialize(), and it must outlive the threads of the scripts.
+	// While it lives the main thread no longer holds the interpreter: any other use of Python there has to take it.
+	class CoreRuntime : public core::ScriptRuntime
+	{
+	public:
+		CoreRuntime();
+		~CoreRuntime() override;
+		void channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs) override;
+		bool step(const std::string& code, std::any& state, core::Context& context, double dt) override;
+		std::string error() const;				// of the last script which failed
+
+	private:
+		struct State;
+		std::shared_ptr<State> load(const std::string& code);
+		void report();
+
+		void* _main = nullptr;					// thread state of the main thread, given back at the end
+		mutable std::mutex _mutex;
+		std::string _error;
+	};
+}
