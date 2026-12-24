@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings shared by the application and its libraries -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <!-- Libraries: in third\ when the repository is cloned with its submodules, else in the sibling folders -->
+    <ImGuiAppDir Condition="Exists('$(ProjectDir)third\imgui-app\README.md')">$(ProjectDir)third\imgui-app</ImGuiAppDir>
+    <ImGuiAppDir Condition="'$(ImGuiAppDir)'==''">$(ProjectDir)..\imgui-app</ImGuiAppDir>
+    <WidgetsDir Condition="Exists('$(ProjectDir)third\imgui-widgets\README.md')">$(ProjectDir)third\imgui-widgets</WidgetsDir>
+    <WidgetsDir Condition="'$(WidgetsDir)'==''">$(ProjectDir)..\imgui-widgets</WidgetsDir>
+    <GrammarEngineDir Condition="Exists('$(ProjectDir)third\grammar-engine\README.md')">$(ProjectDir)third\grammar-engine</GrammarEngineDir>
+    <GrammarEngineDir Condition="'$(GrammarEngineDir)'==''">$(ProjectDir)..\grammar-engine</GrammarEngineDir>
+    <!-- Dear ImGui 1.92 and GLFW come with imgui-app -->
+    <ImGuiDir>$(ImGuiAppDir)\third\imgui</ImGuiDir>
+    <GlfwDir>$(ImGuiAppDir)\third\glfw</GlfwDir>
+    <HunspellDir>$(ProjectDir)third\hunspell</HunspellDir>
+    <PythonDir>$(ProjectDir)third\python</PythonDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ProjectDir)third\miniaudio;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(ImGuiAppDir)\third\vulkan\include;$(ImGuiAppDir)\third\volk;$(ImGuiAppDir)\third\vma;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;IMGUI_APP_HAS_VULKAN;IMGUI_IMPL_VULKAN_USE_VOLK;HUNSPELL_STATIC;EVISTO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4244;4267;4996;4305</DisableSpecificWarnings>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile><Optimization>Disabled</Optimization><PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile><Optimization>MaxSpeed</Optimization><FunctionLevelLinking>true</FunctionLevelLinking><IntrinsicFunctions>true</IntrinsicFunctions><PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+  </ItemDefinitionGroup>
+</Project>

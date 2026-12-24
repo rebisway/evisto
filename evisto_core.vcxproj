@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C01}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration"><UseDebugLibraries>true</UseDebugLibraries></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration"><UseDebugLibraries>false</UseDebugLibraries></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="evisto.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)build-vs\lib\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build-vs\obj\$(Configuration)\evisto_core\</IntDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="src\core\channels.cpp" />
+    <ClCompile Include="src\core\load.cpp" />
+    <ClCompile Include="src\core\mirror.cpp" />
+    <ClCompile Include="src\core\sequence.cpp" />
+    <ClCompile Include="src\core\thread.cpp" />
+    <ClCompile Include="src\core\widgets\algorithm.cpp" />
+    <ClCompile Include="src\core\widgets\block.cpp" />
+    <ClCompile Include="src\core\widgets\project.cpp" />
+    <ClCompile Include="src\core\widgets\sequential.cpp" />
+    <ClCompile Include="src\core\widgets\blocks\compare.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\counter.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\formula.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\generator.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\integrator.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\math.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\pid.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\relay.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\smooth.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\stopwatch.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\timer.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\connection.cpp" />
+    <ClCompile Include="src\core\widgets\control.cpp" />
+    <ClCompile Include="src\core\widgets\form.cpp" />
+    <ClCompile Include="src\core\widgets\initial.cpp" />
+    <ClCompile Include="src\core\widgets\flow.cpp" />
+    <ClCompile Include="src\core\widgets\gear.cpp" />
+    <ClCompile Include="src\core\widgets\oscillator.cpp" />
+    <ClCompile Include="src\core\widgets\registry.cpp" />
+    <ClCompile Include="src\core\widgets\script.cpp" />
+    <ClCompile Include="src\core\widgets\sound.cpp" />
+    <ClCompile Include="src\core\widgets\table.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

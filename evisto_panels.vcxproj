@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C02}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration"><UseDebugLibraries>true</UseDebugLibraries></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration"><UseDebugLibraries>false</UseDebugLibraries></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="evisto.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)build-vs\lib\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build-vs\obj\$(Configuration)\evisto_panels\</IntDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="src\editor\panels\connection_panel.cpp" />
+    <ClCompile Include="src\editor\panels\rows.cpp" />
+    <ClCompile Include="src\editor\panels\algorithm_panel.cpp" />
+    <ClCompile Include="src\editor\panels\basic_panel.cpp" />
+    <ClCompile Include="src\editor\panels\content_panel.cpp" />
+    <ClCompile Include="src\editor\panels\project_panel.cpp" />
+    <ClCompile Include="src\editor\panels\slide_panel.cpp" />
+    <ClCompile Include="src\editor\panels\script_panel.cpp" />
+    <ClCompile Include="src\editor\panels\camera_panel.cpp" />
+    <ClCompile Include="src\editor\panels\data_panel.cpp" />
+    <ClCompile Include="src\editor\panels\media_panel.cpp" />
+    <ClCompile Include="src\editor\panels\gear_panel.cpp" />
+    <ClCompile Include="src\editor\panels\logic_panel.cpp" />
+    <ClCompile Include="src\editor\panels\poll_panel.cpp" />
+    <ClCompile Include="src\editor\panels\sound_panel.cpp" />
+    <ClCompile Include="src\editor\panels\form_panel.cpp" />
+    <ClCompile Include="src\editor\panels\instrument_panel.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
