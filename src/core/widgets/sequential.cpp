@@ -33,6 +33,7 @@ namespace core
 				return names;
 			}
 
+			// Writes Q, or the value of a register and its bits; the complement stays at 0 while not enabled
 			void publish(Context& context, unsigned value, bool enabled) const
 			{
 				if (!output.empty())
@@ -45,6 +46,7 @@ namespace core
 					context.write({ inverse, enabled && !value ? 1.0 : 0.0 });
 			}
 
+			// The state changes on a rise of the clock; an RS flip-flop has no clock
 			void update(Context& context, std::any& state, double) const override
 			{
 				auto high = [&](int i) { return in[i].read(context) != 0.0; };

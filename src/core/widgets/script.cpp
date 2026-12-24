@@ -7,6 +7,7 @@ namespace core
 {
 	namespace
 	{
+		// Refreshed continuously; the runtime gives the channels the code declares
 		struct Script : Widget
 		{
 			ScriptRuntime& runtime;

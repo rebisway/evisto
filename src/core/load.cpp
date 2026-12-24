@@ -27,6 +27,7 @@ namespace core
 					refreshed |= widget->continuous();
 					group.content.add(std::move(widget));
 				}
+			// a slide with nothing to refresh needs no thread
 			if (refreshed)
 			{
 				Program program{ "slide " + std::to_string(number), std::make_unique<Sequence>() };

@@ -16,6 +16,7 @@ namespace core
 			return x && y ? std::abs(*x - *y) <= 1e-8 * std::max(std::abs(*x), 1.0) : a == b;
 		}
 
+		// One channel by value: a container gives its text under its name, then one channel by item
 		void flatten(const std::string& name, const json::Value& v, std::map<std::string, Value>& out, std::set<std::string>& containers)
 		{
 			switch (v.type)
@@ -58,6 +59,7 @@ namespace core
 		}
 	}
 
+	// A name which is, or belongs to, a list or an object of a script
 	bool Mirror::contained(const std::string& name) const
 	{
 		for (size_t dot = name.find('.'); dot != std::string::npos; dot = name.find('.', dot + 1))
@@ -98,6 +100,7 @@ namespace core
 		if (!writes.empty())
 			_channels.post(std::move(writes)), _channels.apply();
 
+		// the other way: what the widgets have written since both sides agreed
 		const auto snapshot = _channels.snapshot();
 		json::Value kept = json::Value::object(), live = json::Value::object();
 		for (const auto& [name, value] : snapshot->values)

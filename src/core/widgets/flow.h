@@ -26,11 +26,13 @@ namespace core
 		Flow run(Context& context) const override;
 	};
 
+	// Back to the widget which follows the last call
 	struct Return : Widget
 	{
 		Flow run(Context&) const override { return { Flow::Kind::Return, {} }; }
 	};
 
+	// Holds the flow for a time counted from its arrival
 	struct Delay : Widget
 	{
 		double seconds;
@@ -38,6 +40,7 @@ namespace core
 		Flow run(Context& context) const override;
 	};
 
+	// Holds the flow until the condition is true
 	struct WaitFor : Widget
 	{
 		std::string condition;
@@ -54,6 +57,7 @@ namespace core
 		std::string awaited() const override { return channel; }
 	};
 
+	// Ends the thread
 	struct End : Widget
 	{
 		Flow run(Context&) const override { return { Flow::Kind::Stop, {} }; }

@@ -25,7 +25,7 @@ namespace core
 	struct Write
 	{
 		// Add and Toggle are applied to the latest value, so that concurrent writers lose nothing; Emit sends an event;
-		// Default sets a channel which has no value yet
+		// Default sets a channel which has no value
 		enum class Operation { Set, Add, Toggle, Emit, Default };
 		std::string channel;
 		Value value;
@@ -45,7 +45,7 @@ namespace core
 		Value get(const std::string& name) const;
 	};
 
-	// The events of one channel received by one reader and not taken yet
+	// The events of one channel received by one reader
 	class Subscription
 	{
 	public:

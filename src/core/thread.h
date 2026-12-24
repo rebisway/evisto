@@ -1,7 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A thread goes through a sequence and its groups: it holds the position, the return addresses and the writes not
-// published yet. A group that stops being enabled while the thread is inside suspends it. A thread which ends, for any
+// A thread goes through a sequence and its groups: it holds the position and the return addresses.
+// A group that stops being enabled while the thread is inside suspends it. A thread which ends, for any
 // reason, leaves the outputs of the groups it entered at their rest values.
 // The continuous widgets of the sequence and of its groups are refreshed by this thread at every tick, drivers first; a
 // thread which holds some does not end at the last widget.
@@ -72,6 +72,7 @@ namespace core
 		void order();
 		void compute(double dt);
 
+		// A continuous widget keeps its groups (`stack`) and its own state from a tick to the next
 		struct Own { Value value; uint64_t batch; };
 		struct Computed { const Widget* widget; std::vector<Frame> stack; std::any state; };
 
@@ -84,21 +85,23 @@ namespace core
 		const Widget* _passed = nullptr;		// breakpoint which has already paused the thread
 		std::string _shown_state, _shown_node;
 		std::shared_ptr<const Snapshot> _snapshot;
-		// Values written by this thread, read until the snapshot holds their batch; 0: not queued yet
+		// Values written by this thread, read until the snapshot holds their batch (0 while they are in _writes)
 		std::map<std::string, Own> _own;
+		// one subscription by awaited channel
 		std::map<std::string, std::shared_ptr<Subscription>> _events;
 		std::vector<Write> _writes;
 		std::map<std::string, Value> _rest;		// of the groups entered, under the names in the channels
 		std::vector<Frame> _stack;
-		std::vector<Computed> _computed;
+		std::vector<Computed> _computed;		// continuous widgets, in the order of the calculation
 		std::map<const void*, std::any> _memory;
-		bool _latching = false;					// the writes of the latched widgets are not yet seen		// in the order of the calculation
+		bool _latching = false;					// the latched widgets are being refreshed
 		std::set<const Group*> _resting;		// disabled groups whose rest values are written
 		double _last = -1.0;					// time of the previous tick
+		// positions to come back to, one by call
 		std::vector<std::vector<Frame>> _returns;
 		double _now = 0.0, _arrived = 0.0;
 		double _suspended_at = -1.0;			// negative: not suspended
-		bool _fresh = true;						// the arrival time of the position is not set yet
+		bool _fresh = true;						// the next step run sets the arrival time
 		State _state = State::Running;
 	};
 

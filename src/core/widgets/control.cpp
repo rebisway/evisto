@@ -28,6 +28,7 @@ namespace core
 		}
 	}
 
+	// A control gives their first value to its channels; a mixer with an audio output also makes a sound node
 	std::unique_ptr<Widget> create_control(const json::Value& w, const Source& source)
 	{
 		auto control = std::make_unique<InitialValues>();

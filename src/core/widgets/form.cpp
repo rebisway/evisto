@@ -7,6 +7,7 @@
 
 namespace core
 {
+	// A form only gives their first value to the channels of its fields; "copy" fields have no value of their own
 	std::unique_ptr<Widget> create_form(const json::Value& w, const Source&)
 	{
 		auto form = std::make_unique<InitialValues>();

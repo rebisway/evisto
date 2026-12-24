@@ -7,6 +7,7 @@ namespace core
 {
 	namespace
 	{
+		// Publishes the figures of a project, only when they change
 		struct ProjectMetrics : Widget
 		{
 			model::Project project;
@@ -30,6 +31,7 @@ namespace core
 		};
 	}
 
+	// One thread for all the projects
 	void add_projects(const json::Value& presentation, Loaded& out)
 	{
 		Group group;

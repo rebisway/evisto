@@ -36,6 +36,7 @@ namespace core
 		}
 	}
 
+	// A logic block is a truth table of one or two inputs
 	std::unique_ptr<Widget> create_logic(const json::Value& w, const Source&)
 	{
 		auto table = std::make_unique<Table>();

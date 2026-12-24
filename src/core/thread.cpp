@@ -82,6 +82,7 @@ namespace core
 		}
 	}
 
+	// What the view reads of a controlled thread, written only when it changes
 	void Thread::show()
 	{
 		std::string state = _state == State::Done ? "done" : _state == State::Failed ? "failed"
@@ -126,6 +127,7 @@ namespace core
 		return it == _own.end() ? _snapshot->get(name) : it->second.value;
 	}
 
+	// Groups are visited as if the thread were inside, to resolve the names they declare
 	void Thread::subscribe()
 	{
 		const Sequence& sequence = *_stack.back().sequence;
@@ -143,6 +145,7 @@ namespace core
 		}
 	}
 
+	// Lists the continuous widgets with the groups which lead to each, and notes the rest values of those groups
 	void Thread::collect()
 	{
 		const Sequence& sequence = *_stack.back().sequence;
@@ -209,6 +212,7 @@ namespace core
 		_computed = std::move(sorted);
 	}
 
+	// One refresh of the continuous widgets, each within the frames of its own groups
 	void Thread::compute(double dt)
 	{
 		const std::vector<Frame> position = _stack;
@@ -250,6 +254,7 @@ namespace core
 		_stack = position;
 	}
 
+	// Events are subscribed under the names in the channels
 	bool Thread::take(const std::string& channel, Value& value)
 	{
 		const auto it = _events.find(resolve(channel, _stack.size() - 1));
@@ -259,6 +264,7 @@ namespace core
 		return true;
 	}
 
+	// The thread reads its own write at once, the others after the owner has applied it
 	void Thread::write(Write w)
 	{
 		const Value current = read(w.channel);
@@ -270,6 +276,7 @@ namespace core
 		_writes.push_back(std::move(w));
 	}
 
+	// The arrival time is taken at the next step run
 	void Thread::move(size_t position)
 	{
 		_stack.back().position = position;
@@ -286,6 +293,7 @@ namespace core
 		_stack.insert(_stack.end(), inner.begin(), inner.end());
 	}
 
+	// True while a group around the position is not enabled
 	bool Thread::suspended(double now)
 	{
 		const std::vector<Frame> all = _stack;
@@ -310,6 +318,7 @@ namespace core
 		return false;
 	}
 
+	// The innermost level which holds the target; a call records where to come back
 	bool Thread::jump(const Flow& flow)
 	{
 		for (size_t d = _stack.size(); d-- > 0;)
@@ -360,6 +369,7 @@ namespace core
 		publish();
 	}
 
+	// Refreshes the continuous widgets, then runs steps until one waits or the budget of the tick is spent
 	void Thread::tick(double now)
 	{
 		if (!alive())
@@ -459,6 +469,7 @@ namespace core
 		publish();
 	}
 
+	// Ticks on a fixed schedule: the time of a tick does not shift the next ones
 	Runner::Runner(Thread& thread, double period)
 	{
 		_worker = std::thread([this, &thread, period] {

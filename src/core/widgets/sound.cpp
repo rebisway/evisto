@@ -29,10 +29,12 @@ namespace core
 			}
 		};
 
+		// Gain of a level in decibels
 		float decibels(float db) { return std::pow(10.0f, db / 20.0f); }
 
 		bool on(const Context& context, const std::string& channel) { return !channel.empty() && number_of(context.read(channel)) != 0.0; }
 
+		// Plays a bus, a file or a tone
 		struct Speaker : Widget
 		{
 			Devices* devices = nullptr;
@@ -63,6 +65,7 @@ namespace core
 			void idle(Context&, std::any&) const override { devices->sound(place, nullptr); }
 		};
 
+		// An instrument, a pedal, the recorder or an input of the audio graph
 		struct Audio : Widget
 		{
 			Devices* devices = nullptr;
@@ -122,6 +125,7 @@ namespace core
 			}
 		};
 
+		// Mixes audio buses, each with the level of one of its channels
 		struct Mixer : InitialValues
 		{
 			Devices* devices = nullptr;

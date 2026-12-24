@@ -38,6 +38,7 @@ namespace core
 			std::vector<std::pair<std::string, std::string>> returns;	// node to go back to, variable of the result
 		};
 
+		// An empty target is an error: an algorithm has no implicit next node
 		Flow jump(const std::string& target)
 		{
 			return { target.empty() ? Flow::Kind::Fail : Flow::Kind::Jump, target };
@@ -50,6 +51,7 @@ namespace core
 			std::shared_ptr<const Shared> shared;						// of the program
 			std::string loop_exit;										// Break: where its loop leads
 
+			// The same for all the nodes of the program
 			Memory& memory(Context& context) const
 			{
 				std::any& kept = context.memory(shared.get());
@@ -80,6 +82,7 @@ namespace core
 				return expression.evaluate(operand, out);
 			}
 
+			// Executes the node, then jumps to the next one by name
 			Flow run(Context& context) const override
 			{
 				if (!context.holds(node.enabled))
@@ -195,6 +198,7 @@ namespace core
 			}
 		};
 
+		// Reads a node of presentation.json, with the defaults of the application
 		Node read_node(const json::Value& w)
 		{
 			Node n;
@@ -222,6 +226,7 @@ namespace core
 		}
 
 		// Names after "$" in an operand
+		// Adds the channels named in an operand
 		void channels_of(const std::string& operand, std::set<std::string>& names)
 		{
 			for (size_t at = operand.find('$'); at != std::string::npos; at = operand.find('$', at + 1))
@@ -233,6 +238,7 @@ namespace core
 			}
 		}
 
+		// Makes the program of one start node: a group of its nodes, whose variables are its own channels
 		Program build(const std::vector<Node>& nodes, const Node& start, const std::string& name)
 		{
 			auto shared = std::make_shared<Shared>();
@@ -277,6 +283,7 @@ namespace core
 		}
 	}
 
+	// Controllers are not steps: they are only recorded as places which command a program
 	void add_algorithms(const json::Value& slide, int number, std::set<std::string>& names, Loaded& out)
 	{
 		std::map<std::string, std::vector<Node>> programs;

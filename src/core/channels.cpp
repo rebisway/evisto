@@ -53,6 +53,7 @@ namespace core
 		return it == values.end() ? Value() : it->second;
 	}
 
+	// Numbers the batches from 1, so that a writer knows when a snapshot holds its own
 	uint64_t Channels::post(std::vector<Write> writes)
 	{
 		std::lock_guard<std::mutex> lock(_mutex);
@@ -78,6 +79,7 @@ namespace core
 		return subscription;
 	}
 
+	// Events of subscriptions since released are dropped, and their entries removed with them
 	void Channels::apply()
 	{
 		std::vector<std::vector<Write>> batches;

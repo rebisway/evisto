@@ -14,6 +14,7 @@ namespace core
 		struct Swing { double position = 0.0, speed = 0.0; bool running = false; };
 	}
 
+	// Both kinds share the three inputs of the block; their meaning depends on the kind
 	std::unique_ptr<Widget> create_oscillator(const json::Value& w, const Source&)
 	{
 		auto widget = std::make_unique<Oscillator>();
@@ -34,6 +35,7 @@ namespace core
 			state = Swing{ spring ? amplitude : amplitude * pi / 180.0 };
 		Swing& swing = std::any_cast<Swing&>(state);
 		const double a = first.read(context), b = second.read(context), c = third.read(context);
+		// a rise of the release input puts the pendulum back where it is let go from
 		if (!spring)
 		{
 			if (c != 0.0 && !swing.running && !fresh)

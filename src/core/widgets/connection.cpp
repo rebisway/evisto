@@ -8,6 +8,7 @@ namespace core
 {
 	namespace
 	{
+		// The core only links rows to channels; the protocol belongs to the application
 		struct Connection : Widget
 		{
 			struct Row { int index; std::string channel; };
