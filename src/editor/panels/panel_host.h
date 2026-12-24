@@ -3,6 +3,7 @@
 // What a property panel asks of the application which shows it: the panels do not know App
 
 #pragma once
+#include "model/presentation.h"
 #include "model/widget.h"
 #include <string>
 
@@ -22,6 +23,9 @@ namespace ui
 		// Chooses the file of a widget in the media library
 		virtual void open_media_library(bool images, const model::Widget* target = nullptr) = 0;
 		virtual void status(const std::string& text, bool error = false) = 0;
+		virtual const model::Slide& slide() const = 0;			// the slide being edited
+		virtual double block_output(const model::BlockWidget& b) = 0;	// as simulated
+		virtual void place_gear(model::GearWidget& g) = 0;		// against the gear which drives it
 		virtual void touch() = 0;					// the presentation changed
 		virtual void save_preferences() = 0;
 	};

@@ -1374,13 +1374,13 @@ namespace ui
 				_connection_panel->draw(static_cast<model::ConnectionWidget&>(*widget));
 				break;
 			case model::WidgetType::Gear:
-				gear_properties(static_cast<model::GearWidget&>(*widget));
+				_gear_panel.draw(static_cast<model::GearWidget&>(*widget));
 				break;
 			case model::WidgetType::TruthTable:
-				truth_table_properties(static_cast<model::TruthTableWidget&>(*widget));
+				_logic_panel.truth_table(static_cast<model::TruthTableWidget&>(*widget));
 				break;
 			case model::WidgetType::Block:
-				block_properties(static_cast<model::BlockWidget&>(*widget));
+				_logic_panel.block(static_cast<model::BlockWidget&>(*widget));
 				break;
 			case model::WidgetType::Control:
 				_instrument_panel.control(static_cast<model::ControlWidget&>(*widget));

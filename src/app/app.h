@@ -5,6 +5,8 @@
 #pragma once
 #include "editor/panels/connection_panel.h"
 #include "editor/panels/form_panel.h"
+#include "editor/panels/gear_panel.h"
+#include "editor/panels/logic_panel.h"
 #include "editor/panels/instrument_panel.h"
 #include "editor/panels/poll_panel.h"
 #include "editor/panels/sound_panel.h"
@@ -224,6 +226,8 @@ namespace ui
 		void vote_update();
 		// instruments (app_instrument)
 		bool pick_channel(std::string& channel) override;
+		const model::Slide& slide() const override { return _presentation.slides[_slide]; }
+		double block_output(const model::BlockWidget& b) override;
 		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const override;
@@ -251,13 +255,10 @@ namespace ui
 		std::string new_typed_channel(model::PortType type, const std::string& stem) const;
 		bool typed_port_row(const std::string& label, std::string& name, model::PortType type) override;
 		// Block and gear properties (app_instrument)
-		void block_properties(model::BlockWidget& b);
-		void truth_table_properties(model::TruthTableWidget& table);
 
-		void gear_properties(model::GearWidget& g);
 
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
-		void place_gear(model::GearWidget& g);
+		void place_gear(model::GearWidget& g) override;
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
 		// libraries of drawn objects (app_objects)
@@ -644,6 +645,8 @@ namespace ui
 		FormPanel _form_panel{ *this };
 		InstrumentPanel _instrument_panel{ *this };
 		SoundPanel _sound_panel{ *this };
+		GearPanel _gear_panel{ *this };
+		LogicPanel _logic_panel{ *this };
 		bool _modified = false;
 
 		view::Camera& _camera;

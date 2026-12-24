@@ -1,0 +1,220 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "editor/panels/logic_panel.h"
+#include "editor/panels/rows.h"
+#include "model/fields.h"
+#include "model/formula.h"
+#include "common/i18n.h"
+#include "imgui_widgets.h"
+#include <algorithm>
+#include <cfloat>
+#include <cstdio>
+
+namespace w = imgui_widgets;
+
+namespace ui
+{
+	void LogicPanel::truth_table(model::TruthTableWidget& table)
+	{
+		using Table = model::TruthTableWidget;
+		auto configure = [&](int op, int in, int out) {
+			table.configure(op, in, out);
+			for (auto& name : table.outputs)
+				if (name.empty()) name = _host.new_channel_name("logic");
+			_host.touch();
+		};
+		label_row("TRUTH_MODE");
+		int mode = table.op == Table::custom ? 1 : 0;
+		if (w::combo("##truth_mode", { TR("TRUTH_LOGIC"), TR("TRUTH_CUSTOM") }, mode))
+			configure(mode ? Table::custom : 0, (int)table.inputs.size(), (int)table.outputs.size());
+		if (table.op != Table::custom)
+		{
+			label_row("PROP_BLOCK_OP");
+			std::vector<std::string> ops;
+			for (int i = 0; i < Table::custom; i++)
+				ops.emplace_back(i < 8 ? TR((std::string("LOGIC_") + Table::operation_keys[i]).c_str()) : TR(Table::operation_keys[i]));
+			int op = table.op;
+			if (w::combo("##truth_op", ops, op)) configure(op, 0, 0);
+		}
+		else
+		{
+			int in = (int)table.inputs.size(), out = (int)table.outputs.size();
+			label_row("TRUTH_INPUTS");
+			if (ImGui::InputInt("##truth_inputs", &in)) configure(Table::custom, std::clamp(in, 1, Table::max_inputs), out);
+			label_row("TRUTH_OUTPUTS");
+			if (ImGui::InputInt("##truth_outputs", &out)) configure(Table::custom, (int)table.inputs.size(), std::clamp(out, 1, Table::max_outputs));
+		}
+		for (int group = 0; group < 2; group++)
+		{
+			auto& channels = group ? table.outputs : table.inputs;
+			ImGui::PushID(group);
+			for (int i = 0; i < (int)channels.size(); i++)
+			{
+				ImGui::PushID(i);
+				const std::string label = group ? table.output_name(i) : table.input_name(i);
+				w::row(i18n::fmt(TR(group ? "TRUTH_OUTPUT" : "PROP_BLOCK_INPUT"), label.c_str()).c_str());
+				ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+				if (w::input("##truth_channel", channels[i], TR("PROP_CHANNEL_HINT"))) _host.touch();
+				ImGui::SameLine();
+				if (_host.pick_channel(channels[i])) _host.touch();
+				ImGui::PopID();
+			}
+			ImGui::PopID();
+		}
+
+	}
+
+	void LogicPanel::block(model::BlockWidget& b)
+	{
+		using Kind = model::BlockWidget::Kind;
+		label_row("PROP_BLOCK_KIND");
+		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
+			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
+			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER") };
+		int kind = (int)b.kind;
+		if (w::combo("##block_kind", kinds, kind))
+		{
+			b.kind = (Kind)kind, b.op = 0;
+			if (b.kind == Kind::FlipFlop && b.output_not.empty()) b.output_not = _host.new_channel_name("not_q");
+			if (b.bit_register())
+			{
+				for (auto& name : b.bit_outputs) if (name.empty()) name = _host.new_channel_name("bit");
+				if (b.kind == Kind::BinaryCounter && b.inputs[0].channel.empty()) b.inputs[0].value = 1.0;
+			}
+			_host.touch();
+		}
+		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
+			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
+			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : b.kind == Kind::Relay ? "RELAY" : b.kind == Kind::FlipFlop ? "FLIP_FLOP" : b.kind == Kind::ShiftRegister ? "SHIFT_REGISTER" : b.kind == Kind::BinaryCounter ? "BINARY_COUNTER" : "PID") + "_TIP").c_str()));
+		// the operation, for the kinds that have several
+		std::vector<std::string> ops;
+		switch (b.kind)
+		{
+		case Kind::Generator: ops = { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_SAW"), TR("WAVE_RANDOM") }; break;
+		case Kind::Logic: for (const char* name : model::logic_names) ops.emplace_back(TR((std::string("LOGIC_") + name).c_str())); break;
+		case Kind::Math: ops = { "A + B", "A \xe2\x88\x92 B", "A \xc3\x97 B", "A \xc3\xb7 B", "min(A, B)", "max(A, B)", "|A|" }; break;
+		case Kind::Timer: ops = { TR("TIMER_DELAY"), TR("TIMER_PULSE"), TR("TIMER_BLINK") }; break;
+		case Kind::Stopwatch: ops = { TR("STOPWATCH_WHILE"), TR("STOPWATCH_TOGGLE") }; break;
+		case Kind::Relay: ops = { TR("RELAY_NO"), TR("RELAY_NC") }; break;
+		case Kind::FlipFlop: for (const char* name : model::BlockWidget::flip_names) ops.emplace_back(name); break;
+		default: break;
+		}
+		if (!ops.empty())
+		{
+			label_row("PROP_BLOCK_OP");
+			if (w::combo("##block_op", ops, b.op))
+				_host.touch();
+		}
+		if (b.bit_register())
+		{
+			label_row("PROP_BIT_COUNT");
+			int bits = (int)b.bit_outputs.size();
+			if (ImGui::InputInt("##bits", &bits))
+			{
+				b.bit_outputs.resize(std::clamp(bits, 1, model::BlockWidget::max_bits));
+				for (auto& name : b.bit_outputs) if (name.empty()) name = _host.new_channel_name("bit");
+				_host.touch();
+			}
+		}
+		// The generator EN port is the common activation property; other inputs have their own channels.
+		for (int i = 0; b.kind != Kind::Generator && i < b.input_count(); i++)
+		{
+			ImGui::PushID(i);
+			const std::string name = b.kind == Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : i18n::fmt(TR("PROP_BLOCK_INPUT"), b.input_name(i));
+			w::row(name.c_str());
+			ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.5f);
+			if (w::input("##in", b.inputs[i].channel, TR("PROP_CHANNEL_HINT")))
+				_host.touch();
+			ImGui::SetItemTooltip("%s", TR(b.kind == Kind::Relay ? (i == 0 ? "RELAY_SIGNAL_TIP" : "RELAY_TRIGGER_TIP") : "PROP_BLOCK_INPUT_TIP"));
+			ImGui::SameLine();
+			if (_host.pick_channel(b.inputs[i].channel)) _host.touch();
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!b.inputs[i].channel.empty());
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (w::number("##fixed", b.inputs[i].value, 0.1f, -1e12, 1e12, "%g"))
+				_host.touch();
+			ImGui::EndDisabled();
+			ImGui::PopID();
+		}
+		for (int i = 0; i < b.output_count(); i++)
+		{
+			ImGui::PushID(i);
+			std::string& output = b.output_channel(i);
+			if (b.sequential())
+				w::row(i18n::fmt(TR("TRUTH_OUTPUT"), b.output_name(i).c_str()).c_str());
+			else label_row("PROP_BLOCK_OUTPUT");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) _host.touch();
+			ImGui::SetItemTooltip("%s", TR(model::Fields::constant(output) ? "PROP_CHANNEL_CONSTANT_TIP" : "PROP_CHANNEL_OUT_TIP"));
+			ImGui::SameLine();
+			ImGui::PushID("block_output");
+			if (_host.pick_channel(output)) _host.touch();
+			ImGui::PopID();
+			const json::Value* constant = model::Fields::constant(output);
+			w::row("");
+			char figure[48];
+			const double current = _host.block_output(b);
+			const double value = i == 0 ? current : b.bit_register() ? double(((unsigned)current >> (i - 1)) & 1u) : b.active && current == 0.0 ? 1.0 : 0.0;
+			std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : value);
+			ImGui::TextDisabled("%s", i18n::fmt(TR(constant ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
+			ImGui::PopID();
+		}
+		auto number_row = [&](const char* key, double& v, double lo, double hi) {
+			label_row(key);
+			if (w::number((std::string("##") + key).c_str(), v, 0.05f, lo, hi, "%g"))
+				_host.touch();
+		};
+		switch (b.kind)
+		{
+		case Kind::Generator:
+			number_row("PROP_BLOCK_PERIOD", b.period, 0.01, 1e6);
+			number_row("PROP_BLOCK_AMPLITUDE", b.amplitude, -1e12, 1e12);
+			number_row("PROP_BLOCK_OFFSET", b.offset, -1e12, 1e12);
+			break;
+		case Kind::Compare:
+			number_row("PROP_INSTRUMENT_THRESHOLD", b.threshold, -1e12, 1e12);
+			number_row("PROP_BLOCK_HYSTERESIS", b.hysteresis, 0.0, 1e12);
+			break;
+		case Kind::Timer: number_row("PROP_BLOCK_DURATION", b.period, 0.01, 1e6); break;
+		case Kind::Smooth: number_row("PROP_BLOCK_TAU", b.period, 0.01, 1e6); break;
+		case Kind::Integrator:
+			number_row("PROP_BLOCK_GAIN", b.gain, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
+			break;
+		case Kind::Pendulum: number_row("PROP_BLOCK_START_ANGLE", b.amplitude, -180.0, 180.0); break;
+		case Kind::Spring: number_row("PROP_BLOCK_START_POSITION", b.amplitude, -1e12, 1e12); break;
+		case Kind::Formula:
+		{
+			label_row("PROP_BLOCK_FORMULA");
+			if (w::input("##formula", b.formula, "a * b + c")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_BLOCK_FORMULA_TIP"));
+			// a fault is shown where it is, with the inputs at their present values
+			std::string error;
+			double v = 0.0;
+			if (!model::formula::evaluate(b.formula, { { "a", 0.0 }, { "b", 0.0 }, { "c", 0.0 }, { "t", 0.0 }, { "dt", 0.0 }, { "out", 0.0 } }, v, &error))
+			{
+				w::row("");
+				ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", error.c_str());
+			}
+			break;
+		}
+		case Kind::FlipFlop:
+			label_row("FLIP_INITIAL_Q");
+			if (ImGui::Checkbox("##initial_q", &b.initial_q)) _host.touch();
+			break;
+		case Kind::Pid:
+			number_row("PROP_BLOCK_KP", b.kp, -1e12, 1e12);
+			number_row("PROP_BLOCK_KI", b.ki, -1e12, 1e12);
+			number_row("PROP_BLOCK_KD", b.kd, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
+			break;
+		default: break;
+		}
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##block_label", b.label, "")) _host.touch();
+		label_row("PROP_CONTROL_ACCENT");
+		if (color_edit("##block_accent", b.accent)) _host.touch();
+	}
+}
