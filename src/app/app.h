@@ -3,7 +3,10 @@
 // The application: menu, files of the presentation, preferences, and the commands of the test scripts
 
 #pragma once
+#include "editor/panels/camera_panel.h"
 #include "editor/panels/connection_panel.h"
+#include "editor/panels/data_panel.h"
+#include "editor/panels/media_panel.h"
 #include "editor/panels/form_panel.h"
 #include "editor/panels/gear_panel.h"
 #include "editor/panels/logic_panel.h"
@@ -226,6 +229,10 @@ namespace ui
 		void vote_update();
 		// instruments (app_instrument)
 		bool pick_channel(std::string& channel) override;
+		std::string camera_error(const model::CameraWidget& c) const override;
+		std::string media_error(const model::MediaWidget& m) const override;
+		const data::Table* table_of(const model::DataWidget& d) override;
+		void request_data_editor() override;
 		const model::Slide& slide() const override { return _presentation.slides[_slide]; }
 		double block_output(const model::BlockWidget& b) override;
 		bool channel_rows(std::string& channel, bool writes, const char* label = "PROP_CHANNEL") override;
@@ -646,6 +653,8 @@ namespace ui
 		InstrumentPanel _instrument_panel{ *this };
 		SoundPanel _sound_panel{ *this };
 		GearPanel _gear_panel{ *this };
+		MediaPanel _media_panel{ *this };
+		DataPanel _data_panel{ *this };
 		LogicPanel _logic_panel{ *this };
 		bool _modified = false;
 
@@ -791,13 +800,12 @@ namespace ui
 		std::map<const model::MediaWidget*, MediaEntry> _media;
 		const model::MediaWidget* _media_focus = nullptr;
 		// Player of a widget; opened when `open`, else only one already there
-		media::Player* media_player(const model::MediaWidget& m, bool open);
+		media::Player* media_player(const model::MediaWidget& m, bool open) override;
 		view::MediaView media_view(const model::MediaWidget& m);
 		void media_frame();
 		void media_clear();
 		// Plays or pauses a media widget; false for another widget
 		bool media_toggle(const model::Widget& widget);
-		void media_properties(model::MediaWidget& m);
 		bool _show_media_library = false, _media_library_images = false, _media_library_focus = false;
 		std::string _media_library_selection;
 		bool _media_remove_pending = false;
@@ -821,6 +829,7 @@ namespace ui
 		std::vector<std::string> _camera_names;
 		bool _camera_on = false;					// during the talk
 		bool _camera_preview = false;				// in creation mode
+		CameraPanel _camera_panel{ *this, _camera_names, _camera_preview };
 		std::string camera_name(const model::CameraWidget& w) const { return w.device.empty() ? _prefs.camera : w.device; }
 		view::CameraView camera_view(const model::CameraWidget& w);
 		void camera_frame();						// opens, reads and closes the cameras
@@ -829,9 +838,8 @@ namespace ui
 		double _camera_mouse = 0.0;					// last move of the mouse
 		// A click on a camera which is off starts it during the talk; false when the click has to do something else
 		bool camera_click(int slide, int widget);
-		void camera_properties(model::CameraWidget& w);
 		// Asks for a video or sound file and copies it into the assets; empty if cancelled or failed
-		std::string import_media();
+		std::string import_media() override;
 		// Copies a SVG or DXF file (asked for when `source` is empty) into the assets and gives it to the widget, whose frame
 		// takes its proportions; false if cancelled or failed
 		bool import_drawing(model::DrawingWidget& widget, std::string source = "");
@@ -937,8 +945,7 @@ namespace ui
 		ImVec2 import_size() const;
 		std::string import_data_file(const std::string& source);
 		// Takes the file again from where it came, or another one chosen by the user with `ask`
-		void reload_data(model::DataWidget& d, bool ask);
-		void data_properties(model::DataWidget& d);
+		void reload_data(model::DataWidget& d, bool ask) override;
 		// Files dropped on the window
 		void accept_drops();
 		void drop_file(const std::string& path);

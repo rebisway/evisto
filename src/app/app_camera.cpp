@@ -3,7 +3,6 @@
 // Camera widgets: the live picture of a camera in a slide. The camera is closed as soon as its slide is left.
 
 #include "app/app.h"
-#include "app/preferences_editor.h"
 #include "app/export_manager.h"
 #include "app/fields.h"
 #include "common/i18n.h"
@@ -163,32 +162,10 @@ namespace ui
 		}
 	}
 
-	void App::camera_properties(model::CameraWidget& c)
+	std::string App::camera_error(const model::CameraWidget& c) const
 	{
-		label_row("WIDGET_CAMERA");
-		if (camera_combo("##device", c.device, _camera_names, TR("CAMERA_DEFAULT")))
-			touch();
-		w::row("");
-		if (ImGui::Button(_camera_preview ? TR("BTN_CAMERA_STOP") : TR("BTN_CAMERA_START")))
-			_camera_preview = !_camera_preview;
 		const auto it = _cameras.find(camera_name(c));
-		if (it != _cameras.end() && !it->second.error.empty())
-			ImGui::TextWrapped("%s", TR(it->second.error.c_str()));
-		label_row("PROP_MIRROR");
-		if (ImGui::Checkbox("##mirror", &c.mirror))
-			touch();
-		label_row("PROP_CIRCLE");
-		if (ImGui::Checkbox("##circle", &c.circle))
-			touch();
-		auto value = [&](const char* label, const char* id, float& v, float speed, double lo, double hi, const char* format) {
-			label_row(label);
-			double d = v;
-			if (w::number(id, d, speed, lo, hi, format))
-				v = (float)d, touch();
-		};
-		if (!c.circle)
-			value("PROP_RADIUS", "##radius", c.radius, 1.0f, 0.0, 2000.0, "%.0f");
-		value("PROP_CAMERA_ZOOM", "##zoom", c.zoom, 0.01f, 1.0, 8.0, "%.2f");
-		value("PROP_BORDER", "##border", c.border, 0.2f, 0.0, 200.0, "%.0f");
+		return it == _cameras.end() ? std::string() : it->second.error;
 	}
+
 }

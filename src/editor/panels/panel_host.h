@@ -7,6 +7,15 @@
 #include "model/widget.h"
 #include <string>
 
+namespace data
+{
+	struct Table;
+}
+namespace media
+{
+	class Player;
+}
+
 namespace ui
 {
 	class PanelHost
@@ -26,6 +35,14 @@ namespace ui
 		virtual const model::Slide& slide() const = 0;			// the slide being edited
 		virtual double block_output(const model::BlockWidget& b) = 0;	// as simulated
 		virtual void place_gear(model::GearWidget& g) = 0;		// against the gear which drives it
+		// Camera, media and data widgets
+		virtual std::string camera_error(const model::CameraWidget& c) const = 0;	// key of a message, or empty
+		virtual std::string import_media() = 0;				// the file added to the presentation, or empty
+		virtual media::Player* media_player(const model::MediaWidget& m, bool open) = 0;
+		virtual std::string media_error(const model::MediaWidget& m) const = 0;
+		virtual const data::Table* table_of(const model::DataWidget& d) = 0;
+		virtual void reload_data(model::DataWidget& d, bool ask) = 0;
+		virtual void request_data_editor() = 0;				// opened after the panel: the widget must not change while it is drawn
 		virtual void touch() = 0;					// the presentation changed
 		virtual void save_preferences() = 0;
 	};

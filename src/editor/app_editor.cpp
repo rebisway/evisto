@@ -1319,10 +1319,10 @@ namespace ui
 				_sound_panel.speaker(static_cast<model::SpeakerWidget&>(*widget));
 				break;
 			case model::WidgetType::Media:
-				media_properties(static_cast<model::MediaWidget&>(*widget));
+				_media_panel.draw(static_cast<model::MediaWidget&>(*widget));
 				break;
 			case model::WidgetType::Data:
-				data_properties(static_cast<model::DataWidget&>(*widget));
+				_data_panel.draw(static_cast<model::DataWidget&>(*widget));
 				break;
 			case model::WidgetType::Form:
 				_form_panel.draw(static_cast<model::FormWidget&>(*widget));
@@ -1330,7 +1330,7 @@ namespace ui
 			case model::WidgetType::Camera:
 			{
 				auto& c = static_cast<model::CameraWidget&>(*widget);
-				camera_properties(c);
+				_camera_panel.draw(c);
 				if (c.border > 0.0f)
 				{
 					label_row("PROP_COLOR");

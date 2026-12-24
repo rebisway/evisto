@@ -8,8 +8,6 @@
 namespace ui
 {
 	struct Preferences;
-	// Device selector shared with camera widget properties.
-	bool camera_combo(const char* id, std::string& name, std::vector<std::string>& known, const char* none_label);
 
 	// Preferences window and interface themes.
 	class PreferencesEditor

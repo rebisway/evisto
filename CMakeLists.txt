@@ -36,6 +36,9 @@ endif()
 # Property panels of the editor: they see App only through PanelHost
 add_library(evisto_panels STATIC
 	src/editor/panels/connection_panel.cpp
+	src/editor/panels/camera_panel.cpp
+	src/editor/panels/data_panel.cpp
+	src/editor/panels/media_panel.cpp
 	src/editor/panels/gear_panel.cpp
 	src/editor/panels/logic_panel.cpp
 	src/editor/panels/poll_panel.cpp

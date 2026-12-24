@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "app/preferences_editor.h"
+#include "editor/panels/camera_panel.h"
 #include "analysis/pygrammar.h"
 #include "settings/preferences.h"
 #include "app/fields.h"
@@ -19,23 +20,6 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
-	bool camera_combo(const char* id, std::string& name, std::vector<std::string>& known, const char* none_label)
-	{
-		bool changed = false;
-		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (!ImGui::BeginCombo(id, name.empty() ? none_label : name.c_str()))
-			return false;
-		if (ImGui::IsWindowAppearing())
-			known = media::Camera::list();
-		if (ImGui::Selectable(none_label, name.empty()) && !name.empty())
-			name.clear(), changed = true;
-		for (const std::string& k : known)
-			if (ImGui::Selectable(k.c_str(), k == name) && k != name)
-				name = k, changed = true;
-		ImGui::EndCombo();
-		return changed;
-	}
-
 	// Backgrounds of the wheel of each theme: the default of one theme becomes the default of the other, a chosen colour stays
 	static constexpr uint32_t theme_backgrounds[3] = { 0x16181DFF, 0x2B2F37FF, 0xD5D9E0FF };
 	// defaults of earlier versions, replaced the same way
