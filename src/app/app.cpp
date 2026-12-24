@@ -1537,6 +1537,7 @@ namespace ui
 		while (_simulation_due >= step * 0.5)
 			_simulation_due -= step, ++steps;
 		_simulation->run(_presentation, steps, step, ImGui::GetTime() - _simulation_due, _script_manager->scripts_allowed);
+		_simulation->run_programs(_presentation, ImGui::GetTime());
 		// the row of each truth table which is drawn as selected
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)
@@ -2157,8 +2158,9 @@ namespace ui
 			const int s = std::atoi(arg.c_str()) - 1, k = std::atoi(args[2].c_str()) - 1;
 			if (s < 0 || s >= (int)_presentation.slides.size() || k < 0 || k >= (int)_presentation.slides[s].widgets.size())
 				return std::printf("no widget %s %s\n", arg.c_str(), args[2].c_str()), true;
-			_algorithm_target = _presentation.slides[s].widgets[k].get();
-			_algorithm_request = args[3];
+			model::Widget& w = *_presentation.slides[s].widgets[k];
+			if (w.type() == model::WidgetType::Algorithm && (args[3] == "reset" || args[3] == "step" || args[3] == "run"))
+				_simulation->command(_presentation, s, static_cast<model::AlgorithmWidget&>(w), args[3].c_str());
 		}
 		else if (name == "dump")
 		{

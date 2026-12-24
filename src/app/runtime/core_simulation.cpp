@@ -140,28 +140,79 @@ namespace ui
 		return nullptr;
 	}
 
-	CoreSimulation::Algorithm CoreSimulation::advance(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control,
-		bool reset, bool step, bool run, bool live, double now)
+	void CoreSimulation::command(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control, const char* button)
+	{
+		Running* running = find(presentation, slide, control);
+		if (!running)
+			return;
+		const std::string at = "@" + running->program->control.name + "/";
+		std::vector<core::Write> commands{ { at + "speed", double(control.speed) } };
+		const auto state = _app.store().snapshot()->get(at + "state");
+		const std::string* s = std::get_if<std::string>(&state);
+		// a new speed stops a running program
+		if (!button && s && *s == "running")
+			button = "run";
+		if (button)
+			commands.push_back({ at + button, true, core::Write::Operation::Emit });
+		_app.exchange();
+		_app.store().post(std::move(commands));
+		_app.store().apply();
+		_app.exchange();
+	}
+
+	void CoreSimulation::run_programs(model::Presentation& presentation, double now)
+	{
+		const bool any = std::any_of(presentation.slides.begin(), presentation.slides.end(), [](const auto& slide) {
+			return std::any_of(slide.widgets.begin(), slide.widgets.end(),
+				[](const auto& w) { return w->type() == model::WidgetType::Algorithm; }); });
+		if (!any && _running.empty())
+			return;
+		build_algorithms(presentation);
+		if (_running.empty())
+			return;
+		_app.exchange();
+		for (Running& running : _running)
+		{
+			// the last place is a controller when there is one, else the start node; inactive, it freezes the program
+			const core::Place& control = running.program->places.back();
+			if (!_app.active(*presentation.slides[control.slide].widgets[control.widget]))
+				continue;
+			running.thread->tick(now);
+			_app.store().apply();
+		}
+		_app.exchange();
+
+		const auto snapshot = _app.store().snapshot();
+		for (auto& slide : presentation.slides)
+			for (auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Algorithm)
+					static_cast<model::AlgorithmWidget&>(*widget).highlighted = false;
+		for (const Running& running : _running)
+		{
+			const core::Place& start = running.program->places.front();
+			const core::Value value = snapshot->get("@" + running.program->control.name + "/node");
+			const std::string* node = std::get_if<std::string>(&value);
+			if (!node || node->empty())
+				continue;
+			auto& slide = presentation.slides[start.slide];
+			const std::string program = static_cast<const model::AlgorithmWidget&>(*slide.widgets[start.widget]).program;
+			for (auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Algorithm)
+				{
+					auto& other = static_cast<model::AlgorithmWidget&>(*widget);
+					if (other.program == program && other.kind != model::AlgorithmWidget::Kind::Controller && other.name == *node)
+						other.highlighted = true;
+				}
+		}
+	}
+
+	CoreSimulation::Algorithm CoreSimulation::algorithm(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control)
 	{
 		Algorithm out;
 		Running* running = find(presentation, slide, control);
 		if (!running)
 			return out;
 		const std::string at = "@" + running->program->control.name + "/";
-		std::vector<core::Write> commands{ { at + "speed", double(control.speed) } };
-		for (const auto& [pressed, name] : { std::pair{ reset, "reset" }, std::pair{ step, "step" }, std::pair{ run, "run" } })
-			if (pressed)
-				commands.push_back({ at + name, true, core::Write::Operation::Emit });
-		if (live)
-		{
-			_app.exchange();
-			_app.store().post(std::move(commands));
-			_app.store().apply();
-			running->thread->tick(now);
-			_app.store().apply();
-			_app.exchange();
-		}
-
 		const auto snapshot = _app.store().snapshot();
 		auto text = [&](const std::string& name) {
 			const core::Value value = snapshot->get(name);
@@ -192,21 +243,6 @@ namespace ui
 			out.history.push_back(std::move(past));
 		}
 		return out;
-	}
-
-	void CoreSimulation::stop(int slide, const model::AlgorithmWidget& control, const model::Presentation& presentation)
-	{
-		Running* running = find(presentation, slide, control);
-		if (!running)
-			return;
-		const auto state = _app.store().snapshot()->get("@" + running->program->control.name + "/state");
-		if (const std::string* s = std::get_if<std::string>(&state); s && *s == "running")
-		{
-			_app.store().post({ { "@" + running->program->control.name + "/run", true, core::Write::Operation::Emit } });
-			_app.store().apply();
-			running->thread->tick(0.0);
-			_app.store().apply();
-		}
 	}
 
 	double CoreSimulation::probe(const void* widget) const

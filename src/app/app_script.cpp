@@ -38,34 +38,19 @@ namespace ui
 		const char* speeds[] = { TR("ALGO_SPEED_STEP"), TR("ALGO_SPEED_SLOW"), TR("ALGO_SPEED_NORMAL"), TR("ALGO_SPEED_INSTANT") };
 		ImGui::BeginDisabled(!interactive);
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (ImGui::Combo("##algorithm_speed", &control.speed, speeds, 4)) { _simulation->stop(slide, control, _presentation); touch(); }
+		if (ImGui::Combo("##algorithm_speed", &control.speed, speeds, 4)) { _simulation->command(_presentation, slide, control, nullptr); touch(); }
 		ImGui::EndDisabled();
 		ImGui::BeginDisabled(!interactive);
-		bool reset = ImGui::Button(TR("ALGO_RESET"));
+		const char* button = ImGui::Button(TR("ALGO_RESET")) ? "reset" : nullptr;
 		ImGui::SameLine();
-		bool step = ImGui::Button(TR("ALGO_STEP"));
+		if (ImGui::Button(TR("ALGO_STEP"))) button = "step";
 		ImGui::SameLine();
-		bool run = ImGui::Button(TR(control.running ? "ALGO_STOP" : "ALGO_RUN"));
+		if (ImGui::Button(TR(control.running ? "ALGO_STOP" : "ALGO_RUN"))) button = "run";
 		ImGui::EndDisabled();
-		// Same actions requested by a test script
-		if (interactive && _algorithm_target == &control)
-		{
-			reset |= _algorithm_request == "reset";
-			step |= _algorithm_request == "step";
-			run |= _algorithm_request == "run";
-			_algorithm_target = nullptr;
-		}
-		const auto algorithm = _simulation->advance(_presentation, slide, control, reset, step, run, interactive, ImGui::GetTime());
+		if (button) _simulation->command(_presentation, slide, control, button);
+		const auto algorithm = _simulation->algorithm(_presentation, slide, control);
 		if (!algorithm.found) { ImGui::TextWrapped("%s", TR("ALGO_BAD_LINK")); return; }
 		control.running = algorithm.state == "running";
-		// the node about to run is framed on the slide
-		for (auto& widget : _presentation.slides[slide].widgets)
-			if (widget->type() == model::WidgetType::Algorithm)
-			{
-				auto& node = static_cast<model::AlgorithmWidget&>(*widget);
-				if (node.program == control.program && node.kind != model::AlgorithmWidget::Kind::Controller)
-					node.highlighted = !algorithm.node.empty() && node.name == algorithm.node;
-			}
 		if (!algorithm.error.empty()) ImGui::TextWrapped("%s", TR(algorithm.error.c_str()));
 		else if (algorithm.state == "done") ImGui::TextUnformatted(TR("ALGO_END"));
 		else if (!algorithm.node.empty()) ImGui::TextUnformatted(algorithm.node.c_str());

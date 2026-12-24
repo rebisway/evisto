@@ -43,11 +43,12 @@ namespace ui
 			struct Step { std::string node; std::vector<std::pair<std::string, double>> variables; };
 			std::vector<Step> history;
 		};
-		// Applies the buttons pressed, then runs the instructions due at the time `now`; only reads the state when not `live`
-		Algorithm advance(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control,
-			bool reset, bool step, bool run, bool live, double now);
-		// Stops a running algorithm, when its speed changes
-		void stop(int slide, const model::AlgorithmWidget& control, const model::Presentation& presentation);
+		// The display only sends commands and reads the state; the programs advance in run_programs(), drawn or not
+		// `button`: "reset", "step", "run" (stops when running), or null when the speed of `control` changes
+		void command(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control, const char* button);
+		// Runs the instructions due at the time `now` and frames the node each program is about to run
+		void run_programs(model::Presentation& presentation, double now);
+		Algorithm algorithm(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control);
 
 		double block_output(const model::BlockWidget& block) const;
 		double gear_angle(const model::GearWidget& gear) const;			// radians
