@@ -791,7 +791,7 @@ namespace ui
 			label_row("PROP_HEIGHT");
 			if (number("##h", f.h, 1.0f, min_widget_size, 1e5)) touch();
 			label_row("PROP_ANGLE");
-			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "Â°"))
+			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
 				touch();
 			ImGui::EndDisabled();
 			ImGui::EndDisabled();
