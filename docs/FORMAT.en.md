@@ -39,6 +39,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `duration`, `loop`, `after`, `before` | planned length in minutes; the talk starts again; presentations opened after the last step and before the first (`"other.evo#3"`) |
 | `theme` | name of the last colour theme applied |
 | `meta` | optional information about the document, as texts: `author`, `organization`, `copyright`, `license`, `version`, `keywords`, `description`, `comment`, `sources`. Evisto only fills in `created` and `modified` (`"2026-12-31"`) automatically. Missing dates in older projects are recovered from the `.evo` or `presentation.json` file (the modification date is used if the creation date is unavailable). The former `dates` field is ignored. Any other member is kept |
+| `initial_values` | object: starting value of each channel, as text |
 | `script_data` | what the scripts keep (`ui.data`), as JSON text |
 | `styles` | text styles: `[{ "name", "font", "size", "color", "align" }]` |
 | `slides` | the slides, in the order of the talk |

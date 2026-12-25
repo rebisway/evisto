@@ -655,6 +655,8 @@ namespace ui
 		void step_simulation();
 		core::Clock _clock;				// time of the simulation
 		bool _restart_simulation = false;	// asked by the panel, done before the next step
+		bool _initial_pending = false;	// the initial values are to be written, before the next step
+		void write_initial(const std::string& channel, const std::string& value);
 		void restart_simulation();		// the channels and the widgets take their values of the opening again
 		bool taken(const std::string& channel) const;
 		bool rename_channel(const std::string& from, const std::string& to);	// in the whole presentation

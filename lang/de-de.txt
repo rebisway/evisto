@@ -2027,3 +2027,6 @@ BLOCK_MULTIPLEXER_TIP=Schreibt A, solange S 0 ist, sonst B
 BLOCK_INTERPOLATION_TIP=Liest eine durch Punkte gegebene Kurve, linear dazwischen
 PROP_BLOCK_POINTS=Punkte
 PROP_BLOCK_POINTS_TIP=x:y-Paare, zum Beispiel 0:0, 50:80, 100:100
+CHANNELS_INITIAL=Anfangswert
+CHANNELS_INITIAL_TIP=Wert beim Öffnen und bei jedem Neustart; leer: keiner
+CHANNELS_RESET=Auf den Anfangswert zurücksetzen

@@ -335,6 +335,10 @@ namespace model
 		p.opening = opening_from_name(root.str("opening"), Opening::None);
 		p.opening_duration = std::clamp((float)root.num("opening_duration", p.opening_duration), 0.5f, 20.0f);
 		p.script_data = root.str("script_data");
+		p.initial_values.clear();
+		for (const auto& [name, value] : root.get("initial_values").members)
+			if (value.type == json::Value::String)
+				p.initial_values[name] = value.string;
 		p.projects.clear();
 		for (const auto& value:root.get("projects").items) { auto project=Project::read(value); if(project.id>0 && !p.project(project.id)) p.projects.push_back(std::move(project)); }
 		p.meta.read(root.get("meta"));
@@ -542,6 +546,13 @@ namespace model
 		// a text: every number is read back as it was
 		if (!script_data.empty())
 			root.set("script_data", script_data);
+		if (!initial_values.empty())
+		{
+			json::Value values = json::Value::object();
+			for (const auto& [name, value] : initial_values)
+				values.set(name, value);
+			root.set("initial_values", std::move(values));
+		}
 		if (!projects.empty()) { json::Value values=json::Value::array(); for(const auto& p:projects) values.add(p.to_json()); root.set("projects",values); }
 		json::Value styles_value = json::Value::array();
 		for (const TextStyle& s : styles)

@@ -183,6 +183,12 @@ namespace model
 		for (auto& slide : presentation.slides)
 			for (auto& widget : slide.widgets)
 				rename.widget(*widget);
+		if (auto node = presentation.initial_values.extract(from); !node.empty())
+		{
+			node.key() = to;
+			presentation.initial_values.insert(std::move(node));
+			++rename.count;
+		}
 		json::Value data;
 		if (json::parse(presentation.script_data, data))
 		{

@@ -185,6 +185,12 @@ namespace ui
 		_channel_rows.assign(rows.begin(), rows.end());
 	}
 
+	void App::write_initial(const std::string& channel, const std::string& value)
+	{
+		_channels->store().post({ { channel, typed(value), core::Write::Operation::Set, "application" } });
+		_channels->store().apply();
+	}
+
 	bool App::taken(const std::string& name) const
 	{
 		return std::any_of(_channel_rows.begin(), _channel_rows.end(), [&](const auto& row) { return row.first == name; });
@@ -255,6 +261,27 @@ namespace ui
 			if (ImGui::Button(TR("CHANNELS_RELEASE")))
 				store.release(_channel_selected);
 			ImGui::EndDisabled();
+			// the value of the opening, and the return to it
+			ImGui::SameLine();
+			const auto initial = _presentation.initial_values.find(_channel_selected);
+			char first[128];
+			std::snprintf(first, sizeof first, "%s", initial == _presentation.initial_values.end() ? "" : initial->second.c_str());
+			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.0f);
+			if (ImGui::InputTextWithHint("##initial", TR("CHANNELS_INITIAL"), first, sizeof first))
+			{
+				if (*first)
+					_presentation.initial_values[_channel_selected] = first;
+				else
+					_presentation.initial_values.erase(_channel_selected);
+				touch();
+			}
+			ImGui::SetItemTooltip("%s", TR("CHANNELS_INITIAL_TIP"));
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!*first);
+			if (ImGui::Button("\xE2\x86\xBA##initial"))
+				write_initial(_channel_selected, first);
+			ImGui::EndDisabled();
+			ImGui::SetItemTooltip("%s", TR("CHANNELS_RESET"));
 			ImGui::SameLine();
 			if (ImGui::Button("\xE2\x9C\x8E##rename"))
 				_channel_rename = _channel_selected, ImGui::OpenPopup("##rename_channel");

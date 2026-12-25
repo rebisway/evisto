@@ -159,6 +159,8 @@ namespace model
 		Opening opening = Opening::None;			// played when the presentation starts
 		float opening_duration = 3.0f;				// seconds
 		std::string script_data;					// what its scripts keep (ui.data), as JSON; empty = nothing
+		// Values the channels take at the opening and at each restart, by name, as typed
+		std::map<std::string, std::string> initial_values;
 		Meta meta;
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;

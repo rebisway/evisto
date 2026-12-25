@@ -1549,6 +1549,9 @@ namespace ui
 	{
 		if (std::exchange(_restart_simulation, false))
 			restart_simulation();
+		if (std::exchange(_initial_pending, false))
+			for (const auto& [name, value] : _presentation.initial_values)
+				write_initial(name, value);
 		const int steps = _clock.advance(ImGui::GetIO().DeltaTime);
 		// paused, what is typed or received still reaches the channels
 		if (_clock.paused())
@@ -1589,6 +1592,7 @@ namespace ui
 		_pianos.clear();
 		_piano_keyboard = nullptr;
 		_clock = core::Clock();
+		_initial_pending = true;
 	}
 
 	// As at the opening, but the pause and the speed stay
