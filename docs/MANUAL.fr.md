@@ -226,6 +226,10 @@ Dans les propriétés, la taille, l'angle et les réglages de **Comportement** q
 
 **Copier le style** puis **Coller le style** (clic droit) donnent à d'autres widgets la transition, l'apparition et la mise en valeur d'un widget, et à ceux du même type ses couleurs et tailles. Une **Grille** (Préférences, onglet d'édition : son pas en unités de diapo) se dessine en mode création et attire les bords déplacés ; **Ctrl** déplace librement.
 
+Des **guides** se posent par un clic droit sur la diapo (*Guide vertical ici*, *Guide horizontal ici*) ; on les déplace à la souris, les bords des widgets s'y accrochent, et un guide tiré hors de la diapo disparaît.
+
+Avec plusieurs widgets sélectionnés, **Canaux : chercher** et **Remplacer par** renomment d'un coup les canaux qu'ils utilisent, partout dans la présentation ; sans texte à chercher, le remplacement devient un préfixe.
+
 Un cadre entoure la sélection. Tirez un **coin** pour tout agrandir ou réduire en gardant les proportions, textes et contours compris. Tirez un **bord** pour étirer l'ensemble dans un sens, les textes gardant leur taille. La poignée ronde fait tout tourner autour du centre, par pas de 15° avec **Maj**. Les flèches entre widgets suivent, et les widgets verrouillés restent à leur place.
 
 ![Quatre widgets reliés, tournés ensemble](images/group.png)

@@ -27,6 +27,7 @@ namespace model
 		copy.transition = transition;
 		copy.visible = visible, copy.locked = locked, copy.still = still;
 		copy.wire_style = wire_style, copy.wire_labels = wire_labels;
+		copy.guides[0] = guides[0], copy.guides[1] = guides[1];
 		for (const auto& w : widgets)
 			copy.widgets.push_back(w->clone());
 		return copy;
@@ -381,6 +382,10 @@ namespace model
 		slide.id = std::max((int)s.num("id", 0.0), 0);
 		slide.wire_style = std::clamp((int)s.num("wire_style", -1.0), -1, 2);
 		slide.wire_labels = std::clamp((int)s.num("wire_labels", -1.0), -1, 1);
+		for (int axis = 0; axis < 2; axis++)
+			for (const json::Value& v : s.get(axis == 0 ? "guides_x" : "guides_y").items)
+				if (v.type == json::Value::Number)
+					slide.guides[axis].push_back((float)v.number);
 		for (const json::Value& v : s.get("links").items)
 		{
 			SlideLink l;
@@ -477,6 +482,14 @@ namespace model
 			slide.set("wire_style", wire_style);
 		if (wire_labels >= 0)
 			slide.set("wire_labels", wire_labels);
+		for (int axis = 0; axis < 2; axis++)
+			if (!guides[axis].empty())
+			{
+				json::Value lines = json::Value::array();
+				for (const float at : guides[axis])
+					lines.add(json::Value::of((double)at));
+				slide.set(axis == 0 ? "guides_x" : "guides_y", std::move(lines));
+			}
 		slide.set("widgets", std::move(list));
 		return slide;
 	}

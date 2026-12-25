@@ -57,6 +57,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `visible`, `locked` | `false`: skipped by the talk; `true`: neither it nor its widgets can be changed |
 | `transition` | transition to reach the slide |
 | `wire_style`, `wire_labels` | wires reaching its widgets: shape (0 curved, 1 straight, 2 right angles) and channel name (0, 1); absent: the preferences |
+| `guides_x`, `guides_y` | guides placed by hand: vertical and horizontal positions, in slide units |
 | `id`, `links` | a number given when a link reaches the slide; the lines drawn from it: `{ "to": id, "bend", "color", "width", "dash", "head_start", "head_end" }` |
 | `still` | `true`: the steps of the slide bring its widgets without zooming on them |
 | `opens` | another presentation the slide leads to |

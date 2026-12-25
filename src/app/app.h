@@ -404,6 +404,12 @@ namespace ui
 		using Align = EditorAlign;
 		void align_selection(Align align);
 		// The looks of a widget, given to others: effects for any, colours and sizes for those of its type
+		// Creation mode: the guide of the slide under the mouse is dragged; let go outside the slide, it goes
+		bool guide_input();
+		int _guide_axis = -1, _guide_index = -1;	// of the guide held; -1: none
+		// In the names of the channels which the selection uses, `find` becomes `replace`; an empty `find` prefixes them
+		bool rename_selected_channels(const std::string& find, const std::string& replace);
+		char _rename_find[64] = "", _rename_replace[64] = "";
 		void paste_style();
 		// A copy of the selection which writes channels of its own, so that it does not drive the original
 		void duplicate_with_channels();

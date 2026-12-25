@@ -11,6 +11,8 @@
 #include "model/rename.h"
 #include <cstdlib>
 #include <algorithm>
+#include <set>
+#include <map>
 #include <cstdio>
 
 namespace ui
@@ -194,6 +196,50 @@ namespace ui
 	bool App::taken(const std::string& name) const
 	{
 		return std::any_of(_channel_rows.begin(), _channel_rows.end(), [&](const auto& row) { return row.first == name; });
+	}
+
+	bool App::rename_selected_channels(const std::string& find, const std::string& replace)
+	{
+		const std::vector<int> selected = selection();
+		_channels_checked = -1.0;
+		refresh_channel_rows();
+		std::map<std::string, std::string> names;
+		std::set<std::string> given;
+		for (const ChannelPort& port : channel_ports())
+		{
+			if (port.type != model::PortType::Control || port.slide != _slide || names.count(port.name) || !model::channel_name(port.name)
+				|| model::Fields::constant(port.name) || std::find(selected.begin(), selected.end(), port.widget) == selected.end())
+				continue;
+			std::string name = find.empty() ? replace + port.name : port.name;
+			for (size_t at = 0; !find.empty() && (at = name.find(find, at)) != std::string::npos; at += replace.size())
+				name.replace(at, find.size(), replace);
+			if (name != port.name)
+				names[port.name] = name;
+		}
+		// all or nothing: no name may merge two channels
+		for (const auto& [from, to] : names)
+			if (!model::channel_name(to) || model::Fields::constant(to) || !given.insert(to).second || (taken(to) && !names.count(to)))
+				return false;
+		if (names.empty())
+			return false;
+		keep_script_data(true);
+		// through passing names, so that one renaming cannot catch the result of another
+		int n = 0;
+		for (const auto& [from, to] : names)
+			model::rename_channel(_presentation, from, "rename__" + std::to_string(n++));
+		n = 0;
+		for (const auto& [from, to] : names)
+		{
+			model::rename_channel(_presentation, "rename__" + std::to_string(n++), to);
+			std::replace(_plot_names.begin(), _plot_names.end(), from, to);
+			if (_wire_filter == from)
+				_wire_filter = to;
+		}
+		_channel_selected.clear();
+		_restart_simulation = true;
+		_channels_checked = -1.0;
+		touch();
+		return true;
 	}
 
 	bool App::rename_channel(const std::string& from, const std::string& to)

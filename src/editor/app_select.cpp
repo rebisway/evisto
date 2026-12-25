@@ -3,6 +3,7 @@
 // Creation mode on the view: selection of several widgets, groups, order, alignment, guides, context menu, text edited in place
 
 #include "app/app.h"
+#include "app/camera_controller.h"
 #include "model/fields.h"
 #include "model/rename.h"
 #include <map>
@@ -200,6 +201,12 @@ namespace ui
 			return 0.0f;
 		float best = snap_pixels / std::max(slide_camera(_slide).scale(), 1e-6f), by = 0.0f;
 		bool found = false;
+		// the guides placed by hand
+		if (_slide >= 0 && _slide < (int)_presentation.slides.size())
+			for (const float line : _presentation.slides[_slide].guides[axis])
+				for (int i = 0; i < count; i++)
+					if (std::fabs(line - edges[i]) < best)
+						best = std::fabs(line - edges[i]), by = line - edges[i], found = true;
 		for (const Box& t : _prefs.snap_guides ? snap_targets() : std::vector<Box>())
 			for (float line : { t.lo[axis], (t.lo[axis] + t.hi[axis]) * 0.5f, t.hi[axis] })
 				for (int i = 0; i < count; i++)
@@ -356,6 +363,15 @@ namespace ui
 				dl->AddLine(cam.to_screen(ImVec2(o.x + x, o.y)), cam.to_screen(ImVec2(o.x + x, o.y + size.y)), ink);
 			for (float y = _prefs.grid_step; y < size.y; y += _prefs.grid_step)
 				dl->AddLine(cam.to_screen(ImVec2(o.x, o.y + y)), cam.to_screen(ImVec2(o.x + size.x, o.y + y)), ink);
+		}
+		if (shown && _editing && _slide < (int)_presentation.slides.size())
+		{
+			const view::Camera cam = slide_camera(_slide);
+			const ImVec2 o = _layout.slide_min(_slide), size = _layout.size(_slide);
+			for (int axis = 0; axis < 2; axis++)
+				for (const float at : _presentation.slides[_slide].guides[axis])
+					dl->AddLine(cam.to_screen(axis == 0 ? ImVec2(o.x + at, o.y) : ImVec2(o.x, o.y + at)),
+						cam.to_screen(axis == 0 ? ImVec2(o.x + at, o.y + size.y) : ImVec2(o.x + size.x, o.y + at)), IM_COL32(60, 210, 200, 200), 1.0f);
 		}
 		if (shown)
 			for (const Editor::Guide& g : _editor->drag().guides)
@@ -559,6 +575,16 @@ namespace ui
 		}
 		if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, clipboard_has_content()))
 			paste();
+		if (slide)
+		{
+			const ImVec2 o = _layout.slide_min(_slide), at = _layout.to_slide(_slide, _context_world);
+			for (int axis = 0; axis < 2; axis++)
+				if (ImGui::MenuItem(TR(axis == 0 ? "MENU_GUIDE_VERTICAL" : "MENU_GUIDE_HORIZONTAL"), nullptr, false, !locked))
+				{
+					_presentation.slides[_slide].guides[axis].push_back(std::round(axis == 0 ? at.x - o.x : at.y - o.y));
+					touch();
+				}
+		}
 		if (!s.empty() && ImGui::MenuItem(TR("MENU_COPY_STYLE"), nullptr, false, selected_widget() != nullptr))
 			_style_source = selected_widget()->clone();
 		if (!s.empty() && ImGui::MenuItem(TR("MENU_PASTE_STYLE"), nullptr, false, _style_source && !locked && !all_locked))
@@ -598,6 +624,49 @@ namespace ui
 		if (s.empty() && ImGui::MenuItem(TR("MENU_PROPERTIES"), nullptr, _show_properties))
 			_show_properties = !_show_properties;
 		ImGui::EndPopup();
+	}
+
+	bool App::guide_input()
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		if (!_editing || _tool != Tool::None || _slide < 0 || _slide >= (int)_presentation.slides.size() || _slide >= (int)_layout.centers.size())
+			return _guide_axis = -1, false;
+		model::Slide& slide = _presentation.slides[_slide];
+		const view::Camera cam = slide_camera(_slide);
+		const ImVec2 world = cam.to_world(io.MousePos), o = _layout.slide_min(_slide), size = _layout.size(_slide);
+		const ImVec2 at(world.x - o.x, world.y - o.y);
+		if (_guide_axis < 0)
+		{
+			if (io.WantCaptureMouse || slide.locked || at.x < 0.0f || at.y < 0.0f || at.x > size.x || at.y > size.y)
+				return false;
+			const float reach = 5.0f / std::max(cam.scale(), 1e-6f);
+			for (int axis = 0; axis < 2; axis++)
+				for (int i = 0; i < (int)slide.guides[axis].size(); i++)
+					if (std::fabs(slide.guides[axis][i] - (axis == 0 ? at.x : at.y)) <= reach)
+					{
+						ImGui::SetMouseCursor(axis == 0 ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
+						if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+							return false;
+						_guide_axis = axis, _guide_index = i;
+						_camera_controller->pressed = _camera_controller->dragged = false;
+						return true;
+					}
+			return false;
+		}
+		auto& lines = slide.guides[_guide_axis];
+		if (_guide_index >= (int)lines.size())
+			return _guide_axis = -1, false;
+		ImGui::SetMouseCursor(_guide_axis == 0 ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
+		const float to = std::round(_guide_axis == 0 ? at.x : at.y);
+		lines[_guide_index] = to;
+		if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+		{
+			if (to < 0.0f || to > (_guide_axis == 0 ? size.x : size.y))
+				lines.erase(lines.begin() + _guide_index);
+			_guide_axis = -1;
+			touch();
+		}
+		return true;
 	}
 
 	void App::paste_style()

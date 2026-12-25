@@ -1744,6 +1744,8 @@ namespace ui
 			if (path.empty() || !save_to(path))
 				std::printf("save failed\n");
 		}
+		else if (name == "renamechannels" && args.size() > 2)
+			rename_selected_channels(arg, args[2]);
 		else if (name == "duplicatechannels")
 			duplicate_with_channels();
 		else if (name == "find")

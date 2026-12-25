@@ -73,6 +73,8 @@ namespace model
 		// Wires reaching its widgets: -1 = as in the preferences
 		int wire_style = -1;						// curved, straight, right angles
 		int wire_labels = -1;						// the name of the channel: 0 hidden, 1 shown
+		// Creation mode: lines placed by hand, which the widgets snap to; vertical ones (x), then horizontal ones (y)
+		std::vector<float> guides[2];
 		bool still = false;							// its steps keep the whole slide in view instead of going to each widget
 		bool hidden = false;						// not saved: not shown now
 		Transition transition = Transition::Default;	// to reach the slide, and its widgets that have none

@@ -818,6 +818,23 @@ namespace ui
 		if (selection().size() < 2)
 			return widget_properties(widget);
 		const std::unique_ptr<model::Widget> before = widget.clone();
+		// the channels of the selection, renamed together everywhere they are used
+		if (w::begin_form("##rename", label_column()))
+		{
+			w::row(TR("RENAME_FIND"));
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			ImGui::InputText("##rename_find", _rename_find, sizeof _rename_find);
+			w::row(TR("RENAME_REPLACE"));
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			ImGui::InputText("##rename_replace", _rename_replace, sizeof _rename_replace);
+			ImGui::SameLine();
+			ImGui::BeginDisabled((!*_rename_find && !*_rename_replace) || is_locked(_slide));
+			if (ImGui::Button("\xE2\x9C\x8E##rename_all", ImVec2(ImGui::GetFrameHeight(), 0.0f)) && !rename_selected_channels(_rename_find, _rename_replace))
+				status(TR("CHANNELS_RENAME_REFUSED"));
+			ImGui::EndDisabled();
+			ImGui::SetItemTooltip("%s", TR("RENAME_CHANNELS_TIP"));
+			w::end_form();
+		}
 		widget_properties(widget);
 		apply_changes(*before, widget);
 	}
@@ -1428,6 +1445,8 @@ namespace ui
 		if (comments_input())
 			return true;
 		if (wires_input())
+			return true;
+		if (guide_input())
 			return true;
 
 		auto set_cursor = [](int edges) {

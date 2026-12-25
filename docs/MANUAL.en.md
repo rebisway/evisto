@@ -226,6 +226,10 @@ In the properties, the size, the angle and the **Behaviour** settings you change
 
 **Copy style** then **Paste style** (right-click) give other widgets the transition, appearance and highlight of a widget, and those of the same type its colours and sizes. A **Grid** (Preferences, editing tab: its step in slide units) is drawn in creation mode and attracts the moved edges; **Ctrl** moves freely.
 
+**Guides** are placed with a right-click on the slide (*Vertical guide here*, *Horizontal guide here*); drag them with the mouse, the edges of the widgets snap to them, and a guide dragged off the slide disappears.
+
+With several widgets selected, **Channels: find** and **Replace with** rename at once the channels they use, everywhere in the presentation; with nothing to find, the replacement is a prefix.
+
 A box surrounds the selection. Drag a **corner** to enlarge or shrink everything in proportion, texts and outlines included. Drag an **edge** to stretch the whole in one direction, with the texts keeping their size. The round handle turns it all around its centre, by steps of 15° with **Shift**. Arrows between widgets follow, and locked widgets stay where they are.
 
 ![Four linked widgets turned together](images/group.png)
