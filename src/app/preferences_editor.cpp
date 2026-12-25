@@ -186,6 +186,15 @@ namespace ui
 					tip("PREF_SNAP_GUIDES_TIP");
 					label_row("PREF_WIRE_FADE");
 					changed |= w::number("##wire_fade", prefs.wire_fade_ms, 10.0f, 10.0, 10000.0, "%.0f", "ms");
+					label_row("PREF_WIRE_STYLE");
+					{
+						std::string styles;
+						for (const char* key : { "PREF_WIRE_CURVED", "PREF_WIRE_STRAIGHT", "PREF_WIRE_SQUARE" })
+							styles += std::string(TR(key)) + '\0';
+						changed |= ImGui::Combo("##wire_style", &prefs.wire_style, styles.c_str());
+					}
+					label_row("PREF_WIRE_LABELS");
+					changed |= ImGui::Checkbox("##wire_labels", &prefs.wire_labels);
 					label_row("PREF_PANEL_TEXT");
 					changed |= w::number("##panel_text", prefs.panel_text, 1.0f, 50.0, 150.0, "%.0f", "%");
 					label_row("PREF_THUMBNAILS");

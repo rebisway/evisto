@@ -176,6 +176,10 @@ namespace ui
 			bool plotted = std::find(_plot_names.begin(), _plot_names.end(), _channel_selected) != _plot_names.end();
 			if (ImGui::Checkbox(TR("CHANNELS_PLOT"), &plotted))
 				plot_channel(_channel_selected, plotted);
+			ImGui::SameLine();
+			bool isolated = _wire_filter == _channel_selected;
+			if (ImGui::Checkbox(TR("CHANNELS_ISOLATE"), &isolated))
+				_wire_filter = isolated ? _channel_selected : std::string();
 		}
 		// the history of the selected channel takes the bottom third
 		const float history = _channel_selected.empty() ? 0.0f : std::floor(ImGui::GetContentRegionAvail().y * 0.35f);

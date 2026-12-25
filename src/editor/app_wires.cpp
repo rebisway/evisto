@@ -233,6 +233,43 @@ namespace ui
 			return w.type() == model::WidgetType::Block && static_cast<const model::BlockWidget&>(w).sequential();
 		}
 
+		// The line of a wire through its waypoints, in the chosen style; `segment` tells which part each point belongs to
+		void trace(const std::vector<ImVec2>& through, int style, bool from_right, bool to_right,
+			std::vector<ImVec2>& line, std::vector<int>& segment)
+		{
+			auto put = [&](ImVec2 p, int part) { line.push_back(p); segment.push_back(part); };
+			const int last = (int)through.size() - 1;
+			put(through[0], 0);
+			for (int i = 0; i < last; i++)
+			{
+				const ImVec2 a = through[i], b = through[i + 1];
+				if (style == 2)
+				{
+					const float middle = (a.x + b.x) * 0.5f;
+					put({ middle, a.y }, i);
+					put({ middle, b.y }, i);
+					put(b, i);
+				}
+				else if (style == 1)
+					put(b, i);
+				else
+				{
+					// a cubic curve which leaves and reaches the ports sideways and goes smoothly through the waypoints
+					const float pull = std::max(std::fabs(b.x - a.x) * 0.5f, 40.0f);
+					const ImVec2 c1 = i == 0 ? ImVec2(a.x + (from_right ? pull : -pull), a.y)
+						: ImVec2(a.x + (b.x - through[i - 1].x) / 6.0f, a.y + (b.y - through[i - 1].y) / 6.0f);
+					const ImVec2 c2 = i + 1 == last ? ImVec2(b.x + (to_right ? pull : -pull), b.y)
+						: ImVec2(b.x - (through[i + 2].x - a.x) / 6.0f, b.y - (through[i + 2].y - a.y) / 6.0f);
+					for (int k = 1; k <= 24; k++)
+					{
+						const float t = k / 24.0f, u = 1.0f - t;
+						const float wa = u * u * u, w1 = 3.0f * u * u * t, w2 = 3.0f * u * t * t, wb = t * t * t;
+						put({ wa * a.x + w1 * c1.x + w2 * c2.x + wb * b.x, wa * a.y + w1 * c1.y + w2 * c2.y + wb * b.y }, i);
+					}
+				}
+			}
+		}
+
 		void bezier(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float thickness, bool from_right, bool to_right)
 		{
 			const float pull = std::max(std::fabs(b.x - a.x) * 0.5f, 40.0f);
@@ -516,12 +553,92 @@ namespace ui
 		}
 	}
 
+	// Double click on a wire: a new waypoint; on a waypoint: removes it; a waypoint is dragged
+	bool App::wire_points_input()
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		auto widget_of = [&](const WirePort& at) -> model::Widget* {
+			if (at.slide < 0 || at.slide >= (int)_presentation.slides.size() || at.widget >= (int)_presentation.slides[at.slide].widgets.size())
+				return nullptr;
+			return _presentation.slides[at.slide].widgets[at.widget].get();
+		};
+		auto relative = [&](int slide) {
+			const ImVec2 world = slide_camera(slide).to_world(io.MousePos), center = _layout.centers[slide];
+			return ImVec2((world.x - center.x) / _layout.diameter, (world.y - center.y) / _layout.diameter);
+		};
+		auto taken = [&] { _camera_controller->pressed = _camera_controller->dragged = false; return true; };
+
+		if (_wire_point >= 0)
+		{
+			model::Widget* to = widget_of(_wire_point_of);
+			std::vector<float>* points = to ? &to->wire_points[_wire_point_of.slot] : nullptr;
+			if (!points || (size_t)(2 * _wire_point + 1) >= points->size())
+				return _wire_point = -1, false;
+			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+			if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+				return _wire_point = -1, touch(), taken();
+			const ImVec2 at = relative(_wire_point_of.slide);
+			(*points)[2 * _wire_point] = at.x;
+			(*points)[2 * _wire_point + 1] = at.y;
+			return taken();
+		}
+		if (io.WantCaptureMouse)
+			return false;
+		for (const WirePath& path : _wire_paths)
+		{
+			model::Widget* to = widget_of(path.to);
+			if (!to || is_locked(path.to.slide, path.to.widget))
+				continue;
+			const view::Camera cam = slide_camera(path.to.slide);
+			const ImVec2 center = _layout.centers[path.to.slide];
+			const auto found = to->wire_points.find(path.to.slot);
+			for (size_t i = 0; found != to->wire_points.end() && i + 1 < found->second.size(); i += 2)
+			{
+				const ImVec2 p = cam.to_screen({ center.x + found->second[i] * _layout.diameter, center.y + found->second[i + 1] * _layout.diameter });
+				if (std::fabs(p.x - io.MousePos.x) > 8.0f || std::fabs(p.y - io.MousePos.y) > 8.0f)
+					continue;
+				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+				if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+				{
+					found->second.erase(found->second.begin() + i, found->second.begin() + i + 2);
+					touch();
+				}
+				else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+					_wire_point_of = path.to, _wire_point = (int)i / 2;
+				return taken();
+			}
+			// a click on a wire stays with the wire, not with what lies under it
+			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+				continue;
+			for (size_t i = 0; i + 1 < path.line.size(); i++)
+			{
+				// distance from the mouse to the segment
+				const ImVec2 a = path.line[i], b = path.line[i + 1];
+				const float dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+				const float t = length > 0.0f ? std::clamp(((io.MousePos.x - a.x) * dx + (io.MousePos.y - a.y) * dy) / length, 0.0f, 1.0f) : 0.0f;
+				if (std::hypot(a.x + t * dx - io.MousePos.x, a.y + t * dy - io.MousePos.y) > 6.0f)
+					continue;
+				if (!ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+					return taken();
+				std::vector<float>& points = to->wire_points[path.to.slot];
+				const size_t where = std::min(points.size(), (size_t)path.segment[i + 1] * 2);
+				const ImVec2 at = relative(path.to.slide);
+				points.insert(points.begin() + where, { at.x, at.y });
+				touch();
+				return taken();
+			}
+		}
+		return false;
+	}
+
 	bool App::wires_input()
 	{
 		if (!_wire_from && algorithm_wires_input()) return true;
 		const ImGuiIO& io = ImGui::GetIO();
 		if (!_editing || !wires_shown() || wire_display() != model::WireMode::Permanent)
-			return _wire_from = {}, false;
+			return _wire_from = {}, _wire_point = -1, false;
+		if (!_wire_from && wire_points_input())
+			return true;
 		if (_wire_from)
 		{
 			const WirePort from = _wire_from;
@@ -693,9 +810,13 @@ namespace ui
 				opacity = port.name.empty() ? 0.0f : port.type == model::PortType::Midi ? _channels->midi_activity(port.name, now, duration)
 					: port.type == model::PortType::Audio ? _channels->audio_activity(port.name, media::sound::audio_level(port.name), now, duration) : _channels->wire_activity(port.name, now, duration);
 			const std::string color_name = port.type == model::PortType::Control ? port.name : std::to_string((int)port.type) + port.name;
+			// an isolated channel leaves the others barely visible
+			if (!_wire_filter.empty() && port.name != _wire_filter)
+				opacity *= 0.12f;
 			styles.emplace(key, ChannelStyle{ channel_color(color_name, _prefs.light()), opacity });
 		}
 		// Each input receives a wire from every output of the same name, including on other slides.
+		_wire_paths.clear();
 		for (const Port& in : ports)
 		{
 			if (in.output)
@@ -723,8 +844,34 @@ namespace ui
 				}
 				else
 				{
-					bezier(dl, out.screen, in.screen, shadow, 4.0f * scale, out.right, in.right);
-					bezier(dl, out.screen, in.screen, color, 2.0f * scale, out.right, in.right);
+					const auto& to = *_presentation.slides[in.at.slide].widgets[in.at.widget];
+					std::vector<ImVec2> through{ out.screen };
+					if (const auto points = to.wire_points.find(in.at.slot); points != to.wire_points.end())
+					{
+						const view::Camera cam = slide_camera(in.at.slide);
+						const ImVec2 center = _layout.centers[in.at.slide];
+						for (size_t i = 0; i + 1 < points->second.size(); i += 2)
+							through.push_back(cam.to_screen({ center.x + points->second[i] * _layout.diameter, center.y + points->second[i + 1] * _layout.diameter }));
+					}
+					through.push_back(in.screen);
+					WirePath path{ in.at, {}, {} };
+					trace(through, _prefs.wire_style, out.right, in.right, path.line, path.segment);
+					dl->AddPolyline(path.line.data(), (int)path.line.size(), shadow, ImDrawFlags_None, 4.0f * scale);
+					dl->AddPolyline(path.line.data(), (int)path.line.size(), color, ImDrawFlags_None, 2.0f * scale);
+					// the waypoints are handles in the creation mode
+					if (_editing)
+						for (size_t i = 1; i + 1 < through.size(); i++)
+							dl->AddRectFilled({ through[i].x - 4.0f, through[i].y - 4.0f }, { through[i].x + 4.0f, through[i].y + 4.0f }, color);
+					if (_prefs.wire_labels)
+					{
+						const ImVec2 middle = path.line.size() > 2 ? path.line[path.line.size() / 2]
+							: ImVec2((out.screen.x + in.screen.x) * 0.5f, (out.screen.y + in.screen.y) * 0.5f);
+						const ImVec2 text = ImGui::CalcTextSize(in.name.c_str());
+						const ImVec2 at(middle.x - text.x * 0.5f, middle.y - text.y - 5.0f);	// above the line and its handles
+						dl->AddRectFilled({ at.x - 3.0f, at.y - 1.0f }, { at.x + text.x + 3.0f, at.y + text.y + 1.0f }, faded(IM_COL32(20, 24, 32, 220), style.opacity), 3.0f);
+						dl->AddText(at, faded(IM_COL32(200, 220, 255, 255), style.opacity), in.name.c_str());
+					}
+					_wire_paths.push_back(std::move(path));
 				}
 			}
 		}

@@ -285,6 +285,18 @@ namespace ui
 		void toggle_wires();
 		bool wires_shown() const;
 		bool wires_input();
+		// Adds, moves and removes the waypoints of the wires under the mouse
+		bool wire_points_input();
+		struct WirePath
+		{
+			WirePort to;						// the input reached
+			std::vector<ImVec2> line;			// as drawn, screen
+			std::vector<int> segment;			// for each point of the line, the waypoint which follows it
+		};
+		std::vector<WirePath> _wire_paths;		// of the last frame
+		WirePort _wire_point_of;				// input whose waypoint is being dragged
+		int _wire_point = -1;
+		std::string _wire_filter;				// only the wires of this channel stand out; empty: all
 		bool algorithm_wires_input();
 		void draw_algorithm_ports(ImDrawList* dl);
 		WirePort algorithm_port_at(ImVec2 screen, bool output) const;

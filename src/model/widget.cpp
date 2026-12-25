@@ -167,6 +167,13 @@ namespace model
 			widget->visible = widget->visible_if != "off" && widget->visible_if != "false";
 			widget->active = widget->enabled_if != "off" && widget->enabled_if != "false";
 			widget->mirror_ports = value.flag("mirror_ports");
+			for (const auto& [slot, points] : value.get("wire_points").members)
+			{
+				std::vector<float>& list = widget->wire_points[std::atoi(slot.c_str())];
+				for (const json::Value& number : points.items)
+					list.push_back((float)number.number);
+				list.resize(list.size() & ~size_t(1));
+			}
 			widget->locked = value.flag("locked", false);
 			widget->id = std::max(0, (int)value.num("id", 0.0));
 			widget->group = std::max(0, (int)value.num("group", 0.0));
@@ -241,6 +248,17 @@ namespace model
 		if (appear != Appear::None)
 			value.set("appear", appear_name(appear)).set("appear_duration", appear_duration);
 		if (mirror_ports) value.set("mirror_ports", true);
+		json::Value wires = json::Value::object();
+		for (const auto& [slot, points] : wire_points)
+			if (!points.empty())
+			{
+				json::Value list = json::Value::array();
+				for (const float number : points)
+					list.add(json::Value::of((double)number));
+				wires.set(std::to_string(slot).c_str(), std::move(list));
+			}
+		if (!wires.members.empty())
+			value.set("wire_points", std::move(wires));
 		if (locked)
 			value.set("locked", true);
 		if (id)
