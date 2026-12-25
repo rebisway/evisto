@@ -126,6 +126,10 @@ namespace ui
 					m.min = -10.0, m.max = 10.0, m.value = 5.0;
 				else if (m.kind == IK::Pendulum)
 					m.min = -90.0, m.max = 90.0, m.value = 25.0;
+				else if (m.kind == IK::Formatted)
+					m.value = 12.5, m.decimals = 1, m.format = "{} m/s";
+				else if (m.kind == IK::Positions)
+					m.value = 1.0, m.options = { i18n::tr("PRESET_MODE_OFF"), i18n::tr("PRESET_MODE_AUTO"), i18n::tr("PRESET_MODE_MANUAL") };
 				else if (m.kind == IK::Spring)
 					m.min = -100.0, m.max = 100.0, m.value = 0.0;
 				else if (m.kind == IK::Alarms)
@@ -204,6 +208,8 @@ namespace ui
 			{ instrument_base + 19, Category::Simulation, "INSTRUMENT_PLOT", "INSTRUMENT_PLOT_TIP" },
 			{ instrument_base + 20, Category::Simulation, "INSTRUMENT_PENDULUM", "INSTRUMENT_PENDULUM_TIP" },
 			{ instrument_base + 21, Category::Simulation, "INSTRUMENT_SPRING", "INSTRUMENT_SPRING_TIP" },
+			{ instrument_base + 22, Category::Instruments, "INSTRUMENT_FORMATTED", "INSTRUMENT_FORMATTED_TIP" },
+			{ instrument_base + 23, Category::Instruments, "INSTRUMENT_POSITIONS", "INSTRUMENT_POSITIONS_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },

@@ -495,8 +495,10 @@ namespace model
 		// with their time, acknowledged when `channel_y` rises above 0.5
 		// Plot: the curve of `formula` in x from x_min to x_max, y from min to max, with a from `channel` and b from
 		// `channel_y`. Pendulum: a pendulum at the angle of the value in degrees. Spring: a mass hanging from a spring, lower
-		// as the value rises between min and max
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring };
+		// as the value rises between min and max. Formatted: the text of `format`, where {} is the value with its decimals,
+		// {x} in hexadecimal, {b} in binary, {t} seconds as a time. Positions: the names of `options`, the one whose index
+		// is the value is lit
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions };
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 
@@ -512,6 +514,8 @@ namespace model
 		double warn = 70.0, alarm = 90.0;
 		double threshold = 0.5;						// LED: lit above it
 		std::string formula = "a * sin(b * x)";		// Plot
+		std::string format = "{}";					// Formatted
+		std::vector<std::string> options;			// Positions
 		double x_min = -10.0, x_max = 10.0;
 		uint32_t color = 0xEBEBF0FFu;				// texts, scale
 		uint32_t accent = 0x5AA0FFFFu;				// needle, bar, lit LED

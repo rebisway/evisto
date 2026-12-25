@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <ctime>
 #include "model/formula.h"
@@ -277,6 +278,54 @@ namespace view
 			dl->AddLine(tail, tip, accent, std::max(1.5f, r * 0.03f));
 			dl->AddCircleFilled(c, r * 0.07f, accent);
 			dl->AddCircleFilled(c, r * 0.03f, col(w.background & 0xFF ? w.background : 0x1C2230FFu));
+			break;
+		}
+		case Kind::Formatted:
+		case Kind::Positions:
+		{
+			const float label_h = w.label.empty() ? 0.0f : H * 0.22f;
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
+			const float mid = a.y + label_h + (H - label_h) * 0.5f;
+			if (w.kind == Kind::Formatted)
+			{
+				std::string text = w.format;
+				const long long whole = std::llround(std::clamp(v, -9.0e15, 9.0e15));
+				auto put = [&](const char* mark, const std::string& by) {
+					for (size_t at = 0; (at = text.find(mark, at)) != std::string::npos; at += by.size())
+						text.replace(at, std::strlen(mark), by);
+				};
+				char hex[32], time[32];
+				std::snprintf(hex, sizeof hex, "%llX", (unsigned long long)whole);
+				std::string bits;
+				for (unsigned long long rest = (unsigned long long)whole; rest != 0 || bits.empty(); rest >>= 1)
+					bits.insert(bits.begin(), (char)('0' + (rest & 1)));
+				const long long seconds = whole < 0 ? -whole : whole;
+				if (seconds >= 3600)
+					std::snprintf(time, sizeof time, "%lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60);
+				else
+					std::snprintf(time, sizeof time, "%02lld:%02lld", seconds / 60, seconds % 60);
+				put("{}", figure);
+				put("{x}", hex);
+				put("{b}", bits);
+				put("{t}", (whole < 0 ? "-" : "") + std::string(time));
+				instrument_text(dl, text, ImVec2(a.x + W * 0.5f, mid), (H - label_h) * 0.5f, W * 0.92f, accent, 0.5f, 0.5f);
+				break;
+			}
+			const int count = (int)w.options.size();
+			if (count == 0)
+				break;
+			// side by side when the widget is wide, else one under another
+			const bool across = W >= H - label_h;
+			const float cell_w = across ? W * 0.94f / count : W * 0.9f, cell_h = across ? (H - label_h) * 0.55f : (H - label_h) * 0.94f / count;
+			const int at = v >= -0.5 && v < count - 0.5 ? (int)std::llround(v) : -1;
+			for (int i = 0; i < count; i++)
+			{
+				const ImVec2 c = across ? ImVec2(a.x + W * 0.03f + cell_w * (i + 0.5f), mid) : ImVec2(a.x + W * 0.5f, a.y + label_h + (H - label_h) * 0.03f + cell_h * (i + 0.5f));
+				const ImVec2 half(cell_w * 0.46f, cell_h * 0.44f);
+				dl->AddRectFilled(ImVec2(c.x - half.x, c.y - half.y), ImVec2(c.x + half.x, c.y + half.y), i == at ? col(w.accent) : col(w.color, 0.1f), half.y * 0.5f);
+				instrument_text(dl, w.options[i], c, cell_h * 0.42f, cell_w * 0.85f, i == at ? col(0x10131AFFu) : dim, 0.5f, 0.5f);
+			}
 			break;
 		}
 		case Kind::Digital:

@@ -455,6 +455,8 @@ Trends, the XY oscilloscope, the alarm log and visual programs keep running whil
 | Pump | an impeller turning as fast as the value |
 | Valve | open by the value between the minimum and the maximum, red once closed |
 | Alarm log | the time of each move of the value into the warning or alarm zone; entries blink until the **Acknowledge** channel goes to 1, for example from a push button |
+| Formatted display | the value inside a text: `{}` the value, `{x}` in hexadecimal, `{b}` in binary, `{t}` seconds as a time |
+| Position indicator | a list of names, the one whose rank is the value is lit (the first is 0) |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 

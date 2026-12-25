@@ -863,7 +863,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -886,6 +886,12 @@ namespace model
 		channel_y = v.str("channel_y");
 		if (!v.str("formula").empty())
 			formula = v.str("formula");
+		if (!v.str("format").empty())
+			format = v.str("format");
+		options.clear();
+		for (const json::Value& o : v.get("options").items)
+			if (o.type == json::Value::String)
+				options.push_back(o.string);
 		x_min = v.num("x_min", x_min), x_max = v.num("x_max", x_max);
 		value = v.num("value", value);
 		min = v.num("min", min);
@@ -910,6 +916,15 @@ namespace model
 	void InstrumentWidget::write(json::Value& v) const
 	{
 		v.set("kind", instrument_kind_names[(int)kind]);
+		if (kind == Kind::Formatted)
+			v.set("format", format);
+		if (kind == Kind::Positions)
+		{
+			json::Value list = json::Value::array();
+			for (const std::string& option : options)
+				list.add(json::Value::of(option));
+			v.set("options", list);
+		}
 		if (!channel.empty())
 			v.set("channel", channel);
 		if (!channel_y.empty())
