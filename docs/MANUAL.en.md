@@ -686,6 +686,8 @@ Files in UTF-8, UTF-16 or Windows-1252 are read. The type detected for a column 
 
 **Computed** adds columns, one per line: `total = price * quantity`. **Filter** keeps only the wanted rows: `total > 100`, `Name ~ an` (contains) or `Name !~ an`. A column is named `c1`, `c2`… or by its title, each sign other than an unaccented letter or a digit written `_` (`Unit price` becomes `Unit_price`); `row` is the number of the line.
 
+On a line, area, bar or scatter chart, hovering with the mouse shows the values of the nearest point. The context menu of the widget, in creation mode, exports it **as an image** (PNG) or **as CSV** (the table as shown, computed columns and filter included).
+
 Evisto reads them and suggests the tables and charts you can make from them, the most suitable ones first.
 
 ![Trying the suggestions on a CSV file, then inserting one](images/data-import.gif)

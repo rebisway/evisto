@@ -116,6 +116,8 @@ namespace view
 		const QrShape& qr_shape(const std::string& text, int level);
 		// The table of a data widget, from its own text or from its file; null when it cannot be read
 		const data::Table* table_of(const model::DataWidget& w, const model::Presentation& p);
+		// The widget alone in a picture of its size times `scale`, over its own colours and `margin` pixels from the corner (export)
+		void data_picture(ImDrawList* dl, const model::DataWidget& w, const model::Presentation& p, float scale, float margin);
 		// the table as read, before the computed columns and the filter
 		const data::Table* source_table(const model::DataWidget& w, const model::Presentation& p);
 		void clear_drawings() { _drawings.clear(); _tables.clear(); }

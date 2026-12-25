@@ -1702,6 +1702,12 @@ namespace view
 		return (_tables[key] = std::move(t)).get();
 	}
 
+	void Renderer::data_picture(ImDrawList* dl, const model::DataWidget& w, const model::Presentation& p, float scale, float margin)
+	{
+		if (const data::Table* t = table_of(w, p))
+			draw_data(dl, _fonts.text, w, *t, ImVec2(margin, margin), ImVec2(margin + w.frame.w * scale, margin + w.frame.h * scale), scale, themed(w.color, default_text, light_text), _light);
+	}
+
 	void Renderer::draw_data_widget(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::DataWidget& w,
 		const model::Presentation& p)
 	{

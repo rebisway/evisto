@@ -686,6 +686,8 @@ Les fichiers en UTF-8, UTF-16 ou Windows-1252 sont lus. Le type détecté d'une 
 
 **Calculs** ajoute des colonnes, une par ligne : `total = prix * quantite`. **Filtre** ne garde que les lignes voulues : `total > 100`, `Nom ~ an` (contient) ou `Nom !~ an`. Une colonne se nomme `c1`, `c2`… ou par son titre, chaque signe autre qu'une lettre sans accent ou un chiffre écrit `_` (`Prix unitaire` devient `Prix_unitaire`) ; `row` est le numéro de la ligne.
 
+Sur un graphique en courbes, aires, barres ou nuage de points, le survol de la souris affiche les valeurs du point le plus proche. Le menu contextuel du widget, en mode création, l'exporte **en image** (PNG) ou **en CSV** (le tableau tel qu'il est montré, calculs et filtre compris).
+
 Evisto les lit et vous propose les tableaux et les graphiques possibles, en commençant par les plus adaptés.
 
 ![Essai des propositions sur un fichier CSV, puis insertion](images/data-import.gif)

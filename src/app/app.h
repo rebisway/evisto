@@ -1019,6 +1019,10 @@ namespace ui
 		void follow_data_files();
 		std::map<std::string, long long> _followed;		// time of the last change seen, by file
 		double _follow_check = 0.0;
+		// The selected data widget saved as a picture or as CSV; the picture is drawn at the next frame
+		void export_data_csv(const model::DataWidget& d);
+		void export_data_image(const model::DataWidget& d);
+		std::unique_ptr<model::Widget> _picture_pending;
 		// Reads a CSV file and proposes tables and charts (app_data.cpp)
 		void open_import(std::string source = "");	// asks for the file when `source` is empty
 		void edit_data();

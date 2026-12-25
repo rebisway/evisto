@@ -1550,6 +1550,8 @@ namespace ui
 		if (std::exchange(_restart_simulation, false))
 			restart_simulation();
 		follow_data_files();
+		if (const auto picture = std::move(_picture_pending))
+			export_data_image(static_cast<const model::DataWidget&>(*picture));
 		if (std::exchange(_initial_pending, false))
 			for (const auto& [name, value] : _presentation.initial_values)
 				write_initial(name, value);

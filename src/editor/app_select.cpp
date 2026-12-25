@@ -493,6 +493,14 @@ namespace ui
 				open_script_editor();
 			if (s.size() == 1 && !all_locked && selected_widget()->type() == model::WidgetType::Data && ImGui::MenuItem(TR("DATA_EDIT"), TR("KEY_ENTER")))
 				_data_manager->edit_data = true;
+			if (s.size() == 1 && selected_widget()->type() == model::WidgetType::Data)
+			{
+				const auto& d = static_cast<const model::DataWidget&>(*selected_widget());
+				if (ImGui::MenuItem(TR("DATA_EXPORT_PNG")))
+					_picture_pending = d.clone();
+				if (ImGui::MenuItem(TR("DATA_EXPORT_CSV")))
+					export_data_csv(d);
+			}
 			if (ImGui::MenuItem(TR("MENU_FRAME")))
 				go_to(_slide, _widget);
 			ImGui::Separator();

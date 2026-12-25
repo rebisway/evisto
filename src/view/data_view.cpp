@@ -280,6 +280,37 @@ namespace view
 	}
 
 	// Line, area, bars or points, with their axes
+	// The values under the mouse, on the screen only: the lists of the exports have no window
+	static void hover_chart(const Canvas& c, const data::Table& t, const DataWidget& w, const std::vector<ImVec2>& places, const std::vector<size_t>& rows,
+		const ImVec2& a, const ImVec2& b, bool both)
+	{
+		const ImVec2 mouse = ImGui::GetMousePos();
+		if (!c.dl->_OwnerName || mouse.x < a.x || mouse.x > b.x || mouse.y < a.y || mouse.y > b.y
+			|| ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+			return;
+		// the nearest place: across the axis, or on the plane for the scattered points
+		size_t best = rows.size();
+		float closest = FLT_MAX;
+		for (size_t i = 0; i < places.size(); i++)
+		{
+			const float dx = places[i].x - mouse.x, dy = both ? places[i].y - mouse.y : 0.0f, d = dx * dx + dy * dy;
+			if (d < closest)
+				closest = d, best = i;
+		}
+		if (best >= rows.size())
+			return;
+		const size_t r = rows[best];
+		std::string text = w.x >= 0 && w.x < (int)t.columns.size() ? one_line(t.rows[r][w.x]) : std::to_string(r + 1);
+		for (const DataWidget::Series& s : w.y)
+			if (t.is_number(s.column))
+			{
+				const auto names = w.names(t, s.column);
+				text += "\n" + names.name + " : " + one_line(t.rows[r][s.column]) + (names.unit.empty() ? "" : " " + names.unit);
+			}
+		c.dl->AddLine(ImVec2(places[best].x, a.y), ImVec2(places[best].x, b.y), c.faded(0.45f), 1.0f);
+		ImGui::SetTooltip("%s", text.c_str());
+	}
+
 	static void draw_chart(const Canvas& c, const DataWidget& w, const data::Table& t, ImVec2 a, ImVec2 b)
 	{
 		struct Curve { const std::vector<double>* values; ImU32 color; std::string name; };
@@ -465,6 +496,20 @@ namespace view
 			}
 		}
 		c.dl->PopClipRect();
+
+		std::vector<ImVec2> places;
+		std::vector<size_t> rows;
+		for (size_t r = 0; r < n; r++)
+		{
+			const double x = x_of(r);
+			// a scattered point stands at the height of its first series
+			const double v = (*curves[0].values)[r];
+			if (std::isnan(x) || (w.view == Show::Scatter && std::isnan(v)))
+				continue;
+			places.emplace_back(sx.at(x, a.x, b.x), std::isnan(v) ? a.y : sy.at(v, b.y, a.y));
+			rows.push_back(r);
+		}
+		hover_chart(c, t, w, places, rows, a, b, w.view == Show::Scatter);
 	}
 
 	void draw_data(ImDrawList* dl, ImFont* font, const DataWidget& w, const data::Table& t, const ImVec2& a0, const ImVec2& b0, float scale, ImU32 ink,

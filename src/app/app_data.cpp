@@ -11,6 +11,10 @@
 #include "common/logger.h"
 #include "view/data_view.h"
 #include "imgui_app_platform.h"
+#include "imgui_app_render.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_STATIC
+#include "stb/stb_image_write.h"
 #include "devices/media/pdf_render.h"
 #include "imgui_widgets.h"
 #include "imgui_internal.h"
@@ -18,6 +22,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <fstream>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
@@ -168,6 +173,50 @@ namespace ui
 		_prefs.remember_source(document() + "|" + relative, source);
 		save_preferences();
 		return relative;
+	}
+
+	void App::export_data_csv(const DataWidget& d)
+	{
+		const data::Table* t = _renderer.table_of(d, _presentation);
+		if (!t)
+			return;
+		const std::string filter = std::string("CSV") + '\0' + "*.csv" + '\0' + '\0';
+		const std::string file = platform::save_file_dialog(filter.c_str(), "data.csv");
+		if (file.empty())
+			return;
+		// the table as shown: computed columns added, filtered rows removed
+		std::vector<std::vector<std::string>> rows(1);
+		for (int c = 0; c < (int)t->columns.size(); c++)
+			rows[0].push_back(data::Table::label(d.names(*t, c).name, d.names(*t, c).unit));
+		rows.insert(rows.end(), t->rows.begin(), t->rows.end());
+		if (!platform::write_text(file, data::join(rows)))
+			status(i18n::fmt(TR("MSG_DRAWING_FAILED"), platform::file_name(file).c_str(), "-"), true);
+	}
+
+	void App::export_data_image(const DataWidget& d)
+	{
+		const std::string filter = std::string("PNG") + '\0' + "*.png" + '\0' + '\0';
+		const std::string file = platform::save_file_dialog(filter.c_str(), "chart.png");
+		if (file.empty())
+			return;
+		// twice the size of the widget on its slide
+		const float scale = std::min(2.0f, 4096.0f / std::max({ d.frame.w, d.frame.h, 1.0f }));
+		constexpr int margin = 32;
+		const int width = std::max((int)(d.frame.w * scale), 1) + 2 * margin, height = std::max((int)(d.frame.h * scale), 1) + 2 * margin;
+		const auto target = imgui_app::render::create_target(width, height);
+		std::vector<uint8_t> rgba;
+		if (target && target->valid())
+			draw_offscreen(*target, width, height, [&](ImDrawList* dl) {
+				dl->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height), IM_COL32(_prefs.background >> 24 & 0xFF, _prefs.background >> 16 & 0xFF, _prefs.background >> 8 & 0xFF, 255));
+				_renderer.data_picture(dl, d, _presentation, scale, (float)margin);
+			});
+		std::string png;
+		if (target && target->valid() && target->read(rgba))
+			stbi_write_png_to_func([](void* out, void* data, int size) { static_cast<std::string*>(out)->append((const char*)data, size); },
+				&png, width, height, 4, rgba.data(), width * 4);
+		std::ofstream out(std::filesystem::path(std::u8string(file.begin(), file.end())), std::ios::binary);
+		if (png.empty() || !out.write(png.data(), (std::streamsize)png.size()))
+			status(i18n::fmt(TR("MSG_DRAWING_FAILED"), platform::file_name(file).c_str(), "-"), true);
 	}
 
 	void App::follow_data_files()
