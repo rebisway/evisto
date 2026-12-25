@@ -81,6 +81,7 @@ To start your own talk, choose **File > New presentation...** (**Ctrl+N**). The 
 - **Creation panel**, on the left: the list of slides, then the widgets of the current slide. **Ctrl+E** shows or hides it.
 - **Properties**, on the right: the settings of whatever is selected, whether a widget, a slide or the whole presentation. **F4** shows or hides them. The arrow at the top turns the panel into a floating window.
 - **Log**: messages from Evisto and from your scripts. **Ctrl+L** opens it.
+- **Channel inspector**: every channel with its value, type, unit, the widgets which write and read it and its state (no source, conflicting writes, value out of type). **Ctrl+I** opens it, as a tab beside the log; drag the top edge of the panel to resize it, and double-click a channel to show its widget.
 
 ![Creation mode: slides and widgets on the left, properties on the right](images/editor-medium.png)
 
@@ -908,6 +909,7 @@ When a script uses the arrows or the space bar, for example in a game, **Page Up
 | **Ctrl+S**, **Ctrl+Shift+S** | save, save as |
 | **Ctrl+H** | history |
 | **Ctrl+L** | log |
+| **Ctrl+I** | channel inspector |
 | **Ctrl+,** | preferences |
 
 ## 15. Working with an assistant

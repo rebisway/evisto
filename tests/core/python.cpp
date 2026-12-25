@@ -73,6 +73,20 @@ int main()
 			worst = std::max(worst, cost.worst);
 		CHECK(thread.costs().size() == 2 && worst >= 0.2);
 	}
+	{
+		// step() writes to the log without an error
+		pyscript::CoreRuntime runtime(false);
+		Loaded loaded;
+		loaded.scripts = &runtime;
+		loaded.single_group = true;
+		CHECK(load(R"({ "slides": [ { "widgets": [
+			{ "type": "script", "code": "def step(io):\n    io.log('a', 1)\n    print('b')\n    ui.log('c')\n    io.write('logged', 1)\n" } ] } ] })", loaded));
+		Channels channels;
+		Thread thread(*loaded.groups[0].sequence, channels);
+		thread.tick(0.0);
+		channels.apply();
+		CHECK(runtime.error().empty() && channels.snapshot()->get("logged") == Value(1.0));
+	}
 	std::printf("%s\n", failures ? "Python checks failed" : "Python checks passed");
 	return failures ? 1 : 0;
 }

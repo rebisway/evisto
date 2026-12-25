@@ -190,44 +190,98 @@ N'importe quel texte ou forme peut afficher ces valeurs entre doubles accolades 
 
 Les mêmes noms servent dans la propriété **Visible si** d'un widget, avec des conditions comme `quiz`, `!quiz`, `quiz.score >= 3` ou `ville == Paris`. Le [manuel](MANUAL.fr.md#8-des-diapos-interactives) montre comment s'en servir.
 
+### Canaux, propriétés et données
+
+| Besoin | Fonction | Où la valeur se règle |
+|---|---|---|
+| relier le script aux autres widgets | `ui.register` | fils et listes de canaux |
+| un réglage propre à ce widget | `ui.property` | propriétés du widget Script |
+| garder ou partager un résultat | `ui.data`, `ui.shared` | dans le code |
+
 ### Déclarer les canaux d'un script
 
-Utilisez `ui.register(name, direction="inout")` pour afficher un canal dans les propriétés du widget Script et sur ses connecteurs. Les directions sont `"in"` (à gauche), `"out"` (à droite) et `"inout"` (des deux côtés). La fonction retourne le nom du canal et ne modifie pas sa valeur. Les déclarations littérales sont visibles avant l'exécution si Python est disponible. Les noms calculés dynamiquement apparaissent lors de l'exécution de la déclaration. Les déclarations répétées sont fusionnées. Les canaux déclarés apparaissent aussi dans les listes déroulantes de canaux des autres widgets, même avant d'avoir reçu une valeur.
+`ui.register(name, direction="inout", kind=None, label=None, low=None, high=None)` affiche un canal dans les propriétés du widget Script et sur ses connecteurs. Elle retourne le nom du canal et ne modifie pas sa valeur.
 
-```python
-ui.register("temperature", "in")
-ui.register("alarme", "out")
+| Argument | Contenu |
+|---|---|
+| `name` | nom du canal |
+| `direction` | côté du connecteur, voir ci-dessous |
+| `kind` | nature de la valeur, voir ci-dessous |
+| `label` | libellé de l'infobulle, unité entre parenthèses : `"Pression (bar)"` |
+| `low`, `high` | plage annoncée ; sans `kind`, le canal est un nombre |
 
-def draw(ui):
-    ui.shared["alarme"] = ui.shared.get("temperature", 0) > 80
-```
+| `direction` | Le script | Connecteur |
+|---|---|---|
+| `"in"` | lit le canal | à gauche |
+| `"out"` | écrit le canal | à droite |
+| `"inout"` | lit et écrit | des deux côtés |
 
-Un canal peut être décrit, pour l'infobulle de son port : `kind` (`"switch"` pour 0 ou 1, `"number"`, `"index"`, `"note"`), `label`, avec son unité entre parenthèses, et une plage `low`, `high`. Celui-ci affiche « Pression en bar : nombre réel de 0 à 10 » :
+| `kind` | Valeur attendue |
+|---|---|
+| `"switch"` | 0 ou 1 |
+| `"number"` | nombre réel |
+| `"index"` | rang dans une liste |
+| `"note"` | note MIDI |
 
 ```python
 ui.register("pression", "in", kind="number", label="Pression (bar)", low=0, high=10)
+ui.register("alarme", "out", kind="switch")
 
 def draw(ui):
-    ui.text(str(ui.shared.get("pression", 0)))
+    ui.shared["alarme"] = ui.shared.get("pression", 0) > 8
 ```
 
-Tirez un fil d'une sortie de script vers l'entrée d'un autre widget. Déposer une sortie modifiable sur une entrée de script attribue le nom du canal déclaré à cette sortie. Les noms des connecteurs du script se définissent dans le code Python.
+`kind`, `label` et la plage servent aux infobulles : la valeur n'est pas bornée. Les déclarations écrites en toutes lettres apparaissent avant l'exécution du script ; les noms calculés, à l'exécution. Les canaux déclarés figurent dans les listes de canaux des autres widgets.
+
+Tirez un fil d'une sortie de script vers l'entrée d'un autre widget. Déposer une sortie modifiable sur une entrée de script attribue le nom du canal déclaré à cette sortie.
 
 ### Déclarer des propriétés
 
-`ui.property(name, default="", kind=None, options=None)` ajoute une ligne aux propriétés du widget Script et retourne la valeur qu'on y saisit, ou `default`. `kind` vaut `"text"`, `"number"`, `"check"`, `"color"` (`"#RRGGBB"`), `"file"` (un fichier de la présentation), `"choice"` (une des `options`) ou `"list"` (une liste de textes, un par ligne) ; sans lui, le type découle de `default` et de `options`. Écrivez les arguments en toutes lettres pour que les lignes apparaissent avant l'exécution du script.
+`ui.property(name, default="", kind=None, options=None)` ajoute une ligne aux propriétés du widget Script et retourne la valeur qu'on y saisit, ou `default`.
+
+| `kind` | Champ dans les propriétés | Valeur retournée | Déduit sans `kind` quand |
+|---|---|---|---|
+| `"text"` | zone de saisie | `str` | `default` est un texte, ou absent |
+| `"number"` | nombre | `int` ou `float` | `default` est un nombre |
+| `"check"` | case à cocher | `bool` | `default` est `True` ou `False` |
+| `"color"` | choix de couleur | `str` `"#RRGGBB"` | jamais |
+| `"file"` | choix d'un fichier, copié dans la présentation | `str`, chemin du fichier | jamais |
+| `"choice"` | liste déroulante | `str`, une des `options` | `options` est donné |
+| `"list"` | un élément par ligne | `list` de `str` | `default` est une liste |
+
+Écrivez les arguments en toutes lettres pour que les lignes apparaissent avant l'exécution du script.
 
 ```python
 def draw(ui):
-    title = ui.property("title", "Bonjour")
-    color = ui.property("color", "#3090E0", kind="color")
-    unit = ui.property("unit", "km", options=["km", "mi"])
-    ui.text(f"{title} ({unit})", color=color)
+    titre = ui.property("titre", "Bonjour")
+    couleur = ui.property("couleur", "#3090E0", kind="color")
+    unite = ui.property("unité", "km", options=["km", "mi"])
+    ui.text(f"{titre} ({unite})", color=couleur)
 ```
 
 ### Calculer sans dessiner : `step(io)`
 
-Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fois par seconde dès que les scripts sont autorisés, quelle que soit la diapo affichée. `io.read(canal)` lit un canal, `io.write(canal, valeur)` l'écrit, `io.add(canal, valeur)` l'ajoute à sa valeur, `io.emit(canal, valeur)` envoie un événement et `io.dt` donne le temps écoulé, en secondes. `step` a ses propres variables globales, distinctes de celles de `draw(ui)` : les deux échangent par les canaux. Un `step` qui dure plus d’une demi-seconde est arrêté par une erreur `TimeoutError` et n’est plus appelé tant que le code ne change pas. Un message MIDI est envoyé aux instruments d’un bus avec `io.emit("midi:keys", [0x90, 60, 100])`.
+Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fois par seconde dès que les scripts sont autorisés, quelle que soit la diapo affichée.
+
+| Appel | Effet |
+|---|---|
+| `io.read(canal)` | valeur du canal |
+| `io.write(canal, valeur)` | écrit la valeur ; sans valeur, vide le canal |
+| `io.add(canal, valeur)` | ajoute à la valeur actuelle |
+| `io.emit(canal, valeur)` | envoie un événement |
+| `io.log(*valeurs)` | écrit une ligne dans le journal, comme `print` et `ui.log` |
+| `io.dt` | temps écoulé, en secondes |
+
+| Valeur d'un canal | En Python |
+|---|---|
+| interrupteur | `bool` |
+| nombre | `float` |
+| texte | `str` |
+| signal, tableau de nombres | `list` de `float` |
+| fil libre, état indéterminé | `"Z"`, `"X"` |
+| pas encore de valeur | `None` |
+
+`step` a ses propres variables globales, distinctes de celles de `draw(ui)` : les deux échangent par les canaux. Un `step` qui dure plus d'une demi-seconde est arrêté par une erreur `TimeoutError` et n'est plus appelé tant que le code ne change pas. `io.emit("midi:keys", [0x90, 60, 100])` envoie un message MIDI aux instruments du bus `keys`.
 
 ```python
 ui.register("temperature", "in")

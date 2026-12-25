@@ -207,7 +207,7 @@ namespace ui
 		}
 		unsaved_popup();
 		if (!_presenting)
-			log_window();
+			bottom_panel();
 		links_ui();
 		document_window();
 		scripts_dialog();
@@ -327,7 +327,9 @@ namespace ui
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 			toggle_presenter();
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_L))
-			_show_log = !_show_log;
+			toggle_panel(Panel::Log);
+		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_I))
+			toggle_panel(Panel::Channels);
 		// a text field being edited has its own undo
 		if (!text_editing())
 		{
@@ -565,7 +567,9 @@ namespace ui
 				save_preferences();
 			}
 			if (ImGui::MenuItem(TR("MENU_LOG"), "Ctrl+L", _show_log))
-				_show_log = !_show_log;
+				toggle_panel(Panel::Log);
+			if (ImGui::MenuItem(TR("MENU_CHANNELS"), "Ctrl+I", _show_channels))
+				toggle_panel(Panel::Channels);
 			if (ImGui::BeginMenu(TR("MENU_THEME")))
 			{
 				static const char* keys[] = { "THEME_DARK", "THEME_MEDIUM", "THEME_LIGHT" };
@@ -1860,7 +1864,9 @@ namespace ui
 		else if (name == "activate" && args.size() > 2)
 			activate(std::atoi(args[1].c_str()) - 1, std::atoi(args[2].c_str()) - 1);
 		else if (name == "logwindow")
-			_show_log = !_show_log;
+			toggle_panel(Panel::Log);
+		else if (name == "channelspanel")
+			toggle_panel(Panel::Channels);
 		else if (name == "theme" && !arg.empty())
 			set_theme(arg == "light" ? 2 : arg == "medium" ? 1 : 0);
 		else if (name == "about")

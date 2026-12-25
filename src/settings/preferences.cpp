@@ -60,6 +60,7 @@ namespace ui
 		remote_control = root.flag("remote_control", remote_control);
 		log_docked = root.flag("log_docked", log_docked);
 		log_height = (float)root.num("log_height", log_height);
+		channels_docked = root.flag("channels_docked", channels_docked);
 		widget_docked = root.flag("widget_docked", widget_docked);
 		widget_width = (float)root.num("widget_width", widget_width);
 		auto read_sections = [&](const char* key, PropertySections& sections) {
@@ -123,7 +124,7 @@ namespace ui
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("movie_vertical", movie_vertical).set("movie_margins", movie_margins).set("movie_auto", movie_auto).set("movie_music", movie_music).set("record_voice", record_voice).set("microphone", microphone).set("camera", camera).set("camera_auto", camera_auto)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("thumbnail_size", thumbnail_size)
-			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("show_wires", model::wire_mode_json(show_wires)).set("wire_fade_ms", wire_fade_ms).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("splash", splash).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("show_wires", model::wire_mode_json(show_wires)).set("wire_fade_ms", wire_fade_ms).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("splash", splash).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("channels_docked", channels_docked).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r)).set("last_document", last_document)
 			.set("trusted_scripts", std::move(trusted));
 		if (window.width > 0)

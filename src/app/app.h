@@ -8,6 +8,7 @@
 
 #include "imgui_app_render.h"
 #include "core/clock.h"
+#include "core/sequence.h"
 #include "editor/panels/basic_panel.h"
 #include "editor/panels/camera_panel.h"
 #include "editor/panels/connection_panel.h"
@@ -107,7 +108,7 @@ namespace ui
 		// | combine 0..3 (see view::Boolean) | grow DISTANCE | connect (the selection) | route 0..2 | heads START END | connector (tool)
 		// | align 0..7 | order 0..3 (of the selection, see Align and Order)
 		// | editgrab (the next drags act as Ctrl+Shift drags) | presenter (presenter screen on/off)
-		// | theme light|dark | logwindow (log window on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
+		// | theme light|dark | logwindow (log window on/off) | channelspanel (inspector of the channels on/off) | about | activate SLIDE WIDGET (Alt+click on a widget) | presentershot FILE (image of the presenter screen at its next frame)
 		// | layout wheel|snake|line|grid|free | shape disc|square|none | columns N
 		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW [ZOOM BLUR]] (fractions, but the width of the frame)
 		// | transition fly|fade|page|flip|zoom [SECONDS [X1 Y1 X2 Y2]] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide) | exportpng FOLDER [slides] [WIDTH]
@@ -194,10 +195,26 @@ namespace ui
 
 		// ---- Bar of icons and log (app_tools.cpp) ----
 		void toolbar();
+		// The log and the inspector of the channels: tabs of one panel along the bottom of the window, or free windows
+		enum class Panel { None, Log, Channels };
+		void bottom_panel();
+		void toggle_panel(Panel panel);
+		void panel_buttons(bool docked, bool& keep_docked, bool& show);
 		// The log file, read again when it changes; filter, errors only, clear
-		void log_window();
 		void log_contents(bool docked);
-		// Height taken at the bottom of the window by the docked log; 0 when it is free or hidden
+
+		// ---- Inspector of the channels (app_channels.cpp, app_wires.cpp) ----
+		struct ChannelPort { int slide, widget; std::string name; model::PortType type; bool output; };
+		std::vector<ChannelPort> channel_ports() const;
+		struct ChannelRow
+		{
+			std::string writers, readers;			// labels of the widgets
+			model::PortType port = model::PortType::Control;
+			int slide = -1, widget = -1;			// the widget shown by a double click
+		};
+		void refresh_channel_rows();
+		void channels_contents(bool docked);
+		// Height taken at the bottom of the window by the docked panel; 0 when nothing is docked
 		float log_dock_height() const;
 
 		// ---- Icon and About box (app_about.cpp) ----
@@ -1055,7 +1072,14 @@ namespace ui
 		// One step drawn off screen as the audience sees it, `rgba` rows from the top; false when the graphics API cannot
 		// Its live controls are drawn by this frame: they need a few frames before to settle (charts, layout)
 		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);
-		bool _show_log = false;
+		bool _show_log = false, _show_channels = false;
+		Panel _panel_tab = Panel::None, _panel_select = Panel::None;	// tab shown; tab to show
+		std::vector<std::pair<std::string, ChannelRow>> _channel_rows;
+		core::ChannelInfos _channel_infos;
+		std::string _channels_source;				// widgets the declarations were read from
+		ImGuiTextFilter _channels_filter;
+		double _channels_checked = -1.0;
+		bool _channels_problems = false;
 		std::vector<std::string> _log_lines;
 		ImGuiTextFilter _log_filter;
 		double _log_checked = 0.0;					// ImGui time the file was looked at last

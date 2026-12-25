@@ -623,6 +623,23 @@ namespace ui
 		return true;
 	}
 
+	std::vector<App::ChannelPort> App::channel_ports() const
+	{
+		std::vector<ChannelPort> ports;
+		for (int s = 0; s < (int)_presentation.slides.size(); s++)
+		{
+			const auto& widgets = _presentation.slides[s].widgets;
+			for (int i = 0; i < (int)widgets.size(); i++)
+			{
+				for (int k = 0; k < input_count(*widgets[i]); k++)
+					ports.push_back({ s, i, channel_in(*widgets[i], k), port_type(*widgets[i], k, false), false });
+				for (int k = 0; k < output_count(*widgets[i]); k++)
+					ports.push_back({ s, i, channel_out(*widgets[i], k), port_type(*widgets[i], k, true), true });
+			}
+		}
+		return ports;
+	}
+
 	void App::draw_wires(ImDrawList* dl)
 	{
 		draw_algorithm_ports(dl);

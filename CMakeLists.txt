@@ -189,6 +189,7 @@ add_executable(evisto
 	src/app/app_new.cpp
 	src/app/app_links.cpp
 	src/app/app_tools.cpp
+	src/app/app_channels.cpp
 	src/app/app_export.cpp
 	src/editor/curve_edit.cpp
 	src/app/app_file.cpp

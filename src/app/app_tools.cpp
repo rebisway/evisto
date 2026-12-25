@@ -113,7 +113,10 @@ namespace ui
 			}
 			ImGui::SameLine();
 			if (icon_button("\xE2\x98\xB0", TR("TIP_LOG"), _show_log))							// trigram
-				_show_log = !_show_log;
+				toggle_panel(Panel::Log);
+			ImGui::SameLine();
+			if (icon_button("\xE2\x87\x84", TR("TIP_CHANNELS"), _show_channels))				// two arrows
+				toggle_panel(Panel::Channels);
 			ImGui::SameLine();
 			if (icon_button("\xE2\x9A\x99", TR("TIP_PREFERENCES"), _preferences_editor->open))			// gear
 				_preferences_editor->open = !_preferences_editor->open;
@@ -122,33 +125,46 @@ namespace ui
 		ImGui::PopStyleVar(3);
 	}
 
-	void App::log_window()
+	void App::toggle_panel(Panel panel)
 	{
-		if (!_show_log)
-			return;
-		// the file is read again when it changed, at most once per second
-		const double now = ImGui::GetTime();
-		if (now - _log_checked > 1.0)
+		bool& show = panel == Panel::Log ? _show_log : _show_channels;
+		const bool docked = panel == Panel::Log ? _prefs.log_docked : _prefs.channels_docked;
+		// a docked panel behind the other tab comes to the front instead of closing
+		if (show && docked && _panel_tab != panel && _panel_tab != Panel::None)
+			_panel_select = panel;
+		else if ((show = !show))
+			_panel_select = panel;
+	}
+
+	void App::bottom_panel()
+	{
+		if (_show_log)
 		{
-			_log_checked = now;
-			Logger::flush();
-			std::error_code ec;
-			const auto time = std::filesystem::last_write_time(portable::utf8_path(Logger::path()), ec);
-			const long long stamp = ec ? 0 : (long long)time.time_since_epoch().count();
-			if (stamp != _log_stamp)
+			// the file is read again when it changed, at most once per second
+			const double now = ImGui::GetTime();
+			if (now - _log_checked > 1.0)
 			{
-				_log_stamp = stamp;
-				std::string text;
-				platform::read_text(Logger::path(), text);
-				_log_lines = platform::split_lines(text);
-				if (_log_lines.size() > 3000)
-					_log_lines.erase(_log_lines.begin(), _log_lines.end() - 3000);
-				_log_scroll = true;
+				_log_checked = now;
+				Logger::flush();
+				std::error_code ec;
+				const auto time = std::filesystem::last_write_time(portable::utf8_path(Logger::path()), ec);
+				const long long stamp = ec ? 0 : (long long)time.time_since_epoch().count();
+				if (stamp != _log_stamp)
+				{
+					_log_stamp = stamp;
+					std::string text;
+					platform::read_text(Logger::path(), text);
+					_log_lines = platform::split_lines(text);
+					if (_log_lines.size() > 3000)
+						_log_lines.erase(_log_lines.begin(), _log_lines.end() - 3000);
+					_log_scroll = true;
+				}
 			}
 		}
 
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
-		if (_prefs.log_docked)
+		const bool log = _show_log && _prefs.log_docked, channels = _show_channels && _prefs.channels_docked;
+		if (log || channels)
 		{
 			// a panel along the bottom of the window, in front of the others, whose top edge resizes it
 			const float h = log_dock_height();
@@ -169,23 +185,74 @@ namespace ui
 			if (ImGui::IsItemDeactivated())
 				save_preferences();
 			ImGui::SetCursorScreenPos(top);
-			log_contents(true);
+			if (ImGui::BeginTabBar("##panel_tabs"))
+			{
+				auto tab = [&](Panel panel, const char* label, auto contents) {
+					if (!ImGui::BeginTabItem(label, nullptr, _panel_select == panel ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None))
+						return;
+					_panel_tab = panel;
+					contents();
+					ImGui::EndTabItem();
+				};
+				if (log)
+					tab(Panel::Log, TR("MENU_LOG"), [&] { log_contents(true); });
+				if (channels)
+					tab(Panel::Channels, TR("MENU_CHANNELS"), [&] { channels_contents(true); });
+				// the selection waits for the tab to exist
+				if (_panel_tab == _panel_select)
+					_panel_select = Panel::None;
+				ImGui::EndTabBar();
+			}
 			ImGui::End();
-			return;
 		}
-		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y - 20.0f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 1.0f));
-		ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * 0.7f, vp->WorkSize.y * 0.35f), ImGuiCond_FirstUseEver);
-		const std::string title = std::string(TR("DLG_LOG")) + "###log";
-		if (ImGui::Begin(title.c_str(), &_show_log))
-			log_contents(false);
-		ImGui::End();
+		else
+			_panel_tab = Panel::None;
+
+		auto free_window = [&](const std::string& title, bool& show, auto contents) {
+			ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y - 20.0f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 1.0f));
+			ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * 0.7f, vp->WorkSize.y * 0.35f), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin(title.c_str(), &show))
+				contents();
+			ImGui::End();
+		};
+		if (_show_log && !_prefs.log_docked)
+			free_window(std::string(TR("DLG_LOG")) + "###log", _show_log, [&] { log_contents(false); });
+		if (_show_channels && !_prefs.channels_docked)
+			free_window(std::string(TR("MENU_CHANNELS")) + "###channels", _show_channels, [&] { channels_contents(false); });
 	}
 
 	float App::log_dock_height() const
 	{
-		if (!_show_log || !_prefs.log_docked || _presenting)
+		if (!((_show_log && _prefs.log_docked) || (_show_channels && _prefs.channels_docked)) || _presenting)
 			return 0.0f;
 		return std::min(_prefs.log_height, ImGui::GetMainViewport()->WorkSize.y * 0.8f);
+	}
+
+	// Right of the first line: the arrow docks at the bottom (down) or frees (up); the docked panel has its close button
+	void App::panel_buttons(bool docked, bool& keep_docked, bool& show)
+	{
+		const float arrow = ImGui::GetFrameHeight();
+		const char* close = TR("BTN_CLOSE");
+		const float right = arrow + (docked ? ImGui::CalcTextSize(close).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x : 0.0f);
+		ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - right));
+		if (ImGui::ArrowButton("##dock", docked ? ImGuiDir_Up : ImGuiDir_Down))
+		{
+			keep_docked = !docked;
+			_panel_select = &show == &_show_log ? Panel::Log : Panel::Channels;
+			save_preferences();
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR(docked ? "LOG_FREE" : "LOG_DOCK"));
+		if (docked)
+		{
+			ImGui::SameLine();
+			if (ImGui::Button(close))
+			{
+				// the whole panel closes, with the tabs it holds
+				_show_log &= !_prefs.log_docked;
+				_show_channels &= !_prefs.channels_docked;
+			}
+		}
 	}
 
 	// Buttons, filter and lines of the log, in the free window or the docked panel
@@ -202,24 +269,7 @@ namespace ui
 		_log_filter.Draw(TR("LOG_FILTER"), ImGui::GetFontSize() * 16.0f);
 		ImGui::SameLine();
 		ImGui::Checkbox(TR("LOG_ERRORS_ONLY"), &_log_errors_only);
-		// right: the arrow docks the log at the bottom (down) or frees it (up); the docked panel has its close button
-		const float arrow = ImGui::GetFrameHeight();
-		const char* close = TR("BTN_CLOSE");
-		const float right = arrow + (docked ? ImGui::CalcTextSize(close).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x : 0.0f);
-		ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - right));
-		if (ImGui::ArrowButton("##dock", docked ? ImGuiDir_Up : ImGuiDir_Down))
-		{
-			_prefs.log_docked = !docked;
-			save_preferences();
-		}
-		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("%s", TR(docked ? "LOG_FREE" : "LOG_DOCK"));
-		if (docked)
-		{
-			ImGui::SameLine();
-			if (ImGui::Button(close))
-				_show_log = false;
-		}
+		panel_buttons(docked, _prefs.log_docked, _show_log);
 		ImGui::Separator();
 
 		ImGui::BeginChild("##log_text", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);

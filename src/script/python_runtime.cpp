@@ -108,6 +108,26 @@ namespace pyscript
 			return true;
 		}
 
+		// io.log(*values), also print() and ui.log(): a line in the log of the application
+		PyObject* io_log(PyObject*, PyObject* args)
+		{
+			std::string line;
+			for (Py_ssize_t i = 0; i < PyTuple_Size(args); i++)
+			{
+				PyObject* shown = PyObject_Str(PyTuple_GetItem(args, i));
+				const char* c = shown ? PyUnicode_AsUTF8AndSize(shown, nullptr) : nullptr;
+				if (!c)
+				{
+					Py_XDECREF(shown);
+					return nullptr;
+				}
+				line += (i ? " " : "") + std::string(c);
+				Py_DECREF(shown);
+			}
+			Logger::log("[step] " + line);
+			return none();
+		}
+
 		PyObject* io_read(PyObject* self, PyObject* args)
 		{
 			const char* name = nullptr;
@@ -137,9 +157,10 @@ namespace pyscript
 			{ "read", io_read, METH_VARARGS, nullptr },
 			{ "write", io_write, METH_VARARGS, nullptr },
 			{ "add", io_add, METH_VARARGS, nullptr },
-			{ "emit", io_emit, METH_VARARGS, nullptr } };
+			{ "emit", io_emit, METH_VARARGS, nullptr },
+			{ "log", io_log, METH_VARARGS, nullptr } };
 
-		// A types.SimpleNamespace which holds the four functions; null with an exception raised
+		// A types.SimpleNamespace which holds the functions of io; null with an exception raised
 		PyObject* make_io(core::Context** slot)
 		{
 			PyObject* types = PyImport_ImportModule("types");
@@ -322,6 +343,13 @@ namespace pyscript
 		PyObject* stub = Py_CompileString(declarations_source, "<declarations>", Py_file_input);
 		Py_XDECREF(stub ? PyEval_EvalCode(stub, state->globals, state->globals) : nullptr);
 		Py_XDECREF(stub);
+		if (PyObject* log = state->io ? PyObject_GetAttrString(state->io, "log") : nullptr)
+		{
+			PyDict_SetItemString(state->globals, "print", log);
+			if (PyObject* ui = PyDict_GetItemString(state->globals, "ui"))	// borrowed
+				PyObject_SetAttrString(ui, "log", log);
+			Py_DECREF(log);
+		}
 		PyObject* compiled = state->io ? Py_CompileString(code.c_str(), "<script>", Py_file_input) : nullptr;
 		PyObject* result = nullptr;
 		if (compiled)

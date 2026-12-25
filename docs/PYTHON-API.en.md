@@ -190,32 +190,66 @@ Any text or shape can display these values between double braces: `{{people}}`, 
 
 The same names work in the **Shown if** property of a widget, with conditions such as `quiz`, `!quiz`, `quiz.score >= 3` or `city == Paris`. The [manual](MANUAL.en.md#8-interactive-slides) shows how to use them.
 
-### Declaring script channels
+### Channels, properties and data
 
-Use `ui.register(name, direction="inout")` to show a channel in the Script widget's properties and on its connectors. The directions are `"in"` (left), `"out"` (right) and `"inout"` (both). Registration returns the channel name and does not change its value. Literal declarations are visible before running a script when Python is available; dynamically calculated names appear when the declaration is executed. Repeated declarations are combined. Declared channels also appear in other widgets' channel lists, even before they have a value.
+| Need | Function | Where the value is set |
+|---|---|---|
+| link the script to other widgets | `ui.register` | wires and channel lists |
+| a setting of this widget | `ui.property` | properties of the Script widget |
+| keep or share a result | `ui.data`, `ui.shared` | in the code |
 
-```python
-ui.register("temperature", "in")
-ui.register("alarm", "out")
+### Declaring the channels of a script
 
-def draw(ui):
-    ui.shared["alarm"] = ui.shared.get("temperature", 0) > 80
-```
+`ui.register(name, direction="inout", kind=None, label=None, low=None, high=None)` shows a channel in the properties of the Script widget and on its connectors. It returns the channel name and leaves its value as it is.
 
-A channel may be described, for the tooltip of its port: `kind` (`"switch"` for 0 or 1, `"number"`, `"index"`, `"note"`), `label`, with its unit in brackets, and a range `low`, `high`. This one reads "Pressure in bar: real number from 0 to 10":
+| Argument | Content |
+|---|---|
+| `name` | name of the channel |
+| `direction` | side of the connector, see below |
+| `kind` | nature of the value, see below |
+| `label` | text of the tooltip, unit in brackets: `"Pressure (bar)"` |
+| `low`, `high` | announced range; without `kind`, the channel is a number |
+
+| `direction` | The script | Connector |
+|---|---|---|
+| `"in"` | reads the channel | on the left |
+| `"out"` | writes the channel | on the right |
+| `"inout"` | reads and writes | on both sides |
+
+| `kind` | Expected value |
+|---|---|
+| `"switch"` | 0 or 1 |
+| `"number"` | real number |
+| `"index"` | position in a list |
+| `"note"` | MIDI note |
 
 ```python
 ui.register("pressure", "in", kind="number", label="Pressure (bar)", low=0, high=10)
+ui.register("alarm", "out", kind="switch")
 
 def draw(ui):
-    ui.text(str(ui.shared.get("pressure", 0)))
+    ui.shared["alarm"] = ui.shared.get("pressure", 0) > 8
 ```
 
-Connect a script output to another widget's input by dragging a wire. Dropping an editable output onto a script input assigns the declared channel name to that output. Script port names are defined in the Python code.
+`kind`, `label` and the range feed the tooltips: the value is not clamped. Declarations written with literal values show before the script runs; computed names show when it runs. Declared channels appear in the channel lists of the other widgets.
+
+Drag a wire from a script output to the input of another widget. Dropping an editable output onto a script input gives that output the name of the declared channel.
 
 ### Declaring properties
 
-`ui.property(name, default="", kind=None, options=None)` adds a row to the Script widget's properties and returns the value set there, or `default`. `kind` is `"text"`, `"number"`, `"check"`, `"color"` (`"#RRGGBB"`), `"file"` (a file of the presentation), `"choice"` (one of `options`) or `"list"` (a list of texts, one per line); without it, the kind follows `default` and `options`. Use literal arguments so that the rows show before the script runs.
+`ui.property(name, default="", kind=None, options=None)` adds a row to the properties of the Script widget and returns the value typed there, or `default`.
+
+| `kind` | Field in the properties | Value returned | Deduced without `kind` when |
+|---|---|---|---|
+| `"text"` | text box | `str` | `default` is a text, or absent |
+| `"number"` | number | `int` or `float` | `default` is a number |
+| `"check"` | check box | `bool` | `default` is `True` or `False` |
+| `"color"` | colour picker | `str` `"#RRGGBB"` | never |
+| `"file"` | file chooser, the file is copied into the presentation | `str`, path of the file | never |
+| `"choice"` | drop-down list | `str`, one of the `options` | `options` is given |
+| `"list"` | one item per line | `list` of `str` | `default` is a list |
+
+Write the arguments as literal values for the rows to show before the script runs.
 
 ```python
 def draw(ui):
@@ -227,7 +261,27 @@ def draw(ui):
 
 ### Computing without drawing: `step(io)`
 
-A `step(io)` function, defined at the start of a line, is called about 60 times a second once scripts are allowed, whatever slide is shown. `io.read(channel)` reads a channel, `io.write(channel, value)` writes it, `io.add(channel, value)` adds to its value, `io.emit(channel, value)` sends an event and `io.dt` is the time elapsed, in seconds. `step` has its own global variables, apart from those of `draw(ui)`: the two talk through channels. A `step` lasting more than half a second is stopped by a `TimeoutError` and is not called again until the code changes. A MIDI message is sent to the instruments of a bus with `io.emit("midi:keys", [0x90, 60, 100])`.
+A `step(io)` function, defined at the start of a line, is called about 60 times a second once scripts are allowed, whatever slide is shown.
+
+| Call | Effect |
+|---|---|
+| `io.read(channel)` | value of the channel |
+| `io.write(channel, value)` | writes the value; without one, empties the channel |
+| `io.add(channel, value)` | adds to the current value |
+| `io.emit(channel, value)` | sends an event |
+| `io.log(*values)` | writes a line in the log, like `print` and `ui.log` |
+| `io.dt` | time elapsed, in seconds |
+
+| Value of a channel | In Python |
+|---|---|
+| switch | `bool` |
+| number | `float` |
+| text | `str` |
+| signal, table of numbers | `list` of `float` |
+| undriven wire, unknown state | `"Z"`, `"X"` |
+| no value yet | `None` |
+
+`step` has its own global variables, apart from those of `draw(ui)`: the two talk through channels. A `step` lasting more than half a second is stopped by a `TimeoutError` and is not called again until the code changes. `io.emit("midi:keys", [0x90, 60, 100])` sends a MIDI message to the instruments of the bus `keys`.
 
 ```python
 ui.register("temperature", "in")
