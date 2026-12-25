@@ -2005,3 +2005,6 @@ PALETTE_HINT=Action, slide, widget or channel
 PALETTE_SLIDE=slide
 PALETTE_WIDGET=widget
 PALETTE_CHANNEL=channel
+CHANNELS_MIXED=audio and number mixed
+CHANNELS_LOOP=loop
+CHANNELS_SOURCES=sources:

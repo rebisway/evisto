@@ -211,6 +211,10 @@ namespace ui
 			std::string writers, readers;			// labels of the widgets
 			model::PortType port = model::PortType::Control;
 			int slide = -1, widget = -1;			// the widget shown by a double click
+			// diagnostics of the wiring
+			int sources = 0;						// widgets which write it, the programs counting as one
+			bool mixed = false;						// used both as a number and as audio or MIDI
+			bool loop = false;						// part of a loop of blocks without memory
 		};
 		void refresh_channel_rows();
 		void channels_contents(bool docked);

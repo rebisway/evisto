@@ -2005,3 +2005,6 @@ PALETTE_HINT=Ação, slide, widget ou canal
 PALETTE_SLIDE=slide
 PALETTE_WIDGET=widget
 PALETTE_CHANNEL=canal
+CHANNELS_MIXED=áudio e número misturados
+CHANNELS_LOOP=laço
+CHANNELS_SOURCES=fontes:

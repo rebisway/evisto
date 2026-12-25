@@ -84,6 +84,44 @@ namespace ui
 	}
 
 	// Ports of the widgets and declarations of the core, read again twice a second
+	namespace
+	{
+		// The output follows the inputs at once: a loop of such widgets has no defined value
+		bool immediate(const model::Widget& widget)
+		{
+			if (widget.type() == model::WidgetType::TruthTable)
+				return true;
+			if (widget.type() != model::WidgetType::Block)
+				return false;
+			using Kind = model::BlockWidget::Kind;
+			const Kind kind = static_cast<const model::BlockWidget&>(widget).kind;
+			return kind == Kind::Compare || kind == Kind::Logic || kind == Kind::Math || kind == Kind::Formula || kind == Kind::Saturation || kind == Kind::DeadZone;
+		}
+
+		// `from` leads back to itself
+		bool loops(const std::map<std::string, std::set<std::string>>& next, const std::string& from)
+		{
+			std::set<std::string> seen;
+			std::vector<std::string> pending{ from };
+			while (!pending.empty())
+			{
+				const std::string name = std::move(pending.back());
+				pending.pop_back();
+				const auto found = next.find(name);
+				if (found == next.end())
+					continue;
+				for (const std::string& target : found->second)
+				{
+					if (target == from)
+						return true;
+					if (seen.insert(target).second)
+						pending.push_back(target);
+				}
+			}
+			return false;
+		}
+	}
+
 	void App::refresh_channel_rows()
 	{
 		const double now = ImGui::GetTime();
@@ -109,14 +147,23 @@ namespace ui
 		}
 
 		std::map<std::string, ChannelRow> rows;
-		for (const ChannelPort& port : channel_ports())
+		const std::vector<ChannelPort> ports = channel_ports();
+		std::map<std::pair<int, int>, std::pair<std::vector<std::string>, std::vector<std::string>>> immediates;	// inputs, outputs
+		std::set<std::tuple<std::string, int, int>> sources;
+		for (const ChannelPort& port : ports)
 		{
 			if (port.name.empty() || model::Fields::constant(port.name))
 				continue;
 			ChannelRow& row = rows[port.name];
+			row.mixed |= (!row.writers.empty() || !row.readers.empty()) && row.port != port.type;
 			row.port = port.type;
 			auto& list = port.output ? row.writers : row.readers;
 			const auto& widget = *_presentation.slides[port.slide].widgets[port.widget];
+			if (immediate(widget))
+				(port.output ? immediates[{ port.slide, port.widget }].second : immediates[{ port.slide, port.widget }].first).push_back(port.name);
+			const bool program = widget.type() == model::WidgetType::Algorithm;
+			if (port.output && sources.emplace(port.name, program ? -1 : port.slide, program ? -1 : port.widget).second)
+				++row.sources;
 			const std::string label = std::to_string(port.slide + 1) + " \xC2\xB7 " + widget_label(widget);
 			if (list.find(label) != std::string::npos)
 				continue;
@@ -124,6 +171,12 @@ namespace ui
 			if (row.slide < 0 || port.output)
 				row.slide = port.slide, row.widget = port.widget;
 		}
+		std::map<std::string, std::set<std::string>> next;
+		for (const auto& [widget, names] : immediates)
+			for (const std::string& input : names.first)
+				next[input].insert(names.second.begin(), names.second.end());
+		for (auto& [name, row] : rows)
+			row.loop = loops(next, name);
 		// the channels written without a port: scripts, programs, the application
 		for (const auto& [name, value] : _channels->store().snapshot()->values)
 			if (!name.empty() && name.front() != '@' && !std::holds_alternative<std::monostate>(value))
@@ -257,6 +310,12 @@ namespace ui
 				state = TR("CHANNELS_BAD_TYPE");
 			else if (control && row.writers.empty() && !written)
 				state = TR("CHANNELS_NO_SOURCE");
+			else if (row.mixed)
+				state = TR("CHANNELS_MIXED");
+			else if (row.loop)
+				state = TR("CHANNELS_LOOP");
+			else if (control && row.sources > 1)
+				state = std::string(TR("CHANNELS_SOURCES")) + " " + std::to_string(row.sources);
 			else if (written && trace.conflicts)
 				state = std::string(TR("CHANNELS_CONFLICTS")) + " " + std::to_string(trace.conflicts);
 			else

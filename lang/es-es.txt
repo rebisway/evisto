@@ -2005,3 +2005,6 @@ PALETTE_HINT=Acción, diapositiva, widget o canal
 PALETTE_SLIDE=diapositiva
 PALETTE_WIDGET=widget
 PALETTE_CHANNEL=canal
+CHANNELS_MIXED=audio y número mezclados
+CHANNELS_LOOP=bucle
+CHANNELS_SOURCES=fuentes:

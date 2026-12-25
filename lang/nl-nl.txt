@@ -2005,3 +2005,6 @@ PALETTE_HINT=Actie, dia, widget of kanaal
 PALETTE_SLIDE=dia
 PALETTE_WIDGET=widget
 PALETTE_CHANNEL=kanaal
+CHANNELS_MIXED=audio en getal gemengd
+CHANNELS_LOOP=lus
+CHANNELS_SOURCES=bronnen:

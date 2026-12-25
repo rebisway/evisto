@@ -2005,3 +2005,6 @@ PALETTE_HINT=Aktion, Folie, Widget oder Kanal
 PALETTE_SLIDE=Folie
 PALETTE_WIDGET=Widget
 PALETTE_CHANNEL=Kanal
+CHANNELS_MIXED=Audio und Zahl vermischt
+CHANNELS_LOOP=Schleife
+CHANNELS_SOURCES=Quellen:
