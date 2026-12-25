@@ -2,9 +2,11 @@
 
 #include "data/table.h"
 #include "drawing/drawing.h"
-#include "imgui_app_platform.h"
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -464,7 +466,9 @@ namespace data
 		for (size_t c = 0; c < t.columns.size(); c++)
 		{
 			Column& column = t.columns[c];
-			column.kind = kind_of(t.rows, 0, c, decimal, day_first);
+			const char forced = c < t.format.types.size() ? t.format.types[c] : '.';
+			column.kind = forced == 'n' ? Column::Kind::Number : forced == 'd' ? Column::Kind::Date : forced == 't' ? Column::Kind::Text
+				: kind_of(t.rows, 0, c, decimal, day_first);
 			column.values.clear();
 			if (column.kind == Column::Kind::Text)
 				continue;
@@ -506,15 +510,40 @@ namespace data
 		return out;
 	}
 
+	// UTF-16 with its byte order mark, as the spreadsheets save it, to UTF-8
+	static std::string from_utf16(const std::string& bytes)
+	{
+		const bool big = bytes[0] == '\xFE';
+		auto unit = [&](size_t i) { return (unsigned)(unsigned char)bytes[i + (big ? 0 : 1)] << 8 | (unsigned char)bytes[i + (big ? 1 : 0)]; };
+		std::string out;
+		for (size_t i = 2; i + 1 < bytes.size(); i += 2)
+		{
+			unsigned code = unit(i);
+			if (code >= 0xD800 && code < 0xDC00 && i + 3 < bytes.size())
+				code = 0x10000 + ((code - 0xD800) << 10) + (unit(i + 2) - 0xDC00), i += 2;
+			if (code < 0x80)
+				out += (char)code;
+			else if (code < 0x800)
+				out += (char)(0xC0 | code >> 6), out += (char)(0x80 | (code & 0x3F));
+			else if (code < 0x10000)
+				out += (char)(0xE0 | code >> 12), out += (char)(0x80 | (code >> 6 & 0x3F)), out += (char)(0x80 | (code & 0x3F));
+			else
+				out += (char)(0xF0 | code >> 18), out += (char)(0x80 | (code >> 12 & 0x3F)), out += (char)(0x80 | (code >> 6 & 0x3F)), out += (char)(0x80 | (code & 0x3F));
+		}
+		return out;
+	}
+
 	bool read(const std::string& bytes, const Format& wanted, Table& table, std::string& error)
 	{
 		if (bytes.size() > max_bytes)
 			return error = "the file is larger than 100 MB", false;
+		std::string text;
 		if (bytes.size() > 1 && ((bytes[0] == '\xFF' && bytes[1] == '\xFE') || (bytes[0] == '\xFE' && bytes[1] == '\xFF')))
-			return error = "UTF-16 is not supported, save the file as UTF-8", false;
-		if (bytes.find('\0') != std::string::npos)
+			text = from_utf16(bytes);
+		else if (bytes.find('\0') != std::string::npos)
 			return error = "this is not a text file", false;
-		std::string text = drawing::to_utf8(bytes);
+		else
+			text = drawing::to_utf8(bytes);
 		if (text.rfind("\xEF\xBB\xBF", 0) == 0)
 			text.erase(0, 3);
 		Format f = wanted;
@@ -584,8 +613,20 @@ namespace data
 	bool load(const std::string& path, const Format& format, Table& table, std::string& error)
 	{
 		std::string text;
-		if (!imgui_app::platform::read_text(path, text))
+		if (!load_text(path, text))
 			return error = "cannot read the file", false;
 		return read(text, format, table, error);
+	}
+
+	bool load_text(const std::string& path, std::string& text)
+	{
+		// the bytes as they are: dropping the CR first would shift the units of UTF-16
+		std::ifstream in(std::filesystem::path(std::u8string(path.begin(), path.end())), std::ios::binary);
+		if (!in)
+			return false;
+		text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+		if (text.size() > 1 && ((text[0] == '\xFF' && text[1] == '\xFE') || (text[0] == '\xFE' && text[1] == '\xFF')))
+			text = from_utf16(text);
+		return true;
 	}
 }

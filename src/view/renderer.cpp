@@ -1651,7 +1651,7 @@ namespace view
 
 	static std::string format_key(const data::Format& f)
 	{
-		return std::string("|") + f.separator + f.decimal + std::to_string(f.header) + '|' + std::to_string(f.units) + '|' + std::to_string(f.day_first);
+		return std::string("|") + f.separator + f.decimal + std::to_string(f.header) + '|' + std::to_string(f.units) + '|' + std::to_string(f.day_first) + '|' + f.types;
 	}
 
 	const data::Table* Renderer::table(const std::string& path, const data::Format& f)

@@ -2062,3 +2062,6 @@ RENAME_REPLACE=Substituir por
 RENAME_CHANNELS_TIP=Renomeia em todo lugar os canais da seleção; « localizar » vazio: acrescenta um prefixo
 MENU_GUIDE_VERTICAL=Guia vertical aqui
 MENU_GUIDE_HORIZONTAL=Guia horizontal aqui
+DATA_TYPE_AUTO=Automático
+DATA_FOLLOW=Acompanhar o arquivo
+DATA_FOLLOW_TIP=Lido novamente a cada alteração

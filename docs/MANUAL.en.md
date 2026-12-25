@@ -679,6 +679,8 @@ Click **+ Data** and choose where your figures come from:
 - **Paste a table**: copy cells in Excel, LibreOffice or Google Sheets first. **Ctrl+V** on a slide does the same.
 - **New table**: type the figures yourself.
 
+Files in UTF-8, UTF-16 or Windows-1252 are read. The type detected for a column (text, number, date) can be imposed with a click under its name. **Follow the file**, in the properties, reads the file again each time it changes.
+
 Evisto reads them and suggests the tables and charts you can make from them, the most suitable ones first.
 
 ![Trying the suggestions on a CSV file, then inserting one](images/data-import.gif)

@@ -21,9 +21,10 @@ namespace data
 		int header = -1;							// row of the titles, from 1; 0 = none, -1 = detected
 		int units = -1;								// 1: the row under the titles holds the units; 0: it does not; -1 = detected
 		int day_first = -1;							// 1: 31/12/2026, 0: 12/31/2026, -1 = detected
+		std::string types;							// per column: n number, d date, t text; anything else, or beyond the end: detected
 		bool operator==(const Format& f) const
 		{
-			return separator == f.separator && decimal == f.decimal && header == f.header && units == f.units && day_first == f.day_first;
+			return separator == f.separator && decimal == f.decimal && header == f.header && units == f.units && day_first == f.day_first && types == f.types;
 		}
 	};
 
@@ -56,6 +57,8 @@ namespace data
 	// False, with a message, when nothing can be read as a table
 	bool read(const std::string& text, const Format& format, Table& table, std::string& error);
 	bool load(const std::string& path, const Format& format, Table& table, std::string& error);
+	// Text of a data file as written, UTF-16 brought to UTF-8
+	bool load_text(const std::string& path, std::string& text);
 
 	// A number with its sign, its thousands and its exponent; a percent or currency sign around it is given in `unit`
 	bool parse_number(const std::string& cell, char decimal, double& value, std::string* unit = nullptr);

@@ -1556,6 +1556,8 @@ namespace model
 		format.header = std::max((int)value.num("header", -1.0), -1);
 		format.units = (int)value.num("units_row", -1.0);
 		format.day_first = (int)value.num("day_first", -1.0);
+		format.types = value.str("types");
+		follow = value.flag("follow");
 		columns.clear();
 		for (const json::Value& c : value.get("columns").items)
 			columns.push_back({ c.str("name"), c.str("unit") });
@@ -1588,6 +1590,10 @@ namespace model
 			value.set("separator", std::string(1, format.separator));
 		if (format.decimal)
 			value.set("decimal", std::string(1, format.decimal));
+		if (!format.types.empty())
+			value.set("types", format.types);
+		if (follow)
+			value.set("follow", true);
 		value.set("header", format.header).set("units_row", format.units).set("day_first", format.day_first);
 		json::Value list = json::Value::array();
 		for (const Names& c : columns)

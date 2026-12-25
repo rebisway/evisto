@@ -679,6 +679,8 @@ Cliquez sur **+ Données** et choisissez d'où viennent vos chiffres :
 - **Coller un tableau** : copiez d'abord des cellules dans Excel, LibreOffice ou Google Sheets. **Ctrl+V** sur une diapo fait de même.
 - **Nouveau tableau** : saisissez les chiffres vous-même.
 
+Les fichiers en UTF-8, UTF-16 ou Windows-1252 sont lus. Le type détecté d'une colonne (texte, nombre, date) s'impose d'un clic sous son nom. **Suivre le fichier**, dans les propriétés, fait relire le fichier chaque fois qu'il change.
+
 Evisto les lit et vous propose les tableaux et les graphiques possibles, en commençant par les plus adaptés.
 
 ![Essai des propositions sur un fichier CSV, puis insertion](images/data-import.gif)

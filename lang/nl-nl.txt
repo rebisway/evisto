@@ -2062,3 +2062,6 @@ RENAME_REPLACE=Vervangen door
 RENAME_CHANNELS_TIP=Hernoemt de kanalen van de selectie overal; leeg « zoeken »: voegt een voorvoegsel toe
 MENU_GUIDE_VERTICAL=Verticale hulplijn hier
 MENU_GUIDE_HORIZONTAL=Horizontale hulplijn hier
+DATA_TYPE_AUTO=Automatisch
+DATA_FOLLOW=Bestand volgen
+DATA_FOLLOW_TIP=Opnieuw gelezen bij elke wijziging

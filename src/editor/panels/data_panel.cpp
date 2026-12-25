@@ -207,6 +207,13 @@ namespace ui
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("DATA_RELOAD_TIP"));
 		}
+		if (!d.file.empty() && d.text.empty())
+		{
+			label_row("DATA_FOLLOW");
+			if (ImGui::Checkbox("##follow", &d.follow))
+				_host.touch();
+			ImGui::SetItemTooltip("%s", TR("DATA_FOLLOW_TIP"));
+		}
 		const data::Table* t = _host.table_of(d);
 		if (!t)
 			return;

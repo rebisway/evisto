@@ -1015,6 +1015,10 @@ namespace ui
 		std::string remote_data(const json::Value& values, bool saved);
 		std::vector<std::string> script_codes() const;
 		void hold_unreviewed_scripts();
+		// The followed files of the data widgets: looked at each second, read again when they have changed
+		void follow_data_files();
+		std::map<std::string, long long> _followed;		// time of the last change seen, by file
+		double _follow_check = 0.0;
 		// Reads a CSV file and proposes tables and charts (app_data.cpp)
 		void open_import(std::string source = "");	// asks for the file when `source` is empty
 		void edit_data();

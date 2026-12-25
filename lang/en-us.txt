@@ -2062,3 +2062,6 @@ RENAME_REPLACE=Replace with
 RENAME_CHANNELS_TIP=Renames the channels of the selection everywhere; empty « find »: adds a prefix
 MENU_GUIDE_VERTICAL=Vertical guide here
 MENU_GUIDE_HORIZONTAL=Horizontal guide here
+DATA_TYPE_AUTO=Automatic
+DATA_FOLLOW=Follow the file
+DATA_FOLLOW_TIP=Read again each time it changes

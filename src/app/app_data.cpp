@@ -3,6 +3,7 @@
 // Data widgets: the window that reads a CSV file and proposes tables and charts, the properties, the files dropped on the window
 
 #include "app/app.h"
+#include <filesystem>
 #include "app/data_manager.h"
 #include "editor/panels/data_panel.h"
 #include "app/fields.h"
@@ -50,7 +51,7 @@ namespace ui
 				return;
 		}
 		std::string text;
-		if (!platform::read_text(source, text))
+		if (!data::load_text(source, text))
 			status(i18n::fmt(TR("MSG_DRAWING_FAILED"), platform::file_name(source).c_str(), "-"), true);
 		else
 			start_import(std::move(text), source);
@@ -138,7 +139,7 @@ namespace ui
 			m->text = m->draft.text, m->typed = true;
 		else if (m->draft.file.empty())
 			return;
-		else if (m->source = _presentation.path_of(m->draft.file); !platform::read_text(m->source, m->text))
+		else if (m->source = _presentation.path_of(m->draft.file); !data::load_text(m->source, m->text))
 		{
 			status(i18n::fmt(TR("MSG_DRAWING_FAILED"), m->draft.file.c_str(), "-"), true);
 			return;
@@ -167,6 +168,41 @@ namespace ui
 		_prefs.remember_source(document() + "|" + relative, source);
 		save_preferences();
 		return relative;
+	}
+
+	void App::follow_data_files()
+	{
+		if (ImGui::GetTime() < _follow_check)
+			return;
+		_follow_check = ImGui::GetTime() + 1.0;
+		for (auto& slide : _presentation.slides)
+			for (auto& widget : slide.widgets)
+			{
+				if (widget->type() != model::WidgetType::Data)
+					continue;
+				const auto& d = static_cast<const DataWidget&>(*widget);
+				if (!d.follow || d.file.empty() || !d.text.empty())
+					continue;
+				// the file it was imported from, as this computer remembers it, else its copy in the assets
+				const std::string copy = _presentation.path_of(d.file);
+				std::string source = _prefs.source_of(document() + "|" + d.file);
+				if (source.empty() || !platform::exists(source))
+					source = copy;
+				std::error_code error;
+				const auto path = [](const std::string& utf8) { return std::filesystem::path(std::u8string(utf8.begin(), utf8.end())); };
+				const auto time = std::filesystem::last_write_time(path(source), error);
+				if (error)
+					continue;
+				const long long stamp = time.time_since_epoch().count();
+				const auto [seen, first] = _followed.try_emplace(source, stamp);
+				if (!first && seen->second == stamp)
+					continue;
+				seen->second = stamp;
+				// the first look brings the copy up to date too
+				if (source != copy)
+					std::filesystem::copy_file(path(source), path(copy), std::filesystem::copy_options::overwrite_existing, error);
+				_renderer.clear_drawings();
+			}
 	}
 
 	void App::reload_data(DataWidget& d, bool ask)
@@ -280,6 +316,8 @@ namespace ui
 		const float em = ImGui::GetFontSize();
 		if (m.draft.columns.size() < t.columns.size())
 			DataManager::name_columns(m.draft, t);
+		// the imposed types follow their columns
+		auto& types = m.draft.format.types;
 		auto add_row = [&](size_t at) { t.rows.insert(t.rows.begin() + (std::ptrdiff_t)at, std::vector<std::string>(t.columns.size())); };
 		auto add_column = [&](int at) {
 			t.columns.insert(t.columns.begin() + at, data::Column());
@@ -288,6 +326,9 @@ namespace ui
 			for (auto& row : t.rows)
 				row.insert(row.begin() + at, std::string());
 			m.draft.x += m.draft.x >= at;
+			if (at < (int)types.size())
+				types.insert(types.begin() + at, '.');
+			t.format.types = types;
 			for (DataWidget::Series& s : m.draft.y)
 				s.column += s.column >= at;
 		};
@@ -297,6 +338,9 @@ namespace ui
 			for (auto& row : t.rows)
 				row.erase(row.begin() + at);
 			m.draft.x = m.draft.x == at ? -1 : m.draft.x - (m.draft.x > at);
+			if (at < (int)types.size())
+				types.erase(types.begin() + at);
+			t.format.types = types;
 			std::erase_if(m.draft.y, [&](const DataWidget::Series& s) { return s.column == at; });
 			for (DataWidget::Series& s : m.draft.y)
 				s.column -= s.column > at;
@@ -377,7 +421,24 @@ namespace ui
 				ImGui::OpenPopup("##column_menu");
 			ImGui::SameLine(0.0f, em * 0.25f);
 			const Kind kind = t.columns[i].kind;
-			ImGui::TextDisabled("%s", TR(kind == Kind::Number ? "DATA_NUMBER" : kind == Kind::Date ? "DATA_DATE" : "DATA_TEXT"));
+			// detected, unless a click imposes another type
+			const char* const name = TR(kind == Kind::Number ? "DATA_NUMBER" : kind == Kind::Date ? "DATA_DATE" : "DATA_TEXT");
+			if (ImGui::SmallButton(name))
+				ImGui::OpenPopup("##type_menu");
+			if (ImGui::BeginPopup("##type_menu"))
+			{
+				const std::pair<const char*, char> choices[] = { { "DATA_TYPE_AUTO", '.' }, { "DATA_NUMBER", 'n' }, { "DATA_DATE", 'd' }, { "DATA_TEXT", 't' } };
+				for (const auto& [key, code] : choices)
+					if (ImGui::MenuItem(TR(key), nullptr, (i < (int)types.size() ? types[i] : '.') == code))
+					{
+						types.resize(std::max(types.size(), (size_t)i + 1), '.');
+						types[i] = code;
+						t.format.types = types;
+						data::measure(t);
+						cells_changed(false);
+					}
+				ImGui::EndPopup();
+			}
 			if (ImGui::BeginPopup("##column_menu"))
 			{
 				const bool room = t.columns.size() < max_data_columns;
