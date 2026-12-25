@@ -12,6 +12,7 @@
 namespace media::audio
 {
 	constexpr int rate = 44100, block_size = 256;
+	constexpr int scope_size = 2048;				// last mono samples kept for each bus, for the analyzers
 	using DeviceMix = std::map<std::string, std::array<float, block_size * 2>>;
 	// MIDI events keep their source identity, so releasing one instrument never releases another.
 	struct MidiEvent
@@ -53,6 +54,8 @@ namespace media::audio
 		void reset(); // with the consumer stopped
 		float level(const std::string& bus) const;
 		float node_level(uintptr_t id) const;
+		// The last scope_size samples of a bus, oldest first; false when nothing plays on it
+		bool samples(const std::string& bus, std::vector<float>& out) const;
 		RecordingInfo recording(uintptr_t id) const;
 		bool select_wav(uintptr_t id, const std::string& path);
 	private:

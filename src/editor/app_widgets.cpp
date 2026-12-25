@@ -213,6 +213,7 @@ namespace ui
 			{ instrument_base + 22, Category::Instruments, "INSTRUMENT_FORMATTED", "INSTRUMENT_FORMATTED_TIP" },
 			{ instrument_base + 23, Category::Instruments, "INSTRUMENT_POSITIONS", "INSTRUMENT_POSITIONS_TIP" },
 			{ instrument_base + 24, Category::Instruments, "INSTRUMENT_TABLE", "INSTRUMENT_TABLE_TIP" },
+			{ instrument_base + 25, Category::Instruments, "INSTRUMENT_ANALYZER", "INSTRUMENT_ANALYZER_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },

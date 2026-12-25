@@ -497,14 +497,15 @@ namespace model
 		// `channel_y`. Pendulum: a pendulum at the angle of the value in degrees. Spring: a mass hanging from a spring, lower
 		// as the value rises between min and max. Formatted: the text of `format`, where {} is the value with its decimals,
 		// {x} in hexadecimal, {b} in binary, {t} seconds as a time. Positions: the names of `options`, the one whose index
-		// is the value is lit. Table: a row per channel named in `options`, with its value of the moment
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table };
+		// is the value is lit. Analyzer: peak, RMS, clipping and spectrum of the sound bus `bus`. Table: a row per channel named in `options`, with its value of the moment
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table, Analyzer };
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 
 		Kind kind = Kind::Dial;
 		std::string channel;						// name of the value shown; empty = `value`
 		std::string channel_y;						// Xy: the value drawn upwards, on the same scale
+		std::string bus;							// Analyzer: the sound listened to
 		double value = 0.0;							// shown while the channel has no value
 		double min = 0.0, max = 100.0;
 		double scale = 1.0, offset = 0.0;			// applied to the value of the channel

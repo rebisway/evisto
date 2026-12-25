@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <complex>
 #include <cstring>
+#include <numbers>
 #include <cstdio>
 #include <ctime>
 #include "model/formula.h"
@@ -278,6 +280,84 @@ namespace view
 			dl->AddLine(tail, tip, accent, std::max(1.5f, r * 0.03f));
 			dl->AddCircleFilled(c, r * 0.07f, accent);
 			dl->AddCircleFilled(c, r * 0.03f, col(w.background & 0xFF ? w.background : 0x1C2230FFu));
+			break;
+		}
+		case Kind::Analyzer:
+		{
+			std::vector<float> wave;
+			if (!audio_samples || w.bus.empty() || !audio_samples(w.bus, wave) || wave.empty())
+				wave.assign(2048, 0.0f);
+			const size_t n = wave.size();				// a power of two
+			float peak = 0.0f;
+			double sum = 0.0;
+			for (const float s : wave)
+				peak = std::max(peak, std::fabs(s)), sum += (double)s * s;
+			const double now = ImGui::GetTime();
+			if (peak >= 0.999f)
+				_analyzer_clip[&w] = now;
+			const auto clip = _analyzer_clip.find(&w);
+			const bool clipped = clip != _analyzer_clip.end() && now - clip->second < 2.0;
+			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+
+			// peak and RMS from -60 dB to 0, then the clipping light
+			auto decibels = [](double v) { return v > 1e-6 ? 20.0 * std::log10(v) : -120.0; };
+			const float row = (H - label_h) * 0.11f;
+			const double levels[2] = { decibels(peak), decibels(std::sqrt(sum / (double)n)) };
+			for (int i = 0; i < 2; i++)
+			{
+				const float y = a.y + label_h + row * (i + 0.7f), left = a.x + W * 0.18f, right = a.x + W * 0.76f;
+				instrument_text(dl, i == 0 ? "PEAK" : "RMS", ImVec2(a.x + W * 0.04f, y), row * 0.6f, W * 0.12f, ink, 0.0f, 0.5f);
+				dl->AddRectFilled(ImVec2(left, y - row * 0.3f), ImVec2(right, y + row * 0.3f), col(w.color, 0.12f));
+				const float filled = (float)std::clamp((levels[i] + 60.0) / 60.0, 0.0, 1.0);
+				dl->AddRectFilled(ImVec2(left, y - row * 0.3f), ImVec2(left + (right - left) * filled, y + row * 0.3f), col(levels[i] > -3.0 ? 0xF0504BFFu : w.accent));
+				char text[24];
+				std::snprintf(text, sizeof text, levels[i] > -100.0 ? "%.1f dB" : "- dB", levels[i]);
+				instrument_text(dl, text, ImVec2(a.x + W * 0.96f, y), row * 0.6f, W * 0.18f, ink, 1.0f, 0.5f);
+			}
+			instrument_text(dl, "CLIP", ImVec2(a.x + W * 0.96f, a.y + label_h + row * 2.7f), row * 0.6f, W * 0.2f, clipped ? col(0xF0504BFFu) : col(w.color, 0.2f), 1.0f, 0.5f);
+
+			// spectrum: a Hann window then a radix-2 FFT, shown in bands spaced by octaves from 40 Hz to 16 kHz
+			std::vector<std::complex<float>> f(n);
+			for (size_t i = 0; i < n; i++)
+				f[i] = wave[i] * (float)(0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * i / n));
+			for (size_t i = 1, j = 0; i < n; i++)
+			{
+				size_t bit = n >> 1;
+				for (; j & bit; bit >>= 1)
+					j ^= bit;
+				j ^= bit;
+				if (i < j)
+					std::swap(f[i], f[j]);
+			}
+			for (size_t length = 2; length <= n; length <<= 1)
+			{
+				const std::complex<float> turn = std::polar(1.0f, (float)(-2.0 * std::numbers::pi / length));
+				for (size_t start = 0; start < n; start += length)
+				{
+					std::complex<float> angle(1.0f, 0.0f);
+					for (size_t k = 0; k < length / 2; k++, angle *= turn)
+					{
+						const std::complex<float> u = f[start + k], v = f[start + k + length / 2] * angle;
+						f[start + k] = u + v, f[start + k + length / 2] = u - v;
+					}
+				}
+			}
+			constexpr int bands = 48;
+			const float top = a.y + label_h + row * 3.2f, bottom = b.y - H * 0.04f, width = W * 0.92f / bands;
+			const double bin = 44100.0 / (double)n;
+			for (int i = 0; i < bands; i++)
+			{
+				const size_t from = std::max((size_t)(40.0 * std::pow(400.0, (double)i / bands) / bin), (size_t)1);
+				const size_t to = std::clamp((size_t)(40.0 * std::pow(400.0, (double)(i + 1) / bands) / bin), from + 1, n / 2);
+				float most = 0.0f;
+				for (size_t k = from; k < to; k++)
+					most = std::max(most, std::abs(f[k]) * 4.0f / (float)n);
+				const float height = (bottom - top) * (float)std::clamp((decibels(most) + 80.0) / 80.0, 0.0, 1.0);
+				const float x = a.x + W * 0.04f + width * i;
+				dl->AddRectFilled(ImVec2(x + width * 0.1f, bottom - std::max(height, 1.0f)), ImVec2(x + width * 0.9f, bottom), accent);
+			}
 			break;
 		}
 		case Kind::Table:

@@ -283,6 +283,7 @@ namespace media::audio_io
 	void offline(bool enabled) { reset(); offline_mode = enabled; }
 	void mix(float* out, int frames) { if (offline_mode) graph.mix(out, frames); }
 	float level(const std::string& bus) { return graph.level(bus); }
+	bool samples(const std::string& bus, std::vector<float>& out) { return graph.samples(bus, out); }
 	float speaker_level(const void* owner) { return graph.node_level(reinterpret_cast<uintptr_t>(owner)); }
 	audio::RecordingInfo recording(const void* owner) { return graph.recording(reinterpret_cast<uintptr_t>(owner)); }
 	bool select_wav(const void* owner, const std::string& path) { return graph.select_wav(reinterpret_cast<uintptr_t>(owner), path); }

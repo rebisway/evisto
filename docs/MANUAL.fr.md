@@ -458,6 +458,7 @@ Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels c
 | Afficheur formaté | la valeur dans un texte : `{}` la valeur, `{x}` en hexadécimal, `{b}` en binaire, `{t}` des secondes en heure |
 | Indicateur à positions | une liste de noms, celui dont le rang est la valeur est allumé (le premier vaut 0) |
 | Table temps réel | une ligne par canal de la liste, avec sa valeur du moment, son unité et la couleur de sa zone |
+| Analyseur audio | crête, RMS, témoin d'écrêtage et spectre du **Bus son** choisi (ou relié par un fil) ; le son doit atteindre un haut-parleur ou l'enregistreur |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 

@@ -2089,3 +2089,6 @@ DATA_FILTER=Filtre
 DATA_FILTER_TIP=Lignes gardées : une formule (c2 > 10), ou colonne ~ texte, colonne !~ texte
 DATA_EXPORT_PNG=Exporter en image…
 DATA_EXPORT_CSV=Exporter en CSV…
+INSTRUMENT_ANALYZER=Analyseur audio
+INSTRUMENT_ANALYZER_TIP=Spectre, crête, RMS et écrêtage d'un bus son
+PROP_ANALYZER_BUS=Bus son

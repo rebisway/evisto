@@ -110,7 +110,7 @@ namespace model
 				case WidgetType::Instrument:
 				{
 					auto& i = static_cast<InstrumentWidget&>(w);
-					name(i.channel), name(i.channel_y);
+					name(i.channel), name(i.channel_y), name(i.bus);
 					if (i.kind == InstrumentWidget::Kind::Table)
 						for (auto& option : i.options)
 							name(option);

@@ -146,7 +146,7 @@ creation mode draws that link as a wire. No code is needed.
   master). Set min, max, value (start), unit, decimals, label.
 - instrument: kind dial, digital, thermometer, bar, ring, led, meter, panel, tank, trend, compass, vu, segments, xy
   (channel_y up), light, pipe, pump, valve, alarms (channel_y acknowledges), plot (formula of x with a = channel,
-  b = channel_y, x_min, x_max), pendulum (angle in degrees), spring, formatted (format: {} value, {x}, {b}, {t}), positions (options, lit by index), table (options: the channels listed). Zones: warn, alarm with use_warn, use_alarm.
+  b = channel_y, x_min, x_max), pendulum (angle in degrees), spring, formatted (format: {} value, {x}, {b}, {t}), positions (options, lit by index), table (options: the channels listed), analyzer (bus: the sound listened to). Zones: warn, alarm with use_warn, use_alarm.
 - block: kind generator (op 0 sine 1 square 2 triangle 3 saw 4 random, period, amplitude, offset), compare (threshold,
   hysteresis), logic (op 0 and 1 or 2 xor 3 not), math (op 0 + 1 - 2 * 3 / 4 min 5 max 6 abs), timer, smooth (period =
   time constant), integrator (gain, min, max), counter, pid (kp, ki, kd, min, max), formula (formula of a, b, c, t, dt,

@@ -15,6 +15,7 @@ namespace media::audio_io
 	void offline(bool enabled);
 	void mix(float* out, int frames);
 	float level(const std::string& bus);
+	bool samples(const std::string& bus, std::vector<float>& out);
 	float speaker_level(const void* owner);
 	audio::RecordingInfo recording(const void* owner);
 	bool select_wav(const void* owner, const std::string& path);

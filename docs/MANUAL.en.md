@@ -458,6 +458,7 @@ Trends, the XY oscilloscope, the alarm log and visual programs keep running whil
 | Formatted display | the value inside a text: `{}` the value, `{x}` in hexadecimal, `{b}` in binary, `{t}` seconds as a time |
 | Position indicator | a list of names, the one whose rank is the value is lit (the first is 0) |
 | Live table | one row per channel of the list, with its value of the moment, its unit and the colour of its zone |
+| Audio analyzer | peak, RMS, clipping light and spectrum of the chosen **Sound bus** (or wired to it); the sound must reach a speaker or the recorder |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 

@@ -183,6 +183,8 @@ namespace ui
 			case model::WidgetType::Instrument:
 			{
 				auto& m = static_cast<model::InstrumentWidget&>(w);
+				if (m.kind == model::InstrumentWidget::Kind::Analyzer)
+					return &m.bus;
 				return slot == 1 ? &m.channel_y : &m.channel;
 			}
 			case model::WidgetType::Block:
@@ -217,6 +219,8 @@ namespace ui
 		model::PortType port_type(const model::Widget& w, int slot, bool output)
 		{
 			using P = model::PortType;
+			if (w.type() == model::WidgetType::Instrument && !output && static_cast<const model::InstrumentWidget&>(w).kind == model::InstrumentWidget::Kind::Analyzer)
+				return P::Audio;
 			if (w.type() == model::WidgetType::Audio) return output ? P::Audio : static_cast<const model::AudioWidget&>(w).input_type(slot);
 			if (w.type() == model::WidgetType::Speaker && static_cast<const model::SpeakerWidget&>(w).source == model::SpeakerWidget::Source::Bus && (output || slot == 0)) return P::Audio;
 			if (w.type() == model::WidgetType::Control)

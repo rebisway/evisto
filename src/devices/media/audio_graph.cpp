@@ -200,6 +200,7 @@ namespace media::audio
 		std::map<uintptr_t, Capture> captures;
 		std::map<std::string, float> levels;
 		std::map<uintptr_t, float> speaker_levels;
+		std::map<std::string, std::vector<float>> scopes;
 		std::vector<Buffer> buffers;
 		std::vector<std::vector<std::vector<int>>> sources;
 		std::vector<int> order;
@@ -446,7 +447,22 @@ namespace media::audio
 					if (!nodes[i].output.empty()) measured[nodes[i].output] = std::max(measured[nodes[i].output], peak);
 					if (nodes[i].is_speaker()) speakers[nodes[i].id] = peak;
 				}
-			{ std::lock_guard lock(mutex); levels = std::move(measured); speaker_levels = std::move(speakers); }
+			std::lock_guard lock(mutex);
+			// the buses which are gone lose their samples
+			std::erase_if(scopes, [&](const auto& scope) { return !measured.contains(scope.first); });
+			for (const auto& [bus, peak] : measured)
+			{
+				std::vector<float>& scope = scopes[bus];
+				scope.resize(scope_size, 0.0f);
+				std::rotate(scope.begin(), scope.begin() + frames, scope.end());
+				std::fill(scope.end() - frames, scope.end(), 0.0f);
+				for (int i = 0; i < (int)nodes.size(); i++)
+					if (nodes[i].output == bus)
+						for (int k = 0; k < frames; k++)
+							scope[scope_size - frames + k] += (buffers[i][k * 2] + buffers[i][k * 2 + 1]) * 0.5f;
+			}
+			levels = std::move(measured);
+			speaker_levels = std::move(speakers);
 		}
 	};
 	Graph::Graph() : _impl(std::make_unique<Impl>()) {}
@@ -470,7 +486,7 @@ namespace media::audio
 	void Graph::reset()
 	{
 		std::lock_guard lock(_impl->mutex);
-		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear(); _impl->speaker_levels.clear(); _impl->captures.clear();
+		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear(); _impl->speaker_levels.clear(); _impl->scopes.clear(); _impl->captures.clear();
 		_impl->order.clear(); _impl->sources.clear(); _impl->buffers.clear(); _impl->changed = false;
 	}
 	RecordingInfo Graph::recording(uintptr_t id) const
@@ -500,6 +516,15 @@ namespace media::audio
 		std::lock_guard lock(_impl->mutex);
 		const auto it = _impl->speaker_levels.find(id);
 		return it == _impl->speaker_levels.end() ? 0.0f : it->second;
+	}
+	bool Graph::samples(const std::string& bus, std::vector<float>& out) const
+	{
+		std::lock_guard lock(_impl->mutex);
+		const auto it = _impl->scopes.find(bus);
+		if (it == _impl->scopes.end())
+			return false;
+		out = it->second;
+		return true;
 	}
 	float Graph::level(const std::string& bus) const
 	{

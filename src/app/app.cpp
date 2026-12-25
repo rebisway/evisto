@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "app/app.h"
+#include "devices/media/audio_io.h"
 #include "common/portable.h"
 #include "app/preferences_editor.h"
 #include "app/link_manager.h"
@@ -85,6 +86,7 @@ namespace ui
 		_renderer.gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
 		_renderer.block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
 		_renderer.channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
+		_renderer.audio_samples = [](const std::string& bus, std::vector<float>& out) { return media::audio_io::samples(bus, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {

@@ -2089,3 +2089,6 @@ DATA_FILTER=Filter
 DATA_FILTER_TIP=Behouden rijen: een formule (c2 > 10), of kolom ~ tekst, kolom !~ tekst
 DATA_EXPORT_PNG=Exporteren als afbeelding…
 DATA_EXPORT_CSV=Exporteren als CSV…
+INSTRUMENT_ANALYZER=Audio-analyzer
+INSTRUMENT_ANALYZER_TIP=Spectrum, piek, RMS en oversturing van een geluidsbus
+PROP_ANALYZER_BUS=Geluidsbus

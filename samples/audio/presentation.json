@@ -1275,6 +1275,5 @@
 					"align": "center"
 				}
 			]
-		}
-	]
+		},{"title":"Audio analyzer","widgets":[{"type":"text","frame":{"x":100,"y":30,"w":1000,"h":100},"markdown":"Audio analyzer","size":64,"color":"#EBEBF0FF","align":"center"},{"type":"control","frame":{"x":100,"y":160,"w":260,"h":140},"kind":"switch","channel":"analyzer_tone","value":0,"label":"Tone"},{"type":"audio","frame":{"x":420,"y":150,"w":300,"h":180},"kind":2,"audio_out":"analyzer_bus","gate":"analyzer_tone","wave":1,"gain":60},{"type":"speaker","frame":{"x":820,"y":160,"w":260,"h":160},"source":"bus","audio_in":"analyzer_bus","volume":30},{"type":"instrument","frame":{"x":100,"y":380,"w":1000,"h":780},"kind":"analyzer","bus":"analyzer_bus","label":"Square wave"}]}]
 }
