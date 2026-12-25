@@ -2,7 +2,7 @@
 
 *Version française : [PYTHON-API.fr.md](PYTHON-API.fr.md).*
 
-This page describes everything a script can do inside a slide. If you have never written one, begin with the [tutorial](SCRIPT-TUTORIAL.en.md). For complete, ready-to-run scripts, open the `forms`, `interactive` and `python-examples` examples from the **Help** menu.
+If you have never written one, begin with the [tutorial](SCRIPT-TUTORIAL.en.md). For complete, ready-to-run scripts, open the `forms`, `interactive` and `python-examples` examples from the **Help** menu.
 
 ![A triangle whose corners can be dragged](images/canvas.gif)
 
@@ -72,7 +72,7 @@ def draw(ui):
 
 ### Images
 
-`ui.image` shows a PNG, JPEG, BMP, GIF or TGA file kept with the presentation. The easiest way to add one is the **Insert a file** button of the script editor: it copies the file into the presentation and writes its name where you are typing.
+`ui.image` shows a PNG, JPEG, BMP, GIF or TGA file kept with the presentation. To add one, use the **Insert a file** button of the script editor: it copies the file into the presentation and writes its name where you are typing.
 
 `width` is a share of the room left on the line, from 0 to 1, and the height follows. `opacity` goes from 0 to 1. With `button=True`, the image reacts to the mouse and the function returns `True` when it is clicked.
 

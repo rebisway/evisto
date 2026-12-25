@@ -4,8 +4,6 @@
 
 **Présentations dynamiques, tableaux de bord, simulation, pilotage.** Avec Evisto, vos diapos ne se contentent pas d'afficher du texte et des images : elles contiennent des instruments qui réagissent, des simulations qui tournent et des appareils réels branchés en direct.
 
-C'est l'outil idéal des enseignants, des formateurs, ingénieurs et designers.
-
 ![Une station de pompage, un studio, de la mécanique, des appareils connectés, des courbes et des alarmes](docs/images/showcase.png)
 
 ## Présentations dynamiques

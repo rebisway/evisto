@@ -6,7 +6,7 @@ Ces cinq tutoriels montrent comment construire des diapos vivantes sans programm
 
 ## Le principe
 
-Tout repose sur les **canaux**. Un canal est simplement un nom, par exemple `vitesse`, qui porte une valeur.
+Tout repose sur les **canaux**. Un canal est un nom, par exemple `vitesse`, qui porte une valeur.
 
 - Une **commande** (curseur, interrupteur, bouton…) écrit sa valeur dans un canal.
 - Un **instrument** (cadran, voyant, enregistreur…) affiche la valeur du canal qu'il lit.

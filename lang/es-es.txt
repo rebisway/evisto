@@ -1946,3 +1946,4 @@ CHANNELS_TEXT=texto
 CHANNELS_VECTOR=vector
 CHANNELS_AUDIO=audio
 CHANNELS_MIDI=MIDI
+PREF_PANEL_TEXT=Texto del registro y los canales

@@ -162,6 +162,8 @@ namespace ui
 			}
 		}
 
+		// smaller than the interface by default: more lines and rows to debug with
+		ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * (float)_prefs.panel_text / 100.0f);
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
 		const bool log = _show_log && _prefs.log_docked, channels = _show_channels && _prefs.channels_docked;
 		if (log || channels)
@@ -219,6 +221,7 @@ namespace ui
 			free_window(std::string(TR("DLG_LOG")) + "###log", _show_log, [&] { log_contents(false); });
 		if (_show_channels && !_prefs.channels_docked)
 			free_window(std::string(TR("MENU_CHANNELS")) + "###channels", _show_channels, [&] { channels_contents(false); });
+		ImGui::PopFont();
 	}
 
 	float App::log_dock_height() const

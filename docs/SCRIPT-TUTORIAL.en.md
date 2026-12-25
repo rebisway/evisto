@@ -2,7 +2,7 @@
 
 *Version française : [SCRIPT-TUTORIAL.fr.md](SCRIPT-TUTORIAL.fr.md).*
 
-In this tutorial you will build a button, a curve that moves, a quiz that fills in another slide, a triangle you can drag and a tiny game. Each step takes a few lines of Python and adds a single idea.
+You build a button, a curve that moves, a quiz that fills in another slide, a triangle you can drag and a tiny game.
 
 You need Python 3.12 or later, from [python.org](https://www.python.org). When you want more detail, the [API reference](PYTHON-API.en.md) describes every function.
 

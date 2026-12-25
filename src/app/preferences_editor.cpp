@@ -186,6 +186,8 @@ namespace ui
 					tip("PREF_SNAP_GUIDES_TIP");
 					label_row("PREF_WIRE_FADE");
 					changed |= w::number("##wire_fade", prefs.wire_fade_ms, 10.0f, 10.0, 10000.0, "%.0f", "ms");
+					label_row("PREF_PANEL_TEXT");
+					changed |= w::number("##panel_text", prefs.panel_text, 1.0f, 50.0, 150.0, "%.0f", "%");
 					label_row("PREF_THUMBNAILS");
 					changed |= w::number("##thumbnails", prefs.thumbnail_size, 0.5f, 0.0, 300.0, "%.0f", "px");
 					tip("PREF_THUMBNAILS_TIP");

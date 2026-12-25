@@ -2,11 +2,22 @@
 
 *English version: [MANUAL.en.md](MANUAL.en.md).*
 
-Evisto sert à faire des présentations dynamiques : vos diapos peuvent contenir des instruments, des simulations et des appareils réels qui réagissent en direct. Elles sont disposées sur une roue, une frise, une grille ou librement, et la caméra passe de la vue d'ensemble à une simple phrase.
+Evisto réunit dans un même outil l'exposé, le tableau de bord, la simulation et le pilotage d'appareils. Vos diapos montrent des textes et des images, et peuvent aussi calculer, mesurer, réagir et commander pendant que vous parlez.
+
+| Vous voulez | Evisto propose |
+|---|---|
+| présenter | des diapos sur une roue, une frise, une grille, une spirale, un arbre ou librement, une caméra qui passe de la vue d'ensemble à une phrase, un écran présentateur, des répétitions chronométrées et des annotations à main levée |
+| créer | du Markdown écrit sur la diapo, des formes et des connecteurs, des dessins SVG et DXF, des tableaux et des graphiques, du code coloré, des images, de la vidéo et du son |
+| simuler et contrôler | des instruments, des commandes, des blocs logiques et de régulation, des algorithmes dessinés et une inspection des canaux qui les relient |
+| brancher du réel | MQTT, HTTP, Modbus, port série, MIDI, manettes, entrées et sorties audio |
+| programmer | des scripts Python qui dessinent et calculent dans les diapos |
+| organiser un projet | des diagrammes de Gantt et des tableaux kanban partageant les mêmes tâches |
+| faire participer | des formulaires, des quiz, des sondages et des votes en direct |
+| diffuser | un fichier `.evo` unique, des exports PDF, images et vidéo, et un exposé enregistré qui se rejoue seul |
 
 ![De l'exposé entier à une diapo, puis à l'un de ses éléments](images/navigation.gif)
 
-Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie à vos diapos. Cinq [tutoriels](TUTORIALS.fr.md) construisent pas à pas des tableaux de bord, des simulations et des diapos connectées. Les scripts Python ont leur propre [tutoriel](SCRIPT-TUTORIAL.fr.md) et leur [référence](PYTHON-API.fr.md).
+Cinq [tutoriels](TUTORIALS.fr.md) construisent pas à pas des tableaux de bord, des simulations et des diapos connectées. Les scripts Python ont leur propre [tutoriel](SCRIPT-TUTORIAL.fr.md) et leur [référence](PYTHON-API.fr.md).
 
 ## Sommaire
 
@@ -30,7 +41,7 @@ Ce manuel suit votre façon de travailler : présenter, créer, puis donner vie 
 
 Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvrez `evisto.exe`. La première fois, Evisto vous demande votre langue, propose d'ouvrir vos fichiers `.evo` d'un double-clic et vérifie si Python 3.12 ou plus récent est installé. Python anime les diapos interactives et le correcteur grammatical avancé ; un bouton vous mène à python.org si besoin.
 
-Le plus simple est de commencer par la visite guidée : **Aide > Exemples > welcome**. Réalisée avec Evisto, elle donne un aperçu de l'ensemble des fonctions. Le même menu propose d'autres exemples. Chacun a son **guide** : un bouton sur sa première diapo l'ouvre dans une fenêtre, avec des images, ce qu'il faut essayer et, pour les scripts, leur fonctionnement.
+La visite guidée **Aide > Exemples > welcome** présente l'ensemble des fonctions. Le même menu propose d'autres exemples. Chacun a son **guide** : un bouton sur sa première diapo l'ouvre dans une fenêtre, avec des images, ce qu'il faut essayer et, pour les scripts, leur fonctionnement.
 
 | Exemple | Ce que vous y trouverez |
 |---|---|
@@ -632,7 +643,7 @@ Donnez-lui une couleur de fond, ou utilisez **Une seule couleur** pour l'accorde
 
 Cliquez sur **+ Données** et choisissez d'où viennent vos chiffres :
 
-- **Depuis un fichier CSV** : ou déposez simplement le fichier sur une diapo.
+- **Depuis un fichier CSV** : ou déposez le fichier sur une diapo.
 - **Coller un tableau** : copiez d'abord des cellules dans Excel, LibreOffice ou Google Sheets. **Ctrl+V** sur une diapo fait de même.
 - **Nouveau tableau** : saisissez les chiffres vous-même.
 
@@ -681,7 +692,7 @@ Les chiffres saisis ou modifiés ainsi sont gardés dans la présentation, et vo
 
 ## 8. Des diapos interactives
 
-Un **script** est un petit programme Python qui vit dans une diapo. Il peut afficher des boutons, des curseurs, des formulaires, des tableaux, des graphiques et des dessins animés, et votre public peut jouer avec.
+Un **script** est un petit programme Python qui vit dans une diapo. Il peut afficher des boutons, des curseurs, des formulaires, des tableaux, des graphiques et des dessins animés.
 
 ![Un quiz remplit la diapo de bilan et choisit le badge](images/quiz.gif)
 
@@ -914,7 +925,7 @@ Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemp
 
 ## 15. Travailler avec un assistant
 
-Demandez des diapos à votre assistant IA, et regardez-les apparaître dans Evisto. Tous les assistants compatibles avec **MCP** (Model Context Protocol) savent le faire.
+Un assistant IA compatible **MCP** (Model Context Protocol) peut créer des diapos dans Evisto.
 
 ### Le connecter
 

@@ -4,8 +4,6 @@
 
 **Dynamic presentations, dashboards, simulation, control.** With Evisto, your slides do more than show text and pictures: they hold live instruments, running simulations and real devices plugged in as you speak. Instead of explaining how a system works, you run it in front of your audience.
 
-It is idealy built for teachers, trainers, engineers and makers.
-
 ![A pumping station, a studio, mechanics, connected devices, curves and alarms](docs/images/showcase.png)
 
 ## Dynamic presentations

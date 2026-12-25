@@ -285,6 +285,10 @@ namespace ui
 				stop_presenting();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 				toggle_presenter();
+			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_L))
+				toggle_panel(Panel::Log);
+			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_I))
+				toggle_panel(Panel::Channels);
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_C))
 				_copy_picture = true;
 			else if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C) && selected_widget())

@@ -2,7 +2,7 @@
 
 *English version: [PYTHON-API.en.md](PYTHON-API.en.md).*
 
-Cette page décrit tout ce qu'un script peut faire dans une diapo. Si vous n'en avez jamais écrit, commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.md). Pour des scripts complets et prêts à l'emploi, ouvrez les exemples `forms`, `interactive` et `python-examples` depuis le menu **Aide**.
+Si vous n'en avez jamais écrit, commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.md). Pour des scripts complets et prêts à l'emploi, ouvrez les exemples `forms`, `interactive` et `python-examples` depuis le menu **Aide**.
 
 ![Un triangle dont on déplace les sommets](images/canvas.gif)
 
@@ -72,7 +72,7 @@ def draw(ui):
 
 ### Les images
 
-`ui.image` affiche un fichier PNG, JPEG, BMP, GIF ou TGA rangé avec la présentation. Le plus simple pour en ajouter un est le bouton **Insérer un fichier** de l'éditeur de scripts : il copie le fichier dans la présentation et écrit son nom là où vous tapez.
+`ui.image` affiche un fichier PNG, JPEG, BMP, GIF ou TGA rangé avec la présentation. Pour en ajouter un, le bouton **Insérer un fichier** de l'éditeur de scripts copie le fichier dans la présentation et écrit son nom là où vous tapez.
 
 `width` est une part de la place qui reste sur la ligne, de 0 à 1, et la hauteur suit. `opacity` va de 0 à 1. Avec `button=True`, l'image réagit à la souris et la fonction renvoie `True` quand on clique dessus.
 

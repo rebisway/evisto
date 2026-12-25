@@ -2,7 +2,7 @@
 
 *English version: [SCRIPT-TUTORIAL.en.md](SCRIPT-TUTORIAL.en.md).*
 
-Dans ce tutoriel, vous allez créer un bouton, une courbe qui bouge, un quiz qui remplit une autre diapo, un triangle que l'on déforme à la souris et un tout petit jeu. Chaque étape tient en quelques lignes de Python et n'apporte qu'une idée nouvelle.
+Vous créez un bouton, une courbe qui bouge, un quiz qui remplit une autre diapo, un triangle que l'on déforme à la souris et un tout petit jeu.
 
 Il vous faut Python 3.12 ou plus récent, à télécharger sur [python.org](https://www.python.org). Pour aller plus loin, la [référence de l'API](PYTHON-API.fr.md) décrit chaque fonction.
 

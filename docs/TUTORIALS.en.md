@@ -6,7 +6,7 @@ These five tutorials show how to build live slides without programming: a dashbo
 
 ## How it works
 
-Everything is built on **channels**. A channel is just a name, such as `speed`, that carries a value.
+Everything is built on **channels**. A channel is a name, such as `speed`, that carries a value.
 
 - A **control** (slider, switch, button…) writes its value to a channel.
 - An **instrument** (dial, light, chart recorder…) displays the value of the channel it reads.
@@ -44,7 +44,7 @@ During the presentation, the log records the time of every threshold crossing, a
 ![A pendulum whose length comes from a slider, and a curve changed with a knob](images/tutorial-3.png)
 
 1. Add a `length` slider from 0.2 to 3 m, then a **Pendulum oscillator** block. Wire `length` to its L input, set the starting angle to 40° and name the output `angle`.
-2. Wire `angle` to a **Pendulum** instrument, which draws the swing, and to a recorder. Make the pendulum longer and the period increases, just as theory predicts.
+2. Wire `angle` to a **Pendulum** instrument, which draws the swing, and to a recorder. Make the pendulum longer and the period increases.
 3. Add a **knob** `b` and a **Function plot** with the formula `a * sin(b * x) * exp(-x^2 / 40)`. Wire the slider to its input a and the knob to its input b.
 
 Turn the knob during the talk and the curve tightens in real time. The **Spring** and **Formula** blocks work the same way.

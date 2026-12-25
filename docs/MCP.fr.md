@@ -1,6 +1,6 @@
 # Piloter Evisto depuis un autre programme
 
-Evisto se laisse piloter de l'extérieur : par un assistant IA, mais tout aussi bien par un script, une tâche planifiée, un instrument de mesure ou votre propre application. Aucune IA n'intervient si vous n'en branchez pas une.
+Evisto se laisse piloter de l'extérieur : par un assistant IA, ou par un script, une tâche planifiée, un instrument de mesure ou votre propre application. Aucune IA n'intervient si vous n'en branchez pas une.
 
 Les échanges suivent **MCP**, le Model Context Protocol : de courts messages JSON, transmis par l'entrée et la sortie standard d'un programme. Tout langage capable de lancer un programme et de lire du JSON convient.
 

@@ -2,11 +2,22 @@
 
 *Version française : [MANUAL.fr.md](MANUAL.fr.md).*
 
-Evisto is for making dynamic presentations: your slides can hold instruments, simulations and real devices that respond live. They are laid out on a wheel, a timeline, a grid or freely, and the camera moves from the big picture down to a single sentence.
+Evisto brings talks, dashboards, simulation and device control into one tool. Your slides show text and pictures, and they can also compute, measure, react and command while you speak.
+
+| You want to | Evisto offers |
+|---|---|
+| present | slides on a wheel, a timeline, a grid, a spiral, a tree or anywhere you like, a camera that goes from the big picture down to one sentence, a presenter screen, timed rehearsals and freehand annotations |
+| create | Markdown written on the slide, shapes and connectors, SVG and DXF drawings, tables and charts, highlighted code, pictures, video and sound |
+| simulate and control | instruments, controls, logic and control blocks, drawn algorithms and an inspector of the channels which link them |
+| plug in real things | MQTT, HTTP, Modbus, serial ports, MIDI, gamepads, audio inputs and outputs |
+| program | Python scripts which draw and compute in the slides |
+| run a project | Gantt charts and Kanban boards sharing the same tasks |
+| involve the audience | forms, quizzes, polls and live votes |
+| share | a single `.evo` file, PDF, picture and video exports, and a recorded talk which replays by itself |
 
 ![From the whole talk to a slide, then to one of its elements](images/navigation.gif)
 
-This manual follows the way you work: present, create, then bring your slides to life. Five [tutorials](TUTORIALS.en.md) build dashboards, simulations and connected slides step by step. Python scripts have their own [tutorial](SCRIPT-TUTORIAL.en.md) and [reference](PYTHON-API.en.md).
+Five [tutorials](TUTORIALS.en.md) build dashboards, simulations and connected slides step by step. Python scripts have their own [tutorial](SCRIPT-TUTORIAL.en.md) and [reference](PYTHON-API.en.md).
 
 ## Contents
 
@@ -510,7 +521,7 @@ In creation mode, each control shows an output dot on its right edge, each instr
 - The channel name appears beside each output, beside inputs without a drawn source, and beside script inputs.
 - **View > Channel wires** offers **Hidden**, **Permanent** and **Activity**. The toolbar button and `Ctrl+W` cycle through the three modes. Each channel keeps its colour, including across slides. In Activity mode, a change in value lights its wires, which fade over 500 ms by default (adjustable in the editing preferences). Use Permanent mode to connect ports. In creation mode the setting is remembered in preferences. The presentation's **Wires during the talk** option sets the initial mode. During the talk, the command changes the mode immediately for the current session.
 
-A wire simply represents a channel: typing the same channel name in the properties of two widgets connects them just as well.
+A wire represents a channel: typing the same channel name in the properties of two widgets connects them too.
 
 ### Blocks of calculation
 
@@ -632,7 +643,7 @@ Give it a background colour, or use **One colour** to match it to your slides. *
 
 Click **+ Data** and choose where your figures come from:
 
-- **From a CSV file**: or simply drop the file on a slide.
+- **From a CSV file**: or drop the file on a slide.
 - **Paste a table**: copy cells in Excel, LibreOffice or Google Sheets first. **Ctrl+V** on a slide does the same.
 - **New table**: type the figures yourself.
 
@@ -681,7 +692,7 @@ Figures typed or changed this way are kept in the presentation, and your origina
 
 ## 8. Interactive slides
 
-A **script** is a short Python program that lives in a slide. It can show buttons, sliders, forms, tables, charts and moving drawings, and your audience can play with them.
+A **script** is a short Python program that lives in a slide. It can show buttons, sliders, forms, tables, charts and moving drawings.
 
 ![A quiz fills in the summary slide and chooses the badge](images/quiz.gif)
 
@@ -914,7 +925,7 @@ When a script uses the arrows or the space bar, for example in a game, **Page Up
 
 ## 15. Working with an assistant
 
-Ask your AI assistant for slides, and watch them appear in Evisto. Any assistant that speaks **MCP**, the Model Context Protocol, can do it.
+An AI assistant which speaks **MCP**, the Model Context Protocol, can create slides in Evisto.
 
 ### Connecting it
 

@@ -1,6 +1,6 @@
 # Driving Evisto from outside
 
-Evisto can be driven by another program: an AI assistant, but just as well a script, a scheduled task, a measuring instrument or your own application. No AI is involved unless you bring one.
+Evisto can be driven by another program: an AI assistant, or a script, a scheduled task, a measuring instrument or your own application. No AI is involved unless you bring one.
 
 The conversation follows **MCP**, the Model Context Protocol: short JSON messages, exchanged through the standard input and output of a program. Any language that can start a program and read JSON will do.
 
