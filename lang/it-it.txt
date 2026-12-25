@@ -1966,3 +1966,5 @@ PREF_WIRE_STRAIGHT=Dritti
 PREF_WIRE_SQUARE=Ad angolo retto
 PREF_WIRE_LABELS=Nome del canale sui fili
 CHANNELS_ISOLATE=Isola i suoi fili
+WIRE_LABELS_HIDDEN=Nascosti
+WIRE_LABELS_SHOWN=Mostrati

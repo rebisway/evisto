@@ -521,7 +521,7 @@ En mode création, chaque commande affiche un point de sortie sur son bord droit
 - Le nom du canal s'affiche à côté de chaque sortie et des entrées qui n'ont pas de source dessinée, ainsi que des entrées des scripts.
 - Le menu **Affichage > Fils de canaux** propose **Masqués**, **Permanents** et **Activité**. Le bouton de la barre d'icônes et `Ctrl+W` parcourent ces trois modes. Chaque canal garde sa couleur, y compris entre diapos. En mode Activité, un changement de valeur illumine ses fils, qui s'éteignent progressivement en 500 ms par défaut (réglable dans les préférences de création). Utilisez le mode Permanent pour raccorder des ports. En création, le mode est mémorisé dans les préférences. L'option **Fils pendant l'exposé** du projet détermine le mode initial. Pendant l'exposé, la commande change immédiatement le mode pour la session en cours.
 
-En mode création, un double-clic sur un fil ajoute un point de passage, que l'on fait glisser pour guider le fil ; un double-clic sur ce point le retire. Les préférences choisissent la forme des fils (courbes, droits, à angles droits) et affichent le nom des canaux dessus ; **Isoler ses fils**, dans l'inspecteur des canaux, estompe tous les autres.
+En mode création, un double-clic sur un fil ajoute un point de passage, que l'on fait glisser pour guider le fil ; un double-clic sur ce point le retire. Les préférences choisissent la forme des fils (courbes, droits, à angles droits) et affichent le nom des canaux dessus, et chaque diapo peut choisir autrement dans ses propriétés ; **Isoler ses fils**, dans l'inspecteur des canaux, estompe tous les autres.
 
 Un fil ne fait que représenter un canal : saisir le même nom de canal dans les propriétés de deux widgets les relie de la même façon.
 

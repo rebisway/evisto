@@ -26,6 +26,7 @@ namespace model
 		copy.level = level, copy.angle = angle, copy.scale = scale;
 		copy.transition = transition;
 		copy.visible = visible, copy.locked = locked, copy.still = still;
+		copy.wire_style = wire_style, copy.wire_labels = wire_labels;
 		for (const auto& w : widgets)
 			copy.widgets.push_back(w->clone());
 		return copy;
@@ -374,6 +375,8 @@ namespace model
 		slide.opens = s.str("opens");
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
 		slide.id = std::max((int)s.num("id", 0.0), 0);
+		slide.wire_style = std::clamp((int)s.num("wire_style", -1.0), -1, 2);
+		slide.wire_labels = std::clamp((int)s.num("wire_labels", -1.0), -1, 1);
 		for (const json::Value& v : s.get("links").items)
 		{
 			SlideLink l;
@@ -460,6 +463,10 @@ namespace model
 			slide.set("scale", scale);
 		if (transition != Transition::Default)
 			slide.set("transition", transition_name(transition));
+		if (wire_style >= 0)
+			slide.set("wire_style", wire_style);
+		if (wire_labels >= 0)
+			slide.set("wire_labels", wire_labels);
 		slide.set("widgets", std::move(list));
 		return slide;
 	}

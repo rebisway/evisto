@@ -1966,3 +1966,5 @@ PREF_WIRE_STRAIGHT=Gerade
 PREF_WIRE_SQUARE=Rechtwinklig
 PREF_WIRE_LABELS=Kanalname auf den Drähten
 CHANNELS_ISOLATE=Drähte isolieren
+WIRE_LABELS_HIDDEN=Ausgeblendet
+WIRE_LABELS_SHOWN=Angezeigt

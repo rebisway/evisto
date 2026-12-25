@@ -77,6 +77,19 @@ namespace ui
 			label_row("PROP_TRANSITION");
 			if (transition_combo("##transition", slide.transition, true))
 				_panels.touch();
+			// the wires which reach this slide; the first choice follows the preferences
+			auto wire_combo = [&](const char* row, const char* id, int& value, std::initializer_list<const char*> keys) {
+				label_row(row);
+				std::string items = std::string(TR("TRANSITION_DEFAULT")) + '\0';
+				for (const char* key : keys)
+					items += std::string(TR(key)) + '\0';
+				int item = value + 1;
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo(id, &item, items.c_str()))
+					value = item - 1, _panels.touch();
+			};
+			wire_combo("PREF_WIRE_STYLE", "##slide_wire_style", slide.wire_style, { "PREF_WIRE_CURVED", "PREF_WIRE_STRAIGHT", "PREF_WIRE_SQUARE" });
+			wire_combo("PREF_WIRE_LABELS", "##slide_wire_labels", slide.wire_labels, { "WIRE_LABELS_HIDDEN", "WIRE_LABELS_SHOWN" });
 			label_row("PROP_OPENS");
 			if (_slides.opens_row(slide.opens))
 				_panels.touch();

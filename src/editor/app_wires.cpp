@@ -245,9 +245,15 @@ namespace ui
 				const ImVec2 a = through[i], b = through[i + 1];
 				if (style == 2)
 				{
-					const float middle = (a.x + b.x) * 0.5f;
-					put({ middle, a.y }, i);
-					put({ middle, b.y }, i);
+					if (last == 1)
+					{
+						const float middle = (a.x + b.x) * 0.5f;
+						put({ middle, a.y }, i);
+						put({ middle, b.y }, i);
+					}
+					else
+						// one corner by part: a waypoint is on the line, without going back and forth to it
+						put(i + 1 == last ? ImVec2(a.x, b.y) : ImVec2(b.x, a.y), i);
 					put(b, i);
 				}
 				else if (style == 1)
@@ -855,14 +861,16 @@ namespace ui
 					}
 					through.push_back(in.screen);
 					WirePath path{ in.at, {}, {} };
-					trace(through, _prefs.wire_style, out.right, in.right, path.line, path.segment);
+					// the slide which the wire reaches may override the preferences
+					const model::Slide& reached = _presentation.slides[in.at.slide];
+					trace(through, reached.wire_style >= 0 ? reached.wire_style : _prefs.wire_style, out.right, in.right, path.line, path.segment);
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), shadow, ImDrawFlags_None, 4.0f * scale);
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), color, ImDrawFlags_None, 2.0f * scale);
 					// the waypoints are handles in the creation mode
 					if (_editing)
 						for (size_t i = 1; i + 1 < through.size(); i++)
 							dl->AddRectFilled({ through[i].x - 4.0f, through[i].y - 4.0f }, { through[i].x + 4.0f, through[i].y + 4.0f }, color);
-					if (_prefs.wire_labels)
+					if (reached.wire_labels >= 0 ? reached.wire_labels != 0 : _prefs.wire_labels)
 					{
 						const ImVec2 middle = path.line.size() > 2 ? path.line[path.line.size() / 2]
 							: ImVec2((out.screen.x + in.screen.x) * 0.5f, (out.screen.y + in.screen.y) * 0.5f);

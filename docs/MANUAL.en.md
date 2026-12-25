@@ -521,7 +521,7 @@ In creation mode, each control shows an output dot on its right edge, each instr
 - The channel name appears beside each output, beside inputs without a drawn source, and beside script inputs.
 - **View > Channel wires** offers **Hidden**, **Permanent** and **Activity**. The toolbar button and `Ctrl+W` cycle through the three modes. Each channel keeps its colour, including across slides. In Activity mode, a change in value lights its wires, which fade over 500 ms by default (adjustable in the editing preferences). Use Permanent mode to connect ports. In creation mode the setting is remembered in preferences. The presentation's **Wires during the talk** option sets the initial mode. During the talk, the command changes the mode immediately for the current session.
 
-In creation mode, double-click a wire to add a waypoint, drag it to route the wire, and double-click it to remove it. The preferences give the shape of the wires (curved, straight, right angles) and show the channel names on them; **Isolate its wires** in the channel inspector fades all the others.
+In creation mode, double-click a wire to add a waypoint, drag it to route the wire, and double-click it to remove it. The preferences give the shape of the wires (curved, straight, right angles) and show the channel names on them, and each slide may choose otherwise in its properties; **Isolate its wires** in the channel inspector fades all the others.
 
 A wire represents a channel: typing the same channel name in the properties of two widgets connects them too.
 

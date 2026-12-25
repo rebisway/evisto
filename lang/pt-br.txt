@@ -1966,3 +1966,5 @@ PREF_WIRE_STRAIGHT=Retos
 PREF_WIRE_SQUARE=Em ângulo reto
 PREF_WIRE_LABELS=Nome do canal nos fios
 CHANNELS_ISOLATE=Isolar seus fios
+WIRE_LABELS_HIDDEN=Ocultos
+WIRE_LABELS_SHOWN=Visíveis

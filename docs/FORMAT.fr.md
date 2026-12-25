@@ -55,6 +55,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 | `angle`, `scale` | la diapo est tournée, ou agrandie, avec ce qu'elle contient |
 | `visible`, `locked` | `false` : sautée par l'exposé ; `true` : ni elle ni ses widgets ne peuvent être modifiés |
 | `transition` | transition pour arriver sur la diapo |
+| `wire_style`, `wire_labels` | fils arrivant à ses widgets : forme (0 courbes, 1 droits, 2 angles droits) et nom du canal (0, 1) ; absents : les préférences |
 | `id`, `links` | un numéro donné quand un lien arrive sur la diapo ; les traits qui en partent : `{ "to": id, "bend", "color", "width", "dash", "head_start", "head_end" }` |
 | `still` | `true` : les étapes de la diapo font venir ses widgets sans zoomer sur eux |
 | `opens` | une autre présentation à laquelle la diapo mène |
