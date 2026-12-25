@@ -232,6 +232,10 @@ namespace ui
 		{
 			model::rename_channel(_presentation, "rename__" + std::to_string(n++), to);
 			std::replace(_plot_names.begin(), _plot_names.end(), from, to);
+			if (auto scale = _plot_scales.extract(from); !scale.empty())
+				scale.key() = to, _plot_scales.insert(std::move(scale));
+			if (_trigger_channel == from)
+				_trigger_channel = to;
 			if (_wire_filter == from)
 				_wire_filter = to;
 		}
@@ -255,6 +259,10 @@ namespace ui
 		if (!model::rename_channel(_presentation, from, to))
 			return false;
 		std::replace(_plot_names.begin(), _plot_names.end(), from, to);
+		if (auto scale = _plot_scales.extract(from); !scale.empty())
+			scale.key() = to, _plot_scales.insert(std::move(scale));
+		if (_trigger_channel == from)
+			_trigger_channel = to;
 		if (_wire_filter == from)
 			_wire_filter = to;
 		_channel_selected = to;

@@ -1151,6 +1151,14 @@ namespace ui
 		std::vector<std::vector<double>> _plot_values;	// by channel, one per time
 		bool _channels_curves = false, _plot_paused = false, _plot_cursors = false;
 		float _plot_window = 20.0f;					// seconds shown while running
+		struct PlotScale { float gain = 1.0f, offset = 0.0f; };	// a value is drawn at value * gain + offset
+		std::map<std::string, PlotScale> _plot_scales;	// by channel
+		// Trigger, as on an oscilloscope: the view stays on the last time the channel crossed the level
+		int _trigger_edge = 0;						// 0 off, 1 rising, 2 falling
+		std::string _trigger_channel;
+		double _trigger_level = 0.0;				// in the unit of the channel
+		bool _trigger_single = false;				// pause on the first capture
+		double _trigger_armed = 0.0;				// time the single capture was asked at
 		double _plot_cursor[2] = { 0.0, 0.0 };
 		std::vector<std::string> _log_lines;
 		ImGuiTextFilter _log_filter;

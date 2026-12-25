@@ -105,18 +105,70 @@ namespace ui
 			ImGui::TextDisabled("%s", TR("RECORDER_EMPTY"));
 			return;
 		}
-		ImGui::Checkbox(TR("RECORDER_PAUSE"), &_plot_paused);
+		if (ImGui::Checkbox(TR("RECORDER_PAUSE"), &_plot_paused) && !_plot_paused)
+			_trigger_armed = _plot_times.empty() ? 0.0 : _plot_times.back();
 		ImGui::SameLine();
 		if (ImGui::Button(TR("LOG_CLEAR")))
 			clear_recorder();
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-		ImGui::SliderFloat(TR("RECORDER_WINDOW"), &_plot_window, 1.0f, 600.0f, "%.0f s", ImGuiSliderFlags_Logarithmic);
+		ImGui::SliderFloat(TR("RECORDER_WINDOW"), &_plot_window, 0.1f, 600.0f, "%.3g s", ImGuiSliderFlags_Logarithmic);
 		ImGui::SameLine();
 		ImGui::Checkbox(TR("RECORDER_CURSORS"), &_plot_cursors);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("RECORDER_EXPORT")))
 			export_recorder();
+		ImGui::SameLine();
+		if (ImGui::Button(TR("RECORDER_SCALES")))
+			ImGui::OpenPopup("##scales");
+		if (ImGui::BeginPopup("##scales"))
+		{
+			for (const std::string& name : _plot_names)
+			{
+				PlotScale& scale = _plot_scales[name];
+				ImGui::PushID(name.c_str());
+				ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+				ImGui::DragFloat("##gain", &scale.gain, 0.01f, 0.001f, 1000.0f, "\xC3\x97 %.3g", ImGuiSliderFlags_Logarithmic);
+				ImGui::SetItemTooltip("%s", TR("RECORDER_GAIN"));
+				ImGui::SameLine();
+				ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+				ImGui::DragFloat("##offset", &scale.offset, 0.5f, 0.0f, 0.0f, "%+.4g");
+				ImGui::SetItemTooltip("%s", TR("RECORDER_OFFSET"));
+				ImGui::SameLine();
+				if (ImGui::SmallButton("\xE2\x86\xBA"))
+					scale = {};
+				ImGui::SameLine();
+				ImGui::TextUnformatted(name.c_str());
+				ImGui::PopID();
+			}
+			ImGui::EndPopup();
+		}
+
+		// the trigger: edge, channel watched, level, single capture
+		if (std::find(_plot_names.begin(), _plot_names.end(), _trigger_channel) == _plot_names.end())
+			_trigger_channel = _plot_names.front();
+		const char* const edges[] = { TR("RECORDER_TRIG_OFF"), TR("RECORDER_TRIG_RISING"), TR("RECORDER_TRIG_FALLING") };
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
+		if (ImGui::Combo(TR("RECORDER_TRIGGER"), &_trigger_edge, edges, 3))
+			_trigger_armed = _plot_times.empty() ? 0.0 : _plot_times.back();
+		if (_trigger_edge != 0)
+		{
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
+			if (ImGui::BeginCombo("##trigger_channel", _trigger_channel.c_str()))
+			{
+				for (const std::string& name : _plot_names)
+					if (ImGui::Selectable(name.c_str(), name == _trigger_channel))
+						_trigger_channel = name;
+				ImGui::EndCombo();
+			}
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
+			ImGui::InputDouble(TR("RECORDER_LEVEL"), &_trigger_level, 0.0, 0.0, "%.6g");
+			ImGui::SameLine();
+			if (ImGui::Checkbox(TR("RECORDER_SINGLE"), &_trigger_single))
+				_trigger_armed = _plot_times.empty() ? 0.0 : _plot_times.back();
+		}
 
 		if (!ImPlot::GetCurrentContext())
 			ImPlot::CreateContext();
@@ -127,23 +179,61 @@ namespace ui
 			return;
 		ImPlot::SetupAxes("s", nullptr);
 		// running, the view follows the last samples; paused, it is zoomed and moved with the mouse
+		std::vector<PlotScale> scales;
+		for (const std::string& name : _plot_names)
+			scales.push_back(_plot_scales[name]);
+		const size_t watched = std::find(_plot_names.begin(), _plot_names.end(), _trigger_channel) - _plot_names.begin();
 		if (!_plot_paused)
 		{
+			double start = now - _plot_window;
+			if (_trigger_edge != 0)
+			{
+				// the last crossing followed by enough samples; a tenth of the view shows what came before it
+				const std::vector<double>& values = _plot_values[watched];
+				for (size_t t = values.size(); t-- > 1;)
+				{
+					const double before = values[t - 1], after = values[t];
+					const bool crossed = _trigger_edge == 1 ? before < _trigger_level && after >= _trigger_level : before > _trigger_level && after <= _trigger_level;
+					if (!crossed || _plot_times[t] + _plot_window * 0.9 > now || (_trigger_single && _plot_times[t] < _trigger_armed))
+						continue;
+					start = _plot_times[t] - _plot_window * 0.1;
+					_plot_paused = _trigger_single;
+					break;
+				}
+			}
 			// the vertical scale holds what is shown, with a margin
-			const size_t first = std::lower_bound(_plot_times.begin(), _plot_times.end(), now - _plot_window) - _plot_times.begin();
+			const size_t first = std::lower_bound(_plot_times.begin(), _plot_times.end(), start) - _plot_times.begin();
 			double low = INFINITY, high = -INFINITY;
-			for (const auto& values : _plot_values)
-				for (size_t t = first; t < values.size(); t++)
-					if (!std::isnan(values[t]))
-						low = std::min(low, values[t]), high = std::max(high, values[t]);
+			for (size_t i = 0; i < _plot_values.size(); i++)
+				for (size_t t = first; t < _plot_values[i].size() && _plot_times[t] <= start + _plot_window; t++)
+					if (const double v = _plot_values[i][t] * scales[i].gain + scales[i].offset; !std::isnan(v))
+						low = std::min(low, v), high = std::max(high, v);
 			if (low > high)
 				low = 0.0, high = 1.0;
 			const double margin = high > low ? (high - low) * 0.1 : 1.0;
-			ImPlot::SetupAxisLimits(ImAxis_X1, now - _plot_window, now, ImPlotCond_Always);
+			ImPlot::SetupAxisLimits(ImAxis_X1, start, start + _plot_window, ImPlotCond_Always);
 			ImPlot::SetupAxisLimits(ImAxis_Y1, low - margin, high + margin, ImPlotCond_Always);
 		}
 		for (size_t i = 0; i < _plot_names.size(); i++)
-			ImPlot::PlotLine(_plot_names[i].c_str(), _plot_times.data(), _plot_values[i].data(), (int)_plot_times.size());
+		{
+			std::vector<double> drawn = _plot_values[i];
+			for (double& v : drawn)
+				v = v * scales[i].gain + scales[i].offset;
+			// the legend recalls a scale of its own; the id stays the channel
+			const bool own = scales[i].gain != 1.0f || scales[i].offset != 0.0f;
+			char scale[48] = "", legend[200];
+			if (own)
+				std::snprintf(scale, sizeof scale, " (\xC3\x97%.3g %+.4g)", scales[i].gain, scales[i].offset);
+			std::snprintf(legend, sizeof legend, "%s%s###%s", _plot_names[i].c_str(), scale, _plot_names[i].c_str());
+			ImPlot::PlotLine(legend, _plot_times.data(), drawn.data(), (int)_plot_times.size());
+		}
+		// the level, dragged in the plot or typed above
+		if (_trigger_edge != 0)
+		{
+			double level = _trigger_level * scales[watched].gain + scales[watched].offset;
+			if (ImPlot::DragLineY(2, &level, ImVec4(0.9f, 0.85f, 0.3f, 0.8f)))
+				_trigger_level = (level - scales[watched].offset) / scales[watched].gain;
+		}
 		if (_plot_cursors)
 		{
 			const bool together = _plot_cursor[0] == _plot_cursor[1];	// never placed
