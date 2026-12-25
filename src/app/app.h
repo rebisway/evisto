@@ -402,6 +402,8 @@ namespace ui
 		void align_selection(Align align);
 		// The looks of a widget, given to others: effects for any, colours and sizes for those of its type
 		void paste_style();
+		// A copy of the selection which writes channels of its own, so that it does not drive the original
+		void duplicate_with_channels();
 		std::unique_ptr<model::Widget> _style_source;
 		// They select the slide they leave in place; the view does not move
 		void add_slide();

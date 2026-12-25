@@ -2034,3 +2034,4 @@ MENU_COPY_STYLE=Copia stile
 MENU_PASTE_STYLE=Incolla stile
 PREF_GRID=Griglia
 PREF_GRID_TIP=Passo della griglia in unità della diapositiva (modalità creazione); 0: nessuna. Ctrl muove liberamente.
+MENU_DUPLICATE_CHANNELS=Duplica con nuovi canali

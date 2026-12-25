@@ -940,6 +940,7 @@ Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemp
 |---|---|
 | **Ctrl+N**, **Ctrl+O** | nouveau, ouvrir |
 | **Ctrl+S**, **Ctrl+Maj+S** | enregistrer, enregistrer sous |
+| **Ctrl+Maj+D** | dupliquer avec de nouveaux canaux : les sorties copiées écrivent `nom_2`, et la copie lit les siennes sans toucher à l'original |
 | **Ctrl+F** | rechercher et remplacer dans les titres, textes, notes et scripts ; les `{{canaux}}` restent, et **Renommer partout** apparaît quand la recherche est le nom d'un canal |
 | **Ctrl+H** | historique |
 | **Ctrl+L** | journal |

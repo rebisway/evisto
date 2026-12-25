@@ -2034,3 +2034,4 @@ MENU_COPY_STYLE=Copy style
 MENU_PASTE_STYLE=Paste style
 PREF_GRID=Grid
 PREF_GRID_TIP=Step of the grid in slide units (creation mode); 0: none. Ctrl moves freely.
+MENU_DUPLICATE_CHANNELS=Duplicate with new channels

@@ -177,6 +177,13 @@ namespace model
 		return !name.empty() && name.front() != '@' && name.find_first_of(" \t\r\n=<>!{}|:$\"'\\") == std::string::npos;
 	}
 
+	int rename_channel(Widget& widget, const std::string& from, const std::string& to)
+	{
+		Rename rename{ from, to };
+		rename.widget(widget);
+		return rename.count;
+	}
+
 	int rename_channel(Presentation& presentation, const std::string& from, const std::string& to)
 	{
 		Rename rename{ from, to };

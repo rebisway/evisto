@@ -362,6 +362,8 @@ namespace ui
 			{
 				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A))
 					select_all();
+				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_D))
+					duplicate_with_channels();
 				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_D))
 					duplicate_selection();
 				if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_G))
@@ -1744,6 +1746,8 @@ namespace ui
 			if (path.empty() || !save_to(path))
 				std::printf("save failed\n");
 		}
+		else if (name == "duplicatechannels")
+			duplicate_with_channels();
 		else if (name == "find")
 		{
 			_show_find = true, _find_text = arg;

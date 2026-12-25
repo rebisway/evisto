@@ -2034,3 +2034,4 @@ MENU_COPY_STYLE=Stijl kopiëren
 MENU_PASTE_STYLE=Stijl plakken
 PREF_GRID=Raster
 PREF_GRID_TIP=Rasterafstand in dia-eenheden (bouwmodus); 0: geen. Ctrl verplaatst vrij.
+MENU_DUPLICATE_CHANNELS=Dupliceren met nieuwe kanalen

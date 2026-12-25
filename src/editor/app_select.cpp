@@ -3,6 +3,10 @@
 // Creation mode on the view: selection of several widgets, groups, order, alignment, guides, context menu, text edited in place
 
 #include "app/app.h"
+#include "model/fields.h"
+#include "model/rename.h"
+#include <map>
+#include <set>
 #include "app/data_manager.h"
 #include "editor/editor.h"
 #include "common/i18n.h"
@@ -110,6 +114,43 @@ namespace ui
 		}
 		if (!copies.empty())
 			insert_widgets(std::move(copies));
+	}
+
+	void App::duplicate_with_channels()
+	{
+		const std::vector<int> selected = selection();
+		if (selected.empty() || refuse_locked(_slide))
+			return;
+		_channels_checked = -1.0;
+		refresh_channel_rows();
+		// what the selection writes, each with a new name: speed, speed_2, speed_3...
+		std::map<std::string, std::string> names;
+		std::set<std::string> given;
+		for (const ChannelPort& port : channel_ports())
+		{
+			if (!port.output || port.type != model::PortType::Control || port.slide != _slide || names.count(port.name)
+				|| std::find(selected.begin(), selected.end(), port.widget) == selected.end() || !model::channel_name(port.name) || model::Fields::constant(port.name))
+				continue;
+			std::string stem = port.name, name;
+			const size_t mark = stem.rfind('_');
+			if (mark != std::string::npos && mark + 1 < stem.size() && stem.find_first_not_of("0123456789", mark + 1) == std::string::npos)
+				stem.resize(mark);
+			for (int n = 2; name.empty() || taken(name) || given.count(name); n++)
+				name = stem + "_" + std::to_string(n);
+			names[port.name] = name;
+			given.insert(name);
+		}
+		std::vector<std::unique_ptr<model::Widget>> copies;
+		for (int i : selected)
+		{
+			copies.push_back(_presentation.slides[_slide].widgets[i]->clone());
+			shift_widget(*copies.back(), 20.0f, 20.0f);
+			// the new names are free: one renaming cannot catch the result of another
+			for (const auto& [from, to] : names)
+				model::rename_channel(*copies.back(), from, to);
+		}
+		insert_widgets(std::move(copies));
+		_channels_checked = -1.0;
 	}
 
 	void App::group_selection(bool on)
@@ -528,6 +569,8 @@ namespace ui
 		{
 			if (ImGui::MenuItem(TR("BTN_DUPLICATE"), s.empty() ? nullptr : "Ctrl+D"))
 				s.empty() ? duplicate_slide() : duplicate_selection();
+			if (!s.empty() && ImGui::MenuItem(TR("MENU_DUPLICATE_CHANNELS"), "Ctrl+Shift+D", false, !locked && !all_locked))
+				duplicate_with_channels();
 			if (ImGui::MenuItem(TR("BTN_DELETE"), s.empty() ? nullptr : TR("KEY_DELETE"), false, !locked && !all_locked))
 				s.empty() ? delete_slide() : delete_selection();
 			ImGui::Separator();

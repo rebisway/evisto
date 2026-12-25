@@ -2034,3 +2034,4 @@ MENU_COPY_STYLE=Copier le style
 MENU_PASTE_STYLE=Coller le style
 PREF_GRID=Grille
 PREF_GRID_TIP=Pas de la grille en unités de diapo (mode création) ; 0 : aucune. Ctrl déplace librement.
+MENU_DUPLICATE_CHANNELS=Dupliquer avec de nouveaux canaux

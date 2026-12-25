@@ -2034,3 +2034,4 @@ MENU_COPY_STYLE=Stil kopieren
 MENU_PASTE_STYLE=Stil einfügen
 PREF_GRID=Raster
 PREF_GRID_TIP=Rasterweite in Folieneinheiten (Erstellungsmodus); 0: keins. Strg bewegt frei.
+MENU_DUPLICATE_CHANNELS=Mit neuen Kanälen duplizieren

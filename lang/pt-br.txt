@@ -2034,3 +2034,4 @@ MENU_COPY_STYLE=Copiar estilo
 MENU_PASTE_STYLE=Colar estilo
 PREF_GRID=Grade
 PREF_GRID_TIP=Passo da grade em unidades do slide (modo de criação); 0: nenhuma. Ctrl move livremente.
+MENU_DUPLICATE_CHANNELS=Duplicar com novos canais
