@@ -19,6 +19,17 @@ namespace core
 		return made ? std::move(static_cast<InitialValues&>(*made).values) : std::vector<std::pair<std::string, Value>>();
 	}
 
+	void InitialValues::describe(ChannelInfos& out) const
+	{
+		for (const auto& [channel, value] : values)
+		{
+			const auto it = infos.find(channel);
+			ChannelInfo info = it == infos.end() ? ChannelInfo() : it->second;
+			info.initial = value;
+			out.emplace(channel, std::move(info));
+		}
+	}
+
 	std::vector<std::string> InitialValues::outputs() const
 	{
 		std::vector<std::string> names;

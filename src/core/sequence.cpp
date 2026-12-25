@@ -6,6 +6,29 @@
 
 namespace core
 {
+	bool ChannelInfo::fits(const Value& value) const
+	{
+		if (std::holds_alternative<std::monostate>(value) || type == Type::Any)
+			return true;
+		if (type == Type::Text)
+			return std::holds_alternative<std::string>(value);
+		if (std::holds_alternative<std::string>(value))
+			return false;
+		const double v = number_of(value);
+		if (type == Type::Switch)
+			return v == 0.0 || v == 1.0;
+		return !ranged || (v >= min && v <= max);
+	}
+
+	std::vector<Write> reset_writes(const ChannelInfos& channels)
+	{
+		std::vector<Write> writes;
+		for (const auto& [name, info] : channels)
+			if (!std::holds_alternative<std::monostate>(info.initial))
+				writes.push_back({ name, info.initial, Write::Operation::Set, "application" });
+		return writes;
+	}
+
 	bool holds(const std::string& condition, const std::function<Value(const std::string&)>& read)
 	{
 		auto trimmed = [](const std::string& s) {

@@ -16,6 +16,8 @@ namespace core
 	struct InitialValues : Widget
 	{
 		std::vector<std::pair<std::string, Value>> values;		// channel, first value
+		ChannelInfos infos;										// type and range of those channels
+		void describe(ChannelInfos& out) const override;
 		bool continuous() const override { return true; }
 		std::vector<std::string> outputs() const override;
 		void update(Context& context, std::any& state, double dt) const override;

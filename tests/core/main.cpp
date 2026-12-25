@@ -669,6 +669,27 @@ void test_journal()
 	CHECK(channels.journal().size() == Channels::journal_size && channels.journal().back().value == Value(1099.0));
 }
 
+// What the widgets declare of their channels, and the way back to the first values
+void test_channel_infos()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "instrument", "channel": "speed", "unit": "km/h" },
+		{ "type": "control", "kind": "slider", "channel": "level", "value": 30, "max": 50 },
+		{ "type": "form", "fields": [ { "name": "who", "kind": "text", "text": "me" } ] } ] } ] })", loaded));
+	CHECK(loaded.channels["speed"].unit == "km/h");
+	const ChannelInfo& level = loaded.channels["level"];
+	CHECK(level.fits(Value(50.0)) && !level.fits(Value(51.0)) && !level.fits(Value(std::string("a"))));
+	CHECK(loaded.channels["who"].type == ChannelInfo::Type::Text);
+	Channels channels;
+	channels.post({ { "level", 45.0 }, { "other", 1.0 } });
+	channels.apply();
+	channels.post(reset_writes(loaded.channels));
+	channels.apply();
+	CHECK(channels.snapshot()->get("level") == Value(30.0) && channels.snapshot()->get("who") == Value(std::string("me")));
+	CHECK(channels.snapshot()->get("other") == Value(1.0));
+}
+
 int main()
 {
 	test_channels();
@@ -693,6 +714,7 @@ int main()
 	test_load();
 	test_concurrent_writers();
 	test_journal();
+	test_channel_infos();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;
 }

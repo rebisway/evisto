@@ -18,6 +18,22 @@ namespace core
 	// "name", "!name", "score >= 10", "city == Paris"; an empty condition holds
 	bool holds(const std::string& condition, const std::function<Value(const std::string&)>& read);
 
+	// What the widgets declare of a channel
+	struct ChannelInfo
+	{
+		enum class Type { Any, Switch, Number, Text };
+		Type type = Type::Any;
+		bool ranged = false;						// min and max apply
+		double min = 0.0, max = 0.0;
+		std::string unit;
+		Value initial;							// monostate: no first value
+		// False when a value is not of the type or is out of the range; no value always fits
+		bool fits(const Value& value) const;
+	};
+	using ChannelInfos = std::map<std::string, ChannelInfo>;
+	// The writes which give their first value back to the channels which declare one
+	std::vector<Write> reset_writes(const ChannelInfos& channels);
+
 	// What a step reads and writes while a thread is on it
 	class Context
 	{
@@ -62,6 +78,8 @@ namespace core
 		virtual bool latched() const { return false; }
 		virtual std::vector<std::string> inputs() const { return {}; }
 		virtual std::vector<std::string> outputs() const { return {}; }
+		// Adds what is known of its channels; a channel already declared keeps what it has
+		virtual void describe(ChannelInfos&) const {}
 		// `state` belongs to the widget in the thread and is empty at first; `dt`: seconds since the previous tick
 		virtual void update(Context&, std::any&, double) const {}
 		// Instead of update() while the widget is not enabled

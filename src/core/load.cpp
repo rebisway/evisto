@@ -29,6 +29,7 @@ namespace core
 				{
 					widget->origin = std::to_string(number) + "/" + std::to_string(index);
 					refreshed |= widget->continuous();
+					widget->describe(out.channels);
 					group.content.add(std::move(widget));
 				}
 			// a slide with nothing to refresh needs no thread

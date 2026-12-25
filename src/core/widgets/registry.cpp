@@ -34,7 +34,7 @@ namespace core
 			{ "drawing", create_view },
 			{ "gantt", create_view },
 			{ "image", create_view },
-			{ "instrument", create_view },
+			{ "instrument", create_instrument },
 			{ "kanban", create_view },
 			{ "poll", create_view },
 			{ "qr", create_view },

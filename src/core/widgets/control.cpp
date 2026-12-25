@@ -43,6 +43,22 @@ namespace core
 					control->values.emplace_back(strip.string, value);
 		if (kind == "joystick" && !w.str("channel_y").empty())
 			control->values.emplace_back(w.str("channel_y"), (w.num("min", 0.0) + w.num("max", 100.0)) * 0.5);
+		ChannelInfo info;
+		if (kind == "switch" || kind == "button" || kind == "stop" || kind == "lever")
+			info.type = ChannelInfo::Type::Switch;
+		else
+		{
+			info.type = ChannelInfo::Type::Number;
+			info.ranged = true;
+			info.min = std::min(w.num("min", 0.0), w.num("max", 100.0));
+			info.max = std::max(w.num("min", 0.0), w.num("max", 100.0));
+			if (kind == "selector" || kind == "radio")
+				info.min = 0.0, info.max = std::max((double)w.get("options").items.size(), 2.0) - 1.0;
+			if (kind == "piano")
+				info.min = 0.0;						// 0: no key
+		}
+		for (const auto& [name, first] : control->values)
+			control->infos[name] = info;
 		if (kind == "mixer" && source.devices && !w.str("audio_out").empty())
 			return create_mixer(w, source, std::move(*control));
 		return control;

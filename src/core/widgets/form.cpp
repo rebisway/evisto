@@ -33,6 +33,18 @@ namespace core
 				const double min = field.num("min", 0.0), max = field.num("max", 100.0);
 				value = std::clamp(field.num("value"), std::min(min, max), std::max(min, max));
 			}
+			ChannelInfo info;
+			info.type = std::holds_alternative<std::string>(value) ? ChannelInfo::Type::Text
+				: std::holds_alternative<bool>(value) || kind == "button" ? ChannelInfo::Type::Switch : ChannelInfo::Type::Number;
+			if (kind == "button")
+				info.type = ChannelInfo::Type::Number;			// it counts its presses
+			else if (info.type == ChannelInfo::Type::Number)
+			{
+				info.ranged = true;
+				info.min = std::min(field.num("min", 0.0), field.num("max", 100.0));
+				info.max = std::max(field.num("min", 0.0), field.num("max", 100.0));
+			}
+			form->infos[name] = info;
 			form->values.emplace_back(name, std::move(value));
 		}
 		return form;
