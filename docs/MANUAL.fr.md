@@ -933,6 +933,7 @@ Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemp
 | **Ctrl+H** | historique |
 | **Ctrl+L** | journal |
 | **Ctrl+I** | inspecteur des canaux |
+| **Ctrl+K** | palette de commandes : quelques mots pour atteindre une action, une diapo, un widget ou un canal |
 | **Ctrl+,** | préférences |
 
 ## 15. Travailler avec un assistant

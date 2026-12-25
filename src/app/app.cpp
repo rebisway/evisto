@@ -207,6 +207,7 @@ namespace ui
 		}
 		unsaved_popup();
 		bottom_panel();
+		command_palette();
 		links_ui();
 		document_window();
 		scripts_dialog();
@@ -285,6 +286,8 @@ namespace ui
 				stop_presenting();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 				toggle_presenter();
+			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_K))
+				open_palette();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_L))
 				toggle_panel(Panel::Log);
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_I))
@@ -296,6 +299,8 @@ namespace ui
 			_stop_presenting = false;
 			return;
 		}
+		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_K))
+			open_palette();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
 			toggle_properties();
 		if (_editing && !ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_M))
@@ -480,6 +485,8 @@ namespace ui
 				undo();
 			if (ImGui::MenuItem((redo_text + "###redo").c_str(), "Ctrl+Y", false, _history->redo_count() != 0))
 				redo();
+			if (ImGui::MenuItem(TR("MENU_PALETTE"), "Ctrl+K"))
+				open_palette();
 			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _show_history))
 				_show_history = !_show_history, _scroll_steps = true;
 			ImGui::Separator();
@@ -1728,6 +1735,8 @@ namespace ui
 			if (path.empty() || !save_to(path))
 				std::printf("save failed\n");
 		}
+		else if (name == "palette")
+			open_palette(arg);
 		else if (name == "rename" && args.size() > 2)
 		{
 			if (!rename_channel(arg, args[2]))

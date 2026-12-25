@@ -933,6 +933,7 @@ When a script uses the arrows or the space bar, for example in a game, **Page Up
 | **Ctrl+H** | history |
 | **Ctrl+L** | log |
 | **Ctrl+I** | channel inspector |
+| **Ctrl+K** | command palette: type a few words to reach an action, a slide, a widget or a channel |
 | **Ctrl+,** | preferences |
 
 ## 15. Working with an assistant

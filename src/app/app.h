@@ -651,6 +651,12 @@ namespace ui
 		bool taken(const std::string& channel) const;
 		bool rename_channel(const std::string& from, const std::string& to);	// in the whole presentation
 		std::string _channel_rename;	// name typed in the inspector
+		// ---- Command palette (app_palette.cpp) ----
+		void open_palette(const std::string& query = {});
+		void command_palette();
+		std::string _palette_query;
+		int _palette_index = 0;
+		bool _palette_requested = false;
 		void simulation_row();			// pause, step, speed and restart, in the channel inspector
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);

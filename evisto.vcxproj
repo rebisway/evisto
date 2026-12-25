@@ -110,6 +110,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\app\app_tools.cpp" />
     <ClCompile Include="src\app\app_channels.cpp" />
     <ClCompile Include="src\app\app_recorder.cpp" />
+    <ClCompile Include="src\app\app_palette.cpp" />
     <ClCompile Include="src\app\app_export.cpp" />
     <ClCompile Include="src\editor\curve_edit.cpp" />
     <ClCompile Include="src\app\app_file.cpp" />
