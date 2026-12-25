@@ -42,6 +42,19 @@ namespace core
 			std::map<std::string, Value> values;
 		};
 		static constexpr size_t max_history = 256;
+		// The states of the widgets and the values of the channels, to come back to them. The position of the flow is not
+		// kept, and the globals of a script stay as they are.
+		struct Checkpoint
+		{
+			std::vector<std::pair<const void*, std::any>> states;
+			std::map<const void*, std::any> memory;
+			std::map<std::string, Value> values;
+		};
+		Checkpoint checkpoint() const;
+		// Queues the values; the owner of the channels still has to apply them. For a checkpoint of this thread.
+		void restore(const Checkpoint& saved);
+		// The authors of the continuous widgets which depend on themselves: one of them reads the others one tick late
+		const std::vector<std::string>& cycles() const { return _cycles; }
 		const std::deque<Step>& history() const { return _history; }
 
 		// Takes the states of the continuous widgets of `previous` which are at the same place and of the same class, so that
@@ -108,6 +121,7 @@ namespace core
 		std::map<std::string, Value> _rest;		// of the groups entered, under the names in the channels
 		std::vector<Frame> _stack;
 		std::vector<Computed> _computed;		// continuous widgets, in the order of the calculation
+		std::vector<std::string> _cycles;
 		std::map<const void*, std::any> _memory;
 		bool _latching = false;					// the latched widgets are being refreshed
 		const Widget* _current = nullptr;		// widget which is running, the author of the writes

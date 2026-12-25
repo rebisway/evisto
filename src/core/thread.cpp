@@ -28,6 +28,34 @@ namespace core
 					computed.state = std::move(old.state);
 	}
 
+	Thread::Checkpoint Thread::checkpoint() const
+	{
+		Checkpoint saved;
+		for (const Computed& computed : _computed)
+			saved.states.emplace_back(computed.widget, computed.state);
+		saved.memory = _memory;
+		saved.values = _channels.snapshot()->values;
+		return saved;
+	}
+
+	void Thread::restore(const Checkpoint& saved)
+	{
+		for (Computed& computed : _computed)
+			for (const auto& [widget, state] : saved.states)
+				if (widget == computed.widget)
+					computed.state = state;
+		_memory = saved.memory;
+		_own.clear();
+		std::vector<Write> writes;
+		for (const auto& [name, value] : _channels.snapshot()->values)
+			if (!saved.values.count(name) && !name.starts_with('@'))
+				writes.push_back({ name, {}, Write::Operation::Set, "application" });	// written since
+		for (const auto& [name, value] : saved.values)
+			if (!name.starts_with('@'))
+				writes.push_back({ name, value, Write::Operation::Set, "application" });
+		_channels.post(std::move(writes));
+	}
+
 	// Back to the first widget, as a new thread
 	void Thread::restart()
 	{
@@ -201,6 +229,27 @@ namespace core
 			writes.push_back(computed.widget->latched() ? std::set<std::string>() : names(computed, computed.widget->outputs()));
 		}
 		_stack = root;
+
+		// a widget is in a cycle when what it writes comes back to what it reads
+		auto feeds = [&](size_t from, size_t to) {
+			return from != to && std::any_of(reads[to].begin(), reads[to].end(), [&](const std::string& n) { return writes[from].count(n) > 0; });
+		};
+		_cycles.clear();
+		for (size_t i = 0; i < _computed.size(); i++)
+		{
+			std::vector<bool> reached(_computed.size(), false);
+			std::vector<size_t> next{ i };
+			while (!next.empty() && !reached[i])
+			{
+				const size_t from = next.back();
+				next.pop_back();
+				for (size_t to = 0; to < _computed.size(); to++)
+					if (!reached[to] && feeds(from, to))
+						reached[to] = true, next.push_back(to);
+			}
+			if (reached[i])
+				_cycles.push_back(_computed[i].widget->origin);
+		}
 
 		std::vector<Computed> sorted;
 		std::vector<bool> done(_computed.size(), false);

@@ -708,6 +708,40 @@ void test_clock()
 	CHECK(clock.advance(3 * Clock::step) == 6 && std::abs(clock.beat() - beat - 0.1) < 1e-9);
 }
 
+// A thread comes back to a saved state, and tells the widgets which depend on themselves
+void test_checkpoint_and_cycles()
+{
+	Loaded loaded;
+	loaded.single_group = true;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "counter", "inputs": [ "pulse", 0 ], "output": "count" },
+		{ "type": "block", "kind": "math", "inputs": [ "b" ], "output": "a" },
+		{ "type": "block", "kind": "math", "inputs": [ "a" ], "output": "b" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	CHECK(thread.cycles() == (std::vector<std::string>{ "1/2", "1/3" }));
+	double now = 0.0;
+	auto pulse = [&] {
+		for (const double v : { 0.0, 1.0, 0.0 })
+		{
+			channels.post({ { "pulse", v } });
+			channels.apply();
+			thread.tick(now += 0.1);
+			channels.apply();
+		}
+	};
+	pulse();
+	const Thread::Checkpoint saved = thread.checkpoint();
+	pulse();
+	pulse();
+	CHECK(channels.snapshot()->get("count") == Value(3.0));
+	thread.restore(saved);
+	channels.apply();
+	CHECK(channels.snapshot()->get("count") == Value(1.0));
+	pulse();
+	CHECK(channels.snapshot()->get("count") == Value(2.0));		// the counter has come back too
+}
+
 int main()
 {
 	test_channels();
@@ -734,6 +768,7 @@ int main()
 	test_journal();
 	test_channel_infos();
 	test_clock();
+	test_checkpoint_and_cycles();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;
 }
