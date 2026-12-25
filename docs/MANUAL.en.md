@@ -502,6 +502,8 @@ The *Instruments* example presents the main kinds, driven in turn by a fixed val
 | Emergency stop | 1 once pressed, until a second click releases it |
 | Toggle lever | 0 or 1, lever up when on |
 | Joystick | two values, **Channel X** across and **Channel Y** up, between the minimum and the maximum; when released, the stick returns to the centre |
+| Range | two grips on the same travel: the low value in **Low channel**, the high one in **High channel** |
+| Logarithmic | option of the slider, the knob and the range: the travel follows ratios (20, 200, 2000), for a minimum above 0 |
 | Keypad | the number typed, confirmed with **OK**; **C** clears the entry |
 | Piano keyboard | the note held, as a MIDI number (60 is middle C), 0 once released; slide along the keys for a glissando. **Lowest note** and **Highest note** set its range |
 | Mixing desk | a fader per channel listed in **Strips**, one per line, and a master fader writing the channel of the control; each strip has its own wire |

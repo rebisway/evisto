@@ -17,7 +17,7 @@ namespace ui
 		using Kind = model::ControlWidget::Kind;
 		label_row("PROP_CONTROL_KIND");
 		const std::vector<std::string> kinds = { TR("CONTROL_SWITCH"), TR("CONTROL_BUTTON"), TR("CONTROL_SLIDER"), TR("CONTROL_KNOB"), TR("CONTROL_SELECTOR"),
-			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER"), TR("CONTROL_JOYSTICK"), TR("CONTROL_KEYPAD"), TR("CONTROL_PIANO"), TR("CONTROL_MIXER") };
+			TR("CONTROL_STEPPER"), TR("CONTROL_RADIO"), TR("CONTROL_STOP"), TR("CONTROL_LEVER"), TR("CONTROL_JOYSTICK"), TR("CONTROL_KEYPAD"), TR("CONTROL_PIANO"), TR("CONTROL_MIXER"), TR("CONTROL_RANGE") };
 		int kind = (int)c.kind;
 		if (w::combo("##control_kind", kinds, kind))
 		{
@@ -35,9 +35,11 @@ namespace ui
 		if (c.kind == Kind::Switch || c.kind == Kind::Button || c.kind == Kind::Stop || c.kind == Kind::Lever) produced = { Expected::Switch };
 		else if (c.kind == Kind::Selector || c.kind == Kind::Radio) produced = { Expected::Index };
 		else if (c.kind == Kind::Piano) produced = { Expected::Note };
-		if (_host.channel_rows(c.channel, true, c.kind == Kind::Joystick ? "PROP_CHANNEL_X" : "PROP_CHANNEL", produced))
+		if (_host.channel_rows(c.channel, true, c.kind == Kind::Joystick ? "PROP_CHANNEL_X" : c.kind == Kind::Range ? "PROP_CHANNEL_LOW" : "PROP_CHANNEL", produced))
 			_host.touch();
 		if (c.kind == Kind::Joystick && _host.channel_rows(c.channel_y, true, "PROP_CHANNEL_Y", produced))
+			_host.touch();
+		if (c.kind == Kind::Range && _host.channel_rows(c.channel_y, true, "PROP_CHANNEL_HIGH", produced))
 			_host.touch();
 		if (c.kind == Kind::Piano)
 		{
@@ -138,6 +140,18 @@ namespace ui
 		default:
 			if (w::number("##control_value", c.value, 0.1f, -1e12, 1e12, "%g"))
 				c.value = c.clamp(c.value), _host.touch();
+			if (c.kind == Kind::Range)
+			{
+				label_row("PROP_CONTROL_HIGH");
+				if (w::number("##control_high", c.high, 0.1f, -1e12, 1e12, "%g"))
+					c.high = c.clamp(c.high), _host.touch();
+			}
+			if (c.kind == Kind::Slider || c.kind == Kind::Knob || c.kind == Kind::Range)
+			{
+				label_row("PROP_CONTROL_LOG");
+				if (ImGui::Checkbox("##control_log", &c.log)) _host.touch();
+				ImGui::SetItemTooltip("%s", TR("PROP_CONTROL_LOG_TIP"));
+			}
 			label_row("PROP_INSTRUMENT_MIN");
 			if (w::number("##control_min", c.min, 0.1f, -1e12, 1e12, "%g")) _host.touch();
 			label_row("PROP_INSTRUMENT_MAX");

@@ -1383,6 +1383,18 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "Range and logarithmic travel",
+			"widgets": [
+				{"type": "text", "frame": {"x": 100, "y": 50, "w": 1000, "h": 120}, "focus": false, "markdown": "Range and logarithmic travel", "size": 64, "color": "#EBEBF0FF", "align": "center"},
+				{"type": "control", "frame": {"x": 80, "y": 240, "w": 1040, "h": 180}, "focus": false, "kind": "range", "channel": "band_low", "channel_y": "band_high", "value": 200, "high": 4000, "min": 20, "max": 20000, "log": true, "unit": "Hz", "label": "Band", "color": "#EBEBF0FF", "background": "#1C2230FF", "accent": "#5AA0FFFF"},
+				{"type": "control", "frame": {"x": 80, "y": 470, "w": 1040, "h": 180}, "focus": false, "kind": "slider", "channel": "frequency", "value": 440, "min": 20, "max": 20000, "log": true, "unit": "Hz", "label": "Frequency", "color": "#EBEBF0FF", "background": "#1C2230FF", "accent": "#5AA0FFFF"},
+				{"type": "instrument", "frame": {"x": 80, "y": 710, "w": 330, "h": 190}, "focus": false, "kind": "digital", "channel": "band_low", "max": 20000, "unit": "Hz", "label": "Low", "color": "#EBEBF0FF", "background": "#1C2230FF", "accent": "#5AA0FFFF"},
+				{"type": "instrument", "frame": {"x": 435, "y": 710, "w": 330, "h": 190}, "focus": false, "kind": "digital", "channel": "band_high", "max": 20000, "unit": "Hz", "label": "High", "color": "#EBEBF0FF", "background": "#1C2230FF", "accent": "#5AA0FFFF"},
+				{"type": "instrument", "frame": {"x": 790, "y": 710, "w": 330, "h": 190}, "focus": false, "kind": "digital", "channel": "frequency", "max": 20000, "unit": "Hz", "label": "Frequency", "color": "#EBEBF0FF", "background": "#1C2230FF", "accent": "#5AA0FFFF"},
+				{"type": "text", "frame": {"x": 100, "y": 960, "w": 1000, "h": 100}, "focus": false, "markdown": "The same travel covers 20 to 200 Hz and 2000 to 20000 Hz.", "size": 30, "color": "#EBEBF0FF", "align": "center"}
+			]
 		}
 	]
 }

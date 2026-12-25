@@ -141,7 +141,7 @@ Everything meets in channels: plain names such as "speed". A control, a block or
 channel; an instrument, a block input or a sent row reads it. Giving two widgets the same channel name joins them, and the
 creation mode draws that link as a wire. No code is needed.
 
-- control: kind switch, button, slider, knob, selector, stepper, radio, stop, lever, joystick (channel and channel_y),
+- control: kind switch, button, slider, knob, selector, stepper, radio, stop, lever, joystick (channel and channel_y), range (two grips: channel low, channel_y high; value, high; slider, knob and range take log),
   keypad, piano (min/max are MIDI notes, writes the note held or 0), mixer (options = one channel per strip, channel =
   master). Set min, max, value (start), unit, decimals, label.
 - instrument: kind dial, digital, thermometer, bar, ring, led, meter, panel, tank, trend, compass, vu, segments, xy

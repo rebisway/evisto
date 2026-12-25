@@ -935,7 +935,7 @@ namespace model
 
 	// ---- Control ----
 
-	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever", "joystick", "keypad", "piano", "mixer" };
+	static const char* control_kind_names[] = { "switch", "button", "slider", "knob", "selector", "stepper", "radio", "stop", "lever", "joystick", "keypad", "piano", "mixer", "range" };
 
 	double ControlWidget::clamp(double v) const
 	{
@@ -954,6 +954,18 @@ namespace model
 		if (step > 0.0)
 			v = min + std::round((v - min) / step) * step;
 		return std::clamp(v, lo, hi);
+	}
+
+	double ControlWidget::at(double place) const
+	{
+		place = std::clamp(place, 0.0, 1.0);
+		return logarithmic() ? min * std::pow(max / min, place) : min + (max - min) * place;
+	}
+
+	double ControlWidget::place(double v) const
+	{
+		const double t = logarithmic() ? std::log(std::max(v, min) / min) / std::log(max / min) : (v - min) / (max - min);
+		return std::clamp(t, 0.0, 1.0);
 	}
 
 	void ControlWidget::read(const json::Value& v)
@@ -984,6 +996,8 @@ namespace model
 			audio_inputs.resize(options.size());
 		}
 		value = clamp(v.num("value", value));
+		log = v.flag("log", log);
+		high = clamp(v.num("high", high));
 		color = color_from_text(v.str("color"), color);
 		accent = color_from_text(v.str("accent"), accent);
 		background = color_from_text(v.str("background"), background);
@@ -1004,7 +1018,7 @@ namespace model
 		if (!channel_y.empty())
 			v.set("channel_y", channel_y);
 		v.set("value", value);
-		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper || kind == Kind::Joystick || kind == Kind::Keypad || kind == Kind::Piano || kind == Kind::Mixer)
+		if (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Stepper || kind == Kind::Joystick || kind == Kind::Keypad || kind == Kind::Piano || kind == Kind::Mixer || kind == Kind::Range)
 		{
 			v.set("min", min).set("max", max).set("decimals", decimals);
 			if (step > 0.0)
@@ -1012,6 +1026,10 @@ namespace model
 			if (!unit.empty())
 				v.set("unit", unit);
 		}
+		if (log && (kind == Kind::Slider || kind == Kind::Knob || kind == Kind::Range))
+			v.set("log", true);
+		if (kind == Kind::Range)
+			v.set("high", high);
 		if (kind == Kind::Button && latch)
 			v.set("latch", true);
 		if (!label.empty())

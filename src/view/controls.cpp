@@ -47,6 +47,7 @@ namespace view
 			switch (w.kind)
 			{
 			case Kind::Slider:
+			case Kind::Range:
 				s.upright = H > W * 1.4f;
 				if (s.upright)
 				{
@@ -104,9 +105,10 @@ namespace view
 		switch (w.kind)
 		{
 		case Kind::Slider:
+		case Kind::Range:
 		{
 			const float t = s.upright ? (s.from.y - mouse.y) / std::max(s.from.y - s.to.y, 1.0f) : (mouse.x - s.from.x) / std::max(s.to.x - s.from.x, 1.0f);
-			return w.clamp(w.min + (w.max - w.min) * std::clamp(t, 0.0f, 1.0f));
+			return w.clamp(w.at(t));
 		}
 		case Kind::Knob:
 		case Kind::Selector:
@@ -123,7 +125,7 @@ namespace view
 				t = t - 1.0f < (2.0f * pi / sweep - 1.0f) * 0.5f ? 1.0f : 0.0f;
 			if (w.kind == Kind::Selector)
 				return w.clamp(t * (w.positions() - 1));
-			return w.clamp(w.min + (w.max - w.min) * t);
+			return w.clamp(w.at(t));
 		}
 		case Kind::Stepper:
 		{
@@ -306,14 +308,21 @@ namespace view
 			break;
 		}
 		case Kind::Slider:
+		case Kind::Range:
 		{
-			const float t = (float)std::clamp((v - w.min) / (w.max - w.min), 0.0, 1.0);
+			const bool range = w.kind == Kind::Range;
+			double top = w.high;
+			if (range && !w.channel_y.empty() && channel_value)
+				channel_value(w.channel_y, top);
+			top = w.clamp(top);
+			const float t = (float)w.place(v), u = (float)w.place(top);
 			const float th = s.upright ? W * 0.07f : H * 0.08f;
 			const ImVec2 knob(s.from.x + (s.to.x - s.from.x) * t, s.from.y + (s.to.y - s.from.y) * t);
 			dl->AddLine(s.from, s.to, track, th);
-			dl->AddLine(s.from, knob, accent, th);
+			const ImVec2 upper(s.from.x + (s.to.x - s.from.x) * u, s.from.y + (s.to.y - s.from.y) * u);
+			dl->AddLine(range ? knob : s.from, range ? upper : knob, accent, th);
 			// the marks of the steps, when they are few
-			if (w.step > 0.0 && std::fabs(w.max - w.min) / w.step <= 20.0)
+			if (!w.logarithmic() && w.step > 0.0 && std::fabs(w.max - w.min) / w.step <= 20.0)
 			{
 				const int n = (int)std::round(std::fabs(w.max - w.min) / w.step);
 				for (int i = 0; i <= n; i++)
@@ -325,10 +334,13 @@ namespace view
 				}
 			}
 			const float kr = th * 1.5f;
-			dl->AddCircleFilled(ImVec2(knob.x, knob.y + kr * 0.1f), kr, IM_COL32(0, 0, 0, 70), 32);
-			dl->AddCircleFilled(knob, kr, ink, 32);
-			dl->AddCircleFilled(knob, kr * 0.4f, accent, 24);
-			const std::string figure = number(v, w.decimals) + (w.unit.empty() ? "" : " " + w.unit);
+			for (const ImVec2& grip : { knob, range ? upper : knob })
+			{
+				dl->AddCircleFilled(ImVec2(grip.x, grip.y + kr * 0.1f), kr, IM_COL32(0, 0, 0, 70), 32);
+				dl->AddCircleFilled(grip, kr, ink, 32);
+				dl->AddCircleFilled(grip, kr * 0.4f, accent, 24);
+			}
+			const std::string figure = number(v, w.decimals) + (range ? " \xe2\x80\x93 " + number(top, w.decimals) : "") + (w.unit.empty() ? "" : " " + w.unit);
 			if (s.upright)
 			{
 				instrument_text(dl, figure, ImVec2(a.x + W * 0.5f, a.y + H * 0.04f), s.text_px, W * 0.92f, accent, 0.5f, 0.0f);
@@ -345,7 +357,7 @@ namespace view
 		}
 		case Kind::Knob:
 		{
-			const float t = (float)std::clamp((v - w.min) / (w.max - w.min), 0.0, 1.0);
+			const float t = (float)w.place(v);
 			const float r = s.radius;
 			auto at = [&](float f, float radius) { const float ang = start + sweep * f; return ImVec2(s.centre.x + std::cos(ang) * radius, s.centre.y + std::sin(ang) * radius); };
 			// the arc of the value around the cap, the ticks outside it

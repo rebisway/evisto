@@ -77,6 +77,8 @@ namespace ui
 					c.min = 0.0, c.max = 10.0, c.step = 1.0;
 				if (c.kind == CK::Joystick)
 					c.min = -100.0, c.max = 100.0, c.value = 0.0;
+				if (c.kind == CK::Range)
+					c.value = 20.0, c.high = 80.0;
 				if (c.kind == CK::Keypad)
 					c.min = 0.0, c.max = 9999.0, c.value = 1234.0, tall = true;
 				if (c.kind == CK::Piano)
@@ -225,6 +227,7 @@ namespace ui
 			{ control_base + 10, Category::Controls, "CONTROL_KEYPAD", "CONTROL_KEYPAD_TIP" },
 			{ control_base + 11, Category::Audio, "CONTROL_PIANO", "CONTROL_PIANO_TIP" },
 			{ control_base + 12, Category::Audio, "CONTROL_MIXER", "CONTROL_MIXER_TIP" },
+			{ control_base + 13, Category::Controls, "CONTROL_RANGE", "CONTROL_RANGE_TIP" },
 			{ control_base + 50, Category::Controls, "PRESET_DIMMER", "PRESET_CONTROL_TIP" },
 			{ control_base + 51, Category::Controls, "PRESET_THERMOSTAT", "PRESET_CONTROL_TIP" },
 			{ control_base + 52, Category::Controls, "PRESET_FADER", "PRESET_CONTROL_TIP" },
@@ -934,6 +937,8 @@ namespace ui
 					if (c.kind == model::ControlWidget::Kind::Mixer) { c.audio_inputs.resize(c.options.size()); c.audio_out = new_typed_channel(model::PortType::Audio, "mix"); }
 					if (c.kind == model::ControlWidget::Kind::Joystick)
 						c.channel_y = c.channel + "_y";
+					if (c.kind == model::ControlWidget::Kind::Range)
+						c.channel_y = c.channel + "_max";
 					if (tall)
 						c.frame.x += c.frame.w * 0.3f, c.frame.w *= 0.4f, c.frame.h *= 1.8f;
 					else if (c.kind == model::ControlWidget::Kind::Radio || c.kind == model::ControlWidget::Kind::Stepper)

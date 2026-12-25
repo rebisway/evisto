@@ -165,6 +165,25 @@ namespace ui
 			if (ImGui::IsItemActivated())
 				next = current != 0.0 ? 0.0 : 1.0;
 			break;
+		case Kind::Range:
+		{
+			// the grip nearer to the click stays the one moved, and never passes the other
+			double top = c.high;
+			if (!c.channel_y.empty())
+				_channels->number(c.channel_y, top);
+			top = c.clamp(top);
+			if (!ImGui::IsItemActive())
+				return;
+			const double v = view::Renderer::control_value_at(c, lo, hi, ImGui::GetIO().MousePos, current);
+			if (ImGui::IsItemActivated())
+				_mixer_strip[&c] = std::fabs(c.place(v) - c.place(top)) < std::fabs(c.place(v) - c.place(current)) || v > top;
+			const bool upper = _mixer_strip[&c] != 0;
+			const std::string& name = upper ? c.channel_y : c.channel;
+			const double to = upper ? std::max(v, current) : std::min(v, top);
+			if (!name.empty() && to != (upper ? top : current))
+				form_set(name, json::Value::of(to), true);
+			return;
+		}
 		case Kind::Joystick:
 		{
 			// both values follow the stick while it is held, and come back to the middle when it is let go

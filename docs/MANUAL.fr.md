@@ -502,6 +502,8 @@ Les **commandes** (catégorie *Commandes* de la bibliothèque) se manipulent à 
 | Arrêt d'urgence | 1 une fois enfoncé, jusqu'à ce qu'un second clic le déverrouille |
 | Interrupteur à levier | 0 ou 1, levier en haut en position marche |
 | Joystick | deux valeurs, **Canal X** en largeur et **Canal Y** en hauteur, entre le minimum et le maximum ; relâché, le manche revient au centre |
+| Plage | deux poignées sur une même course : la valeur basse dans **Canal bas**, la haute dans **Canal haut** |
+| Logarithmique | option du curseur, du bouton tournant et de la plage : la course suit les rapports (20, 200, 2000), pour un minimum supérieur à 0 |
 | Pavé numérique | le nombre tapé, validé par **OK** ; **C** efface la saisie |
 | Clavier de piano | la note tenue, en numéro MIDI (60 est le do du milieu), 0 une fois relâchée ; glissez sur les touches pour un glissando. **Note la plus grave** et **Note la plus aiguë** règlent son étendue |
 | Table de mixage | un fader par canal listé dans **Tranches**, un par ligne, et un fader général qui écrit le canal de la commande ; chaque tranche a son propre fil |

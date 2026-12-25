@@ -41,6 +41,8 @@ namespace core
 			for (const json::Value& strip : w.get("options").items)
 				if (!strip.string.empty())
 					control->values.emplace_back(strip.string, value);
+		if (kind == "range" && !w.str("channel_y").empty())
+			control->values.emplace_back(w.str("channel_y"), bounded(w, kind, w.num("high", 80.0)));
 		if (kind == "joystick" && !w.str("channel_y").empty())
 			control->values.emplace_back(w.str("channel_y"), (w.num("min", 0.0) + w.num("max", 100.0)) * 0.5);
 		ChannelInfo info;

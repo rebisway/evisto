@@ -77,7 +77,7 @@ namespace ui
 			case model::WidgetType::Control:
 			{
 				const auto& c = static_cast<const model::ControlWidget&>(w);
-				return c.kind == model::ControlWidget::Kind::Joystick || c.kind == model::ControlWidget::Kind::Piano ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 2 : 1;
+				return c.kind == model::ControlWidget::Kind::Joystick || c.kind == model::ControlWidget::Kind::Range || c.kind == model::ControlWidget::Kind::Piano ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).output_count();
 			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign ? 1 : 0;

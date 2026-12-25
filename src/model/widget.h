@@ -541,18 +541,21 @@ namespace model
 		// Keypad: figures typed on its keys, written when OK is pressed (C clears them)
 		// Piano: the keys of the notes min to max (MIDI numbers, 60 = middle C); the note held is written, 0 when none
 		// Mixer: a fader per channel named in `options`, then a master fader writing `channel`, all between min and max
-		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever, Joystick, Keypad, Piano, Mixer };
+		// Range: a slider with two grips, the low end in `channel` and the high one in `channel_y`
+		enum class Kind { Switch, Button, Slider, Knob, Selector, Stepper, Radio, Stop, Lever, Joystick, Keypad, Piano, Mixer, Range };
 		WidgetType type() const override { return WidgetType::Control; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ControlWidget>(*this); }
 
 		Kind kind = Kind::Switch;
 		std::string channel;						// name of the value written
-		std::string channel_y;						// Joystick: the upward value
+		std::string channel_y;						// Joystick: the upward value; Range: the high end
 		std::string midi_in_bus, midi_out_bus, audio_out;
 		std::vector<std::string> audio_inputs; // mixer inputs, one per strip
 		mutable std::vector<int> pressed_notes; // piano runtime, local and monitored notes
 		double value = 0.0;							// the value before the first use
 		double min = 0.0, max = 100.0;
+		double high = 80.0;							// Range: the high end before the first use
+		bool log = false;							// Slider, Knob, Range: logarithmic travel, when min is above 0
 		double step = 0.0;							// 0 = continuous
 		bool latch = false;							// Button: stays pressed until the next click
 		std::string label, unit;
@@ -564,6 +567,10 @@ namespace model
 
 		// A value brought into the range of the control and onto its step
 		double clamp(double v) const;
+		// The value at a place of the travel, 0 to 1, and the place of a value
+		double at(double place) const;
+		double place(double value) const;
+		bool logarithmic() const { return log && min > 0.0 && max > min; }
 		// Number of positions of a selector, at least 2
 		int positions() const { return std::max((int)options.size(), 2); }
 
