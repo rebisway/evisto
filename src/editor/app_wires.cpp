@@ -901,11 +901,13 @@ namespace ui
 					const model::Slide& reached = _presentation.slides[in.at.slide];
 					trace(through, reached.wire_style >= 0 ? reached.wire_style : _prefs.wire_style, out.right, in.right, path.line, path.segment);
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), shadow, ImDrawFlags_None, 4.0f * scale);
+					// the selected wire glows: wide faint strokes, narrower and stronger towards the line
+					if (_editing && _wire_selected.same_widget(in.at) && _wire_selected.slot == in.at.slot && _slide == in.at.slide && _widget == in.at.widget)
+						for (const float width : { 14.0f, 10.0f, 7.0f })
+							dl->AddPolyline(path.line.data(), (int)path.line.size(), faded(style.color, 0.13f), ImDrawFlags_None, width * scale);
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), color, ImDrawFlags_None, 2.0f * scale);
 					if (running)
 						flow(path.line.data(), (int)path.line.size(), scale, dots);
-					if (_editing && _wire_selected.same_widget(in.at) && _wire_selected.slot == in.at.slot && _slide == in.at.slide && _widget == in.at.widget)
-						dl->AddPolyline(path.line.data(), (int)path.line.size(), faded(IM_COL32(255, 255, 255, 200), opacity), ImDrawFlags_None, 1.0f);
 					// the waypoints are handles in the creation mode
 					if (_editing)
 						for (size_t i = 1; i + 1 < through.size(); i++)
