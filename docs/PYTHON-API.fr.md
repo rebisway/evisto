@@ -227,7 +227,7 @@ def draw(ui):
 
 ### Calculer sans dessiner : `step(io)`
 
-Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fois par seconde dès que les scripts sont autorisés, quelle que soit la diapo affichée. `io.read(canal)` lit un canal, `io.write(canal, valeur)` l'écrit, `io.add(canal, valeur)` l'ajoute à sa valeur, `io.emit(canal, valeur)` envoie un événement et `io.dt` donne le temps écoulé, en secondes. `step` a ses propres variables globales, distinctes de celles de `draw(ui)` : les deux échangent par les canaux.
+Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fois par seconde dès que les scripts sont autorisés, quelle que soit la diapo affichée. `io.read(canal)` lit un canal, `io.write(canal, valeur)` l'écrit, `io.add(canal, valeur)` l'ajoute à sa valeur, `io.emit(canal, valeur)` envoie un événement et `io.dt` donne le temps écoulé, en secondes. `step` a ses propres variables globales, distinctes de celles de `draw(ui)` : les deux échangent par les canaux. Un `step` qui dure plus d’une demi-seconde est arrêté par une erreur `TimeoutError` et n’est plus appelé tant que le code ne change pas. Un message MIDI est envoyé aux instruments d’un bus avec `io.emit("midi:keys", [0x90, 60, 100])`.
 
 ```python
 ui.register("temperature", "in")
