@@ -619,7 +619,7 @@ namespace ui
 			if (ImGui::BeginChild("##properties"))
 			{
 				if (widget)
-					widget_properties(*widget);
+					shared_properties(*widget);
 				else if (slide)
 					_slide_panel.draw(*slide, _layout);
 				else
@@ -636,7 +636,7 @@ namespace ui
 		{
 			widget_header(false);
 			if (widget)
-				widget_properties(*widget);
+				shared_properties(*widget);
 			else if (slide)
 				_slide_panel.draw(*slide, _layout);
 			else
@@ -770,6 +770,55 @@ namespace ui
 			ImGui::EndTable();
 		}
 		return changed;
+	}
+
+	void App::shared_properties(model::Widget& widget)
+	{
+		if (selection().size() < 2)
+			return widget_properties(widget);
+		const std::unique_ptr<model::Widget> before = widget.clone();
+		widget_properties(widget);
+		apply_changes(*before, widget);
+	}
+
+	void App::apply_changes(const model::Widget& before, const model::Widget& after)
+	{
+		for (int i : selection())
+		{
+			model::Widget& other = *_presentation.slides[_slide].widgets[i];
+			if (&other == &after)
+				continue;
+			auto give = [&](auto member) {
+				if (before.*member != after.*member)
+					other.*member = after.*member, touch();
+			};
+			using model::Widget;
+			give(&Widget::locked);
+			if (is_locked(_slide, i))
+				continue;
+			// its ends decide the place of a connector
+			if (!model::is_connector(other))
+			{
+				if (before.frame.w != after.frame.w)
+					other.frame.w = after.frame.w, touch();
+				if (before.frame.h != after.frame.h)
+					other.frame.h = after.frame.h, touch();
+				give(&Widget::angle);
+			}
+			give(&Widget::visible_if);
+			give(&Widget::enabled_if);
+			give(&Widget::mirror_ports);
+			give(&Widget::link);
+			give(&Widget::target);
+			give(&Widget::tooltip);
+			give(&Widget::transition);
+			give(&Widget::focusable);
+			give(&Widget::own_highlight);
+			if (std::memcmp(&before.highlight, &after.highlight, sizeof after.highlight) != 0)
+				other.highlight = after.highlight, touch();
+			if (before.appear != after.appear || before.appear_duration != after.appear_duration)
+				other.appear = after.appear, other.appear_duration = after.appear_duration, other.appear_start = after.appear_start, touch();
+		}
 	}
 
 	void App::widget_properties(model::Widget& selected)

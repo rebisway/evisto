@@ -222,6 +222,8 @@ Hold **Ctrl** or **Shift** and click to add widgets to the selection, or hold **
 
 From there, move, copy, duplicate or delete them together. **Ctrl+G** groups them so that one click selects them all, and **Ctrl+Shift+G** separates them again. The right-click menu also lets you align them, space them evenly and choose which ones are in front.
 
+In the properties, the size, the angle and the **Behaviour** settings you change apply to every selected widget. The values shown are those of one of them.
+
 A box surrounds the selection. Drag a **corner** to enlarge or shrink everything in proportion, texts and outlines included. Drag an **edge** to stretch the whole in one direction, with the texts keeping their size. The round handle turns it all around its centre, by steps of 15° with **Shift**. Arrows between widgets follow, and locked widgets stay where they are.
 
 ![Four linked widgets turned together](images/group.png)

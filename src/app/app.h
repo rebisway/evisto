@@ -362,6 +362,9 @@ namespace ui
 		void toggle_properties();						// shown in creation mode only, which it starts
 		void widget_header(bool docked);				// its button to dock or free it
 		void widget_properties(model::Widget& widget);
+		// Several widgets selected: what the panel changed on the shown one is given to the others
+		void shared_properties(model::Widget& widget);
+		void apply_changes(const model::Widget& before, const model::Widget& after);
 		float widget_dock_width() const;				// 0 when it is not docked or not shown
 		// Rows of the style of a text: choice, new from the text, rename, delete
 		void style_rows(model::TextWidget& text) override;
