@@ -130,6 +130,7 @@ add_executable(evisto
 	src/common/portable.cpp
 	src/model/presentation.cpp
 	src/model/rename.cpp
+	src/model/replace.cpp
 	src/model/recording.cpp
 	src/model/widget.cpp
 	src/app/app.cpp
@@ -194,6 +195,7 @@ add_executable(evisto
 	src/app/app_channels.cpp
 	src/app/app_recorder.cpp
 	src/app/app_palette.cpp
+	src/app/app_replace.cpp
 	src/app/app_export.cpp
 	src/editor/curve_edit.cpp
 	src/app/app_file.cpp

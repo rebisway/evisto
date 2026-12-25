@@ -216,6 +216,7 @@ namespace ui
 		new_version_window();
 		if (!_presenting)
 			history_window();
+			find_window();
 		script_editor();
 		recorder_window();
 		movie_window();
@@ -301,6 +302,8 @@ namespace ui
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_K))
 			open_palette();
+		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F))
+			_show_find = !_show_find;
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
 			toggle_properties();
 		if (_editing && !ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_M))
@@ -487,6 +490,8 @@ namespace ui
 				redo();
 			if (ImGui::MenuItem(TR("MENU_PALETTE"), "Ctrl+K"))
 				open_palette();
+			if (ImGui::MenuItem(TR("MENU_FIND"), "Ctrl+F", _show_find))
+				_show_find = !_show_find;
 			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _show_history))
 				_show_history = !_show_history, _scroll_steps = true;
 			ImGui::Separator();
@@ -1734,6 +1739,11 @@ namespace ui
 			const std::string path = arg.empty() ? document() : arg;
 			if (path.empty() || !save_to(path))
 				std::printf("save failed\n");
+		}
+		else if (name == "find")
+		{
+			_show_find = true, _find_text = arg;
+			_replace_text = args.size() > 2 ? args[2] : std::string();
 		}
 		else if (name == "palette")
 			open_palette(arg);

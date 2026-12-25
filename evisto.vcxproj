@@ -111,6 +111,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\app\app_channels.cpp" />
     <ClCompile Include="src\app\app_recorder.cpp" />
     <ClCompile Include="src\app\app_palette.cpp" />
+    <ClCompile Include="src\app\app_replace.cpp" />
     <ClCompile Include="src\app\app_export.cpp" />
     <ClCompile Include="src\editor\curve_edit.cpp" />
     <ClCompile Include="src\app\app_file.cpp" />
@@ -175,6 +176,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\common\portable.cpp" />
     <ClCompile Include="src\model\presentation.cpp" />
     <ClCompile Include="src\model\rename.cpp" />
+    <ClCompile Include="src\model\replace.cpp" />
     <ClCompile Include="src\model\recording.cpp" />
     <ClCompile Include="src\model\widget.cpp" />
     <ClCompile Include="src\app\app.cpp" />

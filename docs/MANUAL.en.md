@@ -932,6 +932,7 @@ When a script uses the arrows or the space bar, for example in a game, **Page Up
 |---|---|
 | **Ctrl+N**, **Ctrl+O** | new, open |
 | **Ctrl+S**, **Ctrl+Shift+S** | save, save as |
+| **Ctrl+F** | find and replace in titles, texts, notes and scripts; `{{channels}}` are left alone, and **Rename everywhere** appears when the search is the name of a channel |
 | **Ctrl+H** | history |
 | **Ctrl+L** | log |
 | **Ctrl+I** | channel inspector |

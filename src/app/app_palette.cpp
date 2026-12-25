@@ -76,6 +76,7 @@ namespace ui
 			action("MENU_OPEN", "Ctrl+O", [this] { ask_open(); });
 			action("MENU_SAVE", "Ctrl+S", [this] { save(); });
 			action("MENU_SAVE_AS", "Ctrl+Shift+S", [this] { save_as(); });
+			action("MENU_FIND", "Ctrl+F", [this] { _show_find = true; });
 			action("MENU_HISTORY", "Ctrl+H", [this] { _show_history = !_show_history, _scroll_steps = true; });
 			action("MENU_PRESENTER", "Ctrl+P", [this] { toggle_presenter(); });
 			action("MENU_LOG", "Ctrl+L", [this] { toggle_panel(Panel::Log); });

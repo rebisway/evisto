@@ -664,6 +664,10 @@ namespace ui
 		std::string _palette_query;
 		int _palette_index = 0;
 		bool _palette_requested = false;
+		// ---- Find and replace (app_replace.cpp) ----
+		void find_window();
+		std::string _find_text, _replace_text;
+		bool _show_find = false, _find_case = false;
 		void simulation_row();			// pause, step, speed and restart, in the channel inspector
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);
