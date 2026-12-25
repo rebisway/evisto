@@ -566,6 +566,10 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | Détecteur de front | A | 1 pendant un pas quand A monte, descend, ou les deux |
 | Anti-rebond | A | A quand il est resté stable pendant la durée |
 | Retard | A | A tel qu'il était une durée plus tôt ; 0 avant cela |
+| Valeur efficace | A | la racine de la moyenne des carrés de A sur la durée (RMS) |
+| Échantillonneur-bloqueur | A, T | la valeur de A au moment où T passe à 1, gardée jusqu'à la fois suivante |
+| Multiplexeur | A, B, S | A tant que S vaut 0, sinon B |
+| Interpolation | A | la valeur lue sur la courbe définie dans **Points** (paires `x:y`), en ligne droite d'un point à l'autre, constante au-delà |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 

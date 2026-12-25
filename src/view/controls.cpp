@@ -639,6 +639,10 @@ namespace view
 		case Kind::Edge: return op == 1 ? "FALL" : op == 2 ? "EDGE" : "RISE";
 		case Kind::Debounce: return "STABLE";
 		case Kind::Delay: return "DELAY";
+		case Kind::Rms: return "RMS";
+		case Kind::SampleHold: return "S/H";
+		case Kind::Multiplexer: return "MUX";
+		case Kind::Interpolation: return "TABLE";
 		}
 		return "";
 	}

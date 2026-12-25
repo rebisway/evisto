@@ -566,6 +566,10 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Edge detector | A | 1 for one step when A rises, falls or either |
 | Debounce | A | A once it has stayed the same for the duration |
 | Delay | A | A as it was one duration earlier; 0 before that |
+| RMS | A | the root mean square of A over the duration |
+| Sample and hold | A, T | the value of A when T rises, kept until the next time |
+| Multiplexer | A, B, S | A while S is 0, B otherwise |
+| Interpolation | A | the value read on the curve of **Points** (`x:y` pairs), straight from point to point, flat beyond them |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 

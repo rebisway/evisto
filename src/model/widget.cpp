@@ -1119,7 +1119,8 @@ namespace model
 	}
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
-		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay" };
+		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
+		"rms", "sample_hold", "multiplexer", "interpolation" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1150,7 +1151,11 @@ namespace model
 		case Kind::Average:
 		case Kind::Edge:
 		case Kind::Debounce:
-		case Kind::Delay: return 1;
+		case Kind::Delay:
+		case Kind::Rms:
+		case Kind::Interpolation: return 1;
+		case Kind::SampleHold: return 2;
+		case Kind::Multiplexer: return 3;
 		}
 		return 0;
 	}
@@ -1175,6 +1180,10 @@ namespace model
 			return i == 0 ? "K" : i == 1 ? "M" : "D";						// setpoint, process value
 		if ((kind == Kind::Integrator || kind == Kind::Counter || kind == Kind::Stopwatch || kind == Kind::Extremum) && i == 1)
 			return "R";											// reset
+		if (kind == Kind::SampleHold && i == 1)
+			return "T";
+		if (kind == Kind::Multiplexer && i == 2)
+			return "S";
 		return i == 0 ? "A" : i == 1 ? "B" : "C";
 	}
 
@@ -1225,6 +1234,7 @@ namespace model
 		max = v.num("max", max);
 		if (!v.str("formula").empty())
 			formula = v.str("formula");
+		points = v.str("points", points);
 		shown = v.flag("shown", shown);
 		if (kind != Kind::Generator && kind != Kind::Relay && !sequential() && v.get("enabled_if").type != json::Value::String && !shown
 			&& (v.get("shown").type == json::Value::Bool || v.get("visible_if").type != json::Value::String))
@@ -1273,7 +1283,9 @@ namespace model
 		case Kind::Smooth:
 		case Kind::Average:
 		case Kind::Debounce:
-		case Kind::Delay: v.set("period", period); break;
+		case Kind::Delay:
+		case Kind::Rms: v.set("period", period); break;
+		case Kind::Interpolation: v.set("points", points); break;
 		case Kind::Saturation: v.set("min", min).set("max", max); break;
 		case Kind::DeadZone: v.set("threshold", threshold); break;
 		case Kind::Ramp: v.set("gain", gain); break;

@@ -800,7 +800,11 @@ void test_signal_blocks()
 		{ "type": "block", "kind": "extremum", "inputs": [ "a", "reset" ], "output": "peak" },
 		{ "type": "block", "kind": "edge", "inputs": [ "a" ], "output": "rise" },
 		{ "type": "block", "kind": "debounce", "period": 0.2, "inputs": [ "a" ], "output": "stable" },
-		{ "type": "block", "kind": "delay", "period": 0.2, "inputs": [ "a" ], "output": "late" } ] } ] })J";
+		{ "type": "block", "kind": "delay", "period": 0.2, "inputs": [ "a" ], "output": "late" },
+		{ "type": "block", "kind": "rms", "period": 0.2, "inputs": [ "a" ], "output": "rms" },
+		{ "type": "block", "kind": "sample_hold", "inputs": [ "a", "reset" ], "output": "held" },
+		{ "type": "block", "kind": "multiplexer", "inputs": [ "a", 7, "reset" ], "output": "mux" },
+		{ "type": "block", "kind": "interpolation", "points": "10:100, 0:0", "inputs": [ "a" ], "output": "curve" } ] } ] })J";
 	Loaded loaded;
 	loaded.single_group = true;
 	load(source, loaded);
@@ -823,6 +827,12 @@ void test_signal_blocks()
 	CHECK(is("ramp", 2) && is("slope", 0) && is("mean", 5) && is("rise", 0) && is("late", 0));
 	step(5.0);
 	CHECK(is("stable", 5) && is("late", 5));
+	CHECK(is("rms", 5) && is("held", 0) && is("mux", 5) && is("curve", 50));
+	channels.post({ { "reset", 1.0 } });
+	step(20.0);
+	CHECK(is("held", 20) && is("mux", 7) && is("curve", 100));
+	step(3.0);
+	CHECK(is("held", 20));
 }
 
 int main()

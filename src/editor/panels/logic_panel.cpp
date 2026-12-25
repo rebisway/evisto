@@ -72,7 +72,8 @@ namespace ui
 		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
 			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER"),
-			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY") };
+			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY"),
+			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -88,7 +89,8 @@ namespace ui
 		// in the order of the kinds
 		static const char* tips[] = { "GENERATOR", "COMPARE", "LOGIC", "MATH", "TIMER", "SMOOTH", "INTEGRATOR", "COUNTER", "PID", "FORMULA",
 			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
-			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY" };
+			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY",
+			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION" };
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
@@ -133,7 +135,7 @@ namespace ui
 				_host.touch();
 			// logic inputs are 0 or 1; a relay switches any number, on a 0 or 1 trigger
 			const bool binary = b.kind == Kind::Logic || b.kind == Kind::FlipFlop || b.kind == Kind::ShiftRegister || b.kind == Kind::BinaryCounter
-				|| (b.kind == Kind::Relay && i == 1);
+				|| (b.kind == Kind::Relay && i == 1) || (b.kind == Kind::SampleHold && i == 1) || (b.kind == Kind::Multiplexer && i == 2);
 			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : Expected::Number });
 			ImGui::SameLine();
 			if (_host.pick_channel(b.inputs[i].channel)) _host.touch();
@@ -187,11 +189,17 @@ namespace ui
 			break;
 		case Kind::Timer: number_row("PROP_BLOCK_DURATION", b.period, 0.01, 1e6); break;
 		case Kind::Average:
+		case Kind::Rms:
 		case Kind::Delay:
 		case Kind::Debounce: number_row("PROP_BLOCK_DURATION", b.period, 0.001, 3600.0); break;
 		case Kind::Saturation:
 			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
 			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
+			break;
+		case Kind::Interpolation:
+			label_row("PROP_BLOCK_POINTS");
+			if (w::input("##points", b.points, "0:0, 100:100")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_BLOCK_POINTS_TIP"));
 			break;
 		case Kind::DeadZone: number_row("PROP_BLOCK_WIDTH", b.threshold, 0.0, 1e12); break;
 		case Kind::Ramp: number_row("PROP_BLOCK_RATE", b.gain, 0.0, 1e12); break;

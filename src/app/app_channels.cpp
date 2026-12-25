@@ -95,7 +95,8 @@ namespace ui
 				return false;
 			using Kind = model::BlockWidget::Kind;
 			const Kind kind = static_cast<const model::BlockWidget&>(widget).kind;
-			return kind == Kind::Compare || kind == Kind::Logic || kind == Kind::Math || kind == Kind::Formula || kind == Kind::Saturation || kind == Kind::DeadZone;
+			return kind == Kind::Compare || kind == Kind::Logic || kind == Kind::Math || kind == Kind::Formula || kind == Kind::Saturation || kind == Kind::DeadZone
+				|| kind == Kind::Multiplexer || kind == Kind::Interpolation;
 		}
 
 		// `from` leads back to itself

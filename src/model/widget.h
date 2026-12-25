@@ -608,7 +608,8 @@ namespace model
 		// pendulum of length L (m) and damping D, let go from `amplitude` degrees, again when R rises. Spring: the position of
 		// a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from `amplitude`
 		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop, ShiftRegister, BinaryCounter,
-			Saturation, DeadZone, Ramp, Derivative, Average, Extremum, Edge, Debounce, Delay };
+			Saturation, DeadZone, Ramp, Derivative, Average, Extremum, Edge, Debounce, Delay,
+			Rms, SampleHold, Multiplexer, Interpolation };
 		static constexpr int input_slots = 4, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
@@ -633,6 +634,7 @@ namespace model
 		double kp = 1.0, ki = 0.2, kd = 0.0;		// pid
 		double min = 0.0, max = 100.0;				// limits of the integrator and of the pid
 		std::string formula = "a * b + c";
+		std::string points = "0:0, 100:100";		// Interpolation: x:y pairs
 		bool shown = false;							// other blocks: drawn during the talk; always in creation mode
 		std::string label;
 		uint32_t accent = 0xFFC84AFFu;

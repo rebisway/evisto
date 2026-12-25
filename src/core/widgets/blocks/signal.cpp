@@ -1,10 +1,12 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Signal processing of one input: limits, slopes, averages, extremes, edges and delays
+// Signal processing of one input: limits, slopes, averages, extremes, edges, delays, sampling,
+// selection and tables
 
 #include "core/widgets/block.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace core
 {
@@ -109,6 +111,76 @@ namespace core
 			}
 		};
 
+		// Root mean square of A over the last `period` seconds
+		struct Rms : Block
+		{
+			double period = 1.0;
+			double value(double a, double, double, Memory& m, double) const override
+			{
+				m.history.push_back({ m.time, a * a });
+				m.integral += a * a;
+				while (m.history.front().first <= m.time - period + tolerance && m.history.size() > 1)
+					m.integral -= m.history.front().second, m.history.pop_front();
+				return std::sqrt(std::max(m.integral, 0.0) / double(m.history.size()));
+			}
+		};
+
+		// A as it was when T last rose; 0 until then
+		struct SampleHold : Block
+		{
+			double value(double a, double t, double, Memory& m, double) const override
+			{
+				if (t != 0.0 && m.error == 0.0)
+					m.held = a;
+				m.error = t != 0.0;
+				return m.held;
+			}
+		};
+
+		// A while S is 0, B otherwise
+		struct Multiplexer : Block
+		{
+			double value(double a, double b, double s, Memory&, double) const override { return s != 0.0 ? b : a; }
+		};
+
+		// Straight lines between points (x, y); the first and last y beyond them
+		struct Interpolation : Block
+		{
+			std::vector<std::pair<double, double>> points;	// by x
+			double value(double a, double, double, Memory&, double) const override
+			{
+				if (points.empty())
+					return a;
+				const auto next = std::lower_bound(points.begin(), points.end(), a, [](const auto& p, double x) { return p.first < x; });
+				if (next == points.begin())
+					return points.front().second;
+				if (next == points.end())
+					return points.back().second;
+				const auto last = next - 1;
+				return last->second + (next->second - last->second) * (a - last->first) / (next->first - last->first);
+			}
+		};
+
+		// The numbers of a text such as "0:0, 50:80, 100:100", two by two
+		std::vector<std::pair<double, double>> table(const std::string& text)
+		{
+			std::vector<double> numbers;
+			for (const char* at = text.c_str(); *at;)
+			{
+				char* end = nullptr;
+				const double number = std::strtod(at, &end);
+				if (end == at)
+					++at;
+				else
+					numbers.push_back(number), at = end;
+			}
+			std::vector<std::pair<double, double>> points;
+			for (size_t i = 0; i + 1 < numbers.size(); i += 2)
+				points.emplace_back(numbers[i], numbers[i + 1]);
+			std::stable_sort(points.begin(), points.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+			return points;
+		}
+
 		double duration(const json::Value& w, double standard) { return std::clamp(w.num("period", standard), 1e-3, 3600.0); }
 	}
 
@@ -162,6 +234,22 @@ namespace core
 		{
 			auto block = std::make_unique<Delay>();
 			block->period = duration(w, 1.0);
+			return connect(std::move(block), w);
+		}
+		if (kind == "rms")
+		{
+			auto block = std::make_unique<Rms>();
+			block->period = duration(w, 1.0);
+			return connect(std::move(block), w);
+		}
+		if (kind == "sample_hold")
+			return connect(std::make_unique<SampleHold>(), w);
+		if (kind == "multiplexer")
+			return connect(std::make_unique<Multiplexer>(), w);
+		if (kind == "interpolation")
+		{
+			auto block = std::make_unique<Interpolation>();
+			block->points = table(w.str("points"));
 			return connect(std::move(block), w);
 		}
 		return connect(std::make_unique<Derivative>(), w);
