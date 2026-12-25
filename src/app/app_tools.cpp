@@ -223,7 +223,7 @@ namespace ui
 
 	float App::log_dock_height() const
 	{
-		if (!((_show_log && _prefs.log_docked) || (_show_channels && _prefs.channels_docked)) || _presenting)
+		if (!((_show_log && _prefs.log_docked) || (_show_channels && _prefs.channels_docked)))
 			return 0.0f;
 		return std::min(_prefs.log_height, ImGui::GetMainViewport()->WorkSize.y * 0.8f);
 	}

@@ -98,6 +98,9 @@ namespace ui
 			return;
 		_talk_wire_override.reset();
 		_presenting = true;
+		// the audience does not see the log or the channels unless they are opened during the talk
+		_log_before_talk = std::exchange(_show_log, false);
+		_channels_before_talk = std::exchange(_show_channels, false);
 		_editing = false;
 		set_tool(Tool::None);
 		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
@@ -146,6 +149,8 @@ namespace ui
 		finish_recording();
 		finish_rehearsal();
 		stop_playback();
+		_show_log = _log_before_talk;
+		_show_channels = _channels_before_talk;
 		_player->opening().kind = model::Opening::None;
 		GLFWwindow* window = _window.handle();
 		if (_covers_screen)

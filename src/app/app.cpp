@@ -206,8 +206,7 @@ namespace ui
 			save_preferences();
 		}
 		unsaved_popup();
-		if (!_presenting)
-			bottom_panel();
+		bottom_panel();
 		links_ui();
 		document_window();
 		scripts_dialog();
