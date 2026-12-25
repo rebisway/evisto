@@ -213,6 +213,33 @@ def draw(ui):
 
 Tirez un fil d'une sortie de script vers l'entrée d'un autre widget. Déposer une sortie modifiable sur une entrée de script attribue le nom du canal déclaré à cette sortie. Les noms des connecteurs du script se définissent dans le code Python.
 
+### Déclarer des propriétés
+
+`ui.property(name, default="", kind=None, options=None)` ajoute une ligne aux propriétés du widget Script et retourne la valeur qu'on y saisit, ou `default`. `kind` vaut `"text"`, `"number"`, `"check"`, `"color"` (`"#RRGGBB"`), `"file"` (un fichier de la présentation), `"choice"` (une des `options`) ou `"list"` (une liste de textes, un par ligne) ; sans lui, le type découle de `default` et de `options`. Écrivez les arguments en toutes lettres pour que les lignes apparaissent avant l'exécution du script.
+
+```python
+def draw(ui):
+    title = ui.property("title", "Bonjour")
+    color = ui.property("color", "#3090E0", kind="color")
+    unit = ui.property("unit", "km", options=["km", "mi"])
+    ui.text(f"{title} ({unit})", color=color)
+```
+
+### Calculer sans dessiner : `step(io)`
+
+Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fois par seconde dès que les scripts sont autorisés, quelle que soit la diapo affichée. `io.read(canal)` lit un canal, `io.write(canal, valeur)` l'écrit, `io.add(canal, valeur)` l'ajoute à sa valeur, `io.emit(canal, valeur)` envoie un événement et `io.dt` donne le temps écoulé, en secondes. `step` a ses propres variables globales, distinctes de celles de `draw(ui)` : les deux échangent par les canaux.
+
+```python
+ui.register("temperature", "in")
+ui.register("chauffage", "out")
+
+def step(io):
+    io.write("chauffage", (io.read("temperature") or 0) < 20)
+
+def draw(ui):
+    ui.text(str(ui.shared.get("chauffage", False)))
+```
+
 ### Piloter des instruments
 
 Un widget **Instrument** montre la valeur d'un nom de `ui.shared` ou de `ui.data`, donné dans sa propriété **Canal**. Un script qui écrit la valeur fait bouger l'aiguille, sans code de dessin :

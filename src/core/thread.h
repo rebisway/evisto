@@ -110,6 +110,7 @@ namespace core
 		std::vector<Computed> _computed;		// continuous widgets, in the order of the calculation
 		std::map<const void*, std::any> _memory;
 		bool _latching = false;					// the latched widgets are being refreshed
+		const Widget* _current = nullptr;		// widget which is running, the author of the writes
 		std::set<const Group*> _resting;		// disabled groups whose rest values are written
 		double _last = -1.0;					// time of the previous tick
 		// positions to come back to, one by call

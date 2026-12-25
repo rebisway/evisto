@@ -74,7 +74,7 @@ namespace core
 		std::vector<Write> writes;
 		for (const auto& [name, value] : values)
 		{
-			writes.push_back({ name, value });
+			writes.push_back({ name, value, Write::Operation::Set, "application" });
 			if (std::holds_alternative<std::monostate>(value))
 				_scripts.erase(name), _seen.erase(name);
 			else
@@ -116,10 +116,10 @@ namespace core
 		std::vector<Write> writes;
 		for (const auto& [name, value] : values)
 			if (const auto it = _scripts.find(name); it == _scripts.end() || !same(it->second, value))
-				writes.push_back({ name, value }), _seen[name] = value;
+				writes.push_back({ name, value, Write::Operation::Set, "script" }), _seen[name] = value;
 		for (const auto& [name, value] : _scripts)
 			if (!values.count(name))
-				writes.push_back({ name, {} }), _seen.erase(name);
+				writes.push_back({ name, {}, Write::Operation::Set, "script" }), _seen.erase(name);
 		_scripts = std::move(values);
 		_channels.apply();					// the widgets first, so that the scripts come after them
 		if (!writes.empty())

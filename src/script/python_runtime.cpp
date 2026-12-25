@@ -21,6 +21,13 @@ namespace pyscript
 
 		constexpr const char* capsule_name = "evisto.context";
 
+		// The declarations a script may make at its top level, which only draw(ui) really uses
+		constexpr const char* declarations_source =
+			"class _Declarations:\n"
+			"    def register(self, name, *args, **kwargs): return name\n"
+			"    def property(self, name, default='', *args, **kwargs): return default\n"
+			"ui = _Declarations()\n";
+
 		// The context of the step running; an exception is raised outside of a step
 		core::Context* context_of(PyObject* capsule)
 		{
@@ -205,6 +212,9 @@ namespace pyscript
 		state->globals = PyDict_New();
 		PyDict_SetItemString(state->globals, "__builtins__", PyEval_GetBuiltins());
 		state->io = make_io(&state->context);
+		PyObject* stub = Py_CompileString(declarations_source, "<declarations>", Py_file_input);
+		Py_XDECREF(stub ? PyEval_EvalCode(stub, state->globals, state->globals) : nullptr);
+		Py_XDECREF(stub);
 		PyObject* compiled = state->io ? Py_CompileString(code.c_str(), "<script>", Py_file_input) : nullptr;
 		PyObject* result = compiled ? PyEval_EvalCode(compiled, state->globals, state->globals) : nullptr;
 		Py_XDECREF(compiled);

@@ -407,6 +407,8 @@ Each field keeps its value under its name. Write that name between double braces
 
 ### Instruments
 
+Trends, the XY oscilloscope, the alarm log and visual programs keep running while another slide is shown.
+
 **+ Instrument** (in the library, *Instruments*) places a measuring instrument drawn by Evisto, sharp at every zoom. Choose its **Kind**:
 
 | Kind | Shows |

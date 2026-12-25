@@ -254,12 +254,14 @@ namespace core
 			if (!active)
 				continue;
 			_stack = stack;
+			_current = computed.widget;
 			if (holds(computed.widget->enabled))
 				computed.widget->update(*this, computed.state, dt);
 			else
 				computed.widget->idle(*this, computed.state);
 		}
 		_latching = false;
+		_current = nullptr;
 		// the latched writes are now seen by the steps of this tick
 		for (size_t i = first; i < _writes.size(); i++)
 			if (const Write& w = _writes[i]; w.operation == Write::Operation::Set)
@@ -286,6 +288,8 @@ namespace core
 			return;
 		if (w.operation != Write::Operation::Emit && !_latching)
 			_own[w.channel] = { applied(current, w), 0 };
+		if (_current && w.author.empty())
+			w.author = _current->origin.empty() ? _current->id : _current->origin;
 		_writes.push_back(std::move(w));
 	}
 
@@ -439,7 +443,9 @@ namespace core
 				_passed = &step, _mode = Mode::Paused;
 				break;
 			}
+			_current = &step;
 			const Flow flow = step.run(*this);
+			_current = nullptr;
 			if (flow.kind == Flow::Kind::Wait)
 				break;
 			// entering a group is not a step of its own

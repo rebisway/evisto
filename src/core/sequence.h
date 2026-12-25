@@ -46,6 +46,7 @@ namespace core
 	public:
 		virtual ~Widget() = default;
 		std::string id;							// empty: no jump can reach it
+		std::string origin;						// "slide/widget" from 1, the author of its writes; empty: its id
 		std::string enabled;					// condition; a widget that is not enabled neither runs nor refreshes
 		bool breakpoint = false;				// a controlled thread pauses before running it
 		std::string probe;						// channel where a widget publishes what the view draws of it

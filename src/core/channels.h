@@ -5,6 +5,7 @@
 // once to the queue of every subscriber of its channel.
 
 #pragma once
+#include <chrono>
 #include <cstdint>
 #include <deque>
 #include <map>
@@ -30,6 +31,29 @@ namespace core
 		std::string channel;
 		Value value;
 		Operation operation = Operation::Set;
+		std::string author = {};				// who writes: "slide/widget", the id of a node, "application" or "script"
+	};
+
+	// What is known of the writes of a channel
+	struct Trace
+	{
+		std::string author;						// of the last write
+		double time = 0.0;						// of the last write, seconds since the channels were made
+		uint64_t batch = 0;
+		uint64_t writes = 0;
+		// Two authors which set different values before the same apply(): the loser and how often it happened
+		std::string other;
+		uint64_t conflicts = 0;
+	};
+
+	// One change of a value, or one event
+	struct Change
+	{
+		double time = 0.0;
+		uint64_t batch = 0;
+		std::string channel, author;
+		Value value;
+		bool event = false;
 	};
 
 	// Value of a channel after a write
@@ -69,6 +93,11 @@ namespace core
 		std::shared_ptr<const Snapshot> snapshot() const;
 		// Receives the events of a channel applied from now on, until the subscription is released. Any thread.
 		std::shared_ptr<Subscription> subscribe(const std::string& channel);
+		// False when the channel has never been written. Any thread.
+		bool trace(const std::string& channel, Trace& out) const;
+		// The last changes and events, the oldest first. Any thread.
+		std::vector<Change> journal() const;
+		static constexpr size_t journal_size = 1000;
 
 	private:
 		mutable std::mutex _mutex;			// protects what follows
@@ -76,5 +105,8 @@ namespace core
 		uint64_t _posted = 0;
 		std::multimap<std::string, std::weak_ptr<Subscription>> _subscribers;
 		std::shared_ptr<const Snapshot> _snapshot = std::make_shared<Snapshot>();
+		std::map<std::string, Trace> _traces;
+		std::deque<Change> _journal;
+		const std::chrono::steady_clock::time_point _start = std::chrono::steady_clock::now();
 	};
 }

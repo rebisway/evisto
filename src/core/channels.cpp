@@ -94,16 +94,47 @@ namespace core
 		// built without the lock: the writers and the readers are not blocked
 		auto next = std::make_shared<Snapshot>(*previous);
 		std::vector<const Write*> events;
+		const double time = std::chrono::duration<double>(std::chrono::steady_clock::now() - _start).count();
+		std::vector<std::pair<const Write*, Change>> done;		// every write, with its change if any
 		for (const auto& batch : batches)
 		{
 			for (const Write& write : batch)
 				if (write.operation == Write::Operation::Emit)
+				{
 					events.push_back(&write);
+					done.push_back({ &write, { time, next->batch + 1, write.channel, write.author, write.value, true } });
+				}
 				else if (!write.channel.empty() && !constant(write.channel))
-					next->values[write.channel] = applied(next->get(write.channel), write);
+				{
+					const Value before = next->get(write.channel);
+					Value& value = next->values[write.channel];
+					value = applied(before, write);
+					done.push_back({ &write, { time, next->batch + 1, value != before ? write.channel : std::string(), write.author, value } });
+				}
 			++next->batch;
 		}
 		std::lock_guard<std::mutex> lock(_mutex);
+		std::map<std::string, const Write*> set;					// last Set of each channel in this apply
+		for (auto& [write, change] : done)
+		{
+			Trace& trace = _traces[write->channel];
+			trace.author = write->author;
+			trace.time = time;
+			trace.batch = change.batch;
+			++trace.writes;
+			if (write->operation == Write::Operation::Set && !write->author.empty())
+			{
+				const Write*& last = set[write->channel];
+				if (last && last->author != write->author && last->value != write->value)
+					trace.other = last->author, ++trace.conflicts;
+				last = write;
+			}
+			if (change.channel.empty())
+				continue;
+			_journal.push_back(std::move(change));
+			if (_journal.size() > journal_size)
+				_journal.pop_front();
+		}
 		_snapshot = std::move(next);
 		// after the values, under the same lock: who takes an event finds the values written before it
 		for (const Write* event : events)
@@ -119,6 +150,22 @@ namespace core
 				else
 					it = _subscribers.erase(it);
 		}
+	}
+
+	bool Channels::trace(const std::string& channel, Trace& out) const
+	{
+		std::lock_guard<std::mutex> lock(_mutex);
+		const auto it = _traces.find(channel);
+		if (it == _traces.end())
+			return false;
+		out = it->second;
+		return true;
+	}
+
+	std::vector<Change> Channels::journal() const
+	{
+		std::lock_guard<std::mutex> lock(_mutex);
+		return { _journal.begin(), _journal.end() };
 	}
 
 	std::shared_ptr<const Snapshot> Channels::snapshot() const

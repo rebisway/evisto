@@ -163,6 +163,8 @@ namespace ui
 		if (button)
 			commands.push_back({ at + button, true, core::Write::Operation::Emit });
 		_app.exchange();
+		for (core::Write& command : commands)
+			command.author = "application";
 		_app.store().post(std::move(commands));
 		_app.store().apply();
 		_app.exchange();

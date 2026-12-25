@@ -70,6 +70,7 @@ foreach ($dir in $dirs) {
 }
 Copy-Item -Recurse 'samples' "$stage\samples"						# from the sources: a build folder may hold edited copies
 Copy-Item -Recurse 'templates' "$stage\templates"
+Copy-Item -Recurse 'objects' "$stage\objects"
 Get-ChildItem -Recurse -Directory -Filter '__pycache__' $stage | Remove-Item -Recurse -Force
 $zip = "dist\$name-win64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }

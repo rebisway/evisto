@@ -407,6 +407,8 @@ Chaque champ garde sa valeur sous son nom. Écrivez ce nom entre doubles accolad
 
 ### Instruments
 
+Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels continuent de fonctionner quand une autre diapo est affichée.
+
 **+ Instrument** (dans la bibliothèque, *Instruments*) pose un instrument de mesure dessiné par Evisto, net à tous les zooms. Choisissez son **Type** :
 
 | Type | Montre |

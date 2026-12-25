@@ -649,6 +649,26 @@ static void test_mirror()
 	CHECK(probe.held);
 }
 
+// Who wrote a channel, the changes kept and the writers which fight for it
+void test_journal()
+{
+	Channels channels;
+	Trace trace;
+	CHECK(!channels.trace("x", trace));
+	channels.post({ { "x", 1.0, Write::Operation::Set, "1/1" } });
+	channels.apply();
+	channels.post({ { "x", 1.0, Write::Operation::Set, "1/1" } });
+	channels.apply();
+	CHECK(channels.journal().size() == 1);		// the same value again is not a change
+	channels.post({ { "x", 2.0, Write::Operation::Set, "1/1" }, { "x", 3.0, Write::Operation::Set, "1/2" } });
+	channels.apply();
+	CHECK(channels.trace("x", trace) && trace.author == "1/2" && trace.other == "1/1" && trace.conflicts == 1 && trace.writes == 4);
+	for (int i = 0; i < 1100; i++)
+		channels.post({ { "y", (double)i } });
+	channels.apply();
+	CHECK(channels.journal().size() == Channels::journal_size && channels.journal().back().value == Value(1099.0));
+}
+
 int main()
 {
 	test_channels();
@@ -672,6 +692,7 @@ int main()
 	test_emit_to_group();
 	test_load();
 	test_concurrent_writers();
+	test_journal();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;
 }

@@ -27,6 +27,7 @@ namespace core
 					++index;						// a place left empty by the caller
 				else if (std::unique_ptr<Widget> widget = create(w, slide, { number - 1, index++ }, out))
 				{
+					widget->origin = std::to_string(number) + "/" + std::to_string(index);
 					refreshed |= widget->continuous();
 					group.content.add(std::move(widget));
 				}

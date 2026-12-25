@@ -225,6 +225,21 @@ def draw(ui):
     ui.text(f"{title} ({unit})", color=color)
 ```
 
+### Computing without drawing: `step(io)`
+
+A `step(io)` function, defined at the start of a line, is called about 60 times a second once scripts are allowed, whatever slide is shown. `io.read(channel)` reads a channel, `io.write(channel, value)` writes it, `io.add(channel, value)` adds to its value, `io.emit(channel, value)` sends an event and `io.dt` is the time elapsed, in seconds. `step` has its own global variables, apart from those of `draw(ui)`: the two talk through channels.
+
+```python
+ui.register("temperature", "in")
+ui.register("heater", "out")
+
+def step(io):
+    io.write("heater", (io.read("temperature") or 0) < 20)
+
+def draw(ui):
+    ui.text(str(ui.shared.get("heater", False)))
+```
+
 ### Driving instruments
 
 An **Instrument** widget shows the value of a name of `ui.shared` or `ui.data`, given in its **Channel** property. A script that writes the value moves the needle, with no drawing code:
