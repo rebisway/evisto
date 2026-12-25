@@ -2071,3 +2071,6 @@ INSTRUMENT_POSITIONS=Standenaanwijzer
 INSTRUMENT_POSITIONS_TIP=Licht de naam op waarvan de rang de waarde is
 PROP_INSTRUMENT_FORMAT=Opmaak
 PROP_INSTRUMENT_FORMAT_TIP={} waarde, {x} hexadecimaal, {b} binair, {t} seconden als tijd
+INSTRUMENT_TABLE=Realtimetabel
+INSTRUMENT_TABLE_TIP=Eén regel per kanaal, met de waarde van het moment
+PROP_TABLE_CHANNELS=Kanalen

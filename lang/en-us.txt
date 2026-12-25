@@ -2071,3 +2071,6 @@ INSTRUMENT_POSITIONS=Position indicator
 INSTRUMENT_POSITIONS_TIP=Lights the name whose rank is the value
 PROP_INSTRUMENT_FORMAT=Format
 PROP_INSTRUMENT_FORMAT_TIP={} value, {x} hexadecimal, {b} binary, {t} seconds as a time
+INSTRUMENT_TABLE=Live table
+INSTRUMENT_TABLE_TIP=One row per channel, with its value of the moment
+PROP_TABLE_CHANNELS=Channels

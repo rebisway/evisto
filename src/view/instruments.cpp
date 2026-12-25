@@ -280,6 +280,32 @@ namespace view
 			dl->AddCircleFilled(c, r * 0.03f, col(w.background & 0xFF ? w.background : 0x1C2230FFu));
 			break;
 		}
+		case Kind::Table:
+		{
+			const float label_h = w.label.empty() ? 0.0f : std::min(H * 0.16f, W * 0.1f);
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
+			const int count = (int)w.options.size();
+			if (count == 0)
+				break;
+			// the rows share the height, up to a readable size
+			const float row_h = std::min((H - label_h) * 0.96f / count, H * 0.16f);
+			for (int i = 0; i < count; i++)
+			{
+				const float y = a.y + label_h + (H - label_h) * 0.02f + row_h * (i + 0.5f);
+				if (i % 2 == 0)
+					dl->AddRectFilled(ImVec2(a.x + W * 0.02f, y - row_h * 0.5f), ImVec2(a.x + W * 0.98f, y + row_h * 0.5f), col(w.color, 0.07f));
+				double shown = 0.0;
+				const bool known = channel_value && channel_value(w.options[i], shown);
+				shown = shown * w.scale + w.offset;
+				std::string text = known ? number(shown, w.decimals) : "-";
+				if (known && !w.unit.empty())
+					text += " " + w.unit;
+				instrument_text(dl, w.options[i], ImVec2(a.x + W * 0.06f, y), row_h * 0.55f, W * 0.55f, ink, 0.0f, 0.5f);
+				instrument_text(dl, text, ImVec2(a.x + W * 0.94f, y), row_h * 0.55f, W * 0.3f, col(known ? w.zone_color(shown) : w.color), 1.0f, 0.5f);
+			}
+			break;
+		}
 		case Kind::Formatted:
 		case Kind::Positions:
 		{

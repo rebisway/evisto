@@ -457,6 +457,7 @@ Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels c
 | Journal d'alarmes | l'heure de chaque passage de la valeur en zone d'alerte ou d'alarme ; les lignes clignotent jusqu'à ce que le canal d'**Acquittement** passe à 1, par exemple avec un bouton poussoir |
 | Afficheur formaté | la valeur dans un texte : `{}` la valeur, `{x}` en hexadécimal, `{b}` en binaire, `{t}` des secondes en heure |
 | Indicateur à positions | une liste de noms, celui dont le rang est la valeur est allumé (le premier vaut 0) |
+| Table temps réel | une ligne par canal de la liste, avec sa valeur du moment, son unité et la couleur de sa zone |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 

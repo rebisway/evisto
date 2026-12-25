@@ -863,7 +863,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -918,7 +918,7 @@ namespace model
 		v.set("kind", instrument_kind_names[(int)kind]);
 		if (kind == Kind::Formatted)
 			v.set("format", format);
-		if (kind == Kind::Positions)
+		if (kind == Kind::Positions || kind == Kind::Table)
 		{
 			json::Value list = json::Value::array();
 			for (const std::string& option : options)

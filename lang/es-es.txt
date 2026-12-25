@@ -2071,3 +2071,6 @@ INSTRUMENT_POSITIONS=Indicador de posiciones
 INSTRUMENT_POSITIONS_TIP=Enciende el nombre cuyo orden es el valor
 PROP_INSTRUMENT_FORMAT=Formato
 PROP_INSTRUMENT_FORMAT_TIP={} valor, {x} hexadecimal, {b} binario, {t} segundos como hora
+INSTRUMENT_TABLE=Tabla en tiempo real
+INSTRUMENT_TABLE_TIP=Una línea por canal, con su valor del momento
+PROP_TABLE_CHANNELS=Canales

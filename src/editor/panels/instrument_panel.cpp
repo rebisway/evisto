@@ -187,7 +187,7 @@ namespace ui
 			TR("INSTRUMENT_RING"), TR("INSTRUMENT_LED"), TR("INSTRUMENT_METER"), TR("INSTRUMENT_PANEL"), TR("INSTRUMENT_TANK"), TR("INSTRUMENT_TREND"),
 			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY"),
 			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS"),
-			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS") };
+			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, _host.touch();
@@ -195,12 +195,12 @@ namespace ui
 		// the range applies to the channel only when its value is shown as it is
 		Expected read{ Expected::Number };
 		const bool ranged = m.kind != Kind::Digital && m.kind != Kind::Segments && m.kind != Kind::Trend && m.kind != Kind::Led && m.kind != Kind::Light
-			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions;
+			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table;
 		if (ranged && m.scale == 1.0 && m.offset == 0.0) read = { Expected::Number, m.min, m.max };
 		if (m.kind == Kind::Positions) read = { Expected::Index };
 		else if (m.kind == Kind::Compass || m.kind == Kind::Pendulum) read.quantity = TR("QTY_ANGLE");
 		else if (m.scale == 1.0 && m.offset == 0.0) read.unit = m.unit;
-		if (_host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL", read))
+		if (m.kind != Kind::Table && _host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL", read))
 			_host.touch();
 		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms || m.kind == Kind::Plot) && _host.channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : m.kind == Kind::Plot ? "PROP_CHANNEL_B" : "PROP_CHANNEL_ACK",
 			m.kind == Kind::Alarms ? Expected{ Expected::Switch } : read))
@@ -211,10 +211,10 @@ namespace ui
 			if (w::input("##format", m.format, "{}")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_INSTRUMENT_FORMAT_TIP"));
 		}
-		if (m.kind == Kind::Positions)
+		if (m.kind == Kind::Positions || m.kind == Kind::Table)
 		{
 			// one name per line
-			label_row("PROP_CONTROL_POSITIONS");
+			label_row(m.kind == Kind::Table ? "PROP_TABLE_CHANNELS" : "PROP_CONTROL_POSITIONS");
 			std::string text;
 			for (const std::string& o : m.options)
 				text += (text.empty() ? "" : "\n") + o;

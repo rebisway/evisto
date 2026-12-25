@@ -111,6 +111,9 @@ namespace model
 				{
 					auto& i = static_cast<InstrumentWidget&>(w);
 					name(i.channel), name(i.channel_y);
+					if (i.kind == InstrumentWidget::Kind::Table)
+						for (auto& option : i.options)
+							name(option);
 					break;
 				}
 				case WidgetType::Block:

@@ -148,6 +148,8 @@ namespace ui
 			case model::WidgetType::Instrument:
 			{
 				const auto kind = static_cast<const model::InstrumentWidget&>(w).kind;
+				if (kind == model::InstrumentWidget::Kind::Table)		// its channels are listed by name
+					return 0;
 				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();

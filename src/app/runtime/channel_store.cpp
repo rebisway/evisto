@@ -391,6 +391,9 @@ namespace ui
 					const auto& instrument = static_cast<const model::InstrumentWidget&>(*w);
 					add(instrument.channel);
 					add(instrument.channel_y);
+					if (instrument.kind == model::InstrumentWidget::Kind::Table)
+						for (const auto& name : instrument.options)
+							add(name);
 					break;
 				}
 				case model::WidgetType::Block:
