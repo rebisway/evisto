@@ -19,7 +19,7 @@ namespace ui
 		static constexpr int max_recent = 10;
 
 		std::string language;						// empty = language of the system
-		float ui_font_size = 16.0f;					// pixels; applied at the next start
+		float ui_font_size = 15.0f;					// pixels; applied at the next start
 		uint32_t background = 0x16181DFF;			// 0xRRGGBBAA behind the wheel
 		double animation_duration = 0.6;			// seconds of a camera move
 		double zoom_step = 1.2;						// factor of one wheel notch or one +/- key
