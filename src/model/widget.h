@@ -607,7 +607,8 @@ namespace model
 		// while A is on (op 0) or between two presses on A (op 1), back to 0 by R. Pendulum: the angle in degrees of a
 		// pendulum of length L (m) and damping D, let go from `amplitude` degrees, again when R rises. Spring: the position of
 		// a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from `amplitude`
-		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop, ShiftRegister, BinaryCounter };
+		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop, ShiftRegister, BinaryCounter,
+			Saturation, DeadZone, Ramp, Derivative, Average, Extremum, Edge, Debounce, Delay };
 		static constexpr int input_slots = 4, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input

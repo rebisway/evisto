@@ -71,7 +71,8 @@ namespace ui
 		label_row("PROP_BLOCK_KIND");
 		const std::vector<std::string> kinds = { TR("BLOCK_GENERATOR"), TR("BLOCK_COMPARE"), TR("BLOCK_LOGIC"), TR("BLOCK_MATH"), TR("BLOCK_TIMER"),
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
-			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER") };
+			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER"),
+			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -84,9 +85,11 @@ namespace ui
 			}
 			_host.touch();
 		}
-		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.kind == Kind::Generator ? "GENERATOR" : b.kind == Kind::Compare ? "COMPARE" : b.kind == Kind::Logic ? "LOGIC"
-			: b.kind == Kind::Math ? "MATH" : b.kind == Kind::Timer ? "TIMER" : b.kind == Kind::Smooth ? "SMOOTH" : b.kind == Kind::Integrator ? "INTEGRATOR"
-			: b.kind == Kind::Counter ? "COUNTER" : b.kind == Kind::Formula ? "FORMULA" : b.kind == Kind::Stopwatch ? "STOPWATCH" : b.kind == Kind::Pendulum ? "PENDULUM" : b.kind == Kind::Spring ? "SPRING" : b.kind == Kind::Relay ? "RELAY" : b.kind == Kind::FlipFlop ? "FLIP_FLOP" : b.kind == Kind::ShiftRegister ? "SHIFT_REGISTER" : b.kind == Kind::BinaryCounter ? "BINARY_COUNTER" : "PID") + "_TIP").c_str()));
+		// in the order of the kinds
+		static const char* tips[] = { "GENERATOR", "COMPARE", "LOGIC", "MATH", "TIMER", "SMOOTH", "INTEGRATOR", "COUNTER", "PID", "FORMULA",
+			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
+			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY" };
+		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
 		switch (b.kind)
@@ -98,6 +101,8 @@ namespace ui
 		case Kind::Stopwatch: ops = { TR("STOPWATCH_WHILE"), TR("STOPWATCH_TOGGLE") }; break;
 		case Kind::Relay: ops = { TR("RELAY_NO"), TR("RELAY_NC") }; break;
 		case Kind::FlipFlop: for (const char* name : model::BlockWidget::flip_names) ops.emplace_back(name); break;
+		case Kind::Extremum: ops = { TR("EXTREMUM_MAX"), TR("EXTREMUM_MIN") }; break;
+		case Kind::Edge: ops = { TR("EDGE_RISING"), TR("EDGE_FALLING"), TR("EDGE_BOTH") }; break;
 		default: break;
 		}
 		if (!ops.empty())
@@ -149,7 +154,7 @@ namespace ui
 			else label_row("PROP_BLOCK_OUTPUT");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) _host.touch();
-			const bool logical = b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::FlipFlop || b.bit_register();
+			const bool logical = b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::Edge || b.kind == Kind::FlipFlop || b.bit_register();
 			_host.channel_tip(output, { logical ? Expected::Switch : Expected::Number });
 			ImGui::SameLine();
 			ImGui::PushID("block_output");
@@ -181,6 +186,15 @@ namespace ui
 			number_row("PROP_BLOCK_HYSTERESIS", b.hysteresis, 0.0, 1e12);
 			break;
 		case Kind::Timer: number_row("PROP_BLOCK_DURATION", b.period, 0.01, 1e6); break;
+		case Kind::Average:
+		case Kind::Delay:
+		case Kind::Debounce: number_row("PROP_BLOCK_DURATION", b.period, 0.001, 3600.0); break;
+		case Kind::Saturation:
+			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
+			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
+			break;
+		case Kind::DeadZone: number_row("PROP_BLOCK_WIDTH", b.threshold, 0.0, 1e12); break;
+		case Kind::Ramp: number_row("PROP_BLOCK_RATE", b.gain, 0.0, 1e12); break;
 		case Kind::Smooth: number_row("PROP_BLOCK_TAU", b.period, 0.01, 1e6); break;
 		case Kind::Integrator:
 			number_row("PROP_BLOCK_GAIN", b.gain, -1e12, 1e12);

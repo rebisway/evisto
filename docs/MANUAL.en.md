@@ -552,6 +552,15 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Stopwatch | A, R | the seconds while A is on, or from a press on A to the next one; R puts it back to 0 |
 | Pendulum oscillator | L, D, R | the angle in degrees of a real pendulum of length L (m) with damping D, let go from its **Start angle**; R lets it go again |
 | Spring | K, M, D | the position of a mass M (kg) on a spring of stiffness K (N/m) with damping D, let go from its **Start position** |
+| Saturation | A | A kept between the minimum and the maximum |
+| Dead zone | A | 0 while A stays within the width around 0, then A less that width |
+| Ramp | A | moves towards A no faster than the rate, in units per second |
+| Derivative | A | the change of A per second |
+| Moving average | A | the mean of A over the duration |
+| Peak hold | A, R | the highest or lowest value of A; R starts again from A |
+| Edge detector | A | 1 for one step when A rises, falls or either |
+| Debounce | A | A once it has stayed the same for the duration |
+| Delay | A | A as it was one duration earlier; 0 before that |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 

@@ -788,6 +788,43 @@ void test_force()
 	CHECK(!channels.held("speed") && channels.snapshot()->get("speed") == Value(30.0));
 }
 
+// The blocks of signal processing, run at ten steps a second
+void test_signal_blocks()
+{
+	const std::string source = R"J({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "saturation", "min": -1, "max": 2, "inputs": [ "a" ], "output": "sat" },
+		{ "type": "block", "kind": "dead_zone", "threshold": 2, "inputs": [ "a" ], "output": "dead" },
+		{ "type": "block", "kind": "ramp", "gain": 10, "inputs": [ "a" ], "output": "ramp" },
+		{ "type": "block", "kind": "derivative", "inputs": [ "a" ], "output": "slope" },
+		{ "type": "block", "kind": "average", "period": 0.2, "inputs": [ "a" ], "output": "mean" },
+		{ "type": "block", "kind": "extremum", "inputs": [ "a", "reset" ], "output": "peak" },
+		{ "type": "block", "kind": "edge", "inputs": [ "a" ], "output": "rise" },
+		{ "type": "block", "kind": "debounce", "period": 0.2, "inputs": [ "a" ], "output": "stable" },
+		{ "type": "block", "kind": "delay", "period": 0.2, "inputs": [ "a" ], "output": "late" } ] } ] })J";
+	Loaded loaded;
+	loaded.single_group = true;
+	load(source, loaded);
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	double now = 0.0;
+	auto step = [&](double a) {
+		channels.post({ { "a", a } });
+		channels.apply();
+		thread.tick(now += 0.1);
+		channels.apply();
+	};
+	auto is = [&](const char* name, double expected) { return std::fabs(number_of(channels.snapshot()->get(name)) - expected) < 1e-6; };
+	step(0.0);
+	CHECK(is("sat", 0) && is("ramp", 0) && is("rise", 0) && is("stable", 0) && is("late", 0));
+	step(5.0);
+	CHECK(is("sat", 2) && is("dead", 3) && is("ramp", 1) && is("slope", 50) && is("mean", 2.5));
+	CHECK(is("peak", 5) && is("rise", 1) && is("stable", 0) && is("late", 0));
+	step(5.0);
+	CHECK(is("ramp", 2) && is("slope", 0) && is("mean", 5) && is("rise", 0) && is("late", 0));
+	step(5.0);
+	CHECK(is("stable", 5) && is("late", 5));
+}
+
 int main()
 {
 	test_channels();
@@ -817,6 +854,7 @@ int main()
 	test_values();
 	test_midi_events();
 	test_force();
+	test_signal_blocks();
 	test_checkpoint_and_cycles();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;

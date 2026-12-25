@@ -1118,7 +1118,8 @@ namespace model
 		}
 	}
 
-	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter" };
+	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
+		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1141,6 +1142,15 @@ namespace model
 		case Kind::Formula:
 		case Kind::Pendulum:
 		case Kind::Spring: return 3;
+		case Kind::Extremum: return 2;
+		case Kind::Saturation:
+		case Kind::DeadZone:
+		case Kind::Ramp:
+		case Kind::Derivative:
+		case Kind::Average:
+		case Kind::Edge:
+		case Kind::Debounce:
+		case Kind::Delay: return 1;
 		}
 		return 0;
 	}
@@ -1163,7 +1173,7 @@ namespace model
 			return i == 0 ? "L" : i == 1 ? "D" : "R";
 		if (kind == Kind::Spring)
 			return i == 0 ? "K" : i == 1 ? "M" : "D";						// setpoint, process value
-		if ((kind == Kind::Integrator || kind == Kind::Counter || kind == Kind::Stopwatch) && i == 1)
+		if ((kind == Kind::Integrator || kind == Kind::Counter || kind == Kind::Stopwatch || kind == Kind::Extremum) && i == 1)
 			return "R";											// reset
 		return i == 0 ? "A" : i == 1 ? "B" : "C";
 	}
@@ -1260,7 +1270,13 @@ namespace model
 		case Kind::Generator: v.set("period", period).set("amplitude", amplitude).set("offset", offset); break;
 		case Kind::Compare: v.set("threshold", threshold).set("hysteresis", hysteresis); break;
 		case Kind::Timer:
-		case Kind::Smooth: v.set("period", period); break;
+		case Kind::Smooth:
+		case Kind::Average:
+		case Kind::Debounce:
+		case Kind::Delay: v.set("period", period); break;
+		case Kind::Saturation: v.set("min", min).set("max", max); break;
+		case Kind::DeadZone: v.set("threshold", threshold); break;
+		case Kind::Ramp: v.set("gain", gain); break;
 		case Kind::Integrator: v.set("gain", gain).set("min", min).set("max", max); break;
 		case Kind::Formula: v.set("formula", formula); break;
 		case Kind::Pendulum:

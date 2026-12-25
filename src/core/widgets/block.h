@@ -5,6 +5,7 @@
 #pragma once
 #include "core/widgets/input.h"
 #include "core/widgets/source.h"
+#include <deque>
 #include <random>
 
 namespace core
@@ -17,6 +18,7 @@ namespace core
 			double out = 0.0, since = 0.0, integral = 0.0, error = 0.0, step = 0.0, held = 0.0, time = 0.0;
 			bool last_high = false, started = false, running = false;
 			std::minstd_rand random{ 12345 };
+			std::deque<std::pair<double, double>> history;	// (time, value) of the samples kept
 		};
 		Input in[3];
 		std::string output;
@@ -41,6 +43,7 @@ namespace core
 	std::unique_ptr<Widget> create_integrator(const json::Value& widget, const Source& source);
 	std::unique_ptr<Widget> create_math(const json::Value& widget, const Source& source);
 	std::unique_ptr<Widget> create_pid(const json::Value& widget, const Source& source);
+	std::unique_ptr<Widget> create_signal(const json::Value& widget, const Source& source);	// the kinds of blocks/signal.cpp
 	std::unique_ptr<Widget> create_relay(const json::Value& widget, const Source& source);
 	std::unique_ptr<Widget> create_smooth(const json::Value& widget, const Source& source);
 	std::unique_ptr<Widget> create_stopwatch(const json::Value& widget, const Source& source);

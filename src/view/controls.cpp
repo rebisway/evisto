@@ -630,6 +630,15 @@ namespace view
 		case Kind::ShiftRegister: return TR("BLOCK_SHIFT_REGISTER");
 		case Kind::BinaryCounter: return TR("BLOCK_BINARY_COUNTER");
 		case Kind::Stopwatch: return watches[std::min(op, 1)];
+		case Kind::Saturation: return "SAT";
+		case Kind::DeadZone: return "DEAD";
+		case Kind::Ramp: return "RAMP";
+		case Kind::Derivative: return "d/dt";
+		case Kind::Average: return "AVG";
+		case Kind::Extremum: return op == 1 ? "LOW" : "PEAK";
+		case Kind::Edge: return op == 1 ? "FALL" : op == 2 ? "EDGE" : "RISE";
+		case Kind::Debounce: return "STABLE";
+		case Kind::Delay: return "DELAY";
 		}
 		return "";
 	}

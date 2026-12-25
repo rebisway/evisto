@@ -80,6 +80,7 @@ add_library(evisto_core STATIC
 	src/core/widgets/blocks/math.cpp
 	src/core/widgets/blocks/pid.cpp
 	src/core/widgets/blocks/relay.cpp
+	src/core/widgets/blocks/signal.cpp
 	src/core/widgets/blocks/smooth.cpp
 	src/core/widgets/blocks/stopwatch.cpp
 	src/core/widgets/blocks/timer.cpp

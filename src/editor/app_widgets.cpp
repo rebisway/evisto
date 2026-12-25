@@ -97,6 +97,10 @@ namespace ui
 			else if (b.kind == BK::Spring)
 				b.inputs[0].value = 20.0, b.inputs[1].value = 1.0, b.inputs[2].value = 0.3, b.amplitude = 50.0;
 			else if (b.kind == BK::BinaryCounter) b.inputs[0].value = 1.0;
+			else if (b.kind == BK::DeadZone) b.threshold = 5.0;
+			else if (b.kind == BK::Ramp) b.gain = 10.0;
+			else if (b.kind == BK::Average || b.kind == BK::Delay) b.period = 1.0;
+			else if (b.kind == BK::Debounce) b.period = 0.05;
 		}
 
 		// The kind of an instrument entry, and for a ready-made one its unit, scale and name
@@ -246,6 +250,15 @@ namespace ui
 			{ block_base + 11, Category::Simulation, "BLOCK_PENDULUM", "BLOCK_PENDULUM_TIP" },
 			{ block_base + 12, Category::Simulation, "BLOCK_SPRING", "BLOCK_SPRING_TIP" },
 			{ block_base + 13, Category::Logic, "BLOCK_RELAY", "BLOCK_RELAY_TIP" },
+			{ block_base + 17, Category::Simulation, "BLOCK_SATURATION", "BLOCK_SATURATION_TIP" },
+			{ block_base + 18, Category::Simulation, "BLOCK_DEAD_ZONE", "BLOCK_DEAD_ZONE_TIP" },
+			{ block_base + 19, Category::Simulation, "BLOCK_RAMP", "BLOCK_RAMP_TIP" },
+			{ block_base + 20, Category::Simulation, "BLOCK_DERIVATIVE", "BLOCK_DERIVATIVE_TIP" },
+			{ block_base + 21, Category::Simulation, "BLOCK_AVERAGE", "BLOCK_AVERAGE_TIP" },
+			{ block_base + 22, Category::Simulation, "BLOCK_EXTREMUM", "BLOCK_EXTREMUM_TIP" },
+			{ block_base + 23, Category::Logic, "BLOCK_EDGE", "BLOCK_EDGE_TIP" },
+			{ block_base + 24, Category::Logic, "BLOCK_DEBOUNCE", "BLOCK_DEBOUNCE_TIP" },
+			{ block_base + 25, Category::Simulation, "BLOCK_DELAY", "BLOCK_DELAY_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

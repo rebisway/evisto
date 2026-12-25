@@ -42,6 +42,7 @@
     <ClCompile Include="src\core\widgets\blocks\math.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
     <ClCompile Include="src\core\widgets\blocks\pid.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
     <ClCompile Include="src\core\widgets\blocks\relay.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
+    <ClCompile Include="src\core\widgets\blocks\signal.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
     <ClCompile Include="src\core\widgets\blocks\smooth.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
     <ClCompile Include="src\core\widgets\blocks\stopwatch.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>
     <ClCompile Include="src\core\widgets\blocks\timer.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>

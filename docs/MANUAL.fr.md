@@ -552,6 +552,15 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | Chronomètre | A, R | les secondes tant que A est actif, ou d'un appui sur A au suivant ; R le remet à 0 |
 | Oscillateur pendulaire | L, D, R | l'angle en degrés d'un vrai pendule de longueur L (m) amorti par D, lâché de son **Angle de départ** ; R le relâche |
 | Ressort | K, M, D | la position d'une masse M (kg) sur un ressort de raideur K (N/m) amorti par D, lâchée de sa **Position de départ** |
+| Saturation | A | A gardé entre le minimum et le maximum |
+| Zone morte | A | 0 tant que A reste dans la largeur autour de 0, puis A diminué de cette largeur |
+| Rampe | A | rejoint A sans dépasser la pente, en unités par seconde |
+| Dérivée | A | la variation de A par seconde |
+| Moyenne glissante | A | la moyenne de A sur la durée |
+| Valeur extrême | A, R | la plus haute ou la plus basse valeur de A ; R repart de A |
+| Détecteur de front | A | 1 pendant un pas quand A monte, descend, ou les deux |
+| Anti-rebond | A | A quand il est resté stable pendant la durée |
+| Retard | A | A tel qu'il était une durée plus tôt ; 0 avant cela |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 
