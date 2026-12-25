@@ -112,6 +112,7 @@ namespace ui
 		read_channels();
 		_mirror.reset();
 		_store = std::make_unique<core::Channels>();
+		_midi_batch = 0;
 		_mirror = std::make_unique<core::Mirror>(*_store, static_cast<core::Dictionaries&>(*this));
 		invalidate();
 		clear_wire_activity();
@@ -159,7 +160,29 @@ namespace ui
 		exchange();
 	}
 
+	// The message is also an event of the core, for its widgets
 	void ChannelStore::midi_event(const std::string& bus, const void* owner, std::array<unsigned char, 3> bytes)
+	{
+		if (bus.empty()) return;
+		_store->post({ { core::midi_prefix + bus, std::vector<double>{ (double)bytes[0], (double)bytes[1], (double)bytes[2] },
+			core::Write::Operation::Emit, "application" } });
+		hold_midi(bus, owner, bytes);
+	}
+
+	void ChannelStore::receive_midi()
+	{
+		const std::string prefix = core::midi_prefix;
+		for (const core::Change& change : _store->journal_since(_midi_batch))
+		{
+			const std::vector<double>* bytes = std::get_if<std::vector<double>>(&change.value);
+			if (!change.event || change.author == "application" || !bytes || bytes->size() != 3 || !change.channel.starts_with(prefix))
+				continue;
+			auto byte = [&](int i) { return (unsigned char)std::clamp((*bytes)[i], 0.0, 255.0); };
+			hold_midi(change.channel.substr(prefix.size()), this, { byte(0), byte(1), byte(2) });
+		}
+	}
+
+	void ChannelStore::hold_midi(const std::string& bus, const void* owner, std::array<unsigned char, 3> bytes)
 	{
 		if (bus.empty()) return;
 		auto& s = *_signals;

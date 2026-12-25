@@ -758,6 +758,19 @@ void test_values()
 	CHECK(!info.fits(wave) && !info.fits(Level::Unknown));
 }
 
+// MIDI messages are events; the journal gives what is new and leaves out what is only drawn
+void test_midi_events()
+{
+	Channels channels;
+	uint64_t seen = 0;
+	const std::vector<double> note{ 144.0, 60.0, 100.0 };
+	channels.post({ { "midi:keys", note, Write::Operation::Emit, "1/1" }, { "@0.0/level", 0.5 } });
+	channels.apply();
+	const std::vector<Change> changes = channels.journal_since(seen);
+	CHECK(changes.size() == 1 && changes[0].event && changes[0].value == Value(note));
+	CHECK(channels.journal_since(seen).empty());
+}
+
 int main()
 {
 	test_channels();
@@ -785,6 +798,7 @@ int main()
 	test_channel_infos();
 	test_clock();
 	test_values();
+	test_midi_events();
 	test_checkpoint_and_cycles();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;

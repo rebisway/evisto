@@ -45,7 +45,7 @@ namespace ui
 		// The channels of the core, shared by its threads
 		core::Channels& store() { return *_store; }
 		// Both directions between the channels and the dictionaries
-		void exchange() { _mirror->sync(); }
+		void exchange() { _mirror->sync(); receive_midi(); }
 		// Time in seconds of the current frame, which dates the signals received
 		void set_time(double now) { _now = now; }
 		void refresh(const model::Presentation& presentation, const std::string& fallback_data);
@@ -80,6 +80,10 @@ namespace ui
 
 		struct Signals;
 		std::unique_ptr<core::Channels> _store;
+		// The MIDI messages which the core has emitted on its channels, to the instruments
+		void receive_midi();
+		void hold_midi(const std::string& bus, const void* source, std::array<unsigned char, 3> bytes);
+		uint64_t _midi_batch = 0;					// of the journal already read
 		std::unique_ptr<core::Mirror> _mirror;
 		ScriptBridge& _bridge;
 		std::unique_ptr<Signals> _signals;

@@ -141,7 +141,7 @@ namespace core
 					trace.other = last->author, ++trace.conflicts;
 				last = write;
 			}
-			if (change.channel.empty())
+			if (change.channel.empty() || change.channel.front() == '@')
 				continue;
 			_journal.push_back(std::move(change));
 			if (_journal.size() > journal_size)
@@ -178,6 +178,16 @@ namespace core
 	{
 		std::lock_guard<std::mutex> lock(_mutex);
 		return { _journal.begin(), _journal.end() };
+	}
+
+	std::vector<Change> Channels::journal_since(uint64_t& batch) const
+	{
+		std::lock_guard<std::mutex> lock(_mutex);
+		auto first = _journal.end();
+		while (first != _journal.begin() && (first - 1)->batch > batch)
+			--first;
+		batch = _snapshot->batch;
+		return { first, _journal.end() };
 	}
 
 	std::shared_ptr<const Snapshot> Channels::snapshot() const

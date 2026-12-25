@@ -30,5 +30,7 @@ namespace core
 		virtual std::vector<Exchange> exchange(Place place, const std::vector<Exchange>& sent) = 0;
 		// The connection is not enabled
 		virtual void close(Place place) = 0;
+		// What is heard of the sound node of a widget, from 0 to 1
+		virtual double level(Place) { return 0.0; }
 	};
 }

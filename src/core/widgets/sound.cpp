@@ -32,6 +32,15 @@ namespace core
 		// Gain of a level in decibels
 		float decibels(float db) { return std::pow(10.0f, db / 20.0f); }
 
+		// The widget publishes what is heard of it on "PROBE/level"
+		void publish_level(Context& context, Devices& devices, const std::string& probe, Place place)
+		{
+			const std::string channel = probe + "/level";
+			const double level = devices.level(place);
+			if (context.read(channel) != Value(level))
+				context.write({ channel, level });
+		}
+
 		bool on(const Context& context, const std::string& channel) { return !channel.empty() && number_of(context.read(channel)) != 0.0; }
 
 		// Plays a bus, a file or a tone
@@ -61,6 +70,7 @@ namespace core
 					n.gate = n.gate && value > 0.0f;
 				}
 				devices->sound(place, &n);
+				publish_level(context, *devices, probe, place);
 			}
 			void idle(Context&, std::any&) const override { devices->sound(place, nullptr); }
 		};
@@ -114,7 +124,11 @@ namespace core
 					n.wet = active ? 1.0f : 0.0f;
 				devices->sound(place, &n);
 			}
-			void update(Context& context, std::any&, double) const override { send(context, true); }
+			void update(Context& context, std::any&, double) const override
+			{
+				send(context, true);
+				publish_level(context, *devices, probe, place);
+			}
 			void idle(Context& context, std::any&) const override
 			{
 				// recorders and inputs keep their node, gated off, so that a take is not lost
@@ -152,6 +166,7 @@ namespace core
 					n.inputs.push_back({ bus, ratio(level) });
 				n.gain = ratio(master);
 				devices->sound(place, &n);
+				publish_level(context, *devices, probe, place);
 			}
 			void idle(Context&, std::any&) const override { devices->sound(place, nullptr); }
 		};

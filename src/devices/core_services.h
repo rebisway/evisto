@@ -29,6 +29,7 @@ namespace ui
 		void sound(core::Place place, const media::audio::Node* node) override;
 		std::vector<core::Exchange> exchange(core::Place place, const std::vector<core::Exchange>& sent) override;
 		void close(core::Place place) override;
+		double level(core::Place place) override;
 		// Routes the sounds asked: speakers of the current slide only; widgets not built yet stay silent unless `editing`
 		void route(const model::Presentation& presentation, int slide, bool editing);
 		void connect(const model::Presentation& presentation, ConnectionManager& connections, const Preferences& prefs);
@@ -54,6 +55,7 @@ namespace ui
 		ConnectionLink& _midi;
 		std::mutex _mutex;							// protects the maps filled by the threads
 		std::map<core::Place, media::audio::Node> _sounds;
+		std::map<core::Place, double> _levels;		// heard at the last frame
 		std::map<core::Place, Link> _links;
 		std::map<const void*, core::Place> _places;	// of the connections, for this frame
 		uint64_t _cursor = 0;						// of the MIDI events already routed

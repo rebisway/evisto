@@ -19,6 +19,13 @@ namespace ui
 			_sounds.erase(place);
 	}
 
+	double CoreDevices::level(core::Place place)
+	{
+		std::lock_guard lock(_mutex);
+		const auto it = _levels.find(place);
+		return it == _levels.end() ? 0.0 : it->second;
+	}
+
 	std::vector<core::Exchange> CoreDevices::exchange(core::Place place, const std::vector<core::Exchange>& sent)
 	{
 		std::lock_guard lock(_mutex);
@@ -38,6 +45,7 @@ namespace ui
 	{
 		std::lock_guard lock(_mutex);
 		_sounds.clear();
+		_levels.clear();
 		_links.clear();
 		_places.clear();
 		_cursor = 0;						// the MIDI events are numbered again
@@ -79,6 +87,7 @@ namespace ui
 				node.id = reinterpret_cast<uintptr_t>(widget);
 				if (!node.file.empty())
 					node.file = presentation.path_of(node.file);
+				_levels[place] = media::sound::speaker_level(widget);
 				nodes.push_back(std::move(node));
 			}
 		}

@@ -20,6 +20,9 @@ namespace core
 	// States of a binary signal besides 0 and 1: nothing drives it, or what does is not known
 	enum class Level { HighZ, Unknown };
 
+	// A MIDI message is an event of the channel "midi:BUS" whose value is the vector of its three bytes
+	inline const char* const midi_prefix = "midi:";
+
 	// monostate: the channel has no value. A vector is a whole signal or table of numbers.
 	using Value = std::variant<std::monostate, bool, double, std::string, Level, std::vector<double>>;
 
@@ -103,6 +106,8 @@ namespace core
 		bool trace(const std::string& channel, Trace& out) const;
 		// The last changes and events, the oldest first. Any thread.
 		std::vector<Change> journal() const;
+		// Those of the batches after `batch`, which becomes the last one. The channels "@..." are not kept in the journal.
+		std::vector<Change> journal_since(uint64_t& batch) const;
 		static constexpr size_t journal_size = 1000;
 
 	private:
