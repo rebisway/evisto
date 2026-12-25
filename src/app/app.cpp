@@ -162,7 +162,6 @@ namespace ui
 		plugin_capture_step();
 		_channels->set_time(ImGui::GetTime());
 		update_fields();
-		update_project_channels();
 		step_simulation();
 		_devices->connect(_presentation, *_connection_manager, _prefs);
 		update_hidden(!_editing);

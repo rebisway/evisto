@@ -48,15 +48,6 @@ namespace ui
 		}
 	}
 
-	void App::update_project_channels()
-	{
-		for(const auto& p:_presentation.projects) if(!p.channel_prefix.empty()) {
-			const auto s=p.summary();
-			const std::pair<const char*,double> metrics[]={{"progress",s.progress},{"remaining",double(s.remaining)},{"late",double(s.late)},{"work",double(s.work)},{"milestones",double(s.milestones)}};
-			for(const auto& [suffix,value]:metrics) { const std::string name=p.channel_prefix+"_"+suffix; double previous=0; if(!_channels->number(name,previous) || previous!=value) _channels->set_live(name,value); }
-		}
-	}
-
 	void App::project_task_editor(Project& p,int id)
 	{
 		Task* t=p.task(id); if(!t) return;

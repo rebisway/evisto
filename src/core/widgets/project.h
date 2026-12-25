@@ -12,5 +12,6 @@ namespace json
 
 namespace core
 {
-	void add_projects(const json::Value& presentation, Loaded& out);
+	// `all`: the sequence of the slides, which also takes the projects when everything runs in one thread
+	void add_projects(const json::Value& presentation, Loaded& out, Sequence& all);
 }

@@ -32,7 +32,7 @@ namespace core
 	}
 
 	// One thread for all the projects
-	void add_projects(const json::Value& presentation, Loaded& out)
+	void add_projects(const json::Value& presentation, Loaded& out, Sequence& all)
 	{
 		Group group;
 		bool found = false;
@@ -47,6 +47,11 @@ namespace core
 		}
 		if (!found)
 			return;
+		if (out.single_group)
+		{
+			all.add(std::move(group));
+			return;
+		}
 		Program program{ "projects", std::make_unique<Sequence>() };
 		program.sequence->add(std::move(group));
 		out.groups.push_back(std::move(program));

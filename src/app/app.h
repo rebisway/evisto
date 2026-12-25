@@ -280,7 +280,7 @@ namespace ui
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
 		void place_gear(model::GearWidget& g) override;
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
-		void start_controls();		// writes the first values of the controls, shown or not
+		void start_controls();		// writes the first values of the forms and controls, shown or not
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
 		// libraries of drawn objects (app_objects)
 		struct ObjectEntry { std::string path, label; };
@@ -990,7 +990,6 @@ namespace ui
 		void script_windows();
 		// The same ones for a camera and a focused widget; `page`: for a page drawn off screen, they take no input and stay hidden
 		void algorithm_controls(model::AlgorithmWidget& start, int slide, bool interactive);
-		void update_project_channels();
 		void project_view(model::ProjectWidget& widget, bool interactive);
 		void project_task_editor(model::Project& project, int id);
 		void project_settings(model::Project& project);

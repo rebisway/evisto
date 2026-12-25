@@ -57,7 +57,10 @@ namespace ui
 			slides.add(json::Value::object().set("widgets", std::move(widgets)));
 		}
 		_probes = { places.begin(), places.end() };
-		std::string source = json::dump(json::Value::object().set("slides", std::move(slides)), false);
+		json::Value projects = json::Value::array();
+		for (const auto& project : presentation.projects)
+			projects.add(project.to_json());
+		std::string source = json::dump(json::Value::object().set("slides", std::move(slides)).set("projects", std::move(projects)), false);
 		if (source == _source)
 			return;
 		_source = std::move(source);

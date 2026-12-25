@@ -6,6 +6,11 @@
 #include "core/sequence.h"
 #include <utility>
 
+namespace json
+{
+	struct Value;
+}
+
 namespace core
 {
 	struct InitialValues : Widget
@@ -15,4 +20,7 @@ namespace core
 		std::vector<std::string> outputs() const override;
 		void update(Context& context, std::any& state, double dt) const override;
 	};
+
+	// The channels of a form or of a control and their first value, for the application which writes them itself
+	std::vector<std::pair<std::string, Value>> initial_values(const json::Value& widget);
 }

@@ -6,6 +6,7 @@
 #include "model/formula.h"
 #include "app/app.h"
 #include "app/runtime/channel_manager.h"
+#include "core/widgets/initial.h"
 #include "app/runtime/core_simulation.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
@@ -121,25 +122,25 @@ namespace ui
 {
 	void App::start_controls()
 	{
-		using Kind = model::ControlWidget::Kind;
-		auto start = [&](const std::string& name, double value) {
-			if (!name.empty() && !_channels->fields().value(name))
-				form_set(name, json::Value::of(value), false);
-		};
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{
-				if (widget->type() != model::WidgetType::Control || !_channels->active(*widget))
+				const bool form = widget->type() == model::WidgetType::Form;
+				if (!form && widget->type() != model::WidgetType::Control)
 					continue;
-				const auto& c = static_cast<const model::ControlWidget&>(*widget);
-				if (c.channel.empty() && c.kind != Kind::Piano)
+				if (!_channels->active(*widget))
 					continue;
-				start(c.channel, c.value);
-				if (c.kind == Kind::Mixer)
-					for (const std::string& strip : c.options)
-						start(strip, c.value);
-				if (c.kind == Kind::Joystick)
-					start(c.channel_y, (c.min + c.max) * 0.5);
+				for (const auto& [name, value] : core::initial_values(widget->to_json()))
+				{
+					if (name.empty() || _channels->fields().value(name))
+						continue;
+					if (const bool* b = std::get_if<bool>(&value))
+						form_set(name, json::Value::of(*b), false);
+					else if (const double* d = std::get_if<double>(&value))
+						form_set(name, json::Value::of(*d), false);
+					else if (const std::string* text = std::get_if<std::string>(&value))
+						form_set(name, json::Value::of(*text), false);
+				}
 			}
 	}
 

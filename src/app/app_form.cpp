@@ -79,8 +79,6 @@ namespace ui
 			}
 			const json::Value* stored = _channels->fields().value(f.name);
 			// the first value, written when the talk shows the form
-			if (!stored && !_editing && _channels->active(form))
-				form_set(f.name, f.initial(), false), stored = _channels->fields().value(f.name);
 			const json::Value current = stored ? *stored : f.initial();
 			auto labelled = [&] {
 				ImGui::AlignTextToFramePadding();

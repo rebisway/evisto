@@ -84,8 +84,8 @@ namespace core
 		add_algorithms(slide, number, names, out);
 	}
 
-	void create_shared(const json::Value& presentation, Loaded& out)
+	void create_shared(const json::Value& presentation, Loaded& out, Sequence& all)
 	{
-		add_projects(presentation, out);
+		add_projects(presentation, out, all);
 	}
 }

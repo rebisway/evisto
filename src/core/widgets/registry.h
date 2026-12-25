@@ -17,7 +17,7 @@ namespace core
 	// kind is read for the whole slide
 	std::unique_ptr<Widget> create(const json::Value& widget, const json::Value& slide, Place place, Loaded& out);
 	// What belongs to the presentation and not to a slide
-	void create_shared(const json::Value& presentation, Loaded& out);
+	void create_shared(const json::Value& presentation, Loaded& out, Sequence& all);
 	// The kinds made of several widgets of a slide
 	void create_programs(const json::Value& slide, int number, std::set<std::string>& names, Loaded& out);
 }
