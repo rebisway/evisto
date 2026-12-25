@@ -21,7 +21,7 @@ namespace model
 		Slide copy;
 		copy.title = title;
 		copy.notes = notes, copy.opens = opens;
-		copy.x = x, copy.y = y, copy.placed = placed, copy.center = center;
+		copy.x = x, copy.y = y, copy.width = width, copy.height = height, copy.placed = placed, copy.center = center;
 		copy.free_placement = free_placement;
 		copy.level = level, copy.angle = angle, copy.scale = scale;
 		copy.transition = transition;
@@ -399,6 +399,8 @@ namespace model
 		slide.angle = (float)s.num("angle", 0.0);
 		slide.scale = std::clamp((float)s.num("scale", 1.0), min_scale, max_scale);
 		slide.free_placement = s.str("placement") == "free";
+		slide.width = (float)std::clamp(s.num("width", 0.0), 0.0, 10000.0);
+		slide.height = (float)std::clamp(s.num("height", 0.0), 0.0, 10000.0);
 		slide.placed = s.get("x").type == json::Value::Number && s.get("y").type == json::Value::Number;
 		slide.x = (float)s.num("x", 0.0), slide.y = (float)s.num("y", 0.0);
 		for (const json::Value& w : s.get("widgets").items)
@@ -415,6 +417,10 @@ namespace model
 		json::Value slide = json::Value::object().set("title", title).set("notes", notes);
 		if (placed)
 			slide.set("x", x).set("y", y);
+		if (width > 0.0f)
+			slide.set("width", width);
+		if (height > 0.0f)
+			slide.set("height", height);
 		if (free_placement)
 			slide.set("placement", "free");
 		if (rehearsed > 0.0f)

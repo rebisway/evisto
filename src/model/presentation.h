@@ -56,6 +56,8 @@ namespace model
 		float rehearsed = 0.0f;						// seconds spent on it at the last rehearsal; 0 = never rehearsed
 		// Centre in world units, used when the slide is freely placed
 		float x = 0.0f, y = 0.0f;
+		// Size of a freely placed slide, in the units of the presentation; 0 = the diameter of the others
+		float width = 0.0f, height = 0.0f;
 		bool placed = false;
 		bool free_placement = false;			// independent of the automatic layout
 		bool is_free(LayoutKind layout) const { return layout == LayoutKind::Free || free_placement; }

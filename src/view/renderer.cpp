@@ -395,7 +395,7 @@ namespace view
 		const ImVec2 center = cam.to_screen(layout.centers[index]);
 		const float r = layout.diameter * 0.5f * cam.scale();
 		const ImU32 color = themed(p.slide_color, default_slide, light_slide);
-		const model::SlideShape shape = layout.shape;
+		const model::SlideShape shape = layout.shape_of(index);
 		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
 		if (shape == model::SlideShape::Disc)
 			disc(dl, cam, center, r, color);
@@ -483,7 +483,7 @@ namespace view
 		char number[16];
 		snprintf(number, sizeof(number), "%d", index + 1);
 		const ImVec2 sc = layout.centers[index];
-		const float ns = layout.diameter * 0.035f, y = sc.y + layout.diameter * 0.5f - ns * 2.2f;
+		const float ns = layout.diameter * 0.035f, y = sc.y + layout.size(index).y * 0.5f - ns * 2.2f;
 		draw_lines(dl, cam, _fonts.text, ns, ImVec2(sc.x - ns * 3.0f, y), ImVec2(sc.x + ns * 3.0f, y + ns * 1.4f),
 			IM_COL32(150, 155, 170, 160), number, false, 1);
 	}

@@ -290,8 +290,10 @@ namespace ui
 		{
 			// one alone goes to the edge of the slide, several to the box around them
 			const int axis = align >= EditorAlign::Top ? 1 : 0, place = ((int)align) % 3;
+			const model::Slide& slide = _presentation.slides[_slide];
+			const bool own = slide.is_free(_presentation.layout);
 			const float d = _presentation.slide_diameter;
-			const EditorBox all = units.size() == 1 ? EditorBox{ { 0.0f, 0.0f }, { d, d } } : box_of(widgets, s);
+			const EditorBox all = units.size() == 1 ? EditorBox{ { 0.0f, 0.0f }, { own && slide.width > 0.0f ? slide.width : d, own && slide.height > 0.0f ? slide.height : d } } : box_of(widgets, s);
 			for (const auto& u : units)
 			{
 				const EditorBox b = box_of(widgets, u);

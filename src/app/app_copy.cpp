@@ -64,7 +64,7 @@ namespace ui
 	{
 		const model::Slide& s = _presentation.slides[slide];
 		const float diameter = _layout.diameter;
-		const model::Rect area = widget >= 0 ? s.widgets[widget]->frame : model::Rect{ 0.0f, 0.0f, diameter, diameter };
+		const model::Rect area = widget >= 0 ? s.widgets[widget]->frame : model::Rect{ 0.0f, 0.0f, _layout.size(slide).x, _layout.size(slide).y };
 		const float angle = widget >= 0 ? s.widgets[widget]->angle : 0.0f;
 
 		std::vector<const LiveControls*> live;

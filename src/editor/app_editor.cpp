@@ -1629,8 +1629,11 @@ namespace ui
 				const view::Camera cam = slide_camera(_slide);
 				const ImVec2 q = cam.to_world(io.MousePos), c = _layout.centers[_slide];
 				const float dx = q.x - c.x, dy = q.y - c.y;
-				const float radius = _presentation.slide_shape == model::SlideShape::Disc ? std::hypot(dx, dy) : std::max(std::fabs(dx), std::fabs(dy));
-				if (std::fabs(radius - _layout.diameter * 0.5f) * cam.scale() <= handle_tolerance)
+				const ImVec2 size = _layout.size(_slide);
+				// distance to the edge of the slide
+				const float away = _layout.shape_of(_slide) == model::SlideShape::Disc ? std::hypot(dx, dy) - size.x * 0.5f
+					: std::max(std::fabs(dx) - size.x * 0.5f, std::fabs(dy) - size.y * 0.5f);
+				if (std::fabs(away) * cam.scale() <= handle_tolerance)
 					edges = SlideResize;
 			}
 			set_cursor(edges);
@@ -1709,10 +1712,11 @@ namespace ui
 		{
 			const float gap = 4.0f, thickness = 3.0f;			// pixels
 			const ImU32 color = widget ? (selection_color & ~IM_COL32_A_MASK) | (ImU32)110 << IM_COL32_A_SHIFT : selection_color;
-			const float half = _layout.diameter * 0.5f * cam.scale() + gap;
+			const ImVec2 size = _layout.size(_slide);
+			const ImVec2 half(size.x * 0.5f * cam.scale() + gap, size.y * 0.5f * cam.scale() + gap);
 			const ImVec2 c = cam.to_screen(_layout.centers[_slide]);
-			if (_presentation.slide_shape == model::SlideShape::Disc)
-				dl->AddCircle(c, half, color, 0, thickness);
+			if (_layout.shape_of(_slide) == model::SlideShape::Disc)
+				dl->AddCircle(c, half.x, color, 0, thickness);
 			else
 			{
 				// the corners follow the angle of the view
@@ -1720,7 +1724,7 @@ namespace ui
 				const ImVec2 signs[4] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
 				for (int i = 0; i < 4; i++)
 				{
-					const ImVec2 d = turned(ImVec2(signs[i].x * half, signs[i].y * half), cam.angle() * 180.0f / pi);
+					const ImVec2 d = turned(ImVec2(signs[i].x * half.x, signs[i].y * half.y), cam.angle() * 180.0f / pi);
 					q[i] = ImVec2(c.x + d.x, c.y + d.y);
 				}
 				dl->AddPolyline(q, 4, color, ImDrawFlags_Closed, thickness);

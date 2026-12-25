@@ -47,8 +47,8 @@ namespace ui
 	{
 		const ImVec2 upright = _layout.to_slide(slide, _camera.to_world(screen));
 		const ImVec2 o = _layout.slide_min(slide);
-		const float d = _layout.diameter;
-		return ImVec2(std::clamp(upright.x - o.x, 0.0f, d), std::clamp(upright.y - o.y, 0.0f, d));
+		const ImVec2 d = _layout.size(slide);
+		return ImVec2(std::clamp(upright.x - o.x, 0.0f, d.x), std::clamp(upright.y - o.y, 0.0f, d.y));
 	}
 
 	void App::add_comment()

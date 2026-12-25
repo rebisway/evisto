@@ -146,8 +146,10 @@ namespace ui
 			if (!model::is_connector(*widgets[i]) && std::find(_editor->drag().list.begin(), _editor->drag().list.end(), i) == _editor->drag().list.end())
 				out.push_back(box_of(*widgets[i]));
 		// the slide: its centre, and its edges when it is a square
-		const float d = _presentation.slide_diameter, m = _presentation.slide_shape == model::SlideShape::Square ? 0.0f : d * 0.5f;
-		out.push_back({ { m, m }, { d - m, d - m } });
+		const ImVec2 d = _layout.size(_slide);
+		const bool edged = _layout.shape_of(_slide) == model::SlideShape::Square;
+		const ImVec2 m(edged ? 0.0f : d.x * 0.5f, edged ? 0.0f : d.y * 0.5f);
+		out.push_back({ { m.x, m.y }, { d.x - m.x, d.y - m.y } });
 		return out;
 	}
 
@@ -178,7 +180,7 @@ namespace ui
 						// from the far end of one to the far end of the other; at the centre of a disc, the whole slide
 						Editor::Guide g{ axis, line, std::min(t.lo[other], moved.lo[other]), std::max(t.hi[other], moved.hi[other]) };
 						if (t.lo[0] == t.hi[0])
-							g.from = 0.0f, g.to = _presentation.slide_diameter;
+							g.from = 0.0f, g.to = axis == 0 ? _layout.size(_slide).y : _layout.size(_slide).x;
 						_editor->drag().guides.push_back(g);
 					}
 	}

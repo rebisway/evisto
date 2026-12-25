@@ -403,8 +403,9 @@ namespace view
 	bool Layout::covers(int i, const ImVec2& world, float margin) const
 	{
 		const ImVec2 q = to_slide(i, world);
-		const float h = diameter * 0.5f + margin / std::max(scales[i], 1e-6f), dx = q.x - centers[i].x, dy = q.y - centers[i].y;
-		return shape == model::SlideShape::Square ? std::fabs(dx) <= h && std::fabs(dy) <= h : dx * dx + dy * dy <= h * h;
+		const float more = margin / std::max(scales[i], 1e-6f), dx = q.x - centers[i].x, dy = q.y - centers[i].y;
+		const ImVec2 half(size(i).x * 0.5f + more, size(i).y * 0.5f + more);
+		return shape_of(i) == model::SlideShape::Square ? std::fabs(dx) <= half.x && std::fabs(dy) <= half.y : dx * dx + dy * dy <= half.x * half.x;
 	}
 
 	std::vector<std::vector<ImVec2>> Layout::join_path(const Join& join, bool apart) const
@@ -498,6 +499,11 @@ namespace view
 		l.diameter = p.slide_diameter;
 		l.links_over_slides = p.slide_shape == model::SlideShape::Disc;
 		const float d = p.slide_diameter;
+		for (const model::Slide& s : p.slides)
+		{
+			const bool own = s.is_free(p.layout);
+			l.sizes.emplace_back(own && s.width > 0.0f ? s.width : d, own && s.height > 0.0f ? s.height : d);
+		}
 		const float gap = d * std::max(p.layout_spacing, 0.5f);		// between neighbour centres
 		// the link is cut at the edge of a slide, except under a square, which hides it
 		const bool cut = p.slide_shape != model::SlideShape::Square;
@@ -656,8 +662,11 @@ namespace view
 		l.bounds_max = l.kind == LayoutKind::Wheel ? ImVec2(l.radius * 0.5f, l.radius * 0.5f) : ImVec2(-FLT_MAX, -FLT_MAX);
 		for (int i = 0; i < total; i++)
 		{
-			const float half = d * 0.5f * l.room(i);
-			const ImVec2 c = l.centers[i], lo(c.x - half, c.y - half), hi(c.x + half, c.y + half);
+			// a turned rectangle of another size is held by the circle around it
+			const ImVec2 s = l.size(i), c = l.centers[i];
+			const bool turned = l.turns[i] != 0.0f && (s.x != d || s.y != d);
+			const float round = std::hypot(s.x, s.y) * 0.5f * l.scales[i], each = 0.5f * l.room(i);
+			const ImVec2 half(turned ? round : s.x * each, turned ? round : s.y * each), lo(c.x - half.x, c.y - half.y), hi(c.x + half.x, c.y + half.y);
 			l.bounds_min = ImVec2(std::min(l.bounds_min.x, lo.x), std::min(l.bounds_min.y, lo.y));
 			l.bounds_max = ImVec2(std::max(l.bounds_max.x, hi.x), std::max(l.bounds_max.y, hi.y));
 		}
@@ -691,14 +700,14 @@ namespace view
 
 	int Layout::slide_at(const ImVec2& p) const
 	{
-		const float h = diameter * 0.5f;
 		for (int i = (int)centers.size() - 1; i >= 0; i--)
 		{
 			if (i < (int)hidden.size() && hidden[i])
 				continue;
 			const ImVec2 q = to_slide(i, p);
 			const float dx = q.x - centers[i].x, dy = q.y - centers[i].y;
-			if (shape == model::SlideShape::Disc ? dx * dx + dy * dy <= h * h : std::fabs(dx) <= h && std::fabs(dy) <= h)
+			const float w = size(i).x * 0.5f, h = size(i).y * 0.5f;
+			if (shape_of(i) == model::SlideShape::Disc ? dx * dx + dy * dy <= h * h : std::fabs(dx) <= w && std::fabs(dy) <= h)
 				return i;
 		}
 		return -1;

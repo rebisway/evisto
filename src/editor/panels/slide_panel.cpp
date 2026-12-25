@@ -52,6 +52,17 @@ namespace ui
 				changed |= number("##y", y, 1.0f, -1e6, 1e6);
 				if (changed)
 					slide.x = x, slide.y = y, slide.placed = true, _panels.touch();
+				// its own size; the diameter of the presentation is stored as none
+				const float d = _panels.presentation().slide_diameter;
+				for (auto [key, value] : { std::pair("PROP_WIDTH", &slide.width), std::pair("PROP_HEIGHT", &slide.height) })
+				{
+					float length = *value > 0.0f ? *value : d;
+					label_row(key);
+					ImGui::PushID(key);
+					if (number("##size", length, 1.0f, 100.0, 10000.0))
+						*value = length == d ? 0.0f : length, _panels.touch();
+					ImGui::PopID();
+				}
 			}
 			if (!slide.is_free(_panels.presentation().layout) && _panels.presentation().layout == model::LayoutKind::Star)
 			{
