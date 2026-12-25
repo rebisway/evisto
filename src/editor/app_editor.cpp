@@ -654,6 +654,13 @@ namespace ui
 
 	std::string App::properties_title()
 	{
+		if (wire_selected())
+		{
+			int slot = 0;
+			for (const ChannelPort& port : channel_ports())
+				if (!port.output && port.slide == _slide && port.widget == _widget && slot++ == _wire_selected.slot)
+					return std::string(TR("PROP_WIRE")) + " - " + port.name;
+		}
 		if (const model::Widget* widget = selected_widget())
 			return std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type()));
 		return _slide < 0 ? std::string(TR("DLG_PROPERTIES")) : std::string(TR("DLG_SLIDE")) + " " + std::to_string(_slide + 1);
@@ -772,8 +779,42 @@ namespace ui
 		return changed;
 	}
 
+	bool App::wire_selected()
+	{
+		// the wire clicked, as long as the widget which it reaches stays selected alone
+		if (_wire_selected && (_wire_selected.slide != _slide || _wire_selected.widget != _widget || selection().size() != 1))
+			_wire_selected = {};
+		return (bool)_wire_selected;
+	}
+
+	void App::wire_properties(model::Widget& widget)
+	{
+		if (!w::begin_form("##wire", label_column()))
+			return;
+		w::row(TR("PROP_WIRE_SHOWN"));
+		// as the presentation, then the three modes
+		static const char* const keys[] = { "WIRE_DEFAULT", "WIRE_ALWAYS", "WIRE_ACTIVITY", "WIRE_HIDDEN" };
+		static const model::WireMode modes[] = { model::WireMode::Permanent, model::WireMode::Activity, model::WireMode::Hidden };
+		const auto own = widget.wire_modes.find(_wire_selected.slot);
+		int choice = 0;
+		for (int i = 0; own != widget.wire_modes.end() && i < 3; i++)
+			if (modes[i] == own->second)
+				choice = i + 1;
+		if (w::combo("##wire_mode", 4, [](int i) { return TR(keys[i]); }, choice))
+		{
+			if (choice == 0)
+				widget.wire_modes.erase(_wire_selected.slot);
+			else
+				widget.wire_modes[_wire_selected.slot] = modes[choice - 1];
+			touch();
+		}
+		w::end_form();
+	}
+
 	void App::shared_properties(model::Widget& widget)
 	{
+		if (wire_selected())
+			return wire_properties(widget);
 		if (selection().size() < 2)
 			return widget_properties(widget);
 		const std::unique_ptr<model::Widget> before = widget.clone();

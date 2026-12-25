@@ -530,7 +530,7 @@ En mode création, chaque commande affiche un point de sortie sur son bord droit
 
 En mode création, un double-clic sur un fil ajoute un point de passage, que l'on fait glisser pour guider le fil ; un double-clic sur ce point le retire. Les préférences choisissent la forme des fils (courbes, droits, à angles droits) et affichent le nom des canaux dessus, et chaque diapo peut choisir autrement dans ses propriétés ; **Isoler ses fils**, dans l'inspecteur des canaux, estompe tous les autres.
 
-Un **clic droit sur un fil** règle sa visibilité : comme la présentation, toujours affiché, à l'activité ou masqué. Un fil toujours affiché reste visible quand la présentation masque les autres ; un fil masqué reste en filigrane en mode création. **Animation des fils** (Préférences) fait courir des points de la source vers l'entrée tant que le canal change.
+Un **clic sur un fil** montre dans la fenêtre des propriétés celles de ce fil ; son affichage : comme la présentation, toujours affiché, à l'activité ou masqué. Un fil toujours affiché reste visible quand la présentation masque les autres ; un fil masqué reste en filigrane en mode création. **Animation des fils** (Préférences) fait courir des points de la source vers l'entrée tant que le canal change.
 
 Un fil ne fait que représenter un canal : saisir le même nom de canal dans les propriétés de deux widgets les relie de la même façon.
 

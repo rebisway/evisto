@@ -291,9 +291,9 @@ namespace ui
 		bool wires_input();
 		// Adds, moves and removes the waypoints of the wires under the mouse
 		bool wire_points_input();
-		// The wire under a point of the screen, named by the input which it reaches; false: none
-		bool wire_at(ImVec2 screen, WirePort& to) const;
-		WirePort _wire_menu;					// of the context menu; empty: the menu of the widgets
+		WirePort _wire_selected;				// the input of the wire clicked, whose properties are shown
+		bool wire_selected();					// the properties show this wire alone
+		void wire_properties(model::Widget& widget);
 		struct WirePath
 		{
 			WirePort to;						// the input reached

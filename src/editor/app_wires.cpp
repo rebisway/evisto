@@ -625,7 +625,11 @@ namespace ui
 				if (std::hypot(a.x + t * dx - io.MousePos.x, a.y + t * dy - io.MousePos.y) > 6.0f)
 					continue;
 				if (!ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+				{
+					select(path.to.slide, { path.to.widget });
+					_wire_selected = path.to;
 					return taken();
+				}
 				std::vector<float>& points = to->wire_points[path.to.slot];
 				const size_t where = std::min(points.size(), (size_t)path.segment[i + 1] * 2);
 				const ImVec2 at = relative(path.to.slide);
@@ -634,23 +638,6 @@ namespace ui
 				return taken();
 			}
 		}
-		return false;
-	}
-
-	bool App::wire_at(ImVec2 screen, WirePort& to) const
-	{
-		for (const WirePath& path : _wire_paths)
-			for (size_t i = 0; i + 1 < path.line.size(); i++)
-			{
-				const ImVec2 a = path.line[i], b = path.line[i + 1];
-				const float dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
-				const float t = length > 0.0f ? std::clamp(((screen.x - a.x) * dx + (screen.y - a.y) * dy) / length, 0.0f, 1.0f) : 0.0f;
-				if (std::hypot(a.x + t * dx - screen.x, a.y + t * dy - screen.y) <= 6.0f && !is_locked(path.to.slide, path.to.widget))
-				{
-					to = path.to;
-					return true;
-				}
-			}
 		return false;
 	}
 
@@ -917,6 +904,8 @@ namespace ui
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), color, ImDrawFlags_None, 2.0f * scale);
 					if (running)
 						flow(path.line.data(), (int)path.line.size(), scale, dots);
+					if (_editing && _wire_selected.same_widget(in.at) && _wire_selected.slot == in.at.slot && _slide == in.at.slide && _widget == in.at.widget)
+						dl->AddPolyline(path.line.data(), (int)path.line.size(), faded(IM_COL32(255, 255, 255, 200), opacity), ImDrawFlags_None, 1.0f);
 					// the waypoints are handles in the creation mode
 					if (_editing)
 						for (size_t i = 1; i + 1 < through.size(); i++)
