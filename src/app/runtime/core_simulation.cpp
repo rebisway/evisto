@@ -40,8 +40,13 @@ namespace ui
 				const bool mixer = type == model::WidgetType::Control && !static_cast<const model::ControlWidget&>(*list[w]).audio_out.empty()
 					&& static_cast<const model::ControlWidget&>(*list[w]).kind == model::ControlWidget::Kind::Mixer;
 				// a script which only draws is left to the view
-				const bool script = scripts && type == model::WidgetType::Script
-					&& static_cast<const model::ScriptWidget&>(*list[w]).code.find("def step(") != std::string::npos;
+				// only a top level step(io...): scripts which draw may have a step() of their own
+				bool script = false;
+				if (scripts && type == model::WidgetType::Script)
+				{
+					const std::string& code = static_cast<const model::ScriptWidget&>(*list[w]).code;
+					script = code.rfind("def step(io", 0) == 0 || code.find("\ndef step(io") != std::string::npos;
+				}
 				stepping |= script;
 				const bool simulated = script || mixer || type == model::WidgetType::Block || type == model::WidgetType::TruthTable || type == model::WidgetType::Gear
 					|| type == model::WidgetType::Speaker || type == model::WidgetType::Audio || type == model::WidgetType::Connection;
