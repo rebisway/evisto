@@ -22,7 +22,19 @@ namespace core
 	{
 		if (const std::string* s = std::get_if<std::string>(&value))
 			return !s->empty();
+		if (const std::vector<double>* v = std::get_if<std::vector<double>>(&value))
+			return !v->empty();
 		return number_of(value) != 0.0;
+	}
+
+	Value resolved(const Value& a, const Value& b)
+	{
+		auto absent = [](const Value& v) { return std::holds_alternative<std::monostate>(v) || v == Value(Level::HighZ); };
+		if (absent(a))
+			return absent(b) ? Value(Level::HighZ) : b;
+		if (absent(b) || a == b)
+			return a;
+		return Level::Unknown;
 	}
 
 	Value applied(const Value& current, const Write& write)

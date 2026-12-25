@@ -742,6 +742,22 @@ void test_checkpoint_and_cycles()
 	CHECK(channels.snapshot()->get("count") == Value(2.0));		// the counter has come back too
 }
 
+// Vectors of numbers and the states Z and X
+void test_values()
+{
+	Channels channels;
+	const std::vector<double> wave{ 0.0, 0.5, 1.0 };
+	channels.post({ { "wave", wave }, { "wire", Level::HighZ } });
+	channels.apply();
+	CHECK(channels.snapshot()->get("wave") == Value(wave) && truth(channels.snapshot()->get("wave")));
+	CHECK(!truth(channels.snapshot()->get("wire")) && number_of(Value(Level::Unknown)) == 0.0);
+	CHECK(resolved(Level::HighZ, 1.0) == Value(1.0) && resolved(1.0, 1.0) == Value(1.0));
+	CHECK(resolved(0.0, 1.0) == Value(Level::Unknown) && resolved(Value(), Level::HighZ) == Value(Level::HighZ));
+	ChannelInfo info;
+	info.type = ChannelInfo::Type::Number;
+	CHECK(!info.fits(wave) && !info.fits(Level::Unknown));
+}
+
 int main()
 {
 	test_channels();
@@ -768,6 +784,7 @@ int main()
 	test_journal();
 	test_channel_infos();
 	test_clock();
+	test_values();
 	test_checkpoint_and_cycles();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;

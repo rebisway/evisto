@@ -17,11 +17,17 @@
 
 namespace core
 {
-	// monostate: the channel has no value
-	using Value = std::variant<std::monostate, bool, double, std::string>;
+	// States of a binary signal besides 0 and 1: nothing drives it, or what does is not known
+	enum class Level { HighZ, Unknown };
+
+	// monostate: the channel has no value. A vector is a whole signal or table of numbers.
+	using Value = std::variant<std::monostate, bool, double, std::string, Level, std::vector<double>>;
+
+	// Value of a wire with two drivers: a high impedance leaves the other one, two different values are unknown
+	Value resolved(const Value& a, const Value& b);
 
 	double number_of(const Value& value);	// a boolean is 0 or 1, a text the number it starts with; 0 otherwise
-	bool truth(const Value& value);			// true for a number other than 0 and for a text that is not empty
+	bool truth(const Value& value);			// true for a number other than 0 and for a text or a vector that is not empty
 
 	struct Write
 	{

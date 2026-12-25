@@ -68,6 +68,14 @@ namespace ui
 				out = json::Value::of(*d);
 			else if (const std::string* text = std::get_if<std::string>(&value))
 				out = json::Value::of(*text);
+			else if (const core::Level* level = std::get_if<core::Level>(&value))
+				out = json::Value::of(std::string(*level == core::Level::HighZ ? "Z" : "X"));
+			else if (const std::vector<double>* numbers = std::get_if<std::vector<double>>(&value))
+			{
+				out = json::Value::array();
+				for (const double number : *numbers)
+					out.add(json::Value::of(number));
+			}
 			else
 				return false;
 			return true;

@@ -133,6 +133,9 @@ namespace core
 		{
 			if (name.empty() || name.front() == '@' || name.find('/') != std::string::npos || contained(name))
 				continue;
+			// a vector and the states Z and X have no form which would come back unchanged from the dictionaries
+			if (std::holds_alternative<Level>(value) || std::holds_alternative<std::vector<double>>(value))
+				continue;
 			const auto it = _seen.find(name);
 			if (it == _seen.end() ? std::holds_alternative<std::monostate>(value) : same(it->second, value))
 				continue;

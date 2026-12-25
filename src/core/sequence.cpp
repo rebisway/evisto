@@ -10,6 +10,8 @@ namespace core
 	{
 		if (std::holds_alternative<std::monostate>(value) || type == Type::Any)
 			return true;
+		if (std::holds_alternative<Level>(value) || std::holds_alternative<std::vector<double>>(value))
+			return false;
 		if (type == Type::Text)
 			return std::holds_alternative<std::string>(value);
 		if (std::holds_alternative<std::string>(value))

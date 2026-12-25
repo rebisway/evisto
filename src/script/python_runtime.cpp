@@ -58,6 +58,15 @@ namespace pyscript
 				return PyFloat_FromDouble(*d);
 			if (const std::string* s = std::get_if<std::string>(&value))
 				return PyUnicode_FromStringAndSize(s->data(), (Py_ssize_t)s->size());
+			if (const core::Level* level = std::get_if<core::Level>(&value))
+				return PyUnicode_FromString(*level == core::Level::HighZ ? "Z" : "X");
+			if (const std::vector<double>* numbers = std::get_if<std::vector<double>>(&value))
+			{
+				PyObject* list = PyList_New((Py_ssize_t)numbers->size());
+				for (size_t i = 0; list && i < numbers->size(); i++)
+					PyList_SetItem(list, (Py_ssize_t)i, PyFloat_FromDouble((*numbers)[i]));
+				return list;
+			}
 			return none();
 		}
 
@@ -73,6 +82,17 @@ namespace pyscript
 				if (!c)
 					return false;
 				value = std::string(c);
+			}
+			else if (PyList_Check(object))
+			{
+				std::vector<double> numbers;
+				for (Py_ssize_t i = 0; i < PyList_Size(object); i++)
+				{
+					numbers.push_back(PyFloat_AsDouble(PyList_GetItem(object, i)));
+					if (PyErr_Occurred())
+						return false;
+				}
+				value = std::move(numbers);
 			}
 			else
 			{
