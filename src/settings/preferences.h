@@ -82,6 +82,8 @@ namespace ui
 			bool maximized = false;
 		};
 		Placement window;
+		// Widgets of the library marked by the user and those added lately (most recent first), by their key in its window
+		std::vector<std::string> widget_favorites, widget_recent;
 		std::vector<std::string> recent;			// folders of the presentations opened lately, most recent first
 		std::string last_document;				// presentation to reopen; empty after creating a new one
 		// Scripts allowed for good: the SHA-256 of the scripts of a presentation, with its title and the date

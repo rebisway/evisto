@@ -342,7 +342,8 @@ namespace ui
 		WidgetPreview _widgets_preview;
 		WindowZoom _widgets_zoom;
 		float _widgets_side = 0.0f, _widgets_list = 0.0f;	// widths of the first two panes in pixels, 0 = not set yet; the third takes the rest
-		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's
+		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's, 3 favourites, 4 recent
+		void used_widget(const std::string& key);		// first of the recent ones
 		std::string _widgets_find, _widgets_pick, _widgets_delete;	// pick: "b<id>" or "f<file>"
 		bool add_object(const std::string& path);
 		void objects_window();

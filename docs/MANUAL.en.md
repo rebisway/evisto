@@ -336,6 +336,8 @@ Set its duration (a flight over many slides deserves 8 to 10 seconds), and click
 
 **+ Widget**, in the creation panel, opens the library: every widget of the list below (PDF, video, object, camera, script, form, poll, clock, presentation, thumbnail, data, QR code...) is there, with a preview, a description and a search. Double-click a widget, or use **Add to slide**. Drag the separators to resize the panes, and use the button at the top right to enlarge or reduce the window.
 
+The star under the preview puts a widget in **Favourites**; **Recent** keeps the last ones added.
+
 - **Evisto**: the built-in widgets, sorted into *Content*, *Media*, *Interactive* and *Data*, then by type to build a dashboard or a simulation piece by piece: *Instruments* (each kind on its own: dial, display, thermometer...), *Controls* (switch, push button, slider, knob, selector), *Simulation* (each calculation block, gears) and *Inputs / outputs* (connections to real devices). Each one shows its small picture in the list.
 - **Examples**: widgets delivered as `.evw` files, to use as they are or as a starting point:
   - *Quiz*, *Function plotter*, *Random draw*, and *Wheel and buttons*, a wheel driven by three shapes of the slide;

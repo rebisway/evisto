@@ -2014,3 +2014,6 @@ FIND_TEXT=Rechercher
 FIND_REPLACE=Remplacer par
 FIND_CASE=Respecter la casse
 FIND_REPLACE_ALL=Tout remplacer
+WDG_FAVORITES=Favoris
+WDG_RECENT=Récents
+WDG_FAVORITE=Favori

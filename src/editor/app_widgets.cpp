@@ -972,6 +972,16 @@ namespace ui
 		}
 	}
 
+	void App::used_widget(const std::string& key)
+	{
+		auto& list = _prefs.widget_recent;
+		list.erase(std::remove(list.begin(), list.end(), key), list.end());
+		list.insert(list.begin(), key);
+		if (list.size() > 12)
+			list.resize(12);
+		save_preferences();
+	}
+
 	void App::widgets_window()
 	{
 		if (!_show_widgets || _presenting || !_editing)
@@ -1004,6 +1014,10 @@ namespace ui
 		w::input("##wdg_find", _widgets_find, TR("WDG_FIND"));
 		if (ImGui::Selectable(TR("WDG_ALL"), _widgets_origin == 0 && _widgets_category < 0))
 			_widgets_origin = 0, _widgets_category = -1;
+		if (ImGui::Selectable(TR("WDG_FAVORITES"), _widgets_origin == 3))
+			_widgets_origin = 3, _widgets_category = -1;
+		if (ImGui::Selectable(TR("WDG_RECENT"), _widgets_origin == 4))
+			_widgets_origin = 4, _widgets_category = -1;
 		ImGui::SeparatorText(TR("WDG_BUILTIN"));
 		for (int c = 0; c < category_count; c++)
 			if (ImGui::Selectable(TR(category_key((Category)c)), _widgets_origin == 1 && _widgets_category == c))
@@ -1034,78 +1048,99 @@ namespace ui
 		ImGui::BeginChild("##wdg_list", ImVec2(_widgets_list, 0.0f), ImGuiChildFlags_Borders);
 		int shown = 0;
 		bool icon_made = false;
-		if (_widgets_origin != 2)
-			for (const Entry& e : entries)
-			{
-				if (e.id == 4 && !media::pdf::available())
-					continue;
-				if (_widgets_origin == 1 && _widgets_category >= 0 && (int)e.category != _widgets_category)
-					continue;
-				const std::string name = plain(e.button);
-				if (!filter.empty() && lower(name).find(filter) == std::string::npos && lower(i18n::tr(e.tip)).find(filter) == std::string::npos)
-					continue;
-				const std::string key = "b" + std::to_string(e.id);
-				const float row = em * 2.4f;
-				const ImVec2 at = ImGui::GetCursorScreenPos();
-				if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
-				{
-					_widgets_pick = key;
-					if (ImGui::IsMouseDoubleClicked(0) && !locked && e.id != 3 && e.id != 15)
-						add_builtin_widget(e.id), _show_widgets = false;
-				}
-				// its picture, made once (one a frame, as a sample may have to be read from the examples)
-				auto icon = _widgets_icons.find(e.id);
-				if (icon == _widgets_icons.end() && !icon_made && ImGui::IsItemVisible())
-					icon = _widgets_icons.emplace(e.id, widgets_picture(e.id)).first, icon_made = true;
-				ImDrawList* dl = ImGui::GetWindowDrawList();
-				if (icon != _widgets_icons.end() && icon->second)
-					draw_model(icon->second.get(), at, ImVec2(at.x + row, at.y + row), true);
-				else
-					dl->AddRect(at, ImVec2(at.x + row, at.y + row), ImGui::GetColorU32(ImGuiCol_Border));
-				dl->AddText(ImVec2(at.x + row + em * 0.5f, at.y + (row - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
-				shown++;
-			}
-		for (const bool example : { true, false })
+		auto marked = [](const std::vector<std::string>& list, const std::string& key) { return std::find(list.begin(), list.end(), key) != list.end(); };
+		auto builtin_row = [&](const Entry& e)
 		{
-			// the delivered files are with the widgets of Evisto, the others in the library of the user
-			if (example ? _widgets_origin == 2 || (_widgets_origin == 1 && _widgets_category != (int)Category::Examples) : _widgets_origin == 1)
-				continue;
-			for (const std::string& file : example ? _delivered_widgets : _own_widgets)
+			if (e.id == 4 && !media::pdf::available())
+				return;
+			if (_widgets_origin == 1 && _widgets_category >= 0 && (int)e.category != _widgets_category)
+				return;
+			const std::string name = plain(e.button);
+			if (!filter.empty() && lower(name).find(filter) == std::string::npos && lower(i18n::tr(e.tip)).find(filter) == std::string::npos)
+				return;
+			const std::string key = "b" + std::to_string(e.id);
+			const float row = em * 2.4f;
+			const ImVec2 at = ImGui::GetCursorScreenPos();
+			if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
 			{
-				// the name and the description of the manifest, in the language of the interface; the thumbnail before the name
-				const PluginMeta& meta = plugin_meta(file);
-				const std::string language = i18n::current();
-				std::string name = model::PluginInfo::pick(meta.info.name, language);
-				if (name.empty())
-					name = stem_of(file);
-				if (!filter.empty() && lower(name).find(filter) == std::string::npos && lower(model::PluginInfo::pick(meta.info.description, language)).find(filter) == std::string::npos)
+				_widgets_pick = key;
+				if (ImGui::IsMouseDoubleClicked(0) && !locked && e.id != 3 && e.id != 15)
+					used_widget(key), add_builtin_widget(e.id), _show_widgets = false;
+			}
+			// its picture, made once (one a frame, as a sample may have to be read from the examples)
+			auto icon = _widgets_icons.find(e.id);
+			if (icon == _widgets_icons.end() && !icon_made && ImGui::IsItemVisible())
+				icon = _widgets_icons.emplace(e.id, widgets_picture(e.id)).first, icon_made = true;
+			ImDrawList* dl = ImGui::GetWindowDrawList();
+			if (icon != _widgets_icons.end() && icon->second)
+				draw_model(icon->second.get(), at, ImVec2(at.x + row, at.y + row), true);
+			else
+				dl->AddRect(at, ImVec2(at.x + row, at.y + row), ImGui::GetColorU32(ImGuiCol_Border));
+			dl->AddText(ImVec2(at.x + row + em * 0.5f, at.y + (row - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
+			shown++;
+		};
+		auto file_row = [&](const std::string& file, bool example)
+		{
+			// the name and the description of the manifest, in the language of the interface; the thumbnail before the name
+			const PluginMeta& meta = plugin_meta(file);
+			const std::string language = i18n::current();
+			std::string name = model::PluginInfo::pick(meta.info.name, language);
+			if (name.empty())
+				name = stem_of(file);
+			if (!filter.empty() && lower(name).find(filter) == std::string::npos && lower(model::PluginInfo::pick(meta.info.description, language)).find(filter) == std::string::npos)
+				return;
+			const std::string key = "f" + file;
+			const float row = em * 2.4f;
+			const ImVec2 at = ImGui::GetCursorScreenPos();
+			if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
+			{
+				_widgets_pick = key;
+				if (ImGui::IsMouseDoubleClicked(0) && !locked)
+					used_widget(key), import_plugin(file), _show_widgets = false;
+			}
+			ImDrawList* dl = ImGui::GetWindowDrawList();
+			const view::Texture& tex = meta.thumbnail.empty() ? view::Texture() : _textures.get(meta.thumbnail);
+			if (tex.valid())
+			{
+				const float k = std::min(row / tex.width, row / tex.height);
+				dl->AddImage(tex.ref(), at, ImVec2(at.x + tex.width * k, at.y + tex.height * k));
+			}
+			else
+				dl->AddRect(at, ImVec2(at.x + row, at.y + row), ImGui::GetColorU32(ImGuiCol_Border));
+			dl->AddText(ImVec2(at.x + row + em * 0.5f, at.y + (row - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
+			if (!example && ImGui::BeginPopupContextItem("##wdg_menu"))
+			{
+				if (ImGui::MenuItem(TR("BTN_DELETE")))
+					_widgets_delete = file;
+				ImGui::EndPopup();
+			}
+			shown++;
+		};
+		if (_widgets_origin == 4)
+			for (const std::string& key : std::vector<std::string>(_prefs.widget_recent))
+			{
+				for (const Entry& e : entries)
+					if (key == "b" + std::to_string(e.id))
+						builtin_row(e);
+				for (const bool example : { true, false })
+					for (const std::string& file : example ? _delivered_widgets : _own_widgets)
+						if (key == "f" + file)
+							file_row(file, example);
+			}
+		else
+		{
+			if (_widgets_origin != 2)
+				for (const Entry& e : entries)
+					if (_widgets_origin != 3 || marked(_prefs.widget_favorites, "b" + std::to_string(e.id)))
+						builtin_row(e);
+			for (const bool example : { true, false })
+			{
+				// the delivered files are with the widgets of Evisto, the others in the library of the user
+				if (example ? _widgets_origin == 2 || (_widgets_origin == 1 && _widgets_category != (int)Category::Examples) : _widgets_origin == 1)
 					continue;
-				const std::string key = "f" + file;
-				const float row = em * 2.4f;
-				const ImVec2 at = ImGui::GetCursorScreenPos();
-				if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
-				{
-					_widgets_pick = key;
-					if (ImGui::IsMouseDoubleClicked(0) && !locked)
-						import_plugin(file), _show_widgets = false;
-				}
-				ImDrawList* dl = ImGui::GetWindowDrawList();
-				const view::Texture& tex = meta.thumbnail.empty() ? view::Texture() : _textures.get(meta.thumbnail);
-				if (tex.valid())
-				{
-					const float k = std::min(row / tex.width, row / tex.height);
-					dl->AddImage(tex.ref(), at, ImVec2(at.x + tex.width * k, at.y + tex.height * k));
-				}
-				else
-					dl->AddRect(at, ImVec2(at.x + row, at.y + row), ImGui::GetColorU32(ImGuiCol_Border));
-				dl->AddText(ImVec2(at.x + row + em * 0.5f, at.y + (row - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
-				if (!example && ImGui::BeginPopupContextItem("##wdg_menu"))
-				{
-					if (ImGui::MenuItem(TR("BTN_DELETE")))
-						_widgets_delete = file;
-					ImGui::EndPopup();
-				}
-				shown++;
+				for (const std::string& file : example ? _delivered_widgets : _own_widgets)
+					if (_widgets_origin != 3 || marked(_prefs.widget_favorites, "f" + file))
+						file_row(file, example);
 			}
 		}
 		if (shown == 0)
@@ -1211,17 +1246,33 @@ namespace ui
 				}
 			}
 			ImGui::Spacing();
+			// the star marks a favourite
+			auto& favorites = _prefs.widget_favorites;
+			const auto favorite = std::find(favorites.begin(), favorites.end(), _widgets_pick);
+			const bool starred = favorite != favorites.end();
+			if (ImGui::Button(starred ? "\xE2\x98\x85##favorite" : "\xE2\x98\x86##favorite"))
+			{
+				starred ? (void)favorites.erase(favorite) : favorites.push_back(_widgets_pick);
+				save_preferences();
+			}
+			ImGui::SetItemTooltip("%s", TR("WDG_FAVORITE"));
+			ImGui::SameLine();
 			ImGui::BeginDisabled(locked || (!delivered && _widgets_preview.items.empty()));
 			if (delivered && (id == 3 || id == 15))
 			{
 				// the shapes and the data ask a second question
 				if (ImGui::Button(TR("WDG_ADD")))
+				{
+					if (id == 15)
+						used_widget(_widgets_pick);
 					ImGui::OpenPopup(id == 3 ? "##wdg_shapes" : "##wdg_data");
+				}
 				if (ImGui::BeginPopup("##wdg_shapes"))
 				{
 					model::ShapeWidget::Kind kind = model::ShapeWidget::Kind::Freehand;
 					if (shape_grid(kind))
 					{
+						used_widget(_widgets_pick);
 						add_widget(model::WidgetType::Shape, kind);
 						ImGui::CloseCurrentPopup();
 						_show_widgets = false;
@@ -1244,6 +1295,7 @@ namespace ui
 			}
 			if (add)
 			{
+				used_widget(_widgets_pick);
 				if (delivered)
 					add_builtin_widget(id);
 				else

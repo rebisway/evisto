@@ -336,6 +336,8 @@ Réglez sa durée (un survol de nombreuses diapos mérite 8 à 10 secondes), et 
 
 **+ Widget**, dans le panneau de création, ouvre la bibliothèque : tous les widgets de la liste qui suit (PDF, vidéo, objet, caméra, script, formulaire, vote, horloge, présentation, miniature, données, QR code...) s'y trouvent, avec un aperçu, une description et une recherche. Double-cliquez sur un widget, ou utilisez **Ajouter à la diapo**. Les panneaux se redimensionnent en glissant leurs séparateurs, et le bouton en haut à droite agrandit ou réduit la fenêtre.
 
+L'étoile sous l'aperçu range un widget dans **Favoris** ; **Récents** garde les derniers ajoutés.
+
 - **Evisto** : les widgets intégrés, rangés en *Contenu*, *Médias*, *Interactif* et *Données*, puis par type pour bâtir un tableau de bord ou une simulation pièce par pièce : *Instruments* (chaque type à part : cadran, afficheur, thermomètre...), *Commandes* (interrupteur, bouton poussoir, curseur, bouton rotatif, sélecteur), *Simulation* (chaque bloc de calcul, roues dentées) et *Entrées / sorties* (connexions à de vrais appareils). Chacun montre sa petite image dans la liste.
 - **Exemples** : des widgets livrés sous forme de fichiers `.evw`, à utiliser tels quels ou comme point de départ :
   - *Quiz*, *Traceur de fonctions*, *Tirage au sort*, et *Roue et boutons*, une roue pilotée par trois formes de la diapo ;

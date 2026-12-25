@@ -82,6 +82,13 @@ namespace ui
 		window = Placement();
 		if (place.type == json::Value::Object)
 			window = { (int)place.num("x"), (int)place.num("y"), (int)place.num("width"), (int)place.num("height"), place.flag("maximized") };
+		for (auto [key, list] : { std::pair("widget_favorites", &widget_favorites), std::pair("widget_recent", &widget_recent) })
+		{
+			list->clear();
+			for (const json::Value& v : root.get(key).items)
+				if (v.type == json::Value::String)
+					list->push_back(v.string);
+		}
 		recent.clear();
 		for (const json::Value& r : root.get("recent").items)
 			if (r.type == json::Value::String && (int)recent.size() < max_recent)
@@ -130,6 +137,13 @@ namespace ui
 			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("show_wires", model::wire_mode_json(show_wires)).set("wire_fade_ms", wire_fade_ms).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("splash", splash).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("channels_docked", channels_docked).set("panel_text", panel_text).set("wire_style", wire_style).set("wire_labels", wire_labels).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r)).set("last_document", last_document)
 			.set("trusted_scripts", std::move(trusted));
+		for (auto [key, list] : { std::pair("widget_favorites", &widget_favorites), std::pair("widget_recent", &widget_recent) })
+		{
+			json::Value values = json::Value::array();
+			for (const std::string& v : *list)
+				values.add(json::Value::of(v));
+			root.set(key, std::move(values));
+		}
 		if (window.width > 0)
 			root.set("window", json::Value::object().set("x", window.x).set("y", window.y).set("width", window.width)
 				.set("height", window.height).set("maximized", window.maximized));

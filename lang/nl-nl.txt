@@ -2014,3 +2014,6 @@ FIND_TEXT=Zoeken
 FIND_REPLACE=Vervangen door
 FIND_CASE=Hoofdlettergevoelig
 FIND_REPLACE_ALL=Alles vervangen
+WDG_FAVORITES=Favorieten
+WDG_RECENT=Recent
+WDG_FAVORITE=Favoriet

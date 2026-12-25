@@ -2014,3 +2014,6 @@ FIND_TEXT=Localizar
 FIND_REPLACE=Substituir por
 FIND_CASE=Diferenciar maiúsculas
 FIND_REPLACE_ALL=Substituir tudo
+WDG_FAVORITES=Favoritos
+WDG_RECENT=Recentes
+WDG_FAVORITE=Favorito
