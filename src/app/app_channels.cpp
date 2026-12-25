@@ -8,6 +8,7 @@
 #include "common/json.h"
 #include "core/load.h"
 #include "model/fields.h"
+#include "model/rename.h"
 #include <cstdlib>
 #include <algorithm>
 #include <cstdio>
@@ -130,6 +131,33 @@ namespace ui
 		_channel_rows.assign(rows.begin(), rows.end());
 	}
 
+	bool App::taken(const std::string& name) const
+	{
+		return std::any_of(_channel_rows.begin(), _channel_rows.end(), [&](const auto& row) { return row.first == name; });
+	}
+
+	bool App::rename_channel(const std::string& from, const std::string& to)
+	{
+		if (from == to || !model::channel_name(from) || !model::channel_name(to) || model::Fields::constant(from) || model::Fields::constant(to))
+			return false;
+		// a name already taken would merge two channels
+		_channels_checked = -1.0;
+		refresh_channel_rows();
+		if (taken(to))
+			return false;
+		keep_script_data(true);
+		if (!model::rename_channel(_presentation, from, to))
+			return false;
+		std::replace(_plot_names.begin(), _plot_names.end(), from, to);
+		if (_wire_filter == from)
+			_wire_filter = to;
+		_channel_selected = to;
+		_restart_simulation = true;		// the channels take the new names
+		_channels_checked = -1.0;
+		touch();
+		return true;
+	}
+
 	void App::channels_contents(bool docked)
 	{
 		simulation_row();
@@ -173,6 +201,26 @@ namespace ui
 			if (ImGui::Button(TR("CHANNELS_RELEASE")))
 				store.release(_channel_selected);
 			ImGui::EndDisabled();
+			ImGui::SameLine();
+			if (ImGui::Button("\xE2\x9C\x8E##rename"))
+				_channel_rename = _channel_selected, ImGui::OpenPopup("##rename_channel");
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("CHANNELS_RENAME"));
+			if (ImGui::BeginPopup("##rename_channel"))
+			{
+				ImGui::TextUnformatted(TR("CHANNELS_RENAME"));
+				char buffer[128];
+				std::snprintf(buffer, sizeof buffer, "%s", _channel_rename.c_str());
+				if (ImGui::IsWindowAppearing())
+					ImGui::SetKeyboardFocusHere();
+				const bool done = ImGui::InputText("##new_name", buffer, sizeof buffer, ImGuiInputTextFlags_EnterReturnsTrue);
+				_channel_rename = buffer;
+				if (done && rename_channel(_channel_selected, _channel_rename))
+					ImGui::CloseCurrentPopup();
+				else if (_channel_rename != _channel_selected && (taken(_channel_rename) || !model::channel_name(_channel_rename)))
+					ImGui::TextDisabled("%s", TR("CHANNELS_RENAME_REFUSED"));
+				ImGui::EndPopup();
+			}
 			ImGui::SameLine();
 			bool plotted = std::find(_plot_names.begin(), _plot_names.end(), _channel_selected) != _plot_names.end();
 			if (ImGui::Checkbox(TR("CHANNELS_PLOT"), &plotted))

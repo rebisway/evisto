@@ -1,0 +1,198 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "model/rename.h"
+#include "common/json.h"
+#include "model/presentation.h"
+#include <cctype>
+
+namespace model
+{
+	namespace
+	{
+		struct Rename
+		{
+			const std::string& from, & to;
+			int count = 0;
+
+			void name(std::string& text)
+			{
+				if (text == from)
+					text = to, ++count;
+			}
+			// "name", "!name", "name >= 10"
+			void condition(std::string& text)
+			{
+				size_t first = text.find_first_not_of(" \t");
+				if (first == std::string::npos)
+					return;
+				first += text[first] == '!';
+				size_t end = text.find_first_of("=<>!", first);
+				if (end == std::string::npos)
+					end = text.size();
+				trimmed(text, first, end);
+			}
+			// Replaces the name between `first` and `end`, spaces aside; returns the change of length
+			int trimmed(std::string& text, size_t first, size_t end)
+			{
+				while (first < end && std::isspace((unsigned char)text[first]))
+					++first;
+				while (end > first && std::isspace((unsigned char)text[end - 1]))
+					--end;
+				if (text.compare(first, end - first, from) != 0 || end - first != from.size())
+					return 0;
+				text.replace(first, from.size(), to);
+				++count;
+				return (int)to.size() - (int)from.size();
+			}
+			// {{name}}, {{name:.2f}}, {{name|text}}
+			void substitutions(std::string& text)
+			{
+				for (size_t open = text.find("{{"); open != std::string::npos; open = text.find("{{", open + 2))
+				{
+					size_t close = text.find("}}", open + 2);
+					if (close == std::string::npos)
+						break;
+					trimmed(text, open + 2, std::min(close, text.find_first_of("|:", open + 2)));
+				}
+			}
+			// $name in the expressions of the algorithms
+			void expression(std::string& text)
+			{
+				for (size_t at = text.find('$'); at != std::string::npos; at = text.find('$', at + 1))
+				{
+					size_t end = at + 1;
+					while (end < text.size() && (std::isalnum((unsigned char)text[end]) || text[end] == '_' || text[end] == '.'))
+						++end;
+					trimmed(text, at + 1, end);
+				}
+			}
+			// The scripts name their channels in string literals
+			void script(std::string& code)
+			{
+				for (const char quote : { '"', '\'' })
+				{
+					const std::string literal = quote + from + quote;
+					for (size_t at = code.find(literal); at != std::string::npos; at = code.find(literal, at + to.size() + 2))
+						code.replace(at + 1, from.size(), to), ++count;
+				}
+			}
+			void widget(Widget& w)
+			{
+				condition(w.visible_if);
+				condition(w.enabled_if);
+				switch (w.type())
+				{
+				case WidgetType::Form:
+					for (auto& field : static_cast<FormWidget&>(w).fields)
+						name(field.name);
+					break;
+				case WidgetType::Algorithm:
+				{
+					auto& a = static_cast<AlgorithmWidget&>(w);
+					name(a.output), name(a.left_channel), name(a.right_channel);
+					for (std::string* text : { &a.left, &a.right, &a.argument, &a.return_value, &a.increment })
+						expression(*text);
+					break;
+				}
+				case WidgetType::Script:
+					script(static_cast<ScriptWidget&>(w).code);
+					break;
+				case WidgetType::Control:
+				{
+					auto& c = static_cast<ControlWidget&>(w);
+					name(c.channel), name(c.channel_y);
+					// the options of the other kinds are labels
+					if (c.kind == ControlWidget::Kind::Mixer)
+						for (auto& option : c.options)
+							name(option);
+					break;
+				}
+				case WidgetType::Instrument:
+				{
+					auto& i = static_cast<InstrumentWidget&>(w);
+					name(i.channel), name(i.channel_y);
+					break;
+				}
+				case WidgetType::Block:
+				{
+					auto& b = static_cast<BlockWidget&>(w);
+					for (auto& input : b.inputs)
+						name(input.channel);
+					name(b.output), name(b.output_not);
+					for (auto& output : b.bit_outputs)
+						name(output);
+					break;
+				}
+				case WidgetType::Speaker:
+				{
+					auto& s = static_cast<SpeakerWidget&>(w);
+					name(s.gate), name(s.pitch), name(s.volume_channel);
+					break;
+				}
+				case WidgetType::Audio:
+				{
+					auto& audio = static_cast<AudioWidget&>(w);
+					for (int i = 0; i < audio.input_count(); i++)
+						if (audio.input_type(i) == PortType::Control)
+							name(audio.input_channel(i));
+					break;
+				}
+				case WidgetType::TruthTable:
+				{
+					auto& table = static_cast<TruthTableWidget&>(w);
+					for (auto& input : table.inputs)
+						name(input);
+					for (auto& output : table.outputs)
+						name(output);
+					break;
+				}
+				case WidgetType::Gear:
+				{
+					auto& gear = static_cast<GearWidget&>(w);
+					name(gear.channel), name(gear.mesh), name(gear.output);
+					break;
+				}
+				case WidgetType::Connection:
+					for (auto& row : static_cast<ConnectionWidget&>(w).rows)
+						name(row.channel);
+					break;
+				case WidgetType::Text:
+					substitutions(static_cast<TextWidget&>(w).markdown);
+					break;
+				case WidgetType::Shape:
+					substitutions(static_cast<ShapeWidget&>(w).text);
+					break;
+				case WidgetType::Qr:
+					substitutions(static_cast<QrWidget&>(w).text);
+					break;
+				default:
+					break;
+				}
+			}
+		};
+	}
+
+	bool channel_name(const std::string& name)
+	{
+		return !name.empty() && name.front() != '@' && name.find_first_of(" \t\r\n=<>!{}|:$\"'\\") == std::string::npos;
+	}
+
+	int rename_channel(Presentation& presentation, const std::string& from, const std::string& to)
+	{
+		Rename rename{ from, to };
+		for (auto& slide : presentation.slides)
+			for (auto& widget : slide.widgets)
+				rename.widget(*widget);
+		json::Value data;
+		if (json::parse(presentation.script_data, data))
+		{
+			bool changed = false;
+			for (auto& member : data.members)
+				if (member.first == from)
+					member.first = to, changed = true, ++rename.count;
+			if (changed)
+				presentation.script_data = json::dump(data, false);
+		}
+		return rename.count;
+	}
+}

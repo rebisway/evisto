@@ -1728,6 +1728,11 @@ namespace ui
 			if (path.empty() || !save_to(path))
 				std::printf("save failed\n");
 		}
+		else if (name == "rename" && args.size() > 2)
+		{
+			if (!rename_channel(arg, args[2]))
+				std::printf("rename refused\n");
+		}
 		else if (name == "title")
 			_presentation.title = arg, touch();
 		else if (name == "title_scale" && !arg.empty())

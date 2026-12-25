@@ -648,6 +648,9 @@ namespace ui
 		core::Clock _clock;				// time of the simulation
 		bool _restart_simulation = false;	// asked by the panel, done before the next step
 		void restart_simulation();		// the channels and the widgets take their values of the opening again
+		bool taken(const std::string& channel) const;
+		bool rename_channel(const std::string& from, const std::string& to);	// in the whole presentation
+		std::string _channel_rename;	// name typed in the inspector
 		void simulation_row();			// pause, step, speed and restart, in the channel inspector
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);

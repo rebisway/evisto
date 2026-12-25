@@ -129,6 +129,7 @@ add_executable(evisto
 	src/common/logger.cpp
 	src/common/portable.cpp
 	src/model/presentation.cpp
+	src/model/rename.cpp
 	src/model/recording.cpp
 	src/model/widget.cpp
 	src/app/app.cpp

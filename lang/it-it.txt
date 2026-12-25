@@ -1998,3 +1998,5 @@ EDGE_FALLING=Discesa
 EDGE_BOTH=Entrambi
 PROP_BLOCK_WIDTH=Larghezza
 PROP_BLOCK_RATE=Pendenza (al secondo)
+CHANNELS_RENAME=Rinomina ovunque
+CHANNELS_RENAME_REFUSED=Nome già usato o non valido

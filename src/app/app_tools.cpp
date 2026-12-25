@@ -200,7 +200,9 @@ namespace ui
 			ImGui::Begin("###log_dock", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
 				| ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse);
 			ImGui::PopStyleVar();
-			ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+			// not while a popup is open: it would be hidden behind
+			if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+				ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
 			const ImVec2 top = ImGui::GetCursorScreenPos();
 			ImGui::SetCursorScreenPos(ImVec2(top.x, ImGui::GetWindowPos().y));
 			ImGui::InvisibleButton("##splitter", ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetStyle().WindowPadding.y));

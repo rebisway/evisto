@@ -1998,3 +1998,5 @@ EDGE_FALLING=Descida
 EDGE_BOTH=Ambas
 PROP_BLOCK_WIDTH=Largura
 PROP_BLOCK_RATE=Inclinação (por segundo)
+CHANNELS_RENAME=Renomear em todo lugar
+CHANNELS_RENAME_REFUSED=Nome já usado ou inválido

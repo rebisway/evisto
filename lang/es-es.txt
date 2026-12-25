@@ -1998,3 +1998,5 @@ EDGE_FALLING=Descendente
 EDGE_BOTH=Ambos
 PROP_BLOCK_WIDTH=Ancho
 PROP_BLOCK_RATE=Pendiente (por segundo)
+CHANNELS_RENAME=Renombrar en todas partes
+CHANNELS_RENAME_REFUSED=Nombre ya usado o no válido

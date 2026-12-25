@@ -1,0 +1,17 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Renaming of a channel wherever the presentation names it
+
+#pragma once
+#include <string>
+
+namespace model
+{
+	class Presentation;
+
+	// A name a channel can take: no space and none of the signs of the conditions, substitutions and expressions
+	bool channel_name(const std::string& name);
+	// Renames `from` in the widgets, their conditions, texts, expressions and scripts, and in the kept data.
+	// Returns the number of places changed
+	int rename_channel(Presentation& presentation, const std::string& from, const std::string& to);
+}

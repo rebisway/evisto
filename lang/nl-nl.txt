@@ -1998,3 +1998,5 @@ EDGE_FALLING=Dalend
 EDGE_BOTH=Beide
 PROP_BLOCK_WIDTH=Breedte
 PROP_BLOCK_RATE=Helling (per seconde)
+CHANNELS_RENAME=Overal hernoemen
+CHANNELS_RENAME_REFUSED=Naam al in gebruik of ongeldig
