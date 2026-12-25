@@ -198,9 +198,9 @@
           "type": "text",
           "frame": {
             "x": 55,
-            "y": 40,
+            "y": 34,
             "w": 1090,
-            "h": 80
+            "h": 106
           },
           "markdown": "# Workshop controller",
           "size": 56,
@@ -325,9 +325,9 @@
           "type": "text",
           "frame": {
             "x": 45,
-            "y": 28,
+            "y": 25,
             "w": 1110,
-            "h": 85
+            "h": 98
           },
           "markdown": "# Gantt — planning",
           "size": 48,
@@ -355,9 +355,9 @@
           "type": "text",
           "frame": {
             "x": 45,
-            "y": 28,
+            "y": 25,
             "w": 1110,
-            "h": 85
+            "h": 98
           },
           "markdown": "# Kanban — delivery",
           "size": 48,
@@ -384,9 +384,9 @@
           "type": "text",
           "frame": {
             "x": 45,
-            "y": 24,
+            "y": 18,
             "w": 1110,
-            "h": 75
+            "h": 90
           },
           "markdown": "# Design group — synchronized views",
           "size": 44,
