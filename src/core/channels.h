@@ -106,6 +106,12 @@ namespace core
 		bool trace(const std::string& channel, Trace& out) const;
 		// The last changes and events, the oldest first. Any thread.
 		std::vector<Change> journal() const;
+		// Debugging: a held channel keeps this value and ignores the writes until it is released. Any thread.
+		void force(const std::string& channel, Value value);
+		void release(const std::string& channel);
+		bool held(const std::string& channel) const;
+		// Seconds since the channels were made, the time of the traces and of the journal
+		double elapsed() const;
 		// Those of the batches after `batch`, which becomes the last one. The channels "@..." are not kept in the journal.
 		std::vector<Change> journal_since(uint64_t& batch) const;
 		static constexpr size_t journal_size = 1000;
@@ -118,6 +124,7 @@ namespace core
 		std::shared_ptr<const Snapshot> _snapshot = std::make_shared<Snapshot>();
 		std::map<std::string, Trace> _traces;
 		std::deque<Change> _journal;
+		std::map<std::string, Value> _held;
 		const std::chrono::steady_clock::time_point _start = std::chrono::steady_clock::now();
 	};
 }

@@ -1081,6 +1081,8 @@ namespace ui
 		ImGuiTextFilter _channels_filter;
 		double _channels_checked = -1.0;
 		bool _channels_problems = false;
+		std::string _channel_selected, _channel_forced_text;
+		std::string writer_label(const std::string& author) const;
 		std::vector<std::string> _log_lines;
 		ImGuiTextFilter _log_filter;
 		double _log_checked = 0.0;					// ImGui time the file was looked at last

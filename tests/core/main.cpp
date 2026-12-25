@@ -771,6 +771,23 @@ void test_midi_events()
 	CHECK(channels.journal_since(seen).empty());
 }
 
+// A held channel keeps its value whatever is written, until it is released
+void test_force()
+{
+	Channels channels;
+	channels.post({ { "speed", 10.0 } });
+	channels.apply();
+	channels.force("speed", 99.0);
+	channels.post({ { "speed", 20.0 } });
+	channels.apply();
+	CHECK(channels.held("speed") && channels.snapshot()->get("speed") == Value(99.0));
+	CHECK(channels.journal().back().author == "forced");
+	channels.release("speed");
+	channels.post({ { "speed", 30.0 } });
+	channels.apply();
+	CHECK(!channels.held("speed") && channels.snapshot()->get("speed") == Value(30.0));
+}
+
 int main()
 {
 	test_channels();
@@ -799,6 +816,7 @@ int main()
 	test_clock();
 	test_values();
 	test_midi_events();
+	test_force();
 	test_checkpoint_and_cycles();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;

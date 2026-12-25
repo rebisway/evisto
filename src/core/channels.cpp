@@ -96,9 +96,11 @@ namespace core
 	{
 		std::vector<std::vector<Write>> batches;
 		std::shared_ptr<const Snapshot> previous;
+		std::map<std::string, Value> held;
 		{
 			std::lock_guard<std::mutex> lock(_mutex);
 			batches.swap(_queue);
+			held = _held;
 			previous = _snapshot;
 		}
 		if (batches.empty())
@@ -106,7 +108,7 @@ namespace core
 		// built without the lock: the writers and the readers are not blocked
 		auto next = std::make_shared<Snapshot>(*previous);
 		std::vector<const Write*> events;
-		const double time = std::chrono::duration<double>(std::chrono::steady_clock::now() - _start).count();
+		const double time = elapsed();
 		std::vector<std::pair<const Write*, Change>> done;		// every write, with its change if any
 		for (const auto& batch : batches)
 		{
@@ -116,7 +118,7 @@ namespace core
 					events.push_back(&write);
 					done.push_back({ &write, { time, next->batch + 1, write.channel, write.author, write.value, true } });
 				}
-				else if (!write.channel.empty() && !constant(write.channel))
+				else if (!write.channel.empty() && !constant(write.channel) && !held.count(write.channel))
 				{
 					const Value before = next->get(write.channel);
 					Value& value = next->values[write.channel];
@@ -125,6 +127,13 @@ namespace core
 				}
 			++next->batch;
 		}
+		std::vector<Change> forced;
+		for (const auto& [name, value] : held)
+			if (next->get(name) != value)
+			{
+				next->values[name] = value;
+				forced.push_back({ time, next->batch, name, "forced", value });
+			}
 		std::lock_guard<std::mutex> lock(_mutex);
 		std::map<std::string, const Write*> set;					// last Set of each channel in this apply
 		for (auto& [write, change] : done)
@@ -143,6 +152,16 @@ namespace core
 			}
 			if (change.channel.empty() || change.channel.front() == '@')
 				continue;
+			_journal.push_back(std::move(change));
+			if (_journal.size() > journal_size)
+				_journal.pop_front();
+		}
+		for (Change& change : forced)
+		{
+			Trace& trace = _traces[change.channel];
+			trace.author = change.author;
+			trace.time = change.time;
+			trace.batch = change.batch;
 			_journal.push_back(std::move(change));
 			if (_journal.size() > journal_size)
 				_journal.pop_front();
@@ -188,6 +207,34 @@ namespace core
 			--first;
 		batch = _snapshot->batch;
 		return { first, _journal.end() };
+	}
+
+	void Channels::force(const std::string& channel, Value value)
+	{
+		if (channel.empty() || constant(channel))
+			return;
+		{
+			std::lock_guard<std::mutex> lock(_mutex);
+			_held[channel] = std::move(value);
+		}
+		post({});		// so that the next apply() publishes it
+	}
+
+	void Channels::release(const std::string& channel)
+	{
+		std::lock_guard<std::mutex> lock(_mutex);
+		_held.erase(channel);
+	}
+
+	bool Channels::held(const std::string& channel) const
+	{
+		std::lock_guard<std::mutex> lock(_mutex);
+		return _held.count(channel) != 0;
+	}
+
+	double Channels::elapsed() const
+	{
+		return std::chrono::duration<double>(std::chrono::steady_clock::now() - _start).count();
 	}
 
 	std::shared_ptr<const Snapshot> Channels::snapshot() const

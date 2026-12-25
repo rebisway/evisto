@@ -92,7 +92,7 @@ Pour commencer votre propre exposé, choisissez **Fichier > Nouvelle présentati
 - **Le panneau de création**, à gauche : la liste des diapos, puis les widgets de la diapo en cours. **Ctrl+E** l'affiche ou le masque.
 - **Les propriétés**, à droite : les réglages de ce qui est sélectionné, que ce soit un widget, une diapo ou toute la présentation. **F4** les affiche ou les masque. La flèche en haut du panneau le détache dans une fenêtre.
 - **Le journal** : les messages d'Evisto et de vos scripts. **Ctrl+L** l'ouvre.
-- **L'inspecteur des canaux** : chaque canal avec sa valeur, son type, son unité, les widgets qui l'écrivent et le lisent et son état (sans source, écritures en conflit, valeur hors type). **Ctrl+I** l'ouvre, dans un onglet à côté du journal ; tirez le bord supérieur du panneau pour le redimensionner, et double-cliquez un canal pour afficher son widget. Le journal et l'inspecteur s'ouvrent aussi pendant la présentation, avec les mêmes raccourcis ; ils sont masqués à son démarrage.
+- **L'inspecteur des canaux** : chaque canal avec sa valeur, son type, son unité, les widgets qui l'écrivent et le lisent et son état (sans source, écritures en conflit, valeur hors type). **Ctrl+I** l'ouvre, dans un onglet à côté du journal ; tirez le bord supérieur du panneau pour le redimensionner, et double-cliquez un canal pour afficher son widget. Cliquez un canal pour voir ses derniers changements, ou pour lui forcer une valeur : il la garde jusqu'à ce que vous le libériez. Le journal et l'inspecteur s'ouvrent aussi pendant la présentation, avec les mêmes raccourcis ; ils sont masqués à son démarrage.
 
 ![Le mode création : diapos et widgets à gauche, propriétés à droite](images/editor-medium.png)
 

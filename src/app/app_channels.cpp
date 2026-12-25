@@ -8,6 +8,7 @@
 #include "common/json.h"
 #include "core/load.h"
 #include "model/fields.h"
+#include <cstdlib>
 #include <algorithm>
 #include <cstdio>
 
@@ -55,6 +56,30 @@ namespace ui
 				return "CHANNELS_VECTOR";
 			return nullptr;
 		}
+
+		// What is typed to force a channel: a switch, else a number, else a text
+		core::Value typed(const std::string& text)
+		{
+			if (text == "true" || text == "false")
+				return text == "true";
+			char* end = nullptr;
+			const double number = std::strtod(text.c_str(), &end);
+			if (!text.empty() && !*end)
+				return number;
+			return text;
+		}
+	}
+
+	// The label of the widget "slide/widget" from 1 which wrote, else the author as it is
+	std::string App::writer_label(const std::string& author) const
+	{
+		int slide = 0, widget = 0;
+		if (std::sscanf(author.c_str(), "%d/%d", &slide, &widget) != 2 || slide < 1 || slide > (int)_presentation.slides.size())
+			return author;
+		const auto& widgets = _presentation.slides[slide - 1].widgets;
+		if (widget < 1 || widget > (int)widgets.size())
+			return author;
+		return std::to_string(slide) + " \xC2\xB7 " + widget_label(*widgets[widget - 1]);
 	}
 
 	// Ports of the widgets and declarations of the core, read again twice a second
@@ -114,12 +139,35 @@ namespace ui
 		panel_buttons(docked, _prefs.channels_docked, _show_channels);
 		ImGui::Separator();
 
-		if (!ImGui::BeginTable("##channels", 7, ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV))
+		auto& store = _channels->store();
+		if (!_channel_selected.empty())
+		{
+			// forcing: the channel keeps the typed value until it is released
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextUnformatted(_channel_selected.c_str());
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+			char buffer[128];
+			std::snprintf(buffer, sizeof buffer, "%s", _channel_forced_text.c_str());
+			const bool entered = ImGui::InputText("##forced", buffer, sizeof buffer, ImGuiInputTextFlags_EnterReturnsTrue);
+			_channel_forced_text = buffer;
+			ImGui::SameLine();
+			if (ImGui::Button(TR("CHANNELS_FORCE")) || entered)
+				store.force(_channel_selected, typed(_channel_forced_text)), store.apply();
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!store.held(_channel_selected));
+			if (ImGui::Button(TR("CHANNELS_RELEASE")))
+				store.release(_channel_selected);
+			ImGui::EndDisabled();
+		}
+		// the history of the selected channel takes the bottom third
+		const float history = _channel_selected.empty() ? 0.0f : std::floor(ImGui::GetContentRegionAvail().y * 0.35f);
+		if (!ImGui::BeginTable("##channels", 8, ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV, ImVec2(0.0f, history > 0.0f ? -history : 0.0f)))
 			return;
 		ImGui::TableSetupScrollFreeze(0, 1);
-		static constexpr const char* headers[] = { "CHANNELS_NAME", "CHANNELS_VALUE", "CHANNELS_TYPE", "CHANNELS_UNIT", "CHANNELS_WRITERS", "CHANNELS_READERS", "CHANNELS_STATE" };
-		static constexpr float widths[] = { 1.2f, 1.0f, 0.7f, 0.4f, 1.6f, 1.6f, 1.0f };
-		for (int i = 0; i < 7; i++)
+		static constexpr const char* headers[] = { "CHANNELS_NAME", "CHANNELS_VALUE", "CHANNELS_TYPE", "CHANNELS_UNIT", "CHANNELS_WRITERS", "CHANNELS_READERS", "CHANNELS_STATE", "CHANNELS_AGE" };
+		static constexpr float widths[] = { 1.2f, 1.0f, 0.7f, 0.4f, 1.6f, 1.6f, 1.0f, 0.5f };
+		for (int i = 0; i < 8; i++)
 			ImGui::TableSetupColumn(TR(headers[i]), ImGuiTableColumnFlags_WidthStretch, widths[i]);
 		ImGui::TableHeadersRow();
 
@@ -147,9 +195,11 @@ namespace ui
 				if (row.readers.empty())
 					state = TR("CHANNELS_UNUSED");
 			}
+			if (store.held(name))
+				state = TR("CHANNELS_FORCED"), problem = true;
 			std::string writers = row.writers;
 			if (written && row.writers.empty())
-				writers = trace.author;
+				writers = writer_label(trace.author);
 			if ((_channels_problems && !problem)
 				|| !_channels_filter.PassFilter((name + " " + writers + " " + row.readers).c_str()))
 				continue;
@@ -158,9 +208,13 @@ namespace ui
 			ImGui::TableNextColumn();
 			// a double click shows the widget which writes the channel, else one which reads it
 			ImGui::PushID(name.c_str());
-			if (ImGui::Selectable(name.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick)
-				&& ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && row.slide >= 0)
-				go_to(row.slide, row.widget);
+			if (ImGui::Selectable(name.c_str(), name == _channel_selected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
+			{
+				if (_channel_selected != name)
+					_channel_selected = name, _channel_forced_text = shown(value);
+				if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && row.slide >= 0)
+					go_to(row.slide, row.widget);
+			}
 			ImGui::PopID();
 			ImGui::TableNextColumn();
 			ImGui::TextUnformatted(shown(value).c_str());
@@ -181,7 +235,34 @@ namespace ui
 				ImGui::TextColored(_prefs.light() ? ImVec4(0.65f, 0.42f, 0.0f, 1.0f) : ImVec4(0.95f, 0.75f, 0.35f, 1.0f), "%s", state.c_str());
 			else
 				ImGui::TextDisabled("%s", state.c_str());
+			ImGui::TableNextColumn();
+			if (written)
+				ImGui::Text("%.1f s", std::max(0.0, store.elapsed() - trace.time));
 		}
+		ImGui::EndTable();
+
+		if (_channel_selected.empty() || !ImGui::BeginTable("##history", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV))
+			return;
+		ImGui::TableSetupScrollFreeze(0, 1);
+		ImGui::TableSetupColumn(TR("CHANNELS_AGE"), ImGuiTableColumnFlags_WidthStretch, 0.5f);
+		ImGui::TableSetupColumn(TR("CHANNELS_VALUE"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+		ImGui::TableSetupColumn(TR("CHANNELS_AUTHOR"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
+		ImGui::TableHeadersRow();
+		const std::vector<core::Change> journal = store.journal();
+		const double now = store.elapsed();
+		int lines = 0;
+		for (auto change = journal.rbegin(); change != journal.rend() && lines < 100; ++change)
+			if (change->channel == _channel_selected)
+			{
+				++lines;
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				ImGui::Text("%.1f s", std::max(0.0, now - change->time));
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(shown(change->value).c_str());
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(writer_label(change->author).c_str());
+			}
 		ImGui::EndTable();
 	}
 }
