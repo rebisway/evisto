@@ -459,6 +459,7 @@ Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels c
 | Indicateur à positions | une liste de noms, celui dont le rang est la valeur est allumé (le premier vaut 0) |
 | Table temps réel | une ligne par canal de la liste, avec sa valeur du moment, son unité et la couleur de sa zone |
 | Analyseur audio | crête, RMS, témoin d'écrêtage et spectre du **Bus son** choisi (ou relié par un fil) ; le son doit atteindre un haut-parleur ou l'enregistreur |
+| Barres d'un tableau | une barre par nombre d'un canal tableau |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 
@@ -586,6 +587,8 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | Interpolation | A | la valeur lue sur la courbe définie dans **Points** (paires `x:y`), en ligne droite d'un point à l'autre, constante au-delà |
 | Fenêtre glissante | A | le maximum, le minimum ou l'écart de A sur la durée indiquée |
 | Bruit | A | A plus un bruit aléatoire : uniforme dans l'**Amplitude**, ou gaussien d'écart type égal à elle |
+| Tableau | A, B, C | un canal **tableau** : les dernières valeurs de A, prises à intervalle régulier, ou A, B et C côte à côte |
+| Lecture de tableau | A, B | d'un tableau A : l'élément de rang B (le premier vaut 0), la taille, la somme, la moyenne, le minimum ou le maximum |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 

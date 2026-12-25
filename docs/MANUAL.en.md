@@ -459,6 +459,7 @@ Trends, the XY oscilloscope, the alarm log and visual programs keep running whil
 | Position indicator | a list of names, the one whose rank is the value is lit (the first is 0) |
 | Live table | one row per channel of the list, with its value of the moment, its unit and the colour of its zone |
 | Audio analyzer | peak, RMS, clipping light and spectrum of the chosen **Sound bus** (or wired to it); the sound must reach a speaker or the recorder |
+| Array bars | one bar per number of an array channel |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 
@@ -586,6 +587,8 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Interpolation | A | the value read on the curve of **Points** (`x:y` pairs), straight from point to point, flat beyond them |
 | Sliding window | A | the highest, lowest or spread of A over the given duration |
 | Noise | A | A plus a random noise: uniform within the **Amplitude**, or gaussian with it as standard deviation |
+| Array | A, B, C | an **array** channel: the last values of A, taken at a regular interval, or A, B and C side by side |
+| Array reading | A, B | of an array A: the item of rank B (the first is 0), the size, sum, mean, minimum or maximum |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 

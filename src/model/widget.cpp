@@ -863,7 +863,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -1165,7 +1165,7 @@ namespace model
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
-		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise" };
+		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1201,6 +1201,8 @@ namespace model
 		case Kind::Interpolation:
 		case Kind::Window:
 		case Kind::Noise: return 1;
+		case Kind::Collect: return op == 1 ? 3 : 1;
+		case Kind::Array: return op == 0 ? 2 : 1;
 		case Kind::SampleHold: return 2;
 		case Kind::Multiplexer: return 3;
 		}
@@ -1334,6 +1336,7 @@ namespace model
 		case Kind::Rms:
 		case Kind::Window: v.set("period", period); break;
 		case Kind::Noise: v.set("amplitude", amplitude); break;
+		case Kind::Collect: v.set("period", period).set("max", max); break;
 		case Kind::Interpolation: v.set("points", points); break;
 		case Kind::Saturation: v.set("min", min).set("max", max); break;
 		case Kind::DeadZone: v.set("threshold", threshold); break;

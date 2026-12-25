@@ -657,6 +657,8 @@ namespace view
 		case Kind::Interpolation: return "TABLE";
 		case Kind::Window: return op == 1 ? "W.MIN" : op == 2 ? "W.GAP" : "W.MAX";
 		case Kind::Noise: return "NOISE";
+		case Kind::Collect: return op == 1 ? "PACK" : "HIST";
+		case Kind::Array: return op == 1 ? "LEN" : op == 2 ? "SUM" : op == 3 ? "MEAN" : op == 4 ? "MIN" : op == 5 ? "MAX" : "[B]";
 		}
 		return "";
 	}

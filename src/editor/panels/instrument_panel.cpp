@@ -187,7 +187,7 @@ namespace ui
 			TR("INSTRUMENT_RING"), TR("INSTRUMENT_LED"), TR("INSTRUMENT_METER"), TR("INSTRUMENT_PANEL"), TR("INSTRUMENT_TANK"), TR("INSTRUMENT_TREND"),
 			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY"),
 			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS"),
-			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE"), TR("INSTRUMENT_ANALYZER") };
+			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE"), TR("INSTRUMENT_ANALYZER"), TR("INSTRUMENT_VECTOR") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, _host.touch();
@@ -197,7 +197,8 @@ namespace ui
 		const bool ranged = m.kind != Kind::Digital && m.kind != Kind::Segments && m.kind != Kind::Trend && m.kind != Kind::Led && m.kind != Kind::Light
 			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table && m.kind != Kind::Analyzer;
 		if (ranged && m.scale == 1.0 && m.offset == 0.0) read = { Expected::Number, m.min, m.max };
-		if (m.kind == Kind::Positions) read = { Expected::Index };
+		if (m.kind == Kind::Vector) read = { Expected::Any };
+		else if (m.kind == Kind::Positions) read = { Expected::Index };
 		else if (m.kind == Kind::Compass || m.kind == Kind::Pendulum) read.quantity = TR("QTY_ANGLE");
 		else if (m.scale == 1.0 && m.offset == 0.0) read.unit = m.unit;
 		if (m.kind == Kind::Analyzer)

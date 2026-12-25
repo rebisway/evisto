@@ -73,7 +73,7 @@ namespace ui
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
 			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER"),
 			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY"),
-			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE") };
+			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -90,7 +90,7 @@ namespace ui
 		static const char* tips[] = { "GENERATOR", "COMPARE", "LOGIC", "MATH", "TIMER", "SMOOTH", "INTEGRATOR", "COUNTER", "PID", "FORMULA",
 			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
 			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY",
-			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION" };
+			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY" };
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
@@ -106,6 +106,8 @@ namespace ui
 		case Kind::Extremum: ops = { TR("EXTREMUM_MAX"), TR("EXTREMUM_MIN") }; break;
 		case Kind::Window: ops = { TR("EXTREMUM_MAX"), TR("EXTREMUM_MIN"), TR("WINDOW_GAP") }; break;
 		case Kind::Noise: ops = { TR("NOISE_UNIFORM"), TR("NOISE_GAUSSIAN") }; break;
+		case Kind::Collect: ops = { TR("COLLECT_HISTORY"), TR("COLLECT_PACK") }; break;
+		case Kind::Array: ops = { TR("ARRAY_ITEM"), TR("ARRAY_SIZE"), TR("ARRAY_SUM"), TR("ARRAY_MEAN"), TR("EXTREMUM_MIN"), TR("EXTREMUM_MAX") }; break;
 		case Kind::Edge: ops = { TR("EDGE_RISING"), TR("EDGE_FALLING"), TR("EDGE_BOTH") }; break;
 		default: break;
 		}
@@ -138,7 +140,7 @@ namespace ui
 			// logic inputs are 0 or 1; a relay switches any number, on a 0 or 1 trigger
 			const bool binary = b.kind == Kind::Logic || b.kind == Kind::FlipFlop || b.kind == Kind::ShiftRegister || b.kind == Kind::BinaryCounter
 				|| (b.kind == Kind::Relay && i == 1) || (b.kind == Kind::SampleHold && i == 1) || (b.kind == Kind::Multiplexer && i == 2);
-			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : Expected::Number });
+			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : b.kind == Kind::Array && i == 0 ? Expected::Any : Expected::Number });
 			ImGui::SameLine();
 			if (_host.pick_channel(b.inputs[i].channel)) _host.touch();
 			ImGui::SameLine();
@@ -159,7 +161,7 @@ namespace ui
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) _host.touch();
 			const bool logical = b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::Edge || b.kind == Kind::FlipFlop || b.bit_register();
-			_host.channel_tip(output, { logical ? Expected::Switch : Expected::Number });
+			_host.channel_tip(output, { logical ? Expected::Switch : b.kind == Kind::Collect ? Expected::Any : Expected::Number });
 			ImGui::SameLine();
 			ImGui::PushID("block_output");
 			if (_host.pick_channel(output)) _host.touch();
@@ -200,6 +202,13 @@ namespace ui
 			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
 			break;
 		case Kind::Noise: number_row("PROP_BLOCK_AMPLITUDE", b.amplitude, 0.0, 1e12); break;
+		case Kind::Collect:
+			if (b.op == 0)
+			{
+				number_row("PROP_BLOCK_PERIOD", b.period, 0.01, 3600.0);
+				number_row("PROP_BLOCK_LENGTH", b.max, 1.0, 1024.0);
+			}
+			break;
 		case Kind::Interpolation:
 			label_row("PROP_BLOCK_POINTS");
 			if (w::input("##points", b.points, "0:0, 100:100")) _host.touch();

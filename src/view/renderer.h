@@ -70,6 +70,7 @@ namespace view
 		// Value of a channel of the instruments (a number, or a boolean as 0 and 1); false when it has none
 		std::function<bool(const std::string& name, double& value)> channel_value;
 		std::function<bool(const std::string& bus, std::vector<float>& samples)> audio_samples;	// analyzers
+		std::function<bool(const std::string& name, std::vector<double>& items)> channel_vector;	// array channels
 		std::map<const model::InstrumentWidget*, double> _analyzer_clip;	// ImGui time of their last clipping
 		// Records what the trends, the XY oscilloscopes and the alarm logs show over time; once a frame, drawn or not
 		void sample_instruments(const model::Presentation& presentation, const std::function<bool(const model::Widget&)>& active);

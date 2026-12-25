@@ -195,6 +195,82 @@ namespace core
 			}
 		};
 
+		// An array of numbers: the last samples of A, one every `period` seconds, or A, B and C side by side
+		struct Collect : Block
+		{
+			bool pack = false;
+			double period = 0.1;
+			size_t length = 100;
+			struct Kept
+			{
+				std::vector<double> items;
+				double wait = 0.0;
+			};
+			double value(double, double, double, Memory&, double) const override { return 0.0; }	// update is its own
+			void update(Context& context, std::any& state, double dt) const override
+			{
+				if (!state.has_value())
+					state = Kept{ {}, period };
+				Kept& kept = std::any_cast<Kept&>(state);
+				if (pack)
+					kept.items = { in[0].read(context), in[1].read(context), in[2].read(context) };
+				else if ((kept.wait += dt) >= period - tolerance)
+				{
+					kept.wait = 0.0;
+					kept.items.push_back(in[0].read(context));
+					if (kept.items.size() > length)
+						kept.items.erase(kept.items.begin());
+				}
+				if (!output.empty())
+					context.write({ output, kept.items });
+				context.write({ probe, (double)kept.items.size() });
+			}
+			void idle(Context& context, std::any& state) const override
+			{
+				state.reset();
+				if (!output.empty())
+					context.write({ output, std::vector<double>() });
+				context.write({ probe, 0.0 });
+			}
+		};
+
+		// One number out of the array A: the item B (from 0), its size, sum, mean, minimum or maximum
+		struct Reduce : Block
+		{
+			int op = 0;
+			double value(double, double, double, Memory&, double) const override { return 0.0; }	// update is its own
+			void update(Context& context, std::any&, double) const override
+			{
+				const Value read = context.read(in[0].channel);
+				const std::vector<double>* items = std::get_if<std::vector<double>>(&read);
+				double out = 0.0;
+				if (items && !items->empty())
+				{
+					const double index = std::floor(in[1].read(context));
+					if (op == 0)
+						out = index >= 0.0 && index < (double)items->size() ? (*items)[(size_t)index] : 0.0;
+					else if (op == 1)
+						out = (double)items->size();
+					else if (op == 4)
+						out = *std::min_element(items->begin(), items->end());
+					else if (op == 5)
+						out = *std::max_element(items->begin(), items->end());
+					else
+					{
+						for (const double item : *items)
+							out += item;
+						if (op == 3)
+							out /= (double)items->size();
+					}
+				}
+				if (!std::isfinite(out))
+					out = 0.0;
+				if (!output.empty())
+					context.write({ output, out });
+				context.write({ probe, out });
+			}
+		};
+
 		// The numbers of a text such as "0:0, 50:80, 100:100", two by two
 		std::vector<std::pair<double, double>> table(const std::string& text)
 		{
@@ -222,6 +298,20 @@ namespace core
 	{
 		const std::string kind = w.str("kind");
 		const int op = (int)w.num("op");
+		if (kind == "collect")
+		{
+			auto block = std::make_unique<Collect>();
+			block->pack = op == 1;
+			block->period = duration(w, 0.1);
+			block->length = (size_t)std::clamp(w.num("max", 100.0), 1.0, 1024.0);
+			return connect(std::move(block), w);
+		}
+		if (kind == "array")
+		{
+			auto block = std::make_unique<Reduce>();
+			block->op = std::clamp(op, 0, 5);
+			return connect(std::move(block), w);
+		}
 		if (kind == "saturation")
 		{
 			auto block = std::make_unique<Saturation>();

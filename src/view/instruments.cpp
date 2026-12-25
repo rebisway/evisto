@@ -282,6 +282,28 @@ namespace view
 			dl->AddCircleFilled(c, r * 0.03f, col(w.background & 0xFF ? w.background : 0x1C2230FFu));
 			break;
 		}
+		case Kind::Vector:
+		{
+			const float label_h = w.label.empty() ? 0.0f : H * 0.14f;
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+			std::vector<double> items;
+			if (!channel_vector || !channel_vector(w.channel, items) || items.empty())
+				break;
+			// the scale holds min and max, widened to what the array reaches
+			double low = std::min(w.min, 0.0), high = w.max;
+			for (double& item : items)
+				item = item * w.scale + w.offset, low = std::min(low, item), high = std::max(high, item);
+			const float top = a.y + label_h + H * 0.04f, bottom = b.y - H * 0.04f, width = W * 0.92f / items.size();
+			auto level = [&](double value) { return bottom - (bottom - top) * (float)((value - low) / (high - low)); };
+			const float zero = level(0.0);
+			for (size_t i = 0; i < items.size(); i++)
+			{
+				const float x = a.x + W * 0.04f + width * (float)i, y = level(items[i]);
+				dl->AddRectFilled(ImVec2(x + width * 0.1f, std::min(y, zero)), ImVec2(x + width * 0.9f, std::max(std::max(y, zero), std::min(y, zero) + 1.0f)), col(w.zone_color(items[i])));
+			}
+			break;
+		}
 		case Kind::Analyzer:
 		{
 			std::vector<float> wave;

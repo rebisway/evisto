@@ -55,6 +55,8 @@ namespace core
 			{ "block/interpolation", create_signal },
 			{ "block/window", create_signal },
 			{ "block/noise", create_signal },
+			{ "block/collect", create_signal },
+			{ "block/array", create_signal },
 			{ "block/compare", create_compare },
 			{ "block/counter", create_counter },
 			{ "block/formula", create_formula },

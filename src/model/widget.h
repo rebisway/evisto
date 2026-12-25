@@ -497,8 +497,8 @@ namespace model
 		// `channel_y`. Pendulum: a pendulum at the angle of the value in degrees. Spring: a mass hanging from a spring, lower
 		// as the value rises between min and max. Formatted: the text of `format`, where {} is the value with its decimals,
 		// {x} in hexadecimal, {b} in binary, {t} seconds as a time. Positions: the names of `options`, the one whose index
-		// is the value is lit. Analyzer: peak, RMS, clipping and spectrum of the sound bus `bus`. Table: a row per channel named in `options`, with its value of the moment
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table, Analyzer };
+		// is the value is lit. Analyzer: peak, RMS, clipping and spectrum of the sound bus `bus`. Vector: the numbers of an array channel as bars. Table: a row per channel named in `options`, with its value of the moment
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table, Analyzer, Vector };
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 
@@ -625,7 +625,7 @@ namespace model
 		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop, ShiftRegister, BinaryCounter,
 			Saturation, DeadZone, Ramp, Derivative, Average, Extremum, Edge, Debounce, Delay,
 			Rms, SampleHold, Multiplexer, Interpolation,
-			Window, Noise };
+			Window, Noise, Collect, Array };
 		static constexpr int input_slots = 4, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
