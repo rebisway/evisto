@@ -132,6 +132,7 @@ namespace ui
 
 	void App::channels_contents(bool docked)
 	{
+		simulation_row();
 		if (ImGui::RadioButton(TR("CHANNELS_TABLE"), !_channels_curves))
 			_channels_curves = false;
 		ImGui::SameLine();

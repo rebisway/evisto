@@ -646,6 +646,9 @@ namespace ui
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
 		core::Clock _clock;				// time of the simulation
+		bool _restart_simulation = false;	// asked by the panel, done before the next step
+		void restart_simulation();		// the channels and the widgets take their values of the opening again
+		void simulation_row();			// pause, step, speed and restart, in the channel inspector
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);
 		// Title, body and note, named in the language of the interface

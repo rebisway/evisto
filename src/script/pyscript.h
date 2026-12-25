@@ -110,6 +110,8 @@ namespace pyscript
 	// Freezes ui.time() of a script (its animation), or lets it run again from where it stopped
 	void set_paused(const void* key, bool paused);
 	bool paused(const void* key);
+	// Holds ui.time() of every script back by `seconds`, negative to run ahead: it follows a paused or faster simulation
+	void hold_time(double seconds);
 
 	// One line run by a recorded frame, with the values at that moment (repr, shortened)
 	struct Step

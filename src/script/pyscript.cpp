@@ -53,6 +53,7 @@ namespace pyscript
 
 	void set_paused(const void*, bool) {}
 	bool paused(const void*) { return false; }
+	void hold_time(double) {}
 	void record(const void*, int) {}
 	bool recording(const void*) { return false; }
 	const std::vector<Step>* steps(const void*) { return nullptr; }
@@ -60,6 +61,8 @@ namespace pyscript
 	// ---- The module evisto_ui: ImGui seen from Python ----
 
 	static double g_start = -1.0;				// time() counts from the first script drawn
+	static double g_held = 0.0;					// seconds the scripts are behind the frames, see hold_time()
+	static double script_clock() { return ImGui::GetTime() - g_held; }
 
 	PyObject* none()
 	{
@@ -845,7 +848,7 @@ namespace pyscript
 
 	static double script_time()
 	{
-		const double now = ImGui::GetTime();
+		const double now = script_clock();
 		if (!g_current)
 			return now - g_start;
 		return (g_current->paused_since >= 0.0 ? g_current->paused_since : now) - g_start - g_current->shift;
@@ -1452,7 +1455,7 @@ def record(fn, arg, limit):
 		if (!pyhost::initialize(error))
 			return false;
 		if (g_start < 0.0)
-			g_start = ImGui::GetTime();
+			g_start = script_clock();
 		Script& s = g_scripts[key];
 		g_current_key = key;
 		const bool repeatable = g_repeatable;
@@ -1574,12 +1577,14 @@ def record(fn, arg, limit):
 	void set_paused(const void* key, bool paused)
 	{
 		Script& s = g_scripts[key];
-		const double now = ImGui::GetTime();
+		const double now = script_clock();
 		if (paused && s.paused_since < 0.0)
 			s.paused_since = now;
 		else if (!paused && s.paused_since >= 0.0)
 			s.shift += now - s.paused_since, s.paused_since = -1.0;
 	}
+
+	void hold_time(double seconds) { g_held += seconds; }
 
 	bool paused(const void* key)
 	{

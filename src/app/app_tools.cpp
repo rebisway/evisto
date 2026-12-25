@@ -136,6 +136,29 @@ namespace ui
 			_panel_select = panel;
 	}
 
+	// Simulation controls of the channel inspector, as icons like those of the toolbar
+	void App::simulation_row()
+	{
+		const bool paused = _clock.paused();
+		if (icon_button(paused ? "\xE2\x96\xB6" : "\xE2\x80\x96", TR(paused ? "SIM_RESUME" : "SIM_PAUSE"), paused))	// triangle or two bars
+			_clock.pause(!paused);
+		ImGui::SameLine();
+		if (icon_button("\xE2\x96\xB6|", TR("SIM_STEP"), false, paused))											// triangle and bar
+			_clock.single_step();
+		ImGui::SameLine();
+		if (icon_button("\xE2\x86\xBA", TR("SIM_RESTART")))															// open circle arrow
+			_restart_simulation = true;
+		ImGui::SameLine();
+		float speed = (float)_clock.speed();
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.0f);
+		if (ImGui::SliderFloat("##speed", &speed, 0.1f, (float)core::Clock::max_speed, "x %.2f", ImGuiSliderFlags_Logarithmic))
+			_clock.set_speed(speed);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("SIM_SPEED"));
+		ImGui::SameLine();
+		ImGui::Text("t = %.2f s", _clock.time());
+	}
+
 	void App::bottom_panel()
 	{
 		sample_recorder();

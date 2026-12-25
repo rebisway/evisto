@@ -1535,12 +1535,22 @@ namespace ui
 	// The new presentation owns its channels and the runtime state of its blocks and connections.
 	void App::step_simulation()
 	{
+		if (std::exchange(_restart_simulation, false))
+			restart_simulation();
 		const int steps = _clock.advance(ImGui::GetIO().DeltaTime);
+		// paused, what is typed or received still reaches the channels
+		if (_clock.paused())
+			_channels->exchange();
+		// the drawing scripts follow the simulation; at speed 1 they keep the time of the frames
+		if (_clock.paused() || _clock.speed() != 1.0)
+			pyscript::hold_time(ImGui::GetIO().DeltaTime - steps * core::Clock::step);
 		_simulation->run(_presentation, steps, core::Clock::step, _clock.time(), _script_manager->scripts_allowed);
 		_simulation->run_programs(_presentation, _clock.time());
 		if (!_editing)
 			start_controls();						// their first values, during the talk
-		_renderer.sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
+		// paused, the curves stand still
+		if (!_clock.paused() || steps > 0)
+			_renderer.sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
 		// the row of each truth table which is drawn as selected
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)
@@ -1566,6 +1576,21 @@ namespace ui
 		_devices->reset();
 		_pianos.clear();
 		_piano_keyboard = nullptr;
+		_clock = core::Clock();
+	}
+
+	// As at the opening, but the pause and the speed stay
+	void App::restart_simulation()
+	{
+		const bool paused = _clock.paused();
+		const double speed = _clock.speed();
+		pyscript::forget_all();
+		pyscript::set_data(_presentation.script_data);
+		reset_channels();
+		refresh_fields();
+		_script_manager->step_key = nullptr;
+		_clock.pause(paused);
+		_clock.set_speed(speed);
 	}
 
 	void App::default_styles()
