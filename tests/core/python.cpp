@@ -51,6 +51,28 @@ int main()
 			CHECK(runtime.error().find("boom") != std::string::npos);
 		}
 	}
+	{
+		// an endless step is interrupted, and the next call runs normally
+		pyscript::CoreRuntime runtime(false);
+		runtime.budget = 0.2;
+		Loaded loaded;
+		loaded.scripts = &runtime;
+		loaded.single_group = true;
+		CHECK(load(R"({ "slides": [ { "widgets": [
+			{ "type": "script", "code": "def step(io):\n    while True:\n        pass\n" },
+			{ "type": "script", "code": "def step(io):\n    io.write('after', 1)\n" } ] } ] })", loaded));
+		Channels channels;
+		Thread thread(*loaded.groups[0].sequence, channels);
+		thread.profile(true);
+		thread.tick(0.0);
+		channels.apply();
+		CHECK(runtime.error().find("TimeoutError") != std::string::npos);
+		CHECK(channels.snapshot()->get("after") == Value(1.0));
+		double worst = 0.0;
+		for (const Thread::Cost& cost : thread.costs())
+			worst = std::max(worst, cost.worst);
+		CHECK(thread.costs().size() == 2 && worst >= 0.2);
+	}
 	std::printf("%s\n", failures ? "Python checks failed" : "Python checks passed");
 	return failures ? 1 : 0;
 }

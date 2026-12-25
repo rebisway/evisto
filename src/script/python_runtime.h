@@ -21,14 +21,19 @@ namespace pyscript
 		void channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs) override;
 		bool step(const std::string& code, std::any& state, core::Context& context, double dt) override;
 		std::string error() const;				// of the last script which failed
+		// A step() or a load longer than this, in seconds, is interrupted by a TimeoutError. A call which stays inside a C
+		// function is only interrupted when it returns to Python.
+		double budget = 0.5;
 
 	private:
 		struct State;
+		struct Watchdog;
 		std::shared_ptr<State> load(const std::string& code);
 		void report();
 
 		void* _main = nullptr;					// thread state of the main thread, given back at the end
 		mutable std::mutex _mutex;
 		std::string _error;
+		std::unique_ptr<Watchdog> _watchdog;
 	};
 }

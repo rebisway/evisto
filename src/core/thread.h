@@ -55,6 +55,15 @@ namespace core
 		void restore(const Checkpoint& saved);
 		// The authors of the continuous widgets which depend on themselves: one of them reads the others one tick late
 		const std::vector<std::string>& cycles() const { return _cycles; }
+		// Time spent in a widget, in seconds; measured while profiling
+		struct Cost
+		{
+			std::string author;
+			uint64_t calls = 0;
+			double total = 0.0, worst = 0.0;
+		};
+		void profile(bool on) { _profiling = on; _costs.clear(); }
+		std::vector<Cost> costs() const;
 		const std::deque<Step>& history() const { return _history; }
 
 		// Takes the states of the continuous widgets of `previous` which are at the same place and of the same class, so that
@@ -122,6 +131,18 @@ namespace core
 		std::vector<Frame> _stack;
 		std::vector<Computed> _computed;		// continuous widgets, in the order of the calculation
 		std::vector<std::string> _cycles;
+		bool _profiling = false;
+		std::map<const Widget*, Cost> _costs;
+		// Runs `work` and counts its time to the widget while profiling
+		template<class F> void timed(const Widget& widget, F&& work)
+		{
+			if (!_profiling)
+				return work();
+			const auto start = std::chrono::steady_clock::now();
+			work();
+			count(widget, std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+		}
+		void count(const Widget& widget, double seconds);
 		std::map<const void*, std::any> _memory;
 		bool _latching = false;					// the latched widgets are being refreshed
 		const Widget* _current = nullptr;		// widget which is running, the author of the writes

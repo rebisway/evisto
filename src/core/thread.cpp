@@ -56,6 +56,23 @@ namespace core
 		_channels.post(std::move(writes));
 	}
 
+	void Thread::count(const Widget& widget, double seconds)
+	{
+		Cost& cost = _costs[&widget];
+		cost.author = widget.origin.empty() ? widget.id : widget.origin;
+		++cost.calls;
+		cost.total += seconds;
+		cost.worst = std::max(cost.worst, seconds);
+	}
+
+	std::vector<Thread::Cost> Thread::costs() const
+	{
+		std::vector<Cost> list;
+		for (const auto& [widget, cost] : _costs)
+			list.push_back(cost);
+		return list;
+	}
+
 	// Back to the first widget, as a new thread
 	void Thread::restart()
 	{
@@ -304,10 +321,13 @@ namespace core
 				continue;
 			_stack = stack;
 			_current = computed.widget;
-			if (holds(computed.widget->enabled))
-				computed.widget->update(*this, computed.state, dt);
-			else
-				computed.widget->idle(*this, computed.state);
+			const bool enabled = holds(computed.widget->enabled);
+			timed(*computed.widget, [&] {
+				if (enabled)
+					computed.widget->update(*this, computed.state, dt);
+				else
+					computed.widget->idle(*this, computed.state);
+			});
 		}
 		_latching = false;
 		_current = nullptr;
@@ -493,7 +513,11 @@ namespace core
 				break;
 			}
 			_current = &step;
-			const Flow flow = step.run(*this);
+			Flow flow;
+			if (step.children())
+				flow = step.run(*this);		// entering a group costs nothing of its own
+			else
+				timed(step, [&] { flow = step.run(*this); });
 			_current = nullptr;
 			if (flow.kind == Flow::Kind::Wait)
 				break;

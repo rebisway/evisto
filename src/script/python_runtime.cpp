@@ -4,6 +4,10 @@
 #include "script/python_api.h"
 #include "script/register_scan.h"
 #include "common/logger.h"
+#include <chrono>
+#include <condition_variable>
+#include <map>
+#include <thread>
 
 namespace pyscript
 {
@@ -170,10 +174,93 @@ namespace pyscript
 		}
 	};
 
-	CoreRuntime::CoreRuntime(bool threaded) : _main(threaded ? PyEval_SaveThread() : nullptr) {}
+	// Raises TimeoutError in the Python thread of a call which lasts too long
+	struct CoreRuntime::Watchdog
+	{
+		using Clock = std::chrono::steady_clock;
+		std::mutex mutex;
+		std::condition_variable wake;
+		std::map<unsigned long, Clock::time_point> calls;		// deadline of each thread running a script
+		std::map<unsigned long, bool> raised;
+		bool stopping = false;
+		std::thread worker{ [this] { watch(); } };
+
+		// Armed for the time of a call; made and destroyed while the thread holds the interpreter
+		struct Call
+		{
+			Watchdog& watchdog;
+			const unsigned long id = PyThread_get_thread_ident();
+			Call(Watchdog& w, double budget) : watchdog(w)
+			{
+				std::lock_guard lock(w.mutex);
+				w.calls[id] = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(budget));
+				w.wake.notify_one();
+			}
+			~Call()
+			{
+				std::lock_guard lock(watchdog.mutex);
+				watchdog.calls.erase(id);
+				if (watchdog.raised.erase(id))
+					PyThreadState_SetAsyncExc(id, nullptr);		// not delivered: the call has ended
+			}
+		};
+
+		void watch()
+		{
+			std::unique_lock lock(mutex);
+			while (!stopping)
+			{
+				auto next = Clock::now() + std::chrono::milliseconds(100);
+				bool late = false;
+				for (const auto& [id, deadline] : calls)
+					late |= deadline <= Clock::now(), next = std::min(next, deadline);
+				if (!late)
+				{
+					wake.wait_until(lock, next);
+					continue;
+				}
+				lock.unlock();								// the interpreter is taken before the mutex
+				{
+					Lock interpreter;
+					std::lock_guard again(mutex);
+					PyObject* timeout = PyDict_GetItemString(PyEval_GetBuiltins(), "TimeoutError");
+					for (auto it = calls.begin(); it != calls.end();)
+						if (it->second <= Clock::now() && timeout)
+						{
+							PyThreadState_SetAsyncExc(it->first, timeout);
+							raised[it->first] = true;
+							it = calls.erase(it);
+						}
+						else
+							++it;
+				}
+				lock.lock();
+			}
+		}
+
+		// The caller must not hold the interpreter
+		~Watchdog()
+		{
+			{
+				std::lock_guard lock(mutex);
+				stopping = true;
+			}
+			wake.notify_one();
+			worker.join();
+		}
+	};
+
+	CoreRuntime::CoreRuntime(bool threaded)
+		: _main(threaded ? PyEval_SaveThread() : nullptr), _watchdog(std::make_unique<Watchdog>()) {}
 
 	CoreRuntime::~CoreRuntime()
 	{
+		{
+			Lock interpreter;						// held whatever the caller did, then released for the watchdog to end
+			PyThreadState* held = PyEval_SaveThread();
+			_watchdog.reset();
+			PyEval_RestoreThread(held);
+		}
 		if (_main)
 			PyEval_RestoreThread(static_cast<PyThreadState*>(_main));
 	}
@@ -236,7 +323,12 @@ namespace pyscript
 		Py_XDECREF(stub ? PyEval_EvalCode(stub, state->globals, state->globals) : nullptr);
 		Py_XDECREF(stub);
 		PyObject* compiled = state->io ? Py_CompileString(code.c_str(), "<script>", Py_file_input) : nullptr;
-		PyObject* result = compiled ? PyEval_EvalCode(compiled, state->globals, state->globals) : nullptr;
+		PyObject* result = nullptr;
+		if (compiled)
+		{
+			const Watchdog::Call call(*_watchdog, budget);
+			result = PyEval_EvalCode(compiled, state->globals, state->globals);
+		}
 		Py_XDECREF(compiled);
 		if (!result)
 		{
@@ -265,7 +357,11 @@ namespace pyscript
 		PyObject_SetAttrString(script.io, "dt", elapsed);
 		Py_XDECREF(elapsed);
 		script.context = &context;
-		PyObject* result = PyObject_CallFunctionObjArgs(function, script.io, nullptr);
+		PyObject* result = nullptr;
+		{
+			const Watchdog::Call call(*_watchdog, budget);
+			result = PyObject_CallFunctionObjArgs(function, script.io, nullptr);
+		}
 		script.context = nullptr;
 		if (!result)
 		{
