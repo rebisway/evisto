@@ -2083,3 +2083,7 @@ RECORDER_TRIG_RISING=Flanco de subida
 RECORDER_TRIG_FALLING=Flanco de bajada
 RECORDER_LEVEL=Nivel
 RECORDER_SINGLE=Único
+DATA_COMPUTED=Cálculos
+DATA_COMPUTED_TIP=Una columna por línea: nombre = fórmula, con c1, c2… o los títulos de las columnas
+DATA_FILTER=Filtro
+DATA_FILTER_TIP=Filas conservadas: una fórmula (c2 > 10), o columna ~ texto, columna !~ texto

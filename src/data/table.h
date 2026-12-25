@@ -41,6 +41,7 @@ namespace data
 	{
 		Format format;								// as used: nothing left to detect
 		std::vector<Column> columns;
+		std::string warning;						// a formula or a filter which cannot be read (derive)
 		std::vector<std::vector<std::string>> rows;	// the cells as written, without the titles; as many as columns in each row
 		size_t size() const { return rows.size(); }
 		bool is_number(int column) const { return column >= 0 && column < (int)columns.size() && columns[column].kind == Column::Kind::Number; }
@@ -57,6 +58,10 @@ namespace data
 	// False, with a message, when nothing can be read as a table
 	bool read(const std::string& text, const Format& format, Table& table, std::string& error);
 	bool load(const std::string& path, const Format& format, Table& table, std::string& error);
+	// Adds the computed columns, one "name = formula" per line, then keeps the rows which satisfy the filter: a formula,
+	// or "column ~ text" (contains) and "column !~ text". A column is named c1, c2... or by its title, each sign other than a
+	// letter or a digit of ASCII written _; row is the number of the line. A cell computed from an empty one stays empty.
+	void derive(Table& table, const std::string& computed, const std::string& filter);
 	// Text of a data file as written, UTF-16 brought to UTF-8
 	bool load_text(const std::string& path, std::string& text);
 

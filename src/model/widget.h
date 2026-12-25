@@ -825,6 +825,8 @@ namespace model
 		std::string text;
 		data::Format format;						// how they are read
 		bool follow = false;						// read again each time the file changes
+		std::string computed;						// columns added by formulas, one "name = formula" per line
+		std::string filter;							// the rows shown; empty = all (data::derive)
 		// Name and unit of the columns as shown; the ones of the file beyond the end of the list
 		struct Names { std::string name, unit; };
 		std::vector<Names> columns;

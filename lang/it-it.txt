@@ -2083,3 +2083,7 @@ RECORDER_TRIG_RISING=Fronte di salita
 RECORDER_TRIG_FALLING=Fronte di discesa
 RECORDER_LEVEL=Livello
 RECORDER_SINGLE=Singolo
+DATA_COMPUTED=Calcoli
+DATA_COMPUTED_TIP=Una colonna per riga: nome = formula, con c1, c2… o i titoli delle colonne
+DATA_FILTER=Filtro
+DATA_FILTER_TIP=Righe tenute: una formula (c2 > 10), o colonna ~ testo, colonna !~ testo

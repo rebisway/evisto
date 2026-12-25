@@ -220,6 +220,22 @@ namespace ui
 		w::row("");
 		if (ImGui::Button(TR("DATA_EDIT"), ImVec2(-FLT_MIN, 0.0f)))
 			_host.request_data_editor();										// after the panel: the widget must not change while it is drawn
+		label_row("DATA_COMPUTED");
+		if (multiline_field("##computed", d.computed, ImVec2(-FLT_MIN, 0.0f)))
+			_host.touch();
+		ImGui::SetItemTooltip("%s", TR("DATA_COMPUTED_TIP"));
+		label_row("DATA_FILTER");
+		if (w::input("##filter", d.filter, ""))
+			_host.touch();
+		ImGui::SetItemTooltip("%s", TR("DATA_FILTER_TIP"));
+		t = _host.table_of(d);
+		if (!t)
+			return;
+		if (!t->warning.empty())
+		{
+			w::row("");
+			ImGui::TextWrapped("%s", t->warning.c_str());
+		}
 		if (view_rows(d, *t))
 			_host.touch();
 		label_row("PROP_SIZE");

@@ -2083,3 +2083,7 @@ RECORDER_TRIG_RISING=Borda de subida
 RECORDER_TRIG_FALLING=Borda de descida
 RECORDER_LEVEL=Nível
 RECORDER_SINGLE=Único
+DATA_COMPUTED=Cálculos
+DATA_COMPUTED_TIP=Uma coluna por linha: nome = fórmula, com c1, c2… ou os títulos das colunas
+DATA_FILTER=Filtro
+DATA_FILTER_TIP=Linhas mantidas: uma fórmula (c2 > 10), ou coluna ~ texto, coluna !~ texto

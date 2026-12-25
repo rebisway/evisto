@@ -2083,3 +2083,7 @@ RECORDER_TRIG_RISING=Steigende Flanke
 RECORDER_TRIG_FALLING=Fallende Flanke
 RECORDER_LEVEL=Pegel
 RECORDER_SINGLE=Einmalig
+DATA_COMPUTED=Berechnet
+DATA_COMPUTED_TIP=Eine Spalte je Zeile: Name = Formel, mit c1, c2… oder den Spaltentiteln
+DATA_FILTER=Filter
+DATA_FILTER_TIP=Behaltene Zeilen: eine Formel (c2 > 10) oder Spalte ~ Text, Spalte !~ Text

@@ -2,6 +2,7 @@
 
 #include "data/table.h"
 #include "drawing/drawing.h"
+#include "model/formula.h"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -608,6 +609,140 @@ namespace data
 		measure(t);
 		table = std::move(t);
 		return true;
+	}
+
+	static std::string identifier(std::string name)
+	{
+		for (char& c : name)
+			if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
+				c = '_';
+		return name;
+	}
+
+	// The value of a formula for a row; false when a column it names has no number there. `error`: it cannot be read.
+	static bool evaluate_row(const Table& t, size_t row, const std::string& formula, double& out, std::string& error)
+	{
+		model::formula::Names names{ { "row", (double)row + 1.0 } };
+		for (size_t c = 0; c < t.columns.size(); c++)
+		{
+			const Column& column = t.columns[c];
+			const double v = row < column.values.size() ? column.values[row] : std::nan("");
+			names.emplace_back("c" + std::to_string(c + 1), v);
+			if (!column.name.empty())
+				names.emplace_back(identifier(column.name), v);
+		}
+		for (size_t i = 0; i < formula.size();)
+		{
+			const size_t start = i;
+			while (i < formula.size() && (std::isalnum((unsigned char)formula[i]) || formula[i] == '_'))
+				i++;
+			if (i == start)
+			{
+				i++;
+				continue;
+			}
+			const std::string word = formula.substr(start, i - start);
+			const auto found = std::find_if(names.begin(), names.end(), [&](const auto& n) { return n.first == word; });
+			if (found != names.end() && std::isnan(found->second))
+				return false;
+		}
+		return model::formula::evaluate(formula, names, out, &error);
+	}
+
+	void derive(Table& t, const std::string& computed, const std::string& filter)
+	{
+		for (size_t p = 0; p < computed.size() && t.columns.size() < 500;)
+		{
+			const size_t end = std::min(computed.find('\n', p), computed.size());
+			const std::string line = computed.substr(p, end - p);
+			p = end + 1;
+			const size_t equals = line.find('=');
+			if (equals == std::string::npos || trimmed(line.substr(0, equals)).empty())
+				continue;
+			const std::string formula = line.substr(equals + 1);
+			Column column;
+			column.name = trimmed(line.substr(0, equals));
+			split_unit(column.name, column.unit);
+			column.kind = Column::Kind::Number;
+			column.values.assign(t.rows.size(), std::nan(""));
+			std::vector<std::string> cells(t.rows.size());
+			for (size_t r = 0; r < t.rows.size(); r++)
+			{
+				std::string error;
+				double v = 0.0;
+				if (evaluate_row(t, r, formula, v, error))
+				{
+					char text[32];
+					std::snprintf(text, sizeof text, "%.10g", v);
+					cells[r] = text;
+					if (t.format.decimal == ',')
+						std::replace(cells[r].begin(), cells[r].end(), '.', ',');
+					column.values[r] = v;
+				}
+				else if (!error.empty())
+				{
+					t.warning = column.name + ": " + error;
+					break;
+				}
+			}
+			t.columns.push_back(std::move(column));
+			for (size_t r = 0; r < t.rows.size(); r++)
+				t.rows[r].push_back(std::move(cells[r]));
+		}
+
+		if (trimmed(filter).empty())
+			return;
+		// "column ~ text" looks at the cells as written
+		const size_t tilde = filter.find('~');
+		size_t searched = t.columns.size();
+		std::string sought;
+		bool excluded = false;
+		if (tilde != std::string::npos)
+		{
+			excluded = tilde > 0 && filter[tilde - 1] == '!';
+			const std::string name = trimmed(filter.substr(0, tilde - (excluded ? 1 : 0)));
+			sought = trimmed(filter.substr(tilde + 1));
+			for (size_t c = t.columns.size(); c-- > 0;)
+				if (name == t.columns[c].name || name == identifier(t.columns[c].name) || name == "c" + std::to_string(c + 1))
+					searched = c;
+			if (searched == t.columns.size())
+			{
+				t.warning = "unknown column " + name;
+				return;
+			}
+		}
+		std::vector<size_t> kept;
+		for (size_t r = 0; r < t.rows.size(); r++)
+		{
+			if (tilde != std::string::npos)
+			{
+				if ((t.rows[r][searched].find(sought) != std::string::npos) != excluded)
+					kept.push_back(r);
+				continue;
+			}
+			std::string error;
+			double v = 0.0;
+			if (evaluate_row(t, r, filter, v, error) && v != 0.0)
+				kept.push_back(r);
+			else if (!error.empty())
+			{
+				t.warning = error;			// a filter which cannot be read hides nothing
+				return;
+			}
+		}
+		// the kept rows move up, in their order
+		for (size_t i = 0; i < kept.size(); i++)
+		{
+			if (kept[i] != i)
+				t.rows[i] = std::move(t.rows[kept[i]]);
+			for (Column& column : t.columns)
+				if (!column.values.empty())
+					column.values[i] = column.values[kept[i]];
+		}
+		t.rows.resize(kept.size());
+		for (Column& column : t.columns)
+			if (!column.values.empty())
+				column.values.resize(kept.size());
 	}
 
 	bool load(const std::string& path, const Format& format, Table& table, std::string& error)

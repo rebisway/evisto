@@ -2083,3 +2083,7 @@ RECORDER_TRIG_RISING=Stijgende flank
 RECORDER_TRIG_FALLING=Dalende flank
 RECORDER_LEVEL=Niveau
 RECORDER_SINGLE=Eenmalig
+DATA_COMPUTED=Berekend
+DATA_COMPUTED_TIP=Eén kolom per regel: naam = formule, met c1, c2… of de kolomtitels
+DATA_FILTER=Filter
+DATA_FILTER_TIP=Behouden rijen: een formule (c2 > 10), of kolom ~ tekst, kolom !~ tekst

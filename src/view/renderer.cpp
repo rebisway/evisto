@@ -1672,6 +1672,20 @@ namespace view
 
 	const data::Table* Renderer::table_of(const model::DataWidget& w, const model::Presentation& p)
 	{
+		const data::Table* source = source_table(w, p);
+		if (!source || (w.computed.empty() && w.filter.empty()))
+			return source;
+		const std::string key = (w.text.empty() ? p.path_of(w.file) : w.text) + format_key(w.format) + '\x1f' + w.computed + '\x1f' + w.filter;
+		auto it = _tables.find(key);
+		if (it != _tables.end())
+			return it->second.get();
+		auto t = std::make_unique<data::Table>(*source);
+		data::derive(*t, w.computed, w.filter);
+		return (_tables[key] = std::move(t)).get();
+	}
+
+	const data::Table* Renderer::source_table(const model::DataWidget& w, const model::Presentation& p)
+	{
 		if (w.text.empty())
 			return w.file.empty() ? nullptr : table(p.path_of(w.file), w.format);
 		const std::string key = w.text + format_key(w.format);

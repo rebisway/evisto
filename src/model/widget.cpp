@@ -1573,6 +1573,8 @@ namespace model
 		format.day_first = (int)value.num("day_first", -1.0);
 		format.types = value.str("types");
 		follow = value.flag("follow");
+		computed = value.str("computed");
+		filter = value.str("filter");
 		columns.clear();
 		for (const json::Value& c : value.get("columns").items)
 			columns.push_back({ c.str("name"), c.str("unit") });
@@ -1609,6 +1611,10 @@ namespace model
 			value.set("types", format.types);
 		if (follow)
 			value.set("follow", true);
+		if (!computed.empty())
+			value.set("computed", computed);
+		if (!filter.empty())
+			value.set("filter", filter);
 		value.set("header", format.header).set("units_row", format.units).set("day_first", format.day_first);
 		json::Value list = json::Value::array();
 		for (const Names& c : columns)

@@ -684,6 +684,8 @@ Click **+ Data** and choose where your figures come from:
 
 Files in UTF-8, UTF-16 or Windows-1252 are read. The type detected for a column (text, number, date) can be imposed with a click under its name. **Follow the file**, in the properties, reads the file again each time it changes.
 
+**Computed** adds columns, one per line: `total = price * quantity`. **Filter** keeps only the wanted rows: `total > 100`, `Name ~ an` (contains) or `Name !~ an`. A column is named `c1`, `c2`… or by its title, each sign other than an unaccented letter or a digit written `_` (`Unit price` becomes `Unit_price`); `row` is the number of the line.
+
 Evisto reads them and suggests the tables and charts you can make from them, the most suitable ones first.
 
 ![Trying the suggestions on a CSV file, then inserting one](images/data-import.gif)
