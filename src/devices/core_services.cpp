@@ -87,7 +87,8 @@ namespace ui
 				node.id = reinterpret_cast<uintptr_t>(widget);
 				if (!node.file.empty())
 					node.file = presentation.path_of(node.file);
-				_levels[place] = media::sound::speaker_level(widget);
+				// a node which feeds a bus is heard through it
+				_levels[place] = node.is_speaker() || node.output.empty() ? media::sound::speaker_level(widget) : media::sound::audio_level(node.output);
 				nodes.push_back(std::move(node));
 			}
 		}
