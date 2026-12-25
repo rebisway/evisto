@@ -444,6 +444,12 @@ namespace ui
 	// Right click: selects what is under the mouse, then opens the menu
 	void App::context_click(const ImVec2& screen)
 	{
+		_wire_menu = {};
+		if (wire_display() == model::WireMode::Permanent && wire_at(screen, _wire_menu))
+		{
+			_open_context = true;
+			return;
+		}
 		const ImVec2 world = _camera.to_world(screen);
 		const int slide = _layout.slide_at(world);
 		const int widget = slide >= 0 ? _layout.widget_at(_presentation, slide, world) : -1;
@@ -464,6 +470,27 @@ namespace ui
 			return;
 		if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 			ImGui::CloseCurrentPopup();
+		if (_wire_menu)
+		{
+			auto& widgets = _presentation.slides[_wire_menu.slide].widgets;
+			if (_wire_menu.widget < (int)widgets.size())
+			{
+				auto& modes = widgets[_wire_menu.widget]->wire_modes;
+				const auto found = modes.find(_wire_menu.slot);
+				if (ImGui::MenuItem(TR("WIRE_DEFAULT"), nullptr, found == modes.end()))
+					modes.erase(_wire_menu.slot), touch();
+				const std::pair<const char*, model::WireMode> choices[] = { { "WIRE_ALWAYS", model::WireMode::Permanent },
+					{ "WIRE_ACTIVITY", model::WireMode::Activity }, { "WIRE_HIDDEN", model::WireMode::Hidden } };
+				for (const auto& [key, mode] : choices)
+				{
+					const auto now = modes.find(_wire_menu.slot);
+					if (ImGui::MenuItem(TR(key), nullptr, now != modes.end() && now->second == mode))
+						modes[_wire_menu.slot] = mode, touch();
+				}
+			}
+			ImGui::EndPopup();
+			return;
+		}
 		const std::vector<int> s = selection();
 		const bool locked = is_locked(_slide), all_locked = !s.empty() && free_selection().empty();
 		const bool slide = _slide >= 0 && _slide < (int)_presentation.slides.size();

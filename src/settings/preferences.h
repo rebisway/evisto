@@ -63,6 +63,7 @@ namespace ui
 		bool log_docked = true;					// the log: a panel along the bottom of the window, or a free window
 		float log_height = 220.0f;				// of the docked panel, pixels
 		int wire_style = 0;						// curved, straight, right angles
+		bool wire_flow = false;					// dots which run along a wire while its channel changes
 		bool wire_labels = false;				// the name of the channel on each wire
 		double panel_text = 80.0;				// text size of the log and the channels, percent of that of the interface
 		bool channels_docked = true;			// the inspector of the channels, a tab of the same panel

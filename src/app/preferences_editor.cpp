@@ -193,6 +193,9 @@ namespace ui
 					tip("PREF_GRID_TIP");
 					label_row("PREF_WIRE_FADE");
 					changed |= w::number("##wire_fade", prefs.wire_fade_ms, 10.0f, 10.0, 10000.0, "%.0f", "ms");
+					label_row("PREF_WIRE_FLOW");
+					changed |= ImGui::Checkbox("##wire_flow", &prefs.wire_flow);
+					tip("PREF_WIRE_FLOW_TIP");
 					label_row("PREF_WIRE_STYLE");
 					{
 						std::string styles;

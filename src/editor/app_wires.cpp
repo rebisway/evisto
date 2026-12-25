@@ -637,6 +637,23 @@ namespace ui
 		return false;
 	}
 
+	bool App::wire_at(ImVec2 screen, WirePort& to) const
+	{
+		for (const WirePath& path : _wire_paths)
+			for (size_t i = 0; i + 1 < path.line.size(); i++)
+			{
+				const ImVec2 a = path.line[i], b = path.line[i + 1];
+				const float dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+				const float t = length > 0.0f ? std::clamp(((screen.x - a.x) * dx + (screen.y - a.y) * dy) / length, 0.0f, 1.0f) : 0.0f;
+				if (std::hypot(a.x + t * dx - screen.x, a.y + t * dy - screen.y) <= 6.0f && !is_locked(path.to.slide, path.to.widget))
+				{
+					to = path.to;
+					return true;
+				}
+			}
+		return false;
+	}
+
 	bool App::wires_input()
 	{
 		if (!_wire_from && algorithm_wires_input()) return true;
@@ -766,8 +783,10 @@ namespace ui
 	void App::draw_wires(ImDrawList* dl)
 	{
 		draw_algorithm_ports(dl);
-		if (!wires_shown())
+		// a wire set to show stays when the presentation hides them, unless the speaker hid them
+		if ((_editing && _tool != Tool::None) || (!_editing && _talk_wire_override == model::WireMode::Hidden))
 			return;
+		const model::WireMode global = wire_display();
 		struct Port
 		{
 			WirePort at;
@@ -803,24 +822,39 @@ namespace ui
 				}
 			}
 		}
-		struct ChannelStyle { ImU32 color; float opacity; };
+		// live: how recently the channel changed; shade: less than 1 when another channel is isolated
+		struct ChannelStyle { ImU32 color; float opacity, live, shade; };
 		std::map<Channel, ChannelStyle> styles;
-		const bool activity = wire_display() == model::WireMode::Activity;
 		const double now = ImGui::GetTime(), duration = _prefs.wire_fade_ms / 1000.0;
 		for (const Port& port : ports)
 		{
 			const Channel key{ port.type, port.name };
 			if (styles.count(key)) continue;
-			float opacity = 1.0f;
-			if (activity)
-				opacity = port.name.empty() ? 0.0f : port.type == model::PortType::Midi ? _channels->midi_activity(port.name, now, duration)
+			const float live = port.name.empty() ? 0.0f : port.type == model::PortType::Midi ? _channels->midi_activity(port.name, now, duration)
 					: port.type == model::PortType::Audio ? _channels->audio_activity(port.name, media::sound::audio_level(port.name), now, duration) : _channels->wire_activity(port.name, now, duration);
 			const std::string color_name = port.type == model::PortType::Control ? port.name : std::to_string((int)port.type) + port.name;
 			// an isolated channel leaves the others barely visible
-			if (!_wire_filter.empty() && port.name != _wire_filter)
-				opacity *= 0.12f;
-			styles.emplace(key, ChannelStyle{ channel_color(color_name, _prefs.light()), opacity });
+			const float shade = !_wire_filter.empty() && port.name != _wire_filter ? 0.12f : 1.0f;
+			const float opacity = global == model::WireMode::Activity ? live * shade : shade;
+			styles.emplace(key, ChannelStyle{ channel_color(color_name, _prefs.light()), opacity, live, shade });
 		}
+		// a port shows as much as the most visible of its wires
+		std::vector<float> port_opacity;
+		for (const Port& port : ports)
+			port_opacity.push_back(global == model::WireMode::Hidden ? 0.0f : styles.at({ port.type, port.name }).opacity);
+		// dots which run from the source to the input while the channel changes
+		auto flow = [&](const ImVec2* line, int count, float scale, ImU32 color) {
+			const float spacing = 34.0f * scale;
+			float next = (float)std::fmod(now * 70.0 * scale, (double)spacing);
+			for (int i = 0; i + 1 < count; i++)
+			{
+				const ImVec2 a = line[i], b = line[i + 1];
+				const float length = std::hypot(b.x - a.x, b.y - a.y);
+				for (; next < length; next += spacing)
+					dl->AddCircleFilled({ a.x + (b.x - a.x) * next / length, a.y + (b.y - a.y) * next / length }, 3.2f * scale, color, 10);
+				next -= length;
+			}
+		};
 		// Each input receives a wire from every output of the same name, including on other slides.
 		_wire_paths.clear();
 		for (const Port& in : ports)
@@ -830,13 +864,26 @@ namespace ui
 			const Channel key{ in.type, in.name };
 			const auto found = outputs.find(key);
 			const auto& style = styles.at(key);
-			if (found == outputs.end() || style.opacity <= 0.0f)
+			if (found == outputs.end())
+				continue;
+			const auto& modes = _presentation.slides[in.at.slide].widgets[in.at.widget]->wire_modes;
+			const auto own = modes.find(in.at.slot);
+			const model::WireMode mode = own != modes.end() ? own->second : global;
+			float opacity = mode == model::WireMode::Activity ? style.live * style.shade : mode == model::WireMode::Permanent ? style.shade : 0.0f;
+			// in the creation mode a hidden wire stays faint, so that it can be shown again
+			if (mode == model::WireMode::Hidden && _editing && global != model::WireMode::Hidden)
+				opacity = 0.2f * style.shade;
+			if (opacity <= 0.0f)
 				continue;
 			for (size_t index : found->second)
 			{
 				const Port& out = ports[index];
+				for (const size_t end : { index, (size_t)(&in - ports.data()) })
+					port_opacity[end] = std::max(port_opacity[end], opacity);
+				const bool running = _prefs.wire_flow && style.live > 0.0f && mode != model::WireMode::Hidden;
+				const ImU32 dots = faded(IM_COL32(255, 255, 255, 230), opacity * style.live);
 				const float scale = std::clamp(std::min(out.scale, in.scale) * 1.5f, 0.5f, 1.6f);
-				const ImU32 shadow = faded(IM_COL32(0, 0, 0, 90), style.opacity), color = faded(style.color, style.opacity);
+				const ImU32 shadow = faded(IM_COL32(0, 0, 0, 90), opacity), color = faded(style.color, opacity);
 				if (out.at.same_widget(in.at))
 				{
 					const auto& w = *_presentation.slides[out.at.slide].widgets[out.at.widget];
@@ -847,6 +894,8 @@ namespace ui
 						{ in.screen.x + (in.right ? gap : -gap), bottom }, { in.screen.x + (in.right ? gap : -gap), in.screen.y }, in.screen };
 					dl->AddPolyline(points, 6, shadow, ImDrawFlags_None, 4.0f * scale);
 					dl->AddPolyline(points, 6, color, ImDrawFlags_None, 2.0f * scale);
+					if (running)
+						flow(points, 6, scale, dots);
 				}
 				else
 				{
@@ -866,6 +915,8 @@ namespace ui
 					trace(through, reached.wire_style >= 0 ? reached.wire_style : _prefs.wire_style, out.right, in.right, path.line, path.segment);
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), shadow, ImDrawFlags_None, 4.0f * scale);
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), color, ImDrawFlags_None, 2.0f * scale);
+					if (running)
+						flow(path.line.data(), (int)path.line.size(), scale, dots);
 					// the waypoints are handles in the creation mode
 					if (_editing)
 						for (size_t i = 1; i + 1 < through.size(); i++)
@@ -876,8 +927,8 @@ namespace ui
 							: ImVec2((out.screen.x + in.screen.x) * 0.5f, (out.screen.y + in.screen.y) * 0.5f);
 						const ImVec2 text = ImGui::CalcTextSize(in.name.c_str());
 						const ImVec2 at(middle.x - text.x * 0.5f, middle.y - text.y - 5.0f);	// above the line and its handles
-						dl->AddRectFilled({ at.x - 3.0f, at.y - 1.0f }, { at.x + text.x + 3.0f, at.y + text.y + 1.0f }, faded(IM_COL32(20, 24, 32, 220), style.opacity), 3.0f);
-						dl->AddText(at, faded(IM_COL32(200, 220, 255, 255), style.opacity), in.name.c_str());
+						dl->AddRectFilled({ at.x - 3.0f, at.y - 1.0f }, { at.x + text.x + 3.0f, at.y + text.y + 1.0f }, faded(IM_COL32(20, 24, 32, 220), opacity), 3.0f);
+						dl->AddText(at, faded(IM_COL32(200, 220, 255, 255), opacity), in.name.c_str());
 					}
 					_wire_paths.push_back(std::move(path));
 				}
@@ -898,10 +949,11 @@ namespace ui
 		{
 			const ImVec2 p = port.screen;
 			const auto& style = styles.at({ port.type, port.name });
-			if (style.opacity <= 0.0f || (port.name.empty() && (!_editing || port.size < 100.0f)))
+			const float opacity = port_opacity[&port - ports.data()];
+			if (opacity <= 0.0f || (port.name.empty() && (!_editing || port.size < 100.0f)))
 				continue;
 			const float radius = std::clamp(port.size / 55.0f, 2.0f, port_radius);
-			const ImU32 fill = faded(port.name.empty() ? IM_COL32(28, 34, 48, 255) : style.color, style.opacity), edge = faded(IM_COL32(255, 255, 255, 220), style.opacity);
+			const ImU32 fill = faded(port.name.empty() ? IM_COL32(28, 34, 48, 255) : style.color, opacity), edge = faded(IM_COL32(255, 255, 255, 220), opacity);
 			if (port.type == model::PortType::Audio)
 			{
 				dl->AddRectFilled(ImVec2(p.x-radius,p.y-radius), ImVec2(p.x+radius,p.y+radius), fill);
@@ -923,8 +975,8 @@ namespace ui
 				continue;
 			const ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, port.name.c_str());
 			const ImVec2 at(port.right ? p.x + radius + 4.0f : p.x - radius - 4.0f - size.x, p.y - size.y - radius * 0.5f);
-			dl->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), faded(IM_COL32(20, 24, 32, 200), style.opacity), 3.0f);
-			dl->AddText(font, px, at, faded(IM_COL32(200, 220, 255, 255), style.opacity), port.name.c_str());
+			dl->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), faded(IM_COL32(20, 24, 32, 200), opacity), 3.0f);
+			dl->AddText(font, px, at, faded(IM_COL32(200, 220, 255, 255), opacity), port.name.c_str());
 		}
 	}
 }

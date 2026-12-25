@@ -174,6 +174,8 @@ namespace model
 					list.push_back((float)number.number);
 				list.resize(list.size() & ~size_t(1));
 			}
+			for (const auto& [slot, mode] : value.get("wire_modes").members)
+				widget->wire_modes[std::atoi(slot.c_str())] = wire_mode_from_json(mode, WireMode::Permanent);
 			widget->locked = value.flag("locked", false);
 			widget->id = std::max(0, (int)value.num("id", 0.0));
 			widget->group = std::max(0, (int)value.num("group", 0.0));
@@ -259,6 +261,13 @@ namespace model
 			}
 		if (!wires.members.empty())
 			value.set("wire_points", std::move(wires));
+		if (!wire_modes.empty())
+		{
+			json::Value modes = json::Value::object();
+			for (const auto& [slot, mode] : wire_modes)
+				modes.set(std::to_string(slot).c_str(), wire_mode_json(mode));
+			value.set("wire_modes", std::move(modes));
+		}
 		if (locked)
 			value.set("locked", true);
 		if (id)

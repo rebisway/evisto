@@ -4,6 +4,7 @@
 // of the slide) and the properties of its type. Each type reads and writes its own JSON members.
 
 #pragma once
+#include "model/wire_mode.h"
 #ifndef _WIDGET_H
 #define _WIDGET_H
 
@@ -110,6 +111,8 @@ namespace model
 		bool mirror_ports = false;
 		// Waypoints of the wires which reach an input, by input: x, y pairs from the centre of the slide, in slide diameters
 		std::map<int, std::vector<float>> wire_points;
+		// Visibility of the wires which reach an input, by input; absent: as the presentation says
+		std::map<int, WireMode> wire_modes;
 		bool locked = false;						// creation mode: selected, but not moved, edited or deleted
 		std::string visible_if = "on", enabled_if = "on";	// channel names or conditions; empty also means on
 		void set_visibility(bool on) { visible_if = on ? "on" : "off"; visible = on; }

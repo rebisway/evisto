@@ -686,8 +686,6 @@ namespace ui
 			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
 			draw_annotations(dl, _camera);							// a transition draws them in each of its views
 		}
-		if (wire_display() != model::WireMode::Activity)
-			_channels->clear_wire_activity();
 		if (_editing || _grab)
 			draw_selection(dl);
 		else

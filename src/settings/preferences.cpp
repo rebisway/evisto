@@ -43,6 +43,7 @@ namespace ui
 		camera_auto = root.flag("camera_auto", camera_auto);
 		pointer_delay = std::clamp(root.num("pointer_delay", pointer_delay), 0.0, 60.0);
 		snap_guides = root.flag("snap_guides", snap_guides);
+		wire_flow = root.flag("wire_flow", wire_flow);
 		grid_step = (float)std::clamp(root.num("grid_step", grid_step), 0.0, 1000.0);
 		thumbnail_size = std::clamp(root.num("thumbnail_size", thumbnail_size), 0.0, 300.0);
 		presenter_screen = root.flag("presenter_screen", presenter_screen);
@@ -134,7 +135,7 @@ namespace ui
 			.set("slide_click_threshold", slide_click_threshold).set("vote_port", vote_port).set("frame_margin", frame_margin).set("png_width", png_width)
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("movie_vertical", movie_vertical).set("movie_margins", movie_margins).set("movie_auto", movie_auto).set("movie_music", movie_music).set("record_voice", record_voice).set("microphone", microphone).set("camera", camera).set("camera_auto", camera_auto)
-			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("grid_step", grid_step).set("thumbnail_size", thumbnail_size)
+			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("wire_flow", wire_flow).set("grid_step", grid_step).set("thumbnail_size", thumbnail_size)
 			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("show_wires", model::wire_mode_json(show_wires)).set("wire_fade_ms", wire_fade_ms).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("splash", splash).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("channels_docked", channels_docked).set("panel_text", panel_text).set("wire_style", wire_style).set("wire_labels", wire_labels).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r)).set("last_document", last_document)
 			.set("trusted_scripts", std::move(trusted));

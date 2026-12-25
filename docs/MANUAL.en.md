@@ -530,6 +530,8 @@ In creation mode, each control shows an output dot on its right edge, each instr
 
 In creation mode, double-click a wire to add a waypoint, drag it to route the wire, and double-click it to remove it. The preferences give the shape of the wires (curved, straight, right angles) and show the channel names on them, and each slide may choose otherwise in its properties; **Isolate its wires** in the channel inspector fades all the others.
 
+**Right-click a wire** to set its visibility: as the presentation, always shown, on activity or hidden. A wire always shown stays visible when the presentation hides the others; a hidden wire stays faint in creation mode. **Wire animation** (Preferences) makes dots run from the source to the input while the channel changes.
+
 A wire represents a channel: typing the same channel name in the properties of two widgets connects them too.
 
 ### Blocks of calculation
