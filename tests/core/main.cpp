@@ -2,6 +2,7 @@
 
 // Console tests of the core; the exit code is the number of failed checks
 
+#include "core/clock.h"
 #include "core/widgets/devices.h"
 #include "core/load.h"
 #include "core/mirror.h"
@@ -690,6 +691,23 @@ void test_channel_infos()
 	CHECK(channels.snapshot()->get("other") == Value(1.0));
 }
 
+// Fixed steps, pause, step by step, speed and beats
+void test_clock()
+{
+	Clock clock;
+	CHECK(clock.advance(Clock::step) == 1 && clock.advance(1.0) == 6);		// a long frame counts 0.1 s
+	clock.pause(true);
+	CHECK(clock.advance(0.05) == 0);
+	clock.single_step();
+	CHECK(clock.advance(0.0) == 1 && clock.advance(0.05) == 0);
+	clock.pause(false);
+	clock.set_speed(2.0);
+	CHECK(clock.advance(3 * Clock::step) == 6);
+	clock.set_tempo(60.0);
+	const double beat = clock.beat();
+	CHECK(clock.advance(3 * Clock::step) == 6 && std::abs(clock.beat() - beat - 0.1) < 1e-9);
+}
+
 int main()
 {
 	test_channels();
@@ -715,6 +733,7 @@ int main()
 	test_concurrent_writers();
 	test_journal();
 	test_channel_infos();
+	test_clock();
 	std::printf(failures ? "%d checks failed\n" : "All checks passed\n", failures);
 	return failures;
 }

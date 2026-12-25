@@ -7,6 +7,7 @@
 #define _APP_H
 
 #include "imgui_app_render.h"
+#include "core/clock.h"
 #include "editor/panels/basic_panel.h"
 #include "editor/panels/camera_panel.h"
 #include "editor/panels/connection_panel.h"
@@ -615,7 +616,7 @@ namespace ui
 		void reset_channels();
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
-		double _simulation_due = 0.0;			// time elapsed and not simulated yet, in seconds
+		core::Clock _clock;				// time of the simulation
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);
 		// Title, body and note, named in the language of the interface

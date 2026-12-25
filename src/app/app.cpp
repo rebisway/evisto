@@ -1528,15 +1528,9 @@ namespace ui
 	// The new presentation owns its channels and the runtime state of its blocks and connections.
 	void App::step_simulation()
 	{
-		constexpr double step = 1.0 / 60.0;
-		// a long frame does not make a jump
-		_simulation_due += std::clamp((double)ImGui::GetIO().DeltaTime, 0.0, 0.1);
-		// rounded to the nearest step: a display at the same rate gets one step per frame despite its jitter
-		int steps = 0;
-		while (_simulation_due >= step * 0.5)
-			_simulation_due -= step, ++steps;
-		_simulation->run(_presentation, steps, step, ImGui::GetTime() - _simulation_due, _script_manager->scripts_allowed);
-		_simulation->run_programs(_presentation, ImGui::GetTime());
+		const int steps = _clock.advance(ImGui::GetIO().DeltaTime);
+		_simulation->run(_presentation, steps, core::Clock::step, _clock.time(), _script_manager->scripts_allowed);
+		_simulation->run_programs(_presentation, _clock.time());
 		if (!_editing)
 			start_controls();						// their first values, during the talk
 		_renderer.sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
@@ -1563,7 +1557,6 @@ namespace ui
 		_simulation->reset();
 		_channels->reset();
 		_devices->reset();
-		_simulation_due = 0.0;
 		_pianos.clear();
 		_piano_keyboard = nullptr;
 	}
