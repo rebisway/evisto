@@ -53,6 +53,8 @@ namespace core
 			{ "block/sample_hold", create_signal },
 			{ "block/multiplexer", create_signal },
 			{ "block/interpolation", create_signal },
+			{ "block/window", create_signal },
+			{ "block/noise", create_signal },
 			{ "block/compare", create_compare },
 			{ "block/counter", create_counter },
 			{ "block/formula", create_formula },

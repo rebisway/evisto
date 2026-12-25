@@ -574,6 +574,8 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Sample and hold | A, T | the value of A when T rises, kept until the next time |
 | Multiplexer | A, B, S | A while S is 0, B otherwise |
 | Interpolation | A | the value read on the curve of **Points** (`x:y` pairs), straight from point to point, flat beyond them |
+| Sliding window | A | the highest, lowest or spread of A over the given duration |
+| Noise | A | A plus a random noise: uniform within the **Amplitude**, or gaussian with it as standard deviation |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 

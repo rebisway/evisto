@@ -643,6 +643,8 @@ namespace view
 		case Kind::SampleHold: return "S/H";
 		case Kind::Multiplexer: return "MUX";
 		case Kind::Interpolation: return "TABLE";
+		case Kind::Window: return op == 1 ? "W.MIN" : op == 2 ? "W.GAP" : "W.MAX";
+		case Kind::Noise: return "NOISE";
 		}
 		return "";
 	}

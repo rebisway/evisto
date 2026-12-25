@@ -804,7 +804,9 @@ void test_signal_blocks()
 		{ "type": "block", "kind": "rms", "period": 0.2, "inputs": [ "a" ], "output": "rms" },
 		{ "type": "block", "kind": "sample_hold", "inputs": [ "a", "reset" ], "output": "held" },
 		{ "type": "block", "kind": "multiplexer", "inputs": [ "a", 7, "reset" ], "output": "mux" },
-		{ "type": "block", "kind": "interpolation", "points": "10:100, 0:0", "inputs": [ "a" ], "output": "curve" } ] } ] })J";
+		{ "type": "block", "kind": "interpolation", "points": "10:100, 0:0", "inputs": [ "a" ], "output": "curve" },
+		{ "type": "block", "kind": "window", "op": 2, "period": 0.2, "inputs": [ "a" ], "output": "gap" },
+		{ "type": "block", "kind": "noise", "amplitude": 0.5, "inputs": [ "a" ], "output": "noisy" } ] } ] })J";
 	Loaded loaded;
 	loaded.single_group = true;
 	load(source, loaded);
@@ -823,11 +825,12 @@ void test_signal_blocks()
 	step(5.0);
 	CHECK(is("sat", 2) && is("dead", 3) && is("ramp", 1) && is("slope", 50) && is("mean", 2.5));
 	CHECK(is("peak", 5) && is("rise", 1) && is("stable", 0) && is("late", 0));
+	CHECK(is("gap", 5) && std::fabs(number_of(channels.snapshot()->get("noisy")) - 5.0) <= 0.5);
 	step(5.0);
 	CHECK(is("ramp", 2) && is("slope", 0) && is("mean", 5) && is("rise", 0) && is("late", 0));
 	step(5.0);
 	CHECK(is("stable", 5) && is("late", 5));
-	CHECK(is("rms", 5) && is("held", 0) && is("mux", 5) && is("curve", 50));
+	CHECK(is("rms", 5) && is("held", 0) && is("mux", 5) && is("curve", 50) && is("gap", 0));
 	channels.post({ { "reset", 1.0 } });
 	step(20.0);
 	CHECK(is("held", 20) && is("mux", 7) && is("curve", 100));

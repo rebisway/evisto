@@ -99,7 +99,8 @@ namespace ui
 			else if (b.kind == BK::BinaryCounter) b.inputs[0].value = 1.0;
 			else if (b.kind == BK::DeadZone) b.threshold = 5.0;
 			else if (b.kind == BK::Ramp) b.gain = 10.0;
-			else if (b.kind == BK::Average || b.kind == BK::Delay || b.kind == BK::Rms) b.period = 1.0;
+			else if (b.kind == BK::Average || b.kind == BK::Delay || b.kind == BK::Rms || b.kind == BK::Window) b.period = 1.0;
+			else if (b.kind == BK::Noise) b.amplitude = 5.0;
 			else if (b.kind == BK::Debounce) b.period = 0.05;
 		}
 
@@ -263,6 +264,8 @@ namespace ui
 			{ block_base + 27, Category::Logic, "BLOCK_SAMPLE_HOLD", "BLOCK_SAMPLE_HOLD_TIP" },
 			{ block_base + 28, Category::Logic, "BLOCK_MULTIPLEXER", "BLOCK_MULTIPLEXER_TIP" },
 			{ block_base + 29, Category::Simulation, "BLOCK_INTERPOLATION", "BLOCK_INTERPOLATION_TIP" },
+			{ block_base + 30, Category::Simulation, "BLOCK_WINDOW", "BLOCK_WINDOW_TIP" },
+			{ block_base + 31, Category::Simulation, "BLOCK_NOISE", "BLOCK_NOISE_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

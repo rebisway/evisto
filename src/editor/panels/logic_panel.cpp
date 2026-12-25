@@ -73,7 +73,7 @@ namespace ui
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
 			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER"),
 			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY"),
-			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION") };
+			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -104,6 +104,8 @@ namespace ui
 		case Kind::Relay: ops = { TR("RELAY_NO"), TR("RELAY_NC") }; break;
 		case Kind::FlipFlop: for (const char* name : model::BlockWidget::flip_names) ops.emplace_back(name); break;
 		case Kind::Extremum: ops = { TR("EXTREMUM_MAX"), TR("EXTREMUM_MIN") }; break;
+		case Kind::Window: ops = { TR("EXTREMUM_MAX"), TR("EXTREMUM_MIN"), TR("WINDOW_GAP") }; break;
+		case Kind::Noise: ops = { TR("NOISE_UNIFORM"), TR("NOISE_GAUSSIAN") }; break;
 		case Kind::Edge: ops = { TR("EDGE_RISING"), TR("EDGE_FALLING"), TR("EDGE_BOTH") }; break;
 		default: break;
 		}
@@ -190,12 +192,14 @@ namespace ui
 		case Kind::Timer: number_row("PROP_BLOCK_DURATION", b.period, 0.01, 1e6); break;
 		case Kind::Average:
 		case Kind::Rms:
+		case Kind::Window:
 		case Kind::Delay:
 		case Kind::Debounce: number_row("PROP_BLOCK_DURATION", b.period, 0.001, 3600.0); break;
 		case Kind::Saturation:
 			number_row("PROP_INSTRUMENT_MIN", b.min, -1e12, 1e12);
 			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
 			break;
+		case Kind::Noise: number_row("PROP_BLOCK_AMPLITUDE", b.amplitude, 0.0, 1e12); break;
 		case Kind::Interpolation:
 			label_row("PROP_BLOCK_POINTS");
 			if (w::input("##points", b.points, "0:0, 100:100")) _host.touch();

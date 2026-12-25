@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <random>
 
 namespace core
 {
@@ -60,6 +61,39 @@ namespace core
 				while (m.history.front().first <= m.time - period + tolerance && m.history.size() > 1)
 					m.integral -= m.history.front().second, m.history.pop_front();
 				return m.integral / double(m.history.size());
+			}
+		};
+
+		// Highest (op 0), lowest (op 1) value of A over the last `period` seconds, or the gap between them (op 2)
+		struct Window : Block
+		{
+			int op = 0;
+			double period = 1.0;
+			double value(double a, double, double, Memory& m, double) const override
+			{
+				m.history.push_back({ m.time, a });
+				while (m.history.front().first <= m.time - period + tolerance && m.history.size() > 1)
+					m.history.pop_front();
+				double low = a, high = a;
+				for (const auto& [time, sample] : m.history)
+					low = std::min(low, sample), high = std::max(high, sample);
+				return op == 1 ? low : op == 2 ? high - low : high;
+			}
+		};
+
+		// A with a random noise added, drawn at each step: uniform within the amplitude (op 0), or gaussian
+		// with the amplitude as standard deviation (op 1)
+		struct Noise : Block
+		{
+			int op = 0;
+			double amplitude = 5.0;
+			double value(double a, double, double, Memory& m, double) const override
+			{
+				if (amplitude <= 0.0)
+					return a;
+				if (op == 1)
+					return a + std::normal_distribution<double>(0.0, amplitude)(m.random);
+				return a + std::uniform_real_distribution<double>(-amplitude, amplitude)(m.random);
 			}
 		};
 
@@ -240,6 +274,20 @@ namespace core
 		{
 			auto block = std::make_unique<Rms>();
 			block->period = duration(w, 1.0);
+			return connect(std::move(block), w);
+		}
+		if (kind == "window")
+		{
+			auto block = std::make_unique<Window>();
+			block->op = op;
+			block->period = duration(w, 1.0);
+			return connect(std::move(block), w);
+		}
+		if (kind == "noise")
+		{
+			auto block = std::make_unique<Noise>();
+			block->op = op;
+			block->amplitude = std::fabs(w.num("amplitude", 5.0));
 			return connect(std::move(block), w);
 		}
 		if (kind == "sample_hold")

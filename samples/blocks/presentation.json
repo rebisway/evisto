@@ -846,6 +846,18 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "Window and noise",
+			"widgets": [
+				{"type": "text", "frame": {"x": 60, "y": 40, "w": 1080, "h": 90}, "focus": false, "visible_if": "on", "enabled_if": "on", "markdown": "# Window and noise", "font": "DejaVuSans-Bold.ttf", "size": 56, "color": "#EBEBF0FF", "align": "center"},
+				{"type": "block", "frame": {"x": 60, "y": 220, "w": 280, "h": 150}, "focus": false, "visible_if": "on", "enabled_if": "on", "kind": "generator", "op": 0, "output": "clean", "period": 6, "amplitude": 40, "offset": 0, "accent": "#FFC84AFF"},
+				{"type": "block", "frame": {"x": 450, "y": 220, "w": 270, "h": 150}, "focus": false, "visible_if": "on", "enabled_if": "on", "kind": "noise", "op": 0, "inputs": ["clean"], "output": "noisy", "accent": "#FFC84AFF", "amplitude": 8},
+				{"type": "block", "frame": {"x": 840, "y": 220, "w": 270, "h": 150}, "focus": false, "visible_if": "on", "enabled_if": "on", "kind": "window", "op": 2, "inputs": ["noisy"], "output": "spread", "period": 1, "accent": "#FFC84AFF"},
+				{"type": "instrument", "frame": {"x": 60, "y": 460, "w": 500, "h": 320}, "focus": false, "visible_if": "on", "enabled_if": "on", "kind": "trend", "channel": "noisy", "value": 0, "min": -70, "max": 70, "label": "Noisy wave", "decimals": 0, "color": "#EBEBF0FF", "accent": "#5AA0FFFF", "background": "#1C2230FF"},
+				{"type": "instrument", "frame": {"x": 610, "y": 460, "w": 500, "h": 320}, "focus": false, "visible_if": "on", "enabled_if": "on", "kind": "trend", "channel": "spread", "value": 0, "min": 0, "max": 120, "label": "Spread over 1 s", "decimals": 0, "color": "#EBEBF0FF", "accent": "#5AA0FFFF", "background": "#1C2230FF"},
+				{"type": "text", "frame": {"x": 60, "y": 850, "w": 1050, "h": 100}, "focus": false, "visible_if": "on", "enabled_if": "on", "markdown": "**Noise** disturbs the wave; the **sliding window** measures the spread of the last second.", "font": "", "size": 28, "color": "#AAB0BCFF", "align": "center"}
+			]
 		}
 	]
 }
