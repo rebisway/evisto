@@ -161,6 +161,8 @@ Two dictionaries are common to all the scripts of a presentation:
 
 `ui.data` holds anything that can be written as JSON: text, numbers, booleans, lists and dictionaries.
 
+An array channel (the **Array** block) reads as a list of numbers in `ui.shared` and `ui.data`, and a list of numbers written there can be read by the **Array reading** block and the **Array bars** instrument: `ui.shared["doubled"] = [2 * v for v in ui.shared.get("history", [])]`.
+
 ```python
 ui.register("answers", "inout")
 ui.register("people", "out")

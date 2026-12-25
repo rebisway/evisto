@@ -40,6 +40,7 @@ namespace core
 		Channels& _channels;
 		Dictionaries& _dictionaries;
 		std::set<std::string> _saved, _data_names, _containers;
+		std::set<std::string> _arrays;				// vectors of the widgets, given to the scripts as lists
 		std::map<std::string, Value> _scripts;		// as last seen in the dictionaries
 		std::map<std::string, Value> _seen;			// of both sides, once they agree
 	};

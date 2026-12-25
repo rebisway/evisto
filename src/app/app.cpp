@@ -86,12 +86,8 @@ namespace ui
 		_renderer.gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
 		_renderer.block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
 		_renderer.channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
-		_renderer.channel_vector = [this](const std::string& name, std::vector<double>& out) { 
-			const core::Value value = _channels->store().snapshot()->get(name);
-			const std::vector<double>* items = std::get_if<std::vector<double>>(&value);
-			if (items)
-				out = *items;
-			return items != nullptr;
+		_renderer.channel_vector = [this](const std::string& name, std::vector<double>& out) {
+			return core::numbers_of(_channels->store().snapshot()->get(name), out);
 		};
 		_renderer.audio_samples = [](const std::string& bus, std::vector<float>& out) { return media::audio_io::samples(bus, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };

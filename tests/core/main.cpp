@@ -636,6 +636,16 @@ static void test_mirror()
 	mirror.put(R"J({"volume":3,"scores":[9]})J");
 	CHECK(value(channels, "volume") == 3.0 && value(channels, "scores.0") == 9.0);
 
+	// a vector goes to the scripts as a list and comes back as a vector, without channels for its items
+	channels.post({ { "wave", std::vector<double>{ 1.0, 2.0 } } });
+	mirror.sync();
+	mirror.sync();
+	CHECK(ledger.shared.get("wave").items.size() == 2 && std::holds_alternative<std::vector<double>>(channels.snapshot()->get("wave")));
+	CHECK(std::holds_alternative<std::monostate>(channels.snapshot()->get("wave.0")));
+	channels.post({ { "wave", std::vector<double>{ 3.0 } } });
+	mirror.sync();
+	CHECK(ledger.shared.get("wave").items.size() == 1);
+
 	Sequence sequence;
 	Thread thread(sequence, channels);
 	struct Probe : Widget

@@ -161,6 +161,8 @@ Deux dictionnaires sont communs à tous les scripts d'une présentation :
 
 `ui.data` contient tout ce qui s'écrit en JSON : textes, nombres, booléens, listes et dictionnaires.
 
+Un canal tableau (bloc **Tableau**) se lit comme une liste de nombres dans `ui.shared` et `ui.data`, et une liste de nombres qu'on y écrit peut être lue par le bloc **Lecture de tableau** et l'instrument **Barres d'un tableau** : `ui.shared["doubled"] = [2 * v for v in ui.shared.get("history", [])]`.
+
 ```python
 ui.register("reponses", "inout")
 ui.register("participants", "out")

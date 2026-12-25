@@ -30,6 +30,8 @@ namespace core
 	Value resolved(const Value& a, const Value& b);
 
 	double number_of(const Value& value);	// a boolean is 0 or 1, a text the number it starts with; 0 otherwise
+	// The numbers of a vector, or of a list of a script, seen by the channels as the text "1, 2, 3"; false otherwise
+	bool numbers_of(const Value& value, std::vector<double>& out);
 	bool truth(const Value& value);			// true for a number other than 0 and for a text or a vector that is not empty
 
 	struct Write

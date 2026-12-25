@@ -241,8 +241,8 @@ namespace core
 			double value(double, double, double, Memory&, double) const override { return 0.0; }	// update is its own
 			void update(Context& context, std::any&, double) const override
 			{
-				const Value read = context.read(in[0].channel);
-				const std::vector<double>* items = std::get_if<std::vector<double>>(&read);
+				std::vector<double> numbers;
+				const std::vector<double>* items = numbers_of(context.read(in[0].channel), numbers) ? &numbers : nullptr;
 				double out = 0.0;
 				if (items && !items->empty())
 				{

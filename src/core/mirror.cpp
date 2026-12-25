@@ -13,12 +13,27 @@ namespace core
 		bool same(const Value& a, const Value& b)
 		{
 			const double *x = std::get_if<double>(&a), *y = std::get_if<double>(&b);
+			const std::vector<double> *u = std::get_if<std::vector<double>>(&a), *v = std::get_if<std::vector<double>>(&b);
+			if (u && v)
+				return std::equal(u->begin(), u->end(), v->begin(), v->end(),
+					[](double p, double q) { return std::abs(p - q) <= 1e-8 * std::max(std::abs(p), 1.0); });
 			return x && y ? std::abs(*x - *y) <= 1e-8 * std::max(std::abs(*x), 1.0) : a == b;
 		}
 
-		// One channel by value: a container gives its text under its name, then one channel by item
-		void flatten(const std::string& name, const json::Value& v, std::map<std::string, Value>& out, std::set<std::string>& containers)
+		// One channel by value: a container gives its text under its name, then one channel by item. A list in `arrays` came
+		// from a widget: it stays a vector, without channels for its items.
+		void flatten(const std::string& name, const json::Value& v, std::map<std::string, Value>& out, std::set<std::string>& containers,
+			const std::set<std::string>& arrays)
 		{
+			if (v.type == json::Value::Array && arrays.count(name)
+				&& std::all_of(v.items.begin(), v.items.end(), [](const json::Value& item) { return item.type == json::Value::Number; }))
+			{
+				std::vector<double> numbers;
+				for (const json::Value& item : v.items)
+					numbers.push_back(item.number);
+				out[name] = std::move(numbers);
+				return;
+			}
 			switch (v.type)
 			{
 			case json::Value::Bool: out[name] = v.boolean; break;
@@ -28,7 +43,7 @@ namespace core
 				containers.insert(name);
 				out[name] = json::dump(v, false);
 				for (const auto& [key, item] : v.members)
-					flatten(name + "." + key, item, out, containers);
+					flatten(name + "." + key, item, out, containers, arrays);
 				break;
 			case json::Value::Array:
 			{
@@ -36,7 +51,7 @@ namespace core
 				std::string list;
 				for (size_t i = 0; i < v.items.size(); i++)
 				{
-					flatten(name + "." + std::to_string(i), v.items[i], out, containers);
+					flatten(name + "." + std::to_string(i), v.items[i], out, containers, arrays);
 					const json::Value& item = v.items[i];
 					list += (i ? ", " : "") + (item.type == json::Value::String ? item.string : json::dump(item, false));
 				}
@@ -55,6 +70,13 @@ namespace core
 				return std::isfinite(*d) ? json::Value::of(*d) : json::Value();
 			if (const std::string* s = std::get_if<std::string>(&v))
 				return json::Value::of(*s);
+			if (const std::vector<double>* numbers = std::get_if<std::vector<double>>(&v))
+			{
+				json::Value list = json::Value::array();
+				for (const double number : *numbers)
+					list.add(json::Value::of(std::isfinite(number) ? number : 0.0));
+				return list;
+			}
 			return {};
 		}
 	}
@@ -70,7 +92,7 @@ namespace core
 			if (value.type == json::Value::Null)
 				values[name] = {};
 			else
-				flatten(name, value, values, _containers);
+				flatten(name, value, values, _containers, _arrays);
 		std::vector<Write> writes;
 		for (const auto& [name, value] : values)
 		{
@@ -108,7 +130,7 @@ namespace core
 				continue;
 			for (const auto& [name, value] : root.members)
 			{
-				flatten(name, value, values, _containers);
+				flatten(name, value, values, _containers, _arrays);
 				if (text == &data)
 					_data_names.insert(name);
 			}
@@ -131,11 +153,16 @@ namespace core
 		json::Value kept = json::Value::object(), live = json::Value::object();
 		for (const auto& [name, value] : snapshot->values)
 		{
-			if (name.empty() || name.front() == '@' || name.find('/') != std::string::npos || contained(name))
+			const bool array = std::holds_alternative<std::vector<double>>(value);
+			// a list made by a script is its own; a vector of the widgets is not one of them
+			if (name.empty() || name.front() == '@' || name.find('/') != std::string::npos || (contained(name) && !_arrays.count(name)))
 				continue;
-			// a vector and the states Z and X have no form which would come back unchanged from the dictionaries
-			if (std::holds_alternative<Level>(value) || std::holds_alternative<std::vector<double>>(value))
+			// the states Z and X have no form which would come back unchanged from the dictionaries; the bytes of the MIDI
+			// messages are events
+			if (std::holds_alternative<Level>(value) || name.rfind(midi_prefix, 0) == 0)
 				continue;
+			if (array)
+				_arrays.insert(name);
 			const auto it = _seen.find(name);
 			if (it == _seen.end() ? std::holds_alternative<std::monostate>(value) : same(it->second, value))
 				continue;

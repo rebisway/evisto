@@ -18,6 +18,28 @@ namespace core
 		return 0.0;
 	}
 
+	bool numbers_of(const Value& value, std::vector<double>& out)
+	{
+		if (const std::vector<double>* v = std::get_if<std::vector<double>>(&value))
+			return out = *v, true;
+		const std::string* text = std::get_if<std::string>(&value);
+		if (!text || text->empty())
+			return false;
+		std::vector<double> numbers;
+		for (const char* at = text->c_str();;)
+		{
+			char* end = nullptr;
+			numbers.push_back(std::strtod(at, &end));
+			if (end == at)
+				return false;
+			if (!*end)
+				return out = std::move(numbers), true;
+			if (*end != ',')
+				return false;
+			at = end + 1;
+		}
+	}
+
 	bool truth(const Value& value)
 	{
 		if (const std::string* s = std::get_if<std::string>(&value))
