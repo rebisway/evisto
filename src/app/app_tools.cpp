@@ -138,6 +138,7 @@ namespace ui
 
 	void App::bottom_panel()
 	{
+		sample_recorder();
 		if (_show_log)
 		{
 			// the file is read again when it changed, at most once per second

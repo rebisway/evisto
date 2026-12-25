@@ -1083,6 +1083,19 @@ namespace ui
 		bool _channels_problems = false;
 		std::string _channel_selected, _channel_forced_text;
 		std::string writer_label(const std::string& author) const;
+
+		// ---- Recorder of the inspector (app_recorder.cpp) ----
+		void plot_channel(const std::string& name, bool plot);
+		void sample_recorder();
+		void clear_recorder();
+		void export_recorder();
+		void recorder_contents();
+		std::vector<std::string> _plot_names;
+		std::vector<double> _plot_times;
+		std::vector<std::vector<double>> _plot_values;	// by channel, one per time
+		bool _channels_curves = false, _plot_paused = false, _plot_cursors = false;
+		float _plot_window = 20.0f;					// seconds shown while running
+		double _plot_cursor[2] = { 0.0, 0.0 };
 		std::vector<std::string> _log_lines;
 		ImGuiTextFilter _log_filter;
 		double _log_checked = 0.0;					// ImGui time the file was looked at last

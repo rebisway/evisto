@@ -132,6 +132,19 @@ namespace ui
 
 	void App::channels_contents(bool docked)
 	{
+		if (ImGui::RadioButton(TR("CHANNELS_TABLE"), !_channels_curves))
+			_channels_curves = false;
+		ImGui::SameLine();
+		if (ImGui::RadioButton(TR("CHANNELS_CURVES"), _channels_curves))
+			_channels_curves = true;
+		ImGui::SameLine();
+		if (_channels_curves)
+		{
+			panel_buttons(docked, _prefs.channels_docked, _show_channels);
+			ImGui::Separator();
+			recorder_contents();
+			return;
+		}
 		refresh_channel_rows();
 		_channels_filter.Draw(TR("LOG_FILTER"), ImGui::GetFontSize() * 16.0f);
 		ImGui::SameLine();
@@ -159,6 +172,10 @@ namespace ui
 			if (ImGui::Button(TR("CHANNELS_RELEASE")))
 				store.release(_channel_selected);
 			ImGui::EndDisabled();
+			ImGui::SameLine();
+			bool plotted = std::find(_plot_names.begin(), _plot_names.end(), _channel_selected) != _plot_names.end();
+			if (ImGui::Checkbox(TR("CHANNELS_PLOT"), &plotted))
+				plot_channel(_channel_selected, plotted);
 		}
 		// the history of the selected channel takes the bottom third
 		const float history = _channel_selected.empty() ? 0.0f : std::floor(ImGui::GetContentRegionAvail().y * 0.35f);
