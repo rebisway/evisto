@@ -2030,3 +2030,7 @@ PROP_BLOCK_POINTS_TIP=Coppie x:y, per esempio 0:0, 50:80, 100:100
 CHANNELS_INITIAL=iniziale
 CHANNELS_INITIAL_TIP=Valore preso all'apertura e a ogni riavvio; vuoto: nessuno
 CHANNELS_RESET=Torna al valore iniziale
+MENU_COPY_STYLE=Copia stile
+MENU_PASTE_STYLE=Incolla stile
+PREF_GRID=Griglia
+PREF_GRID_TIP=Passo della griglia in unità della diapositiva (modalità creazione); 0: nessuna. Ctrl muove liberamente.

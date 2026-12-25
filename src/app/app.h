@@ -400,6 +400,9 @@ namespace ui
 		void order_selection(Order order);
 		using Align = EditorAlign;
 		void align_selection(Align align);
+		// The looks of a widget, given to others: effects for any, colours and sizes for those of its type
+		void paste_style();
+		std::unique_ptr<model::Widget> _style_source;
 		// They select the slide they leave in place; the view does not move
 		void add_slide();
 		void duplicate_slide();

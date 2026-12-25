@@ -2030,3 +2030,7 @@ PROP_BLOCK_POINTS_TIP=x:y-paren, bijvoorbeeld 0:0, 50:80, 100:100
 CHANNELS_INITIAL=beginwaarde
 CHANNELS_INITIAL_TIP=Waarde bij het openen en bij elke herstart; leeg: geen
 CHANNELS_RESET=Terug naar de beginwaarde
+MENU_COPY_STYLE=Stijl kopiëren
+MENU_PASTE_STYLE=Stijl plakken
+PREF_GRID=Raster
+PREF_GRID_TIP=Rasterafstand in dia-eenheden (bouwmodus); 0: geen. Ctrl verplaatst vrij.

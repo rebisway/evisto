@@ -2030,3 +2030,7 @@ PROP_BLOCK_POINTS_TIP=Pares x:y, por exemplo 0:0, 50:80, 100:100
 CHANNELS_INITIAL=inicial
 CHANNELS_INITIAL_TIP=Valor assumido na abertura e a cada reinício; vazio: nenhum
 CHANNELS_RESET=Voltar ao valor inicial
+MENU_COPY_STYLE=Copiar estilo
+MENU_PASTE_STYLE=Colar estilo
+PREF_GRID=Grade
+PREF_GRID_TIP=Passo da grade em unidades do slide (modo de criação); 0: nenhuma. Ctrl move livremente.

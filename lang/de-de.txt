@@ -2030,3 +2030,7 @@ PROP_BLOCK_POINTS_TIP=x:y-Paare, zum Beispiel 0:0, 50:80, 100:100
 CHANNELS_INITIAL=Anfangswert
 CHANNELS_INITIAL_TIP=Wert beim Öffnen und bei jedem Neustart; leer: keiner
 CHANNELS_RESET=Auf den Anfangswert zurücksetzen
+MENU_COPY_STYLE=Stil kopieren
+MENU_PASTE_STYLE=Stil einfügen
+PREF_GRID=Raster
+PREF_GRID_TIP=Rasterweite in Folieneinheiten (Erstellungsmodus); 0: keins. Strg bewegt frei.

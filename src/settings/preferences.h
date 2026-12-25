@@ -43,6 +43,7 @@ namespace ui
 		std::string camera;							// its name; empty = the first one
 		bool camera_auto = false;					// the camera starts with its slide, without a click
 		bool playback_pointer = true;				// with the mouse as it moved
+		float grid_step = 0.0f;						// creation mode: grid drawn and snapped to, in slide units; 0 = none
 		bool snap_guides = true;					// creation mode: a moved widget snaps to the lines of the others
 		double thumbnail_size = 56.0;				// pixels, of the slides in the panel of the creation mode; 0 = titles only
 		bool presenter_screen = false;

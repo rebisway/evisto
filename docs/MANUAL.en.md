@@ -224,6 +224,8 @@ From there, move, copy, duplicate or delete them together. **Ctrl+G** groups the
 
 In the properties, the size, the angle and the **Behaviour** settings you change apply to every selected widget. The values shown are those of one of them.
 
+**Copy style** then **Paste style** (right-click) give other widgets the transition, appearance and highlight of a widget, and those of the same type its colours and sizes. A **Grid** (Preferences, editing tab: its step in slide units) is drawn in creation mode and attracts the moved edges; **Ctrl** moves freely.
+
 A box surrounds the selection. Drag a **corner** to enlarge or shrink everything in proportion, texts and outlines included. Drag an **edge** to stretch the whole in one direction, with the texts keeping their size. The round handle turns it all around its centre, by steps of 15° with **Shift**. Arrows between widgets follow, and locked widgets stay where they are.
 
 ![Four linked widgets turned together](images/group.png)

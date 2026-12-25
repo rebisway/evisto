@@ -2030,3 +2030,7 @@ PROP_BLOCK_POINTS_TIP=Pares x:y, por ejemplo 0:0, 50:80, 100:100
 CHANNELS_INITIAL=inicial
 CHANNELS_INITIAL_TIP=Valor tomado al abrir y en cada reinicio; vacío: ninguno
 CHANNELS_RESET=Volver al valor inicial
+MENU_COPY_STYLE=Copiar estilo
+MENU_PASTE_STYLE=Pegar estilo
+PREF_GRID=Cuadrícula
+PREF_GRID_TIP=Paso de la cuadrícula en unidades de diapositiva (modo creación); 0: ninguna. Ctrl mueve libremente.

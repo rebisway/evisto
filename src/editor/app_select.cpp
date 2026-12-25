@@ -155,14 +155,26 @@ namespace ui
 
 	float App::snap(int axis, const float* edges, int count) const
 	{
-		if (!_prefs.snap_guides || ImGui::GetIO().KeyCtrl)
+		if (ImGui::GetIO().KeyCtrl)
 			return 0.0f;
 		float best = snap_pixels / std::max(slide_camera(_slide).scale(), 1e-6f), by = 0.0f;
-		for (const Box& t : snap_targets())
+		bool found = false;
+		for (const Box& t : _prefs.snap_guides ? snap_targets() : std::vector<Box>())
 			for (float line : { t.lo[axis], (t.lo[axis] + t.hi[axis]) * 0.5f, t.hi[axis] })
 				for (int i = 0; i < count; i++)
 					if (std::fabs(line - edges[i]) < best)
-						best = std::fabs(line - edges[i]), by = line - edges[i];
+						best = std::fabs(line - edges[i]), by = line - edges[i], found = true;
+		// else the nearest line of the grid, however far
+		if (!found && _prefs.grid_step >= 1.0f)
+		{
+			best = _prefs.grid_step;
+			for (int i = 0; i < count; i++)
+			{
+				const float off = std::round(edges[i] / _prefs.grid_step) * _prefs.grid_step - edges[i];
+				if (std::fabs(off) < best)
+					best = std::fabs(off), by = off;
+			}
+		}
 		return by;
 	}
 
@@ -292,7 +304,19 @@ namespace ui
 	void App::draw_guides(ImDrawList* dl) const
 	{
 		static const ImU32 color = IM_COL32(255, 90, 170, 255);
-		if (_slide >= 0 && _slide < (int)_layout.centers.size())
+		const bool shown = _slide >= 0 && _slide < (int)_layout.centers.size();
+		// the grid, unless its lines would be too close to be told apart
+		if (shown && _editing && _prefs.grid_step >= 1.0f && _prefs.grid_step * slide_camera(_slide).scale() >= 6.0f)
+		{
+			const view::Camera cam = slide_camera(_slide);
+			const ImVec2 o = _layout.slide_min(_slide), size = _layout.size(_slide);
+			const ImU32 ink = IM_COL32(128, 140, 165, 55);
+			for (float x = _prefs.grid_step; x < size.x; x += _prefs.grid_step)
+				dl->AddLine(cam.to_screen(ImVec2(o.x + x, o.y)), cam.to_screen(ImVec2(o.x + x, o.y + size.y)), ink);
+			for (float y = _prefs.grid_step; y < size.y; y += _prefs.grid_step)
+				dl->AddLine(cam.to_screen(ImVec2(o.x, o.y + y)), cam.to_screen(ImVec2(o.x + size.x, o.y + y)), ink);
+		}
+		if (shown)
 			for (const Editor::Guide& g : _editor->drag().guides)
 			{
 				const ImVec2 o = _layout.slide_min(_slide);
@@ -494,6 +518,10 @@ namespace ui
 		}
 		if (ImGui::MenuItem(TR("MENU_PASTE"), "Ctrl+V", false, clipboard_has_content()))
 			paste();
+		if (!s.empty() && ImGui::MenuItem(TR("MENU_COPY_STYLE"), nullptr, false, selected_widget() != nullptr))
+			_style_source = selected_widget()->clone();
+		if (!s.empty() && ImGui::MenuItem(TR("MENU_PASTE_STYLE"), nullptr, false, _style_source && !locked && !all_locked))
+			paste_style();
 		if (!slide && ImGui::MenuItem(TR("BTN_ADD_SLIDE")))
 			_open_library = true;
 		if (slide)
@@ -527,6 +555,48 @@ namespace ui
 		if (s.empty() && ImGui::MenuItem(TR("MENU_PROPERTIES"), nullptr, _show_properties))
 			_show_properties = !_show_properties;
 		ImGui::EndPopup();
+	}
+
+	void App::paste_style()
+	{
+		using namespace model;
+		for (int i : free_selection())
+		{
+			Widget& to = *_presentation.slides[_slide].widgets[i];
+			const Widget& from = *_style_source;
+			to.transition = from.transition;
+			to.appear = from.appear, to.appear_duration = from.appear_duration;
+			to.own_highlight = from.own_highlight, to.highlight = from.highlight;
+			if (to.type() != from.type())
+				continue;
+			// copies the members named, from a source of the same class
+			auto give = [&](auto& target, auto... member) { ((target.*member = static_cast<const std::remove_reference_t<decltype(target)>&>(from).*member), ...); };
+			switch (to.type())
+			{
+			case WidgetType::Text:
+				give(static_cast<TextWidget&>(to), &TextWidget::style, &TextWidget::font, &TextWidget::size, &TextWidget::color, &TextWidget::align);
+				break;
+			case WidgetType::Shape:
+				give(static_cast<ShapeWidget&>(to), &ShapeWidget::fill, &ShapeWidget::stroke, &ShapeWidget::stroke_width, &ShapeWidget::dash,
+					&ShapeWidget::radius, &ShapeWidget::text_size, &ShapeWidget::text_color, &ShapeWidget::head_size);
+				break;
+			case WidgetType::Instrument:
+				give(static_cast<InstrumentWidget&>(to), &InstrumentWidget::color, &InstrumentWidget::accent, &InstrumentWidget::background);
+				break;
+			case WidgetType::Control:
+				give(static_cast<ControlWidget&>(to), &ControlWidget::color, &ControlWidget::accent, &ControlWidget::background);
+				break;
+			case WidgetType::Block:
+				give(static_cast<BlockWidget&>(to), &BlockWidget::accent);
+				break;
+			case WidgetType::Code:
+				give(static_cast<CodeWidget&>(to), &CodeWidget::size);
+				break;
+			default:
+				break;
+			}
+			touch();
+		}
 	}
 
 	void App::arrange_items()
