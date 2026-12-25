@@ -105,6 +105,7 @@ Tous se trouvent dans le menu **Aide > Exemples**.
 | [`plant`](samples/plant) | une station de pompage simulée (pompe, vanne, alarmes, arrêt d'urgence), puis la même raccordée à un automate Modbus |
 | [`lab`](samples/lab) | un pendule et un ressort résolus en direct, un traceur de fonction, des figures de Lissajous |
 | [`studio`](samples/studio) | un clavier de piano et une table de mixage reliés au synthétiseur de l'ordinateur, et un vrai clavier MIDI affiché à l'écran |
+| [`blocks`](samples/blocks) | les blocs de signal sur des courbes : limites, rampe, dérivée, moyenne, crête, fronts, anti-rebond et retard |
 | [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, une cuve régulée par des blocs, puis un train d'engrenages |
 | [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |
 | [`heating`](samples/heating) | une pièce chauffée simulée bloc par bloc, du thermostat à l'enregistreur |

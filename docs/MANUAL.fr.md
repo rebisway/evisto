@@ -47,6 +47,7 @@ La visite guidée **Aide > Exemples > welcome** présente l'ensemble des fonctio
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `survey` | un formulaire construit à la souris, sans Python |
+| `blocks` | les blocs de signal sur des courbes : limites, analyse et contacts |
 | `instruments` | cadrans, afficheurs et LED pilotés par un formulaire ou un script |
 | `home` | capteurs et lampe d'une maison, par MQTT |
 | `tutorials` | le résultat de chaque [tutoriel](TUTORIALS.fr.md) |

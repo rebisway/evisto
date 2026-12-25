@@ -47,6 +47,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. Made wi
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `survey` | a form built with the mouse, without Python |
+| `blocks` | the signal blocks on curves: limits, analysis and contacts |
 | `instruments` | dials, displays and LEDs driven by a form or a script |
 | `home` | sensors and a lamp of a home, through MQTT |
 | `tutorials` | the result of each [tutorial](TUTORIALS.en.md) |

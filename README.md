@@ -105,6 +105,7 @@ All of them are in the **Help > Examples** menu.
 | [`plant`](samples/plant) | a simulated pumping station (pump, valve, alarms, emergency stop), then the same one hooked up to a Modbus PLC |
 | [`lab`](samples/lab) | a pendulum and a spring solved live, a function plot, Lissajous figures |
 | [`studio`](samples/studio) | a piano keyboard and a mixing desk wired to the computer's synthesizer, and a real MIDI keyboard shown on screen |
+| [`blocks`](samples/blocks) | the signal blocks on curves: limits, ramp, derivative, average, peak, edges, debounce and delay |
 | [`instruments`](samples/instruments) | dials, displays, thermometer, LEDs and multimeter, driven by a form, a script, a control panel, a tank regulated by blocks, then a gear train |
 | [`signals`](samples/signals) | two function generators, a multiplexer and an oscilloscope with a trigger and an X-Y mode |
 | [`heating`](samples/heating) | a heated room simulated block by block, from the thermostat to the recorder |
