@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Convoyeur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="12" y="53" width="96" height="26" rx="13"/>
+<circle cx="26" cy="66" r="5" stroke="#2665BA"/>
+<circle cx="60" cy="66" r="5" stroke="#2665BA"/>
+<circle cx="94" cy="66" r="5" stroke="#2665BA"/>
+<path d="M32 80l-6 15m62-15 6 15M23 95h9m56 0h9"/>
+<path d="M29 52V33h23v19" stroke="#B55E12"/>
+<path d="M65 39h25m-7-7 7 7-7 7" stroke="#087E75"/>
+</g>
+</svg>

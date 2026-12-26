@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="735" viewBox="0 0 1200 735">
+<title>Instrumentation · planche des huit objets</title>
+<rect width="1200" height="735" fill="#F0F4F9"/>
+<rect x="48" y="44" width="36" height="5" rx="2.5" fill="#087E75"/>
+<text x="48" y="96" font-family="DejaVu Sans, sans-serif" font-size="40" font-weight="700" fill="#233A55">Instrumentation</text>
+<text x="48" y="133" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#4B617B">Mesure et signalisation · huit objets SVG · 120 × 120</text>
+<rect x="48" y="169" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="64" y="203" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Manomètre</text>
+<rect x="64" y="225" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="183" y="225" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(69 240) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="60" cy="50" r="32"/>
+<path d="M51 81v14h18V81M48 96h24m-12 0v12"/>
+<path d="M40 57a21 21 0 1 1 40 0M43 40l4 4m13-15v6m17 5-4 4" stroke="#2665BA" stroke-width="2.5"/>
+<path d="m60 52 13-14" stroke="#B55E12"/><circle cx="60" cy="52" r="3" fill="#233A55" stroke="none"/>
+</g></g>
+<g transform="translate(188 240) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="60" cy="50" r="32"/>
+<path d="M51 81v14h18V81M48 96h24m-12 0v12"/>
+<path d="M40 57a21 21 0 1 1 40 0M43 40l4 4m13-15v6m17 5-4 4" stroke="#6946B3" stroke-width="2.5"/>
+<path d="m60 52 13-14" stroke="#6946B3"/><circle cx="60" cy="52" r="3" fill="#6946B3" stroke="none"/>
+</g></g>
+<text x="64" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="183" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+<rect x="330" y="169" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="346" y="203" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Sonde de température</text>
+<rect x="346" y="225" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="465" y="225" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(351 240) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="37" y="13" width="46" height="27" rx="6"/>
+<path d="M51 40v53a9 9 0 0 0 18 0V40M83 25h13v13h10"/>
+<path d="M47 24h18m4 8h4" stroke="#2665BA" stroke-width="2.5"/>
+<path d="M60 54v39" stroke="#B55E12" stroke-width="3"/>
+<path d="M30 59h11m-11 13h8m-8 13h11" stroke="#087E75" stroke-width="2"/>
+</g></g>
+<g transform="translate(470 240) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="37" y="13" width="46" height="27" rx="6"/>
+<path d="M51 40v53a9 9 0 0 0 18 0V40M83 25h13v13h10"/>
+<path d="M47 24h18m4 8h4" stroke="#6946B3" stroke-width="2.5"/>
+<path d="M60 54v39" stroke="#6946B3" stroke-width="3"/>
+<path d="M30 59h11m-11 13h8m-8 13h11" stroke="#6946B3" stroke-width="2"/>
+</g></g>
+<text x="346" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="465" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+<rect x="612" y="169" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="628" y="203" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Débitmètre</text>
+<rect x="628" y="225" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="747" y="225" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(633 240) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 61h26m44 0h26M16 52v18m88-18v18"/>
+<circle cx="60" cy="61" r="21"/>
+<path d="M60 40V29m-13-1V16h26v12z"/>
+<path d="M48 61h23m-7-7 7 7-7 7" stroke="#087E75"/>
+<path d="M36 94h48m-8-7 8 7-8 7" stroke="#2665BA" stroke-width="2.5"/>
+</g></g>
+<g transform="translate(752 240) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 61h26m44 0h26M16 52v18m88-18v18"/>
+<circle cx="60" cy="61" r="21"/>
+<path d="M60 40V29m-13-1V16h26v12z"/>
+<path d="M48 61h23m-7-7 7 7-7 7" stroke="#6946B3"/>
+<path d="M36 94h48m-8-7 8 7-8 7" stroke="#6946B3" stroke-width="2.5"/>
+</g></g>
+<text x="628" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="747" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+<rect x="894" y="169" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="910" y="203" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Détecteur de niveau</text>
+<rect x="910" y="225" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="1029" y="225" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(915 240) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M23 22v71q0 8 8 8h58q8 0 8-8V22M54 19h12v15H54zM60 34v54"/>
+<rect x="48" y="56" width="24" height="14" rx="6" stroke="#B55E12"/>
+<path d="M29 70q7-6 14 0m34 0q7-6 14 0M29 82q7-6 14 0m34 0q7-6 14 0" stroke="#087E75" stroke-width="2.7"/>
+</g></g>
+<g transform="translate(1034 240) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M23 22v71q0 8 8 8h58q8 0 8-8V22M54 19h12v15H54zM60 34v54"/>
+<rect x="48" y="56" width="24" height="14" rx="6" stroke="#6946B3"/>
+<path d="M29 70q7-6 14 0m34 0q7-6 14 0M29 82q7-6 14 0m34 0q7-6 14 0" stroke="#6946B3" stroke-width="2.7"/>
+</g></g>
+<text x="910" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="1029" y="382" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+<rect x="48" y="435" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="64" y="469" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Capteur de pesage</text>
+<rect x="64" y="491" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="183" y="491" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(69 506) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M19 48h82v12H19zM39 61v21h42V61M23 83h74v13H23z"/>
+<path d="M47 72h26m8 3h16l8 9" stroke="#087E75" stroke-width="2.6"/>
+<path d="M60 16v22m-8-8 8 8 8-8" stroke="#2665BA"/>
+</g></g>
+<g transform="translate(188 506) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M19 48h82v12H19zM39 61v21h42V61M23 83h74v13H23z"/>
+<path d="M47 72h26m8 3h16l8 9" stroke="#6946B3" stroke-width="2.6"/>
+<path d="M60 16v22m-8-8 8 8 8-8" stroke="#6946B3"/>
+</g></g>
+<text x="64" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="183" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+<rect x="330" y="435" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="346" y="469" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Codeur rotatif</text>
+<rect x="346" y="491" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="465" y="491" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(351 506) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M49 28V15h22v13m-11 63v15m-12 0h24"/>
+<circle cx="60" cy="59" r="31"/><circle cx="60" cy="59" r="10" stroke="#2665BA"/>
+<path d="M60 37v6m16 0-4 4m10 12h-6m0 16-4-4M60 81v-6m-16 0 4-4m-10-12h6m0-16 4 4" stroke="#087E75" stroke-width="2.5"/>
+<path d="M94 42a37 37 0 0 1 3 28m-4-7 4 7 7-4" stroke="#B55E12" stroke-width="2.6"/>
+</g></g>
+<g transform="translate(470 506) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M49 28V15h22v13m-11 63v15m-12 0h24"/>
+<circle cx="60" cy="59" r="31"/><circle cx="60" cy="59" r="10" stroke="#6946B3"/>
+<path d="M60 37v6m16 0-4 4m10 12h-6m0 16-4-4M60 81v-6m-16 0 4-4m-10-12h6m0-16 4 4" stroke="#6946B3" stroke-width="2.5"/>
+<path d="M94 42a37 37 0 0 1 3 28m-4-7 4 7 7-4" stroke="#6946B3" stroke-width="2.6"/>
+</g></g>
+<text x="346" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="465" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+<rect x="612" y="435" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="628" y="469" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Colonne lumineuse</text>
+<rect x="628" y="491" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="747" y="491" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(633 506) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="45" y="25" width="30" height="66" rx="9"/>
+<path d="M45 47h30M45 69h30M60 91v11m-19 0h38"/>
+<path d="M53 36h14" stroke="#B55E12"/>
+<path d="M53 58h14" stroke="#2665BA"/>
+<path d="M53 80h14" stroke="#087E75"/>
+<path d="M34 32l-7-5m59 5 7-5M60 18v-8" stroke="#B55E12" stroke-width="2.7"/>
+</g></g>
+<g transform="translate(752 506) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="45" y="25" width="30" height="66" rx="9"/>
+<path d="M45 47h30M45 69h30M60 91v11m-19 0h38"/>
+<path d="M53 36h14" stroke="#6946B3"/>
+<path d="M53 58h14" stroke="#6946B3"/>
+<path d="M53 80h14" stroke="#6946B3"/>
+<path d="M34 32l-7-5m59 5 7-5M60 18v-8" stroke="#6946B3" stroke-width="2.7"/>
+</g></g>
+<text x="628" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="747" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+<rect x="894" y="435" width="258" height="242" rx="16" fill="#FFFFFF" stroke="#D3DDE9"/>
+<text x="910" y="469" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#233A55">Bouton d’arrêt d’urgence</text>
+<rect x="910" y="491" width="107" height="127" rx="9" fill="#F0F5FA"/>
+<rect x="1029" y="491" width="107" height="127" rx="9" fill="#F4F0FB"/>
+<g transform="translate(915 506) scale(.81)"><g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="24" y="63" width="72" height="32" rx="5"/>
+<path d="M49 63V51h22v12"/>
+<path d="M36 42q0-12 12-12h24q12 0 12 12v9H36z" stroke="#BC3B46"/>
+<path d="M45 77h30m-25 7h20" stroke="#B55E12" stroke-width="2.5"/>
+<path d="M28 34a35 35 0 0 1 30-17m-7-5 7 5-6 6" stroke="#2665BA" stroke-width="2.6"/>
+</g></g>
+<g transform="translate(1034 506) scale(.81)"><g fill="none" stroke="#6946B3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="24" y="63" width="72" height="32" rx="5"/>
+<path d="M49 63V51h22v12"/>
+<path d="M36 42q0-12 12-12h24q12 0 12 12v9H36z" stroke="#6946B3"/>
+<path d="M45 77h30m-25 7h20" stroke="#6946B3" stroke-width="2.5"/>
+<path d="M28 34a35 35 0 0 1 30-17m-7-5 7 5-6 6" stroke="#6946B3" stroke-width="2.6"/>
+</g></g>
+<text x="910" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#4B617B">Original</text>
+<text x="1029" y="648" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#6946B3">Recoloré</text>
+</svg>

@@ -1,0 +1,327 @@
+{
+	"format": 1,
+	"sample_type": "control",
+	"title": "Packaging Workshop",
+	"language": "en_US",
+	"layout": "free",
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"slide_color": "#F0F4F9FF",
+	"title_color": "#233A55FF",
+	"slide_border": 0,
+	"slide_numbers": false,
+	"free_links": false,
+	"slides": [
+		{
+			"title": "Packaging Workshop",
+			"x": 0,
+			"y": 0,
+			"notes": "Static example. Each item is a separate drawing. The last row uses a single tint.",
+			"widgets": [
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 0,
+						"y": 0,
+						"w": 1200,
+						"h": 1200
+					},
+					"file": "assets/schema.svg"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 64,
+						"y": 65,
+						"w": 1072,
+						"h": 78
+					},
+					"focus": false,
+					"markdown": "Packaging Workshop",
+					"size": 56,
+					"color": "#233A55FF",
+					"align": "left",
+					"font": "DejaVuSans-Bold.ttf"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 67,
+						"y": 147,
+						"w": 1066,
+						"h": 42
+					},
+					"focus": false,
+					"markdown": "System diagram · control, transfer and supply",
+					"size": 26,
+					"color": "#4B617BFF",
+					"align": "left",
+					"font": ""
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 92,
+						"y": 228,
+						"w": 1014,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "01  ·  Sensing and control",
+					"size": 23,
+					"color": "#2665BAFF",
+					"align": "left",
+					"font": "DejaVuSans-Bold.ttf"
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 225,
+						"y": 276,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/proximity-sensor.svg"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 415,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "Proximity sensor",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 525,
+						"y": 276,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/io-module.svg"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 470,
+						"y": 415,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "I/O module",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 825,
+						"y": 276,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/plc.svg"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 770,
+						"y": 415,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "PLC",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 92,
+						"y": 501,
+						"w": 1014,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "02  ·  Parts transfer",
+					"size": 23,
+					"color": "#087E75FF",
+					"align": "left",
+					"font": "DejaVuSans-Bold.ttf"
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 325,
+						"y": 549,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/motor.svg"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 270,
+						"y": 688,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "Motor",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 725,
+						"y": 549,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/conveyor.svg"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 670,
+						"y": 688,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "Conveyor",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 92,
+						"y": 774,
+						"w": 1014,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "03  ·  Supply and actuation",
+					"size": 23,
+					"color": "#6946B3FF",
+					"align": "left",
+					"font": "DejaVuSans-Bold.ttf"
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 225,
+						"y": 822,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/tank.svg",
+					"tint": "#6946B3FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 170,
+						"y": 961,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "Tank",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 525,
+						"y": 822,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/valve.svg",
+					"tint": "#6946B3FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 470,
+						"y": 961,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "Valve",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "drawing",
+					"frame": {
+						"x": 825,
+						"y": 822,
+						"w": 150,
+						"h": 150
+					},
+					"file": "assets/cylinder.svg",
+					"tint": "#6946B3FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 770,
+						"y": 961,
+						"w": 260,
+						"h": 36
+					},
+					"focus": false,
+					"markdown": "Cylinder",
+					"size": 22,
+					"color": "#233A55FF",
+					"align": "center",
+					"font": ""
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 66,
+						"y": 1045,
+						"w": 1068,
+						"h": 38
+					},
+					"focus": false,
+					"markdown": "Illustrated example · arrows show the direction of each connection.",
+					"size": 21,
+					"color": "#4B617BFF",
+					"align": "left",
+					"font": ""
+				}
+			]
+		}
+	]
+}
