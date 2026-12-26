@@ -1502,6 +1502,7 @@ namespace model
 			host = "localhost";
 		port = std::clamp((int)v.num("port", port), 1, 65535);
 		client_id = v.str("client_id");
+		replay = v.str("replay");
 		rows.clear();
 		for (const json::Value& r : v.get("rows").items)
 		{
@@ -1537,6 +1538,8 @@ namespace model
 			v.set("protocol", "mqtt").set("host", host).set("port", port);
 		if (!client_id.empty())
 			v.set("client_id", client_id);
+		if (!replay.empty())
+			v.set("replay", json::Value::of(replay));
 		json::Value list = json::Value::array();
 		for (const Row& row : rows)
 		{

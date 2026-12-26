@@ -830,6 +830,8 @@ Un clic dans la marge d'une ligne pose un **point d'arrêt** : un enregistrement
 
 **Connexions.** **Affichage > Connexions** montre chaque connexion de la présentation : son état et son erreur, les messages reçus et envoyés, le temps écoulé depuis le dernier, et les cent derniers échangés.
 
+**Appareil virtuel.** Dans cette fenêtre, **Enregistrer** garde les valeurs reçues par une connexion, et **Arrêter et rejouer** les range dans la présentation et les rejoue en boucle à la place de l'appareil : l'exposé fonctionne sans le matériel. Un fichier écrit à la main fait de même (**Rejouer un fichier...**), une ligne par valeur : `secondes,canal,valeur`. **Revenir à l'appareil** rétablit la connexion.
+
 ## 9. Liens et infobulles
 
 Donnez un **Lien** à un widget ; pendant l'exposé, **Alt+clic** permet de :

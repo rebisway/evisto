@@ -39,6 +39,10 @@ namespace ui
 			double last_received = 0.0, interval = 0.0;		// seconds; interval: mean between two messages received
 			std::deque<Frame> frames;				// the last ones
 		};
+		// Keeps the values received from now on; recorded() gives them as a replay file, then forgets them
+		void record(const model::ConnectionWidget& connection);
+		bool recording(const model::ConnectionWidget& connection) const;
+		std::string recorded(const model::ConnectionWidget& connection);
 		const Traffic* traffic(const model::ConnectionWidget& connection) const;		// null before it runs
 		bool allowed() const { return _allowed; }
 		void set_allowed(bool allowed) { _allowed = allowed; }

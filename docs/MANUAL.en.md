@@ -830,6 +830,8 @@ Click the margin of a line to set a **breakpoint**: a recording opens on the fir
 
 **Connections.** **View > Connections** shows each connection of the presentation: its state and error, the messages received and sent, how long since the last one, and the last hundred exchanged.
 
+**Virtual device.** In this window, **Record** keeps the values a connection receives, and **Stop and replay** saves them in the presentation and plays them in a loop in place of the device: the talk works without the hardware. A file written by hand does the same (**Replay a file...**), one line per value: `seconds,channel,value`. **Use the device** goes back.
+
 ## 9. Links and tooltips
 
 Give a widget a **Link** and **Alt+click** it during the talk to:

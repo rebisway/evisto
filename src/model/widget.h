@@ -761,6 +761,8 @@ namespace model
 		std::string host = "localhost";
 		int port = 1883;
 		std::string client_id;						// empty: one is made up
+		// A recording played in place of the device, in assets/: lines of "seconds,channel,value"; empty: the device
+		std::string replay;
 		std::vector<Row> rows;
 		bool shown = false;							// drawn during the talk; always in the creation mode
 		std::string label;

@@ -17,7 +17,10 @@
 #include "devices/net/poller.h"
 #include "script/pyscript.h"
 #include <algorithm>
+#include "common/portable.h"
 #include <cfloat>
+#include <fstream>
+#include <tuple>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -172,6 +175,26 @@ namespace ui
 			}
 		}
 
+
+		// The lines "seconds,channel,value" of a replay file, in the order of their times
+		std::vector<std::tuple<double, std::string, double>> read_replay(const std::string& path)
+		{
+			std::vector<std::tuple<double, std::string, double>> lines;
+			std::ifstream in(portable::utf8_path(path), std::ios::binary);
+			std::string line;
+			while (lines.size() < 100000 && std::getline(in, line))
+			{
+				const size_t a = line.find(','), b = line.rfind(',');
+				if (a == std::string::npos || b == a)
+					continue;
+				char* end = nullptr;
+				const double time = std::strtod(line.c_str(), &end), value = std::strtod(line.c_str() + b + 1, nullptr);
+				if (end != line.c_str() && std::isfinite(time) && std::isfinite(value))
+					lines.emplace_back(time, line.substr(a + 1, b - a - 1), value);
+			}
+			std::stable_sort(lines.begin(), lines.end(), [](const auto& x, const auto& y) { return std::get<0>(x) < std::get<0>(y); });
+			return lines;
+		}
 
 		// The inputs of a gamepad by name, as GLFW maps the common ones on Windows, Linux and macOS alike
 		const char* pad_axes[] = { "left_x", "left_y", "right_x", "right_y", "left_trigger", "right_trigger" };
@@ -337,6 +360,28 @@ namespace ui
 			std::map<int, double> sent;				// last value sent by each row
 			std::string last_topic, last_payload;
 			Traffic traffic;
+			double record_start = -1.0;				// < 0: not recording
+			std::string record;						// the lines of the replay file
+			std::map<std::string, double> recorded_values;
+			// A value of the device: written to its channel, and kept when recording and it changed
+			void live(ConnectionLink& channels, const model::ConnectionWidget& c, const std::string& channel, double value)
+			{
+				channels.set_live(c, channel, value);
+				if (record_start < 0.0)
+					return;
+				const auto [it, first] = recorded_values.emplace(channel, value);
+				if (!first && it->second == value)
+					return;
+				it->second = value;
+				char line[64];
+				std::snprintf(line, sizeof(line), "%.3f,", ImGui::GetTime() - record_start);
+				record += line + channel + "," + figure(value) + "\n";
+			}
+			// The replay: its file read, its lines, the time it started and the next one to play
+			std::string replay_file;
+			std::vector<std::tuple<double, std::string, double>> replay;
+			double replay_start = 0.0;
+			size_t replay_next = 0;
 			void frame(bool out, std::string text)
 			{
 				const double now = ImGui::GetTime();
@@ -390,6 +435,32 @@ namespace ui
 					continue;
 				seen.insert(&c);
 				State::ConnectionRun& run = _state->_connections[&c];
+				if (!c.replay.empty())
+				{
+					// a virtual device: no port and no network, so nothing to allow
+					run.client.reset(), run.poller.reset(), run.serial.reset(), run.midi_in.reset(), run.midi_out.reset();
+					run.signature.clear(), run.serial_signature.clear();
+					const std::string path = presentation.path_of(c.replay);
+					if (run.replay_file != path)
+					{
+						run.replay_file = path;
+						run.replay = model::Presentation::inside(c.replay) ? read_replay(path) : decltype(run.replay)();
+						run.replay_start = ImGui::GetTime(), run.replay_next = 0;
+					}
+					if (run.replay.empty())
+						continue;
+					// played in a loop, half a second between two turns
+					if (run.replay_next >= run.replay.size() && ImGui::GetTime() - run.replay_start > std::get<0>(run.replay.back()) + 0.5)
+						run.replay_start = ImGui::GetTime(), run.replay_next = 0;
+					while (run.replay_next < run.replay.size() && std::get<0>(run.replay[run.replay_next]) <= ImGui::GetTime() - run.replay_start)
+					{
+						const auto& [time, channel, value] = run.replay[run.replay_next++];
+						run.live(channels, c, channel, value);
+						run.frame(false, channel + " = " + figure(value));
+					}
+					continue;
+				}
+				run.replay_file.clear();
 				if (c.protocol != model::ConnectionWidget::Protocol::Midi && !run.midi_bus.empty()) channels.midi_release(&c), run.midi_bus.clear();
 				if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 				{
@@ -401,12 +472,12 @@ namespace ui
 						double v = 0.0;
 						if (!row.channel.empty() && !row.topic.empty() && read_input(c.device, row.topic, v))
 						{
-							channels.set_live(c, row.channel, v);
+							run.live(channels, c, row.channel, v);
 							read.insert(row.channel);
 						}
 					}
 					for (const auto& name : run.pad_channels)
-						if (!read.count(name)) channels.set_live(c, name, 0.0);
+						if (!read.count(name)) run.live(channels, c, name, 0.0);
 					run.pad_channels = std::move(read);
 					continue;
 				}
@@ -443,7 +514,7 @@ namespace ui
 							double v = 0.0;
 							if (row.send || row.channel.empty() || !midi_value(midi_address(row.topic), m, v))
 								continue;
-							channels.set_live(c, row.channel, v);
+							run.live(channels, c, row.channel, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
 									run.sent[k] = v;
@@ -504,7 +575,7 @@ namespace ui
 								const auto& row = c.rows[i];
 								if (row.send || row.channel.empty() || row.topic != name)
 									continue;
-								channels.set_live(c, row.channel, v);
+								run.live(channels, c, row.channel, v);
 								for (int k = 0; k < (int)c.rows.size(); k++)
 									if (c.rows[k].send && c.rows[k].channel == row.channel)
 										run.sent[k] = v;
@@ -561,7 +632,7 @@ namespace ui
 							const auto& row = c.rows[i];
 							if (row.send || row.channel.empty() || row.topic != topic)
 								continue;
-							channels.set_live(c, row.channel, v);
+							run.live(channels, c, row.channel, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
 									run.sent[k] = v;
@@ -643,7 +714,7 @@ namespace ui
 						double v = 0.0;
 						if (row.send || row.channel.empty() || !net::MqttClient::matches(row.topic, topic) || !read_payload(payload, row.field, v))
 							continue;
-						channels.set_live(c, row.channel, v);
+						run.live(channels, c, row.channel, v);
 						// a row that sends the same channel does not send back what has just come
 						for (int k = 0; k < (int)c.rows.size(); k++)
 							if (c.rows[k].send && c.rows[k].channel == row.channel)
@@ -679,6 +750,26 @@ namespace ui
 		}
 	}
 
+	void ConnectionManager::record(const model::ConnectionWidget& c)
+	{
+		State::ConnectionRun& run = _state->_connections[&c];
+		run.record_start = ImGui::GetTime();
+		run.record.clear(), run.recorded_values.clear();
+	}
+
+	bool ConnectionManager::recording(const model::ConnectionWidget& c) const
+	{
+		const auto it = _state->_connections.find(&c);
+		return it != _state->_connections.end() && it->second.record_start >= 0.0;
+	}
+
+	std::string ConnectionManager::recorded(const model::ConnectionWidget& c)
+	{
+		State::ConnectionRun& run = _state->_connections[&c];
+		run.record_start = -1.0;
+		return std::exchange(run.record, {});
+	}
+
 	const ConnectionManager::Traffic* ConnectionManager::traffic(const model::ConnectionWidget& c) const
 	{
 		const auto it = _state->_connections.find(&c);
@@ -687,6 +778,11 @@ namespace ui
 
 	int ConnectionManager::status(const model::ConnectionWidget& c) const
 	{
+		if (!c.replay.empty())
+		{
+			const auto run = _state->_connections.find(&c);
+			return run == _state->_connections.end() ? 0 : run->second.replay.empty() ? 3 : 2;
+		}
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 			return glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device) ? 2 : 3;
 		const auto it = _state->_connections.find(&c);
