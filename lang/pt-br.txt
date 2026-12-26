@@ -2513,3 +2513,6 @@ CLOCK_FRAME_RATE=Taxa de quadros
 CLOCK_FRAME_RATE_TIP=Quadros por segundo da exibição, publicáveis em um canal
 PROP_VIEW_SLIDE=Fonte
 VIEW_CAMERA=Câmera
+GEN_SHADER=Shader (GPU)
+PROP_GEN_SHADER=Código
+SCRIPTS_SLIDE_SHADER=Slide

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C03}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration"><UseDebugLibraries>true</UseDebugLibraries></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration"><UseDebugLibraries>false</UseDebugLibraries></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <!-- glslang: compiles the GLSL of the shaders to SPIR-V for Vulkan. Third-party sources, with their own settings. -->
+  <Import Project="evisto.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)build-vs\lib\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build-vs\obj\$(Configuration)\evisto_glslang\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <AdditionalIncludeDirectories>$(ProjectDir)msvc;$(GlslangDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>ENABLE_SPIRV;GLSLANG_OSINCLUDE_WIN32;ENABLE_OPT=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="$(GlslangDir)\glslang\GenericCodeGen\CodeGen.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\GenericCodeGen\Link.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\OSDependent\Windows\ossource.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\glslang_tab.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\attribute.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\Constant.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\iomapper.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\InfoSink.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\Initialize.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\IntermTraverse.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\Intermediate.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\ParseContextBase.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\ParseHelper.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\PoolAlloc.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\RemoveTree.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\Scan.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\ShaderLang.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\SpirvIntrinsics.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\SymbolTable.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\Versions.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\intermOut.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\limits.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\linkValidate.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\parseConst.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\reflection.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\propagateNoContraction.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\preprocessor\Pp.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\preprocessor\PpAtom.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\preprocessor\PpContext.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\preprocessor\PpScanner.cpp" />
+    <ClCompile Include="$(GlslangDir)\glslang\MachineIndependent\preprocessor\PpTokens.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\GlslangToSpv.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\InReadableOrder.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\Logger.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\SpvBuilder.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\SpvPostProcess.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\doc.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\SpvTools.cpp" />
+    <ClCompile Include="$(GlslangDir)\SPIRV\disassemble.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

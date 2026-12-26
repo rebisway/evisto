@@ -12,6 +12,9 @@
     <!-- Dear ImGui 1.92 and GLFW come with imgui-app -->
     <ImGuiDir>$(ImGuiAppDir)\third\imgui</ImGuiDir>
     <GlfwDir>$(ImGuiAppDir)\third\glfw</GlfwDir>
+    <!-- glslang: the submodule, else the copy CMake fetched -->
+    <GlslangDir Condition="Exists('$(ProjectDir)third\glslang\README.md')">$(ProjectDir)third\glslang</GlslangDir>
+    <GlslangDir Condition="'$(GlslangDir)'==''">$(ProjectDir)build\_deps\glslang-src</GlslangDir>
     <HunspellDir>$(ProjectDir)third\hunspell</HunspellDir>
     <PythonDir>$(ProjectDir)third\python</PythonDir>
   </PropertyGroup>
@@ -19,8 +22,8 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ProjectDir)third\miniaudio;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(ImGuiAppDir)\third\vulkan\include;$(ImGuiAppDir)\third\volk;$(ImGuiAppDir)\third\vma;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;IMGUI_APP_HAS_VULKAN;IMGUI_IMPL_VULKAN_USE_VOLK;HUNSPELL_STATIC;EVISTO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)third\implot;$(ProjectDir)third\miniaudio;$(ImGuiAppDir)\include;$(ImGuiAppDir)\src;$(ImGuiAppDir)\third;$(ImGuiAppDir)\third\vulkan\include;$(ImGuiAppDir)\third\volk;$(ImGuiAppDir)\third\vma;$(WidgetsDir)\include;$(ImGuiDir);$(ImGuiDir)\backends;$(WidgetsDir)\imgui-prose\include;$(WidgetsDir)\imgui-md\include;$(WidgetsDir)\imgui-md\third\md4c;$(HunspellDir);$(GlfwDir)\include;$(PythonDir)\include;$(GlslangDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;NOMINMAX;GLFW_INCLUDE_NONE;IMGUI_APP_HAS_VULKAN;IMGUI_APP_HAS_GLSLANG;IMGUI_IMPL_VULKAN_USE_VOLK;HUNSPELL_STATIC;EVISTO_PYTHON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DisableSpecificWarnings>4244;4267;4996;4305</DisableSpecificWarnings>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>

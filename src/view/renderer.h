@@ -92,6 +92,7 @@ namespace view
 		// Gives the state of a media widget; without it, media widgets are drawn as their card
 		std::function<MediaView(const model::MediaWidget&)> media_view;
 		std::function<CameraView(const model::CameraWidget&)> camera_view;
+		std::function<bool()> shaders_allowed;		// false: the shader of Evisto replaces the ones of the presentation
 		// Replaces the {{names}} of a text by the values of the scripts; false when there is none
 		std::function<bool(const std::string& text, std::string& out)> fill_text;
 		// Address of the page of the votes, for the QR code of a poll; empty while there is no network

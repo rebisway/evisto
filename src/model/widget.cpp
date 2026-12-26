@@ -1633,13 +1633,13 @@ namespace model
 
 	// ---- Generative ----
 
-	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant", "terrain" };
+	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant", "terrain", "shader" };
 	static const char* terrain_names[] = { "mountains", "valley", "canyon" };
 
 	void GenerativeWidget::read(const json::Value& value)
 	{
 		const std::string name = value.str("kind");
-		for (int i = 0; i < 7; i++)
+		for (int i = 0; i < 8; i++)
 			if (name == generative_names[i])
 				kind = (Kind)i;
 		channel_a = value.str("channel_a");
@@ -1655,6 +1655,7 @@ namespace model
 		channel_altitude = value.str("channel_altitude");
 		channel_heading = value.str("channel_heading");
 		channel_fog = value.str("channel_fog");
+		code = value.str("shader");
 		const std::string form = value.str("shape");
 		for (int i = 0; i < 3; i++)
 			if (form == terrain_names[i])
@@ -1686,6 +1687,8 @@ namespace model
 				value.set(key, *channel);
 		if (kind == Kind::Terrain)
 			value.set("shape", terrain_names[shape]).set("altitude", altitude).set("heading", heading).set("fog", fog);
+		if (!code.empty())
+			value.set("shader", code);
 		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

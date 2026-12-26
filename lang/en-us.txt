@@ -2513,3 +2513,6 @@ CLOCK_FRAME_RATE=Frame rate
 CLOCK_FRAME_RATE_TIP=Frames per second of the display, publishable to a channel
 PROP_VIEW_SLIDE=Source
 VIEW_CAMERA=Camera
+GEN_SHADER=Shader (GPU)
+PROP_GEN_SHADER=Code
+SCRIPTS_SLIDE_SHADER=Slide

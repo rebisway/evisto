@@ -2513,3 +2513,6 @@ CLOCK_FRAME_RATE=Fréquence d’images
 CLOCK_FRAME_RATE_TIP=Images par seconde de l’affichage, publiables sur un canal
 PROP_VIEW_SLIDE=Source
 VIEW_CAMERA=Caméra
+GEN_SHADER=Shader (GPU)
+PROP_GEN_SHADER=Code
+SCRIPTS_SLIDE_SHADER=Diapo

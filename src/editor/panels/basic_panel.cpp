@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "editor/panels/basic_panel.h"
+#include "view/generative.h"
 #include "editor/panels/rows.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
@@ -52,7 +53,7 @@ namespace ui
 	void BasicPanel::generative(model::GenerativeWidget& g)
 	{
 		label_row("PROP_GEN_KIND");
-		const std::vector<std::string> kinds = { TR("GEN_FRACTAL"), TR("GEN_NOISE"), TR("GEN_TILING"), TR("GEN_PARTICLES"), TR("GEN_REACTION"), TR("GEN_PLANT"), TR("GEN_TERRAIN") };
+		const std::vector<std::string> kinds = { TR("GEN_FRACTAL"), TR("GEN_NOISE"), TR("GEN_TILING"), TR("GEN_PARTICLES"), TR("GEN_REACTION"), TR("GEN_PLANT"), TR("GEN_TERRAIN"), TR("GEN_SHADER") };
 		int kind = (int)g.kind;
 		if (w::combo("##gen_kind", kinds, kind) && kind >= 0)
 		{
@@ -74,6 +75,23 @@ namespace ui
 			const std::vector<std::string> shapes = { TR("GEN_MOUNTAINS"), TR("GEN_VALLEY"), TR("GEN_CANYON") };
 			if (w::combo("##gen_shape", shapes, g.shape) && g.shape >= 0)
 				_host.touch();
+		}
+		if (g.kind == model::GenerativeWidget::Kind::Shader)
+		{
+			label_row("PROP_GEN_SHADER");
+			// compiled when the field is left, not at each key
+			static std::string text;
+			static const void* edited = nullptr;
+			if (edited != &g)
+				text = g.code.empty() ? view::default_shader() : g.code, edited = &g;
+			multiline_field("##gen_shader", text, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 10.0f));
+			if (ImGui::IsItemDeactivatedAfterEdit())
+				g.code = text == view::default_shader() ? "" : text, _host.touch();
+			else if (!ImGui::IsItemActive())
+				edited = nullptr;
+			const std::string error = view::shader_error(g.code);
+			if (!error.empty())
+				ImGui::TextWrapped("%s", error.c_str());
 		}
 		label_row(terrain ? "PROP_GEN_RELIEF" : "PROP_GEN_A");
 		if (w::number("##gen_a", g.a, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();

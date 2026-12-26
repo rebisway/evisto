@@ -2513,3 +2513,6 @@ CLOCK_FRAME_RATE=Frequenza dei fotogrammi
 CLOCK_FRAME_RATE_TIP=Fotogrammi al secondo della visualizzazione, pubblicabili su un canale
 PROP_VIEW_SLIDE=Sorgente
 VIEW_CAMERA=Fotocamera
+GEN_SHADER=Shader (GPU)
+PROP_GEN_SHADER=Codice
+SCRIPTS_SLIDE_SHADER=Diapositiva

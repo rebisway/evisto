@@ -4,6 +4,7 @@
 // panel, at the zoom of the camera, in which its Python code draws. Scripts run once allowed; their risks are read from
 // their syntax tree, and one frame of a script can be recorded to be read step by step.
 
+#include "model/widgets/generative.h"
 #include "app/app.h"
 #include "common/portable.h"
 #include "app/camera_controller.h"
@@ -495,6 +496,18 @@ namespace ui
 			const auto& widgets = _presentation.slides[i].widgets;
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
+				// a shader of the presentation: its source, without analysis
+				if (widgets[k]->type() == model::WidgetType::Generative)
+				{
+					const auto& g = static_cast<const model::GenerativeWidget&>(*widgets[k]);
+					if (g.kind == model::GenerativeWidget::Kind::Shader && !g.code.empty()
+						&& ImGui::TreeNode(widgets[k].get(), "%s %d, shader", TR("SCRIPTS_SLIDE_SHADER"), i + 1))
+					{
+						ImGui::TextUnformatted(g.code.c_str());
+						ImGui::TreePop();
+					}
+					continue;
+				}
 				if (widgets[k]->type() != model::WidgetType::Script)
 					continue;
 				const auto& sc = static_cast<const model::ScriptWidget&>(*widgets[k]);

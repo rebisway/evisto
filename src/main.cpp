@@ -6,6 +6,7 @@
 #include "analysis/pygrammar.h"
 #include "common/portable.h"
 #include "script/pyhost.h"
+#include "imgui_app_render.h"
 #include "script/pyscript.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -63,6 +64,7 @@ int main(int argc, char** argv)
 		return remote::set_values(std::vector<std::string>(argv + 2, argv + argc));
 	const std::string data = portable::data_folder();
 	Logger::start(platform::combine(data, "log.txt"));
+	imgui_app::render::set_shader_cache(platform::combine(data, "shaders"));
 
 	ui::Preferences prefs;
 	const std::string prefs_path = platform::combine(data, "preferences.json");

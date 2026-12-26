@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "sample_type": "graphics",
+  "title": "Shaders",
+  "slides": [
+    {
+      "title": "Shaders",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Shaders",
+          "align": "center",
+          "frame": {
+            "x": 300,
+            "y": 110,
+            "w": 600,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "shader",
+          "frame": {
+            "x": 200,
+            "y": 250,
+            "w": 380,
+            "h": 380
+          },
+          "channel_a": "zoom"
+        },
+        {
+          "type": "generative",
+          "kind": "shader",
+          "frame": {
+            "x": 620,
+            "y": 250,
+            "w": 380,
+            "h": 380
+          },
+          "shader": "vec4 shade(vec2 uv)\n{\n    vec2 p = (uv - 0.5) * vec2(param[0].y / param[0].z, 1.0);\n    float ring = 0.5 + 0.5 * sin(length(p) * (20.0 + 80.0 * param[1].x) - 3.0 * param[0].x);\n    return vec4(mix(param[4].rgb, param[2].rgb, ring), 1.0);\n}\n",
+          "channel_a": "zoom",
+          "color": "#FFC857FF"
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Paramètre",
+          "channel": "zoom",
+          "min": 0,
+          "max": 1,
+          "value": 0.4,
+          "frame": {
+            "x": 300,
+            "y": 700,
+            "w": 600,
+            "h": 160
+          },
+          "decimals": 2
+        }
+      ]
+    }
+  ]
+}

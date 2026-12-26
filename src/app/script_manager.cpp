@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "model/widgets/generative.h"
 #include "app/script_manager.h"
 #include "common/portable.h"
 #include "common/sha256.h"
@@ -15,21 +16,12 @@ namespace ui
 	std::string ScriptManager::scripts_hash(const model::Presentation& _presentation) const
 	{
 		std::string all;
-		for (const auto& slide : _presentation.slides)
-			for (const auto& w : slide.widgets)
-				if (w->type() == model::WidgetType::Script)
-					all += static_cast<const model::ScriptWidget&>(*w).code, all += '\0';
+		for (const std::string& code : script_codes(_presentation))
+			all += code, all += '\0';
 		return sha256::hex(all);
 	}
 
-	int ScriptManager::script_count(const model::Presentation& _presentation) const
-	{
-		int n = 0;
-		for (const auto& slide : _presentation.slides)
-			for (const auto& w : slide.widgets)
-				n += w->type() == model::WidgetType::Script;
-		return n;
-	}
+	int ScriptManager::script_count(const model::Presentation& _presentation) const { return (int)script_codes(_presentation).size(); }
 
 	const std::vector<pyscript::Finding>& ScriptManager::script_findings(const std::string& code)
 	{
@@ -52,6 +44,13 @@ namespace ui
 			for (const auto& w : slide.widgets)
 				if (w->type() == model::WidgetType::Script)
 					codes.push_back(static_cast<const model::ScriptWidget&>(*w).code);
+				// the shaders of the presentation are code too: they run on the graphics card
+				else if (w->type() == model::WidgetType::Generative)
+				{
+					const auto& g = static_cast<const model::GenerativeWidget&>(*w);
+					if (g.kind == model::GenerativeWidget::Kind::Shader && !g.code.empty())
+						codes.push_back(g.code);
+				}
 		return codes;
 	}
 

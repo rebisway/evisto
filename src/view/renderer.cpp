@@ -1093,6 +1093,8 @@ namespace view
 		live.altitude = std::clamp(number(g.channel_altitude, g.altitude), 0.0, 1.0);
 		live.heading = std::clamp(number(g.channel_heading, g.heading), -180.0, 180.0);
 		live.fog = std::clamp(number(g.channel_fog, g.fog), 0.0, 1.0);
+		if (shaders_allowed && !shaders_allowed())
+			live.code.clear();
 		// a change of speed goes on from where the animation is
 		const double now = ImGui::GetTime();
 		g.phase = g.clock < 0.0 ? now * live.speed : g.phase + std::clamp(now - g.clock, 0.0, 0.25) * live.speed;

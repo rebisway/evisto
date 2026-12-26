@@ -5,6 +5,7 @@
 #include "imgui_app_render.h"
 #include "model/widgets/generative.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstring>
 #include <map>
@@ -406,6 +407,74 @@ namespace view
 		}
 	}
 
+	const char* default_shader()
+	{
+		return R"(vec4 shade(vec2 uv)
+{
+    float time = param[0].x, a = param[1].x, b = param[1].y;
+    vec2 p = (uv - 0.5) * vec2(param[0].y / param[0].z, 1.0) * (2.0 + 8.0 * a);
+    for (int i = 1; i <= int(param[1].z); i++)
+        p += (0.2 + 0.6 * b) / float(i) * sin(float(i) * p.yx + time + param[0].w);
+    float v = 0.5 + 0.5 * sin(p.x + p.y);
+    vec3 c = mix(param[4].rgb, param[2].rgb, v);
+    return vec4(mix(c, param[3].rgb, smoothstep(0.7, 1.0, v)), 1.0);
+}
+)";
+	}
+
+	namespace
+	{
+		// One compiled shader per source, one picture per widget and size
+		struct Compiled { imgui_app::render::Shader shader = 0; std::string error; };
+		std::map<std::string, Compiled> shaders;
+		struct GpuPicture
+		{
+			std::unique_ptr<imgui_app::render::Target> target;
+			std::array<float, imgui_app::render::shader_params> drawn{};
+			imgui_app::render::Shader shader = 0;
+			int used = 0;
+		};
+		std::map<std::tuple<const void*, int, int>, GpuPicture> gpu_pictures;
+
+		void gpu(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
+		{
+			const std::string source = w.code.empty() ? default_shader() : w.code;
+			auto [entry, added] = shaders.try_emplace(source);
+			Compiled& c = entry->second;
+			if (added)
+				c.shader = imgui_app::render::create_shader(source, &c.error);
+			// sizes by steps of 64 pixels, so that a zoom does not make a new picture at every frame
+			auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 1024); };
+			const int width = step(b.x - a.x), height = step(b.y - a.y);
+			const int frame = ImGui::GetFrameCount();
+			std::erase_if(gpu_pictures, [&](const auto& s) { return s.second.used < frame - 120; });
+			GpuPicture& s = gpu_pictures[{ key, width, height }];
+			s.used = frame;
+			if (!s.target)
+				s.target = imgui_app::render::create_target(width, height);
+			if (!c.shader || !s.target || !s.target->valid())
+			{
+				dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255), c.error.c_str(), nullptr, b.x - a.x - 12.0f);
+				return;
+			}
+			std::array<float, imgui_app::render::shader_params> params{
+				(float)time, b.x - a.x, b.y - a.y, (float)w.seed, p, q, (float)w.detail, 0.0f };
+			const uint32_t colors[] = { w.color, w.accent, w.background };
+			for (int i = 0; i < 12; i++)
+				params[8 + i] = (float)((colors[i / 4] >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
+			// a still picture is drawn once
+			if (s.shader != c.shader || s.drawn != params)
+				s.target->shade(c.shader, params.data()), s.shader = c.shader, s.drawn = params;
+			dl->AddImage(s.target->texture(), a, b, s.target->uv0(), s.target->uv1());
+		}
+	}
+
+	std::string shader_error(const std::string& code)
+	{
+		const auto it = shaders.find(code.empty() ? default_shader() : code);
+		return it == shaders.end() ? std::string() : it->second.error;
+	}
+
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
 	{
 		using Kind = model::GenerativeWidget::Kind;
@@ -424,6 +493,7 @@ namespace view
 		case Kind::Reaction: return reaction(dl, a, b, w, p, q, key);
 		case Kind::Plant: return plant(dl, a, b, w, p, q, time);
 		case Kind::Terrain: return terrain(dl, a, b, w, p, q, time, key);
+		case Kind::Shader: gpu(dl, a, b, w, p, q, time, key); break;
 		}
 		return 0.0f;
 	}

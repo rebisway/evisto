@@ -120,6 +120,7 @@ namespace ui
 			return blurred(size, radius, scene, out);
 		};
 		_renderer.camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
+		_renderer.shaders_allowed = [this] { return _script_manager->scripts_allowed; };
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		remove_work_folders(false);						// left by a crash
