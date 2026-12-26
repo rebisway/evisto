@@ -24,6 +24,8 @@ namespace ui
 	view::CameraView App::camera_view(const model::CameraWidget& c)
 	{
 		view::CameraView v;
+		if (!c.slide.empty())
+			return c.active ? slide_view(c.slide) : v;
 		if (!c.active || _export_manager->movie || _export_manager->job)
 			return v;									// a file never holds the picture of the camera
 		const bool on = _editing ? _camera_preview : _camera_on;
@@ -44,7 +46,7 @@ namespace ui
 		std::set<std::string> disabled;
 		if (on && !_overview_shown && _slide >= 0 && _slide < (int)_presentation.slides.size())
 			for (const auto& widget : _presentation.slides[_slide].widgets)
-				if (widget->type() == model::WidgetType::Camera)
+				if (widget->type() == model::WidgetType::Camera && static_cast<const model::CameraWidget&>(*widget).slide.empty())
 				{
 					const std::string name = camera_name(static_cast<const model::CameraWidget&>(*widget));
 					if (!widget->active)
@@ -120,7 +122,7 @@ namespace ui
 		for (int i = 0; i < (int)widgets.size(); i++)
 		{
 			model::Widget& widget = *widgets[i];
-			if (widget.type() != model::WidgetType::Camera || widget.hidden || !widget.active)
+			if (widget.type() != model::WidgetType::Camera || widget.hidden || !widget.active || !static_cast<const model::CameraWidget&>(widget).slide.empty())
 				continue;
 			if (on && !_editing && (under != i || now - _camera_mouse > 2.0))
 				continue;

@@ -1151,7 +1151,20 @@ namespace ui
 			case model::WidgetType::Camera:
 			{
 				auto& c = static_cast<model::CameraWidget&>(*widget);
-				_camera_panel.draw(c);
+				label_row("PROP_VIEW_SLIDE");
+				std::vector<std::string> sources = { TR("VIEW_CAMERA") };
+				int source = 0;
+				for (const auto& s : _presentation.slides)
+					if (!s.title.empty())
+					{
+						sources.push_back(s.title);
+						if (s.title == c.slide)
+							source = (int)sources.size() - 1;
+					}
+				if (w::combo("##view_slide", sources, source) && source >= 0)
+					c.slide = source == 0 ? "" : sources[source], touch();
+				if (c.slide.empty())
+					_camera_panel.draw(c);
 				if (c.border > 0.0f)
 				{
 					label_row("PROP_COLOR");

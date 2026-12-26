@@ -1120,3 +1120,5 @@ Des canaux peuvent aussi remplacer la **Finesse** (1 à 10), la **Vitesse** (0 �
 **Paysage (2,5D)** dessine en perspective des montagnes, une vallée ou un canyon, fixes (**Vitesse** 0) ou survolés. **Paramètre A** devient **Relief**, **B** **Eau** ; **Altitude**, **Cap** et **Brouillard** règlent la caméra et l’air, chacun pouvant suivre un canal. Les couleurs sont celles des terres basses, des hauteurs et du ciel. Le canal **Données** reçoit un tableau de 64 hauteurs de 0 à 1 en travers de la vue, pour les scripts et les autres widgets (la ligne du milieu pour la fractale, le bruit et la réaction-diffusion).
 
 **Fréquence d’images**, dans la bibliothèque (*Instruments*), affiche les images par seconde ; un **Canal** donne la valeur aux scripts et aux autres widgets.
+
+Un widget **Caméra** peut aussi montrer une autre diapo : choisissez-la comme **Source**. La diapo continue de vivre et se voit en direct ; en présentation, un clic sur un interrupteur vu ainsi le bascule. Voir l’exemple **Caméra de quai**.

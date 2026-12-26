@@ -902,6 +902,8 @@ namespace ui
 
 	void App::click(const ImVec2& screen)
 	{
+		if (view_click(screen))
+			return;
 		const ImVec2 world = _camera.to_world(screen);
 		const int slide = _layout.slide_at(world);
 		// in creation mode a click only selects, the view stays in place; a double click frames

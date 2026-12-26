@@ -2511,3 +2511,5 @@ PROP_GEN_DATA=Gegevens
 PROP_GEN_DATA_TIP=Reeks van 0 tot 1
 CLOCK_FRAME_RATE=Beeldsnelheid
 CLOCK_FRAME_RATE_TIP=Beelden per seconde van de weergave, op een kanaal te publiceren
+PROP_VIEW_SLIDE=Bron
+VIEW_CAMERA=Camera

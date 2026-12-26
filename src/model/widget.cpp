@@ -1695,6 +1695,7 @@ namespace model
 	void CameraWidget::read(const json::Value& value)
 	{
 		device = value.str("device");
+		slide = value.str("slide");
 		mirror = value.flag("mirror", mirror);
 		circle = value.flag("circle", circle);
 		radius = std::max((float)value.num("radius", radius), 0.0f);
@@ -1707,6 +1708,8 @@ namespace model
 	{
 		if (!device.empty())
 			value.set("device", device);
+		if (!slide.empty())
+			value.set("slide", slide);
 		value.set("mirror", mirror).set("circle", circle).set("radius", radius).set("zoom", zoom)
 			.set("border", border).set("border_color", color_to_text(border_color));
 	}

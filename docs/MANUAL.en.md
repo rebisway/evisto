@@ -1120,3 +1120,5 @@ Channels can also take over **Detail** (1 to 10), **Speed** (0 to 10), **Seed** 
 **Landscape (2.5D)** draws mountains, a valley or a canyon in perspective, still (**Speed** 0) or flown over. **Parameter A** becomes **Relief**, **B** **Water**; **Altitude**, **Heading** and **Fog** set the camera and the air, each able to follow a channel. The colours are those of the low ground, the high ground and the sky. The **Data** channel receives an array of 64 heights from 0 to 1 across the view, for scripts and other widgets (the middle row for fractal, noise and reaction-diffusion).
 
 **Frame rate**, in the library (*Instruments*), shows the frames per second of the display; a **Channel** gives the value to scripts and other widgets.
+
+A **Camera** widget can show another slide instead: choose it as **Source**. The slide keeps running and is seen live; during the talk, a click on a switch seen there toggles it. See *Examples*, *Caméra de quai*.

@@ -224,6 +224,7 @@ add_executable(evisto
 	src/common/clipboard.cpp
 	src/common/qrcode.cpp
 	src/app/app_camera.cpp
+	src/app/app_view.cpp
 	src/devices/media/encoder.cpp
 	src/common/association.cpp
 	src/devices/media/offline.cpp

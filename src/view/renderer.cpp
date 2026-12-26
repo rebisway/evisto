@@ -1310,7 +1310,10 @@ namespace view
 				t *= picture / frame;
 			else
 				u *= frame / picture;
-			dl->AddImageRounded(ImTextureRef((ImTextureID)v.texture), a, b, ImVec2(0.5f + (w.mirror ? u : -u), 0.5f - t), ImVec2(0.5f + (w.mirror ? -u : u), 0.5f + t), IM_COL32_WHITE, r);
+			const bool mirror = w.mirror && w.slide.empty();	// a slide reads the right way round
+			if (v.flipped)
+				t = -t;
+			dl->AddImageRounded(ImTextureRef((ImTextureID)v.texture), a, b, ImVec2(0.5f + (mirror ? u : -u), 0.5f - t), ImVec2(0.5f + (mirror ? -u : u), 0.5f + t), IM_COL32_WHITE, r);
 		}
 		else
 		{

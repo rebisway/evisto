@@ -2511,3 +2511,5 @@ PROP_GEN_DATA=Données
 PROP_GEN_DATA_TIP=Tableau de 0 à 1
 CLOCK_FRAME_RATE=Fréquence d’images
 CLOCK_FRAME_RATE_TIP=Images par seconde de l’affichage, publiables sur un canal
+PROP_VIEW_SLIDE=Source
+VIEW_CAMERA=Caméra

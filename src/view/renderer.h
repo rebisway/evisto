@@ -77,6 +77,7 @@ namespace view
 		uint64_t texture = 0;
 		int width = 0, height = 0;
 		std::string message;
+		bool flipped = false;						// the rows of the texture are from the bottom
 	};
 
 	// One line of text at `px` pixels from `pos`, sharp at any size, clipped to `frame` (screen)
@@ -171,6 +172,8 @@ namespace view
 		// `highlight` false: without the highlight of the focused widget (previews of the presenter screen)
 		// The background image of the presentation in the screen rectangle [a, b], fixed: it does not follow the camera
 		void draw_background(ImDrawList* dl, const model::Presentation& p, Textures& textures, const ImVec2& a, const ImVec2& b);
+		void draw_slide(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, Textures& textures,
+			ImU32 background);
 		void draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
 			bool highlight = true);
 		// Light theme: dark grey slides become light, light grey texts and titles become dark; coloured ones stay
@@ -213,8 +216,6 @@ namespace view
 		// One widget in its frame [lo, hi] (world units), upright
 		void draw_widget(ImDrawList* dl, const Camera& cam, const model::Widget& w, const ImVec2& lo, const ImVec2& hi,
 			const model::Presentation& p, Textures& textures);
-		void draw_slide(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, Textures& textures,
-			ImU32 background);
 		// Lines of text in a world rectangle; `size` is the font size in world units
 		void draw_lines(ImDrawList* dl, const Camera& cam, ImFont* font, float size, const ImVec2& world_min, const ImVec2& world_max,
 			ImU32 col, const char* text, bool wrap, int align);

@@ -38,6 +38,7 @@ namespace model
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<CameraWidget>(*this); }
 
 		std::string device;							// name of the camera; empty = the one of the preferences
+		std::string slide;							// title of a slide shown in place of a camera; empty = a camera
 		bool mirror = true;
 		bool circle = false;						// a disc in the middle of the frame, else the whole frame
 		float radius = 24.0f;						// rounded corners, slide units

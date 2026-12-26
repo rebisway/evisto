@@ -2511,3 +2511,5 @@ PROP_GEN_DATA=Data
 PROP_GEN_DATA_TIP=Array from 0 to 1
 CLOCK_FRAME_RATE=Frame rate
 CLOCK_FRAME_RATE_TIP=Frames per second of the display, publishable to a channel
+PROP_VIEW_SLIDE=Source
+VIEW_CAMERA=Camera

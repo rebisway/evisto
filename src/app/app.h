@@ -953,6 +953,17 @@ namespace ui
 		bool _camera_preview = false;				// in creation mode
 		CameraPanel _camera_panel{ *this, _camera_names, _camera_preview };
 		std::string camera_name(const model::CameraWidget& w) const;
+
+		// Pictures drawn off screen (app_view.cpp): each name keeps its own, drawn once per frame however many read it,
+		// so that several widgets draw and share them side by side. Null when it cannot be made.
+		struct Picture { std::unique_ptr<imgui_app::render::Target> target; int width = 0, height = 0, frame = -1; bool drawing = false; };
+		std::map<std::string, Picture> _pictures;
+		imgui_app::render::Target* picture(const std::string& name, int width, int height, const std::function<void(ImDrawList*)>& fill);
+		// The view of another slide, by its title
+		bool _drawing_view = false;
+		int slide_titled(const std::string& title) const;
+		view::CameraView slide_view(const std::string& title);
+		bool view_click(const ImVec2& screen);		// true: the click was on a view
 		view::CameraView camera_view(const model::CameraWidget& w);
 		void camera_frame();						// opens, reads and closes the cameras
 		void camera_clear();

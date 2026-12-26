@@ -2511,3 +2511,5 @@ PROP_GEN_DATA=Dati
 PROP_GEN_DATA_TIP=Matrice da 0 a 1
 CLOCK_FRAME_RATE=Frequenza dei fotogrammi
 CLOCK_FRAME_RATE_TIP=Fotogrammi al secondo della visualizzazione, pubblicabili su un canale
+PROP_VIEW_SLIDE=Sorgente
+VIEW_CAMERA=Fotocamera
