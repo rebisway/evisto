@@ -2400,3 +2400,7 @@ BTN_SCRIPT_RECORD_STEP=Stap opnemen
 BTN_SCRIPT_RECORD_STEP_TIP=Neemt de volgende aanroep van step(io) regel voor regel op
 BTN_BREAK_PREVIOUS=Vorig onderbrekingspunt
 BTN_BREAK_NEXT=Volgend onderbrekingspunt
+DLG_RECOVERY=Niet-opgeslagen werk
+MSG_RECOVERY=Evisto is niet normaal afgesloten. Niet-opgeslagen wijzigingen herstellen?
+BTN_RESTORE=Herstellen
+MSG_MISSING_FILES=%s ontbrekend(e) bestand(en), zoals %s: zie het logboek

@@ -866,6 +866,8 @@ For texts, scripts, tables and notes, the words removed are struck through in re
 
 What has been typed into forms is kept when you undo a change or restore a version.
 
+**After a crash.** While changes are not saved, a copy is kept every 20 seconds. If Evisto did not close normally, the next start offers to restore it; save it to keep it. A file named by the presentation and no longer there is reported when it is opened, and listed in the log.
+
 ## 12. Sharing and exporting
 
 **One file.** By default, a presentation is a single `.evo` file that contains its images, videos and sounds, ready to send. Double-click it to open it in Evisto. It is an ordinary zip archive; its content is described in [the file format](FORMAT.en.md).

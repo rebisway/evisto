@@ -2400,3 +2400,7 @@ BTN_SCRIPT_RECORD_STEP=Grabar un paso
 BTN_SCRIPT_RECORD_STEP_TIP=Graba línea a línea la próxima llamada de step(io)
 BTN_BREAK_PREVIOUS=Punto de interrupción anterior
 BTN_BREAK_NEXT=Punto de interrupción siguiente
+DLG_RECOVERY=Trabajo sin guardar
+MSG_RECOVERY=Evisto no se cerró normalmente. ¿Restaurar los cambios sin guardar?
+BTN_RESTORE=Restaurar
+MSG_MISSING_FILES=%s archivo(s) que falta(n), como %s: ver el registro

@@ -170,6 +170,7 @@ add_executable(evisto
 	src/editor/app_path.cpp
 	src/app/app_present.cpp
 	src/app/app_record.cpp
+	src/app/app_recovery.cpp
 	src/app/app_movie.cpp
 	src/app/app_import.cpp
 	src/app/app_information.cpp

@@ -2400,3 +2400,7 @@ BTN_SCRIPT_RECORD_STEP=Record a step
 BTN_SCRIPT_RECORD_STEP_TIP=Records the next call of step(io) line by line
 BTN_BREAK_PREVIOUS=Previous breakpoint
 BTN_BREAK_NEXT=Next breakpoint
+DLG_RECOVERY=Unsaved work
+MSG_RECOVERY=Evisto did not close normally. Restore the unsaved changes?
+BTN_RESTORE=Restore
+MSG_MISSING_FILES=%s missing file(s), such as %s: see the log

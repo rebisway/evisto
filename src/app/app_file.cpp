@@ -197,6 +197,7 @@ namespace ui
 		add_version("open");							// a change made outside Evisto becomes a version
 		Logger::log("Opened " + target);
 		status(i18n::fmt(TR("MSG_OPENED"), target.c_str()));
+		check_files();
 		return true;
 	}
 

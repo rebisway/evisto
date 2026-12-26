@@ -111,6 +111,7 @@ namespace ui
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		remove_work_folders(false);						// left by a crash
+		find_recovery();
 		// the document given, else the last presentation when the preferences ask for it
 		std::string start = folder;
 		if (start.empty() && _prefs.reopen_last && !_prefs.last_document.empty()
@@ -141,6 +142,7 @@ namespace ui
 		_recording_manager->microphone.stop();
 		media::sound::close();
 		remove_work_folders(true);
+		forget_recovery();								// this session ended: saved or given up
 		save_window();
 	}
 
@@ -167,6 +169,7 @@ namespace ui
 		playback();
 		shortcuts();
 		version_tick();
+		recovery_tick();
 		export_step();
 		plugin_capture_step();
 		_channels->set_time(ImGui::GetTime());
@@ -215,6 +218,7 @@ namespace ui
 			save_preferences();
 		}
 		unsaved_popup();
+		recovery_popup();
 		bottom_panel();
 		command_palette();
 		links_ui();

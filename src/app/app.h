@@ -827,6 +827,17 @@ namespace ui
 		std::string versions_folder() const;
 		void add_version(const char* kind);
 		void version_tick();
+		// Recovery of unsaved work and missing files, see app_recovery.cpp
+		std::string recovery_path() const;
+		void recovery_tick();
+		void forget_recovery();
+		void find_recovery();
+		void restore_recovery(const std::string& file);
+		void recovery_popup();
+		void check_files();
+		std::string _recovery_found;			// copy left by another session, offered to be restored
+		double _recovery_due = 0.0;
+		bool _recovery_written = false;
 		void restore_version(const std::string& file);
 		// Window of the history: steps and versions
 		void history_window();

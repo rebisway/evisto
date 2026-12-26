@@ -100,6 +100,9 @@ namespace ui
 		return to_utf8(folder);
 	}
 
+	long DocumentManager::this_process() { return process_id(); }
+	bool DocumentManager::process_runs(long process) { return is_running(process); }
+
 	void DocumentManager::remove_work_folders(bool own)
 	{
 		std::error_code ec;

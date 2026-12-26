@@ -24,6 +24,8 @@ namespace ui
 		static bool is_archive(const std::string& path);
 		static std::string new_work_folder();
 		static void remove_work_folders(bool own);
+		static long this_process();
+		static bool process_runs(long process);
 		static constexpr const char* extension = ".evo";
 
 	private:

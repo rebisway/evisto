@@ -2400,3 +2400,7 @@ BTN_SCRIPT_RECORD_STEP=Enregistrer un pas
 BTN_SCRIPT_RECORD_STEP_TIP=Enregistre ligne par ligne le prochain appel de step(io)
 BTN_BREAK_PREVIOUS=Point d’arrêt précédent
 BTN_BREAK_NEXT=Point d’arrêt suivant
+DLG_RECOVERY=Travail non enregistré
+MSG_RECOVERY=Evisto ne s’est pas fermé normalement. Rétablir les modifications non enregistrées ?
+BTN_RESTORE=Rétablir
+MSG_MISSING_FILES=%s fichier(s) manquant(s), dont %s : voir le journal
