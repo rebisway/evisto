@@ -2533,3 +2533,4 @@ GEN_GROUND=Relevo 3D
 PROP_GEN_TURN=Rotação
 PROP_GEN_TILT=Inclinação
 GPU_SOLID_TIP=Um sólido no espaço, desenhado pela placa gráfica
+PROP_GEN_DISTANCE=Distância

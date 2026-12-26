@@ -282,10 +282,10 @@ namespace pyscript
 	}
 
 	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1,
-	// image=None, shader=None, params=()): a solid in space
+	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", nullptr };
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", nullptr };
 		PyObject* shape = nullptr;
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
@@ -294,9 +294,15 @@ namespace pyscript
 		const char* file = nullptr;
 		const char* code = nullptr;
 		PyObject* p_obj = nullptr;
+		PyObject* e_obj = nullptr;
+		PyObject* t_obj = nullptr;
+		PyObject* n_obj = nullptr;
+		double distance = 4.0, fov = 45.0;
+		std::array<float, 3> eye{};
+		std::vector<float> instances;
 		Image image;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzO", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
-				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdO", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -340,6 +346,46 @@ namespace pyscript
 				if (PyErr_Occurred())
 					return nullptr;
 			}
+		}
+		view.distance = std::isfinite(distance) ? (float)std::clamp(distance, 0.1, 80.0) : 4.0f;
+		view.fov = std::isfinite(fov) ? (float)fov : 45.0f;
+		// a sequence of `least` to `most` numbers into `out`
+		auto numbers = [](PyObject* sequence, float* out, Py_ssize_t least, Py_ssize_t most) {
+			const Py_ssize_t n = PySequence_Size(sequence);
+			if (n < least || n > most)
+				return false;
+			for (Py_ssize_t i = 0; i < n; i++)
+			{
+				PyObject* item = PySequence_GetItem(sequence, i);
+				out[i] = item ? (float)PyFloat_AsDouble(item) : 0.0f;
+				Py_XDECREF(item);
+			}
+			return !PyErr_Occurred();
+		};
+		if (t_obj && !is_none(t_obj) && !numbers(t_obj, view.target.data(), 3, 3))
+			return value_error("target is (x, y, z)");
+		if (e_obj && !is_none(e_obj))
+		{
+			if (!numbers(e_obj, eye.data(), 3, 3))
+				return value_error("eye is (x, y, z)");
+			view.eye = &eye;
+		}
+		if (n_obj && !is_none(n_obj))
+		{
+			const Py_ssize_t n = PySequence_Size(n_obj);
+			if (n < 0 || n > 2000)
+				return value_error("instances is a list of 2000 places at most");
+			for (Py_ssize_t i = 0; i < n; i++)
+			{
+				float place[5] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+				PyObject* item = PySequence_GetItem(n_obj, i);
+				const bool ok = item && numbers(item, place, 3, 5);
+				Py_XDECREF(item);
+				if (!ok)
+					return value_error("an instance is (x, y, z), then its scale and its turn if wanted");
+				instances.insert(instances.end(), place, place + 5);
+			}
+			view.instances = &instances;
 		}
 		// a name, or the corners of triangles
 		std::vector<float> points;
@@ -976,7 +1022,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
-			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=()): a solid in space" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

@@ -212,7 +212,7 @@ namespace ui
 			case model::WidgetType::Generative:
 			{
 				auto& g = static_cast<model::GenerativeWidget&>(w);
-				std::string* const channels[] = { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_altitude, &g.channel_heading, &g.channel_fog };
+				std::string* const channels[] = { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_altitude, &g.channel_heading, &g.channel_fog, &g.channel_distance };
 				return channels[slot];
 			}
 			case model::WidgetType::Algorithm: { auto& a = static_cast<model::AlgorithmWidget&>(w); return slot == 0 ? &a.left_channel : &a.right_channel; }

@@ -146,6 +146,12 @@ namespace ui
 			if (w::number("##gen_fog", g.fog, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
 			channel(g.channel_fog, false);
 		}
+		if (body)
+		{
+			label_row("PROP_GEN_DISTANCE");
+			if (w::number("##gen_distance", g.distance, 0.02f, 1.0, 30.0, "%.1f")) _host.touch();
+			channel(g.channel_distance, false);
+		}
 		label_row("PROP_GEN_DETAIL");
 		if (ImGui::SliderInt("##gen_detail", &g.detail, 1, 10)) _host.touch();
 		channel(g.channel_detail, false);

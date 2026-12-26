@@ -43,6 +43,10 @@ namespace view
 		const std::vector<float>* points = nullptr;	// x, y, z, u, v of the corners, three corners per triangle; replaces `shape`
 		// (u < 0: the corner has no uv of its own, the image is then laid from above)
 		float turn = 0.0f, tilt = 0.5f;				// in turns around the vertical; 0.5 is level, 1 sees from above
+		float distance = 4.0f, fov = 45.0f;			// of the camera from `target`; its field of view in degrees
+		std::array<float, 3> target{};				// what the camera looks at
+		const std::array<float, 3>* eye = nullptr;	// where the camera is; replaces turn, tilt and distance
+		const std::vector<float>* instances = nullptr;	// x, y, z, scale, turn of each copy of the solid
 		ImTextureID image = 0;						// read as image0 at the uv of the corners
 		std::string code;							// its own shader; empty: lit, coloured or textured
 		std::array<float, 4> params{};				// param[3] of `code`

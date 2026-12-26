@@ -643,7 +643,34 @@ namespace view
 				const int made[] = { view.shape, view.detail, view.shape == 3 ? view.seed : 0 };
 				add(made, sizeof(made));
 			}
+			if (view.instances)
+				add(view.instances->data(), view.instances->size() * sizeof(float));
 			return hash;
+		}
+
+		// The solid copied at each instance: x, y, z, scale, turn around the vertical
+		std::vector<Vertex> copied(const std::vector<Vertex>& one, const std::vector<float>& instances)
+		{
+			std::vector<Vertex> out;
+			out.reserve(one.size() * (instances.size() / 5));
+			for (size_t i = 0; i + 4 < instances.size(); i += 5)
+			{
+				const float* at = &instances[i];
+				const float c = std::cos(2.0f * pi * at[4]), s = std::sin(2.0f * pi * at[4]);
+				auto turned = [c, s](float* v) {
+					const float x = v[0], z = v[2];
+					v[0] = c * x + s * z, v[2] = c * z - s * x;
+				};
+				for (Vertex v : one)
+				{
+					turned(v.position);
+					turned(v.normal);
+					for (int k = 0; k < 3; k++)
+						v.position[k] = v.position[k] * at[3] + at[k];
+					out.push_back(v);
+				}
+			}
+			return out;
 		}
 	}
 
@@ -672,7 +699,13 @@ namespace view
 		Mesh& made = meshes[id];
 		if (!made.mesh)
 		{
-			const std::vector<Vertex> vertices = view.points ? faceted(*view.points) : solid(view.shape, std::clamp(view.detail, 1, 10), view.seed, 0.9f);
+			std::vector<Vertex> vertices = view.points ? faceted(*view.points) : solid(view.shape, std::clamp(view.detail, 1, 10), view.seed, 0.9f);
+			if (view.instances)
+			{
+				if (vertices.size() * (view.instances->size() / 5) > 1000000)
+					return "too many instances for this shape: lower the detail";
+				vertices = copied(vertices, *view.instances);
+			}
 			made.low = FLT_MAX, made.high = -FLT_MAX;
 			for (const Vertex& v : vertices)
 				made.low = std::min(made.low, v.position[1]), made.high = std::max(made.high, v.position[1]);
@@ -689,12 +722,40 @@ namespace view
 		if (!shader || !mesh || !s.target[0] || !s.target[0]->valid())
 			return compiled.error.empty() ? "3D is not available" : compiled.error;
 
-		// rotation: yaw around the vertical, then tilt towards the camera
-		const float yaw = 2.0f * pi * view.turn, tilt = -(view.tilt - 0.5f) * pi;
-		const float cy = std::cos(yaw), sy = std::sin(yaw), ct = std::cos(tilt), st = std::sin(tilt);
-		const float r[3][3] = { { cy, 0.0f, sy }, { st * sy, ct, -st * cy }, { -ct * sy, st, ct * cy } };
-		// perspective: the camera is at `distance` and looks forward; y of clip space goes down
-		const float focal = 2.414f, distance = 4.0f, near_at = 0.5f, far_at = 20.0f, depth = far_at / (far_at - near_at);
+		// the camera: `r` holds its right, up and forward directions, `move` the origin seen from it
+		float r[3][3], move[3];
+		float distance = std::max(view.distance, 0.1f);
+		if (view.eye)
+		{
+			auto unit = [](float* v) {
+				const float length = std::max(std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 1e-6f);
+				v[0] /= length, v[1] /= length, v[2] /= length;
+			};
+			float* f = r[2];
+			for (int k = 0; k < 3; k++)
+				f[k] = view.target[k] - (*view.eye)[k];
+			unit(f);
+			// right = vertical x forward, any level direction when looking straight down
+			r[0][0] = f[2], r[0][1] = 0.0f, r[0][2] = -f[0];
+			if (std::fabs(f[0]) + std::fabs(f[2]) < 1e-5f)
+				r[0][0] = 1.0f;
+			unit(r[0]);
+			r[1][0] = f[1] * r[0][2] - f[2] * r[0][1], r[1][1] = f[2] * r[0][0] - f[0] * r[0][2], r[1][2] = f[0] * r[0][1] - f[1] * r[0][0];
+			for (int i = 0; i < 3; i++)
+				move[i] = -(r[i][0] * (*view.eye)[0] + r[i][1] * (*view.eye)[1] + r[i][2] * (*view.eye)[2]);
+		}
+		else
+		{
+			const float yaw = 2.0f * pi * view.turn, tilt = -(view.tilt - 0.5f) * pi;
+			const float cy = std::cos(yaw), sy = std::sin(yaw), ct = std::cos(tilt), st = std::sin(tilt);
+			const float turned[3][3] = { { cy, 0.0f, sy }, { st * sy, ct, -st * cy }, { -ct * sy, st, ct * cy } };
+			std::copy(&turned[0][0], &turned[0][0] + 9, &r[0][0]);
+			for (int i = 0; i < 3; i++)
+				move[i] = (i == 2 ? distance : 0.0f) - (r[i][0] * view.target[0] + r[i][1] * view.target[1] + r[i][2] * view.target[2]);
+		}
+		// perspective: y of clip space goes down
+		const float focal = 1.0f / std::tan(std::clamp(view.fov, 10.0f, 120.0f) * pi / 360.0f);
+		const float near_at = 0.3f, far_at = 100.0f, depth = far_at / (far_at - near_at);
 		const float aspect = (b.x - a.x) / (b.y - a.y);
 		std::array<float, imgui_app::render::shader_params> params{};
 		for (int j = 0; j < 3; j++)
@@ -702,7 +763,7 @@ namespace view
 			float* column = &params[16 + 4 * j];
 			column[0] = focal * r[0][j] / aspect, column[1] = -focal * r[1][j], column[2] = depth * r[2][j], column[3] = r[2][j];
 		}
-		params[30] = depth * (distance - near_at), params[31] = distance;
+		params[28] = focal * move[0] / aspect, params[29] = -focal * move[1], params[30] = depth * (move[2] - near_at), params[31] = move[2];
 		// the light stays with the camera: brought back into the frame of the solid
 		const float light[3] = { 0.40f, 0.70f, -0.59f };
 		for (int j = 0; j < 3; j++)
@@ -754,6 +815,7 @@ namespace view
 		{
 			SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi), q };
 			view.image = image, view.code = w.code, view.time = time;
+			view.distance = (float)w.distance;
 			view.color = w.color, view.accent = w.accent, view.background = w.background;
 			const std::string error = draw_solid(dl, a, b, view, key);
 			if (!error.empty())

@@ -2533,3 +2533,4 @@ GEN_GROUND=3D-reliëf
 PROP_GEN_TURN=Draaiing
 PROP_GEN_TILT=Kanteling
 GPU_SOLID_TIP=Een lichaam in de ruimte, getekend door de grafische kaart
+PROP_GEN_DISTANCE=Afstand

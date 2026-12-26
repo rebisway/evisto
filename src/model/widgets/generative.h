@@ -47,6 +47,8 @@ namespace model
 		std::string output, input;
 		double altitude = 0.5, heading = 0.0, fog = 0.5;	// height 0 to 1; degrees; 0 to 1
 		std::string channel_altitude, channel_heading, channel_fog;
+		double distance = 4.0;						// Solid: of the camera, 1 to 30
+		std::string channel_distance;
 		double a = 0.5, b = 0.5;					// the parameters when no channel gives them
 		double range = 1.0;							// the value of a channel that stands for 1
 		int detail = 5;								// 1 to 10

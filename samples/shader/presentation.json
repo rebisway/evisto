@@ -260,6 +260,16 @@
           }
         },
         {
+          "type": "script",
+          "code": "import math\n\ndef draw(ui):\n    turn = ui.data.get(\"turn\", 0.1)\n    rings = [(3 * math.cos(i * math.tau / 12), 0, 3 * math.sin(i * math.tau / 12), 0.35, i / 24) for i in range(12)]\n    ui.mesh(\"cube\", height=260, instances=rings, eye=(9 * math.sin(turn * math.tau), 5, -9 * math.cos(turn * math.tau)), fov=50)\n",
+          "frame": {
+            "x": 100,
+            "y": 530,
+            "w": 300,
+            "h": 300
+          }
+        },
+        {
           "type": "control",
           "kind": "slider",
           "label": "Rotation du tore",

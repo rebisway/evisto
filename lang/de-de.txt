@@ -2533,3 +2533,4 @@ GEN_GROUND=3D-Relief
 PROP_GEN_TURN=Drehung
 PROP_GEN_TILT=Neigung
 GPU_SOLID_TIP=Ein Körper im Raum, von der Grafikkarte gezeichnet
+PROP_GEN_DISTANCE=Abstand

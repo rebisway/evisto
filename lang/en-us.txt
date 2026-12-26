@@ -2533,3 +2533,4 @@ GEN_GROUND=3D relief
 PROP_GEN_TURN=Turn
 PROP_GEN_TILT=Tilt
 GPU_SOLID_TIP=A solid in space, drawn by the graphics card
+PROP_GEN_DISTANCE=Distance
