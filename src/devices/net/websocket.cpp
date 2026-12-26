@@ -12,21 +12,6 @@ namespace net
 		constexpr size_t max_message = 1 << 20;
 		constexpr size_t max_queue = 1000;
 
-		std::string base64(const std::string& data)
-		{
-			static const char* digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-			std::string out;
-			for (size_t i = 0; i < data.size(); i += 3)
-			{
-				unsigned v = 0;
-				for (size_t k = 0; k < 3; k++)
-					v = (v << 8) | (i + k < data.size() ? (unsigned char)data[i + k] : 0u);
-				for (size_t k = 0; k < 4; k++)
-					out += k <= data.size() - i ? digits[(v >> (18 - 6 * k)) & 63] : '=';
-			}
-			return out;
-		}
-
 		// A final frame of a client: its payload is masked
 		std::string frame(int opcode, const std::string& payload, std::mt19937& random)
 		{
@@ -121,7 +106,7 @@ namespace net
 			c = (char)random();
 		const std::string host = _host + ":" + std::to_string(_port);
 		if (!tcp::send_all(s, "GET " + _path + " HTTP/1.1\r\nHost: " + host + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-			"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: " + base64(key) + "\r\n\r\n"))
+			"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: " + tcp::base64(key) + "\r\n\r\n"))
 			return "connection lost";
 		// the headers of the answer, byte by byte so that the first frame is left to read
 		std::string head;

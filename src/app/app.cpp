@@ -149,6 +149,7 @@ namespace ui
 	// One frame: keyboard, background work, drawing of the slides, then the windows of the interface
 	void App::frame()
 	{
+		pyscript::begin_mouse_frame(_window.handle());
 		if (glfwWindowShouldClose(_window.handle()))
 			finish_movie(true);								// the questions below are for the user, not for the video
 		// closing the window with unsaved changes: ask first
@@ -285,6 +286,7 @@ namespace ui
 		if (_copy_picture)
 			_copy_picture = false, copy_picture();
 		remote_capture();
+		pyscript::end_mouse_frame();
 	}
 
 

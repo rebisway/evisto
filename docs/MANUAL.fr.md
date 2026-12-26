@@ -653,7 +653,9 @@ Les liaisons de la catégorie *Entrées / sorties* relient les canaux de la pré
 
 **WebSocket**, aussi dans la liste **Liaison**, garde une connexion ouverte avec un serveur (`ws://`), par exemple une box domotique, un jeu ou un programme à vous : renseignez **Hôte**, **Port** et **Chemin**. En réception, une ligne désigne une valeur de chaque message (`temp`, ou un chemin JSON comme `data.temp`) ; laissée vide, elle prend le message entier. En envoi, une ligne nommée `speed` envoie `{"speed": 3}` ; rédigée comme un message complet avec `{value}` ou `{on}`, elle est envoyée telle quelle.
 
-**Sécurité**, au bas d'une connexion : **Lecture seule** n'envoie rien à l'appareil. **Muet après** le surveille : sans message pendant cette durée, il est signalé comme muet et chaque ligne en réception donne sa **Valeur de sécurité** à son canal. La valeur de sécurité d'une ligne en envoi part à la fermeture de la connexion, pour éteindre un moteur ou une lampe par exemple.
+Une ligne HTTP en envoi qui commence par `POST` ou `PUT` envoie un corps : `POST /api/light {"on":{value}}`. Un **Utilisateur** et un **Mot de passe** protègent HTTP comme MQTT ; ils restent sur votre ordinateur.
+
+**Sécurité**, au bas d'une connexion : **Lecture seule** n'envoie rien à l'appareil. **Muet après** le surveille : sans message pendant cette durée, il est signalé comme muet et chaque ligne en réception donne sa **Valeur de sécurité** à son canal. La valeur de sécurité d'une ligne en envoi part à la fermeture de la connexion, pour éteindre un moteur ou une lampe par exemple. En MQTT, le courtier publie aussi la première de ces valeurs si l’ordinateur est coupé du réseau.
 
 **Des boutons pour piloter l'exposé** : donnez à une ligne en réception le canal `talk.next` ou `talk.previous`, et un bouton de manette, un pad MIDI ou un interrupteur d'une carte fait avancer ou reculer.
 

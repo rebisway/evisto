@@ -1585,7 +1585,7 @@ PROP_CONNECTION_PERIOD=Toutes les
 PROP_CONNECTION_POINT=Point
 PROP_CONNECTION_POINT_TIP=hr100 : registre de maintien 100 ; ir5 : registre d'entrée ; co3 : bobine ; di2 : entrée TOR. Ajoutez s pour un registre signé (hr100s), f pour un réel sur deux registres (hr100f)
 PROP_CONNECTION_HTTP_FIELD_TIP=La place de la valeur dans la page JSON : apower, temperature.tC, StatusSNS.ENERGY.Power
-PROP_CONNECTION_HTTP_SEND_TIP=La page demandée quand le canal change ; {value} prend la valeur, {on} prend on ou off : /relay/0?turn={on}, /cm?cmnd=Power%20{on}
+PROP_CONNECTION_HTTP_SEND_TIP=La page demandée quand le canal change ; {value} prend la valeur, {on} prend on ou off : /relay/0?turn={on}, /cm?cmnd=Power%20{on}. Commencez par POST ou PUT pour envoyer un corps : POST /api/light {"on":{value}}
 CONNECTION_MODBUS_SEND=Envoyer : le canal est écrit dans le point
 CONNECTION_HTTP_SEND=Envoyer : le canal demande une page
 CONNECTION_MODBUS_BAD_POINT=Pas un point : hr100, ir5, co3, di2

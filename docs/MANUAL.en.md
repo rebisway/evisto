@@ -655,7 +655,9 @@ The connections in the *Inputs / outputs* category link the presentation's chann
 
 **WebSocket**, also in the **Link** list, keeps a connection open with a server (`ws://`), such as a home automation hub, a game or a program of your own: enter **Host**, **Port** and **Path**. A receiving row names a value of each message (`temp`, or a JSON path such as `data.temp`); left empty, it takes the whole message. A sending row named `speed` sends `{"speed": 3}`; written as a whole message with `{value}` or `{on}`, it is sent as is.
 
-**Safety**, at the bottom of a connection: **Read only** sends nothing to the device. **Silent after** watches it: with no message for that long, it is shown as silent and each receiving row gives its **Safe value** to its channel. The safe value of a sending row is sent when the connection closes, to switch a motor or a lamp off for instance.
+A sending row of HTTP that starts with `POST` or `PUT` sends a body: `POST /api/light {"on":{value}}`. A **User** and **Password** protect both HTTP and MQTT; they stay on your computer.
+
+**Safety**, at the bottom of a connection: **Read only** sends nothing to the device. **Silent after** watches it: with no message for that long, it is shown as silent and each receiving row gives its **Safe value** to its channel. The safe value of a sending row is sent when the connection closes, to switch a motor or a lamp off for instance. With MQTT, the broker also publishes the first of these values if the computer is cut off.
 
 **Buttons to drive the talk**: give a receiving row the channel `talk.next` or `talk.previous`, and a gamepad button, a MIDI pad or a switch on a board moves forward or back.
 

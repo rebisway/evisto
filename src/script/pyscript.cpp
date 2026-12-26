@@ -40,6 +40,8 @@ namespace pyscript
 	bool take_move(Move&) { return false; }
 	bool values(std::string&, std::string&) { return false; }
 	void set_active(bool) {}
+	void begin_mouse_frame(GLFWwindow*) {}
+	void end_mouse_frame() {}
 	void set_muted(bool) {}
 	void set_repeatable(bool) {}
 	void set_files(std::function<std::string(const std::string&)>) {}

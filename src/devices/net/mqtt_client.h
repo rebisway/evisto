@@ -27,6 +27,9 @@ namespace net
 			int port = 1883;
 			std::string client_id, user, password;
 			std::vector<std::string> topics;		// subscribed to, wildcards + and # allowed
+			// The testament: published by the broker when the connection is lost without goodbye; none without a topic
+			std::string will_topic, will_payload;
+			bool will_retain = false;
 		};
 		~MqttClient() { stop(); }
 

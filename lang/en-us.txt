@@ -1585,7 +1585,7 @@ PROP_CONNECTION_PERIOD=Every
 PROP_CONNECTION_POINT=Point
 PROP_CONNECTION_POINT_TIP=hr100: holding register 100; ir5: input register; co3: coil; di2: discrete input. Add s for a signed register (hr100s), f for a float on two registers (hr100f)
 PROP_CONNECTION_HTTP_FIELD_TIP=The place of the value in the JSON page: apower, temperature.tC, StatusSNS.ENERGY.Power
-PROP_CONNECTION_HTTP_SEND_TIP=The page asked for when the channel changes; {value} takes the value, {on} takes on or off: /relay/0?turn={on}, /cm?cmnd=Power%20{on}
+PROP_CONNECTION_HTTP_SEND_TIP=The page asked for when the channel changes; {value} takes the value, {on} takes on or off: /relay/0?turn={on}, /cm?cmnd=Power%20{on}. Start with POST or PUT to send a body: POST /api/light {"on":{value}}
 CONNECTION_MODBUS_SEND=Send: the channel is written to the point
 CONNECTION_HTTP_SEND=Send: the channel asks for a page
 CONNECTION_MODBUS_BAD_POINT=Not a point: hr100, ir5, co3, di2

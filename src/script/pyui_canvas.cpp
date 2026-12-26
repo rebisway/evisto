@@ -7,6 +7,7 @@
 
 #ifdef EVISTO_PYTHON
 #include "view/shapes.h"
+#include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -39,6 +40,45 @@ namespace pyscript
 		Vec from(const ImVec2& s) const { return { x0 + (s.x - a.x) / kx, y1 - (s.y - a.y) / ky }; }
 	} g;
 	static ImVec2 g_drag;						// from the point grabbed to the mouse
+	static GLFWwindow* g_mouse_window = nullptr;
+	static const void* g_mouse_owner = nullptr;
+	static bool g_mouse_requested = false;
+	static double g_mouse_x = 0, g_mouse_y = 0;
+	static double g_mouse_dx = 0, g_mouse_dy = 0;
+
+	static void release_mouse()
+	{
+		if (g_mouse_owner)
+			glfwSetInputMode(g_mouse_window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+		g_mouse_owner = nullptr;
+	}
+
+	void begin_mouse_frame(GLFWwindow* window)
+	{
+		g_mouse_window = window;
+		g_mouse_requested = false;
+		g_mouse_dx = g_mouse_dy = 0;
+		if (!glfwGetWindowAttrib(window, GLFW_FOCUSED) || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+		{
+			release_mouse();
+			g_mouse_window = nullptr;
+		}
+		else if (g_mouse_owner)
+		{
+			double x, y;
+			glfwGetCursorPos(window, &x, &y);
+			g_mouse_dx = x - g_mouse_x;
+			g_mouse_dy = y - g_mouse_y;
+			g_mouse_x = x;
+			g_mouse_y = y;
+		}
+	}
+
+	void end_mouse_frame()
+	{
+		if (!g_mouse_requested)
+			release_mouse();
+	}
 
 	static bool finite(const Vec& p) { return std::isfinite(p.x) && std::isfinite(p.y); }
 
@@ -695,6 +735,41 @@ namespace pyscript
 		return Py_BuildValue("(ddN)", p.x, p.y, held);
 	}
 
+	// Starts with a click on the canvas and stays active while its script requests it.
+	static PyObject* ui_capture_mouse(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "enabled", nullptr };
+		int enabled = 1;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|p", (char**)keywords, &enabled))
+			return nullptr;
+		const void* owner = current_script();
+		if (!enabled)
+		{
+			if (owner && g_mouse_owner == owner)
+				release_mouse();
+			return none();
+		}
+		if (!owner || !g_mouse_window || !input_active())
+			return none();
+		if (!ready())
+			return nullptr;
+		if (!g_mouse_owner)
+		{
+			if (!g.held || !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+				return none();
+			glfwSetInputMode(g_mouse_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+			glfwGetCursorPos(g_mouse_window, &g_mouse_x, &g_mouse_y);
+			g_mouse_dx = g_mouse_dy = 0;
+			g_mouse_owner = owner;
+		}
+		if (g_mouse_owner != owner)
+			return none();
+		g_mouse_requested = true;
+		return Py_BuildValue("(ddNN)", g_mouse_dx / g.kx, -g_mouse_dy / g.ky,
+			PyBool_FromLong(glfwGetMouseButton(g_mouse_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS),
+			PyBool_FromLong(glfwGetMouseButton(g_mouse_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS));
+	}
+
 	PyMethodDef* canvas_methods()
 	{
 		static PyMethodDef methods[] = {
@@ -717,6 +792,7 @@ namespace pyscript
 			{ "cells", KEYWORDS(ui_cells), "cells(values, columns, palette, low=None, high=None)" },
 			{ "point", KEYWORDS(ui_point), "point(label, p, color=None, size=7) -> (x, y), dragged with the mouse" },
 			{ "mouse", ui_mouse, METH_NOARGS, "mouse() -> (x, y, pressed), or None" },
+			{ "capture_mouse", KEYWORDS(ui_capture_mouse), "capture_mouse(enabled=True) -> (dx, dy, left, right), or None" },
 			{ nullptr, nullptr, 0, nullptr }
 		};
 		return methods;

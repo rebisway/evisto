@@ -12,6 +12,8 @@
 
 namespace net::tcp
 {
+	// For the headers of HTTP and WebSocket
+	std::string base64(const std::string& data);
 	// A connected socket, or -1 with the reason in `error`
 	intptr_t connect_to(const std::string& host, int port, int ms, std::string& error);
 	void close(intptr_t s);

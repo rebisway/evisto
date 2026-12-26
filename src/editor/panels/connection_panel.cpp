@@ -107,17 +107,7 @@ namespace ui
 		label_row("PROP_CONNECTION_ID");
 		if (w::input("##client_id", c.client_id, TR("PROP_CONNECTION_ID_HINT"))) _host.touch();
 
-		// the credentials go to the preferences of this computer
-		auto& broker = _prefs.brokers[c.broker()];
-		label_row("PROP_CONNECTION_USER");
-		if (w::input("##user", broker.user, ""))
-			_host.save_preferences();
-		label_row("PROP_CONNECTION_PASSWORD");
-		ImGui::SetNextItemWidth(-FLT_MIN);
-		char password[256];
-		std::snprintf(password, sizeof(password), "%s", broker.password.c_str());
-		if (ImGui::InputText("##password", password, sizeof(password), ImGuiInputTextFlags_Password))
-			broker.password = password, _host.save_preferences();
+		credentials(c);
 
 		// where it stands
 		w::row("");
@@ -366,6 +356,21 @@ namespace ui
 		if (w::input("##connection_label", c.label, "")) _host.touch();
 	}
 
+	// The user and password of host:port, kept in the preferences of this computer, never in the presentation
+	void ConnectionPanel::credentials(const model::ConnectionWidget& c)
+	{
+		auto& broker = _prefs.brokers[c.broker()];
+		label_row("PROP_CONNECTION_USER");
+		if (w::input("##user", broker.user, ""))
+			_host.save_preferences();
+		label_row("PROP_CONNECTION_PASSWORD");
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		char password[256];
+		std::snprintf(password, sizeof(password), "%s", broker.password.c_str());
+		if (ImGui::InputText("##password", password, sizeof(password), ImGuiInputTextFlags_Password))
+			broker.password = password, _host.save_preferences();
+	}
+
 	// A serial port of this computer: which one and its speed, then a row per value of its lines
 	void ConnectionPanel::serial(model::ConnectionWidget& c)
 	{
@@ -490,6 +495,7 @@ namespace ui
 			label_row("PROP_CONNECTION_PATH");
 			if (w::input("##path", c.path, "/rpc/Switch.GetStatus?id=0")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_PATH_TIP"));
+			credentials(c);
 		}
 		label_row("PROP_CONNECTION_PERIOD");
 		if (w::number("##period", c.period, 0.02f, 0.1, 3600.0, "%.1f s")) _host.touch();

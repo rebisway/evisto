@@ -35,6 +35,7 @@ namespace pyscript
 	PyMethodDef* form_methods();
 	PyMethodDef* canvas_methods();
 	PyMethodDef* play_methods();
+	bool input_active();
 	// The script being drawn, owner of its sounds
 	const void* current_script();
 	bool muted();

@@ -21,6 +21,7 @@ namespace ui
 	private:
 		void link(model::ConnectionWidget& c);			// the properties of the protocol
 		void safety(model::ConnectionWidget& c);
+		void credentials(const model::ConnectionWidget& c);
 		void gamepad(model::ConnectionWidget& c);
 		void conversion(model::ConnectionWidget::Row& row);
 		void midi(model::ConnectionWidget& c);

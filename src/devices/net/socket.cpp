@@ -36,6 +36,21 @@ namespace net::tcp
 		}
 	}
 
+		std::string base64(const std::string& data)
+		{
+			static const char* digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+			std::string out;
+			for (size_t i = 0; i < data.size(); i += 3)
+			{
+				unsigned v = 0;
+				for (size_t k = 0; k < 3; k++)
+					v = (v << 8) | (i + k < data.size() ? (unsigned char)data[i + k] : 0u);
+				for (size_t k = 0; k < 4; k++)
+					out += k <= data.size() - i ? digits[(v >> (18 - 6 * k)) & 63] : '=';
+			}
+			return out;
+		}
+
 	intptr_t connect_to(const std::string& host, int port, int ms, std::string& error)
 	{
 #ifdef _WIN32

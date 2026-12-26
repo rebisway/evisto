@@ -14,6 +14,8 @@
 #include <utility>
 #include <vector>
 
+struct GLFWwindow;
+
 namespace pyscript
 {
 	// Runs draw(ui) of the script known by `key` (its widget); the code is run again first when it changed.
@@ -67,6 +69,8 @@ namespace pyscript
 
 	// Its slide is the one shown: it reads the keyboard
 	void set_active(bool active);
+	void begin_mouse_frame(GLFWwindow* window);
+	void end_mouse_frame();
 	// No sound in creation mode
 	void set_muted(bool muted);
 	// Recorded talks: each script draws its own sequence from the module random, the same at every start

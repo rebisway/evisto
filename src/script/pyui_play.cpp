@@ -22,6 +22,7 @@ namespace pyscript
 	static std::map<int, int> g_claimed;			// key of ImGui -> frame at which a script asked for it last
 
 	void set_active(bool active) { g_active = active; }
+	bool input_active() { return g_active; }
 	void set_files(std::function<std::string(const std::string&)> path_of) { g_files = std::move(path_of); }
 
 	// Times each action was triggered, and the count each script has already seen

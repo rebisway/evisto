@@ -450,6 +450,9 @@ def draw(ui):
 
 - `ui.point(label, p, color=None, size=7)` draws a point that can be dragged, and returns its new position.
 - `ui.mouse()` returns `(x, y, pressed)` while the pointer is over a canvas opened with `mouse=True`, and `None` otherwise.
+- `ui.capture_mouse(enabled=True)` captures the mouse after a left click on a canvas opened with `mouse=True` on the active slide. It hides the pointer and returns `(dx, dy, left, right)` with relative movement in canvas units and the two button states. It returns `None` without capture.
+
+Call `ui.capture_mouse()` every frame to keep the capture. Pass `False` to release it explicitly. Escape and loss of focus also release the mouse.
 
 ```python
 trail = []

@@ -118,8 +118,8 @@ namespace net
 				}
 				std::string body;
 				for (const std::string& path : asked)
-					ok = ok && http_get(path, body);
-				if (ok && http_get(_settings.path, body))
+					ok = ok && http_ask(path, body);
+				if (ok && http_ask(_settings.path, body))
 				{
 					std::lock_guard<std::mutex> guard(_lock);
 					_page = body;
@@ -142,7 +142,7 @@ namespace net
 			modbus_turn(s);
 		std::string body;
 		for (const std::string& path : asked)
-			http_get(path, body);
+			http_ask(path, body);
 		tcp::close(s);
 	}
 
@@ -269,8 +269,17 @@ namespace net
 		return true;
 	}
 
-	bool Poller::http_get(const std::string& path, std::string& body)
+	bool Poller::http_ask(const std::string& request, std::string& body)
 	{
+		std::string method = "GET", path = request, sent;
+		if (request.rfind("POST ", 0) == 0 || request.rfind("PUT ", 0) == 0)
+		{
+			const size_t first = request.find(' '), second = request.find(' ', first + 1);
+			method = request.substr(0, first);
+			path = request.substr(first + 1, second == std::string::npos ? second : second - first - 1);
+			if (second != std::string::npos)
+				sent = request.substr(second + 1);
+		}
 		// the path and host come from the presentation: a control character or a space would add lines or words to the request
 		const auto unsafe = [](const std::string& text) { return std::any_of(text.begin(), text.end(), [](unsigned char c) { return c <= ' ' || c == 0x7F; }); };
 		if (unsafe(path) || unsafe(_settings.host))
@@ -289,7 +298,13 @@ namespace net
 		}
 		// HTTP/1.0: the device closes the connection at the end of the page, no chunks
 		const std::string target = path.empty() || path[0] != '/' ? "/" + path : path;
-		const std::string ask = "GET " + target + " HTTP/1.0\r\nHost: " + _settings.host + "\r\nAccept: application/json\r\nConnection: close\r\n\r\n";
+		std::string ask = method + " " + target + " HTTP/1.0\r\nHost: " + _settings.host + "\r\nAccept: application/json\r\nConnection: close\r\n";
+		if (!_settings.user.empty())
+			ask += "Authorization: Basic " + tcp::base64(_settings.user + ":" + _settings.password) + "\r\n";
+		if (method != "GET")
+			ask += std::string("Content-Type: ") + (!sent.empty() && (sent[0] == '{' || sent[0] == '[') ? "application/json" : "text/plain")
+				+ "\r\nContent-Length: " + std::to_string(sent.size()) + "\r\n";
+		ask += "\r\n" + sent;
 		std::string page;
 		bool ok = tcp::send_all(s, ask);
 		const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(answer_ms * 2);

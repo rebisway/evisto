@@ -98,6 +98,19 @@ namespace ui
 			return text;
 		}
 
+		// What an MQTT row publishes for a value
+		std::string mqtt_payload(const model::ConnectionWidget::Row& row, double value)
+		{
+			char figure[48];
+			std::snprintf(figure, sizeof(figure), "%.10g", value);
+			const std::string text = row.words ? (value != 0.0 ? "ON" : "OFF") : figure;
+			if (row.field.empty())
+				return text;
+			json::Value object = json::Value::object();
+			object.set(row.field, row.words ? json::Value::of(text) : json::Value::of(value));
+			return json::dump(object, false);
+		}
+
 		// A MIDI message as a row names it: cc7, note60, bend, program, pressure; /N keeps only the MIDI channel N (1 to 16)
 		struct MidiAddress
 		{
@@ -860,7 +873,9 @@ namespace ui
 					for (const auto& row : c.rows)
 						if (!row.send && !row.topic.empty())
 							settings.points.push_back(row.topic);
-					std::string signature = (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period);
+					if (const auto found = prefs.brokers.find(c.broker()); !modbus && found != prefs.brokers.end())
+						settings.user = found->second.user, settings.password = found->second.password;
+					std::string signature = settings.user + "\n" + settings.password + "\n" + (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period);
 					for (const std::string& p : settings.points)
 						signature += "\n" + p;
 					if (signature != run.signature || !run.poller)
@@ -932,7 +947,15 @@ namespace ui
 				for (const auto& row : c.rows)
 					if (!row.send && !row.topic.empty())
 						settings.topics.push_back(row.topic);
-				std::string signature = settings.host + "\n" + std::to_string(settings.port) + "\n" + c.client_id + "\n" + settings.user + "\n" + settings.password;
+				// the testament holds one message: the safe value of the first sending row that has one
+				for (const auto& row : c.rows)
+					if (!c.read_only && row.send && row.has_safe && !row.topic.empty())
+					{
+						settings.will_topic = row.topic, settings.will_payload = mqtt_payload(row, row.to_device(row.safe));
+						settings.will_retain = row.retain;
+						break;
+					}
+				std::string signature = settings.will_topic + "\n" + settings.will_payload + (settings.will_retain ? "r\n" : "\n") + settings.host + "\n" + std::to_string(settings.port) + "\n" + c.client_id + "\n" + settings.user + "\n" + settings.password;
 				for (const std::string& t : settings.topics)
 					signature += "\n" + t;
 				if (signature != run.signature || !run.client)
@@ -972,23 +995,15 @@ namespace ui
 					double v = 0.0;
 					if (!row.send || row.channel.empty() || row.topic.empty())
 						continue;
-					auto payload_of = [&](double out) {
-						const std::string value = row.words ? (out != 0.0 ? "ON" : "OFF") : figure(out);
-						if (row.field.empty())
-							return value;
-						json::Value object = json::Value::object();
-						object.set(row.field, row.words ? json::Value::of(value) : json::Value::of(out));
-						return json::dump(object, false);
-					};
 					if (row.has_safe)
-						run.parting[i] = { row.topic, payload_of(row.to_device(row.safe)) };
+						run.parting[i] = { row.topic, mqtt_payload(row, row.to_device(row.safe)) };
 					if (!channels.number(c, row.channel, v))
 						continue;
 					const auto last = run.sent.find(i);
 					if (last != run.sent.end() && last->second == v)
 						continue;
 					run.sent[i] = v;
-					const std::string payload = payload_of(row.to_device(v));
+					const std::string payload = mqtt_payload(row, row.to_device(v));
 					run.client->publish(row.topic, payload, row.retain);
 					run.frame(true, row.topic + "  " + payload);
 				}

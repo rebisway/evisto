@@ -286,9 +286,14 @@ namespace net
 		unsigned char flags = 0x02;							// clean session
 		if (!_settings.user.empty())
 			flags |= 0x80 | (_settings.password.empty() ? 0 : 0x40);
+		const bool will = !_settings.will_topic.empty() && _settings.will_topic.find_first_of("+#") == std::string::npos;
+		if (will)
+			flags |= 0x04 | (_settings.will_retain ? 0x20 : 0);
 		body += (char)flags;
 		body += (char)(keep_alive >> 8), body += (char)(keep_alive & 0xFF);
 		put_string(body, _settings.client_id);
+		if (will)
+			put_string(body, _settings.will_topic), put_string(body, _settings.will_payload);
 		if (!_settings.user.empty())
 		{
 			put_string(body, _settings.user);

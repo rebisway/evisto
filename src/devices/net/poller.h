@@ -33,6 +33,7 @@ namespace net
 			int port = 502;
 			int unit = 1;							// Modbus: the unit identifier
 			std::string path = "/";					// HTTP: the page read
+			std::string user, password;				// HTTP: basic authentication, none without a user
 			double period = 1.0;					// seconds between two readings
 			std::vector<std::string> points;		// Modbus: the points read
 		};
@@ -49,7 +50,7 @@ namespace net
 		// Modbus: the value of each point read since the last call. HTTP: the last page, empty when none is new
 		std::map<std::string, double> take_values();
 		std::string take_page();
-		// Modbus: a point to write; HTTP: a path to ask for. Done in order, at the next turn of the thread
+		// Modbus: a point to write; HTTP: a path to ask for, or "POST /path body" (PUT too). Done in order, at the next turn of the thread
 		void write(const std::string& point, double value);
 		void request(const std::string& path);
 
@@ -60,7 +61,8 @@ namespace net
 	private:
 		void run();
 		bool modbus_turn(intptr_t& s);
-		bool http_get(const std::string& path, std::string& body);
+		// `request`: a path to GET, or "POST /path body"
+		bool http_ask(const std::string& request, std::string& body);
 
 		Settings _settings;
 		std::atomic<State> _state{ State::Stopped };
