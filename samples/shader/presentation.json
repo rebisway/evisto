@@ -252,7 +252,7 @@
         },
         {
           "type": "script",
-          "code": "PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0), (0.75, -0.7, -0.75), (0.75, -0.7, 0.75), (0, 0.75, 0),\n           (0.75, -0.7, 0.75), (-0.75, -0.7, 0.75), (0, 0.75, 0), (-0.75, -0.7, 0.75), (-0.75, -0.7, -0.75), (0, 0.75, 0)]\n\ndef draw(ui):\n    ui.mesh(PYRAMID, height=220, turn=ui.data.get(\"turn\", 0.1), tilt=0.65)\n",
+          "code": "PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0), (0.75, -0.7, -0.75), (0.75, -0.7, 0.75), (0, 0.75, 0),\n           (0.75, -0.7, 0.75), (-0.75, -0.7, 0.75), (0, 0.75, 0), (-0.75, -0.7, 0.75), (-0.75, -0.7, -0.75), (0, 0.75, 0)]\n\n# the slider takes the camera along this path, always looking at the pyramid\nPATH = [(0, 0.5, -4), (4, 1, 0), (0, 4, 1), (-3, 0.2, -1)]\n\ndef draw(ui):\n    ui.mesh(PYRAMID, height=220, path=PATH, at=ui.data.get(\"turn\", 0.1), smooth=0.3)\n",
           "frame": {
             "x": 800,
             "y": 530,
@@ -273,7 +273,7 @@
         {
           "type": "control",
           "kind": "slider",
-          "label": "Rotation du tore",
+          "label": "Tore et parcours",
           "channel": "turn",
           "min": 0,
           "max": 1,

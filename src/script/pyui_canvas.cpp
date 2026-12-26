@@ -286,7 +286,7 @@ namespace pyscript
 	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", nullptr };
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", nullptr };
 		PyObject* shape = nullptr;
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
@@ -302,9 +302,11 @@ namespace pyscript
 		std::array<float, 3> eye{};
 		std::vector<float> instances;
 		const char* kind = "orbit";
+		PyObject* path_obj = nullptr;
+		double progress = 0.0, smooth = 0.0;
 		Image image;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOs", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
-				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOsOdd", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind, &path_obj, &progress, &smooth))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -396,6 +398,45 @@ namespace pyscript
 			}
 			view.instances = &instances;
 		}
+		// a camera path: the eye at each step, or (eye, target); `at` goes along it from 0 to 1
+		if (path_obj && !is_none(path_obj))
+		{
+			const Py_ssize_t n = PySequence_Size(path_obj);
+			if (n < 2 || n > 200)
+				return value_error("path is a list of 2 to 200 camera places");
+			std::vector<std::array<float, 6>> steps((size_t)n);
+			for (Py_ssize_t i = 0; i < n; i++)
+			{
+				std::array<float, 6>& step = steps[i];
+				std::copy(view.target.begin(), view.target.end(), step.begin() + 3);
+				PyObject* item = PySequence_GetItem(path_obj, i);
+				bool ok = item != nullptr;
+				if (ok && PySequence_Size(item) == 2)
+				{
+					PyObject* from = PySequence_GetItem(item, 0);
+					PyObject* to = PySequence_GetItem(item, 1);
+					ok = from && to && numbers(from, step.data(), 3, 3) && numbers(to, step.data() + 3, 3, 3);
+					Py_XDECREF(from);
+					Py_XDECREF(to);
+				}
+				else if (ok)
+					ok = numbers(item, step.data(), 3, 3);
+				Py_XDECREF(item);
+				if (!ok)
+					return value_error("a step of the path is (x, y, z), or ((x, y, z), (x, y, z)) for the eye and the target");
+			}
+			// smooth curve through the steps (Catmull-Rom)
+			const float along = std::isfinite(progress) ? (float)std::clamp(progress, 0.0, 1.0) * (float)(n - 1) : 0.0f;
+			const int i = std::min((int)along, (int)n - 2);
+			const float t = along - (float)i;
+			for (int k = 0; k < 6; k++)
+			{
+				const float a0 = steps[std::max(i - 1, 0)][k], a1 = steps[i][k], a2 = steps[i + 1][k], a3 = steps[std::min(i + 2, (int)n - 1)][k];
+				const float value = a1 + 0.5f * t * (a2 - a0 + t * (2.0f * a0 - 5.0f * a1 + 4.0f * a2 - a3 + t * (3.0f * (a1 - a2) + a3 - a0)));
+				(k < 3 ? eye[k] : view.target[k - 3]) = value;
+			}
+			view.eye = &eye;
+		}
 		// a name, or the corners of triangles
 		std::vector<float> points;
 		if (const char* name = shape ? PyUnicode_AsUTF8AndSize(shape, nullptr) : "cube")
@@ -446,6 +487,18 @@ namespace pyscript
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
+		// the camera goes after what is asked, to follow an object without jumps
+		if (smooth > 0.0)
+		{
+			static std::map<const void*, std::array<float, 6>> places;
+			const std::array<float, 6> wanted{ eye[0], eye[1], eye[2], view.target[0], view.target[1], view.target[2] };
+			auto [place, first] = places.try_emplace(key, wanted);
+			const float part = first ? 1.0f : 1.0f - std::exp(-ImGui::GetIO().DeltaTime / (float)smooth);
+			for (int k = 0; k < 6; k++)
+				place->second[k] += (wanted[k] - place->second[k]) * part;
+			for (int k = 0; k < 3; k++)
+				eye[k] = place->second[k], view.target[k] = place->second[k + 3];
+		}
 		// the mouse and the keys drive the camera once the solid is clicked, unless the script places it itself
 		if (view.eye)
 			ImGui::Dummy(size);
@@ -1057,7 +1110,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
-			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\"): a solid in space" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
