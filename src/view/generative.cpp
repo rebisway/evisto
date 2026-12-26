@@ -648,31 +648,6 @@ namespace view
 				add(view.instances->data(), view.instances->size() * sizeof(float));
 			return hash;
 		}
-
-		// The solid copied at each instance: x, y, z, scale, turn around the vertical
-		std::vector<Vertex> copied(const std::vector<Vertex>& one, const std::vector<float>& instances)
-		{
-			std::vector<Vertex> out;
-			out.reserve(one.size() * (instances.size() / 5));
-			for (size_t i = 0; i + 4 < instances.size(); i += 5)
-			{
-				const float* at = &instances[i];
-				const float c = std::cos(2.0f * pi * at[4]), s = std::sin(2.0f * pi * at[4]);
-				auto turned = [c, s](float* v) {
-					const float x = v[0], z = v[2];
-					v[0] = c * x + s * z, v[2] = c * z - s * x;
-				};
-				for (Vertex v : one)
-				{
-					turned(v.position);
-					turned(v.normal);
-					for (int k = 0; k < 3; k++)
-						v.position[k] = v.position[k] * at[3] + at[k];
-					out.push_back(v);
-				}
-			}
-			return out;
-		}
 	}
 
 	const char* default_solid_shader() { return solid_shader; }
@@ -832,16 +807,26 @@ namespace view
 		if (!made.mesh)
 		{
 			std::vector<Vertex> vertices = view.points ? faceted(*view.points) : solid(view.shape, std::clamp(view.detail, 1, 10), view.seed, 0.9f);
-			if (view.instances)
-			{
-				if (vertices.size() * (view.instances->size() / 5) > 1000000)
-					return "too many instances for this shape: lower the detail";
-				vertices = copied(vertices, *view.instances);
-			}
 			made.low = FLT_MAX, made.high = -FLT_MAX;
 			for (const Vertex& v : vertices)
 				made.low = std::min(made.low, v.position[1]), made.high = std::max(made.high, v.position[1]);
-			made.mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size());
+			// x, y, z, scale, turn: the layout of render::Instance
+			const int copies = view.instances ? (int)(view.instances->size() / 5) : 0;
+			const auto* instances = copies ? reinterpret_cast<const imgui_app::render::Instance*>(view.instances->data()) : nullptr;
+			if (vertices.size() * (size_t)std::max(copies, 1) > 5000000)
+				return "too many instances for this shape: lower the detail";
+			if (copies)
+			{
+				// the colour goes over the heights of all the copies
+				float low = FLT_MAX, high = -FLT_MAX;
+				for (int i = 0; i < copies; i++)
+				{
+					low = std::min(low, instances[i].at[1] + instances[i].scale * made.low);
+					high = std::max(high, instances[i].at[1] + instances[i].scale * made.high);
+				}
+				made.low = low, made.high = high;
+			}
+			made.mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size(), instances, copies);
 		}
 		const imgui_app::render::Mesh mesh = made.mesh;
 
@@ -849,9 +834,7 @@ namespace view
 		const int width = step(b.x - a.x), height = step(b.y - a.y), frame = ImGui::GetFrameCount();
 		GpuPicture& s = gpu_pictures[{ key, width, height }];
 		s.used = frame;
-		if (!s.target[0])
-			s.target[0] = imgui_app::render::create_target(width, height);
-		if (!shader || !mesh || !s.target[0] || !s.target[0]->valid())
+		if (!shader || !mesh)
 			return compiled.error.empty() ? "3D is not available" : compiled.error;
 
 		// the camera: `r` holds its right, up and forward directions, `move` the origin seen from it
@@ -913,7 +896,7 @@ namespace view
 			params[4 + i] = (float)((colors[i / 4] >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
 		params[7] = made.low, params[11] = 1.0f / std::max(made.high - made.low, 0.001f);
 		if (view.code.empty())
-			params[12] = view.image ? 1.0f : 0.0f;
+			params[12] = view.images[0].texture || !view.images[0].pass.empty() ? 1.0f : 0.0f;
 		else
 		{
 			params[3] = (float)view.time;
@@ -923,12 +906,33 @@ namespace view
 		for (int i = 0; i < 4; i++)
 			clear[i] = (float)((view.background >> (24 - i * 8)) & 0xFF) / 255.0f;
 		// a still picture is drawn once
-		if (s.shader != shader || s.drawn != params || s.mesh != id || s.images[0] != view.image)
+		std::array<ImTextureID, imgui_app::render::shader_images> textures{};
+		bool chained = false;						// what is read may change without its texture changing
+		for (size_t i = 0; i < textures.size(); i++)
 		{
-			s.target[0]->draw_mesh(shader, mesh, params.data(), clear, &view.image, view.image ? 1 : 0);
-			s.shader = shader, s.drawn = params, s.mesh = id, s.images[0] = view.image;
+			textures[i] = view.images[i].texture;
+			if (view.images[i].pass.empty())
+				continue;
+			const auto it = passes.find(view.images[i].pass);
+			textures[i] = it == passes.end() ? ImTextureID() : it->second;
+			chained = true;
 		}
-		dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
+		// a picture read is never the one written: a solid which reads passes takes turns between two
+		const int back = chained ? 1 - s.front : s.front;
+		if (!s.target[back])
+			s.target[back] = imgui_app::render::create_target(width, height);
+		if (!s.target[back] || !s.target[back]->valid())
+			return "3D is not available";
+		// a still picture is drawn once
+		if (chained || s.shader != shader || s.drawn != params || s.mesh != id || s.images != textures)
+		{
+			s.target[back]->draw_mesh(shader, mesh, params.data(), clear, textures.data(), (int)textures.size());
+			s.front = back, s.shader = shader, s.drawn = params, s.mesh = id, s.images = textures;
+		}
+		const auto& shown = s.target[s.front];
+		if (!view.name.empty())
+			passes[view.name] = shown->texture();
+		dl->AddImage(shown->texture(), a, b, shown->uv0(), shown->uv1());
 		return std::string();
 	}
 
@@ -982,7 +986,7 @@ namespace view
 					follow_camera(key, (float)w.smooth, view, eye);
 				}
 			}
-			view.image = image, view.code = w.code, view.time = time;
+			view.images[0].texture = image, view.code = w.code, view.time = time;
 			view.color = w.color, view.accent = w.accent, view.background = w.background;
 			const std::string error = draw_solid(dl, a, b, view, key);
 			if (!error.empty())

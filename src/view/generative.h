@@ -48,7 +48,8 @@ namespace view
 		const std::array<float, 3>* eye = nullptr;	// where the camera is; replaces turn, tilt and distance
 		bool ortho = false;							// no perspective
 		const std::vector<float>* instances = nullptr;	// x, y, z, scale, turn of each copy of the solid
-		ImTextureID image = 0;						// read as image0 at the uv of the corners
+		std::array<ShaderInput, 4> images{};		// image0 to image3; image0 is laid on the solid by the standard shader
+		std::string name;							// of the pass the picture makes, for shaders to read; empty: none
 		std::string code;							// its own shader; empty: lit, coloured or textured
 		std::array<float, 4> params{};				// param[3] of `code`
 		double time = 0.0;							// param[0].w of `code`

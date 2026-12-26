@@ -290,6 +290,43 @@
           }
         }
       ]
+    },
+    {
+      "title": "Solides et passes",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Solides et passes",
+          "align": "center",
+          "frame": {
+            "x": 230,
+            "y": 250,
+            "w": 740,
+            "h": 120
+          }
+        },
+        {
+          "type": "script",
+          "code": "# a solid drawn into a pass, which lights another solid and a shader\nGLOW = '''\nvec4 shade(vec2 uv)\n{\n    vec3 sum = vec3(0.0);\n    for (int i = -4; i <= 4; i++)\n        for (int j = -4; j <= 4; j++)\n            sum += texture(image0, uv + vec2(i, j) * 0.012).rgb;\n    return vec4(texture(image0, uv).rgb + max(sum / 81.0 - 0.1, 0.0) * 1.5, 1.0);\n}\n'''\n\ndef draw(ui):\n    ui.begin_columns(3)\n    ui.mesh(\"torus\", turn=ui.time() * 0.05, tilt=0.8, name=\"ring\")\n    ui.next_column()\n    ui.shader(GLOW, images=[\"@ring\"])\n    ui.next_column()\n    ui.mesh(\"cube\", turn=ui.time() * 0.03, tilt=0.65, image=\"@ring\")\n    ui.end_columns()\n",
+          "frame": {
+            "x": 230,
+            "y": 420,
+            "w": 740,
+            "h": 300
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "Un tore dessiné dans une passe, retraité par un shader, puis posé sur un cube.",
+          "align": "center",
+          "frame": {
+            "x": 230,
+            "y": 760,
+            "w": 740,
+            "h": 160
+          }
+        }
+      ]
     }
   ]
 }

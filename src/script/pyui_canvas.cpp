@@ -211,6 +211,32 @@ namespace pyscript
 		return PyBool_FromLong(clicked);
 	}
 
+	// The images of a shader: files, or "@name" for the picture of a pass. False with an error set
+	static bool read_inputs(PyObject* sequence, std::array<view::ShaderInput, 4>& inputs)
+	{
+		const Py_ssize_t n = PySequence_Size(sequence);
+		if (n < 0 || n > 4)
+		{
+			value_error("images is a sequence of 4 image files at most");
+			return false;
+		}
+		for (Py_ssize_t i = 0; i < n; i++)
+		{
+			PyObject* item = PySequence_GetItem(sequence, i);
+			const char* file = item ? PyUnicode_AsUTF8AndSize(item, nullptr) : nullptr;
+			Image image;
+			bool ok = file != nullptr;
+			if (ok && file[0] == '@')
+				inputs[i].pass = file + 1;
+			else if (ok && (ok = read_image(file, image)))
+				inputs[i].texture = (ImTextureID)image.id;
+			Py_XDECREF(item);
+			if (!ok)
+				return false;
+		}
+		return true;
+	}
+
 	// shader(code, width=1, height=None, params=(), images=(), name=""): a picture computed on the graphics card, in the room of the layout
 	static PyObject* ui_shader(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -249,27 +275,8 @@ namespace pyscript
 			}
 		}
 		std::array<view::ShaderInput, 4> inputs{};
-		if (i_obj)
-		{
-			const Py_ssize_t n = PySequence_Size(i_obj);
-			if (n < 0 || n > 4)
-				return value_error("images is a sequence of 4 image files at most");
-			for (Py_ssize_t i = 0; i < n; i++)
-			{
-				PyObject* item = PySequence_GetItem(i_obj, i);
-				const char* file = item ? PyUnicode_AsUTF8AndSize(item, nullptr) : nullptr;
-				// "@name": the picture of a pass, else an image file
-				Image image;
-				bool ok = file != nullptr;
-				if (ok && file[0] == '@')
-					inputs[i].pass = file + 1;
-				else if (ok && (ok = read_image(file, image)))
-					inputs[i].texture = (ImTextureID)image.id;
-				Py_XDECREF(item);
-				if (!ok)
-					return nullptr;
-			}
-		}
+		if (i_obj && !read_inputs(i_obj, inputs))
+			return nullptr;
 		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		// one picture per place in the window
@@ -286,7 +293,7 @@ namespace pyscript
 	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", nullptr };
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", "images", "name", nullptr };
 		PyObject* shape = nullptr;
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
@@ -304,9 +311,11 @@ namespace pyscript
 		const char* kind = "orbit";
 		PyObject* path_obj = nullptr;
 		double progress = 0.0, smooth = 0.0;
+		PyObject* i_obj = nullptr;
+		const char* pass_name = "";
 		Image image;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOsOdd", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
-				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind, &path_obj, &progress, &smooth))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOsOddOs", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind, &path_obj, &progress, &smooth, &i_obj, &pass_name))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -329,12 +338,18 @@ namespace pyscript
 		}
 		view.turn = std::isfinite(turn) ? (float)std::fmod(turn, 1.0) : 0.0f;
 		view.tilt = std::isfinite(tilt) ? (float)std::clamp(tilt, 0.0, 1.0) : 0.5f;
-		if (file)
+		// image= is the first of images=
+		if (i_obj && !is_none(i_obj) && !read_inputs(i_obj, view.images))
+			return nullptr;
+		if (file && file[0] == '@')
+			view.images[0].pass = file + 1;
+		else if (file)
 		{
 			if (!read_image(file, image))
 				return nullptr;
-			view.image = (ImTextureID)image.id;
+			view.images[0].texture = (ImTextureID)image.id;
 		}
+		view.name = pass_name;
 		if (code)
 			view.code = code, view.time = ImGui::GetTime();
 		if (p_obj && !is_none(p_obj))
@@ -384,8 +399,8 @@ namespace pyscript
 		if (n_obj && !is_none(n_obj))
 		{
 			const Py_ssize_t n = PySequence_Size(n_obj);
-			if (n < 0 || n > 2000)
-				return value_error("instances is a list of 2000 places at most");
+			if (n < 0 || n > 20000)
+				return value_error("instances is a list of 20000 places at most");
 			for (Py_ssize_t i = 0; i < n; i++)
 			{
 				float place[5] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
@@ -1089,7 +1104,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
-			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0): a solid in space" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\"): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
