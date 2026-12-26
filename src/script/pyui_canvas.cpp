@@ -11,6 +11,7 @@
 #include "view/generative.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <map>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -437,7 +438,25 @@ namespace pyscript
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
-		ImGui::Dummy(size);
+		// dragging turns the solid, unless the script places the camera itself
+		if (view.eye)
+			ImGui::Dummy(size);
+		else
+		{
+			static std::map<const void*, ImVec2> orbits;
+			ImGui::PushID(key);
+			ImGui::InvisibleButton("##solid", size);
+			ImGui::PopID();
+			ImVec2& orbit = orbits[key];
+			if (ImGui::IsItemActive())
+			{
+				// 0.008 radian per pixel; a turn is 2 pi, the whole tilt is pi
+				orbit.x -= ImGui::GetIO().MouseDelta.x * 0.00127f;
+				orbit.y = std::clamp(orbit.y + ImGui::GetIO().MouseDelta.y * 0.00255f, -1.0f, 1.0f);
+			}
+			view.turn += orbit.x;
+			view.tilt = std::clamp(view.tilt + orbit.y, 0.0f, 1.0f);
+		}
 		const std::string error = view::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
 		if (!error.empty())
 			return value_error(error.c_str());

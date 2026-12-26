@@ -813,7 +813,7 @@ namespace view
 		case Kind::Shader: gpu(dl, a, b, w, p, q, time, key, image); break;
 		case Kind::Solid:
 		{
-			SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi), q };
+			SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi) + w.orbit_turn, std::clamp(q + w.orbit_tilt, 0.0f, 1.0f) };
 			view.image = image, view.code = w.code, view.time = time;
 			view.distance = (float)w.distance;
 			view.color = w.color, view.accent = w.accent, view.background = w.background;

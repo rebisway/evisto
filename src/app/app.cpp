@@ -798,6 +798,22 @@ namespace ui
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
 
+	// Turns the 3D solid the drag started on, by 0.008 radian per pixel
+	void App::orbit(const ImVec2& delta)
+	{
+		if (_orbit_slide < 0 || _orbit_slide >= (int)_presentation.slides.size())
+			return;
+		const auto& widgets = _presentation.slides[_orbit_slide].widgets;
+		if (_orbit_widget < 0 || _orbit_widget >= (int)widgets.size() || widgets[_orbit_widget]->type() != model::WidgetType::Generative)
+			return;
+		const auto& g = static_cast<const model::GenerativeWidget&>(*widgets[_orbit_widget]);
+		if (g.kind != model::GenerativeWidget::Kind::Solid)
+			return;
+		// a turn is 2 pi, the whole tilt is pi
+		g.orbit_turn -= delta.x * 0.00127f;
+		g.orbit_tilt = std::clamp(g.orbit_tilt + delta.y * 0.00255f, -1.0f, 1.0f);
+	}
+
 	// Mouse and keys on the wheel, when no window of the interface takes them
 	void App::canvas_input()
 	{
@@ -822,7 +838,14 @@ namespace ui
 			if (io.MouseWheel != 0.0f)
 				_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing && !inking)
+			{
 				_camera_controller->pressed = true, _camera_controller->dragged = false;
+				// a drag which starts on a 3D solid turns it
+				_orbit_slide = _orbit_widget = -1;
+				int slide, widget;
+				if (!_editing && widget_under(io.MousePos, &slide, &widget))
+					_orbit_slide = slide, _orbit_widget = widget;
+			}
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !grabbing)
 				_camera_controller->panning = true;
 		}
@@ -845,7 +868,10 @@ namespace ui
 		if (_camera_controller->pressed)
 		{
 			if (ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+			{
 				_camera_controller->dragged = true;
+				orbit(io.MouseDelta);
+			}
 			if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
 			{
 				if (!_camera_controller->dragged)

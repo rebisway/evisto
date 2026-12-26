@@ -60,6 +60,7 @@ namespace model
 		mutable std::shared_ptr<State> state;
 		mutable std::vector<double> data, sent;		// not saved: of the last picture drawn; last written to the channel
 		mutable double measure = -1.0;				// not saved: of the last picture drawn; < 0 = none yet
+		mutable float orbit_turn = 0.0f, orbit_tilt = 0.0f;	// Solid: not saved, added by dragging the mouse during the talk
 		mutable double phase = 0.0, clock = -1.0;	// not saved: time of the animation, which follows the speed
 
 	protected:
