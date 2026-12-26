@@ -2123,3 +2123,14 @@ QUALITY_AGE=Leeftijd (s)
 QUALITY_TIME=Tijdstempel (s)
 PROP_QUALITY_AGE=Oud na (s)
 PROP_QUALITY_TIP=0 geldig, 1 oud, 2 afwezig, 3 gesimuleerd (geforceerde waarde)
+INSTRUMENT_FILE=Bestand
+INSTRUMENT_FILE_TIP=Tekst, logboek of JSON in de map van de presentatie
+PROP_FILE_MODE=Gebruik
+FILE_TEXT=Tekst
+FILE_LOG=Logboek
+FILE_JSON_READ=JSON lezen
+FILE_JSON_WRITE=JSON schrijven
+PROP_FILE_TIP=In de map van de presentatie: .txt, .log, .csv of .json
+PROP_FILE_TRIGGER=Regel toevoegen wanneer
+PROP_FILE_KEYS=sleutel=kanaal, één per regel
+FILE_ALLOW=Schrijven op deze computer toestaan

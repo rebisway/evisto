@@ -863,7 +863,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -889,6 +889,8 @@ namespace model
 			formula = v.str("formula");
 		if (!v.str("format").empty())
 			format = v.str("format");
+		file = v.str("file");
+		file_mode = (FileMode)std::clamp((int)v.num("file_mode"), 0, 3);
 		options.clear();
 		for (const json::Value& o : v.get("options").items)
 			if (o.type == json::Value::String)
@@ -921,7 +923,9 @@ namespace model
 			v.set("bus", bus);
 		if (kind == Kind::Formatted)
 			v.set("format", format);
-		if (kind == Kind::Positions || kind == Kind::Table)
+		if (kind == Kind::File)
+			v.set("file", file).set("file_mode", (int)file_mode);
+		if (kind == Kind::Positions || kind == Kind::Table || kind == Kind::File)
 		{
 			json::Value list = json::Value::array();
 			for (const std::string& option : options)

@@ -595,6 +595,21 @@ namespace model
 			}
 		}
 		platform::make_directories(platform::combine(folder, assets_folder));
+		// so do the files of the File instruments
+		if (!_folder.empty() && folder != _folder)
+			for (const auto& slide : slides)
+				for (const auto& widget : slide.widgets)
+					if (widget->type() == WidgetType::Instrument)
+					{
+						const std::string& file = static_cast<const InstrumentWidget&>(*widget).file;
+						std::error_code ec;
+						if (!file.empty() && inside(file) && std::filesystem::is_regular_file(fs_path(path_of(file)), ec))
+						{
+							const std::filesystem::path to = fs_path(platform::combine(folder, file));
+							std::filesystem::create_directories(to.parent_path(), ec);
+							std::filesystem::copy_file(fs_path(path_of(file)), to, std::filesystem::copy_options::skip_existing, ec);
+						}
+					}
 		const std::string path = platform::combine(folder, file_name);
 		if (!platform::write_text(path, json::dump(to_json()) + "\n"))
 		{

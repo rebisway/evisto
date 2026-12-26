@@ -497,8 +497,13 @@ namespace model
 		// `channel_y`. Pendulum: a pendulum at the angle of the value in degrees. Spring: a mass hanging from a spring, lower
 		// as the value rises between min and max. Formatted: the text of `format`, where {} is the value with its decimals,
 		// {x} in hexadecimal, {b} in binary, {t} seconds as a time. Positions: the names of `options`, the one whose index
-		// is the value is lit. Analyzer: peak, RMS, clipping and spectrum of the sound bus `bus`. Vector: the numbers of an array channel as bars. Scope: the waveform of the bus. Spectrogram: its spectrum over time. Table: a row per channel named in `options`, with its value of the moment
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table, Analyzer, Vector, Scope, Spectrogram };
+		// is the value is lit. Analyzer: peak, RMS, clipping and spectrum of the sound bus `bus`. Vector: the numbers of an array channel as bars. Scope: the waveform of the bus. Spectrogram: its spectrum over time. File: a file of the folder of the presentation, see `file_mode`. Table: a row per channel named in `options`, with its value of the moment
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table, Analyzer, Vector, Scope, Spectrogram, File };
+		// File. Text: its content in `channel`. Log: a dated line with the value of `channel` at each rise of `channel_y`.
+		// JsonRead, JsonWrite: the lines "key=channel" of `options`
+		enum class FileMode { Text, Log, JsonRead, JsonWrite };
+		FileMode file_mode = FileMode::Text;
+		std::string file;							// File: relative to the folder of the presentation
 		// The kinds that listen to the sound bus `bus` rather than to a channel
 		bool listens() const { return kind == Kind::Analyzer || kind == Kind::Scope || kind == Kind::Spectrogram; }
 		WidgetType type() const override { return WidgetType::Instrument; }

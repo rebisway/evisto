@@ -98,6 +98,7 @@ namespace ui
 		// to others.
 		static constexpr int max_sources = 100;
 		std::vector<std::pair<std::string, std::string>> data_sources;	// presentation|file of its assets, path
+		std::vector<std::string> writable_files;			// presentation|file which its File instruments may write
 		void remember_source(const std::string& key, const std::string& path);
 		std::string source_of(const std::string& key) const;		// empty when unknown
 

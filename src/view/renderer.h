@@ -73,6 +73,7 @@ namespace view
 		std::function<bool(const std::string& name, double& value)> channel_value;
 		std::function<bool(const std::string& bus, std::vector<float>& samples)> audio_samples;	// analyzers, scopes, spectrograms
 		std::function<bool(const std::string& name, std::vector<double>& items)> channel_vector;	// array channels
+		std::function<std::string(const model::InstrumentWidget&)> file_text;	// File instruments: what was read or written
 		std::map<const model::InstrumentWidget*, double> _analyzer_clip;	// ImGui time of their last clipping
 		// The columns of a spectrogram, oldest first: the level of each band, 0 to 255
 		struct History { double time = 0.0; std::deque<std::array<uint8_t, 48>> columns; };

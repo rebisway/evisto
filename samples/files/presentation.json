@@ -1,0 +1,176 @@
+{
+ "format": 1,
+ "language": "en_US",
+ "layout": "line",
+ "columns": 0,
+ "spacing": 1.25,
+ "slide_shape": "square",
+ "slide_diameter": 1200,
+ "wheel_radius": 0,
+ "slide_color": "#23262EFF",
+ "title_color": "#EBEBF0FF",
+ "title_scale": 1,
+ "slide_border": 6,
+ "slide_border_color": "#3A4050FF",
+ "ring": 40,
+ "ring_color": "#454B5AFF",
+ "highlight_dim": 0.5,
+ "highlight_shadow": 0.600000024,
+ "highlight_frame": 0,
+ "highlight_frame_color": "#5AA0FFFF",
+ "highlight_glow": 0,
+ "highlight_glow_color": "#FFC84AFF",
+ "highlight_zoom": 0,
+ "highlight_blur": 0,
+ "free_links": false,
+ "slide_numbers": true,
+ "talk_wires": false,
+ "background_image": "",
+ "background_mode": "fill",
+ "background_opacity": 1,
+ "transition": "fly",
+ "transition_duration": 0.699999988,
+ "opening": "none",
+ "opening_duration": 3,
+ "slides": [
+  {
+   "title": "Reading files",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 30,
+      "w": 1000,
+      "h": 100
+     },
+     "markdown": "Reading a text and a JSON file",
+     "size": 56,
+     "align": "center"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 100,
+      "y": 180,
+      "w": 480,
+      "h": 420
+     },
+     "kind": "file",
+     "file_mode": 0,
+     "file": "notes.txt",
+     "label": "notes.txt",
+     "channel": "notes"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 180,
+      "w": 480,
+      "h": 420
+     },
+     "kind": "file",
+     "file_mode": 2,
+     "file": "machine.json",
+     "label": "machine.json",
+     "options": [
+      "name=machine_name",
+      "speed=machine_speed",
+      "limits.max=machine_max"
+     ]
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 350,
+      "y": 660,
+      "w": 500,
+      "h": 420
+     },
+     "kind": "dial",
+     "channel": "machine_speed",
+     "min": 0,
+     "max": 3000,
+     "label": "Speed",
+     "unit": "rpm"
+    }
+   ]
+  },
+  {
+   "title": "Writing files",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 100,
+      "y": 30,
+      "w": 1000,
+      "h": 100
+     },
+     "markdown": "Writing a log and a JSON file",
+     "size": 56,
+     "align": "center"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 100,
+      "y": 180,
+      "w": 300,
+      "h": 150
+     },
+     "kind": "slider",
+     "channel": "level",
+     "label": "Level",
+     "min": 0,
+     "max": 100,
+     "value": 40
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 620,
+      "y": 180,
+      "w": 300,
+      "h": 150
+     },
+     "kind": "button",
+     "channel": "record",
+     "label": "Record a line"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 100,
+      "y": 380,
+      "w": 480,
+      "h": 500
+     },
+     "kind": "file",
+     "file_mode": 1,
+     "file": "journal.log",
+     "label": "journal.log",
+     "channel": "level",
+     "channel_y": "record"
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 620,
+      "y": 380,
+      "w": 480,
+      "h": 500
+     },
+     "kind": "file",
+     "file_mode": 3,
+     "file": "settings.json",
+     "label": "settings.json",
+     "options": [
+      "level=level"
+     ]
+    }
+   ]
+  }
+ ]
+}

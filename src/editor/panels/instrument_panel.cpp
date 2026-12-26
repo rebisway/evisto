@@ -188,7 +188,7 @@ namespace ui
 			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY"),
 			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS"),
 			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE"), TR("INSTRUMENT_ANALYZER"), TR("INSTRUMENT_VECTOR"),
-			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM") };
+			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM"), TR("INSTRUMENT_FILE") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, _host.touch();
@@ -196,7 +196,7 @@ namespace ui
 		// the range applies to the channel only when its value is shown as it is
 		Expected read{ Expected::Number };
 		const bool ranged = m.kind != Kind::Digital && m.kind != Kind::Segments && m.kind != Kind::Trend && m.kind != Kind::Led && m.kind != Kind::Light
-			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table && !m.listens();
+			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table && m.kind != Kind::File && !m.listens();
 		if (ranged && m.scale == 1.0 && m.offset == 0.0) read = { Expected::Number, m.min, m.max };
 		if (m.kind == Kind::Vector) read = { Expected::Any };
 		else if (m.kind == Kind::Positions) read = { Expected::Index };
@@ -207,21 +207,45 @@ namespace ui
 			label_row("PROP_ANALYZER_BUS");
 			if (w::input("##bus", m.bus, "")) _host.touch();
 		}
-		if (m.kind != Kind::Table && !m.listens() && _host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL", read))
+		if (m.kind != Kind::Table && m.kind != Kind::File && !m.listens() && _host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL", read))
 			_host.touch();
 		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms || m.kind == Kind::Plot) && _host.channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : m.kind == Kind::Plot ? "PROP_CHANNEL_B" : "PROP_CHANNEL_ACK",
 			m.kind == Kind::Alarms ? Expected{ Expected::Switch } : read))
 			_host.touch();
+		if (m.kind == Kind::File)
+		{
+			using Mode = model::InstrumentWidget::FileMode;
+			label_row("PROP_FILE_MODE");
+			const std::vector<std::string> modes = { TR("FILE_TEXT"), TR("FILE_LOG"), TR("FILE_JSON_READ"), TR("FILE_JSON_WRITE") };
+			int mode = (int)m.file_mode;
+			if (w::combo("##file_mode", modes, mode))
+				m.file_mode = (Mode)mode, _host.touch();
+			label_row("PROP_FILE");
+			if (w::input("##file", m.file, mode == 1 ? "journal.log" : mode >= 2 ? "data.json" : "notes.txt")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_FILE_TIP"));
+			if ((m.file_mode == Mode::Text && _host.channel_rows(m.channel, true, "PROP_CHANNEL", { Expected::Any }))
+				|| (m.file_mode == Mode::Log && _host.channel_rows(m.channel, false, "PROP_CHANNEL", { Expected::Any })))
+				_host.touch();
+			if (m.file_mode == Mode::Log && _host.channel_rows(m.channel_y, false, "PROP_FILE_TRIGGER", { Expected::Switch }))
+				_host.touch();
+			if ((m.file_mode == Mode::Log || m.file_mode == Mode::JsonWrite) && !m.file.empty())
+			{
+				w::row("");
+				bool allowed = _host.file_write_allowed(m.file);
+				if (ImGui::Checkbox(TR("FILE_ALLOW"), &allowed))
+					_host.allow_file_write(m.file, allowed);
+			}
+		}
 		if (m.kind == Kind::Formatted)
 		{
 			label_row("PROP_INSTRUMENT_FORMAT");
 			if (w::input("##format", m.format, "{}")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_INSTRUMENT_FORMAT_TIP"));
 		}
-		if (m.kind == Kind::Positions || m.kind == Kind::Table)
+		if (m.kind == Kind::Positions || m.kind == Kind::Table || (m.kind == Kind::File && m.file_mode >= model::InstrumentWidget::FileMode::JsonRead))
 		{
 			// one name per line
-			label_row(m.kind == Kind::Table ? "PROP_TABLE_CHANNELS" : "PROP_CONTROL_POSITIONS");
+			label_row(m.kind == Kind::Table ? "PROP_TABLE_CHANNELS" : m.kind == Kind::File ? "PROP_FILE_KEYS" : "PROP_CONTROL_POSITIONS");
 			std::string text;
 			for (const std::string& o : m.options)
 				text += (text.empty() ? "" : "\n") + o;

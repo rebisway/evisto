@@ -2123,3 +2123,14 @@ QUALITY_AGE=Âge (s)
 QUALITY_TIME=Horodatage (s)
 PROP_QUALITY_AGE=Ancien après (s)
 PROP_QUALITY_TIP=0 valide, 1 ancien, 2 absent, 3 simulé (valeur forcée)
+INSTRUMENT_FILE=Fichier
+INSTRUMENT_FILE_TIP=Texte, journal ou JSON du dossier de la présentation
+PROP_FILE_MODE=Usage
+FILE_TEXT=Texte
+FILE_LOG=Journal
+FILE_JSON_READ=Lire du JSON
+FILE_JSON_WRITE=Écrire du JSON
+PROP_FILE_TIP=Dans le dossier de la présentation : .txt, .log, .csv ou .json
+PROP_FILE_TRIGGER=Ajouter une ligne quand
+PROP_FILE_KEYS=clé=canal, une par ligne
+FILE_ALLOW=Autoriser l'écriture sur cet ordinateur

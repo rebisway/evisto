@@ -468,6 +468,26 @@ namespace view
 			}
 			break;
 		}
+		case Kind::File:
+		{
+			const float line = std::min(H * 0.09f, W * 0.05f);
+			const std::string& title = w.label.empty() ? w.file : w.label;
+			instrument_text(dl, title, ImVec2(a.x + W * 0.5f, a.y + line), line, W * 0.9f, dim, 0.5f, 0.5f);
+			const std::string text = file_text ? file_text(w) : std::string();
+			std::vector<std::string> lines;
+			for (size_t from = 0; from < text.size();)
+			{
+				const size_t to = std::min(text.find('\n', from), text.size());
+				lines.push_back(text.substr(from, to - from - (to > from && text[to - 1] == '\r')));
+				from = to + 1;
+			}
+			// the last lines of a log, the first of the other files
+			const int room = std::max((int)((H - line * 2.5f) / (line * 1.2f)), 0);
+			const int first = w.file_mode == model::InstrumentWidget::FileMode::Log ? std::max((int)lines.size() - room, 0) : 0;
+			for (int i = 0; i < room && first + i < (int)lines.size(); i++)
+				instrument_text(dl, lines[first + i], ImVec2(a.x + W * 0.04f, a.y + line * (2.7f + i * 1.2f)), line, W * 0.92f, ink, 0.0f, 0.5f);
+			break;
+		}
 		case Kind::Table:
 		{
 			const float label_h = w.label.empty() ? 0.0f : std::min(H * 0.16f, W * 0.1f);

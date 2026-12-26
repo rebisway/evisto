@@ -1018,6 +1018,12 @@ namespace ui
 		void hold_unreviewed_scripts();
 		// The followed files of the data widgets: looked at each second, read again when they have changed
 		void follow_data_files();
+		// File instruments (app_files.cpp)
+		struct FileState { long long stamp = -1; double next = 0.0; bool high = false; std::string text; };
+		std::map<const model::Widget*, FileState> _files;
+		void run_file_widgets();
+		bool file_write_allowed(const std::string& file) const override;
+		void allow_file_write(const std::string& file, bool allow) override;
 		std::map<std::string, long long> _followed;		// time of the last change seen, by file
 		double _follow_check = 0.0;
 		// The selected data widget saved as a picture or as CSV; the picture is drawn at the next frame

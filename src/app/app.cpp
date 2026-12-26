@@ -89,6 +89,10 @@ namespace ui
 		_renderer.channel_vector = [this](const std::string& name, std::vector<double>& out) {
 			return core::numbers_of(_channels->store().snapshot()->get(name), out);
 		};
+		_renderer.file_text = [this](const model::InstrumentWidget& w) {
+			const auto found = _files.find(&w);
+			return found == _files.end() ? std::string() : found->second.text;
+		};
 		_renderer.audio_samples = [](const std::string& bus, std::vector<float>& out) { return media::audio_io::samples(bus, out); };
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
@@ -1555,6 +1559,7 @@ namespace ui
 		if (std::exchange(_restart_simulation, false))
 			restart_simulation();
 		follow_data_files();
+		run_file_widgets();
 		if (const auto picture = std::move(_picture_pending))
 			export_data_image(static_cast<const model::DataWidget&>(*picture));
 		if (std::exchange(_initial_pending, false))
@@ -1594,6 +1599,7 @@ namespace ui
 	void App::reset_channels()
 	{
 		_connection_manager->reset();
+		_files.clear();
 		_simulation->reset();
 		_channels->reset();
 		_devices->reset();

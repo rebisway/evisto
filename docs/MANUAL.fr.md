@@ -462,6 +462,7 @@ Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels c
 | Oscilloscope audio | forme d'onde du **Bus son** sur 23 ms, calée sur un front montant ; **Multiplier par** fait le gain |
 | Spectrogramme | spectre du **Bus son** au fil des six dernières secondes, de 40 Hz (en bas) à 16 kHz |
 | Barres d'un tableau | une barre par nombre d'un canal tableau |
+| Fichier | un fichier `.txt`, `.log`, `.csv` ou `.json` du dossier de la présentation : **Texte** (contenu lu dans un canal), **Journal** (ligne datée ajoutée quand un canal passe à 1), **Lire du JSON** ou **Écrire du JSON** (lignes `clé=canal`, avec des clés comme `limits.max`). L'écriture demande de cocher **Autoriser l'écriture sur cet ordinateur** ; exemple : `samples/files` |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 

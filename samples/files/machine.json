@@ -1,0 +1,7 @@
+{
+ "name": "Press 4",
+ "speed": 1850,
+ "limits": {
+  "max": 2400
+ }
+}

@@ -43,6 +43,9 @@ namespace ui
 		virtual std::string new_channel_name(const std::string& stem) const = 0;
 		// Button listing the known channels
 		virtual bool pick_channel(std::string& channel) = 0;
+		// Whether the File instruments may write this file of the presentation on this computer
+		virtual bool file_write_allowed(const std::string& file) const = 0;
+		virtual void allow_file_write(const std::string& file, bool allow) = 0;
 		// Chooses the file of a widget in the media library
 		virtual void open_media_library(bool images, const model::Widget* target = nullptr) = 0;
 		virtual void status(const std::string& text, bool error = false) = 0;

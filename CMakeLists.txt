@@ -231,6 +231,7 @@ add_executable(evisto
 	src/drawing/svg.cpp
 	src/app/app_annotate.cpp
 	src/app/app_data.cpp
+	src/app/app_files.cpp
 	src/app/app_form.cpp
 	src/editor/app_group.cpp
 	src/app/app_drawing.cpp

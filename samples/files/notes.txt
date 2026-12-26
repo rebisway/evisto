@@ -1,0 +1,4 @@
+Shift notes
+- check the belt tension
+- speed limited to 2400 rpm
+- next service on Friday

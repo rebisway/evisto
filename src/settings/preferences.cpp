@@ -100,6 +100,9 @@ namespace ui
 		for (const json::Value& t : root.get("trusted_scripts").items)
 			if (t.type == json::Value::Object && t.str("hash").size() == 64)
 				trusted_scripts.push_back({ t.str("hash"), t.str("title"), t.str("date") });
+		writable_files.clear();
+		for (const json::Value& f : root.get("writable_files").items)
+			writable_files.push_back(f.string);
 		data_sources.clear();
 		for (const json::Value& s : root.get("data_sources").items)
 			data_sources.push_back({ s.str("file"), s.str("source") });
@@ -153,6 +156,10 @@ namespace ui
 		for (const auto& [file, source] : data_sources)
 			sources.add(json::Value::object().set("file", file).set("source", source));
 		root.set("data_sources", std::move(sources));
+		json::Value writable = json::Value::array();
+		for (const std::string& file : writable_files)
+			writable.add(json::Value::of(file));
+		root.set("writable_files", std::move(writable));
 		return platform::write_text(path, json::dump(root) + "\n");
 	}
 

@@ -111,6 +111,17 @@ namespace model
 				{
 					auto& i = static_cast<InstrumentWidget&>(w);
 					name(i.channel), name(i.channel_y), name(i.bus);
+					// "key=channel": the channel is renamed, the key of the file stays
+					if (i.kind == InstrumentWidget::Kind::File)
+						for (auto& option : i.options)
+						{
+							const size_t equals = option.find('=');
+							std::string channel = option.substr(equals == std::string::npos ? 0 : equals + 1);
+							const std::string before = channel;
+							name(channel);
+							if (channel != before)
+								option = (equals == std::string::npos ? before : option.substr(0, equals)) + "=" + channel;
+						}
 					if (i.kind == InstrumentWidget::Kind::Table)
 						for (auto& option : i.options)
 							name(option);
