@@ -40,6 +40,43 @@ namespace ui
 		if (background_rows(c.background)) _host.touch();
 	}
 
+	void BasicPanel::generative(model::GenerativeWidget& g)
+	{
+		label_row("PROP_GEN_KIND");
+		const std::vector<std::string> kinds = { TR("GEN_FRACTAL"), TR("GEN_NOISE"), TR("GEN_TILING"), TR("GEN_PARTICLES"), TR("GEN_REACTION"), TR("GEN_PLANT") };
+		int kind = (int)g.kind;
+		if (w::combo("##gen_kind", kinds, kind) && kind >= 0)
+			g.kind = (model::GenerativeWidget::Kind)kind, g.state.reset(), _host.touch();
+		label_row("PROP_GEN_A");
+		if (w::number("##gen_a", g.a, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
+		if (_host.channel_rows(g.channel_a, false)) _host.touch();
+		label_row("PROP_GEN_B");
+		if (w::number("##gen_b", g.b, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
+		ImGui::PushID("b");
+		if (_host.channel_rows(g.channel_b, false)) _host.touch();
+		ImGui::PopID();
+		if (!g.channel_a.empty() || !g.channel_b.empty())
+		{
+			label_row("PROP_GEN_RANGE");
+			if (w::number("##gen_range", g.range, 0.5f, 0.001, 1000000.0, "%g")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_GEN_RANGE_TIP"));
+		}
+		label_row("PROP_GEN_DETAIL");
+		if (ImGui::SliderInt("##gen_detail", &g.detail, 1, 10)) _host.touch();
+		label_row("PROP_GEN_SPEED");
+		if (w::number("##gen_speed", g.speed, 0.02f, 0.0, 10.0, "%.2f")) _host.touch();
+		label_row("PROP_GEN_SEED");
+		if (ImGui::InputInt("##gen_seed", &g.seed)) _host.touch();
+		label_row("PROP_COLOR");
+		if (color_edit("##gen_color", g.color)) _host.touch();
+		if (g.kind == model::GenerativeWidget::Kind::Plant)
+		{
+			label_row("PROP_CLOCK_ACCENT");
+			if (color_edit("##gen_accent", g.accent)) _host.touch();
+		}
+		if (background_rows(g.background)) _host.touch();
+	}
+
 	void BasicPanel::qr(model::QrWidget& q)
 	{
 		label_row("PROP_QR_TEXT");

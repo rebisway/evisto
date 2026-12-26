@@ -264,6 +264,7 @@ add_executable(evisto
 	src/view/fonts.cpp
 	src/view/highlight.cpp
 	src/view/renderer.cpp
+	src/view/generative.cpp
 	src/view/text_trace.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp

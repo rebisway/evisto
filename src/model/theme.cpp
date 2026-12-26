@@ -101,6 +101,12 @@ namespace model
 				r(&c.color), f(&c.accent), f(&c.background);
 				break;
 			}
+			case WidgetType::Generative:
+			{
+				auto& g = static_cast<GenerativeWidget&>(w);
+				f(&g.color), f(&g.accent), f(&g.background);
+				break;
+			}
 			case WidgetType::Camera: f(&static_cast<CameraWidget&>(w).border_color); break;
 			default: break;							// a QR code keeps the contrast that the readers need
 			}

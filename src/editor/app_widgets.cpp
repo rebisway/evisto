@@ -180,6 +180,7 @@ namespace ui
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
+			{ 29, Category::Media, "WIDGET_GENERATIVE", "GEN_TIP" },
 			{ 9, Category::Interactive, "BTN_ADD_SCRIPT", "BTN_ADD_SCRIPT_TIP" },
 			{ 10, Category::Interactive, "BTN_ADD_FORM", "BTN_ADD_FORM_TIP" },
 			{ 11, Category::Interactive, "BTN_ADD_POLL", "BTN_ADD_POLL_TIP" },
@@ -662,6 +663,10 @@ namespace ui
 			static_cast<model::ClockWidget&>(*widget).kind = model::ClockWidget::Kind::Countdown;
 			size = { 0.0f, 0.0f, d * 0.35f, d * 0.35f };
 			break;
+		case 29:
+			widget = model::Widget::create(WidgetType::Generative);
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
+			break;
 		case 16:
 			widget = model::Widget::create(WidgetType::Qr);
 			static_cast<model::QrWidget&>(*widget).text = "https://example.com";
@@ -855,6 +860,7 @@ namespace ui
 		case 21: add_widget(WidgetType::Connection); break;
 		case 27: add_widget(WidgetType::TruthTable); break;
 		case 28: add_widget(WidgetType::Speaker); break;
+		case 29: add_widget(WidgetType::Generative); break;
 		case 25:
 		case 26:
 		{

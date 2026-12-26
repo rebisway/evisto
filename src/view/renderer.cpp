@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/renderer.h"
+#include "view/generative.h"
 #include "common/i18n.h"
 #include "view/text_trace.h"
 #include "common/qrcode.h"
@@ -962,6 +963,18 @@ namespace view
 		case model::WidgetType::Clock:
 			draw_clock(dl, cam, lo, hi, static_cast<const model::ClockWidget&>(w));
 			break;
+		case model::WidgetType::Generative:
+		{
+			const auto& g = static_cast<const model::GenerativeWidget&>(w);
+			auto parameter = [&](const std::string& channel, double fixed) {
+				double value = 0.0;
+				if (channel.empty() || !channel_value || !channel_value(channel, value) || g.range == 0.0f)
+					return (float)fixed;
+				return (float)(value / g.range);
+			};
+			draw_generative(dl, cam.to_screen(lo), cam.to_screen(hi), g, parameter(g.channel_a, g.a), parameter(g.channel_b, g.b), ImGui::GetTime());
+			break;
+		}
 		case model::WidgetType::Camera:
 			draw_camera(dl, cam, lo, hi, static_cast<const model::CameraWidget&>(w));
 			break;

@@ -101,6 +101,7 @@ namespace ui
 		case model::WidgetType::Form: return "WIDGET_FORM";
 		case model::WidgetType::Qr: return "WIDGET_QR";
 		case model::WidgetType::Clock: return "WIDGET_CLOCK";
+		case model::WidgetType::Generative: return "WIDGET_GENERATIVE";
 		case model::WidgetType::Camera: return "WIDGET_CAMERA";
 		case model::WidgetType::Poll: return "WIDGET_POLL";
 		case model::WidgetType::Instrument: return "WIDGET_INSTRUMENT";
@@ -176,6 +177,12 @@ namespace ui
 			break;
 		}
 		case model::WidgetType::Camera: excerpt = static_cast<const model::CameraWidget&>(widget).device; break;
+		case model::WidgetType::Generative:
+		{
+			static const char* const kinds[] = { "GEN_FRACTAL", "GEN_NOISE", "GEN_TILING", "GEN_PARTICLES", "GEN_REACTION", "GEN_PLANT" };
+			excerpt = TR(kinds[(int)static_cast<const model::GenerativeWidget&>(widget).kind]);
+			break;
+		}
 		case model::WidgetType::Clock:
 		{
 			static const char* const kinds[] = { "CLOCK_ANALOG", "CLOCK_DIGITAL", "CLOCK_COUNTDOWN", "CLOCK_STOPWATCH" };
@@ -1137,6 +1144,9 @@ namespace ui
 				}
 				break;
 			}
+			case model::WidgetType::Generative:
+				_basic_panel.generative(static_cast<model::GenerativeWidget&>(*widget));
+				break;
 			case model::WidgetType::Clock:
 				_basic_panel.clock(static_cast<model::ClockWidget&>(*widget));
 				break;
@@ -1296,6 +1306,9 @@ namespace ui
 		case model::WidgetType::Clock:
 			static_cast<model::ClockWidget&>(*widget).kind = model::ClockWidget::Kind::Countdown;
 			f.w = f.h = d * 0.35f;
+			break;
+		case model::WidgetType::Generative:
+			f.w = d * 0.5f, f.h = d * 0.34f;
 			break;
 		case model::WidgetType::Camera:
 			f.w = d * 0.5f, f.h = f.w * 9.0f / 16.0f;

@@ -1108,3 +1108,7 @@ Les blocs Temporisation et Attente d’événement suspendent le flux sans bloqu
 ### Gestion de projet
 
 Les widgets **Gantt** et **Kanban** partagent les tâches d’un projet enregistré dans la présentation. Créez un projet depuis leurs propriétés, puis ajoutez des tâches ou des groupes depuis une vue. Double-cliquez sur une tâche pour éditer son responsable, ses dates, son avancement, ses prédécesseurs et ses autres propriétés. Le Kanban accepte le glisser-déposer entre colonnes et le classement par état, responsable, priorité ou groupe. Le Gantt permet de déplacer ou redimensionner une barre, de définir un planning initial et de relier deux tâches en faisant glisser le nom du prédécesseur vers le nom de la tâche suivante. Les dépendances fin-début sont vérifiées et recalculées en mode automatique. Les deux vues partagent la sélection et les modifications. Les canaux `<préfixe>_progress`, `_remaining`, `_late`, `_work` et `_milestones` alimentent les instruments et scripts. L’exemple `project-management` illustre un projet complet avec tableau de bord, planning, Kanban et revue de groupe.
+
+## Images génératives
+
+Le widget **Génératif** dessine une image calculée par une règle, sans aucun fichier : fractale (ensemble de Julia), bruit, pavage de Truchet, particules, réaction-diffusion ou plante (L-system). **Paramètre A** et **Paramètre B** la modifient, réglés à la main ou par un canal (curseur, capteur, script) ; **Pleine échelle** est la valeur du canal qui vaut 1. La **Vitesse** 0 fige l’image.

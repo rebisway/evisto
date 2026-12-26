@@ -13,6 +13,7 @@ namespace ui
 	public:
 		BasicPanel(PanelHost& host, ProseField& code) : _host(host), _code(code) {}
 		void clock(model::ClockWidget& c);
+		void generative(model::GenerativeWidget& g);
 		void qr(model::QrWidget& q);
 		void code(model::CodeWidget& c);
 		bool drawing(model::DrawingWidget& d);		// true: it is to be split, which removes it

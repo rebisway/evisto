@@ -386,6 +386,12 @@ namespace ui
 							add(name);
 					break;
 				}
+				case model::WidgetType::Generative:
+				{
+					const auto& g = static_cast<const model::GenerativeWidget&>(*w);
+					add(g.channel_a), add(g.channel_b);
+					break;
+				}
 				case model::WidgetType::Instrument:
 				{
 					const auto& instrument = static_cast<const model::InstrumentWidget&>(*w);

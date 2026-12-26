@@ -1,0 +1,14 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Pictures computed by a rule, without any file: fractal, noise, tiling, particles, reaction-diffusion, L-system.
+// Two parameters between 0 and 1 change the picture while it is shown.
+
+#pragma once
+#include "model/widget.h"
+#include "imgui.h"
+
+namespace view
+{
+	// Draws the picture in the screen rectangle a-b; `time` in seconds drives the animation
+	void draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time);
+}

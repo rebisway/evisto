@@ -154,6 +154,7 @@ namespace ui
 					return 0;
 				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
 			}
+			case model::WidgetType::Generative: return 2;
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
 			case model::WidgetType::Algorithm:
 			{
@@ -194,6 +195,7 @@ namespace ui
 				auto& b = static_cast<model::BlockWidget&>(w);
 				return b.kind == model::BlockWidget::Kind::Generator ? &b.enabled_if : &b.inputs[slot].channel;
 			}
+			case model::WidgetType::Generative: { auto& g = static_cast<model::GenerativeWidget&>(w); return slot == 0 ? &g.channel_a : &g.channel_b; }
 			case model::WidgetType::Algorithm: { auto& a = static_cast<model::AlgorithmWidget&>(w); return slot == 0 ? &a.left_channel : &a.right_channel; }
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).channel;
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).inputs[slot];

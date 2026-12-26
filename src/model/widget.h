@@ -27,7 +27,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio, Algorithm, Gantt, Kanban };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio, Algorithm, Gantt, Kanban, Generative };
 	enum class PortType { Control, Midi, Audio };
 	const char* type_name(WidgetType type);
 
@@ -461,6 +461,42 @@ namespace model
 		int level = 1;								// see qr::Level: part of the code that can be hidden
 		uint32_t color = 0x000000FF;
 		uint32_t background = 0xFFFFFFFF;			// with the quiet margin that the readers need; alpha 0 = none
+
+	protected:
+		void read(const json::Value& value) override;
+		void write(json::Value& value) const override;
+	};
+
+	// A picture computed by a rule. Its two parameters, between 0 and 1, follow a channel when one is named.
+	class GenerativeWidget : public Widget
+	{
+	public:
+		enum class Kind { Fractal, Noise, Tiling, Particles, Reaction, Plant };
+		// not saved: the grid of a reaction-diffusion between two frames
+		struct State
+		{
+			int columns = 0, rows = 0, seed = 0, steps = 0, frame = -1;
+			std::vector<float> u, v;
+		};
+		WidgetType type() const override { return WidgetType::Generative; }
+		std::unique_ptr<Widget> clone() const override
+		{
+			auto copy = std::make_unique<GenerativeWidget>(*this);
+			copy->state.reset();					// a copy runs on its own
+			return copy;
+		}
+
+		Kind kind = Kind::Fractal;
+		std::string channel_a, channel_b;
+		double a = 0.5, b = 0.5;					// the parameters when no channel gives them
+		double range = 1.0;							// the value of a channel that stands for 1
+		int detail = 5;								// 1 to 10
+		int seed = 1;
+		double speed = 1.0;							// 0 = still
+		uint32_t color = 0x6FC3F7FFu;
+		uint32_t accent = 0x8BD17CFFu;				// tips of the plant
+		uint32_t background = 0x10141CFFu;
+		mutable std::shared_ptr<State> state;
 
 	protected:
 		void read(const json::Value& value) override;

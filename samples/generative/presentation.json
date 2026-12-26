@@ -1,0 +1,381 @@
+{
+  "format": 1,
+  "sample_type": "data",
+  "title": "Images génératives",
+  "slides": [
+    {
+      "title": "Fractale",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Fractale",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 180,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "fractal",
+          "channel_a": "fractal_a",
+          "channel_b": "fractal_b",
+          "frame": {
+            "x": 170,
+            "y": 310,
+            "w": 860,
+            "h": 520
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "A",
+          "channel": "fractal_a",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.4,
+          "frame": {
+            "x": 200,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "B",
+          "channel": "fractal_b",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.5,
+          "frame": {
+            "x": 620,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "title": "Bruit",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Bruit",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 180,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "noise",
+          "channel_a": "noise_a",
+          "channel_b": "noise_b",
+          "frame": {
+            "x": 170,
+            "y": 310,
+            "w": 860,
+            "h": 520
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "A",
+          "channel": "noise_a",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.4,
+          "frame": {
+            "x": 200,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "B",
+          "channel": "noise_b",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.5,
+          "frame": {
+            "x": 620,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "title": "Pavage",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Pavage",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 180,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "tiling",
+          "channel_a": "tiling_a",
+          "channel_b": "tiling_b",
+          "frame": {
+            "x": 170,
+            "y": 310,
+            "w": 860,
+            "h": 520
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "A",
+          "channel": "tiling_a",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.4,
+          "frame": {
+            "x": 200,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "B",
+          "channel": "tiling_b",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.5,
+          "frame": {
+            "x": 620,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "title": "Particules",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Particules",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 180,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "particles",
+          "channel_a": "particles_a",
+          "channel_b": "particles_b",
+          "frame": {
+            "x": 170,
+            "y": 310,
+            "w": 860,
+            "h": 520
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "A",
+          "channel": "particles_a",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.4,
+          "frame": {
+            "x": 200,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "B",
+          "channel": "particles_b",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.5,
+          "frame": {
+            "x": 620,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "title": "Réaction-diffusion",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Réaction-diffusion",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 180,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "reaction",
+          "channel_a": "reaction_a",
+          "channel_b": "reaction_b",
+          "a": 0.4,
+          "b": 0.6,
+          "frame": {
+            "x": 170,
+            "y": 310,
+            "w": 860,
+            "h": 520
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "A",
+          "channel": "reaction_a",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.4,
+          "frame": {
+            "x": 200,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "B",
+          "channel": "reaction_b",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.6,
+          "frame": {
+            "x": 620,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "title": "Plante",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Plante",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 180,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "plant",
+          "channel_a": "plant_a",
+          "channel_b": "plant_b",
+          "frame": {
+            "x": 170,
+            "y": 310,
+            "w": 860,
+            "h": 520
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "A",
+          "channel": "plant_a",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.45,
+          "frame": {
+            "x": 200,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "B",
+          "channel": "plant_b",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.5,
+          "frame": {
+            "x": 620,
+            "y": 850,
+            "w": 380,
+            "h": 110
+          },
+          "decimals": 2
+        }
+      ]
+    }
+  ]
+}

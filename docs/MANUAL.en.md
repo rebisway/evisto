@@ -1108,3 +1108,7 @@ Delay and Wait for event suspend the flow while keeping the presentation respons
 ### Project management
 
 The **Gantt** and **Kanban** widgets share the tasks of a project saved in the presentation. Create a project in their properties, then add tasks or groups from either view. Double-click a task to edit its owner, dates, progress, predecessors and other properties. Kanban supports drag and drop between columns and grouping by status, owner, priority or group. In Gantt, drag or resize a bar, save a baseline, or drag a predecessor task name onto its successor to create a dependency. Finish-to-start dependencies are checked and recalculated in automatic mode. Both views share selection and edits. The `<prefix>_progress`, `_remaining`, `_late`, `_work` and `_milestones` channels feed instruments and scripts. The `project-management` sample includes a dashboard, planning view, Kanban board and group review.
+
+## Generative pictures
+
+The **Generative** widget draws a picture computed by a rule, with no file: fractal (Julia set), noise, Truchet tiling, particles, reaction-diffusion or plant (L-system). **Parameter A** and **Parameter B** change it, set by hand or by a channel (a slider, a sensor, a script); **Full scale** is the channel value that stands for 1. **Speed** 0 freezes the picture.

@@ -107,6 +107,12 @@ namespace model
 							name(option);
 					break;
 				}
+				case WidgetType::Generative:
+				{
+					auto& g = static_cast<GenerativeWidget&>(w);
+					name(g.channel_a), name(g.channel_b);
+					break;
+				}
 				case WidgetType::Instrument:
 				{
 					auto& i = static_cast<InstrumentWidget&>(w);

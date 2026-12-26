@@ -33,6 +33,7 @@ namespace core
 			{ "data", create_view },
 			{ "drawing", create_view },
 			{ "gantt", create_view },
+			{ "generative", create_view },
 			{ "image", create_view },
 			{ "instrument", create_instrument },
 			{ "kanban", create_view },

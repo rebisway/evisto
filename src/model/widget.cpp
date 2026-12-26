@@ -29,7 +29,7 @@ namespace model
 	}
 
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker", "audio", "algorithm", "gantt", "kanban" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker", "audio", "algorithm", "gantt", "kanban", "generative" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -51,6 +51,7 @@ namespace model
 		case WidgetType::Form: return std::make_unique<FormWidget>();
 		case WidgetType::Qr: return std::make_unique<QrWidget>();
 		case WidgetType::Clock: return std::make_unique<ClockWidget>();
+		case WidgetType::Generative: return std::make_unique<GenerativeWidget>();
 		case WidgetType::Camera: return std::make_unique<CameraWidget>();
 		case WidgetType::Poll: return std::make_unique<PollWidget>();
 		case WidgetType::Instrument: return std::make_unique<InstrumentWidget>();
@@ -207,6 +208,7 @@ namespace model
 		case WidgetType::Media:
 		case WidgetType::Qr:
 		case WidgetType::Clock:
+		case WidgetType::Generative:
 		case WidgetType::Poll:
 		case WidgetType::Instrument:
 		case WidgetType::Control:
@@ -1607,6 +1609,40 @@ namespace model
 		v.set("rows", list);
 		if (!label.empty())
 			v.set("label", label);
+	}
+
+	// ---- Generative ----
+
+	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant" };
+
+	void GenerativeWidget::read(const json::Value& value)
+	{
+		const std::string name = value.str("kind");
+		for (int i = 0; i < 6; i++)
+			if (name == generative_names[i])
+				kind = (Kind)i;
+		channel_a = value.str("channel_a");
+		channel_b = value.str("channel_b");
+		a = std::clamp(value.num("a", a), 0.0, 1.0);
+		b = std::clamp(value.num("b", b), 0.0, 1.0);
+		range = value.num("range", range);
+		detail = std::clamp((int)value.num("detail", detail), 1, 10);
+		seed = (int)value.num("seed", seed);
+		speed = std::clamp(value.num("speed", speed), 0.0, 10.0);
+		color = color_from_text(value.str("color"), color);
+		accent = color_from_text(value.str("accent"), accent);
+		background = color_from_text(value.str("background"), background);
+	}
+
+	void GenerativeWidget::write(json::Value& value) const
+	{
+		value.set("kind", generative_names[(int)kind]);
+		if (!channel_a.empty())
+			value.set("channel_a", channel_a);
+		if (!channel_b.empty())
+			value.set("channel_b", channel_b);
+		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
+			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}
 
 	// ---- Camera ----

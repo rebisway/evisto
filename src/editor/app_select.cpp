@@ -548,6 +548,8 @@ namespace ui
 					add_widget(model::WidgetType::Clock);
 				if (ImGui::MenuItem(TR("BTN_ADD_POLL")))
 					add_widget(model::WidgetType::Poll);
+				if (ImGui::MenuItem(TR("WIDGET_GENERATIVE")))
+					add_widget(model::WidgetType::Generative);
 				if (ImGui::MenuItem(TR("BTN_ADD_CAMERA")))
 					add_widget(model::WidgetType::Camera);
 				if (ImGui::MenuItem(TR("BTN_ADD_PRESENTATION")))
