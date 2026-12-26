@@ -190,6 +190,7 @@ add_executable(evisto
 	src/import/pptx.cpp
 	src/import/odp.cpp
 	src/app/app_bench.cpp
+	src/app/gpu_test.cpp
 	src/app/app_remote.cpp
 	src/remote/channel.cpp
 	src/remote/mcp.cpp

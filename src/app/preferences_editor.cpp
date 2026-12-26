@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "app/gpu_test.h"
 #include "imgui_app_render.h"
 #include "app/preferences_editor.h"
 #include "editor/panels/camera_panel.h"
@@ -146,6 +147,23 @@ namespace ui
 					ImGui::EndDisabled();
 					if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 						ImGui::SetTooltip("%s", TR("PREF_GRAPHICS_CARD_TIP"));
+					// with a choice to make, the speed of each card helps
+					if (cards.size() > 1)
+					{
+						const gpu_test::State test = gpu_test::state();
+						label_row("PREF_CARD_TEST");
+						ImGui::BeginDisabled(test.running);
+						if (ImGui::Button(TR(test.running ? "PREF_CARD_TESTING" : "PREF_CARD_TEST_RUN")))
+							gpu_test::start(cards);
+						ImGui::EndDisabled();
+						if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+							ImGui::SetTooltip("%s", TR("PREF_CARD_TEST_TIP"));
+						for (size_t i = 0; i < test.speeds.size(); i++)
+							if (test.speeds[i] > 0.0)
+								ImGui::Text("%s : %.0f %s", test.cards[i].c_str(), test.speeds[i], TR("PREF_CARD_SPEED"));
+							else
+								ImGui::Text("%s : %s", test.cards[i].c_str(), TR("PREF_CARD_FAILED"));
+					}
 					double font_size = prefs.ui_font_size;
 					label_row("PREF_UI_FONT_SIZE");
 					if (w::number("##ui_font_size", font_size, 0.2f, 10.0, 40.0, "%.0f", "px"))
