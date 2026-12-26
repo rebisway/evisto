@@ -8,6 +8,7 @@
 #include "implot.h"
 #include "implot_internal.h"
 #include "common/logger.h"
+#include "model/widgets/script.h"
 #include <algorithm>
 #include <cfloat>
 #include <chrono>

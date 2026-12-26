@@ -11,6 +11,16 @@
 #include "common/i18n.h"
 #include "model/fields.h"
 #include "imgui_widgets.h"
+#include "model/widgets/script.h"
+#include "model/widgets/algorithm.h"
+#include "model/widgets/audio.h"
+#include "model/widgets/form.h"
+#include "model/widgets/generative.h"
+#include "model/widgets/clock.h"
+#include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/connection.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

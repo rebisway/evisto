@@ -6,6 +6,8 @@
 #include "devices/media/sound.h"
 #include "script/pyscript.h"
 #include "common/json.h"
+#include "model/widgets/form.h"
+#include "model/widgets/connection.h"
 #include <algorithm>
 
 namespace ui

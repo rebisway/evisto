@@ -1,6 +1,21 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/widget.h"
+#include "model/widgets/content.h"
+#include "model/widgets/script.h"
+#include "model/widgets/algorithm.h"
+#include "model/widgets/project.h"
+#include "model/widgets/media.h"
+#include "model/widgets/audio.h"
+#include "model/widgets/drawing.h"
+#include "model/widgets/form.h"
+#include "model/widgets/generative.h"
+#include "model/widgets/clock.h"
+#include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/connection.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

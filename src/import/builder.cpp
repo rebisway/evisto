@@ -3,6 +3,8 @@
 #include "import/importer.h"
 #include "common/portable.h"
 #include "common/logger.h"
+#include "model/widgets/content.h"
+#include "model/widgets/drawing.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>

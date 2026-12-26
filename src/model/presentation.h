@@ -11,6 +11,7 @@
 #include "model/widget.h"
 #include "model/project.h"
 #include "model/wire_mode.h"
+#include "model/widgets/content.h"
 #include <memory>
 #include <algorithm>
 #include <string>

@@ -6,6 +6,7 @@
 #include "app/fields.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/project.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

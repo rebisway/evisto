@@ -7,6 +7,10 @@
 #include "devices/media/sound.h"
 #include "common/i18n.h"
 #include "imgui_internal.h"
+#include "model/widgets/audio.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/connection.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

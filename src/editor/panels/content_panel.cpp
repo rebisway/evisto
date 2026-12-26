@@ -9,6 +9,8 @@
 #include "view/fonts.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/content.h"
+#include "model/widgets/script.h"
 #include <algorithm>
 #include <cfloat>
 #include <string>

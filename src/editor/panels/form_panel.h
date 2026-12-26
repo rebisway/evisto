@@ -5,6 +5,11 @@
 #pragma once
 #include "editor/panels/panel_host.h"
 
+namespace model
+{
+	class FormWidget;
+}
+
 namespace ui
 {
 	class FormPanel

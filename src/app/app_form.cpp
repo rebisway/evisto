@@ -12,6 +12,7 @@
 #include "script/pyscript.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/form.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

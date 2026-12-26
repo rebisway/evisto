@@ -9,6 +9,7 @@
 #include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "devices/media/pdf_render.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>

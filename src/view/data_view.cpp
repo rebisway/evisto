@@ -3,6 +3,8 @@
 #include "view/data_view.h"
 #include "view/data_canvas.h"
 #include "view/shapes.h"
+#include "model/widgets/content.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

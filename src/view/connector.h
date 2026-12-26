@@ -7,6 +7,7 @@
 #define _CONNECTOR_H
 
 #include "model/presentation.h"
+#include "model/widgets/content.h"
 #include <imgui.h>
 
 namespace view

@@ -5,6 +5,8 @@
 #include "model/formula.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
 #include <algorithm>
 #include <cfloat>
 

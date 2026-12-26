@@ -5,6 +5,12 @@
 #pragma once
 #include "editor/panels/panel_host.h"
 
+namespace model
+{
+	class InstrumentWidget;
+	class ControlWidget;
+}
+
 namespace ui
 {
 	class InstrumentPanel

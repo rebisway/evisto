@@ -4,6 +4,11 @@
 
 #pragma once
 #include "editor/panels/panel_host.h"
+
+namespace model
+{
+	class ProjectWidget;
+}
 #include <string>
 
 namespace ui

@@ -9,6 +9,7 @@
 #include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <filesystem>
 

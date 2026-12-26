@@ -8,6 +8,7 @@
 #include "common/i18n.h"
 #include "imgui_app_render.h"
 #include "imgui_widgets.h"
+#include "model/widgets/clock.h"
 #include <algorithm>
 #include <cmath>
 
@@ -17,6 +18,8 @@ namespace w = imgui_widgets;
 namespace ui
 {
 	static constexpr double close_after = 1.0;			// seconds: coming back at once does not start it again
+
+	std::string App::camera_name(const model::CameraWidget& w) const { return w.device.empty() ? _prefs.camera : w.device; }
 
 	view::CameraView App::camera_view(const model::CameraWidget& c)
 	{

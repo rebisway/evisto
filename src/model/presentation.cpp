@@ -2,6 +2,8 @@
 
 #include "model/presentation.h"
 #include "imgui_app_platform.h"
+#include "model/widgets/content.h"
+#include "model/widgets/instrument.h"
 #include <algorithm>
 #include <ctime>
 #include <filesystem>

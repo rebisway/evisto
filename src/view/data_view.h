@@ -8,6 +8,12 @@
 
 #include "imgui.h"
 #include "model/widget.h"
+#include "data/table.h"
+
+namespace model
+{
+	class DataWidget;
+}
 
 namespace view
 {

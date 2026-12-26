@@ -9,6 +9,7 @@
 #include "common/logger.h"
 #include "common/portable.h"
 #include "imgui_app_platform.h"
+#include "model/widgets/connection.h"
 #include <cfloat>
 #include <fstream>
 

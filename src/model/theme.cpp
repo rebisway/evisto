@@ -2,6 +2,11 @@
 
 #include "model/theme.h"
 #include "model/presentation.h"
+#include "model/widgets/content.h"
+#include "model/widgets/drawing.h"
+#include "model/widgets/generative.h"
+#include "model/widgets/clock.h"
+#include "model/widgets/data.h"
 #include <cmath>
 
 namespace model

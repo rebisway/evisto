@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "app/recording_manager.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <cctype>
 #include <ctime>

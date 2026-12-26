@@ -11,6 +11,8 @@
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include "app/fields.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstdlib>

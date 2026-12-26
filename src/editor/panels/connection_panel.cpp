@@ -14,6 +14,7 @@
 #include "devices/net/hid.h"
 #include "devices/net/ble.h"
 #include "devices/net/poller.h"
+#include "model/widgets/connection.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

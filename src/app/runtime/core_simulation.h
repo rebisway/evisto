@@ -4,6 +4,14 @@
 
 #pragma once
 #include "core/load.h"
+
+namespace model
+{
+	class ScriptWidget;
+	class AlgorithmWidget;
+	class BlockWidget;
+	class GearWidget;
+}
 #include <map>
 #include <memory>
 

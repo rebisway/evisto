@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <ctime>
 #include "model/formula.h"
+#include "model/widgets/instrument.h"
 
 namespace view
 {

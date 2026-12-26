@@ -3,6 +3,7 @@
 #include "editor/panels/script_panel.h"
 #include "editor/panels/rows.h"
 #include "imgui_widgets.h"
+#include "model/widgets/script.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstdlib>

@@ -5,6 +5,7 @@
 #include "devices/net/vote_server.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/form.h"
 #include <algorithm>
 #include <cfloat>
 

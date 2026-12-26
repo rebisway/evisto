@@ -5,6 +5,11 @@
 #pragma once
 #include "editor/panels/panel_host.h"
 
+namespace model
+{
+	class PollWidget;
+}
+
 namespace net
 {
 	class VoteServer;

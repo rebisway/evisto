@@ -4,6 +4,7 @@
 #include "app/camera_controller.h"
 #include "view/path.h"
 #include "view/shapes.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

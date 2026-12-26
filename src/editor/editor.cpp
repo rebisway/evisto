@@ -2,6 +2,7 @@
 
 #include "editor/editor.h"
 #include "model/presentation.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

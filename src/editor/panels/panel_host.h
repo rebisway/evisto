@@ -5,6 +5,18 @@
 #pragma once
 #include "model/presentation.h"
 #include "model/widget.h"
+#include "data/table.h"
+
+namespace model
+{
+	class AlgorithmWidget;
+	class MediaWidget;
+	class DrawingWidget;
+	class CameraWidget;
+	class BlockWidget;
+	class GearWidget;
+	class DataWidget;
+}
 #include <string>
 
 struct ImFont;

@@ -5,6 +5,11 @@
 #include "model/presentation.h"
 #include "devices/connection_link.h"
 
+namespace model
+{
+	class ConnectionWidget;
+}
+
 namespace ui
 {
 	// The channels of the current presentation, linked to Python
@@ -16,7 +21,7 @@ namespace ui
 		using ChannelStore::active;
 		using ChannelStore::number;
 		using ChannelStore::set_live;
-		bool active(const model::ConnectionWidget& c) override { return ChannelStore::active(static_cast<const model::Widget&>(c)); }
+		bool active(const model::ConnectionWidget& c) override;
 		bool number(const model::ConnectionWidget&, const std::string& channel, double& out) override { return ChannelStore::number(channel, out); }
 		void set_live(const model::ConnectionWidget&, const std::string& channel, double value) override { ChannelStore::set_live(channel, value); }
 		void midi_event(const std::string& bus, const void* source, std::array<unsigned char, 3> bytes) override { ChannelStore::midi_event(bus, source, bytes); }

@@ -4,6 +4,11 @@
 
 #pragma once
 #include "editor/panels/panel_host.h"
+
+namespace model
+{
+	class CameraWidget;
+}
 #include <vector>
 
 namespace ui

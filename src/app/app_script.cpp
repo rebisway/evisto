@@ -18,6 +18,13 @@
 #include "common/logger.h"
 #include "common/sha256.h"
 #include "app/runtime/core_simulation.h"
+#include "model/widgets/content.h"
+#include "model/widgets/script.h"
+#include "model/widgets/algorithm.h"
+#include "model/widgets/project.h"
+#include "model/widgets/form.h"
+#include "model/widgets/clock.h"
+#include "model/widgets/control.h"
 #include <filesystem>
 #include <algorithm>
 #include <cmath>

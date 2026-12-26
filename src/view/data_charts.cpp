@@ -4,6 +4,7 @@
 // heat map, bubbles, waterfall, funnel, treemap
 
 #include "view/data_canvas.h"
+#include "model/widgets/data.h"
 #include <map>
 #include <numeric>
 

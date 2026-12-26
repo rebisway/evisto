@@ -5,6 +5,7 @@
 #include "devices/media/camera.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/clock.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstdio>

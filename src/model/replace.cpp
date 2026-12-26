@@ -2,6 +2,14 @@
 
 #include "model/replace.h"
 #include "model/presentation.h"
+#include "model/widgets/content.h"
+#include "model/widgets/script.h"
+#include "model/widgets/form.h"
+#include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/connection.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <cctype>
 

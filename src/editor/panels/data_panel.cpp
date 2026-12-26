@@ -6,6 +6,7 @@
 #include "view/data_view.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstdio>

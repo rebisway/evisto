@@ -4,6 +4,7 @@
 
 #include "app/runtime/channel_manager.h"
 #include "script/pyscript.h"
+#include "model/widgets/connection.h"
 
 namespace ui
 {
@@ -25,4 +26,6 @@ namespace ui
 	}
 
 	ChannelManager::ChannelManager() : ChannelStore(python_bridge) {}
+
+	bool ChannelManager::active(const model::ConnectionWidget& c) { return ChannelStore::active(static_cast<const model::Widget&>(c)); }
 }

@@ -5,6 +5,11 @@
 #pragma once
 #include "editor/panels/panel_host.h"
 
+namespace model
+{
+	class AlgorithmWidget;
+}
+
 namespace ui
 {
 	void algorithm_properties(PanelHost& host, model::AlgorithmWidget& node);

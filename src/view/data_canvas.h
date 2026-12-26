@@ -8,6 +8,13 @@
 
 #include "view/data_view.h"
 #include "view/renderer.h"
+#include "data/table.h"
+#include "model/widgets/data.h"
+
+namespace model
+{
+	class DataWidget;
+}
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

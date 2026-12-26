@@ -4,6 +4,7 @@
 
 #pragma once
 #include "editor/panels/panel_host.h"
+#include "model/widgets/script.h"
 
 namespace ui
 {

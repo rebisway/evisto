@@ -15,6 +15,7 @@
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include "imgui_md.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 
 namespace platform = imgui_app::platform;

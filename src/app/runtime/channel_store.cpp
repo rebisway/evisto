@@ -3,6 +3,17 @@
 #include "app/runtime/channel_store.h"
 #include "core/sequence.h"
 #include "model/presentation.h"
+#include "model/widgets/content.h"
+#include "model/widgets/script.h"
+#include "model/widgets/algorithm.h"
+#include "model/widgets/audio.h"
+#include "model/widgets/form.h"
+#include "model/widgets/generative.h"
+#include "model/widgets/clock.h"
+#include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/connection.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>

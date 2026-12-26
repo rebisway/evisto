@@ -5,6 +5,7 @@
 #include "devices/media/player.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/media.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstdio>

@@ -9,6 +9,7 @@
 #define _IMPORTER_H
 
 #include "model/presentation.h"
+#include "model/widgets/content.h"
 #include <string>
 
 namespace import

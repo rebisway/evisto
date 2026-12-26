@@ -7,6 +7,11 @@
 #include "model/widget.h"
 #include "imgui.h"
 
+namespace model
+{
+	class GenerativeWidget;
+}
+
 namespace view
 {
 	// Draws the picture, with the settings of `w`, in the screen rectangle a-b; `time` in seconds drives the animation, 0 for a still picture.

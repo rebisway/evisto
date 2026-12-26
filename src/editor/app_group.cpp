@@ -6,6 +6,7 @@
 #include "app/app.h"
 #include "editor/editor.h"
 #include "view/path.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

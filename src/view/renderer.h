@@ -17,6 +17,31 @@
 #include "view/highlight.h"
 #include "view/textures.h"
 #include "view/layout.h"
+#include "data/table.h"
+
+namespace model
+{
+	class TextWidget;
+	class ImageWidget;
+	class CodeWidget;
+	class ShapeWidget;
+	class MediaWidget;
+	class SpeakerWidget;
+	class AudioWidget;
+	class DrawingWidget;
+	class QrWidget;
+	class PollWidget;
+	class GenerativeWidget;
+	class ClockWidget;
+	class CameraWidget;
+	class InstrumentWidget;
+	class ControlWidget;
+	class TruthTableWidget;
+	class BlockWidget;
+	class GearWidget;
+	class ConnectionWidget;
+	class DataWidget;
+}
 #include <chrono>
 #include <map>
 #include <functional>

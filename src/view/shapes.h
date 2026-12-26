@@ -7,6 +7,7 @@
 #define _SHAPES_H
 
 #include "model/widget.h"
+#include "model/widgets/content.h"
 #include <imgui.h>
 #include <vector>
 

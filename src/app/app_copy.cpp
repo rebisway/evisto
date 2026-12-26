@@ -17,6 +17,9 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_STATIC
 #include "stb/stb_image_write.h"
+#include "model/widgets/content.h"
+#include "model/widgets/form.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <cmath>
 

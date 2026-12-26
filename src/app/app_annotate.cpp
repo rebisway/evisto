@@ -10,6 +10,7 @@
 #include "app/presentation_player.h"
 #include "view/path.h"
 #include "common/i18n.h"
+#include "model/widgets/content.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>

@@ -12,6 +12,10 @@
 #include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
+#include "model/widgets/content.h"
+#include "model/widgets/media.h"
+#include "model/widgets/audio.h"
+#include "model/widgets/control.h"
 #include <algorithm>
 #include <cstdio>
 #include <cmath>

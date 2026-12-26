@@ -5,6 +5,8 @@
 #include "common/sha256.h"
 #include "common/logger.h"
 #include "settings/preferences.h"
+#include "model/widgets/script.h"
+#include "model/widgets/form.h"
 #include <algorithm>
 #include <filesystem>
 

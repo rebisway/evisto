@@ -4,6 +4,11 @@
 
 #pragma once
 #include "devices/media/audio_graph.h"
+
+namespace model
+{
+	class ConnectionWidget;
+}
 #include <string>
 #include <vector>
 

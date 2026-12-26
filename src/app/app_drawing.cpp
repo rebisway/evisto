@@ -8,6 +8,8 @@
 #include "drawing/drawing.h"
 #include "view/path.h"
 #include "imgui_app_platform.h"
+#include "model/widgets/content.h"
+#include "model/widgets/drawing.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

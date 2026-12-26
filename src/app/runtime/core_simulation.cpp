@@ -7,6 +7,10 @@
 #include "script/pyhost.h"
 #include "script/python_runtime.h"
 #include "script/pyscript.h"
+#include "model/widgets/script.h"
+#include "model/widgets/algorithm.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
 #include <numbers>
 
 namespace ui

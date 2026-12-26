@@ -2,6 +2,8 @@
 
 #pragma once
 #include "model/presentation.h"
+#include "model/widgets/data.h"
+#include "data/table.h"
 #include <memory>
 
 namespace ui

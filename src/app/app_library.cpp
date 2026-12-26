@@ -12,6 +12,13 @@
 #include "imgui_app_platform.h"
 #include "imgui_internal.h"
 #include "imgui_widgets.h"
+#include "model/widgets/content.h"
+#include "model/widgets/script.h"
+#include "model/widgets/drawing.h"
+#include "model/widgets/form.h"
+#include "model/widgets/clock.h"
+#include "model/widgets/control.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <filesystem>
 

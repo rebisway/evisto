@@ -2,6 +2,7 @@
 
 #include "app/data_manager.h"
 #include "common/i18n.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <cmath>
 

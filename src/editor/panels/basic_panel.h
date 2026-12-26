@@ -6,6 +6,15 @@
 #include "editor/panels/panel_host.h"
 #include "editor/prose_field.h"
 
+namespace model
+{
+	class CodeWidget;
+	class DrawingWidget;
+	class QrWidget;
+	class GenerativeWidget;
+	class ClockWidget;
+}
+
 namespace ui
 {
 	class BasicPanel

@@ -10,6 +10,11 @@
 
 namespace model
 {
+	class ConnectionWidget;
+}
+
+namespace model
+{
 	class Presentation;
 	class ConnectionWidget;
 }

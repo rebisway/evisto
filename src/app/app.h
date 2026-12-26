@@ -44,6 +44,24 @@
 #include "view/textures.h"
 #include "view/layout.h"
 #include "view/polygon.h"
+#include "model/widgets/content.h"
+#include "data/table.h"
+
+namespace model
+{
+	class ScriptWidget;
+	class AlgorithmWidget;
+	class ProjectWidget;
+	class MediaWidget;
+	class DrawingWidget;
+	class FormWidget;
+	class CameraWidget;
+	class ControlWidget;
+	class BlockWidget;
+	class GearWidget;
+	class ConnectionWidget;
+	class DataWidget;
+}
 #include <array>
 #include <map>
 #include <memory>
@@ -934,7 +952,7 @@ namespace ui
 		bool _camera_on = false;					// during the talk
 		bool _camera_preview = false;				// in creation mode
 		CameraPanel _camera_panel{ *this, _camera_names, _camera_preview };
-		std::string camera_name(const model::CameraWidget& w) const { return w.device.empty() ? _prefs.camera : w.device; }
+		std::string camera_name(const model::CameraWidget& w) const;
 		view::CameraView camera_view(const model::CameraWidget& w);
 		void camera_frame();						// opens, reads and closes the cameras
 		void camera_clear();

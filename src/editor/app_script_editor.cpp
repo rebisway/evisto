@@ -10,6 +10,7 @@
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
+#include "model/widgets/script.h"
 #include <algorithm>
 
 namespace platform = imgui_app::platform;

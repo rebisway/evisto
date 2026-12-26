@@ -5,6 +5,12 @@
 #pragma once
 #include "editor/panels/panel_host.h"
 #include "editor/prose_field.h"
+#include "model/widgets/content.h"
+
+namespace model
+{
+	class ScriptWidget;
+}
 #include <vector>
 
 namespace ui

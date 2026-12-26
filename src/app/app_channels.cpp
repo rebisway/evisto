@@ -9,6 +9,7 @@
 #include "core/load.h"
 #include "model/fields.h"
 #include "model/rename.h"
+#include "model/widgets/logic.h"
 #include <cstdlib>
 #include <algorithm>
 #include <set>

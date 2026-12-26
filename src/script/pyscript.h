@@ -7,6 +7,7 @@
 
 #pragma once
 #include "model/widget.h"
+#include "model/widgets/script.h"
 #include <cstdint>
 #include <functional>
 #include <map>

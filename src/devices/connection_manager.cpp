@@ -23,6 +23,7 @@
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
+#include "model/widgets/connection.h"
 #include <cfloat>
 #include <charconv>
 #include <fstream>

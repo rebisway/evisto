@@ -4,6 +4,11 @@
 #include "editor/panels/rows.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
+#include "model/widgets/content.h"
+#include "model/widgets/drawing.h"
+#include "model/widgets/form.h"
+#include "model/widgets/generative.h"
+#include "model/widgets/clock.h"
 #include <algorithm>
 #include <cfloat>
 #include <string>

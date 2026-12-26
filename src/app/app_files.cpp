@@ -7,6 +7,7 @@
 #include "app/runtime/channel_manager.h"
 #include "data/table.h"
 #include "app/runtime/channel_store.h"
+#include "model/widgets/instrument.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

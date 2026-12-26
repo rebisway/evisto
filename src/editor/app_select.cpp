@@ -12,6 +12,12 @@
 #include "editor/editor.h"
 #include "common/i18n.h"
 #include "devices/media/pdf_render.h"
+#include "model/widgets/content.h"
+#include "model/widgets/algorithm.h"
+#include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/data.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

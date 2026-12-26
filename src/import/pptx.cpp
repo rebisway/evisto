@@ -7,6 +7,7 @@
 #include "import/xml.h"
 #include "common/logger.h"
 #include "common/zip.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <cmath>
 #include <map>

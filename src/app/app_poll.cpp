@@ -8,6 +8,7 @@
 #include "common/logger.h"
 #include "app/fields.h"
 #include "imgui_widgets.h"
+#include "model/widgets/form.h"
 #include <algorithm>
 #include <cfloat>
 #include <random>

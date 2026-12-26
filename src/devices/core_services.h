@@ -6,6 +6,11 @@
 #include "core/mirror.h"
 #include "core/widgets/devices.h"
 #include "devices/connection_link.h"
+
+namespace model
+{
+	class ConnectionWidget;
+}
 #include <map>
 #include <mutex>
 #include <set>

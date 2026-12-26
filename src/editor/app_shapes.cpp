@@ -8,6 +8,7 @@
 #include "view/connector.h"
 #include "view/path.h"
 #include "view/shapes.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <cmath>
 

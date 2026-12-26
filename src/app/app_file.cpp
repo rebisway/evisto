@@ -16,6 +16,7 @@
 #include "common/zip.h"
 #include "imgui_app_platform.h"
 #include "script/pyscript.h"
+#include "model/widgets/content.h"
 #include <algorithm>
 #include <set>
 #include <filesystem>

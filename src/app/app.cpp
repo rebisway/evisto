@@ -31,6 +31,17 @@
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include "common/json.h"
+#include "model/widgets/content.h"
+#include "model/widgets/script.h"
+#include "model/widgets/algorithm.h"
+#include "model/widgets/media.h"
+#include "model/widgets/generative.h"
+#include "model/widgets/clock.h"
+#include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/connection.h"
+#include "model/widgets/data.h"
 #include <cfloat>
 #include <filesystem>
 #include <fstream>

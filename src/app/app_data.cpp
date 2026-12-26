@@ -18,6 +18,8 @@
 #include "devices/media/pdf_render.h"
 #include "imgui_widgets.h"
 #include "imgui_internal.h"
+#include "model/widgets/content.h"
+#include "model/widgets/data.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cfloat>

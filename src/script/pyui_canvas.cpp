@@ -4,6 +4,7 @@
 
 #include "script/pyui.h"
 #include "script/pyscript.h"
+#include "model/widgets/content.h"
 
 #ifdef EVISTO_PYTHON
 #include "view/shapes.h"

@@ -3,6 +3,7 @@
 #include "view/generative.h"
 #include "generation/engines.h"
 #include "imgui_app_render.h"
+#include "model/widgets/generative.h"
 #include <algorithm>
 #include <atomic>
 #include <cstring>
