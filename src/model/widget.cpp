@@ -1511,6 +1511,8 @@ namespace model
 		if (host.empty())
 			host = "localhost";
 		port = std::clamp((int)v.num("port", port), 1, 65535);
+		secure = v.flag("tls", secure);
+		qos = std::clamp((int)v.num("qos", qos), 0, 1);
 		client_id = v.str("client_id");
 		replay = v.str("replay");
 		read_only = v.flag("read_only", false);
@@ -1554,7 +1556,7 @@ namespace model
 		else if (protocol == Protocol::Modbus)
 			v.set("protocol", "modbus").set("host", host).set("port", port).set("unit", unit).set("period", period);
 		else if (protocol == Protocol::Http)
-			v.set("protocol", "http").set("host", host).set("port", port).set("path", path).set("period", period);
+			v.set("protocol", "http").set("host", host).set("port", port).set("path", path).set("period", period).set("tls", secure);
 		else if (protocol == Protocol::Udp || protocol == Protocol::Osc)
 			v.set("protocol", protocol == Protocol::Udp ? "udp" : "osc").set("host", host).set("port", port).set("listen", listen);
 		else if (protocol == Protocol::ModbusRtu)
@@ -1577,7 +1579,7 @@ namespace model
 		else if (protocol == Protocol::Websocket)
 			v.set("protocol", "websocket").set("host", host).set("port", port).set("path", path);
 		else
-			v.set("protocol", "mqtt").set("host", host).set("port", port);
+			v.set("protocol", "mqtt").set("host", host).set("port", port).set("tls", secure).set("qos", qos);
 		if (!client_id.empty())
 			v.set("client_id", client_id);
 		if (!replay.empty())

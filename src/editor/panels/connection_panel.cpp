@@ -122,6 +122,18 @@ namespace ui
 		double port = c.port;
 		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
 			c.port = (int)port, _host.touch();
+		label_row("PROP_CONNECTION_TLS");
+		if (ImGui::Checkbox("##tls", &c.secure))
+		{
+			if (c.port == (c.secure ? 1883 : 8883))
+				c.port = c.secure ? 8883 : 1883;
+			_host.touch();
+		}
+		ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_TLS_TIP"));
+		label_row("PROP_CONNECTION_QOS");
+		const std::vector<std::string> qualities = { TR("CONNECTION_QOS_0"), TR("CONNECTION_QOS_1") };
+		if (w::combo("##qos", qualities, c.qos) && c.qos >= 0)
+			_host.touch();
 		label_row("PROP_CONNECTION_ID");
 		if (w::input("##client_id", c.client_id, TR("PROP_CONNECTION_ID_HINT"))) _host.touch();
 
@@ -737,6 +749,17 @@ namespace ui
 			double port = c.port;
 			if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
 				c.port = (int)port, _host.touch();
+			if (!modbus)
+			{
+				label_row("PROP_CONNECTION_TLS");
+				if (ImGui::Checkbox("##tls", &c.secure))
+				{
+					if (c.port == (c.secure ? 80 : 443))
+						c.port = c.secure ? 443 : 80;
+					_host.touch();
+				}
+				ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_TLS_TIP"));
+			}
 		}
 		if (modbus)
 		{

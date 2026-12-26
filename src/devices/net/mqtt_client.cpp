@@ -1,6 +1,8 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "devices/net/mqtt_client.h"
+#include "devices/net/tls.h"
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 
@@ -54,30 +56,6 @@ namespace net
 			return out + body;
 		}
 
-		bool send_all(intptr_t s, const std::string& data)
-		{
-			size_t sent = 0;
-			while (sent < data.size())
-			{
-				const int n = send((native_socket)s, data.data() + sent, (int)(data.size() - sent), 0);
-				if (n <= 0)
-					return false;
-				sent += n;
-			}
-			return true;
-		}
-
-		// Waits up to `ms` for data; 1 ready, 0 none, -1 broken
-		int wait_readable(intptr_t s, int ms)
-		{
-			fd_set ready;
-			FD_ZERO(&ready);
-			FD_SET((native_socket)s, &ready);
-			timeval tv{ ms / 1000, (ms % 1000) * 1000 };
-			const int r = select((int)s + 1, &ready, nullptr, nullptr, &tv);
-			return r < 0 ? -1 : r;
-		}
-
 		// connect() that gives up after `ms`, so that stop() never waits long on a host that does not answer
 		bool connect_within(native_socket c, const sockaddr* to, int size, int ms)
 		{
@@ -112,29 +90,18 @@ namespace net
 			return done;
 		}
 
-		bool read_exact(intptr_t s, char* to, size_t n)
-		{
-			while (n > 0)
-			{
-				const int r = recv((native_socket)s, to, (int)n, 0);
-				if (r <= 0)
-					return false;
-				to += r, n -= r;
-			}
-			return true;
-		}
-
 		// One packet from the broker: its first byte and its body
-		bool read_packet(intptr_t s, unsigned char& head, std::string& body)
+		bool read_packet(Stream& s, unsigned char& head, std::string& body)
 		{
+			constexpr int rest_ms = 5000;			// a packet begun arrives whole
 			char c;
-			if (!read_exact(s, &c, 1))
+			if (!s.receive_exact(&c, 1, rest_ms))
 				return false;
 			head = (unsigned char)c;
 			size_t length = 0, factor = 1;
 			for (int i = 0; i < 4; i++)
 			{
-				if (!read_exact(s, &c, 1))
+				if (!s.receive_exact(&c, 1, rest_ms))
 					return false;
 				length += ((unsigned char)c & 0x7F) * factor;
 				factor *= 128;
@@ -146,7 +113,7 @@ namespace net
 			if (length > max_packet)
 				return false;
 			body.resize(length);
-			return length == 0 || read_exact(s, body.data(), length);
+			return length == 0 || s.receive_exact(body.data(), (int)length, rest_ms);
 		}
 	}
 
@@ -180,6 +147,7 @@ namespace net
 			_error.clear();
 			_received.clear(), _outgoing.clear();
 		}
+		_unacked.clear();
 		_running = true;
 		_state = State::Connecting;
 		_thread = std::thread([this] { run(); });
@@ -254,7 +222,11 @@ namespace net
 				else
 				{
 					_socket = s;
-					if (!session(s))
+					Stream stream(s);
+					std::string refused;
+					if (_settings.secure && !stream.secure(_settings.host, 5000, refused))
+						failure = refused;
+					else if (!session(stream))
 					{
 						std::lock_guard<std::mutex> guard(_lock);
 						failure = _error.empty() ? "connection lost" : _error;
@@ -278,7 +250,34 @@ namespace net
 	}
 
 	// One connection: CONNECT, SUBSCRIBE, then the messages both ways until it breaks or is stopped
-	bool MqttClient::session(intptr_t s)
+	bool MqttClient::send_message(Stream& stream, const std::string& topic, const std::string& flagged)
+	{
+		const bool retain = flagged[0] == '1';
+		std::string p;
+		put_string(p, topic);
+		unsigned char head = retain ? 0x31 : 0x30;
+		if (_settings.qos > 0)
+		{
+			if (++_packet_id < 2)
+				_packet_id = 2;						// 1 is the one of the subscription
+			p += (char)(_packet_id >> 8), p += (char)(_packet_id & 0xFF);
+			head |= 0x02;
+		}
+		p.append(flagged, 1, std::string::npos);
+		const std::string message = packet(head, p);
+		if (_settings.qos > 0 && (int)_unacked.size() < max_queue)
+			_unacked.push_back({ _packet_id, message });
+		return stream.send_all(message);
+	}
+
+	// PUBACK: the broker has the message
+	void MqttClient::acknowledged(const std::string& answer)
+	{
+		const uint16_t id = (uint16_t)(((unsigned char)answer[0] << 8) | (unsigned char)answer[1]);
+		_unacked.erase(std::remove_if(_unacked.begin(), _unacked.end(), [id](const auto& m) { return m.first == id; }), _unacked.end());
+	}
+
+	bool MqttClient::session(Stream& s)
 	{
 		std::string body;
 		put_string(body, "MQTT");
@@ -300,11 +299,11 @@ namespace net
 			if (!_settings.password.empty())
 				put_string(body, _settings.password);
 		}
-		if (!send_all(s, packet(0x10, body)))
+		if (!s.send_all(packet(0x10, body)))
 			return false;
 		unsigned char head = 0;
 		std::string answer;
-		if (wait_readable(s, 5000) <= 0 || !read_packet(s, head, answer) || head != 0x20 || answer.size() < 2)
+		if (s.wait(5000) <= 0 || !read_packet(s, head, answer) || head != 0x20 || answer.size() < 2)
 		{
 			std::lock_guard<std::mutex> guard(_lock);
 			_error = "the broker did not accept the connection";
@@ -323,14 +322,21 @@ namespace net
 			std::string sub;
 			sub += (char)0, sub += (char)1;					// packet id
 			for (const std::string& t : _settings.topics)
-				put_string(sub, t), sub += (char)0;			// QoS 0
-			if (!send_all(s, packet(0x82, sub)))
+				put_string(sub, t), sub += (char)_settings.qos;
+			if (!s.send_all(packet(0x82, sub)))
 				return false;
 		}
 		_state = State::Connected;
 		{
 			std::lock_guard<std::mutex> guard(_lock);
 			_error.clear();
+		}
+		// what was not acknowledged before the connection broke, marked as sent again
+		for (auto& [id, message] : _unacked)
+		{
+			message[0] = (char)(message[0] | 0x08);
+			if (!s.send_all(message))
+				return false;
 		}
 		auto last_sent = std::chrono::steady_clock::now();
 		while (_running)
@@ -343,20 +349,17 @@ namespace net
 			}
 			for (const auto& [topic, flagged] : out)
 			{
-				std::string p;
-				put_string(p, topic);
-				p.append(flagged, 1, std::string::npos);
-				if (!send_all(s, packet(flagged[0] == '1' ? 0x31 : 0x30, p)))
+				if (!send_message(s, topic, flagged))
 					return false;
 				last_sent = std::chrono::steady_clock::now();
 			}
 			if (std::chrono::steady_clock::now() - last_sent > std::chrono::seconds(keep_alive / 2))
 			{
-				if (!send_all(s, packet(0xC0, "")))		// PINGREQ
+				if (!s.send_all(packet(0xC0, "")))		// PINGREQ
 					return false;
 				last_sent = std::chrono::steady_clock::now();
 			}
-			const int r = wait_readable(s, 50);
+			const int r = s.wait(50);
 			if (r < 0)
 				return false;
 			if (r == 0)
@@ -378,16 +381,18 @@ namespace net
 					if (at + 2 > answer.size())
 						return false;
 					id = answer.substr(at, 2), at += 2;
-					if (!send_all(s, packet(qos == 1 ? 0x40 : 0x50, id)))	// PUBACK, or PUBREC
+					if (!s.send_all(packet(qos == 1 ? 0x40 : 0x50, id)))	// PUBACK, or PUBREC
 						return false;
 				}
 				std::lock_guard<std::mutex> guard(_lock);
 				if ((int)_received.size() < max_queue)
 					_received.push_back({ std::move(topic), answer.substr(at) });
 			}
+			else if ((head & 0xF0) == 0x40 && answer.size() >= 2)
+				acknowledged(answer);
 			else if ((head & 0xF0) == 0x60 && answer.size() >= 2)
 			{
-				if (!send_all(s, packet(0x70, answer.substr(0, 2))))		// PUBREL answered by PUBCOMP
+				if (!s.send_all(packet(0x70, answer.substr(0, 2))))		// PUBREL answered by PUBCOMP
 					return false;
 			}
 		}
@@ -397,13 +402,17 @@ namespace net
 			out.swap(_outgoing);
 		}
 		for (const auto& [topic, flagged] : out)
-		{
-			std::string p;
-			put_string(p, topic);
-			p.append(flagged, 1, std::string::npos);
-			send_all(s, packet(flagged[0] == '1' ? 0x31 : 0x30, p));
-		}
-		send_all(s, packet(0xE0, ""));						// DISCONNECT
+			send_message(s, topic, flagged);
+		// a short wait for the last acknowledgements
+		for (int i = 0; i < 20 && !_unacked.empty() && s.wait(50) >= 0; i++)
+			if (s.wait(0) > 0)
+			{
+				if (!read_packet(s, head, answer))
+					break;
+				if ((head & 0xF0) == 0x40 && answer.size() >= 2)
+					acknowledged(answer);
+			}
+		s.send_all(packet(0xE0, ""));						// DISCONNECT
 		return true;
 	}
 }

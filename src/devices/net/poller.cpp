@@ -2,6 +2,7 @@
 
 #include "devices/net/poller.h"
 #include "devices/net/socket.h"
+#include "devices/net/tls.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -369,12 +370,20 @@ namespace net
 				+ "\r\nContent-Length: " + std::to_string(sent.size()) + "\r\n";
 		ask += "\r\n" + sent;
 		std::string page;
-		bool ok = tcp::send_all(s, ask);
+		Stream stream(s);
+		if (_settings.secure && !stream.secure(_settings.host, answer_ms, error))
+		{
+			tcp::close(s);
+			std::lock_guard<std::mutex> guard(_lock);
+			_error = error;
+			return false;
+		}
+		bool ok = stream.send_all(ask);
 		const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(answer_ms * 2);
 		char buffer[4096];
 		while (ok && page.size() < max_page && std::chrono::steady_clock::now() < end)
 		{
-			const int got = tcp::receive(s, buffer, sizeof(buffer), 200);
+			const int got = stream.receive(buffer, sizeof(buffer), 200);
 			if (got < 0)
 				ok = false;
 			else if (got == 0)

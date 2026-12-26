@@ -166,6 +166,7 @@ add_executable(evisto
 	src/devices/net/serial.cpp
 	src/devices/net/poller.cpp
 	src/devices/net/socket.cpp
+	src/devices/net/tls.cpp
 	src/devices/net/udp.cpp
 	src/devices/net/websocket.cpp
 	src/devices/net/binary.cpp

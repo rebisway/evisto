@@ -153,7 +153,7 @@ creation mode draws that link as a wire. No code is needed.
   time constant), integrator (gain, min, max), counter, pid (kp, ki, kd, min, max), formula (formula of a, b, c, t, dt,
   out), stopwatch, pendulum (inputs L, D, R; amplitude = start angle), spring (inputs K, M, D). `inputs` lists up to three
   entries, each a channel name or a fixed number; `output` names the channel written. shown: false hides it in the talk.
-- connection: protocol mqtt (host, port, rows with topic and optional field), http (host, port, path, period; rows: a JSON
+- connection: protocol mqtt (host, port, tls, qos 0 or 1, rows with topic and optional field), http (host, port, tls for HTTPS, path, period; rows: a JSON
   path received, or a path with {value} or {on} sent), modbus (host, port, unit, period; rows hr100, ir5, co3, di2),
   serial (serial_port, baud; rows name=value), midi (midi_in, midi_out; rows cc7, note60, keys, bend, with /2 for MIDI
   channel 2), gamepad (device; rows left_x, a...). Each row: {"topic": ..., "channel": ..., "direction": "receive" or

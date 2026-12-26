@@ -835,6 +835,8 @@ namespace model
 		double period = 1.0;						// Modbus, Http: seconds between two readings
 		std::string host = "localhost";
 		int port = 1883;
+		bool secure = false;						// Mqtt, Http: over TLS
+		int qos = 0;								// Mqtt: quality of service, 0 or 1
 		int listen = 8000;							// Udp, Osc: the port of this computer that receives, 0 for none
 		std::string client_id;						// empty: one is made up
 		// A recording played in place of the device, in assets/: lines of "seconds,channel,value"; empty: the device

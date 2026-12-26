@@ -93,6 +93,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\devices\net\serial.cpp" />
     <ClCompile Include="src\devices\net\poller.cpp" />
     <ClCompile Include="src\devices\net\socket.cpp" />
+    <ClCompile Include="src\devices\net\tls.cpp" />
     <ClCompile Include="src\devices\net\udp.cpp" />
     <ClCompile Include="src\devices\net\websocket.cpp" />
     <ClCompile Include="src\devices\net\binary.cpp" />

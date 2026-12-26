@@ -1078,9 +1078,10 @@ namespace ui
 					for (const auto& row : c.rows)
 						if (!row.send && !row.topic.empty())
 							settings.points.push_back(row.topic);
+					settings.secure = !modbus && c.secure;
 					if (const auto found = prefs.brokers.find(c.broker()); !modbus && found != prefs.brokers.end())
 						settings.user = found->second.user, settings.password = found->second.password;
-					std::string signature = settings.user + "\n" + settings.password + "\n" + (rtu ? "rtu\n" + c.serial_port + "\n" + std::to_string(c.baud) + (c.even_parity ? "E\n" : "N\n") : std::string()) + (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period);
+					std::string signature = settings.user + "\n" + settings.password + "\n" + (rtu ? "rtu\n" + c.serial_port + "\n" + std::to_string(c.baud) + (c.even_parity ? "E\n" : "N\n") : std::string()) + (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period) + (settings.secure ? "\ntls" : "");
 					for (const std::string& p : settings.points)
 						signature += "\n" + p;
 					if (signature != run.signature || !run.poller)
@@ -1145,7 +1146,7 @@ namespace ui
 				run.poller.reset();
 				// started again when what the broker must know changes
 				net::MqttClient::Settings settings;
-				settings.host = c.host, settings.port = c.port;
+				settings.host = c.host, settings.port = c.port, settings.secure = c.secure, settings.qos = c.qos;
 				const auto found = prefs.brokers.find(c.broker());
 				if (found != prefs.brokers.end())
 					settings.user = found->second.user, settings.password = found->second.password;
@@ -1160,7 +1161,7 @@ namespace ui
 						settings.will_retain = row.retain;
 						break;
 					}
-				std::string signature = settings.will_topic + "\n" + settings.will_payload + (settings.will_retain ? "r\n" : "\n") + settings.host + "\n" + std::to_string(settings.port) + "\n" + c.client_id + "\n" + settings.user + "\n" + settings.password;
+				std::string signature = settings.will_topic + "\n" + settings.will_payload + (settings.will_retain ? "r\n" : "\n") + settings.host + "\n" + std::to_string(settings.port) + (c.secure ? "tls" : "") + "q" + std::to_string(c.qos) + "\n" + c.client_id + "\n" + settings.user + "\n" + settings.password;
 				for (const std::string& t : settings.topics)
 					signature += "\n" + t;
 				if (signature != run.signature || !run.client)

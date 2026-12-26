@@ -6,7 +6,7 @@
 //   or a coil.
 //   The same over a serial line is Modbus RTU.
 // - HTTP: a JSON page read again and again (Shelly, Tasmota, a REST API); writing asks for a path where {value} is
-//   replaced by the value. Plain HTTP only.
+//   replaced by the value. HTTPS verifies the certificate (Windows).
 
 #pragma once
 #ifndef _POLLER_H
@@ -33,6 +33,7 @@ namespace net
 			Kind kind = Kind::Modbus;
 			std::string host;
 			int port = 502;
+			bool secure = false;					// HTTP: over TLS
 			int unit = 1;							// Modbus: the unit identifier
 			std::string serial;						// Modbus RTU: the serial port, in place of host and port
 			int baud = 9600;
