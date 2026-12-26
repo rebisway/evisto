@@ -497,6 +497,27 @@ namespace media::sound
 	std::vector<std::string> output_devices() { return audio_io::output_devices(); }
 	bool output_error(const std::string& device) { return audio_io::output_error(device); }
 	audio::RecordingInfo recording(const void* owner) { return audio_io::recording(owner); }
+	bool waveform(const void* owner, std::vector<float>& peaks, float& position)
+	{
+		std::shared_ptr<const std::vector<int16_t>> pcm;
+		if (!audio_io::player(owner, pcm, position))
+			return false;
+		// computed once per file
+		static std::map<const void*, std::pair<std::weak_ptr<const std::vector<int16_t>>, std::vector<float>>> cache;
+		auto& [kept, values] = cache[pcm->data()];
+		if (kept.expired() || values.empty())
+		{
+			kept = pcm;
+			values.assign(96, 0.0f);
+			for (size_t i = 0; i < pcm->size(); i++)
+			{
+				float& peak = values[i * values.size() / pcm->size()];
+				peak = std::max(peak, std::fabs((*pcm)[i] / 32768.0f));
+			}
+		}
+		peaks = values;
+		return true;
+	}
 	bool select_wav(const void* owner, const std::string& path) { return audio_io::select_wav(owner, path); }
 	std::vector<std::string> input_devices() { return audio_io::input_devices(); }
 	InputInfo input_info(const void* owner) { return audio_io::input_info(owner); }

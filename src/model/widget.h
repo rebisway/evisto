@@ -388,6 +388,8 @@ namespace model
 		double decay = 1.5, rate = 0.8, depth = 4.0, low = 0.0, mid = 0.0, high = 0.0;
 		int wave = 0;
 		bool loop = false;
+		double speed = 1.0;									// Player: 0.25 to 4
+		std::string speed_channel, position_channel;		// Player: the position in percent of the file
 		int input_count() const;
 		PortType input_type(int slot) const;
 		const char* input_name(int slot) const;

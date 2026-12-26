@@ -208,7 +208,7 @@ namespace view
 		}
 
 		// Mixer: the strips side by side, each with its name under a fader track
-		struct MixerLayout { int strips = 1; float width = 0.0f, top = 0.0f, bottom = 0.0f, label_y = 0.0f, text = 0.0f; };
+		struct MixerLayout { int strips = 1; float width = 0.0f, top = 0.0f, bottom = 0.0f, pan_y = 0.0f, buttons_y = 0.0f, label_y = 0.0f, text = 0.0f; };
 		MixerLayout mixer_layout(const model::ControlWidget& w, ImVec2 a, ImVec2 b)
 		{
 			MixerLayout m;
@@ -218,8 +218,11 @@ namespace view
 			m.text = std::min(m.width * 0.22f, H * 0.06f);
 			const float label = w.label.empty() ? 0.0f : m.text * 1.6f;
 			m.top = a.y + label + m.text * 2.4f;
-			m.bottom = b.y - m.text * 2.2f;
-			m.label_y = b.y - m.text * 1.1f;
+			// under the faders: the pan, then mute and solo, then the name
+			m.bottom = b.y - m.text * 5.6f;
+			m.pan_y = b.y - m.text * 4.2f;
+			m.buttons_y = b.y - m.text * 2.7f;
+			m.label_y = b.y - m.text * 1.0f;
 			return m;
 		}
 	}
@@ -249,6 +252,25 @@ namespace view
 	{
 		const MixerLayout m = mixer_layout(w, a, b);
 		return std::clamp((int)((mouse.x - a.x) / std::max(m.width, 1.0f)), 0, m.strips - 1);
+	}
+
+	int Renderer::mixer_part(const model::ControlWidget& w, ImVec2 a, ImVec2 b, int strip, ImVec2 mouse)
+	{
+		const MixerLayout m = mixer_layout(w, a, b);
+		if (strip >= m.strips - 1)						// the master has a fader only
+			return 0;
+		if (std::fabs(mouse.y - m.pan_y) < m.text * 0.7f)
+			return 3;
+		if (std::fabs(mouse.y - m.buttons_y) < m.text * 0.8f)
+			return mouse.x < a.x + m.width * (strip + 0.5f) ? 1 : 2;
+		return 0;
+	}
+
+	double Renderer::mixer_pan_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, int strip, ImVec2 mouse)
+	{
+		const MixerLayout m = mixer_layout(w, a, b);
+		const double pan = std::clamp((mouse.x - (a.x + m.width * (strip + 0.5f))) / (m.width * 0.32f), -1.0f, 1.0f) * 100.0;
+		return std::fabs(pan) < 8.0 ? 0.0 : std::round(pan);		// the centre catches
 	}
 
 	double Renderer::mixer_value_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse)
@@ -587,6 +609,23 @@ namespace view
 				dl->AddRectFilled(ImVec2(cx - cw, y - ch), ImVec2(cx + cw, y + ch), IM_COL32(200, 204, 212, 255), ch * 0.3f);
 				dl->AddLine(ImVec2(cx - cw, y), ImVec2(cx + cw, y), master ? accent : IM_COL32(40, 40, 46, 255), std::max(1.5f, ch * 0.18f));
 				instrument_text(dl, number(sv, w.decimals), ImVec2(cx, m.top - m.text * 1.2f), m.text, m.width * 0.95f, master ? accent : ink, 0.5f, 0.5f);
+				if (!master)
+				{
+					auto read = [&](const char* suffix) { double value = 0.0; return channel_value && channel_value(name + suffix, value) ? value : 0.0; };
+					const float reach = m.width * 0.32f, px = cx + reach * (float)std::clamp(read("_pan") / 100.0, -1.0, 1.0);
+					dl->AddLine(ImVec2(cx - reach, m.pan_y), ImVec2(cx + reach, m.pan_y), dim, 1.0f);
+					dl->AddLine(ImVec2(cx, m.pan_y - m.text * 0.35f), ImVec2(cx, m.pan_y + m.text * 0.35f), dim, 1.0f);
+					dl->AddCircleFilled(ImVec2(px, m.pan_y), m.text * 0.42f, accent);
+					const struct { const char* letter; const char* suffix; ImU32 lit; float from, to; } buttons[] = {
+						{ "M", "_mute", IM_COL32(230, 85, 80, 255), -0.34f, -0.03f }, { "S", "_solo", IM_COL32(240, 190, 60, 255), 0.03f, 0.34f } };
+					for (const auto& button : buttons)
+					{
+						const bool set = read(button.suffix) != 0.0;
+						const ImVec2 p0(cx + m.width * button.from, m.buttons_y - m.text * 0.7f), p1(cx + m.width * button.to, m.buttons_y + m.text * 0.7f);
+						dl->AddRectFilled(p0, p1, set ? button.lit : IM_COL32(55, 62, 78, 255), m.text * 0.25f);
+						instrument_text(dl, button.letter, ImVec2((p0.x + p1.x) * 0.5f, m.buttons_y), m.text, m.width * 0.28f, set ? IM_COL32(20, 20, 24, 255) : ink, 0.5f, 0.5f);
+					}
+				}
 				instrument_text(dl, master ? std::string("MASTER") : name, ImVec2(cx, m.label_y), m.text * 0.85f, m.width * 0.92f, dim, 0.5f, 0.5f);
 			}
 			break;
@@ -683,6 +722,20 @@ namespace view
 		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY", "REV", "CHORUS", "EQ", "REC", "IN" };
 		char duration[32];
 		std::snprintf(duration, sizeof(duration), "%s %d:%02d", take.recording ? "REC" : "WAV", (int)take.seconds / 60, (int)take.seconds % 60);
+		// a player which has sounded shows its waveform, the part played lit
+		std::vector<float> peaks;
+		float played = 0.0f;
+		if (audio.kind == K::Player && media::sound::waveform(&audio, peaks, played))
+		{
+			const float left = a.x + W * 0.18f, width = W * 0.64f, middle = a.y + H * 0.48f, half = H * 0.24f, step = width / peaks.size();
+			for (size_t i = 0; i < peaks.size(); i++)
+			{
+				const float h = std::max(half * peaks[i], 1.0f), x = left + step * i;
+				dl->AddRectFilled(ImVec2(x, middle - h), ImVec2(x + std::max(step * 0.7f, 1.0f), middle + h), (float)i / peaks.size() < played ? color : IM_COL32(92, 100, 118, 255));
+			}
+			dl->AddLine(ImVec2(left + width * played, middle - half), ImVec2(left + width * played, middle + half), IM_COL32(255, 255, 255, 200), std::max(1.0f, W * 0.004f));
+		}
+		else
 		instrument_text(dl, audio.kind == K::Recorder ? duration : audio.kind == K::AudioInput && !input.running ? "OFF" : symbols[(int)audio.kind], ImVec2(a.x + W * 0.5f, a.y + H * 0.53f), px * 1.6f, W * 0.46f, color, 0.5f, 0.5f);
 		instrument_text(dl, "OUT", ImVec2(a.x + W * (audio.mirror_ports ? 0.04f : 0.96f), a.y + H * 0.5f), px, W * 0.23f, color, audio.mirror_ports ? 0.0f : 1.0f, 0.5f);
 		const float level = std::clamp(media::sound::audio_level(audio.audio_out), 0.0f, 1.0f);

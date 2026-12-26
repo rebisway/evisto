@@ -40,6 +40,8 @@ namespace media::sound
 	std::vector<std::string> output_devices();
 	bool output_error(const std::string& device);
 	audio::RecordingInfo recording(const void* owner);
+	// The peaks of the file of a player, 0 to 1, and the fraction already played; false when it has not sounded yet
+	bool waveform(const void* owner, std::vector<float>& peaks, float& position);
 	bool select_wav(const void* owner, const std::string& path);
 	using InputInfo = audio_io::InputInfo;
 	std::vector<std::string> input_devices();

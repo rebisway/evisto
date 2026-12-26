@@ -145,7 +145,9 @@ namespace media::audio
 			Kind kind = Kind::Player;
 			std::string file, midi;
 			bool gate = false, playing = false, input_ready = false, loop = false;
-			size_t position = 0, delay_position = 0;
+			size_t delay_position = 0;
+			double cursor = 0.0;				// Player: frame being played
+			float seek = -1.0f;
 			double phase = 0.0;
 			float envelope = 0.0f;
 			uint32_t noise = 0x12345678;
@@ -201,6 +203,7 @@ namespace media::audio
 		std::map<std::string, float> levels;
 		std::map<uintptr_t, float> speaker_levels;
 		std::map<std::string, std::vector<float>> scopes;
+		std::map<uintptr_t, std::pair<std::shared_ptr<const std::vector<int16_t>>, float>> players;
 		std::vector<Buffer> buffers;
 		std::vector<std::vector<std::vector<int>>> sources;
 		std::vector<int> order;
@@ -292,20 +295,32 @@ namespace media::audio
 				const Node& n = nodes[i]; State& s = states[n.id]; Buffer& buf = buffers[i];
 				for (int j = 0; j < (int)sources[i].size(); j++)
 					for (int source : sources[i][j])
-						for (int k = 0; k < frames * 2; k++) buf[k] += buffers[source][k] * n.inputs[j].gain;
+						for (int k = 0; k < frames * 2; k++)
+							buf[k] += buffers[source][k] * n.inputs[j].gain * std::min(1.0f, 1.0f + (k & 1 ? n.inputs[j].pan : -n.inputs[j].pan));
 				if (n.kind == Kind::Player)
 				{
-					if (n.gate && !s.gate) s.position = 0, s.playing = true;
+					if (n.gate && !s.gate) s.cursor = 0.0, s.playing = true;
 					if (!n.gate && n.loop) s.playing = false;
-					if (s.playing && n.pcm && !n.pcm->empty())
-						for (int k = 0; k < frames * 2; k++)
+					const size_t total = n.pcm ? n.pcm->size() / 2 : 0;
+					if (total && n.seek != s.seek)
+					{
+						s.seek = n.seek;
+						if (n.seek >= 0.0f) s.cursor = std::min(n.seek, 1.0f) * (double)(total - 1);
+					}
+					if (s.playing && total)
+						for (int k = 0; k < frames; k++)
 						{
-							if (s.position >= n.pcm->size())
+							if (s.cursor >= (double)total)
 							{
 								if (!n.loop) { s.playing = false; break; }
-								s.position = 0;
+								s.cursor = std::fmod(s.cursor, (double)total);
 							}
-							buf[k] = (*n.pcm)[s.position++] / 32768.0f;
+							// between two frames of the file at a speed other than 1
+							const size_t i0 = (size_t)s.cursor, i1 = i0 + 1 < total ? i0 + 1 : n.loop ? 0 : i0;
+							const float f = (float)(s.cursor - (double)i0);
+							for (int c = 0; c < 2; c++)
+								buf[k * 2 + c] = ((*n.pcm)[i0 * 2 + c] * (1.0f - f) + (*n.pcm)[i1 * 2 + c] * f) / 32768.0f;
+							s.cursor += std::clamp(n.speed, 0.25f, 4.0f);
 						}
 				}
 				else if (n.kind == Kind::Synth)
@@ -462,6 +477,10 @@ namespace media::audio
 							scope[scope_size - frames + k] += (buffers[i][k * 2] + buffers[i][k * 2 + 1]) * 0.5f;
 			}
 			levels = std::move(measured);
+			players.clear();
+			for (const Node& n : nodes)
+				if (n.kind == Kind::Player && n.pcm && n.pcm->size() >= 2)
+					players[n.id] = { n.pcm, (float)std::min(states[n.id].cursor / (double)(n.pcm->size() / 2), 1.0) };
 			speaker_levels = std::move(speakers);
 		}
 	};
@@ -486,8 +505,17 @@ namespace media::audio
 	void Graph::reset()
 	{
 		std::lock_guard lock(_impl->mutex);
-		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear(); _impl->speaker_levels.clear(); _impl->scopes.clear(); _impl->captures.clear();
+		_impl->pending.clear(); _impl->nodes.clear(); _impl->events.clear(); _impl->states.clear(); _impl->levels.clear(); _impl->speaker_levels.clear(); _impl->scopes.clear(); _impl->players.clear(); _impl->captures.clear();
 		_impl->order.clear(); _impl->sources.clear(); _impl->buffers.clear(); _impl->changed = false;
+	}
+	bool Graph::player(uintptr_t id, std::shared_ptr<const std::vector<int16_t>>& pcm, float& position) const
+	{
+		std::lock_guard lock(_impl->mutex);
+		const auto it = _impl->players.find(id);
+		if (it == _impl->players.end())
+			return false;
+		pcm = it->second.first, position = it->second.second;
+		return true;
 	}
 	RecordingInfo Graph::recording(uintptr_t id) const
 	{

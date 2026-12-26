@@ -2142,3 +2142,6 @@ MASK_HEXAGON=Hexágono
 MASK_STAR=Estrela
 MASK_FADE=Borda suave
 PROP_IMAGE_OPACITY=Opacidade
+PROP_PLAY_SPEED=Velocidade
+PROP_PLAY_SPEED_CHANNEL=Canal de velocidade
+PROP_PLAY_POSITION_CHANNEL=Canal de posição (%)

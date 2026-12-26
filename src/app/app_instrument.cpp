@@ -243,11 +243,32 @@ namespace ui
 		{
 			// the strip grabbed stays the one moved until the mouse is let go
 			if (ImGui::IsItemActivated())
-				_mixer_strip[&c] = view::Renderer::mixer_strip(c, lo, hi, ImGui::GetIO().MousePos);
+			{
+				const int grabbed = view::Renderer::mixer_strip(c, lo, hi, ImGui::GetIO().MousePos);
+				_mixer_strip[&c] = grabbed;
+				_mixer_part[&c] = view::Renderer::mixer_part(c, lo, hi, grabbed, ImGui::GetIO().MousePos);
+				// mute and solo change at the click
+				if (const int part = _mixer_part[&c]; (part == 1 || part == 2) && !c.options[grabbed].empty())
+				{
+					const std::string button = c.options[grabbed] + (part == 1 ? "_mute" : "_solo");
+					double set = 0.0;
+					_channels->number(button, set);
+					form_set(button, json::Value::of(set != 0.0 ? 0.0 : 1.0), true);
+				}
+			}
 			if (!ImGui::IsItemActive())
 				break;
-			const int strip = _mixer_strip[&c];
+			const int strip = _mixer_strip[&c], part = _mixer_part[&c];
 			const std::string& name = strip < (int)c.options.size() ? c.options[strip] : c.channel;
+			if (part == 3 && !name.empty())
+			{
+				const double pan = view::Renderer::mixer_pan_at(c, lo, hi, strip, ImGui::GetIO().MousePos);
+				double before = 0.0;
+				if (!_channels->number(name + "_pan", before) || before != pan)
+					form_set(name + "_pan", json::Value::of(pan), true);
+			}
+			if (part != 0)
+				return;
 			const double v = view::Renderer::mixer_value_at(c, lo, hi, ImGui::GetIO().MousePos);
 			double now = 0.0;
 			if (!name.empty() && (!_channels->number(name, now) || now != v))

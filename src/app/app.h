@@ -603,6 +603,7 @@ namespace ui
 		std::map<const model::ControlWidget*, PianoState> _pianos;
 		const model::ControlWidget* _piano_keyboard = nullptr;
 		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
+		std::map<const void*, int> _mixer_part;
 		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
 		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
 		bool connector_input();							// the tool: a press starts a connector

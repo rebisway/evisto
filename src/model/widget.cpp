@@ -762,6 +762,8 @@ namespace model
 		decay = v.num("decay", decay), rate = v.num("rate", rate), depth = v.num("depth", depth);
 		low = v.num("low", low), mid = v.num("mid", mid), high = v.num("high", high);
 		wave = std::clamp((int)v.num("wave"), 0, 3), loop = v.flag("loop");
+		speed = std::clamp(v.num("speed", 1.0), 0.25, 4.0);
+		speed_channel = v.str("speed_channel"), position_channel = v.str("position_channel");
 	}
 
 	void AudioWidget::write(json::Value& v) const
@@ -771,6 +773,7 @@ namespace model
 			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)
 			.set("decay_channel", decay_channel).set("rate_channel", rate_channel).set("depth_channel", depth_channel)
 			.set("low_channel", low_channel).set("mid_channel", mid_channel).set("high_channel", high_channel)
+			.set("speed", speed).set("speed_channel", speed_channel).set("position_channel", position_channel)
 			.set("decay", decay).set("rate", rate).set("depth", depth).set("low", low).set("mid", mid).set("high", high)
 			.set("frequency", frequency).set("gain", gain).set("drive", drive).set("delay_ms", delay_ms).set("feedback", feedback).set("mix", mix).set("wave", wave).set("loop", loop);
 	}

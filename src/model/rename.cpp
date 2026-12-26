@@ -149,6 +149,7 @@ namespace model
 					for (int i = 0; i < audio.input_count(); i++)
 						if (audio.input_type(i) == PortType::Control)
 							name(audio.input_channel(i));
+					name(audio.speed_channel), name(audio.position_channel);
 					break;
 				}
 				case WidgetType::TruthTable:

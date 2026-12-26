@@ -99,6 +99,9 @@ namespace view
 		// Mixer: the strip under the mouse (its options, then the master), and the value at the height of the mouse
 		static int mixer_strip(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse);
 		static double mixer_value_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, ImVec2 mouse);
+		// What of a strip is under the mouse: 0 the fader, 1 mute, 2 solo, 3 the pan (-100 to 100)
+		static int mixer_part(const model::ControlWidget& w, ImVec2 a, ImVec2 b, int strip, ImVec2 mouse);
+		static double mixer_pan_at(const model::ControlWidget& w, ImVec2 a, ImVec2 b, int strip, ImVec2 mouse);
 		// Keypad: the figures being typed, empty when none
 		std::function<std::string(const model::ControlWidget&)> control_entry;
 		// The value a control shows: the one of its channel, else its own

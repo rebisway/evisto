@@ -285,6 +285,7 @@ namespace media::audio_io
 	float level(const std::string& bus) { return graph.level(bus); }
 	bool samples(const std::string& bus, std::vector<float>& out) { return graph.samples(bus, out); }
 	float speaker_level(const void* owner) { return graph.node_level(reinterpret_cast<uintptr_t>(owner)); }
+	bool player(const void* owner, std::shared_ptr<const std::vector<int16_t>>& pcm, float& position) { return graph.player(reinterpret_cast<uintptr_t>(owner), pcm, position); }
 	audio::RecordingInfo recording(const void* owner) { return graph.recording(reinterpret_cast<uintptr_t>(owner)); }
 	bool select_wav(const void* owner, const std::string& path) { return graph.select_wav(reinterpret_cast<uintptr_t>(owner), path); }
 }

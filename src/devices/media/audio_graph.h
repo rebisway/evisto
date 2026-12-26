@@ -57,6 +57,8 @@ namespace media::audio
 		// The last scope_size samples of a bus, oldest first; false when nothing plays on it
 		bool samples(const std::string& bus, std::vector<float>& out) const;
 		RecordingInfo recording(uintptr_t id) const;
+		// The samples of a player and the fraction already played; false when it has none
+		bool player(uintptr_t id, std::shared_ptr<const std::vector<int16_t>>& pcm, float& position) const;
 		bool select_wav(uintptr_t id, const std::string& path);
 	private:
 		struct Impl;

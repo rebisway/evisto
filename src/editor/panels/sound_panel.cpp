@@ -118,6 +118,12 @@ namespace ui
 			if (path_button("audio_file", a.file)) _host.open_media_library(false, &a);
 			label_row("SPEAKER_LOOP");
 			if (ImGui::Checkbox("##loop", &a.loop)) _host.touch();
+			label_row("PROP_PLAY_SPEED");
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			const double slowest = 0.25, fastest = 4.0;
+			if (ImGui::SliderScalar("##speed", ImGuiDataType_Double, &a.speed, &slowest, &fastest, "%.2f \xc3\x97")) _host.touch();
+			if (_host.channel_rows(a.speed_channel, false, "PROP_PLAY_SPEED_CHANNEL", { Expected::Number, 0.25, 4.0 })) _host.touch();
+			if (_host.channel_rows(a.position_channel, false, "PROP_PLAY_POSITION_CHANNEL", { Expected::Number, 0.0, 100.0 })) _host.touch();
 		}
 		if (a.kind == K::Synth || a.kind == K::Buzzer)
 		{

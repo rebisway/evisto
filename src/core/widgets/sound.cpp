@@ -82,12 +82,13 @@ namespace core
 			Place place;
 			audio::Node node;
 			std::string gate, audio_in;
-			Setting frequency, gain, drive, mix, time, feedback, decay, rate, depth, low, mid, high;
+			Setting frequency, gain, drive, mix, time, feedback, decay, rate, depth, low, mid, high, speed;
+			std::string position;				// Player: channel, in percent of the file
 			bool continuous() const override { return true; }
 			std::vector<std::string> inputs() const override
 			{
 				return { gate, frequency.channel, gain.channel, drive.channel, mix.channel, time.channel, feedback.channel,
-					decay.channel, rate.channel, depth.channel, low.channel, mid.channel, high.channel };
+					decay.channel, rate.channel, depth.channel, low.channel, mid.channel, high.channel, speed.channel, position };
 			}
 
 			bool recorder() const { return node.kind == audio::Kind::Recorder; }
@@ -122,6 +123,13 @@ namespace core
 				n.high = decibels(high.read(context));
 				if (n.kind == audio::Kind::Equalizer)
 					n.wet = active ? 1.0f : 0.0f;
+				if (n.kind == audio::Kind::Player)
+				{
+					n.speed = speed.read(context);
+					if (!position.empty())
+						if (const Value value = context.read(position); !std::holds_alternative<std::monostate>(value))
+							n.seek = (float)std::clamp(number_of(value) / 100.0, 0.0, 1.0);
+				}
 				devices->sound(place, &n);
 			}
 			void update(Context& context, std::any&, double) const override
@@ -150,8 +158,10 @@ namespace core
 			std::vector<std::string> inputs() const override
 			{
 				std::vector<std::string> names{ master.channel };
+				// each strip also reads "name_mute", "name_solo" and "name_pan"
 				for (const auto& [bus, level] : strips)
-					names.push_back(level.channel);
+					for (const char* suffix : { "", "_mute", "_solo", "_pan" })
+						names.push_back(level.channel + suffix);
 				return names;
 			}
 
@@ -162,8 +172,15 @@ namespace core
 				audio::Node n;
 				n.kind = audio::Kind::Mixer;
 				n.output = output;
-				for (const auto& [bus, level] : strips)
-					n.inputs.push_back({ bus, ratio(level) });
+				const auto soloed = [&](const auto& strip) { return truth(context.read(strip.second.channel + "_solo")); };
+				const bool solo = std::any_of(strips.begin(), strips.end(), soloed);
+				for (const auto& strip : strips)
+				{
+					const auto& [bus, level] = strip;
+					const bool silent = truth(context.read(level.channel + "_mute")) || (solo && !soloed(strip));
+					const float pan = (float)std::clamp(number_of(context.read(level.channel + "_pan")) / 100.0, -1.0, 1.0);
+					n.inputs.push_back({ bus, silent ? 0.0f : ratio(level), pan });
+				}
 				n.gain = ratio(master);
 				devices->sound(place, &n);
 				publish_level(context, *devices, probe, place);
@@ -246,6 +263,8 @@ namespace core
 		a->low = setting("low_channel", "low", 0.0, -24.0, 24.0);
 		a->mid = setting("mid_channel", "mid", 0.0, -24.0, 24.0);
 		a->high = setting("high_channel", "high", 0.0, -24.0, 24.0);
+		a->speed = setting("speed_channel", "speed", 1.0, 0.25, 4.0);
+		a->position = w.str("position_channel");
 		return a;
 	}
 

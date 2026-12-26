@@ -18,5 +18,6 @@ namespace media::audio_io
 	bool samples(const std::string& bus, std::vector<float>& out);
 	float speaker_level(const void* owner);
 	audio::RecordingInfo recording(const void* owner);
+	bool player(const void* owner, std::shared_ptr<const std::vector<int16_t>>& pcm, float& position);
 	bool select_wav(const void* owner, const std::string& path);
 }
