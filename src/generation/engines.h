@@ -21,6 +21,12 @@ namespace generation
 	// Between the steps as well, so that a picture shows no band
 	float julia(float zr, float zi, float cr, float ci, int steps);
 
+	// How the field of a second engine changes the first one. Distort moves the places where the first one is read,
+	// by shift(); the others work on the two values, all between 0 and 1. `amount` 0 leaves the first one as it is.
+	enum class Operation { Mix, Multiply, Difference, Distort };
+	float combine(float first, float second, Operation operation, float amount);
+	float shift(float second, float amount);
+
 	// Gray-Scott reaction-diffusion on a grid that wraps around
 	struct Reaction
 	{

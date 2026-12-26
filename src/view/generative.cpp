@@ -91,7 +91,7 @@ namespace view
 		uint64_t signature_of(const model::GenerativeWidget& w, float p, float q, double time)
 		{
 			const double values[] = { (double)w.kind, (double)w.shape, (double)w.seed, (double)w.detail, (double)w.color, (double)w.accent,
-				(double)w.background, w.altitude, w.heading, w.fog, p, q, time, w.state ? (double)w.state->reaction.steps : 0.0 };
+				(double)w.background, w.altitude, w.heading, w.fog, (double)w.combine, (double)w.operation, w.amount, p, q, time, w.state ? (double)w.state->reaction.steps : 0.0 };
 			uint64_t h = 1469598103934665603ull;
 			for (const double v : values)
 			{
@@ -139,8 +139,28 @@ namespace view
 		}
 
 		// A field of values between 0 and 1, from the background colour to the ink; its middle row is its data
-		template<class Field> void paint(Surface& s, const model::GenerativeWidget& w, Field field)
+		template<class Field> void paint(Surface& s, const model::GenerativeWidget& w, Field first)
 		{
+			// the field of the second engine, over the same picture
+			const float ratio = (float)s.height / s.width;
+			generation::Terrain ground;
+			ground.seed = w.seed + 17;
+			auto second = [&](float x, float y) {
+				if (w.combine == 1)
+					return generation::fbm(x * 6.0f, y * ratio * 6.0f, w.seed + 17, 4, 0.5f);
+				if (w.combine == 2)
+					return std::sqrt(generation::julia((x - 0.5f) * 3.2f, (y - 0.5f) * ratio * 3.2f, -0.8f, 0.156f, 72) / 72.0f);
+				return std::min(ground.height(x * 6.0f, y * ratio * 6.0f), 1.0f);
+			};
+			auto field = [&](float x, float y) -> float {
+				if (w.combine == 0)
+					return first(x, y);
+				const auto operation = (generation::Operation)w.operation;
+				const float other = second(x, y), amount = (float)w.amount;
+				if (operation == generation::Operation::Distort)
+					return first(x + generation::shift(other, amount), y + generation::shift(second(y, x), amount));
+				return generation::combine(std::clamp(first(x, y), 0.0f, 1.0f), other, operation, amount);
+			};
 			std::vector<double> sums((size_t)s.height, 0.0);
 			parallel(s.height, [&](int y) {
 				for (int x = 0; x < s.width; x++)

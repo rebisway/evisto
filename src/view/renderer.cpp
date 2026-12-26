@@ -1094,6 +1094,7 @@ namespace view
 		live.color = color(g.channel_color, g.color);
 		live.accent = color(g.channel_accent, g.accent);
 		live.background = color(g.channel_background, g.background);
+		live.amount = std::clamp(number(g.channel_amount, g.amount), 0.0, 1.0);
 		live.altitude = std::clamp(number(g.channel_altitude, g.altitude), 0.0, 1.0);
 		live.heading = std::clamp(number(g.channel_heading, g.heading), -180.0, 180.0);
 		live.fog = std::clamp(number(g.channel_fog, g.fog), 0.0, 1.0);

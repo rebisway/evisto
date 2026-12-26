@@ -1113,7 +1113,7 @@ Les widgets **Gantt** et **Kanban** partagent les tâches d’un projet enregist
 
 ## Images génératives
 
-Le widget **Génératif** dessine une image calculée par une règle, sans aucun fichier : fractale (ensemble de Julia), bruit, pavage de Truchet, particules, réaction-diffusion ou plante (L-system). **Paramètre A** et **Paramètre B** la modifient, réglés à la main ou par un canal (curseur, capteur, script) ; **Pleine échelle** est la valeur du canal qui vaut 1. La **Vitesse** 0 fige l’image.
+Le widget **Génératif** dessine une image calculée par une règle, sans aucun fichier : fractale (ensemble de Julia), bruit, pavage de Truchet, particules, réaction-diffusion ou plante (L-system). **Paramètre A** et **Paramètre B** la modifient, réglés à la main ou par un canal (curseur, capteur, script) ; **Pleine échelle** est la valeur du canal qui vaut 1. La **Vitesse** 0 fige l’image. Pour la fractale, le bruit et la réaction-diffusion, **Combiné avec** ajoute un second moteur (bruit, fractale ou relief) : **Opération** le mélange, le multiplie, en prend la différence ou déforme la première image, et **Force** (0 à 1, ou un canal) en règle la part.
 
 Des canaux peuvent aussi remplacer la **Finesse** (1 à 10), la **Vitesse** (0 à 10), la **Graine** et les couleurs (un texte `#RRGGBB`, ou une teinte de 0 à 1). Le canal de **Sortie** reçoit une mesure de l’image de 0 à 1 : luminosité moyenne (fractale, bruit, réaction-diffusion), part des tuiles retournées, part des trajets de particules dans le cadre, ou largeur de la plante.
 

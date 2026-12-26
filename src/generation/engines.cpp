@@ -47,6 +47,18 @@ namespace generation
 		return std::clamp((float)n + 1.0f - std::log2(std::log2(std::max(zr * zr + zi * zi, 4.0f)) * 0.5f), 0.0f, (float)steps);
 	}
 
+	float combine(float first, float second, Operation operation, float amount)
+	{
+		const float value = operation == Operation::Mix ? second : operation == Operation::Multiply ? first * second
+			: operation == Operation::Difference ? std::fabs(first - second) : first;
+		return first + (value - first) * std::clamp(amount, 0.0f, 1.0f);
+	}
+
+	float shift(float second, float amount)
+	{
+		return (second - 0.5f) * std::clamp(amount, 0.0f, 1.0f) * 0.3f;
+	}
+
 	void Reaction::start(int c, int r, int s)
 	{
 		columns = c, rows = r, seed = s, steps = 0;

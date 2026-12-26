@@ -76,6 +76,25 @@ namespace ui
 			if (w::combo("##gen_shape", shapes, g.shape) && g.shape >= 0)
 				_host.touch();
 		}
+		using Kind = model::GenerativeWidget::Kind;
+		if (g.kind == Kind::Fractal || g.kind == Kind::Noise || g.kind == Kind::Reaction)
+		{
+			label_row("PROP_GEN_COMBINE");
+			const std::vector<std::string> seconds = { TR("GEN_NONE"), TR("GEN_NOISE"), TR("GEN_FRACTAL"), TR("GEN_GROUND") };
+			if (w::combo("##gen_combine", seconds, g.combine) && g.combine >= 0)
+				_host.touch();
+			if (g.combine > 0)
+			{
+				label_row("PROP_GEN_OPERATION");
+				const std::vector<std::string> operations = { TR("GEN_MIX"), TR("GEN_MULTIPLY"), TR("GEN_DIFFERENCE"), TR("GEN_DISTORT") };
+				if (w::combo("##gen_operation", operations, g.operation) && g.operation >= 0)
+					_host.touch();
+				label_row("PROP_GEN_AMOUNT");
+				if (w::number("##gen_amount", g.amount, 0.01f, 0.0, 1.0, "%.2f"))
+					_host.touch();
+				channel(g.channel_amount, false);
+			}
+		}
 		const bool body = g.kind == model::GenerativeWidget::Kind::Solid;
 		if (g.kind == model::GenerativeWidget::Kind::Shader || body)
 		{

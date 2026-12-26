@@ -1637,6 +1637,8 @@ namespace model
 	static const char* solid_names[] = { "cube", "sphere", "torus", "relief" };
 	static const char* camera_names[] = { "orbit", "iso", "fps" };
 	static const char* terrain_names[] = { "mountains", "valley", "canyon" };
+	static const char* combine_names[] = { "none", "noise", "fractal", "relief" };
+	static const char* operation_names[] = { "mix", "multiply", "difference", "distort" };
 
 	void GenerativeWidget::read(const json::Value& value)
 	{
@@ -1660,6 +1662,16 @@ namespace model
 		channel_distance = value.str("channel_distance");
 		path = value.str("path");
 		channel_path_at = value.str("channel_path_at");
+		const std::string second = value.str("combine"), how = value.str("operation");
+		for (int i = 0; i < 4; i++)
+		{
+			if (second == combine_names[i])
+				combine = i;
+			if (how == operation_names[i])
+				operation = i;
+		}
+		amount = std::clamp(value.num("amount", amount), 0.0, 1.0);
+		channel_amount = value.str("channel_amount");
 		path_at = std::clamp(value.num("path_at", path_at), 0.0, 1.0);
 		smooth = std::clamp(value.num("smooth", smooth), 0.0, 10.0);
 		distance = std::clamp(value.num("distance", distance), 1.0, 30.0);
@@ -1695,6 +1707,12 @@ namespace model
 
 	void GenerativeWidget::write(json::Value& value) const
 	{
+		if (combine > 0)
+		{
+			value.set("combine", combine_names[combine]).set("operation", operation_names[operation]).set("amount", amount);
+			if (!channel_amount.empty())
+				value.set("channel_amount", channel_amount);
+		}
 		value.set("kind", generative_names[(int)kind]);
 		const std::pair<const char*, const std::string*> channels[] = { { "channel_a", &channel_a }, { "channel_b", &channel_b },
 			{ "channel_detail", &channel_detail }, { "channel_speed", &channel_speed }, { "channel_seed", &channel_seed },
