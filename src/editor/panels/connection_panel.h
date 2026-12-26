@@ -24,6 +24,7 @@ namespace ui
 		void midi(model::ConnectionWidget& c);
 		void serial(model::ConnectionWidget& c);
 		void poller(model::ConnectionWidget& c);
+		void datagrams(model::ConnectionWidget& c);
 
 		PanelHost& _host;
 		ConnectionManager& _connections;

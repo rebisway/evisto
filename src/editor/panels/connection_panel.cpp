@@ -25,13 +25,13 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)" };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC" };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
@@ -57,6 +57,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
 		{
 			poller(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
+		{
+			datagrams(c);
 			return;
 		}
 		// the connections of a presentation start only once allowed, each time it is opened
@@ -431,7 +436,7 @@ namespace ui
 				_connections.set_allowed(true);
 			ImGui::Separator();
 		}
-		label_row("PROP_CONNECTION_HOST");
+		label_row("PROP_CONNECTION_DEVICE_HOST");
 		if (w::input("##host", c.host, "192.168.1.20")) _host.touch();
 		label_row("PROP_CONNECTION_PORT");
 		double port = c.port;
@@ -507,6 +512,96 @@ namespace ui
 			model::ConnectionWidget::Row row;
 			row.topic = modbus ? "hr" + std::to_string(c.rows.size()) : "";
 			row.channel = _host.new_channel_name(modbus ? "modbus" : "http");
+			c.rows.push_back(row);
+			_host.touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) _host.touch();
+	}
+	// UDP or OSC: the port listened on, the target, then a row per value or per address
+	void ConnectionPanel::datagrams(model::ConnectionWidget& c)
+	{
+		const bool osc = c.protocol == model::ConnectionWidget::Protocol::Osc;
+		if (!_connections.allowed())
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connections.set_allowed(true);
+			ImGui::Separator();
+		}
+		label_row("PROP_CONNECTION_LISTEN");
+		double listen = c.listen;
+		if (w::number("##listen", listen, 0.2f, 0.0, 65535.0, "%.0f"))
+			c.listen = (int)listen, _host.touch();
+		ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_LISTEN_TIP"));
+		label_row("PROP_CONNECTION_DEVICE_HOST");
+		if (w::input("##host", c.host, "192.168.1.30")) _host.touch();
+		label_row("PROP_CONNECTION_PORT");
+		double port = c.port;
+		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
+			c.port = (int)port, _host.touch();
+
+		w::row("");
+		const int state = _connections.status(c);
+		const std::string error = _connections.error(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		if (state == 3 && !error.empty())
+			status += "  " + error;
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "%s", status.c_str());
+		const std::string last = _connections.last_topic(c);
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_VALUE_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row(osc ? "PROP_CONNECTION_ADDRESS" : "PROP_CONNECTION_NAME");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##name", row.topic, osc ? "/1/fader1" : "temperature")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR(osc ? "PROP_CONNECTION_ADDRESS_TIP" : "PROP_CONNECTION_SERIAL_NAME_TIP"));
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, _host.touch();
+			if (_host.channel_rows(row.channel, !row.send))
+				_host.touch();
+			conversion(row);
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _host.touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			// the first name of the last message that has no row yet
+			std::vector<std::string> names;
+			if (osc && !last.empty())
+				names.push_back(last);
+			else
+				for (const auto& [name, v] : ConnectionManager::serial_values(last))
+					names.push_back(name);
+			model::ConnectionWidget::Row row;
+			for (const std::string& name : names)
+				if (std::none_of(c.rows.begin(), c.rows.end(), [&](const auto& r) { return r.topic == name; }))
+				{
+					row.topic = name;
+					break;
+				}
+			row.channel = _host.new_channel_name(osc ? "osc" : "udp");
 			c.rows.push_back(row);
 			_host.touch();
 		}

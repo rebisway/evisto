@@ -52,7 +52,7 @@ namespace core
 		for (const json::Value& row : w.get("rows").items)
 		{
 			if (const std::string channel = row.str("channel"); !channel.empty())
-				(row.flag("send") ? connection->sent : connection->received).push_back({ index, channel });
+				(row.str("direction") == "send" ? connection->sent : connection->received).push_back({ index, channel });
 			++index;
 		}
 		return connection;

@@ -528,7 +528,7 @@ static void test_devices()
 		{"type":"speaker","source":"tone","gate":"run","pitch":"hz","volume":50},
 		{"type":"audio","kind":4,"audio_in":"a","audio_out":"b","mix":80,"enabled_if":"fx"},
 		{"type":"control","kind":"mixer","channel":"main","value":100,"options":["s1"],"audio_inputs":["b"],"audio_out":"m"},
-		{"type":"connection","rows":[{"channel":"temp"},{"channel":"hz","send":true}]}]}]})J", loaded));
+		{"type":"connection","rows":[{"channel":"temp"},{"channel":"hz","direction":"send"}]}]}]})J", loaded));
 	CHECK(loaded.ignored.empty() && loaded.groups.size() == 1);
 	core::Channels channels;
 	channels.post({ { "run", 1.0 }, { "hz", 220.0 }, { "fx", 1.0 } });

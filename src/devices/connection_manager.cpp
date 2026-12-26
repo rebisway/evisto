@@ -15,6 +15,7 @@
 #include "devices/net/midi.h"
 #include "devices/net/serial.h"
 #include "devices/net/poller.h"
+#include "devices/net/udp.h"
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
@@ -414,6 +415,9 @@ namespace ui
 			std::unique_ptr<net::SerialPort> serial;		// Serial: the port open, and what it was opened with
 			std::string serial_signature;
 			double serial_retry = 0.0;					// when to try again a port that failed
+			std::unique_ptr<net::udp::Socket> udp;		// Udp, Osc: the socket, what it was opened with
+			std::string udp_signature;
+			double udp_retry = 0.0;
 			std::unique_ptr<net::Poller> poller;		// Modbus, Http: the device asked at a steady pace
 		};
 		std::map<const void*, ConnectionRun> _connections;
@@ -442,6 +446,9 @@ namespace ui
 					continue;
 				seen.insert(&c);
 				State::ConnectionRun& run = _state->_connections[&c];
+				const bool datagrams = c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc;
+				if (!datagrams || !_allowed || !c.replay.empty())
+					run.udp.reset();
 				if (!c.replay.empty())
 				{
 					// a virtual device: no port and no network, so nothing to allow
@@ -610,6 +617,86 @@ namespace ui
 				{
 					run.client.reset(), run.poller.reset();
 					run.signature.clear();
+					continue;
+				}
+				if (datagrams)
+				{
+					// opened again when its ports change, and every 3 s while it cannot be
+					run.client.reset(), run.poller.reset();
+					const bool osc = c.protocol == model::ConnectionWidget::Protocol::Osc;
+					const std::string signature = (osc ? "osc\n" : "udp\n") + std::to_string(c.listen) + "\n" + c.host + "\n" + std::to_string(c.port);
+					const double now = ImGui::GetTime();
+					if (!run.udp || signature != run.udp_signature || (!run.udp->is_open() && now >= run.udp_retry))
+					{
+						run.udp.reset();				// the port is freed before it is opened again
+						run.udp = std::make_unique<net::udp::Socket>();
+						run.udp->open(c.listen, c.host, c.port);
+						run.udp_signature = signature, run.udp_retry = now + 3.0;
+						run.sent.clear();
+					}
+					auto receive = [&](const std::string& name, double v) {
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							if (row.send || row.channel.empty() || row.topic != name)
+								continue;
+							const double taken = run.receive(channels, c, row, v);
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = taken;
+						}
+					};
+					for (const std::string& datagram : run.udp->take())
+					{
+						if (osc)
+						{
+							for (const auto& m : net::osc::decode(datagram))
+							{
+								std::string text = m.address;
+								for (double v : m.values)
+									text += " " + figure(v);
+								run.last_topic = m.address;
+								run.frame(false, text);
+								// an address alone is its first argument; :N names another one
+								for (size_t i = 0; i < m.values.size(); i++)
+								{
+									if (i == 0)
+										receive(m.address, m.values[0]);
+									receive(m.address + ":" + std::to_string(i + 1), m.values[i]);
+								}
+							}
+							continue;
+						}
+						for (size_t at = 0; at < datagram.size();)
+						{
+							const size_t end = std::min(datagram.find('\n', at), datagram.size());
+							std::string line = datagram.substr(at, end - at);
+							at = end + 1;
+							if (!line.empty() && line.back() == '\r')
+								line.pop_back();
+							if (line.empty())
+								continue;
+							run.last_topic = line.substr(0, 200);
+							run.frame(false, line);
+							for (const auto& [name, v] : serial_values(line))
+								receive(name, v);
+						}
+					}
+					for (int i = 0; run.udp->is_open() && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (!row.send || row.channel.empty() || row.topic.empty() || c.host.empty() || !channels.number(c, row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						const double out = row.to_device(v);
+						const std::string text = row.topic + (osc ? " " : "=") + figure(out);
+						if (run.udp->send(osc ? net::osc::encode(row.topic.substr(0, row.topic.find(':')), out) : text + "\n"))
+							run.frame(true, text);
+					}
 					continue;
 				}
 				if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
@@ -806,6 +893,8 @@ namespace ui
 		}
 		if (!_allowed)
 			return -1;
+		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
+			return it == _state->_connections.end() || !it->second.udp ? 0 : it->second.udp->is_open() ? 2 : 3;
 		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
 		{
 			if (it == _state->_connections.end() || !it->second.poller)
@@ -825,6 +914,8 @@ namespace ui
 		const auto& run = it->second;
 		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
 			return run.serial ? run.serial->error() : std::string();
+		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
+			return run.udp ? run.udp->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
 			return run.poller ? run.poller->error() : std::string();
 		return run.client ? run.client->error() : std::string();
