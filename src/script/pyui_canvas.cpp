@@ -295,7 +295,7 @@ namespace pyscript
 
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", "images", "name", nullptr };
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", "images", "name", "hover", nullptr };
 		PyObject* shape = nullptr;
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
@@ -315,9 +315,10 @@ namespace pyscript
 		double progress = 0.0, smooth = 0.0;
 		PyObject* i_obj = nullptr;
 		const char* pass_name = "";
+		int hover = 0;
 		Image image;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOsOddOs", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
-				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind, &path_obj, &progress, &smooth, &i_obj, &pass_name))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOsOddOsp", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind, &path_obj, &progress, &smooth, &i_obj, &pass_name, &hover))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -496,11 +497,18 @@ namespace pyscript
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		view::follow_camera(key, (float)smooth, view, eye);
 		// the mouse and the keys drive the camera once the solid is clicked, unless the script places it itself
-		// a click which did not drag picks what is under it
+		// a click which did not drag picks what is under it; with `hover`, the pointer does, and the left button is the script's
 		view::SolidPick pick;
-		auto clicked_here = [&pick] {
+		bool pressed = false;
+		auto clicked_here = [&pick, &pressed, hover] {
 			const ImGuiIO& io = ImGui::GetIO();
-			if (ImGui::IsItemDeactivated() && ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left)
+			if (hover)
+			{
+				pressed = ImGui::IsItemActive() && ImGui::IsMouseDown(ImGuiMouseButton_Left);
+				if (ImGui::IsItemHovered() || pressed)
+					pick.at = io.MousePos, view_pick = &pick;
+			}
+			else if (ImGui::IsItemDeactivated() && ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left)
 				&& io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Left] < io.MouseDragThreshold * io.MouseDragThreshold)
 				pick.at = io.MousePos, view_pick = &pick;
 		};
@@ -530,7 +538,7 @@ namespace pyscript
 				view::SolidView seen = view;
 				model::CameraState copy = state;
 				view::place_camera((view::SolidCamera)camera, copy, seen);
-				view::drive_camera((view::SolidCamera)camera, state, seen, size.y, held, over);
+				view::drive_camera((view::SolidCamera)camera, state, seen, size.y, held && !(hover && ImGui::IsMouseDown(ImGuiMouseButton_Left)), over);
 				ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
 				ImGui::SetNextFrameWantCaptureKeyboard(true);
 			}
@@ -541,6 +549,8 @@ namespace pyscript
 		const std::string error = view::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
 		if (!error.empty())
 			return value_error(error.c_str());
+		if (pick.instance >= 0 && hover)
+			return Py_BuildValue("(idddN)", pick.instance, pick.point[0], pick.point[1], pick.point[2], PyBool_FromLong(pressed));
 		if (pick.instance >= 0)
 			return Py_BuildValue("(iddd)", pick.instance, pick.point[0], pick.point[1], pick.point[2]);
 		return none();
@@ -1158,7 +1168,7 @@ namespace pyscript
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
 			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
-			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\"): a solid in space" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\", hover=False): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
