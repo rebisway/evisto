@@ -2464,3 +2464,7 @@ PROP_CONNECTION_FRAME_MESSAGE=Messaggio
 PROP_CONNECTION_FRAME_FIELD=Campo
 PROP_CONNECTION_FRAME_MESSAGE_TIP=Byte in esadecimale e {u8}, {i16}, {f32}... per il valore; il checksum viene aggiunto
 PROP_CONNECTION_FRAME_FIELD_TIP=Posizione nel frame e tipo: 2:u16, 4:i16be, 6:f32
+PROP_CONNECTION_HID_DEVICE=Dispositivo
+CONNECTION_NO_HID=(scegliere un dispositivo)
+CONNECTION_HID_CHOOSE=Scegliere un dispositivo collegato
+PROP_CONNECTION_REPORT_TIP=Byte in esadecimale e {u8}, {i16}... per il valore; il primo byte è l’ID del report, 00 senza ID

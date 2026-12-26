@@ -2464,3 +2464,7 @@ PROP_CONNECTION_FRAME_MESSAGE=Mensagem
 PROP_CONNECTION_FRAME_FIELD=Campo
 PROP_CONNECTION_FRAME_MESSAGE_TIP=Bytes em hexadecimal e {u8}, {i16}, {f32}... para o valor; a soma de verificação é acrescentada
 PROP_CONNECTION_FRAME_FIELD_TIP=Posição no quadro e tipo: 2:u16, 4:i16be, 6:f32
+PROP_CONNECTION_HID_DEVICE=Dispositivo
+CONNECTION_NO_HID=(escolha um dispositivo)
+CONNECTION_HID_CHOOSE=Escolha um dispositivo conectado
+PROP_CONNECTION_REPORT_TIP=Bytes em hexadecimal e {u8}, {i16}... para o valor; o primeiro byte é o número do relatório, 00 sem número

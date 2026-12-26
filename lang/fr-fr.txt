@@ -2464,3 +2464,7 @@ PROP_CONNECTION_FRAME_MESSAGE=Message
 PROP_CONNECTION_FRAME_FIELD=Champ
 PROP_CONNECTION_FRAME_MESSAGE_TIP=Octets en hexadécimal et {u8}, {i16}, {f32}... pour la valeur ; la somme de contrôle est ajoutée
 PROP_CONNECTION_FRAME_FIELD_TIP=Position dans la trame et type : 2:u16, 4:i16be, 6:f32
+PROP_CONNECTION_HID_DEVICE=Appareil
+CONNECTION_NO_HID=(choisir un appareil)
+CONNECTION_HID_CHOOSE=Choisissez un appareil branché
+PROP_CONNECTION_REPORT_TIP=Octets en hexadécimal et {u8}, {i16}... pour la valeur ; le premier octet est le numéro de rapport, 00 sans numéro

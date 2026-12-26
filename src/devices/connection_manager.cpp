@@ -18,6 +18,7 @@
 #include "devices/net/udp.h"
 #include "devices/net/websocket.h"
 #include "devices/net/binary.h"
+#include "devices/net/hid.h"
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
@@ -407,6 +408,7 @@ namespace ui
 				for (const auto& [row, p] : parting)
 				{
 					if (serial && serial->is_open()) serial->write(p.payload);
+					if (hid) hid->write(p.payload);
 					if (udp) udp->send(p.payload);
 					if (websocket) websocket->send(p.payload);
 					if (client) client->publish(p.target, p.payload);
@@ -482,6 +484,9 @@ namespace ui
 			double udp_retry = 0.0;
 			std::unique_ptr<net::Poller> poller;		// Modbus, Http: the device asked at a steady pace
 			std::unique_ptr<net::WebSocket> websocket;
+			std::unique_ptr<net::Hid> hid;
+			std::string hid_signature;
+			double hid_retry = 0.0;
 		};
 		std::map<const void*, ConnectionRun> _connections;
 
@@ -514,6 +519,8 @@ namespace ui
 					run.udp.reset();
 				if (c.protocol != model::ConnectionWidget::Protocol::Websocket || !_allowed || !c.replay.empty())
 					run.websocket.reset();
+				if (c.protocol != model::ConnectionWidget::Protocol::Hid || !_allowed || !c.replay.empty())
+					run.hid.reset();
 				if (!c.replay.empty())
 				{
 					// a virtual device: no port and no network, so nothing to allow
@@ -770,6 +777,59 @@ namespace ui
 				{
 					run.client.reset(), run.poller.reset();
 					run.signature.clear();
+					continue;
+				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Hid)
+				{
+					// opened again when the device changes, and every 3 s while it cannot be
+					run.client.reset(), run.poller.reset();
+					const double now = ImGui::GetTime();
+					if (c.hid_device.empty())
+					{
+						run.hid.reset();
+						continue;
+					}
+					if (!run.hid || run.hid_signature != c.hid_device || (!run.hid->is_open() && now >= run.hid_retry))
+					{
+						run.hid = std::make_unique<net::Hid>();
+						run.hid->open(c.hid_device);
+						run.hid_signature = c.hid_device, run.hid_retry = now + 3.0;
+						run.sent.clear();
+					}
+					for (const std::string& report : run.hid->take())
+					{
+						run.last_topic = net::binary::to_hex(report);
+						run.frame(false, run.last_topic);
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							double v = 0.0;
+							if (row.send || row.channel.empty() || !net::binary::field(report, row.topic, v))
+								continue;
+							const double taken = run.receive(channels, c, row, v);
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = taken;
+						}
+					}
+					for (int i = 0; !c.read_only && run.hid->is_open() && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						std::string report;
+						if (!row.send || row.channel.empty())
+							continue;
+						if (row.has_safe && net::binary::message(row.topic, row.to_device(row.safe), net::binary::Check::None, report))
+							run.parting[i].payload = report;
+						if (!channels.number(c, row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						if (net::binary::message(row.topic, row.to_device(v), net::binary::Check::None, report) && run.hid->write(report))
+							run.frame(true, net::binary::to_hex(report));
+					}
 					continue;
 				}
 				if (datagrams)
@@ -1147,6 +1207,8 @@ namespace ui
 			return -1;
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return it == _state->_connections.end() || !it->second.udp ? 0 : it->second.udp->is_open() ? 2 : 3;
+		if (c.protocol == model::ConnectionWidget::Protocol::Hid)
+			return it == _state->_connections.end() || !it->second.hid ? 0 : it->second.hid->is_open() ? 2 : 3;
 		if (c.protocol == model::ConnectionWidget::Protocol::Websocket)
 			return it == _state->_connections.end() || !it->second.websocket ? 0 : (int)it->second.websocket->state();
 		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
@@ -1170,6 +1232,8 @@ namespace ui
 			return run.serial ? run.serial->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return run.udp ? run.udp->error() : std::string();
+		if (c.protocol == model::ConnectionWidget::Protocol::Hid)
+			return run.hid ? run.hid->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Websocket)
 			return run.websocket ? run.websocket->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http || c.protocol == model::ConnectionWidget::Protocol::ModbusRtu)

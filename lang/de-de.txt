@@ -2464,3 +2464,7 @@ PROP_CONNECTION_FRAME_MESSAGE=Nachricht
 PROP_CONNECTION_FRAME_FIELD=Feld
 PROP_CONNECTION_FRAME_MESSAGE_TIP=Bytes hexadezimal und {u8}, {i16}, {f32}... für den Wert; die Prüfsumme wird angehängt
 PROP_CONNECTION_FRAME_FIELD_TIP=Position im Rahmen und Typ: 2:u16, 4:i16be, 6:f32
+PROP_CONNECTION_HID_DEVICE=Gerät
+CONNECTION_NO_HID=(Gerät wählen)
+CONNECTION_HID_CHOOSE=Wählen Sie ein angeschlossenes Gerät
+PROP_CONNECTION_REPORT_TIP=Bytes hexadezimal und {u8}, {i16}... für den Wert; das erste Byte ist die Report-ID, 00 ohne ID

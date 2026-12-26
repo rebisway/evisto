@@ -769,7 +769,7 @@ namespace model
 		// row is an address (/1/fader1), with :2 for its second argument. Both listen on the port `listen`.
 		// Websocket: the text messages of ws://host:port/path; a received row is a name or a JSON path of a message, a sent
 		// row a name (sent as {"name": value}) or a whole message with {value} or {on} in it
-		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http, Udp, Osc, Websocket, ModbusRtu, SerialBinary };
+		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http, Udp, Osc, Websocket, ModbusRtu, SerialBinary, Hid };
 		Protocol protocol = Protocol::Mqtt;
 		int device = 0;								// Gamepad: the place of the device, 0 for the first one plugged in
 		std::string midi_in_bus, midi_out_bus;
@@ -781,6 +781,8 @@ namespace model
 		std::string frame_header = "AA 55";
 		int frame_length = 8;
 		int frame_check = 0;						// 0 none, 1 sum, 2 xor, 3 CRC-16
+		// Hid: the device as vendor:product; the rows as SerialBinary, on the reports
+		std::string hid_device;
 		bool even_parity = false;					// ModbusRtu; its points are those of Modbus
 		int unit = 1;								// Modbus: the unit identifier
 		std::string path = "/";					// Http: the page read

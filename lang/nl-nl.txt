@@ -2464,3 +2464,7 @@ PROP_CONNECTION_FRAME_MESSAGE=Bericht
 PROP_CONNECTION_FRAME_FIELD=Veld
 PROP_CONNECTION_FRAME_MESSAGE_TIP=Bytes hexadecimaal en {u8}, {i16}, {f32}... voor de waarde; de controlesom wordt toegevoegd
 PROP_CONNECTION_FRAME_FIELD_TIP=Positie in het frame en type: 2:u16, 4:i16be, 6:f32
+PROP_CONNECTION_HID_DEVICE=Apparaat
+CONNECTION_NO_HID=(kies een apparaat)
+CONNECTION_HID_CHOOSE=Kies een aangesloten apparaat
+PROP_CONNECTION_REPORT_TIP=Bytes hexadecimaal en {u8}, {i16}... voor de waarde; de eerste byte is de rapport-ID, 00 zonder ID

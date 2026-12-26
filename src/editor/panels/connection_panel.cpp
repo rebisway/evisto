@@ -11,6 +11,7 @@
 #include "devices/net/midi.h"
 #include "devices/net/serial.h"
 #include "devices/net/binary.h"
+#include "devices/net/hid.h"
 #include "devices/net/poller.h"
 #include <algorithm>
 #include <cfloat>
@@ -50,13 +51,13 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY") };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY"), "HID" };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0, 0 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
@@ -72,6 +73,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
 		{
 			midi(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Hid)
+		{
+			hid(c);
 			return;
 		}
 		if (c.protocol == model::ConnectionWidget::Protocol::SerialBinary)
@@ -448,6 +454,11 @@ namespace ui
 			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
 		}
 
+		byte_rows(c, bytes.size(), "PROP_CONNECTION_FRAME_MESSAGE_TIP", "binary");
+	}
+
+	void ConnectionPanel::byte_rows(model::ConnectionWidget& c, size_t start, const char* send_tip, const char* name)
+	{
 		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
 		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_MESSAGE_SEND") };
 		int remove = -1;
@@ -458,7 +469,7 @@ namespace ui
 			label_row(row.send ? "PROP_CONNECTION_FRAME_MESSAGE" : "PROP_CONNECTION_FRAME_FIELD");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##field", row.topic, row.send ? "AA 55 01 {u8}" : "2:u16")) _host.touch();
-			ImGui::SetItemTooltip("%s", TR(row.send ? "PROP_CONNECTION_FRAME_MESSAGE_TIP" : "PROP_CONNECTION_FRAME_FIELD_TIP"));
+			ImGui::SetItemTooltip("%s", TR(row.send ? send_tip : "PROP_CONNECTION_FRAME_FIELD_TIP"));
 			ImGui::SameLine();
 			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
 				remove = i;
@@ -477,14 +488,63 @@ namespace ui
 		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
 		{
 			model::ConnectionWidget::Row row;
-			row.topic = std::to_string(bytes.size()) + ":u8";
-			row.channel = _host.new_channel_name("binary");
+			row.topic = std::to_string(start) + ":u8";
+			row.channel = _host.new_channel_name(name);
 			c.rows.push_back(row);
 			_host.touch();
 		}
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) _host.touch();
+	}
+
+	// A HID device: which one, then a row per field of its reports or per report sent
+	void ConnectionPanel::hid(model::ConnectionWidget& c)
+	{
+		if (!_connections.allowed())
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connections.set_allowed(true);
+			ImGui::Separator();
+		}
+		label_row("PROP_CONNECTION_HID_DEVICE");
+		{
+			// listed again every 2 s only: each listing opens the devices
+			static std::vector<net::Hid::Device> devices;
+			static double listed = -10.0;
+			if (ImGui::GetTime() - listed > 2.0)
+				devices = net::Hid::devices(), listed = ImGui::GetTime();
+			std::vector<std::string> items = { TR("CONNECTION_NO_HID") };
+			int current = 0;
+			for (const auto& d : devices)
+			{
+				items.push_back((d.name.empty() ? std::string() : d.name + "  ") + d.id);
+				if (d.id == c.hid_device)
+					current = (int)items.size() - 1;
+			}
+			if (!c.hid_device.empty() && current == 0)
+				items.push_back(c.hid_device + "  (" + TR("CONNECTION_ABSENT") + ")"), current = (int)items.size() - 1;
+			if (w::combo("##hid_device", items, current) && current <= (int)devices.size())
+				c.hid_device = current == 0 ? "" : devices[current - 1].id, _host.touch();
+		}
+		w::row("");
+		const int state = _connections.status(c);
+		const std::string error = _connections.error(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_HID_CHOOSE");
+		if (state == 3 && !error.empty())
+			status += " " + error;
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", status.c_str());
+		const std::string last = _connections.last_topic(c);
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+		byte_rows(c, 1, "PROP_CONNECTION_REPORT_TIP", "hid");
 	}
 
 	// A serial port of this computer: which one and its speed, then a row per value of its lines
