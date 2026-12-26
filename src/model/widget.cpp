@@ -162,6 +162,7 @@ namespace model
 			widget->visible_if = value.str("visible_if", "on");
 			widget->enabled_if = value.str("enabled_if", value.flag("enabled", true) ? "on" : "off");
 			widget->appear = appear_from_name(value.str("appear"), Appear::None);
+			widget->appear_delay = std::clamp((float)value.num("appear_delay"), 0.0f, 30.0f);
 			widget->appear_duration = std::clamp((float)value.num("appear_duration", 0.6), 0.05f, 10.0f);
 			if (!value.flag("visible", true))
 				widget->set_visibility(false);
@@ -252,6 +253,8 @@ namespace model
 		value.set("enabled_if", enabled_if.empty() ? "on" : enabled_if);
 		if (appear != Appear::None)
 			value.set("appear", appear_name(appear)).set("appear_duration", appear_duration);
+			if (appear_delay > 0.0f)
+				value.set("appear_delay", appear_delay);
 		if (mirror_ports) value.set("mirror_ports", true);
 		json::Value wires = json::Value::object();
 		for (const auto& [slot, points] : wire_points)

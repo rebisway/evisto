@@ -685,7 +685,7 @@ namespace ui
 			Widget& to = *_presentation.slides[_slide].widgets[i];
 			const Widget& from = *_style_source;
 			to.transition = from.transition;
-			to.appear = from.appear, to.appear_duration = from.appear_duration;
+			to.appear = from.appear, to.appear_duration = from.appear_duration, to.appear_delay = from.appear_delay;
 			to.own_highlight = from.own_highlight, to.highlight = from.highlight;
 			if (to.type() != from.type())
 				continue;

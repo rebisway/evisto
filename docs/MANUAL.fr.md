@@ -253,6 +253,8 @@ Un **parcours** est un exposé plus court ou destiné à un autre public. Écriv
 
 L'exposé s'arrête sur les widgets dans l'ordre de leur liste. Pour en changer sans toucher à l'ordre de dessin, utilisez les flèches de **Ordre des étapes** dans les propriétés de la diapo ; **Ordre de la liste** y revient. Exemple : la diapo « Mood » de `samples/trip`.
 
+**Affichage > Ligne de temps des apparitions** montre, étape par étape, les widgets de la diapo qui arrivent avec un effet. Glissez une barre pour retarder son apparition après l'étape, tirez son bout pour en régler la durée ; **Jouer**, ou le numéro d'une étape, la rejoue sur place.
+
 ## 5. Régler la présentation
 
 Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Édition > Propriétés de la présentation**.

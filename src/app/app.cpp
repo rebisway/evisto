@@ -242,6 +242,7 @@ namespace ui
 		vote_update();
 		presenter();
 		rehearsal_window();
+		timeline_window();
 		comment_window();
 		comments_window();
 		information_window();
@@ -564,6 +565,8 @@ namespace ui
 				start_rehearsal();
 			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _show_rehearsal))
 				_show_rehearsal = !_show_rehearsal;
+			if (ImGui::MenuItem(TR("MENU_TIMELINE"), nullptr, _show_timeline))
+				_show_timeline = !_show_timeline;
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("DLG_COMMENTS"), nullptr, _show_comments_list))
 				_show_comments_list = !_show_comments_list;
@@ -1966,6 +1969,8 @@ namespace ui
 			toggle_panel(Panel::Log);
 		else if (name == "renamechannel" && args.size() >= 3)
 			std::printf("rename: %d\n", (int)rename_channel(args[1], args[2]));
+		else if (name == "timeline")
+			_show_timeline = true;
 		else if (name == "talkroute")
 			_talk_route = args.size() > 1 ? args[1] : std::string();
 		else if (name == "channelspanel")

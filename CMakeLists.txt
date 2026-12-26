@@ -137,6 +137,7 @@ add_executable(evisto
 	src/editor/app_editor.cpp
 	src/app/app_presenter.cpp
 	src/app/app_rehearse.cpp
+	src/app/app_timeline.cpp
 	src/app/app_comments.cpp
 	src/app/app_objects.cpp
 	src/editor/app_widgets.cpp

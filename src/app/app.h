@@ -113,7 +113,7 @@ namespace ui
 		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW [ZOOM BLUR]] (fractions, but the width of the frame)
 		// | transition fly|fade|page|flip|zoom [SECONDS [X1 Y1 X2 Y2]] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide) | exportpng FOLDER [slides] [WIDTH]
 		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
-		// | talkroute NAME (route of the talk, none: all) | renamechannel FROM TO | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
+		// | timeline | talkroute NAME (route of the talk, none: all) | renamechannel FROM TO | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
 		// | splash SECONDS|play (stopped at this time, or played) | welcome show|done | historywindow | copy | cut | paste | template NAME
 		// | style new|apply|size|rename|delete SLIDE WIDGET [VALUE] (style of a text widget)
@@ -238,6 +238,7 @@ namespace ui
 		void rehearse_tick();
 		void finish_rehearsal();						// keeps the times with the slides and shows them
 		void rehearsal_window();
+		void timeline_window();									// appearances of the slide, by step
 		void presenter_pace();
 		// review comments (app_comments)
 		bool comments_shown() const;
@@ -958,6 +959,8 @@ namespace ui
 		void recorder_overlay();
 		void recorder_window();
 		bool _rehearsing = false, _show_rehearsal = false;
+		bool _show_timeline = false;
+		float _timeline_span = 0.0f, _timeline_grab = 0.0f;		// seconds shown; value of the bar when it was taken
 		net::VoteServer _vote_server;
 		PollPanel _poll_panel{ *this, _vote_server };
 		int _vote_port = 0;							// the preference the server was started with

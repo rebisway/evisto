@@ -253,6 +253,8 @@ A **route** is a shorter talk, or one for another audience. Write its name in **
 
 The talk stops on the widgets in the order of their list. To change it without touching the drawing order, use the arrows of **Order of steps** in the slide properties; **Order of the list** goes back to it. Example: the “Mood” slide of `samples/trip`.
 
+**View > Timeline of appearances** shows, step by step, the widgets of the slide which come into view with an effect. Drag a bar to delay it after its step, drag its end to set how long it takes; **Play**, or the number of a step, plays it again in place.
+
 ## 5. Setting up the presentation
 
 Click outside the slides with the properties open, or choose **Edit > Presentation properties**.

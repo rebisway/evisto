@@ -120,6 +120,7 @@ namespace model
 		bool hidden = false;						// not saved: not shown during the talk
 		Appear appear = Appear::None;
 		float appear_duration = 0.6f;				// seconds
+		float appear_delay = 0.0f;					// seconds between the step and the start of the appearance
 		bool unbuilt = false;						// not saved: kept out of view by `appear` until the talk reaches it; still a step
 		double appear_start = -1.0;					// not saved: when it came into view; < 0 = shown at once
 		float appear_progress = 1.0f;				// not saved: 0..1, how far its appearance has gone

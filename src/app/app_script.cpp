@@ -357,8 +357,8 @@ namespace ui
 				// the slides before the current one are complete, the ones after it not started
 				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_rank < brought[j]));
 				if (!unbuilt && w.unbuilt && animate)
-					w.appear_start = now;
-				else if (unbuilt || !animate || w.appear_start > now)		// later than now: left by another clock, or by a playback gone back
+					w.appear_start = now + w.appear_delay;
+				else if (unbuilt || !animate || w.appear_start > now + w.appear_delay + 0.001)		// later than now: left by another clock, or by a playback gone back
 					w.appear_start = -1.0;
 				w.unbuilt = unbuilt;
 				w.appear_progress = w.appear_start < 0.0 ? 1.0f : (float)std::clamp((now - w.appear_start) / w.appear_duration, 0.0, 1.0);

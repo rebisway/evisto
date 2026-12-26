@@ -139,7 +139,7 @@
 			"y": 450,
 			"widgets": [
 				{
-					"type": "image", "step": 2,
+					"type": "image", "appear": "fade", "step": 2,
 					"frame": {"x": 150, "y": 300, "w": 900, "h": 340},
 					"angle": -5,
 					"file": "assets/palette.png",
@@ -153,7 +153,7 @@
 					]
 				},
 				{
-					"type": "text", "step": 1,
+					"type": "text", "appear": "rise", "appear_delay": 0.4, "step": 1,
 					"frame": {"x": 200, "y": 700, "w": 800, "h": 200},
 					"angle": -5,
 					"markdown": "*Ochre walls, blue tiles, white light.*",

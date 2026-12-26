@@ -931,8 +931,8 @@ namespace ui
 			give(&Widget::own_highlight);
 			if (std::memcmp(&before.highlight, &after.highlight, sizeof after.highlight) != 0)
 				other.highlight = after.highlight, touch();
-			if (before.appear != after.appear || before.appear_duration != after.appear_duration)
-				other.appear = after.appear, other.appear_duration = after.appear_duration, other.appear_start = after.appear_start, touch();
+			if (before.appear != after.appear || before.appear_duration != after.appear_duration || before.appear_delay != after.appear_delay)
+				other.appear = after.appear, other.appear_duration = after.appear_duration, other.appear_delay = after.appear_delay, other.appear_start = after.appear_start, touch();
 		}
 	}
 
