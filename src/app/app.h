@@ -1160,6 +1160,10 @@ namespace ui
 		// Its live controls are drawn by this frame: they need a few frames before to settle (charts, layout)
 		bool render_page(int slide, int widget, int width, int height, std::vector<uint8_t>& rgba);
 		bool _show_log = false, _show_channels = false;
+		// Time of the slides and of their widgets, see app_profile.cpp
+		void profile_window();
+		bool _show_profile = false;
+		std::map<const void*, double> _draw_times;
 		bool _log_before_talk = false, _channels_before_talk = false;	// restored when the presentation ends
 		Panel _panel_tab = Panel::None, _panel_select = Panel::None;	// tab shown; tab to show
 		std::vector<std::pair<std::string, ChannelRow>> _channel_rows;

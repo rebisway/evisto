@@ -868,6 +868,8 @@ Les réponses saisies dans les formulaires sont conservées quand vous annulez u
 
 **Après un arrêt anormal.** Tant que des modifications ne sont pas enregistrées, une copie en est gardée toutes les 20 secondes. Si Evisto ne s'est pas fermé normalement, le démarrage suivant propose de la rétablir ; enregistrez-la pour la conserver. Un fichier cité par la présentation et introuvable est signalé à l'ouverture, et noté dans le journal.
 
+**Profil.** **Affichage > Profil** donne le temps de chaque diapo et de chaque widget : le dessin, pour ce qui est à l'écran, et un pas de la simulation. Il sert à trouver ce qui ralentit un exposé.
+
 ## 12. Partager et exporter
 
 **Un fichier.** Par défaut, une présentation est un seul fichier `.evo` qui contient ses images, ses vidéos et ses sons, prêt à être envoyé. Un double-clic l'ouvre dans Evisto. C'est une archive zip ordinaire, dont le contenu est décrit dans [le format des fichiers](FORMAT.fr.md).

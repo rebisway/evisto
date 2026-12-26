@@ -4,6 +4,7 @@
 
 #pragma once
 #include "core/load.h"
+#include <map>
 #include <memory>
 
 namespace pyscript
@@ -52,6 +53,9 @@ namespace ui
 
 		// The next step() of the script is recorded line by line, under the key of the widget
 		void record_step(const model::ScriptWidget& script);
+		// Measures the time of the widgets simulated, from when it is asked
+		void profile(bool on);
+		std::map<std::string, double> costs() const;		// mean milliseconds of a tick, by "slide/widget" from 1
 		double step_time(const std::string& code) const;	// see pyscript::CoreRuntime::time
 		double block_output(const model::BlockWidget& block) const;
 		double gear_angle(const model::GearWidget& gear) const;			// radians
@@ -68,6 +72,7 @@ namespace ui
 		std::unique_ptr<pyscript::CoreRuntime> _runtime;	// outlives the widgets and the thread which use it
 		std::unique_ptr<core::Loaded> _loaded;
 		std::unique_ptr<core::Thread> _thread;
+		bool _profiling = false;
 		std::string _source;						// what the widgets were made from
 		std::unique_ptr<core::Loaded> _algorithms;
 		std::vector<Running> _running;				// one thread by program

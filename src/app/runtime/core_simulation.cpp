@@ -85,6 +85,8 @@ namespace ui
 				thread->adopt(*_thread);
 		}
 		_thread = std::move(thread);
+		if (_thread && _profiling)
+			_thread->profile(true);
 		_loaded = std::move(loaded);
 	}
 
@@ -267,6 +269,23 @@ namespace ui
 		pyscript::clear_steps(&script);
 		if (_runtime)
 			_runtime->record(script.code, [key = (const void*)&script](void* function, void* io) { return pyscript::record_call(key, function, io); });
+	}
+
+	void CoreSimulation::profile(bool on)
+	{
+		if (on != _profiling && _thread)
+			_thread->profile(on);
+		_profiling = on;
+	}
+
+	std::map<std::string, double> CoreSimulation::costs() const
+	{
+		std::map<std::string, double> list;
+		if (_thread)
+			for (const core::Thread::Cost& cost : _thread->costs())
+				if (cost.calls)
+					list[cost.author] += cost.total * 1000.0 / (double)cost.calls;
+		return list;
 	}
 
 	double CoreSimulation::step_time(const std::string& code) const

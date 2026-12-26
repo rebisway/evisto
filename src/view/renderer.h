@@ -17,6 +17,8 @@
 #include "view/highlight.h"
 #include "view/textures.h"
 #include "view/layout.h"
+#include <chrono>
+#include <map>
 #include <functional>
 #include <memory>
 #include <string>
@@ -83,6 +85,7 @@ namespace view
 		// The value a block of calculation has just computed; the blocks are drawn only with `show_blocks` or when marked shown
 		std::function<double(const model::BlockWidget&)> block_value;
 		bool show_blocks = false;
+		std::map<const void*, double>* timings = nullptr;	// when set, the time to draw each slide and widget, smoothed, in ms
 		// The angle of a gear now, in radians
 		std::function<double(const model::GearWidget&)> gear_angle;
 		// -1 not allowed, 0 stopped, 1 connecting, 2 connected, 3 failed

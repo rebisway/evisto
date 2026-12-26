@@ -227,6 +227,27 @@ namespace view
 		turned(dl, ImVec2(vp.x + vs.x * 0.5f, vp.y + vs.y * 0.5f), cam.angle(), clip, [&] { draw(flat); });
 	}
 
+	namespace
+	{
+		// Adds the time of its scope to `times`, when there is one
+		struct Timed
+		{
+			std::map<const void*, double>* times;
+			const void* key;
+			std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+			Timed(std::map<const void*, double>* times, const void* key) : times(times), key(key) {}
+			~Timed()
+			{
+				if (!times)
+					return;
+				const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+				const auto [it, first] = times->emplace(key, ms);
+				if (!first)
+					it->second = it->second * 0.95 + ms * 0.05;
+			}
+		};
+	}
+
 	void Renderer::draw(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background,
 		bool highlight)
 	{
@@ -390,6 +411,7 @@ namespace view
 	void Renderer::draw_slide(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, Textures& textures,
 		ImU32 background)
 	{
+		const Timed timed(timings, &p.slides[index]);
 		const ImVec2 a = cam.to_screen(layout.slide_min(index)), b = cam.to_screen(layout.slide_max(index));
 		if (outside(a, b, cam.viewport_pos(), cam.viewport_size()))
 			return;
@@ -808,6 +830,7 @@ namespace view
 	void Renderer::draw_widget(ImDrawList* dl, const Camera& cam, const model::Widget& w, const ImVec2& lo, const ImVec2& hi,
 		const model::Presentation& p, Textures& textures)
 	{
+		const Timed timed(timings, &w);
 		switch (w.type())
 		{
 		case model::WidgetType::Text:
