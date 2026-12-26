@@ -30,6 +30,7 @@
 #include "imgui_md.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include "common/json.h"
 #include <cfloat>
 #include <filesystem>
 #include <fstream>
@@ -434,34 +435,34 @@ namespace ui
 		return found;
 	}
 
-	// The examples by theme, one submenu each; a folder not listed here goes under the last one
+	// The examples by theme, one submenu each, from the "sample_type" of their presentation.json; without a known one, an
+	// example goes under the last submenu
 	void App::example_menu(const std::vector<std::string>& folders)
 	{
-		static const std::pair<const char*, std::vector<const char*>> themes[] = {
-			{ "EXAMPLES_START", { "welcome", "shapes", "tutorials", "interactive", "nested", "network" } },
-			{ "EXAMPLES_CONTROL", { "automation", "blocks", "dashboard", "heating", "home", "instruments", "lab", "logic", "plant", "signals" } },
-			{ "EXAMPLES_DATA", { "data", "files", "forms", "survey" } },
-			{ "EXAMPLES_AUDIO", { "audio", "orchestra", "studio" } },
-			{ "EXAMPLES_SCRIPTS", { "algorithms", "cheatsheet", "python-examples" } },
-			{ "EXAMPLES_GAMES", { "brick-breaker", "gamepad" } },
-			{ "EXAMPLES_WORK", { "cybersecurity", "project", "project-management", "roadmap", "trip" } },
-			{ "EXAMPLES_CULTURE", { "japanese", "planets", "timeline" } },
-			{ "EXAMPLES_OTHER", {} } };
-		auto name_of = [](const std::string& folder) { return folder.substr(folder.find_last_of('/') + 1); };
-		auto theme_of = [&](const std::string& folder) {
-			const std::string name = name_of(folder);
-			for (size_t i = 0; i < std::size(themes); i++)
-				for (const char* listed : themes[i].second)
-					if (name == listed)
-						return i;
-			return std::size(themes) - 1;
-		};
+		static const std::pair<const char*, const char*> themes[] = {
+			{ "start", "EXAMPLES_START" }, { "control", "EXAMPLES_CONTROL" }, { "data", "EXAMPLES_DATA" },
+			{ "audio", "EXAMPLES_AUDIO" }, { "scripts", "EXAMPLES_SCRIPTS" }, { "games", "EXAMPLES_GAMES" },
+			{ "work", "EXAMPLES_WORK" }, { "culture", "EXAMPLES_CULTURE" }, { "", "EXAMPLES_OTHER" } };
+		static std::map<std::string, size_t> found;			// the theme of each folder, read once
+		for (const std::string& folder : folders)
+		{
+			if (found.count(folder))
+				continue;
+			std::ifstream in(portable::utf8_path(platform::combine(folder, "presentation.json")), std::ios::binary);
+			const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+			json::Value root;
+			const std::string type = json::parse(text, root) ? root.str("sample_type") : std::string();
+			size_t theme = 0;
+			while (theme + 1 < std::size(themes) && type != themes[theme].first)
+				theme++;
+			found[folder] = theme;
+		}
 		for (size_t i = 0; i < std::size(themes); i++)
 		{
-			if (std::none_of(folders.begin(), folders.end(), [&](const std::string& f) { return theme_of(f) == i; }) || !ImGui::BeginMenu(TR(themes[i].first)))
+			if (std::none_of(folders.begin(), folders.end(), [&](const std::string& f) { return found[f] == i; }) || !ImGui::BeginMenu(TR(themes[i].second)))
 				continue;
 			for (const std::string& folder : folders)
-				if (theme_of(folder) == i && ImGui::MenuItem(name_of(folder).c_str()))
+				if (found[folder] == i && ImGui::MenuItem(folder.substr(folder.find_last_of('/') + 1).c_str()))
 					request(Pending::Open, folder);
 			ImGui::EndMenu();
 		}

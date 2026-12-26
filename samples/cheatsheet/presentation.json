@@ -1,5 +1,6 @@
 {
 	"format": 1,
+	"sample_type": "scripts",
 	"title": "Python cheat sheet",
 	"language": "en_US",
 	"layout": "grid",

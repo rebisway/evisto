@@ -1,5 +1,6 @@
 {
 	"format": 1,
+	"sample_type": "data",
 	"title": "Survey",
 	"language": "en_US",
 	"layout": "line",

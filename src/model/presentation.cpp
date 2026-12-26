@@ -293,6 +293,7 @@ namespace model
 		Presentation& p = *this;
 		p.slides.clear();
 		p.title = root.str("title");
+		p.sample_type = root.str("sample_type");
 		if (!root.str("language").empty())
 			p.language = root.str("language");
 		p.layout = (LayoutKind)index_of(root.str("layout"), layout_names, (int)LayoutKind::Wheel);
@@ -525,6 +526,8 @@ namespace model
 	json::Value Presentation::to_json() const
 	{
 		json::Value root = json::Value::object();
+		if (!sample_type.empty())
+			root.set("sample_type", sample_type);
 		root.set("format", format_version).set("title", title).set("language", language)
 			.set("layout", layout_name(layout)).set("columns", layout_columns).set("spacing", layout_spacing)
 			.set("slide_shape", shape_name(slide_shape)).set("slide_diameter", slide_diameter)

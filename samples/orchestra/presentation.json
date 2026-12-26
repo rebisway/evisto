@@ -1,5 +1,6 @@
 {
 	"format": 1,
+	"sample_type": "audio",
 	"title": "The orchestra",
 	"language": "en_US",
 	"layout": "tree",

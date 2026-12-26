@@ -1,5 +1,6 @@
 {
 	"format": 1,
+	"sample_type": "scripts",
 	"title": "Python examples",
 	"language": "en_US",
 	"layout": "wheel",

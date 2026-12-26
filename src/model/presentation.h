@@ -156,6 +156,7 @@ namespace model
 		static constexpr int format_version = 1;
 
 		std::string title;
+		std::string sample_type;					// of an example: the submenu of Help > Examples which lists it
 		std::string language = "fr";				// of the texts, for spelling and grammar: "fr", "en_US"...
 		LayoutKind layout = LayoutKind::Wheel;
 		int layout_columns = 0;						// slides per row of the S path and of the grid; 0 = automatic

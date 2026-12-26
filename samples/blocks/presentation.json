@@ -1,5 +1,6 @@
 {
 	"format": 1,
+	"sample_type": "control",
 	"title": "Signal blocks",
 	"language": "en_US",
 	"layout": "line",

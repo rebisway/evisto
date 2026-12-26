@@ -1,5 +1,6 @@
 {
 	"format": 1,
+	"sample_type": "control",
 	"title": "Control room",
 	"language": "en_US",
 	"layout": "line",
