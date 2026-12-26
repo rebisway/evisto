@@ -348,6 +348,16 @@ namespace core
 		return true;
 	}
 
+	double Thread::age(const std::string& channel, double& time, bool& held) const
+	{
+		const std::string name = resolve(channel, _stack.size() - 1);
+		held = _channels.held(name);
+		Trace trace;
+		const bool written = _channels.trace(name, trace);
+		time = written ? trace.time : 0.0;
+		return written ? std::max(_channels.elapsed() - trace.time, 0.0) : -1.0;
+	}
+
 	// The thread reads its own write at once, the others after the owner has applied it
 	void Thread::write(Write w)
 	{

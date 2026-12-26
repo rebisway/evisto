@@ -591,6 +591,8 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | Bruit | A | A plus un bruit aléatoire : uniforme dans l'**Amplitude**, ou gaussien d'écart type égal à elle |
 | Tableau | A, B, C | un canal **tableau** : les dernières valeurs de A, prises à intervalle régulier, ou A, B et C côte à côte |
 | Lecture de tableau | A, B | d'un tableau A : l'élément de rang B (le premier vaut 0), la taille, la somme, la moyenne, le minimum ou le maximum |
+| Conversion | A | A dans une autre unité (°C, °F, K ; degrés, radians ; m/s, km/h ; bar, psi ; rapport, dB) ou arrondi au **Pas** |
+| Qualité de canal | A | du canal A : sa qualité (0 valide, 1 ancien après la durée choisie, 2 absent, 3 simulé, c’est-à-dire forcé dans l’inspecteur des canaux), l’âge de sa dernière écriture ou son horodatage en secondes |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 

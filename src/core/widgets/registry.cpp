@@ -57,6 +57,8 @@ namespace core
 			{ "block/noise", create_signal },
 			{ "block/collect", create_signal },
 			{ "block/array", create_signal },
+			{ "block/convert", create_signal },
+			{ "block/quality", create_signal },
 			{ "block/compare", create_compare },
 			{ "block/counter", create_counter },
 			{ "block/formula", create_formula },

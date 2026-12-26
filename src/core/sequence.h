@@ -46,6 +46,8 @@ namespace core
 		virtual double elapsed() const = 0;		// seconds since the thread arrived on the widget
 		// What a thread keeps for `key`, empty at first: shared by the widgets which give the same key
 		virtual std::any& memory(const void* key) = 0;
+		// Age in seconds of the last write of a channel (negative: never written), its time and whether it is forced
+		virtual double age(const std::string&, double& time, bool& held) const { time = 0.0, held = false; return -1.0; }
 		bool holds(const std::string& condition) const { return core::holds(condition, [this](const std::string& name) { return read(name); }); }
 	};
 

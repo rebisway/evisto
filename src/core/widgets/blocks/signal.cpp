@@ -235,6 +235,53 @@ namespace core
 		};
 
 		// One number out of the array A: the item B (from 0), its size, sum, mean, minimum or maximum
+		// A in another unit, or rounded to a multiple of `step`
+		struct Convert : Block
+		{
+			int op = 0;
+			double step = 1.0;
+			double value(double a, double, double, Memory&, double) const override
+			{
+				constexpr double pi = 3.14159265358979323846, psi = 14.503773773;
+				switch (op)
+				{
+				case 0: return a * 9.0 / 5.0 + 32.0;			// C to F
+				case 1: return (a - 32.0) * 5.0 / 9.0;			// F to C
+				case 2: return a + 273.15;						// C to K
+				case 3: return a - 273.15;						// K to C
+				case 4: return a * pi / 180.0;					// degrees to radians
+				case 5: return a * 180.0 / pi;
+				case 6: return a * 3.6;							// m/s to km/h
+				case 7: return a / 3.6;
+				case 8: return a * psi;							// bar to psi
+				case 9: return a / psi;
+				case 10: return a > 0.0 ? 20.0 * std::log10(a) : -120.0;	// ratio to dB
+				case 11: return std::pow(10.0, a / 20.0);
+				default: return step > 0.0 ? std::round(a / step) * step : a;
+				}
+			}
+		};
+
+		// What is known of the channel A: its quality (op 0: 0 valid, 1 old, its last write is older than `period`
+		// seconds, 2 absent, 3 simulated, its value is forced), the age of its last write (op 1) or its time (op 2)
+		struct Quality : Block
+		{
+			int op = 0;
+			double period = 5.0;
+			double value(double, double, double, Memory&, double) const override { return 0.0; }	// update is its own
+			void update(Context& context, std::any&, double) const override
+			{
+				double time = 0.0;
+				bool held = false;
+				const double age = context.age(in[0].channel, time, held);
+				const bool absent = std::holds_alternative<std::monostate>(context.read(in[0].channel));
+				const double out = op == 1 ? std::max(age, 0.0) : op == 2 ? time : held ? 3.0 : absent ? 2.0 : age > period ? 1.0 : 0.0;
+				if (!output.empty())
+					context.write({ output, out });
+				context.write({ probe, out });
+			}
+		};
+
 		struct Reduce : Block
 		{
 			int op = 0;
@@ -304,6 +351,20 @@ namespace core
 			block->pack = op == 1;
 			block->period = duration(w, 0.1);
 			block->length = (size_t)std::clamp(w.num("max", 100.0), 1.0, 1024.0);
+			return connect(std::move(block), w);
+		}
+		if (kind == "convert")
+		{
+			auto block = std::make_unique<Convert>();
+			block->op = std::clamp(op, 0, 12);
+			block->step = w.num("gain", 1.0);
+			return connect(std::move(block), w);
+		}
+		if (kind == "quality")
+		{
+			auto block = std::make_unique<Quality>();
+			block->op = std::clamp(op, 0, 2);
+			block->period = duration(w, 5.0);
 			return connect(std::move(block), w);
 		}
 		if (kind == "array")

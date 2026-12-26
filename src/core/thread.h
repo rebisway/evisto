@@ -87,6 +87,7 @@ namespace core
 		void subscribe();
 		double elapsed() const override { return _now - _arrived; }
 		std::any& memory(const void* key) override { return _memory[key]; }
+		double age(const std::string& channel, double& time, bool& held) const override;
 		// One level of the position: the root sequence, then the groups entered
 		struct Frame { const Sequence* sequence; size_t position; const Group* group; };
 

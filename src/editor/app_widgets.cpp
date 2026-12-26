@@ -282,6 +282,8 @@ namespace ui
 			{ block_base + 31, Category::Simulation, "BLOCK_NOISE", "BLOCK_NOISE_TIP" },
 			{ block_base + 32, Category::Simulation, "BLOCK_COLLECT", "BLOCK_COLLECT_TIP" },
 			{ block_base + 33, Category::Simulation, "BLOCK_ARRAY", "BLOCK_ARRAY_TIP" },
+			{ block_base + 34, Category::Simulation, "BLOCK_CONVERT", "BLOCK_CONVERT_TIP" },
+			{ block_base + 35, Category::Simulation, "BLOCK_QUALITY", "BLOCK_QUALITY_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

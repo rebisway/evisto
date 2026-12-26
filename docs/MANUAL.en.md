@@ -591,6 +591,8 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Noise | A | A plus a random noise: uniform within the **Amplitude**, or gaussian with it as standard deviation |
 | Array | A, B, C | an **array** channel: the last values of A, taken at a regular interval, or A, B and C side by side |
 | Array reading | A, B | of an array A: the item of rank B (the first is 0), the size, sum, mean, minimum or maximum |
+| Conversion | A | A in another unit (°C, °F, K; degrees, radians; m/s, km/h; bar, psi; ratio, dB) or rounded to the **Step** |
+| Channel quality | A | of channel A: its quality (0 valid, 1 old after the chosen duration, 2 absent, 3 simulated, that is forced in the channel inspector), the age of its last write or its timestamp in seconds |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 

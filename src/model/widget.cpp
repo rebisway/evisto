@@ -1165,7 +1165,7 @@ namespace model
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
-		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array" };
+		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1200,7 +1200,9 @@ namespace model
 		case Kind::Rms:
 		case Kind::Interpolation:
 		case Kind::Window:
-		case Kind::Noise: return 1;
+		case Kind::Noise:
+		case Kind::Convert:
+		case Kind::Quality: return 1;
 		case Kind::Collect: return op == 1 ? 3 : 1;
 		case Kind::Array: return op == 0 ? 2 : 1;
 		case Kind::SampleHold: return 2;
@@ -1334,7 +1336,9 @@ namespace model
 		case Kind::Debounce:
 		case Kind::Delay:
 		case Kind::Rms:
-		case Kind::Window: v.set("period", period); break;
+		case Kind::Window:
+		case Kind::Quality: v.set("period", period); break;
+		case Kind::Convert: v.set("gain", gain); break;
 		case Kind::Noise: v.set("amplitude", amplitude); break;
 		case Kind::Collect: v.set("period", period).set("max", max); break;
 		case Kind::Interpolation: v.set("points", points); break;

@@ -627,7 +627,7 @@ namespace model
 		enum class Kind { Generator, Compare, Logic, Math, Timer, Smooth, Integrator, Counter, Pid, Formula, Stopwatch, Pendulum, Spring, Relay, FlipFlop, ShiftRegister, BinaryCounter,
 			Saturation, DeadZone, Ramp, Derivative, Average, Extremum, Edge, Debounce, Delay,
 			Rms, SampleHold, Multiplexer, Interpolation,
-			Window, Noise, Collect, Array };
+			Window, Noise, Collect, Array, Convert, Quality };
 		static constexpr int input_slots = 4, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input

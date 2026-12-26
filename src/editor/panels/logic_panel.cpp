@@ -73,7 +73,7 @@ namespace ui
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
 			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER"),
 			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY"),
-			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY") };
+			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY"), TR("BLOCK_CONVERT"), TR("BLOCK_QUALITY") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -108,6 +108,10 @@ namespace ui
 		case Kind::Noise: ops = { TR("NOISE_UNIFORM"), TR("NOISE_GAUSSIAN") }; break;
 		case Kind::Collect: ops = { TR("COLLECT_HISTORY"), TR("COLLECT_PACK") }; break;
 		case Kind::Array: ops = { TR("ARRAY_ITEM"), TR("ARRAY_SIZE"), TR("ARRAY_SUM"), TR("ARRAY_MEAN"), TR("EXTREMUM_MIN"), TR("EXTREMUM_MAX") }; break;
+		case Kind::Convert: ops = { "\xc2\xb0""C \xe2\x86\x92 \xc2\xb0""F", "\xc2\xb0""F \xe2\x86\x92 \xc2\xb0""C", "\xc2\xb0""C \xe2\x86\x92 K", "K \xe2\x86\x92 \xc2\xb0""C",
+			"\xc2\xb0 \xe2\x86\x92 rad", "rad \xe2\x86\x92 \xc2\xb0", "m/s \xe2\x86\x92 km/h", "km/h \xe2\x86\x92 m/s", "bar \xe2\x86\x92 psi", "psi \xe2\x86\x92 bar",
+			"\xc3\x97 \xe2\x86\x92 dB", "dB \xe2\x86\x92 \xc3\x97", TR("CONVERT_ROUND") }; break;
+		case Kind::Quality: ops = { TR("QUALITY_STATE"), TR("QUALITY_AGE"), TR("QUALITY_TIME") }; break;
 		case Kind::Edge: ops = { TR("EDGE_RISING"), TR("EDGE_FALLING"), TR("EDGE_BOTH") }; break;
 		default: break;
 		}
@@ -140,7 +144,7 @@ namespace ui
 			// logic inputs are 0 or 1; a relay switches any number, on a 0 or 1 trigger
 			const bool binary = b.kind == Kind::Logic || b.kind == Kind::FlipFlop || b.kind == Kind::ShiftRegister || b.kind == Kind::BinaryCounter
 				|| (b.kind == Kind::Relay && i == 1) || (b.kind == Kind::SampleHold && i == 1) || (b.kind == Kind::Multiplexer && i == 2);
-			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : b.kind == Kind::Array && i == 0 ? Expected::Any : Expected::Number });
+			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : (b.kind == Kind::Array && i == 0) || b.kind == Kind::Quality ? Expected::Any : Expected::Number });
 			ImGui::SameLine();
 			if (_host.pick_channel(b.inputs[i].channel)) _host.touch();
 			ImGui::SameLine();
@@ -202,6 +206,13 @@ namespace ui
 			number_row("PROP_INSTRUMENT_MAX", b.max, -1e12, 1e12);
 			break;
 		case Kind::Noise: number_row("PROP_BLOCK_AMPLITUDE", b.amplitude, 0.0, 1e12); break;
+		case Kind::Convert:
+			if (b.op == 12) number_row("PROP_CONVERT_STEP", b.gain, 0.0, 1e12);
+			break;
+		case Kind::Quality:
+			if (b.op == 0) number_row("PROP_QUALITY_AGE", b.period, 0.001, 3600.0);
+			ImGui::SetItemTooltip("%s", TR("PROP_QUALITY_TIP"));
+			break;
 		case Kind::Collect:
 			if (b.op == 0)
 			{
