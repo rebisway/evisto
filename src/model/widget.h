@@ -4,6 +4,7 @@
 // of the slide) and the properties of its type. Each type reads and writes its own JSON members.
 
 #pragma once
+#include "generation/engines.h"
 #include "model/wire_mode.h"
 #ifndef _WIDGET_H
 #define _WIDGET_H
@@ -471,12 +472,12 @@ namespace model
 	class GenerativeWidget : public Widget
 	{
 	public:
-		enum class Kind { Fractal, Noise, Tiling, Particles, Reaction, Plant };
+		enum class Kind { Fractal, Noise, Tiling, Particles, Reaction, Plant, Terrain };
 		// not saved: the grid of a reaction-diffusion between two frames
 		struct State
 		{
-			int columns = 0, rows = 0, seed = 0, steps = 0, frame = -1;
-			std::vector<float> u, v;
+			generation::Reaction reaction;
+			int frame = -1;
 		};
 		WidgetType type() const override { return WidgetType::Generative; }
 		std::unique_ptr<Widget> clone() const override
@@ -493,6 +494,13 @@ namespace model
 		// Written with a measure of the picture between 0 and 1: mean brightness, share of turned tiles, share of the
 		// paths inside the frame, or width of the crown of the plant
 		std::string channel_out;
+		// Written with the data of the picture, an array from 0 to 1: heights of the ground ahead of the camera, or
+		// the middle row of a fractal, a noise or a reaction
+		std::string channel_data;
+		// Terrain: its shape, then the camera and the air
+		int shape = 0;								// mountains, valley, canyon
+		double altitude = 0.5, heading = 0.0, fog = 0.5;	// height 0 to 1; degrees; 0 to 1
+		std::string channel_altitude, channel_heading, channel_fog;
 		double a = 0.5, b = 0.5;					// the parameters when no channel gives them
 		double range = 1.0;							// the value of a channel that stands for 1
 		int detail = 5;								// 1 to 10
@@ -502,6 +510,7 @@ namespace model
 		uint32_t accent = 0x8BD17CFFu;				// tips of the plant
 		uint32_t background = 0x10141CFFu;
 		mutable std::shared_ptr<State> state;
+		mutable std::vector<double> data, sent;		// not saved: of the last picture drawn; last written to the channel
 		mutable double measure = -1.0;				// not saved: of the last picture drawn; < 0 = none yet
 		mutable double phase = 0.0, clock = -1.0;	// not saved: time of the animation, which follows the speed
 
@@ -515,11 +524,12 @@ namespace model
 	class ClockWidget : public Widget
 	{
 	public:
-		enum class Kind { Analog, Digital, Countdown, Stopwatch };
+		enum class Kind { Analog, Digital, Countdown, Stopwatch, FrameRate };
 		WidgetType type() const override { return WidgetType::Clock; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ClockWidget>(*this); }
 
 		Kind kind = Kind::Digital;
+		std::string channel;						// FrameRate: written with the frames per second, empty: none
 		float seconds = 300.0f;						// countdown: its duration
 		bool show_seconds = true;
 		uint32_t color = 0xFFFFFFFFu;				// figures, dial and hands

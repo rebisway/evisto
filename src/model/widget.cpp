@@ -827,7 +827,7 @@ namespace model
 
 	// ---- Clock ----
 
-	static const char* clock_kind_names[] = { "analog", "digital", "countdown", "stopwatch" };
+	static const char* clock_kind_names[] = { "analog", "digital", "countdown", "stopwatch", "frame_rate" };
 
 	void ClockWidget::read(const json::Value& value)
 	{
@@ -836,6 +836,7 @@ namespace model
 			if (name == clock_kind_names[i])
 				kind = (Kind)i;
 		seconds = std::clamp((float)value.num("seconds", seconds), 1.0f, 86400.0f);
+		channel = value.str("channel");
 		show_seconds = value.flag("show_seconds", show_seconds);
 		color = color_from_text(value.str("color"), color);
 		accent = color_from_text(value.str("accent"), accent);
@@ -846,6 +847,8 @@ namespace model
 	{
 		value.set("kind", clock_kind_names[(int)kind]).set("seconds", seconds).set("show_seconds", show_seconds)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
+		if (!channel.empty())
+			value.set("channel", channel);
 	}
 
 	// ---- Poll ----
@@ -1615,12 +1618,13 @@ namespace model
 
 	// ---- Generative ----
 
-	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant" };
+	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant", "terrain" };
+	static const char* terrain_names[] = { "mountains", "valley", "canyon" };
 
 	void GenerativeWidget::read(const json::Value& value)
 	{
 		const std::string name = value.str("kind");
-		for (int i = 0; i < 6; i++)
+		for (int i = 0; i < 7; i++)
 			if (name == generative_names[i])
 				kind = (Kind)i;
 		channel_a = value.str("channel_a");
@@ -1632,6 +1636,17 @@ namespace model
 		channel_accent = value.str("channel_accent");
 		channel_background = value.str("channel_background");
 		channel_out = value.str("channel_out");
+		channel_data = value.str("channel_data");
+		channel_altitude = value.str("channel_altitude");
+		channel_heading = value.str("channel_heading");
+		channel_fog = value.str("channel_fog");
+		const std::string form = value.str("shape");
+		for (int i = 0; i < 3; i++)
+			if (form == terrain_names[i])
+				shape = i;
+		altitude = std::clamp(value.num("altitude", altitude), 0.0, 1.0);
+		heading = std::clamp(value.num("heading", heading), -180.0, 180.0);
+		fog = std::clamp(value.num("fog", fog), 0.0, 1.0);
 		a = std::clamp(value.num("a", a), 0.0, 1.0);
 		b = std::clamp(value.num("b", b), 0.0, 1.0);
 		range = value.num("range", range);
@@ -1649,10 +1664,13 @@ namespace model
 		const std::pair<const char*, const std::string*> channels[] = { { "channel_a", &channel_a }, { "channel_b", &channel_b },
 			{ "channel_detail", &channel_detail }, { "channel_speed", &channel_speed }, { "channel_seed", &channel_seed },
 			{ "channel_color", &channel_color }, { "channel_accent", &channel_accent }, { "channel_background", &channel_background },
-			{ "channel_out", &channel_out } };
+			{ "channel_out", &channel_out }, { "channel_data", &channel_data }, { "channel_altitude", &channel_altitude },
+			{ "channel_heading", &channel_heading }, { "channel_fog", &channel_fog } };
 		for (const auto& [key, channel] : channels)
 			if (!channel->empty())
 				value.set(key, *channel);
+		if (kind == Kind::Terrain)
+			value.set("shape", terrain_names[shape]).set("altitude", altitude).set("heading", heading).set("fog", fog);
 		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

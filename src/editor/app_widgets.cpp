@@ -181,6 +181,7 @@ namespace ui
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
 			{ 29, Category::Media, "WIDGET_GENERATIVE", "GEN_TIP" },
+			{ 30, Category::Instruments, "CLOCK_FRAME_RATE", "CLOCK_FRAME_RATE_TIP" },
 			{ 9, Category::Interactive, "BTN_ADD_SCRIPT", "BTN_ADD_SCRIPT_TIP" },
 			{ 10, Category::Interactive, "BTN_ADD_FORM", "BTN_ADD_FORM_TIP" },
 			{ 11, Category::Interactive, "BTN_ADD_POLL", "BTN_ADD_POLL_TIP" },
@@ -663,6 +664,11 @@ namespace ui
 			static_cast<model::ClockWidget&>(*widget).kind = model::ClockWidget::Kind::Countdown;
 			size = { 0.0f, 0.0f, d * 0.35f, d * 0.35f };
 			break;
+		case 30:
+			widget = model::Widget::create(WidgetType::Clock);
+			static_cast<model::ClockWidget&>(*widget).kind = model::ClockWidget::Kind::FrameRate;
+			size = { 0.0f, 0.0f, d * 0.24f, d * 0.1f };
+			break;
 		case 29:
 			widget = model::Widget::create(WidgetType::Generative);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
@@ -861,6 +867,17 @@ namespace ui
 		case 27: add_widget(WidgetType::TruthTable); break;
 		case 28: add_widget(WidgetType::Speaker); break;
 		case 29: add_widget(WidgetType::Generative); break;
+		case 30:
+		{
+			add_widget(WidgetType::Clock);
+			if (model::Widget* added = selected_widget(); added && added->type() == WidgetType::Clock)
+			{
+				static_cast<model::ClockWidget&>(*added).kind = model::ClockWidget::Kind::FrameRate;
+				added->frame.h = added->frame.w * 0.4f;
+				touch();
+			}
+			break;
+		}
 		case 25:
 		case 26:
 		{

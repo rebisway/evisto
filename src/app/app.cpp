@@ -1671,10 +1671,30 @@ namespace ui
 				{
 					const auto& g = static_cast<const model::GenerativeWidget&>(*widget);
 					double value = 0.0;
-					if (g.channel_out.empty() || g.measure < 0.0 || !_channels->active(g))
+					if (g.measure < 0.0 || !_channels->active(g))
 						continue;
-					if (!_channels->number(g.channel_out, value) || std::abs(value - g.measure) > 0.001)
+					if (!g.channel_data.empty() && g.data != g.sent && !model::Fields::constant(g.channel_data))
+					{
+						json::Value array = json::Value::array();
+						for (const double v : g.data)
+							array.add(json::Value::of(v));
+						_channels->write(json::Value::object().set(g.channel_data, std::move(array)), false);
+						g.sent = g.data;
+					}
+					if (!g.channel_out.empty() && (!_channels->number(g.channel_out, value) || std::abs(value - g.measure) > 0.001))
 						_channels->set_live(g.channel_out, g.measure);
+				}
+		// the frames per second, for the widgets which publish them
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Clock)
+				{
+					const auto& c = static_cast<const model::ClockWidget&>(*widget);
+					const double rate = std::round(ImGui::GetIO().Framerate);
+					double value = 0.0;
+					if (c.kind == model::ClockWidget::Kind::FrameRate && !c.channel.empty() && _channels->active(c)
+						&& (!_channels->number(c.channel, value) || value != rate))
+						_channels->set_live(c.channel, rate);
 				}
 		// the row of each truth table which is drawn as selected
 		for (const auto& slide : _presentation.slides)

@@ -1,7 +1,14 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/generative.h"
+#include "generation/engines.h"
+#include "imgui_app_render.h"
 #include <algorithm>
+#include <atomic>
+#include <cstring>
+#include <map>
+#include <thread>
+#include <tuple>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -10,29 +17,12 @@
 
 namespace view
 {
+	using generation::hash;
+	using generation::noise;
+
 	namespace
 	{
 		constexpr float pi = 3.14159265f;
-
-		// A repeatable number between 0 and 1 for a point of the grid
-		float hash(int x, int y, int seed)
-		{
-			uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + (uint32_t)seed * 2246822519u;
-			h = (h ^ (h >> 13)) * 1274126177u;
-			return (float)((h ^ (h >> 16)) & 0xFFFFFF) / (float)0xFFFFFF;
-		}
-
-		// Value noise, smooth between the points of the grid
-		float noise(float x, float y, int seed)
-		{
-			const float fx = std::floor(x), fy = std::floor(y);
-			const int ix = (int)fx, iy = (int)fy;
-			float u = x - fx, v = y - fy;
-			u *= u * (3.0f - 2.0f * u), v *= v * (3.0f - 2.0f * v);
-			const float top = hash(ix, iy, seed) + (hash(ix + 1, iy, seed) - hash(ix, iy, seed)) * u;
-			const float bottom = hash(ix, iy + 1, seed) + (hash(ix + 1, iy + 1, seed) - hash(ix, iy + 1, seed)) * u;
-			return top + (bottom - top) * v;
-		}
 
 		// From the background colour to the ink, both 0xRRGGBBAA
 		ImU32 mix(uint32_t from, uint32_t to, float t)
@@ -45,63 +35,150 @@ namespace view
 			return IM_COL32(part(24), part(16), part(8), part(0));
 		}
 
-		// A field of values between 0 and 1 as a grid of cells; neighbours of one colour make one rectangle
-		template<class Field> float cells(ImDrawList* dl, const ImVec2& a, const ImVec2& b, int columns, int rows, const model::GenerativeWidget& w, Field field)
+		// A picture computed pixel by pixel and kept in a texture: a still one is computed once. One per widget and size,
+		// so that a thumbnail does not take the place of the picture on the slide.
+		struct Surface
 		{
-			constexpr int levels = 40;
-			const float cw = (b.x - a.x) / (float)columns, ch = (b.y - a.y) / (float)rows;
-			const ImDrawListFlags flags = dl->Flags;
-			dl->Flags &= ~ImDrawListFlags_AntiAliasedFill;	// no seam between the cells
-			double sum = 0.0;
-			for (int y = 0; y < rows; y++)
+			ImTextureID texture = 0;
+			int width = 0, height = 0, used = 0;
+			uint64_t signature = 0;
+			std::vector<uint32_t> pixels;			// bytes R, G, B, A
+			std::vector<double> data;
+			float measure = 0.0f;
+		};
+		std::map<std::tuple<const void*, int, int>, Surface> surfaces;
+
+		// Calls `row` for every row, shared between the processors
+		template<class Row> void parallel(int rows, Row row)
+		{
+			const int count = std::clamp((int)std::thread::hardware_concurrency(), 1, 16);
+			std::atomic<int> next{ 0 };
+			auto work = [&] {
+				for (int y = next++; y < rows; y = next++)
+					row(y);
+			};
+			std::vector<std::thread> threads;
+			for (int i = 1; i < count; i++)
+				threads.emplace_back(work);
+			work();
+			for (auto& thread : threads)
+				thread.join();
+		}
+
+		// The colour at `k` of the way from one 0xRRGGBBAA colour to another
+		uint32_t blend(uint32_t from, uint32_t to, float k)
+		{
+			k = std::clamp(k, 0.0f, 1.0f);
+			uint32_t out = 0;
+			for (int shift = 0; shift < 32; shift += 8)
 			{
-				int start = 0, level = -1;
-				for (int x = 0; x <= columns; x++)
-				{
-					const int next = x < columns ? (int)(std::clamp(field(x, y), 0.0f, 1.0f) * levels) : -1;
-					if (next > 0)
-						sum += next;
-					if (next == level)
-						continue;
-					if (level > 0)
-						dl->AddRectFilled({ a.x + cw * start, a.y + ch * y }, { a.x + cw * x, a.y + ch * (y + 1) }, mix(w.background, w.color, (float)level / levels));
-					start = x, level = next;
-				}
+				const float x = (float)((from >> shift) & 0xFF), y = (float)((to >> shift) & 0xFF);
+				out |= (uint32_t)(x + (y - x) * k + 0.5f) << shift;
 			}
-			dl->Flags = flags;
-			return (float)(sum / ((double)levels * columns * rows));
+			return out;
+		}
+
+		// 0xRRGGBBAA as the bytes of a texture
+		uint32_t bytes(uint32_t c)
+		{
+			return (c >> 24) | ((c >> 8) & 0xFF00) | ((c << 8) & 0xFF0000) | (c << 24);
+		}
+
+		uint64_t signature_of(const model::GenerativeWidget& w, float p, float q, double time)
+		{
+			const double values[] = { (double)w.kind, (double)w.shape, (double)w.seed, (double)w.detail, (double)w.color, (double)w.accent,
+				(double)w.background, w.altitude, w.heading, w.fog, p, q, time, w.state ? (double)w.state->reaction.steps : 0.0 };
+			uint64_t h = 1469598103934665603ull;
+			for (const double v : values)
+			{
+				uint64_t part;
+				std::memcpy(&part, &v, sizeof(part));
+				h = (h ^ part) * 1099511628211ull;
+			}
+			return h;
+		}
+
+		// Shows the picture of `w` in a-b, after `render(surface)` when something changed
+		template<class Render> float surface(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, const void* key, uint64_t signature, Render render)
+		{
+			using namespace imgui_app::render;
+			const int frame = ImGui::GetFrameCount();
+			// the size on the screen, rounded so that a moving camera does not compute it again at every step
+			const float shrink = std::min(1.0f, 1280.0f / (b.x - a.x));
+			const int width = std::max(16, ((int)((b.x - a.x) * shrink) + 15) / 16 * 16);
+			const int height = std::max(16, (int)(width * (b.y - a.y) / (b.x - a.x)));
+			for (auto it = surfaces.begin(); it != surfaces.end();)
+				if (frame - it->second.used > 120)
+				{
+					if (it->second.texture)
+						destroy_texture(it->second.texture);
+					it = surfaces.erase(it);
+				}
+				else
+					++it;
+			Surface& s = surfaces[{ key, width, height }];
+			s.used = frame;
+			if (!s.texture || s.signature != signature)
+			{
+				s.width = width, s.height = height, s.signature = signature;
+				s.pixels.assign((size_t)width * height, 0);
+				render(s);
+				if (!s.texture)
+					s.texture = create_texture(width, height, Format::RGBA, false, false, s.pixels.data());
+				else
+					update_texture(s.texture, width, height, Format::RGBA, s.pixels.data());
+			}
+			if (s.texture)
+				dl->AddImage(ImTextureRef(s.texture), a, b);
+			w.data = s.data;
+			return s.measure;
+		}
+
+		// A field of values between 0 and 1, from the background colour to the ink; its middle row is its data
+		template<class Field> void paint(Surface& s, const model::GenerativeWidget& w, Field field)
+		{
+			std::vector<double> sums((size_t)s.height, 0.0);
+			parallel(s.height, [&](int y) {
+				for (int x = 0; x < s.width; x++)
+				{
+					const float v = std::clamp(field((x + 0.5f) / s.width, (y + 0.5f) / s.height), 0.0f, 1.0f);
+					s.pixels[(size_t)y * s.width + x] = bytes(blend(w.background, w.color, v));
+					sums[y] += v;
+				}
+			});
+			double sum = 0.0;
+			for (const double part : sums)
+				sum += part;
+			s.measure = (float)(sum / ((double)s.width * s.height));
+			s.data.clear();
+			for (int i = 0; i < 64; i++)
+				s.data.push_back(std::clamp(field((i + 0.5f) / 64.0f, 0.5f), 0.0f, 1.0f));
 		}
 
 		// The Julia set of c, chosen on a circle by p; q zooms
-		float fractal(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float fractal(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
 		{
-			const int columns = 40 + w.detail * 16, rows = std::max(1, (int)(columns * (b.y - a.y) / (b.x - a.x)));
 			const float angle = p * 2.0f * pi + (float)time * 0.1f;
 			const float cr = 0.7885f * std::cos(angle), ci = 0.7885f * std::sin(angle);
-			const float span = 3.2f / (1.0f + 3.0f * q);
-			const int steps = 24 + w.detail * 8;
-			return cells(dl, a, b, columns, rows, w, [&](int x, int y) {
-				float zr = ((x + 0.5f) / columns - 0.5f) * span, zi = ((y + 0.5f) - rows * 0.5f) / columns * span;
-				int n = 0;
-				for (; n < steps && zr * zr + zi * zi < 4.0f; n++)
-				{
-					const float next = zr * zr - zi * zi + cr;
-					zi = 2.0f * zr * zi + ci, zr = next;
-				}
-				return n == steps ? 0.0f : std::sqrt((float)n / steps);
+			const float span = 3.2f / (1.0f + 3.0f * q), ratio = (b.y - a.y) / (b.x - a.x);
+			const int steps = 24 + w.detail * 12;
+			return surface(dl, a, b, w, key, signature_of(w, p, q, time), [&](Surface& s) {
+				paint(s, w, [&](float x, float y) {
+					const float n = generation::julia((x - 0.5f) * span, (y - 0.5f) * ratio * span, cr, ci, steps);
+					return n >= steps ? 0.0f : std::sqrt(n / steps);
+				});
 			});
 		}
 
 		// Layers of noise: p sets the size of the shapes, q their roughness
-		float clouds(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float clouds(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
 		{
-			const int columns = 40 + w.detail * 16, rows = std::max(1, (int)(columns * (b.y - a.y) / (b.x - a.x)));
-			const float scale = 2.0f + p * 12.0f, gain = 0.25f + q * 0.55f;
-			return cells(dl, a, b, columns, rows, w, [&](int x, int y) {
-				float sum = 0.0f, weight = 0.0f, part = 1.0f, f = scale / columns;
-				for (int octave = 0; octave < 4; octave++, part *= gain, f *= 2.0f)
-					sum += noise(x * f + (float)time * 0.3f, y * f + (float)time * 0.15f, w.seed + octave) * part, weight += part;
-				return (sum / weight - 0.5f) * 1.8f + 0.5f;
+			const float scale = 2.0f + p * 12.0f, gain = 0.25f + q * 0.55f, ratio = (b.y - a.y) / (b.x - a.x);
+			const int octaves = 3 + w.detail / 2;
+			return surface(dl, a, b, w, key, signature_of(w, p, q, time), [&](Surface& s) {
+				paint(s, w, [&](float x, float y) {
+					return (generation::fbm(x * scale + (float)time * 0.3f, y * ratio * scale + (float)time * 0.15f, w.seed, octaves, gain) - 0.5f) * 1.8f + 0.5f;
+				});
 			});
 		}
 
@@ -163,46 +240,32 @@ namespace view
 		}
 
 		// Gray-Scott: two substances on a grid; p is the feed rate, q the removal rate
-		float reaction(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float reaction(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, const void* key)
 		{
-			const int columns = 40 + w.detail * 8, rows = std::clamp((int)(columns * (b.y - a.y) / (b.x - a.x)), 8, 200);
+			const int columns = 40 + w.detail * 16, rows = std::clamp((int)(columns * (b.y - a.y) / (b.x - a.x)), 8, 240);
 			auto& s = w.state;
-			if (!s || s->columns != columns || s->rows != rows || s->seed != w.seed)
+			if (!s || s->reaction.columns != columns || s->reaction.rows != rows || s->reaction.seed != w.seed)
 			{
 				s = std::make_shared<model::GenerativeWidget::State>();
-				s->columns = columns, s->rows = rows, s->seed = w.seed;
-				s->u.assign((size_t)columns * rows, 1.0f), s->v.assign(s->u.size(), 0.0f);
-				// drops of the second substance to start from
-				for (int drop = 0; drop < 6; drop++)
-				{
-					const int cx = (int)(hash(drop, 1, w.seed) * (columns - 5)), cy = (int)(hash(drop, 2, w.seed) * (rows - 5));
-					for (int y = cy; y < cy + 5; y++)
-						for (int x = cx; x < cx + 5; x++)
-							s->u[(size_t)y * columns + x] = 0.5f, s->v[(size_t)y * columns + x] = 0.25f;
-				}
-				s->steps = 0;
+				s->reaction.start(columns, rows, w.seed);
 			}
+			generation::Reaction& r = s->reaction;
 			// once per frame; a still picture is brought to a developed state at once
-			const int wanted = w.speed > 0.0 ? (s->frame == ImGui::GetFrameCount() ? 0 : 8) : std::max(0, 2000 - s->steps);
-			const int warm_up = std::max(0, 1000 - s->steps);	// the drops alone show nothing
-			const float feed = 0.02f + p * 0.04f, kill = 0.055f + q * 0.012f;
-			std::vector<float> u(s->u.size()), v(s->v.size());
-			for (int n = 0; n < std::min(std::max(wanted, warm_up), 200); n++, s->steps++)
-			{
-				for (int y = 0; y < rows; y++)
-					for (int x = 0; x < columns; x++)
-					{
-						const size_t i = (size_t)y * columns + x;
-						const size_t left = (size_t)y * columns + (x + columns - 1) % columns, right = (size_t)y * columns + (x + 1) % columns;
-						const size_t up = (size_t)((y + rows - 1) % rows) * columns + x, down = (size_t)((y + 1) % rows) * columns + x;
-						const float uvv = s->u[i] * s->v[i] * s->v[i];
-						u[i] = s->u[i] + 0.2f * (s->u[left] + s->u[right] + s->u[up] + s->u[down] - 4.0f * s->u[i]) - uvv + feed * (1.0f - s->u[i]);
-						v[i] = s->v[i] + 0.1f * (s->v[left] + s->v[right] + s->v[up] + s->v[down] - 4.0f * s->v[i]) + uvv - (feed + kill) * s->v[i];
-					}
-				s->u.swap(u), s->v.swap(v);
-			}
+			const int wanted = w.speed > 0.0 ? (s->frame == ImGui::GetFrameCount() ? 0 : 8) : std::max(0, 2000 - r.steps);
+			const int warm_up = std::max(0, 1000 - r.steps);	// the drops alone show nothing
+			r.step(0.02f + p * 0.04f, 0.055f + q * 0.012f, std::min(std::max(wanted, warm_up), 200));
 			s->frame = ImGui::GetFrameCount();
-			return cells(dl, a, b, columns, rows, w, [&](int x, int y) { return s->v[(size_t)y * columns + x] * 3.0f; });
+			return surface(dl, a, b, w, key, signature_of(w, p, q, 0.0), [&](Surface& out) {
+				paint(out, w, [&](float x, float y) {
+					// between the four nearest cells
+					const float gx = x * columns - 0.5f, gy = y * rows - 0.5f;
+					const int x0 = (int)std::floor(gx), y0 = (int)std::floor(gy);
+					const float u = gx - x0, v = gy - y0;
+					auto at = [&](int i, int j) { return r.v[(size_t)((j + rows) % rows) * columns + (i + columns) % columns]; };
+					const float value = (at(x0, y0) * (1.0f - u) + at(x0 + 1, y0) * u) * (1.0f - v) + (at(x0, y0 + 1) * (1.0f - u) + at(x0 + 1, y0 + 1) * u) * v;
+					return value * 3.0f;
+				});
+			});
 		}
 
 		// A plant grown by rewriting: p sets the angle of the branches, q the wind
@@ -246,24 +309,120 @@ namespace view
 					mix(w.color, w.accent, (float)level / (depth + 1)), std::max(scale * 0.5f / (1.0f + level), 1.0f));
 			return std::clamp((hi.x - lo.x) / std::max(hi.y - lo.y, 1.0f), 0.0f, 1.0f);
 		}
+
+		// The ground seen from a flying camera: along each column of pixels, from near to far, a point of the ground
+		// covers what it rises above the nearer ones. p raises the relief, q the water.
+		float terrain(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
+		{
+			generation::Terrain ground;
+			ground.shape = (generation::Terrain::Shape)w.shape, ground.seed = w.seed, ground.detail = w.detail;
+			ground.water = q * 0.45f;
+			const float relief = 0.4f + p * 1.6f;
+			const float far_at = 14.0f, growth = 0.02f - w.detail * 0.0016f;
+			const bool canyon = ground.shape == generation::Terrain::Shape::Canyon;
+			// flies along the valley or the canyon
+			const float travel = (float)time * 0.6f;
+			const bool follows = ground.shape != generation::Terrain::Shape::Mountains;
+			const float turn = (float)w.heading * pi / 180.0f;
+			const float ex = follows ? ground.path(travel) : 0.0f, ez = travel;
+			const float fx = std::sin(turn), fz = std::cos(turn);
+			const float eye = std::max((0.45f + (float)w.altitude * 2.0f) * relief, ground.height(ex, ez) * relief + 0.15f);
+			const uint32_t sky = (w.background & 0xFF) != 0 ? w.background | 0xFF : 0x6C8FB4FFu;
+			const uint32_t haze = blend(sky, 0xFFFFFFFFu, 0.45f);
+			// towards the sun, from the left and above
+			const float sun_x = -0.65f, sun_y = 0.65f, sun_z = -0.39f;
+
+			return surface(dl, a, b, w, key, signature_of(w, p, q, time), [&](Surface& s) {
+				const float horizon = s.height * 0.34f, focal = s.width * 0.75f;
+				parallel(s.width, [&](int px) {
+					uint32_t* column = s.pixels.data() + px;
+					for (int y = 0; y < s.height; y++)
+						column[(size_t)y * s.width] = bytes(blend(sky, haze, y / std::max(horizon, 1.0f)));
+					const float k = (px + 0.5f - s.width * 0.5f) / focal;
+					float bottom = (float)s.height;
+					uint32_t before = 0;
+					for (float d = 0.1f; d < far_at && bottom > 0.0f; d += std::max(0.004f, d * growth))
+					{
+						const float x = ex + fx * d + fz * k * d, z = ez + fz * d - fx * k * d;
+						const float h = ground.height(x, z);
+						const float top = horizon + (eye - h * relief) / d * focal;
+						if (top >= bottom)
+							continue;
+						// the slope of the ground, seen only where the point shows
+						const float step = std::max(0.02f, d * 0.004f);
+						const float nx = -(ground.height(x + step, z) - h) * relief / step, nz = -(ground.height(x, z + step) - h) * relief / step;
+						const float light = (nx * sun_x + sun_y + nz * sun_z) / std::sqrt(nx * nx + 1.0f + nz * nz);
+						uint32_t color = blend(w.color | 0xFF, w.accent | 0xFF, (h - ground.water) / 0.55f);
+						// steep slopes are bare rock, flat heights take the snow
+						const float flat = 1.0f / std::sqrt(nx * nx + 1.0f + nz * nz);
+						if (canyon)
+							color = blend(color, 0x3A1E10FFu, 0.18f * std::clamp(std::sin(h * 56.0f) * 2.0f, 0.0f, 1.0f));
+						else
+						{
+							color = blend(color, w.accent | 0xFF, (0.7f - flat) * 2.5f);
+							color = blend(color, 0xF4F7FAFFu, (h - 0.72f) * 8.0f * flat + (generation::noise(x * 9.0f, z * 9.0f, w.seed + 9) - 0.5f) * (h > 0.6f));
+						}
+						// grain of the ground
+						color = blend(color, 0x000000FFu, generation::noise(x * 14.0f, z * 14.0f, w.seed + 8) * 0.16f);
+						color = light > 0.55f ? blend(color, 0xFFF4DCFFu, (light - 0.55f) * 0.6f) : blend(color, 0x0B1020FFu, (0.55f - light) * 0.75f);
+						// water, its ripples and the sky it mirrors, with a soft shore
+						const float wet = std::clamp(1.0f - (h - ground.water) / 0.006f, 0.0f, 1.0f);
+						if (wet > 0.0f)
+						{
+							const float ripple = generation::noise(x * 7.0f + (float)time, z * 7.0f, 3) - 0.5f;
+							color = blend(color, blend(0x1F4E79FFu, sky, 0.2f + d / far_at + ripple * 0.3f), wet);
+						}
+						color = blend(color, haze, std::pow(d / far_at, 1.3f) * (float)w.fog * 1.4f);
+						// from the colour of the nearer point to this one, the edge of the top pixel shared with what is behind
+						if (!before)
+							before = color;
+						const int from = std::max((int)std::floor(top), 0), to = std::min((int)std::ceil(bottom), s.height);
+						for (int y = from; y < to; y++)
+						{
+							uint32_t& pixel = column[(size_t)y * s.width];
+							const float covered = std::min((float)y + 1.0f, bottom) - std::max((float)y, top);
+							if (covered <= 0.0f)
+								continue;
+							const uint32_t ink = bytes(blend(before, color, (bottom - y) / std::max(bottom - top, 1.0f)));
+							// a pixel already begun by the nearer point gets the rest
+							const float room = std::min((float)y + 1.0f, bottom) - (float)y;
+							pixel = blend(pixel, ink, covered / std::max(room, 0.001f));
+						}
+						bottom = top, before = color;
+					}
+				});
+				// the data: the ground across the view, a little ahead
+				s.data.clear();
+				double sum = 0.0;
+				for (int j = 0; j < 64; j++)
+				{
+					const float side = ((float)j / 63.0f - 0.5f) * 4.5f;
+					const float h = std::clamp(ground.height(ex + fx * 3.0f + fz * side, ez + fz * 3.0f - fx * side), 0.0f, 1.0f);
+					s.data.push_back(h), sum += h;
+				}
+				s.measure = (float)(sum / 64.0);
+			});
+		}
 	}
 
-	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
 	{
 		using Kind = model::GenerativeWidget::Kind;
 		if (b.x - a.x < 8.0f || b.y - a.y < 8.0f)
 			return 0.0f;
+		w.data.clear();
 		if ((w.background & 0xFF) != 0)
 			dl->AddRectFilled(a, b, mix(w.background, w.background, 0.0f));
 		p = std::clamp(p, 0.0f, 1.0f), q = std::clamp(q, 0.0f, 1.0f);
 		switch (w.kind)
 		{
-		case Kind::Fractal: return fractal(dl, a, b, w, p, q, time);
-		case Kind::Noise: return clouds(dl, a, b, w, p, q, time);
+		case Kind::Fractal: return fractal(dl, a, b, w, p, q, time, key);
+		case Kind::Noise: return clouds(dl, a, b, w, p, q, time, key);
 		case Kind::Tiling: return tiling(dl, a, b, w, p, q, time);
 		case Kind::Particles: return particles(dl, a, b, w, p, q, time);
-		case Kind::Reaction: return reaction(dl, a, b, w, p, q, time);
+		case Kind::Reaction: return reaction(dl, a, b, w, p, q, key);
 		case Kind::Plant: return plant(dl, a, b, w, p, q, time);
+		case Kind::Terrain: return terrain(dl, a, b, w, p, q, time, key);
 		}
 		return 0.0f;
 	}

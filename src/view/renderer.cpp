@@ -1075,6 +1075,9 @@ namespace view
 		live.color = color(g.channel_color, g.color);
 		live.accent = color(g.channel_accent, g.accent);
 		live.background = color(g.channel_background, g.background);
+		live.altitude = std::clamp(number(g.channel_altitude, g.altitude), 0.0, 1.0);
+		live.heading = std::clamp(number(g.channel_heading, g.heading), -180.0, 180.0);
+		live.fog = std::clamp(number(g.channel_fog, g.fog), 0.0, 1.0);
 		// a change of speed goes on from where the animation is
 		const double now = ImGui::GetTime();
 		g.phase = g.clock < 0.0 ? now * live.speed : g.phase + std::clamp(now - g.clock, 0.0, 0.25) * live.speed;
@@ -1082,8 +1085,9 @@ namespace view
 		const double range = g.range != 0.0 ? g.range : 1.0;
 		const float a = (float)(g.channel_a.empty() ? g.a : number(g.channel_a, g.a * range) / range);
 		const float b = (float)(g.channel_b.empty() ? g.b : number(g.channel_b, g.b * range) / range);
-		g.measure = draw_generative(dl, lo, hi, live, a, b, g.phase);
+		g.measure = draw_generative(dl, lo, hi, live, a, b, g.phase, &g);
 		g.state = live.state;
+		g.data = std::move(live.data);
 	}
 
 	void Renderer::draw_clock(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ClockWidget& w)
@@ -1100,6 +1104,12 @@ namespace view
 		if (!w.active)
 		{
 			instrument_text(dl, "OFF", c, side * 0.2f, b.x - a.x, ink, 0.5f, 0.5f);
+			return;
+		}
+		if (w.kind == Kind::FrameRate)
+		{
+			const std::string text = std::to_string((int)(ImGui::GetIO().Framerate + 0.5f)) + " FPS";
+			instrument_text(dl, text.c_str(), c, side * 0.55f, (b.x - a.x) * 0.92f, ink, 0.5f, 0.5f);
 			return;
 		}
 		const std::time_t now = std::time(nullptr);

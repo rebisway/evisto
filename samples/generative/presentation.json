@@ -472,6 +472,270 @@
           }
         }
       ]
+    },
+    {
+      "title": "Montagnes",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Montagnes",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 140,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "terrain",
+          "shape": "mountains",
+          "seed": 3,
+          "a": 0.5,
+          "b": 0.4,
+          "color": "#3F6B3AFF",
+          "accent": "#8A7A66FF",
+          "background": "#6C8FB4FF",
+          "channel_altitude": "mountains_alt",
+          "channel_speed": "mountains_vit",
+          "channel_heading": "mountains_cap",
+          "channel_data": "mountains_profil",
+          "frame": {
+            "x": 130,
+            "y": 250,
+            "w": 940,
+            "h": 490
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Altitude",
+          "channel": "mountains_alt",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.3,
+          "decimals": 2,
+          "frame": {
+            "x": 240,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Vitesse",
+          "channel": "mountains_vit",
+          "min": 0,
+          "max": 4,
+          "step": 0.1,
+          "value": 1,
+          "decimals": 2,
+          "frame": {
+            "x": 490,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Cap",
+          "channel": "mountains_cap",
+          "min": -90,
+          "max": 90,
+          "step": 1,
+          "value": 0,
+          "decimals": 0,
+          "frame": {
+            "x": 740,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        }
+      ]
+    },
+    {
+      "title": "Vallée",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Vallée",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 140,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "terrain",
+          "shape": "valley",
+          "seed": 5,
+          "a": 0.5,
+          "b": 0.45,
+          "color": "#4C8A3CFF",
+          "accent": "#9A8F6EFF",
+          "background": "#6C8FB4FF",
+          "channel_altitude": "valley_alt",
+          "channel_speed": "valley_vit",
+          "channel_heading": "valley_cap",
+          "channel_data": "valley_profil",
+          "frame": {
+            "x": 130,
+            "y": 250,
+            "w": 940,
+            "h": 490
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Altitude",
+          "channel": "valley_alt",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.3,
+          "decimals": 2,
+          "frame": {
+            "x": 240,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Vitesse",
+          "channel": "valley_vit",
+          "min": 0,
+          "max": 4,
+          "step": 0.1,
+          "value": 1,
+          "decimals": 2,
+          "frame": {
+            "x": 490,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Cap",
+          "channel": "valley_cap",
+          "min": -90,
+          "max": 90,
+          "step": 1,
+          "value": 0,
+          "decimals": 0,
+          "frame": {
+            "x": 740,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        }
+      ]
+    },
+    {
+      "title": "Canyon",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Canyon",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 140,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "terrain",
+          "shape": "canyon",
+          "seed": 7,
+          "a": 0.5,
+          "b": 0.35,
+          "color": "#8C4A2CFF",
+          "accent": "#D9A066FF",
+          "background": "#6C8FB4FF",
+          "channel_altitude": "canyon_alt",
+          "channel_speed": "canyon_vit",
+          "channel_heading": "canyon_cap",
+          "channel_data": "canyon_profil",
+          "frame": {
+            "x": 130,
+            "y": 250,
+            "w": 940,
+            "h": 490
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Altitude",
+          "channel": "canyon_alt",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.3,
+          "decimals": 2,
+          "frame": {
+            "x": 240,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Vitesse",
+          "channel": "canyon_vit",
+          "min": 0,
+          "max": 4,
+          "step": 0.1,
+          "value": 1,
+          "decimals": 2,
+          "frame": {
+            "x": 490,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Cap",
+          "channel": "canyon_cap",
+          "min": -90,
+          "max": 90,
+          "step": 1,
+          "value": 0,
+          "decimals": 0,
+          "frame": {
+            "x": 740,
+            "y": 760,
+            "w": 225,
+            "h": 110
+          }
+        }
+      ]
     }
   ]
 }

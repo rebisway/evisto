@@ -10,6 +10,7 @@
 namespace view
 {
 	// Draws the picture, with the settings of `w`, in the screen rectangle a-b; `time` in seconds drives the animation, 0 for a still picture.
+	// `key` names the widget shown, for what is kept between the frames.
 	// Returns the measure of the picture, between 0 and 1.
-	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time);
+	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key);
 }

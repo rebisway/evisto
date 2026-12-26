@@ -179,13 +179,13 @@ namespace ui
 		case model::WidgetType::Camera: excerpt = static_cast<const model::CameraWidget&>(widget).device; break;
 		case model::WidgetType::Generative:
 		{
-			static const char* const kinds[] = { "GEN_FRACTAL", "GEN_NOISE", "GEN_TILING", "GEN_PARTICLES", "GEN_REACTION", "GEN_PLANT" };
+			static const char* const kinds[] = { "GEN_FRACTAL", "GEN_NOISE", "GEN_TILING", "GEN_PARTICLES", "GEN_REACTION", "GEN_PLANT", "GEN_TERRAIN" };
 			excerpt = TR(kinds[(int)static_cast<const model::GenerativeWidget&>(widget).kind]);
 			break;
 		}
 		case model::WidgetType::Clock:
 		{
-			static const char* const kinds[] = { "CLOCK_ANALOG", "CLOCK_DIGITAL", "CLOCK_COUNTDOWN", "CLOCK_STOPWATCH" };
+			static const char* const kinds[] = { "CLOCK_ANALOG", "CLOCK_DIGITAL", "CLOCK_COUNTDOWN", "CLOCK_STOPWATCH", "CLOCK_FRAME_RATE" };
 			excerpt = TR(kinds[(int)static_cast<const model::ClockWidget&>(widget).kind]);
 			break;
 		}

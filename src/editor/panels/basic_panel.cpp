@@ -15,7 +15,7 @@ namespace ui
 	void BasicPanel::clock(model::ClockWidget& c)
 	{
 		label_row("PROP_CLOCK_KIND");
-		const std::vector<std::string> kinds = { TR("CLOCK_ANALOG"), TR("CLOCK_DIGITAL"), TR("CLOCK_COUNTDOWN"), TR("CLOCK_STOPWATCH") };
+		const std::vector<std::string> kinds = { TR("CLOCK_ANALOG"), TR("CLOCK_DIGITAL"), TR("CLOCK_COUNTDOWN"), TR("CLOCK_STOPWATCH"), TR("CLOCK_FRAME_RATE") };
 		int kind = (int)c.kind;
 		if (w::combo("##clock_kind", kinds, kind) && kind >= 0)
 			c.kind = (model::ClockWidget::Kind)kind, _host.touch();
@@ -27,6 +27,10 @@ namespace ui
 				c.seconds = (float)(minutes * 60.0), _host.touch();
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("PROP_CLOCK_MINUTES_TIP"));
+		}
+		else if (c.kind == model::ClockWidget::Kind::FrameRate)
+		{
+			if (_host.channel_rows(c.channel, true)) _host.touch();
 		}
 		else if (c.kind != model::ClockWidget::Kind::Stopwatch)
 		{
@@ -43,20 +47,33 @@ namespace ui
 	void BasicPanel::generative(model::GenerativeWidget& g)
 	{
 		label_row("PROP_GEN_KIND");
-		const std::vector<std::string> kinds = { TR("GEN_FRACTAL"), TR("GEN_NOISE"), TR("GEN_TILING"), TR("GEN_PARTICLES"), TR("GEN_REACTION"), TR("GEN_PLANT") };
+		const std::vector<std::string> kinds = { TR("GEN_FRACTAL"), TR("GEN_NOISE"), TR("GEN_TILING"), TR("GEN_PARTICLES"), TR("GEN_REACTION"), TR("GEN_PLANT"), TR("GEN_TERRAIN") };
 		int kind = (int)g.kind;
 		if (w::combo("##gen_kind", kinds, kind) && kind >= 0)
+		{
 			g.kind = (model::GenerativeWidget::Kind)kind, g.state.reset(), _host.touch();
+			// grass, rock and a day sky instead of the colours of the flat pictures
+			if (g.kind == model::GenerativeWidget::Kind::Terrain && g.color == model::GenerativeWidget().color)
+				g.color = 0x3F6B3AFF, g.accent = 0x8A7A66FF, g.background = 0x6C8FB4FF;
+		}
 		// the channel of a setting, under it
 		auto channel = [&](std::string& name, bool written) {
 			ImGui::PushID(&name);
 			if (_host.channel_rows(name, written)) _host.touch();
 			ImGui::PopID();
 		};
-		label_row("PROP_GEN_A");
+		const bool terrain = g.kind == model::GenerativeWidget::Kind::Terrain;
+		if (terrain)
+		{
+			label_row("PROP_GEN_SHAPE");
+			const std::vector<std::string> shapes = { TR("GEN_MOUNTAINS"), TR("GEN_VALLEY"), TR("GEN_CANYON") };
+			if (w::combo("##gen_shape", shapes, g.shape) && g.shape >= 0)
+				_host.touch();
+		}
+		label_row(terrain ? "PROP_GEN_RELIEF" : "PROP_GEN_A");
 		if (w::number("##gen_a", g.a, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
 		channel(g.channel_a, false);
-		label_row("PROP_GEN_B");
+		label_row(terrain ? "PROP_GEN_WATER" : "PROP_GEN_B");
 		if (w::number("##gen_b", g.b, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
 		channel(g.channel_b, false);
 		if (!g.channel_a.empty() || !g.channel_b.empty())
@@ -64,6 +81,18 @@ namespace ui
 			label_row("PROP_GEN_RANGE");
 			if (w::number("##gen_range", g.range, 0.5f, 0.001, 1000000.0, "%g")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_GEN_RANGE_TIP"));
+		}
+		if (terrain)
+		{
+			label_row("PROP_GEN_ALTITUDE");
+			if (w::number("##gen_altitude", g.altitude, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
+			channel(g.channel_altitude, false);
+			label_row("PROP_GEN_HEADING");
+			if (w::number("##gen_heading", g.heading, 0.5f, -180.0, 180.0, "%.0f")) _host.touch();
+			channel(g.channel_heading, false);
+			label_row("PROP_GEN_FOG");
+			if (w::number("##gen_fog", g.fog, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
+			channel(g.channel_fog, false);
 		}
 		label_row("PROP_GEN_DETAIL");
 		if (ImGui::SliderInt("##gen_detail", &g.detail, 1, 10)) _host.touch();
@@ -78,7 +107,7 @@ namespace ui
 		if (color_edit("##gen_color", g.color)) _host.touch();
 		ImGui::SetItemTooltip("%s", TR("PROP_GEN_COLOR_TIP"));
 		channel(g.channel_color, false);
-		if (g.kind == model::GenerativeWidget::Kind::Plant)
+		if (g.kind == model::GenerativeWidget::Kind::Plant || terrain)
 		{
 			label_row("PROP_CLOCK_ACCENT");
 			if (color_edit("##gen_accent", g.accent)) _host.touch();
@@ -89,6 +118,9 @@ namespace ui
 		ImGui::SeparatorText(TR("PROP_GEN_OUTPUT"));
 		channel(g.channel_out, true);
 		ImGui::SetItemTooltip("%s", TR("PROP_GEN_OUT_TIP"));
+		label_row("PROP_GEN_DATA");
+		ImGui::TextDisabled("%s", TR("PROP_GEN_DATA_TIP"));
+		channel(g.channel_data, true);
 	}
 
 	void BasicPanel::qr(model::QrWidget& q)

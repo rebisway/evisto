@@ -386,10 +386,11 @@ namespace ui
 							add(name);
 					break;
 				}
+				case model::WidgetType::Clock: add(static_cast<const model::ClockWidget&>(*w).channel); break;
 				case model::WidgetType::Generative:
 				{
 					const auto& g = static_cast<const model::GenerativeWidget&>(*w);
-					for (const std::string* channel : { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_out })
+					for (const std::string* channel : { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_out, &g.channel_data, &g.channel_altitude, &g.channel_heading, &g.channel_fog })
 						add(*channel);
 					break;
 				}

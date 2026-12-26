@@ -82,7 +82,8 @@ namespace ui
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).output_count();
 			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign ? 1 : 0;
 			case model::WidgetType::Gear: return 1;
-			case model::WidgetType::Generative: return 1;
+			case model::WidgetType::Generative: return 2;
+			case model::WidgetType::Clock: return static_cast<const model::ClockWidget&>(w).kind == model::ClockWidget::Kind::FrameRate ? 1 : 0;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).outputs.size();
 			case model::WidgetType::Form: return (int)fields_of(const_cast<model::Widget&>(w)).size();
 			case model::WidgetType::Script: return (int)script_channels(w).outputs.size();
@@ -108,7 +109,8 @@ namespace ui
 			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output_channel(slot);
 			case model::WidgetType::Algorithm: return &static_cast<model::AlgorithmWidget&>(w).output;
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
-			case model::WidgetType::Generative: return &static_cast<model::GenerativeWidget&>(w).channel_out;
+			case model::WidgetType::Clock: return &static_cast<model::ClockWidget&>(w).channel;
+			case model::WidgetType::Generative: { auto& g = static_cast<model::GenerativeWidget&>(w); return slot == 0 ? &g.channel_out : &g.channel_data; }
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).outputs[slot];
 			case model::WidgetType::Form: return &fields_of(w)[slot]->name;
 			case model::WidgetType::Speaker: return &static_cast<model::SpeakerWidget&>(w).audio_out;
@@ -156,7 +158,7 @@ namespace ui
 					return 0;
 				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
 			}
-			case model::WidgetType::Generative: return 8;
+			case model::WidgetType::Generative: return static_cast<const model::GenerativeWidget&>(w).kind == model::GenerativeWidget::Kind::Terrain ? 11 : 8;
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
 			case model::WidgetType::Algorithm:
 			{
@@ -200,7 +202,7 @@ namespace ui
 			case model::WidgetType::Generative:
 			{
 				auto& g = static_cast<model::GenerativeWidget&>(w);
-				std::string* const channels[] = { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background };
+				std::string* const channels[] = { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_altitude, &g.channel_heading, &g.channel_fog };
 				return channels[slot];
 			}
 			case model::WidgetType::Algorithm: { auto& a = static_cast<model::AlgorithmWidget&>(w); return slot == 0 ? &a.left_channel : &a.right_channel; }
