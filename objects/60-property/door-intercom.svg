@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Interphone</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M36 15h48v90H36zM46 24h28v27H46z"/>
+  <path d="M60 31a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM49 60h22m-22 7h22m-22 7h22m-16 9h10v10H55z" stroke="#226E65" stroke-width="3"/>
+</g>
+</svg>

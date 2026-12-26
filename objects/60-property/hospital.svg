@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Hôpital</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 44h25V25h38v19h25v55H16zM48 99V82h24v17"/>
+  <path d="M56 34h8v8h8v8h-8v8h-8v-8h-8v-8h8zM27 58h12v11H27zm54 0h12v11H81z" stroke="#226E65" stroke-width="3"/>
+</g>
+</svg>

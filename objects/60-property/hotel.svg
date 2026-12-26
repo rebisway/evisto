@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Hôtel</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 31h80v67H20zM49 81h22v17H49zM39 31V15h42v16"/>
+  <path d="M48 21v6m0-3h6m0-3v6m9-6v6m0-3h7M29 44h15v12H29zm24 0h15v12H53zm24 0h15v12H77zM29 64h15v12H29zm48 0h15v12H77z" stroke="#226E65" stroke-width="3"/>
+</g>
+</svg>

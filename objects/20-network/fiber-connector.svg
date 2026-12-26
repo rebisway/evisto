@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Connecteur fibre</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 60h22m0-14h28v28H35zM63 51h16v18H63zM79 55h17v10H79z"/>
+  <path d="M42 51v18m8-18v18m51-14 8-7m-8 12h10m-10 5 8 7" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

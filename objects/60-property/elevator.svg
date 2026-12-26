@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Ascenseur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M23 36h74v67H23zM34 49h52v54H34zM60 49v54"/>
+  <path d="M42 28V15m-7 7 7-7 7 7m29-7v13m-7-7 7 7 7-7" stroke="#226E65" stroke-width="3"/>
+</g>
+</svg>

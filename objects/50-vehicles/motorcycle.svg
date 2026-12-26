@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Moto</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 77a13 13 0 1 0 26 0 13 13 0 1 0-26 0m68 0a13 13 0 1 0 26 0 13 13 0 1 0-26 0M26 77l21-25 16 25H26m37 0 17-28 14 28M74 43h13"/>
+  <path d="M40 52h26l7 8m-28 4h15" stroke="#AE501F" stroke-width="3"/>
+</g>
+</svg>

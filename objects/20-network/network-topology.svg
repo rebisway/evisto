@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Topologie réseau</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M48 15h24v22H48zM14 83h24v22H14zM48 83h24v22H48zM82 83h24v22H82z"/>
+  <path d="M60 37v46m-34 0V60h68v23" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

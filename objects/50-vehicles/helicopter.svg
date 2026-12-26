@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Hélicoptère</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M17 61h23l11-12h31q21 0 25 21H44L17 66zM54 70l-6 12m35-12 6 12m-48 0h58"/>
+  <path d="M70 49V37m-29 0h58M82 51v18M17 54v19" stroke="#AE501F" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Garage</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M15 46l45-22 45 22v52H15zM29 58h62v40H29z"/>
+  <path d="M29 68h62m-62 10h62m-62 10h62" stroke="#226E65" stroke-width="3"/>
+</g>
+</svg>

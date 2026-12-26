@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Sonde réseau</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 30h25v23H12zM83 30h25v23H83zM46 81h28v23H46z"/>
+  <path d="M37 41h46M60 42v39m-6-8 6 8 6-8" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

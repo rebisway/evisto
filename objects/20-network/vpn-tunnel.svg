@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Tunnel VPN</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 35h23v50H13zM84 35h23v50H84zM37 45h46M37 75h46"/>
+  <path d="M46 60h28m-8-7 8 7-8 7M17 49h15m-15 22h15m56-22h15m-15 22h15" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

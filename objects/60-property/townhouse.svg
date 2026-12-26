@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Maison mitoyenne</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M15 48l22-21 22 21v53H15zM59 48l23-21 23 21v53H59zM29 78h16v23H29zM75 78h15v23H75z"/>
+  <path d="M28 54h18v13H28zM74 54h18v13H74z" stroke="#226E65" stroke-width="3"/>
+</g>
+</svg>

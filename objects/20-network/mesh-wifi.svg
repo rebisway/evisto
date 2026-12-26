@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Wi-Fi maillé</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M49 15h22v22H49zM17 81h22v22H17zM81 81h22v22H81z"/>
+  <path d="M52 39 34 79m34-40 18 40M41 92h38m-27-66q8-7 16 0M20 92q8-7 16 0m48 0q8-7 16 0" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

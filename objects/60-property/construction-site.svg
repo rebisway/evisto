@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Bâtiment en chantier</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M15 100h90M38 100V24h8v76M25 24h74v8H25zm55 8v22m-6 0q0 10 6 10m10 16v20H60V80z"/>
+  <path d="M39 44l7 9-7 9 7 9-7 9 7 9M65 87h20" stroke="#226E65" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Prise Ethernet</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M18 23h84v74H18zM31 38h58v32H77v12H43V70H31z"/>
+  <path d="M41 39v12m9-12v12m10-12v12m10-12v12m9-12v12" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>
