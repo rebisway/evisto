@@ -788,6 +788,11 @@ namespace ui
 	// Mouse and keys on the wheel, when no window of the interface takes them
 	void App::canvas_input()
 	{
+		if (pyscript::mouse_captured())
+		{
+			_camera_controller->pressed = _camera_controller->panning = false;
+			return;
+		}
 		const ImGuiIO& io = ImGui::GetIO();
 		const bool inking = annotate_input();
 		if (_recording_manager->playback.playing)

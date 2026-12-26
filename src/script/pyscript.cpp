@@ -42,6 +42,7 @@ namespace pyscript
 	void set_active(bool) {}
 	void begin_mouse_frame(GLFWwindow*) {}
 	void end_mouse_frame() {}
+	bool mouse_captured() { return false; }
 	void set_muted(bool) {}
 	void set_repeatable(bool) {}
 	void set_files(std::function<std::string(const std::string&)>) {}

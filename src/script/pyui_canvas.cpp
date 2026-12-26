@@ -43,15 +43,22 @@ namespace pyscript
 	static GLFWwindow* g_mouse_window = nullptr;
 	static const void* g_mouse_owner = nullptr;
 	static bool g_mouse_requested = false;
+	static bool g_restore_imgui_mouse = false;
 	static double g_mouse_x = 0, g_mouse_y = 0;
 	static double g_mouse_dx = 0, g_mouse_dy = 0;
 
 	static void release_mouse()
 	{
 		if (g_mouse_owner)
+		{
 			glfwSetInputMode(g_mouse_window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+			if (g_restore_imgui_mouse)
+				ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+		}
 		g_mouse_owner = nullptr;
 	}
+
+	bool mouse_captured() { return g_mouse_owner != nullptr; }
 
 	void begin_mouse_frame(GLFWwindow* window)
 	{
@@ -760,6 +767,9 @@ namespace pyscript
 			glfwSetInputMode(g_mouse_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			glfwGetCursorPos(g_mouse_window, &g_mouse_x, &g_mouse_y);
 			g_mouse_dx = g_mouse_dy = 0;
+			ImGuiIO& io = ImGui::GetIO();
+			g_restore_imgui_mouse = !(io.ConfigFlags & ImGuiConfigFlags_NoMouse);
+			io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
 			g_mouse_owner = owner;
 		}
 		if (g_mouse_owner != owner)

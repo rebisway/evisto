@@ -71,6 +71,7 @@ namespace pyscript
 	void set_active(bool active);
 	void begin_mouse_frame(GLFWwindow* window);
 	void end_mouse_frame();
+	bool mouse_captured();
 	// No sound in creation mode
 	void set_muted(bool muted);
 	// Recorded talks: each script draws its own sequence from the module random, the same at every start
