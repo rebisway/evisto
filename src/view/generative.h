@@ -38,6 +38,14 @@ namespace view
 	bool read_pass(const std::string& name, const std::vector<std::array<float, 2>>& places, std::vector<std::array<float, 4>>& values);
 	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
 		const std::array<ShaderInput, 4>& inputs = {}, const std::string& name = {});
+	// What is under a place of the picture of a solid
+	struct SolidPick
+	{
+		ImVec2 at;									// on the screen
+		int instance = -1;							// the copy hit, 0 without instances; -1: nothing
+		std::array<float, 3> point{};				// where, in the space of the solid
+	};
+
 	// A solid in space seen by a camera
 	struct SolidView
 	{
@@ -51,6 +59,7 @@ namespace view
 		const std::array<float, 3>* eye = nullptr;	// where the camera is; replaces turn, tilt and distance
 		bool ortho = false;							// no perspective
 		const std::vector<float>* instances = nullptr;	// x, y, z, scale, turn of each copy of the solid
+		SolidPick* pick = nullptr;					// filled by draw_solid()
 		std::array<ShaderInput, 4> images{};		// image0 to image3; image0 is laid on the solid by the standard shader
 		std::string name;							// of the pass the picture makes, for shaders to read; empty: none
 		std::string code;							// its own shader; empty: lit, coloured or textured

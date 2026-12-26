@@ -291,6 +291,8 @@ namespace pyscript
 
 	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1,
 	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
+	static view::SolidPick* view_pick = nullptr;		// the pick asked by the call going on
+
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", "images", "name", nullptr };
@@ -494,8 +496,22 @@ namespace pyscript
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		view::follow_camera(key, (float)smooth, view, eye);
 		// the mouse and the keys drive the camera once the solid is clicked, unless the script places it itself
+		// a click which did not drag picks what is under it
+		view::SolidPick pick;
+		auto clicked_here = [&pick] {
+			const ImGuiIO& io = ImGui::GetIO();
+			if (ImGui::IsItemDeactivated() && ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Left)
+				&& io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Left] < io.MouseDragThreshold * io.MouseDragThreshold)
+				pick.at = io.MousePos, view_pick = &pick;
+		};
+		view_pick = nullptr;
 		if (view.eye)
-			ImGui::Dummy(size);
+		{
+			ImGui::PushID(key);
+			ImGui::InvisibleButton("##solid", size);
+			clicked_here();
+			ImGui::PopID();
+		}
 		else
 		{
 			static std::map<const void*, model::CameraState> states;
@@ -503,6 +519,7 @@ namespace pyscript
 			ImGui::PushID(key);
 			ImGui::InvisibleButton("##solid", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
 			const bool held = ImGui::IsItemActive(), over = ImGui::IsItemHovered();
+			clicked_here();
 			if (ImGui::IsItemActivated())
 				clicked = key;
 			else if (clicked == key && !over && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)))
@@ -520,9 +537,12 @@ namespace pyscript
 			ImGui::PopID();
 			view::place_camera((view::SolidCamera)camera, state, view);
 		}
+		view.pick = view_pick;
 		const std::string error = view::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
 		if (!error.empty())
 			return value_error(error.c_str());
+		if (pick.instance >= 0)
+			return Py_BuildValue("(iddd)", pick.instance, pick.point[0], pick.point[1], pick.point[2]);
 		return none();
 	}
 

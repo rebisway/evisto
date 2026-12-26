@@ -1,0 +1,340 @@
+{
+  "format": 1,
+  "sample_type": "gpu",
+  "title": "Tutoriel GPU",
+  "slides": [
+    {
+      "title": "La carte graphique",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## La carte graphique",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "Un script dessine et calcule avec la carte graphique, une notion par diapo.\n\n**Autorisez les scripts** puis avancez.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "SKY = '''\nvec4 shade(vec2 uv)\n{\n    float t = param[0].x;\n    float wave = sin(uv.x * 9.0 + t) * 0.05 + sin(uv.x * 23.0 - 2.0 * t) * 0.02;\n    vec3 sea = mix(vec3(0.02, 0.2, 0.35), vec3(0.1, 0.55, 0.7), uv.y);\n    vec3 sky = mix(vec3(0.05, 0.05, 0.2), vec3(1.0, 0.6, 0.3), uv.y * 1.6);\n    return vec4(uv.y > 0.6 + wave ? sea : sky, 1.0);\n}\n'''\n\ndef draw(ui):\n    ui.shader(SKY, height=260)\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Un premier shader",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Un premier shader",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "`ui.shader(code)` lance une fonction pour **chaque pixel** :\n\n`vec4 shade(vec2 uv)`\n\n`uv` va de (0, 0) en haut à gauche à (1, 1) en bas à droite ; la fonction rend une couleur.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "CODE = '''\nvec4 shade(vec2 uv)\n{\n    return vec4(uv.x, uv.y, 0.5, 1.0);\n}\n'''\n\ndef draw(ui):\n    ui.shader(CODE, height=260)\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Paramètres et temps",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Paramètres et temps",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "`param[0].x` est le temps. Les nombres passés par `params=` arrivent à partir de `param[0].w`.\n\nDéplacez le curseur.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "RINGS = '''\nvec4 shade(vec2 uv)\n{\n    float d = length(uv - 0.5);\n    float v = 0.5 + 0.5 * sin(d * param[0].w - 4.0 * param[0].x);\n    return vec4(v * vec3(1.0, 0.75, 0.3), 1.0);\n}\n'''\n\ndef draw(ui):\n    count = ui.slider(\"Anneaux\", 60.0, 10.0, 150.0)\n    ui.shader(RINGS, height=230, params=[count])\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Passes et rétroaction",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Passes et rétroaction",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "`name=` fait de l’image une **passe**. `images=[\"@nom\"]` la relit : ici la passe lit sa propre image précédente, ce qui laisse une traînée.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "TRAIL = '''\nvec4 shade(vec2 uv)\n{\n    float t = param[0].x;\n    vec2 at = 0.5 + 0.35 * vec2(cos(t * 2.0), sin(t * 3.0));\n    float dot_ = smoothstep(0.05, 0.0, length(uv - at));\n    vec3 before = texture(image0, uv).rgb * 0.96;\n    return vec4(max(before, dot_ * vec3(0.3, 0.8, 1.0)), 1.0);\n}\n'''\n\ndef draw(ui):\n    ui.shader(TRAIL, height=260, images=[\"@trail\"], name=\"trail\")\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Calculer et relire",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Calculer et relire",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "Une passe garde des nombres flottants : elle peut tenir une simulation. `ui.read(nom, places)` rapporte ses valeurs au script.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "HEAT = '''\nvec4 shade(vec2 uv)\n{\n    vec2 e = 1.0 / vec2(textureSize(image0, 0)) * 4.0;\n    float around = texture(image0, uv + vec2(e.x, 0)).r + texture(image0, uv - vec2(e.x, 0)).r\n                 + texture(image0, uv + vec2(0, e.y)).r + texture(image0, uv - vec2(0, e.y)).r;\n    float heat = around * 0.25 * 0.999;\n    if (length(uv - vec2(0.25, 0.5)) < 0.08) heat = 1.0;\n    return vec4(heat, heat * heat, heat * 0.1, 1.0);\n}\n'''\n\ndef draw(ui):\n    ui.shader(HEAT, height=200, images=[\"@heat\"], name=\"heat\")\n    values = ui.read(\"heat\", [(0.36, 0.5), (0.55, 0.5)])\n    if values:\n        ui.text(f\"Près de la source : {values[0][0]:.3f}   Plus loin : {values[1][0]:.3f}\")\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Solides en 3D",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Solides en 3D",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "`ui.mesh` dessine un cube, une sphère, un tore, un relief ou vos triangles. Glissez la souris pour tourner, la molette zoome.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "def draw(ui):\n    shape = [\"cube\", \"sphere\", \"torus\", \"relief\"][ui.slider(\"Forme\", 2, 0, 3)]\n    ui.mesh(shape, height=240, tilt=0.65)\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Caméras et instances",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Caméras et instances",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "`instances=` recopie un solide : `(x, y, z, échelle, rotation)`. `camera=` vaut `\"orbit\"`, `\"iso\"` ou `\"fps\"` (cliquez, puis flèches).",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "import math\n\ndef draw(ui):\n    camera = [\"orbit\", \"iso\", \"fps\"][ui.slider(\"Caméra\", 0, 0, 2)]\n    t = ui.time()\n    blocks = [(x, 0.4 * math.sin(t * 2 + x + z), z, 0.5) for x in range(-4, 5) for z in range(-4, 5)]\n    ui.mesh(\"cube\", height=240, instances=blocks, camera=camera, distance=14, tilt=0.7)\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Construire au clic",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Construire au clic",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "`ui.mesh` renvoie `(copie, x, y, z)` quand on clique. **Cliquez une case** pour monter un bloc ; glissez pour déplacer la vue.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "SIZE = 6\n\ndef draw(ui):\n    heights = ui.data.get(\"city\", [0] * (SIZE * SIZE))\n    # one column of cubes per square of the ground: its index is remembered for each cube\n    cubes, square = [], []\n    for i, h in enumerate(heights):\n        x, z = i % SIZE - (SIZE - 1) / 2, i // SIZE - (SIZE - 1) / 2\n        for level in range(h + 1):\n            cubes.append((x, level * 0.45 - 1, z, 0.6 if level else 0.62))\n            square.append(i)\n    hit = ui.mesh(\"cube\", height=220, instances=cubes, camera=\"iso\", distance=11)\n    if hit:\n        i = square[hit[0]]\n        heights = list(heights)\n        heights[i] = (heights[i] + 1) % 6\n        ui.data[\"city\"] = heights\n    ui.text(f\"Étages construits : {sum(heights)}\")\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    },
+    {
+      "title": "Un solide dans une passe",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "## Un solide dans une passe",
+          "frame": {
+            "x": 200,
+            "y": 110,
+            "w": 800,
+            "h": 90
+          },
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "markdown": "Un solide nommé est une passe : un shader peut la retraiter, et un autre solide la porter en texture.",
+          "frame": {
+            "x": 190,
+            "y": 210,
+            "w": 820,
+            "h": 330
+          },
+          "align": "center"
+        },
+        {
+          "type": "script",
+          "code": "GLOW = '''\nvec4 shade(vec2 uv)\n{\n    vec3 sum = vec3(0.0);\n    for (int i = -4; i <= 4; i++)\n        for (int j = -4; j <= 4; j++)\n            sum += texture(image0, uv + vec2(i, j) * 0.012).rgb;\n    return vec4(texture(image0, uv).rgb + max(sum / 81.0 - 0.1, 0.0) * 1.5, 1.0);\n}\n'''\n\ndef draw(ui):\n    ui.begin_columns(3)\n    ui.mesh(\"torus\", turn=ui.time() * 0.05, tilt=0.8, name=\"ring\")\n    ui.next_column()\n    ui.shader(GLOW, images=[\"@ring\"])\n    ui.next_column()\n    ui.mesh(\"cube\", turn=ui.time() * 0.03, tilt=0.65, image=\"@ring\")\n    ui.end_columns()\n",
+          "frame": {
+            "x": 300,
+            "y": 560,
+            "w": 600,
+            "h": 380
+          }
+        }
+      ]
+    }
+  ]
+}

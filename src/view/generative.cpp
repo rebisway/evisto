@@ -772,7 +772,8 @@ namespace view
 	void drive_camera(SolidCamera camera, model::CameraState& state, const SolidView& view, float height, bool held, bool over)
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		const ImVec2 delta = io.MouseDelta;
+		// a press is not a drag, even where the pointer jumps to it (touch screens)
+		const ImVec2 delta = io.MouseClicked[0] || io.MouseClicked[1] ? ImVec2(0.0f, 0.0f) : io.MouseDelta;
 		const bool left = held && ImGui::IsMouseDown(ImGuiMouseButton_Left), right = held && ImGui::IsMouseDown(ImGuiMouseButton_Right);
 		float r[3][3];
 		camera_axes(view.turn, view.tilt, r);
@@ -819,6 +820,48 @@ namespace view
 		}
 	}
 
+	// The nearest triangle of the copies which the ray crosses (Moller-Trumbore)
+	static void hit(const std::vector<imgui_app::render::Vertex>& vertices, const std::vector<float>* instances, const float* origin, const float* direction, SolidPick& pick)
+	{
+		static const float alone[5] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+		const int copies = instances && !instances->empty() ? (int)(instances->size() / 5) : 1;
+		float nearest = FLT_MAX;
+		auto cross = [](const float* u, const float* v, float* out) {
+			out[0] = u[1] * v[2] - u[2] * v[1], out[1] = u[2] * v[0] - u[0] * v[2], out[2] = u[0] * v[1] - u[1] * v[0];
+		};
+		auto dot = [](const float* u, const float* v) { return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; };
+		for (int i = 0; i < copies; i++)
+		{
+			const float* at = instances && !instances->empty() ? &(*instances)[(size_t)i * 5] : alone;
+			if (at[3] == 0.0f)
+				continue;
+			// the ray as the copy sees it: moved, turned back, scaled; distances along it stay the same
+			const float c = std::cos(2.0f * pi * at[4]), s = std::sin(2.0f * pi * at[4]);
+			const float o[3] = { origin[0] - at[0], origin[1] - at[1], origin[2] - at[2] };
+			const float from[3] = { (c * o[0] - s * o[2]) / at[3], o[1] / at[3], (s * o[0] + c * o[2]) / at[3] };
+			const float way[3] = { (c * direction[0] - s * direction[2]) / at[3], direction[1] / at[3], (s * direction[0] + c * direction[2]) / at[3] };
+			for (size_t v = 0; v + 2 < vertices.size(); v += 3)
+			{
+				const float* a = vertices[v].position;
+				float e1[3], e2[3], t[3], p[3], q[3];
+				for (int k = 0; k < 3; k++)
+					e1[k] = vertices[v + 1].position[k] - a[k], e2[k] = vertices[v + 2].position[k] - a[k], t[k] = from[k] - a[k];
+				cross(way, e2, p);
+				const float det = dot(e1, p);
+				if (std::fabs(det) < 1e-9f)
+					continue;
+				const float u = dot(t, p) / det;
+				cross(t, e1, q);
+				const float w = dot(way, q) / det, distance = dot(e2, q) / det;
+				if (u < 0.0f || w < 0.0f || u + w > 1.0f || distance <= 0.0f || distance >= nearest)
+					continue;
+				nearest = distance, pick.instance = i;
+				for (int k = 0; k < 3; k++)
+					pick.point[k] = origin[k] + direction[k] * distance;
+			}
+		}
+	}
+
 	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key)
 	{
 		auto [entry, added] = solid_shaders.try_emplace(view.code.empty() ? solid_shader : view.code);
@@ -830,6 +873,7 @@ namespace view
 		{
 			imgui_app::render::Mesh mesh = 0;
 			float low = 0.0f, high = 1.0f;			// its heights
+			std::vector<Vertex> vertices;			// kept to find what a click hits
 		};
 		static std::map<uint64_t, Mesh> meshes;
 		const uint64_t id = mesh_id(view);
@@ -863,6 +907,7 @@ namespace view
 				made.low = low, made.high = high;
 			}
 			made.mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size(), instances, copies);
+			made.vertices = std::move(vertices);
 		}
 		const imgui_app::render::Mesh mesh = made.mesh;
 
@@ -922,6 +967,21 @@ namespace view
 				column[0] = scale * r[0][j] / aspect, column[1] = -scale * r[1][j], column[2] = r[2][j] / 150.0f, column[3] = 0.0f;
 			}
 			params[28] = scale * move[0] / aspect, params[29] = -scale * move[1], params[30] = (move[2] + 50.0f) / 150.0f, params[31] = 1.0f;
+		}
+		if (view.pick)
+		{
+			// the ray of the place, in the camera then in the solid: p = r^T (seen - move)
+			const float x = (view.pick->at.x - a.x) / (b.x - a.x) * 2.0f - 1.0f, y = (view.pick->at.y - a.y) / (b.y - a.y) * 2.0f - 1.0f;
+			const float across = view.ortho ? distance / focal : 1.0f / focal;
+			const float from[3] = { view.ortho ? x * aspect * across : 0.0f, view.ortho ? -y * across : 0.0f, view.ortho ? -100.0f : 0.0f };
+			const float way[3] = { view.ortho ? 0.0f : x * aspect * across, view.ortho ? 0.0f : -y * across, 1.0f };
+			float origin[3], direction[3];
+			for (int k = 0; k < 3; k++)
+			{
+				origin[k] = r[0][k] * (from[0] - move[0]) + r[1][k] * (from[1] - move[1]) + r[2][k] * (from[2] - move[2]);
+				direction[k] = r[0][k] * way[0] + r[1][k] * way[1] + r[2][k] * way[2];
+			}
+			hit(made.vertices, view.instances, origin, direction, *view.pick);
 		}
 		// the light stays with the camera: brought back into the frame of the solid
 		const float light[3] = { 0.40f, 0.70f, -0.59f };
