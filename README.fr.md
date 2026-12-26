@@ -83,6 +83,10 @@ Un assistant IA peut aussi créer et modifier vos diapos via **MCP** (Model Cont
 
 ![Un tableau de bord passe au rouge, puis revient à la normale](docs/images/dashboard.gif)
 
+## Carte graphique
+
+Des shaders et des solides 3D dans les widgets et les scripts (`ui.shader`, `ui.mesh`, `ui.read`), sous Vulkan ou OpenGL, avec le choix de la carte et un test de vitesse. Le tutoriel GPU et le jeu Bourgade, dans le menu des exemples, les mettent en pratique.
+
 ## Partage
 
 Une présentation tient dans un seul fichier `.evo`. Elle s'exporte en PDF, en images PNG ou en vidéo. L'interface existe en trois thèmes et sept langues : anglais, français, allemand, espagnol, italien, néerlandais et portugais du Brésil.

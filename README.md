@@ -83,6 +83,10 @@ An AI assistant can also create and edit your slides through **MCP** (Model Cont
 
 ![A dashboard turns red, then goes back to normal](docs/images/dashboard.gif)
 
+## Graphics card
+
+Shaders and 3D solids in widgets and scripts (`ui.shader`, `ui.mesh`, `ui.read`), under Vulkan or OpenGL, with a choice of card and a speed test. The GPU tutorial and the Bourgade game, in the examples menu, put them to work.
+
 ## Sharing
 
 A presentation is a single `.evo` file. It exports to PDF, PNG images or video. The interface comes in three themes and seven languages: English, French, German, Spanish, Italian, Dutch and Brazilian Portuguese.
