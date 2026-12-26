@@ -6,6 +6,7 @@
 #include "common/json.h"
 #include "script/pyhost.h"
 #include "script/python_runtime.h"
+#include "script/pyscript.h"
 #include <numbers>
 
 namespace ui
@@ -259,6 +260,13 @@ namespace ui
 	{
 		const auto it = _probes.find(widget);
 		return it == _probes.end() ? 0.0 : core::number_of(_app.store().snapshot()->get(it->second));
+	}
+
+	void CoreSimulation::record_step(const model::ScriptWidget& script)
+	{
+		pyscript::clear_steps(&script);
+		if (_runtime)
+			_runtime->record(script.code, [key = (const void*)&script](void* function, void* io) { return pyscript::record_call(key, function, io); });
 	}
 
 	double CoreSimulation::step_time(const std::string& code) const

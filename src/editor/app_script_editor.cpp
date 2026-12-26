@@ -183,6 +183,7 @@ namespace ui
 		_script_field.view.error = line;
 		_script_field.view.message = message;
 		_script_field.view.completions = &script_members();
+		_script_field.view.breakpoints = &_script_manager->breakpoints[script];
 		ImGui::PushFont(_window.font("mono"), em);
 		if (_script_manager->script_editor_focus > 0)
 			_script_manager->script_editor_focus--, ImGui::SetNextWindowFocus();

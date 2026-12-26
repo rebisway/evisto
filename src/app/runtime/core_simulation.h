@@ -50,6 +50,8 @@ namespace ui
 		void run_programs(model::Presentation& presentation, double now);
 		Algorithm algorithm(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control);
 
+		// The next step() of the script is recorded line by line, under the key of the widget
+		void record_step(const model::ScriptWidget& script);
 		double step_time(const std::string& code) const;	// see pyscript::CoreRuntime::time
 		double block_output(const model::BlockWidget& block) const;
 		double gear_angle(const model::GearWidget& gear) const;			// radians

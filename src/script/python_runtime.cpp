@@ -400,6 +400,13 @@ namespace pyscript
 		return it == _times.end() ? -1.0 : it->second;
 	}
 
+	void CoreRuntime::record(const std::string& code, Tracer tracer)
+	{
+		const std::lock_guard lock(_mutex);
+		_traced = code;
+		_tracer = std::move(tracer);
+	}
+
 	bool CoreRuntime::step(const std::string& code, const std::string& properties, std::any& state, core::Context& context, double dt)
 	{
 		Lock lock;
@@ -418,6 +425,19 @@ namespace pyscript
 		PyObject_SetAttrString(script.io, "dt", elapsed);
 		Py_XDECREF(elapsed);
 		script.context = &context;
+		Tracer tracer;
+		{
+			const std::lock_guard lock(_mutex);
+			if (_tracer && code == _traced)
+				tracer.swap(_tracer);
+		}
+		if (tracer)
+		{
+			// not watched nor timed: the tracer slows the call
+			const bool ran = tracer(function, script.io);
+			script.context = nullptr;
+			return ran;
+		}
 		PyObject* result = nullptr;
 		const auto start = std::chrono::steady_clock::now();
 		{

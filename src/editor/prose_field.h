@@ -4,6 +4,7 @@
 
 #pragma once
 #include <imgui.h>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -48,6 +49,7 @@ namespace ui
 			int current = 0;							// line run by a test, highlighted; 0 = none
 			int error = 0;								// line underlined in red, with its message on hover; 0 = none
 			std::string message;
+			std::set<int>* breakpoints = nullptr;			// marked in the margin, a click there sets or clears one
 			const std::vector<Completion>* completions = nullptr;	// offered while typing, and shown on hover
 		} view;
 		// Inserts text at the caret; edit() gives it at its next call
@@ -74,6 +76,7 @@ namespace ui
 		std::string _message;
 
 		int _marked_error = 0, _shown_current = 0;
+		std::vector<int> _marks;			// the dots of the margin
 		bool read(std::string& text);
 		void md_wrap(const char* left, const char* right);
 		void md_lines(int kind, int level);

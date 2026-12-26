@@ -2396,3 +2396,7 @@ SNIPPET_CHART=Chart
 SNIPPET_PROPERTY=Panel property
 SCRIPT_TIME_DRAW=Drawing %s ms
 SCRIPT_TIME_STEP=Step %s ms
+BTN_SCRIPT_RECORD_STEP=Record a step
+BTN_SCRIPT_RECORD_STEP_TIP=Records the next call of step(io) line by line
+BTN_BREAK_PREVIOUS=Previous breakpoint
+BTN_BREAK_NEXT=Next breakpoint

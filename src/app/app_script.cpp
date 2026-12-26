@@ -578,9 +578,22 @@ namespace ui
 			pyscript::record(key);
 			_script_manager->step_key = key;
 			_script_manager->step = 0;
+			_script_manager->step_to_break = true;
 		}
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_SCRIPT_RECORD_TIP"));
+		if (_simulation->step_time(script.code) >= 0.0)
+		{
+			if (ImGui::Button(TR("BTN_SCRIPT_RECORD_STEP")))
+			{
+				_simulation->record_step(script);
+				_script_manager->step_key = key;
+				_script_manager->step = 0;
+				_script_manager->step_to_break = true;
+			}
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("%s", TR("BTN_SCRIPT_RECORD_STEP_TIP"));
+		}
 		if (pyscript::recording(key))
 			ImGui::TextDisabled("%s", TR("SCRIPT_RECORDING"));
 
@@ -588,6 +601,21 @@ namespace ui
 		if (!steps)
 			return;
 		const int n = (int)steps->size();
+		if (!n)
+			return;
+		// the next step, in a direction, which stops at a breakpoint; -1 when there is none
+		const std::set<int>& stops = _script_manager->breakpoints[key];
+		auto stop_from = [&](int at, int direction) {
+			for (int i = at; i >= 0 && i < n; i += direction)
+				if (stops.count((*steps)[i].line))
+					return i;
+			return -1;
+		};
+		if (_script_manager->step_to_break)
+		{
+			_script_manager->step_to_break = false;
+			_script_manager->step = std::max(stop_from(0, 1), 0);
+		}
 		_script_manager->step = std::clamp(_script_manager->step, 0, n - 1);
 		if (ImGui::ArrowButton("##previous", ImGuiDir_Left) && _script_manager->step > 0)
 			_script_manager->step--;
@@ -595,6 +623,20 @@ namespace ui
 		if (ImGui::ArrowButton("##next", ImGuiDir_Right) && _script_manager->step < n - 1)
 			_script_manager->step++;
 		ImGui::SameLine();
+		if (!stops.empty())
+		{
+			for (const int direction : { -1, 1 })
+			{
+				const int stop = stop_from(_script_manager->step + direction, direction);
+				ImGui::BeginDisabled(stop < 0);
+				if (ImGui::Button(direction < 0 ? "|<##break" : ">|##break"))
+					_script_manager->step = stop;
+				ImGui::EndDisabled();
+				if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+					ImGui::SetTooltip("%s", TR(direction < 0 ? "BTN_BREAK_PREVIOUS" : "BTN_BREAK_NEXT"));
+				ImGui::SameLine();
+			}
+		}
 		ImGui::SetNextItemWidth(-FLT_MIN);
 		int shown = _script_manager->step + 1;
 		const std::string format = "%d / " + std::to_string(n);

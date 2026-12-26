@@ -309,6 +309,16 @@ namespace ui
 		const bool handled = completing || (writable && code_keys());
 		changed |= handled && read(text);
 		mark(checker);
+		if (view.on)
+		{
+			std::vector<int> marks;
+			if (view.breakpoints)
+				marks.assign(view.breakpoints->begin(), view.breakpoints->end());
+			if (view.error > 0)
+				marks.push_back(view.error);
+			if (marks != _marks)
+				_marks = std::move(marks), ImGuiProse::SetGutterMarks(_editor, _marks.data(), (int)_marks.size());
+		}
 
 		ImGuiProseConfig config;
 		config.ShowLineNumbers = false;
@@ -331,6 +341,9 @@ namespace ui
 		ImGuiProse::Render(_editor, id, config, size);
 		_drawn_frame = ImGui::GetFrameCount();
 		const ImVec2 box_min = ImGui::GetItemRectMin(), box_max = ImGui::GetItemRectMax();
+		if (const int line = view.breakpoints ? ImGuiProse::GetGutterClick(_editor) : 0; line > 0)
+			if (!view.breakpoints->erase(line))
+				view.breakpoints->insert(line);
 		if (completing)
 			ImGuiProse::SetCaret(_editor, kept);
 		if (writable && view.completions)
@@ -433,7 +446,7 @@ namespace ui
 			if (len > start)
 				spans.push_back(ImGuiProseSpan(view.error, start, len, spelling_color, ImGuiProseSpanKind_Squiggle));
 		}
-		ImGuiProse::SetGutterMarks(_editor, &view.error, view.error > 0 ? 1 : 0);
+		_marks = { -1 };					// the margin is marked again
 		ImGuiProse::SetSpans(_editor, spans.data(), (int)spans.size());
 	}
 

@@ -32,6 +32,8 @@ namespace ui
 		bool close_scripts_dialog = false;			// answered by a test script
 		// The scripts are the user's or known by their hash: a save records the hash of their new version
 		bool scripts_trusted = true;
+		std::map<const void*, std::set<int>> breakpoints;	// lines where the step by step stops, by script
+		bool step_to_break = false;			// a recording was asked: shown from its first breakpoint
 		bool trust_scripts_choice = false;			// check box of the dialog
 		std::map<std::string, std::vector<pyscript::Finding>> findings;
 		bool show_script_editor = false;

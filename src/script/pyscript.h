@@ -131,6 +131,10 @@ namespace pyscript
 	// The next draw of the script is recorded line by line (at most `limit` lines), to be read step by step
 	void record(const void* key, int limit = 2000);
 	bool recording(const void* key);
+	// Forgets the recording of the script: the next one is made by record_call
+	void clear_steps(const void* key);
+	// Calls function(argument), both PyObject*, and records it line by line as the script's; false when it raised
+	bool record_call(const void* key, void* function, void* argument);
 	// The last recording of the script; null for none
 	const std::vector<Step>* steps(const void* key);
 }

@@ -2396,3 +2396,7 @@ SNIPPET_CHART=Gráfico
 SNIPPET_PROPERTY=Propriedade do painel
 SCRIPT_TIME_DRAW=Desenho %s ms
 SCRIPT_TIME_STEP=Passo %s ms
+BTN_SCRIPT_RECORD_STEP=Gravar um passo
+BTN_SCRIPT_RECORD_STEP_TIP=Grava linha a linha a próxima chamada de step(io)
+BTN_BREAK_PREVIOUS=Ponto de interrupção anterior
+BTN_BREAK_NEXT=Próximo ponto de interrupção

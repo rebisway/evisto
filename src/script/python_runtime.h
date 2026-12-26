@@ -5,6 +5,7 @@
 
 #pragma once
 #include "core/widgets/script.h"
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -24,6 +25,9 @@ namespace pyscript
 		std::string error() const;				// of the last script which failed
 		// Time of the last step() of this code, smoothed, in milliseconds; negative when it never ran
 		double time(const std::string& code) const;
+		// Runs the next step() of this code through `tracer`, given the function and io as PyObject*; false when it raised
+		using Tracer = std::function<bool(void* function, void* io)>;
+		void record(const std::string& code, Tracer tracer);
 		// A step() or a load longer than this, in seconds, is interrupted by a TimeoutError. A call which stays inside a C
 		// function is only interrupted when it returns to Python.
 		double budget = 0.5;
@@ -38,6 +42,8 @@ namespace pyscript
 		mutable std::mutex _mutex;
 		std::string _error;
 		std::map<std::string, double> _times;	// see time()
+		std::string _traced;					// code waiting for its recording, see record()
+		Tracer _tracer;
 		std::unique_ptr<Watchdog> _watchdog;
 	};
 }

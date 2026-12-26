@@ -2396,3 +2396,7 @@ SNIPPET_CHART=Grafiek
 SNIPPET_PROPERTY=Eigenschap in paneel
 SCRIPT_TIME_DRAW=Tekenen %s ms
 SCRIPT_TIME_STEP=Stap %s ms
+BTN_SCRIPT_RECORD_STEP=Stap opnemen
+BTN_SCRIPT_RECORD_STEP_TIP=Neemt de volgende aanroep van step(io) regel voor regel op
+BTN_BREAK_PREVIOUS=Vorig onderbrekingspunt
+BTN_BREAK_NEXT=Volgend onderbrekingspunt

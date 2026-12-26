@@ -55,6 +55,8 @@ namespace pyscript
 	std::vector<std::pair<std::string, std::string>> api() { return {}; }
 	double draw_time(const void*) { return -1.0; }
 	void set_packages(const std::string&) {}
+	void clear_steps(const void*) {}
+	bool record_call(const void*, void*, void*) { return false; }
 	void set_paused(const void*, bool) {}
 	bool paused(const void*) { return false; }
 	void hold_time(double) {}
@@ -1422,6 +1424,8 @@ def record(fn, arg, limit):
 	}
 
 	// draw(ui) recorded line by line by the helpers; the steps are kept even when it fails
+	static bool trace(Script& s, PyObject* function, PyObject* argument, int limit, std::string& error);
+
 	static bool run_recorded(Script& s)
 	{
 		std::string error;
@@ -1429,10 +1433,16 @@ def record(fn, arg, limit):
 			return s.error = error, false;
 		const int limit = s.record_limit;
 		s.record_limit = 0;
+		return trace(s, s.draw, g_ui, limit, s.error);
+	}
+
+	// Calls function(argument) under the tracer and keeps its steps; false with the traceback when it raised
+	static bool trace(Script& s, PyObject* function, PyObject* argument, int limit, std::string& error)
+	{
 		PyObject* fn = PyDict_GetItemString(g_tools, "record");						// borrowed
-		PyObject* r = fn ? PyObject_CallFunction(fn, "OOi", s.draw, g_ui, limit) : nullptr;
+		PyObject* r = fn ? PyObject_CallFunction(fn, "OOi", function, argument, limit) : nullptr;
 		if (!r)
-			return s.error = exception_text(), false;
+			return error = exception_text(), false;
 		s.steps.clear();
 		PyObject* list = PyTuple_GetItem(r, 0);
 		const Py_ssize_t n = PyList_Size(list);
@@ -1449,7 +1459,7 @@ def record(fn, arg, limit):
 		PyObject* failure = PyTuple_GetItem(r, 1);
 		const bool ok = !PyUnicode_Check(failure);
 		if (!ok)
-			s.error = to_string(failure);
+			error = to_string(failure);
 		Py_DECREF(r);
 		PyErr_Clear();
 		return ok;
@@ -1640,6 +1650,24 @@ def record(fn, arg, limit):
 			Py_DECREF(now);
 		}
 		PyErr_Clear();
+	}
+
+	void clear_steps(const void* key)
+	{
+		const auto it = g_scripts.find(key);
+		if (it != g_scripts.end())
+			it->second.steps.clear();
+	}
+
+	bool record_call(const void* key, void* function, void* argument)
+	{
+		std::string error;
+		if (!tools(error))
+			return false;
+		const bool ok = trace(g_scripts[key], (PyObject*)function, (PyObject*)argument, 2000, error);
+		if (!ok)
+			Logger::error("Script step():\n" + error);
+		return ok;
 	}
 
 	void set_paused(const void* key, bool paused)
