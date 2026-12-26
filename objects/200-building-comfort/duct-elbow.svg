@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Coude de gaine</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M17 32h37a40 40 0 0 1 40 40v26H68V72a14 14 0 0 0-14-14H17zM17 26v38m45 34h38"/>
+  <path d="M31 32v26m37-15-9 18m19-8-13 14m3 17h26" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

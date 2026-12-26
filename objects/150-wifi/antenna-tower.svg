@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Tour d’antenne</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M39 105l21-74 21 74M44 89h32M48 75h24M52 61h16m-24 44 28-30m4 30L48 75"/>
+  <path d="M60 31V13m-8 0h16M48 17q-7 8 0 16m24-16q7 8 0 16M38 12q-12 13 0 26m44-26q12 13 0 26" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

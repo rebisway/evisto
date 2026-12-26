@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Portoir à tubes</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 55h88v12H16zM22 67v29m76-29v29M16 97h88M35 55V24h12v31m7 0V24h12v31m7 0V24h12v31"/>
+  <path d="M35 67v13a6 6 0 0 0 12 0V67m7 0v13a6 6 0 0 0 12 0V67m7 0v13a6 6 0 0 0 12 0V67M35 43h12m7 4h12m7-7h12" stroke="#824C9E" stroke-width="3"/>
+</g>
+</svg>

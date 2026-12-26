@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>LiDAR</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M28 73h64v24H28zM37 73V55h46v18M60 55V44"/>
+  <path d="M44 43q16-14 32 0M32 33q28-25 56 0M20 23q40-36 80 0m-65 61h12m26 0h12" stroke="#2665BA" stroke-width="3"/>
+</g>
+</svg>

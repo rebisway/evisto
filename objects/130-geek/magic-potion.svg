@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Potion</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M48 19h24v32l20 30q12 19-9 19H37q-21 0-9-19l20-30zM43 19h34m-29 9h24"/>
+  <path d="M35 77q13-8 26 0t24 0M55 85a4 4 0 1 0 0 8 4 4 0 1 0 0-8z" stroke="#6A4DB3" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Fréquencemètre</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 36h94v48H13zM21 44h56v24H21zM86 46h12v12H86z"/>
+  <path d="M27 60h8V49m6 11h8V49m6 11h8V49m6 11h4m11 12h16M25 76h32" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

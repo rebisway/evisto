@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Imprimante 3D</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 18h80v84H20zM29 89h62M31 29h58M53 30v17h14V30m-7 17v13"/>
+  <path d="M43 83l17-12 17 12zm3-10h28" stroke="#2665BA" stroke-width="3"/>
+</g>
+</svg>

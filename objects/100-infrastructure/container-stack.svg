@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Conteneurs</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 62h40v30H16zM64 62h40v30H64zM40 28h40v30H40z"/>
+  <path d="M25 69v15m10-15v15m11-15v15m27-15v15m10-15v15m11-15v15M49 35v15m10-15v15m11-15v15" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Grille de reprise</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 27h80v64H20zM28 35h64v48H28z"/>
+  <path d="M35 43h50m-50 9h50m-50 8h50m-50 8h50m-50 8h50" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

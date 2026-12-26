@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Sonde de température</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="37" y="13" width="46" height="27" rx="6"/>
+<path d="M51 40v53a9 9 0 0 0 18 0V40M83 25h13v13h10"/>
+<path d="M47 24h18m4 8h4" stroke="#2665BA" stroke-width="2.5"/>
+<path d="M60 54v39" stroke="#B55E12" stroke-width="3"/>
+<path d="M30 59h11m-11 13h8m-8 13h11" stroke="#087E75" stroke-width="2"/>
+</g>
+</svg>

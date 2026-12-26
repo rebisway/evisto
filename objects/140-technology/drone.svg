@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Drone</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M47 48h26v24H47zM48 50 31 34m41 16 17-16M48 70 31 86m41-16 17 16"/>
+  <path d="M12 26h32m32 0h32M12 94h32m32 0h32M28 26v11m64-11v11M28 83v11m64-11v11" stroke="#2665BA" stroke-width="3"/>
+</g>
+</svg>

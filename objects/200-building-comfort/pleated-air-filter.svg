@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Filtre plissé</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 30h82v60H19zM27 38h66v44H27z"/>
+  <path d="M32 75l7-30 7 30 7-30 7 30 7-30 7 30 7-30 7 30" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

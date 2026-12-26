@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Microscope</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M22 96h77v8H22zM73 33q27 21 14 48l-8 15M47 24l21 13-12 22-21-13zM45 23l8-13 14 8-8 13M37 51l-6 12 13 8 6-12M28 81h46"/>
+  <path d="M42 82v7h19v-7m8-47 8-7" stroke="#824C9E" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Cluster de calcul</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M44 13h32v24H44zM13 73h30v25H13zM45 73h30v25H45zM77 73h30v25H77z"/>
+  <path d="M60 37v36m-32 0V56h64v17M51 25h18M20 85h16m16 0h16m16 0h16" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Borne plafond</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M23 50c0-22 74-22 74 0v13c0 22-74 22-74 0zm0 0c0 22 74 22 74 0"/>
+  <path d="M46 89q14-13 28 0m-22 7q8-7 16 0m-10 7h4M54 46h12" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

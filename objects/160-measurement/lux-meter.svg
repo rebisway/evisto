@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Luxmètre</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M38 40h44v63H38zM45 50h30v20H45zM48 40V26a12 12 0 0 1 24 0v14"/>
+  <path d="M49 60h8m7 0h6M51 82h18m-18 8h18M60 10V6M45 14l-6-5m36 5 6-5M38 25h-8m52 0h8" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

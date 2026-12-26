@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Roll de manutention</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M26 19h68v72H26zM26 82h68M43 20v62m17-62v62m17-62v62M26 40h68M26 61h68"/>
+  <path d="M35 92a6 6 0 1 0 0 12 6 6 0 1 0 0-12zm50 0a6 6 0 1 0 0 12 6 6 0 1 0 0-12z" stroke="#A94C36" stroke-width="3"/>
+</g>
+</svg>

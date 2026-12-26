@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Débitmètre</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 61h26m44 0h26M16 52v18m88-18v18"/>
+<circle cx="60" cy="61" r="21"/>
+<path d="M60 40V29m-13-1V16h26v12z"/>
+<path d="M48 61h23m-7-7 7 7-7 7" stroke="#087E75"/>
+<path d="M36 94h48m-8-7 8 7-8 7" stroke="#2665BA" stroke-width="2.5"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Radiateur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M22 32h76v54H22zM28 86v11m64-11v11M98 42h10v12H98zM12 75h10"/>
+  <path d="M32 39v40m11-40v40m11-40v40m12-40v40m11-40v40m11-40v40" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

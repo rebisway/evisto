@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Onduleur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 37h94v46H13zM22 48h41v24H22zM76 49h21v22H76z"/>
+  <path d="M26 61h7l5-8 7 15 5-7h9m21-2h13m-7-6v12" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

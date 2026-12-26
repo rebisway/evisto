@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Disjoncteur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M32 17h56v86H32zM44 24h32v10H44zm0 62h32v10H44zM42 43h36v34H42z"/>
+  <path d="M50 54h20v11H50zm6 11v7m8-7v7M50 29h5m10 0h5M50 91h5m10 0h5" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Réseau de chaleur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14 54l22-18 22 18v32H14zm47 0 22-18 22 18v32H61zM25 86v13h69V86M35 86v5h49v-5"/>
+  <path d="M30 65q-5-7 0-13m10 13q-5-7 0-13M77 65q-5-7 0-13m10 13q-5-7 0-13" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

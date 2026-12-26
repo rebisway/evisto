@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Transpalette</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M27 58h13v20h63v10H25V68L14 42V25h13v17h-9M40 68h50v10"/>
+  <path d="M37 92a6 6 0 1 0 0 12 6 6 0 1 0 0-12zm52 0a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM35 47h17l14 21" stroke="#A94C36" stroke-width="3"/>
+</g>
+</svg>

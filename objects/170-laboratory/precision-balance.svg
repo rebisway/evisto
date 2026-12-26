@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Balance de précision</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M18 65h84v30H18zM33 54h54v11H33zm27-17a10 10 0 1 0 0 20 10 10 0 1 0 0-20z"/>
+  <path d="M28 74h38v13H28zm11 4h10m7 0h6M80 81h12" stroke="#824C9E" stroke-width="3"/>
+</g>
+</svg>

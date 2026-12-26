@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Codeur rotatif</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M49 28V15h22v13m-11 63v15m-12 0h24"/>
+<circle cx="60" cy="59" r="31"/><circle cx="60" cy="59" r="10" stroke="#2665BA"/>
+<path d="M60 37v6m16 0-4 4m10 12h-6m0 16-4-4M60 81v-6m-16 0 4-4m-10-12h6m0-16 4 4" stroke="#087E75" stroke-width="2.5"/>
+<path d="M94 42a37 37 0 0 1 3 28m-4-7 4 7 7-4" stroke="#B55E12" stroke-width="2.6"/>
+</g>
+</svg>

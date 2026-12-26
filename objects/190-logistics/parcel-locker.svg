@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Consigne à colis</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 17h80v86H20zM49 17v86m24-86v86M20 44h29m-29 28h29m24-28h27m-27 28h27"/>
+  <path d="M30 31h9m-9 26h9m-9 29h9m43-55h9m-9 26h9m-9 29h9M54 43h14v22H54zm3 16h8" stroke="#A94C36" stroke-width="3"/>
+</g>
+</svg>

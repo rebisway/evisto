@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Alien pixel</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M26 31h13v11h42V31h13v13h10v42H91V72H29v14H16V44h10zM39 51h9v9h-9zm33 0h9v9h-9z"/>
+  <path d="M39 26V15m42 11V15M29 88v9h15m47-9v9H76" stroke="#6A4DB3" stroke-width="3"/>
+</g>
+</svg>

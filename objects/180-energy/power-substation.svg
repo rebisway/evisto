@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Poste électrique</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 89h94M25 67h28v22H25zm42 0h28v22H67zM31 67V43m16 24V43m26 24V43m16 24V43M21 43h78M25 43V26m70 17V26"/>
+  <path d="M27 53h8m8 0h8m18 0h8m8 0h8M32 77h14m28 0h14M21 26q19 15 39 0 20 15 39 0" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

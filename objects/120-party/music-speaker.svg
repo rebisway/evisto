@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Enceinte</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M32 18h56v84H32zM60 31a7 7 0 1 0 0 14 7 7 0 1 0 0-14zM60 54a17 17 0 1 0 0 34 17 17 0 1 0 0-34z"/>
+  <path d="M60 65a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM18 52q-9 8 0 16m84-16q9 8 0 16" stroke="#8A4AA2" stroke-width="3"/>
+</g>
+</svg>

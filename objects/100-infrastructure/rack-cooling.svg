@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Refroidissement</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 16h70v88H25zM37 26h46v59H37z"/>
+  <path d="M60 41a15 15 0 1 0 0 30 15 15 0 1 0 0-30zm0 15 8-9m-8 9 10 5m-10-5-7 11m7-11-9-5M43 94h34" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

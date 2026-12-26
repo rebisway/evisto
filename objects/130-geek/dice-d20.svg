@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Dé à vingt faces</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M60 13l42 25v44l-42 25-42-25V38zM18 38l42 11 42-11M18 82l42-33 42 33M18 82h84M60 13v36m0 33v25"/>
+  <path d="M47 71l13-16 13 16z" stroke="#6A4DB3" stroke-width="3"/>
+</g>
+</svg>

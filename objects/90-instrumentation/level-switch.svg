@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Détecteur de niveau</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M23 22v71q0 8 8 8h58q8 0 8-8V22M54 19h12v15H54zM60 34v54"/>
+<rect x="48" y="56" width="24" height="14" rx="6" stroke="#B55E12"/>
+<path d="M29 70q7-6 14 0m34 0q7-6 14 0M29 82q7-6 14 0m34 0q7-6 14 0" stroke="#087E75" stroke-width="2.7"/>
+</g>
+</svg>

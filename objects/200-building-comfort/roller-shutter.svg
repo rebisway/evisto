@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Volet roulant</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 20h82v80H19zM19 38h82M27 38v62m66-62v62M28 74h64"/>
+  <path d="M28 45h64m-64 7h64m-64 7h64m-64 7h64m-37 17 5 5 5-5" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

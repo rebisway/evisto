@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Colonne lumineuse</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="45" y="25" width="30" height="66" rx="9"/>
+<path d="M45 47h30M45 69h30M60 91v11m-19 0h38"/>
+<path d="M53 36h14" stroke="#B55E12"/>
+<path d="M53 58h14" stroke="#2665BA"/>
+<path d="M53 80h14" stroke="#087E75"/>
+<path d="M34 32l-7-5m59 5 7-5M60 18v-8" stroke="#B55E12" stroke-width="2.7"/>
+</g>
+</svg>

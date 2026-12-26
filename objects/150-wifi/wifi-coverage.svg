@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Zone de couverture</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 97V44l41-24 41 24v53zM31 97V52m58 45V52"/>
+  <path d="M38 61q22-22 44 0M45 69q15-15 30 0M52 77q8-8 16 0m-10 8h4" stroke="#146AAB" stroke-width="3"/>
+</g>
+</svg>

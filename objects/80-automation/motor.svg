@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Moteur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="22" y="40" width="67" height="43" rx="12"/>
+<path d="M74 42v39M89 57h18v9H89M32 83l-5 10h52l-6-10"/>
+<path d="M37 39v-10h23v10" stroke="#087E75"/>
+<path d="M36 51h28M36 61h28M36 71h28" stroke="#2665BA" stroke-width="3"/>
+<path d="M17 53v17" stroke="#B55E12"/>
+</g>
+</svg>

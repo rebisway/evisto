@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Pied à coulisse</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14 52h92v13H14zM22 52V24h10v20h17v8M67 52v-8h15V24h10v28M22 65v29h10V74h17v-9m18 0v9h15v20h10V65"/>
+  <path d="M37 58h4m6 0h4m6 0h4m6 0h4m6 0h4m6 0h4" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Pylône électrique</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M32 105 60 17l28 88M41 78h38M48 54h24M35 105h50M42 78l27-24m9 24L51 54m-15 51 42-27m6 27L42 78"/>
+  <path d="M51 42H23m46 0h28M43 62H15m62 0h28M24 42v10m72-10v10m-80 10v10m88-10v10" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

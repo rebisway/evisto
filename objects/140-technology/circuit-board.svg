@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Circuit imprimé</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M18 18h84v84H18zM46 46h28v28H46z"/>
+  <path d="M29 35h15l10 11m37-11H76L66 46M29 85h15l10-11m37 11H76L66 74M60 18v18m0 48v18M18 60h18m48 0h18" stroke="#2665BA" stroke-width="3"/>
+</g>
+</svg>

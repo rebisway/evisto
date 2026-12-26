@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Multimètre</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M34 13h52v94H34zM42 22h36v21H42zM60 52a14 14 0 1 0 0 28 14 14 0 1 0 0-28z"/>
+  <path d="M60 66l8-6M44 91h10m12 0h10M49 32h6m6 0h9" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

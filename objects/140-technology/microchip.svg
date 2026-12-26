@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Microprocesseur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M32 32h56v56H32zM43 43h34v34H43z"/>
+  <path d="M42 32V19m12 13V19m12 13V19m12 13V19M42 88v13m12-13v13m12-13v13m12-13v13M32 42H19m13 12H19m13 12H19m13 12H19m69-36h13m-13 12h13m-13 12h13m-13 12h13" stroke="#2665BA" stroke-width="3"/>
+</g>
+</svg>

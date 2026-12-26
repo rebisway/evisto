@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Palette</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M15 53l20-20h70L85 53zM15 53v25h70l20-20V33M85 53v25M15 68h70m0 0 20-20M24 79v10h15V79m24 0v10h15V79"/>
+  <path d="M36 53l20-20M60 53l20-20M27 43h70" stroke="#A94C36" stroke-width="3"/>
+</g>
+</svg>

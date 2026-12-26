@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Manomètre</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="60" cy="50" r="32"/>
+<path d="M51 81v14h18V81M48 96h24m-12 0v12"/>
+<path d="M40 57a21 21 0 1 1 40 0M43 40l4 4m13-15v6m17 5-4 4" stroke="#2665BA" stroke-width="2.5"/>
+<path d="m60 52 13-14" stroke="#B55E12"/><circle cx="60" cy="52" r="3" fill="#233A55" stroke="none"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Montre connectée</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M40 31V12h40v19m-40 58v19h40V89M34 31h52v58H34zM86 51h7v15h-7"/>
+  <path d="M42 61h8l5-13 8 24 5-11h10" stroke="#2665BA" stroke-width="3"/>
+</g>
+</svg>

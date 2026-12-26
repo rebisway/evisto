@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Sushi</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M18 53c0-22 84-22 84 0v24c0 22-84 22-84 0zm0 0c0 22 84 22 84 0"/>
+  <path d="M36 53c0-11 48-11 48 0s-48 11-48 0zm13 24v15m23-15v15" stroke="#A64737" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Sonde d’humidité</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M27 18h66v84H27zM38 27h44v40H38zM45 77h30m-30 8h30m-30 8h30"/>
+  <path d="M60 35q-12 15-12 19a12 12 0 0 0 24 0q0-4-12-19zm-6 20q0 5 5 6" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

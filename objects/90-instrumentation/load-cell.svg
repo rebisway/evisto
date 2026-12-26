@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Capteur de pesage</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M19 48h82v12H19zM39 61v21h42V61M23 83h74v13H23z"/>
+<path d="M47 72h26m8 3h16l8 9" stroke="#087E75" stroke-width="2.6"/>
+<path d="M60 16v22m-8-8 8 8 8-8" stroke="#2665BA"/>
+</g>
+</svg>

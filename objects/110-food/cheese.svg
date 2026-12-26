@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Fromage</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M17 51l63-24 23 24v40H17zM17 51h86"/>
+  <path d="M39 63a6 6 0 1 0 0 12 6 6 0 1 0 0-12zm25 13a5 5 0 1 0 0 10 5 5 0 1 0 0-10zm19-16a5 5 0 1 0 0 10 5 5 0 1 0 0-10z" stroke="#A64737" stroke-width="3"/>
+</g>
+</svg>

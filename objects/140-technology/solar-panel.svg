@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Panneau solaire</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M27 27h66l13 52H14zM60 80v14m-25 0h50"/>
+  <path d="M42 27l-7 52m25-52v52m18-52 7 52M22 44h76M18 62h84" stroke="#2665BA" stroke-width="3"/>
+</g>
+</svg>

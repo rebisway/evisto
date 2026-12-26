@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Boule à facettes</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M60 13v13m0 0a34 34 0 1 0 0 68 34 34 0 1 0 0-68z"/>
+  <path d="M27 60h66M32 43h56M32 77h56M60 27q-31 33 0 66 31-33 0-66zm0 0v66m-42-3v13m-6-7h12m77-81v13m-6-6h12" stroke="#8A4AA2" stroke-width="3"/>
+</g>
+</svg>

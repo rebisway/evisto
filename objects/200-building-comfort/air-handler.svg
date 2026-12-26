@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Centrale de ventilation</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 34h96v52H12zM12 46h9v28h-9m87-28h9v28h-9M68 34v52M43 43a17 17 0 1 0 0 34 17 17 0 1 0 0-34z"/>
+  <path d="M43 60l8-9m-8 9 10 5m-10-5-4 10m4-10-10-4m44-5h14m-14 9h14m-14 9h14" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

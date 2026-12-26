@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Tableau électrique</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 18h82v84H19zM28 27h64v66H28zM28 60h64"/>
+  <path d="M35 35h13v17H35zm19 0h13v17H54zm19 0h13v17H73zM35 68h13v17H35zm19 0h13v17H54zm19 0h13v17H73zM40 43h3m16 0h3m16 0h3M40 76h3m16 0h3m16 0h3" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

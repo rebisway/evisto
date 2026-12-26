@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Compteur électrique</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M27 17h66v86H27zM36 29h48v24H36zM42 86h36v17H42z"/>
+  <path d="M42 35h8v12h-8zm14 0h8v12h-8zm14 0h8v12h-8zM53 62l-8 12h10l-4 9 14-14H55z" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

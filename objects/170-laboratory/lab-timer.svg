@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Minuteur de laboratoire</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M60 34a32 32 0 1 0 0 64 32 32 0 1 0 0-64zM53 34V22h14v12M50 22h20m10 17 8-8"/>
+  <path d="M60 45v20l12 8m-31-8h5m29 0h5m-20 15v6" stroke="#824C9E" stroke-width="3"/>
+</g>
+</svg>

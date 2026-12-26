@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Onduleur solaire</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M24 24h72v63H24zM34 33h52v29H34zM40 87v14m20-14v14m20-14v14"/>
+  <path d="M39 49h17m-17-5h17m6 5q5-10 10 0t10 0M36 73h9m11 0h8m11 0h9" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

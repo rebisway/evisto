@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Panneau LED</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M17 23h86v62H17zM60 85v17m-16 0h32"/>
+  <path d="M28 35h6m12 0h6m12 0h6m12 0h6M28 47h6m12 0h6m12 0h6m12 0h6M28 59h6m12 0h6m12 0h6m12 0h6M28 71h6m12 0h6m12 0h6m12 0h6" stroke="#6950AA" stroke-width="3"/>
+</g>
+</svg>

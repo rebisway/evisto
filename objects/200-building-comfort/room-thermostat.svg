@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Thermostat</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 19h70v82H25zM35 29h50v34H35zM45 79a5 5 0 1 0 0 10 5 5 0 1 0 0-10zm30 0a5 5 0 1 0 0 10 5 5 0 1 0 0-10z"/>
+  <path d="M44 47h11v8h-11v-8l11-8H44m19 0h12v16H63zM45 82v4m-2-2h4m26 0h4" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

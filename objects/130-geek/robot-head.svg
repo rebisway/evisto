@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Tête de robot</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M28 34h64v53H28zM28 48H17v24h11m64-24h11v24H92M60 34V22m0-8a4 4 0 1 0 0 8 4 4 0 1 0 0-8z"/>
+  <path d="M41 48h10v10H41zm28 0h10v10H69zM44 72h32m-24-4v8m8-8v8m8-8v8" stroke="#6A4DB3" stroke-width="3"/>
+</g>
+</svg>

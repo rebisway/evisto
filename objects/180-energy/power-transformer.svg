@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Transformateur</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M15 44h90v50H15zM22 36h76v8H22zM34 36V23m26 13V23m26 13V23M29 23h10m16 0h10m16 0h10M23 95v7m74-7v7"/>
+  <path d="M26 56v26m11-26v26m11-26v26m24-26v26m11-26v26m11-26v26M61 53l-7 15h8l-5 15 11-18h-8z" stroke="#A76115" stroke-width="3"/>
+</g>
+</svg>

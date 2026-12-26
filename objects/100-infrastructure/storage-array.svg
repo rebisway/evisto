@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Baie de stockage</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M15 27h90v66H15zM22 35h23v21H22zM49 35h22v21H49zM75 35h23v21H75zM22 63h23v21H22zM49 63h22v21H49zM75 63h23v21H75z"/>
+  <path d="M27 50h5m23 0h5m22 0h5M27 78h5m23 0h5m22 0h5" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>

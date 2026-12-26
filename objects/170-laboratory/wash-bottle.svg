@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Pissette</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M45 29h30v14l11 12v40a5 5 0 0 1-5 5H39a5 5 0 0 1-5-5V55l11-12zM51 29V17h40l9 15h-9l-6-9H57v6"/>
+  <path d="M35 70q12-6 25 0t25 0m-35 12h20m-20 9h20" stroke="#824C9E" stroke-width="3"/>
+</g>
+</svg>

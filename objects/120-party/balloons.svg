@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Ballons</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M36 19c-27 0-24 35 0 47 24-12 27-47 0-47zM80 31c-25 0-23 32 0 45 23-13 25-45 0-45z"/>
+  <path d="M36 66q-5 10 3 20t4 19m37-29q7 8-1 16t-5 14" stroke="#8A4AA2" stroke-width="3"/>
+</g>
+</svg>

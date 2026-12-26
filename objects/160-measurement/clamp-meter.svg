@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>Pince ampèremétrique</title>
+<g fill="none" stroke="#233A55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M44 57c-24-17-12-43 12-45l1 11c-16 1-21 17-11 25m30 9c24-17 12-43-12-45l-1 11c16 1 21 17 11 25M42 48h36v56H42zM48 70h24v17H48z"/>
+  <path d="M54 60h12m-12 34h12m-9-56h6" stroke="#087E75" stroke-width="3"/>
+</g>
+</svg>
