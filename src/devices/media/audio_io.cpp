@@ -83,8 +83,8 @@ namespace media::audio_io
 				error = false;
 			}
 			bool running() const { return opened && ma_device_get_state(&device) == ma_device_state_started; }
-			// Frames mixed ahead: two periods of the device, and never less than four blocks
-			int ahead() const { return std::max(audio::block_size * 4, opened ? (int)device.playback.internalPeriodSizeInFrames * 2 : 0); }
+			// Frames mixed ahead: two periods of the device and 20 ms, the time a sleep of the mixing thread can oversleep
+			int ahead() const { return audio::rate / 50 + std::max(audio::block_size * 4, opened ? (int)device.playback.internalPeriodSizeInFrames * 2 : 0); }
 		};
 		std::map<std::string, std::unique_ptr<Playback>> playbacks;
 		struct Capture
