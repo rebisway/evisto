@@ -194,7 +194,7 @@ namespace ui
 		case model::WidgetType::Camera: excerpt = static_cast<const model::CameraWidget&>(widget).device; break;
 		case model::WidgetType::Generative:
 		{
-			static const char* const kinds[] = { "GEN_FRACTAL", "GEN_NOISE", "GEN_TILING", "GEN_PARTICLES", "GEN_REACTION", "GEN_PLANT", "GEN_TERRAIN", "GEN_SHADER" };
+			static const char* const kinds[] = { "GEN_FRACTAL", "GEN_NOISE", "GEN_TILING", "GEN_PARTICLES", "GEN_REACTION", "GEN_PLANT", "GEN_TERRAIN", "GEN_SHADER", "GEN_SOLID" };
 			excerpt = TR(kinds[(int)static_cast<const model::GenerativeWidget&>(widget).kind]);
 			break;
 		}

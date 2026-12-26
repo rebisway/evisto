@@ -281,6 +281,84 @@ namespace pyscript
 		return none();
 	}
 
+	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1): a solid in space
+	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", nullptr };
+		PyObject* shape = nullptr;
+		PyObject* h_obj = nullptr;
+		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
+		const char* colors[3] = {};
+		view::SolidView view;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzzii", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed))
+			return nullptr;
+		if (h_obj && !is_none(h_obj))
+		{
+			height = PyFloat_AsDouble(h_obj);
+			if (PyErr_Occurred())
+				return nullptr;
+		}
+		if (!(width > 0.0 && width <= 1.0))
+			return value_error("width is a part of the room left, above 0 and up to 1");
+		uint32_t* const into[] = { &view.color, &view.accent, &view.background };
+		for (int i = 0; i < 3; i++)
+		{
+			ImVec4 c;
+			if (!colors[i])
+				continue;
+			if (!parse_color(colors[i], c))
+				return value_error("a colour is \"#RRGGBB\" or \"#RRGGBBAA\"");
+			const ImU32 u = ImGui::ColorConvertFloat4ToU32(c);
+			*into[i] = (u & 0xFF) << 24 | (u & 0xFF00) << 8 | (u & 0xFF0000) >> 8 | u >> 24;
+		}
+		view.turn = std::isfinite(turn) ? (float)std::fmod(turn, 1.0) : 0.0f;
+		view.tilt = std::isfinite(tilt) ? (float)std::clamp(tilt, 0.0, 1.0) : 0.5f;
+		// a name, or the corners of triangles
+		std::vector<float> points;
+		if (const char* name = shape ? PyUnicode_AsUTF8AndSize(shape, nullptr) : "cube")
+		{
+			const char* const names[] = { "cube", "sphere", "torus", "relief" };
+			view.shape = -1;
+			for (int i = 0; i < 4; i++)
+				if (std::strcmp(name, names[i]) == 0)
+					view.shape = i;
+			if (view.shape < 0)
+				return value_error("shape is \"cube\", \"sphere\", \"torus\", \"relief\" or a list of points (x, y, z)");
+		}
+		else
+		{
+			PyErr_Clear();
+			const Py_ssize_t n = PySequence_Size(shape);
+			if (n < 3 || n % 3 != 0 || n > 60000)
+				return value_error("points come in threes, one triangle each, 60000 at most");
+			points.reserve((size_t)n * 3);
+			for (Py_ssize_t i = 0; i < n; i++)
+			{
+				PyObject* point = PySequence_GetItem(shape, i);
+				for (int k = 0; point && k < 3; k++)
+				{
+					PyObject* item = PySequence_GetItem(point, k);
+					points.push_back(item ? (float)PyFloat_AsDouble(item) : 0.0f);
+					Py_XDECREF(item);
+				}
+				Py_XDECREF(point);
+				if (PyErr_Occurred())
+					return nullptr;
+			}
+			view.points = &points;
+		}
+		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
+		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
+		const ImVec2 at = ImGui::GetCursorPos();
+		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
+		ImGui::Dummy(size);
+		const std::string error = view::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
+		if (!error.empty())
+			return value_error(error.c_str());
+		return none();
+	}
+
 	// sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): on the canvas, in its units
 	static PyObject* ui_sprite(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -859,6 +937,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

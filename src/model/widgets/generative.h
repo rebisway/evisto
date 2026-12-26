@@ -12,7 +12,7 @@ namespace model
 	class GenerativeWidget : public Widget
 	{
 	public:
-		enum class Kind { Fractal, Noise, Tiling, Particles, Reaction, Plant, Terrain, Shader };
+		enum class Kind { Fractal, Noise, Tiling, Particles, Reaction, Plant, Terrain, Shader, Solid };
 		// not saved: the grid of a reaction-diffusion between two frames
 		struct State
 		{
@@ -39,6 +39,7 @@ namespace model
 		std::string channel_data;
 		// Terrain: its shape, then the camera and the air
 		int shape = 0;								// mountains, valley, canyon
+		int solid = 0;								// Solid: cube, sphere, torus, relief
 		// Shader: GLSL defining vec4 shade(vec2 uv); empty = the one of Evisto
 		std::string code;
 		std::string image;							// image of the assets read by the shader as image0; empty = none

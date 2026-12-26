@@ -53,6 +53,7 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 |---|---|
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | une image calculée par la carte graphique ; voir plus bas |
+| `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | un solide en 3D ; voir plus bas |
 | `ui.image(file, width=1, opacity=1, button=False)` | affiche une image de la présentation ; voir plus bas |
 | `ui.same_line()` | place l'élément suivant sur la même ligne |
 | `ui.copy(text)` | met un texte dans le presse-papiers, par exemple à l'appui d'un bouton |
@@ -609,4 +610,16 @@ vec4 shade(vec2 uv)
 
 def draw(ui):
     ui.shader(RINGS, width=0.5, params=[60])
+```
+
+## Solides 3D
+
+`ui.mesh` dessine un solide en perspective : `shape` vaut `"cube"`, `"sphere"`, `"torus"`, `"relief"` (réglé par `detail` de 1 à 10 et `seed`), ou une liste de points `(x, y, z)`, trois par triangle (60 000 au plus), dans un espace visible d’environ -1,3 à 1,3. `turn` tourne autour de la verticale (1 = un tour), `tilt` incline la vue (0,5 de face, 1 de dessus). `color` colore le bas, `accent` le haut, `background` le fond.
+
+```python
+PYRAMID = [(-1, -0.7, -1), (1, -0.7, -1), (0, 1, 0),   (1, -0.7, -1), (1, -0.7, 1), (0, 1, 0),
+           (1, -0.7, 1), (-1, -0.7, 1), (0, 1, 0),     (-1, -0.7, 1), (-1, -0.7, -1), (0, 1, 0)]
+
+def draw(ui):
+    ui.mesh(PYRAMID, turn=ui.slider("turn", 0, 1, 0.1), tilt=0.65)
 ```

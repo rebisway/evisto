@@ -1633,13 +1633,14 @@ namespace model
 
 	// ---- Generative ----
 
-	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant", "terrain", "shader" };
+	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant", "terrain", "shader", "solid" };
+	static const char* solid_names[] = { "cube", "sphere", "torus", "relief" };
 	static const char* terrain_names[] = { "mountains", "valley", "canyon" };
 
 	void GenerativeWidget::read(const json::Value& value)
 	{
 		const std::string name = value.str("kind");
-		for (int i = 0; i < 8; i++)
+		for (int i = 0; i < 9; i++)
 			if (name == generative_names[i])
 				kind = (Kind)i;
 		channel_a = value.str("channel_a");
@@ -1656,6 +1657,10 @@ namespace model
 		channel_heading = value.str("channel_heading");
 		channel_fog = value.str("channel_fog");
 		code = value.str("shader");
+		const std::string body = value.str("solid");
+		for (int i = 0; i < 4; i++)
+			if (body == solid_names[i])
+				solid = i;
 		image = value.str("image");
 		output = value.str("output");
 		input = value.str("input");
@@ -1698,6 +1703,8 @@ namespace model
 			value.set("output", output);
 		if (!input.empty())
 			value.set("input", input);
+		if (kind == Kind::Solid)
+			value.set("solid", solid_names[solid]);
 		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

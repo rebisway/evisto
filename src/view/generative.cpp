@@ -5,6 +5,7 @@
 #include "imgui_app_render.h"
 #include "model/widgets/generative.h"
 #include <algorithm>
+#include <cfloat>
 #include <array>
 #include <atomic>
 #include <cstring>
@@ -523,6 +524,178 @@ namespace view
 		return it == shaders.end() ? std::string() : it->second.error;
 	}
 
+	namespace
+	{
+		using imgui_app::render::Vertex;
+
+		// A surface (u, v) -> vertex cut into columns x rows squares
+		template<class Surface> void grid(std::vector<Vertex>& out, int columns, int rows, Surface at)
+		{
+			for (int i = 0; i < columns; i++)
+				for (int j = 0; j < rows; j++)
+				{
+					const float u0 = (float)i / columns, u1 = (float)(i + 1) / columns, v0 = (float)j / rows, v1 = (float)(j + 1) / rows;
+					out.insert(out.end(), { at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v0), at(u1, v1), at(u0, v1) });
+				}
+		}
+
+		// The triangles of a solid: cube, sphere, torus, relief
+		std::vector<Vertex> solid(int shape, int detail, int seed, float relief)
+		{
+			std::vector<Vertex> out;
+			const float turn = 2.0f * pi;
+			if (shape == 0)
+				for (int face = 0; face < 6; face++)
+					grid(out, 1, 1, [face](float u, float v) {
+						const int axis = face / 2;
+						Vertex s{};
+						s.normal[axis] = face % 2 ? 1.0f : -1.0f;
+						s.position[axis] = 0.75f * s.normal[axis];
+						s.position[(axis + 1) % 3] = 1.5f * (u - 0.5f);
+						s.position[(axis + 2) % 3] = 1.5f * (v - 0.5f);
+						s.uv[0] = u, s.uv[1] = v;
+						return s;
+					});
+			else if (shape == 1)
+				grid(out, 8 * detail, 4 * detail, [turn](float u, float v) {
+					const float ring = std::sin(pi * v);
+					const float n[3] = { ring * std::cos(turn * u), std::cos(pi * v), ring * std::sin(turn * u) };
+					return Vertex{ { n[0], n[1], n[2] }, { n[0], n[1], n[2] }, { u, v } };
+				});
+			else if (shape == 2)
+				grid(out, 10 * detail, 5 * detail, [turn](float u, float v) {
+					const float c = std::cos(turn * u), s = std::sin(turn * u), cv = std::cos(turn * v), sv = std::sin(turn * v);
+					return Vertex{ { (0.8f + 0.35f * cv) * c, 0.35f * sv, (0.8f + 0.35f * cv) * s }, { cv * c, sv, cv * s }, { u, v } };
+				});
+			else
+			{
+				generation::Terrain ground;
+				ground.seed = seed, ground.detail = detail, ground.water = 0.2f;
+				auto height = [&](float u, float v) { return (ground.height(6.0f * u, 6.0f * v) - 0.3f) * relief; };
+				grid(out, 16 * detail, 16 * detail, [&](float u, float v) {
+					const float e = 0.005f, width = 2.6f, y = height(u, v);
+					Vertex s{ { width * (u - 0.5f), y, width * (v - 0.5f) }, { height(u - e, v) - height(u + e, v), 2.0f * e * width, height(u, v - e) - height(u, v + e) }, { u, 0.0f } };
+					s.uv[1] = std::clamp(y / std::max(relief, 0.01f) + 0.2f, 0.0f, 1.0f);		// the height, for the colour
+					return s;
+				});
+			}
+			return out;
+		}
+
+		constexpr const char* solid_shader = R"(vec4 shade(vec3 position, vec3 normal, vec2 uv)
+{
+    float light = max(dot(normalize(normal), param[0].xyz), 0.0);
+    vec3 c = mix(param[1].rgb, param[2].rgb, uv.y);
+    return vec4(c * (0.25 + 0.75 * light), 1.0);
+}
+)";
+
+		// The triangles of points given by a script, flat shaded; the colour goes from the lowest to the highest
+		std::vector<Vertex> faceted(const std::vector<float>& points)
+		{
+			float low = FLT_MAX, high = -FLT_MAX;
+			for (size_t i = 1; i < points.size(); i += 3)
+				low = std::min(low, points[i]), high = std::max(high, points[i]);
+			std::vector<Vertex> out(points.size() / 9 * 3);
+			for (size_t i = 0; i < out.size(); i += 3)
+			{
+				const float* p = &points[i * 3];
+				const float u[3] = { p[3] - p[0], p[4] - p[1], p[5] - p[2] }, v[3] = { p[6] - p[0], p[7] - p[1], p[8] - p[2] };
+				float n[3] = { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] };
+				// towards the outside, taken as away from the origin
+				const bool inward = n[0] * (p[0] + p[3] + p[6]) + n[1] * (p[1] + p[4] + p[7]) + n[2] * (p[2] + p[5] + p[8]) < 0.0f;
+				for (int c = 0; c < 3; c++)
+				{
+					Vertex& s = out[i + c];
+					for (int k = 0; k < 3; k++)
+						s.position[k] = p[c * 3 + k], s.normal[k] = inward ? -n[k] : n[k];
+					s.uv[1] = high > low ? (p[c * 3 + 1] - low) / (high - low) : 0.0f;
+				}
+			}
+			return out;
+		}
+
+		// FNV-1a of what makes a mesh
+		uint64_t mesh_id(const SolidView& view)
+		{
+			uint64_t hash = 14695981039346656037ull;
+			auto add = [&hash](const void* data, size_t size) {
+				for (size_t i = 0; i < size; i++)
+					hash = (hash ^ ((const unsigned char*)data)[i]) * 1099511628211ull;
+			};
+			if (view.points)
+				add(view.points->data(), view.points->size() * sizeof(float));
+			else
+			{
+				const int made[] = { view.shape, view.detail, view.shape == 3 ? view.seed : 0 };
+				add(made, sizeof(made));
+			}
+			return hash;
+		}
+	}
+
+	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key)
+	{
+		static std::string error;
+		static const imgui_app::render::Shader shader = imgui_app::render::create_mesh_shader(solid_shader, &error);
+		static std::map<uint64_t, imgui_app::render::Mesh> meshes;
+		const uint64_t id = mesh_id(view);
+		if (meshes.size() > 64)
+		{
+			for (const auto& [old, mesh] : meshes)
+				imgui_app::render::destroy_mesh(mesh);
+			meshes.clear();
+		}
+		auto& mesh = meshes[id];
+		if (!mesh)
+		{
+			const std::vector<Vertex> vertices = view.points ? faceted(*view.points) : solid(view.shape, std::clamp(view.detail, 1, 10), view.seed, 0.9f);
+			mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size());
+		}
+
+		auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 1024); };
+		const int width = step(b.x - a.x), height = step(b.y - a.y), frame = ImGui::GetFrameCount();
+		GpuPicture& s = gpu_pictures[{ key, width, height }];
+		s.used = frame;
+		if (!s.target[0])
+			s.target[0] = imgui_app::render::create_target(width, height);
+		if (!shader || !mesh || !s.target[0] || !s.target[0]->valid())
+			return error.empty() ? "3D is not available" : error;
+
+		// rotation: yaw around the vertical, then tilt towards the camera
+		const float yaw = 2.0f * pi * view.turn, tilt = -(view.tilt - 0.5f) * pi;
+		const float cy = std::cos(yaw), sy = std::sin(yaw), ct = std::cos(tilt), st = std::sin(tilt);
+		const float r[3][3] = { { cy, 0.0f, sy }, { st * sy, ct, -st * cy }, { -ct * sy, st, ct * cy } };
+		// perspective: the camera is at `distance` and looks forward; y of clip space goes down
+		const float focal = 2.414f, distance = 4.0f, near_at = 0.5f, far_at = 20.0f, depth = far_at / (far_at - near_at);
+		const float aspect = (b.x - a.x) / (b.y - a.y);
+		std::array<float, imgui_app::render::shader_params> params{};
+		for (int j = 0; j < 3; j++)
+		{
+			float* column = &params[16 + 4 * j];
+			column[0] = focal * r[0][j] / aspect, column[1] = -focal * r[1][j], column[2] = depth * r[2][j], column[3] = r[2][j];
+		}
+		params[30] = depth * (distance - near_at), params[31] = distance;
+		// the light stays with the camera: brought back into the frame of the solid
+		const float light[3] = { 0.40f, 0.70f, -0.59f };
+		for (int j = 0; j < 3; j++)
+			params[j] = r[0][j] * light[0] + r[1][j] * light[1] + r[2][j] * light[2];
+		const uint32_t colors[] = { view.color, view.accent };
+		for (int i = 0; i < 8; i++)
+			params[4 + i] = (float)((colors[i / 4] >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
+		// which mesh is drawn, so that another one makes a new picture
+		for (int i = 0; i < 4; i++)
+			params[12 + i] = (float)((id >> (16 * i)) & 0xFFFF);
+		float clear[4];
+		for (int i = 0; i < 4; i++)
+			clear[i] = (float)((view.background >> (24 - i * 8)) & 0xFF) / 255.0f;
+		// a still picture is drawn once
+		if (s.shader != shader || s.drawn != params)
+			s.target[0]->draw_mesh(shader, mesh, params.data(), clear), s.shader = shader, s.drawn = params;
+		dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
+		return std::string();
+	}
+
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image)
 	{
 		using Kind = model::GenerativeWidget::Kind;
@@ -542,6 +715,14 @@ namespace view
 		case Kind::Plant: return plant(dl, a, b, w, p, q, time);
 		case Kind::Terrain: return terrain(dl, a, b, w, p, q, time, key);
 		case Kind::Shader: gpu(dl, a, b, w, p, q, time, key, image); break;
+		case Kind::Solid:
+		{
+			const SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi), q, w.color, w.accent, w.background };
+			const std::string error = draw_solid(dl, a, b, view, key);
+			if (!error.empty())
+				dl->AddText(ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255), error.c_str());
+			break;
+		}
 		}
 		return 0.0f;
 	}

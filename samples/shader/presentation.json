@@ -186,6 +186,93 @@
           }
         }
       ]
+    },
+    {
+      "title": "3D",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# 3D",
+          "align": "center",
+          "frame": {
+            "x": 300,
+            "y": 100,
+            "w": 600,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "solid",
+          "solid": "cube",
+          "b": 0.65,
+          "detail": 5,
+          "frame": {
+            "x": 250,
+            "y": 220,
+            "w": 340,
+            "h": 300
+          },
+          "color": "#6FC3F7FF"
+        },
+        {
+          "type": "generative",
+          "kind": "solid",
+          "solid": "torus",
+          "b": 0.65,
+          "detail": 5,
+          "frame": {
+            "x": 610,
+            "y": 220,
+            "w": 340,
+            "h": 300
+          },
+          "color": "#FFC857FF",
+          "channel_a": "turn"
+        },
+        {
+          "type": "generative",
+          "kind": "solid",
+          "solid": "relief",
+          "b": 0.65,
+          "detail": 5,
+          "frame": {
+            "x": 430,
+            "y": 530,
+            "w": 340,
+            "h": 300
+          },
+          "color": "#3F6B3AFF",
+          "accent": "#E8E4D8FF",
+          "speed": 0.4
+        },
+        {
+          "type": "script",
+          "code": "PYRAMID = [(-1, -0.7, -1), (1, -0.7, -1), (0, 1, 0), (1, -0.7, -1), (1, -0.7, 1), (0, 1, 0),\n           (1, -0.7, 1), (-1, -0.7, 1), (0, 1, 0), (-1, -0.7, 1), (-1, -0.7, -1), (0, 1, 0)]\n\ndef draw(ui):\n    ui.mesh(PYRAMID, height=260, turn=ui.shared.get(\"turn\", 0.1), tilt=0.65)\n",
+          "frame": {
+            "x": 800,
+            "y": 530,
+            "w": 300,
+            "h": 300
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Rotation du tore",
+          "channel": "turn",
+          "min": 0,
+          "max": 1,
+          "value": 0.1,
+          "decimals": 2,
+          "frame": {
+            "x": 380,
+            "y": 870,
+            "w": 440,
+            "h": 150
+          }
+        }
+      ]
     }
   ]
 }

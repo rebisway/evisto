@@ -1124,3 +1124,5 @@ Channels can also take over **Detail** (1 to 10), **Speed** (0 to 10), **Seed** 
 A **Camera** widget can show another slide instead: choose it as **Source**. The slide keeps running and is seen live; during the talk, a click on a switch seen there toggles it. See *Examples*, *Caméra de quai*.
 
 The **Shader (GPU)** kind of the generative widget runs a fragment shader: a GLSL function `vec4 shade(vec2 uv)`, edited in the properties. It reads `param[0]` (time, width, height, seed), `param[1]` (parameter A, parameter B, detail) and `param[2]` to `param[4]` (the three colors). A shader saved in a presentation runs only once its scripts are trusted. See *Examples*, *Shaders*.
+
+The **3D solid** kind of the generative widget draws a cube, a sphere, a torus or a relief with perspective: **Turn** and **Tilt** move the camera around it and can follow channels; **Speed** keeps it turning.

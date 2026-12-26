@@ -8,6 +8,7 @@
 #include "imgui.h"
 #include <array>
 #include <string>
+#include <vector>
 
 namespace model
 {
@@ -34,5 +35,16 @@ namespace view
 	};
 	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
 		const std::array<ShaderInput, 4>& inputs = {}, const std::string& name = {});
+	// A solid in space seen by a camera
+	struct SolidView
+	{
+		int shape = 0;								// cube, sphere, torus, relief
+		int detail = 5, seed = 1;
+		const std::vector<float>* points = nullptr;	// x, y, z of the corners, three corners per triangle; replaces `shape`
+		float turn = 0.0f, tilt = 0.5f;				// in turns around the vertical; 0.5 is level, 1 sees from above
+		uint32_t color = 0x6FC3F7FF, accent = 0xFFC857FF, background = 0x10151FFF;		// RGBA; color at the bottom, accent at the top
+	};
+	// Draws the solid into the rectangle a-b, through a picture kept under `key`; returns why it could not
+	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key);
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image = 0);
 }

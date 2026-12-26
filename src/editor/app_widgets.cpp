@@ -181,6 +181,16 @@ namespace ui
 }
 )" };
 
+		// The entries after the shaders are solids
+		void apply_gpu(model::GenerativeWidget& g, int entry)
+		{
+			using Kind = model::GenerativeWidget::Kind;
+			if (entry < 3)
+				g.kind = Kind::Shader, g.code = gpu_shaders[entry];
+			else
+				g.kind = Kind::Solid, g.solid = entry == 3 ? 0 : entry == 4 ? 2 : 3, g.b = 0.65;
+		}
+
 		// A widget delivered with Evisto; `button` and `tip` are existing language keys, so the library and the old buttons say the same
 		struct Entry
 		{
@@ -217,6 +227,9 @@ namespace ui
 			{ gpu_base + 0, Category::Gpu, "GPU_PLASMA", "GPU_TIP" },
 			{ gpu_base + 1, Category::Gpu, "GPU_RINGS", "GPU_TIP" },
 			{ gpu_base + 2, Category::Gpu, "GPU_STARS", "GPU_TIP" },
+			{ gpu_base + 3, Category::Gpu, "GEN_CUBE", "GPU_SOLID_TIP" },
+			{ gpu_base + 4, Category::Gpu, "GEN_TORUS", "GPU_SOLID_TIP" },
+			{ gpu_base + 5, Category::Gpu, "GEN_GROUND", "GPU_SOLID_TIP" },
 			{ 30, Category::Instruments, "CLOCK_FRAME_RATE", "CLOCK_FRAME_RATE_TIP" },
 			{ 9, Category::Interactive, "BTN_ADD_SCRIPT", "BTN_ADD_SCRIPT_TIP" },
 			{ 10, Category::Interactive, "BTN_ADD_FORM", "BTN_ADD_FORM_TIP" },
@@ -713,10 +726,13 @@ namespace ui
 		case gpu_base + 0:
 		case gpu_base + 1:
 		case gpu_base + 2:
+		case gpu_base + 3:
+		case gpu_base + 4:
+		case gpu_base + 5:
 		{
 			widget = model::Widget::create(WidgetType::Generative);
 			auto& g = static_cast<model::GenerativeWidget&>(*widget);
-			g.kind = model::GenerativeWidget::Kind::Shader, g.code = gpu_shaders[id - gpu_base];
+			apply_gpu(g, id - gpu_base);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 			break;
 		}
@@ -917,12 +933,15 @@ namespace ui
 		case gpu_base + 0:
 		case gpu_base + 1:
 		case gpu_base + 2:
+		case gpu_base + 3:
+		case gpu_base + 4:
+		case gpu_base + 5:
 		{
 			add_widget(WidgetType::Generative);
 			if (model::Widget* added = selected_widget(); added && added->type() == WidgetType::Generative)
 			{
 				auto& g = static_cast<model::GenerativeWidget&>(*added);
-				g.kind = model::GenerativeWidget::Kind::Shader, g.code = gpu_shaders[id - gpu_base];
+				apply_gpu(g, id - gpu_base);
 				touch();
 			}
 			break;

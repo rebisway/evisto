@@ -53,7 +53,7 @@ namespace ui
 	void BasicPanel::generative(model::GenerativeWidget& g)
 	{
 		label_row("PROP_GEN_KIND");
-		const std::vector<std::string> kinds = { TR("GEN_FRACTAL"), TR("GEN_NOISE"), TR("GEN_TILING"), TR("GEN_PARTICLES"), TR("GEN_REACTION"), TR("GEN_PLANT"), TR("GEN_TERRAIN"), TR("GEN_SHADER") };
+		const std::vector<std::string> kinds = { TR("GEN_FRACTAL"), TR("GEN_NOISE"), TR("GEN_TILING"), TR("GEN_PARTICLES"), TR("GEN_REACTION"), TR("GEN_PLANT"), TR("GEN_TERRAIN"), TR("GEN_SHADER"), TR("GEN_SOLID") };
 		int kind = (int)g.kind;
 		if (w::combo("##gen_kind", kinds, kind) && kind >= 0)
 		{
@@ -110,10 +110,18 @@ namespace ui
 			if (!error.empty())
 				ImGui::TextWrapped("%s", error.c_str());
 		}
-		label_row(terrain ? "PROP_GEN_RELIEF" : "PROP_GEN_A");
+		const bool body = g.kind == model::GenerativeWidget::Kind::Solid;
+		if (body)
+		{
+			label_row("PROP_GEN_SHAPE");
+			const std::vector<std::string> solids = { TR("GEN_CUBE"), TR("GEN_SPHERE"), TR("GEN_TORUS"), TR("GEN_GROUND") };
+			if (w::combo("##gen_solid", solids, g.solid) && g.solid >= 0)
+				_host.touch();
+		}
+		label_row(body ? "PROP_GEN_TURN" : terrain ? "PROP_GEN_RELIEF" : "PROP_GEN_A");
 		if (w::number("##gen_a", g.a, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
 		channel(g.channel_a, false);
-		label_row(terrain ? "PROP_GEN_WATER" : "PROP_GEN_B");
+		label_row(body ? "PROP_GEN_TILT" : terrain ? "PROP_GEN_WATER" : "PROP_GEN_B");
 		if (w::number("##gen_b", g.b, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
 		channel(g.channel_b, false);
 		if (!g.channel_a.empty() || !g.channel_b.empty())

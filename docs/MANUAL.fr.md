@@ -1124,3 +1124,5 @@ Des canaux peuvent aussi remplacer la **Finesse** (1 à 10), la **Vitesse** (0 �
 Un widget **Caméra** peut aussi montrer une autre diapo : choisissez-la comme **Source**. La diapo continue de vivre et se voit en direct ; en présentation, un clic sur un interrupteur vu ainsi le bascule. Voir l’exemple **Caméra de quai**.
 
 Le type **Shader (GPU)** du widget génératif exécute un shader de fragment : une fonction GLSL `vec4 shade(vec2 uv)`, modifiable dans les propriétés. Elle lit `param[0]` (temps, largeur, hauteur, graine), `param[1]` (paramètre A, paramètre B, détail) et `param[2]` à `param[4]` (les trois couleurs). Le shader d’une présentation ne s’exécute qu’une fois ses scripts autorisés. Voir l’exemple **Shaders**.
+
+Le type **Solide 3D** du widget génératif dessine un cube, une sphère, un tore ou un relief en perspective : **Rotation** et **Inclinaison** déplacent la caméra autour de lui et peuvent suivre des canaux ; **Vitesse** le fait tourner.
