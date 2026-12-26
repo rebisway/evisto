@@ -6,6 +6,7 @@
 #include "script/pyui.h"
 #include "common/portable.h"
 #include "script/pyscript.h"
+#include "devices/connection_manager.h"
 #include "devices/media/sound.h"
 #include <algorithm>
 #include <cmath>
@@ -123,7 +124,7 @@ namespace pyscript
 			return nullptr;
 		double value = 0;
 		if (!g_active || !ui::ConnectionManager::gamepad_input(device, name, value))
-			Py_RETURN_NONE;
+			return none();
 		return PyFloat_FromDouble(value);
 	}
 
