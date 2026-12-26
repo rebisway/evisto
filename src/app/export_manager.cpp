@@ -32,7 +32,7 @@ namespace ui
 			// on a slide that stays whole, a step which brings nothing would repeat the page before it
 			bool brings = false;
 			if (!slides_only)
-				for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
+				for (int k : _presentation.slides[s].step_order())
 					if (const model::Widget& w = *_presentation.slides[s].widgets[k]; fields.holds(w.visible_if))
 					{
 						brings |= w.appear != model::Appear::None;

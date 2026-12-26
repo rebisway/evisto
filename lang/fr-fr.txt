@@ -2158,3 +2158,5 @@ ROUTE_ALL=Toutes les diapos
 PROP_ROUTES=Parcours
 PROP_ROUTES_HINT=court, technique
 PROP_ROUTES_TIP=Noms des parcours qui montrent cette diapo, séparés par des virgules
+PROP_STEPS=Ordre des étapes
+PROP_STEPS_RESET=Ordre de la liste

@@ -26,6 +26,7 @@ namespace ui
 		virtual bool slide_place_rows(model::Slide& slide) = 0;				// level, angle and scale
 		virtual bool opens_row(std::string& target) = 0;					// the presentation it leads to
 		virtual bool join_rows(model::Slide& slide) = 0;					// the links to other slides
+		virtual bool steps_rows(model::Slide& slide) = 0;					// order of its steps in the talk
 	};
 
 	class SlidePanel

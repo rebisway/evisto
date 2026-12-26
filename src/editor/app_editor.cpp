@@ -296,6 +296,63 @@ namespace ui
 		return changed;
 	}
 
+	bool App::steps_rows(model::Slide& slide)
+	{
+		const std::vector<int> order = slide.step_order();
+		std::vector<int> steps;								// places in `order` of the widgets the talk stops on
+		for (int rank = 0; rank < (int)order.size(); rank++)
+			if (slide.widgets[order[rank]]->focusable)
+				steps.push_back(rank);
+		if (steps.size() < 2)
+			return false;
+		label_row("PROP_STEPS");
+		int moved = -1, to = -1;
+		for (int k = 0; k < (int)steps.size(); k++)
+		{
+			ImGui::PushID(k);
+			ImGui::BeginDisabled(k == 0);
+			if (ImGui::ArrowButton("##up", ImGuiDir_Up))
+				moved = k, to = k - 1;
+			ImGui::EndDisabled();
+			ImGui::SameLine(0.0f, 2.0f);
+			ImGui::BeginDisabled(k + 1 == (int)steps.size());
+			if (ImGui::ArrowButton("##down", ImGuiDir_Down))
+				moved = k, to = k + 1;
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			ImGui::AlignTextToFramePadding();
+			ImGui::Text("%d  %s", k + 1, widget_label(*slide.widgets[order[steps[k]]]).c_str());
+			ImGui::PopID();
+		}
+		bool changed = false;
+		if (std::any_of(slide.widgets.begin(), slide.widgets.end(), [](const auto& w) { return w->step > 0; }) && ImGui::SmallButton(TR("PROP_STEPS_RESET")))
+		{
+			for (auto& w : slide.widgets)
+				w->step = 0;
+			changed = true;
+		}
+		if (moved >= 0)
+		{
+			// a step travels with the widgets it brings: those listed before it which are not steps
+			std::vector<std::vector<int>> groups;
+			std::vector<int> group;
+			for (int i : order)
+			{
+				group.push_back(i);
+				if (slide.widgets[i]->focusable)
+					groups.push_back(std::move(group)), group.clear();
+			}
+			std::swap(groups[moved], groups[to]);
+			groups.push_back(std::move(group));
+			int number = 0;
+			for (const auto& g : groups)
+				for (int i : g)
+					slide.widgets[i]->step = ++number;
+			changed = true;
+		}
+		return changed;
+	}
+
 	void App::lock_rows(bool& visible, bool& locked)
 	{
 		label_row("PROP_VISIBLE");

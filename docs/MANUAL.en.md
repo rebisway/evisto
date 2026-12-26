@@ -251,6 +251,8 @@ Each slide has a title, notes for the presenter screen and a transition. Untick 
 
 A **route** is a shorter talk, or one for another audience. Write its name in **Routes** on each slide which belongs to it (several names are separated by commas), then pick it in **View > Route** before presenting: the talk only shows those slides. Example: the `short` route of `samples/trip`.
 
+The talk stops on the widgets in the order of their list. To change it without touching the drawing order, use the arrows of **Order of steps** in the slide properties; **Order of the list** goes back to it. Example: the “Mood” slide of `samples/trip`.
+
 ## 5. Setting up the presentation
 
 Click outside the slides with the properties open, or choose **Edit > Presentation properties**.

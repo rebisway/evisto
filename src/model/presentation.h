@@ -72,6 +72,23 @@ namespace model
 		bool visible = true;						// false: skipped by the talk, where only a jump by a script shows it
 		bool locked = false;						// creation mode: neither it nor its widgets change
 		std::string routes;							// names of the routes which show it, separated by commas
+		// Indices of the widgets in the order of the talk, which may differ from the order they are drawn in
+		std::vector<int> step_order() const
+		{
+			std::vector<int> order(widgets.size());
+			for (size_t i = 0; i < order.size(); i++)
+				order[i] = (int)i;
+			auto key = [&](int i) { return widgets[i]->step > 0 ? widgets[i]->step : (int)widgets.size() + 100000; };
+			std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return key(a) < key(b); });
+			return order;
+		}
+		// Place of a widget in that order; -1 for the whole slide
+		int step_rank(int widget) const
+		{
+			const std::vector<int> order = step_order();
+			const auto it = std::find(order.begin(), order.end(), widget);
+			return it == order.end() ? -1 : (int)(it - order.begin());
+		}
 		// The names of `routes`, without their surrounding spaces
 		std::vector<std::string> route_names() const
 		{

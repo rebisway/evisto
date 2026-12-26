@@ -138,6 +138,7 @@ namespace ui
 		void set_layout(model::LayoutKind kind);
 		// The camera as a slide sees it, upright and at its normal size: the one to use with the frames of its widgets
 		view::Camera slide_camera(int slide) const;
+		bool steps_rows(model::Slide& slide) override;			// order of the steps of the slide, in a form
 		bool join_rows(model::Slide& slide) override;			// the links to other slides, in a form
 		bool slide_place_rows(model::Slide& slide) override;		// level, angle and scale, in a form
 		// Click on the wheel: frames the slide under the point, or the widget under it when the slide is large on screen

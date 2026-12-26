@@ -2158,3 +2158,5 @@ ROUTE_ALL=Alle dia’s
 PROP_ROUTES=Routes
 PROP_ROUTES_HINT=kort, technisch
 PROP_ROUTES_TIP=Namen van de routes die deze dia tonen, gescheiden door komma’s
+PROP_STEPS=Volgorde van stappen
+PROP_STEPS_RESET=Volgorde van de lijst

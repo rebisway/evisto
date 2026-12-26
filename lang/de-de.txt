@@ -2158,3 +2158,5 @@ ROUTE_ALL=Alle Folien
 PROP_ROUTES=Routen
 PROP_ROUTES_HINT=kurz, technisch
 PROP_ROUTES_TIP=Namen der Routen, die diese Folie zeigen, durch Kommas getrennt
+PROP_STEPS=Schrittfolge
+PROP_STEPS_RESET=Listenreihenfolge

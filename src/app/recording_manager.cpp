@@ -69,7 +69,7 @@ namespace ui
 			};
 			count(s.title);
 			std::vector<int> steps;						// widgets that come into view on their own step
-			for (int w = 0; w < (int)s.widgets.size(); w++)
+			for (int w : s.step_order())
 			{
 				const model::Widget& widget = *s.widgets[w];
 				if (widget.type() == model::WidgetType::Text)

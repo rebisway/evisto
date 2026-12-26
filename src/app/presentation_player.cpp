@@ -30,30 +30,39 @@ namespace ui
 		// the hidden slides and the widgets that take no focus are not steps
 		auto skip = [&](int s, int w) { return presentation.slides[s].hidden || w >= 0 && (!presentation.slides[s].widgets[w]->focusable || presentation.slides[s].widgets[w]->hidden); };
 		int turns = 0;											// back to the other end: once, all may be hidden
+		// `rank`: place of the widget in the steps of its slide, -1 for the whole slide
+		std::vector<int> order = presentation.slides[slide].step_order();
+		int rank = presentation.slides[slide].step_rank(widget);
+		auto turn_to = [&](int s, bool last) {
+			slide = s;
+			order = presentation.slides[s].step_order();
+			rank = last ? (int)order.size() - 1 : -1;
+		};
 		do
 		{
 			if (dir > 0)
 			{
-				if (widget + 1 < (int)presentation.slides[slide].widgets.size())
-					widget++;
+				if (rank + 1 < (int)order.size())
+					rank++;
 				else if (slide + 1 < count)
-					slide++, widget = -1;
+					turn_to(slide + 1, false);
 				else if (presentation.loop && turns++ == 0)
-					slide = 0, widget = -1;
+					turn_to(0, false);
 				else
 					return false;								// end of the presentation
 			}
 			else
 			{
-				if (widget >= 0)
-					widget--;									// back to the previous widget, or to the whole slide
+				if (rank >= 0)
+					rank--;										// back to the previous widget, or to the whole slide
 				else if (slide > 0)
-					slide--, widget = (int)presentation.slides[slide].widgets.size() - 1;
+					turn_to(slide - 1, true);
 				else if (presentation.loop && turns++ == 0)
-					slide = count - 1, widget = (int)presentation.slides[slide].widgets.size() - 1;
+					turn_to(count - 1, true);
 				else
 					return false;
 			}
+			widget = rank < 0 ? -1 : order[rank];
 		} while (skip(slide, widget));
 		return true;
 	}

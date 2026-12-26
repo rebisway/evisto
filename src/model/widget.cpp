@@ -158,6 +158,7 @@ namespace model
 			if (value.get("plugin").type == json::Value::Object)
 				widget->plugin = value.get("plugin");
 			widget->focusable = value.flag("focus", true);
+			widget->step = std::max((int)value.num("step"), 0);
 			widget->visible_if = value.str("visible_if", "on");
 			widget->enabled_if = value.str("enabled_if", value.flag("enabled", true) ? "on" : "off");
 			widget->appear = appear_from_name(value.str("appear"), Appear::None);
@@ -245,6 +246,8 @@ namespace model
 			value.set("plugin", plugin);
 		if (!focusable)
 			value.set("focus", false);
+		if (step > 0)
+			value.set("step", step);
 		value.set("visible_if", visible_if.empty() ? "on" : visible_if);
 		value.set("enabled_if", enabled_if.empty() ? "on" : enabled_if);
 		if (appear != Appear::None)

@@ -2158,3 +2158,5 @@ ROUTE_ALL=Todos os slides
 PROP_ROUTES=Percursos
 PROP_ROUTES_HINT=curto, técnico
 PROP_ROUTES_TIP=Nomes dos percursos que mostram este slide, separados por vírgulas
+PROP_STEPS=Ordem das etapas
+PROP_STEPS_RESET=Ordem da lista

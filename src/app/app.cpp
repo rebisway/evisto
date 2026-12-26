@@ -1046,7 +1046,7 @@ namespace ui
 		if (widget >= (int)widgets.size())
 			widget = -1;
 		const model::Transition kind = PresentationPlayer::transition_for(_presentation, slide, widget);
-		const bool forward = dir ? dir > 0 : slide > _slide || (slide == _slide && widget > _widget);
+		const bool forward = dir ? dir > 0 : slide > _slide || (slide == _slide && _presentation.slides[slide].step_rank(widget) > _presentation.slides[slide].step_rank(_widget));
 		// a step that keeps the slide in view turns no page
 		const bool same = slide == _slide && (widget == _widget || whole);
 		_whole = whole && widget >= 0;
@@ -1134,10 +1134,15 @@ namespace ui
 			return go_to(_slide, _widget);						// framed again after a move of the view
 		const auto& widgets = _presentation.slides[_slide].widgets;
 		auto is_step = [&](int i) { return i >= 0 && i < (int)widgets.size() && widgets[i]->focusable && !widgets[i]->hidden; };
-		int widget = _level_slide == _slide && is_step(_level_widget) ? _level_widget : 0;
-		while (widget < (int)widgets.size() && !is_step(widget))
-			widget++;
-		go_to(_slide, widget < (int)widgets.size() ? widget : -1);
+		int widget = _level_slide == _slide && is_step(_level_widget) ? _level_widget : -1;
+		if (widget < 0)
+			for (int i : _presentation.slides[_slide].step_order())
+				if (is_step(i))
+				{
+					widget = i;
+					break;
+				}
+		go_to(_slide, widget);
 	}
 
 	void App::set_theme(int theme)

@@ -2158,3 +2158,5 @@ ROUTE_ALL=Tutte le diapositive
 PROP_ROUTES=Percorsi
 PROP_ROUTES_HINT=breve, tecnico
 PROP_ROUTES_TIP=Nomi dei percorsi che mostrano questa diapositiva, separati da virgole
+PROP_STEPS=Ordine dei passi
+PROP_STEPS_RESET=Ordine dell’elenco
