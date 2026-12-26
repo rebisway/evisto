@@ -454,7 +454,7 @@ namespace ui
 		static const std::pair<const char*, const char*> themes[] = {
 			{ "start", "EXAMPLES_START" }, { "control", "EXAMPLES_CONTROL" }, { "data", "EXAMPLES_DATA" },
 			{ "audio", "EXAMPLES_AUDIO" }, { "scripts", "EXAMPLES_SCRIPTS" }, { "games", "EXAMPLES_GAMES" },
-			{ "work", "EXAMPLES_WORK" }, { "culture", "EXAMPLES_CULTURE" }, { "", "EXAMPLES_OTHER" } };
+			{ "work", "EXAMPLES_WORK" }, { "culture", "EXAMPLES_CULTURE" }, { "gpu", "EXAMPLES_GPU" }, { "", "EXAMPLES_OTHER" } };
 		static std::map<std::string, size_t> found;			// the theme of each folder, read once
 		for (const std::string& folder : folders)
 		{

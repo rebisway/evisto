@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "sample_type": "graphics",
+  "sample_type": "gpu",
   "title": "Shaders",
   "slides": [
     {
@@ -65,6 +65,19 @@
             "y": 660,
             "w": 380,
             "h": 260
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "shader",
+          "image": "assets/picture.png",
+          "shader": "vec4 shade(vec2 uv)\n{\n    float t = param[0].x;\n    vec2 p = uv + 0.03 * param[1].x * vec2(sin(uv.y * 20.0 + 2.0 * t), sin(uv.x * 20.0 + 2.0 * t));\n    return texture(image0, p);\n}\n",
+          "channel_a": "zoom",
+          "frame": {
+            "x": 420,
+            "y": 940,
+            "w": 360,
+            "h": 180
           }
         }
       ]

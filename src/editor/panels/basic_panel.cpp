@@ -89,6 +89,19 @@ namespace ui
 				g.code = text == view::default_shader() ? "" : text, _host.touch();
 			else if (!ImGui::IsItemActive())
 				edited = nullptr;
+			label_row("PROP_GEN_IMAGE");
+			if (path_button("##gen_image", g.image))
+			{
+				const std::string file = _host.import_image();
+				if (!file.empty())
+					g.image = file, _host.touch();
+			}
+			if (!g.image.empty())
+			{
+				ImGui::SameLine();
+				if (ImGui::SmallButton("x##gen_image_clear"))
+					g.image.clear(), _host.touch();
+			}
 			const std::string error = view::shader_error(g.code);
 			if (!error.empty())
 				ImGui::TextWrapped("%s", error.c_str());

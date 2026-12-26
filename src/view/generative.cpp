@@ -432,13 +432,15 @@ namespace view
 			std::unique_ptr<imgui_app::render::Target> target;
 			std::array<float, imgui_app::render::shader_params> drawn{};
 			imgui_app::render::Shader shader = 0;
+			std::array<ImTextureID, imgui_app::render::shader_images> images{};
 			int used = 0;
 		};
 		std::map<std::tuple<const void*, int, int>, GpuPicture> gpu_pictures;
 
 	}
 
-	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key)
+	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
+		const ImTextureID* images, int count)
 	{
 		auto [entry, added] = shaders.try_emplace(code);
 		Compiled& c = entry->second;
@@ -457,21 +459,23 @@ namespace view
 			return c.error.empty() ? "shaders are not available" : c.error;
 		params[0] = (float)time, params[1] = b.x - a.x, params[2] = b.y - a.y;
 		// a picture which does not change is drawn once
-		if (s.shader != c.shader || s.drawn != params)
-			s.target->shade(c.shader, params.data()), s.shader = c.shader, s.drawn = params;
+		std::array<ImTextureID, imgui_app::render::shader_images> textures{};
+		std::copy(images, images + std::min(count, imgui_app::render::shader_images), textures.begin());
+		if (s.shader != c.shader || s.drawn != params || s.images != textures)
+			s.target->shade(c.shader, params.data(), textures.data(), (int)textures.size()), s.shader = c.shader, s.drawn = params, s.images = textures;
 		dl->AddImage(s.target->texture(), a, b, s.target->uv0(), s.target->uv1());
 		return std::string();
 	}
 
 	namespace
 	{
-		void gpu(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
+		void gpu(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image)
 		{
 			std::array<float, 32> params{ 0.0f, 0.0f, 0.0f, (float)w.seed, p, q, (float)w.detail };
 			const uint32_t colors[] = { w.color, w.accent, w.background };
 			for (int i = 0; i < 12; i++)
 				params[8 + i] = (float)((colors[i / 4] >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
-			const std::string error = draw_shader(dl, a, b, w.code.empty() ? default_shader() : w.code, params, time, key);
+			const std::string error = draw_shader(dl, a, b, w.code.empty() ? default_shader() : w.code, params, time, key, &image, image ? 1 : 0);
 			if (!error.empty())
 				dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255),
 					error.c_str(), nullptr, b.x - a.x - 12.0f);
@@ -484,7 +488,7 @@ namespace view
 		return it == shaders.end() ? std::string() : it->second.error;
 	}
 
-	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
+	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image)
 	{
 		using Kind = model::GenerativeWidget::Kind;
 		if (b.x - a.x < 8.0f || b.y - a.y < 8.0f)
@@ -502,7 +506,7 @@ namespace view
 		case Kind::Reaction: return reaction(dl, a, b, w, p, q, key);
 		case Kind::Plant: return plant(dl, a, b, w, p, q, time);
 		case Kind::Terrain: return terrain(dl, a, b, w, p, q, time, key);
-		case Kind::Shader: gpu(dl, a, b, w, p, q, time, key); break;
+		case Kind::Shader: gpu(dl, a, b, w, p, q, time, key, image); break;
 		}
 		return 0.0f;
 	}

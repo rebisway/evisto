@@ -41,6 +41,7 @@ namespace model
 		int shape = 0;								// mountains, valley, canyon
 		// Shader: GLSL defining vec4 shade(vec2 uv); empty = the one of Evisto
 		std::string code;
+		std::string image;							// image of the assets read by the shader as image0; empty = none
 		double altitude = 0.5, heading = 0.0, fog = 0.5;	// height 0 to 1; degrees; 0 to 1
 		std::string channel_altitude, channel_heading, channel_fog;
 		double a = 0.5, b = 0.5;					// the parameters when no channel gives them

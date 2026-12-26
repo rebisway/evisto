@@ -52,7 +52,7 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | Fonction | Ce qu'elle fait |
 |---|---|
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
-| `ui.shader(code, width=1, height=None, params=())` | une image calculée par la carte graphique ; voir plus bas |
+| `ui.shader(code, width=1, height=None, params=(), images=())` | une image calculée par la carte graphique ; voir plus bas |
 | `ui.image(file, width=1, opacity=1, button=False)` | affiche une image de la présentation ; voir plus bas |
 | `ui.same_line()` | place l'élément suivant sur la même ligne |
 | `ui.copy(text)` | met un texte dans le presse-papiers, par exemple à l'appui d'un bouton |
@@ -596,7 +596,7 @@ Cochez **Toujours autoriser ces scripts tant qu'ils ne changent pas** et Evisto 
 
 ## Shaders
 
-`ui.shader` dessine un shader de fragment : du GLSL qui définit `vec4 shade(vec2 uv)`, avec `uv` partant de (0, 0) en haut à gauche. `width` est une part de la place restante, `height` est dans l’unité des tailles de l’interface (carré si absent). Le shader lit `param[0].xyz` (temps, largeur, hauteur) ; `params` remplit les nombres suivants, de `param[0].w` à `param[7].w`. Une erreur de compilation lève `ValueError` avec le journal du compilateur.
+`ui.shader` dessine un shader de fragment : du GLSL qui définit `vec4 shade(vec2 uv)`, avec `uv` partant de (0, 0) en haut à gauche. `width` est une part de la place restante, `height` est dans l’unité des tailles de l’interface (carré si absent). Le shader lit `param[0].xyz` (temps, largeur, hauteur) ; `params` remplit les nombres suivants, de `param[0].w` à `param[7].w`. Une erreur de compilation lève `ValueError` avec le journal du compilateur. `images` liste jusqu’à quatre fichiers image de la présentation, lus comme `sampler2D image0` à `image3`, par exemple `texture(image0, uv)`.
 
 ```python
 RINGS = '''

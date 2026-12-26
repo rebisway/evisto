@@ -19,7 +19,6 @@ namespace ui
 	class ContentHost : public PanelHost
 	{
 	public:
-		virtual std::string import_image() = 0;				// copied into the presentation, or empty
 		virtual bool picture_of(const model::ImageWidget& image, ImTextureID& id, ImVec2& size) = 0;	// the whole file, in pixels
 		virtual void style_rows(model::TextWidget& text) = 0;
 		virtual int pdf_pages(const std::string& file) = 0;

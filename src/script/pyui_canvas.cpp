@@ -210,15 +210,16 @@ namespace pyscript
 		return PyBool_FromLong(clicked);
 	}
 
-	// shader(code, width=1, height=None, params=()): a picture computed on the graphics card, in the room of the layout
+	// shader(code, width=1, height=None, params=(), images=()): a picture computed on the graphics card, in the room of the layout
 	static PyObject* ui_shader(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "code", "width", "height", "params", nullptr };
+		static const char* keywords[] = { "code", "width", "height", "params", "images", nullptr };
 		const char* code;
 		double width = 1.0, height = 0.0;
 		PyObject* h_obj = nullptr;
 		PyObject* p_obj = nullptr;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|dOO", (char**)keywords, &code, &width, &h_obj, &p_obj))
+		PyObject* i_obj = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|dOOO", (char**)keywords, &code, &width, &h_obj, &p_obj, &i_obj))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -245,13 +246,32 @@ namespace pyscript
 				params[3 + i] = (float)v;
 			}
 		}
+		std::array<ImTextureID, 4> images{};
+		int count = 0;
+		if (i_obj)
+		{
+			const Py_ssize_t n = PySequence_Size(i_obj);
+			if (n < 0 || n > 4)
+				return value_error("images is a sequence of 4 image files at most");
+			for (Py_ssize_t i = 0; i < n; i++)
+			{
+				PyObject* item = PySequence_GetItem(i_obj, i);
+				const char* file = item ? PyUnicode_AsUTF8AndSize(item, nullptr) : nullptr;
+				Image image;
+				const bool ok = file && read_image(file, image);
+				Py_XDECREF(item);
+				if (!ok)
+					return nullptr;
+				images[count++] = (ImTextureID)image.id;
+			}
+		}
 		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		// one picture per place in the window
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		ImGui::Dummy(size);
-		const std::string error = view::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key);
+		const std::string error = view::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key, images.data(), count);
 		if (!error.empty())
 			return value_error(error.c_str());
 		return none();
@@ -835,7 +855,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
-			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=()): a fragment shader drawn by the graphics card" },
+			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=()): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
 			{ "view", ui_view, METH_NOARGS, "view() -> (x0, x1, y0, y1), what the canvas shows" },

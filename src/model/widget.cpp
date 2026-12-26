@@ -1656,6 +1656,7 @@ namespace model
 		channel_heading = value.str("channel_heading");
 		channel_fog = value.str("channel_fog");
 		code = value.str("shader");
+		image = value.str("image");
 		const std::string form = value.str("shape");
 		for (int i = 0; i < 3; i++)
 			if (form == terrain_names[i])
@@ -1689,6 +1690,8 @@ namespace model
 			value.set("shape", terrain_names[shape]).set("altitude", altitude).set("heading", heading).set("fog", fog);
 		if (!code.empty())
 			value.set("shader", code);
+		if (!image.empty())
+			value.set("image", image);
 		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

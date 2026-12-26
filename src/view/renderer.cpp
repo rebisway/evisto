@@ -979,7 +979,11 @@ namespace view
 			draw_clock(dl, cam, lo, hi, static_cast<const model::ClockWidget&>(w));
 			break;
 		case model::WidgetType::Generative:
-			draw_generative_widget(dl, cam.to_screen(lo), cam.to_screen(hi), static_cast<const model::GenerativeWidget&>(w));
+		{
+			const auto& g = static_cast<const model::GenerativeWidget&>(w);
+			const Texture picture = g.kind == model::GenerativeWidget::Kind::Shader && !g.image.empty() ? textures.get_soon(p.path_of(g.image)) : Texture();
+			draw_generative_widget(dl, cam.to_screen(lo), cam.to_screen(hi), g, (ImTextureID)picture.id);
+		}
 			break;
 		case model::WidgetType::Camera:
 			draw_camera(dl, cam, lo, hi, static_cast<const model::CameraWidget&>(w));
@@ -1062,7 +1066,7 @@ namespace view
 	}
 
 	// The settings of a generative picture which channels take over, then the picture
-	void Renderer::draw_generative_widget(ImDrawList* dl, const ImVec2& lo, const ImVec2& hi, const model::GenerativeWidget& g)
+	void Renderer::draw_generative_widget(ImDrawList* dl, const ImVec2& lo, const ImVec2& hi, const model::GenerativeWidget& g, ImTextureID image)
 	{
 		auto number = [&](const std::string& channel, double fixed) {
 			double value = 0.0;
@@ -1102,7 +1106,7 @@ namespace view
 		const double range = g.range != 0.0 ? g.range : 1.0;
 		const float a = (float)(g.channel_a.empty() ? g.a : number(g.channel_a, g.a * range) / range);
 		const float b = (float)(g.channel_b.empty() ? g.b : number(g.channel_b, g.b * range) / range);
-		g.measure = draw_generative(dl, lo, hi, live, a, b, g.phase, &g);
+		g.measure = draw_generative(dl, lo, hi, live, a, b, g.phase, &g, image);
 		g.state = live.state;
 		g.data = std::move(live.data);
 	}

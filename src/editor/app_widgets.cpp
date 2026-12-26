@@ -3,6 +3,7 @@
 // Library of widgets: one window that lists the widgets Evisto brings and the widget files (.evw) of the user, kept in the
 // folder "widgets" of the data. The user finds a widget by category or by name, reads what it does and adds it to the slide.
 
+#include "model/widgets/generative.h"
 #include "app/app.h"
 #include "devices/net/midi.h"
 #include "devices/net/serial.h"
@@ -40,10 +41,10 @@ namespace ui
 	namespace
 	{
 		// by type, so that a dashboard or a simulation is built from single pieces; the last one holds the widget files delivered with Evisto
-		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm, Project };
-		constexpr int category_count = 13;
+		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm, Project, Gpu };
+		constexpr int category_count = 14;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
-		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400;
+		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400, gpu_base = 700;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
 		constexpr int preset_base = instrument_base + 50;
 		struct Preset
@@ -160,6 +161,26 @@ namespace ui
 				m.alarm = p.alarm;
 		}
 
+		// The ready-made shaders of the library; an empty one is the shader of Evisto
+		const char* gpu_shaders[] = { "",
+			R"(vec4 shade(vec2 uv)
+{
+    vec2 p = (uv - 0.5) * vec2(param[0].y / param[0].z, 1.0);
+    float ring = 0.5 + 0.5 * sin(length(p) * (20.0 + 80.0 * param[1].x) - 3.0 * param[0].x);
+    return vec4(mix(param[4].rgb, param[2].rgb, ring), 1.0);
+}
+)",
+			R"(vec4 shade(vec2 uv)
+{
+    vec2 p = uv * vec2(param[0].y / param[0].z, 1.0) * (10.0 + 40.0 * param[1].x);
+    vec2 cell = floor(p + vec2(param[0].x * (0.5 + 2.0 * param[1].y), 0.0));
+    float seed = fract(sin(dot(cell, vec2(12.99, 78.23)) + param[0].w) * 43758.55);
+    vec2 d = fract(p + vec2(param[0].x * (0.5 + 2.0 * param[1].y), 0.0)) - 0.5;
+    float star = step(0.93, seed) * smoothstep(0.35, 0.0, length(d));
+    return vec4(param[4].rgb + param[2].rgb * star, 1.0);
+}
+)" };
+
 		// A widget delivered with Evisto; `button` and `tip` are existing language keys, so the library and the old buttons say the same
 		struct Entry
 		{
@@ -193,6 +214,9 @@ namespace ui
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
 			{ 29, Category::Media, "WIDGET_GENERATIVE", "GEN_TIP" },
+			{ gpu_base + 0, Category::Gpu, "GPU_PLASMA", "GPU_TIP" },
+			{ gpu_base + 1, Category::Gpu, "GPU_RINGS", "GPU_TIP" },
+			{ gpu_base + 2, Category::Gpu, "GPU_STARS", "GPU_TIP" },
 			{ 30, Category::Instruments, "CLOCK_FRAME_RATE", "CLOCK_FRAME_RATE_TIP" },
 			{ 9, Category::Interactive, "BTN_ADD_SCRIPT", "BTN_ADD_SCRIPT_TIP" },
 			{ 10, Category::Interactive, "BTN_ADD_FORM", "BTN_ADD_FORM_TIP" },
@@ -352,6 +376,7 @@ namespace ui
 			case Category::Algorithm: return "WDG_CAT_ALGORITHM";
 			case Category::Project: return "PROJECT_CATEGORY";
 			case Category::Audio: return "WDG_CAT_AUDIO";
+			case Category::Gpu: return "WDG_CAT_GPU";
 			case Category::Connections: return "WDG_CAT_CONNECTIONS";
 			case Category::Examples: return "WDG_CAT_EXAMPLES";
 			default: return "WDG_CAT_DATA";
@@ -685,6 +710,16 @@ namespace ui
 			widget = model::Widget::create(WidgetType::Generative);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 			break;
+		case gpu_base + 0:
+		case gpu_base + 1:
+		case gpu_base + 2:
+		{
+			widget = model::Widget::create(WidgetType::Generative);
+			auto& g = static_cast<model::GenerativeWidget&>(*widget);
+			g.kind = model::GenerativeWidget::Kind::Shader, g.code = gpu_shaders[id - gpu_base];
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
+			break;
+		}
 		case 16:
 			widget = model::Widget::create(WidgetType::Qr);
 			static_cast<model::QrWidget&>(*widget).text = "https://example.com";
@@ -879,6 +914,19 @@ namespace ui
 		case 27: add_widget(WidgetType::TruthTable); break;
 		case 28: add_widget(WidgetType::Speaker); break;
 		case 29: add_widget(WidgetType::Generative); break;
+		case gpu_base + 0:
+		case gpu_base + 1:
+		case gpu_base + 2:
+		{
+			add_widget(WidgetType::Generative);
+			if (model::Widget* added = selected_widget(); added && added->type() == WidgetType::Generative)
+			{
+				auto& g = static_cast<model::GenerativeWidget&>(*added);
+				g.kind = model::GenerativeWidget::Kind::Shader, g.code = gpu_shaders[id - gpu_base];
+				touch();
+			}
+			break;
+		}
 		case 30:
 		{
 			add_widget(WidgetType::Clock);
