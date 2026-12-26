@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "imgui_app_render.h"
 #include "app/preferences_editor.h"
 #include "editor/panels/camera_panel.h"
 #include "analysis/pygrammar.h"
@@ -129,6 +130,22 @@ namespace ui
 					label_row("PREF_THEME");
 					const std::vector<std::string> themes = { TR("THEME_DARK"), TR("THEME_MEDIUM"), TR("THEME_LIGHT") };
 					changed |= w::combo("##theme", themes, prefs.theme);
+					// the cards are known once the graphics API has started; index -1 leaves the choice to Evisto
+					const std::vector<std::string> cards = imgui_app::render::device_names();
+					int card = -1;
+					for (int i = 0; i < (int)cards.size(); i++)
+						if (cards[i] == prefs.graphics_card)
+							card = i;
+					label_row("PREF_GRAPHICS_CARD");
+					ImGui::BeginDisabled(cards.empty());
+					if (w::combo("##graphics_card", cards, card, TR("PREF_CARD_AUTO")))
+					{
+						prefs.graphics_card = card < 0 ? std::string() : cards[card];
+						changed = true;
+					}
+					ImGui::EndDisabled();
+					if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+						ImGui::SetTooltip("%s", TR("PREF_GRAPHICS_CARD_TIP"));
 					double font_size = prefs.ui_font_size;
 					label_row("PREF_UI_FONT_SIZE");
 					if (w::number("##ui_font_size", font_size, 0.2f, 10.0, 40.0, "%.0f", "px"))

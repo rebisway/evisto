@@ -2541,3 +2541,6 @@ GEN_CAM_FPS=First person
 PROP_GEN_PATH=Camera path
 PROP_GEN_PATH_AT=Along the path
 PROP_GEN_SMOOTH=Smoothing (s)
+PREF_GRAPHICS_CARD=Graphics card
+PREF_CARD_AUTO=Automatic
+PREF_GRAPHICS_CARD_TIP=Used at the next start. With OpenGL the system chooses.

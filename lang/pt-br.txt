@@ -2541,3 +2541,6 @@ GEN_CAM_FPS=Primeira pessoa
 PROP_GEN_PATH=Percurso
 PROP_GEN_PATH_AT=Avanço
 PROP_GEN_SMOOTH=Suavização (s)
+PREF_GRAPHICS_CARD=Placa gráfica
+PREF_CARD_AUTO=Automática
+PREF_GRAPHICS_CARD_TIP=Usada na próxima inicialização. Com OpenGL o sistema escolhe.

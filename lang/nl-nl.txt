@@ -2541,3 +2541,6 @@ GEN_CAM_FPS=Eerste persoon
 PROP_GEN_PATH=Camerapad
 PROP_GEN_PATH_AT=Voortgang
 PROP_GEN_SMOOTH=Vloeiend (s)
+PREF_GRAPHICS_CARD=Grafische kaart
+PREF_CARD_AUTO=Automatisch
+PREF_GRAPHICS_CARD_TIP=Gebruikt bij de volgende start. Met OpenGL kiest het systeem.

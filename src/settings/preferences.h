@@ -42,6 +42,7 @@ namespace ui
 		int audio_buffer = 0;						// of the audio devices, milliseconds; 0 = of the system
 		std::string microphone;						// its id; empty = the one of the system
 		std::string camera;							// its name; empty = the first one
+		std::string graphics_card;					// its name, used at the next start; empty = the most capable one
 		bool camera_auto = false;					// the camera starts with its slide, without a click
 		bool playback_pointer = true;				// with the mouse as it moved
 		float grid_step = 0.0f;						// creation mode: grid drawn and snapped to, in slide units; 0 = none

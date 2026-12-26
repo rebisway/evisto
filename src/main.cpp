@@ -73,6 +73,7 @@ int main(int argc, char** argv)
 
 	imgui_app::Config config;
 	config.title = "Evisto";
+	config.graphics_card = prefs.graphics_card;
 	config.ini_file = platform::combine(data, "imgui.ini");
 	const std::string fonts = platform::combine(platform::executable_folder(), "fonts");
 	// "ui" for the interface; "text" and "mono" are drawn on the slides at any size (dynamic font sizes of ImGui 1.92)
