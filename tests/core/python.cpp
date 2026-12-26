@@ -87,6 +87,26 @@ int main()
 		channels.apply();
 		CHECK(runtime.error().empty() && channels.snapshot()->get("logged") == Value(1.0));
 	}
+	{
+		// step() takes the events sent after its first call, and ui.property gives the value set in the panel
+		pyscript::CoreRuntime runtime(false);
+		Loaded loaded;
+		loaded.scripts = &runtime;
+		loaded.single_group = true;
+		CHECK(load(R"({ "slides": [ { "widgets": [
+			{ "type": "script", "properties": { "gain": 3 }, "code": "gain = ui.property('gain', 1)\ncount = 0\ndef step(io):\n    global count\n    value = io.take('ping')\n    if value is not None:\n        count += 1\n        io.write('got', value * gain)\n        io.write('events', count)\n" } ] } ] })", loaded));
+		Channels channels;
+		Thread thread(*loaded.groups[0].sequence, channels);
+		thread.tick(0.0);									// listens from now on
+		channels.apply();
+		channels.post({ { "ping", 2.0, Write::Operation::Emit } });
+		channels.apply();
+		thread.tick(0.02);
+		channels.apply();
+		thread.tick(0.04);									// the event is taken once
+		channels.apply();
+		CHECK(runtime.error().empty() && channels.snapshot()->get("got") == Value(6.0) && channels.snapshot()->get("events") == Value(1.0));
+	}
 	std::printf("%s\n", failures ? "Python checks failed" : "Python checks passed");
 	return failures ? 1 : 0;
 }

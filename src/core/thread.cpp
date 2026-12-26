@@ -342,7 +342,15 @@ namespace core
 	bool Thread::take(const std::string& channel, Value& value)
 	{
 		const auto it = _events.find(resolve(channel, _stack.size() - 1));
-		if (it == _events.end() || !it->second->take(value))
+		if (it == _events.end())
+		{
+			// a channel nothing declared, asked by a script: listened from now on
+			const std::string name = resolve(channel, _stack.size() - 1);
+			if (!name.empty())
+				_events[name] = _channels.subscribe(name);
+			return false;
+		}
+		if (!it->second->take(value))
 			return false;
 		_snapshot = _channels.snapshot();		// holds what was written before the event
 		return true;

@@ -11,11 +11,11 @@ namespace core
 		struct Script : Widget
 		{
 			ScriptRuntime& runtime;
-			std::string code;
+			std::string code, properties;
 			std::vector<std::string> in, out;
-			struct Run { std::string code; std::any state; bool failed = false; };
+			struct Run { std::string code, properties; std::any state; bool failed = false; };
 
-			Script(ScriptRuntime& r, std::string source) : runtime(r), code(std::move(source)) { runtime.channels(code, in, out); }
+			Script(ScriptRuntime& r, std::string source, std::string set) : runtime(r), code(std::move(source)), properties(std::move(set)) { runtime.channels(code, in, out); }
 			bool continuous() const override { return true; }
 			std::vector<std::string> inputs() const override { return in; }
 			std::vector<std::string> outputs() const override { return out; }
@@ -23,12 +23,12 @@ namespace core
 			// A script which failed is not run again; the others go on
 			void update(Context& context, std::any& state, double dt) const override
 			{
-				// a code which changed starts again
-				if (!state.has_value() || std::any_cast<Run&>(state).code != code)
-					state = Run{ code, {}, false };
+				// a code or a property which changed starts again
+				if (!state.has_value() || std::any_cast<Run&>(state).code != code || std::any_cast<Run&>(state).properties != properties)
+					state = Run{ code, properties, {}, false };
 				Run& run = std::any_cast<Run&>(state);
 				if (!run.failed)
-					run.failed = !runtime.step(code, run.state, context, dt);
+					run.failed = !runtime.step(code, properties, run.state, context, dt);
 			}
 		};
 	}
@@ -37,6 +37,7 @@ namespace core
 	{
 		if (!source.scripts)
 			return nullptr;
-		return std::make_unique<Script>(*source.scripts, w.str("code"));
+		return std::make_unique<Script>(*source.scripts, w.str("code"),
+			w.get("properties").members.empty() ? std::string() : json::dump(w.get("properties"), false));
 	}
 }

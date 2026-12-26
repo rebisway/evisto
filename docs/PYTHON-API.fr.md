@@ -268,6 +268,7 @@ Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fo
 | Appel | Effet |
 |---|---|
 | `io.read(canal)` | valeur du canal |
+| `io.take(canal)` | valeur du prochain événement du canal, `True` pour un événement sans valeur, `None` quand il n'y en a pas |
 | `io.write(canal, valeur)` | écrit la valeur ; sans valeur, vide le canal |
 | `io.add(canal, valeur)` | ajoute à la valeur actuelle |
 | `io.emit(canal, valeur)` | envoie un événement |
@@ -284,6 +285,8 @@ Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fo
 | pas encore de valeur | `None` |
 
 `step` a ses propres variables globales, distinctes de celles de `draw(ui)` : les deux échangent par les canaux. Un `step` qui dure plus d'une demi-seconde est arrêté par une erreur `TimeoutError` et n'est plus appelé tant que le code ne change pas. `io.emit("midi:keys", [0x90, 60, 100])` envoie un message MIDI aux instruments du bus `keys`.
+
+Les événements d'un canal sont reçus à partir du premier `io.take`, et chacun est donné une seule fois : deux scripts qui prennent le même canal se les partagent. Une propriété déclarée au premier niveau (`vitesse = ui.property("vitesse", 2)`) a dans `step` la valeur réglée dans le panneau.
 
 ```python
 ui.register("temperature", "in")

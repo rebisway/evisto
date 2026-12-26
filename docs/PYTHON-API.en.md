@@ -268,6 +268,7 @@ A `step(io)` function, defined at the start of a line, is called about 60 times 
 | Call | Effect |
 |---|---|
 | `io.read(channel)` | value of the channel |
+| `io.take(channel)` | value of the next event of the channel, `True` for an event without a value, `None` when there is none |
 | `io.write(channel, value)` | writes the value; without one, empties the channel |
 | `io.add(channel, value)` | adds to the current value |
 | `io.emit(channel, value)` | sends an event |
@@ -284,6 +285,8 @@ A `step(io)` function, defined at the start of a line, is called about 60 times 
 | no value yet | `None` |
 
 `step` has its own global variables, apart from those of `draw(ui)`: the two talk through channels. A `step` lasting more than half a second is stopped by a `TimeoutError` and is not called again until the code changes. `io.emit("midi:keys", [0x90, 60, 100])` sends a MIDI message to the instruments of the bus `keys`.
+
+The events of a channel are received from the first `io.take` of it on, and each one is given once: two scripts taking the same channel share them. A property declared at the top level (`speed = ui.property("speed", 2)`) has in `step` the value set in the panel.
 
 ```python
 ui.register("temperature", "in")

@@ -16,8 +16,9 @@ namespace core
 		// The channels a code declares
 		virtual void channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs) = 0;
 		// One step of the calculation; `state` is kept from a step to the next. False when the script failed.
+		// `properties`: values of ui.property set in the panel, as a JSON object, or empty.
 		// Called from the thread of the widget: several threads can call at the same time.
-		virtual bool step(const std::string& code, std::any& state, Context& context, double dt) = 0;
+		virtual bool step(const std::string& code, const std::string& properties, std::any& state, Context& context, double dt) = 0;
 	};
 
 	std::unique_ptr<Widget> create_script(const json::Value& widget, const Source& source);

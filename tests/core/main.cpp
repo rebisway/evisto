@@ -265,7 +265,7 @@ struct Doubler : ScriptRuntime
 	{
 		inputs = { "level" }, outputs = { "twice" };
 	}
-	bool step(const std::string& code, std::any&, Context& context, double) override
+	bool step(const std::string& code, const std::string&, std::any&, Context& context, double) override
 	{
 		context.write({ "twice", 2.0 * number_of(context.read("level")) });
 		return code != "broken";

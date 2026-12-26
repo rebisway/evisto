@@ -29,7 +29,8 @@ namespace pyscript
 		constexpr const char* declarations_source =
 			"class _Declarations:\n"
 			"    def register(self, name, *args, **kwargs): return name\n"
-			"    def property(self, name, default='', *args, **kwargs): return default\n"
+			"    values = {}\n"
+			"    def property(self, name, default='', *args, **kwargs): return self.values.get(name, default)\n"
 			"ui = _Declarations()\n";
 
 		// The context of the step running; an exception is raised outside of a step
@@ -128,6 +129,19 @@ namespace pyscript
 			return none();
 		}
 
+		// io.take(channel): the value of the next event, True for one without a value, None when there is none
+		PyObject* io_take(PyObject* self, PyObject* args)
+		{
+			const char* name = nullptr;
+			core::Context* context = context_of(self);
+			if (!context || !PyArg_ParseTuple(args, "s", &name))
+				return nullptr;
+			Value value;
+			if (!context->take(name, value))
+				return none();
+			return std::holds_alternative<std::monostate>(value) ? PyBool_FromLong(1) : to_python(value);
+		}
+
 		PyObject* io_read(PyObject* self, PyObject* args)
 		{
 			const char* name = nullptr;
@@ -155,6 +169,7 @@ namespace pyscript
 
 		PyMethodDef io_methods[] = {
 			{ "read", io_read, METH_VARARGS, nullptr },
+			{ "take", io_take, METH_VARARGS, nullptr },
 			{ "write", io_write, METH_VARARGS, nullptr },
 			{ "add", io_add, METH_VARARGS, nullptr },
 			{ "emit", io_emit, METH_VARARGS, nullptr },
@@ -334,7 +349,7 @@ namespace pyscript
 	}
 
 	// Runs the code of a script; null when it fails
-	std::shared_ptr<CoreRuntime::State> CoreRuntime::load(const std::string& code)
+	std::shared_ptr<CoreRuntime::State> CoreRuntime::load(const std::string& code, const std::string& properties)
 	{
 		auto state = std::make_shared<State>();
 		state->globals = PyDict_New();
@@ -343,6 +358,17 @@ namespace pyscript
 		PyObject* stub = Py_CompileString(declarations_source, "<declarations>", Py_file_input);
 		Py_XDECREF(stub ? PyEval_EvalCode(stub, state->globals, state->globals) : nullptr);
 		Py_XDECREF(stub);
+		// the values set in the panel, which ui.property gives at the top level
+		if (PyObject* ui = properties.empty() ? nullptr : PyDict_GetItemString(state->globals, "ui"))		// borrowed
+		{
+			PyObject* module = PyImport_ImportModule("json");
+			PyObject* values = module ? PyObject_CallMethod(module, "loads", "s", properties.c_str()) : nullptr;
+			if (values)
+				PyObject_SetAttrString(ui, "values", values);
+			Py_XDECREF(values);
+			Py_XDECREF(module);
+			PyErr_Clear();
+		}
 		if (PyObject* log = state->io ? PyObject_GetAttrString(state->io, "log") : nullptr)
 		{
 			PyDict_SetItemString(state->globals, "print", log);
@@ -367,12 +393,12 @@ namespace pyscript
 		return state;
 	}
 
-	bool CoreRuntime::step(const std::string& code, std::any& state, core::Context& context, double dt)
+	bool CoreRuntime::step(const std::string& code, const std::string& properties, std::any& state, core::Context& context, double dt)
 	{
 		Lock lock;
 		if (!state.has_value())
 		{
-			std::shared_ptr<State> loaded = load(code);
+			std::shared_ptr<State> loaded = load(code, properties);
 			if (!loaded)
 				return false;
 			state = std::move(loaded);

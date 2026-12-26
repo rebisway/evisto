@@ -19,7 +19,7 @@ namespace pyscript
 		explicit CoreRuntime(bool threaded = true);
 		~CoreRuntime() override;
 		void channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs) override;
-		bool step(const std::string& code, std::any& state, core::Context& context, double dt) override;
+		bool step(const std::string& code, const std::string& properties, std::any& state, core::Context& context, double dt) override;
 		std::string error() const;				// of the last script which failed
 		// A step() or a load longer than this, in seconds, is interrupted by a TimeoutError. A call which stays inside a C
 		// function is only interrupted when it returns to Python.
@@ -28,7 +28,7 @@ namespace pyscript
 	private:
 		struct State;
 		struct Watchdog;
-		std::shared_ptr<State> load(const std::string& code);
+		std::shared_ptr<State> load(const std::string& code, const std::string& properties);
 		void report();
 
 		void* _main = nullptr;					// thread state of the main thread, given back at the end
