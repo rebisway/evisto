@@ -7,6 +7,7 @@
 #include "view/highlight.h"
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
 
 namespace ui
@@ -168,6 +169,108 @@ namespace ui
 		return true;
 	}
 
+	static bool is_name(char c) { return std::isalnum((unsigned char)c) || c == '_'; }
+
+	// Arrows choose, Enter or Tab inserts, Escape closes. True when the key was handled: the editor must not see it
+	bool ProseField::completion_keys()
+	{
+		const int count = (int)_matches.size();
+		if (!count)
+			return false;
+		if (ImGui::IsKeyPressed(ImGuiKey_DownArrow))
+			_match = (_match + 1) % count;
+		else if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))
+			_match = (_match + count - 1) % count;
+		else if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+			_matches.clear();
+		else if (ImGui::IsKeyPressed(ImGuiKey_Tab, false) || ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))
+		{
+			const ImGuiProsePos caret = ImGuiProse::GetCaret(_editor);
+			ImGuiProse::Replace(_editor, ImGuiProsePos(caret.Line, caret.Column - _typed_length), caret, _matches[_match]->name.c_str());
+			_matches.clear();
+		}
+		else
+			return false;
+		return true;
+	}
+
+	void ProseField::find_matches()
+	{
+		const Completion* selected = _match < (int)_matches.size() ? _matches[_match] : nullptr;
+		_matches.clear();
+		_match = 0;
+		const ImGuiProsePos caret = ImGuiProse::GetCaret(_editor);
+		int len = 0;
+		const char* s = ImGuiProse::GetLine(_editor, caret.Line, &len);
+		int start = std::min(caret.Column, len);
+		while (start > 0 && is_name(s[start - 1]))
+			start--;
+		if (start < 1 || s[start - 1] != '.')
+			return;
+		int owner = start - 1;
+		while (owner > 0 && is_name(s[owner - 1]))
+			owner--;
+		const std::string of(s + owner, s + start - 1), typed(s + start, s + std::min(caret.Column, len));
+		_typed_length = (int)typed.size();
+		for (const Completion& c : *view.completions)
+			if (c.owner == of && c.name.rfind(typed, 0) == 0 && c.name != typed)
+			{
+				if (&c == selected)
+					_match = (int)_matches.size();
+				_matches.push_back(&c);
+			}
+	}
+
+	// The list under the caret. The editor gives the position under a point, not the point of a position: it is searched
+	void ProseField::draw_matches(ImVec2 min, ImVec2 max)
+	{
+		const ImGuiProsePos caret = ImGuiProse::GetCaret(_editor);
+		auto first = [](float a, float b, auto&& reached) {
+			while (b - a > 0.5f)
+				(reached((a + b) * 0.5f) ? b : a) = (a + b) * 0.5f;
+			return b;
+		};
+		ImGuiProsePos at;
+		const float top = first(min.y, max.y, [&](float y) { return !ImGuiProse::GetPositionFromScreen(_editor, ImVec2(min.x, y), &at) || at.Line >= caret.Line; });
+		const float row = ImGui::GetFontSize() * 1.2f;
+		const float x = first(min.x, max.x, [&](float v) { return !ImGuiProse::GetPositionFromScreen(_editor, ImVec2(v, top + row * 0.5f), &at) || at.Column >= caret.Column; });
+		ImGui::SetNextWindowPos(ImVec2(x, top + row));
+		if (!ImGui::BeginTooltip())
+			return;
+		const int shown = 8, from = std::max(0, std::min(_match - shown / 2, (int)_matches.size() - shown));
+		for (int i = from; i < (int)_matches.size() && i < from + shown; i++)
+			ImGui::Selectable(_matches[i]->name.c_str(), i == _match, 0, ImVec2(ImGui::GetFontSize() * 24.0f, 0.0f));
+		ImGui::Separator();
+		ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 24.0f);
+		ImGui::TextDisabled("%s", _matches[_match]->help.c_str());
+		ImGui::PopTextWrapPos();
+		ImGui::EndTooltip();
+	}
+
+	const Completion* ProseField::member_at(ImVec2 screen) const
+	{
+		ImGuiProsePos pos;
+		if (!view.completions || !ImGuiProse::GetPositionFromScreen(_editor, screen, &pos))
+			return nullptr;
+		int len = 0;
+		const char* s = ImGuiProse::GetLine(_editor, pos.Line, &len);
+		int a = std::min(pos.Column, len), b = a;
+		while (a > 0 && is_name(s[a - 1]))
+			a--;
+		while (b < len && is_name(s[b]))
+			b++;
+		if (a == b || a < 1 || s[a - 1] != '.')
+			return nullptr;
+		int owner = a - 1;
+		while (owner > 0 && is_name(s[owner - 1]))
+			owner--;
+		const std::string of(s + owner, s + a - 1), name(s + a, s + b);
+		for (const Completion& c : *view.completions)
+			if (c.owner == of && c.name == name)
+				return &c;
+		return nullptr;
+	}
+
 	// The text of the editor into `text` when the editor changed since it was read last
 	bool ProseField::read(std::string& text)
 	{
@@ -197,7 +300,13 @@ namespace ui
 			_marked_version = -1;
 		}
 		_markdown = markdown;
-		const bool handled = !_language.empty() && !view.read_only && focused() && code_keys();
+		const bool writable = !_language.empty() && !view.read_only && focused();
+		if (!writable || !view.completions)
+			_matches.clear();
+		// the editor read only does not move the text, but its caret: put back after the drawing
+		const bool completing = writable && completion_keys();
+		const ImGuiProsePos kept = ImGuiProse::GetCaret(_editor);
+		const bool handled = completing || (writable && code_keys());
 		changed |= handled && read(text);
 		mark(checker);
 
@@ -217,14 +326,35 @@ namespace ui
 				ImGuiProse::ScrollToLine(_editor, view.current);
 			_shown_current = view.current;
 		}
+		const int before = ImGuiProse::GetVersion(_editor);
+		const bool input = !ImGui::GetIO().InputQueueCharacters.empty();		// emptied by the editor
 		ImGuiProse::Render(_editor, id, config, size);
 		_drawn_frame = ImGui::GetFrameCount();
+		const ImVec2 box_min = ImGui::GetItemRectMin(), box_max = ImGui::GetItemRectMax();
+		if (completing)
+			ImGuiProse::SetCaret(_editor, kept);
+		if (writable && view.completions)
+		{
+			// opened by typing or Ctrl+Space, then follows the caret until it leaves the name
+			const bool typed = ImGuiProse::GetVersion(_editor) != before && input;
+			const ImGuiProsePos caret = ImGuiProse::GetCaret(_editor);
+			const bool moved = !completing && (caret.Line != kept.Line || std::abs(caret.Column - kept.Column) > 1);
+			if (typed || (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Space, false)) || (!_matches.empty() && !completing && !moved))
+				find_matches();
+			else if (moved)
+				_matches.clear();
+			if (!_matches.empty())
+				draw_matches(box_min, box_max);
+		}
 		if (view.error > 0 && ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
 		{
 			ImGuiProsePos pos;
 			if (ImGuiProse::GetPositionFromScreen(_editor, ImGui::GetIO().MousePos, &pos) && pos.Line == view.error)
 				ImGui::SetTooltip("%s", view.message.c_str());
 		}
+		if (_matches.empty() && ImGui::IsMouseHoveringRect(box_min, box_max) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
+			if (const Completion* member = member_at(ImGui::GetIO().MousePos))
+				ImGui::SetTooltip("%s.%s\n%s", member->owner.c_str(), member->name.c_str(), member->help.c_str());
 		if (checker && ImGui::IsMouseClicked(ImGuiMouseButton_Right) && ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()))
 			open_menu(checker, ImGui::GetIO().MousePos);
 		ImGui::PushID(id);

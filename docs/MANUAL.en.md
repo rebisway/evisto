@@ -809,6 +809,8 @@ A script is a real program and runs with your rights, so Evisto asks before runn
 
 Double-click a script in creation mode, or select it and press **Enter**, to open the script editor. The slide follows as you type.
 
+Typing `ui.` or `io.` lists what follows, with its help: **↑** **↓** choose, **Enter** or **Tab** insert, **Esc** closes and **Ctrl+Space** opens the list again. The help also shows when the mouse rests on a name. **Code templates** inserts a ready-made piece of script.
+
 ![The script editor, going through a script line by line](images/script-editor.png)
 
 - The list at the top takes you from one script of the presentation to another.

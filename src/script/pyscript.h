@@ -107,6 +107,9 @@ namespace pyscript
 
 	// ---- Test ----
 
+	// The description of each function of the ui module, "name(arguments): what it does" when it takes some
+	std::vector<std::pair<std::string, std::string>> api();
+
 	// Freezes ui.time() of a script (its animation), or lets it run again from where it stopped
 	void set_paused(const void* key, bool paused);
 	bool paused(const void* key);

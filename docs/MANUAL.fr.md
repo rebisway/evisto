@@ -809,6 +809,8 @@ Un script est un vrai programme, qui s'exécute avec vos droits : Evisto vous de
 
 En mode création, double-cliquez sur un script, ou sélectionnez-le et appuyez sur **Entrée**, pour ouvrir l'éditeur de scripts. La diapo suit pendant que vous écrivez.
 
+Après `ui.` ou `io.`, la liste de ce qui peut suivre s'affiche avec son aide : **↑** **↓** pour choisir, **Entrée** ou **Tab** pour insérer, **Échap** pour fermer et **Ctrl+Espace** pour la rouvrir. L'aide s'affiche aussi quand la souris reste sur un nom. **Modèles de code** insère un morceau de script prêt à adapter.
+
 ![L'éditeur de scripts, pendant un parcours ligne par ligne](images/script-editor.png)
 
 - La liste du haut vous fait passer d'un script de la présentation à un autre.

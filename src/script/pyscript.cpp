@@ -51,6 +51,7 @@ namespace pyscript
 		return false;
 	}
 
+	std::vector<std::pair<std::string, std::string>> api() { return {}; }
 	void set_paused(const void*, bool) {}
 	bool paused(const void*) { return false; }
 	void hold_time(double) {}
@@ -1572,6 +1573,14 @@ def record(fn, arg, limit):
 		Py_DECREF(r);
 		PyErr_Clear();
 		return true;
+	}
+
+	std::vector<std::pair<std::string, std::string>> api()
+	{
+		std::vector<std::pair<std::string, std::string>> list;
+		for (const PyMethodDef* m = g_methods; m->ml_name; m++)
+			list.emplace_back(m->ml_name, m->ml_doc ? m->ml_doc : "");
+		return list;
 	}
 
 	void set_paused(const void* key, bool paused)

@@ -15,6 +15,12 @@ namespace analysis { class Checker; }
 
 namespace ui
 {
+	// A member offered after "owner." in Python code, with its help
+	struct Completion
+	{
+		std::string owner, name, help;
+	};
+
 	class ProseField
 	{
 	public:
@@ -42,6 +48,7 @@ namespace ui
 			int current = 0;							// line run by a test, highlighted; 0 = none
 			int error = 0;								// line underlined in red, with its message on hover; 0 = none
 			std::string message;
+			const std::vector<Completion>* completions = nullptr;	// offered while typing, and shown on hover
 		} view;
 		// Inserts text at the caret; edit() gives it at its next call
 		void insert(const std::string& text);
@@ -74,6 +81,13 @@ namespace ui
 		void md_code_block();
 		void md_rule();
 		bool code_keys();
+		// Completion: the members matching what is typed before the caret, and the one selected
+		std::vector<const Completion*> _matches;
+		int _match = 0, _typed_length = 0;
+		bool completion_keys();
+		void find_matches();
+		void draw_matches(ImVec2 min, ImVec2 max);
+		const Completion* member_at(ImVec2 screen) const;
 		void mark(analysis::Checker* checker);
 		void open_menu(analysis::Checker* checker, ImVec2 mouse);
 		bool draw_menus(analysis::Checker* checker);

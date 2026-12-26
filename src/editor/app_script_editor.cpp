@@ -15,6 +15,40 @@ namespace platform = imgui_app::platform;
 
 namespace ui
 {
+	// The members of ui and io offered by the editor
+	static const std::vector<Completion>& script_members()
+	{
+		static const std::vector<Completion> members = [] {
+			std::vector<Completion> list = {
+				{ "ui", "data", "dictionary saved with the presentation, common to its scripts" },
+				{ "ui", "shared", "dictionary of the session, common to the scripts" },
+				{ "io", "read", "read(channel, default=None): the value of a channel" },
+				{ "io", "take", "take(channel): the next event received, True if it has no value, None if there is none" },
+				{ "io", "write", "write(channel, value): sets a channel" },
+				{ "io", "add", "add(channel, value): adds to a channel" },
+				{ "io", "emit", "emit(channel, value=None): sends an event" },
+				{ "io", "log", "log(*values): a line in the log of the application" } };
+			for (const auto& [name, help] : pyscript::api())
+				list.push_back({ "ui", name, help });
+			std::sort(list.begin(), list.end(), [](const Completion& a, const Completion& b) { return a.name < b.name; });
+			return list;
+		}();
+		return members;
+	}
+
+	struct Snippet
+	{
+		const char* label;
+		const char* code;
+	};
+	static const Snippet snippets[] = {
+		{ "SNIPPET_DRAW", "def draw(ui):\n    ui.text(\"Hello\")\n" },
+		{ "SNIPPET_STEP", "def step(io):\n    io.write(\"result\", io.read(\"value\", 0.0) * 2)\n" },
+		{ "SNIPPET_EVENT", "def step(io):\n    while (event := io.take(\"bang\")) is not None:\n        io.add(\"count\", 1)\n" },
+		{ "SNIPPET_BUTTON", "def draw(ui):\n    if ui.button(\"Send\"):\n        ui.shared[\"sent\"] = ui.shared.get(\"sent\", 0) + 1\n" },
+		{ "SNIPPET_CHART", "def draw(ui):\n    if ui.begin_chart(\"Signal\"):\n        ui.line(\"y\", [0, 1, 4, 9, 16])\n        ui.end_chart()\n" },
+		{ "SNIPPET_PROPERTY", "def draw(ui):\n    gain = ui.property(\"gain\", 1.0)\n    ui.text(f\"Gain: {gain}\")\n" } };
+
 	void App::open_script_editor()
 	{
 		_script_manager->show_script_editor = true;
@@ -106,6 +140,20 @@ namespace ui
 		if (ImGui::Button(TR("BTN_SCRIPT_FILE")))
 			insert_script_file("");
 		ImGui::SetItemTooltip("%s", TR("BTN_SCRIPT_FILE_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_SNIPPETS")))
+			ImGui::OpenPopup("##snippets");
+		if (ImGui::BeginPopup("##snippets"))
+		{
+			for (const Snippet& snippet : snippets)
+				if (ImGui::MenuItem(TR(snippet.label)))
+				{
+					// on a line of its own
+					_script_field.insert((_script_field.caret().second > 1 ? "\n" : "") + std::string(snippet.code));
+					_script_manager->script_editor_focus = 1;
+				}
+			ImGui::EndPopup();
+		}
 		ImGui::EndDisabled();
 
 		// the syntax is read as it is typed; the other errors come from the last run
@@ -133,6 +181,7 @@ namespace ui
 		_script_field.view.current = steps && !steps->empty() ? (*steps)[std::clamp(_script_manager->step, 0, (int)steps->size() - 1)].line : 0;
 		_script_field.view.error = line;
 		_script_field.view.message = message;
+		_script_field.view.completions = &script_members();
 		ImGui::PushFont(_window.font("mono"), em);
 		if (_script_manager->script_editor_focus > 0)
 			_script_manager->script_editor_focus--, ImGui::SetNextWindowFocus();
