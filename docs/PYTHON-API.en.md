@@ -54,6 +54,7 @@ The size of the text and of every control comes from the **Size** property of th
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | a picture computed on the graphics card; see below |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | a solid in 3D; see below |
+| `ui.read(name, places)` | the values of a pass; see below |
 | `ui.image(file, width=1, opacity=1, button=False)` | shows an image of the presentation; see below |
 | `ui.same_line()` | puts the next item on the same line |
 | `ui.copy(text)` | puts a text in the clipboard, for example when a button is pressed |
@@ -622,4 +623,15 @@ PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.
 
 def draw(ui):
     ui.mesh(PYRAMID, turn=ui.slider("turn", 0.1, 0.0, 1.0), tilt=0.65)
+```
+
+## Reading a pass
+
+`ui.read(name, places)` returns the values of the last picture of a pass at places `(u, v)` (0 to 1 from the top left, 10,000 at most): a list of `(r, g, b, a)`, or `None` while the pass is not shown. A pass of `ui.shader` gives its floating numbers, a solid colours from 0 to 1. Reading waits for the graphics card: a few places per frame cost little more than one.
+
+```python
+def draw(ui):
+    value = ui.read("water", [(0.5, 0.5)])
+    if value:
+        ui.data["height"] = value[0][0]
 ```

@@ -33,6 +33,9 @@ namespace view
 		ImTextureID texture = 0;
 		std::string pass;
 	};
+	// The values of the last picture of the pass `name` at places (u, v), 0 to 1 from the top left, four per place.
+	// False when no pass of this name is shown
+	bool read_pass(const std::string& name, const std::vector<std::array<float, 2>>& places, std::vector<std::array<float, 4>>& values);
 	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
 		const std::array<ShaderInput, 4>& inputs = {}, const std::string& name = {});
 	// A solid in space seen by a camera

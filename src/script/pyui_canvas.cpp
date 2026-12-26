@@ -526,6 +526,39 @@ namespace pyscript
 		return none();
 	}
 
+	// read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None before its first picture
+	static PyObject* ui_read(PyObject*, PyObject* args)
+	{
+		const char* name;
+		PyObject* sequence;
+		if (!PyArg_ParseTuple(args, "sO", &name, &sequence))
+			return nullptr;
+		const Py_ssize_t n = PySequence_Size(sequence);
+		if (n < 0 || n > 10000)
+			return value_error("places is a list of 10000 (u, v) at most");
+		std::vector<std::array<float, 2>> places((size_t)n);
+		for (Py_ssize_t i = 0; i < n; i++)
+		{
+			PyObject* item = PySequence_GetItem(sequence, i);
+			for (int k = 0; item && k < 2; k++)
+			{
+				PyObject* number = PySequence_GetItem(item, k);
+				places[i][k] = number ? (float)PyFloat_AsDouble(number) : 0.0f;
+				Py_XDECREF(number);
+			}
+			Py_XDECREF(item);
+			if (PyErr_Occurred())
+				return nullptr;
+		}
+		std::vector<std::array<float, 4>> values;
+		if (!view::read_pass(name, places, values))
+			return none();
+		PyObject* list = PyList_New(n);
+		for (Py_ssize_t i = 0; list && i < n; i++)
+			PyList_SetItem(list, i, Py_BuildValue("(dddd)", values[i][0], values[i][1], values[i][2], values[i][3]));
+		return list;
+	}
+
 	// sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): on the canvas, in its units
 	static PyObject* ui_sprite(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -1104,6 +1137,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
+			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
 			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\"): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },

@@ -442,8 +442,46 @@ namespace view
 		};
 		std::map<std::tuple<const void*, int, int>, GpuPicture> gpu_pictures;
 		std::map<std::string, Compiled> solid_shaders;
-		std::map<std::string, ImTextureID> passes;			// the last finished picture of each name
+		// the last finished picture of each name
+		struct Pass
+		{
+			imgui_app::render::Target* target = nullptr;	// of one of gpu_pictures
+			int width = 0, height = 0;
+		};
+		std::map<std::string, Pass> passes;
 
+		// Before the targets of a picture go away
+		void forget_passes(const GpuPicture& picture)
+		{
+			std::erase_if(passes, [&](const auto& pass) {
+				return pass.second.target == picture.target[0].get() || pass.second.target == picture.target[1].get();
+			});
+		}
+
+	}
+
+	bool read_pass(const std::string& name, const std::vector<std::array<float, 2>>& places, std::vector<std::array<float, 4>>& values)
+	{
+		const auto it = passes.find(name);
+		if (it == passes.end())
+			return false;
+		const Pass& pass = it->second;
+		// floats for the shaders, bytes for the solids
+		std::vector<float> floats;
+		std::vector<uint8_t> bytes;
+		if (!pass.target->read_floats(floats) && !pass.target->read(bytes))
+			return false;
+		values.clear();
+		for (const auto& [u, v] : places)
+		{
+			const int x = std::clamp((int)(u * pass.width), 0, pass.width - 1), y = std::clamp((int)(v * pass.height), 0, pass.height - 1);
+			const size_t at = ((size_t)y * pass.width + x) * 4;
+			std::array<float, 4> value{};
+			for (int k = 0; k < 4; k++)
+				value[k] = floats.empty() ? bytes[at + k] / 255.0f : floats[at + k];
+			values.push_back(value);
+		}
+		return true;
 	}
 
 	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
@@ -462,9 +500,7 @@ namespace view
 			const GpuPicture& old = entry.second;
 			if (old.used >= frame - 120)
 				return false;
-			std::erase_if(passes, [&](const auto& pass) {
-				return (old.target[0] && pass.second == old.target[0]->texture()) || (old.target[1] && pass.second == old.target[1]->texture());
-			});
+			forget_passes(old);
 			return true;
 		});
 		GpuPicture& s = gpu_pictures[{ key, width, height }];
@@ -478,14 +514,14 @@ namespace view
 			if (inputs[i].pass.empty())
 				continue;
 			const auto it = passes.find(inputs[i].pass);
-			textures[i] = it == passes.end() ? ImTextureID() : it->second;
+			textures[i] = it == passes.end() ? ImTextureID() : it->second.target->texture();
 			chained = true;
 		}
 		// a picture read is never the one written: a pass which reads passes takes turns between two
 		const int back = chained ? 1 - s.front : s.front;
 		// a pass keeps floats, so that it can hold the state of a simulation
 		if (s.name != name)
-			s.target[0].reset(), s.target[1].reset(), s.name = name, s.shader = 0;
+			forget_passes(s), s.target[0].reset(), s.target[1].reset(), s.name = name, s.shader = 0;
 		if (!s.target[back])
 			s.target[back] = imgui_app::render::create_target(width, height, !name.empty());
 		if (!c.shader || !s.target[back] || !s.target[back]->valid())
@@ -501,7 +537,7 @@ namespace view
 		if (!shown)
 			return std::string();
 		if (!name.empty())
-			passes[name] = shown->texture();
+			passes[name] = { shown.get(), width, height };
 		dl->AddImage(shown->texture(), a, b, shown->uv0(), shown->uv1());
 		return std::string();
 	}
@@ -914,7 +950,7 @@ namespace view
 			if (view.images[i].pass.empty())
 				continue;
 			const auto it = passes.find(view.images[i].pass);
-			textures[i] = it == passes.end() ? ImTextureID() : it->second;
+			textures[i] = it == passes.end() ? ImTextureID() : it->second.target->texture();
 			chained = true;
 		}
 		// a picture read is never the one written: a solid which reads passes takes turns between two
@@ -931,7 +967,7 @@ namespace view
 		}
 		const auto& shown = s.target[s.front];
 		if (!view.name.empty())
-			passes[view.name] = shown->texture();
+			passes[view.name] = { shown.get(), width, height };
 		dl->AddImage(shown->texture(), a, b, shown->uv0(), shown->uv1());
 		return std::string();
 	}

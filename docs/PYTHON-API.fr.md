@@ -54,6 +54,7 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | une image calculée par la carte graphique ; voir plus bas |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | un solide en 3D ; voir plus bas |
+| `ui.read(name, places)` | les valeurs d’une passe ; voir plus bas |
 | `ui.image(file, width=1, opacity=1, button=False)` | affiche une image de la présentation ; voir plus bas |
 | `ui.same_line()` | place l'élément suivant sur la même ligne |
 | `ui.copy(text)` | met un texte dans le presse-papiers, par exemple à l'appui d'un bouton |
@@ -622,4 +623,15 @@ PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.
 
 def draw(ui):
     ui.mesh(PYRAMID, turn=ui.slider("turn", 0.1, 0.0, 1.0), tilt=0.65)
+```
+
+## Lire une passe
+
+`ui.read(nom, places)` renvoie les valeurs de la dernière image d’une passe aux places `(u, v)` (0 à 1 depuis le haut à gauche, 10 000 au plus) : une liste de `(r, g, b, a)`, ou `None` tant que la passe n’est pas affichée. Une passe de `ui.shader` rend ses nombres flottants, un solide des couleurs de 0 à 1. La lecture attend la carte graphique : quelques places par image ne coûtent presque rien de plus qu’une seule.
+
+```python
+def draw(ui):
+    value = ui.read("water", [(0.5, 0.5)])
+    if value:
+        ui.data["height"] = value[0][0]
 ```
