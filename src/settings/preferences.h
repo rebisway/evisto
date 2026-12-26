@@ -39,6 +39,7 @@ namespace ui
 		bool movie_auto = false;					// durations from the content instead of the recording
 		std::string movie_music;					// sound file played under the video; empty = none
 		bool record_voice = false;					// the microphone is recorded with a talk
+		int audio_buffer = 0;						// of the audio devices, milliseconds; 0 = of the system
 		std::string microphone;						// its id; empty = the one of the system
 		std::string camera;							// its name; empty = the first one
 		bool camera_auto = false;					// the camera starts with its slide, without a click

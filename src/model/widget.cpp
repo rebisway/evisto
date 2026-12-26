@@ -696,13 +696,14 @@ namespace model
 		volume = std::clamp(v.num("volume", volume), 0.0, 100.0);
 		wave = std::clamp((int)v.num("wave"), 0, 3);
 		loop = v.flag("loop");
+		channels = std::clamp((int)v.num("channels"), 0, 3);
 	}
 
 	void SpeakerWidget::write(json::Value& v) const
 	{
 		static const char* names[] = { "file", "tone", "midi", "bus" };
 		v.set("source", names[(int)source]).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("device", device).set("gate", gate).set("pitch", pitch).set("volume_channel", volume_channel)
-			.set("pitch_value", pitch_value).set("volume", volume).set("wave", wave).set("loop", loop);
+			.set("pitch_value", pitch_value).set("volume", volume).set("wave", wave).set("loop", loop).set("channels", channels);
 	}
 
 	int AudioWidget::input_count() const
@@ -763,6 +764,7 @@ namespace model
 		low = v.num("low", low), mid = v.num("mid", mid), high = v.num("high", high);
 		wave = std::clamp((int)v.num("wave"), 0, 3), loop = v.flag("loop");
 		speed = std::clamp(v.num("speed", 1.0), 0.25, 4.0);
+		channels = std::clamp((int)v.num("channels"), 0, 3);
 		speed_channel = v.str("speed_channel"), position_channel = v.str("position_channel");
 	}
 
@@ -773,7 +775,7 @@ namespace model
 			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)
 			.set("decay_channel", decay_channel).set("rate_channel", rate_channel).set("depth_channel", depth_channel)
 			.set("low_channel", low_channel).set("mid_channel", mid_channel).set("high_channel", high_channel)
-			.set("speed", speed).set("speed_channel", speed_channel).set("position_channel", position_channel)
+			.set("channels", channels).set("speed", speed).set("speed_channel", speed_channel).set("position_channel", position_channel)
 			.set("decay", decay).set("rate", rate).set("depth", depth).set("low", low).set("mid", mid).set("high", high)
 			.set("frequency", frequency).set("gain", gain).set("drive", drive).set("delay_ms", delay_ms).set("feedback", feedback).set("mix", mix).set("wave", wave).set("loop", loop);
 	}

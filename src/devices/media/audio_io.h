@@ -8,6 +8,10 @@ namespace media::audio_io
 	std::vector<std::string> input_devices();
 	std::vector<std::string> output_devices();
 	bool output_error(const std::string& device);
+	// Size of the buffers of the devices in milliseconds, 0 for the choice of the system
+	void set_buffer(int ms);
+	// Estimated delay of a playing output in milliseconds; 0 when it is not playing
+	float latency(const std::string& device);
 	InputInfo input_info(const void* owner);
 	void allow_input(const void* owner, bool allow);
 	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events);

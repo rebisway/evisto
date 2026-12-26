@@ -30,6 +30,13 @@ namespace ui
 			ImGui::EndCombo();
 		}
 		if (media::sound::output_error(speaker.device)) ImGui::TextWrapped("%s", TR("SPEAKER_DEVICE_ERROR"));
+		label_row("AUDIO_CHANNELS");
+		if (w::combo("##speaker_channels", { TR("CHANNELS_STEREO"), TR("CHANNELS_LEFT"), TR("CHANNELS_RIGHT"), TR("CHANNELS_MONO") }, speaker.channels)) _host.touch();
+		if (const float delay = media::sound::latency(speaker.device); delay > 0.0f)
+		{
+			label_row("AUDIO_LATENCY");
+			ImGui::Text("%.0f ms", delay);
+		}
 		label_row("SPEAKER_SOURCE");
 		int source = (int)speaker.source;
 		if (w::combo("##speaker_source", { TR("SPEAKER_FILE"), TR("SPEAKER_TONE"), TR("SPEAKER_MIDI"), TR("AUDIO_IN") }, source))
@@ -106,6 +113,8 @@ namespace ui
 				for (const auto& device : media::sound::input_devices()) choice(device, device.c_str());
 				ImGui::EndCombo();
 			}
+			label_row("AUDIO_CHANNELS");
+			if (w::combo("##input_channels", { TR("CHANNELS_STEREO"), TR("CHANNELS_LEFT"), TR("CHANNELS_RIGHT"), TR("CHANNELS_MONO") }, a.channels)) _host.touch();
 			const auto info = media::sound::input_info(&a);
 			label_row("AUDIO_INPUT_ACCESS");
 			if (ImGui::Button(TR(info.allowed ? "AUDIO_INPUT_DISCONNECT" : "AUDIO_INPUT_CONNECT")))

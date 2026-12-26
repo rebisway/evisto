@@ -359,6 +359,13 @@ namespace media::audio
 						if (available < frames) s.input_ready = false;
 						if (available >= block_size * 2) s.input_ready = true;
 						if (s.input_ready) n.capture->read(buf.data(), frames);
+						// one input of the interface, or both mixed, heard on the two sides
+						if (n.channels)
+							for (int k = 0; k < frames; k++)
+							{
+								const float v = n.channels == 1 ? buf[k * 2] : n.channels == 2 ? buf[k * 2 + 1] : (buf[k * 2] + buf[k * 2 + 1]) * 0.5f;
+								buf[k * 2] = buf[k * 2 + 1] = v;
+							}
 					}
 				}
 				else if (n.kind == Kind::Distortion)
@@ -449,7 +456,15 @@ namespace media::audio
 						const auto it = outputs->find(n.device);
 						target = it == outputs->end() ? nullptr : it->second.data();
 					}
-					if (target) for (int k = 0; k < frames * 2; k++) target[k] += buf[k];
+					// on one side or in mono, the two channels are mixed first
+					if (target && n.channels)
+						for (int k = 0; k < frames; k++)
+						{
+							const float v = (buf[k * 2] + buf[k * 2 + 1]) * 0.5f;
+							if (n.channels != 2) target[k * 2] += v;
+							if (n.channels != 1) target[k * 2 + 1] += v;
+						}
+					else if (target) for (int k = 0; k < frames * 2; k++) target[k] += buf[k];
 				}
 			}
 			std::map<std::string, float> measured;

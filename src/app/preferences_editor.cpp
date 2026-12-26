@@ -153,6 +153,20 @@ namespace ui
 					changed |= ImGui::Checkbox("##reopen", &prefs.reopen_last);
 					label_row("PREF_SPLASH");
 					changed |= ImGui::Checkbox("##splash", &prefs.splash);
+					label_row("PREF_AUDIO_BUFFER");
+					{
+						static constexpr int sizes[] = { 0, 5, 10, 20, 50, 100 };
+						std::vector<std::string> names{ TR("PREF_AUDIO_BUFFER_AUTO") };
+						int index = 0;
+						for (int i = 1; i < 6; i++)
+						{
+							names.push_back(std::to_string(sizes[i]) + " ms");
+							if (prefs.audio_buffer == sizes[i])
+								index = i;
+						}
+						if (w::combo("##audio_buffer", names, index))
+							prefs.audio_buffer = sizes[index], changed = true;
+					}
 					label_row("PREF_CHECK_UPDATES");
 					changed |= ImGui::Checkbox("##updates", &prefs.check_updates);
 					if (ImGui::IsItemHovered())

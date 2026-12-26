@@ -1558,6 +1558,7 @@ namespace ui
 	{
 		if (std::exchange(_restart_simulation, false))
 			restart_simulation();
+		media::sound::set_buffer(_prefs.audio_buffer);
 		follow_data_files();
 		run_file_widgets();
 		if (const auto picture = std::move(_picture_pending))

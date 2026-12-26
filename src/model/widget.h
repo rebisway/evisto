@@ -365,6 +365,7 @@ namespace model
 		std::string file, gate = "off", pitch, volume_channel, audio_in, audio_out, device;
 		double pitch_value = 440.0, volume = 35.0; // percent
 		int wave = 0;
+		int channels = 0;									// outputs played on: 0 stereo, 1 left, 2 right, 3 mono
 		bool loop = false, sounding = false; // sounding is runtime only
 		int input_count() const { return source == Source::File || source == Source::Bus ? 2 : 3; }
 		std::string& input_channel(int i) { return i == 0 ? (source == Source::Bus ? audio_in : gate) : i == input_count() - 1 ? volume_channel : pitch; }
@@ -388,6 +389,7 @@ namespace model
 		double decay = 1.5, rate = 0.8, depth = 4.0, low = 0.0, mid = 0.0, high = 0.0;
 		int wave = 0;
 		bool loop = false;
+		int channels = 0;									// AudioInput: 0 stereo, 1 left, 2 right, 3 mono
 		double speed = 1.0;									// Player: 0.25 to 4
 		std::string speed_channel, position_channel;		// Player: the position in percent of the file
 		int input_count() const;

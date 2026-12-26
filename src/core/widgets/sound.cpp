@@ -200,6 +200,7 @@ namespace core
 		const std::string mode = w.str("source");
 		n.speaker = true;
 		n.device = w.str("device");
+		n.channels = std::clamp((int)w.num("channels"), 0, 3);
 		speaker->volume = { w.str("volume_channel"), std::clamp(w.num("volume", 35.0), 0.0, 100.0), 0.0, 100.0 };
 		if (mode == "bus")
 		{
@@ -243,6 +244,7 @@ namespace core
 		n.output = w.str("audio_out");
 		n.midi = w.str("midi_in");
 		n.device = w.str("device");
+		n.channels = n.kind == K::AudioInput ? std::clamp((int)w.num("channels"), 0, 3) : 0;
 		n.file = n.kind == K::Player ? w.str("file") : "";
 		n.loop = w.flag("loop");
 		n.wave = std::clamp((int)w.num("wave"), 0, 3);

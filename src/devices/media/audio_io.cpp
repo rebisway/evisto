@@ -29,6 +29,7 @@ namespace media::audio_io
 		Context context;
 		audio::Graph graph;
 		bool offline_mode = false;
+		int buffer_ms = 0;						// of the devices; 0: the choice of the system
 		std::thread worker;
 		std::atomic<bool> quitting = false;
 
@@ -73,6 +74,7 @@ namespace media::audio_io
 				config.playback.format = ma_format_f32;
 				config.playback.channels = 2;
 				config.sampleRate = audio::rate;
+				config.periodSizeInMilliseconds = (ma_uint32)buffer_ms;
 				config.dataCallback = playback_callback;
 				config.pUserData = &samples;
 				if (ma_device_init(&context.value, &config, &device) != MA_SUCCESS) return;
@@ -81,6 +83,8 @@ namespace media::audio_io
 				error = false;
 			}
 			bool running() const { return opened && ma_device_get_state(&device) == ma_device_state_started; }
+			// Frames mixed ahead: two periods of the device, and never less than four blocks
+			int ahead() const { return std::max(audio::block_size * 4, opened ? (int)device.playback.internalPeriodSizeInFrames * 2 : 0); }
 		};
 		std::map<std::string, std::unique_ptr<Playback>> playbacks;
 		struct Capture
@@ -116,6 +120,7 @@ namespace media::audio_io
 				config.capture.format = ma_format_f32;
 				config.capture.channels = 2;
 				config.sampleRate = audio::rate;
+				config.periodSizeInMilliseconds = (ma_uint32)buffer_ms;
 				config.dataCallback = capture_callback;
 				config.pUserData = samples.get();
 				if (ma_device_init(&context.value, &config, &device) != MA_SUCCESS) return;
@@ -193,7 +198,7 @@ namespace media::audio_io
 				const auto period = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>((double)audio::block_size / audio::rate));
 				while (!quitting)
 				{
-					if (clock && clock->samples.available() >= audio::block_size * 4)
+					if (clock && clock->samples.available() >= clock->ahead())
 					{
 						std::this_thread::sleep_for(std::chrono::milliseconds(2));
 						continue;
@@ -243,6 +248,25 @@ namespace media::audio_io
 		auto& c = capture(reinterpret_cast<uintptr_t>(owner));
 		c.allowed = allow; c.retry = {}; c.error = false;
 		if (!allow) c.stop();
+	}
+	void set_buffer(int ms)
+	{
+		if (ms == buffer_ms)
+			return;
+		// the devices are opened again with the new size
+		stop_stream();
+		for (auto& [id, capture] : captures)
+			capture->stop(), capture->retry = {};
+		buffer_ms = ms;
+	}
+	float latency(const std::string& name)
+	{
+		const auto it = playbacks.find(name);
+		if (it == playbacks.end() || !it->second->running())
+			return 0.0f;
+		const auto& device = it->second->device;
+		const double frames = (double)device.playback.internalPeriodSizeInFrames * device.playback.internalPeriods;
+		return (float)((it->second->ahead() + frames * audio::rate / std::max<ma_uint32>(device.playback.internalSampleRate, 1)) * 1000.0 / audio::rate);
 	}
 	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events)
 	{

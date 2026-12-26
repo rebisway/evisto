@@ -35,6 +35,7 @@ namespace media::audio
 		float seek = -1.0f;				// Player: fraction of the file to jump to when it changes; negative: none
 		bool is_speaker() const { return speaker || kind == Kind::Speaker; }
 		int wave = 0;
+		int channels = 0;				// AudioInput and speakers: 0 stereo, 1 left, 2 right, 3 both in mono
 		bool operator==(const Node&) const = default;
 	};
 }

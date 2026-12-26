@@ -39,6 +39,8 @@ namespace media::sound
 	float speaker_level(const void* owner);
 	std::vector<std::string> output_devices();
 	bool output_error(const std::string& device);
+	inline void set_buffer(int ms) { audio_io::set_buffer(ms); }
+	inline float latency(const std::string& device) { return audio_io::latency(device); }
 	audio::RecordingInfo recording(const void* owner);
 	// The peaks of the file of a player, 0 to 1, and the fraction already played; false when it has not sounded yet
 	bool waveform(const void* owner, std::vector<float>& peaks, float& position);
