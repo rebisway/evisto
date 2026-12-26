@@ -327,6 +327,8 @@ namespace model
 			corners[i] = { (float)k.items[i].num("x"), (float)k.items[i].num("y") };
 		background = color_from_text(value.str("background"), background);
 		thumbnail = value.flag("thumbnail", false);
+		mask = (Mask)std::clamp((int)value.num("mask"), 0, 5);
+		opacity = std::clamp((float)value.num("opacity", 1.0), 0.0f, 1.0f);
 	}
 
 	void ImageWidget::write(json::Value& value) const
@@ -344,6 +346,10 @@ namespace model
 			value.set("background", color_to_text(background));
 		if (thumbnail)
 			value.set("thumbnail", true);
+		if (mask != Mask::None)
+			value.set("mask", (int)mask);
+		if (opacity < 1.0f)
+			value.set("opacity", opacity);
 	}
 
 	// ---- Code ----

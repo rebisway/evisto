@@ -166,6 +166,9 @@ namespace model
 		std::array<Point, 4> corners{};
 		uint32_t background = 0;					// 0xRRGGBBAA, behind the image; alpha 0 = transparent
 		bool thumbnail = false;						// the thumbnail of the presentation it links to: kept up to date
+		enum class Mask { None, Ellipse, Rounded, Hexagon, Star, Fade };	// Fade: an ellipse whose edge dissolves
+		Mask mask = Mask::None;						// shape which the image is cut to
+		float opacity = 1.0f;						// 0 to 1
 
 	protected:
 		void read(const json::Value& value) override;

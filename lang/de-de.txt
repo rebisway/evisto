@@ -2134,3 +2134,11 @@ PROP_FILE_TIP=Im Ordner der Präsentation: .txt, .log, .csv oder .json
 PROP_FILE_TRIGGER=Zeile hinzufügen wenn
 PROP_FILE_KEYS=Schlüssel=Kanal, je Zeile
 FILE_ALLOW=Schreiben auf diesem Computer erlauben
+PROP_MASK=Maske
+MASK_NONE=Keine
+MASK_ELLIPSE=Ellipse
+MASK_ROUNDED=Abgerundete Ecken
+MASK_HEXAGON=Sechseck
+MASK_STAR=Stern
+MASK_FADE=Weicher Rand
+PROP_IMAGE_OPACITY=Deckkraft

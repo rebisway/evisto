@@ -73,7 +73,7 @@ Tout widget a `type` et `frame` (`{ "x", "y", "w", "h" }`, en unités de diapo),
 | `type` | Membres |
 |---|---|
 | `text` | `markdown`, `font`, `size`, `color`, `align` (`left`, `center`, `right`), `style` (nom d'un style : ses valeurs sont recopiées dans le widget) |
-| `image` | `file`, `pdf` et `page` (quand l'image est une page d'un PDF des assets), `crop` (`x`, `y`, `w`, `h` en fractions de l'image), `rotation`, `corners` (quatre décalages `x`, `y` : perspective), `background` |
+| `image` | `mask` (0 aucun, 1 ellipse, 2 coins arrondis, 3 hexagone, 4 étoile, 5 bord fondu), `opacity` (0 à 1), `file`, `pdf` et `page` (quand l'image est une page d'un PDF des assets), `crop` (`x`, `y`, `w`, `h` en fractions de l'image), `rotation`, `corners` (quatre décalages `x`, `y` : perspective), `background` |
 | `code` | `code`, `language`, `size` |
 | `shape` | `shape` (`rectangle`, `ellipse`, `line`, `arrow`, `double_arrow`, `triangle`, `diamond`, `parallelogram`, `trapezoid`, `regular_polygon`, `star`, `cross`, `block_arrow`, `block_double_arrow`, `chevron`, `bubble`, `cloud`, `heart`, `cylinder`, `brace`, `freehand`, `connector`), `fill`, `stroke`, `stroke_width`, `dash` (`solid`, `dashed`, `dotted`), `radius`, `sides`, `ratio`, `text`, `text_size`, `text_color` ; formes libres : `points` (fractions du cadre), `closed`, `smooth`, `breaks` ; traits : `head_start`, `head_end` (`none`, `triangle`, `stealth`, `open`, `circle`, `diamond`, `bar`), `head_size` ; connecteurs : `route` (`straight`, `elbow`, `curve`), `from` et `to` (`{ "id", "side", "x", "y" }`) |
 | `script` | `code` (Python), `size` |

@@ -2134,3 +2134,11 @@ PROP_FILE_TIP=En la carpeta de la presentación: .txt, .log, .csv o .json
 PROP_FILE_TRIGGER=Añadir una línea cuando
 PROP_FILE_KEYS=clave=canal, una por línea
 FILE_ALLOW=Permitir escribir en este equipo
+PROP_MASK=Máscara
+MASK_NONE=Ninguna
+MASK_ELLIPSE=Elipse
+MASK_ROUNDED=Esquinas redondeadas
+MASK_HEXAGON=Hexágono
+MASK_STAR=Estrella
+MASK_FADE=Borde difuminado
+PROP_IMAGE_OPACITY=Opacidad

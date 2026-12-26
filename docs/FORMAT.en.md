@@ -73,7 +73,7 @@ Every widget has `type` and `frame` (`{ "x", "y", "w", "h" }`, in slide units), 
 | `type` | Members |
 |---|---|
 | `text` | `markdown`, `font`, `size`, `color`, `align` (`left`, `center`, `right`), `style` (name of a style: its values are copied into the widget) |
-| `image` | `file`, `pdf` and `page` (when the picture is a page of a PDF of the assets), `crop` (`x`, `y`, `w`, `h` as fractions of the picture), `rotation`, `corners` (four offsets `x`, `y`: perspective), `background` |
+| `image` | `mask` (0 none, 1 ellipse, 2 rounded corners, 3 hexagon, 4 star, 5 soft edge), `opacity` (0 to 1), `file`, `pdf` and `page` (when the picture is a page of a PDF of the assets), `crop` (`x`, `y`, `w`, `h` as fractions of the picture), `rotation`, `corners` (four offsets `x`, `y`: perspective), `background` |
 | `code` | `code`, `language`, `size` |
 | `shape` | `shape` (`rectangle`, `ellipse`, `line`, `arrow`, `double_arrow`, `triangle`, `diamond`, `parallelogram`, `trapezoid`, `regular_polygon`, `star`, `cross`, `block_arrow`, `block_double_arrow`, `chevron`, `bubble`, `cloud`, `heart`, `cylinder`, `brace`, `freehand`, `connector`), `fill`, `stroke`, `stroke_width`, `dash` (`solid`, `dashed`, `dotted`), `radius`, `sides`, `ratio`, `text`, `text_size`, `text_color`; free shapes: `points` (fractions of the frame), `closed`, `smooth`, `breaks`; lines: `head_start`, `head_end` (`none`, `triangle`, `stealth`, `open`, `circle`, `diamond`, `bar`), `head_size`; connectors: `route` (`straight`, `elbow`, `curve`), `from` and `to` (`{ "id", "side", "x", "y" }`) |
 | `script` | `code` (Python), `size` |

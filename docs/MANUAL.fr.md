@@ -376,7 +376,7 @@ Les **styles** gardent votre exposé homogène. Donnez à un texte le style *Tit
 
 ### Image
 
-Les images PNG, JPEG, BMP, GIF et TGA sont copiées dans la présentation. Vous pouvez les recadrer (**Recadrer…** dans les propriétés : tirez les bords, l'intérieur ou un nouveau rectangle), les faire tourner, ou déplacer leurs quatre coins pour les mettre en perspective. Donnez une **couleur de fond** à une image transparente, ou laissez la diapo apparaître derrière.
+Les images PNG, JPEG, BMP, GIF et TGA sont copiées dans la présentation. Vous pouvez les recadrer (**Recadrer…** dans les propriétés : tirez les bords, l'intérieur ou un nouveau rectangle), leur donner un **Masque** (ellipse, coins arrondis, hexagone, étoile, bord fondu) et une **Opacité**, les faire tourner, ou déplacer leurs quatre coins pour les mettre en perspective. Donnez une **couleur de fond** à une image transparente, ou laissez la diapo apparaître derrière.
 
 **+ PDF** (ou un fichier `.pdf` déposé sur la fenêtre) place dans la diapo une page d'un fichier PDF, sous forme d'image. Le fichier est copié dans la présentation ; la page se choisit dans les propriétés du widget (**Page du PDF**), et plusieurs widgets sur une diapo montrent plusieurs pages. Le fichier `samples/office/quarterly-review.pdf` permet d'essayer.
 

@@ -10,6 +10,7 @@
 #include "common/logger.h"
 #include "drawing/drawing.h"
 #include "imgui_md.h"
+#include "imgui_internal.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -1857,6 +1858,88 @@ namespace view
 		}
 	}
 
+	namespace
+	{
+		// The outline of a mask in the unit square of the image, clockwise; `aspect` is its width over its height
+		std::vector<ImVec2> mask_outline(model::ImageWidget::Mask mask, float aspect)
+		{
+			using Mask = model::ImageWidget::Mask;
+			constexpr float turn = 6.28318530718f;
+			std::vector<ImVec2> points;
+			auto around = [&](int count, auto radius) {
+				for (int i = 0; i < count; i++)
+				{
+					const float a = turn * i / count - turn * 0.25f, r = 0.5f * radius(i);
+					points.push_back(ImVec2(0.5f + r * std::cos(a), 0.5f + r * std::sin(a)));
+				}
+			};
+			if (mask == Mask::Rounded)
+			{
+				// corners of the same radius on both axes: an eighth of the smaller side
+				const float rx = 0.125f * std::min(1.0f, 1.0f / aspect), ry = 0.125f * std::min(1.0f, aspect);
+				const float cx[4] = { 1.0f - rx, 1.0f - rx, rx, rx }, cy[4] = { ry, 1.0f - ry, 1.0f - ry, ry };
+				for (int corner = 0; corner < 4; corner++)
+					for (int i = 0; i <= 10; i++)
+					{
+						const float a = turn * (corner - 1 + i / 10.0f) * 0.25f;
+						points.push_back(ImVec2(cx[corner] + rx * std::cos(a), cy[corner] + ry * std::sin(a)));
+					}
+			}
+			else if (mask == Mask::Hexagon)
+				around(6, [](int) { return 1.0f; });
+			else if (mask == Mask::Star)
+				around(10, [](int i) { return i % 2 ? 0.42f : 1.0f; });
+			else
+				around(96, [](int) { return 1.0f; });
+			return points;
+		}
+
+		// The image cut to a mask: rings from the centre to the outline, so that a perspective bends inside too, then one
+		// more which fades out. `at` and `uv` give the screen and texture points of the unit square; no texture: a flat fill.
+		template <typename At, typename Uv>
+		void draw_mask(ImDrawList* dl, model::ImageWidget::Mask mask, float aspect, const At& at, const Uv& uv, ImU32 color, const ImTextureRef* texture)
+		{
+			const std::vector<ImVec2> outline = mask_outline(mask, aspect);
+			const bool fade = mask == model::ImageWidget::Mask::Fade;
+			constexpr int rings = 8;
+			const int n = (int)outline.size();
+			const ImVec2 white = ImGui::GetDrawListSharedData()->TexUvWhitePixel, centre = at(0.5f, 0.5f);
+			if (texture)
+				dl->PushTexture(*texture);
+			// ring 0 is the centre, ring `rings` the outline, the last one a pixel further, transparent
+			dl->PrimReserve((rings + 1) * n * 6, (rings + 2) * n);
+			const ImDrawIdx first = (ImDrawIdx)dl->_VtxCurrentIdx;
+			for (int ring = 0; ring <= rings + 1; ring++)
+			{
+				const float f = std::min((float)ring / rings, 1.0f);
+				const float solid = !fade ? 1.0f : std::clamp((1.0f - f) * 2.0f, 0.0f, 1.0f);
+				const ImU32 a = (ImU32)(((color >> IM_COL32_A_SHIFT) & 0xFF) * (ring > rings ? 0.0f : solid));
+				for (const ImVec2& point : outline)
+				{
+					const float u = 0.5f + (point.x - 0.5f) * f, v = 0.5f + (point.y - 0.5f) * f;
+					ImVec2 position = at(u, v);
+					if (ring > rings)
+					{
+						const float dx = position.x - centre.x, dy = position.y - centre.y, length = std::max(std::sqrt(dx * dx + dy * dy), 1.0f);
+						position.x += dx / length, position.y += dy / length;
+					}
+					dl->PrimWriteVtx(position, texture ? uv(u, v) : white, (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT));
+				}
+			}
+			for (int ring = 0; ring <= rings; ring++)
+				for (int i = 0; i < n; i++)
+				{
+					const int next = (i + 1) % n;
+					const ImDrawIdx a = (ImDrawIdx)(first + ring * n + i), b = (ImDrawIdx)(first + ring * n + next);
+					const ImDrawIdx c = (ImDrawIdx)(a + n), d = (ImDrawIdx)(b + n);
+					for (const ImDrawIdx index : { a, c, d, a, d, b })
+						dl->PrimWriteIdx(index);
+				}
+			if (texture)
+				dl->PopTexture();
+		}
+	}
+
 	void Renderer::draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ImageWidget& img,
 		const model::Presentation& p, Textures& textures)
 	{
@@ -1893,12 +1976,16 @@ namespace view
 			q[i] = cam.to_screen(ImVec2(c.x + d.x * cs - d.y * sn, c.y + d.x * sn + d.y * cs));	// y down: clockwise
 		}
 
-		if (img.background & 0xFF)
-			dl->AddQuadFilled(q[0], q[1], q[2], q[3], to_imgui(img.background));
+		const int alpha = (int)(img.opacity * 255.0f + 0.5f);
+		auto faded = [&](ImU32 color) { return (color & ~IM_COL32_A_MASK) | ((((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha / 255) << IM_COL32_A_SHIFT); };
+		const bool masked = img.mask != model::ImageWidget::Mask::None;
+		if (img.background & 0xFF && !masked)
+			dl->AddQuadFilled(q[0], q[1], q[2], q[3], faded(to_imgui(img.background)));
 		const ImVec2 uv0(img.crop.x, img.crop.y), uv1(img.crop.x + img.crop.w, img.crop.y + img.crop.h);
-		if (!distorted)
+		const ImU32 tint = faded(IM_COL32_WHITE);
+		if (!distorted && !masked)
 		{
-			dl->AddImageQuad(tex.ref(), q[0], q[1], q[2], q[3], uv0, ImVec2(uv1.x, uv0.y), uv1, ImVec2(uv0.x, uv1.y));
+			dl->AddImageQuad(tex.ref(), q[0], q[1], q[2], q[3], uv0, ImVec2(uv1.x, uv0.y), uv1, ImVec2(uv0.x, uv1.y), tint);
 			return;
 		}
 		// distorted: a grid of small quads, positions interpolated between the four corners (no seam on a diagonal)
@@ -1907,12 +1994,20 @@ namespace view
 				(1 - u) * (1 - v) * q[0].y + u * (1 - v) * q[1].y + u * v * q[2].y + (1 - u) * v * q[3].y);
 		};
 		auto uv = [&](float u, float v) { return ImVec2(uv0.x + (uv1.x - uv0.x) * u, uv0.y + (uv1.y - uv0.y) * v); };
+		if (masked)
+		{
+			if (img.background & 0xFF)
+				draw_mask(dl, img.mask, size.x / std::max(size.y, 1e-3f), at, uv, faded(to_imgui(img.background)), nullptr);
+			const ImTextureRef texture = tex.ref();
+			draw_mask(dl, img.mask, size.x / std::max(size.y, 1e-3f), at, uv, tint, &texture);
+			return;
+		}
 		const float step = 1.0f / perspective_grid;
 		for (int j = 0; j < perspective_grid; j++)
 			for (int i = 0; i < perspective_grid; i++)
 			{
 				const float u0 = i * step, v0 = j * step, u1 = u0 + step, v1 = v0 + step;
-				dl->AddImageQuad(tex.ref(), at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), uv(u0, v0), uv(u1, v0), uv(u1, v1), uv(u0, v1));
+				dl->AddImageQuad(tex.ref(), at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), uv(u0, v0), uv(u1, v0), uv(u1, v1), uv(u0, v1), tint);
 			}
 	}
 }

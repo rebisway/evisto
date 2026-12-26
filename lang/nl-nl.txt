@@ -2134,3 +2134,11 @@ PROP_FILE_TIP=In de map van de presentatie: .txt, .log, .csv of .json
 PROP_FILE_TRIGGER=Regel toevoegen wanneer
 PROP_FILE_KEYS=sleutel=kanaal, één per regel
 FILE_ALLOW=Schrijven op deze computer toestaan
+PROP_MASK=Masker
+MASK_NONE=Geen
+MASK_ELLIPSE=Ellips
+MASK_ROUNDED=Afgeronde hoeken
+MASK_HEXAGON=Zeshoek
+MASK_STAR=Ster
+MASK_FADE=Vervaagde rand
+PROP_IMAGE_OPACITY=Dekking

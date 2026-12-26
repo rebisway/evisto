@@ -145,6 +145,15 @@ namespace ui
 		if (ImGui::Button(TR("BTN_CROP_TOOL")))
 			ImGui::OpenPopup("##crop_tool");
 		crop_popup(img);
+		label_row("PROP_MASK");
+		const std::vector<std::string> masks = { TR("MASK_NONE"), TR("MASK_ELLIPSE"), TR("MASK_ROUNDED"), TR("MASK_HEXAGON"), TR("MASK_STAR"), TR("MASK_FADE") };
+		int mask = (int)img.mask;
+		if (w::combo("##mask", masks, mask))
+			img.mask = (model::ImageWidget::Mask)mask, _host.touch();
+		label_row("PROP_IMAGE_OPACITY");
+		float percent = img.opacity * 100.0f;
+		if (number("##opacity", percent, 1.0f, 0.0, 100.0, "%.0f", "%"))
+			img.opacity = percent / 100.0f, _host.touch();
 		label_row("PROP_ROTATION");
 		if (number("##rotation", img.rotation, 0.5f, -360.0, 360.0, "%.1f", "deg")) _host.touch();
 		const char* corner_keys[4] = { "CORNER_TOP_LEFT", "CORNER_TOP_RIGHT", "CORNER_BOTTOM_RIGHT", "CORNER_BOTTOM_LEFT" };
