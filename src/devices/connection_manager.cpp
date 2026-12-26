@@ -219,6 +219,15 @@ namespace ui
 		}
 
 
+		std::string hex(const unsigned char* bytes, int count)
+		{
+			std::string text;
+			char one[4];
+			for (int i = 0; i < count; i++)
+				std::snprintf(one, sizeof(one), "%02X ", bytes[i]), text += one;
+			return text;
+		}
+
 		std::string figure(double v)
 		{
 			char text[48];
@@ -327,6 +336,25 @@ namespace ui
 			std::set<std::string> pad_channels; // last inputs read successfully
 			std::map<int, double> sent;				// last value sent by each row
 			std::string last_topic, last_payload;
+			Traffic traffic;
+			void frame(bool out, std::string text)
+			{
+				const double now = ImGui::GetTime();
+				if (out)
+					traffic.sent++;
+				else
+				{
+					if (traffic.received)
+						traffic.interval = traffic.received == 1 ? now - traffic.last_received : traffic.interval * 0.9 + (now - traffic.last_received) * 0.1;
+					traffic.last_received = now;
+					traffic.received++;
+				}
+				if (text.size() > 200)
+					text.resize(200);
+				traffic.frames.push_back({ now, out, std::move(text) });
+				if (traffic.frames.size() > 100)
+					traffic.frames.pop_front();
+			}
 			std::unique_ptr<net::midi::Input> midi_in;	// Midi: the ports open, and their names
 			std::unique_ptr<net::midi::Output> midi_out;
 			std::string midi_in_name, midi_out_name, midi_bus;
@@ -407,6 +435,7 @@ namespace ui
 					for (const auto& m : run.midi_in->take())
 					{
 						run.last_topic = midi_name(m);
+						run.frame(false, hex(&m[0], 3) + " " + run.last_topic);
 						channels.midi_event(c.midi_out_bus, &c, m);
 						for (int i = 0; i < (int)c.rows.size(); i++)
 						{
@@ -421,7 +450,7 @@ namespace ui
 						}
 					}
 					for (const auto& event : channels.midi_since(run.midi_cursor))
-						if (run.midi_out->is_open() && event.bus == c.midi_in_bus && event.source != reinterpret_cast<uintptr_t>(&c)) run.midi_out->send(event.bytes);
+						if (run.midi_out->is_open() && event.bus == c.midi_in_bus && event.source != reinterpret_cast<uintptr_t>(&c)) run.midi_out->send(event.bytes), run.frame(true, hex(&event.bytes[0], 3));
 					for (int i = 0; run.midi_out->is_open() && i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
@@ -441,10 +470,12 @@ namespace ui
 							if (v >= 1.0)
 								run.midi_out->send({ (unsigned char)(0x90 | ch), (unsigned char)std::clamp((int)std::lround(v), 0, 127), 100 });
 							run.sent[i] = v;
+							run.frame(true, "keys = " + figure(v));
 							continue;
 						}
 						run.sent[i] = v;
 						run.midi_out->send(midi_message(a, v));
+						run.frame(true, row.topic + " = " + figure(v));
 					}
 					continue;
 				}
@@ -466,6 +497,7 @@ namespace ui
 					for (const std::string& line : run.serial->take_lines())
 					{
 						run.last_topic = line.substr(0, 200);
+						run.frame(false, line);
 						for (const auto& [name, v] : serial_values(line))
 							for (int i = 0; i < (int)c.rows.size(); i++)
 							{
@@ -490,6 +522,7 @@ namespace ui
 							continue;
 						run.sent[i] = v;
 						run.serial->write(row.topic + "=" + figure(v) + "\n");
+						run.frame(true, row.topic + "=" + figure(v));
 					}
 					continue;
 				}
@@ -536,10 +569,11 @@ namespace ui
 					};
 					if (modbus)
 						for (const auto& [point, v] : run.poller->take_values())
-							receive(point, v);
+							run.frame(false, point + " = " + figure(v)), receive(point, v);
 					else if (const std::string page = run.poller->take_page(); !page.empty())
 					{
 						run.last_topic = page.substr(0, 200);
+						run.frame(false, page);
 						for (const auto& row : c.rows)
 						{
 							double v = 0.0;
@@ -558,7 +592,7 @@ namespace ui
 							continue;
 						run.sent[i] = v;
 						if (modbus)
-							run.poller->write(row.topic, v);
+							run.poller->write(row.topic, v), run.frame(true, row.topic + " = " + figure(v));
 						else
 						{
 							// {value} in the path takes the value; {on} takes on or off
@@ -567,6 +601,7 @@ namespace ui
 								for (size_t at = path.find(key); at != std::string::npos; at = path.find(key, at + text.size()))
 									path.replace(at, key.size(), text);
 							run.poller->request(path);
+							run.frame(true, path);
 						}
 					}
 					continue;
@@ -601,6 +636,7 @@ namespace ui
 				for (const auto& [topic, payload] : run.client->take_messages())
 				{
 					run.last_topic = topic, run.last_payload = payload.substr(0, 200);
+					run.frame(false, topic + "  " + payload);
 					for (int i = 0; i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
@@ -633,6 +669,7 @@ namespace ui
 						payload = json::dump(object, false);
 					}
 					run.client->publish(row.topic, payload, row.retain);
+					run.frame(true, row.topic + "  " + payload);
 				}
 			}
 		for (auto it = _state->_connections.begin(); it != _state->_connections.end();)
@@ -640,6 +677,12 @@ namespace ui
 			if (seen.count(it->first)) ++it;
 			else { channels.midi_release(it->first); it = _state->_connections.erase(it); }
 		}
+	}
+
+	const ConnectionManager::Traffic* ConnectionManager::traffic(const model::ConnectionWidget& c) const
+	{
+		const auto it = _state->_connections.find(&c);
+		return it == _state->_connections.end() ? nullptr : &it->second.traffic;
 	}
 
 	int ConnectionManager::status(const model::ConnectionWidget& c) const

@@ -1163,6 +1163,8 @@ namespace ui
 		// Time of the slides and of their widgets, see app_profile.cpp
 		void profile_window();
 		bool _show_profile = false;
+		void connections_window();				// see app_inspector.cpp
+		bool _show_connections = false;
 		std::map<const void*, double> _draw_times;
 		bool _log_before_talk = false, _channels_before_talk = false;	// restored when the presentation ends
 		Panel _panel_tab = Panel::None, _panel_select = Panel::None;	// tab shown; tab to show

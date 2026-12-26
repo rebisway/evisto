@@ -1,6 +1,8 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #pragma once
+#include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <utility>
@@ -24,6 +26,20 @@ namespace ui
 		ConnectionManager();
 		~ConnectionManager();
 		void reset();
+		// The messages of a connection since it runs
+		struct Frame
+		{
+			double time = 0.0;						// seconds since the application started
+			bool sent = false;
+			std::string text;
+		};
+		struct Traffic
+		{
+			uint64_t received = 0, sent = 0;
+			double last_received = 0.0, interval = 0.0;		// seconds; interval: mean between two messages received
+			std::deque<Frame> frames;				// the last ones
+		};
+		const Traffic* traffic(const model::ConnectionWidget& connection) const;		// null before it runs
 		bool allowed() const { return _allowed; }
 		void set_allowed(bool allowed) { _allowed = allowed; }
 		void update(const model::Presentation& presentation, const Preferences& prefs, ConnectionLink& channels);

@@ -828,6 +828,8 @@ Click the margin of a line to set a **breakpoint**: a recording opens on the fir
 | **Ctrl+K** | turn the lines into comments, and back |
 | **Ctrl+Z** / **Ctrl+Y** | undo / redo |
 
+**Connections.** **View > Connections** shows each connection of the presentation: its state and error, the messages received and sent, how long since the last one, and the last hundred exchanged.
+
 ## 9. Links and tooltips
 
 Give a widget a **Link** and **Alt+click** it during the talk to:

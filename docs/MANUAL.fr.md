@@ -828,6 +828,8 @@ Un clic dans la marge d'une ligne pose un **point d'arrêt** : un enregistrement
 | **Ctrl+K** | mettre les lignes en commentaire, ou les rétablir |
 | **Ctrl+Z** / **Ctrl+Y** | annuler / rétablir |
 
+**Connexions.** **Affichage > Connexions** montre chaque connexion de la présentation : son état et son erreur, les messages reçus et envoyés, le temps écoulé depuis le dernier, et les cent derniers échangés.
+
 ## 9. Liens et infobulles
 
 Donnez un **Lien** à un widget ; pendant l'exposé, **Alt+clic** permet de :

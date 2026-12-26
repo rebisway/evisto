@@ -225,6 +225,7 @@ namespace ui
 		recovery_popup();
 		bottom_panel();
 		profile_window();
+		connections_window();
 		command_palette();
 		links_ui();
 		document_window();
@@ -618,6 +619,7 @@ namespace ui
 			if (ImGui::MenuItem(TR("MENU_CHANNELS"), "Ctrl+I", _show_channels))
 				toggle_panel(Panel::Channels);
 			ImGui::MenuItem(TR("MENU_PROFILE"), nullptr, &_show_profile);
+			ImGui::MenuItem(TR("MENU_CONNECTIONS"), nullptr, &_show_connections);
 			if (ImGui::BeginMenu(TR("MENU_THEME")))
 			{
 				static const char* keys[] = { "THEME_DARK", "THEME_MEDIUM", "THEME_LIGHT" };
@@ -2106,6 +2108,8 @@ namespace ui
 			_script_manager->show_script_editor ? (void)(_script_manager->show_script_editor = false) : open_script_editor();
 		else if (name == "scriptfile" && !arg.empty())
 			insert_script_file(arg);
+		else if (name == "connectionswindow")
+			_show_connections = !_show_connections;
 		else if (name == "profilewindow")
 			_show_profile = !_show_profile;
 		else if (name == "historywindow")
