@@ -114,6 +114,19 @@ namespace pyscript
 		return any_key(name, [](ImGuiKey k) { return ImGui::IsKeyDown(k); });
 	}
 
+	static PyObject* ui_gamepad(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "name", "device", nullptr };
+		const char* name;
+		int device = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|i", (char**)keywords, &name, &device))
+			return nullptr;
+		double value = 0;
+		if (!g_active || !ui::ConnectionManager::gamepad_input(device, name, value))
+			Py_RETURN_NONE;
+		return PyFloat_FromDouble(value);
+	}
+
 	static PyObject* ui_active(PyObject*, PyObject*)
 	{
 		return PyBool_FromLong(g_active);
@@ -241,6 +254,7 @@ namespace pyscript
 			{ "active", ui_active, METH_NOARGS, "active() -> True while the slide of the script is the one shown" },
 			{ "key", KEYWORDS(ui_key), "key(name, repeat=False) -> True when the key is pressed; the key no longer moves the talk" },
 			{ "key_down", ui_key_down, METH_VARARGS, "key_down(name) -> True while the key is held" },
+			{ "gamepad", KEYWORDS(ui_gamepad), "gamepad(name, device=0) -> input value or None" },
 			{ "sound", KEYWORDS(ui_sound), "sound(file, volume=1, loop=False): a sound file of the presentation" },
 			{ "beep", KEYWORDS(ui_beep), "beep(frequency=440, duration=0.15, volume=0.3, wave=\"sine\")" },
 			{ "tune", KEYWORDS(ui_tune), "tune(notes, tempo=120, volume=0.3, wave=\"square\", loop=False): \"C4 E4:0.5 -:1 G4:2\"" },

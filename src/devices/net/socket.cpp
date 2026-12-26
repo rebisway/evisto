@@ -108,13 +108,18 @@ namespace net::tcp
 		return true;
 	}
 
-	int receive(intptr_t s, char* to, int n, int ms)
+	int wait_readable(intptr_t s, int ms)
 	{
 		fd_set ready;
 		FD_ZERO(&ready);
 		FD_SET((native_socket)s, &ready);
 		timeval tv{ ms / 1000, (ms % 1000) * 1000 };
-		const int r = select((int)s + 1, &ready, nullptr, nullptr, &tv);
+		return select((int)s + 1, &ready, nullptr, nullptr, &tv);
+	}
+
+	int receive(intptr_t s, char* to, int n, int ms)
+	{
+		const int r = wait_readable(s, ms);
 		if (r < 0)
 			return -1;
 		if (r == 0)

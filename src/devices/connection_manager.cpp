@@ -16,10 +16,12 @@
 #include "devices/net/serial.h"
 #include "devices/net/poller.h"
 #include "devices/net/udp.h"
+#include "devices/net/websocket.h"
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
 #include <cfloat>
+#include <charconv>
 #include <fstream>
 #include <tuple>
 #include <cmath>
@@ -83,6 +85,17 @@ namespace ui
 			if (end == text.c_str() || !std::isfinite(d))
 				return false;
 			return out = d, true;
+		}
+
+		// {value} in the text takes the value; {on} takes on or off
+		std::string fill_value(std::string text, double v)
+		{
+			char figure[48];
+			std::snprintf(figure, sizeof(figure), "%.10g", v);
+			for (const auto& [key, word] : { std::pair<std::string, std::string>{ "{value}", figure }, { "{on}", v != 0.0 ? "on" : "off" } })
+				for (size_t at = text.find(key); at != std::string::npos; at = text.find(key, at + word.size()))
+					text.replace(at, key.size(), word);
+			return text;
 		}
 
 		// A MIDI message as a row names it: cc7, note60, bend, program, pressure; /N keeps only the MIDI channel N (1 to 16)
@@ -205,6 +218,8 @@ namespace ui
 		// hat as the sum of its directions (1 up, 2 right, 4 down, 8 left). The names of a gamepad, else axisN, buttonN, hatN
 		bool read_input(int device, const std::string& name, double& out)
 		{
+			if (device < 0 || device > GLFW_JOYSTICK_LAST - GLFW_JOYSTICK_1)
+				return false;
 			const int jid = GLFW_JOYSTICK_1 + device;
 			if (!glfwJoystickPresent(jid))
 				return false;
@@ -223,7 +238,15 @@ namespace ui
 						return out = pad.buttons[i] == GLFW_PRESS ? 1.0 : 0.0, true;
 			}
 			int count = 0;
-			auto index = [&](const char* stem) { return name.rfind(stem, 0) == 0 ? std::atoi(name.c_str() + std::strlen(stem)) : -1; };
+			auto index = [&](const char* stem)
+			{
+				if (name.rfind(stem, 0) != 0)
+					return -1;
+				int value = -1;
+				const char* end = name.data() + name.size();
+				const auto result = std::from_chars(name.data() + std::strlen(stem), end, value);
+				return result.ec == std::errc{} && result.ptr == end ? value : -1;
+			};
 			if (const int i = index("axis"); i >= 0)
 			{
 				const float* axes = glfwGetJoystickAxes(jid, &count);
@@ -296,7 +319,11 @@ namespace ui
 		return out;
 	}
 
-	// The input that moves most now, to fill a row by moving it; empty when all are at rest
+	bool ConnectionManager::gamepad_input(int device, const std::string& name, double& value)
+	{
+		return read_input(device, name, value);
+	}
+
 	std::vector<std::string> ConnectionManager::gamepad_inputs(int device)
 	{
 		const int jid = GLFW_JOYSTICK_1 + device;
@@ -419,6 +446,7 @@ namespace ui
 			std::string udp_signature;
 			double udp_retry = 0.0;
 			std::unique_ptr<net::Poller> poller;		// Modbus, Http: the device asked at a steady pace
+			std::unique_ptr<net::WebSocket> websocket;
 		};
 		std::map<const void*, ConnectionRun> _connections;
 
@@ -449,6 +477,8 @@ namespace ui
 				const bool datagrams = c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc;
 				if (!datagrams || !_allowed || !c.replay.empty())
 					run.udp.reset();
+				if (c.protocol != model::ConnectionWidget::Protocol::Websocket || !_allowed || !c.replay.empty())
+					run.websocket.reset();
 				if (!c.replay.empty())
 				{
 					// a virtual device: no port and no network, so nothing to allow
@@ -699,6 +729,71 @@ namespace ui
 					}
 					continue;
 				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Websocket)
+				{
+					// started again when the address of the server changes
+					run.client.reset(), run.poller.reset();
+					const std::string signature = "websocket\n" + c.host + "\n" + std::to_string(c.port) + "\n" + c.path;
+					if (signature != run.signature || !run.websocket)
+					{
+						run.websocket = std::make_unique<net::WebSocket>();
+						run.websocket->start(c.host, c.port, c.path);
+						run.signature = signature;
+						run.sent.clear();
+					}
+					const bool connected = run.websocket->state() == net::WebSocket::State::Connected;
+					if (!connected)
+						run.sent.clear();							// everything is sent again once connected
+					for (const std::string& message : run.websocket->take())
+					{
+						run.last_topic = message.substr(0, 200);
+						run.frame(false, message);
+						const bool json = !message.empty() && message[0] == '{';
+						const auto values = json ? decltype(serial_values(message))() : serial_values(message);
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							if (row.send || row.channel.empty())
+								continue;
+							double v = 0.0;
+							// a JSON path, the whole message for a row without a name, else a name of the line
+							bool found = (json || row.topic.empty()) && read_payload(message, row.topic, v);
+							for (const auto& [name, value] : values)
+								if (!found && name == row.topic)
+									v = value, found = true;
+							if (!found)
+								continue;
+							const double taken = run.receive(channels, c, row, v);
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = taken;
+						}
+					}
+					for (int i = 0; connected && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						const double out = row.to_device(v);
+						std::string message;
+						if (row.topic.find("{value}") != std::string::npos || row.topic.find("{on}") != std::string::npos)
+							message = fill_value(row.topic, out);
+						else
+						{
+							json::Value object = json::Value::object();
+							object.set(row.topic, json::Value::of(out));
+							message = json::dump(object, false);
+						}
+						run.websocket->send(message);
+						run.frame(true, message);
+					}
+					continue;
+				}
 				if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
 				{
 					// a device of the network asked at a steady pace; started again when what it must ask changes
@@ -760,11 +855,7 @@ namespace ui
 							run.poller->write(row.topic, row.to_device(v)), run.frame(true, row.topic + " = " + figure(row.to_device(v)));
 						else
 						{
-							// {value} in the path takes the value; {on} takes on or off
-							std::string path = row.topic;
-							for (const auto& [key, text] : { std::pair<std::string, std::string>{ "{value}", figure(row.to_device(v)) }, { "{on}", v != 0.0 ? "on" : "off" } })
-								for (size_t at = path.find(key); at != std::string::npos; at = path.find(key, at + text.size()))
-									path.replace(at, key.size(), text);
+							const std::string path = fill_value(row.topic, row.to_device(v));
 							run.poller->request(path);
 							run.frame(true, path);
 						}
@@ -895,6 +986,8 @@ namespace ui
 			return -1;
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return it == _state->_connections.end() || !it->second.udp ? 0 : it->second.udp->is_open() ? 2 : 3;
+		if (c.protocol == model::ConnectionWidget::Protocol::Websocket)
+			return it == _state->_connections.end() || !it->second.websocket ? 0 : (int)it->second.websocket->state();
 		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
 		{
 			if (it == _state->_connections.end() || !it->second.poller)
@@ -916,6 +1009,8 @@ namespace ui
 			return run.serial ? run.serial->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return run.udp ? run.udp->error() : std::string();
+		if (c.protocol == model::ConnectionWidget::Protocol::Websocket)
+			return run.websocket ? run.websocket->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
 			return run.poller ? run.poller->error() : std::string();
 		return run.client ? run.client->error() : std::string();

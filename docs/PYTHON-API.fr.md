@@ -17,7 +17,7 @@ Si vous n'en avez jamais écrit, commencez par le [tutoriel](SCRIPT-TUTORIAL.fr.
 7. [Dessiner dans un repère](#7-dessiner-dans-un-repère)
 8. [Temps et animation](#8-temps-et-animation)
 9. [Se déplacer dans l'exposé](#9-se-déplacer-dans-lexposé)
-10. [Clavier et son](#10-clavier-et-son)
+10. [Clavier, manette et son](#10-clavier-manette-et-son)
 11. [Tester](#11-tester)
 12. [Sécurité](#12-sécurité)
 
@@ -502,7 +502,7 @@ def draw(ui):
         ui.goto("Solution")
 ```
 
-## 10. Clavier et son
+## 10. Clavier, manette et son
 
 ![Des blocs qui tombent et un casse-brique](images/games.gif)
 
@@ -520,6 +520,19 @@ Les noms sont les lettres, les chiffres, `+`, `-`, `left`, `right`, `up`, `down`
 **Des boutons dessinés sur la diapo.** N'importe quel widget, une forme, une image ou un objet, peut agir sur un script : donnez-lui le **Lien** **Action d'un script** et un nom, comme `suivant`. Pendant l'exposé, un clic dessus rend `ui.action("suivant")` vrai une fois, dans chaque script qui le demande. Le bouton garde l'allure que vous lui avez donnée, et le script reste un simple dessin.
 
 Le script reçoit les touches tant que sa diapo est celle en cours. Une touche qu'il utilise ne fait plus avancer l'exposé ; Page précédente, Page suivante, Origine et Échap restent toujours à vous.
+
+### Les manettes et joysticks
+
+`ui.gamepad(name, device=0)` lit une entrée sur la diapo active. Les emplacements de manette commencent à 0. La fonction renvoie `None` si la diapo est inactive, si la manette est absente ou si l’entrée est indisponible.
+
+| Entrées | Valeurs |
+|---|---|
+| `left_x`, `left_y`, `right_x`, `right_y` | De −1 à 1. Droite et haut sont positifs. |
+| `left_trigger`, `right_trigger` | De 0 à 1. |
+| `a`, `b`, `x`, `y`, `start`, `back`, `guide`, `left_bumper`, `right_bumper`, `left_thumb`, `right_thumb`, `up`, `right`, `down`, `left` | 0 au repos, 1 si enfoncé. |
+| `axis0`, `button0`, `hat0`, etc. | Entrées brutes du joystick. Pour un chapeau, additionnez les bits haut 1, droite 2, bas 4 et gauche 8. |
+
+Le script peut appliquer une zone morte aux axes et comparer l’état d’un bouton à celui de l’image précédente pour détecter un appui. L’exemple [Manette](../samples/gamepad/) affiche les axes et le bouton principal.
 
 ### Les sons
 

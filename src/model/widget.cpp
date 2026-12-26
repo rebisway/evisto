@@ -1487,7 +1487,7 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : Protocol::Mqtt;
 		listen = std::clamp((int)v.num("listen", listen), 0, 65535);
 		unit = std::clamp((int)v.num("unit", unit), 0, 255);
 		if (!v.str("path").empty())
@@ -1544,6 +1544,8 @@ namespace model
 			v.set("protocol", "http").set("host", host).set("port", port).set("path", path).set("period", period);
 		else if (protocol == Protocol::Udp || protocol == Protocol::Osc)
 			v.set("protocol", protocol == Protocol::Udp ? "udp" : "osc").set("host", host).set("port", port).set("listen", listen);
+		else if (protocol == Protocol::Websocket)
+			v.set("protocol", "websocket").set("host", host).set("port", port).set("path", path);
 		else
 			v.set("protocol", "mqtt").set("host", host).set("port", port);
 		if (!client_id.empty())

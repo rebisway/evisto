@@ -762,8 +762,10 @@ namespace model
 		// Modbus: the points of a device of the network (hr100, ir5, co3, di2), see net/poller. Http: a JSON page of host:port
 		// at `path`, read every `period`; the topic of a received row is a path in it, that of a sent row a path asked for
 		// with {value} in it. Udp: datagrams of lines read like those of a serial port, sent to host:port; Osc: the topic of a
-		// row is an address (/1/fader1), with :2 for its second argument. Both listen on the port `listen`
-		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http, Udp, Osc };
+		// row is an address (/1/fader1), with :2 for its second argument. Both listen on the port `listen`.
+		// Websocket: the text messages of ws://host:port/path; a received row is a name or a JSON path of a message, a sent
+		// row a name (sent as {"name": value}) or a whole message with {value} or {on} in it
+		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http, Udp, Osc, Websocket };
 		Protocol protocol = Protocol::Mqtt;
 		int device = 0;								// Gamepad: the place of the device, 0 for the first one plugged in
 		std::string midi_in_bus, midi_out_bus;

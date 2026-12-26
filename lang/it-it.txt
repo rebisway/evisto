@@ -2434,3 +2434,5 @@ PROP_CONNECTION_LISTEN_TIP=La porta di questo computer che riceve i messaggi; 0 
 PROP_CONNECTION_ADDRESS=Indirizzo
 PROP_CONNECTION_ADDRESS_TIP=L’indirizzo OSC del valore: /1/fader1; aggiungere :2 per il secondo argomento
 PROP_CONNECTION_DEVICE_HOST=Host
+PROP_CONNECTION_SOCKET_NAME_TIP=Ricevuto: un nome o un percorso JSON nel messaggio; vuoto: l’intero messaggio. Inviato: un nome, inviato come {"nome": valore}, o un messaggio completo con {value} o {on}
+CONNECTION_MESSAGE_SEND=Invia: il canale parte come messaggio

@@ -25,13 +25,13 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC" };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket" };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
@@ -59,7 +59,7 @@ namespace ui
 			poller(c);
 			return;
 		}
-		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
+		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc || c.protocol == model::ConnectionWidget::Protocol::Websocket)
 		{
 			datagrams(c);
 			return;
@@ -519,10 +519,11 @@ namespace ui
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) _host.touch();
 	}
-	// UDP or OSC: the port listened on, the target, then a row per value or per address
+	// UDP, OSC or WebSocket: the addresses, then a row per value or per address
 	void ConnectionPanel::datagrams(model::ConnectionWidget& c)
 	{
 		const bool osc = c.protocol == model::ConnectionWidget::Protocol::Osc;
+		const bool socket = c.protocol == model::ConnectionWidget::Protocol::Websocket;
 		if (!_connections.allowed())
 		{
 			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
@@ -532,22 +533,30 @@ namespace ui
 				_connections.set_allowed(true);
 			ImGui::Separator();
 		}
-		label_row("PROP_CONNECTION_LISTEN");
-		double listen = c.listen;
-		if (w::number("##listen", listen, 0.2f, 0.0, 65535.0, "%.0f"))
-			c.listen = (int)listen, _host.touch();
-		ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_LISTEN_TIP"));
+		if (!socket)
+		{
+			label_row("PROP_CONNECTION_LISTEN");
+			double listen = c.listen;
+			if (w::number("##listen", listen, 0.2f, 0.0, 65535.0, "%.0f"))
+				c.listen = (int)listen, _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_LISTEN_TIP"));
+		}
 		label_row("PROP_CONNECTION_DEVICE_HOST");
 		if (w::input("##host", c.host, "192.168.1.30")) _host.touch();
 		label_row("PROP_CONNECTION_PORT");
 		double port = c.port;
 		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
 			c.port = (int)port, _host.touch();
+		if (socket)
+		{
+			label_row("PROP_CONNECTION_PATH");
+			if (w::input("##path", c.path, "/ws")) _host.touch();
+		}
 
 		w::row("");
 		const int state = _connections.status(c);
 		const std::string error = _connections.error(c);
-		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 1 ? "CONNECTION_CONNECTING" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
 		if (state == 3 && !error.empty())
 			status += "  " + error;
 		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "%s", status.c_str());
@@ -560,7 +569,7 @@ namespace ui
 		}
 
 		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
-		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_VALUE_SEND") };
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR(osc || socket ? "CONNECTION_MESSAGE_SEND" : "CONNECTION_VALUE_SEND") };
 		int remove = -1;
 		for (int i = 0; i < (int)c.rows.size(); i++)
 		{
@@ -569,7 +578,7 @@ namespace ui
 			label_row(osc ? "PROP_CONNECTION_ADDRESS" : "PROP_CONNECTION_NAME");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##name", row.topic, osc ? "/1/fader1" : "temperature")) _host.touch();
-			ImGui::SetItemTooltip("%s", TR(osc ? "PROP_CONNECTION_ADDRESS_TIP" : "PROP_CONNECTION_SERIAL_NAME_TIP"));
+			ImGui::SetItemTooltip("%s", TR(osc ? "PROP_CONNECTION_ADDRESS_TIP" : socket ? "PROP_CONNECTION_SOCKET_NAME_TIP" : "PROP_CONNECTION_SERIAL_NAME_TIP"));
 			ImGui::SameLine();
 			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
 				remove = i;
@@ -601,7 +610,7 @@ namespace ui
 					row.topic = name;
 					break;
 				}
-			row.channel = _host.new_channel_name(osc ? "osc" : "udp");
+			row.channel = _host.new_channel_name(osc ? "osc" : socket ? "socket" : "udp");
 			c.rows.push_back(row);
 			_host.touch();
 		}

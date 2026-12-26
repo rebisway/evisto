@@ -17,7 +17,7 @@ If you have never written one, begin with the [tutorial](SCRIPT-TUTORIAL.en.md).
 7. [Drawing on a canvas](#7-drawing-on-a-canvas)
 8. [Time and animation](#8-time-and-animation)
 9. [Moving around the talk](#9-moving-around-the-talk)
-10. [Keyboard and sound](#10-keyboard-and-sound)
+10. [Keyboard, gamepad and sound](#10-keyboard-gamepad-and-sound)
 11. [Testing](#11-testing)
 12. [Security](#12-security)
 
@@ -502,7 +502,7 @@ def draw(ui):
         ui.goto("Solution")
 ```
 
-## 10. Keyboard and sound
+## 10. Keyboard, gamepad and sound
 
 ![Falling blocks and a brick breaker](images/games.gif)
 
@@ -520,6 +520,19 @@ The names are the letters, the digits, `+`, `-`, `left`, `right`, `up`, `down`, 
 **Buttons drawn on the slide.** Any widget, a shape, a picture or an object, can act on a script: give it the **Link** **Script action** and a name, such as `next`. During the talk, a click on it makes `ui.action("next")` return `True` once, in every script that asks. The button keeps the look you gave it, and the script stays a plain drawing.
 
 Keys reach the script while its slide is the current one. A key used by the script no longer moves the talk, and Page Up, Page Down, Home and Escape always remain yours.
+
+### Gamepads and joysticks
+
+`ui.gamepad(name, device=0)` reads an input on the active slide. Controller slots start at 0. The function returns `None` if the slide is inactive, the controller is absent or the input is unavailable.
+
+| Inputs | Values |
+|---|---|
+| `left_x`, `left_y`, `right_x`, `right_y` | −1 to 1. Right and up are positive. |
+| `left_trigger`, `right_trigger` | 0 to 1. |
+| `a`, `b`, `x`, `y`, `start`, `back`, `guide`, `left_bumper`, `right_bumper`, `left_thumb`, `right_thumb`, `up`, `right`, `down`, `left` | 0 when released, 1 when held. |
+| `axis0`, `button0`, `hat0`, etc. | Raw joystick inputs. Hat bits are up 1, right 2, down 4 and left 8, combined by addition. |
+
+A script can apply a dead zone to axes and compare a button's state with the previous frame to detect a press. The [Gamepad example](../samples/gamepad/) shows the axes and primary button.
 
 ### Sounds
 

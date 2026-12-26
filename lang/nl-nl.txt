@@ -2434,3 +2434,5 @@ PROP_CONNECTION_LISTEN_TIP=De poort van deze computer die de berichten ontvangt;
 PROP_CONNECTION_ADDRESS=Adres
 PROP_CONNECTION_ADDRESS_TIP=Het OSC-adres van de waarde: /1/fader1; voeg :2 toe voor het tweede argument
 PROP_CONNECTION_DEVICE_HOST=Host
+PROP_CONNECTION_SOCKET_NAME_TIP=Ontvangen: een naam of JSON-pad in het bericht; leeg: het hele bericht. Verzonden: een naam, verzonden als {"naam": waarde}, of een heel bericht met {value} of {on}
+CONNECTION_MESSAGE_SEND=Verzenden: het kanaal gaat als bericht

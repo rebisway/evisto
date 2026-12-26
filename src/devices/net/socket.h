@@ -16,6 +16,8 @@ namespace net::tcp
 	intptr_t connect_to(const std::string& host, int port, int ms, std::string& error);
 	void close(intptr_t s);
 	bool send_all(intptr_t s, const std::string& data);
+	// 1 when bytes can be read or the stream has ended, 0 after `ms`, -1 broken
+	int wait_readable(intptr_t s, int ms);
 	// Up to `n` bytes, waiting at most `ms` for the first ones; 0 at the end of the stream or after the delay, -1 broken
 	int receive(intptr_t s, char* to, int n, int ms);
 	// Exactly `n` bytes within `ms` in all

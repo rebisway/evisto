@@ -86,7 +86,7 @@ namespace ui
 			ImGui::End();
 			return;
 		}
-		static const char* protocols[] = { "MQTT", "Gamepad", "MIDI", "Serial", "Modbus", "HTTP", "UDP", "OSC" };
+		static const char* protocols[] = { "MQTT", "Gamepad", "MIDI", "Serial", "Modbus", "HTTP", "UDP", "OSC", "WebSocket" };
 		static const char* states[] = { "CONN_STOPPED", "CONN_CONNECTING", "CONN_CONNECTED", "CONN_FAILED" };
 		const double now = ImGui::GetTime();
 		int shown = 0;

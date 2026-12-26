@@ -1,0 +1,26 @@
+{
+	"format": 1,
+	"title": "Gamepad",
+	"language": "en_US",
+	"layout": "free",
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"slide_color": "#17243AFF",
+	"slide_numbers": false,
+	"slides": [
+		{
+			"title": "Gamepad",
+			"x": 0,
+			"y": 0,
+			"notes": "Allow scripts and start the presentation. Move the left stick and press the primary button. For an unmapped joystick use its first two axes and first button.",
+			"widgets": [
+				{
+					"type": "script",
+					"frame": {"x": 85, "y": 130, "w": 1030, "h": 930},
+					"code": "def draw(ui):\n    x = ui.gamepad(\"left_x\")\n    y = ui.gamepad(\"left_y\")\n    fire = ui.gamepad(\"a\")\n    if x is None:\n        x = ui.gamepad(\"axis0\")\n    if y is None:\n        raw_y = ui.gamepad(\"axis1\")\n        y = -raw_y if raw_y is not None else None\n    if fire is None:\n        fire = ui.gamepad(\"button0\")\n    if x is None and y is None and fire is None:\n        ui.text(\"Connect a controller and start the presentation.\")\n    else:\n        ui.text(\"Left stick: %+.2f / %+.2f    Primary button: %s\" % (x or 0, y or 0, \"pressed\" if fire else \"released\"))\n    ui.begin_canvas(x_range=(-1.2, 1.2), y_range=(-1.2, 1.2), height=0.72)\n    ui.circle((0, 0), 1, color=\"#6B809F\")\n    ui.segment((-1, 0), (1, 0), color=\"#6B809F\")\n    ui.segment((0, -1), (0, 1), color=\"#6B809F\")\n    ui.circle((x or 0, y or 0), 0.1, fill=\"#F9B851\" if fire else \"#65D1BB\")\n    ui.end_canvas()\n",
+					"size": 28
+				}
+			]
+		}
+	]
+}
