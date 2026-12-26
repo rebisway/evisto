@@ -198,7 +198,49 @@ namespace model
 		return rename.count;
 	}
 
+	namespace
+	{
+		// The channels a project publishes under its prefix
+		constexpr const char* project_suffixes[] = { "_progress", "_remaining", "_late", "_work", "_milestones" };
+
+		int rename_one(Presentation& presentation, const std::string& from, const std::string& to);
+	}
+
+	std::vector<std::pair<std::string, std::string>> renamed_with(const Presentation& presentation, const std::string& from, const std::string& to)
+	{
+		for (const Project& project : presentation.projects)
+			for (const char* suffix : project_suffixes)
+				if (!project.channel_prefix.empty() && from == project.channel_prefix + suffix)
+				{
+					// only the prefix can change: the others follow it
+					std::vector<std::pair<std::string, std::string>> all;
+					if (to.ends_with(suffix) && to.size() > std::string(suffix).size())
+						for (const char* other : project_suffixes)
+							all.emplace_back(project.channel_prefix + other, to.substr(0, to.size() - std::string(suffix).size()) + other);
+					return all;
+				}
+		return { { from, to } };
+	}
+
 	int rename_channel(Presentation& presentation, const std::string& from, const std::string& to)
+	{
+		const auto all = renamed_with(presentation, from, to);
+		int count = 0;
+		for (const auto& [before, after] : all)
+			count += rename_one(presentation, before, after);
+		for (Project& project : presentation.projects)
+			if (all.size() > 1 && all.front().first == project.channel_prefix + project_suffixes[0])
+			{
+				project.channel_prefix = all.front().second.substr(0, all.front().second.size() - std::string(project_suffixes[0]).size());
+				++count;
+				break;
+			}
+		return count;
+	}
+
+	namespace
+	{
+	int rename_one(Presentation& presentation, const std::string& from, const std::string& to)
 	{
 		Rename rename{ from, to };
 		for (auto& slide : presentation.slides)
@@ -221,5 +263,6 @@ namespace model
 				presentation.script_data = json::dump(data, false);
 		}
 		return rename.count;
+	}
 	}
 }

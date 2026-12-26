@@ -253,18 +253,26 @@ namespace ui
 		// a name already taken would merge two channels
 		_channels_checked = -1.0;
 		refresh_channel_rows();
-		if (taken(to))
+		const auto all = model::renamed_with(_presentation, from, to);
+		if (all.empty() || std::any_of(all.begin(), all.end(), [&](const auto& pair) { return taken(pair.second); }))
 			return false;
 		keep_script_data(true);
+		// scripts trusted for good stay so: only the names of their channels change
+		const bool trusted = _prefs.trusts(scripts_hash());
 		if (!model::rename_channel(_presentation, from, to))
 			return false;
-		std::replace(_plot_names.begin(), _plot_names.end(), from, to);
-		if (auto scale = _plot_scales.extract(from); !scale.empty())
-			scale.key() = to, _plot_scales.insert(std::move(scale));
-		if (_trigger_channel == from)
-			_trigger_channel = to;
-		if (_wire_filter == from)
-			_wire_filter = to;
+		if (trusted)
+			trust_scripts(), save_preferences();
+		for (const auto& [before, after] : all)
+		{
+			std::replace(_plot_names.begin(), _plot_names.end(), before, after);
+			if (auto scale = _plot_scales.extract(before); !scale.empty())
+				scale.key() = after, _plot_scales.insert(std::move(scale));
+			if (_trigger_channel == before)
+				_trigger_channel = after;
+			if (_wire_filter == before)
+				_wire_filter = after;
+		}
 		_channel_selected = to;
 		_restart_simulation = true;		// the channels take the new names
 		_channels_checked = -1.0;

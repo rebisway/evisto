@@ -113,7 +113,7 @@ namespace ui
 		// | angle SLIDE WIDGET DEGREES | highlight DIM SHADOW FRAME [GLOW [ZOOM BLUR]] (fractions, but the width of the frame)
 		// | transition fly|fade|page|flip|zoom [SECONDS [X1 Y1 X2 Y2]] (of the presentation) | exportpdf FILE [slides] (a page per step, or per slide) | exportpng FOLDER [slides] [WIDTH]
 		// | addshape SLIDE rectangle|ellipse|line|arrow|double_arrow X Y W H [ANGLE] | pen (pen on/off)
-		// | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
+		// | renamechannel FROM TO | scriptcode SLIDE WIDGET FILE (code of a script widget, read from a file) | scripts allow|deny|trust|dialog
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
 		// | splash SECONDS|play (stopped at this time, or played) | welcome show|done | historywindow | copy | cut | paste | template NAME
 		// | style new|apply|size|rename|delete SLIDE WIDGET [VALUE] (style of a text widget)

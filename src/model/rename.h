@@ -4,6 +4,8 @@
 
 #pragma once
 #include <string>
+#include <vector>
+#include <utility>
 
 namespace model
 {
@@ -16,4 +18,6 @@ namespace model
 	// Returns the number of places changed
 	int rename_channel(Widget& widget, const std::string& from, const std::string& to);	// in one widget
 	int rename_channel(Presentation& presentation, const std::string& from, const std::string& to);
+	// The renames it makes: a channel of a project takes the other four with it, or none when its suffix changes
+	std::vector<std::pair<std::string, std::string>> renamed_with(const Presentation& presentation, const std::string& from, const std::string& to);
 }

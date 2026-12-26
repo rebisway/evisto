@@ -1939,6 +1939,8 @@ namespace ui
 			activate(std::atoi(args[1].c_str()) - 1, std::atoi(args[2].c_str()) - 1);
 		else if (name == "logwindow")
 			toggle_panel(Panel::Log);
+		else if (name == "renamechannel" && args.size() >= 3)
+			std::printf("rename: %d\n", (int)rename_channel(args[1], args[2]));
 		else if (name == "channelspanel")
 			toggle_panel(Panel::Channels);
 		else if (name == "theme" && !arg.empty())
