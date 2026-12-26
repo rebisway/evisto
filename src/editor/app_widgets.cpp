@@ -834,12 +834,12 @@ namespace ui
 		switch (id)
 		{
 		case 0: add_widget(WidgetType::Text); break;
-		case 1: add_widget(WidgetType::Image); break;
+		case 1: _show_objects = true, _objects_once = 1; break;
 		case 2: add_widget(WidgetType::Code); break;
 		case 4: add_pdf(); break;
 		case 5: add_widget(WidgetType::Media); break;
 		case 6: add_widget(WidgetType::Drawing); break;
-		case 7: _show_objects = true; break;
+		case 7: _show_objects = true, _objects_once = 0; break;
 		case 8: add_widget(WidgetType::Camera); break;
 		case 9: add_widget(WidgetType::Script); break;
 		case 10: add_widget(WidgetType::Form); break;

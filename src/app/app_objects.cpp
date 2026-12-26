@@ -1,11 +1,12 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Libraries of objects drawn for Evisto: SVG files in objects/<order>-<category>/<name>.svg, beside the program, added to a
-// slide as drawings that can be tinted
+// Media library: the objects drawn for Evisto (objects/<order>-<category>/<name>.svg, beside the program), the images and
+// drawings the user keeps, and any file of the computer. Images are added as images, SVG and DXF files as drawings.
 
 #include "app/app.h"
 #include "common/portable.h"
 #include "common/i18n.h"
+#include "common/logger.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include <algorithm>
@@ -39,7 +40,37 @@ namespace ui
 		return std::string(s.begin(), s.end());
 	}
 
-	// Reads the SVG files of the folders found in `root`
+	static constexpr const char* media_filter = "*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tga;*.svg;*.dxf";
+
+	static std::string lower_extension(const std::filesystem::path& path)
+	{
+		std::string ext = to_utf8(path.extension());
+		std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+		return ext;
+	}
+
+	static bool is_drawing_file(const std::filesystem::path& path)
+	{
+		const std::string ext = lower_extension(path);
+		return ext == ".svg" || ext == ".dxf";
+	}
+
+	static bool is_media_file(const std::filesystem::path& path)
+	{
+		const std::string ext = lower_extension(path);
+		return is_drawing_file(path) || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".gif" || ext == ".tga";
+	}
+
+	// The file name of `stem` with the extension `ext` that is still free in the folder `folder`
+	static std::string free_name(const std::string& folder, const std::string& stem, const std::string& ext)
+	{
+		std::string out = stem + ext;
+		for (int i = 2; platform::exists(platform::combine(folder, out)); i++)
+			out = stem + " " + std::to_string(i) + ext;
+		return out;
+	}
+
+	// Reads the media files of the folders found in `root`
 	static void read_categories(const std::string& root, bool own, std::vector<std::pair<std::string, std::vector<std::pair<std::string, std::string>>>>& found)
 	{
 		std::error_code error;
@@ -50,7 +81,7 @@ namespace ui
 				continue;
 			std::vector<std::pair<std::string, std::string>> files;
 			for (const auto& file : std::filesystem::directory_iterator(dir.path(), error))
-				if (file.path().extension() == ".svg")
+				if (is_media_file(file.path()))
 					files.emplace_back(to_utf8(file.path()), to_utf8(file.path().stem()));
 			if (!files.empty() || own)
 				found.push_back({ to_utf8(dir.path()), std::move(files) });
@@ -89,7 +120,7 @@ namespace ui
 				if (own || !category.objects.empty())
 					list.push_back(std::move(category));
 			}
-			std::sort(list.begin(), list.end(), [](const auto& a, const auto& b) { return a.order < b.order; });
+			std::sort(list.begin(), list.end(), [](const auto& a, const auto& b) { const int na = std::atoi(a.order.c_str()), nb = std::atoi(b.order.c_str()); return na != nb ? na < nb : a.order < b.order; });
 			for (auto& c : list)
 				_objects.push_back(std::move(c));
 		}
@@ -114,13 +145,13 @@ namespace ui
 		return portable::utf8_path(utf8);
 	}
 
-	// The SVG files of a folder become a category of the same name; a name already taken gets a number
+	// The media files of a folder become a category of the same name; a name already taken gets a number
 	int App::import_object_folder(const std::string& folder)
 	{
 		std::error_code error;
 		std::vector<std::filesystem::path> files;
 		for (const auto& entry : std::filesystem::recursive_directory_iterator(as_path(folder), std::filesystem::directory_options::skip_permission_denied, error))
-			if (entry.is_regular_file(error) && entry.path().extension() == ".svg" && entry.file_size(error) < 4u * 1024 * 1024)
+			if (entry.is_regular_file(error) && is_media_file(entry.path()) && entry.file_size(error) < 16u * 1024 * 1024)
 				files.push_back(entry.path());
 		if (files.empty())
 			return 0;
@@ -138,10 +169,7 @@ namespace ui
 			std::string stem = clean_name(to_utf8(file.stem()));
 			if (stem.empty())
 				stem = "object";
-			std::string out = stem;
-			for (int i = 2; platform::exists(platform::combine(destination, out + ".svg")); i++)
-				out = stem + " " + std::to_string(i);
-			std::filesystem::copy_file(file, as_path(platform::combine(destination, out + ".svg")), error);
+			std::filesystem::copy_file(file, as_path(platform::combine(destination, free_name(destination, stem, lower_extension(file)))), error);
 			taken += !error;
 		}
 		load_objects();
@@ -151,7 +179,7 @@ namespace ui
 		return taken;
 	}
 
-	// Copies SVG files into a category of the user (created if missing)
+	// Copies media files into a category of the user (created if missing)
 	bool App::add_own_objects(const std::vector<std::string>& files, const std::string& category)
 	{
 		const std::string destination = platform::combine(own_objects_root(), clean_name(category).empty() ? "objects" : clean_name(category));
@@ -161,13 +189,10 @@ namespace ui
 		{
 			const std::filesystem::path source = as_path(file);
 			std::string stem = clean_name(to_utf8(source.stem()));
-			if (stem.empty() || source.extension() != ".svg")
+			if (stem.empty() || !is_media_file(source))
 				continue;
-			std::string out = stem;
-			for (int i = 2; platform::exists(platform::combine(destination, out + ".svg")); i++)
-				out = stem + " " + std::to_string(i);
 			std::error_code error;
-			std::filesystem::copy_file(source, as_path(platform::combine(destination, out + ".svg")), error);
+			std::filesystem::copy_file(source, as_path(platform::combine(destination, free_name(destination, stem, lower_extension(source)))), error);
 			any |= !error;
 		}
 		load_objects();
@@ -195,7 +220,7 @@ namespace ui
 			return false;
 		const std::filesystem::path from = as_path(path);
 		const bool file = std::filesystem::is_regular_file(from);
-		const std::filesystem::path to = from.parent_path() / as_path(clean + (file ? ".svg" : ""));
+		const std::filesystem::path to = from.parent_path() / as_path(clean + (file ? lower_extension(from) : ""));
 		std::error_code error;
 		if (to == from)
 			return true;
@@ -226,13 +251,45 @@ namespace ui
 		return !error;
 	}
 
-	// Adds a drawing of the library to the current slide
+	// Adds a file of the computer to the current slide, as an image or as a drawing according to its type
+	bool App::add_media(const std::string& path)
+	{
+		if (_slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].locked || !is_media_file(as_path(path)))
+			return false;
+		const size_t before = _presentation.slides[_slide].widgets.size();
+		if (is_drawing_file(as_path(path)))
+			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, path);
+		else
+		{
+			// the image is copied into the folder of the presentation, which must exist
+			if (_presentation.folder().empty())
+			{
+				status(TR("MSG_SAVE_FIRST"));
+				if (!save_as())
+					return false;
+			}
+			std::string error;
+			_next_image = _presentation.import_asset(path, error);
+			if (_next_image.empty())
+			{
+				Logger::error(error);
+				status(i18n::fmt(TR("MSG_IMPORT_FAILED"), path.c_str()), true);
+				return false;
+			}
+			add_widget(model::WidgetType::Image);
+		}
+		return _presentation.slides[_slide].widgets.size() > before;
+	}
+
+	// Adds an element of the library to the current slide
 	bool App::add_object(const std::string& path)
 	{
 		const size_t before = _slide >= 0 && _slide < (int)_presentation.slides.size() ? _presentation.slides[_slide].widgets.size() : 0;
-		add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, path);
-		if (_slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].widgets.size() <= before)
+		if (!add_media(path) || _presentation.slides[_slide].widgets.size() <= before)
 			return false;
+		// an image of the user keeps the size of any image
+		if (_presentation.slides[_slide].widgets.back()->type() != model::WidgetType::Drawing)
+			return true;
 		// an object is a detail of the slide: a fifth of it, around the same centre
 		model::Rect& f = _presentation.slides[_slide].widgets.back()->frame;
 		const float side = _presentation.slide_diameter * 0.2f, k = side / std::max(f.w, f.h);
@@ -293,11 +350,22 @@ namespace ui
 			load_objects();
 		const float em = ImGui::GetFontSize();
 		ImGui::SetNextWindowSize(ImVec2(em * 34.0f, em * 28.0f), ImGuiCond_FirstUseEver);
+		if (_objects_once == 1)							// just asked for: in front
+			ImGui::SetNextWindowFocus(), _objects_once = 2;
 		if (!ImGui::Begin((std::string(TR("DLG_OBJECTS")) + "###objects").c_str(), &_show_objects))
 		{
 			ImGui::End();
 			return;
 		}
+		std::string browsed;
+		if (ImGui::Button(TR("OBJECTS_BROWSE")))
+		{
+			const std::string types = std::string(TR("FILTER_MEDIA")) + '\0' + media_filter + '\0' + '\0';
+			browsed = platform::open_file_dialog(types.c_str());
+		}
+		ImGui::SameLine();
+		ImGui::Checkbox(TR("OBJECTS_KEEP"), &_objects_keep);
+		ImGui::Separator();
 		ImGui::SetNextItemWidth(em * 14.0f);
 		w::input("##find", _object_filter, TR("OBJECTS_FIND"));
 		ImGui::SameLine();
@@ -335,7 +403,7 @@ namespace ui
 		ImGui::SetItemTooltip("%s", TR("OBJECTS_IMPORT_FOLDER_TIP"));
 		if (ImGui::Button(TR("OBJECTS_ADD_FILE"), ImVec2(-FLT_MIN, 0.0f)))
 		{
-			const std::string filter_text = std::string(TR("FILTER_DRAWING")) + '\0' + "*.svg" + '\0' + '\0';
+			const std::string filter_text = std::string(TR("FILTER_MEDIA")) + '\0' + media_filter + '\0' + '\0';
 			const std::string file = platform::open_file_dialog(filter_text.c_str());
 			if (!file.empty())
 			{
@@ -378,7 +446,19 @@ namespace ui
 				}
 				ImDrawList* dl = ImGui::GetWindowDrawList();
 				const float pad = em * 0.4f;
-				_renderer.preview_drawing(dl, object.path, ImVec2(at.x + pad, at.y + pad), ImVec2(at.x + tile - pad, at.y + tile - pad));
+				if (is_drawing_file(as_path(object.path)))
+					_renderer.preview_drawing(dl, object.path, ImVec2(at.x + pad, at.y + pad), ImVec2(at.x + tile - pad, at.y + tile - pad));
+				else if (ImGui::IsRectVisible(at, ImVec2(at.x + tile, at.y + tile)))
+				{
+					// fitted in its tile, in its proportions
+					const view::Texture& picture = _textures.get(object.path);
+					if (picture.valid())
+					{
+						const float side = tile - pad * 2.0f, k = side / (float)std::max(std::max(picture.width, picture.height), 1);
+						const ImVec2 size(picture.width * k, picture.height * k), o(at.x + (tile - size.x) * 0.5f, at.y + (tile - size.y) * 0.5f);
+						dl->AddImage(picture.ref(), o, ImVec2(o.x + size.x, o.y + size.y));
+					}
+				}
 				// the name under the picture, on two lines when it is long
 				const ImVec2 size = ImGui::CalcTextSize(object.label.c_str(), nullptr, false, tile);
 				dl->PushClipRect(at, ImVec2(at.x + tile, at.y + tile + em * 2.4f), true);
@@ -394,7 +474,20 @@ namespace ui
 		ImGui::EndChild();
 		object_question();
 		ImGui::End();
-		if (!chosen.empty())
-			add_object(chosen);
+		bool added = false;
+		if (!browsed.empty())
+		{
+			if (_objects_keep)
+			{
+				const bool own_selected = _object_category >= 0 && _object_category < (int)_objects.size() && _objects[_object_category].own;
+				add_own_objects({ browsed }, own_selected ? _objects[_object_category].order : std::string(TR("OBJECTS_MINE")));
+			}
+			added = add_media(browsed);
+		}
+		else if (!chosen.empty())
+			added = add_object(chosen);
+		// opened to insert one element: done
+		if (added && _objects_once)
+			_show_objects = false, _objects_once = 0;
 	}
 }

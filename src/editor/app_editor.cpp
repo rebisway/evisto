@@ -428,7 +428,7 @@ namespace ui
 			add_widget(model::WidgetType::Text);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_IMAGE")))
-			add_widget(model::WidgetType::Image);
+			_show_objects = true, _objects_once = 1;
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CODE")))
 			add_widget(model::WidgetType::Code);

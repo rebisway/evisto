@@ -350,6 +350,7 @@ namespace ui
 		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's, 3 favourites, 4 recent
 		void used_widget(const std::string& key);		// first of the recent ones
 		std::string _widgets_find, _widgets_pick, _widgets_delete;	// pick: "b<id>" or "f<file>"
+		bool add_media(const std::string& path);				// a file of the computer, as an image or a drawing
 		bool add_object(const std::string& path);
 		void objects_window();
 		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss
@@ -966,7 +967,8 @@ namespace ui
 		int _vote_port = 0;							// the preference the server was started with
 		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
 		std::vector<ObjectCategory> _objects;		// loaded when the window first opens
-		bool _show_objects = false;
+		bool _show_objects = false, _objects_keep = false;		// keep: the browsed file joins the elements of the user
+		int _objects_once = 0;									// opened to insert one element: 1 asked, 2 shown
 		int _object_category = 0;
 		std::string _object_filter;
 		int _comment_slide = -1, _comment = -1;		// the comment open; -1 = none
