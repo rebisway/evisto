@@ -676,6 +676,107 @@ namespace view
 
 	const char* default_solid_shader() { return solid_shader; }
 
+	// Forward, right and up of a camera which turned by `turn` (1 = a full turn) and tilts by `tilt` (0.5 is level)
+	static void camera_axes(float turn, float tilt, float (&r)[3][3])
+	{
+		const float yaw = 2.0f * pi * turn, angle = -(tilt - 0.5f) * pi;
+		const float cy = std::cos(yaw), sy = std::sin(yaw), ct = std::cos(angle), st = std::sin(angle);
+		const float axes[3][3] = { { cy, 0.0f, sy }, { st * sy, ct, -st * cy }, { -ct * sy, st, ct * cy } };
+		std::copy(&axes[0][0], &axes[0][0] + 9, &r[0][0]);
+	}
+
+	void place_camera(SolidCamera camera, model::CameraState& state, SolidView& view)
+	{
+		if (camera == SolidCamera::Fps)
+		{
+			// starts where the orbit camera would be, then looks around from there
+			float r[3][3];
+			camera_axes(view.turn, view.tilt, r);
+			for (int k = 0; k < 3; k++)
+				state.eye[k] = state.move[k] - view.distance * r[2][k];
+			view.turn += state.turn;
+			view.tilt = std::clamp(view.tilt + state.tilt, 0.02f, 0.98f);
+			camera_axes(view.turn, view.tilt, r);
+			for (int k = 0; k < 3; k++)
+				view.target[k] = state.eye[k] + r[2][k];
+			view.eye = &state.eye;
+			return;
+		}
+		view.distance *= state.zoom;
+		for (int k = 0; k < 3; k++)
+			view.target[k] += state.move[k];
+		if (camera == SolidCamera::Iso)
+		{
+			// seen from 30 degrees above, on a corner; turns by quarters
+			view.turn = std::round((view.turn + state.turn) * 4.0f) / 4.0f + 0.125f;
+			view.tilt = 0.5f + 30.0f / 180.0f;
+			view.ortho = true;
+		}
+		else
+		{
+			view.turn += state.turn;
+			view.tilt = std::clamp(view.tilt + state.tilt, 0.0f, 1.0f);
+		}
+	}
+
+	bool camera_key(SolidCamera camera, ImGuiKey key)
+	{
+		const bool sideways = key == ImGuiKey_LeftArrow || key == ImGuiKey_RightArrow || key == ImGuiKey_A || key == ImGuiKey_Q || key == ImGuiKey_D;
+		if (camera == SolidCamera::Iso)
+			return sideways;
+		return camera == SolidCamera::Fps && (sideways || key == ImGuiKey_UpArrow || key == ImGuiKey_DownArrow || key == ImGuiKey_W || key == ImGuiKey_Z || key == ImGuiKey_S);
+	}
+
+	void drive_camera(SolidCamera camera, model::CameraState& state, const SolidView& view, float height, bool held, bool over)
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		const ImVec2 delta = io.MouseDelta;
+		const bool left = held && ImGui::IsMouseDown(ImGuiMouseButton_Left), right = held && ImGui::IsMouseDown(ImGuiMouseButton_Right);
+		float r[3][3];
+		camera_axes(view.turn, view.tilt, r);
+		// units of the scene per pixel, at the point looked at
+		const float unit = 2.0f * view.distance * std::tan(view.fov * pi / 360.0f) / std::max(height, 1.0f);
+		auto move = [&state](const float* way, float by) {
+			for (int k = 0; k < 3; k++)
+				state.move[k] += way[k] * by;
+		};
+		// the drag turns by 0.008 radian per pixel: a turn is 2 pi, the whole tilt is pi
+		if ((camera == SolidCamera::Orbit && left) || (camera == SolidCamera::Fps && (left || right)))
+		{
+			state.turn -= delta.x * 0.00127f;
+			state.tilt = std::clamp(state.tilt + delta.y * 0.00255f, -1.0f, 1.0f);
+		}
+		// the flat direction the camera looks to
+		const float ahead[3] = { -r[0][2], 0.0f, r[0][0] };
+		if (camera == SolidCamera::Orbit && right)
+		{
+			move(r[0], -delta.x * unit);
+			move(r[1], delta.y * unit);
+		}
+		else if (camera == SolidCamera::Iso && (left || right))
+		{
+			move(r[0], -delta.x * unit);
+			move(ahead, delta.y * unit / 0.5f);		// the ground is seen at 30 degrees
+		}
+		if (camera != SolidCamera::Fps && over && io.MouseWheel != 0.0f)
+			state.zoom = std::clamp(state.zoom * std::pow(0.88f, io.MouseWheel), 0.05f, 20.0f);
+		if (camera == SolidCamera::Iso)
+		{
+			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false) || ImGui::IsKeyPressed(ImGuiKey_A, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false))
+				state.turn -= 0.25f;
+			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow, false) || ImGui::IsKeyPressed(ImGuiKey_D, false))
+				state.turn += 0.25f;
+		}
+		else if (camera == SolidCamera::Fps)
+		{
+			const float step = 2.0f * io.DeltaTime;
+			auto down = [](ImGuiKey a, ImGuiKey b, ImGuiKey c) { return ImGui::IsKeyDown(a) || ImGui::IsKeyDown(b) || ImGui::IsKeyDown(c); };
+			// arrows, WASD or ZQSD
+			move(ahead, step * (down(ImGuiKey_UpArrow, ImGuiKey_W, ImGuiKey_Z) - down(ImGuiKey_DownArrow, ImGuiKey_S, ImGuiKey_S)));
+			move(r[0], step * (down(ImGuiKey_RightArrow, ImGuiKey_D, ImGuiKey_D) - down(ImGuiKey_LeftArrow, ImGuiKey_A, ImGuiKey_Q)));
+		}
+	}
+
 	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key)
 	{
 		auto [entry, added] = solid_shaders.try_emplace(view.code.empty() ? solid_shader : view.code);
@@ -746,10 +847,7 @@ namespace view
 		}
 		else
 		{
-			const float yaw = 2.0f * pi * view.turn, tilt = -(view.tilt - 0.5f) * pi;
-			const float cy = std::cos(yaw), sy = std::sin(yaw), ct = std::cos(tilt), st = std::sin(tilt);
-			const float turned[3][3] = { { cy, 0.0f, sy }, { st * sy, ct, -st * cy }, { -ct * sy, st, ct * cy } };
-			std::copy(&turned[0][0], &turned[0][0] + 9, &r[0][0]);
+			camera_axes(view.turn, view.tilt, r);
 			for (int i = 0; i < 3; i++)
 				move[i] = (i == 2 ? distance : 0.0f) - (r[i][0] * view.target[0] + r[i][1] * view.target[1] + r[i][2] * view.target[2]);
 		}
@@ -764,6 +862,17 @@ namespace view
 			column[0] = focal * r[0][j] / aspect, column[1] = -focal * r[1][j], column[2] = depth * r[2][j], column[3] = r[2][j];
 		}
 		params[28] = focal * move[0] / aspect, params[29] = -focal * move[1], params[30] = depth * (move[2] - near_at), params[31] = move[2];
+		if (view.ortho)
+		{
+			// same framing at the point looked at; depths from -50 to 100 units
+			const float scale = focal / distance;
+			for (int j = 0; j < 3; j++)
+			{
+				float* column = &params[16 + 4 * j];
+				column[0] = scale * r[0][j] / aspect, column[1] = -scale * r[1][j], column[2] = r[2][j] / 150.0f, column[3] = 0.0f;
+			}
+			params[28] = scale * move[0] / aspect, params[29] = -scale * move[1], params[30] = (move[2] + 50.0f) / 150.0f, params[31] = 1.0f;
+		}
 		// the light stays with the camera: brought back into the frame of the solid
 		const float light[3] = { 0.40f, 0.70f, -0.59f };
 		for (int j = 0; j < 3; j++)
@@ -813,9 +922,11 @@ namespace view
 		case Kind::Shader: gpu(dl, a, b, w, p, q, time, key, image); break;
 		case Kind::Solid:
 		{
-			SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi) + w.orbit_turn, std::clamp(q + w.orbit_tilt, 0.0f, 1.0f) };
-			view.image = image, view.code = w.code, view.time = time;
+			SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi), q };
 			view.distance = (float)w.distance;
+			model::CameraState state = w.view_state;	// `w` may be a passing copy
+			place_camera((SolidCamera)w.camera, state, view);
+			view.image = image, view.code = w.code, view.time = time;
 			view.color = w.color, view.accent = w.accent, view.background = w.background;
 			const std::string error = draw_solid(dl, a, b, view, key);
 			if (!error.empty())

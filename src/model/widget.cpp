@@ -1635,6 +1635,7 @@ namespace model
 
 	static const char* generative_names[] = { "fractal", "noise", "tiling", "particles", "reaction", "plant", "terrain", "shader", "solid" };
 	static const char* solid_names[] = { "cube", "sphere", "torus", "relief" };
+	static const char* camera_names[] = { "orbit", "iso", "fps" };
 	static const char* terrain_names[] = { "mountains", "valley", "canyon" };
 
 	void GenerativeWidget::read(const json::Value& value)
@@ -1660,6 +1661,10 @@ namespace model
 		distance = std::clamp(value.num("distance", distance), 1.0, 30.0);
 		code = value.str("shader");
 		const std::string body = value.str("solid");
+		const std::string seen = value.str("camera");
+		for (int i = 0; i < 3; i++)
+			if (seen == camera_names[i])
+				camera = i;
 		for (int i = 0; i < 4; i++)
 			if (body == solid_names[i])
 				solid = i;
@@ -1706,7 +1711,7 @@ namespace model
 		if (!input.empty())
 			value.set("input", input);
 		if (kind == Kind::Solid)
-			value.set("solid", solid_names[solid]).set("distance", distance);
+			value.set("solid", solid_names[solid]).set("distance", distance).set("camera", camera_names[camera]);
 		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

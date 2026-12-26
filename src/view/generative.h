@@ -4,7 +4,7 @@
 // Two parameters between 0 and 1 change the picture while it is shown.
 
 #pragma once
-#include "model/widget.h"
+#include "model/widgets/generative.h"
 #include "imgui.h"
 #include <array>
 #include <string>
@@ -46,6 +46,7 @@ namespace view
 		float distance = 4.0f, fov = 45.0f;			// of the camera from `target`; its field of view in degrees
 		std::array<float, 3> target{};				// what the camera looks at
 		const std::array<float, 3>* eye = nullptr;	// where the camera is; replaces turn, tilt and distance
+		bool ortho = false;							// no perspective
 		const std::vector<float>* instances = nullptr;	// x, y, z, scale, turn of each copy of the solid
 		ImTextureID image = 0;						// read as image0 at the uv of the corners
 		std::string code;							// its own shader; empty: lit, coloured or textured
@@ -54,6 +55,15 @@ namespace view
 		uint32_t color = 0x6FC3F7FF, accent = 0xFFC857FF, background = 0x10151FFF;		// RGBA; color at the bottom, accent at the top
 	};
 	// Draws the solid into the rectangle a-b, through a picture kept under `key`; returns why it could not
+	// The cameras the mouse and the keys drive: around the solid, isometric, first person
+	enum class SolidCamera { Orbit, Iso, Fps };
+	// Sets `view`, whose turn, tilt and distance are the settings, as `camera` sees it after what `state` holds
+	void place_camera(SolidCamera camera, model::CameraState& state, SolidView& view);
+	// Reads the mouse and the keys into `state`, for a solid drawn `height` pixels high and placed as `view`:
+	// `held` while a drag goes on, `over` while the mouse is on it
+	void drive_camera(SolidCamera camera, model::CameraState& state, const SolidView& view, float height, bool held, bool over);
+	// A key which the camera of a clicked solid takes
+	bool camera_key(SolidCamera camera, ImGuiKey key);
 	const char* default_solid_shader();
 	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key);
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image = 0);

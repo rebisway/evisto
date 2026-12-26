@@ -2534,3 +2534,7 @@ PROP_GEN_TURN=Rotazione
 PROP_GEN_TILT=Inclinazione
 GPU_SOLID_TIP=Un solido nello spazio, disegnato dalla scheda grafica
 PROP_GEN_DISTANCE=Distanza
+PROP_GEN_CAMERA=Camera
+GEN_CAM_ORBIT=Orbita
+GEN_CAM_ISO=Isometrica
+GEN_CAM_FPS=Prima persona

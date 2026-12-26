@@ -147,7 +147,8 @@ namespace ui
 		void menu_bar();
 		void canvas();
 		void canvas_input();
-		void orbit(const ImVec2& delta);
+		bool solid_input();
+		const model::GenerativeWidget* clicked_solid() const;
 		// Light or dark interface (and the default background of the wheel with it)
 		void set_theme(int theme);
 		void apply_theme();
@@ -783,7 +784,7 @@ namespace ui
 		bool _presenting = false;					// presentation mode: the slides alone, full screen
 		double _pointer_time = 0.0;					// last use of the mouse, see hide_pointer
 		bool _pointer_hidden = false;
-		int _orbit_slide = -1, _orbit_widget = -1;	// the 3D solid a drag turns
+		int _solid_slide = -1, _solid_widget = -1;	// the clicked 3D solid
 		bool _stop_presenting = false;				// asked from the presenter screen, done in the next frame of the main window
 		void follow_window();						// notes where the window is, except while it covers the screen
 		void save_window() const;					// in the preferences, when the window is left

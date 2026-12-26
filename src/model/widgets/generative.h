@@ -3,11 +3,21 @@
 // Computed pictures and landscapes
 
 #pragma once
+#include <array>
 #include "model/widget.h"
 #include "generation/engines.h"
 
 namespace model
 {
+	// What the mouse and the keys did to the camera of a solid during the talk; not saved
+	struct CameraState
+	{
+		float turn = 0.0f, tilt = 0.0f;				// added to the settings, in their units
+		float zoom = 1.0f;							// multiplies the distance
+		std::array<float, 3> move{};				// of the point looked at, of the camera in first person
+		std::array<float, 3> eye{};					// where the first person camera was last placed
+	};
+
 	// A picture computed by a rule. Its two parameters, between 0 and 1, follow a channel when one is named.
 	class GenerativeWidget : public Widget
 	{
@@ -60,7 +70,8 @@ namespace model
 		mutable std::shared_ptr<State> state;
 		mutable std::vector<double> data, sent;		// not saved: of the last picture drawn; last written to the channel
 		mutable double measure = -1.0;				// not saved: of the last picture drawn; < 0 = none yet
-		mutable float orbit_turn = 0.0f, orbit_tilt = 0.0f;	// Solid: not saved, added by dragging the mouse during the talk
+		int camera = 0;								// Solid: orbit, isometric, first person
+		mutable CameraState view_state;
 		mutable double phase = 0.0, clock = -1.0;	// not saved: time of the animation, which follows the speed
 
 	protected:

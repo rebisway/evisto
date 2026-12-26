@@ -148,6 +148,10 @@ namespace ui
 		}
 		if (body)
 		{
+			label_row("PROP_GEN_CAMERA");
+			const std::vector<std::string> cameras = { TR("GEN_CAM_ORBIT"), TR("GEN_CAM_ISO"), TR("GEN_CAM_FPS") };
+			if (w::combo("##gen_camera", cameras, g.camera) && g.camera >= 0)
+				_host.touch(), g.view_state = {};
 			label_row("PROP_GEN_DISTANCE");
 			if (w::number("##gen_distance", g.distance, 0.02f, 1.0, 30.0, "%.1f")) _host.touch();
 			channel(g.channel_distance, false);

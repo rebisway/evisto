@@ -286,7 +286,7 @@ namespace pyscript
 	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", nullptr };
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", nullptr };
 		PyObject* shape = nullptr;
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
@@ -301,9 +301,10 @@ namespace pyscript
 		double distance = 4.0, fov = 45.0;
 		std::array<float, 3> eye{};
 		std::vector<float> instances;
+		const char* kind = "orbit";
 		Image image;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdO", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
-				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOs", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -348,6 +349,13 @@ namespace pyscript
 					return nullptr;
 			}
 		}
+		int camera = -1;
+		const char* const cameras[] = { "orbit", "iso", "fps" };
+		for (int i = 0; i < 3; i++)
+			if (std::strcmp(kind, cameras[i]) == 0)
+				camera = i;
+		if (camera < 0)
+			return value_error("camera is \"orbit\", \"iso\" or \"fps\"");
 		view.distance = std::isfinite(distance) ? (float)std::clamp(distance, 0.1, 80.0) : 4.0f;
 		view.fov = std::isfinite(fov) ? (float)fov : 45.0f;
 		// a sequence of `least` to `most` numbers into `out`
@@ -438,24 +446,32 @@ namespace pyscript
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
-		// dragging turns the solid, unless the script places the camera itself
+		// the mouse and the keys drive the camera once the solid is clicked, unless the script places it itself
 		if (view.eye)
 			ImGui::Dummy(size);
 		else
 		{
-			static std::map<const void*, ImVec2> orbits;
+			static std::map<const void*, model::CameraState> states;
+			static const void* clicked = nullptr;
 			ImGui::PushID(key);
-			ImGui::InvisibleButton("##solid", size);
-			ImGui::PopID();
-			ImVec2& orbit = orbits[key];
-			if (ImGui::IsItemActive())
+			ImGui::InvisibleButton("##solid", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+			const bool held = ImGui::IsItemActive(), over = ImGui::IsItemHovered();
+			if (ImGui::IsItemActivated())
+				clicked = key;
+			else if (clicked == key && !over && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)))
+				clicked = nullptr;
+			model::CameraState& state = states[key];
+			if (clicked == key)
 			{
-				// 0.008 radian per pixel; a turn is 2 pi, the whole tilt is pi
-				orbit.x -= ImGui::GetIO().MouseDelta.x * 0.00127f;
-				orbit.y = std::clamp(orbit.y + ImGui::GetIO().MouseDelta.y * 0.00255f, -1.0f, 1.0f);
+				view::SolidView seen = view;
+				model::CameraState copy = state;
+				view::place_camera((view::SolidCamera)camera, copy, seen);
+				view::drive_camera((view::SolidCamera)camera, state, seen, size.y, held, over);
+				ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
+				ImGui::SetNextFrameWantCaptureKeyboard(true);
 			}
-			view.turn += orbit.x;
-			view.tilt = std::clamp(view.tilt + orbit.y, 0.0f, 1.0f);
+			ImGui::PopID();
+			view::place_camera((view::SolidCamera)camera, state, view);
 		}
 		const std::string error = view::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
 		if (!error.empty())
@@ -1041,7 +1057,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
-			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\"): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "view/generative.h"
 #include "app/app.h"
 #include "devices/media/audio_io.h"
 #include "common/portable.h"
@@ -798,20 +799,33 @@ namespace ui
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
 
-	// Turns the 3D solid the drag started on, by 0.008 radian per pixel
-	void App::orbit(const ImVec2& delta)
+	// The clicked 3D solid, if it still is one
+	const model::GenerativeWidget* App::clicked_solid() const
 	{
-		if (_orbit_slide < 0 || _orbit_slide >= (int)_presentation.slides.size())
-			return;
-		const auto& widgets = _presentation.slides[_orbit_slide].widgets;
-		if (_orbit_widget < 0 || _orbit_widget >= (int)widgets.size() || widgets[_orbit_widget]->type() != model::WidgetType::Generative)
-			return;
-		const auto& g = static_cast<const model::GenerativeWidget&>(*widgets[_orbit_widget]);
-		if (g.kind != model::GenerativeWidget::Kind::Solid)
-			return;
-		// a turn is 2 pi, the whole tilt is pi
-		g.orbit_turn -= delta.x * 0.00127f;
-		g.orbit_tilt = std::clamp(g.orbit_tilt + delta.y * 0.00255f, -1.0f, 1.0f);
+		if (_editing || _solid_slide < 0 || _solid_slide >= (int)_presentation.slides.size())
+			return nullptr;
+		const auto& widgets = _presentation.slides[_solid_slide].widgets;
+		if (_solid_widget < 0 || _solid_widget >= (int)widgets.size() || widgets[_solid_widget]->type() != model::WidgetType::Generative)
+			return nullptr;
+		const auto& g = static_cast<const model::GenerativeWidget&>(*widgets[_solid_widget]);
+		return g.kind == model::GenerativeWidget::Kind::Solid ? &g : nullptr;
+	}
+
+	// The mouse and the keys drive the camera of the clicked solid; true while the mouse is on it
+	bool App::solid_input()
+	{
+		const model::GenerativeWidget* g = clicked_solid();
+		if (!g)
+			return false;
+		int slide, widget;
+		const bool over = widget_under(ImGui::GetIO().MousePos, &slide, &widget) && slide == _solid_slide && widget == _solid_widget;
+		const bool held = _camera_controller->pressed || (over && ImGui::IsMouseDown(ImGuiMouseButton_Right));
+		view::SolidView seen;
+		seen.turn = (float)g->a, seen.tilt = (float)g->b, seen.distance = (float)g->distance;
+		model::CameraState state = g->view_state;
+		view::place_camera((view::SolidCamera)g->camera, state, seen);
+		view::drive_camera((view::SolidCamera)g->camera, g->view_state, seen, (float)g->frame.h * _camera.scale(), held, over);
+		return over;
 	}
 
 	// Mouse and keys on the wheel, when no window of the interface takes them
@@ -833,20 +847,21 @@ namespace ui
 			return;
 		}
 		const bool grabbing = edit_input();
+		const bool over_solid = solid_input();			// its wheel and right button are not those of the view
 		if (!io.WantCaptureMouse || _script_manager->script_hover)
 		{
-			if (io.MouseWheel != 0.0f)
+			if (io.MouseWheel != 0.0f && !over_solid)
 				_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing && !inking)
 			{
 				_camera_controller->pressed = true, _camera_controller->dragged = false;
-				// a drag which starts on a 3D solid turns it
-				_orbit_slide = _orbit_widget = -1;
+				// a click on a 3D solid gives it the mouse and the keys of its camera
+				_solid_slide = _solid_widget = -1;
 				int slide, widget;
 				if (!_editing && widget_under(io.MousePos, &slide, &widget))
-					_orbit_slide = slide, _orbit_widget = widget;
+					_solid_slide = slide, _solid_widget = widget;
 			}
-			if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !grabbing)
+			if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !grabbing && !over_solid)
 				_camera_controller->panning = true;
 		}
 		// the right button moves the view
@@ -870,7 +885,6 @@ namespace ui
 			if (ImGui::IsMouseDragging(ImGuiMouseButton_Left))
 			{
 				_camera_controller->dragged = true;
-				orbit(io.MouseDelta);
 			}
 			if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
 			{
@@ -892,7 +906,7 @@ namespace ui
 		else if (!io.KeyCtrl)
 		{
 			// not the keys a script of the slide uses
-			auto pressed = [](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && ImGui::IsKeyPressed(key, repeat); };
+			auto pressed = [solid = clicked_solid()](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && !(solid && view::camera_key((view::SolidCamera)solid->camera, key)) && ImGui::IsKeyPressed(key, repeat); };
 			float factor = 1.0f;
 			if (pressed(ImGuiKey_Equal) || pressed(ImGuiKey_KeypadAdd))
 				factor = std::pow((float)_prefs.zoom_step, zoom_boost());
