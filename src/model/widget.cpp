@@ -1623,6 +1623,13 @@ namespace model
 				kind = (Kind)i;
 		channel_a = value.str("channel_a");
 		channel_b = value.str("channel_b");
+		channel_detail = value.str("channel_detail");
+		channel_speed = value.str("channel_speed");
+		channel_seed = value.str("channel_seed");
+		channel_color = value.str("channel_color");
+		channel_accent = value.str("channel_accent");
+		channel_background = value.str("channel_background");
+		channel_out = value.str("channel_out");
 		a = std::clamp(value.num("a", a), 0.0, 1.0);
 		b = std::clamp(value.num("b", b), 0.0, 1.0);
 		range = value.num("range", range);
@@ -1637,10 +1644,13 @@ namespace model
 	void GenerativeWidget::write(json::Value& value) const
 	{
 		value.set("kind", generative_names[(int)kind]);
-		if (!channel_a.empty())
-			value.set("channel_a", channel_a);
-		if (!channel_b.empty())
-			value.set("channel_b", channel_b);
+		const std::pair<const char*, const std::string*> channels[] = { { "channel_a", &channel_a }, { "channel_b", &channel_b },
+			{ "channel_detail", &channel_detail }, { "channel_speed", &channel_speed }, { "channel_seed", &channel_seed },
+			{ "channel_color", &channel_color }, { "channel_accent", &channel_accent }, { "channel_background", &channel_background },
+			{ "channel_out", &channel_out } };
+		for (const auto& [key, channel] : channels)
+			if (!channel->empty())
+				value.set(key, *channel);
 		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

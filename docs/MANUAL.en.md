@@ -1112,3 +1112,5 @@ The **Gantt** and **Kanban** widgets share the tasks of a project saved in the p
 ## Generative pictures
 
 The **Generative** widget draws a picture computed by a rule, with no file: fractal (Julia set), noise, Truchet tiling, particles, reaction-diffusion or plant (L-system). **Parameter A** and **Parameter B** change it, set by hand or by a channel (a slider, a sensor, a script); **Full scale** is the channel value that stands for 1. **Speed** 0 freezes the picture.
+
+Channels can also take over **Detail** (1 to 10), **Speed** (0 to 10), **Seed** and the colours (a text `#RRGGBB`, or a hue from 0 to 1). The **Output** channel receives a measure of the picture from 0 to 1: mean brightness (fractal, noise, reaction-diffusion), share of turned tiles, share of particle paths inside the frame, or width of the plant.

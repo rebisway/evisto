@@ -964,17 +964,8 @@ namespace view
 			draw_clock(dl, cam, lo, hi, static_cast<const model::ClockWidget&>(w));
 			break;
 		case model::WidgetType::Generative:
-		{
-			const auto& g = static_cast<const model::GenerativeWidget&>(w);
-			auto parameter = [&](const std::string& channel, double fixed) {
-				double value = 0.0;
-				if (channel.empty() || !channel_value || !channel_value(channel, value) || g.range == 0.0f)
-					return (float)fixed;
-				return (float)(value / g.range);
-			};
-			draw_generative(dl, cam.to_screen(lo), cam.to_screen(hi), g, parameter(g.channel_a, g.a), parameter(g.channel_b, g.b), ImGui::GetTime());
+			draw_generative_widget(dl, cam.to_screen(lo), cam.to_screen(hi), static_cast<const model::GenerativeWidget&>(w));
 			break;
-		}
 		case model::WidgetType::Camera:
 			draw_camera(dl, cam, lo, hi, static_cast<const model::CameraWidget&>(w));
 			break;
@@ -1053,6 +1044,46 @@ namespace view
 		else
 			std::snprintf(text, sizeof(text), "%d:%02d", m, s);
 		return text;
+	}
+
+	// The settings of a generative picture which channels take over, then the picture
+	void Renderer::draw_generative_widget(ImDrawList* dl, const ImVec2& lo, const ImVec2& hi, const model::GenerativeWidget& g)
+	{
+		auto number = [&](const std::string& channel, double fixed) {
+			double value = 0.0;
+			return !channel.empty() && channel_value && channel_value(channel, value) ? value : fixed;
+		};
+		// "#RRGGBB", or a number that turns the hue of the widget's colour
+		auto color = [&](const std::string& channel, uint32_t fixed) {
+			if (channel.empty())
+				return fixed;
+			double hue = 0.0;
+			if (channel_value && channel_value(channel, hue))
+			{
+				float r = ((fixed >> 24) & 0xFF) / 255.0f, green = ((fixed >> 16) & 0xFF) / 255.0f, b = ((fixed >> 8) & 0xFF) / 255.0f, h, s, v;
+				ImGui::ColorConvertRGBtoHSV(r, green, b, h, s, v);
+				ImGui::ColorConvertHSVtoRGB((float)(hue - std::floor(hue)), std::max(s, 0.5f), std::max(v, 0.5f), r, green, b);
+				return ((uint32_t)(r * 255.0f) << 24) | ((uint32_t)(green * 255.0f) << 16) | ((uint32_t)(b * 255.0f) << 8) | (fixed & 0xFF);
+			}
+			std::string text;
+			return fill_text && fill_text("{" + channel + "}", text) ? model::color_from_text(text, fixed) : fixed;
+		};
+		model::GenerativeWidget live = g;			// the simulation of a reaction is shared with `g`
+		live.detail = (int)std::clamp(number(g.channel_detail, g.detail), 1.0, 10.0);
+		live.speed = std::clamp(number(g.channel_speed, g.speed), 0.0, 10.0);
+		live.seed = (int)std::clamp(number(g.channel_seed, g.seed), -1000000.0, 1000000.0);
+		live.color = color(g.channel_color, g.color);
+		live.accent = color(g.channel_accent, g.accent);
+		live.background = color(g.channel_background, g.background);
+		// a change of speed goes on from where the animation is
+		const double now = ImGui::GetTime();
+		g.phase = g.clock < 0.0 ? now * live.speed : g.phase + std::clamp(now - g.clock, 0.0, 0.25) * live.speed;
+		g.clock = now;
+		const double range = g.range != 0.0 ? g.range : 1.0;
+		const float a = (float)(g.channel_a.empty() ? g.a : number(g.channel_a, g.a * range) / range);
+		const float b = (float)(g.channel_b.empty() ? g.b : number(g.channel_b, g.b * range) / range);
+		g.measure = draw_generative(dl, lo, hi, live, a, b, g.phase);
+		g.state = live.state;
 	}
 
 	void Renderer::draw_clock(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ClockWidget& w)

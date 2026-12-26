@@ -9,6 +9,7 @@
 
 namespace view
 {
-	// Draws the picture in the screen rectangle a-b; `time` in seconds drives the animation
-	void draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time);
+	// Draws the picture, with the settings of `w`, in the screen rectangle a-b; `time` in seconds drives the animation, 0 for a still picture.
+	// Returns the measure of the picture, between 0 and 1.
+	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time);
 }

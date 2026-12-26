@@ -488,6 +488,11 @@ namespace model
 
 		Kind kind = Kind::Fractal;
 		std::string channel_a, channel_b;
+		// Channels which take over a setting while they hold a value. A colour is a text "#RRGGBB" or a hue from 0 to 1.
+		std::string channel_detail, channel_speed, channel_seed, channel_color, channel_accent, channel_background;
+		// Written with a measure of the picture between 0 and 1: mean brightness, share of turned tiles, share of the
+		// paths inside the frame, or width of the crown of the plant
+		std::string channel_out;
 		double a = 0.5, b = 0.5;					// the parameters when no channel gives them
 		double range = 1.0;							// the value of a channel that stands for 1
 		int detail = 5;								// 1 to 10
@@ -497,6 +502,8 @@ namespace model
 		uint32_t accent = 0x8BD17CFFu;				// tips of the plant
 		uint32_t background = 0x10141CFFu;
 		mutable std::shared_ptr<State> state;
+		mutable double measure = -1.0;				// not saved: of the last picture drawn; < 0 = none yet
+		mutable double phase = 0.0, clock = -1.0;	// not saved: time of the animation, which follows the speed
 
 	protected:
 		void read(const json::Value& value) override;

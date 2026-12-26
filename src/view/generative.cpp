@@ -46,18 +46,21 @@ namespace view
 		}
 
 		// A field of values between 0 and 1 as a grid of cells; neighbours of one colour make one rectangle
-		template<class Field> void cells(ImDrawList* dl, const ImVec2& a, const ImVec2& b, int columns, int rows, const model::GenerativeWidget& w, Field field)
+		template<class Field> float cells(ImDrawList* dl, const ImVec2& a, const ImVec2& b, int columns, int rows, const model::GenerativeWidget& w, Field field)
 		{
 			constexpr int levels = 40;
 			const float cw = (b.x - a.x) / (float)columns, ch = (b.y - a.y) / (float)rows;
 			const ImDrawListFlags flags = dl->Flags;
 			dl->Flags &= ~ImDrawListFlags_AntiAliasedFill;	// no seam between the cells
+			double sum = 0.0;
 			for (int y = 0; y < rows; y++)
 			{
 				int start = 0, level = -1;
 				for (int x = 0; x <= columns; x++)
 				{
 					const int next = x < columns ? (int)(std::clamp(field(x, y), 0.0f, 1.0f) * levels) : -1;
+					if (next > 0)
+						sum += next;
 					if (next == level)
 						continue;
 					if (level > 0)
@@ -66,33 +69,35 @@ namespace view
 				}
 			}
 			dl->Flags = flags;
+			return (float)(sum / ((double)levels * columns * rows));
 		}
 
 		// The Julia set of c, chosen on a circle by p; q zooms
-		void fractal(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float fractal(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
 		{
 			const int columns = 40 + w.detail * 16, rows = std::max(1, (int)(columns * (b.y - a.y) / (b.x - a.x)));
 			const float angle = p * 2.0f * pi + (float)time * 0.1f;
 			const float cr = 0.7885f * std::cos(angle), ci = 0.7885f * std::sin(angle);
 			const float span = 3.2f / (1.0f + 3.0f * q);
-			cells(dl, a, b, columns, rows, w, [&](int x, int y) {
+			const int steps = 24 + w.detail * 8;
+			return cells(dl, a, b, columns, rows, w, [&](int x, int y) {
 				float zr = ((x + 0.5f) / columns - 0.5f) * span, zi = ((y + 0.5f) - rows * 0.5f) / columns * span;
 				int n = 0;
-				for (; n < 48 && zr * zr + zi * zi < 4.0f; n++)
+				for (; n < steps && zr * zr + zi * zi < 4.0f; n++)
 				{
 					const float next = zr * zr - zi * zi + cr;
 					zi = 2.0f * zr * zi + ci, zr = next;
 				}
-				return n == 48 ? 0.0f : std::sqrt((float)n / 48.0f);
+				return n == steps ? 0.0f : std::sqrt((float)n / steps);
 			});
 		}
 
 		// Layers of noise: p sets the size of the shapes, q their roughness
-		void clouds(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float clouds(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
 		{
 			const int columns = 40 + w.detail * 16, rows = std::max(1, (int)(columns * (b.y - a.y) / (b.x - a.x)));
 			const float scale = 2.0f + p * 12.0f, gain = 0.25f + q * 0.55f;
-			cells(dl, a, b, columns, rows, w, [&](int x, int y) {
+			return cells(dl, a, b, columns, rows, w, [&](int x, int y) {
 				float sum = 0.0f, weight = 0.0f, part = 1.0f, f = scale / columns;
 				for (int octave = 0; octave < 4; octave++, part *= gain, f *= 2.0f)
 					sum += noise(x * f + (float)time * 0.3f, y * f + (float)time * 0.15f, w.seed + octave) * part, weight += part;
@@ -101,18 +106,20 @@ namespace view
 		}
 
 		// Truchet tiles: two quarters of a circle per square; p sets the number of squares, q the share turned
-		void tiling(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float tiling(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
 		{
 			const int columns = 3 + (int)(p * 21.0f);
 			const float size = (b.x - a.x) / columns;
 			const int rows = (int)std::ceil((b.y - a.y) / size);
 			const ImU32 ink = mix(w.background, w.color, 1.0f);
 			dl->PushClipRect(a, b, true);
+			int turns = 0;
 			for (int y = 0; y < rows; y++)
 				for (int x = 0; x < columns; x++)
 				{
 					// animated, one tile after the other turns over
 					const bool turned = (hash(x, y, w.seed + (int)(time * 0.5 + hash(y, x, w.seed))) < q);
+					turns += turned;
 					const float x0 = a.x + x * size, y0 = a.y + y * size, r = size * 0.5f;
 					const ImVec2 first = turned ? ImVec2(x0 + size, y0) : ImVec2(x0, y0);
 					const ImVec2 second = turned ? ImVec2(x0, y0 + size) : ImVec2(x0 + size, y0 + size);
@@ -122,16 +129,18 @@ namespace view
 					dl->PathStroke(ink, 0, size * 0.16f);
 				}
 			dl->PopClipRect();
+			return (float)turns / (float)std::max(rows * columns, 1);
 		}
 
 		// Particles carried by a field of directions: p turns the field, q sets their speed.
 		// Without state: each path is computed again from its origin, so a still picture and an export are the same.
-		void particles(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float particles(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
 		{
 			const float width = b.x - a.x, height = b.y - a.y;
 			const int count = 60 + w.detail * 60;
 			const float step = width * (0.004f + q * 0.012f);
 			dl->PushClipRect(a, b, true);
+			int inside = 0;
 			for (int i = 0; i < count; i++)
 			{
 				ImVec2 at(a.x + hash(i, 1, w.seed) * width, a.y + hash(i, 2, w.seed) * height);
@@ -145,14 +154,16 @@ namespace view
 					const float glow = time > 0.0 ? 1.0f - std::min(std::fabs(head - s) / 8.0f, 1.0f) : (float)s / length;
 					if (glow > 0.02f)
 						dl->AddLine(at, next, mix(w.background, w.color, glow), std::max(width * 0.003f, 1.0f));
+					inside += next.x >= a.x && next.x <= b.x && next.y >= a.y && next.y <= b.y;
 					at = next;
 				}
 			}
 			dl->PopClipRect();
+			return (float)inside / (float)(count * 24);
 		}
 
 		// Gray-Scott: two substances on a grid; p is the feed rate, q the removal rate
-		void reaction(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float reaction(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
 		{
 			const int columns = 40 + w.detail * 8, rows = std::clamp((int)(columns * (b.y - a.y) / (b.x - a.x)), 8, 200);
 			auto& s = w.state;
@@ -172,7 +183,7 @@ namespace view
 				s->steps = 0;
 			}
 			// once per frame; a still picture is brought to a developed state at once
-			const int wanted = time > 0.0 ? (s->frame == ImGui::GetFrameCount() ? 0 : 8) : std::max(0, 2000 - s->steps);
+			const int wanted = w.speed > 0.0 ? (s->frame == ImGui::GetFrameCount() ? 0 : 8) : std::max(0, 2000 - s->steps);
 			const int warm_up = std::max(0, 1000 - s->steps);	// the drops alone show nothing
 			const float feed = 0.02f + p * 0.04f, kill = 0.055f + q * 0.012f;
 			std::vector<float> u(s->u.size()), v(s->v.size());
@@ -191,11 +202,11 @@ namespace view
 				s->u.swap(u), s->v.swap(v);
 			}
 			s->frame = ImGui::GetFrameCount();
-			cells(dl, a, b, columns, rows, w, [&](int x, int y) { return s->v[(size_t)y * columns + x] * 3.0f; });
+			return cells(dl, a, b, columns, rows, w, [&](int x, int y) { return s->v[(size_t)y * columns + x] * 3.0f; });
 		}
 
 		// A plant grown by rewriting: p sets the angle of the branches, q the wind
-		void plant(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+		float plant(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
 		{
 			std::string shape = "X";
 			const int depth = std::clamp(3 + w.detail / 4, 3, 5);
@@ -233,26 +244,27 @@ namespace view
 			for (const auto& [l, level] : lines)
 				dl->AddLine({ dx + l.x * scale, dy + l.y * scale }, { dx + l.z * scale, dy + l.w * scale },
 					mix(w.color, w.accent, (float)level / (depth + 1)), std::max(scale * 0.5f / (1.0f + level), 1.0f));
+			return std::clamp((hi.x - lo.x) / std::max(hi.y - lo.y, 1.0f), 0.0f, 1.0f);
 		}
 	}
 
-	void draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
+	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time)
 	{
 		using Kind = model::GenerativeWidget::Kind;
 		if (b.x - a.x < 8.0f || b.y - a.y < 8.0f)
-			return;
+			return 0.0f;
 		if ((w.background & 0xFF) != 0)
 			dl->AddRectFilled(a, b, mix(w.background, w.background, 0.0f));
 		p = std::clamp(p, 0.0f, 1.0f), q = std::clamp(q, 0.0f, 1.0f);
-		const double moving = w.speed > 0.0 ? time * w.speed : 0.0;
 		switch (w.kind)
 		{
-		case Kind::Fractal: fractal(dl, a, b, w, p, q, moving); break;
-		case Kind::Noise: clouds(dl, a, b, w, p, q, moving); break;
-		case Kind::Tiling: tiling(dl, a, b, w, p, q, moving); break;
-		case Kind::Particles: particles(dl, a, b, w, p, q, moving); break;
-		case Kind::Reaction: reaction(dl, a, b, w, p, q, moving); break;
-		case Kind::Plant: plant(dl, a, b, w, p, q, moving); break;
+		case Kind::Fractal: return fractal(dl, a, b, w, p, q, time);
+		case Kind::Noise: return clouds(dl, a, b, w, p, q, time);
+		case Kind::Tiling: return tiling(dl, a, b, w, p, q, time);
+		case Kind::Particles: return particles(dl, a, b, w, p, q, time);
+		case Kind::Reaction: return reaction(dl, a, b, w, p, q, time);
+		case Kind::Plant: return plant(dl, a, b, w, p, q, time);
 		}
+		return 0.0f;
 	}
 }

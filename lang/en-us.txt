@@ -2489,3 +2489,6 @@ PROP_GEN_RANGE_TIP=Value of a channel that stands for 1
 PROP_GEN_DETAIL=Detail
 PROP_GEN_SPEED=Speed
 PROP_GEN_SEED=Seed
+PROP_GEN_OUTPUT=Output
+PROP_GEN_OUT_TIP=Receives a measure of the picture, from 0 to 1
+PROP_GEN_COLOR_TIP=A channel may give "#RRGGBB" or a hue from 0 to 1

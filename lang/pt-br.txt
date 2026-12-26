@@ -2489,3 +2489,6 @@ PROP_GEN_RANGE_TIP=Valor de um canal que equivale a 1
 PROP_GEN_DETAIL=Detalhe
 PROP_GEN_SPEED=Velocidade
 PROP_GEN_SEED=Semente
+PROP_GEN_OUTPUT=Saída
+PROP_GEN_OUT_TIP=Recebe uma medida da imagem, de 0 a 1
+PROP_GEN_COLOR_TIP=Um canal pode dar "#RRGGBB" ou um matiz de 0 a 1

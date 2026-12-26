@@ -1664,6 +1664,18 @@ namespace ui
 		// paused, the curves stand still
 		if (!_clock.paused() || steps > 0)
 			_renderer.sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
+		// the measure of each generative picture, taken when it was last drawn
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Generative)
+				{
+					const auto& g = static_cast<const model::GenerativeWidget&>(*widget);
+					double value = 0.0;
+					if (g.channel_out.empty() || g.measure < 0.0 || !_channels->active(g))
+						continue;
+					if (!_channels->number(g.channel_out, value) || std::abs(value - g.measure) > 0.001)
+						_channels->set_live(g.channel_out, g.measure);
+				}
 		// the row of each truth table which is drawn as selected
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)

@@ -376,6 +376,102 @@
           "decimals": 2
         }
       ]
+    },
+    {
+      "title": "Réglages",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Réglages",
+          "align": "center",
+          "frame": {
+            "x": 170,
+            "y": 150,
+            "w": 860,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "noise",
+          "channel_detail": "detail",
+          "channel_speed": "vitesse",
+          "channel_color": "teinte",
+          "channel_out": "luminosite",
+          "frame": {
+            "x": 170,
+            "y": 270,
+            "w": 860,
+            "h": 430
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Finesse",
+          "channel": "detail",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "value": 5,
+          "decimals": 0,
+          "frame": {
+            "x": 170,
+            "y": 730,
+            "w": 270,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Vitesse",
+          "channel": "vitesse",
+          "min": 0,
+          "max": 5,
+          "step": 0.1,
+          "value": 1,
+          "decimals": 2,
+          "frame": {
+            "x": 465,
+            "y": 730,
+            "w": 270,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Teinte",
+          "channel": "teinte",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.55,
+          "decimals": 2,
+          "frame": {
+            "x": 760,
+            "y": 730,
+            "w": 270,
+            "h": 110
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "bar",
+          "label": "Sortie : luminosité",
+          "channel": "luminosite",
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "frame": {
+            "x": 350,
+            "y": 870,
+            "w": 500,
+            "h": 130
+          }
+        }
+      ]
     }
   ]
 }

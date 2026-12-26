@@ -2489,3 +2489,6 @@ PROP_GEN_RANGE_TIP=Kanaalwaarde die 1 betekent
 PROP_GEN_DETAIL=Detail
 PROP_GEN_SPEED=Snelheid
 PROP_GEN_SEED=Startwaarde
+PROP_GEN_OUTPUT=Uitgang
+PROP_GEN_OUT_TIP=Ontvangt een meting van het beeld, van 0 tot 1
+PROP_GEN_COLOR_TIP=Een kanaal kan "#RRGGBB" of een tint van 0 tot 1 geven

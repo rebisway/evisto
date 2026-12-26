@@ -389,7 +389,8 @@ namespace ui
 				case model::WidgetType::Generative:
 				{
 					const auto& g = static_cast<const model::GenerativeWidget&>(*w);
-					add(g.channel_a), add(g.channel_b);
+					for (const std::string* channel : { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_out })
+						add(*channel);
 					break;
 				}
 				case model::WidgetType::Instrument:

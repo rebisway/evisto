@@ -2489,3 +2489,6 @@ PROP_GEN_RANGE_TIP=Kanalwert, der 1 entspricht
 PROP_GEN_DETAIL=Feinheit
 PROP_GEN_SPEED=Tempo
 PROP_GEN_SEED=Startwert
+PROP_GEN_OUTPUT=Ausgang
+PROP_GEN_OUT_TIP=Erhält einen Messwert des Bildes, von 0 bis 1
+PROP_GEN_COLOR_TIP=Ein Kanal kann "#RRGGBB" oder einen Farbton von 0 bis 1 liefern
