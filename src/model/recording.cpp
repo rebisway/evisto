@@ -74,6 +74,38 @@ namespace model
 		duration += shift;
 	}
 
+	size_t Recording::next_step(size_t index) const
+	{
+		size_t next = index + 1;
+		while (next < events.size() && !events[next].is_step())
+			next++;
+		return std::min(next, events.size());
+	}
+
+	void Recording::cut(size_t first, size_t last)
+	{
+		if (first >= last || last > events.size() || (first == 0 && last == events.size()))
+			return;
+		const double start = events[first].time, end = last < events.size() ? events[last].time : duration;
+		std::vector<RecordedEvent> kept(events.begin(), events.begin() + first);
+		for (size_t i = first; i < last; i++)
+		{
+			const RecordedEvent& e = events[i];
+			if (e.kind == RecordedEvent::Ink || ((e.kind == RecordedEvent::Button || e.kind == RecordedEvent::Key) && e.b == 0))
+			{
+				kept.push_back(e);
+				kept.back().time = start;
+			}
+		}
+		for (size_t i = last; i < events.size(); i++)
+		{
+			kept.push_back(events[i]);
+			kept.back().time -= end - start;
+		}
+		events = std::move(kept);
+		duration -= end - start;
+	}
+
 	void Recording::load(const std::string& folder)
 	{
 		*this = Recording();

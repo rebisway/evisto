@@ -16,6 +16,7 @@ namespace ui
 	void RecordingManager::begin(const model::Presentation& _presentation, double now_seconds)
 	{
 		recording = model::Recording();
+		before_cut = model::Recording();
 		recording.data = _presentation.script_data;
 		for (const model::Slide& s : _presentation.slides)
 			recording.slides.push_back(s.title);

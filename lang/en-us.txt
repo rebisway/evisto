@@ -2383,3 +2383,7 @@ OBJ_PRESSURE_GAUGE=Pressure gauge
 OBJ_ROTARY_ENCODER=Rotary encoder
 OBJ_SIGNAL_BEACON=Signal beacon
 OBJ_TEMPERATURE_PROBE=Temperature probe
+REC_CUT=Cut this step
+REC_CUT_BEFORE=Start here
+REC_CUT_AFTER=End after this step
+REC_CUT_UNDO=Undo the cut

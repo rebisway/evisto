@@ -2383,3 +2383,7 @@ OBJ_PRESSURE_GAUGE=Manometer
 OBJ_ROTARY_ENCODER=Roterende encoder
 OBJ_SIGNAL_BEACON=Signaallamp
 OBJ_TEMPERATURE_PROBE=Temperatuursonde
+REC_CUT=Deze stap wegknippen
+REC_CUT_BEFORE=Hier beginnen
+REC_CUT_AFTER=Na deze stap eindigen
+REC_CUT_UNDO=Knip ongedaan maken

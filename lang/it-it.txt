@@ -2383,3 +2383,7 @@ OBJ_PRESSURE_GAUGE=Manometro
 OBJ_ROTARY_ENCODER=Encoder rotativo
 OBJ_SIGNAL_BEACON=Lampada di segnalazione
 OBJ_TEMPERATURE_PROBE=Sonda di temperatura
+REC_CUT=Taglia questo passo
+REC_CUT_BEFORE=Inizia qui
+REC_CUT_AFTER=Termina dopo questo passo
+REC_CUT_UNDO=Annulla il taglio

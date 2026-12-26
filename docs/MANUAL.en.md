@@ -165,6 +165,8 @@ Tick **Loop** to start over at the end, and **Show the pointer** to see the mous
 
 Stayed too long on a slide? The **Recording** window lists every step: type another **Duration** and the rest of the talk follows.
 
+To **edit** the recording, open the **...** button of a step: **Cut this step**, **Start here** or **End after this step**. What follows comes earlier and the narration stays with its steps. **Undo the cut** takes back the last one.
+
 ![The steps of a recording and their durations](images/recorder.png)
 
 #### Adding your voice

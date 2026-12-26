@@ -76,6 +76,11 @@ namespace model
 		// Gives a step another duration: what follows shifts, and what happens during the step is hurried only when it no
 		// longer fits
 		void set_step_duration(size_t index, double seconds);
+		// Takes out the events [first, last), `first` being a step and `last` a step or the end; what follows comes earlier.
+		// The strokes of the pen and the releases of keys and buttons are kept, so nothing stays held or half drawn.
+		void cut(size_t first, size_t last);
+		// Index of the step that follows the event `index`, or the number of events
+		size_t next_step(size_t index) const;
 
 		// Reads <folder>/recording.json; empty when there is none or it is damaged
 		void load(const std::string& folder);

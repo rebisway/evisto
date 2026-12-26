@@ -774,7 +774,7 @@ namespace ui
 		};
 		record |= confirm("###replace_recording", "REC_REPLACE", "REC_START");
 		if (confirm("###delete_recording", "REC_DELETE", "BTN_DELETE"))
-			_recording_manager->recording = model::Recording(), _modified = true;
+			_recording_manager->recording = model::Recording(), _recording_manager->before_cut = model::Recording(), _modified = true;
 
 		if (ImGui::Checkbox(TR("PLAY_LOOP"), &_prefs.playback_loop))
 			save_preferences();
@@ -824,12 +824,21 @@ namespace ui
 		{
 			const size_t steps = (size_t)std::count_if(_recording_manager->recording.events.begin(), _recording_manager->recording.events.end(), [](const Event& e) { return e.is_step(); });
 			ImGui::TextDisabled("%s", i18n::fmt(TR("REC_INFO"), _recording_manager->recording.date.c_str(), time_text(_recording_manager->recording.duration).c_str(), (int)steps).c_str());
-			if (ImGui::BeginTable("##steps", 3, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
+			// a cut is taken back here: the recording is not part of the undo history
+			if (!_recording_manager->before_cut.empty() && ImGui::Button(TR("REC_CUT_UNDO")))
+			{
+				_recording_manager->recording = std::move(_recording_manager->before_cut);
+				_recording_manager->before_cut = model::Recording();
+				_modified = true;
+			}
+			size_t cut_first = 0, cut_last = 0;							// events to take out
+			if (ImGui::BeginTable("##steps", 4, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
 			{
 				ImGui::TableSetupScrollFreeze(0, 1);
 				ImGui::TableSetupColumn(TR("REC_TIME"), ImGuiTableColumnFlags_WidthFixed, em * 4.0f);
 				ImGui::TableSetupColumn(TR("REC_STEP"), ImGuiTableColumnFlags_WidthStretch);
 				ImGui::TableSetupColumn(TR("REC_DURATION"), ImGuiTableColumnFlags_WidthFixed, em * 6.0f);
+				ImGui::TableSetupColumn("##cut", ImGuiTableColumnFlags_WidthFixed, em * 2.0f);
 				ImGui::TableHeadersRow();
 				for (size_t i = 0; i < _recording_manager->recording.events.size(); i++)
 				{
@@ -857,9 +866,29 @@ namespace ui
 					ImGui::SetNextItemWidth(-FLT_MIN);
 					if (ImGui::InputDouble("##duration", &seconds, 0.0, 0.0, "%.1f s", ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
 						_recording_manager->step_edited = i, _recording_manager->step_seconds = seconds;
+					ImGui::TableNextColumn();
+					if (ImGui::Button("..."))
+						ImGui::OpenPopup("##montage");
+					if (ImGui::BeginPopup("##montage"))
+					{
+						const size_t next = _recording_manager->recording.next_step(i), count = _recording_manager->recording.events.size();
+						if (ImGui::MenuItem(TR("REC_CUT"), nullptr, false, i > 0 || next < count))
+							cut_first = i, cut_last = next;
+						if (ImGui::MenuItem(TR("REC_CUT_BEFORE"), nullptr, false, i > 0))
+							cut_first = 0, cut_last = i;
+						if (ImGui::MenuItem(TR("REC_CUT_AFTER"), nullptr, false, next < count))
+							cut_first = next, cut_last = count;
+						ImGui::EndPopup();
+					}
 					ImGui::PopID();
 				}
 				ImGui::EndTable();
+				if (cut_last > cut_first)
+				{
+					_recording_manager->before_cut = _recording_manager->recording;
+					_recording_manager->recording.cut(cut_first, cut_last);
+					_modified = true;
+				}
 				if (_recording_manager->step_seconds >= 0.0)							// after the table: the events move
 				{
 					_recording_manager->recording.set_step_duration(_recording_manager->step_edited, _recording_manager->step_seconds);

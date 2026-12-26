@@ -158,6 +158,7 @@ namespace ui
 			status(i18n::fmt(TR("MSG_OPEN_FAILED"), target.c_str()), true);
 			return false;
 		}
+		_recording_manager->before_cut = model::Recording();		// of the presentation just left
 		_talk_wire_override.reset();
 		media_clear();
 		camera_clear();

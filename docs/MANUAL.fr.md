@@ -165,6 +165,8 @@ Cochez **En boucle** pour recommencer à la fin, et **Montrer le pointeur** pour
 
 Une étape dure trop longtemps ? La fenêtre **Enregistrement** liste toutes les étapes : tapez une autre **Durée**, et la suite de l'exposé se décale.
 
+Pour **monter** l'enregistrement, ouvrez le bouton **...** d'une étape : **Couper cette étape**, **Commencer ici** ou **Finir après cette étape**. La suite est avancée et la narration reste calée sur ses étapes. **Annuler la coupe** reprend la dernière.
+
 ![Les étapes d'un enregistrement et leurs durées](images/recorder.png)
 
 #### Ajouter votre voix

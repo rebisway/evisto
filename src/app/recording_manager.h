@@ -39,6 +39,7 @@ namespace ui
 		bool voice_failed = false;
 		double voice_moved = 0.0;					// when the player was last sent to another place
 		size_t step_edited = 0;
+		model::Recording before_cut;				// the recording as it was before the last cut; empty: nothing to take back
 		double step_seconds = -1.0;				// new duration of that step; negative = none
 		struct PlaybackState
 		{

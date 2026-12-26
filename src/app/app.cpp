@@ -1571,6 +1571,7 @@ namespace ui
 		_script_manager->scripts_used = _script_manager->used_in_creation = _script_manager->talk_changed = false;
 		_script_manager->step_key = nullptr;
 		_recording_manager->recording = model::Recording();
+		_recording_manager->before_cut = model::Recording();
 		default_styles();
 		_presentation.meta.created = model::Meta::today();
 		reset_history();
@@ -1928,6 +1929,8 @@ namespace ui
 				start_recording();
 			else if (arg == "play")
 				start_playback();
+			else if (arg == "cut" && args.size() > 3)				// events [FIRST, LAST)
+				_recording_manager->recording.cut((size_t)std::atoi(args[2].c_str()), (size_t)std::atoi(args[3].c_str())), _modified = true;
 			else if (arg == "window")
 				_recording_manager->show_recorder = !_recording_manager->show_recorder;
 			else if (arg == "end")

@@ -2383,3 +2383,7 @@ OBJ_PRESSURE_GAUGE=Manometer
 OBJ_ROTARY_ENCODER=Drehgeber
 OBJ_SIGNAL_BEACON=Signalleuchte
 OBJ_TEMPERATURE_PROBE=Temperaturfühler
+REC_CUT=Diesen Schritt herausschneiden
+REC_CUT_BEFORE=Hier beginnen
+REC_CUT_AFTER=Nach diesem Schritt enden
+REC_CUT_UNDO=Schnitt rückgängig
