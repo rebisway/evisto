@@ -162,6 +162,10 @@ namespace ui
 		else if (glfwWindowShouldClose(_window.handle()))
 			leave_talk_state();
 
+		// not while the pictures are kept: a video or an export
+		_textures.new_frame(!_export_manager->movie && !_export_manager->job);
+		// not while the pictures are kept: a video or an export
+		_textures.new_frame(!_export_manager->movie && !_export_manager->job);
 		follow_window();
 		link_order();
 		benchmark_frame();

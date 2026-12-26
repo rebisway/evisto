@@ -788,7 +788,7 @@ namespace view
 		using Mode = model::BackgroundMode;
 		if (p.background_image.empty() || p.background_opacity <= 0.0f)
 			return;
-		const Texture& tex = textures.get(p.path_of(p.background_image));
+		const Texture& tex = textures.get_soon(p.path_of(p.background_image));
 		if (!tex.valid())
 			return;
 		const ImU32 tint = IM_COL32(255, 255, 255, (int)(std::clamp(p.background_opacity, 0.0f, 1.0f) * 255.0f + 0.5f));
@@ -1966,7 +1966,7 @@ namespace view
 	void Renderer::draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ImageWidget& img,
 		const model::Presentation& p, Textures& textures)
 	{
-		const Texture& tex = img.file.empty() ? Texture() : textures.get(p.path_of(img.file));
+		const Texture& tex = img.file.empty() ? Texture() : textures.get_soon(p.path_of(img.file));
 		const ImVec2 fs(hi.x - lo.x, hi.y - lo.y);
 		if (!tex.valid())
 		{
@@ -1974,8 +1974,11 @@ namespace view
 			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 			const ImU32 c = IM_COL32(150, 155, 170, 120);
 			dl->AddRect(a, b, c);
-			dl->AddLine(a, b, c);
-			dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), c);
+			if (!tex.waiting)
+			{
+				dl->AddLine(a, b, c);
+				dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, a.y), c);
+			}
 			return;
 		}
 

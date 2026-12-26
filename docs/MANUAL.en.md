@@ -870,6 +870,8 @@ What has been typed into forms is kept when you undo a change or restore a versi
 
 **Profile.** **View > Profile** lists the time of each slide and widget: drawing, for what is on the screen, and a tick of the simulation. Use it to find what makes a talk slow.
 
+Large pictures are read a few at a time after opening: an empty frame stands in until its turn comes. Exports wait for all of them.
+
 ## 12. Sharing and exporting
 
 **One file.** By default, a presentation is a single `.evo` file that contains its images, videos and sounds, ready to send. Double-click it to open it in Evisto. It is an ordinary zip archive; its content is described in [the file format](FORMAT.en.md).

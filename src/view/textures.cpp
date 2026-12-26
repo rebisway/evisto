@@ -7,6 +7,7 @@
 #include <Windows.h>
 #endif
 #include "imgui_app_render.h"
+#include <chrono>
 #include <fstream>
 #include <iterator>
 #include <vector>
@@ -71,6 +72,20 @@ namespace view
 			tex.height = h;
 		}
 		return _cache.insert({ path, tex }).first->second;
+	}
+
+	const Texture& Textures::get_soon(const std::string& path)
+	{
+		static const Texture waiting{ 0, 0, 0, true };
+		static constexpr double budget = 0.012;		// seconds by frame; one image at least is read
+		if (!_progressive || _cache.count(path))
+			return get(path);
+		if (_spent > budget)
+			return waiting;
+		const auto start = std::chrono::steady_clock::now();
+		const Texture& texture = get(path);
+		_spent += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+		return texture;
 	}
 
 	void Textures::retry(const std::string& path)

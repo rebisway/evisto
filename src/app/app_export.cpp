@@ -90,7 +90,11 @@ namespace ui
 		dl._ResetForNewFrame();
 		dl.PushTexture(ImGui::GetIO().Fonts->TexRef);
 		dl.PushClipRect(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
+		// a picture drawn once must hold all its images
+		const bool progressive = _textures.progressive();
+		_textures.set_progressive(false);
 		fill(&dl);
+		_textures.set_progressive(progressive);
 
 		ImDrawData data;
 		data.Valid = true;
