@@ -2394,3 +2394,5 @@ SNIPPET_EVENT=Ontvangen gebeurtenissen
 SNIPPET_BUTTON=Knop
 SNIPPET_CHART=Grafiek
 SNIPPET_PROPERTY=Eigenschap in paneel
+SCRIPT_TIME_DRAW=Tekenen %s ms
+SCRIPT_TIME_STEP=Stap %s ms

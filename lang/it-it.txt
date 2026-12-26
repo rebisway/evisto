@@ -2394,3 +2394,5 @@ SNIPPET_EVENT=Eventi ricevuti
 SNIPPET_BUTTON=Pulsante
 SNIPPET_CHART=Grafico
 SNIPPET_PROPERTY=Proprietà del pannello
+SCRIPT_TIME_DRAW=Disegno %s ms
+SCRIPT_TIME_STEP=Passo %s ms

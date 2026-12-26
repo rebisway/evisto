@@ -5,6 +5,7 @@
 
 #include "app/app.h"
 #include "app/script_manager.h"
+#include "app/runtime/core_simulation.h"
 #include "script/pyscript.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -209,7 +210,15 @@ namespace ui
 				ImGui::SetTooltip("%s", TR("SCRIPT_GO_ERROR"));
 		}
 		const auto [row, column] = _script_field.caret();
-		const std::string place = i18n::fmt(TR("SCRIPT_CARET"), std::to_string(row).c_str(), std::to_string(column).c_str());
+		std::string place = i18n::fmt(TR("SCRIPT_CARET"), std::to_string(row).c_str(), std::to_string(column).c_str());
+		// the time the script takes, before the place of the caret
+		for (const auto& [key, ms] : { std::pair{ "SCRIPT_TIME_STEP", _simulation->step_time(script->code) }, std::pair{ "SCRIPT_TIME_DRAW", pyscript::draw_time(script) } })
+			if (ms >= 0.0)
+			{
+				char value[24];
+				std::snprintf(value, sizeof value, "%.2f", ms);
+				place = i18n::fmt(TR(key), value) + "    " + place;
+			}
 		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize(place.c_str()).x);
 		ImGui::TextDisabled("%s", place.c_str());
 		ImGui::End();

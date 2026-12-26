@@ -50,6 +50,7 @@ namespace ui
 		void run_programs(model::Presentation& presentation, double now);
 		Algorithm algorithm(const model::Presentation& presentation, int slide, const model::AlgorithmWidget& control);
 
+		double step_time(const std::string& code) const;	// see pyscript::CoreRuntime::time
 		double block_output(const model::BlockWidget& block) const;
 		double gear_angle(const model::GearWidget& gear) const;			// radians
 

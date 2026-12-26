@@ -393,6 +393,13 @@ namespace pyscript
 		return state;
 	}
 
+	double CoreRuntime::time(const std::string& code) const
+	{
+		const std::lock_guard lock(_mutex);
+		const auto it = _times.find(code);
+		return it == _times.end() ? -1.0 : it->second;
+	}
+
 	bool CoreRuntime::step(const std::string& code, const std::string& properties, std::any& state, core::Context& context, double dt)
 	{
 		Lock lock;
@@ -412,11 +419,19 @@ namespace pyscript
 		Py_XDECREF(elapsed);
 		script.context = &context;
 		PyObject* result = nullptr;
+		const auto start = std::chrono::steady_clock::now();
 		{
 			const Watchdog::Call call(*_watchdog, budget);
 			result = PyObject_CallFunctionObjArgs(function, script.io, nullptr);
 		}
 		script.context = nullptr;
+		{
+			const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+			const std::lock_guard lock(_mutex);
+			const auto [it, first] = _times.emplace(code, ms);
+			if (!first)
+				it->second = it->second * 0.95 + ms * 0.05;
+		}
 		if (!result)
 		{
 			report();

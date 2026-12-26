@@ -5,6 +5,7 @@
 
 #pragma once
 #include "core/widgets/script.h"
+#include <map>
 #include <memory>
 #include <mutex>
 
@@ -21,6 +22,8 @@ namespace pyscript
 		void channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs) override;
 		bool step(const std::string& code, const std::string& properties, std::any& state, core::Context& context, double dt) override;
 		std::string error() const;				// of the last script which failed
+		// Time of the last step() of this code, smoothed, in milliseconds; negative when it never ran
+		double time(const std::string& code) const;
 		// A step() or a load longer than this, in seconds, is interrupted by a TimeoutError. A call which stays inside a C
 		// function is only interrupted when it returns to Python.
 		double budget = 0.5;
@@ -34,6 +37,7 @@ namespace pyscript
 		void* _main = nullptr;					// thread state of the main thread, given back at the end
 		mutable std::mutex _mutex;
 		std::string _error;
+		std::map<std::string, double> _times;	// see time()
 		std::unique_ptr<Watchdog> _watchdog;
 	};
 }

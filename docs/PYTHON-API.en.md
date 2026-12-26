@@ -150,6 +150,10 @@ def draw(ui):
     ui.text(f"Total: {total:.2f} €", color="#FFC84A")
 ```
 
+**Packages of a presentation.** A `packages` folder next to the presentation is added to `sys.path` of its scripts once they are allowed. It holds what the talk needs, without installing anything on the computer: `python -m pip install --target packages <name>`, run in the folder of the presentation, with the same Python version as Evisto. Copy the folder with the presentation. These files are not part of the review of the scripts: only allow presentations whose origin is known.
+
+The script editor shows the time taken by `draw` and `step` under the code.
+
 ## 5. Saving and sharing data
 
 Two dictionaries are common to all the scripts of a presentation:

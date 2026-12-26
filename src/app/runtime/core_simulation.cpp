@@ -261,6 +261,11 @@ namespace ui
 		return it == _probes.end() ? 0.0 : core::number_of(_app.store().snapshot()->get(it->second));
 	}
 
+	double CoreSimulation::step_time(const std::string& code) const
+	{
+		return _runtime ? _runtime->time(code) : -1.0;
+	}
+
 	double CoreSimulation::block_output(const model::BlockWidget& block) const { return probe(&block); }
 
 	double CoreSimulation::gear_angle(const model::GearWidget& gear) const { return probe(&gear) * std::numbers::pi / 180.0; }

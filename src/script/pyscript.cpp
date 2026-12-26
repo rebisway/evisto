@@ -10,6 +10,7 @@
 #include "common/logger.h"
 #include <algorithm>
 #include <cfloat>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <cmath>
@@ -52,6 +53,8 @@ namespace pyscript
 	}
 
 	std::vector<std::pair<std::string, std::string>> api() { return {}; }
+	double draw_time(const void*) { return -1.0; }
+	void set_packages(const std::string&) {}
 	void set_paused(const void*, bool) {}
 	bool paused(const void*) { return false; }
 	void hold_time(double) {}
@@ -766,6 +769,7 @@ namespace pyscript
 		double paused_since = -1.0;
 		double last_time = -1.0, step = 0.0;	// script_time() of the last draw, and since the one before
 		int record_limit = 0;				// > 0: the next draw is recorded
+		double draw_ms = -1.0;				// see draw_time
 		std::vector<Step> steps;
 	};
 	static std::map<const void*, Script> g_scripts;
@@ -1471,6 +1475,8 @@ def record(fn, arg, limit):
 		s.step = s.last_time < 0.0 ? 0.0 : std::clamp(time - s.last_time, 0.0, 0.1);
 		s.last_time = time;
 		bool ok = s.error.empty();
+		const auto start = std::chrono::steady_clock::now();
+		const bool timed = ok && s.record_limit <= 0;		// a recorded frame is slowed by its tracer
 		if (ok && s.record_limit > 0)
 			ok = run_recorded(s);
 		else if (ok)
@@ -1480,6 +1486,11 @@ def record(fn, arg, limit):
 				Py_DECREF(r);
 			else
 				s.error = exception_text(), ok = false;			// the code stays: the error shows until it changes
+		}
+		if (timed)
+		{
+			const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+			s.draw_ms = s.draw_ms < 0.0 ? ms : s.draw_ms * 0.95 + ms * 0.05;
 		}
 		close_canvas();
 		close_columns();
@@ -1581,6 +1592,54 @@ def record(fn, arg, limit):
 		for (const PyMethodDef* m = g_methods; m->ml_name; m++)
 			list.emplace_back(m->ml_name, m->ml_doc ? m->ml_doc : "");
 		return list;
+	}
+
+	double draw_time(const void* key)
+	{
+		const auto it = g_scripts.find(key);
+		return it == g_scripts.end() ? -1.0 : it->second.draw_ms;
+	}
+
+	void set_packages(const std::string& folder)
+	{
+		static std::string added;
+		std::string error;
+		if (folder == added || !pyhost::initialize(error))
+			return;
+		PyObject* path = PySys_GetObject("path");		// borrowed
+		if (!path)
+			return;
+		if (PyObject* old = added.empty() ? nullptr : PyUnicode_FromString(added.c_str()))
+		{
+			const Py_ssize_t at = PySequence_Index(path, old);
+			if (at >= 0)
+				PySequence_DelItem(path, at);
+			Py_DECREF(old);
+			// its modules are forgotten: another presentation may hold other versions under the same names
+			PyObject* modules = PySys_GetObject("modules");		// borrowed
+			PyObject* names = modules ? PyDict_Keys(modules) : nullptr;
+			const auto slashes = [](std::string text) { std::replace(text.begin(), text.end(), '\\', '/'); return text; };
+			const std::string prefix = slashes(added) + "/";
+			for (Py_ssize_t i = 0; names && i < PyList_Size(names); i++)
+			{
+				PyObject* name = PyList_GetItem(names, i);		// borrowed
+				PyObject* module = PyDict_GetItem(modules, name);
+				PyObject* file = module ? PyObject_GetAttrString(module, "__file__") : nullptr;
+				const char* text = file && PyUnicode_Check(file) ? PyUnicode_AsUTF8AndSize(file, nullptr) : nullptr;
+				if (text && slashes(text).rfind(prefix, 0) == 0)
+					PyDict_DelItem(modules, name);
+				Py_XDECREF(file);
+				PyErr_Clear();
+			}
+			Py_XDECREF(names);
+		}
+		added = folder;
+		if (PyObject* now = folder.empty() ? nullptr : PyUnicode_FromString(folder.c_str()))
+		{
+			PyList_Insert(path, 0, now);
+			Py_DECREF(now);
+		}
+		PyErr_Clear();
 	}
 
 	void set_paused(const void* key, bool paused)

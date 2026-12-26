@@ -2394,3 +2394,5 @@ SNIPPET_EVENT=Empfangene Ereignisse
 SNIPPET_BUTTON=Schaltfläche
 SNIPPET_CHART=Diagramm
 SNIPPET_PROPERTY=Eigenschaft im Panel
+SCRIPT_TIME_DRAW=Zeichnen %s ms
+SCRIPT_TIME_STEP=Schritt %s ms

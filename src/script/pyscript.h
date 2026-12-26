@@ -110,6 +110,11 @@ namespace pyscript
 	// The description of each function of the ui module, "name(arguments): what it does" when it takes some
 	std::vector<std::pair<std::string, std::string>> api();
 
+	// Time of the last draws of a script, smoothed, in milliseconds; negative when it did not draw
+	double draw_time(const void* key);
+	// The folder of the Python packages of the presentation, added to sys.path; empty for none
+	void set_packages(const std::string& folder);
+
 	// Freezes ui.time() of a script (its animation), or lets it run again from where it stopped
 	void set_paused(const void* key, bool paused);
 	bool paused(const void* key);

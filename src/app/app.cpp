@@ -1601,6 +1601,10 @@ namespace ui
 		// the drawing scripts follow the simulation; at speed 1 they keep the time of the frames
 		if (_clock.paused() || _clock.speed() != 1.0)
 			pyscript::hold_time(ImGui::GetIO().DeltaTime - steps * core::Clock::step);
+		// the packages installed with the presentation are code as its scripts are: only once these are allowed
+		const std::string packages = _script_manager->scripts_allowed && !_presentation.folder().empty() ? _presentation.path_of("packages") : std::string();
+		std::error_code missing;
+		pyscript::set_packages(!packages.empty() && std::filesystem::is_directory(std::filesystem::u8path(packages), missing) ? packages : std::string());
 		_simulation->run(_presentation, steps, core::Clock::step, _clock.time(), _script_manager->scripts_allowed);
 		_simulation->run_programs(_presentation, _clock.time());
 		if (!_editing)

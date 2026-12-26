@@ -150,6 +150,10 @@ def draw(ui):
     ui.text(f"Total : {total:.2f} €", color="#FFC84A")
 ```
 
+**Paquets d'une présentation.** Un dossier `packages` à côté de la présentation est ajouté au `sys.path` de ses scripts une fois ceux-ci autorisés. Il contient ce dont l'exposé a besoin, sans rien installer sur l'ordinateur : `python -m pip install --target packages <nom>`, lancé dans le dossier de la présentation, avec la même version de Python qu'Evisto. Copiez ce dossier avec la présentation. Ces fichiers ne font pas partie de l'examen des scripts : n'autorisez que les présentations dont l'origine est connue.
+
+L'éditeur de scripts affiche sous le code le temps pris par `draw` et `step`.
+
 ## 5. Enregistrer et partager des données
 
 Deux dictionnaires sont communs à tous les scripts d'une présentation :
