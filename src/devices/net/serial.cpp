@@ -41,6 +41,14 @@ namespace net
 		return out;
 	}
 
+	std::string SerialPort::take_bytes()
+	{
+		std::lock_guard<std::mutex> guard(_lock);
+		std::string out;
+		out.swap(_partial);
+		return out;
+	}
+
 #if defined(_WIN32)
 
 	std::vector<std::string> SerialPort::ports()
@@ -64,9 +72,10 @@ namespace net
 		return names;
 	}
 
-	bool SerialPort::open(const std::string& name, int baud)
+	bool SerialPort::open(const std::string& name, int baud, bool raw, bool even)
 	{
 		close();
+		_raw = raw;
 		const std::string path = "\\\\.\\" + name;			// COM10 and above need it
 		HANDLE h = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
 		if (h == INVALID_HANDLE_VALUE)
@@ -78,13 +87,13 @@ namespace net
 		DCB dcb{};
 		dcb.DCBlength = sizeof(dcb);
 		GetCommState(h, &dcb);
-		dcb.BaudRate = (DWORD)baud, dcb.ByteSize = 8, dcb.Parity = NOPARITY, dcb.StopBits = ONESTOPBIT;
+		dcb.BaudRate = (DWORD)baud, dcb.ByteSize = 8, dcb.Parity = even ? EVENPARITY : NOPARITY, dcb.fParity = even, dcb.StopBits = ONESTOPBIT;
 		dcb.fBinary = TRUE, dcb.fDtrControl = DTR_CONTROL_ENABLE, dcb.fRtsControl = RTS_CONTROL_ENABLE;
 		dcb.fOutxCtsFlow = dcb.fOutxDsrFlow = FALSE, dcb.fOutX = dcb.fInX = FALSE;
 		SetCommState(h, &dcb);
 		// a read returns after 100 ms without data, so that the thread can stop
 		COMMTIMEOUTS t{};
-		t.ReadIntervalTimeout = MAXDWORD, t.ReadTotalTimeoutMultiplier = MAXDWORD, t.ReadTotalTimeoutConstant = 100;
+		t.ReadIntervalTimeout = MAXDWORD, t.ReadTotalTimeoutMultiplier = MAXDWORD, t.ReadTotalTimeoutConstant = 100;		// or at the first bytes
 		t.WriteTotalTimeoutConstant = 200;
 		SetCommTimeouts(h, &t);
 		_handle = h;
@@ -154,9 +163,10 @@ namespace net
 		}
 	}
 
-	bool SerialPort::open(const std::string& name, int baud)
+	bool SerialPort::open(const std::string& name, int baud, bool raw, bool even)
 	{
 		close();
+		_raw = raw;
 		const int fd = ::open(name.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
 		if (fd < 0)
 		{
@@ -169,7 +179,9 @@ namespace net
 		cfmakeraw(&tio);
 		cfsetispeed(&tio, speed_of(baud)), cfsetospeed(&tio, speed_of(baud));
 		tio.c_cflag |= CLOCAL | CREAD;
-		tio.c_cflag &= ~(CSTOPB | PARENB | CRTSCTS);
+		tio.c_cflag &= ~(CSTOPB | PARENB | PARODD | CRTSCTS);
+		if (even)
+			tio.c_cflag |= PARENB;
 		tcsetattr(fd, TCSANOW, &tio);
 		_fd = fd;
 		_error.clear(), _partial.clear();
@@ -229,6 +241,12 @@ namespace net
 				return;
 			}
 			std::lock_guard<std::mutex> guard(_lock);
+			if (_raw)
+			{
+				if (_partial.size() < max_line)
+					_partial.append(buffer, n);
+				continue;
+			}
 			for (int i = 0; i < n; i++)
 			{
 				const char c = buffer[i];

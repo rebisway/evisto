@@ -4,6 +4,7 @@
 // - Modbus TCP: the points of a PLC or a meter, named hr100 (holding register 100), ir5 (input register), co3 (coil),
 //   di2 (discrete input); a suffix s reads a signed register, f a float on two registers. Writing: a holding register
 //   or a coil.
+//   The same over a serial line is Modbus RTU.
 // - HTTP: a JSON page read again and again (Shelly, Tasmota, a REST API); writing asks for a path where {value} is
 //   replaced by the value. Plain HTTP only.
 
@@ -13,6 +14,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include "devices/net/serial.h"
 #include <map>
 #include <mutex>
 #include <string>
@@ -32,6 +34,9 @@ namespace net
 			std::string host;
 			int port = 502;
 			int unit = 1;							// Modbus: the unit identifier
+			std::string serial;						// Modbus RTU: the serial port, in place of host and port
+			int baud = 9600;
+			bool even = false;						// parity
 			std::string path = "/";					// HTTP: the page read
 			std::string user, password;				// HTTP: basic authentication, none without a user
 			double period = 1.0;					// seconds between two readings
@@ -61,6 +66,9 @@ namespace net
 	private:
 		void run();
 		bool modbus_turn(intptr_t& s);
+		// One question of Modbus RTU and its answer, function and data as with TCP
+		bool rtu_ask(const std::string& pdu, std::string& answer, std::string& error);
+		SerialPort _port;
 		// `request`: a path to GET, or "POST /path body"
 		bool http_ask(const std::string& request, std::string& body);
 

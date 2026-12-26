@@ -1487,13 +1487,14 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : Protocol::Mqtt;
 		listen = std::clamp((int)v.num("listen", listen), 0, 65535);
 		unit = std::clamp((int)v.num("unit", unit), 0, 255);
 		if (!v.str("path").empty())
 			path = v.str("path");
 		period = std::clamp(v.num("period", period), 0.1, 3600.0);
 		serial_port = v.str("serial_port");
+		even_parity = v.flag("even_parity", false);
 		baud = std::clamp((int)v.num("baud", baud), 300, 4000000);
 		midi_in = v.str("midi_in"), midi_out = v.str("midi_out");
 		midi_in_bus = v.str("midi_in_bus"), midi_out_bus = v.str("midi_out_bus");
@@ -1548,6 +1549,12 @@ namespace model
 			v.set("protocol", "http").set("host", host).set("port", port).set("path", path).set("period", period);
 		else if (protocol == Protocol::Udp || protocol == Protocol::Osc)
 			v.set("protocol", protocol == Protocol::Udp ? "udp" : "osc").set("host", host).set("port", port).set("listen", listen);
+		else if (protocol == Protocol::ModbusRtu)
+		{
+			v.set("protocol", "modbus_rtu").set("serial_port", serial_port).set("baud", baud).set("unit", unit).set("period", period);
+			if (even_parity)
+				v.set("even_parity", true);
+		}
 		else if (protocol == Protocol::Websocket)
 			v.set("protocol", "websocket").set("host", host).set("port", port).set("path", path);
 		else

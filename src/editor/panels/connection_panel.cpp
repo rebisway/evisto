@@ -49,13 +49,13 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket" };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU" };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
@@ -78,7 +78,7 @@ namespace ui
 			serial(c);
 			return;
 		}
-		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http || c.protocol == model::ConnectionWidget::Protocol::ModbusRtu)
 		{
 			poller(c);
 			return;
@@ -371,8 +371,7 @@ namespace ui
 			broker.password = password, _host.save_preferences();
 	}
 
-	// A serial port of this computer: which one and its speed, then a row per value of its lines
-	void ConnectionPanel::serial(model::ConnectionWidget& c)
+	void ConnectionPanel::port_and_speed(model::ConnectionWidget& c)
 	{
 		label_row("PROP_CONNECTION_SERIAL_PORT");
 		{
@@ -404,6 +403,12 @@ namespace ui
 			if (w::combo("##baud", items, current))
 				c.baud = speeds[current], _host.touch();
 		}
+	}
+
+	// A serial port of this computer: which one and its speed, then a row per value of its lines
+	void ConnectionPanel::serial(model::ConnectionWidget& c)
+	{
+		port_and_speed(c);
 		w::row("");
 		const int state = _connections.status(c);
 		const std::string error = _connections.error(c);
@@ -467,8 +472,9 @@ namespace ui
 	// Modbus TCP or HTTP: the device, how often it is asked, then a row per point or per value of its page
 	void ConnectionPanel::poller(model::ConnectionWidget& c)
 	{
-		const bool modbus = c.protocol == model::ConnectionWidget::Protocol::Modbus;
-		if (!_connections.allowed())
+		const bool rtu = c.protocol == model::ConnectionWidget::Protocol::ModbusRtu;
+		const bool modbus = rtu || c.protocol == model::ConnectionWidget::Protocol::Modbus;
+		if (!rtu && !_connections.allowed())
 		{
 			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
 			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
@@ -477,12 +483,21 @@ namespace ui
 				_connections.set_allowed(true);
 			ImGui::Separator();
 		}
-		label_row("PROP_CONNECTION_DEVICE_HOST");
-		if (w::input("##host", c.host, "192.168.1.20")) _host.touch();
-		label_row("PROP_CONNECTION_PORT");
-		double port = c.port;
-		if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
-			c.port = (int)port, _host.touch();
+		if (rtu)
+		{
+			port_and_speed(c);
+			label_row("PROP_CONNECTION_PARITY");
+			if (ImGui::Checkbox("##even", &c.even_parity)) _host.touch();
+		}
+		else
+		{
+			label_row("PROP_CONNECTION_DEVICE_HOST");
+			if (w::input("##host", c.host, "192.168.1.20")) _host.touch();
+			label_row("PROP_CONNECTION_PORT");
+			double port = c.port;
+			if (w::number("##port", port, 0.2f, 1.0, 65535.0, "%.0f"))
+				c.port = (int)port, _host.touch();
+		}
 		if (modbus)
 		{
 			label_row("PROP_CONNECTION_UNIT");

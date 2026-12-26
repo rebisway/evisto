@@ -26,6 +26,7 @@ namespace ui
 		void conversion(model::ConnectionWidget::Row& row);
 		void midi(model::ConnectionWidget& c);
 		void serial(model::ConnectionWidget& c);
+		void port_and_speed(model::ConnectionWidget& c);
 		void poller(model::ConnectionWidget& c);
 		void datagrams(model::ConnectionWidget& c);
 

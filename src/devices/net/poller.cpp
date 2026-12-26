@@ -138,7 +138,7 @@ namespace net
 			asked.swap(_requests);
 			writes = !_writes.empty();
 		}
-		if (writes && s >= 0)
+		if (writes && (s >= 0 || _port.is_open()))
 			modbus_turn(s);
 		std::string body;
 		for (const std::string& path : asked)
@@ -172,10 +172,68 @@ namespace net
 		return true;
 	}
 
+	// CRC-16 of Modbus: polynomial 0xA001, sent low byte first
+	static uint16_t crc16(const std::string& data, size_t n)
+	{
+		uint16_t crc = 0xFFFF;
+		for (size_t i = 0; i < n; i++)
+		{
+			crc ^= (unsigned char)data[i];
+			for (int bit = 0; bit < 8; bit++)
+				crc = (crc & 1) ? (crc >> 1) ^ 0xA001 : crc >> 1;
+		}
+		return crc;
+	}
+
+	bool Poller::rtu_ask(const std::string& pdu, std::string& answer, std::string& error)
+	{
+		std::string frame(1, (char)_settings.unit);
+		frame += pdu;
+		const uint16_t crc = crc16(frame, frame.size());
+		frame += (char)(crc & 0xFF), frame += (char)(crc >> 8);
+		// the silence which separates two frames, then nothing left of a late answer
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		_port.take_bytes();
+		_port.write(frame);
+		std::string got;
+		const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(answer_ms);
+		while (std::chrono::steady_clock::now() < end)
+		{
+			got += _port.take_bytes();
+			// the length follows from the function: an exception, data with its count, or the echo of a write
+			size_t length = 0;
+			if (got.size() >= 3)
+				length = (got[1] & 0x80) ? 5 : (unsigned char)got[1] <= 4 ? 5 + (unsigned char)got[2] : 8;
+			if (length && got.size() >= length)
+			{
+				const uint16_t sum = crc16(got, length - 2);
+				if ((unsigned char)got[length - 2] != (sum & 0xFF) || (unsigned char)got[length - 1] != (sum >> 8))
+					return error = "bad checksum", false;
+				if (got[0] != frame[0])
+					return error = "answer of another unit", false;
+				answer = got.substr(1, length - 3);
+				if (got[1] & 0x80)
+					return error = "exception " + std::to_string((unsigned char)got[2]), false;
+				return true;
+			}
+			if (!_port.is_open())
+				return error = "port lost", false;
+			std::this_thread::sleep_for(std::chrono::milliseconds(2));
+		}
+		return error = "no answer", false;
+	}
+
 	bool Poller::modbus_turn(intptr_t& s)
 	{
 		std::string error;
-		if (s < 0)
+		const bool rtu = !_settings.serial.empty();
+		if (rtu && !_port.is_open() && !_port.open(_settings.serial, _settings.baud, true, _settings.even))
+		{
+			std::lock_guard<std::mutex> guard(_lock);
+			_error = _port.error();
+			return false;
+		}
+		if (!rtu && s < 0)
 		{
 			s = tcp::connect_to(_settings.host, _settings.port, answer_ms, error);
 			if (s < 0)
@@ -188,11 +246,16 @@ namespace net
 		auto fail = [&](const std::string& why) {
 			tcp::close(s);
 			s = -1;
+			_port.close();
 			std::lock_guard<std::mutex> guard(_lock);
 			_error = why;
 			return false;
 		};
 		auto word = [](std::string& out, int v) { out += (char)(v >> 8 & 0xFF), out += (char)(v & 0xFF); };
+
+		auto ask = [&](const std::string& pdu, std::string& answer) {
+			return rtu ? rtu_ask(pdu, answer, error) : modbus_ask(s, ++_transaction, _settings.unit, pdu, answer, error);
+		};
 
 		// the writes first, so that a value read just after already holds them
 		std::vector<std::pair<std::string, double>> writes;
@@ -218,7 +281,7 @@ namespace net
 			}
 			else
 				pdu += (char)6, word(pdu, p.address), word(pdu, (int)std::lround(std::clamp(value, p.type == 's' ? -32768.0 : 0.0, p.type == 's' ? 32767.0 : 65535.0)) & 0xFFFF);
-			if (!modbus_ask(s, ++_transaction, _settings.unit, pdu, answer, error))
+			if (!ask(pdu, answer))
 				return fail(error);
 		}
 
@@ -232,7 +295,7 @@ namespace net
 			const int count = p.type == 'f' ? 2 : 1;
 			std::string pdu;
 			pdu += (char)p.function, word(pdu, p.address), word(pdu, count);
-			if (!modbus_ask(s, ++_transaction, _settings.unit, pdu, answer, error))
+			if (!ask(pdu, answer))
 			{
 				// a point the device refuses is skipped; a lost connection ends the turn
 				if (error.rfind("exception", 0) == 0)

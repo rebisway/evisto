@@ -540,7 +540,7 @@ namespace ui
 				run.replay_file.clear();
 				run.parting.clear();						// filled again by the sending rows below
 				// the device is silent when nothing has come for the given time
-				const bool local = c.protocol == model::ConnectionWidget::Protocol::Midi || c.protocol == model::ConnectionWidget::Protocol::Serial;
+				const bool local = c.protocol == model::ConnectionWidget::Protocol::Midi || c.protocol == model::ConnectionWidget::Protocol::Serial || c.protocol == model::ConnectionWidget::Protocol::ModbusRtu;
 				if (c.silence > 0.0 && c.protocol != model::ConnectionWidget::Protocol::Gamepad && (local || _allowed))
 				{
 					const double now = ImGui::GetTime();
@@ -704,7 +704,8 @@ namespace ui
 				}
 				run.serial.reset();
 				run.midi_in.reset(), run.midi_out.reset();
-				if (!_allowed)
+				const bool rtu = c.protocol == model::ConnectionWidget::Protocol::ModbusRtu;		// a port of this computer
+				if (!_allowed && !rtu)
 				{
 					run.client.reset(), run.poller.reset();
 					run.signature.clear();
@@ -862,20 +863,27 @@ namespace ui
 					}
 					continue;
 				}
-				if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+				if (rtu || c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
 				{
 					// a device of the network asked at a steady pace; started again when what it must ask changes
-					const bool modbus = c.protocol == model::ConnectionWidget::Protocol::Modbus;
+					const bool modbus = rtu || c.protocol == model::ConnectionWidget::Protocol::Modbus;
 					run.client.reset();
 					net::Poller::Settings settings;
 					settings.kind = modbus ? net::Poller::Kind::Modbus : net::Poller::Kind::Http;
 					settings.host = c.host, settings.port = c.port, settings.unit = c.unit, settings.path = c.path, settings.period = c.period;
+					if (rtu)
+						settings.serial = c.serial_port, settings.baud = c.baud, settings.even = c.even_parity;
+					if (rtu && c.serial_port.empty())
+					{
+						run.poller.reset(), run.signature.clear();
+						continue;
+					}
 					for (const auto& row : c.rows)
 						if (!row.send && !row.topic.empty())
 							settings.points.push_back(row.topic);
 					if (const auto found = prefs.brokers.find(c.broker()); !modbus && found != prefs.brokers.end())
 						settings.user = found->second.user, settings.password = found->second.password;
-					std::string signature = settings.user + "\n" + settings.password + "\n" + (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period);
+					std::string signature = settings.user + "\n" + settings.password + "\n" + (rtu ? "rtu\n" + c.serial_port + "\n" + std::to_string(c.baud) + (c.even_parity ? "E\n" : "N\n") : std::string()) + (modbus ? "modbus\n" : "http\n") + c.host + "\n" + std::to_string(c.port) + "\n" + std::to_string(c.unit) + "\n" + c.path + "\n" + std::to_string(c.period);
 					for (const std::string& p : settings.points)
 						signature += "\n" + p;
 					if (signature != run.signature || !run.poller)
@@ -1067,6 +1075,13 @@ namespace ui
 			const bool in = run.midi_in && run.midi_in->is_open(), out = run.midi_out && run.midi_out->is_open();
 			return (c.midi_in.empty() || in) && (c.midi_out.empty() || out) && (in || out) ? 2 : 3;
 		}
+		if (c.protocol == model::ConnectionWidget::Protocol::ModbusRtu)
+		{
+			if (it == _state->_connections.end() || !it->second.poller)
+				return 0;
+			const auto s = it->second.poller->state();
+			return s == net::Poller::State::Connected ? 2 : s == net::Poller::State::Failed ? 3 : 0;
+		}
 		if (!_allowed)
 			return -1;
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
@@ -1096,7 +1111,7 @@ namespace ui
 			return run.udp ? run.udp->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Websocket)
 			return run.websocket ? run.websocket->error() : std::string();
-		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http)
+		if (c.protocol == model::ConnectionWidget::Protocol::Modbus || c.protocol == model::ConnectionWidget::Protocol::Http || c.protocol == model::ConnectionWidget::Protocol::ModbusRtu)
 			return run.poller ? run.poller->error() : std::string();
 		return run.client ? run.client->error() : std::string();
 	}
