@@ -1513,6 +1513,13 @@ namespace model
 			row.send = r.str("direction") == "send";
 			row.words = r.flag("words", false);
 			row.retain = r.flag("retain", false);
+			row.unit = r.str("unit");
+			if (const auto& range = r.get("range").items; range.size() == 4)
+			{
+				row.scaled = true;
+				for (int i = 0; i < 2; i++)
+					row.device[i] = range[i].number, row.range[i] = range[i + 2].number;
+			}
 			rows.push_back(row);
 		}
 		shown = v.flag("shown", shown);
@@ -1551,6 +1558,11 @@ namespace model
 				r.set("words", true);
 			if (row.retain)
 				r.set("retain", true);
+			if (!row.unit.empty())
+				r.set("unit", json::Value::of(row.unit));
+			if (row.scaled)
+				r.set("range", json::Value::array().add(json::Value::of(row.device[0])).add(json::Value::of(row.device[1]))
+					.add(json::Value::of(row.range[0])).add(json::Value::of(row.range[1])));
 			list.add(r);
 		}
 		v.set("rows", list);

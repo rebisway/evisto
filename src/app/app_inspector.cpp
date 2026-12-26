@@ -3,6 +3,7 @@
 // Window of the connections of the presentation: state, error, messages counted and the last ones exchanged.
 
 #include "app/app.h"
+#include "app/runtime/channel_manager.h"
 #include "devices/connection_manager.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -109,6 +110,10 @@ namespace ui
 						ImGui::PopTextWrapPos();
 					}
 					replay_controls(c);
+					// the values of the channels of the rows, with their units
+					for (const auto& row : c.rows)
+						if (double value = 0.0; !row.channel.empty() && _channels->number(row.channel, value))
+							ImGui::BulletText("%s %s %g %s", row.channel.c_str(), row.send ? "->" : "=", value, row.unit.c_str());
 					const ConnectionManager::Traffic* traffic = _connection_manager->traffic(c);
 					if (!traffic || (!traffic->received && !traffic->sent))
 						ImGui::TextDisabled("%s", TR("CONN_NO_TRAFFIC"));

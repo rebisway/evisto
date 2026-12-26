@@ -133,6 +133,7 @@ namespace ui
 				label_row("PROP_CONNECTION_RETAIN");
 				if (ImGui::Checkbox("##retain", &row.retain)) _host.touch();
 			}
+			conversion(row);
 			ImGui::Spacing();
 			ImGui::PopID();
 		}
@@ -148,6 +149,23 @@ namespace ui
 		ImGui::Separator();
 		label_row("PROP_INSTRUMENT_LABEL");
 		if (w::input("##connection_label", c.label, "")) _host.touch();
+	}
+
+	// The unit of a row, and the conversion between the range of the device and the range of the channel
+	void ConnectionPanel::conversion(model::ConnectionWidget::Row& row)
+	{
+		label_row("PROP_CONNECTION_ROW_UNIT");
+		if (w::input("##unit", row.unit, "")) _host.touch();
+		label_row("PROP_CONNECTION_CONVERT");
+		if (ImGui::Checkbox("##scaled", &row.scaled)) _host.touch();
+		if (!row.scaled)
+			return;
+		label_row("PROP_CONNECTION_DEVICE_RANGE");
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::InputScalarN("##device_range", ImGuiDataType_Double, row.device, 2, nullptr, nullptr, "%g")) _host.touch();
+		label_row("PROP_CONNECTION_CHANNEL_RANGE");
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::InputScalarN("##channel_range", ImGuiDataType_Double, row.range, 2, nullptr, nullptr, "%g")) _host.touch();
 	}
 
 	// A joystick or a gamepad of this computer: which one, then a row per input, filled by moving that input
@@ -204,6 +222,7 @@ namespace ui
 				remove = i;
 			if (_host.channel_rows(row.channel, true))
 				_host.touch();
+			conversion(row);
 			ImGui::Spacing();
 			ImGui::PopID();
 		}
@@ -287,6 +306,7 @@ namespace ui
 				row.send = direction == 1, _host.touch();
 			if (_host.channel_rows(row.channel, !row.send))
 				_host.touch();
+			conversion(row);
 			ImGui::Spacing();
 			ImGui::PopID();
 		}
@@ -373,6 +393,7 @@ namespace ui
 				row.send = direction == 1, _host.touch();
 			if (_host.channel_rows(row.channel, !row.send))
 				_host.touch();
+			conversion(row);
 			ImGui::Spacing();
 			ImGui::PopID();
 		}
@@ -475,6 +496,7 @@ namespace ui
 					ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR(row.send ? "CONNECTION_MODBUS_NOT_WRITABLE" : "CONNECTION_MODBUS_BAD_POINT"));
 				}
 			}
+			conversion(row);
 			ImGui::Spacing();
 			ImGui::PopID();
 		}

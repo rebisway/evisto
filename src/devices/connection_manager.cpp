@@ -363,7 +363,14 @@ namespace ui
 			double record_start = -1.0;				// < 0: not recording
 			std::string record;						// the lines of the replay file
 			std::map<std::string, double> recorded_values;
-			// A value of the device: written to its channel, and kept when recording and it changed
+			// A value of the device, converted as its row says; returns what the channel takes
+			double receive(ConnectionLink& channels, const model::ConnectionWidget& c, const model::ConnectionWidget::Row& row, double value)
+			{
+				const double converted = row.to_channel(value);
+				live(channels, c, row.channel, converted);
+				return converted;
+			}
+			// A value written to its channel, and kept when recording and it changed
 			void live(ConnectionLink& channels, const model::ConnectionWidget& c, const std::string& channel, double value)
 			{
 				channels.set_live(c, channel, value);
@@ -472,7 +479,7 @@ namespace ui
 						double v = 0.0;
 						if (!row.channel.empty() && !row.topic.empty() && read_input(c.device, row.topic, v))
 						{
-							run.live(channels, c, row.channel, v);
+							run.receive(channels, c, row, v);
 							read.insert(row.channel);
 						}
 					}
@@ -514,7 +521,7 @@ namespace ui
 							double v = 0.0;
 							if (row.send || row.channel.empty() || !midi_value(midi_address(row.topic), m, v))
 								continue;
-							run.live(channels, c, row.channel, v);
+							v = run.receive(channels, c, row, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
 									run.sent[k] = v;
@@ -545,8 +552,8 @@ namespace ui
 							continue;
 						}
 						run.sent[i] = v;
-						run.midi_out->send(midi_message(a, v));
-						run.frame(true, row.topic + " = " + figure(v));
+						run.midi_out->send(midi_message(a, row.to_device(v)));
+						run.frame(true, row.topic + " = " + figure(row.to_device(v)));
 					}
 					continue;
 				}
@@ -575,10 +582,10 @@ namespace ui
 								const auto& row = c.rows[i];
 								if (row.send || row.channel.empty() || row.topic != name)
 									continue;
-								run.live(channels, c, row.channel, v);
+								const double taken = run.receive(channels, c, row, v);
 								for (int k = 0; k < (int)c.rows.size(); k++)
 									if (c.rows[k].send && c.rows[k].channel == row.channel)
-										run.sent[k] = v;
+										run.sent[k] = taken;
 							}
 					}
 					// a sent row writes "name=value" and a line end when its channel changes
@@ -592,8 +599,8 @@ namespace ui
 						if (last != run.sent.end() && last->second == v)
 							continue;
 						run.sent[i] = v;
-						run.serial->write(row.topic + "=" + figure(v) + "\n");
-						run.frame(true, row.topic + "=" + figure(v));
+						run.serial->write(row.topic + "=" + figure(row.to_device(v)) + "\n");
+						run.frame(true, row.topic + "=" + figure(row.to_device(v)));
 					}
 					continue;
 				}
@@ -632,10 +639,10 @@ namespace ui
 							const auto& row = c.rows[i];
 							if (row.send || row.channel.empty() || row.topic != topic)
 								continue;
-							run.live(channels, c, row.channel, v);
+							const double taken = run.receive(channels, c, row, v);
 							for (int k = 0; k < (int)c.rows.size(); k++)
 								if (c.rows[k].send && c.rows[k].channel == row.channel)
-									run.sent[k] = v;
+									run.sent[k] = taken;
 						}
 					};
 					if (modbus)
@@ -663,12 +670,12 @@ namespace ui
 							continue;
 						run.sent[i] = v;
 						if (modbus)
-							run.poller->write(row.topic, v), run.frame(true, row.topic + " = " + figure(v));
+							run.poller->write(row.topic, row.to_device(v)), run.frame(true, row.topic + " = " + figure(row.to_device(v)));
 						else
 						{
 							// {value} in the path takes the value; {on} takes on or off
 							std::string path = row.topic;
-							for (const auto& [key, text] : { std::pair<std::string, std::string>{ "{value}", figure(v) }, { "{on}", v != 0.0 ? "on" : "off" } })
+							for (const auto& [key, text] : { std::pair<std::string, std::string>{ "{value}", figure(row.to_device(v)) }, { "{on}", v != 0.0 ? "on" : "off" } })
 								for (size_t at = path.find(key); at != std::string::npos; at = path.find(key, at + text.size()))
 									path.replace(at, key.size(), text);
 							run.poller->request(path);
@@ -714,7 +721,7 @@ namespace ui
 						double v = 0.0;
 						if (row.send || row.channel.empty() || !net::MqttClient::matches(row.topic, topic) || !read_payload(payload, row.field, v))
 							continue;
-						run.live(channels, c, row.channel, v);
+						v = run.receive(channels, c, row, v);
 						// a row that sends the same channel does not send back what has just come
 						for (int k = 0; k < (int)c.rows.size(); k++)
 							if (c.rows[k].send && c.rows[k].channel == row.channel)
@@ -731,12 +738,13 @@ namespace ui
 					if (last != run.sent.end() && last->second == v)
 						continue;
 					run.sent[i] = v;
-					const std::string value = row.words ? (v != 0.0 ? "ON" : "OFF") : figure(v);
+					const double out = row.to_device(v);
+					const std::string value = row.words ? (out != 0.0 ? "ON" : "OFF") : figure(out);
 					std::string payload = value;
 					if (!row.field.empty())
 					{
 						json::Value object = json::Value::object();
-						object.set(row.field, row.words ? json::Value::of(value) : json::Value::of(v));
+						object.set(row.field, row.words ? json::Value::of(value) : json::Value::of(out));
 						payload = json::dump(object, false);
 					}
 					run.client->publish(row.topic, payload, row.retain);

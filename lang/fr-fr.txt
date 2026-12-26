@@ -2425,3 +2425,7 @@ BTN_CONN_STOP=Arrêter et rejouer
 BTN_CONN_FILE=Rejouer un fichier...
 BTN_CONN_DEVICE=Revenir à l’appareil
 CONN_REPLAYING=Appareil virtuel : %s
+PROP_CONNECTION_ROW_UNIT=Unité
+PROP_CONNECTION_CONVERT=Convertir
+PROP_CONNECTION_DEVICE_RANGE=Plage de l’appareil
+PROP_CONNECTION_CHANNEL_RANGE=Plage du canal

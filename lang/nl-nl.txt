@@ -2425,3 +2425,7 @@ BTN_CONN_STOP=Stoppen en afspelen
 BTN_CONN_FILE=Bestand afspelen...
 BTN_CONN_DEVICE=Apparaat gebruiken
 CONN_REPLAYING=Virtueel apparaat: %s
+PROP_CONNECTION_ROW_UNIT=Eenheid
+PROP_CONNECTION_CONVERT=Omrekenen
+PROP_CONNECTION_DEVICE_RANGE=Bereik van apparaat
+PROP_CONNECTION_CHANNEL_RANGE=Bereik van kanaal

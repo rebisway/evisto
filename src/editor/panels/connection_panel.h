@@ -20,6 +20,7 @@ namespace ui
 
 	private:
 		void gamepad(model::ConnectionWidget& c);
+		void conversion(model::ConnectionWidget::Row& row);
 		void midi(model::ConnectionWidget& c);
 		void serial(model::ConnectionWidget& c);
 		void poller(model::ConnectionWidget& c);

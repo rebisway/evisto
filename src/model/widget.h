@@ -736,6 +736,20 @@ namespace model
 			bool send = false;						// false: the topic writes the channel; true: the channel is sent to the topic
 			bool words = false;						// sent as ON / OFF instead of 1 / 0
 			bool retain = false;					// sent: the broker keeps the last value for those who come later
+			std::string unit;						// of the channel, shown beside its value
+			bool scaled = false;					// the range of the device is converted into the range of the channel
+			double device[2] = { 0.0, 100.0 }, range[2] = { 0.0, 1.0 };
+			// A value received, held within the range of the channel; and a value of the channel as the device takes it
+			double to_channel(double v) const { return convert(v, device, range); }
+			double to_device(double v) const { return convert(v, range, device); }
+		private:
+			double convert(double v, const double (&from)[2], const double (&to)[2]) const
+			{
+				if (!scaled || from[0] == from[1])
+					return v;
+				const double at = (v - from[0]) / (from[1] - from[0]);
+				return to[0] + (at < 0.0 ? 0.0 : at > 1.0 ? 1.0 : at) * (to[1] - to[0]);
+			}
 		};
 		WidgetType type() const override { return WidgetType::Connection; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ConnectionWidget>(*this); }

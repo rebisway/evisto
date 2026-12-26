@@ -832,6 +832,8 @@ Click the margin of a line to set a **breakpoint**: a recording opens on the fir
 
 **Virtual device.** In this window, **Record** keeps the values a connection receives, and **Stop and replay** saves them in the presentation and plays them in a loop in place of the device: the talk works without the hardware. A file written by hand does the same (**Replay a file...**), one line per value: `seconds,channel,value`. **Use the device** goes back.
 
+**Units and ranges.** Each line of a connection may carry a **Unit**, and **Convert** the range of the device into the range of the channel (0 to 1023 into 0 to 100, for instance): a value received stays within the range, and a value sent is converted back.
+
 ## 9. Links and tooltips
 
 Give a widget a **Link** and **Alt+click** it during the talk to:

@@ -832,6 +832,8 @@ Un clic dans la marge d'une ligne pose un **point d'arrêt** : un enregistrement
 
 **Appareil virtuel.** Dans cette fenêtre, **Enregistrer** garde les valeurs reçues par une connexion, et **Arrêter et rejouer** les range dans la présentation et les rejoue en boucle à la place de l'appareil : l'exposé fonctionne sans le matériel. Un fichier écrit à la main fait de même (**Rejouer un fichier...**), une ligne par valeur : `secondes,canal,valeur`. **Revenir à l'appareil** rétablit la connexion.
 
+**Unités et plages.** Chaque ligne d'une connexion peut porter une **Unité**, et **Convertir** la plage de l'appareil vers la plage du canal (0 à 1023 vers 0 à 100, par exemple) : une valeur reçue reste dans la plage, et une valeur envoyée est convertie dans l'autre sens.
+
 ## 9. Liens et infobulles
 
 Donnez un **Lien** à un widget ; pendant l'exposé, **Alt+clic** permet de :

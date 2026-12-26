@@ -2425,3 +2425,7 @@ BTN_CONN_STOP=Parar e reproduzir
 BTN_CONN_FILE=Reproduzir um arquivo...
 BTN_CONN_DEVICE=Usar o dispositivo
 CONN_REPLAYING=Dispositivo virtual: %s
+PROP_CONNECTION_ROW_UNIT=Unidade
+PROP_CONNECTION_CONVERT=Converter
+PROP_CONNECTION_DEVICE_RANGE=Faixa do dispositivo
+PROP_CONNECTION_CHANNEL_RANGE=Faixa do canal
