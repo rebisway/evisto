@@ -12,6 +12,7 @@
 #include "model/project.h"
 #include "model/wire_mode.h"
 #include <memory>
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -70,6 +71,21 @@ namespace model
 		float scale = 1.0f;							// of the slide and of what it holds, whatever the layout
 		bool visible = true;						// false: skipped by the talk, where only a jump by a script shows it
 		bool locked = false;						// creation mode: neither it nor its widgets change
+		std::string routes;							// names of the routes which show it, separated by commas
+		// The names of `routes`, without their surrounding spaces
+		std::vector<std::string> route_names() const
+		{
+			std::vector<std::string> names;
+			for (size_t from = 0; from < routes.size();)
+			{
+				const size_t to = std::min(routes.find(',', from), routes.size());
+				const size_t first = routes.find_first_not_of(" \t", from), last = routes.find_last_not_of(" \t", to - 1);
+				if (first < to && last != std::string::npos && last >= first)
+					names.push_back(routes.substr(first, last - first + 1));
+				from = to + 1;
+			}
+			return names;
+		}
 		// Wires reaching its widgets: -1 = as in the preferences
 		int wire_style = -1;						// curved, straight, right angles
 		int wire_labels = -1;						// the name of the channel: 0 hidden, 1 shown

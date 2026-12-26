@@ -116,6 +116,10 @@ namespace ui
 			label_row("PROP_TITLE");
 			if (w::input("##title", slide.title, TR("PROP_SLIDE_TITLE_HINT")))
 				_panels.touch();
+			label_row("PROP_ROUTES");
+			if (w::input("##routes", slide.routes, TR("PROP_ROUTES_HINT")))
+				_panels.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_ROUTES_TIP"));
 			label_row("PROP_NOTES");
 			const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing(), ImGui::GetTextLineHeight() * 8.0f);
 			if (notes.edit("##notes", slide.notes, ImVec2(-1.0f, height), &_checker, false))

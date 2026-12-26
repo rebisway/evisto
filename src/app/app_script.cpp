@@ -326,7 +326,9 @@ namespace ui
 		for (int i = 0; i < (int)_presentation.slides.size(); i++)
 		{
 			model::Slide& slide = _presentation.slides[i];
-			slide.hidden = talk && !slide.visible && i != _slide;
+			const std::vector<std::string> routes = slide.route_names();
+			const bool elsewhere = !_talk_route.empty() && std::find(routes.begin(), routes.end(), _talk_route) == routes.end();
+			slide.hidden = talk && (!slide.visible || elsewhere) && i != _slide;
 			for (auto& w : slide.widgets)
 			{
 				w->visible = _channels->fields().holds(w->visible_if);

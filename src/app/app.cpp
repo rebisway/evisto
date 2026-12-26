@@ -547,6 +547,15 @@ namespace ui
 		{
 			if (ImGui::MenuItem(TR("MENU_OVERVIEW"), TR("KEY_HOME")))
 				overview(true);
+			if (const std::vector<std::string> routes = route_names(); !routes.empty() && ImGui::BeginMenu(TR("MENU_ROUTE")))
+			{
+				if (ImGui::MenuItem(TR("ROUTE_ALL"), nullptr, _talk_route.empty()))
+					_talk_route.clear();
+				for (const std::string& name : routes)
+					if (ImGui::MenuItem(name.c_str(), nullptr, _talk_route == name))
+						_talk_route = name;
+				ImGui::EndMenu();
+			}
 			if (ImGui::MenuItem(TR("MENU_PRESENT"), "F5"))
 				start_presenting(true);
 			if (ImGui::MenuItem(TR("MENU_PRESENT_HERE"), "Shift+F5", false, _slide >= 0))
@@ -1057,6 +1066,16 @@ namespace ui
 		_player->transition().duration = _presentation.transition_duration;
 		_player->transition().forward = forward;
 		_camera.set(target);
+	}
+
+	std::vector<std::string> App::route_names() const
+	{
+		std::vector<std::string> all;
+		for (const model::Slide& slide : _presentation.slides)
+			for (std::string& name : slide.route_names())
+				if (std::find(all.begin(), all.end(), name) == all.end())
+					all.push_back(std::move(name));
+		return all;
 	}
 
 	bool App::neighbour(int dir, int& slide, int& widget) const
@@ -1942,6 +1961,8 @@ namespace ui
 			toggle_panel(Panel::Log);
 		else if (name == "renamechannel" && args.size() >= 3)
 			std::printf("rename: %d\n", (int)rename_channel(args[1], args[2]));
+		else if (name == "talkroute")
+			_talk_route = args.size() > 1 ? args[1] : std::string();
 		else if (name == "channelspanel")
 			toggle_panel(Panel::Channels);
 		else if (name == "theme" && !arg.empty())

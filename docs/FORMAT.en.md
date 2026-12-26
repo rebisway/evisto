@@ -55,6 +55,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `center` | star layout: the slide heads a new star |
 | `angle`, `scale` | the slide is turned, or enlarged, with what it holds |
 | `visible`, `locked` | `false`: skipped by the talk; `true`: neither it nor its widgets can be changed |
+| `routes` | names of the routes which show the slide, separated by commas |
 | `transition` | transition to reach the slide |
 | `wire_style`, `wire_labels` | wires reaching its widgets: shape (0 curved, 1 straight, 2 right angles) and channel name (0, 1); absent: the preferences |
 | `guides_x`, `guides_y` | guides placed by hand: vertical and horizontal positions, in slide units |

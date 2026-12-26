@@ -27,7 +27,7 @@
 	"opening_duration": 3,
 	"slides": [
 		{
-			"title": "Route",
+			"title": "Route", "routes": "short",
 			"notes": "A free layout with no slide shape: the elements lie on the table like papers.",
 			"x": 0,
 			"y": 0,
@@ -105,7 +105,7 @@
 			]
 		},
 		{
-			"title": "Budget",
+			"title": "Budget", "routes": "short",
 			"notes": "",
 			"x": -100,
 			"y": 1250,
@@ -133,7 +133,7 @@
 			]
 		},
 		{
-			"title": "Mood",
+			"title": "Mood", "routes": "short",
 			"notes": "",
 			"x": 2450,
 			"y": 450,

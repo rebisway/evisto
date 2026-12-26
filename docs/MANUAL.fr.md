@@ -249,6 +249,8 @@ Glissez les vignettes pour changer l'ordre des diapos, et glissez les widgets da
 
 Chaque diapo a un titre, des notes pour l'écran présentateur et une transition. Décochez **Étape de l'exposé** pour un titre ou une décoration, et les flèches iront droit à l'essentiel.
 
+Un **parcours** est un exposé plus court ou destiné à un autre public. Écrivez son nom dans **Parcours** sur chaque diapo qui en fait partie (plusieurs noms se séparent par des virgules), puis choisissez-le dans **Affichage > Parcours** avant de présenter : l'exposé ne montre que ces diapos. Exemple : le parcours `short` de `samples/trip`.
+
 ## 5. Régler la présentation
 
 Cliquez en dehors des diapos avec les propriétés ouvertes, ou choisissez **Édition > Propriétés de la présentation**.

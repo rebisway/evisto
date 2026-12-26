@@ -249,6 +249,8 @@ Drag the thumbnails to reorder the slides, and drag the widgets in their list to
 
 Each slide has a title, notes for the presenter screen and a transition. Untick **Step of the talk** on a title or a decoration, and the arrows will go straight to what matters.
 
+A **route** is a shorter talk, or one for another audience. Write its name in **Routes** on each slide which belongs to it (several names are separated by commas), then pick it in **View > Route** before presenting: the talk only shows those slides. Example: the `short` route of `samples/trip`.
+
 ## 5. Setting up the presentation
 
 Click outside the slides with the properties open, or choose **Edit > Presentation properties**.

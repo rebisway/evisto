@@ -366,6 +366,7 @@ namespace model
 		Slide slide;
 		slide.title = s.str("title");
 		slide.notes = s.str("notes");
+		slide.routes = s.str("routes");
 		slide.rehearsed = (float)s.num("rehearsed", 0.0);
 		for (const json::Value& v : s.get("comments").items)
 		{
@@ -424,6 +425,8 @@ namespace model
 		for (const auto& w : widgets)
 			list.add(w->to_json());
 		json::Value slide = json::Value::object().set("title", title).set("notes", notes);
+		if (!routes.empty())
+			slide.set("routes", routes);
 		if (placed)
 			slide.set("x", x).set("y", y);
 		if (width > 0.0f)
