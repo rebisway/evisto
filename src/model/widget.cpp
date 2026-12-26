@@ -1487,7 +1487,7 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : p == "serial_binary" ? Protocol::SerialBinary : Protocol::Mqtt;
 		listen = std::clamp((int)v.num("listen", listen), 0, 65535);
 		unit = std::clamp((int)v.num("unit", unit), 0, 255);
 		if (!v.str("path").empty())
@@ -1495,6 +1495,10 @@ namespace model
 		period = std::clamp(v.num("period", period), 0.1, 3600.0);
 		serial_port = v.str("serial_port");
 		even_parity = v.flag("even_parity", false);
+		if (v.get("frame_header").type == json::Value::String)
+			frame_header = v.str("frame_header");
+		frame_length = std::clamp((int)v.num("frame_length", frame_length), 1, 1024);
+		frame_check = std::clamp((int)v.num("frame_check", 0.0), 0, 3);
 		baud = std::clamp((int)v.num("baud", baud), 300, 4000000);
 		midi_in = v.str("midi_in"), midi_out = v.str("midi_out");
 		midi_in_bus = v.str("midi_in_bus"), midi_out_bus = v.str("midi_out_bus");
@@ -1552,6 +1556,13 @@ namespace model
 		else if (protocol == Protocol::ModbusRtu)
 		{
 			v.set("protocol", "modbus_rtu").set("serial_port", serial_port).set("baud", baud).set("unit", unit).set("period", period);
+			if (even_parity)
+				v.set("even_parity", true);
+		}
+		else if (protocol == Protocol::SerialBinary)
+		{
+			v.set("protocol", "serial_binary").set("serial_port", serial_port).set("baud", baud);
+			v.set("frame_header", json::Value::of(frame_header)).set("frame_length", frame_length).set("frame_check", frame_check);
 			if (even_parity)
 				v.set("even_parity", true);
 		}

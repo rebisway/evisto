@@ -17,6 +17,7 @@
 #include "devices/net/poller.h"
 #include "devices/net/udp.h"
 #include "devices/net/websocket.h"
+#include "devices/net/binary.h"
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
@@ -474,6 +475,7 @@ namespace ui
 			uint64_t midi_cursor = 0;
 			std::unique_ptr<net::SerialPort> serial;		// Serial: the port open, and what it was opened with
 			std::string serial_signature;
+			std::string bytes;							// SerialBinary: received, not yet a whole frame
 			double serial_retry = 0.0;					// when to try again a port that failed
 			std::unique_ptr<net::udp::Socket> udp;		// Udp, Osc: the socket, what it was opened with
 			std::string udp_signature;
@@ -540,7 +542,8 @@ namespace ui
 				run.replay_file.clear();
 				run.parting.clear();						// filled again by the sending rows below
 				// the device is silent when nothing has come for the given time
-				const bool local = c.protocol == model::ConnectionWidget::Protocol::Midi || c.protocol == model::ConnectionWidget::Protocol::Serial || c.protocol == model::ConnectionWidget::Protocol::ModbusRtu;
+				const bool local = c.protocol == model::ConnectionWidget::Protocol::Midi || c.protocol == model::ConnectionWidget::Protocol::Serial || c.protocol == model::ConnectionWidget::Protocol::ModbusRtu
+					|| c.protocol == model::ConnectionWidget::Protocol::SerialBinary;
 				if (c.silence > 0.0 && c.protocol != model::ConnectionWidget::Protocol::Gamepad && (local || _allowed))
 				{
 					const double now = ImGui::GetTime();
@@ -648,6 +651,64 @@ namespace ui
 						run.sent[i] = v;
 						run.midi_out->send(midi_message(a, row.to_device(v)));
 						run.frame(true, row.topic + " = " + figure(row.to_device(v)));
+					}
+					continue;
+				}
+				if (c.protocol == model::ConnectionWidget::Protocol::SerialBinary)
+				{
+					run.client.reset(), run.poller.reset(), run.midi_in.reset(), run.midi_out.reset();
+					const std::string signature = "binary " + c.serial_port + "@" + std::to_string(c.baud) + (c.even_parity ? "E" : "N");
+					const double now = ImGui::GetTime();
+					if (!c.serial_port.empty() && (signature != run.serial_signature || ((!run.serial || !run.serial->is_open()) && now >= run.serial_retry)))
+					{
+						run.serial.reset();				// the port is freed before it is opened again
+						run.serial = std::make_unique<net::SerialPort>();
+						run.serial->open(c.serial_port, c.baud, true, c.even_parity);
+						run.serial_signature = signature, run.serial_retry = now + 3.0;
+						run.sent.clear(), run.bytes.clear();
+					}
+					if (!run.serial)
+						continue;
+					const auto check = (net::binary::Check)c.frame_check;
+					std::string header;
+					net::binary::parse_hex(c.frame_header, header);
+					run.bytes += run.serial->take_bytes();
+					for (const std::string& frame : net::binary::take_frames(run.bytes, header, c.frame_length, check))
+					{
+						run.last_topic = net::binary::to_hex(frame);
+						run.frame(false, run.last_topic);
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							double v = 0.0;
+							if (row.send || row.channel.empty() || !net::binary::field(frame, row.topic, v))
+								continue;
+							const double taken = run.receive(channels, c, row, v);
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = taken;
+						}
+					}
+					for (int i = 0; !c.read_only && run.serial->is_open() && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						std::string message;
+						if (!row.send || row.channel.empty())
+							continue;
+						if (row.has_safe && net::binary::message(row.topic, row.to_device(row.safe), check, message))
+							run.parting[i].payload = message;
+						if (!channels.number(c, row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						if (net::binary::message(row.topic, row.to_device(v), check, message))
+						{
+							run.serial->write(message);
+							run.frame(true, net::binary::to_hex(message));
+						}
 					}
 					continue;
 				}
@@ -1065,7 +1126,7 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 			return glfwJoystickPresent(GLFW_JOYSTICK_1 + c.device) ? 2 : 3;
 		const auto it = _state->_connections.find(&c);
-		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+		if (c.protocol == model::ConnectionWidget::Protocol::Serial || c.protocol == model::ConnectionWidget::Protocol::SerialBinary)
 			return it == _state->_connections.end() || !it->second.serial ? 0 : it->second.serial->is_open() ? 2 : 3;
 		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
 		{
@@ -1105,7 +1166,7 @@ namespace ui
 		const auto it = _state->_connections.find(&c);
 		if (it == _state->_connections.end()) return "";
 		const auto& run = it->second;
-		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
+		if (c.protocol == model::ConnectionWidget::Protocol::Serial || c.protocol == model::ConnectionWidget::Protocol::SerialBinary)
 			return run.serial ? run.serial->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return run.udp ? run.udp->error() : std::string();

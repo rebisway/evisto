@@ -10,6 +10,7 @@
 #include "imgui_widgets.h"
 #include "devices/net/midi.h"
 #include "devices/net/serial.h"
+#include "devices/net/binary.h"
 #include "devices/net/poller.h"
 #include <algorithm>
 #include <cfloat>
@@ -49,13 +50,13 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU" };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY") };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
@@ -71,6 +72,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
 		{
 			midi(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::SerialBinary)
+		{
+			binary(c);
 			return;
 		}
 		if (c.protocol == model::ConnectionWidget::Protocol::Serial)
@@ -403,6 +409,82 @@ namespace ui
 			if (w::combo("##baud", items, current))
 				c.baud = speeds[current], _host.touch();
 		}
+	}
+
+	// Binary frames on a serial port: how they are cut, then a row per field or per message
+	void ConnectionPanel::binary(model::ConnectionWidget& c)
+	{
+		port_and_speed(c);
+		label_row("PROP_CONNECTION_PARITY");
+		if (ImGui::Checkbox("##even", &c.even_parity)) _host.touch();
+		label_row("PROP_CONNECTION_HEADER");
+		if (w::input("##header", c.frame_header, "AA 55")) _host.touch();
+		std::string bytes;
+		if (!net::binary::parse_hex(c.frame_header, bytes))
+		{
+			w::row("");
+			ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR("CONNECTION_BAD_BYTES"));
+		}
+		label_row("PROP_CONNECTION_LENGTH");
+		double length = c.frame_length;
+		if (w::number("##length", length, 0.1f, 1.0, 1024.0, "%.0f"))
+			c.frame_length = (int)length, _host.touch();
+		label_row("PROP_CONNECTION_CHECK");
+		const std::vector<std::string> checks = { TR("CONNECTION_CHECK_NONE"), "Sum (8 bits)", "XOR (8 bits)", "CRC-16 (Modbus)" };
+		if (w::combo("##check", checks, c.frame_check)) _host.touch();
+
+		w::row("");
+		const int state = _connections.status(c);
+		const std::string error = _connections.error(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_SERIAL_CHOOSE");
+		if (state == 3 && !error.empty())
+			status += " " + error;
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", status.c_str());
+		const std::string last = _connections.last_topic(c);
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_MESSAGE_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row(row.send ? "PROP_CONNECTION_FRAME_MESSAGE" : "PROP_CONNECTION_FRAME_FIELD");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##field", row.topic, row.send ? "AA 55 01 {u8}" : "2:u16")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR(row.send ? "PROP_CONNECTION_FRAME_MESSAGE_TIP" : "PROP_CONNECTION_FRAME_FIELD_TIP"));
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, _host.touch();
+			if (_host.channel_rows(row.channel, !row.send))
+				_host.touch();
+			conversion(row);
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _host.touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.topic = std::to_string(bytes.size()) + ":u8";
+			row.channel = _host.new_channel_name("binary");
+			c.rows.push_back(row);
+			_host.touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) _host.touch();
 	}
 
 	// A serial port of this computer: which one and its speed, then a row per value of its lines
