@@ -2168,3 +2168,7 @@ TIMELINE_HINT=Arrastre la barra para el retardo y su extremo para la duración.
 TIMELINE_STEP=Paso
 TIMELINE_SECONDS=Segundos tras el paso
 TIMELINE_ARRIVAL=llegada
+BTN_PRESENTER_LAYOUT=Disposición
+PRESENTER_TIMER=Cronómetro y hora
+PRESENTER_SPLIT=Ancho de la vista actual
+PRESENTER_NOTES_SIZE=Tamaño de las notas

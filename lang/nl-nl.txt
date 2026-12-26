@@ -2168,3 +2168,7 @@ TIMELINE_HINT=Sleep de balk voor de vertraging, het uiteinde voor de duur.
 TIMELINE_STEP=Stap
 TIMELINE_SECONDS=Seconden na de stap
 TIMELINE_ARRIVAL=aankomst
+BTN_PRESENTER_LAYOUT=Indeling
+PRESENTER_TIMER=Timer en klok
+PRESENTER_SPLIT=Breedte van de huidige weergave
+PRESENTER_NOTES_SIZE=Grootte van de notities

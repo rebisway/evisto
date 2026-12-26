@@ -136,6 +136,8 @@ Les traits suivent les diapos quand la vue se déplace, et le public les voit. I
 
 **Affichage > Ajouter un commentaire** (**Ctrl+Alt+M**) épingle une note sur la diapo en cours, signée de votre nom et datée. Faites glisser la bulle à l'endroit dont elle parle ; cliquez dessus pour lire le commentaire, répondre, le marquer **Réglé** ou le supprimer. **Affichage > Commentaires** les liste tous, diapo par diapo : un clic vous amène à l'un d'eux. Les commentaires sont enregistrés avec la présentation, donc qui l'ouvre peut les lire et y répondre, mais ils ne se voient qu'en mode création : jamais pendant un exposé, dans un PDF, les images ou une vidéo.
 
+Son bouton **Disposition** choisit ce qu'il montre (chronomètre et heure, vue suivante, notes), la largeur de la vue actuelle et la taille des notes. Ces choix sont gardés dans les préférences.
+
 ### Répéter
 
 **Affichage > Répéter l'exposé** (**Ctrl+F5**) lance l'exposé depuis le début et chronomètre chaque diapo. Quand vous le quittez, une fenêtre montre le temps de chaque diapo, les plus longues en rouge, et celui de tout l'exposé. Donnez à la présentation une **durée prévue** dans ses propriétés : la fenêtre dit combien de temps il reste ou combien il y a de trop, et l'écran présentateur l'affiche à côté du chronomètre. Les temps sont gardés avec la présentation. Pendant les exposés suivants, l'écran présentateur montre le temps passé sur la diapo en cours, celui de la répétition, et votre avance ou votre retard sur la répétition.

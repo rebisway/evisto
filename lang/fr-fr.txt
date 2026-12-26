@@ -2168,3 +2168,7 @@ TIMELINE_HINT=Glissez la barre pour le délai, son bout pour la durée.
 TIMELINE_STEP=Étape
 TIMELINE_SECONDS=Secondes après l’étape
 TIMELINE_ARRIVAL=arrivée
+BTN_PRESENTER_LAYOUT=Disposition
+PRESENTER_TIMER=Chronomètre et heure
+PRESENTER_SPLIT=Largeur de la vue actuelle
+PRESENTER_NOTES_SIZE=Taille des notes

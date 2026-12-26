@@ -49,6 +49,9 @@ namespace ui
 		double thumbnail_size = 56.0;				// pixels, of the slides in the panel of the creation mode; 0 = titles only
 		bool presenter_screen = false;
 		bool presenter_keys = true;					// the presenter screen recalls the keys of the talk
+		bool presenter_timer = true, presenter_next = true, presenter_notes = true;	// parts of the presenter screen
+		float presenter_split = 0.58f;				// width of the current position, when something stands beside it
+		float presenter_notes_size = 1.5f;			// of the notes, in times the size of the interface
 		int theme = 0;								// 0 dark, 1 medium, 2 light
 		bool light() const { return theme == 2; }
 		bool show_toolbar = true;

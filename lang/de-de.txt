@@ -2168,3 +2168,7 @@ TIMELINE_HINT=Balken ziehen für die Verzögerung, sein Ende für die Dauer.
 TIMELINE_STEP=Schritt
 TIMELINE_SECONDS=Sekunden nach dem Schritt
 TIMELINE_ARRIVAL=Ankunft
+BTN_PRESENTER_LAYOUT=Anordnung
+PRESENTER_TIMER=Stoppuhr und Uhrzeit
+PRESENTER_SPLIT=Breite der aktuellen Ansicht
+PRESENTER_NOTES_SIZE=Notizengröße

@@ -136,6 +136,8 @@ Strokes move with the slides when the view moves, and the audience sees them. Th
 
 **View > Add a comment** (**Ctrl+Alt+M**) pins a note on the current slide, signed with your name and the date. Drag the bubble to the place it is about; click it to read the comment, reply, mark it **Settled** or delete it. **View > Comments** lists them all, slide by slide: a click brings you to one. The comments are saved with the presentation, so whoever opens it can read and answer them, but they are only seen in creation mode: never in a talk, a PDF, the pictures or a video.
 
+Its **Layout** button picks what it shows (timer and clock, next view, notes), the width of the current view and the size of the notes. The choices are kept in the preferences.
+
 ### Rehearsing
 
 **View > Rehearse the talk** (**Ctrl+F5**) starts the talk from the beginning and times each slide. When you leave it, a window shows the time of each slide, the longest ones in red, and the whole talk. Give the presentation a **planned length** in its properties: the window says how much time is left or how much is over, and the presenter screen shows it beside the timer. The times are kept with the presentation. During the next talks, the presenter screen shows the time spent on the current slide, the time it took at the rehearsal, and how far ahead or behind the rehearsal you are.

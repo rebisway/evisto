@@ -2168,3 +2168,7 @@ TIMELINE_HINT=Drag the bar for the delay, its end for the duration.
 TIMELINE_STEP=Step
 TIMELINE_SECONDS=Seconds after the step
 TIMELINE_ARRIVAL=arrival
+BTN_PRESENTER_LAYOUT=Layout
+PRESENTER_TIMER=Timer and clock
+PRESENTER_SPLIT=Width of the current view
+PRESENTER_NOTES_SIZE=Notes size

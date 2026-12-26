@@ -108,22 +108,25 @@ namespace ui
 		char clock[16];
 		std::strftime(clock, sizeof(clock), "%H:%M", &local);
 		const double planned = _presentation.duration * 60.0;
-		ImGui::PushFont(nullptr, base * 2.2f);
-		if (planned > 0.0 && elapsed > planned)
-			ImGui::TextColored(ImVec4(1.0f, 0.48f, 0.48f, 1.0f), "%s", timer);
-		else
-			ImGui::TextUnformatted(timer);
-		if (planned > 0.0)
+		if (_prefs.presenter_timer)
 		{
-			ImGui::SameLine(0.0f, base * 0.4f);
-			ImGui::TextDisabled("/ %s", duration_text(planned).c_str());
+			ImGui::PushFont(nullptr, base * 2.2f);
+			if (planned > 0.0 && elapsed > planned)
+				ImGui::TextColored(ImVec4(1.0f, 0.48f, 0.48f, 1.0f), "%s", timer);
+			else
+				ImGui::TextUnformatted(timer);
+			if (planned > 0.0)
+			{
+				ImGui::SameLine(0.0f, base * 0.4f);
+				ImGui::TextDisabled("/ %s", duration_text(planned).c_str());
+			}
+			ImGui::SameLine(0.0f, base * 2.0f);
+			ImGui::TextDisabled("%s", clock);
+			ImGui::PopFont();
+			ImGui::SameLine(0.0f, base * 2.0f);
+			presenter_pace();
+			ImGui::SameLine(0.0f, base * 2.0f);
 		}
-		ImGui::SameLine(0.0f, base * 2.0f);
-		ImGui::TextDisabled("%s", clock);
-		ImGui::PopFont();
-		ImGui::SameLine(0.0f, base * 2.0f);
-		presenter_pace();
-		ImGui::SameLine(0.0f, base * 2.0f);
 		ImGui::BeginGroup();
 		const int count = (int)_presentation.slides.size();
 		if (_slide >= 0 && _slide < count)
@@ -154,6 +157,24 @@ namespace ui
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_PRESENTER_KEYS")))
 			_prefs.presenter_keys = !_prefs.presenter_keys, save_preferences();
+		ImGui::SameLine();
+		if (ImGui::Button(TR("BTN_PRESENTER_LAYOUT")))
+			ImGui::OpenPopup("##layout");
+		if (ImGui::BeginPopup("##layout"))
+		{
+			bool changed = ImGui::Checkbox(TR("PRESENTER_TIMER"), &_prefs.presenter_timer);
+			changed |= ImGui::Checkbox(TR("PRESENTER_NEXT"), &_prefs.presenter_next);
+			changed |= ImGui::Checkbox(TR("PRESENTER_NOTES"), &_prefs.presenter_notes);
+			ImGui::SetNextItemWidth(base * 12.0f);
+			ImGui::SliderFloat(TR("PRESENTER_SPLIT"), &_prefs.presenter_split, 0.3f, 0.8f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			changed |= ImGui::IsItemDeactivatedAfterEdit();
+			ImGui::SetNextItemWidth(base * 12.0f);
+			ImGui::SliderFloat(TR("PRESENTER_NOTES_SIZE"), &_prefs.presenter_notes_size, 1.0f, 3.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+			changed |= ImGui::IsItemDeactivatedAfterEdit();
+			if (changed)
+				save_preferences();
+			ImGui::EndPopup();
+		}
 		ImGui::Separator();
 		if (_prefs.presenter_keys)
 			presenter_keys();
@@ -162,33 +183,41 @@ namespace ui
 		const ImVec2 area_pos = ImGui::GetCursorScreenPos();
 		const ImVec2 area = ImGui::GetContentRegionAvail();
 		const float gap = base;
-		const float left_w = area.x * 0.58f, right_w = area.x - left_w - gap;
+		// the next position and the notes share the right side; alone, the current position takes the whole width
+		const bool side = _prefs.presenter_next || _prefs.presenter_notes;
+		const float left_w = side ? area.x * _prefs.presenter_split : area.x, right_w = area.x - left_w - gap;
 		presenter_view(TR("PRESENTER_CURRENT"), area_pos, ImVec2(left_w, area.y), _slide, _widget, true);
 
 		int next_slide = -1, next_widget = -1;
 		const ImVec2 next_pos(area_pos.x + left_w + gap, area_pos.y);
-		const float next_h = area.y * 0.45f;
-		if (neighbour(1, next_slide, next_widget))
-			presenter_view(TR("PRESENTER_NEXT"), next_pos, ImVec2(right_w, next_h), next_slide, next_widget, false);
-		else
+		const float next_h = !_prefs.presenter_next ? 0.0f : _prefs.presenter_notes ? area.y * 0.45f : area.y;
+		if (_prefs.presenter_next)
 		{
-			ImGui::SetCursorScreenPos(next_pos);
-			ImGui::TextDisabled("%s", TR("PRESENTER_END"));
+			if (neighbour(1, next_slide, next_widget))
+				presenter_view(TR("PRESENTER_NEXT"), next_pos, ImVec2(right_w, next_h), next_slide, next_widget, false);
+			else
+			{
+				ImGui::SetCursorScreenPos(next_pos);
+				ImGui::TextDisabled("%s", TR("PRESENTER_END"));
+			}
 		}
 
 		// notes of the current slide, large
-		const ImVec2 notes_pos(next_pos.x, next_pos.y + next_h + gap);
-		ImGui::SetCursorScreenPos(notes_pos);
-		ImGui::BeginChild("##notes", ImVec2(right_w, area.y - next_h - gap), ImGuiChildFlags_Borders);
-		ImGui::TextDisabled("%s", TR("PRESENTER_NOTES"));
-		ImGui::PushFont(nullptr, base * 1.5f);
-		const std::string notes = _slide >= 0 && _slide < count ? _presentation.slides[_slide].notes : std::string();
-		if (notes.empty())
-			ImGui::TextDisabled("%s", TR("PRESENTER_NO_NOTES"));
-		else
-			ImGui::TextWrapped("%s", notes.c_str());
-		ImGui::PopFont();
-		ImGui::EndChild();
+		if (_prefs.presenter_notes)
+		{
+			const float used = _prefs.presenter_next ? next_h + gap : 0.0f;
+			ImGui::SetCursorScreenPos(ImVec2(next_pos.x, next_pos.y + used));
+			ImGui::BeginChild("##notes", ImVec2(right_w, area.y - used), ImGuiChildFlags_Borders);
+			ImGui::TextDisabled("%s", TR("PRESENTER_NOTES"));
+			ImGui::PushFont(nullptr, base * _prefs.presenter_notes_size);
+			const std::string notes = _slide >= 0 && _slide < count ? _presentation.slides[_slide].notes : std::string();
+			if (notes.empty())
+				ImGui::TextDisabled("%s", TR("PRESENTER_NO_NOTES"));
+			else
+				ImGui::TextWrapped("%s", notes.c_str());
+			ImGui::PopFont();
+			ImGui::EndChild();
+		}
 		ImGui::End();
 	}
 

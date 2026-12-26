@@ -49,6 +49,11 @@ namespace ui
 		thumbnail_size = std::clamp(root.num("thumbnail_size", thumbnail_size), 0.0, 300.0);
 		presenter_screen = root.flag("presenter_screen", presenter_screen);
 		presenter_keys = root.flag("presenter_keys", presenter_keys);
+		presenter_timer = root.flag("presenter_timer", presenter_timer);
+		presenter_next = root.flag("presenter_next", presenter_next);
+		presenter_notes = root.flag("presenter_notes", presenter_notes);
+		presenter_split = std::clamp((float)root.num("presenter_split", presenter_split), 0.3f, 0.8f);
+		presenter_notes_size = std::clamp((float)root.num("presenter_notes_size", presenter_notes_size), 1.0f, 3.0f);
 		show_comments = root.flag("show_comments", show_comments);
 		show_done_comments = root.flag("show_done_comments", show_done_comments);
 		author = root.str("author");
@@ -140,7 +145,7 @@ namespace ui
 			.set("playback_loop", playback_loop).set("playback_pointer", playback_pointer)
 			.set("movie_height", movie_height).set("movie_fps", movie_fps).set("movie_vertical", movie_vertical).set("movie_margins", movie_margins).set("movie_auto", movie_auto).set("movie_music", movie_music).set("record_voice", record_voice).set("audio_buffer", audio_buffer).set("microphone", microphone).set("camera", camera).set("camera_auto", camera_auto)
 			.set("pointer_delay", pointer_delay).set("snap_guides", snap_guides).set("wire_flow", wire_flow).set("grid_step", grid_step).set("thumbnail_size", thumbnail_size)
-			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("show_wires", model::wire_mode_json(show_wires)).set("wire_fade_ms", wire_fade_ms).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("splash", splash).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("channels_docked", channels_docked).set("panel_text", panel_text).set("wire_style", wire_style).set("wire_labels", wire_labels).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
+			.set("presenter_screen", presenter_screen).set("presenter_keys", presenter_keys).set("presenter_timer", presenter_timer).set("presenter_next", presenter_next).set("presenter_notes", presenter_notes).set("presenter_split", presenter_split).set("presenter_notes_size", presenter_notes_size).set("show_comments", show_comments).set("show_done_comments", show_done_comments).set("author", author).set("theme", theme).set("show_toolbar", show_toolbar).set("show_wires", model::wire_mode_json(show_wires)).set("wire_fade_ms", wire_fade_ms).set("welcome_done", welcome_done).set("reopen_last", reopen_last).set("splash", splash).set("check_updates", check_updates).set("remote_control", remote_control).set("log_docked", log_docked).set("log_height", log_height).set("channels_docked", channels_docked).set("panel_text", panel_text).set("wire_style", wire_style).set("wire_labels", wire_labels).set("widget_docked", widget_docked).set("widget_width", widget_width).set("spell_check", spell_check).set("grammar_check", grammar_check)
 			.set("grammar_ignored", grammar_ignored).set("recent", std::move(r)).set("last_document", last_document)
 			.set("trusted_scripts", std::move(trusted));
 		for (auto [key, list] : { std::pair("widget_favorites", &widget_favorites), std::pair("widget_recent", &widget_recent) })
