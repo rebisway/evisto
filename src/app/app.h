@@ -670,6 +670,9 @@ namespace ui
 		void run_pending();
 		void new_presentation();
 		void reset_channels();
+		void talk_buttons();
+		void example_menu(const std::vector<std::string>& folders);
+		bool _talk_held[2] = {};
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
 		core::Clock _clock;				// time of the simulation

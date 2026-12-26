@@ -180,6 +180,7 @@ namespace ui
 		update_fields();
 		step_simulation();
 		_devices->connect(_presentation, *_connection_manager, _prefs);
+		talk_buttons();
 		update_hidden(!_editing);
 		media_frame();
 		camera_frame();
@@ -431,6 +432,39 @@ namespace ui
 		return found;
 	}
 
+	// The examples by theme, one submenu each; a folder not listed here goes under the last one
+	void App::example_menu(const std::vector<std::string>& folders)
+	{
+		static const std::pair<const char*, std::vector<const char*>> themes[] = {
+			{ "EXAMPLES_START", { "welcome", "shapes", "tutorials", "interactive", "nested", "network" } },
+			{ "EXAMPLES_CONTROL", { "automation", "blocks", "dashboard", "heating", "home", "instruments", "lab", "logic", "plant", "signals" } },
+			{ "EXAMPLES_DATA", { "data", "files", "forms", "survey" } },
+			{ "EXAMPLES_AUDIO", { "audio", "orchestra", "studio" } },
+			{ "EXAMPLES_SCRIPTS", { "algorithms", "cheatsheet", "python-examples" } },
+			{ "EXAMPLES_GAMES", { "brick-breaker", "gamepad" } },
+			{ "EXAMPLES_WORK", { "cybersecurity", "project", "project-management", "roadmap", "trip" } },
+			{ "EXAMPLES_CULTURE", { "japanese", "planets", "timeline" } },
+			{ "EXAMPLES_OTHER", {} } };
+		auto name_of = [](const std::string& folder) { return folder.substr(folder.find_last_of('/') + 1); };
+		auto theme_of = [&](const std::string& folder) {
+			const std::string name = name_of(folder);
+			for (size_t i = 0; i < std::size(themes); i++)
+				for (const char* listed : themes[i].second)
+					if (name == listed)
+						return i;
+			return std::size(themes) - 1;
+		};
+		for (size_t i = 0; i < std::size(themes); i++)
+		{
+			if (std::none_of(folders.begin(), folders.end(), [&](const std::string& f) { return theme_of(f) == i; }) || !ImGui::BeginMenu(TR(themes[i].first)))
+				continue;
+			for (const std::string& folder : folders)
+				if (theme_of(folder) == i && ImGui::MenuItem(name_of(folder).c_str()))
+					request(Pending::Open, folder);
+			ImGui::EndMenu();
+		}
+	}
+
 	const std::vector<std::string>& template_folders()
 	{
 		static const std::vector<std::string> found = delivered_folders("templates");
@@ -638,9 +672,7 @@ namespace ui
 			const std::vector<std::string>& examples = example_folders();
 			if (ImGui::BeginMenu(TR("MENU_EXAMPLES"), !examples.empty()))
 			{
-				for (const std::string& folder : examples)
-					if (ImGui::MenuItem(folder.substr(folder.find_last_of('/') + 1).c_str()))
-						request(Pending::Open, folder);
+				example_menu(examples);
 				ImGui::EndMenu();
 			}
 			ImGui::Separator();
@@ -1639,6 +1671,20 @@ namespace ui
 					}
 					table.active_row = _channels->active(*widget) ? row : -1;
 				}
+	}
+
+	// The buttons of a device move the talk: each time one of these channels rises above 0
+	void App::talk_buttons()
+	{
+		const std::pair<const char*, int> buttons[] = { { "talk.next", 1 }, { "talk.previous", -1 } };
+		for (int i = 0; i < 2; i++)
+		{
+			double value = 0.0;
+			const bool held = _channels->ChannelStore::number(buttons[i].first, value) && value > 0.0;
+			if (held && !_talk_held[i] && !_editing)
+				step(buttons[i].second);
+			_talk_held[i] = held;
+		}
 	}
 
 	void App::reset_channels()

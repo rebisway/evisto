@@ -1504,6 +1504,8 @@ namespace model
 		port = std::clamp((int)v.num("port", port), 1, 65535);
 		client_id = v.str("client_id");
 		replay = v.str("replay");
+		read_only = v.flag("read_only", false);
+		silence = std::clamp(v.num("silence", 0.0), 0.0, 86400.0);
 		rows.clear();
 		for (const json::Value& r : v.get("rows").items)
 		{
@@ -1515,6 +1517,8 @@ namespace model
 			row.words = r.flag("words", false);
 			row.retain = r.flag("retain", false);
 			row.unit = r.str("unit");
+			row.has_safe = r.get("safe").type == json::Value::Number;
+			row.safe = r.num("safe", 0.0);
 			if (const auto& range = r.get("range").items; range.size() == 4)
 			{
 				row.scaled = true;
@@ -1552,6 +1556,10 @@ namespace model
 			v.set("client_id", client_id);
 		if (!replay.empty())
 			v.set("replay", json::Value::of(replay));
+		if (read_only)
+			v.set("read_only", true);
+		if (silence > 0.0)
+			v.set("silence", silence);
 		json::Value list = json::Value::array();
 		for (const Row& row : rows)
 		{
@@ -1568,6 +1576,8 @@ namespace model
 			if (row.scaled)
 				r.set("range", json::Value::array().add(json::Value::of(row.device[0])).add(json::Value::of(row.device[1]))
 					.add(json::Value::of(row.range[0])).add(json::Value::of(row.range[1])));
+			if (row.has_safe)
+				r.set("safe", row.safe);
 			list.add(r);
 		}
 		v.set("rows", list);

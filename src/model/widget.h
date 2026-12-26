@@ -739,6 +739,10 @@ namespace model
 			std::string unit;						// of the channel, shown beside its value
 			bool scaled = false;					// the range of the device is converted into the range of the channel
 			double device[2] = { 0.0, 100.0 }, range[2] = { 0.0, 1.0 };
+			// Safe value: given to the channel of a received row when the device falls silent, sent to the device of a
+			// sending row when the connection closes
+			bool has_safe = false;
+			double safe = 0.0;
 			// A value received, held within the range of the channel; and a value of the channel as the device takes it
 			double to_channel(double v) const { return convert(v, device, range); }
 			double to_device(double v) const { return convert(v, range, device); }
@@ -782,6 +786,8 @@ namespace model
 		// A recording played in place of the device, in assets/: lines of "seconds,channel,value"; empty: the device
 		std::string replay;
 		std::vector<Row> rows;
+		bool read_only = false;						// nothing is sent to the device
+		double silence = 0.0;						// seconds without a message after which the device is silent; 0: never
 		bool shown = false;							// drawn during the talk; always in the creation mode
 		std::string label;
 

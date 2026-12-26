@@ -50,6 +50,8 @@ namespace ui
 		// -1 not allowed, 0 stopped, 1 connecting, 2 connected, 3 failed
 		int status(const model::ConnectionWidget& connection) const;
 		std::string error(const model::ConnectionWidget& connection) const;
+		// Whether nothing has come from the device for the time of its watch
+		bool silent(const model::ConnectionWidget& connection) const;
 		std::string last_topic(const model::ConnectionWidget& connection) const;
 		std::string last_payload(const model::ConnectionWidget& connection) const;
 		static std::string moving_input(int device);

@@ -19,6 +19,8 @@ namespace ui
 		void draw(model::ConnectionWidget& c);
 
 	private:
+		void link(model::ConnectionWidget& c);			// the properties of the protocol
+		void safety(model::ConnectionWidget& c);
 		void gamepad(model::ConnectionWidget& c);
 		void conversion(model::ConnectionWidget::Row& row);
 		void midi(model::ConnectionWidget& c);
@@ -29,6 +31,7 @@ namespace ui
 		PanelHost& _host;
 		ConnectionManager& _connections;
 		Preferences& _prefs;
+		bool _outputs = true;						// the rows of the connection drawn can have safe values
 		int _learn = -1;							// the row filled by the next input moved
 		std::string _midi_learn_from;				// the last MIDI message when learning started: the row waits for another
 	};

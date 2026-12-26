@@ -23,6 +23,30 @@ namespace ui
 {
 	void ConnectionPanel::draw(model::ConnectionWidget& c)
 	{
+		_outputs = c.protocol != model::ConnectionWidget::Protocol::Gamepad;
+		link(c);
+		if (_outputs)
+			safety(c);
+	}
+
+	// Read only, and the watch of a silent device
+	void ConnectionPanel::safety(model::ConnectionWidget& c)
+	{
+		ImGui::SeparatorText(TR("PROP_CONNECTION_SAFETY"));
+		label_row("PROP_CONNECTION_READ_ONLY");
+		if (ImGui::Checkbox("##read_only", &c.read_only)) _host.touch();
+		label_row("PROP_CONNECTION_SILENCE");
+		if (w::number("##silence", c.silence, 0.1f, 0.0, 86400.0, "%.0f s")) _host.touch();
+		ImGui::SetItemTooltip("%s", TR("PROP_CONNECTION_SILENCE_TIP"));
+		if (_connections.silent(c))
+		{
+			w::row("");
+			ImGui::TextColored(ImVec4(0.95f, 0.4f, 0.35f, 1.0f), "%s", TR("CONN_SILENT"));
+		}
+	}
+
+	void ConnectionPanel::link(model::ConnectionWidget& c)
+	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
 			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket" };
@@ -163,6 +187,18 @@ namespace ui
 		if (w::input("##unit", row.unit, "")) _host.touch();
 		label_row("PROP_CONNECTION_CONVERT");
 		if (ImGui::Checkbox("##scaled", &row.scaled)) _host.touch();
+		if (_outputs)
+		{
+			label_row("PROP_CONNECTION_SAFE");
+			if (ImGui::Checkbox("##has_safe", &row.has_safe)) _host.touch();
+			ImGui::SetItemTooltip("%s", TR(row.send ? "PROP_CONNECTION_SAFE_SEND_TIP" : "PROP_CONNECTION_SAFE_RECEIVE_TIP"));
+			if (row.has_safe)
+			{
+				ImGui::SameLine();
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::InputDouble("##safe", &row.safe, 0.0, 0.0, "%g")) _host.touch();
+			}
+		}
 		if (!row.scaled)
 			return;
 		label_row("PROP_CONNECTION_DEVICE_RANGE");

@@ -188,12 +188,10 @@ namespace net
 	void MqttClient::stop()
 	{
 		_running = false;
-		const intptr_t s = _socket.exchange(-1);
-		if (s >= 0)
-		{
-			send_all(s, packet(0xE0, ""));					// DISCONNECT
-			close_socket(s);
-		}
+		// a session under way ends by itself, after what is queued; a socket not yet accepted is closed to end the wait
+		if (_state != State::Connected)
+			if (const intptr_t s = _socket.exchange(-1); s >= 0)
+				close_socket(s);
 		if (_thread.joinable())
 			_thread.join();
 		_state = State::Stopped;
@@ -388,6 +386,19 @@ namespace net
 					return false;
 			}
 		}
+		std::vector<std::pair<std::string, std::string>> out;
+		{
+			std::lock_guard<std::mutex> guard(_lock);
+			out.swap(_outgoing);
+		}
+		for (const auto& [topic, flagged] : out)
+		{
+			std::string p;
+			put_string(p, topic);
+			p.append(flagged, 1, std::string::npos);
+			send_all(s, packet(flagged[0] == '1' ? 0x31 : 0x30, p));
+		}
+		send_all(s, packet(0xE0, ""));						// DISCONNECT
 		return true;
 	}
 }

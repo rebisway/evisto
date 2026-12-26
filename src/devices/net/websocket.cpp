@@ -204,6 +204,13 @@ namespace net
 			}
 			message.clear();
 		}
+		std::vector<std::string> last;
+		{
+			std::lock_guard<std::mutex> guard(_lock);
+			last.swap(_outgoing);
+		}
+		for (const std::string& m : last)
+			tcp::send_all(s, frame(1, m, random));
 		tcp::send_all(s, frame(8, "", random));
 		return "";
 	}

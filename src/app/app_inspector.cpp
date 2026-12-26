@@ -100,7 +100,7 @@ namespace ui
 				ImGui::PushID(&c);
 				const int status = _connection_manager->status(c);
 				const std::string title = std::to_string(s + 1) + "  " + protocols[(int)c.protocol] + (c.label.empty() ? "" : "  " + c.label)
-					+ "  -  " + TR(status < 0 ? "CONN_NOT_ALLOWED" : states[std::clamp(status, 0, 3)]) + "###c";
+					+ "  -  " + TR(_connection_manager->silent(c) ? "CONN_SILENT" : status < 0 ? "CONN_NOT_ALLOWED" : states[std::clamp(status, 0, 3)]) + "###c";
 				if (ImGui::CollapsingHeader(title.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
 				{
 					if (const std::string error = _connection_manager->error(c); !error.empty())

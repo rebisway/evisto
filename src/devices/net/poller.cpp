@@ -130,6 +130,19 @@ namespace net
 			_state = ok ? State::Connected : State::Failed;
 			next = std::chrono::steady_clock::now() + std::chrono::milliseconds(ok ? (int)(_settings.period * 1000.0) : 3000);
 		}
+		// what was asked just before the stop is still done
+		std::vector<std::string> asked;
+		bool writes = false;
+		{
+			std::lock_guard<std::mutex> guard(_lock);
+			asked.swap(_requests);
+			writes = !_writes.empty();
+		}
+		if (writes && s >= 0)
+			modbus_turn(s);
+		std::string body;
+		for (const std::string& path : asked)
+			http_get(path, body);
 		tcp::close(s);
 	}
 

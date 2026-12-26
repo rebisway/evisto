@@ -382,6 +382,26 @@ namespace ui
 	{
 		struct ConnectionRun
 		{
+			// What the sending rows with a safe value send when the connection closes
+			struct Parting { std::string target, payload; double value = 0.0; };
+			std::map<int, Parting> parting;
+			bool modbus = false;
+			double since = -1.0;						// when the silence started to be watched
+			bool silent = false;
+			~ConnectionRun()
+			{
+				for (const auto& [row, p] : parting)
+				{
+					if (serial && serial->is_open()) serial->write(p.payload);
+					if (udp) udp->send(p.payload);
+					if (websocket) websocket->send(p.payload);
+					if (client) client->publish(p.target, p.payload);
+					if (poller && modbus) poller->write(p.target, p.value);
+					if (poller && !modbus) poller->request(p.payload);
+					if (midi_out && midi_out->is_open() && p.payload.size() == 3)
+						midi_out->send({ (unsigned char)p.payload[0], (unsigned char)p.payload[1], (unsigned char)p.payload[2] });
+				}
+			}
 			std::unique_ptr<net::MqttClient> client;
 			std::string signature;					// what the client was started with
 			std::set<std::string> pad_channels; // last inputs read successfully
@@ -505,6 +525,23 @@ namespace ui
 					continue;
 				}
 				run.replay_file.clear();
+				run.parting.clear();						// filled again by the sending rows below
+				// the device is silent when nothing has come for the given time
+				const bool local = c.protocol == model::ConnectionWidget::Protocol::Midi || c.protocol == model::ConnectionWidget::Protocol::Serial;
+				if (c.silence > 0.0 && c.protocol != model::ConnectionWidget::Protocol::Gamepad && (local || _allowed))
+				{
+					const double now = ImGui::GetTime();
+					if (run.since < 0.0)
+						run.since = now;
+					const bool silent = now - std::max(run.since, run.traffic.last_received) > c.silence;
+					if (silent && !run.silent)
+						for (const auto& row : c.rows)
+							if (!row.send && row.has_safe && !row.channel.empty())
+								run.live(channels, c, row.channel, row.safe);
+					run.silent = silent;
+				}
+				else
+					run.since = -1.0, run.silent = false;
 				if (c.protocol != model::ConnectionWidget::Protocol::Midi && !run.midi_bus.empty()) channels.midi_release(&c), run.midi_bus.clear();
 				if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 				{
@@ -565,13 +602,20 @@ namespace ui
 						}
 					}
 					for (const auto& event : channels.midi_since(run.midi_cursor))
-						if (run.midi_out->is_open() && event.bus == c.midi_in_bus && event.source != reinterpret_cast<uintptr_t>(&c)) run.midi_out->send(event.bytes), run.frame(true, hex(&event.bytes[0], 3));
-					for (int i = 0; run.midi_out->is_open() && i < (int)c.rows.size(); i++)
+						if (!c.read_only && run.midi_out->is_open() && event.bus == c.midi_in_bus && event.source != reinterpret_cast<uintptr_t>(&c)) run.midi_out->send(event.bytes), run.frame(true, hex(&event.bytes[0], 3));
+					for (int i = 0; !c.read_only && run.midi_out->is_open() && i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
 						double v = 0.0;
 						const MidiAddress a = midi_address(row.topic);
-						if (!row.send || row.channel.empty() || a.kind < 0 || !channels.number(c, row.channel, v))
+						if (!row.send || row.channel.empty() || a.kind < 0)
+							continue;
+						if (row.has_safe && a.kind != 0x100)
+						{
+							const auto bytes = midi_message(a, row.to_device(row.safe));
+							run.parting[i].payload.assign(bytes.begin(), bytes.end());
+						}
+						if (!channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
@@ -626,11 +670,15 @@ namespace ui
 							}
 					}
 					// a sent row writes "name=value" and a line end when its channel changes
-					for (int i = 0; run.serial->is_open() && i < (int)c.rows.size(); i++)
+					for (int i = 0; !c.read_only && run.serial->is_open() && i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
 						double v = 0.0;
-						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
+						if (!row.send || row.channel.empty() || row.topic.empty())
+							continue;
+						if (row.has_safe)
+							run.parting[i].payload = row.topic + "=" + figure(row.to_device(row.safe)) + "\n";
+						if (!channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
@@ -712,11 +760,16 @@ namespace ui
 								receive(name, v);
 						}
 					}
-					for (int i = 0; run.udp->is_open() && i < (int)c.rows.size(); i++)
+					for (int i = 0; !c.read_only && run.udp->is_open() && i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
 						double v = 0.0;
-						if (!row.send || row.channel.empty() || row.topic.empty() || c.host.empty() || !channels.number(c, row.channel, v))
+						if (!row.send || row.channel.empty() || row.topic.empty() || c.host.empty())
+							continue;
+						if (row.has_safe)
+							run.parting[i].payload = osc ? net::osc::encode(row.topic.substr(0, row.topic.find(':')), row.to_device(row.safe))
+								: row.topic + "=" + figure(row.to_device(row.safe)) + "\n";
+						if (!channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
@@ -769,26 +822,28 @@ namespace ui
 									run.sent[k] = taken;
 						}
 					}
-					for (int i = 0; connected && i < (int)c.rows.size(); i++)
+					for (int i = 0; !c.read_only && connected && i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
 						double v = 0.0;
-						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
+						if (!row.send || row.channel.empty() || row.topic.empty())
+							continue;
+						auto message_of = [&](double out) {
+							if (row.topic.find("{value}") != std::string::npos || row.topic.find("{on}") != std::string::npos)
+								return fill_value(row.topic, out);
+							json::Value object = json::Value::object();
+							object.set(row.topic, json::Value::of(out));
+							return json::dump(object, false);
+						};
+						if (row.has_safe)
+							run.parting[i].payload = message_of(row.to_device(row.safe));
+						if (!channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
 							continue;
 						run.sent[i] = v;
-						const double out = row.to_device(v);
-						std::string message;
-						if (row.topic.find("{value}") != std::string::npos || row.topic.find("{on}") != std::string::npos)
-							message = fill_value(row.topic, out);
-						else
-						{
-							json::Value object = json::Value::object();
-							object.set(row.topic, json::Value::of(out));
-							message = json::dump(object, false);
-						}
+						const std::string message = message_of(row.to_device(v));
 						run.websocket->send(message);
 						run.frame(true, message);
 					}
@@ -841,11 +896,16 @@ namespace ui
 								receive(row.topic, v);
 						}
 					}
-					for (int i = 0; i < (int)c.rows.size(); i++)
+					run.modbus = modbus;
+					for (int i = 0; !c.read_only && i < (int)c.rows.size(); i++)
 					{
 						const auto& row = c.rows[i];
 						double v = 0.0;
-						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
+						if (!row.send || row.channel.empty() || row.topic.empty())
+							continue;
+						if (row.has_safe)
+							run.parting[i] = { row.topic, fill_value(row.topic, row.to_device(row.safe)), row.to_device(row.safe) };
+						if (!channels.number(c, row.channel, v))
 							continue;
 						const auto last = run.sent.find(i);
 						if (last != run.sent.end() && last->second == v)
@@ -906,25 +966,29 @@ namespace ui
 								run.sent[k] = v;
 					}
 				}
-				for (int i = 0; connected && i < (int)c.rows.size(); i++)
+				for (int i = 0; !c.read_only && connected && i < (int)c.rows.size(); i++)
 				{
 					const auto& row = c.rows[i];
 					double v = 0.0;
-					if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
+					if (!row.send || row.channel.empty() || row.topic.empty())
+						continue;
+					auto payload_of = [&](double out) {
+						const std::string value = row.words ? (out != 0.0 ? "ON" : "OFF") : figure(out);
+						if (row.field.empty())
+							return value;
+						json::Value object = json::Value::object();
+						object.set(row.field, row.words ? json::Value::of(value) : json::Value::of(out));
+						return json::dump(object, false);
+					};
+					if (row.has_safe)
+						run.parting[i] = { row.topic, payload_of(row.to_device(row.safe)) };
+					if (!channels.number(c, row.channel, v))
 						continue;
 					const auto last = run.sent.find(i);
 					if (last != run.sent.end() && last->second == v)
 						continue;
 					run.sent[i] = v;
-					const double out = row.to_device(v);
-					const std::string value = row.words ? (out != 0.0 ? "ON" : "OFF") : figure(out);
-					std::string payload = value;
-					if (!row.field.empty())
-					{
-						json::Value object = json::Value::object();
-						object.set(row.field, row.words ? json::Value::of(value) : json::Value::of(out));
-						payload = json::dump(object, false);
-					}
+					const std::string payload = payload_of(row.to_device(v));
 					run.client->publish(row.topic, payload, row.retain);
 					run.frame(true, row.topic + "  " + payload);
 				}
@@ -960,6 +1024,12 @@ namespace ui
 	{
 		const auto it = _state->_connections.find(&c);
 		return it == _state->_connections.end() ? nullptr : &it->second.traffic;
+	}
+
+	bool ConnectionManager::silent(const model::ConnectionWidget& c) const
+	{
+		const auto it = _state->_connections.find(&c);
+		return it != _state->_connections.end() && it->second.silent;
 	}
 
 	int ConnectionManager::status(const model::ConnectionWidget& c) const
