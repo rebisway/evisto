@@ -1,0 +1,271 @@
+{
+	"format": 1,
+	"sample_type": "games",
+	"title": "Le Phare des marées",
+	"language": "fr_FR",
+	"layout": "free",
+	"slide_shape": "square",
+	"slide_diameter": 1200,
+	"slide_color": "#13232FFF",
+	"title_color": "#F9DBB6FF",
+	"slide_border": 0,
+	"slide_numbers": false,
+	"free_links": false,
+	"slides": [
+		{
+			"title": "Jetée",
+			"notes": "Autorisez les scripts et lancez l’exposé. Les boutons mènent aux autres lieux.",
+			"width": 1420,
+			"height": 918,
+			"x": 0,
+			"y": 0,
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 57,
+						"y": 40,
+						"w": 1306,
+						"h": 63
+					},
+					"focus": false,
+					"markdown": "LE PHARE DES MARÉES",
+					"size": 44,
+					"font": "DejaVuSans-Bold.ttf",
+					"color": "#F9DBB6FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 59,
+						"y": 109,
+						"w": 1302,
+						"h": 29
+					},
+					"focus": false,
+					"markdown": "01  /  CHENAL",
+					"size": 19,
+					"color": "#B4C7C9FF"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 55,
+						"y": 155,
+						"w": 1310,
+						"h": 728
+					},
+					"code": "SCENE = '\\nfloat rectangle(vec2 p,vec2 c,vec2 b){vec2 q=abs(p-c)-b;return max(q.x,q.y);}\\nfloat fill(float d){return 1.-smoothstep(-.003,.003,d);}\\nfloat disk(vec2 p,vec2 c,float r){return fill(length(p-c)-r);}\\nvec3 coat(vec3 base,vec3 ink,float a){return mix(base,ink,clamp(a,0.,1.));}\\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(123.4,475.9)))*43758.54);}\\nfloat tower(vec2 p, float lit)\\n{\\n    float width=mix(.109,.063,clamp((.88-p.y)/.64,0.,1.));\\n    float stem=fill(max(abs(p.x-.57)-width,max(.29-p.y,p.y-.88)));\\n    float head=fill(rectangle(p,vec2(.57,.249),vec2(.103,.058)));\\n    float roof=fill(max(abs(p.x-.57)-(.15-(.193-p.y)*1.95),max(.113-p.y,p.y-.193)));\\n    return max(stem,max(head,roof));\\n}\\nvec3 exterior(vec2 p,float t,float lit)\\n{\\n    vec3 sky=mix(vec3(.075,.145,.25),vec3(.62,.42,.38),smoothstep(.0,.69,p.y));\\n    sky=coat(sky,vec3(.98,.77,.53),disk(p,vec2(.19,.28),.101)*.73);\\n    float rock=p.y-.73+.025*sin(22.*p.x)+.022*sin(48.*p.x);\\n    vec3 col=coat(sky,vec3(.095,.17,.223),fill(-rock));\\n    float sea=p.y-.78+.014*sin(p.x*18.+t);\\n    vec3 water=vec3(.08,.30,.34)+vec3(.08,.09,.08)*sin(p.y*102.+sin(p.x*24.)-t);\\n    col=coat(col,water,fill(-sea));\\n    col=coat(col,vec3(.14,.20,.27),tower(p,lit));\\n    float beam=fill(max(abs(p.y-.247+(p.x-.56)*.1)-(.014+max(p.x-.56,0.)*.2),.56-p.x));\\n    col=coat(col,vec3(1.,.75,.41),beam*lit*.37);\\n    col=coat(col,vec3(1.,.72,.34),fill(rectangle(p,vec2(.57,.248),vec2(.069,.032)))*(.34+.63*lit));\\n    for(int i=0;i<5;i++){\\n        float y=.387+float(i)*.08;\\n        col=coat(col,vec3(.67,.47,.40),fill(rectangle(p,vec2(.57,y),vec2(.077,.006)))*.58);\\n    }\\n    col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.17,.83),vec2(.18,.022))));\\n    for(int i=0;i<4;i++) col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.032+float(i)*.084,.91),vec2(.011,.09))));\\n    return col;\\n}\\nvec3 workshop(vec2 p,float towerRoom)\\n{\\n    vec3 col=mix(vec3(.13,.21,.26),vec3(.27,.22,.21),p.y);\\n    float edge=abs(fract(p.y*7.)-.5);\\n    col+=.045*step(.47,edge);\\n    for(int i=0;i<3;i++){\\n        float x=.24+float(i)*.26;\\n        vec3 brass=vec3(.58,.36,.19);\\n        col=coat(col,vec3(.064,.12,.17),fill(rectangle(p,vec2(x,.46),vec2(.038,.43))));\\n        col=coat(col,brass,disk(p,vec2(x,.53),.098));\\n        col=coat(col,vec3(.14,.20,.22),disk(p,vec2(x,.53),.072));\\n        col=coat(col,vec3(.89,.64,.34),fill(rectangle(p,vec2(x,.53),vec2(.063,.008))));\\n    }\\n    if(towerRoom>.5){\\n        col=coat(col,vec3(.091,.165,.22),disk(p,vec2(.51,.50),.40));\\n        col=coat(col,vec3(.72,.58,.41),disk(p,vec2(.51,.50),.355));\\n        col=coat(col,vec3(.17,.23,.26),disk(p,vec2(.51,.50),.326));\\n        vec2 q=p-vec2(.51,.5);\\n        float a=atan(q.y,q.x);\\n        col=coat(col,vec3(.82,.61,.32),step(.94,cos(a*20.))*step(.27,length(q))*step(length(q),.31));\\n        col=coat(col,vec3(.95,.60,.39),fill(max(abs(q.y+.50*q.x)-.009,max(-q.x,q.x-.23))));\\n        col=coat(col,vec3(.96,.75,.49),disk(p,vec2(.51,.5),.024));\\n    }\\n    return col;\\n}\\nvec3 basin(vec2 p,float level,float t)\\n{\\n    vec3 col=mix(vec3(.16,.27,.31),vec3(.43,.34,.25),p.y);\\n    for(int i=0;i<8;i++){\\n        float s=float(i);\\n        col=coat(col,vec3(.70-.041*s,.48-.024*s,.31-.012*s),\\n                 fill(rectangle(p,vec2(.52,.86-s*.078),vec2(.32-s*.024,.037))));\\n    }\\n    float waterline=.86-level*.0066+.012*sin(14.*p.x+t*.9);\\n    vec3 teal=mix(vec3(.065,.31,.36),vec3(.16,.53,.53),.5+.5*sin(p.y*145.+sin(p.x*26.)-t*1.6));\\n    col=coat(col,teal,fill(waterline-p.y)*(.63+level*.0024));\\n    return coat(col,vec3(.58,.78,.70),fill(abs(p.y-waterline)-.006)*.66);\\n}\\nvec3 chamber(vec2 p,float lit)\\n{\\n    vec3 col=vec3(.05,.13,.19)+vec3(.23,.17,.13)*exp(-5.*length(p-vec2(.49,.54)));\\n    for(int i=0;i<4;i++){\\n        vec2 q=(p-vec2(.5,.52))*vec2(1.0,1.22);\\n        float arch=abs(length(q)-(.28+float(i)*.048))-.011;\\n        col=coat(col,vec3(.31,.28,.22),fill(arch)*.85);\\n    }\\n    col=coat(col,vec3(.24,.18,.14),fill(rectangle(p,vec2(.5,.71),vec2(.18,.064))));\\n    col=coat(col,vec3(1.,.77,.36),disk(p,vec2(.5,.53),.071)*(.22+.74*lit));\\n    col+=vec3(.52,.26,.055)*exp(-10.*length(p-vec2(.5,.53)))*lit;\\n    return col;\\n}\\nvec4 shade(vec2 uv)\\n{\\n    float room=param[0].w, level=param[1].x, lit=param[1].y, t=param[0].x;\\n    vec3 c=room<.5?exterior(uv,t,lit):room<2.5?workshop(uv,room-1.):room<3.5?basin(uv,level,t):chamber(uv,lit);\\n    c+=.023*(hash(floor(uv*vec2(param[0].y,param[0].z)))-.5);\\n    vec2 p=uv-.5;\\n    return vec4(clamp(c*(1.-dot(p,p)*.22),0.,1.),1.);\\n}\\n'\n\ndef nav(ui, label, title):\n    if ui.button(label):\n        ui.goto(title)\n\ndef clue(ui, key, label, text):\n    if ui.button(label):\n        ui.data[key] = True\n    if ui.data.get(key, False):\n        ui.text(text)\n\ndef scene(ui, room):\n    ui.shader(SCENE, height=280, params=(room, ui.shared.get(\"phare_eau\",100), int(bool(ui.data.get(\"phare_final\",False)))))\n\ndef choose(ui, key, label):\n    if ui.button(label):\n        sequence = list(ui.data.get(key,[]))\n        if len(sequence)==3:\n            sequence = []\n        sequence.append(label)\n        ui.data[key] = sequence\n        ui.beep(365+100*len(sequence),duration=.10,volume=.12,wave=\"triangle\")\n\ndef marks(ui, key, labels):\n    for i, label in enumerate(labels):\n        if i:\n            ui.same_line()\n        choose(ui,key,label)\n    ui.same_line()\n    if ui.button(\"Effacer\"):\n        ui.data[key] = []\n    order = ui.data.get(key,[])\n    ui.text(\"Ordre saisi  ·  \"+\" / \".join(order))\n    return order\n\n\ndef draw(ui):\n    scene(ui,0)\n    ui.text(\"Le phare attend son prisme. Le seul accès à la réserve est submergé.\")\n    clue(ui,\"phare_fusible\",\"Fouiller le coffret\",\"Inventaire · un fusible intact.\")\n    clue(ui,\"phare_plaque\",\"Lire la plaque\",\"Pompe : Ancre avant Spirale. Les trois vannes s’ouvrent une seule fois.\")\n    nav(ui,\"Atelier\",\"Atelier\")\n    ui.same_line()\n    nav(ui,\"Tour\",\"Tour\")\n    ui.same_line()\n    nav(ui,\"Bassin\",\"Bassin\")\n    if ui.data.get(\"phare_final\",False):\n        ui.text(\"Le phare éclaire de nouveau le chenal.\")\n    if ui.button(\"Recommencer l’aventure\"):\n        for key in (\"phare_fusible\",\"phare_plaque\",\"phare_cadran\",\"phare_journal\",\"phare_installe\",\n                    \"phare_pompe\",\"phare_chambre\",\"phare_final\"):\n            ui.data[key] = False\n        ui.data[\"phare_vannes\"] = []\n        ui.data[\"phare_sceaux\"] = []\n",
+					"size": 25
+				}
+			]
+		},
+		{
+			"title": "Atelier",
+			"notes": "Autorisez les scripts et lancez l’exposé. Les boutons mènent aux autres lieux.",
+			"width": 1090,
+			"height": 1040,
+			"x": -1510,
+			"y": 0,
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 57,
+						"y": 40,
+						"w": 976,
+						"h": 63
+					},
+					"focus": false,
+					"markdown": "ATELIER DES POMPES",
+					"size": 44,
+					"font": "DejaVuSans-Bold.ttf",
+					"color": "#F9DBB6FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 59,
+						"y": 109,
+						"w": 972,
+						"h": 29
+					},
+					"focus": false,
+					"markdown": "02  /  COMMANDES",
+					"size": 19,
+					"color": "#B4C7C9FF"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 55,
+						"y": 155,
+						"w": 980,
+						"h": 850
+					},
+					"code": "SCENE = '\\nfloat rectangle(vec2 p,vec2 c,vec2 b){vec2 q=abs(p-c)-b;return max(q.x,q.y);}\\nfloat fill(float d){return 1.-smoothstep(-.003,.003,d);}\\nfloat disk(vec2 p,vec2 c,float r){return fill(length(p-c)-r);}\\nvec3 coat(vec3 base,vec3 ink,float a){return mix(base,ink,clamp(a,0.,1.));}\\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(123.4,475.9)))*43758.54);}\\nfloat tower(vec2 p, float lit)\\n{\\n    float width=mix(.109,.063,clamp((.88-p.y)/.64,0.,1.));\\n    float stem=fill(max(abs(p.x-.57)-width,max(.29-p.y,p.y-.88)));\\n    float head=fill(rectangle(p,vec2(.57,.249),vec2(.103,.058)));\\n    float roof=fill(max(abs(p.x-.57)-(.15-(.193-p.y)*1.95),max(.113-p.y,p.y-.193)));\\n    return max(stem,max(head,roof));\\n}\\nvec3 exterior(vec2 p,float t,float lit)\\n{\\n    vec3 sky=mix(vec3(.075,.145,.25),vec3(.62,.42,.38),smoothstep(.0,.69,p.y));\\n    sky=coat(sky,vec3(.98,.77,.53),disk(p,vec2(.19,.28),.101)*.73);\\n    float rock=p.y-.73+.025*sin(22.*p.x)+.022*sin(48.*p.x);\\n    vec3 col=coat(sky,vec3(.095,.17,.223),fill(-rock));\\n    float sea=p.y-.78+.014*sin(p.x*18.+t);\\n    vec3 water=vec3(.08,.30,.34)+vec3(.08,.09,.08)*sin(p.y*102.+sin(p.x*24.)-t);\\n    col=coat(col,water,fill(-sea));\\n    col=coat(col,vec3(.14,.20,.27),tower(p,lit));\\n    float beam=fill(max(abs(p.y-.247+(p.x-.56)*.1)-(.014+max(p.x-.56,0.)*.2),.56-p.x));\\n    col=coat(col,vec3(1.,.75,.41),beam*lit*.37);\\n    col=coat(col,vec3(1.,.72,.34),fill(rectangle(p,vec2(.57,.248),vec2(.069,.032)))*(.34+.63*lit));\\n    for(int i=0;i<5;i++){\\n        float y=.387+float(i)*.08;\\n        col=coat(col,vec3(.67,.47,.40),fill(rectangle(p,vec2(.57,y),vec2(.077,.006)))*.58);\\n    }\\n    col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.17,.83),vec2(.18,.022))));\\n    for(int i=0;i<4;i++) col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.032+float(i)*.084,.91),vec2(.011,.09))));\\n    return col;\\n}\\nvec3 workshop(vec2 p,float towerRoom)\\n{\\n    vec3 col=mix(vec3(.13,.21,.26),vec3(.27,.22,.21),p.y);\\n    float edge=abs(fract(p.y*7.)-.5);\\n    col+=.045*step(.47,edge);\\n    for(int i=0;i<3;i++){\\n        float x=.24+float(i)*.26;\\n        vec3 brass=vec3(.58,.36,.19);\\n        col=coat(col,vec3(.064,.12,.17),fill(rectangle(p,vec2(x,.46),vec2(.038,.43))));\\n        col=coat(col,brass,disk(p,vec2(x,.53),.098));\\n        col=coat(col,vec3(.14,.20,.22),disk(p,vec2(x,.53),.072));\\n        col=coat(col,vec3(.89,.64,.34),fill(rectangle(p,vec2(x,.53),vec2(.063,.008))));\\n    }\\n    if(towerRoom>.5){\\n        col=coat(col,vec3(.091,.165,.22),disk(p,vec2(.51,.50),.40));\\n        col=coat(col,vec3(.72,.58,.41),disk(p,vec2(.51,.50),.355));\\n        col=coat(col,vec3(.17,.23,.26),disk(p,vec2(.51,.50),.326));\\n        vec2 q=p-vec2(.51,.5);\\n        float a=atan(q.y,q.x);\\n        col=coat(col,vec3(.82,.61,.32),step(.94,cos(a*20.))*step(.27,length(q))*step(length(q),.31));\\n        col=coat(col,vec3(.95,.60,.39),fill(max(abs(q.y+.50*q.x)-.009,max(-q.x,q.x-.23))));\\n        col=coat(col,vec3(.96,.75,.49),disk(p,vec2(.51,.5),.024));\\n    }\\n    return col;\\n}\\nvec3 basin(vec2 p,float level,float t)\\n{\\n    vec3 col=mix(vec3(.16,.27,.31),vec3(.43,.34,.25),p.y);\\n    for(int i=0;i<8;i++){\\n        float s=float(i);\\n        col=coat(col,vec3(.70-.041*s,.48-.024*s,.31-.012*s),\\n                 fill(rectangle(p,vec2(.52,.86-s*.078),vec2(.32-s*.024,.037))));\\n    }\\n    float waterline=.86-level*.0066+.012*sin(14.*p.x+t*.9);\\n    vec3 teal=mix(vec3(.065,.31,.36),vec3(.16,.53,.53),.5+.5*sin(p.y*145.+sin(p.x*26.)-t*1.6));\\n    col=coat(col,teal,fill(waterline-p.y)*(.63+level*.0024));\\n    return coat(col,vec3(.58,.78,.70),fill(abs(p.y-waterline)-.006)*.66);\\n}\\nvec3 chamber(vec2 p,float lit)\\n{\\n    vec3 col=vec3(.05,.13,.19)+vec3(.23,.17,.13)*exp(-5.*length(p-vec2(.49,.54)));\\n    for(int i=0;i<4;i++){\\n        vec2 q=(p-vec2(.5,.52))*vec2(1.0,1.22);\\n        float arch=abs(length(q)-(.28+float(i)*.048))-.011;\\n        col=coat(col,vec3(.31,.28,.22),fill(arch)*.85);\\n    }\\n    col=coat(col,vec3(.24,.18,.14),fill(rectangle(p,vec2(.5,.71),vec2(.18,.064))));\\n    col=coat(col,vec3(1.,.77,.36),disk(p,vec2(.5,.53),.071)*(.22+.74*lit));\\n    col+=vec3(.52,.26,.055)*exp(-10.*length(p-vec2(.5,.53)))*lit;\\n    return col;\\n}\\nvec4 shade(vec2 uv)\\n{\\n    float room=param[0].w, level=param[1].x, lit=param[1].y, t=param[0].x;\\n    vec3 c=room<.5?exterior(uv,t,lit):room<2.5?workshop(uv,room-1.):room<3.5?basin(uv,level,t):chamber(uv,lit);\\n    c+=.023*(hash(floor(uv*vec2(param[0].y,param[0].z)))-.5);\\n    vec2 p=uv-.5;\\n    return vec4(clamp(c*(1.-dot(p,p)*.22),0.,1.),1.);\\n}\\n'\n\ndef nav(ui, label, title):\n    if ui.button(label):\n        ui.goto(title)\n\ndef clue(ui, key, label, text):\n    if ui.button(label):\n        ui.data[key] = True\n    if ui.data.get(key, False):\n        ui.text(text)\n\ndef scene(ui, room):\n    ui.shader(SCENE, height=280, params=(room, ui.shared.get(\"phare_eau\",100), int(bool(ui.data.get(\"phare_final\",False)))))\n\ndef choose(ui, key, label):\n    if ui.button(label):\n        sequence = list(ui.data.get(key,[]))\n        if len(sequence)==3:\n            sequence = []\n        sequence.append(label)\n        ui.data[key] = sequence\n        ui.beep(365+100*len(sequence),duration=.10,volume=.12,wave=\"triangle\")\n\ndef marks(ui, key, labels):\n    for i, label in enumerate(labels):\n        if i:\n            ui.same_line()\n        choose(ui,key,label)\n    ui.same_line()\n    if ui.button(\"Effacer\"):\n        ui.data[key] = []\n    order = ui.data.get(key,[])\n    ui.text(\"Ordre saisi  ·  \"+\" / \".join(order))\n    return order\n\n\nui.register(\"phare_pompe\",\"in\",\"switch\")\nui.register(\"phare_eau\",\"out\")\n\ndef step(io):\n    water = io.read(\"phare_eau\")\n    if not isinstance(water,(int,float)):\n        water = 100.0\n        io.write(\"phare_eau\",water)\n    change = -18.0 if io.read(\"phare_pompe\")==True else 12.0\n    updated = min(100.0,max(0.0,water+change*io.dt))\n    if updated != water:\n        io.write(\"phare_eau\",updated)\n\ndef draw(ui):\n    scene(ui,1)\n    data = ui.data\n    if not data.get(\"phare_installe\",False):\n        if data.get(\"phare_fusible\",False):\n            if ui.button(\"Installer le fusible\"):\n                data[\"phare_installe\"] = True\n        else:\n            ui.text(\"Le logement du fusible est vide.\")\n    if data.get(\"phare_installe\",False):\n        pumping = data.get(\"phare_pompe\",False)\n        if pumping:\n            ui.text(\"Pompe en service. Le niveau du bassin descend.\")\n            if ui.button(\"Arrêter la pompe\"):\n                data[\"phare_pompe\"] = False\n        else:\n            order = marks(ui,\"phare_vannes\",(\"Ancre\",\"Spirale\",\"Étoile\"))\n            if ui.button(\"Démarrer la pompe\"):\n                data[\"phare_pompe\"] = order==[\"Ancre\",\"Spirale\",\"Étoile\"]\n                if not data[\"phare_pompe\"]:\n                    ui.text(\"Le relais reste bloqué. Vérifiez l’ordre des marques.\")\n    nav(ui,\"Jetée\",\"Jetée\")\n    ui.same_line()\n    nav(ui,\"Bassin\",\"Bassin\")\n",
+					"size": 25
+				}
+			]
+		},
+		{
+			"title": "Tour",
+			"notes": "Autorisez les scripts et lancez l’exposé. Les boutons mènent aux autres lieux.",
+			"width": 945,
+			"height": 1120,
+			"x": 0,
+			"y": -1150,
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 57,
+						"y": 40,
+						"w": 831,
+						"h": 63
+					},
+					"focus": false,
+					"markdown": "TOUR DE VEILLE",
+					"size": 44,
+					"font": "DejaVuSans-Bold.ttf",
+					"color": "#F9DBB6FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 59,
+						"y": 109,
+						"w": 827,
+						"h": 29
+					},
+					"focus": false,
+					"markdown": "03  /  JOURNAL",
+					"size": 19,
+					"color": "#B4C7C9FF"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 55,
+						"y": 155,
+						"w": 835,
+						"h": 930
+					},
+					"code": "SCENE = '\\nfloat rectangle(vec2 p,vec2 c,vec2 b){vec2 q=abs(p-c)-b;return max(q.x,q.y);}\\nfloat fill(float d){return 1.-smoothstep(-.003,.003,d);}\\nfloat disk(vec2 p,vec2 c,float r){return fill(length(p-c)-r);}\\nvec3 coat(vec3 base,vec3 ink,float a){return mix(base,ink,clamp(a,0.,1.));}\\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(123.4,475.9)))*43758.54);}\\nfloat tower(vec2 p, float lit)\\n{\\n    float width=mix(.109,.063,clamp((.88-p.y)/.64,0.,1.));\\n    float stem=fill(max(abs(p.x-.57)-width,max(.29-p.y,p.y-.88)));\\n    float head=fill(rectangle(p,vec2(.57,.249),vec2(.103,.058)));\\n    float roof=fill(max(abs(p.x-.57)-(.15-(.193-p.y)*1.95),max(.113-p.y,p.y-.193)));\\n    return max(stem,max(head,roof));\\n}\\nvec3 exterior(vec2 p,float t,float lit)\\n{\\n    vec3 sky=mix(vec3(.075,.145,.25),vec3(.62,.42,.38),smoothstep(.0,.69,p.y));\\n    sky=coat(sky,vec3(.98,.77,.53),disk(p,vec2(.19,.28),.101)*.73);\\n    float rock=p.y-.73+.025*sin(22.*p.x)+.022*sin(48.*p.x);\\n    vec3 col=coat(sky,vec3(.095,.17,.223),fill(-rock));\\n    float sea=p.y-.78+.014*sin(p.x*18.+t);\\n    vec3 water=vec3(.08,.30,.34)+vec3(.08,.09,.08)*sin(p.y*102.+sin(p.x*24.)-t);\\n    col=coat(col,water,fill(-sea));\\n    col=coat(col,vec3(.14,.20,.27),tower(p,lit));\\n    float beam=fill(max(abs(p.y-.247+(p.x-.56)*.1)-(.014+max(p.x-.56,0.)*.2),.56-p.x));\\n    col=coat(col,vec3(1.,.75,.41),beam*lit*.37);\\n    col=coat(col,vec3(1.,.72,.34),fill(rectangle(p,vec2(.57,.248),vec2(.069,.032)))*(.34+.63*lit));\\n    for(int i=0;i<5;i++){\\n        float y=.387+float(i)*.08;\\n        col=coat(col,vec3(.67,.47,.40),fill(rectangle(p,vec2(.57,y),vec2(.077,.006)))*.58);\\n    }\\n    col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.17,.83),vec2(.18,.022))));\\n    for(int i=0;i<4;i++) col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.032+float(i)*.084,.91),vec2(.011,.09))));\\n    return col;\\n}\\nvec3 workshop(vec2 p,float towerRoom)\\n{\\n    vec3 col=mix(vec3(.13,.21,.26),vec3(.27,.22,.21),p.y);\\n    float edge=abs(fract(p.y*7.)-.5);\\n    col+=.045*step(.47,edge);\\n    for(int i=0;i<3;i++){\\n        float x=.24+float(i)*.26;\\n        vec3 brass=vec3(.58,.36,.19);\\n        col=coat(col,vec3(.064,.12,.17),fill(rectangle(p,vec2(x,.46),vec2(.038,.43))));\\n        col=coat(col,brass,disk(p,vec2(x,.53),.098));\\n        col=coat(col,vec3(.14,.20,.22),disk(p,vec2(x,.53),.072));\\n        col=coat(col,vec3(.89,.64,.34),fill(rectangle(p,vec2(x,.53),vec2(.063,.008))));\\n    }\\n    if(towerRoom>.5){\\n        col=coat(col,vec3(.091,.165,.22),disk(p,vec2(.51,.50),.40));\\n        col=coat(col,vec3(.72,.58,.41),disk(p,vec2(.51,.50),.355));\\n        col=coat(col,vec3(.17,.23,.26),disk(p,vec2(.51,.50),.326));\\n        vec2 q=p-vec2(.51,.5);\\n        float a=atan(q.y,q.x);\\n        col=coat(col,vec3(.82,.61,.32),step(.94,cos(a*20.))*step(.27,length(q))*step(length(q),.31));\\n        col=coat(col,vec3(.95,.60,.39),fill(max(abs(q.y+.50*q.x)-.009,max(-q.x,q.x-.23))));\\n        col=coat(col,vec3(.96,.75,.49),disk(p,vec2(.51,.5),.024));\\n    }\\n    return col;\\n}\\nvec3 basin(vec2 p,float level,float t)\\n{\\n    vec3 col=mix(vec3(.16,.27,.31),vec3(.43,.34,.25),p.y);\\n    for(int i=0;i<8;i++){\\n        float s=float(i);\\n        col=coat(col,vec3(.70-.041*s,.48-.024*s,.31-.012*s),\\n                 fill(rectangle(p,vec2(.52,.86-s*.078),vec2(.32-s*.024,.037))));\\n    }\\n    float waterline=.86-level*.0066+.012*sin(14.*p.x+t*.9);\\n    vec3 teal=mix(vec3(.065,.31,.36),vec3(.16,.53,.53),.5+.5*sin(p.y*145.+sin(p.x*26.)-t*1.6));\\n    col=coat(col,teal,fill(waterline-p.y)*(.63+level*.0024));\\n    return coat(col,vec3(.58,.78,.70),fill(abs(p.y-waterline)-.006)*.66);\\n}\\nvec3 chamber(vec2 p,float lit)\\n{\\n    vec3 col=vec3(.05,.13,.19)+vec3(.23,.17,.13)*exp(-5.*length(p-vec2(.49,.54)));\\n    for(int i=0;i<4;i++){\\n        vec2 q=(p-vec2(.5,.52))*vec2(1.0,1.22);\\n        float arch=abs(length(q)-(.28+float(i)*.048))-.011;\\n        col=coat(col,vec3(.31,.28,.22),fill(arch)*.85);\\n    }\\n    col=coat(col,vec3(.24,.18,.14),fill(rectangle(p,vec2(.5,.71),vec2(.18,.064))));\\n    col=coat(col,vec3(1.,.77,.36),disk(p,vec2(.5,.53),.071)*(.22+.74*lit));\\n    col+=vec3(.52,.26,.055)*exp(-10.*length(p-vec2(.5,.53)))*lit;\\n    return col;\\n}\\nvec4 shade(vec2 uv)\\n{\\n    float room=param[0].w, level=param[1].x, lit=param[1].y, t=param[0].x;\\n    vec3 c=room<.5?exterior(uv,t,lit):room<2.5?workshop(uv,room-1.):room<3.5?basin(uv,level,t):chamber(uv,lit);\\n    c+=.023*(hash(floor(uv*vec2(param[0].y,param[0].z)))-.5);\\n    vec2 p=uv-.5;\\n    return vec4(clamp(c*(1.-dot(p,p)*.22),0.,1.),1.);\\n}\\n'\n\ndef nav(ui, label, title):\n    if ui.button(label):\n        ui.goto(title)\n\ndef clue(ui, key, label, text):\n    if ui.button(label):\n        ui.data[key] = True\n    if ui.data.get(key, False):\n        ui.text(text)\n\ndef scene(ui, room):\n    ui.shader(SCENE, height=280, params=(room, ui.shared.get(\"phare_eau\",100), int(bool(ui.data.get(\"phare_final\",False)))))\n\ndef choose(ui, key, label):\n    if ui.button(label):\n        sequence = list(ui.data.get(key,[]))\n        if len(sequence)==3:\n            sequence = []\n        sequence.append(label)\n        ui.data[key] = sequence\n        ui.beep(365+100*len(sequence),duration=.10,volume=.12,wave=\"triangle\")\n\ndef marks(ui, key, labels):\n    for i, label in enumerate(labels):\n        if i:\n            ui.same_line()\n        choose(ui,key,label)\n    ui.same_line()\n    if ui.button(\"Effacer\"):\n        ui.data[key] = []\n    order = ui.data.get(key,[])\n    ui.text(\"Ordre saisi  ·  \"+\" / \".join(order))\n    return order\n\n\ndef draw(ui):\n    scene(ui,2)\n    clue(ui,\"phare_cadran\",\"Examiner le cadran\",\"Pompe : la Spirale est au milieu de la séquence.\")\n    clue(ui,\"phare_journal\",\"Lire le journal\",\"Serrure : la Lune guide l’Étoile, puis l’Ancre s’immobilise.\")\n    ui.text(f\"Jauge du bassin · {ui.shared.get('phare_eau',100):.0f} %\")\n    nav(ui,\"Retour à la jetée\",\"Jetée\")\n",
+					"size": 25
+				}
+			]
+		},
+		{
+			"title": "Bassin",
+			"notes": "Autorisez les scripts et lancez l’exposé. Les boutons mènent aux autres lieux.",
+			"width": 1360,
+			"height": 940,
+			"x": 1520,
+			"y": 0,
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 57,
+						"y": 40,
+						"w": 1246,
+						"h": 63
+					},
+					"focus": false,
+					"markdown": "BASSIN DE MARÉE",
+					"size": 44,
+					"font": "DejaVuSans-Bold.ttf",
+					"color": "#F9DBB6FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 59,
+						"y": 109,
+						"w": 1242,
+						"h": 29
+					},
+					"focus": false,
+					"markdown": "04  /  NIVEAU D’EAU",
+					"size": 19,
+					"color": "#B4C7C9FF"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 55,
+						"y": 155,
+						"w": 1250,
+						"h": 750
+					},
+					"code": "SCENE = '\\nfloat rectangle(vec2 p,vec2 c,vec2 b){vec2 q=abs(p-c)-b;return max(q.x,q.y);}\\nfloat fill(float d){return 1.-smoothstep(-.003,.003,d);}\\nfloat disk(vec2 p,vec2 c,float r){return fill(length(p-c)-r);}\\nvec3 coat(vec3 base,vec3 ink,float a){return mix(base,ink,clamp(a,0.,1.));}\\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(123.4,475.9)))*43758.54);}\\nfloat tower(vec2 p, float lit)\\n{\\n    float width=mix(.109,.063,clamp((.88-p.y)/.64,0.,1.));\\n    float stem=fill(max(abs(p.x-.57)-width,max(.29-p.y,p.y-.88)));\\n    float head=fill(rectangle(p,vec2(.57,.249),vec2(.103,.058)));\\n    float roof=fill(max(abs(p.x-.57)-(.15-(.193-p.y)*1.95),max(.113-p.y,p.y-.193)));\\n    return max(stem,max(head,roof));\\n}\\nvec3 exterior(vec2 p,float t,float lit)\\n{\\n    vec3 sky=mix(vec3(.075,.145,.25),vec3(.62,.42,.38),smoothstep(.0,.69,p.y));\\n    sky=coat(sky,vec3(.98,.77,.53),disk(p,vec2(.19,.28),.101)*.73);\\n    float rock=p.y-.73+.025*sin(22.*p.x)+.022*sin(48.*p.x);\\n    vec3 col=coat(sky,vec3(.095,.17,.223),fill(-rock));\\n    float sea=p.y-.78+.014*sin(p.x*18.+t);\\n    vec3 water=vec3(.08,.30,.34)+vec3(.08,.09,.08)*sin(p.y*102.+sin(p.x*24.)-t);\\n    col=coat(col,water,fill(-sea));\\n    col=coat(col,vec3(.14,.20,.27),tower(p,lit));\\n    float beam=fill(max(abs(p.y-.247+(p.x-.56)*.1)-(.014+max(p.x-.56,0.)*.2),.56-p.x));\\n    col=coat(col,vec3(1.,.75,.41),beam*lit*.37);\\n    col=coat(col,vec3(1.,.72,.34),fill(rectangle(p,vec2(.57,.248),vec2(.069,.032)))*(.34+.63*lit));\\n    for(int i=0;i<5;i++){\\n        float y=.387+float(i)*.08;\\n        col=coat(col,vec3(.67,.47,.40),fill(rectangle(p,vec2(.57,y),vec2(.077,.006)))*.58);\\n    }\\n    col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.17,.83),vec2(.18,.022))));\\n    for(int i=0;i<4;i++) col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.032+float(i)*.084,.91),vec2(.011,.09))));\\n    return col;\\n}\\nvec3 workshop(vec2 p,float towerRoom)\\n{\\n    vec3 col=mix(vec3(.13,.21,.26),vec3(.27,.22,.21),p.y);\\n    float edge=abs(fract(p.y*7.)-.5);\\n    col+=.045*step(.47,edge);\\n    for(int i=0;i<3;i++){\\n        float x=.24+float(i)*.26;\\n        vec3 brass=vec3(.58,.36,.19);\\n        col=coat(col,vec3(.064,.12,.17),fill(rectangle(p,vec2(x,.46),vec2(.038,.43))));\\n        col=coat(col,brass,disk(p,vec2(x,.53),.098));\\n        col=coat(col,vec3(.14,.20,.22),disk(p,vec2(x,.53),.072));\\n        col=coat(col,vec3(.89,.64,.34),fill(rectangle(p,vec2(x,.53),vec2(.063,.008))));\\n    }\\n    if(towerRoom>.5){\\n        col=coat(col,vec3(.091,.165,.22),disk(p,vec2(.51,.50),.40));\\n        col=coat(col,vec3(.72,.58,.41),disk(p,vec2(.51,.50),.355));\\n        col=coat(col,vec3(.17,.23,.26),disk(p,vec2(.51,.50),.326));\\n        vec2 q=p-vec2(.51,.5);\\n        float a=atan(q.y,q.x);\\n        col=coat(col,vec3(.82,.61,.32),step(.94,cos(a*20.))*step(.27,length(q))*step(length(q),.31));\\n        col=coat(col,vec3(.95,.60,.39),fill(max(abs(q.y+.50*q.x)-.009,max(-q.x,q.x-.23))));\\n        col=coat(col,vec3(.96,.75,.49),disk(p,vec2(.51,.5),.024));\\n    }\\n    return col;\\n}\\nvec3 basin(vec2 p,float level,float t)\\n{\\n    vec3 col=mix(vec3(.16,.27,.31),vec3(.43,.34,.25),p.y);\\n    for(int i=0;i<8;i++){\\n        float s=float(i);\\n        col=coat(col,vec3(.70-.041*s,.48-.024*s,.31-.012*s),\\n                 fill(rectangle(p,vec2(.52,.86-s*.078),vec2(.32-s*.024,.037))));\\n    }\\n    float waterline=.86-level*.0066+.012*sin(14.*p.x+t*.9);\\n    vec3 teal=mix(vec3(.065,.31,.36),vec3(.16,.53,.53),.5+.5*sin(p.y*145.+sin(p.x*26.)-t*1.6));\\n    col=coat(col,teal,fill(waterline-p.y)*(.63+level*.0024));\\n    return coat(col,vec3(.58,.78,.70),fill(abs(p.y-waterline)-.006)*.66);\\n}\\nvec3 chamber(vec2 p,float lit)\\n{\\n    vec3 col=vec3(.05,.13,.19)+vec3(.23,.17,.13)*exp(-5.*length(p-vec2(.49,.54)));\\n    for(int i=0;i<4;i++){\\n        vec2 q=(p-vec2(.5,.52))*vec2(1.0,1.22);\\n        float arch=abs(length(q)-(.28+float(i)*.048))-.011;\\n        col=coat(col,vec3(.31,.28,.22),fill(arch)*.85);\\n    }\\n    col=coat(col,vec3(.24,.18,.14),fill(rectangle(p,vec2(.5,.71),vec2(.18,.064))));\\n    col=coat(col,vec3(1.,.77,.36),disk(p,vec2(.5,.53),.071)*(.22+.74*lit));\\n    col+=vec3(.52,.26,.055)*exp(-10.*length(p-vec2(.5,.53)))*lit;\\n    return col;\\n}\\nvec4 shade(vec2 uv)\\n{\\n    float room=param[0].w, level=param[1].x, lit=param[1].y, t=param[0].x;\\n    vec3 c=room<.5?exterior(uv,t,lit):room<2.5?workshop(uv,room-1.):room<3.5?basin(uv,level,t):chamber(uv,lit);\\n    c+=.023*(hash(floor(uv*vec2(param[0].y,param[0].z)))-.5);\\n    vec2 p=uv-.5;\\n    return vec4(clamp(c*(1.-dot(p,p)*.22),0.,1.),1.);\\n}\\n'\n\ndef nav(ui, label, title):\n    if ui.button(label):\n        ui.goto(title)\n\ndef clue(ui, key, label, text):\n    if ui.button(label):\n        ui.data[key] = True\n    if ui.data.get(key, False):\n        ui.text(text)\n\ndef scene(ui, room):\n    ui.shader(SCENE, height=280, params=(room, ui.shared.get(\"phare_eau\",100), int(bool(ui.data.get(\"phare_final\",False)))))\n\ndef choose(ui, key, label):\n    if ui.button(label):\n        sequence = list(ui.data.get(key,[]))\n        if len(sequence)==3:\n            sequence = []\n        sequence.append(label)\n        ui.data[key] = sequence\n        ui.beep(365+100*len(sequence),duration=.10,volume=.12,wave=\"triangle\")\n\ndef marks(ui, key, labels):\n    for i, label in enumerate(labels):\n        if i:\n            ui.same_line()\n        choose(ui,key,label)\n    ui.same_line()\n    if ui.button(\"Effacer\"):\n        ui.data[key] = []\n    order = ui.data.get(key,[])\n    ui.text(\"Ordre saisi  ·  \"+\" / \".join(order))\n    return order\n\n\ndef draw(ui):\n    scene(ui,3)\n    level = ui.shared.get(\"phare_eau\",100)\n    ui.text(f\"Niveau d’eau · {level:.0f} %\")\n    if level<=25:\n        if ui.button(\"Descendre les marches\"):\n            ui.data[\"phare_chambre\"] = True\n            ui.goto(\"Chambre\")\n    else:\n        ui.text(\"L’eau recouvre le passage sous le phare.\")\n    nav(ui,\"Jetée\",\"Jetée\")\n    ui.same_line()\n    nav(ui,\"Atelier\",\"Atelier\")\n",
+					"size": 25
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 59,
+						"y": 862,
+						"w": 1242,
+						"h": 39
+					},
+					"focus": false,
+					"markdown": "Passage découvert · chambre sous le phare",
+					"size": 20,
+					"color": "#9DE8D6FF",
+					"visible_if": "phare_chambre"
+				}
+			]
+		},
+		{
+			"title": "Chambre",
+			"notes": "Autorisez les scripts et lancez l’exposé. Les boutons mènent aux autres lieux.",
+			"width": 1110,
+			"height": 1010,
+			"x": 1510,
+			"y": 1160,
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 57,
+						"y": 40,
+						"w": 996,
+						"h": 63
+					},
+					"focus": false,
+					"markdown": "CHAMBRE SOUS LE PHARE",
+					"size": 44,
+					"font": "DejaVuSans-Bold.ttf",
+					"color": "#F9DBB6FF"
+				},
+				{
+					"type": "text",
+					"frame": {
+						"x": 59,
+						"y": 109,
+						"w": 992,
+						"h": 29
+					},
+					"focus": false,
+					"markdown": "05  /  PRISME",
+					"size": 19,
+					"color": "#B4C7C9FF"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 55,
+						"y": 155,
+						"w": 1000,
+						"h": 820
+					},
+					"code": "SCENE = '\\nfloat rectangle(vec2 p,vec2 c,vec2 b){vec2 q=abs(p-c)-b;return max(q.x,q.y);}\\nfloat fill(float d){return 1.-smoothstep(-.003,.003,d);}\\nfloat disk(vec2 p,vec2 c,float r){return fill(length(p-c)-r);}\\nvec3 coat(vec3 base,vec3 ink,float a){return mix(base,ink,clamp(a,0.,1.));}\\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(123.4,475.9)))*43758.54);}\\nfloat tower(vec2 p, float lit)\\n{\\n    float width=mix(.109,.063,clamp((.88-p.y)/.64,0.,1.));\\n    float stem=fill(max(abs(p.x-.57)-width,max(.29-p.y,p.y-.88)));\\n    float head=fill(rectangle(p,vec2(.57,.249),vec2(.103,.058)));\\n    float roof=fill(max(abs(p.x-.57)-(.15-(.193-p.y)*1.95),max(.113-p.y,p.y-.193)));\\n    return max(stem,max(head,roof));\\n}\\nvec3 exterior(vec2 p,float t,float lit)\\n{\\n    vec3 sky=mix(vec3(.075,.145,.25),vec3(.62,.42,.38),smoothstep(.0,.69,p.y));\\n    sky=coat(sky,vec3(.98,.77,.53),disk(p,vec2(.19,.28),.101)*.73);\\n    float rock=p.y-.73+.025*sin(22.*p.x)+.022*sin(48.*p.x);\\n    vec3 col=coat(sky,vec3(.095,.17,.223),fill(-rock));\\n    float sea=p.y-.78+.014*sin(p.x*18.+t);\\n    vec3 water=vec3(.08,.30,.34)+vec3(.08,.09,.08)*sin(p.y*102.+sin(p.x*24.)-t);\\n    col=coat(col,water,fill(-sea));\\n    col=coat(col,vec3(.14,.20,.27),tower(p,lit));\\n    float beam=fill(max(abs(p.y-.247+(p.x-.56)*.1)-(.014+max(p.x-.56,0.)*.2),.56-p.x));\\n    col=coat(col,vec3(1.,.75,.41),beam*lit*.37);\\n    col=coat(col,vec3(1.,.72,.34),fill(rectangle(p,vec2(.57,.248),vec2(.069,.032)))*(.34+.63*lit));\\n    for(int i=0;i<5;i++){\\n        float y=.387+float(i)*.08;\\n        col=coat(col,vec3(.67,.47,.40),fill(rectangle(p,vec2(.57,y),vec2(.077,.006)))*.58);\\n    }\\n    col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.17,.83),vec2(.18,.022))));\\n    for(int i=0;i<4;i++) col=coat(col,vec3(.23,.18,.18),fill(rectangle(p,vec2(.032+float(i)*.084,.91),vec2(.011,.09))));\\n    return col;\\n}\\nvec3 workshop(vec2 p,float towerRoom)\\n{\\n    vec3 col=mix(vec3(.13,.21,.26),vec3(.27,.22,.21),p.y);\\n    float edge=abs(fract(p.y*7.)-.5);\\n    col+=.045*step(.47,edge);\\n    for(int i=0;i<3;i++){\\n        float x=.24+float(i)*.26;\\n        vec3 brass=vec3(.58,.36,.19);\\n        col=coat(col,vec3(.064,.12,.17),fill(rectangle(p,vec2(x,.46),vec2(.038,.43))));\\n        col=coat(col,brass,disk(p,vec2(x,.53),.098));\\n        col=coat(col,vec3(.14,.20,.22),disk(p,vec2(x,.53),.072));\\n        col=coat(col,vec3(.89,.64,.34),fill(rectangle(p,vec2(x,.53),vec2(.063,.008))));\\n    }\\n    if(towerRoom>.5){\\n        col=coat(col,vec3(.091,.165,.22),disk(p,vec2(.51,.50),.40));\\n        col=coat(col,vec3(.72,.58,.41),disk(p,vec2(.51,.50),.355));\\n        col=coat(col,vec3(.17,.23,.26),disk(p,vec2(.51,.50),.326));\\n        vec2 q=p-vec2(.51,.5);\\n        float a=atan(q.y,q.x);\\n        col=coat(col,vec3(.82,.61,.32),step(.94,cos(a*20.))*step(.27,length(q))*step(length(q),.31));\\n        col=coat(col,vec3(.95,.60,.39),fill(max(abs(q.y+.50*q.x)-.009,max(-q.x,q.x-.23))));\\n        col=coat(col,vec3(.96,.75,.49),disk(p,vec2(.51,.5),.024));\\n    }\\n    return col;\\n}\\nvec3 basin(vec2 p,float level,float t)\\n{\\n    vec3 col=mix(vec3(.16,.27,.31),vec3(.43,.34,.25),p.y);\\n    for(int i=0;i<8;i++){\\n        float s=float(i);\\n        col=coat(col,vec3(.70-.041*s,.48-.024*s,.31-.012*s),\\n                 fill(rectangle(p,vec2(.52,.86-s*.078),vec2(.32-s*.024,.037))));\\n    }\\n    float waterline=.86-level*.0066+.012*sin(14.*p.x+t*.9);\\n    vec3 teal=mix(vec3(.065,.31,.36),vec3(.16,.53,.53),.5+.5*sin(p.y*145.+sin(p.x*26.)-t*1.6));\\n    col=coat(col,teal,fill(waterline-p.y)*(.63+level*.0024));\\n    return coat(col,vec3(.58,.78,.70),fill(abs(p.y-waterline)-.006)*.66);\\n}\\nvec3 chamber(vec2 p,float lit)\\n{\\n    vec3 col=vec3(.05,.13,.19)+vec3(.23,.17,.13)*exp(-5.*length(p-vec2(.49,.54)));\\n    for(int i=0;i<4;i++){\\n        vec2 q=(p-vec2(.5,.52))*vec2(1.0,1.22);\\n        float arch=abs(length(q)-(.28+float(i)*.048))-.011;\\n        col=coat(col,vec3(.31,.28,.22),fill(arch)*.85);\\n    }\\n    col=coat(col,vec3(.24,.18,.14),fill(rectangle(p,vec2(.5,.71),vec2(.18,.064))));\\n    col=coat(col,vec3(1.,.77,.36),disk(p,vec2(.5,.53),.071)*(.22+.74*lit));\\n    col+=vec3(.52,.26,.055)*exp(-10.*length(p-vec2(.5,.53)))*lit;\\n    return col;\\n}\\nvec4 shade(vec2 uv)\\n{\\n    float room=param[0].w, level=param[1].x, lit=param[1].y, t=param[0].x;\\n    vec3 c=room<.5?exterior(uv,t,lit):room<2.5?workshop(uv,room-1.):room<3.5?basin(uv,level,t):chamber(uv,lit);\\n    c+=.023*(hash(floor(uv*vec2(param[0].y,param[0].z)))-.5);\\n    vec2 p=uv-.5;\\n    return vec4(clamp(c*(1.-dot(p,p)*.22),0.,1.),1.);\\n}\\n'\n\ndef nav(ui, label, title):\n    if ui.button(label):\n        ui.goto(title)\n\ndef clue(ui, key, label, text):\n    if ui.button(label):\n        ui.data[key] = True\n    if ui.data.get(key, False):\n        ui.text(text)\n\ndef scene(ui, room):\n    ui.shader(SCENE, height=280, params=(room, ui.shared.get(\"phare_eau\",100), int(bool(ui.data.get(\"phare_final\",False)))))\n\ndef choose(ui, key, label):\n    if ui.button(label):\n        sequence = list(ui.data.get(key,[]))\n        if len(sequence)==3:\n            sequence = []\n        sequence.append(label)\n        ui.data[key] = sequence\n        ui.beep(365+100*len(sequence),duration=.10,volume=.12,wave=\"triangle\")\n\ndef marks(ui, key, labels):\n    for i, label in enumerate(labels):\n        if i:\n            ui.same_line()\n        choose(ui,key,label)\n    ui.same_line()\n    if ui.button(\"Effacer\"):\n        ui.data[key] = []\n    order = ui.data.get(key,[])\n    ui.text(\"Ordre saisi  ·  \"+\" / \".join(order))\n    return order\n\n\ndef draw(ui):\n    if not ui.data.get(\"phare_chambre\",False):\n        ui.text(\"La chambre n’a pas encore été découverte.\")\n        nav(ui,\"Retour au bassin\",\"Bassin\")\n        return\n    scene(ui,4)\n    if ui.data.get(\"phare_final\",False):\n        ui.text(\"Le prisme est en place. Le phare éclaire le chenal.\")\n        nav(ui,\"Voir le phare depuis la jetée\",\"Jetée\")\n        return\n    ui.text(\"Trois sceaux maintiennent le support du prisme. Consultez le journal de la tour.\")\n    order = marks(ui,\"phare_sceaux\",(\"Lune\",\"Étoile\",\"Ancre\"))\n    if ui.button(\"Libérer le prisme\"):\n        if order==[\"Lune\",\"Étoile\",\"Ancre\"]:\n            ui.data[\"phare_final\"] = True\n            ui.tune(\"D4:0.5 A4:0.5 E5:0.5 D5:1\",tempo=125,volume=.16,wave=\"triangle\")\n        else:\n            ui.text(\"Le mécanisme résiste. Vérifiez l’ordre des sceaux.\")\n    nav(ui,\"Retour au bassin\",\"Bassin\")\n",
+					"size": 25
+				}
+			],
+			"visible": false
+		}
+	]
+}
