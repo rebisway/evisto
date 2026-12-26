@@ -2105,3 +2105,6 @@ ARRAY_MEAN=Mittelwert
 PROP_BLOCK_LENGTH=Länge
 INSTRUMENT_VECTOR=Array-Balken
 INSTRUMENT_VECTOR_TIP=Die Zahlen eines Array-Kanals
+FMT_TABLE=Tabelle einfügen
+BTN_CROP_TOOL=Zuschneiden…
+BTN_CROP_RESET=Ganzes Bild

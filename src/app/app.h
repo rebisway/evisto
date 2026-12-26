@@ -617,6 +617,7 @@ namespace ui
 
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
 		std::string import_image() override;
+		bool picture_of(const model::ImageWidget& image, ImTextureID& id, ImVec2& size) override;
 		std::string _next_image;					// taken by import_image() instead of asking for a file
 		// Undo history: snapshots of the presentation as JSON. A change is recorded once no field is being edited, so a drag
 		// or a typed text makes one step.

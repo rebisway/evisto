@@ -790,6 +790,48 @@ namespace ui
 		ImGui::SameLine();
 		if (button("`", "FMT_CODE", "")) md_wrap("`", "`");
 		ImGui::SameLine();
+		if (button("\xE2\x96\xA6", "FMT_TABLE", ""))
+			ImGui::OpenPopup("##fmt_table");
+		if (ImGui::BeginPopup("##fmt_table"))
+		{
+			// a grid: the cell under the mouse gives the columns and the rows of the table
+			const float side = ImGui::GetFrameHeight() * 0.8f;
+			static int shown_columns = 2, shown_rows = 2;
+			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(2.0f, 2.0f));
+			for (int r = 1; r <= 6; r++)
+				for (int c = 1; c <= 6; c++)
+				{
+					ImGui::PushID(r * 10 + c);
+					ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(c <= shown_columns && r <= shown_rows ? ImGuiCol_ButtonActive : ImGuiCol_FrameBg));
+					const bool chosen = ImGui::Button("##cell", ImVec2(side, side));
+					ImGui::PopStyleColor();
+					if (ImGui::IsItemHovered())
+						shown_columns = c, shown_rows = r;
+					if (chosen)
+					{
+						const ImGuiProsePos caret = ImGuiProse::GetCaret(_editor);
+						std::string table = caret.Column > 0 ? "\n\n" : "\n";
+						// titles, their rule, then the rows asked for
+						for (int line = 0; line < r + 2; line++)
+						{
+							table += "|";
+							for (int i = 0; i < c; i++)
+								table += line == 0 ? " " + std::string(1, (char)('A' + i)) + " |" : line == 1 ? "---|" : "   |";
+							table += "\n";
+						}
+						table += "\n";		// what follows stays out of the table
+						ImGuiProse::Replace(_editor, caret, caret, table.c_str());
+						ImGui::CloseCurrentPopup();
+					}
+					ImGui::PopID();
+					if (c < 6)
+						ImGui::SameLine();
+				}
+			ImGui::PopStyleVar();
+			ImGui::Text("%d \xC3\x97 %d", shown_columns, shown_rows);
+			ImGui::EndPopup();
+		}
+		ImGui::SameLine();
 		ImGui::TextDisabled("|");
 		ImGui::SameLine();
 		if (ImGui::Button("H\xE2\x96\xBE", ImVec2(w * 1.3f, 0.0f)))

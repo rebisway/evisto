@@ -2105,3 +2105,6 @@ ARRAY_MEAN=Moyenne
 PROP_BLOCK_LENGTH=Longueur
 INSTRUMENT_VECTOR=Barres d'un tableau
 INSTRUMENT_VECTOR_TIP=Les nombres d'un canal tableau
+FMT_TABLE=Insérer un tableau
+BTN_CROP_TOOL=Recadrer…
+BTN_CROP_RESET=Image entière

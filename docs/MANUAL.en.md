@@ -376,7 +376,7 @@ Text is written in Markdown: `# Title`, `**bold**`, `*italic*`, `` `code` ``, li
 
 ### Image
 
-PNG, JPEG, BMP, GIF and TGA images are copied into the presentation. You can crop them, rotate them, or drag their four corners to put them in perspective. Give a transparent image a **background colour**, or let the slide show through.
+PNG, JPEG, BMP, GIF and TGA images are copied into the presentation. You can crop them (**Crop…** in the properties: drag the sides, the inside or a new rectangle), rotate them, or drag their four corners to put them in perspective. Give a transparent image a **background colour**, or let the slide show through.
 
 **+ PDF** (or a `.pdf` file dropped on the window) puts a page of a PDF file in the slide, as a picture. The file is copied into the presentation; choose the page in the properties of the widget (**PDF page**), and put several widgets on a slide to show several pages. The file `samples/office/quarterly-review.pdf` is there to try.
 
@@ -1038,7 +1038,7 @@ The WAV recorder captures an audio bus while its record channel is high and pass
 
 ### Markdown formatting
 
-The Markdown editor includes buttons for bold, italic, strikethrough, inline code, headings, lists, task lists, quotes, links, code blocks and horizontal rules. They act on the selection or the current line and share the editor undo history.
+The Markdown editor includes buttons for bold, italic, strikethrough, inline code, headings, lists, task lists, quotes, links, code blocks and horizontal rules; the ▦ button inserts a table whose columns and rows you pick. They act on the selection or the current line and share the editor undo history.
 
 ### Visual algorithms
 

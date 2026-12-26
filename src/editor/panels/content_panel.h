@@ -14,6 +14,7 @@ namespace ui
 	{
 	public:
 		virtual std::string import_image() = 0;				// copied into the presentation, or empty
+		virtual bool picture_of(const model::ImageWidget& image, ImTextureID& id, ImVec2& size) = 0;	// the whole file, in pixels
 		virtual void style_rows(model::TextWidget& text) = 0;
 		virtual int pdf_pages(const std::string& file) = 0;
 		virtual bool set_pdf_page(model::ImageWidget& image, int page) = 0;
@@ -41,6 +42,11 @@ namespace ui
 			: _host(host), _markdown(markdown), _code(code), _checker(checker) {}
 		void text(model::TextWidget& t);
 		void image(model::ImageWidget& img);
+	private:
+		void crop_popup(model::ImageWidget& img);
+		int _crop_grab = 0;							// sides dragged: 1 left, 2 top, 4 right, 8 bottom; 15 the whole
+		ImVec2 _crop_from;							// mouse at the previous frame, as fractions of the image
+	public:
 		void shape(model::ShapeWidget& s);
 		void script(model::ScriptWidget& sc);
 

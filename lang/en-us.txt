@@ -2105,3 +2105,6 @@ ARRAY_MEAN=Mean
 PROP_BLOCK_LENGTH=Length
 INSTRUMENT_VECTOR=Array bars
 INSTRUMENT_VECTOR_TIP=The numbers of an array channel
+FMT_TABLE=Insert a table
+BTN_CROP_TOOL=Crop…
+BTN_CROP_RESET=Whole image

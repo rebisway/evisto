@@ -56,6 +56,75 @@ namespace ui
 			t.align = (model::TextWidget::Align)align, restyle();
 	}
 
+	// The part kept, drawn over the whole image: drag its sides, its inside, or a new rectangle outside of it
+	void ContentPanel::crop_popup(model::ImageWidget& img)
+	{
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		if (!ImGui::BeginPopup("##crop_tool"))
+			return;
+		ImTextureID id{};
+		ImVec2 pixels;
+		if (!_host.picture_of(img, id, pixels) || pixels.x < 1.0f || pixels.y < 1.0f)
+		{
+			ImGui::CloseCurrentPopup();
+			ImGui::EndPopup();
+			return;
+		}
+		const ImVec2 room = ImGui::GetMainViewport()->Size;
+		const float scale = std::min(room.x * 0.6f / pixels.x, room.y * 0.6f / pixels.y);
+		const ImVec2 size(pixels.x * scale, pixels.y * scale), at = ImGui::GetCursorScreenPos();
+		ImGui::InvisibleButton("##picture", size);
+		const ImVec2 mouse((ImGui::GetMousePos().x - at.x) / size.x, (ImGui::GetMousePos().y - at.y) / size.y);
+		float left = img.crop.x, top = img.crop.y, right = img.crop.x + img.crop.w, bottom = img.crop.y + img.crop.h;
+		if (ImGui::IsItemActivated())
+		{
+			const float near_x = 8.0f / size.x, near_y = 8.0f / size.y;
+			const bool inside = mouse.x > left - near_x && mouse.x < right + near_x && mouse.y > top - near_y && mouse.y < bottom + near_y;
+			_crop_grab = 0;
+			if (inside)
+				_crop_grab = (std::fabs(mouse.x - left) < near_x ? 1 : 0) | (std::fabs(mouse.y - top) < near_y ? 2 : 0)
+					| (std::fabs(mouse.x - right) < near_x ? 4 : 0) | (std::fabs(mouse.y - bottom) < near_y ? 8 : 0);
+			if (inside && !_crop_grab)
+				_crop_grab = 15;
+			if (!inside)
+				left = right = std::clamp(mouse.x, 0.0f, 1.0f), top = bottom = std::clamp(mouse.y, 0.0f, 1.0f), _crop_grab = 12;
+			_crop_from = mouse;
+		}
+		if (ImGui::IsItemActive())
+		{
+			float dx = mouse.x - _crop_from.x, dy = mouse.y - _crop_from.y;
+			_crop_from = mouse;
+			if (_crop_grab == 15)
+				dx = std::clamp(dx, -left, 1.0f - right), dy = std::clamp(dy, -top, 1.0f - bottom), left += dx, right += dx, top += dy, bottom += dy;
+			else
+			{
+				const float x = std::clamp(mouse.x, 0.0f, 1.0f), y = std::clamp(mouse.y, 0.0f, 1.0f);
+				if (_crop_grab & 1) left = std::min(x, right - 0.01f);
+				if (_crop_grab & 2) top = std::min(y, bottom - 0.01f);
+				if (_crop_grab & 4) right = std::max(x, left + 0.01f);
+				if (_crop_grab & 8) bottom = std::max(y, top + 0.01f);
+			}
+			const model::Rect kept{ left, top, right - left, bottom - top };
+			if (kept.x != img.crop.x || kept.y != img.crop.y || kept.w != img.crop.w || kept.h != img.crop.h)
+				img.crop = kept, _host.touch();
+		}
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		const ImVec2 end(at.x + size.x, at.y + size.y), a(at.x + left * size.x, at.y + top * size.y), b(at.x + right * size.x, at.y + bottom * size.y);
+		dl->AddImage(id, at, end);
+		// what is cut away is darkened
+		const ImU32 shade = IM_COL32(0, 0, 0, 160), line = IM_COL32(255, 210, 80, 255);
+		dl->AddRectFilled(at, ImVec2(end.x, a.y), shade);
+		dl->AddRectFilled(ImVec2(at.x, b.y), end, shade);
+		dl->AddRectFilled(ImVec2(at.x, a.y), ImVec2(a.x, b.y), shade);
+		dl->AddRectFilled(ImVec2(b.x, a.y), ImVec2(end.x, b.y), shade);
+		dl->AddRect(a, b, line, 0.0f, 0, 2.0f);
+		for (const ImVec2 corner : { a, ImVec2(b.x, a.y), b, ImVec2(a.x, b.y) })
+			dl->AddCircleFilled(corner, 5.0f, line);
+		if (ImGui::Button(TR("BTN_CROP_RESET")))
+			img.crop = { 0.0f, 0.0f, 1.0f, 1.0f }, _host.touch();
+		ImGui::EndPopup();
+	}
+
 	void ContentPanel::image(model::ImageWidget& img)
 	{
 		label_row("PROP_FILE");
@@ -72,6 +141,10 @@ namespace ui
 		if (background_rows(img.background)) _host.touch();
 		label_row("PROP_CROP");
 		if (ImGui::DragFloat4("##crop", &img.crop.x, 0.002f, 0.0f, 1.0f, "%.3f")) _host.touch();
+		w::row("");
+		if (ImGui::Button(TR("BTN_CROP_TOOL")))
+			ImGui::OpenPopup("##crop_tool");
+		crop_popup(img);
 		label_row("PROP_ROTATION");
 		if (number("##rotation", img.rotation, 0.5f, -360.0, 360.0, "%.1f", "deg")) _host.touch();
 		const char* corner_keys[4] = { "CORNER_TOP_LEFT", "CORNER_TOP_RIGHT", "CORNER_BOTTOM_RIGHT", "CORNER_BOTTOM_LEFT" };

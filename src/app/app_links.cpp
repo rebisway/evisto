@@ -300,6 +300,18 @@ namespace ui
 		Logger::log("document: " + file);
 	}
 
+	bool App::picture_of(const model::ImageWidget& image, ImTextureID& id, ImVec2& size)
+	{
+		if (image.file.empty())
+			return false;
+		const view::Texture& tex = _textures.get(_presentation.path_of(image.file));
+		if (!tex.valid())
+			return false;
+		id = (ImTextureID)tex.id;
+		size = ImVec2((float)tex.width, (float)tex.height);
+		return true;
+	}
+
 	// The editor follows the selected text widget, like the script editor.
 	void App::open_markdown_editor()
 	{

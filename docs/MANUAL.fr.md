@@ -376,7 +376,7 @@ Les **styles** gardent votre exposé homogène. Donnez à un texte le style *Tit
 
 ### Image
 
-Les images PNG, JPEG, BMP, GIF et TGA sont copiées dans la présentation. Vous pouvez les recadrer, les faire tourner, ou déplacer leurs quatre coins pour les mettre en perspective. Donnez une **couleur de fond** à une image transparente, ou laissez la diapo apparaître derrière.
+Les images PNG, JPEG, BMP, GIF et TGA sont copiées dans la présentation. Vous pouvez les recadrer (**Recadrer…** dans les propriétés : tirez les bords, l'intérieur ou un nouveau rectangle), les faire tourner, ou déplacer leurs quatre coins pour les mettre en perspective. Donnez une **couleur de fond** à une image transparente, ou laissez la diapo apparaître derrière.
 
 **+ PDF** (ou un fichier `.pdf` déposé sur la fenêtre) place dans la diapo une page d'un fichier PDF, sous forme d'image. Le fichier est copié dans la présentation ; la page se choisit dans les propriétés du widget (**Page du PDF**), et plusieurs widgets sur une diapo montrent plusieurs pages. Le fichier `samples/office/quarterly-review.pdf` permet d'essayer.
 
@@ -1038,7 +1038,7 @@ L’enregistreur WAV capte un bus audio tant que son canal d’enregistrement es
 
 ### Mise en forme Markdown
 
-L’éditeur Markdown comporte des boutons pour le gras, l’italique, le barré, le code, les titres, les listes, les tâches, les citations, les liens, les blocs de code et les séparateurs. Ils agissent sur la sélection ou la ligne courante et utilisent l’historique d’annulation de l’éditeur.
+L’éditeur Markdown comporte des boutons pour le gras, l’italique, le barré, le code, les titres, les listes, les tâches, les citations, les liens, les blocs de code et les séparateurs ; le bouton ▦ insère un tableau dont on choisit les colonnes et les lignes. Ils agissent sur la sélection ou la ligne courante et utilisent l’historique d’annulation de l’éditeur.
 
 ### Algorithmes visuels
 

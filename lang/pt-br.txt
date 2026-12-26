@@ -2105,3 +2105,6 @@ ARRAY_MEAN=Média
 PROP_BLOCK_LENGTH=Comprimento
 INSTRUMENT_VECTOR=Barras de vetor
 INSTRUMENT_VECTOR_TIP=Os números de um canal vetor
+FMT_TABLE=Inserir uma tabela
+BTN_CROP_TOOL=Recortar…
+BTN_CROP_RESET=Imagem inteira

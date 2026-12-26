@@ -2105,3 +2105,6 @@ ARRAY_MEAN=Gemiddelde
 PROP_BLOCK_LENGTH=Lengte
 INSTRUMENT_VECTOR=Arraybalken
 INSTRUMENT_VECTOR_TIP=De getallen van een arraykanaal
+FMT_TABLE=Tabel invoegen
+BTN_CROP_TOOL=Bijsnijden…
+BTN_CROP_RESET=Hele afbeelding
