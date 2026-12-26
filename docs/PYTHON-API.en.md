@@ -52,6 +52,7 @@ The size of the text and of every control comes from the **Size** property of th
 | Function | What it does |
 |---|---|
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
+| `ui.shader(code, width=1, height=None, params=())` | a picture computed on the graphics card; see below |
 | `ui.image(file, width=1, opacity=1, button=False)` | shows an image of the presentation; see below |
 | `ui.same_line()` | puts the next item on the same line |
 | `ui.copy(text)` | puts a text in the clipboard, for example when a button is pressed |
@@ -592,3 +593,20 @@ To help you read them, the **Python scripts** window (also in the **Edit** menu)
 Scripts built on the usual modules come out clean: `math`, `random`, `statistics`, `time`, `datetime`, `itertools`, `functools`, `collections`, `fractions`, `decimal`, `colorsys`, `string`, `re`, `json`, `dataclasses` and a few others.
 
 Tick **Always allow these scripts while they do not change** and Evisto will remember your choice, until a single character changes. You can take it back in **Preferences > Trusted scripts**.
+
+## Shaders
+
+`ui.shader` draws a fragment shader: GLSL defining `vec4 shade(vec2 uv)`, with `uv` from (0, 0) at the top left. `width` is a part of the room left, `height` is in the units of `ui.image` sizes (square when omitted). The shader reads `param[0].xyz` (time, width, height); `params` fills the following floats, from `param[0].w` to `param[7].w`. A compile error raises `ValueError` with the log of the compiler.
+
+```python
+RINGS = '''
+vec4 shade(vec2 uv)
+{
+    float d = length(uv - 0.5);
+    return vec4(vec3(0.5 + 0.5 * sin(d * param[0].w - 3.0 * param[0].x)), 1.0);
+}
+'''
+
+def draw(ui):
+    ui.shader(RINGS, width=0.5, params=[60])
+```

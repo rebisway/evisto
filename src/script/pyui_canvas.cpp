@@ -8,6 +8,7 @@
 
 #ifdef EVISTO_PYTHON
 #include "view/shapes.h"
+#include "view/generative.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cfloat>
@@ -207,6 +208,53 @@ namespace pyscript
 			dl->AddRect(a, b, ImGui::GetColorU32(ImGuiCol_ButtonHovered), 0.0f, 0, std::max(pixels(2.0), 1.0f));
 		}
 		return PyBool_FromLong(clicked);
+	}
+
+	// shader(code, width=1, height=None, params=()): a picture computed on the graphics card, in the room of the layout
+	static PyObject* ui_shader(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "code", "width", "height", "params", nullptr };
+		const char* code;
+		double width = 1.0, height = 0.0;
+		PyObject* h_obj = nullptr;
+		PyObject* p_obj = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|dOO", (char**)keywords, &code, &width, &h_obj, &p_obj))
+			return nullptr;
+		if (h_obj && !is_none(h_obj))
+		{
+			height = PyFloat_AsDouble(h_obj);
+			if (PyErr_Occurred())
+				return nullptr;
+		}
+		if (!(width > 0.0 && width <= 1.0))
+			return value_error("width is a part of the room left, above 0 and up to 1");
+		// param[0].w, then param[1] to param[7]
+		std::array<float, 32> params{};
+		if (p_obj)
+		{
+			const Py_ssize_t n = PySequence_Size(p_obj);
+			if (n < 0 || n > 29)
+				return value_error("params is a sequence of 29 numbers at most");
+			for (Py_ssize_t i = 0; i < n; i++)
+			{
+				PyObject* item = PySequence_GetItem(p_obj, i);
+				const double v = item ? PyFloat_AsDouble(item) : -1.0;
+				Py_XDECREF(item);
+				if (PyErr_Occurred())
+					return nullptr;
+				params[3 + i] = (float)v;
+			}
+		}
+		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
+		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
+		// one picture per place in the window
+		const ImVec2 at = ImGui::GetCursorPos();
+		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
+		ImGui::Dummy(size);
+		const std::string error = view::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key);
+		if (!error.empty())
+			return value_error(error.c_str());
+		return none();
 	}
 
 	// sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): on the canvas, in its units
@@ -787,6 +835,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
+			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=()): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
 			{ "view", ui_view, METH_NOARGS, "view() -> (x0, x1, y0, y1), what the canvas shows" },

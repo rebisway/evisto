@@ -6,6 +6,7 @@
 #pragma once
 #include "model/widget.h"
 #include "imgui.h"
+#include <array>
 #include <string>
 
 namespace model
@@ -22,5 +23,8 @@ namespace view
 	const char* default_shader();
 	// Log of the compiler for this source; empty when it compiled, or was never drawn
 	std::string shader_error(const std::string& code);
+	// Draws the shader `code` into the rectangle a-b, through a picture kept under `key`; `params` are the eight vec4 it reads,
+	// of which the first three floats of param[0] are its time, width and height. Returns the log of the compiler on failure.
+	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key);
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key);
 }

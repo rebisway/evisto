@@ -436,36 +436,45 @@ namespace view
 		};
 		std::map<std::tuple<const void*, int, int>, GpuPicture> gpu_pictures;
 
+	}
+
+	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key)
+	{
+		auto [entry, added] = shaders.try_emplace(code);
+		Compiled& c = entry->second;
+		if (added)
+			c.shader = imgui_app::render::create_shader(code, &c.error);
+		// sizes by steps of 64 pixels, so that a zoom does not make a new picture at every frame
+		auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 1024); };
+		const int width = step(b.x - a.x), height = step(b.y - a.y);
+		const int frame = ImGui::GetFrameCount();
+		std::erase_if(gpu_pictures, [&](const auto& s) { return s.second.used < frame - 120; });
+		GpuPicture& s = gpu_pictures[{ key, width, height }];
+		s.used = frame;
+		if (!s.target)
+			s.target = imgui_app::render::create_target(width, height);
+		if (!c.shader || !s.target || !s.target->valid())
+			return c.error.empty() ? "shaders are not available" : c.error;
+		params[0] = (float)time, params[1] = b.x - a.x, params[2] = b.y - a.y;
+		// a picture which does not change is drawn once
+		if (s.shader != c.shader || s.drawn != params)
+			s.target->shade(c.shader, params.data()), s.shader = c.shader, s.drawn = params;
+		dl->AddImage(s.target->texture(), a, b, s.target->uv0(), s.target->uv1());
+		return std::string();
+	}
+
+	namespace
+	{
 		void gpu(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key)
 		{
-			const std::string source = w.code.empty() ? default_shader() : w.code;
-			auto [entry, added] = shaders.try_emplace(source);
-			Compiled& c = entry->second;
-			if (added)
-				c.shader = imgui_app::render::create_shader(source, &c.error);
-			// sizes by steps of 64 pixels, so that a zoom does not make a new picture at every frame
-			auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 1024); };
-			const int width = step(b.x - a.x), height = step(b.y - a.y);
-			const int frame = ImGui::GetFrameCount();
-			std::erase_if(gpu_pictures, [&](const auto& s) { return s.second.used < frame - 120; });
-			GpuPicture& s = gpu_pictures[{ key, width, height }];
-			s.used = frame;
-			if (!s.target)
-				s.target = imgui_app::render::create_target(width, height);
-			if (!c.shader || !s.target || !s.target->valid())
-			{
-				dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255), c.error.c_str(), nullptr, b.x - a.x - 12.0f);
-				return;
-			}
-			std::array<float, imgui_app::render::shader_params> params{
-				(float)time, b.x - a.x, b.y - a.y, (float)w.seed, p, q, (float)w.detail, 0.0f };
+			std::array<float, 32> params{ 0.0f, 0.0f, 0.0f, (float)w.seed, p, q, (float)w.detail };
 			const uint32_t colors[] = { w.color, w.accent, w.background };
 			for (int i = 0; i < 12; i++)
 				params[8 + i] = (float)((colors[i / 4] >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
-			// a still picture is drawn once
-			if (s.shader != c.shader || s.drawn != params)
-				s.target->shade(c.shader, params.data()), s.shader = c.shader, s.drawn = params;
-			dl->AddImage(s.target->texture(), a, b, s.target->uv0(), s.target->uv1());
+			const std::string error = draw_shader(dl, a, b, w.code.empty() ? default_shader() : w.code, params, time, key);
+			if (!error.empty())
+				dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255),
+					error.c_str(), nullptr, b.x - a.x - 12.0f);
 		}
 	}
 
