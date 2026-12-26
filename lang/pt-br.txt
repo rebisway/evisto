@@ -2108,3 +2108,7 @@ INSTRUMENT_VECTOR_TIP=Os números de um canal vetor
 FMT_TABLE=Inserir uma tabela
 BTN_CROP_TOOL=Recortar…
 BTN_CROP_RESET=Imagem inteira
+INSTRUMENT_SCOPE=Osciloscópio de áudio
+INSTRUMENT_SCOPE_TIP=A forma de onda de um barramento de som
+INSTRUMENT_SPECTROGRAM=Espectrograma
+INSTRUMENT_SPECTROGRAM_TIP=O espectro de um barramento de som ao longo do tempo

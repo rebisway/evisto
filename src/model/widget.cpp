@@ -863,7 +863,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{

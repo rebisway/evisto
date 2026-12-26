@@ -4,6 +4,8 @@
 // (its line breaks do not depend on the zoom) and drawn at the size it has on screen.
 
 #pragma once
+#include <array>
+#include <deque>
 #ifndef _RENDERER_H
 #define _RENDERER_H
 
@@ -69,9 +71,12 @@ namespace view
 		std::string votes_format = "%d";			// "%d votes", in the language of the interface
 		// Value of a channel of the instruments (a number, or a boolean as 0 and 1); false when it has none
 		std::function<bool(const std::string& name, double& value)> channel_value;
-		std::function<bool(const std::string& bus, std::vector<float>& samples)> audio_samples;	// analyzers
+		std::function<bool(const std::string& bus, std::vector<float>& samples)> audio_samples;	// analyzers, scopes, spectrograms
 		std::function<bool(const std::string& name, std::vector<double>& items)> channel_vector;	// array channels
 		std::map<const model::InstrumentWidget*, double> _analyzer_clip;	// ImGui time of their last clipping
+		// The columns of a spectrogram, oldest first: the level of each band, 0 to 255
+		struct History { double time = 0.0; std::deque<std::array<uint8_t, 48>> columns; };
+		std::map<const model::InstrumentWidget*, History> _spectrograms;
 		// Records what the trends, the XY oscilloscopes and the alarm logs show over time; once a frame, drawn or not
 		void sample_instruments(const model::Presentation& presentation, const std::function<bool(const model::Widget&)>& active);
 		// The value a block of calculation has just computed; the blocks are drawn only with `show_blocks` or when marked shown

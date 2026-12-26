@@ -2108,3 +2108,7 @@ INSTRUMENT_VECTOR_TIP=Die Zahlen eines Array-Kanals
 FMT_TABLE=Tabelle einfügen
 BTN_CROP_TOOL=Zuschneiden…
 BTN_CROP_RESET=Ganzes Bild
+INSTRUMENT_SCOPE=Audio-Oszilloskop
+INSTRUMENT_SCOPE_TIP=Die Wellenform eines Tonbusses
+INSTRUMENT_SPECTROGRAM=Spektrogramm
+INSTRUMENT_SPECTROGRAM_TIP=Das Spektrum eines Tonbusses im Zeitverlauf

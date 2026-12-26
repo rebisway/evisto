@@ -2108,3 +2108,7 @@ INSTRUMENT_VECTOR_TIP=The numbers of an array channel
 FMT_TABLE=Insert a table
 BTN_CROP_TOOL=Crop…
 BTN_CROP_RESET=Whole image
+INSTRUMENT_SCOPE=Audio oscilloscope
+INSTRUMENT_SCOPE_TIP=The waveform of a sound bus
+INSTRUMENT_SPECTROGRAM=Spectrogram
+INSTRUMENT_SPECTROGRAM_TIP=The spectrum of a sound bus over time

@@ -5,6 +5,7 @@
 
 #include "view/renderer.h"
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <complex>
@@ -36,6 +37,50 @@ namespace view
 			if (s == "-0" || s.rfind("-0.", 0) == 0 && s.find_first_not_of("-0.") == std::string::npos)
 				s.erase(0, 1);							// no "-0.0" for a value that rounds to zero
 			return s;
+		}
+
+		// Level of 48 bands spaced by octaves from 40 Hz to 16 kHz, 0 (-80 dB or less) to 1: a Hann window then a radix-2
+		// FFT of `wave`, whose size is a power of two
+		std::array<float, 48> spectrum(const std::vector<float>& wave)
+		{
+			const size_t n = wave.size();
+			std::vector<std::complex<float>> f(n);
+			for (size_t i = 0; i < n; i++)
+				f[i] = wave[i] * (float)(0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * i / n));
+			for (size_t i = 1, j = 0; i < n; i++)
+			{
+				size_t bit = n >> 1;
+				for (; j & bit; bit >>= 1)
+					j ^= bit;
+				j ^= bit;
+				if (i < j)
+					std::swap(f[i], f[j]);
+			}
+			for (size_t length = 2; length <= n; length <<= 1)
+			{
+				const std::complex<float> turn = std::polar(1.0f, (float)(-2.0 * std::numbers::pi / length));
+				for (size_t start = 0; start < n; start += length)
+				{
+					std::complex<float> angle(1.0f, 0.0f);
+					for (size_t k = 0; k < length / 2; k++, angle *= turn)
+					{
+						const std::complex<float> u = f[start + k], v = f[start + k + length / 2] * angle;
+						f[start + k] = u + v, f[start + k + length / 2] = u - v;
+					}
+				}
+			}
+			std::array<float, 48> levels{};
+			const double bin = 44100.0 / (double)n;
+			for (int i = 0; i < 48; i++)
+			{
+				const size_t from = std::max((size_t)(40.0 * std::pow(400.0, (double)i / 48) / bin), (size_t)1);
+				const size_t to = std::clamp((size_t)(40.0 * std::pow(400.0, (double)(i + 1) / 48) / bin), from + 1, n / 2);
+				float most = 0.0f;
+				for (size_t k = from; k < to; k++)
+					most = std::max(most, std::abs(f[k]) * 4.0f / (float)n);
+				levels[i] = most > 1e-6f ? (float)std::clamp((20.0 * std::log10(most) + 80.0) / 80.0, 0.0, 1.0) : 0.0f;
+			}
+			return levels;
 		}
 
 		// Value of a tick of the scale, without the decimals it does not need
@@ -340,45 +385,86 @@ namespace view
 			}
 			instrument_text(dl, "CLIP", ImVec2(a.x + W * 0.96f, a.y + label_h + row * 2.7f), row * 0.6f, W * 0.2f, clipped ? col(0xF0504BFFu) : col(w.color, 0.2f), 1.0f, 0.5f);
 
-			// spectrum: a Hann window then a radix-2 FFT, shown in bands spaced by octaves from 40 Hz to 16 kHz
-			std::vector<std::complex<float>> f(n);
-			for (size_t i = 0; i < n; i++)
-				f[i] = wave[i] * (float)(0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * i / n));
-			for (size_t i = 1, j = 0; i < n; i++)
+			const auto levels_of = spectrum(wave);
+			const float top = a.y + label_h + row * 3.2f, bottom = b.y - H * 0.04f, width = W * 0.92f / levels_of.size();
+			for (size_t i = 0; i < levels_of.size(); i++)
 			{
-				size_t bit = n >> 1;
-				for (; j & bit; bit >>= 1)
-					j ^= bit;
-				j ^= bit;
-				if (i < j)
-					std::swap(f[i], f[j]);
-			}
-			for (size_t length = 2; length <= n; length <<= 1)
-			{
-				const std::complex<float> turn = std::polar(1.0f, (float)(-2.0 * std::numbers::pi / length));
-				for (size_t start = 0; start < n; start += length)
-				{
-					std::complex<float> angle(1.0f, 0.0f);
-					for (size_t k = 0; k < length / 2; k++, angle *= turn)
-					{
-						const std::complex<float> u = f[start + k], v = f[start + k + length / 2] * angle;
-						f[start + k] = u + v, f[start + k + length / 2] = u - v;
-					}
-				}
-			}
-			constexpr int bands = 48;
-			const float top = a.y + label_h + row * 3.2f, bottom = b.y - H * 0.04f, width = W * 0.92f / bands;
-			const double bin = 44100.0 / (double)n;
-			for (int i = 0; i < bands; i++)
-			{
-				const size_t from = std::max((size_t)(40.0 * std::pow(400.0, (double)i / bands) / bin), (size_t)1);
-				const size_t to = std::clamp((size_t)(40.0 * std::pow(400.0, (double)(i + 1) / bands) / bin), from + 1, n / 2);
-				float most = 0.0f;
-				for (size_t k = from; k < to; k++)
-					most = std::max(most, std::abs(f[k]) * 4.0f / (float)n);
-				const float height = (bottom - top) * (float)std::clamp((decibels(most) + 80.0) / 80.0, 0.0, 1.0);
+				const float height = (bottom - top) * levels_of[i];
 				const float x = a.x + W * 0.04f + width * i;
 				dl->AddRectFilled(ImVec2(x + width * 0.1f, bottom - std::max(height, 1.0f)), ImVec2(x + width * 0.9f, bottom), accent);
+			}
+			break;
+		}
+		case Kind::Scope:
+		{
+			std::vector<float> wave;
+			if (!audio_samples || w.bus.empty() || !audio_samples(w.bus, wave) || wave.empty())
+				wave.assign(2048, 0.0f);
+			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+			const float left = a.x + W * 0.04f, right = a.x + W * 0.96f, top = a.y + label_h + H * 0.04f, bottom = b.y - H * 0.04f;
+			const float middle = (top + bottom) * 0.5f, half = (bottom - top) * 0.5f;
+			for (int i = 0; i <= 8; i++)
+				dl->AddLine(ImVec2(left + (right - left) * i / 8.0f, top), ImVec2(left + (right - left) * i / 8.0f, bottom), col(w.color, 0.1f));
+			for (int i = 0; i <= 4; i++)
+				dl->AddLine(ImVec2(left, top + half * i * 0.5f), ImVec2(right, top + half * i * 0.5f), col(w.color, i == 2 ? 0.3f : 0.1f));
+			// the trace starts on a rising edge, so a steady sound stands still
+			const size_t shown = wave.size() / 2;
+			size_t start = 0;
+			for (size_t i = 1; i + shown <= wave.size(); i++)
+				if (wave[i - 1] <= 0.0f && wave[i] > 0.0f) { start = i; break; }
+			std::vector<ImVec2> points(shown);
+			for (size_t i = 0; i < shown; i++)
+				points[i] = ImVec2(left + (right - left) * i / (shown - 1), middle - half * std::clamp((float)(wave[start + i] * w.scale), -1.0f, 1.0f));
+			dl->AddPolyline(points.data(), (int)points.size(), accent, ImDrawFlags_None, std::max(1.0f, H * 0.008f));
+			char text[24];
+			std::snprintf(text, sizeof text, "%.0f ms", shown / 44.1);
+			instrument_text(dl, text, ImVec2(right, bottom - H * 0.05f), H * 0.07f, W * 0.3f, dim, 1.0f, 0.5f);
+			break;
+		}
+		case Kind::Spectrogram:
+		{
+			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
+			if (label_h > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+			constexpr size_t kept = 120;
+			History& history = _spectrograms[&w];
+			const double now = ImGui::GetTime();
+			// 20 columns a second, however often the widget is drawn
+			if (now - history.time >= 0.05 || history.columns.empty())
+			{
+				history.time = now;
+				std::vector<float> wave;
+				std::array<uint8_t, 48> column{};
+				if (audio_samples && !w.bus.empty() && audio_samples(w.bus, wave) && !wave.empty())
+				{
+					const auto levels = spectrum(wave);
+					for (size_t i = 0; i < column.size(); i++)
+						column[i] = (uint8_t)(levels[i] * 255.0f);
+				}
+				history.columns.push_back(column);
+				if (history.columns.size() > kept)
+					history.columns.pop_front();
+			}
+			// time runs to the right, the frequencies go up, the level lights the accent colour up to white
+			const float left = a.x + W * 0.04f, right = a.x + W * 0.96f, top = a.y + label_h + H * 0.04f, bottom = b.y - H * 0.04f;
+			const float cw = (right - left) / kept, ch = (bottom - top) / 48.0f;
+			dl->AddRectFilled(ImVec2(left, top), ImVec2(right, bottom), col(w.color, 0.06f));
+			for (size_t x = 0; x < history.columns.size(); x++)
+			{
+				const float at = right - cw * (float)(history.columns.size() - x);
+				for (int i = 0; i < 48; i++)
+				{
+					// the faintest third stays dark, so the tones stand out of the leakage around them
+					const float level = std::max(history.columns[x][i] / 255.0f * 1.5f - 0.5f, 0.0f);
+					if (level < 0.05f)
+						continue;
+					const float white = std::max(level * 2.0f - 1.0f, 0.0f);
+					auto mix = [&](int shift) { const float c = (float)((w.accent >> shift) & 0xFF); return (int)(c + (255.0f - c) * white); };
+					dl->AddRectFilled(ImVec2(at, bottom - ch * (i + 1)), ImVec2(at + cw, bottom - ch * i),
+						IM_COL32(mix(24), mix(16), mix(8), (int)(255.0f * std::min(level * 1.6f, 1.0f))));
+				}
 			}
 			break;
 		}

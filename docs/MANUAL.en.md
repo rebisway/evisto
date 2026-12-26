@@ -459,6 +459,8 @@ Trends, the XY oscilloscope, the alarm log and visual programs keep running whil
 | Position indicator | a list of names, the one whose rank is the value is lit (the first is 0) |
 | Live table | one row per channel of the list, with its value of the moment, its unit and the colour of its zone |
 | Audio analyzer | peak, RMS, clipping light and spectrum of the chosen **Sound bus** (or wired to it); the sound must reach a speaker or the recorder |
+| Audio oscilloscope | waveform of the **Sound bus** over 23 ms, triggered on a rising edge; **Multiply by** sets the gain |
+| Spectrogram | spectrum of the **Sound bus** over the last six seconds, from 40 Hz (bottom) to 16 kHz |
 | Array bars | one bar per number of an array channel |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.

@@ -2108,3 +2108,7 @@ INSTRUMENT_VECTOR_TIP=De getallen van een arraykanaal
 FMT_TABLE=Tabel invoegen
 BTN_CROP_TOOL=Bijsnijden…
 BTN_CROP_RESET=Hele afbeelding
+INSTRUMENT_SCOPE=Audio-oscilloscoop
+INSTRUMENT_SCOPE_TIP=De golfvorm van een geluidsbus
+INSTRUMENT_SPECTROGRAM=Spectrogram
+INSTRUMENT_SPECTROGRAM_TIP=Het spectrum van een geluidsbus in de tijd

@@ -2108,3 +2108,7 @@ INSTRUMENT_VECTOR_TIP=I numeri di un canale vettore
 FMT_TABLE=Inserisci una tabella
 BTN_CROP_TOOL=Ritaglia…
 BTN_CROP_RESET=Immagine intera
+INSTRUMENT_SCOPE=Oscilloscopio audio
+INSTRUMENT_SCOPE_TIP=La forma d'onda di un bus audio
+INSTRUMENT_SPECTROGRAM=Spettrogramma
+INSTRUMENT_SPECTROGRAM_TIP=Lo spettro di un bus audio nel tempo
