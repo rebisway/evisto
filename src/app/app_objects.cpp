@@ -374,7 +374,11 @@ namespace ui
 		std::transform(filter.begin(), filter.end(), filter.begin(), [](unsigned char c) { return (char)std::tolower(c); });
 
 		// the categories on the left; all of them when a search is typed
-		ImGui::BeginChild("##categories", ImVec2(em * 9.0f, 0.0f), ImGuiChildFlags_Borders);
+		// never narrower than its buttons, and widened by its right edge
+		const float buttons = std::max(ImGui::CalcTextSize(TR("OBJECTS_IMPORT_FOLDER")).x, ImGui::CalcTextSize(TR("OBJECTS_ADD_FILE")).x);
+		const float narrowest = std::max(em * 9.0f, buttons + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().WindowPadding.x * 2.0f + ImGui::GetStyle().ScrollbarSize);
+		ImGui::SetNextWindowSizeConstraints(ImVec2(narrowest, 0.0f), ImVec2(std::max(narrowest, ImGui::GetContentRegionAvail().x - em * 8.0f), FLT_MAX));
+		ImGui::BeginChild("##categories", ImVec2(narrowest, ImGui::GetContentRegionAvail().y), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
 		bool seen_own = false;
 		for (int i = 0; i < (int)_objects.size(); i++)
 		{
