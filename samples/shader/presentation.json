@@ -81,6 +81,111 @@
           }
         }
       ]
+    },
+    {
+      "title": "Passes",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Passes",
+          "align": "center",
+          "frame": {
+            "x": 300,
+            "y": 110,
+            "w": 600,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "shader",
+          "frame": {
+            "x": 220,
+            "y": 250,
+            "w": 340,
+            "h": 340
+          },
+          "shader": "vec4 shade(vec2 uv)\n{\n    float t = param[0].x;\n    vec2 dot_at = vec2(0.5) + 0.32 * vec2(cos(1.7 * t), sin(2.3 * t));\n    float dot_now = smoothstep(0.06, 0.0, length(uv - dot_at));\n    vec3 before = texture(image1, uv).rgb * 0.96 - 0.004;\n    return vec4(max(max(before, 0.0), dot_now * param[2].rgb), 1.0);\n}\n",
+          "output": "trail",
+          "input": "trail",
+          "color": "#FFC857FF"
+        },
+        {
+          "type": "generative",
+          "kind": "shader",
+          "frame": {
+            "x": 640,
+            "y": 250,
+            "w": 340,
+            "h": 340
+          },
+          "shader": "vec4 shade(vec2 uv)\n{\n    vec3 c = texture(image1, vec2(1.0 - uv.x, uv.y)).rgb;\n    return vec4(c.bgr, 1.0);\n}\n",
+          "input": "trail"
+        },
+        {
+          "type": "text",
+          "markdown": "À gauche, une passe qui relit son image précédente. À droite, une passe qui lit la première.",
+          "align": "center",
+          "frame": {
+            "x": 230,
+            "y": 660,
+            "w": 740,
+            "h": 240
+          }
+        }
+      ]
+    },
+    {
+      "title": "Eau",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Eau",
+          "align": "center",
+          "frame": {
+            "x": 300,
+            "y": 110,
+            "w": 600,
+            "h": 100
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "shader",
+          "frame": {
+            "x": 220,
+            "y": 250,
+            "w": 340,
+            "h": 340
+          },
+          "shader": "vec4 shade(vec2 uv)\n{\n    vec2 e = 1.0 / vec2(textureSize(image1, 0));\n    vec2 state = texture(image1, uv).rg;    // height now, height before\n    float around = texture(image1, uv + vec2(e.x, 0)).r + texture(image1, uv - vec2(e.x, 0)).r\n                 + texture(image1, uv + vec2(0, e.y)).r + texture(image1, uv - vec2(0, e.y)).r;\n    float next = (around * 0.5 - state.g) * 0.99;\n    // a drop falls twice a second, somewhere else each time\n    float beat = param[0].x * 2.0;\n    vec2 at = 0.1 + 0.8 * fract(floor(beat) * vec2(0.618, 0.414));\n    if (fract(beat) < 0.1)\n        next += 0.2 * smoothstep(0.04, 0.0, length(uv - at));\n    return vec4(next, state.r, 0.0, 1.0);\n}\n",
+          "output": "water",
+          "input": "water"
+        },
+        {
+          "type": "generative",
+          "kind": "shader",
+          "frame": {
+            "x": 640,
+            "y": 250,
+            "w": 340,
+            "h": 340
+          },
+          "shader": "vec4 shade(vec2 uv)\n{\n    vec2 e = 1.0 / vec2(textureSize(image1, 0));\n    float dx = texture(image1, uv + vec2(e.x, 0)).r - texture(image1, uv - vec2(e.x, 0)).r;\n    float dy = texture(image1, uv + vec2(0, e.y)).r - texture(image1, uv - vec2(0, e.y)).r;\n    float light = clamp((dx + dy) * 3.0, -0.4, 0.8);\n    return vec4(vec3(0.05, 0.25, 0.4) + light * vec3(0.8, 0.9, 1.0), 1.0);\n}\n",
+          "input": "water"
+        },
+        {
+          "type": "text",
+          "markdown": "À gauche, l’état de la simulation (hauteur en rouge). À droite, son rendu.",
+          "align": "center",
+          "frame": {
+            "x": 230,
+            "y": 660,
+            "w": 740,
+            "h": 240
+          }
+        }
+      ]
     }
   ]
 }

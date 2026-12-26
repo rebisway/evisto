@@ -429,18 +429,21 @@ namespace view
 		std::map<std::string, Compiled> shaders;
 		struct GpuPicture
 		{
-			std::unique_ptr<imgui_app::render::Target> target;
+			std::unique_ptr<imgui_app::render::Target> target[2];	// the second one only when passes are read
+			int front = 0;
+			std::string name;
 			std::array<float, imgui_app::render::shader_params> drawn{};
 			imgui_app::render::Shader shader = 0;
 			std::array<ImTextureID, imgui_app::render::shader_images> images{};
 			int used = 0;
 		};
 		std::map<std::tuple<const void*, int, int>, GpuPicture> gpu_pictures;
+		std::map<std::string, ImTextureID> passes;			// the last finished picture of each name
 
 	}
 
 	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
-		const ImTextureID* images, int count)
+		const std::array<ShaderInput, 4>& inputs, const std::string& name)
 	{
 		auto [entry, added] = shaders.try_emplace(code);
 		Compiled& c = entry->second;
@@ -450,20 +453,52 @@ namespace view
 		auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 1024); };
 		const int width = step(b.x - a.x), height = step(b.y - a.y);
 		const int frame = ImGui::GetFrameCount();
-		std::erase_if(gpu_pictures, [&](const auto& s) { return s.second.used < frame - 120; });
+		// the pictures no longer shown, and the passes which were theirs
+		std::erase_if(gpu_pictures, [&](const auto& entry) {
+			const GpuPicture& old = entry.second;
+			if (old.used >= frame - 120)
+				return false;
+			std::erase_if(passes, [&](const auto& pass) {
+				return (old.target[0] && pass.second == old.target[0]->texture()) || (old.target[1] && pass.second == old.target[1]->texture());
+			});
+			return true;
+		});
 		GpuPicture& s = gpu_pictures[{ key, width, height }];
+		const bool done = s.used == frame;			// drawn already in this frame: a pass goes on once per frame
 		s.used = frame;
-		if (!s.target)
-			s.target = imgui_app::render::create_target(width, height);
-		if (!c.shader || !s.target || !s.target->valid())
+		std::array<ImTextureID, imgui_app::render::shader_images> textures{};
+		bool chained = false;						// what is read may change without its texture changing
+		for (size_t i = 0; i < textures.size(); i++)
+		{
+			textures[i] = inputs[i].texture;
+			if (inputs[i].pass.empty())
+				continue;
+			const auto it = passes.find(inputs[i].pass);
+			textures[i] = it == passes.end() ? ImTextureID() : it->second;
+			chained = true;
+		}
+		// a picture read is never the one written: a pass which reads passes takes turns between two
+		const int back = chained ? 1 - s.front : s.front;
+		// a pass keeps floats, so that it can hold the state of a simulation
+		if (s.name != name)
+			s.target[0].reset(), s.target[1].reset(), s.name = name, s.shader = 0;
+		if (!s.target[back])
+			s.target[back] = imgui_app::render::create_target(width, height, !name.empty());
+		if (!c.shader || !s.target[back] || !s.target[back]->valid())
 			return c.error.empty() ? "shaders are not available" : c.error;
 		params[0] = (float)time, params[1] = b.x - a.x, params[2] = b.y - a.y;
 		// a picture which does not change is drawn once
-		std::array<ImTextureID, imgui_app::render::shader_images> textures{};
-		std::copy(images, images + std::min(count, imgui_app::render::shader_images), textures.begin());
-		if (s.shader != c.shader || s.drawn != params || s.images != textures)
-			s.target->shade(c.shader, params.data(), textures.data(), (int)textures.size()), s.shader = c.shader, s.drawn = params, s.images = textures;
-		dl->AddImage(s.target->texture(), a, b, s.target->uv0(), s.target->uv1());
+		if (!done && (chained || s.shader != c.shader || s.drawn != params || s.images != textures))
+		{
+			s.target[back]->shade(c.shader, params.data(), textures.data(), (int)textures.size());
+			s.front = back, s.shader = c.shader, s.drawn = params, s.images = textures;
+		}
+		const auto& shown = s.target[s.front];
+		if (!shown)
+			return std::string();
+		if (!name.empty())
+			passes[name] = shown->texture();
+		dl->AddImage(shown->texture(), a, b, shown->uv0(), shown->uv1());
 		return std::string();
 	}
 
@@ -475,7 +510,7 @@ namespace view
 			const uint32_t colors[] = { w.color, w.accent, w.background };
 			for (int i = 0; i < 12; i++)
 				params[8 + i] = (float)((colors[i / 4] >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
-			const std::string error = draw_shader(dl, a, b, w.code.empty() ? default_shader() : w.code, params, time, key, &image, image ? 1 : 0);
+			const std::string error = draw_shader(dl, a, b, w.code.empty() ? default_shader() : w.code, params, time, key, { ShaderInput{ image, {} }, ShaderInput{ 0, w.input } }, w.output);
 			if (!error.empty())
 				dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255),
 					error.c_str(), nullptr, b.x - a.x - 12.0f);

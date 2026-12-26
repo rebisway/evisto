@@ -25,7 +25,14 @@ namespace view
 	std::string shader_error(const std::string& code);
 	// Draws the shader `code` into the rectangle a-b, through a picture kept under `key`; `params` are the eight vec4 it reads,
 	// of which the first three floats of param[0] are its time, width and height. Returns the log of the compiler on failure.
+	// With a `name`, the picture is a pass which others read, itself included: it then sees its previous picture, kept in 16-bit floats.
+	// A texture read by a shader: an image, or the picture of a named pass
+	struct ShaderInput
+	{
+		ImTextureID texture = 0;
+		std::string pass;
+	};
 	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
-		const ImTextureID* images = nullptr, int count = 0);
+		const std::array<ShaderInput, 4>& inputs = {}, const std::string& name = {});
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image = 0);
 }

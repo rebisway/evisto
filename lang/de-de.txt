@@ -2523,3 +2523,5 @@ GPU_RINGS=Ringe
 GPU_STARS=Sterne
 GPU_TIP=Ein von der Grafikkarte berechnetes Bild (Shader)
 PROP_GEN_IMAGE=Bild (image0)
+PROP_GEN_OUTPUT=Name des Durchgangs
+PROP_GEN_INPUT=Gelesener Durchgang (image1)

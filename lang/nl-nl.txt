@@ -2523,3 +2523,5 @@ GPU_RINGS=Ringen
 GPU_STARS=Sterren
 GPU_TIP=Een beeld berekend door de grafische kaart (shader)
 PROP_GEN_IMAGE=Afbeelding (image0)
+PROP_GEN_OUTPUT=Naam van de pass
+PROP_GEN_INPUT=Gelezen pass (image1)

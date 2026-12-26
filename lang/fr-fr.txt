@@ -2523,3 +2523,5 @@ GPU_RINGS=Anneaux
 GPU_STARS=Étoiles
 GPU_TIP=Une image calculée par la carte graphique (shader)
 PROP_GEN_IMAGE=Image (image0)
+PROP_GEN_OUTPUT=Nom de passe
+PROP_GEN_INPUT=Passe lue (image1)

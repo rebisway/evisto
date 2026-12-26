@@ -102,6 +102,10 @@ namespace ui
 				if (ImGui::SmallButton("x##gen_image_clear"))
 					g.image.clear(), _host.touch();
 			}
+			label_row("PROP_GEN_OUTPUT");
+			if (w::input("##gen_output", g.output)) _host.touch();
+			label_row("PROP_GEN_INPUT");
+			if (w::input("##gen_input", g.input)) _host.touch();
 			const std::string error = view::shader_error(g.code);
 			if (!error.empty())
 				ImGui::TextWrapped("%s", error.c_str());

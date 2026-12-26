@@ -2523,3 +2523,5 @@ GPU_RINGS=Anéis
 GPU_STARS=Estrelas
 GPU_TIP=Uma imagem calculada pela placa gráfica (shader)
 PROP_GEN_IMAGE=Imagem (image0)
+PROP_GEN_OUTPUT=Nome do passe
+PROP_GEN_INPUT=Passe lido (image1)

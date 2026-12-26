@@ -42,6 +42,8 @@ namespace model
 		// Shader: GLSL defining vec4 shade(vec2 uv); empty = the one of Evisto
 		std::string code;
 		std::string image;							// image of the assets read by the shader as image0; empty = none
+		// Passes of shaders: `output` names this picture, `input` is the pass read as image1 (its own name: its previous picture)
+		std::string output, input;
 		double altitude = 0.5, heading = 0.0, fog = 0.5;	// height 0 to 1; degrees; 0 to 1
 		std::string channel_altitude, channel_heading, channel_fog;
 		double a = 0.5, b = 0.5;					// the parameters when no channel gives them
