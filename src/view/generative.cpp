@@ -436,9 +436,11 @@ namespace view
 			std::array<float, imgui_app::render::shader_params> drawn{};
 			imgui_app::render::Shader shader = 0;
 			std::array<ImTextureID, imgui_app::render::shader_images> images{};
+			uint64_t mesh = 0;						// of a solid
 			int used = 0;
 		};
 		std::map<std::tuple<const void*, int, int>, GpuPicture> gpu_pictures;
+		std::map<std::string, Compiled> solid_shaders;
 		std::map<std::string, ImTextureID> passes;			// the last finished picture of each name
 
 	}
@@ -521,7 +523,10 @@ namespace view
 	std::string shader_error(const std::string& code)
 	{
 		const auto it = shaders.find(code.empty() ? default_shader() : code);
-		return it == shaders.end() ? std::string() : it->second.error;
+		if (it != shaders.end())
+			return it->second.error;
+		const auto solid = solid_shaders.find(code);
+		return solid == solid_shaders.end() ? std::string() : solid->second.error;
 	}
 
 	namespace
@@ -553,7 +558,10 @@ namespace view
 						s.position[axis] = 0.75f * s.normal[axis];
 						s.position[(axis + 1) % 3] = 1.5f * (u - 0.5f);
 						s.position[(axis + 2) % 3] = 1.5f * (v - 0.5f);
-						s.uv[0] = u, s.uv[1] = v;
+						// an image stands upright on the sides
+						const float x = s.position[0] / 1.5f, y = s.position[1] / 1.5f, z = s.position[2] / 1.5f, way = s.normal[axis];
+						s.uv[0] = 0.5f + (axis == 0 ? -way * z : axis == 2 ? way * x : x);
+						s.uv[1] = 0.5f + (axis == 1 ? way * z : -y);
 						return s;
 					});
 			else if (shape == 1)
@@ -574,8 +582,7 @@ namespace view
 				auto height = [&](float u, float v) { return (ground.height(6.0f * u, 6.0f * v) - 0.3f) * relief; };
 				grid(out, 16 * detail, 16 * detail, [&](float u, float v) {
 					const float e = 0.005f, width = 2.6f, y = height(u, v);
-					Vertex s{ { width * (u - 0.5f), y, width * (v - 0.5f) }, { height(u - e, v) - height(u + e, v), 2.0f * e * width, height(u, v - e) - height(u, v + e) }, { u, 0.0f } };
-					s.uv[1] = std::clamp(y / std::max(relief, 0.01f) + 0.2f, 0.0f, 1.0f);		// the height, for the colour
+					Vertex s{ { width * (u - 0.5f), y, width * (v - 0.5f) }, { height(u - e, v) - height(u + e, v), 2.0f * e * width, height(u, v - e) - height(u, v + e) }, { u, v } };
 					return s;
 				});
 			}
@@ -585,31 +592,37 @@ namespace view
 		constexpr const char* solid_shader = R"(vec4 shade(vec3 position, vec3 normal, vec2 uv)
 {
     float light = max(dot(normalize(normal), param[0].xyz), 0.0);
-    vec3 c = mix(param[1].rgb, param[2].rgb, uv.y);
+    // param[3].x: an image; else a colour by the height, from param[1].w over 1 / param[2].w
+    vec3 c = param[3].x > 0.5 ? texture(image0, uv).rgb
+        : mix(param[1].rgb, param[2].rgb, clamp((position.y - param[1].w) * param[2].w, 0.0, 1.0));
     return vec4(c * (0.25 + 0.75 * light), 1.0);
 }
 )";
 
-		// The triangles of points given by a script, flat shaded; the colour goes from the lowest to the highest
+		// The triangles of points given by a script, flat shaded
 		std::vector<Vertex> faceted(const std::vector<float>& points)
 		{
-			float low = FLT_MAX, high = -FLT_MAX;
-			for (size_t i = 1; i < points.size(); i += 3)
-				low = std::min(low, points[i]), high = std::max(high, points[i]);
-			std::vector<Vertex> out(points.size() / 9 * 3);
+			float low[3] = { FLT_MAX, FLT_MAX, FLT_MAX }, high[3] = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+			for (size_t i = 0; i < points.size(); i++)
+				if (i % 5 < 3)
+					low[i % 5] = std::min(low[i % 5], points[i]), high[i % 5] = std::max(high[i % 5], points[i]);
+			std::vector<Vertex> out(points.size() / 15 * 3);
 			for (size_t i = 0; i < out.size(); i += 3)
 			{
-				const float* p = &points[i * 3];
-				const float u[3] = { p[3] - p[0], p[4] - p[1], p[5] - p[2] }, v[3] = { p[6] - p[0], p[7] - p[1], p[8] - p[2] };
+				const float* p = &points[i * 5];
+				const float u[3] = { p[5] - p[0], p[6] - p[1], p[7] - p[2] }, v[3] = { p[10] - p[0], p[11] - p[1], p[12] - p[2] };
 				float n[3] = { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] };
 				// towards the outside, taken as away from the origin
-				const bool inward = n[0] * (p[0] + p[3] + p[6]) + n[1] * (p[1] + p[4] + p[7]) + n[2] * (p[2] + p[5] + p[8]) < 0.0f;
+				const bool inward = n[0] * (p[0] + p[5] + p[10]) + n[1] * (p[1] + p[6] + p[11]) + n[2] * (p[2] + p[7] + p[12]) < 0.0f;
 				for (int c = 0; c < 3; c++)
 				{
+					const float* q = p + c * 5;
 					Vertex& s = out[i + c];
 					for (int k = 0; k < 3; k++)
-						s.position[k] = p[c * 3 + k], s.normal[k] = inward ? -n[k] : n[k];
-					s.uv[1] = high > low ? (p[c * 3 + 1] - low) / (high - low) : 0.0f;
+						s.position[k] = q[k], s.normal[k] = inward ? -n[k] : n[k];
+					s.uv[0] = q[3], s.uv[1] = q[4];
+					if (q[3] < 0.0f)				// none given: seen from above
+						s.uv[0] = (q[0] - low[0]) / std::max(high[0] - low[0], 0.001f), s.uv[1] = (q[2] - low[2]) / std::max(high[2] - low[2], 0.001f);
 				}
 			}
 			return out;
@@ -634,24 +647,38 @@ namespace view
 		}
 	}
 
+	const char* default_solid_shader() { return solid_shader; }
+
 	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key)
 	{
-		static std::string error;
-		static const imgui_app::render::Shader shader = imgui_app::render::create_mesh_shader(solid_shader, &error);
-		static std::map<uint64_t, imgui_app::render::Mesh> meshes;
+		auto [entry, added] = solid_shaders.try_emplace(view.code.empty() ? solid_shader : view.code);
+		Compiled& compiled = entry->second;
+		if (added)
+			compiled.shader = imgui_app::render::create_mesh_shader(entry->first, &compiled.error);
+		const imgui_app::render::Shader shader = compiled.shader;
+		struct Mesh
+		{
+			imgui_app::render::Mesh mesh = 0;
+			float low = 0.0f, high = 1.0f;			// its heights
+		};
+		static std::map<uint64_t, Mesh> meshes;
 		const uint64_t id = mesh_id(view);
 		if (meshes.size() > 64)
 		{
-			for (const auto& [old, mesh] : meshes)
-				imgui_app::render::destroy_mesh(mesh);
+			for (const auto& [old, made] : meshes)
+				imgui_app::render::destroy_mesh(made.mesh);
 			meshes.clear();
 		}
-		auto& mesh = meshes[id];
-		if (!mesh)
+		Mesh& made = meshes[id];
+		if (!made.mesh)
 		{
 			const std::vector<Vertex> vertices = view.points ? faceted(*view.points) : solid(view.shape, std::clamp(view.detail, 1, 10), view.seed, 0.9f);
-			mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size());
+			made.low = FLT_MAX, made.high = -FLT_MAX;
+			for (const Vertex& v : vertices)
+				made.low = std::min(made.low, v.position[1]), made.high = std::max(made.high, v.position[1]);
+			made.mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size());
 		}
+		const imgui_app::render::Mesh mesh = made.mesh;
 
 		auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 1024); };
 		const int width = step(b.x - a.x), height = step(b.y - a.y), frame = ImGui::GetFrameCount();
@@ -660,7 +687,7 @@ namespace view
 		if (!s.target[0])
 			s.target[0] = imgui_app::render::create_target(width, height);
 		if (!shader || !mesh || !s.target[0] || !s.target[0]->valid())
-			return error.empty() ? "3D is not available" : error;
+			return compiled.error.empty() ? "3D is not available" : compiled.error;
 
 		// rotation: yaw around the vertical, then tilt towards the camera
 		const float yaw = 2.0f * pi * view.turn, tilt = -(view.tilt - 0.5f) * pi;
@@ -683,15 +710,23 @@ namespace view
 		const uint32_t colors[] = { view.color, view.accent };
 		for (int i = 0; i < 8; i++)
 			params[4 + i] = (float)((colors[i / 4] >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
-		// which mesh is drawn, so that another one makes a new picture
-		for (int i = 0; i < 4; i++)
-			params[12 + i] = (float)((id >> (16 * i)) & 0xFFFF);
+		params[7] = made.low, params[11] = 1.0f / std::max(made.high - made.low, 0.001f);
+		if (view.code.empty())
+			params[12] = view.image ? 1.0f : 0.0f;
+		else
+		{
+			params[3] = (float)view.time;
+			std::copy(view.params.begin(), view.params.end(), params.begin() + 12);
+		}
 		float clear[4];
 		for (int i = 0; i < 4; i++)
 			clear[i] = (float)((view.background >> (24 - i * 8)) & 0xFF) / 255.0f;
 		// a still picture is drawn once
-		if (s.shader != shader || s.drawn != params)
-			s.target[0]->draw_mesh(shader, mesh, params.data(), clear), s.shader = shader, s.drawn = params;
+		if (s.shader != shader || s.drawn != params || s.mesh != id || s.images[0] != view.image)
+		{
+			s.target[0]->draw_mesh(shader, mesh, params.data(), clear, &view.image, view.image ? 1 : 0);
+			s.shader = shader, s.drawn = params, s.mesh = id, s.images[0] = view.image;
+		}
 		dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
 		return std::string();
 	}
@@ -717,7 +752,9 @@ namespace view
 		case Kind::Shader: gpu(dl, a, b, w, p, q, time, key, image); break;
 		case Kind::Solid:
 		{
-			const SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi), q, w.color, w.accent, w.background };
+			SolidView view{ w.solid, w.detail, w.seed, nullptr, p + 0.5f * (float)time / (2.0f * pi), q };
+			view.image = image, view.code = w.code, view.time = time;
+			view.color = w.color, view.accent = w.accent, view.background = w.background;
 			const std::string error = draw_solid(dl, a, b, view, key);
 			if (!error.empty())
 				dl->AddText(ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255), error.c_str());

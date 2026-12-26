@@ -981,7 +981,7 @@ namespace view
 		case model::WidgetType::Generative:
 		{
 			const auto& g = static_cast<const model::GenerativeWidget&>(w);
-			const Texture picture = g.kind == model::GenerativeWidget::Kind::Shader && !g.image.empty() ? textures.get_soon(p.path_of(g.image)) : Texture();
+			const Texture picture = (g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid) && !g.image.empty() ? textures.get_soon(p.path_of(g.image)) : Texture();
 			draw_generative_widget(dl, cam.to_screen(lo), cam.to_screen(hi), g, (ImTextureID)picture.id);
 		}
 			break;

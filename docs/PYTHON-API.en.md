@@ -614,7 +614,7 @@ def draw(ui):
 
 ## 3D solids
 
-`ui.mesh` draws a solid with perspective: `shape` is `"cube"`, `"sphere"`, `"torus"`, `"relief"` (set by `detail` from 1 to 10 and `seed`), or a list of points `(x, y, z)`, three per triangle (60,000 at most), in a visible space of about -1.3 to 1.3. `turn` turns around the vertical (1 = a full turn), `tilt` leans the view (0.5 level, 1 from above). `color` paints the bottom, `accent` the top, `background` what is behind.
+`ui.mesh` draws a solid with perspective: `shape` is `"cube"`, `"sphere"`, `"torus"`, `"relief"` (set by `detail` from 1 to 10 and `seed`), or a list of points `(x, y, z)`, three per triangle (60,000 at most), in a visible space of about -1.3 to 1.3. `turn` turns around the vertical (1 = a full turn), `tilt` leans the view (0.5 level, 1 from above). `color` paints the bottom, `accent` the top, `background` what is behind. `image` lays an image file on the solid. `shader` replaces the standard lighting: GLSL defining `vec4 shade(vec3 position, vec3 normal, vec2 uv)`; it reads `param[0].xyz` (direction of the light), `param[0].w` (time), `param[1]` and `param[2]` (colours), `param[3]` (the 4 numbers of `params`) and `image0`. A point may be `(x, y, z, u, v)` to place the image.
 
 ```python
 PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.7, -0.75), (0.75, -0.7, 0.75), (0, 0.75, 0),

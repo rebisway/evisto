@@ -40,11 +40,17 @@ namespace view
 	{
 		int shape = 0;								// cube, sphere, torus, relief
 		int detail = 5, seed = 1;
-		const std::vector<float>* points = nullptr;	// x, y, z of the corners, three corners per triangle; replaces `shape`
+		const std::vector<float>* points = nullptr;	// x, y, z, u, v of the corners, three corners per triangle; replaces `shape`
+		// (u < 0: the corner has no uv of its own, the image is then laid from above)
 		float turn = 0.0f, tilt = 0.5f;				// in turns around the vertical; 0.5 is level, 1 sees from above
+		ImTextureID image = 0;						// read as image0 at the uv of the corners
+		std::string code;							// its own shader; empty: lit, coloured or textured
+		std::array<float, 4> params{};				// param[3] of `code`
+		double time = 0.0;							// param[0].w of `code`
 		uint32_t color = 0x6FC3F7FF, accent = 0xFFC857FF, background = 0x10151FFF;		// RGBA; color at the bottom, accent at the top
 	};
 	// Draws the solid into the rectangle a-b, through a picture kept under `key`; returns why it could not
+	const char* default_solid_shader();
 	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key);
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image = 0);
 }

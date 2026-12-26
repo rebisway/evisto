@@ -76,17 +76,19 @@ namespace ui
 			if (w::combo("##gen_shape", shapes, g.shape) && g.shape >= 0)
 				_host.touch();
 		}
-		if (g.kind == model::GenerativeWidget::Kind::Shader)
+		const bool body = g.kind == model::GenerativeWidget::Kind::Solid;
+		if (g.kind == model::GenerativeWidget::Kind::Shader || body)
 		{
+			const char* const standard = body ? view::default_solid_shader() : view::default_shader();
 			label_row("PROP_GEN_SHADER");
 			// compiled when the field is left, not at each key
 			static std::string text;
 			static const void* edited = nullptr;
 			if (edited != &g)
-				text = g.code.empty() ? view::default_shader() : g.code, edited = &g;
+				text = g.code.empty() ? standard : g.code, edited = &g;
 			multiline_field("##gen_shader", text, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 10.0f));
 			if (ImGui::IsItemDeactivatedAfterEdit())
-				g.code = text == view::default_shader() ? "" : text, _host.touch();
+				g.code = text == standard ? "" : text, _host.touch();
 			else if (!ImGui::IsItemActive())
 				edited = nullptr;
 			label_row("PROP_GEN_IMAGE");
@@ -102,15 +104,17 @@ namespace ui
 				if (ImGui::SmallButton("x##gen_image_clear"))
 					g.image.clear(), _host.touch();
 			}
-			label_row("PROP_GEN_OUTPUT");
-			if (w::input("##gen_output", g.output)) _host.touch();
-			label_row("PROP_GEN_INPUT");
-			if (w::input("##gen_input", g.input)) _host.touch();
+			if (!body)
+			{
+				label_row("PROP_GEN_OUTPUT");
+				if (w::input("##gen_output", g.output)) _host.touch();
+				label_row("PROP_GEN_INPUT");
+				if (w::input("##gen_input", g.input)) _host.touch();
+			}
 			const std::string error = view::shader_error(g.code);
 			if (!error.empty())
 				ImGui::TextWrapped("%s", error.c_str());
 		}
-		const bool body = g.kind == model::GenerativeWidget::Kind::Solid;
 		if (body)
 		{
 			label_row("PROP_GEN_SHAPE");

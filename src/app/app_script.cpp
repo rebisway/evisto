@@ -500,7 +500,7 @@ namespace ui
 				if (widgets[k]->type() == model::WidgetType::Generative)
 				{
 					const auto& g = static_cast<const model::GenerativeWidget&>(*widgets[k]);
-					if (g.kind == model::GenerativeWidget::Kind::Shader && !g.code.empty()
+					if ((g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid) && !g.code.empty()
 						&& ImGui::TreeNode(widgets[k].get(), "%s %d, shader", TR("SCRIPTS_SLIDE_SHADER"), i + 1))
 					{
 						ImGui::TextUnformatted(g.code.c_str());

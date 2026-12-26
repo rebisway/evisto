@@ -48,7 +48,7 @@ namespace ui
 				else if (w->type() == model::WidgetType::Generative)
 				{
 					const auto& g = static_cast<const model::GenerativeWidget&>(*w);
-					if (g.kind == model::GenerativeWidget::Kind::Shader && !g.code.empty())
+					if ((g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid) && !g.code.empty())
 						codes.push_back(g.code);
 				}
 		return codes;

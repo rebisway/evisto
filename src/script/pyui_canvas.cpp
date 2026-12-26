@@ -281,17 +281,22 @@ namespace pyscript
 		return none();
 	}
 
-	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1): a solid in space
+	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1,
+	// image=None, shader=None, params=()): a solid in space
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", nullptr };
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", nullptr };
 		PyObject* shape = nullptr;
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
 		const char* colors[3] = {};
 		view::SolidView view;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzzii", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
-				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed))
+		const char* file = nullptr;
+		const char* code = nullptr;
+		PyObject* p_obj = nullptr;
+		Image image;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzO", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -314,6 +319,28 @@ namespace pyscript
 		}
 		view.turn = std::isfinite(turn) ? (float)std::fmod(turn, 1.0) : 0.0f;
 		view.tilt = std::isfinite(tilt) ? (float)std::clamp(tilt, 0.0, 1.0) : 0.5f;
+		if (file)
+		{
+			if (!read_image(file, image))
+				return nullptr;
+			view.image = (ImTextureID)image.id;
+		}
+		if (code)
+			view.code = code, view.time = ImGui::GetTime();
+		if (p_obj && !is_none(p_obj))
+		{
+			const Py_ssize_t n = PySequence_Size(p_obj);
+			if (n < 0 || n > 4)
+				return value_error("params is a sequence of 4 numbers at most");
+			for (Py_ssize_t i = 0; i < n; i++)
+			{
+				PyObject* item = PySequence_GetItem(p_obj, i);
+				view.params[i] = item ? (float)PyFloat_AsDouble(item) : 0.0f;
+				Py_XDECREF(item);
+				if (PyErr_Occurred())
+					return nullptr;
+			}
+		}
 		// a name, or the corners of triangles
 		std::vector<float> points;
 		if (const char* name = shape ? PyUnicode_AsUTF8AndSize(shape, nullptr) : "cube")
@@ -332,12 +359,24 @@ namespace pyscript
 			const Py_ssize_t n = PySequence_Size(shape);
 			if (n < 3 || n % 3 != 0 || n > 60000)
 				return value_error("points come in threes, one triangle each, 60000 at most");
-			points.reserve((size_t)n * 3);
+			points.reserve((size_t)n * 5);
 			for (Py_ssize_t i = 0; i < n; i++)
 			{
 				PyObject* point = PySequence_GetItem(shape, i);
-				for (int k = 0; point && k < 3; k++)
+				// (x, y, z), or (x, y, z, u, v)
+				const Py_ssize_t values = point ? PySequence_Size(point) : 0;
+				if (point && values != 3 && values != 5)
 				{
+					Py_XDECREF(point);
+					return value_error("a point is (x, y, z) or (x, y, z, u, v)");
+				}
+				for (int k = 0; point && k < 5; k++)
+				{
+					if (k >= values)
+					{
+						points.push_back(-1.0f);
+						continue;
+					}
 					PyObject* item = PySequence_GetItem(point, k);
 					points.push_back(item ? (float)PyFloat_AsDouble(item) : 0.0f);
 					Py_XDECREF(item);
@@ -937,7 +976,7 @@ namespace pyscript
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
-			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1): a solid in space" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=()): a solid in space" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
