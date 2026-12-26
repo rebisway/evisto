@@ -617,9 +617,9 @@ def draw(ui):
 `ui.mesh` dessine un solide en perspective : `shape` vaut `"cube"`, `"sphere"`, `"torus"`, `"relief"` (réglé par `detail` de 1 à 10 et `seed`), ou une liste de points `(x, y, z)`, trois par triangle (60 000 au plus), dans un espace visible d’environ -1,3 à 1,3. `turn` tourne autour de la verticale (1 = un tour), `tilt` incline la vue (0,5 de face, 1 de dessus). `color` colore le bas, `accent` le haut, `background` le fond.
 
 ```python
-PYRAMID = [(-1, -0.7, -1), (1, -0.7, -1), (0, 1, 0),   (1, -0.7, -1), (1, -0.7, 1), (0, 1, 0),
-           (1, -0.7, 1), (-1, -0.7, 1), (0, 1, 0),     (-1, -0.7, 1), (-1, -0.7, -1), (0, 1, 0)]
+PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.7, -0.75), (0.75, -0.7, 0.75), (0, 0.75, 0),
+           (0.75, -0.7, 0.75), (-0.75, -0.7, 0.75), (0, 0.75, 0),     (-0.75, -0.7, 0.75), (-0.75, -0.7, -0.75), (0, 0.75, 0)]
 
 def draw(ui):
-    ui.mesh(PYRAMID, turn=ui.slider("turn", 0, 1, 0.1), tilt=0.65)
+    ui.mesh(PYRAMID, turn=ui.slider("turn", 0.1, 0.0, 1.0), tilt=0.65)
 ```
