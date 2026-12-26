@@ -122,7 +122,7 @@ namespace model
 				case WidgetType::Generative:
 				{
 					auto& g = static_cast<GenerativeWidget&>(w);
-					for (std::string* channel : { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_out, &g.channel_data, &g.channel_altitude, &g.channel_heading, &g.channel_fog, &g.channel_distance })
+					for (std::string* channel : { &g.channel_a, &g.channel_b, &g.channel_detail, &g.channel_speed, &g.channel_seed, &g.channel_color, &g.channel_accent, &g.channel_background, &g.channel_out, &g.channel_data, &g.channel_altitude, &g.channel_heading, &g.channel_fog, &g.channel_distance, &g.channel_path_at })
 						name(*channel);
 					break;
 				}

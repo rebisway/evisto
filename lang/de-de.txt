@@ -2538,3 +2538,6 @@ PROP_GEN_CAMERA=Kamera
 GEN_CAM_ORBIT=Umkreisen
 GEN_CAM_ISO=Isometrisch
 GEN_CAM_FPS=Ich-Perspektive
+PROP_GEN_PATH=Kamerafahrt
+PROP_GEN_PATH_AT=Fortschritt
+PROP_GEN_SMOOTH=Glättung (s)

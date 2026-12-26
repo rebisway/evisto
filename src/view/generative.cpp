@@ -5,6 +5,7 @@
 #include "imgui_app_render.h"
 #include "model/widgets/generative.h"
 #include <algorithm>
+#include <sstream>
 #include <cfloat>
 #include <array>
 #include <atomic>
@@ -719,6 +720,36 @@ namespace view
 		}
 	}
 
+	void camera_on_path(const std::vector<CameraStep>& steps, float at, SolidView& view, std::array<float, 3>& eye)
+	{
+		// Catmull-Rom
+		const int n = (int)steps.size();
+		const float along = std::isfinite(at) ? std::clamp(at, 0.0f, 1.0f) * (float)(n - 1) : 0.0f;
+		const int i = std::min((int)along, n - 2);
+		const float t = along - (float)i;
+		for (int k = 0; k < 6; k++)
+		{
+			const float a0 = steps[std::max(i - 1, 0)][k], a1 = steps[i][k], a2 = steps[i + 1][k], a3 = steps[std::min(i + 2, n - 1)][k];
+			const float value = a1 + 0.5f * t * (a2 - a0 + t * (2.0f * a0 - 5.0f * a1 + 4.0f * a2 - a3 + t * (3.0f * (a1 - a2) + a3 - a0)));
+			(k < 3 ? eye[k] : view.target[k - 3]) = value;
+		}
+		view.eye = &eye;
+	}
+
+	void follow_camera(const void* key, float seconds, SolidView& view, std::array<float, 3>& eye)
+	{
+		if (!(seconds > 0.0f))
+			return;
+		static std::map<const void*, CameraStep> places;
+		const CameraStep wanted{ eye[0], eye[1], eye[2], view.target[0], view.target[1], view.target[2] };
+		auto [place, first] = places.try_emplace(key, wanted);
+		const float part = first ? 1.0f : 1.0f - std::exp(-ImGui::GetIO().DeltaTime / seconds);
+		for (int k = 0; k < 6; k++)
+			place->second[k] += (wanted[k] - place->second[k]) * part;
+		for (int k = 0; k < 3; k++)
+			eye[k] = place->second[k], view.target[k] = place->second[k + 3];
+	}
+
 	bool camera_key(SolidCamera camera, ImGuiKey key)
 	{
 		const bool sideways = key == ImGuiKey_LeftArrow || key == ImGuiKey_RightArrow || key == ImGuiKey_A || key == ImGuiKey_Q || key == ImGuiKey_D;
@@ -926,6 +957,31 @@ namespace view
 			view.distance = (float)w.distance;
 			model::CameraState state = w.view_state;	// `w` may be a passing copy
 			place_camera((SolidCamera)w.camera, state, view);
+			// a path takes the place of the camera: a step per line or between ';', 3 or 6 numbers
+			std::array<float, 3> eye{};
+			if (!w.path.empty())
+			{
+				std::vector<CameraStep> steps;
+				std::string text = w.path;
+				std::replace(text.begin(), text.end(), ';', '\n');
+				std::replace(text.begin(), text.end(), ',', ' ');
+				std::istringstream lines(text);
+				for (std::string line; std::getline(lines, line);)
+				{
+					std::istringstream numbers(line);
+					CameraStep step{};
+					int count = 0;
+					while (count < 6 && numbers >> step[count])
+						count++;
+					if (count == 3 || count == 6)
+						steps.push_back(step);
+				}
+				if (steps.size() >= 2)
+				{
+					camera_on_path(steps, (float)w.path_at, view, eye);
+					follow_camera(key, (float)w.smooth, view, eye);
+				}
+			}
 			view.image = image, view.code = w.code, view.time = time;
 			view.color = w.color, view.accent = w.accent, view.background = w.background;
 			const std::string error = draw_solid(dl, a, b, view, key);

@@ -1658,6 +1658,10 @@ namespace model
 		channel_heading = value.str("channel_heading");
 		channel_fog = value.str("channel_fog");
 		channel_distance = value.str("channel_distance");
+		path = value.str("path");
+		channel_path_at = value.str("channel_path_at");
+		path_at = std::clamp(value.num("path_at", path_at), 0.0, 1.0);
+		smooth = std::clamp(value.num("smooth", smooth), 0.0, 10.0);
 		distance = std::clamp(value.num("distance", distance), 1.0, 30.0);
 		code = value.str("shader");
 		const std::string body = value.str("solid");
@@ -1696,7 +1700,7 @@ namespace model
 			{ "channel_detail", &channel_detail }, { "channel_speed", &channel_speed }, { "channel_seed", &channel_seed },
 			{ "channel_color", &channel_color }, { "channel_accent", &channel_accent }, { "channel_background", &channel_background },
 			{ "channel_out", &channel_out }, { "channel_data", &channel_data }, { "channel_altitude", &channel_altitude },
-			{ "channel_heading", &channel_heading }, { "channel_fog", &channel_fog }, { "channel_distance", &channel_distance } };
+			{ "channel_heading", &channel_heading }, { "channel_fog", &channel_fog }, { "channel_distance", &channel_distance }, { "channel_path_at", &channel_path_at } };
 		for (const auto& [key, channel] : channels)
 			if (!channel->empty())
 				value.set(key, *channel);
@@ -1711,7 +1715,11 @@ namespace model
 		if (!input.empty())
 			value.set("input", input);
 		if (kind == Kind::Solid)
+		{
 			value.set("solid", solid_names[solid]).set("distance", distance).set("camera", camera_names[camera]);
+		if (!path.empty())
+			value.set("path", path).set("path_at", path_at).set("smooth", smooth);
+		}
 		value.set("a", a).set("b", b).set("range", range).set("detail", detail).set("seed", seed).set("speed", speed)
 			.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

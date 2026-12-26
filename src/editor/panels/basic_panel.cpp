@@ -152,6 +152,17 @@ namespace ui
 			const std::vector<std::string> cameras = { TR("GEN_CAM_ORBIT"), TR("GEN_CAM_ISO"), TR("GEN_CAM_FPS") };
 			if (w::combo("##gen_camera", cameras, g.camera) && g.camera >= 0)
 				_host.touch(), g.view_state = {};
+			label_row("PROP_GEN_PATH");
+			multiline_field("##gen_path", g.path, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 5.0f));
+			if (ImGui::IsItemDeactivatedAfterEdit()) _host.touch();
+			if (!g.path.empty())
+			{
+				label_row("PROP_GEN_PATH_AT");
+				if (w::number("##gen_path_at", g.path_at, 0.005f, 0.0, 1.0, "%.2f")) _host.touch();
+				channel(g.channel_path_at, false);
+				label_row("PROP_GEN_SMOOTH");
+				if (w::number("##gen_smooth", g.smooth, 0.02f, 0.0, 10.0, "%.1f")) _host.touch();
+			}
 			label_row("PROP_GEN_DISTANCE");
 			if (w::number("##gen_distance", g.distance, 0.02f, 1.0, 30.0, "%.1f")) _host.touch();
 			channel(g.channel_distance, false);

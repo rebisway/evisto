@@ -404,10 +404,10 @@ namespace pyscript
 			const Py_ssize_t n = PySequence_Size(path_obj);
 			if (n < 2 || n > 200)
 				return value_error("path is a list of 2 to 200 camera places");
-			std::vector<std::array<float, 6>> steps((size_t)n);
+			std::vector<view::CameraStep> steps((size_t)n);
 			for (Py_ssize_t i = 0; i < n; i++)
 			{
-				std::array<float, 6>& step = steps[i];
+				view::CameraStep& step = steps[i];
 				std::copy(view.target.begin(), view.target.end(), step.begin() + 3);
 				PyObject* item = PySequence_GetItem(path_obj, i);
 				bool ok = item != nullptr;
@@ -425,17 +425,7 @@ namespace pyscript
 				if (!ok)
 					return value_error("a step of the path is (x, y, z), or ((x, y, z), (x, y, z)) for the eye and the target");
 			}
-			// smooth curve through the steps (Catmull-Rom)
-			const float along = std::isfinite(progress) ? (float)std::clamp(progress, 0.0, 1.0) * (float)(n - 1) : 0.0f;
-			const int i = std::min((int)along, (int)n - 2);
-			const float t = along - (float)i;
-			for (int k = 0; k < 6; k++)
-			{
-				const float a0 = steps[std::max(i - 1, 0)][k], a1 = steps[i][k], a2 = steps[i + 1][k], a3 = steps[std::min(i + 2, (int)n - 1)][k];
-				const float value = a1 + 0.5f * t * (a2 - a0 + t * (2.0f * a0 - 5.0f * a1 + 4.0f * a2 - a3 + t * (3.0f * (a1 - a2) + a3 - a0)));
-				(k < 3 ? eye[k] : view.target[k - 3]) = value;
-			}
-			view.eye = &eye;
+			view::camera_on_path(steps, (float)progress, view, eye);
 		}
 		// a name, or the corners of triangles
 		std::vector<float> points;
@@ -487,18 +477,7 @@ namespace pyscript
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
-		// the camera goes after what is asked, to follow an object without jumps
-		if (smooth > 0.0)
-		{
-			static std::map<const void*, std::array<float, 6>> places;
-			const std::array<float, 6> wanted{ eye[0], eye[1], eye[2], view.target[0], view.target[1], view.target[2] };
-			auto [place, first] = places.try_emplace(key, wanted);
-			const float part = first ? 1.0f : 1.0f - std::exp(-ImGui::GetIO().DeltaTime / (float)smooth);
-			for (int k = 0; k < 6; k++)
-				place->second[k] += (wanted[k] - place->second[k]) * part;
-			for (int k = 0; k < 3; k++)
-				eye[k] = place->second[k], view.target[k] = place->second[k + 3];
-		}
+		view::follow_camera(key, (float)smooth, view, eye);
 		// the mouse and the keys drive the camera once the solid is clicked, unless the script places it itself
 		if (view.eye)
 			ImGui::Dummy(size);

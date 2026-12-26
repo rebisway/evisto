@@ -59,6 +59,9 @@ namespace model
 		std::string channel_altitude, channel_heading, channel_fog;
 		double distance = 4.0;						// Solid: of the camera, 1 to 30
 		std::string channel_distance;
+		std::string path;							// Solid: camera path, a place "x y z [tx ty tz]" per line; replaces the camera
+		double path_at = 0.0, smooth = 0.0;			// along the path, 0 to 1; seconds the camera takes to follow
+		std::string channel_path_at;
 		double a = 0.5, b = 0.5;					// the parameters when no channel gives them
 		double range = 1.0;							// the value of a channel that stands for 1
 		int detail = 5;								// 1 to 10

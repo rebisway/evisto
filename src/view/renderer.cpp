@@ -1098,6 +1098,7 @@ namespace view
 		live.heading = std::clamp(number(g.channel_heading, g.heading), -180.0, 180.0);
 		live.fog = std::clamp(number(g.channel_fog, g.fog), 0.0, 1.0);
 		live.distance = std::clamp(number(g.channel_distance, g.distance), 1.0, 30.0);
+		live.path_at = std::clamp(number(g.channel_path_at, g.path_at), 0.0, 1.0);
 		if (shaders_allowed && !shaders_allowed())
 			live.code.clear();
 		// a change of speed goes on from where the animation is

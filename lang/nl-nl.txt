@@ -2538,3 +2538,6 @@ PROP_GEN_CAMERA=Camera
 GEN_CAM_ORBIT=Baan
 GEN_CAM_ISO=Isometrisch
 GEN_CAM_FPS=Eerste persoon
+PROP_GEN_PATH=Camerapad
+PROP_GEN_PATH_AT=Voortgang
+PROP_GEN_SMOOTH=Vloeiend (s)

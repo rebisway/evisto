@@ -248,7 +248,10 @@
           "color": "#3F6B3AFF",
           "accent": "#E8E4D8FF",
           "speed": 0,
-          "camera": "iso"
+          "camera": "orbit",
+          "path": "2 1.5 -3\n3 2 1\n0 4 0.5\n-3 1 -1",
+          "channel_path_at": "turn",
+          "smooth": 0.3
         },
         {
           "type": "script",

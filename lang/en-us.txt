@@ -2538,3 +2538,6 @@ PROP_GEN_CAMERA=Camera
 GEN_CAM_ORBIT=Orbit
 GEN_CAM_ISO=Isometric
 GEN_CAM_FPS=First person
+PROP_GEN_PATH=Camera path
+PROP_GEN_PATH_AT=Along the path
+PROP_GEN_SMOOTH=Smoothing (s)
