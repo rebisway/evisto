@@ -12,6 +12,7 @@
 #include "devices/net/serial.h"
 #include "devices/net/binary.h"
 #include "devices/net/hid.h"
+#include "devices/net/ble.h"
 #include "devices/net/poller.h"
 #include <algorithm>
 #include <cfloat>
@@ -51,13 +52,13 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY"), "HID" };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY"), "HID", "Bluetooth LE" };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0, 0 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0, 0, 0 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
@@ -73,6 +74,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::Midi)
 		{
 			midi(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Ble)
+		{
+			ble(c);
 			return;
 		}
 		if (c.protocol == model::ConnectionWidget::Protocol::Hid)
@@ -545,6 +551,98 @@ namespace ui
 			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
 		}
 		byte_rows(c, 1, "PROP_CONNECTION_REPORT_TIP", "hid");
+	}
+
+	// A paired Bluetooth LE device: which one, then a row per characteristic
+	void ConnectionPanel::ble(model::ConnectionWidget& c)
+	{
+		if (!_connections.allowed())
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connections.set_allowed(true);
+			ImGui::Separator();
+		}
+		label_row("PROP_CONNECTION_HID_DEVICE");
+		{
+			static std::vector<net::Ble::Device> devices;
+			static double listed = -10.0;
+			if (ImGui::GetTime() - listed > 2.0)
+				devices = net::Ble::devices(), listed = ImGui::GetTime();
+			std::vector<std::string> items = { TR("CONNECTION_NO_BLE") };
+			int current = 0;
+			for (const auto& d : devices)
+			{
+				items.push_back((d.name.empty() ? std::string() : d.name + "  ") + d.id);
+				if (d.id == c.ble_device)
+					current = (int)items.size() - 1;
+			}
+			if (!c.ble_device.empty() && current == 0)
+				items.push_back(c.ble_device + "  (" + TR("CONNECTION_ABSENT") + ")"), current = (int)items.size() - 1;
+			if (w::combo("##ble_device", items, current) && current <= (int)devices.size())
+				c.ble_device = current == 0 ? "" : devices[current - 1].id, _host.touch();
+		}
+		label_row("PROP_CONNECTION_PERIOD");
+		if (w::number("##period", c.period, 0.02f, 0.1, 3600.0, "%.1f s")) _host.touch();
+
+		w::row("");
+		const int state = _connections.status(c);
+		const std::string error = _connections.error(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 1 ? "CONNECTION_CONNECTING" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		if (state == 3 && !error.empty())
+			status += " " + error;
+		ImGui::TextColored(state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f), "%s", status.c_str());
+		if (c.ble_device.empty())
+		{
+			w::row("");
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLE_CHOOSE"));
+		}
+		const std::string last = _connections.last_topic(c);
+		if (!last.empty())
+		{
+			w::row("");
+			ImGui::TextDisabled("%s", last.c_str());
+			ImGui::SetItemTooltip("%s", TR("CONNECTION_LAST_TIP"));
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_MESSAGE_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_CHARACTERISTIC");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##characteristic", row.topic, row.send ? "ff01 {u8}" : "2a19")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR(row.send ? "PROP_CONNECTION_BLE_SEND_TIP" : "PROP_CONNECTION_BLE_RECEIVE_TIP"));
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, _host.touch();
+			if (_host.channel_rows(row.channel, !row.send))
+				_host.touch();
+			conversion(row);
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _host.touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = _host.new_channel_name("ble");
+			c.rows.push_back(row);
+			_host.touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) _host.touch();
 	}
 
 	// A serial port of this computer: which one and its speed, then a row per value of its lines

@@ -1487,7 +1487,7 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : p == "serial_binary" ? Protocol::SerialBinary : p == "hid" ? Protocol::Hid : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : p == "serial_binary" ? Protocol::SerialBinary : p == "hid" ? Protocol::Hid : p == "ble" ? Protocol::Ble : Protocol::Mqtt;
 		listen = std::clamp((int)v.num("listen", listen), 0, 65535);
 		unit = std::clamp((int)v.num("unit", unit), 0, 255);
 		if (!v.str("path").empty())
@@ -1496,6 +1496,7 @@ namespace model
 		serial_port = v.str("serial_port");
 		even_parity = v.flag("even_parity", false);
 		hid_device = v.str("hid_device");
+		ble_device = v.str("ble_device");
 		if (v.get("frame_header").type == json::Value::String)
 			frame_header = v.str("frame_header");
 		frame_length = std::clamp((int)v.num("frame_length", frame_length), 1, 1024);
@@ -1569,6 +1570,8 @@ namespace model
 		}
 		else if (protocol == Protocol::Hid)
 			v.set("protocol", "hid").set("hid_device", hid_device);
+		else if (protocol == Protocol::Ble)
+			v.set("protocol", "ble").set("ble_device", ble_device).set("period", period);
 		else if (protocol == Protocol::Websocket)
 			v.set("protocol", "websocket").set("host", host).set("port", port).set("path", path);
 		else

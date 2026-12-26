@@ -19,6 +19,7 @@
 #include "devices/net/websocket.h"
 #include "devices/net/binary.h"
 #include "devices/net/hid.h"
+#include "devices/net/ble.h"
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
@@ -409,6 +410,7 @@ namespace ui
 				{
 					if (serial && serial->is_open()) serial->write(p.payload);
 					if (hid) hid->write(p.payload);
+					if (ble) ble->write(p.target, p.payload);
 					if (udp) udp->send(p.payload);
 					if (websocket) websocket->send(p.payload);
 					if (client) client->publish(p.target, p.payload);
@@ -485,6 +487,7 @@ namespace ui
 			std::unique_ptr<net::Poller> poller;		// Modbus, Http: the device asked at a steady pace
 			std::unique_ptr<net::WebSocket> websocket;
 			std::unique_ptr<net::Hid> hid;
+			std::unique_ptr<net::Ble> ble;
 			std::string hid_signature;
 			double hid_retry = 0.0;
 		};
@@ -521,6 +524,8 @@ namespace ui
 					run.websocket.reset();
 				if (c.protocol != model::ConnectionWidget::Protocol::Hid || !_allowed || !c.replay.empty())
 					run.hid.reset();
+				if (c.protocol != model::ConnectionWidget::Protocol::Ble || !_allowed || !c.replay.empty())
+					run.ble.reset();
 				if (!c.replay.empty())
 				{
 					// a virtual device: no port and no network, so nothing to allow
@@ -829,6 +834,77 @@ namespace ui
 						run.sent[i] = v;
 						if (net::binary::message(row.topic, row.to_device(v), net::binary::Check::None, report) && run.hid->write(report))
 							run.frame(true, net::binary::to_hex(report));
+					}
+					continue;
+				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Ble)
+				{
+					run.client.reset(), run.poller.reset();
+					// the characteristic of a row, and what follows it: a field to read or the bytes to write
+					auto parts = [](const std::string& topic, char mark) {
+						const size_t at = std::min(topic.find(mark), topic.size());
+						return std::make_pair(topic.substr(0, at), at < topic.size() ? topic.substr(at + 1) : std::string());
+					};
+					std::vector<std::string> wanted;
+					std::string signature = "ble\n" + c.ble_device + "\n" + std::to_string(c.period);
+					for (const auto& row : c.rows)
+						if (const std::string uuid = parts(row.topic, row.send ? ' ' : '/').first; !uuid.empty())
+							wanted.push_back(uuid), signature += "\n" + uuid;
+					if (c.ble_device.empty() || wanted.empty())
+					{
+						run.ble.reset();
+						continue;
+					}
+					// started again when the device or its characteristics change, and after a failure
+					const double now = ImGui::GetTime();
+					if (!run.ble || signature != run.signature || (run.ble->state() == net::Ble::State::Failed && now >= run.hid_retry))
+					{
+						run.ble.reset();				// the device is freed before it is opened again
+						run.ble = std::make_unique<net::Ble>(c.ble_device, wanted, c.period);
+						run.signature = signature, run.hid_retry = now + 10.0;
+						run.sent.clear();
+					}
+					for (const auto& [uuid, bytes] : run.ble->take())
+					{
+						run.last_topic = uuid + "  " + net::binary::to_hex(bytes);
+						run.frame(false, run.last_topic);
+						for (int i = 0; i < (int)c.rows.size(); i++)
+						{
+							const auto& row = c.rows[i];
+							if (row.send || row.channel.empty())
+								continue;
+							auto [name, field] = parts(row.topic, '/');
+							// without a field, the whole value as an integer
+							if (field.empty())
+								field = bytes.size() >= 4 ? "0:u32" : bytes.size() >= 2 ? "0:u16" : "0:u8";
+							double v = 0.0;
+							if (name != uuid || !net::binary::field(bytes, field, v))
+								continue;
+							const double taken = run.receive(channels, c, row, v);
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = taken;
+						}
+					}
+					const bool connected = run.ble->state() == net::Ble::State::Connected;
+					for (int i = 0; !c.read_only && connected && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						if (!row.send || row.channel.empty())
+							continue;
+						const auto [uuid, form] = parts(row.topic, ' ');
+						double v = 0.0;
+						std::string bytes;
+						if (row.has_safe && net::binary::message(form, row.to_device(row.safe), net::binary::Check::None, bytes))
+							run.parting[i] = { uuid, bytes };
+						if (!channels.number(c, row.channel, v))
+							continue;
+						const auto last = run.sent.find(i);
+						if (last != run.sent.end() && last->second == v)
+							continue;
+						run.sent[i] = v;
+						if (net::binary::message(form, row.to_device(v), net::binary::Check::None, bytes))
+							run.ble->write(uuid, bytes), run.frame(true, uuid + "  " + net::binary::to_hex(bytes));
 					}
 					continue;
 				}
@@ -1207,6 +1283,13 @@ namespace ui
 			return -1;
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return it == _state->_connections.end() || !it->second.udp ? 0 : it->second.udp->is_open() ? 2 : 3;
+		if (c.protocol == model::ConnectionWidget::Protocol::Ble)
+		{
+			if (it == _state->_connections.end() || !it->second.ble)
+				return 0;
+			const auto s = it->second.ble->state();
+			return s == net::Ble::State::Connected ? 2 : s == net::Ble::State::Failed ? 3 : 1;
+		}
 		if (c.protocol == model::ConnectionWidget::Protocol::Hid)
 			return it == _state->_connections.end() || !it->second.hid ? 0 : it->second.hid->is_open() ? 2 : 3;
 		if (c.protocol == model::ConnectionWidget::Protocol::Websocket)
@@ -1232,6 +1315,8 @@ namespace ui
 			return run.serial ? run.serial->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return run.udp ? run.udp->error() : std::string();
+		if (c.protocol == model::ConnectionWidget::Protocol::Ble)
+			return run.ble ? run.ble->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Hid)
 			return run.hid ? run.hid->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Websocket)

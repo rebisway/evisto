@@ -170,6 +170,7 @@ add_executable(evisto
 	src/devices/net/websocket.cpp
 	src/devices/net/binary.cpp
 	src/devices/net/hid.cpp
+	src/devices/net/ble.cpp
 	src/devices/net/mqtt_client.cpp
 	src/editor/app_path.cpp
 	src/app/app_present.cpp

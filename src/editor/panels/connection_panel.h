@@ -29,6 +29,7 @@ namespace ui
 		void port_and_speed(model::ConnectionWidget& c);
 		void binary(model::ConnectionWidget& c);
 		void hid(model::ConnectionWidget& c);
+		void ble(model::ConnectionWidget& c);
 		// The rows of binary frames or reports; `start`: the position of the field of a new row
 		void byte_rows(model::ConnectionWidget& c, size_t start, const char* send_tip, const char* name);
 		void poller(model::ConnectionWidget& c);
