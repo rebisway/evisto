@@ -1718,6 +1718,65 @@
           }
         }
       ]
+    },
+    {
+      "title": "ADSR envelope",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# ADSR envelope",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "toggle",
+          "label": "Gate",
+          "channel": "env_gate",
+          "value": 0,
+          "frame": {
+            "x": 140,
+            "y": 330,
+            "w": 200,
+            "h": 100
+          }
+        },
+        {
+          "type": "block",
+          "kind": "envelope",
+          "shown": true,
+          "envelope": "0.5 0.5 0.6 1.5",
+          "inputs": [
+            "env_gate"
+          ],
+          "output": "env_out",
+          "frame": {
+            "x": 380,
+            "y": 300,
+            "w": 300,
+            "h": 240
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "chronogram",
+          "options": [
+            "env_gate",
+            "env_out"
+          ],
+          "frame": {
+            "x": 720,
+            "y": 300,
+            "w": 350,
+            "h": 300
+          }
+        }
+      ]
     }
   ]
 }

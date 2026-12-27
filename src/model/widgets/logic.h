@@ -51,7 +51,7 @@ namespace model
 			Adder, Comparator, Register, Ram, Rom, Alu,
 			Encoder, Decoder, BusMerge, BusSplit,
 			Quartz, PresetCounter, StateMachine, Schedule,
-			Transfer };
+			Transfer, Envelope };
 		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input

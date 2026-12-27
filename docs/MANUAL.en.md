@@ -671,6 +671,7 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | State machine | A, B, C, R | state number; **Transitions** `from>to:condition` (A, B, C, `!A`, `3s`); R goes back to 0 |
 | Time schedule | EN | 1 during the **Time ranges** of the local time (`08:00-12:00, 22:00-06:00`) |
 | Transfer function | U | H(s) given by the **Coefficients** `numerator / denominator` (`1 / 1 2 1`), up to order 4 |
+| ADSR envelope | GATE | 0 to 1; **Envelope** `attack decay sustain release` |
 | Encoder | I0 to In | Q: number of the highest active input; V: an input is active |
 | Decoder | A, EN | Q0 to Qn: only output number A is 1 |
 | Bus merge | I0 to In | word made of the bits |

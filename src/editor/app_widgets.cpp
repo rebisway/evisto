@@ -117,6 +117,7 @@ namespace ui
 			else if (b.kind == BK::PresetCounter) b.inputs[2].value = 10.0;
 			else if (b.kind == BK::Schedule) b.inputs[0].value = 1.0;
 			else if (b.kind == BK::Transfer) b.data = "1 / 1 1";
+			else if (b.kind == BK::Envelope) b.data = "0.1 0.2 0.7 0.5";
 			else if (b.kind == BK::DeadZone) b.threshold = 5.0;
 			else if (b.kind == BK::Ramp) b.gain = 10.0;
 			else if (b.kind == BK::Average || b.kind == BK::Delay || b.kind == BK::Rms || b.kind == BK::Window) b.period = 1.0;
@@ -359,6 +360,7 @@ namespace ui
 			{ block_base + 48, Category::Logic, "BLOCK_STATE_MACHINE", "BLOCK_STATE_MACHINE_TIP" },
 			{ block_base + 49, Category::Logic, "BLOCK_SCHEDULE", "BLOCK_SCHEDULE_TIP" },
 			{ more_blocks + 0, Category::Simulation, "BLOCK_TRANSFER", "BLOCK_TRANSFER_TIP" },
+			{ more_blocks + 1, Category::Simulation, "BLOCK_ENVELOPE", "BLOCK_ENVELOPE_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

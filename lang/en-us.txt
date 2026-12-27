@@ -2157,6 +2157,10 @@ BLOCK_SCHEDULE=Time schedule
 BLOCK_SCHEDULE_TIP=On during ranges of the local time
 BLOCK_TRANSFER=Transfer function
 BLOCK_TRANSFER_TIP=H(s) = numerator / denominator, up to order 4
+BLOCK_ENVELOPE=ADSR envelope
+BLOCK_ENVELOPE_TIP=From 0 to 1 following GATE: attack, decay, sustain, release
+PROP_ENVELOPE=Envelope
+PROP_ENVELOPE_TIP=Attack (s), decay (s), sustain level (0 to 1), release (s)
 PROP_COEFFICIENTS=Coefficients
 PROP_COEFFICIENTS_TIP=Numerator / denominator, highest power of s first: 1 / 1 2 1
 PROP_SCHEDULE=Time ranges

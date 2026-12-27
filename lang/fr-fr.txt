@@ -2157,6 +2157,10 @@ BLOCK_SCHEDULE=Programmateur horaire
 BLOCK_SCHEDULE_TIP=Actif pendant des plages de l’heure locale
 BLOCK_TRANSFER=Fonction de transfert
 BLOCK_TRANSFER_TIP=H(s) = numérateur / dénominateur, jusqu’à l’ordre 4
+BLOCK_ENVELOPE=Enveloppe ADSR
+BLOCK_ENVELOPE_TIP=De 0 à 1 selon GATE : attaque, déclin, maintien, relâchement
+PROP_ENVELOPE=Enveloppe
+PROP_ENVELOPE_TIP=Attaque (s), déclin (s), niveau de maintien (0 à 1), relâchement (s)
 PROP_COEFFICIENTS=Coefficients
 PROP_COEFFICIENTS_TIP=Numérateur / dénominateur, puissances de s décroissantes : 1 / 1 2 1
 PROP_SCHEDULE=Plages horaires

@@ -2157,6 +2157,10 @@ BLOCK_SCHEDULE=Tijdschakelaar
 BLOCK_SCHEDULE_TIP=Aan tijdens perioden van de lokale tijd
 BLOCK_TRANSFER=Overdrachtsfunctie
 BLOCK_TRANSFER_TIP=H(s) = teller / noemer, tot orde 4
+BLOCK_ENVELOPE=ADSR-omhullende
+BLOCK_ENVELOPE_TIP=Van 0 tot 1 volgens GATE: attack, decay, sustain, release
+PROP_ENVELOPE=Omhullende
+PROP_ENVELOPE_TIP=Attack (s), decay (s), sustainniveau (0 tot 1), release (s)
 PROP_COEFFICIENTS=Coëfficiënten
 PROP_COEFFICIENTS_TIP=Teller / noemer, hoogste macht van s eerst: 1 / 1 2 1
 PROP_SCHEDULE=Tijdvakken

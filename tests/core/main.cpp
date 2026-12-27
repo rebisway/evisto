@@ -844,6 +844,28 @@ static void test_transfer()
 	CHECK(std::fabs(value(channels, "y") - 1.264) < 0.02);
 }
 
+// Envelope: up to 1, down to the sustain level, then to 0 once released
+static void test_envelope()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "envelope", "envelope": "0.1 0.1 0.5 0.2", "inputs": ["gate"], "output": "env" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	double time = 0.0;
+	auto run_gate = [&](double gate, int steps) {
+		channels.post({ { "gate", gate } });
+		channels.apply();
+		for (int i = 0; i < steps; i++)
+			::run(thread, channels, time += 0.05);
+		return value(channels, "env");
+	};
+	CHECK(run_gate(0, 1) == 0.0);
+	CHECK(run_gate(1, 2) > 0.99);
+	CHECK(std::fabs(run_gate(1, 4) - 0.5) < 0.01);
+	CHECK(run_gate(0, 6) == 0.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1032,6 +1054,7 @@ int main()
 	test_machine();
 	test_schedule();
 	test_transfer();
+	test_envelope();
 	test_scripts();
 	test_devices();
 	test_control();

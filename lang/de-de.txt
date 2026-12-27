@@ -2157,6 +2157,10 @@ BLOCK_SCHEDULE=Zeitschaltuhr
 BLOCK_SCHEDULE_TIP=Aktiv in Zeitfenstern der Ortszeit
 BLOCK_TRANSFER=Übertragungsfunktion
 BLOCK_TRANSFER_TIP=H(s) = Zähler / Nenner, bis zur 4. Ordnung
+BLOCK_ENVELOPE=ADSR-Hüllkurve
+BLOCK_ENVELOPE_TIP=Von 0 bis 1 nach GATE: Attack, Decay, Sustain, Release
+PROP_ENVELOPE=Hüllkurve
+PROP_ENVELOPE_TIP=Attack (s), Decay (s), Sustain-Pegel (0 bis 1), Release (s)
 PROP_COEFFICIENTS=Koeffizienten
 PROP_COEFFICIENTS_TIP=Zähler / Nenner, höchste Potenz von s zuerst: 1 / 1 2 1
 PROP_SCHEDULE=Zeitfenster

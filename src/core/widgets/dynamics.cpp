@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Blocks with a dynamic of their own: transfer function
+// Blocks with a dynamic of their own: transfer function and envelope
 
 #include "core/widgets/sequential.h"
 #include <algorithm>
@@ -80,10 +80,57 @@ namespace core
 				publish(context, std::isfinite(y) ? y : 0.0);
 			}
 		};
+
+		// Attack, decay, sustain and release of a gate, from 0 to 1, by straight lines
+		struct Envelope : Dynamics
+		{
+			struct Memory
+			{
+				double level = 0.0, fall = 0.0;		// fall: speed of the release
+				bool gate = false, attacking = false;
+			};
+			double attack = 0.1, decay = 0.2, sustain = 0.7, release = 0.5;
+
+			void update(Context& context, std::any& state, double dt) const override
+			{
+				if (!state.has_value())
+					state = Memory();
+				Memory& m = std::any_cast<Memory&>(state);
+				const bool gate = in.read(context) != 0.0;
+				if (gate && !m.gate)
+					m.attacking = true;
+				if (!gate && m.gate)
+					m.attacking = false, m.fall = m.level / std::max(release, 1e-6);
+				m.gate = gate;
+				if (!gate)
+					m.level = std::max(0.0, m.level - m.fall * dt);
+				else if (m.attacking)
+				{
+					m.level += dt / std::max(attack, 1e-6);
+					if (m.level >= 1.0)
+						m.level = 1.0, m.attacking = false;
+				}
+				else
+					m.level = std::max(sustain, m.level - (1.0 - sustain) * dt / std::max(decay, 1e-6));
+				publish(context, m.level);
+			}
+		};
 	}
 
 	std::unique_ptr<Widget> create_dynamics(const json::Value& w, const Source&)
 	{
+		if (w.str("kind") == "envelope")
+		{
+			auto envelope = std::make_unique<Envelope>();
+			const auto& gate = w.get("inputs").items;
+			if (!gate.empty())
+				envelope->in = read_input(gate[0]);
+			envelope->output = w.str("output");
+			const std::vector<double> times = read_numbers(w.str("envelope"));
+			if (times.size() == 4)
+				envelope->attack = times[0], envelope->decay = times[1], envelope->sustain = std::clamp(times[2], 0.0, 1.0), envelope->release = times[3];
+			return envelope;
+		}
 		auto block = std::make_unique<Transfer>();
 		const auto& inputs = w.get("inputs").items;
 		if (!inputs.empty())

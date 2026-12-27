@@ -1206,7 +1206,7 @@ namespace model
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
-		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter", "state_machine", "schedule", "transfer" };
+		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter", "state_machine", "schedule", "transfer", "envelope" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1262,7 +1262,8 @@ namespace model
 		case Kind::PresetCounter: return 3;
 		case Kind::StateMachine: return 4;
 		case Kind::Schedule: return 1;
-		case Kind::Transfer: return 1;
+		case Kind::Transfer:
+		case Kind::Envelope: return 1;
 		}
 		return 0;
 	}
@@ -1276,6 +1277,7 @@ namespace model
 		}
 		if (kind == Kind::Decoder) return i == 0 ? "A" : "EN";
 		if (kind == Kind::Transfer) return "U";
+		if (kind == Kind::Envelope) return "GATE";
 		if (kind == Kind::StateMachine) return i == 0 ? "A" : i == 1 ? "B" : i == 2 ? "C" : "R";
 		if (kind == Kind::Quartz || kind == Kind::Schedule) return "EN";
 		if (kind == Kind::PresetCounter) return i == 0 ? "CLK" : i == 1 ? "LOAD" : "P";
@@ -1360,7 +1362,8 @@ namespace model
 		output_not = v.str("output_not");
 		output_third = v.str("output_third");
 		width = std::clamp((int)v.num("bits", width), 1, 32);
-		data = v.str(kind == Kind::StateMachine ? "transitions" : kind == Kind::Schedule ? "ranges" : kind == Kind::Transfer ? "coefficients" : "data");
+		data = v.str(kind == Kind::StateMachine ? "transitions" : kind == Kind::Schedule ? "ranges" : kind == Kind::Transfer ? "coefficients" : kind == Kind::Envelope ? "envelope" : "data");
+		if (kind == Kind::Envelope && data.empty()) data = "0.1 0.2 0.7 0.5";
 		if (kind == Kind::Transfer && data.empty()) data = "1 / 1 1";
 		if (kind == Kind::Schedule) inputs[0].value = 1.0;
 		initial_q = v.flag("initial_q", false);
@@ -1422,6 +1425,7 @@ namespace model
 		case Kind::StateMachine: v.set("transitions", data); break;
 		case Kind::Schedule: v.set("ranges", data); break;
 		case Kind::Transfer: v.set("coefficients", data); break;
+		case Kind::Envelope: v.set("envelope", data); break;
 		case Kind::Quartz: v.set("frequency", gain).set("duty", amplitude); break;
 		case Kind::PresetCounter: v.set("bits", width).set("base", base).set("output_not", output_not); break;
 		case Kind::Encoder:
