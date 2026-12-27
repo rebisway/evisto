@@ -1206,7 +1206,7 @@ namespace model
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
-		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality" };
+		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1248,12 +1248,23 @@ namespace model
 		case Kind::Array: return op == 0 ? 2 : 1;
 		case Kind::SampleHold: return 2;
 		case Kind::Multiplexer: return 3;
+		case Kind::Comparator: return 2;
+		case Kind::Rom: return 1;
+		case Kind::Adder:
+		case Kind::Register:
+		case Kind::Ram:
+		case Kind::Alu: return 3;
 		}
 		return 0;
 	}
 
 	const char* BlockWidget::input_name(int i) const
 	{
+		if (kind == Kind::Adder && i == 2) return "CI";
+		if (kind == Kind::Alu && i == 2) return "OP";
+		if (kind == Kind::Register) return i == 0 ? "D" : i == 1 ? "CLK" : "R";
+		if (kind == Kind::Ram) return i == 0 ? "ADR" : i == 1 ? "D" : "WE";
+		if (kind == Kind::Rom) return "ADR";
 		if (bit_register()) return i == 0 ? (kind == Kind::ShiftRegister ? "D" : "EN") : i == 1 ? "CLK" : "R";
 		if (kind == Kind::FlipFlop)
 		{
@@ -1281,8 +1292,21 @@ namespace model
 
 	std::string BlockWidget::output_name(int i) const
 	{
+		if (kind == Kind::Comparator) return i == 0 ? "GT" : i == 1 ? "EQ" : "LT";
+		if (kind == Kind::Adder) return i == 0 ? "S" : "CO";
+		if (kind == Kind::Alu) return i == 0 ? "Q" : "C";
+		if (arithmetic()) return "Q";
 		if (bit_register()) return i == 0 ? "N" : "Q" + std::to_string(i - 1);
 		return i == 0 ? "Q" : "Q\xcc\x85";
+	}
+
+	double BlockWidget::output_value(int i, double value) const
+	{
+		if (kind == Kind::Comparator)
+			return ((unsigned)value >> i) & 1u;
+		if (kind == Kind::Adder || kind == Kind::Alu)
+			return i == 0 ? std::fmod(value, std::ldexp(1.0, width)) : std::floor(value / std::ldexp(1.0, width));
+		return value;
 	}
 
 	void BlockWidget::read(const json::Value& v)
@@ -1305,6 +1329,9 @@ namespace model
 		}
 		output = v.str("output");
 		output_not = v.str("output_not");
+		output_third = v.str("output_third");
+		width = std::clamp((int)v.num("bits", width), 1, 32);
+		data = v.str("data");
 		initial_q = v.flag("initial_q", false);
 		if (bit_register())
 		{
@@ -1369,6 +1396,12 @@ namespace model
 			v.set("bits", (int)bit_outputs.size()).set("bit_outputs", names);
 			break;
 		}
+		case Kind::Adder:
+		case Kind::Alu: v.set("bits", width).set("output_not", output_not); break;
+		case Kind::Comparator: v.set("output_not", output_not).set("output_third", output_third); break;
+		case Kind::Register: v.set("bits", width); break;
+		case Kind::Ram:
+		case Kind::Rom: v.set("bits", width).set("data", data); break;
 		case Kind::Generator: v.set("period", period).set("amplitude", amplitude).set("offset", offset); break;
 		case Kind::Compare: v.set("threshold", threshold).set("hysteresis", hysteresis); break;
 		case Kind::Timer:

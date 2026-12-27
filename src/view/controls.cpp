@@ -702,6 +702,12 @@ namespace view
 		case Kind::Noise: return "NOISE";
 		case Kind::Collect: return op == 1 ? "PACK" : "HIST";
 		case Kind::Convert: return "CONV";
+		case Kind::Adder: return "ADD";
+		case Kind::Comparator: return "CMP";
+		case Kind::Register: return "REG";
+		case Kind::Ram: return "RAM";
+		case Kind::Rom: return "ROM";
+		case Kind::Alu: return "ALU";
 		case Kind::Quality: return op == 1 ? "AGE" : op == 2 ? "TIME" : "QUAL";
 		case Kind::Array: return op == 1 ? "LEN" : op == 2 ? "SUM" : op == 3 ? "MEAN" : op == 4 ? "MIN" : op == 5 ? "MAX" : "[B]";
 		}
@@ -920,6 +926,12 @@ namespace view
 			trace({ p(0, 0.45f), p(0, 0.05f) });
 			break;
 		}
+		case Kind::Adder:
+		case Kind::Comparator:
+		case Kind::Register:
+		case Kind::Ram:
+		case Kind::Rom:
+		case Kind::Alu:
 		case Kind::FlipFlop:
 			dl->AddRect(p(-0.9f, -0.85f), p(0.9f, 0.85f), color, 0, 0, width);
 			if (w.clock_input() >= 0)
@@ -973,7 +985,7 @@ namespace view
 		const int n = w.input_count();
 		const bool flip = w.kind == model::BlockWidget::Kind::FlipFlop;
 		const float px = w.sequential() ? std::min(H * 0.12f, W * 0.105f) : std::min(H * 0.2f, W * 0.14f);
-		if (!w.bit_register())
+		if (!w.bit_register() && !(w.arithmetic() && w.output_count() > 1))
 		{
 			const int first = dl->VtxBuffer.Size;
 			draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
@@ -1010,6 +1022,15 @@ namespace view
 				const bool high = i == 0 ? v != 0.0 : w.active && v == 0.0;
 				const std::string text = std::string(i == 0 ? "Q = " : "Q\xcc\x85 = ") + (high ? "1" : "0");
 				instrument_text(dl, text, ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), a.y + band + (H - band) * (i + 1.0f) / 3.0f), px, W * 0.28f, high ? accent : dim, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
+			}
+			return;
+		}
+		if (w.arithmetic() && w.output_count() > 1)
+		{
+			for (int i = 0; i < w.output_count(); i++)
+			{
+				const std::string text = w.output_name(i) + " = " + std::to_string((long long)w.output_value(i, v));
+				instrument_text(dl, text, ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), a.y + band + (H - band) * (i + 1.0f) / (w.output_count() + 1)), px, W * 0.28f, ink, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
 			}
 			return;
 		}

@@ -659,6 +659,12 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Array reading | A, B | of an array A: the item of rank B (the first is 0), the size, sum, mean, minimum or maximum |
 | Conversion | A | A in another unit (°C, °F, K; degrees, radians; m/s, km/h; bar, psi; ratio, dB) or rounded to the **Step** |
 | Channel quality | A | of channel A: its quality (0 valid, 1 old after the chosen duration, 2 absent, 3 simulated, that is forced in the channel inspector), the age of its last write or its timestamp in seconds |
+| Adder | A, B, CI | S: sum of the words; CO: carry |
+| Word comparator | A, B | GT, EQ, LT: A > B, A = B, A < B |
+| Register | D, CLK, R | Q: D kept on a rise of CLK; R clears |
+| RAM | ADR, D, WE | Q: word at ADR; D is written there on a rise of WE (256 words) |
+| ROM | ADR | Q: fixed word at ADR, from **First content** |
+| ALU | A, B, OP | Q and C: OP 0 A+B, 1 A−B, 2 AND, 3 OR, 4 XOR, 5 NOT A, 6 shift left, 7 shift right |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 

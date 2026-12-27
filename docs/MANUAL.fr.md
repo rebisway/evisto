@@ -659,6 +659,12 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | Lecture de tableau | A, B | d'un tableau A : l'élément de rang B (le premier vaut 0), la taille, la somme, la moyenne, le minimum ou le maximum |
 | Conversion | A | A dans une autre unité (°C, °F, K ; degrés, radians ; m/s, km/h ; bar, psi ; rapport, dB) ou arrondi au **Pas** |
 | Qualité de canal | A | du canal A : sa qualité (0 valide, 1 ancien après la durée choisie, 2 absent, 3 simulé, c’est-à-dire forcé dans l’inspecteur des canaux), l’âge de sa dernière écriture ou son horodatage en secondes |
+| Additionneur | A, B, CI | S : somme des mots ; CO : retenue |
+| Comparateur de mots | A, B | GT, EQ, LT : A > B, A = B, A < B |
+| Registre | D, CLK, R | Q : D mémorisé au front montant de CLK ; R remet à zéro |
+| RAM | ADR, D, WE | Q : mot à l’adresse ADR ; D y est écrit au front montant de WE (256 mots) |
+| ROM | ADR | Q : mot fixe à l’adresse ADR, pris dans le **Contenu initial** |
+| UAL | A, B, OP | Q et C : OP 0 A+B, 1 A−B, 2 ET, 3 OU, 4 OU exclusif, 5 NON A, 6 décalage à gauche, 7 à droite |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 

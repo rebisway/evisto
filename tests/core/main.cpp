@@ -725,6 +725,33 @@ static void test_limits()
 	CHECK(value(channels, "x") == 20.0);		// what waited is published
 }
 
+// Adder, comparator, ALU and memories on words
+static void test_arithmetic()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "adder", "inputs": [200, 100, 0], "output": "s", "output_not": "co" },
+		{ "type": "block", "kind": "comparator", "inputs": [-2, 1], "output": "gt", "output_not": "eq", "output_third": "lt" },
+		{ "type": "block", "kind": "alu", "bits": 4, "inputs": [3, 5, 1], "output": "q", "output_not": "borrow" },
+		{ "type": "block", "kind": "rom", "data": "7, 0x0C", "inputs": [1], "output": "rom" },
+		{ "type": "block", "kind": "ram", "inputs": ["adr", "d", "we"], "output": "ram" },
+		{ "type": "block", "kind": "register", "inputs": ["d", "we", 0], "output": "reg" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	channels.post({ { "adr", 3.0 }, { "d", 42.0 }, { "we", 0.0 } });
+	channels.apply();
+	::run(thread, channels, 0.0);
+	CHECK(value(channels, "s") == 44.0 && value(channels, "co") == 1.0);
+	CHECK(value(channels, "lt") == 1.0 && value(channels, "gt") == 0.0 && value(channels, "eq") == 0.0);
+	CHECK(value(channels, "q") == 14.0 && value(channels, "borrow") == 1.0);
+	CHECK(value(channels, "rom") == 12.0 && value(channels, "ram") == 0.0 && value(channels, "reg") == 0.0);
+	channels.post({ { "we", 1.0 } });
+	channels.apply();
+	::run(thread, channels, 0.1);
+	::run(thread, channels, 0.2);
+	CHECK(value(channels, "ram") == 42.0 && value(channels, "reg") == 42.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -907,6 +934,7 @@ int main()
 	test_first_values();
 	test_arbitration();
 	test_limits();
+	test_arithmetic();
 	test_scripts();
 	test_devices();
 	test_control();

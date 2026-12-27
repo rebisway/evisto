@@ -338,6 +338,12 @@ namespace ui
 			{ block_base + 33, Category::Simulation, "BLOCK_ARRAY", "BLOCK_ARRAY_TIP" },
 			{ block_base + 34, Category::Simulation, "BLOCK_CONVERT", "BLOCK_CONVERT_TIP" },
 			{ block_base + 35, Category::Simulation, "BLOCK_QUALITY", "BLOCK_QUALITY_TIP" },
+			{ block_base + 36, Category::Logic, "BLOCK_ADDER", "BLOCK_ADDER_TIP" },
+			{ block_base + 37, Category::Logic, "BLOCK_COMPARATOR", "BLOCK_COMPARATOR_TIP" },
+			{ block_base + 38, Category::Logic, "BLOCK_REGISTER", "BLOCK_REGISTER_TIP" },
+			{ block_base + 39, Category::Logic, "BLOCK_RAM", "BLOCK_RAM_TIP" },
+			{ block_base + 40, Category::Logic, "BLOCK_ROM", "BLOCK_ROM_TIP" },
+			{ block_base + 41, Category::Logic, "BLOCK_ALU", "BLOCK_ALU_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },
@@ -1123,6 +1129,12 @@ namespace ui
 					auto& b = static_cast<model::BlockWidget&>(*w);
 					b.kind = (model::BlockWidget::Kind)(id - block_base);
 					block_defaults(b);
+					if (b.arithmetic())
+					{
+						for (int i = 1; i < b.output_count(); i++)
+							b.output_channel(i) = new_channel_name(b.kind == model::BlockWidget::Kind::Comparator ? "cmp" : "carry");
+						b.frame.h *= 1.5f;
+					}
 					if (b.bit_register())
 					{
 						for (auto& name : b.bit_outputs) name = new_channel_name("bit");

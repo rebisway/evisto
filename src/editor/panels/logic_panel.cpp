@@ -74,12 +74,16 @@ namespace ui
 			TR("BLOCK_SMOOTH"), TR("BLOCK_INTEGRATOR"), TR("BLOCK_COUNTER"), TR("BLOCK_PID"),
 			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER"),
 			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY"),
-			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY"), TR("BLOCK_CONVERT"), TR("BLOCK_QUALITY") };
+			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY"), TR("BLOCK_CONVERT"), TR("BLOCK_QUALITY"),
+			TR("BLOCK_ADDER"), TR("BLOCK_COMPARATOR"), TR("BLOCK_REGISTER"), TR("BLOCK_RAM"), TR("BLOCK_ROM"), TR("BLOCK_ALU") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
 			b.kind = (Kind)kind, b.op = 0;
 			if (b.kind == Kind::FlipFlop && b.output_not.empty()) b.output_not = _host.new_channel_name("not_q");
+			if (b.arithmetic())
+				for (int i = 1; i < b.output_count(); i++)
+					if (b.output_channel(i).empty()) b.output_channel(i) = _host.new_channel_name(b.kind == Kind::Comparator ? "cmp" : "carry");
 			if (b.bit_register())
 			{
 				for (auto& name : b.bit_outputs) if (name.empty()) name = _host.new_channel_name("bit");
@@ -91,7 +95,7 @@ namespace ui
 		static const char* tips[] = { "GENERATOR", "COMPARE", "LOGIC", "MATH", "TIMER", "SMOOTH", "INTEGRATOR", "COUNTER", "PID", "FORMULA",
 			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
 			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY",
-			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY" };
+			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU" };
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
@@ -160,12 +164,12 @@ namespace ui
 		{
 			ImGui::PushID(i);
 			std::string& output = b.output_channel(i);
-			if (b.sequential())
+			if (b.sequential() || b.output_count() > 1)
 				w::row(i18n::fmt(TR("TRUTH_OUTPUT"), b.output_name(i).c_str()).c_str());
 			else label_row("PROP_BLOCK_OUTPUT");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) _host.touch();
-			const bool logical = b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::Edge || b.kind == Kind::FlipFlop || b.bit_register();
+			const bool logical = b.kind == Kind::Comparator || (i == 1 && (b.kind == Kind::Adder || b.kind == Kind::Alu)) || b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::Edge || b.kind == Kind::FlipFlop || b.bit_register();
 			_host.channel_tip(output, { logical ? Expected::Switch : b.kind == Kind::Collect ? Expected::Any : Expected::Number });
 			ImGui::SameLine();
 			ImGui::PushID("block_output");
@@ -175,7 +179,7 @@ namespace ui
 			w::row("");
 			char figure[48];
 			const double current = _host.block_output(b);
-			const double value = i == 0 ? current : b.bit_register() ? double(((unsigned)current >> (i - 1)) & 1u) : b.active && current == 0.0 ? 1.0 : 0.0;
+			const double value = b.arithmetic() ? b.output_value(i, current) : i == 0 ? current : b.bit_register() ? double(((unsigned)current >> (i - 1)) & 1u) : b.active && current == 0.0 ? 1.0 : 0.0;
 			std::snprintf(figure, sizeof(figure), "%g", constant ? constant->number : value);
 			ImGui::TextDisabled("%s", i18n::fmt(TR(constant ? "PROP_CHANNEL_CONSTANT" : "PROP_CHANNEL_NOW"), figure).c_str());
 			ImGui::PopID();
@@ -185,6 +189,20 @@ namespace ui
 			if (w::number((std::string("##") + key).c_str(), v, 0.05f, lo, hi, "%g"))
 				_host.touch();
 		};
+		if (b.arithmetic() && b.kind != Kind::Comparator)
+		{
+			label_row("PROP_WORD_BITS");
+			if (ImGui::InputInt("##word_bits", &b.width))
+				b.width = std::clamp(b.width, 1, 32), _host.touch();
+		}
+		if (b.kind == Kind::Ram || b.kind == Kind::Rom)
+		{
+			label_row("PROP_MEMORY_DATA");
+			if (w::input("##memory_data", b.data, "1, 2, 0x0C")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_MEMORY_DATA_TIP"));
+		}
+		if (b.kind == Kind::Alu)
+			ImGui::TextDisabled("%s", TR("PROP_ALU_OPERATIONS"));
 		switch (b.kind)
 		{
 		case Kind::Generator:

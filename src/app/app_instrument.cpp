@@ -334,7 +334,8 @@ namespace ui
 			for (const auto& slide : _presentation.slides)
 				for (const auto& w : slide.widgets)
 					if ((w->type() == model::WidgetType::Control && static_cast<const model::ControlWidget&>(*w).channel == name)
-						|| (w->type() == model::WidgetType::Block && (static_cast<const model::BlockWidget&>(*w).output == name || static_cast<const model::BlockWidget&>(*w).output_not == name))
+						|| (w->type() == model::WidgetType::Block && (static_cast<const model::BlockWidget&>(*w).output == name || static_cast<const model::BlockWidget&>(*w).output_not == name
+							|| static_cast<const model::BlockWidget&>(*w).output_third == name))
 						|| (w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == name))
 						used = true;
 					else if (w->type() == model::WidgetType::Block)

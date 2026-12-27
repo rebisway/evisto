@@ -9,5 +9,6 @@
 
 namespace core
 {
+	std::unique_ptr<Widget> create_arithmetic(const json::Value& widget, const Source& source);
 	std::unique_ptr<Widget> create_sequential(const json::Value& widget, const Source& source);
 }

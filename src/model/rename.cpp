@@ -151,7 +151,7 @@ namespace model
 					auto& b = static_cast<BlockWidget&>(w);
 					for (auto& input : b.inputs)
 						name(input.channel);
-					name(b.output), name(b.output_not);
+					name(b.output), name(b.output_not), name(b.output_third);
 					for (auto& output : b.bit_outputs)
 						name(output);
 					break;

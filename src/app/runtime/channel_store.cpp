@@ -418,9 +418,8 @@ namespace ui
 				case model::WidgetType::Block:
 				{
 					const auto& block = static_cast<const model::BlockWidget&>(*w);
-					add(block.output);
-					if (block.kind == model::BlockWidget::Kind::FlipFlop) add(block.output_not);
-					if (block.bit_register()) for (const auto& name : block.bit_outputs) add(name);
+					for (int i = 0; i < block.output_count(); i++)
+						add(block.output_channel(i));
 					for (int i = 0; block.kind != model::BlockWidget::Kind::Generator && i < block.input_count(); i++)
 						add(block.inputs[i].channel);
 					break;
