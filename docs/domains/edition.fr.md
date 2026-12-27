@@ -1,15 +1,26 @@
-# Édition
+# Symboles techniques
 
-## Symboles techniques
 
-Le choix des formes propose la résistance, le condensateur, la bobine, la diode, la masse, la source, l'interrupteur, la vanne, la pompe et la cuve. Ils se redimensionnent, se tournent et prennent la couleur et l'épaisseur du contour.
+![Symboles](../images/domains/symbols.png)
 
-Les bornes sont au milieu des côtés gauche et droit : reliez deux symboles avec un connecteur, de préférence au tracé coudé.
+| Symbole | `shape` | Bornes |
+|---|---|---|
+| Résistance | `resistor` | deux, à gauche et à droite |
+| Condensateur | `capacitor` | deux, à gauche et à droite |
+| Bobine | `inductor` | deux, à gauche et à droite |
+| Diode | `diode` | deux, à gauche et à droite |
+| Masse | `ground` | une, en haut |
+| Source | `source` | deux, à gauche et à droite |
+| Interrupteur | `switch` | deux, à gauche et à droite |
+| Vanne | `valve` | deux, à gauche et à droite |
+| Pompe | `pump` | deux, à gauche et à droite |
+| Cuve | `tank` | deux, en bas à gauche et à droite |
 
-## Formules
+**Propriétés**
 
-Pour afficher une formule, posez l'instrument **Équation** ; son écriture est décrite dans le [manuel Instrumentation](instrumentation.fr.md#équation).
+- Couleur et épaisseur du contour, cadre, angle, texte. Pas de remplissage.
 
-## Dates
+**Câblage**
 
-L'instrument **Calendrier** montre le mois en cours et les jours que vous y marquez.
+- Tracer un connecteur d’un symbole à l’autre en choisissant les côtés Gauche ou Droite ; le tracé coudé garde les angles droits.
+- Pour simuler le schéma, le décrire dans un [bloc Circuit électrique](simulation.fr.md#circuit-électrique) : les symboles ne font que le dessiner.

@@ -1,15 +1,26 @@
-# Editing
+# Technical symbols
 
-## Technical symbols
 
-The shape picker offers resistor, capacitor, inductor, diode, ground, source, switch, valve, pump and tank. They can be resized and rotated, and take the colour and width of the outline.
+![Symbols](../images/domains/en/symbols.png)
 
-The terminals are in the middle of the left and right sides: join two symbols with a connector, preferably an elbowed one.
+| Symbol | `shape` | Terminals |
+|---|---|---|
+| Resistor | `resistor` | two, left and right |
+| Capacitor | `capacitor` | two, left and right |
+| Inductor | `inductor` | two, left and right |
+| Diode | `diode` | two, left and right |
+| Ground | `ground` | one, at the top |
+| Source | `source` | two, left and right |
+| Switch | `switch` | two, left and right |
+| Valve | `valve` | two, left and right |
+| Pump | `pump` | two, left and right |
+| Tank | `tank` | two, low on the left and right |
 
-## Formulas
+**Properties**
 
-To show a formula, place the **Equation** instrument; its writing is described in the [Instrumentation manual](instrumentation.en.md#equation).
+- Outline colour and width, frame, angle, text. No fill.
 
-## Dates
+**Wiring**
 
-The **Calendar** instrument shows the current month and the days you mark.
+- Draw a connector from one symbol to another and pick the sides Left or Right; the Elbow route keeps right angles.
+- To simulate the diagram, describe it in a [Circuit block](simulation.en.md#electric-circuit): the symbols only draw it.
