@@ -77,6 +77,8 @@ def draw(ui):
 
 `ui.image` affiche un fichier PNG, JPEG, BMP, GIF ou TGA rangé avec la présentation. Pour en ajouter un, le bouton **Insérer un fichier** de l'éditeur de scripts copie le fichier dans la présentation et écrit son nom là où vous tapez.
 
+Partout où un fichier image est attendu, `"gen:nom"` désigne l'image du widget Génératif nommé `nom`.
+
 `width` est une part de la place qui reste sur la ligne, de 0 à 1, et la hauteur suit. `opacity` va de 0 à 1. Avec `button=True`, l'image réagit à la souris et la fonction renvoie `True` quand on clique dessus.
 
 ```python

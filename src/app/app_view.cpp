@@ -1,8 +1,9 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Pictures drawn off screen under a name, and the view of another slide in a camera widget, made of one. During the talk, a click on a switch seen there changes its channel.
+// The view of another slide in a camera widget, and generated pictures read as images. During the talk, a click on a switch seen there changes its channel.
 
 #include "app/app.h"
+#include "app/offscreen.h"
 #include "model/widgets/clock.h"
 #include "model/widgets/control.h"
 #include <algorithm>
@@ -22,21 +23,14 @@ namespace ui
 		return -1;
 	}
 
-	imgui_app::render::Target* App::picture(const std::string& name, int width, int height, const std::function<void(ImDrawList*)>& fill)
+	std::vector<std::string> App::generated_names()
 	{
-		Picture& p = _pictures[name];
-		if (!p.target || p.width != width || p.height != height)
-			p.target = imgui_app::render::create_target(width, height), p.width = width, p.height = height, p.frame = -1;
-		if (!p.target || !p.target->valid())
-			return nullptr;
-		if (p.frame != ImGui::GetFrameCount() && !p.drawing)
-		{
-			p.frame = ImGui::GetFrameCount();
-			p.drawing = true;
-			draw_offscreen(*p.target, width, height, fill);
-			p.drawing = false;
-		}
-		return p.target.get();
+		return Offscreen::generated_names(_presentation);
+	}
+
+	bool App::generated_picture(const std::string& file, view::Texture& out)
+	{
+		return _offscreen->generated(file, _presentation, _layout, _slide, _renderer, _textures, out);
 	}
 
 	view::CameraView App::slide_view(const std::string& title)
@@ -46,7 +40,7 @@ namespace ui
 		// a view inside a view shows nothing: drawing it would never end
 		if (slide < 0 || _drawing_view)
 			return v;
-		const imgui_app::render::Target* target = picture("slide/" + title, view_size, view_size, [&](ImDrawList* dl) {
+		const imgui_app::render::Target* target = _offscreen->picture("slide/" + title, view_size, view_size, [&](ImDrawList* dl) {
 			_drawing_view = true;
 			dl->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)view_size, (float)view_size), IM_COL32(_prefs.background >> 24 & 255, _prefs.background >> 16 & 255, _prefs.background >> 8 & 255, _prefs.background & 255));
 			_renderer.draw_slide(dl, page_camera(slide, -1, view_size, view_size), _layout, _presentation, slide, _textures, _prefs.background);

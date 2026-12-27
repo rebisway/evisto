@@ -20,6 +20,7 @@ namespace ui
 	{
 	public:
 		virtual bool picture_of(const model::ImageWidget& image, ImTextureID& id, ImVec2& size) = 0;	// the whole file, in pixels
+		virtual std::vector<std::string> generated_names() = 0;			// of the generative widgets which have one
 		virtual void style_rows(model::TextWidget& text) = 0;
 		virtual int pdf_pages(const std::string& file) = 0;
 		virtual bool set_pdf_page(model::ImageWidget& image, int page) = 0;

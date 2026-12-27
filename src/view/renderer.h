@@ -141,6 +141,12 @@ namespace view
 		struct Picture { ImTextureID texture = 0; ImVec2 uv0, uv1; };
 		using Scene = std::function<void(ImDrawList*, float)>;
 		std::function<bool(const ImVec2& size, float radius, const Scene& scene, Picture& out)> blur;
+		// An image file named "gen:<name>": the picture of the generative widget of this name; false for another file
+		std::function<bool(const std::string& file, Texture& out)> generated;
+		// The texture of an image of the presentation, file or generated picture
+		Texture image_texture(const model::Presentation& p, Textures& textures, const std::string& file);
+		// A generative widget drawn alone in a screen rectangle
+		void draw_generated(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& g, const model::Presentation& p, Textures& textures);
 		// How many times larger than its frame a widget is shown now, by its highlight
 		float highlight_zoom(const model::Presentation& p, int slide, int widget) const;
 		// Content of a SVG or DXF file (absolute path), read once; null when it cannot be

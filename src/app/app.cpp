@@ -2,6 +2,7 @@
 
 #include "view/generative.h"
 #include "app/app.h"
+#include "app/offscreen.h"
 #include "devices/media/audio_io.h"
 #include "common/portable.h"
 #include "app/preferences_editor.h"
@@ -110,16 +111,22 @@ namespace ui
 		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {
-			const std::string path = _presentation.path_of(file);
-			const view::Texture t = _textures.get(path);
-			if (!t.valid())
-				_textures.retry(path);						// the script stops; it runs again once the file or the code is right
+			view::Texture t;
+			if (!generated_picture(file, t))
+			{
+				const std::string path = _presentation.path_of(file);
+				t = _textures.get(path);
+				if (!t.valid())
+					_textures.retry(path);					// the script stops; it runs again once the file or the code is right
+			}
 			texture = t.id, width = t.width, height = t.height;
 			return t.valid();
 		});
 		_renderer.blur = [this](const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out) {
 			return blurred(size, radius, scene, out);
 		};
+		_offscreen = std::make_unique<Offscreen>([this](imgui_app::render::Target& target, int width, int height, const Offscreen::Fill& fill) { draw_offscreen(target, width, height, fill); });
+		_renderer.generated = [this](const std::string& file, view::Texture& out) { return generated_picture(file, out); };
 		_renderer.camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
 		_renderer.shaders_allowed = [this] { return _script_manager->scripts_allowed; };
 		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };

@@ -305,7 +305,9 @@ namespace ui
 	{
 		if (image.file.empty())
 			return false;
-		const view::Texture& tex = _textures.get(_presentation.path_of(image.file));
+		view::Texture tex;
+		if (!generated_picture(image.file, tex))
+			tex = _textures.get(_presentation.path_of(image.file));
 		if (!tex.valid())
 			return false;
 		id = (ImTextureID)tex.id;

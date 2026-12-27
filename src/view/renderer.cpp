@@ -981,8 +981,7 @@ namespace view
 		case model::WidgetType::Generative:
 		{
 			const auto& g = static_cast<const model::GenerativeWidget&>(w);
-			const Texture picture = (g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid) && !g.image.empty() ? textures.get_soon(p.path_of(g.image)) : Texture();
-			draw_generative_widget(dl, cam.to_screen(lo), cam.to_screen(hi), g, (ImTextureID)picture.id);
+			draw_generated(dl, cam.to_screen(lo), cam.to_screen(hi), g, p, textures);
 		}
 			break;
 		case model::WidgetType::Camera:
@@ -1063,6 +1062,21 @@ namespace view
 		else
 			std::snprintf(text, sizeof(text), "%d:%02d", m, s);
 		return text;
+	}
+
+	Texture Renderer::image_texture(const model::Presentation& p, Textures& textures, const std::string& file)
+	{
+		Texture texture;
+		if (file.empty() || (generated && generated(file, texture)))
+			return texture;
+		return textures.get_soon(p.path_of(file));
+	}
+
+	void Renderer::draw_generated(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& g, const model::Presentation& p, Textures& textures)
+	{
+		// only the GPU pictures read an image
+		const bool reads = g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid;
+		draw_generative_widget(dl, a, b, g, reads ? (ImTextureID)image_texture(p, textures, g.image).id : ImTextureID());
 	}
 
 	// The settings of a generative picture which channels take over, then the picture
@@ -2047,7 +2061,7 @@ namespace view
 	void Renderer::draw_image(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::ImageWidget& img,
 		const model::Presentation& p, Textures& textures)
 	{
-		const Texture& tex = img.file.empty() ? Texture() : textures.get_soon(p.path_of(img.file));
+		const Texture tex = image_texture(p, textures, img.file);
 		const ImVec2 fs(hi.x - lo.x, hi.y - lo.y);
 		if (!tex.valid())
 		{

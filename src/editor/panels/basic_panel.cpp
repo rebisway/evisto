@@ -96,6 +96,10 @@ namespace ui
 			}
 		}
 		const bool body = g.kind == model::GenerativeWidget::Kind::Solid;
+		// the name other widgets and the scripts read the picture by; a shader pass is read by it too
+		label_row(g.kind == Kind::Shader ? "PROP_GEN_OUTPUT" : "PROP_GEN_NAME");
+		if (w::input("##gen_output", g.output)) _host.touch();
+		ImGui::SetItemTooltip(TR("PROP_GEN_NAME_TIP"), g.output.empty() ? "nom" : g.output.c_str());
 		if (g.kind == model::GenerativeWidget::Kind::Shader || body)
 		{
 			const char* const standard = body ? view::default_solid_shader() : view::default_shader();
@@ -125,8 +129,6 @@ namespace ui
 			}
 			if (!body)
 			{
-				label_row("PROP_GEN_OUTPUT");
-				if (w::input("##gen_output", g.output)) _host.touch();
 				label_row("PROP_GEN_INPUT");
 				if (w::input("##gen_input", g.input)) _host.touch();
 			}

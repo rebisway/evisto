@@ -1311,7 +1311,9 @@ namespace ui
 			if (img.file.empty())
 				return;
 			// the frame takes the proportions of the image
-			const view::Texture& tex = _textures.get(_presentation.path_of(img.file));
+			view::Texture tex;
+			if (!generated_picture(img.file, tex))
+				tex = _textures.get(_presentation.path_of(img.file));
 			f.w = d * 0.5f;
 			f.h = tex.valid() ? f.w * tex.height / std::max(tex.width, 1) : f.w;
 			break;
