@@ -145,7 +145,8 @@ namespace view
 		if (!font || text.empty())
 			return;
 		px = std::min(px, glyph_cap);
-		if (px < 2.0f)
+		// also refuses a size which is not a number: Dear ImGui crashes on it
+		if (!(px >= 2.0f))
 			return;
 		ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, text.c_str());
 		if (room > 0.0f && size.x > room)

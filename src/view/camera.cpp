@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/camera.h"
+#include "common/logger.h"
 #include <algorithm>
 #include <cmath>
 
@@ -9,6 +10,12 @@ namespace view
 	static float clamp_scale(float s)
 	{
 		return std::clamp(s, Camera::min_scale, Camera::max_scale);
+	}
+
+	// A view which is not made of numbers would spread to everything drawn: it is refused
+	static bool sound(const View& v)
+	{
+		return std::isfinite(v.center.x) && std::isfinite(v.center.y) && std::isfinite(v.scale) && std::isfinite(v.angle);
 	}
 
 	// Cubic ease in and out
@@ -59,6 +66,11 @@ namespace view
 
 	void Camera::set(const View& v)
 	{
+		if (!sound(v))
+		{
+			Logger::log("Camera: invalid view refused (set)");
+			return;
+		}
 		_view = v;
 		_view.scale = clamp_scale(v.scale);
 		_animating = false;
@@ -75,6 +87,9 @@ namespace view
 
 	void Camera::rescale(float factor)
 	{
+		// widths of 0 while the window or a docked panel changes give 0 / 0
+		if (!(factor > 0.0f) || !std::isfinite(factor))
+			return;
 		for (View* v : { &_view, &_from, &_to })
 			v->scale = clamp_scale(v->scale * factor);
 	}
@@ -92,6 +107,11 @@ namespace view
 
 	void Camera::move_to(const View& v, double duration, const Curve& curve)
 	{
+		if (!sound(v))
+		{
+			Logger::log("Camera: invalid view refused (move)");
+			return;
+		}
 		View to = v;
 		to.scale = clamp_scale(v.scale);
 		if (duration <= 0.0)
@@ -134,7 +154,9 @@ namespace view
 		_view.center = ImVec2(_from.center.x + (_to.center.x - _from.center.x) * k, _from.center.y + (_to.center.y - _from.center.y) * k);
 		_view.scale = scale;
 		_view.angle = _from.angle + wrapped(_to.angle - _from.angle) * e;		// the shorter way round
-		if (t >= 1.0f)
+		if (!sound(_view))
+			Logger::log("Camera: invalid view refused (animation)");
+		if (t >= 1.0f || !sound(_view))
 		{
 			_view = _to;
 			_animating = false;
