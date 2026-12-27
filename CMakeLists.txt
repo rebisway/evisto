@@ -102,7 +102,7 @@ add_library(evisto_core STATIC
 )
 target_include_directories(evisto_core PUBLIC src)
 target_link_libraries(evisto_core PUBLIC Threads::Threads)
-add_executable(evisto_core_tests EXCLUDE_FROM_ALL tests/core/main.cpp)
+add_executable(evisto_core_tests EXCLUDE_FROM_ALL tests/core/main.cpp src/data/table.cpp src/data/summary.cpp src/drawing/drawing.cpp src/drawing/svg.cpp src/drawing/dxf.cpp)
 target_link_libraries(evisto_core_tests PRIVATE evisto_core)
 target_compile_definitions(evisto_core_tests PRIVATE EVISTO_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 if(MSVC)
@@ -242,6 +242,8 @@ add_executable(evisto
 	src/common/text_diff.cpp
 	src/common/zip.cpp
 	src/data/table.cpp
+	src/data/summary.cpp
+	src/view/equation.cpp
 	src/drawing/drawing.cpp
 	src/drawing/dxf.cpp
 	src/drawing/svg.cpp

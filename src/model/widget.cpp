@@ -932,7 +932,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file", "chronogram", "kpi" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file", "chronogram", "kpi", "alarm_map", "horizon", "equation", "calendar" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -990,11 +990,11 @@ namespace model
 		v.set("kind", instrument_kind_names[(int)kind]);
 		if (!bus.empty())
 			v.set("bus", bus);
-		if (kind == Kind::Formatted)
+		if (kind == Kind::Formatted || kind == Kind::Equation)
 			v.set("format", format);
 		if (kind == Kind::File)
 			v.set("file", file).set("file_mode", (int)file_mode);
-		if (kind == Kind::Positions || kind == Kind::Table || kind == Kind::File || kind == Kind::Chronogram)
+		if (kind == Kind::Positions || kind == Kind::Table || kind == Kind::File || kind == Kind::Chronogram || kind == Kind::AlarmMap || kind == Kind::Calendar)
 		{
 			json::Value list = json::Value::array();
 			for (const std::string& option : options)
@@ -1945,6 +1945,7 @@ namespace model
 		follow = value.flag("follow");
 		computed = value.str("computed");
 		filter = value.str("filter");
+		summary = value.str("summary");
 		columns.clear();
 		for (const json::Value& c : value.get("columns").items)
 			columns.push_back({ c.str("name"), c.str("unit") });
@@ -1985,6 +1986,8 @@ namespace model
 			value.set("computed", computed);
 		if (!filter.empty())
 			value.set("filter", filter);
+		if (!summary.empty())
+			value.set("summary", summary);
 		value.set("header", format.header).set("units_row", format.units).set("day_first", format.day_first);
 		json::Value list = json::Value::array();
 		for (const Names& c : columns)

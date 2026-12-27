@@ -35,6 +35,7 @@ namespace model
 		bool follow = false;						// read again each time the file changes
 		std::string computed;						// columns added by formulas, one "name = formula" per line
 		std::string filter;							// the rows shown; empty = all (data::derive)
+		std::string summary;						// grouping or pivot of the rows kept (data::summarize)
 		// Name and unit of the columns as shown; the ones of the file beyond the end of the list
 		struct Names { std::string name, unit; };
 		std::vector<Names> columns;

@@ -151,6 +151,8 @@ namespace ui
 					m.value = 12.5, m.decimals = 1, m.format = "{} m/s";
 				else if (m.kind == IK::Positions)
 					m.value = 1.0, m.options = { i18n::tr("PRESET_MODE_OFF"), i18n::tr("PRESET_MODE_AUTO"), i18n::tr("PRESET_MODE_MANUAL") };
+				else if (m.kind == IK::Equation)
+					m.format = "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}";
 				else if (m.kind == IK::Table)
 					m.decimals = 1, m.options = { "speed", "temperature", "pressure" };
 				else if (m.kind == IK::Spring)
@@ -287,6 +289,10 @@ namespace ui
 			{ instrument_base + 29, Category::Instruments, "INSTRUMENT_FILE", "INSTRUMENT_FILE_TIP" },
 			{ instrument_base + 30, Category::Instruments, "INSTRUMENT_CHRONOGRAM", "INSTRUMENT_CHRONOGRAM_TIP" },
 			{ instrument_base + 31, Category::Instruments, "INSTRUMENT_KPI", "INSTRUMENT_KPI_TIP" },
+			{ instrument_base + 32, Category::Instruments, "INSTRUMENT_ALARM_MAP", "INSTRUMENT_ALARM_MAP_TIP" },
+			{ instrument_base + 33, Category::Instruments, "INSTRUMENT_HORIZON", "INSTRUMENT_HORIZON_TIP" },
+			{ instrument_base + 34, Category::Instruments, "INSTRUMENT_EQUATION", "INSTRUMENT_EQUATION_TIP" },
+			{ instrument_base + 35, Category::Instruments, "INSTRUMENT_CALENDAR", "INSTRUMENT_CALENDAR_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },

@@ -239,6 +239,9 @@ namespace ui
 		}
 		if (view_rows(d, *t))
 			_host.touch();
+		label_row("PROP_DATA_SUMMARY");
+		if (w::input("##summary", d.summary, "by region: sum sales")) _host.touch();
+		ImGui::SetItemTooltip("%s", TR("PROP_DATA_SUMMARY_TIP"));
 		label_row("PROP_SIZE");
 		if (number("##size", d.size, 0.5f, 1.0, 1000.0, "%.1f")) _host.touch();
 		label_row("PROP_COLOR");

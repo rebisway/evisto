@@ -4,6 +4,7 @@
 
 #include "core/clock.h"
 #include "core/dsp.h"
+#include "data/summary.h"
 #include "core/widgets/devices.h"
 #include "core/load.h"
 #include "core/mirror.h"
@@ -993,6 +994,24 @@ static void test_effects()
 		CHECK(std::fabs(effect_level(effect, p) - dry) < 0.001);
 }
 
+// Grouping and pivot of a table
+static void test_summary()
+{
+	data::Table source;
+	std::string error;
+	CHECK(data::read("region;year;sales\nNorth;2025;10\nSouth;2025;20\nNorth;2026;30\nNorth;2026;\n", {}, source, error));
+	data::Table t = source;
+	data::summarize(t, "by region: sum sales, mean sales, count");
+	CHECK(t.size() == 2 && t.columns.size() == 4 && t.rows[0][0] == "North");
+	CHECK(t.columns[1].values[0] == 40.0 && t.columns[2].values[0] == 20.0 && t.columns[3].values[0] == 3.0 && t.columns[1].values[1] == 20.0);
+	t = source;
+	data::summarize(t, "pivot region, year: sum sales");
+	CHECK(t.size() == 2 && t.columns.size() == 3 && t.columns[1].name == "2025" && t.columns[2].values[0] == 30.0 && t.rows[1][2].empty());
+	t = source;
+	data::summarize(t, "by nothing: sum sales");
+	CHECK(t.size() == 4 && !t.warning.empty());
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1185,6 +1204,7 @@ int main()
 	test_lab();
 	test_midi();
 	test_effects();
+	test_summary();
 	test_scripts();
 	test_devices();
 	test_control();

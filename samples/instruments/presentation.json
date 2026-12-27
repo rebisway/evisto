@@ -1398,6 +1398,182 @@
 			]
 		},
 		{"title":"Formatted text and positions","widgets":[{"type":"text","frame":{"x":100,"y":50,"w":1000,"h":120},"markdown":"Formatted text and positions","size":64,"color":"#EBEBF0FF","align":"center"},{"type":"control","frame":{"x":100,"y":240,"w":1000,"h":180},"kind":"slider","channel":"seconds","value":3725,"min":0,"max":7200,"label":"Seconds"},{"type":"instrument","frame":{"x":100,"y":480,"w":480,"h":220},"kind":"formatted","channel":"seconds","format":"{t}","label":"Time"},{"type":"instrument","frame":{"x":620,"y":480,"w":480,"h":220},"kind":"formatted","channel":"seconds","format":"0x{x}","label":"Hexadecimal"},{"type":"control","frame":{"x":100,"y":780,"w":1000,"h":160},"kind":"radio","channel":"mode","value":1,"options":["Off","Auto","Manual"],"label":"Mode"},{"type":"instrument","frame":{"x":100,"y":980,"w":1000,"h":200},"kind":"positions","channel":"mode","options":["Off","Auto","Manual"],"label":"State"}]},
-		{"title":"Live table","widgets":[{"type":"text","frame":{"x":100,"y":50,"w":1000,"h":120},"markdown":"Live table","size":64,"color":"#EBEBF0FF","align":"center"},{"type":"control","frame":{"x":100,"y":220,"w":1000,"h":160},"kind":"slider","channel":"line_speed","value":40,"min":0,"max":100,"label":"speed"},{"type":"control","frame":{"x":100,"y":400,"w":1000,"h":160},"kind":"slider","channel":"line_temperature","value":65,"min":0,"max":100,"label":"temperature"},{"type":"control","frame":{"x":100,"y":580,"w":1000,"h":160},"kind":"slider","channel":"line_pressure","value":85,"min":0,"max":100,"label":"pressure"},{"type":"instrument","frame":{"x":100,"y":780,"w":1000,"h":340},"kind":"table","options":["line_speed","line_temperature","line_pressure"],"decimals":1,"warn":60,"alarm":80,"label":"Measures"}]}
-	]
+		{"title":"Live table","widgets":[{"type":"text","frame":{"x":100,"y":50,"w":1000,"h":120},"markdown":"Live table","size":64,"color":"#EBEBF0FF","align":"center"},{"type":"control","frame":{"x":100,"y":220,"w":1000,"h":160},"kind":"slider","channel":"line_speed","value":40,"min":0,"max":100,"label":"speed"},{"type":"control","frame":{"x":100,"y":400,"w":1000,"h":160},"kind":"slider","channel":"line_temperature","value":65,"min":0,"max":100,"label":"temperature"},{"type":"control","frame":{"x":100,"y":580,"w":1000,"h":160},"kind":"slider","channel":"line_pressure","value":85,"min":0,"max":100,"label":"pressure"},{"type":"instrument","frame":{"x":100,"y":780,"w":1000,"h":340},"kind":"table","options":["line_speed","line_temperature","line_pressure"],"decimals":1,"warn":60,"alarm":80,"label":"Measures"}]},
+    {
+      "title": "Alarm map and horizon",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Alarm map and horizon",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Pump 1",
+          "channel": "am_p1",
+          "min": 0,
+          "max": 100,
+          "value": 40,
+          "frame": {
+            "x": 130,
+            "y": 290,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Pump 2",
+          "channel": "am_p2",
+          "min": 0,
+          "max": 100,
+          "value": 75,
+          "frame": {
+            "x": 130,
+            "y": 400,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Tank",
+          "channel": "am_t",
+          "min": 0,
+          "max": 100,
+          "value": 95,
+          "frame": {
+            "x": 130,
+            "y": 510,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Pitch",
+          "channel": "hz_p",
+          "min": -30,
+          "max": 30,
+          "value": 8,
+          "frame": {
+            "x": 130,
+            "y": 620,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Roll",
+          "channel": "hz_r",
+          "min": -60,
+          "max": 60,
+          "value": 15,
+          "frame": {
+            "x": 130,
+            "y": 730,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "alarm_map",
+          "frame": {
+            "x": 390,
+            "y": 290,
+            "w": 340,
+            "h": 240
+          },
+          "options": [
+            "am_p1",
+            "am_p2",
+            "am_t",
+            "am_off"
+          ],
+          "warn": 70,
+          "alarm": 90,
+          "label": "Plant"
+        },
+        {
+          "type": "instrument",
+          "kind": "horizon",
+          "frame": {
+            "x": 760,
+            "y": 290,
+            "w": 300,
+            "h": 300
+          },
+          "channel": "hz_p",
+          "channel_y": "hz_r"
+        }
+      ]
+    },
+    {
+      "title": "Equation and calendar",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Equation and calendar",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "equation",
+          "frame": {
+            "x": 140,
+            "y": 280,
+            "w": 520,
+            "h": 180
+          },
+          "format": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"
+        },
+        {
+          "type": "instrument",
+          "kind": "equation",
+          "frame": {
+            "x": 140,
+            "y": 500,
+            "w": 520,
+            "h": 180
+          },
+          "format": "\\sum_{n=0}^{\\infty} \\frac{x^n}{n!} = e^x ,  \\alpha_1 \\le \\pi"
+        },
+        {
+          "type": "instrument",
+          "kind": "calendar",
+          "frame": {
+            "x": 700,
+            "y": 280,
+            "w": 360,
+            "h": 460
+          },
+          "options": [
+            "2026-12-24 Christmas Eve",
+            "2026-12-31 New Year",
+            "2027-01-04 Restart"
+          ],
+          "label": "Agenda"
+        }
+      ]
+    }
+  ]
 }

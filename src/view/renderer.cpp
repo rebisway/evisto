@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "view/renderer.h"
+#include "data/summary.h"
 #include "view/generative.h"
 #include "common/i18n.h"
 #include "view/text_trace.h"
@@ -1792,14 +1793,15 @@ namespace view
 	const data::Table* Renderer::table_of(const model::DataWidget& w, const model::Presentation& p)
 	{
 		const data::Table* source = source_table(w, p);
-		if (!source || (w.computed.empty() && w.filter.empty()))
+		if (!source || (w.computed.empty() && w.filter.empty() && w.summary.empty()))
 			return source;
-		const std::string key = (w.text.empty() ? p.path_of(w.file) : w.text) + format_key(w.format) + '\x1f' + w.computed + '\x1f' + w.filter;
+		const std::string key = (w.text.empty() ? p.path_of(w.file) : w.text) + format_key(w.format) + '\x1f' + w.computed + '\x1f' + w.filter + '\x1f' + w.summary;
 		auto it = _tables.find(key);
 		if (it != _tables.end())
 			return it->second.get();
 		auto t = std::make_unique<data::Table>(*source);
 		data::derive(*t, w.computed, w.filter);
+		data::summarize(*t, w.summary);
 		return (_tables[key] = std::move(t)).get();
 	}
 

@@ -4,6 +4,8 @@
 // Each one shows the value of a channel; the needles and the bars move towards a new value instead of jumping to it.
 
 #include "view/renderer.h"
+#include "view/equation.h"
+#include <ctime>
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -888,6 +890,112 @@ namespace view
 				}
 				dl->AddPolyline(points.data(), (int)points.size(), tone, ImDrawFlags_None, std::max(1.0f, H * 0.012f));
 			}
+			break;
+		}
+		case Kind::AlarmMap:
+		{
+			// a tile per channel: red from the alarm, orange from the warning, else green; without limits, red when not 0
+			const int n = (int)w.options.size();
+			const float head = w.label.empty() ? 0.0f : H * 0.12f;
+			if (head > 0.0f)
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + head * 0.6f), head * 0.65f, W * 0.95f, dim, 0.5f, 0.5f);
+			if (n == 0)
+				break;
+			const int columns = std::max(1, (int)std::ceil(std::sqrt(n * W / std::max(H - head, 1.0f) * 0.6f)));
+			const int rows = (n + columns - 1) / columns;
+			const float cw = W / columns, ch = (H - head) / rows;
+			for (int i = 0; i < n; i++)
+			{
+				double value = 0.0;
+				const bool present = channel_value && channel_value(w.options[i], value);
+				const bool limits = w.use_warn || w.use_alarm;
+				const uint32_t state = !present ? 0x55607AFFu : (w.use_alarm && value >= w.alarm) || (!limits && value != 0.0) ? 0xE5484DFFu : w.use_warn && value >= w.warn ? 0xF2A93BFFu : 0x2F9E6AFFu;
+				const ImVec2 p(a.x + (i % columns) * cw + cw * 0.04f, a.y + head + (i / columns) * ch + ch * 0.05f), q(p.x + cw * 0.92f, p.y + ch * 0.9f);
+				dl->AddRectFilled(p, q, col(state), std::min(cw, ch) * 0.08f);
+				char figure_[32];
+				std::snprintf(figure_, sizeof(figure_), "%.6g", value);
+				instrument_text(dl, w.options[i], ImVec2((p.x + q.x) * 0.5f, p.y + ch * 0.3f), ch * 0.22f, cw * 0.85f, IM_COL32_WHITE, 0.5f, 0.5f);
+				instrument_text(dl, present ? figure_ : "?", ImVec2((p.x + q.x) * 0.5f, p.y + ch * 0.62f), ch * 0.3f, cw * 0.85f, IM_COL32_WHITE, 0.5f, 0.5f);
+			}
+			break;
+		}
+		case Kind::Horizon:
+		{
+			double pitch = 0.0, roll = 0.0;
+			if (channel_value && !w.channel.empty())
+				channel_value(w.channel, pitch);
+			if (channel_value && !w.channel_y.empty())
+				channel_value(w.channel_y, roll);
+			const ImVec2 c(a.x + W * 0.5f, a.y + H * 0.5f);
+			const float r = std::min(W, H) * 0.45f, turn = float(roll * 3.14159265 / 180.0);
+			const float cs = std::cos(turn), sn = std::sin(turn);
+			// height of the horizon in the disc, 30 degrees of pitch reach the edge
+			const float level = std::clamp(float(pitch / 30.0), -1.2f, 1.2f) * r;
+			auto at = [&](float x, float y) { return ImVec2(c.x + x * cs - y * sn, c.y + x * sn + y * cs); };
+			dl->AddCircleFilled(c, r, IM_COL32(58, 130, 200, 255), 72);
+			if (level < r)
+			{
+				std::vector<ImVec2> ground;
+				const float from = level <= -r ? -1.5707963f : std::asin(level / r);
+				for (int i = 0; i <= 36; i++)
+				{
+					const float angle = from + (3.14159265f - 2.0f * from) * i / 36.0f;
+					ground.push_back(at(std::cos(angle) * r, std::sin(angle) * r));
+				}
+				dl->AddConvexPolyFilled(ground.data(), (int)ground.size(), IM_COL32(140, 96, 58, 255));
+			}
+			for (int step = -2; step <= 2; step++)
+			{
+				const float y = level - step * r / 3.0f, half = step == 0 ? r : r * (step % 2 ? 0.15f : 0.25f);
+				if (std::fabs(y) < r * 0.9f)
+				{
+					const float x = std::min(half, std::sqrt(r * r - y * y));
+					dl->AddLine(at(-x, y), at(x, y), IM_COL32_WHITE, std::max(1.0f, r * 0.015f));
+				}
+			}
+			dl->AddCircle(c, r, ink, 72, std::max(1.5f, r * 0.03f));
+			dl->AddLine(ImVec2(c.x - r * 0.45f, c.y), ImVec2(c.x - r * 0.12f, c.y), IM_COL32(255, 200, 60, 255), std::max(2.0f, r * 0.04f));
+			dl->AddLine(ImVec2(c.x + r * 0.12f, c.y), ImVec2(c.x + r * 0.45f, c.y), IM_COL32(255, 200, 60, 255), std::max(2.0f, r * 0.04f));
+			dl->AddCircleFilled(c, std::max(2.0f, r * 0.04f), IM_COL32(255, 200, 60, 255));
+			break;
+		}
+		case Kind::Equation:
+			view::draw_equation(dl, w.format, a, b, H * 0.3f, ink);
+			break;
+		case Kind::Calendar:
+		{
+			const std::time_t moment = std::time(nullptr);
+			const std::tm today = *std::localtime(&moment);
+			const int year = today.tm_year + 1900, month = today.tm_mon;
+			const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+			const int lengths[] = { 31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+			const int first = ((today.tm_wday - (today.tm_mday - 1)) % 7 + 7 + 6) % 7;		// Monday is 0
+			char title[32];
+			std::snprintf(title, sizeof(title), "%02d / %d", month + 1, year);
+			instrument_text(dl, w.label.empty() ? title : w.label + "  " + title, ImVec2(a.x + W * 0.5f, a.y + H * 0.08f), H * 0.09f, W * 0.95f, ink, 0.5f, 0.5f);
+			const float cw = W / 7.0f, ch = H * 0.6f / 6.0f, top = a.y + H * 0.17f;
+			std::vector<std::string> notes;
+			for (int day = 1; day <= lengths[month]; day++)
+			{
+				const int place = first + day - 1;
+				const ImVec2 c(a.x + (place % 7 + 0.5f) * cw, top + (place / 7 + 0.5f) * ch);
+				char date[16];
+				std::snprintf(date, sizeof(date), "%04d-%02d-%02d", year, month + 1, day);
+				bool marked = false;
+				for (const std::string& option : w.options)
+					if (option.rfind(date, 0) == 0)
+					{
+						marked = true;
+						notes.push_back(std::to_string(day) + (option.size() > 10 ? " \xc2\xb7" + option.substr(10) : std::string()));
+					}
+				if (marked)
+					dl->AddCircleFilled(c, std::min(cw, ch) * 0.45f, col(w.accent, 0.45f));
+				if (day == today.tm_mday)
+					dl->AddCircle(c, std::min(cw, ch) * 0.47f, accent, 32, std::max(1.5f, H * 0.008f));
+				instrument_text(dl, std::to_string(day), c, ch * 0.55f, cw * 0.8f, place % 7 > 4 ? dim : ink, 0.5f, 0.5f);
+			}
+			for (size_t i = 0; i < notes.size() && i < 4; i++)
+				instrument_text(dl, notes[i], ImVec2(a.x + W * 0.05f, a.y + H * (0.8f + i * 0.055f)), H * 0.045f, W * 0.9f, dim, 0.0f, 0.5f);
 			break;
 		}
 		case Kind::Compass:

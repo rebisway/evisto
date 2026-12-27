@@ -141,7 +141,7 @@ namespace model
 							if (channel != before)
 								option = (equals == std::string::npos ? before : option.substr(0, equals)) + "=" + channel;
 						}
-					if (i.kind == InstrumentWidget::Kind::Table || i.kind == InstrumentWidget::Kind::Chronogram)
+					if (i.kind == InstrumentWidget::Kind::Table || i.kind == InstrumentWidget::Kind::Chronogram || i.kind == InstrumentWidget::Kind::AlarmMap)
 						for (auto& option : i.options)
 							name(option);
 					break;

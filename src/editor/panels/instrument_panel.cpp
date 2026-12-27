@@ -190,7 +190,8 @@ namespace ui
 			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY"),
 			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS"),
 			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE"), TR("INSTRUMENT_ANALYZER"), TR("INSTRUMENT_VECTOR"),
-			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM"), TR("INSTRUMENT_FILE"), TR("INSTRUMENT_CHRONOGRAM"), TR("INSTRUMENT_KPI") };
+			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM"), TR("INSTRUMENT_FILE"), TR("INSTRUMENT_CHRONOGRAM"), TR("INSTRUMENT_KPI"),
+			TR("INSTRUMENT_ALARM_MAP"), TR("INSTRUMENT_HORIZON"), TR("INSTRUMENT_EQUATION"), TR("INSTRUMENT_CALENDAR") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, _host.touch();
@@ -198,7 +199,7 @@ namespace ui
 		// the range applies to the channel only when its value is shown as it is
 		Expected read{ Expected::Number };
 		const bool ranged = m.kind != Kind::Digital && m.kind != Kind::Segments && m.kind != Kind::Trend && m.kind != Kind::Led && m.kind != Kind::Light
-			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table && m.kind != Kind::File && m.kind != Kind::Chronogram && m.kind != Kind::Kpi && !m.listens();
+			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table && m.kind != Kind::File && m.kind != Kind::Chronogram && m.kind != Kind::Kpi && m.kind < Kind::AlarmMap && !m.listens();
 		if (ranged && m.scale == 1.0 && m.offset == 0.0) read = { Expected::Number, m.min, m.max };
 		if (m.kind == Kind::Vector) read = { Expected::Any };
 		else if (m.kind == Kind::Positions) read = { Expected::Index };
@@ -209,11 +210,19 @@ namespace ui
 			label_row("PROP_ANALYZER_BUS");
 			if (w::input("##bus", m.bus, "")) _host.touch();
 		}
-		if (m.kind != Kind::Table && m.kind != Kind::Chronogram && m.kind != Kind::File && !m.listens() && _host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL", read))
+		if (m.kind != Kind::Table && m.kind != Kind::Chronogram && m.kind != Kind::AlarmMap && m.kind != Kind::Equation && m.kind != Kind::Calendar && m.kind != Kind::File && !m.listens() && _host.channel_rows(m.channel, false, m.kind == Kind::Xy ? "PROP_CHANNEL_X" : m.kind == Kind::Plot ? "PROP_CHANNEL_A" : "PROP_CHANNEL", read))
 			_host.touch();
 		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms || m.kind == Kind::Plot) && _host.channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : m.kind == Kind::Plot ? "PROP_CHANNEL_B" : "PROP_CHANNEL_ACK",
 			m.kind == Kind::Alarms ? Expected{ Expected::Switch } : read))
 			_host.touch();
+		if (m.kind == Kind::Horizon && _host.channel_rows(m.channel_y, false, "PROP_CHANNEL_ROLL", read))
+			_host.touch();
+		if (m.kind == Kind::Equation)
+		{
+			label_row("PROP_EQUATION");
+			if (w::input("##equation", m.format, "E = m c^2")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_EQUATION_TIP"));
+		}
 		if (m.kind == Kind::Kpi)
 		{
 			if (_host.channel_rows(m.channel_y, false, "PROP_CHANNEL_TARGET", read))
@@ -254,10 +263,10 @@ namespace ui
 			if (w::input("##format", m.format, "{}")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_INSTRUMENT_FORMAT_TIP"));
 		}
-		if (m.kind == Kind::Positions || m.kind == Kind::Table || m.kind == Kind::Chronogram || (m.kind == Kind::File && m.file_mode >= model::InstrumentWidget::FileMode::JsonRead))
+		if (m.kind == Kind::Positions || m.kind == Kind::Table || m.kind == Kind::Chronogram || m.kind == Kind::AlarmMap || m.kind == Kind::Calendar || (m.kind == Kind::File && m.file_mode >= model::InstrumentWidget::FileMode::JsonRead))
 		{
 			// one name per line
-			label_row(m.kind == Kind::Table || m.kind == Kind::Chronogram ? "PROP_TABLE_CHANNELS" : m.kind == Kind::File ? "PROP_FILE_KEYS" : "PROP_CONTROL_POSITIONS");
+			label_row(m.kind == Kind::Calendar ? "PROP_CALENDAR_DAYS" : m.kind == Kind::Table || m.kind == Kind::Chronogram || m.kind == Kind::AlarmMap ? "PROP_TABLE_CHANNELS" : m.kind == Kind::File ? "PROP_FILE_KEYS" : "PROP_CONTROL_POSITIONS");
 			std::string text;
 			for (const std::string& o : m.options)
 				text += (text.empty() ? "" : "\n") + o;

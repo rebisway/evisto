@@ -410,7 +410,7 @@ namespace ui
 					const auto& instrument = static_cast<const model::InstrumentWidget&>(*w);
 					add(instrument.channel);
 					add(instrument.channel_y);
-					if (instrument.kind == model::InstrumentWidget::Kind::Table || instrument.kind == model::InstrumentWidget::Kind::Chronogram)
+					if (instrument.kind == model::InstrumentWidget::Kind::Table || instrument.kind == model::InstrumentWidget::Kind::Chronogram || instrument.kind == model::InstrumentWidget::Kind::AlarmMap)
 						for (const auto& name : instrument.options)
 							add(name);
 					break;

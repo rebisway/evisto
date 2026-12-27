@@ -164,9 +164,9 @@ namespace ui
 				const auto kind = static_cast<const model::InstrumentWidget&>(w).kind;
 				if (kind == model::InstrumentWidget::Kind::File)		// its channels are chosen in its properties
 					return 0;
-				if (kind == model::InstrumentWidget::Kind::Table || kind == model::InstrumentWidget::Kind::Chronogram)		// its channels are listed by name
+				if (kind == model::InstrumentWidget::Kind::Table || kind == model::InstrumentWidget::Kind::Chronogram || kind == model::InstrumentWidget::Kind::AlarmMap)		// its channels are listed by name
 					return 0;
-				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot || kind == model::InstrumentWidget::Kind::Kpi ? 2 : 1;
+				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot || kind == model::InstrumentWidget::Kind::Kpi || kind == model::InstrumentWidget::Kind::Horizon ? 2 : 1;
 			}
 			case model::WidgetType::Generative: return static_cast<const model::GenerativeWidget&>(w).kind == model::GenerativeWidget::Kind::Terrain ? 11 : 8;
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();
