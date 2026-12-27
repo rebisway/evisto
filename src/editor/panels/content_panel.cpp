@@ -131,21 +131,8 @@ namespace ui
 	{
 		label_row("PROP_FILE");
 		if (path_button("image", img.file)) _host.open_media_library(true, &img);
-		const std::vector<std::string> names = _host.generated_names();
-		if (!names.empty())
-		{
-			label_row("PROP_IMAGE_GENERATED");
-			std::vector<std::string> choices = { TR("GEN_NONE") };
-			int chosen = 0;
-			for (const std::string& name : names)
-			{
-				if (img.file == "gen:" + name)
-					chosen = (int)choices.size();
-				choices.push_back(name);
-			}
-			if (w::combo("##generated", choices, chosen) && chosen >= 0)
-				img.file = chosen ? "gen:" + choices[chosen] : "", img.pdf.clear(), _host.touch();
-		}
+		if (generated_row(_host, img.file))
+			img.pdf.clear();
 		if (!img.pdf.empty())
 		{
 			label_row("PROP_PDF_PAGE");

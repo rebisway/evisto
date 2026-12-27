@@ -736,6 +736,83 @@
           }
         }
       ]
+    },
+    {
+      "title": "Texture",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Texture",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 180,
+            "w": 940,
+            "h": 90
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "noise",
+          "output": "texture",
+          "channel_a": "texture_a",
+          "channel_b": "texture_b",
+          "frame": {
+            "x": 130,
+            "y": 330,
+            "w": 380,
+            "h": 380
+          }
+        },
+        {
+          "type": "generative",
+          "kind": "solid",
+          "image": "gen:texture",
+          "a": 0.0,
+          "b": 0.6,
+          "speed": 0.5,
+          "frame": {
+            "x": 600,
+            "y": 300,
+            "w": 470,
+            "h": 440
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "A",
+          "channel": "texture_a",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.5,
+          "decimals": 2,
+          "frame": {
+            "x": 130,
+            "y": 780,
+            "w": 205,
+            "h": 110
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "B",
+          "channel": "texture_b",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "value": 0.5,
+          "decimals": 2,
+          "frame": {
+            "x": 360,
+            "y": 780,
+            "w": 205,
+            "h": 110
+          }
+        }
+      ]
     }
   ]
 }

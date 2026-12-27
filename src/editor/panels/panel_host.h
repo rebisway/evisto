@@ -18,6 +18,7 @@ namespace model
 	class DataWidget;
 }
 #include <string>
+#include <vector>
 
 struct ImFont;
 
@@ -72,6 +73,7 @@ namespace ui
 		virtual const data::Table* table_of(const model::DataWidget& d) = 0;
 		virtual void reload_data(model::DataWidget& d, bool ask) = 0;
 		virtual void request_data_editor() = 0;				// opened after the panel: the widget must not change while it is drawn
+		virtual std::vector<std::string> generated_names() = 0;	// of the generative widgets which have one
 		virtual std::string import_image() = 0;				// an image copied into the presentation, or empty
 		virtual std::string import_file() = 0;				// any file copied into the presentation, or empty
 		virtual model::Presentation& presentation() = 0;

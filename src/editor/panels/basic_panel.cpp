@@ -127,6 +127,8 @@ namespace ui
 				if (ImGui::SmallButton("x##gen_image_clear"))
 					g.image.clear(), _host.touch();
 			}
+			if (generated_row(_host, g.image))
+				_host.touch();
 			if (!body)
 			{
 				label_row("PROP_GEN_INPUT");

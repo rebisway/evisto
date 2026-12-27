@@ -10,6 +10,8 @@
 
 namespace ui
 {
+	class PanelHost;
+
 	float label_column();
 	// The label of a row, translated, with its tooltip
 	void label_row(const char* key);
@@ -25,4 +27,6 @@ namespace ui
 	bool path_button(const char* id, const std::string& path);
 	// Combo of the transitions; `with_default` offers "as the slide / presentation" first
 	bool transition_combo(const char* id, model::Transition& t, bool with_default);
+	// Row which makes `file` the picture of a generative widget, when some have a name; true when it changed
+	bool generated_row(PanelHost& host, std::string& file);
 }

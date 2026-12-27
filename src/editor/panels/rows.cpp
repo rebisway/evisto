@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "editor/panels/rows.h"
+#include "editor/panels/panel_host.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include <algorithm>
@@ -114,6 +115,26 @@ namespace ui
 		if (!ImGui::Combo(id, &k, names + first, IM_ARRAYSIZE(names) - first))
 			return false;
 		t = (model::Transition)(k + first);
+		return true;
+	}
+
+	bool generated_row(PanelHost& host, std::string& file)
+	{
+		const std::vector<std::string> names = host.generated_names();
+		if (names.empty())
+			return false;
+		label_row("PROP_IMAGE_GENERATED");
+		std::vector<std::string> choices = { TR("GEN_NONE") };
+		int chosen = 0;
+		for (const std::string& name : names)
+		{
+			if (file == "gen:" + name)
+				chosen = (int)choices.size();
+			choices.push_back(name);
+		}
+		if (!w::combo("##generated", choices, chosen) || chosen < 0)
+			return false;
+		file = chosen ? "gen:" + choices[chosen] : "";
 		return true;
 	}
 }
