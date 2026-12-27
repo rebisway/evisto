@@ -2222,6 +2222,118 @@
           "output": "bz_bus"
         }
       ]
+    },
+    {
+      "title": "MIDI chain",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# MIDI chain",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Note",
+          "channel": "md_key",
+          "min": 0,
+          "max": 84,
+          "step": 1,
+          "value": 60,
+          "frame": {
+            "x": 130,
+            "y": 300,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "control",
+          "kind": "switch",
+          "label": "Drums",
+          "channel": "md_run",
+          "value": 1,
+          "frame": {
+            "x": 130,
+            "y": 520,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "block",
+          "kind": "midi_note",
+          "shown": true,
+          "frame": {
+            "x": 380,
+            "y": 290,
+            "w": 220,
+            "h": 190
+          },
+          "inputs": [
+            "md_key"
+          ],
+          "params": "out=keys",
+          "output": "md_n"
+        },
+        {
+          "type": "block",
+          "kind": "arpeggiator",
+          "shown": true,
+          "frame": {
+            "x": 620,
+            "y": 290,
+            "w": 230,
+            "h": 190
+          },
+          "inputs": [
+            1
+          ],
+          "params": "in=keys out=synth rate=6 pattern=up octaves=2",
+          "output": "md_arp",
+          "bit_outputs": [
+            "md_gate"
+          ]
+        },
+        {
+          "type": "block",
+          "kind": "drum_machine",
+          "shown": true,
+          "frame": {
+            "x": 380,
+            "y": 510,
+            "w": 220,
+            "h": 190
+          },
+          "inputs": [
+            "md_run",
+            0
+          ],
+          "output": "md_step"
+        },
+        {
+          "type": "instrument",
+          "kind": "chronogram",
+          "options": [
+            "md_n",
+            "md_arp",
+            "md_gate",
+            "md_step"
+          ],
+          "frame": {
+            "x": 630,
+            "y": 510,
+            "w": 440,
+            "h": 260
+          }
+        }
+      ]
     }
   ]
 }

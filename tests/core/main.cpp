@@ -910,6 +910,50 @@ static void test_lab()
 	CHECK(value(channels, "m") == 8.0);
 }
 
+// MIDI blocks: transpose then monitor, filter, scale, arpeggiator, drums
+static void test_midi()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "midi_transpose", "params": "in=keys out=up semitones=2", "output": "tn" },
+		{ "type": "block", "kind": "midi_scale", "params": "in=up out=sc scale=major root=0", "output": "sn" },
+		{ "type": "block", "kind": "midi_monitor", "params": "in=sc", "output": "n", "bit_outputs": ["vel", "gate"] },
+		{ "type": "block", "kind": "midi_filter", "params": "in=other out=f low=60 high=64", "output": "fn" },
+		{ "type": "block", "kind": "arpeggiator", "params": "in=held out=arp rate=10", "output": "an", "bit_outputs": ["ag"] },
+		{ "type": "block", "kind": "drum_machine", "params": "out=drums tempo=150 kick=x...", "output": "step" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	double time = 0.0;
+	auto run_for = [&](int steps) {
+		for (int i = 0; i < steps; i++)
+			::run(thread, channels, time += 0.05);
+	};
+	auto midi = [&](const char* bus, double status, double note, double velocity) {
+		channels.post({ { std::string(midi_prefix) + bus, std::vector<double>{ status, note, velocity }, Write::Operation::Emit } });
+		channels.apply();
+	};
+	run_for(1);
+	midi("keys", 0x90, 59, 90);		// B, transposed to C#, brought to C
+	midi("other", 0x90, 70, 90);
+	midi("held", 0x90, 64, 90);
+	midi("held", 0x90, 60, 90);
+	run_for(4);
+	CHECK(value(channels, "tn") == 61.0 && value(channels, "sn") == 60.0);
+		CHECK(value(channels, "n") == 60.0 && value(channels, "vel") == 90.0 && value(channels, "gate") == 1.0);
+	CHECK(value(channels, "fn") == 0.0);
+	std::set<double> played;
+	for (int i = 0; i < 10; i++)
+	{
+		run_for(1);
+		played.insert(value(channels, "an"));
+	}
+	CHECK(played.count(60.0) && played.count(64.0));
+	CHECK(value(channels, "step") > 1.0);
+	midi("keys", 0x80, 59, 0);
+	run_for(3);
+	CHECK(value(channels, "gate") == 0.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1100,6 +1144,7 @@ int main()
 	test_transfer();
 	test_envelope();
 	test_lab();
+	test_midi();
 	test_scripts();
 	test_devices();
 	test_control();

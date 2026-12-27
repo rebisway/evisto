@@ -53,7 +53,8 @@ namespace model
 			Encoder, Decoder, BusMerge, BusSplit,
 			Quartz, PresetCounter, StateMachine, Schedule,
 			Transfer, Envelope,
-			Circuit, Motor, Sensor, Grafcet, Cam, Rack, Belt, TriState, BusResolve, Totalizer };
+			Circuit, Motor, Sensor, Grafcet, Cam, Rack, Belt, TriState, BusResolve, Totalizer,
+			MidiMonitor, MidiTranspose, MidiFilter, MidiScale, Arpeggiator, DrumMachine, MidiNote };
 		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
@@ -78,7 +79,12 @@ namespace model
 		bool lab() const { return kind >= Kind::Circuit; }
 		const LabInfo& lab_info() const { return lab_blocks()[(int)kind - (int)Kind::Circuit]; }
 		// Takes the parameters and the number of outputs of the kind
-		void reset_lab() { data = lab_info().params, bit_outputs.assign(lab_info().outputs.size() - 1, std::string()); }
+		void reset_lab()
+		{
+			data = lab_info().params, bit_outputs.assign(lab_info().outputs.size() - 1, std::string());
+			if (!lab_info().inputs.empty() && std::string(lab_info().inputs[0]) == "RUN")
+				inputs[0].value = 1.0;
+		}
 		// Adder, comparator and register to ALU
 		bool arithmetic() const { return kind >= Kind::Adder && kind <= Kind::Schedule; }
 		// One output per bit, after the word
