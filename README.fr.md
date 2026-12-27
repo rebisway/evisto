@@ -2,164 +2,97 @@
 
 *English version: [README.md](README.md).*
 
-**Présentations dynamiques, tableaux de bord, simulation, pilotage.** Avec Evisto, vos diapos ne se contentent pas d'afficher du texte et des images : elles contiennent des instruments qui réagissent, des simulations qui tournent et des appareils réels branchés en direct.
+**Des présentations qui fonctionnent.** Les diapos portent des instruments en direct, des simulations, des scènes 3D et de vrais appareils : au lieu d’expliquer un système, vous le faites tourner devant votre public.
 
-![Une station de pompage, un studio, de la mécanique, des appareils connectés, des courbes et des alarmes](docs/images/showcase.png)
+![Une station de pompage, un studio, de la mécanique, des objets connectés, des courbes et des alarmes](docs/images/showcase.png)
 
-## Présentations dynamiques
+## Ses possibilités
 
-Les diapos sont disposées sur une roue, une frise, une grille, une spirale, un arbre, ou librement sur une table. La caméra passe de la vue d'ensemble à un détail, et le public sait toujours où il en est.
+### Présenter
 
-![De l'exposé entier à une diapo, puis à l'un de ses éléments](docs/images/navigation.gif)
+Les diapos se rangent sur une roue, une frise, une grille, une spirale, un arbre ou librement sur une table, et la caméra glisse de la vue d’ensemble jusqu’au détail. Écran du présentateur, répétition chronométrée, annotations, routes nommées. Un exposé enregistré se rejoue tout seul et s’exporte en MP4, horizontal ou vertical.
 
-Evisto est aussi un logiciel de présentation complet : écran présentateur, répétitions chronométrées, annotations à main levée. Une vidéo ou un son démarre tout seul quand vient son étape.
+![De l’exposé entier à une diapo, puis à l’un de ses éléments](docs/images/navigation.gif)
 
-Enregistrez votre exposé une fois, avec votre voix si vous le souhaitez, et Evisto le rejoue tout seul : sur un stand, sur l'écran d'un hall, ou pour les absents. La narration peut s'ajouter après coup, la durée de chaque étape se règle, et l'ensemble s'exporte en MP4 jusqu'en 4K, ou en vidéo verticale 9:16 pour les réseaux sociaux.
+### Créer
 
-![Un exposé enregistré qui se déroule tout seul, puis mis en pause](docs/images/playback.gif)
+Markdown écrit sur la diapo, formes et connecteurs, dessin libre, SVG et DXF, images, vidéo, son, code coloré, tableaux et graphiques, formulaires, quiz, sondages auxquels le public répond par QR code, Gantt et Kanban. Palette de commandes (Ctrl+K), rechercher et remplacer, grille et guides. Les fichiers PowerPoint et Impress s’importent.
 
-Pour la création, Evisto met à disposition des outils pour écrire en Markdown sur la diapo, dessiner, relier des formes par des connecteurs, importer des fichiers SVG ou DXF, convertir un tableau de données en graphique, et insérer du code coloré, des images, des vidéos ou des sons. La fenêtre **Fichier > Nouvelle présentation** présente en vignettes les modèles, les mises en page et les thèmes.
-
-| Mises en page | Écran présentateur |
+| Dispositions | Écran du présentateur |
 | --- | --- |
-| ![Mises en page](docs/images/layouts.png) | ![Écran présentateur](docs/images/presenter.png) |
+| ![Dispositions](docs/images/layouts.png) | ![Présentateur](docs/images/presenter.png) |
 
-## Tableaux de bord
+### Simuler et mesurer
 
-La bibliothèque propose une vingtaine d'instruments (cadrans, afficheurs 7 segments, cuves, enregistreurs, feux, pompes, vannes, journal d'alarmes, oscilloscope XY, traceur de courbes…) et une douzaine de commandes à manipuler pendant l'exposé : interrupteurs, curseurs, boutons rotatifs, joystick, pavé numérique, clavier de piano, table de mixage.
+Instruments, commandes et blocs de calcul sont reliés par des canaux : tirez un fil, le cadran suit le curseur. Signaux, logique, filtres, PID, engrenages, pendules, programmes visuels. L’inspecteur des canaux montre, enregistre, force et arbitre les valeurs.
 
-Pour relier une commande à un instrument, il suffit de tirer un fil entre les deux. Le cadran suit alors le curseur, sans écrire une ligne de code.
-
-| Un studio : piano, table de mixage et vumètres | Une station de pompage et ses alarmes |
+| Studio | Station de pompage |
 | --- | --- |
 | ![Studio](docs/images/studio.png) | ![Station](docs/images/plant.png) |
 
-## Formulaires et sondages
+### Piloter de vrais appareils
 
-Devis, quiz notés, budgets et enquêtes se construisent à la souris, sans code. Les réponses sont enregistrées avec la présentation et alimentent les textes et graphiques d'autres diapos.
-
-Pour faire voter la salle, une diapo de vote affiche un QR code : le public le scanne, une page web s'ouvre sur son téléphone, et les barres grandissent à mesure que les réponses arrivent. Evisto sert lui-même cette page sur le réseau local, sans compte ni connexion à Internet. N'importe quelle adresse peut aussi devenir un QR code, qui peut suivre la réponse à un formulaire.
-
-| Formulaires, quiz et récapitulatif | Vote du public par QR code |
-| --- | --- |
-| ![Formulaires](docs/images/forms.png) | ![Vote](docs/images/poll.png) |
-
-## Simulation
-
-Les blocs de calcul font tourner un procédé directement dans la diapo : générateurs de signaux, seuils, logique, temporisations, filtres, intégrateurs, compteurs, régulateur PID, chronomètre et formules libres. Un pendule et un système masse-ressort sont aussi résolus en temps réel.
-
-Les blocs se câblent comme un schéma, et chaque réglage peut être modifié en pleine présentation pour observer son effet.
-
-| Mécanique : pendule et ressort | Courbes et figures de Lissajous |
-| --- | --- |
-| ![Mécanique](docs/images/lab.png) | ![Fonctions](docs/images/functions.png) |
-
-## Pilotage
-
-Les instruments affichent des mesures réelles et les commandes pilotent de vrais équipements, grâce aux liaisons suivantes :
-
-| Liaison | Exemples d'usage |
-| --- | --- |
-| **MQTT** | capteurs Zigbee (Zigbee2MQTT), Home Assistant, ESPHome |
-| **HTTP** | prises Shelly et Tasmota, API REST en JSON |
-| **Modbus TCP** | automates, compteurs d'énergie, onduleurs |
-| **Port série** | Arduino, ESP32 et autres cartes |
-| **MIDI** | claviers, contrôleurs et synthétiseurs |
-| **Manette** | joysticks et manettes USB ou Bluetooth |
-
-Par sécurité, une présentation n'accède au réseau qu'après votre accord.
+MQTT, HTTP et HTTPS, WebSocket, UDP et OSC, Modbus TCP et RTU, série, Bluetooth LE, HID, MIDI, manettes. Une présentation ne va sur le réseau qu’avec votre accord.
 
 ![Un capteur Zigbee, une prise Shelly et une carte Arduino](docs/images/tutorial-4.png)
 
-## Python et assistants IA
+### Programmer en Python
 
-Pour aller au-delà des blocs, quelques lignes de **Python** suffisent : une figure de géométrie à déformer, une expérience de physique, un quiz dont les résultats s'affichent sur une autre diapo, un jeu. Les scripts partagent les mêmes canaux que les instruments.
+Quand les blocs ne suffisent pas : figures interactives, physique, jeux, avec un débogueur. Les scripts partagent les canaux des instruments.
 
-| Déplacez les sommets | La physique en mouvement |
+| Tirez les sommets | Physique en mouvement |
 | --- | --- |
 | ![Un triangle et ses droites remarquables](docs/images/canvas.gif) | ![Un double pendule et une orbite](docs/images/physics.gif) |
 
-Un assistant IA peut aussi créer et modifier vos diapos via **MCP** (Model Context Protocol), et même tenir un tableau de bord à jour pendant que vous le présentez : [voir comment](docs/MCP.fr.md).
+### Exploiter la carte graphique
 
-![Un tableau de bord passe au rouge, puis revient à la normale](docs/images/dashboard.gif)
+Shaders, solides 3D, caméras et images calculées (fractales, bruit, paysages) dans les widgets et les scripts, sous Vulkan ou OpenGL.
 
-## Carte graphique
+### Travailler avec un assistant
 
-Des shaders et des solides 3D dans les widgets et les scripts (`ui.shader`, `ui.mesh`, `ui.read`), sous Vulkan ou OpenGL, avec le choix de la carte et un test de vitesse. Le tutoriel GPU et le jeu Bourgade, dans le menu des exemples, les mettent en pratique.
+Un assistant IA ou votre propre programme crée et modifie les diapos par [MCP](docs/MCP.fr.md).
 
-## Partage
+![Un tableau de bord passe au rouge puis revient à la normale](docs/images/dashboard.gif)
 
-Une présentation tient dans un seul fichier `.evo`. Elle s'exporte en PDF, en images PNG ou en vidéo. L'interface existe en trois thèmes et sept langues : anglais, français, allemand, espagnol, italien, néerlandais et portugais du Brésil.
+Une présentation est un seul fichier `.evo`, exportable en PDF, PNG ou vidéo. Trois thèmes, sept langues.
 
-## Prise en main
+## Démarrage rapide
 
-1. Installez Evisto avec `Evisto-<version>-setup.exe`, ou décompressez la version portable et lancez `evisto.exe`.
-2. Ouvrez **Aide > Exemples > tutorials** et suivez les [tutoriels](docs/TUTORIALS.fr.md) : chacun prend quelques minutes.
-3. Les **flèches** font avancer l'exposé, **F5** lance la présentation en plein écran et **Ctrl+E** passe en mode création.
+1. Lancez `Evisto-<version>-setup.exe`, ou décompressez la version portable et lancez `evisto.exe` (Windows 10 et 11, 64 bits).
+2. Ouvrez **Aide > Exemples** et suivez les [tutoriels](docs/TUTORIALS.fr.md).
+3. Les **flèches** font avancer l’exposé, **F5** présente en plein écran, **Ctrl+E** passe en mode création.
 
 ## Exemples
 
-Tous se trouvent dans le menu **Aide > Exemples**.
+Tous dans **Aide > Exemples**, par thème ; sources dans [`samples`](samples).
 
-**Visualiser et simuler**
-
-| Exemple | Objectif |
+| Thème | Exemples |
 | --- | --- |
-| [`tutorials`](samples/tutorials) | le résultat de chaque [tutoriel](docs/TUTORIALS.fr.md) : tableau de bord, simulation, physique, appareils réels, manette et MIDI |
-| [`plant`](samples/plant) | une station de pompage simulée (pompe, vanne, alarmes, arrêt d'urgence), puis la même raccordée à un automate Modbus |
-| [`lab`](samples/lab) | un pendule et un ressort résolus en direct, un traceur de fonction, des figures de Lissajous |
-| [`studio`](samples/studio) | un clavier de piano et une table de mixage reliés au synthétiseur de l'ordinateur, et un vrai clavier MIDI affiché à l'écran |
-| [`blocks`](samples/blocks) | les blocs de signal sur des courbes : limites, rampe, dérivée, moyenne, crête, fronts, anti-rebond et retard |
-| [`instruments`](samples/instruments) | cadrans, afficheurs, thermomètre, LED et multimètre, pilotés par un formulaire, un script, un pupitre de commande, une cuve régulée par des blocs, puis un train d'engrenages |
-| [`signals`](samples/signals) | deux générateurs de fonctions, un multiplexeur et un oscilloscope avec déclenchement et mode X-Y |
-| [`heating`](samples/heating) | une pièce chauffée simulée bloc par bloc, du thermostat à l'enregistreur |
-| [`home`](samples/home) | les capteurs et une lampe d'une maison via MQTT (Zigbee2MQTT, Home Assistant) |
-| [`dashboard`](samples/dashboard) | une salle de contrôle dont les chiffres et les couleurs changent en temps réel |
-
-**Interagir et programmer**
-
-| Exemple | Objectif |
-| --- | --- |
-| [`interactive`](samples/interactive) | géométrie, physique, probabilités, fractales et deux jeux |
-| [`forms`](samples/forms) | un devis, un quiz noté, un budget, une enquête et une synthèse qui se remplit toute seule |
-| [`survey`](samples/survey) | un formulaire construit à la souris, sans Python, et la diapo qui montre ses réponses |
-| [`data`](samples/data) | tableaux et graphiques, depuis des fichiers CSV ou saisis dans la présentation |
-| [`python-examples`](samples/python-examples) | douze petits scripts pour apprendre |
-
-**Présenter et raconter**
-
-| Exemple | Objectif |
-| --- | --- |
-| [`welcome`](samples/welcome) | une visite guidée d'Evisto |
-| [`cybersecurity`](samples/cybersecurity) | une formation complète d'une heure, en français, anglais, allemand et espagnol : huit chapitres reliés, quiz, votes et simulations |
-| [`timeline`](samples/timeline) | une brève histoire de l'informatique, le long d'une frise |
-| [`network`](samples/network) | quatre étoiles reliées par leurs centres |
-| [`planets`](samples/planets) | le système solaire sur une spirale |
-| [`orchestra`](samples/orchestra) | les instruments de l'orchestre en arbre |
-| [`roadmap`](samples/roadmap) | les étapes d'un produit, avec un budget en direct |
-| [`project`](samples/project) | une réunion de lancement : diagramme de Gantt, kanban, horloge, risques montrés pas à pas, compte à rebours |
-| [`trip`](samples/trip) | un voyage préparé sur une table : carte, itinéraire, budget, liste |
-| [`shapes`](samples/shapes) | formes, connecteurs, dessin à main levée, SVG et DXF |
-| [`cheatsheet`](samples/cheatsheet) | Python en neuf cartes |
-| [`japanese`](samples/japanese) | les quatre saisons du Japon, en japonais, avec des dessins animés et un quiz de lecture |
+| Découverte | [`welcome`](samples/welcome), [`tutorials`](samples/tutorials), [`interactive`](samples/interactive), [`shapes`](samples/shapes), [`nested`](samples/nested), [`network`](samples/network) |
+| Contrôle et simulation | [`plant`](samples/plant), [`lab`](samples/lab), [`instruments`](samples/instruments), [`signals`](samples/signals), [`blocks`](samples/blocks), [`logic`](samples/logic), [`heating`](samples/heating), [`home`](samples/home), [`dashboard`](samples/dashboard), [`automation`](samples/automation), [`quay`](samples/quay) |
+| Données et formulaires | [`data`](samples/data), [`files`](samples/files), [`forms`](samples/forms), [`survey`](samples/survey), [`generative`](samples/generative) |
+| Scripts | [`python-examples`](samples/python-examples), [`algorithms`](samples/algorithms), [`cheatsheet`](samples/cheatsheet) |
+| Carte graphique | [`gpu-tutorial`](samples/gpu-tutorial), [`shader`](samples/shader), [`bourgade`](samples/bourgade), [`tidewatch-3d`](samples/tidewatch-3d) |
+| Audio | [`audio`](samples/audio), [`studio`](samples/studio), [`orchestra`](samples/orchestra) |
+| Jeux | [`gamepad`](samples/gamepad), [`falling-blocks`](samples/falling-blocks), [`brick-breaker`](samples/brick-breaker), [`maze-chase`](samples/maze-chase), [`ion-patrol`](samples/ion-patrol), [`glasshouse-leap`](samples/glasshouse-leap), [`canyon-rally`](samples/canyon-rally), [`rivage-grand-prix`](samples/rivage-grand-prix), [`last-parcel`](samples/last-parcel), [`tide-lighthouse`](samples/tide-lighthouse), [`port-of-bad-deals`](samples/port-of-bad-deals) |
+| Travail | [`project`](samples/project), [`project-management`](samples/project-management), [`roadmap`](samples/roadmap), [`trip`](samples/trip), [`cybersecurity`](samples/cybersecurity) |
+| Culture | [`planets`](samples/planets), [`timeline`](samples/timeline), [`japanese`](samples/japanese) |
 
 ## Documentation
 
 | | |
-|---|---|
-| [Tutoriels](docs/TUTORIALS.fr.md) | tableaux de bord, simulations et appareils réels, sans code |
-| [Manuel](docs/MANUAL.fr.md) | chaque widget, bloc et liaison ; présenter, créer, partager |
-| [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | donner vie à une diapo en Python, pas à pas |
-| [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions offertes aux scripts |
-| [Piloter Evisto de l'extérieur](docs/MCP.fr.md) | brancher un assistant ou votre propre programme, via MCP |
-| [Format des fichiers](docs/FORMAT.fr.md) | le fichier de présentation, widget par widget |
-| [Langues](docs/LANGUAGES.md) | traduire l'interface |
+| --- | --- |
+| [Tutoriels](docs/TUTORIALS.fr.md) | sans code |
+| [Manuel](docs/MANUAL.fr.md) | chaque widget, bloc et connexion |
+| [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | Python pas à pas |
+| [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions des scripts |
+| [MCP](docs/MCP.fr.md) | piloter Evisto de l’extérieur |
+| [Format de fichier](docs/FORMAT.fr.md) | le fichier de présentation |
+| [Langues](docs/LANGUAGES.md) | traduire l’interface |
 
 ## Compilation
 
-Evisto est écrit en C++20 avec [Dear ImGui](https://github.com/ocornut/imgui) 1.92, ainsi que GLFW, et Vulkan ou OpenGL 3 pour le dessin.
-
-Clonez le dépôt avec ses sous-modules, puis compilez avec Visual Studio (ouvrir `evisto.sln`) ou avec CMake :
+C++20 avec [Dear ImGui](https://github.com/ocornut/imgui), GLFW, Vulkan et OpenGL. Clonez avec les sous-modules, puis ouvrez `evisto.sln` avec Visual Studio, ou utilisez CMake :
 
 ```
 git clone --recursive https://github.com/rebisway/evisto.git
@@ -168,63 +101,42 @@ cmake -S . -B build
 cmake --build build --config Release
 ```
 
-Trois bibliothèques arrivent en sous-modules dans `third/` :
+Le son passe par miniaudio ; la vidéo et les PDF par Media Foundation et Windows.Data.Pdf sous Windows, GStreamer et Poppler ailleurs (macOS : `brew install gstreamer poppler pkg-config`). Les scripts demandent Python 3.12 ou plus récent, chargé à la demande.
 
-| Sous-module | usage |
-| --- | --- |
-| [imgui-app](https://github.com/rebisway/imgui-app) | Fenêtre, boucle principale, polices, pont de test, couche système ; Dear ImGui 1.92.1 et GLFW sont inclus |
-| [imgui-widgets](https://github.com/rebisway/imgui-widgets) | Formulaires de propriétés, le rendu Markdown `imgui-md`, l'éditeur de texte `imgui-prose` |
-| [grammar-engine](https://github.com/rebisway/grammar-engine) | Le correcteur de grammaire, en Python |
+Tests du cœur et de son Python : cibles CMake `evisto_core_tests` et `evisto_python_tests`.
 
-Pour travailler en même temps sur l'une de ces bibliothèques et sur Evisto, placez-la dans un dossier du même nom à côté de `evisto` (`../imgui-app`...) et laissez le sous-module de côté. Hunspell, ImPlot et les en-têtes de Python sont aussi dans `third/`.
-
-**Multimédia** utilise miniaudio pour l’audio sur toutes les plateformes. Windows utilise Media Foundation pour la vidéo et Windows.Data.Pdf pour les PDF. Linux et macOS utilisent GStreamer et Poppler. Sur macOS, installez les dépendances avant de compiler avec `brew install gstreamer poppler pkg-config`.
-
-**Python 3.12 ou plus récent** anime les widgets script et le correcteur grammatical complet. Evisto le charge à la demande, et la compilation copie le paquet `grammar-engine` à côté de l'exécutable.
-
-Un script prépare une version pour Windows : compilation Release de la solution, installateur ([Inno Setup](https://jrsoftware.org/isinfo.php) 6) et zip portable, dans `dist/`, avec la version de `src/common/version.h` (`-SkipBuild` garde la compilation existante ; `-Grammar` fait l'édition avec le moteur de grammaire, environ 64 Mo de plus) :
+Version Windows (installateur avec [Inno Setup](https://jrsoftware.org/isinfo.php) 6 et zip portable, dans `dist/`) :
 
 ```
 powershell -ExecutionPolicy Bypass -File tools\release.ps1
 ```
 
-L'installateur seul, après une compilation Release :
-
-```
-iscc installer\evisto.iss
-```
-
-Sous **Linux**, un script installe les paquets nécessaires, compile Evisto et fabrique un paquet Debian dans `build-linux` (Ubuntu 24.04, Linux Mint 22 ou une dérivée ; lancez-le sur le plus ancien système à prendre en charge) :
+Paquet Debian sous Linux (Ubuntu 24.04, Linux Mint 22 ou dérivée) :
 
 ```
 sh linux/build-deb.sh
 sudo apt install ./build-linux/evisto_*.deb
 ```
 
-Le paquet place le programme et ses ressources dans `/usr/lib/evisto`, avec un lien dans `/usr/bin`, une entrée de menu et les icônes ; les fichiers `.evo` s'ouvrent avec Evisto. Il fonctionne avec le Python 3.12 ou ultérieur du système. Vos réglages sont rangés dans `~/.local/share/evisto`.
-
-## Organisation du dépôt
+## Organisation
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/model` | Présentation, diapos, widgets, champs remplis par les scripts, JSON |
-| `src/view` | Caméra, mises en page, rendu, polices, textures, coloration syntaxique |
-| `src/ui` | Application : navigation, mode création, écran présentateur, historique, liens, barre d'icônes, journal, préférences |
-| `src/analysis` | Orthographe et grammaire |
-| `src/script` | Python : widgets script, formulaires, dessin, graphiques, touches et sons, analyse des risques |
-| `src/media` | Routage et scripts audio (miniaudio), vidéo et export (Media Foundation ou GStreamer), PDF (Windows.Data.Pdf ou Poppler) |
-| `src/export` | Export PDF (images PNG : `ui/app_export`) |
-| `src/common` | Langues, journal, JSON, SHA-256, utilitaires |
-| `lang` | Langues de l'interface |
-| `docs` | Mode d'emploi, tutoriel des scripts, API Python, MCP, langues |
-| `samples` | Présentations d'exemple |
-| `templates` | Plans pour une nouvelle présentation |
-| `installer` | Script Inno Setup |
-| `third` | Sous-modules, Hunspell, ImPlot, en-têtes de Python |
-| `tools` | Script de version, générateur de l'icône |
+| `src/model` | Présentation, diapos, widgets |
+| `src/core` | Canaux et simulation, séparés de l’affichage |
+| `src/view` | Affichage : caméra, dispositions, rendu |
+| `src/app` | Application : navigation, présentateur, historique |
+| `src/editor` | Mode création et panneaux de propriétés |
+| `src/devices` | Réseau, audio, vidéo |
+| `src/script` | Python |
+| `src/remote` | MCP |
+| `src/generation` | Moteurs de génération |
+| `src/import`, `src/export` | Import, export |
+| `lang`, `docs`, `samples` | Langues, documentation, exemples |
+| `installer`, `tools` | Installateur et outils |
 
 ## Licence
 
-Evisto est un logiciel libre sous licence **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur propre licence : Dear ImGui, ImPlot, GLFW, md4c, stb (MIT, zlib, domaine public), imgui-md, imgui-prose et grammar-engine (MIT), Hunspell (MPL/GPL/LGPL), les en-têtes de CPython (licence PSF), le lexique de Grammalecte (MPL 2.0), les polices DejaVu et Roboto.
+Logiciel libre sous **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur licence : Dear ImGui, ImPlot, GLFW, md4c, stb, miniaudio, imgui-md, imgui-prose, grammar-engine, glslang (MIT, BSD, zlib, domaine public), Hunspell (MPL/GPL/LGPL), en-têtes CPython (PSF), lexique de Grammalecte (MPL 2.0), polices DejaVu et Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)
