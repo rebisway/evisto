@@ -900,7 +900,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file", "chronogram" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file", "chronogram", "kpi" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -987,7 +987,7 @@ namespace model
 			v.set("warn", warn);
 		if (use_alarm)
 			v.set("alarm", alarm);
-		if (kind == Kind::Led)
+		if (kind == Kind::Led || kind == Kind::Kpi)
 			v.set("threshold", threshold);
 		v.set("color", color_to_text(color)).set("accent", color_to_text(accent)).set("background", color_to_text(background));
 	}

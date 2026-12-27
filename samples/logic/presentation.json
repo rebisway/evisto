@@ -1777,6 +1777,56 @@
           }
         }
       ]
+    },
+    {
+      "title": "Key figure",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Key figure",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Sales",
+          "channel": "kpi_sales",
+          "min": 0,
+          "max": 200,
+          "step": 1,
+          "value": 112,
+          "decimals": 0,
+          "frame": {
+            "x": 160,
+            "y": 360,
+            "w": 300,
+            "h": 120
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "kpi",
+          "channel": "kpi_sales",
+          "label": "Sales",
+          "unit": "k€",
+          "threshold": 100,
+          "min": 0,
+          "max": 200,
+          "decimals": 0,
+          "frame": {
+            "x": 560,
+            "y": 300,
+            "w": 420,
+            "h": 320
+          }
+        }
+      ]
     }
   ]
 }

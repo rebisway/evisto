@@ -166,7 +166,7 @@ namespace ui
 					return 0;
 				if (kind == model::InstrumentWidget::Kind::Table || kind == model::InstrumentWidget::Kind::Chronogram)		// its channels are listed by name
 					return 0;
-				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
+				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot || kind == model::InstrumentWidget::Kind::Kpi ? 2 : 1;
 			}
 			case model::WidgetType::Generative: return static_cast<const model::GenerativeWidget&>(w).kind == model::GenerativeWidget::Kind::Terrain ? 11 : 8;
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).input_count();

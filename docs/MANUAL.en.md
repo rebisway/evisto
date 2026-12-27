@@ -527,6 +527,7 @@ Trends, the XY oscilloscope, the alarm log and visual programs keep running whil
 | Audio oscilloscope | waveform of the **Sound bus** over 23 ms, triggered on a rising edge; **Multiply by** sets the gain |
 | Spectrogram | spectrum of the **Sound bus** over the last six seconds, from 40 Hz (bottom) to 16 kHz |
 | Timing diagram | the channels of the list, one lane each, over the last fifteen seconds |
+| Key figure | the figure, its gap in % to the **Target** (fixed or read from a channel) and its course over thirty seconds |
 | Array bars | one bar per number of an array channel |
 | File | a `.txt`, `.log`, `.csv` or `.json` file of the folder of the presentation: **Text** (content read into a channel), **Log** (dated line added when a channel rises to 1), **Read JSON** or **Write JSON** (`key=channel` lines, with keys such as `limits.max`). Writing asks you to tick **Allow writing on this computer**; example: `samples/files` |
 

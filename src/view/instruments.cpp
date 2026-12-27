@@ -168,7 +168,7 @@ namespace view
 				if (widget->type() != model::WidgetType::Instrument || !active(*widget))
 					continue;
 				const auto& w = static_cast<const model::InstrumentWidget&>(*widget);
-				if (w.kind != Kind::Trend && w.kind != Kind::Xy && w.kind != Kind::Alarms && w.kind != Kind::Chronogram)
+				if (w.kind != Kind::Trend && w.kind != Kind::Xy && w.kind != Kind::Alarms && w.kind != Kind::Chronogram && w.kind != Kind::Kpi)
 					continue;
 				if (w.kind == Kind::Chronogram)
 				{
@@ -198,7 +198,7 @@ namespace view
 				const double target = w.shown(raw, present);
 				double other = 0.0;
 				const bool has_other = !w.channel_y.empty() && channel_value && channel_value(w.channel_y, other);
-				if (w.kind == Kind::Trend)
+				if (w.kind == Kind::Trend || w.kind == Kind::Kpi)
 				{
 					// one value each tenth of a second, the last 30 seconds
 					std::vector<float>& history = _instrument_trend[&w];
@@ -854,6 +854,39 @@ namespace view
 					std::snprintf(now, sizeof(now), "%g", history[(n - 1) * lanes + i]);
 					instrument_text(dl, now, ImVec2(b.x - W * 0.02f, y + lane_h * 0.5f), px, W * 0.07f, accent, 1.0f, 0.5f);
 				}
+			}
+			break;
+		}
+		case Kind::Kpi:
+		{
+			// the figure, its gap to the target, and its course over the last 30 seconds
+			instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.11f), H * 0.11f, W * 0.9f, dim, 0.5f, 0.5f);
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * 0.36f), H * 0.27f, W * 0.9f, ink, 0.5f, 0.5f);
+			double goal = w.threshold;
+			if (!w.channel_y.empty() && channel_value)
+				channel_value(w.channel_y, goal);
+			const bool reached = target >= goal;
+			const ImU32 tone = col(reached ? 0x3FBF7FFFu : 0xE5484DFFu);
+			if (goal != 0.0)
+			{
+				char gap[32];
+				std::snprintf(gap, sizeof(gap), "%+.1f %%", (target - goal) / std::fabs(goal) * 100.0);
+				instrument_text(dl, gap, ImVec2(a.x + W * 0.5f, a.y + H * 0.58f), H * 0.12f, W * 0.9f, tone, 0.5f, 0.5f);
+			}
+			const std::vector<float>& history = _instrument_trend[&w];
+			if (history.size() > 1)
+			{
+				float low = history[0], high = history[0];
+				for (float value : history)
+					low = std::min(low, value), high = std::max(high, value);
+				const float x0 = a.x + W * 0.06f, x1 = b.x - W * 0.06f, y0 = a.y + H * 0.68f, y1 = b.y - H * 0.07f;
+				std::vector<ImVec2> points;
+				for (size_t k = 0; k < history.size(); k++)
+				{
+					const float level = high > low ? (history[k] - low) / (high - low) : 0.5f;
+					points.push_back(ImVec2(x0 + (x1 - x0) * k / (history.size() - 1), y1 - (y1 - y0) * level));
+				}
+				dl->AddPolyline(points.data(), (int)points.size(), tone, ImDrawFlags_None, std::max(1.0f, H * 0.012f));
 			}
 			break;
 		}

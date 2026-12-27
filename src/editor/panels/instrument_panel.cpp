@@ -190,7 +190,7 @@ namespace ui
 			TR("INSTRUMENT_COMPASS"), TR("INSTRUMENT_VU"), TR("INSTRUMENT_SEGMENTS"), TR("INSTRUMENT_XY"),
 			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS"),
 			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE"), TR("INSTRUMENT_ANALYZER"), TR("INSTRUMENT_VECTOR"),
-			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM"), TR("INSTRUMENT_FILE"), TR("INSTRUMENT_CHRONOGRAM") };
+			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM"), TR("INSTRUMENT_FILE"), TR("INSTRUMENT_CHRONOGRAM"), TR("INSTRUMENT_KPI") };
 		int kind = (int)m.kind;
 		if (w::combo("##instrument_kind", kinds, kind))
 			m.kind = (Kind)kind, _host.touch();
@@ -198,7 +198,7 @@ namespace ui
 		// the range applies to the channel only when its value is shown as it is
 		Expected read{ Expected::Number };
 		const bool ranged = m.kind != Kind::Digital && m.kind != Kind::Segments && m.kind != Kind::Trend && m.kind != Kind::Led && m.kind != Kind::Light
-			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table && m.kind != Kind::File && m.kind != Kind::Chronogram && !m.listens();
+			&& m.kind != Kind::Alarms && m.kind != Kind::Plot && m.kind != Kind::Compass && m.kind != Kind::Pendulum && m.kind != Kind::Pipe && m.kind != Kind::Pump && m.kind != Kind::Formatted && m.kind != Kind::Positions && m.kind != Kind::Table && m.kind != Kind::File && m.kind != Kind::Chronogram && m.kind != Kind::Kpi && !m.listens();
 		if (ranged && m.scale == 1.0 && m.offset == 0.0) read = { Expected::Number, m.min, m.max };
 		if (m.kind == Kind::Vector) read = { Expected::Any };
 		else if (m.kind == Kind::Positions) read = { Expected::Index };
@@ -214,6 +214,16 @@ namespace ui
 		if ((m.kind == Kind::Xy || m.kind == Kind::Alarms || m.kind == Kind::Plot) && _host.channel_rows(m.channel_y, false, m.kind == Kind::Xy ? "PROP_CHANNEL_Y" : m.kind == Kind::Plot ? "PROP_CHANNEL_B" : "PROP_CHANNEL_ACK",
 			m.kind == Kind::Alarms ? Expected{ Expected::Switch } : read))
 			_host.touch();
+		if (m.kind == Kind::Kpi)
+		{
+			if (_host.channel_rows(m.channel_y, false, "PROP_CHANNEL_TARGET", read))
+				_host.touch();
+			if (m.channel_y.empty())
+			{
+				label_row("PROP_KPI_TARGET");
+				if (w::number("##target", m.threshold, 0.5f, -1e12, 1e12, "%g")) _host.touch();
+			}
+		}
 		if (m.kind == Kind::File)
 		{
 			using Mode = model::InstrumentWidget::FileMode;

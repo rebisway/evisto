@@ -276,6 +276,7 @@ namespace ui
 			{ instrument_base + 28, Category::Instruments, "INSTRUMENT_SPECTROGRAM", "INSTRUMENT_SPECTROGRAM_TIP" },
 			{ instrument_base + 29, Category::Instruments, "INSTRUMENT_FILE", "INSTRUMENT_FILE_TIP" },
 			{ instrument_base + 30, Category::Instruments, "INSTRUMENT_CHRONOGRAM", "INSTRUMENT_CHRONOGRAM_TIP" },
+			{ instrument_base + 31, Category::Instruments, "INSTRUMENT_KPI", "INSTRUMENT_KPI_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },
