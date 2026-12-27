@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Blocks on unsigned words of 1 to 32 bits: adder, comparator, ALU, register, RAM and ROM
+// Blocks on unsigned words: adder, comparator, ALU, register, RAM and ROM; encoder, decoder and buses of bits; quartz clock and programmable counter
 
 #include "core/widgets/sequential.h"
 #include <algorithm>
@@ -13,7 +13,7 @@ namespace core
 	{
 		constexpr size_t memory_size = 256;		// words of a RAM or a ROM; addresses wrap around
 
-		enum Operation { Adder, Comparator, Alu, Register, Ram, Rom };
+		enum Operation { Adder, Comparator, Alu, Register, Ram, Rom, Encoder, Decoder, Merge, Split, Quartz, Counter };
 
 		struct Arithmetic : Widget
 		{
@@ -22,17 +22,32 @@ namespace core
 				std::vector<uint64_t> words;
 				uint64_t value = 0;
 				bool last_clock = false;
+				double phase = 0.0;				// quartz: fraction of the period elapsed
 			};
 			Operation operation = Adder;
 			int bits = 8;
+			double frequency = 1.0, duty = 0.5;	// quartz: Hz, and the part of the period spent high
+			bool down = false;					// counter: from the preset to 0 instead of 0 to the preset
 			std::vector<uint64_t> data;			// first content of a memory
-			Input in[3];
+			std::vector<Input> in;				// at least three
 			std::string output, second, third;
+			std::vector<std::string> fan;		// one channel per bit, the lowest first
 
 			bool continuous() const override { return true; }
-			bool latched() const override { return operation == Register || operation == Ram; }
-			std::vector<std::string> inputs() const override { return { in[0].channel, in[1].channel, in[2].channel }; }
-			std::vector<std::string> outputs() const override { return { output, second, third }; }
+			bool latched() const override { return operation == Register || operation == Ram || operation == Counter; }
+			std::vector<std::string> inputs() const override
+			{
+				std::vector<std::string> names;
+				for (const Input& input : in)
+					names.push_back(input.channel);
+				return names;
+			}
+			std::vector<std::string> outputs() const override
+			{
+				std::vector<std::string> names = fan;
+				names.insert(names.end(), { output, second, third });
+				return names;
+			}
 
 			void write(Context& context, const std::string& channel, uint64_t value) const
 			{
@@ -53,10 +68,13 @@ namespace core
 				}
 				write(context, output, value);
 				write(context, second, carry);
-				context.write({ probe, double(value) + double(carry) * std::ldexp(1.0, bits) });
+				for (size_t i = 0; i < fan.size(); i++)
+					write(context, fan[i], (value >> i) & 1u);
+				// the second output of an encoder is above any index
+				context.write({ probe, double(value) + double(carry) * std::ldexp(1.0, operation == Encoder ? 8 : bits) });
 			}
 
-			void update(Context& context, std::any& state, double) const override
+			void update(Context& context, std::any& state, double dt) const override
 			{
 				const uint64_t mask = (uint64_t(1) << bits) - 1u;
 				// a negative number gives its two's complement
@@ -70,7 +88,49 @@ namespace core
 					const double x = in[0].read(context), y = in[1].read(context);
 					return publish(context, x > y ? 1u : x == y ? 2u : 4u, 0);
 				}
+				if (operation == Quartz)
+				{
+					if (in[0].read(context) == 0.0)
+						return idle(context, state);
+					if (!state.has_value())
+						state = Memory();
+					else
+						std::any_cast<Memory&>(state).phase = std::fmod(std::any_cast<Memory&>(state).phase + dt * frequency, 1.0);
+					return publish(context, std::any_cast<Memory&>(state).phase < duty, 0);
+				}
+				if (operation == Counter)
+				{
+					const bool clock = in[0].read(context) != 0.0;
+					const double wanted = in[2].read(context);
+					const uint64_t preset = std::isfinite(wanted) ? uint64_t(std::llround(std::clamp(wanted, 0.0, 1e15))) & mask : 0;
+					if (!state.has_value())
+					{
+						Memory first;
+						first.last_clock = clock;
+						first.value = down ? preset : 0;
+						state = std::move(first);
+					}
+					Memory& m = std::any_cast<Memory&>(state);
+					if (in[1].read(context) != 0.0)
+						m.value = down ? preset : 0;
+					else if (clock && !m.last_clock)
+						m.value = down ? (m.value == 0 ? preset : m.value - 1) : (m.value >= preset ? 0 : m.value + 1);
+					m.last_clock = clock;
+					return publish(context, m.value, m.value == (down ? 0 : preset));
+				}
+				if (operation == Encoder || operation == Merge)
+				{
+					uint64_t value = 0, index = 0, valid = 0;
+					for (size_t i = 0; i < in.size(); i++)
+						if (in[i].read(context) != 0.0)
+							value |= uint64_t(1) << i, index = i, valid = 1;		// the highest input wins
+					return operation == Merge ? publish(context, value, 0) : publish(context, index, valid);
+				}
 				const uint64_t a = word(0), b = word(1), c = word(2);
+				if (operation == Split)
+					return publish(context, a & ((uint64_t(1) << fan.size()) - 1u), 0);
+				if (operation == Decoder)
+					return publish(context, b != 0 && a < fan.size() ? uint64_t(1) << a : 0, 0);
 				if (operation == Adder)
 				{
 					const uint64_t sum = (a & mask) + (b & mask) + (c != 0);
@@ -131,11 +191,32 @@ namespace core
 	{
 		auto block = std::make_unique<Arithmetic>();
 		const std::string kind = w.str("kind");
-		block->operation = kind == "comparator" ? Comparator : kind == "alu" ? Alu : kind == "register" ? Register : kind == "ram" ? Ram : kind == "rom" ? Rom : Adder;
+		block->operation = kind == "comparator" ? Comparator : kind == "alu" ? Alu : kind == "register" ? Register : kind == "ram" ? Ram : kind == "rom" ? Rom
+			: kind == "encoder" ? Encoder : kind == "decoder" ? Decoder : kind == "bus_merge" ? Merge : kind == "bus_split" ? Split
+			: kind == "quartz" ? Quartz : kind == "preset_counter" ? Counter : Adder;
 		block->bits = std::clamp((int)w.num("bits", 8), 1, 32);
 		const auto& inputs = w.get("inputs").items;
-		for (size_t i = 0; i < 3 && i < inputs.size(); i++)
+		const size_t lines = (size_t)std::clamp((int)w.num("bits", 4), 1, 16);
+		const bool gathers = block->operation == Encoder || block->operation == Merge;
+		block->in.resize(gathers ? lines : 3);
+		if (block->operation == Decoder)
+			block->in[1].value = 1.0;			// enabled unless told otherwise
+		if (block->operation == Quartz)
+			block->in[0].value = 1.0;
+		if (block->operation == Counter)
+			block->in[2].value = 10.0;
+		block->frequency = std::clamp(w.num("frequency", 1.0), 0.0, 1000.0);
+		block->duty = std::clamp(w.num("duty", 50.0), 0.0, 100.0) / 100.0;
+		block->down = (int)w.num("op", 0) == 1;
+		for (size_t i = 0; i < block->in.size() && i < inputs.size(); i++)
 			block->in[i] = read_input(inputs[i]);
+		if (block->operation == Decoder || block->operation == Split)
+		{
+			const auto& names = w.get("bit_outputs").items;
+			block->fan.resize(lines);
+			for (size_t i = 0; i < lines && i < names.size(); i++)
+				block->fan[i] = names[i].string;
+		}
 		block->output = w.str("output");
 		block->second = w.str("output_not");
 		block->third = w.str("output_third");

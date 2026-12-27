@@ -48,8 +48,10 @@ namespace model
 			Saturation, DeadZone, Ramp, Derivative, Average, Extremum, Edge, Debounce, Delay,
 			Rms, SampleHold, Multiplexer, Interpolation,
 			Window, Noise, Collect, Array, Convert, Quality,
-			Adder, Comparator, Register, Ram, Rom, Alu };
-		static constexpr int input_slots = 4, max_bits = 16;
+			Adder, Comparator, Register, Ram, Rom, Alu,
+			Encoder, Decoder, BusMerge, BusSplit,
+			Quartz, PresetCounter };
+		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
 		{
@@ -68,8 +70,13 @@ namespace model
 		std::string output_third;					// third output of a comparator
 		int width = 8;								// bits of the words of the arithmetic blocks
 		std::string data;							// first content of a RAM or a ROM
+		int base = 16;								// programmable counter: shown in base 8, 10 or 16
 		// Adder, comparator and register to ALU
 		bool arithmetic() const { return kind >= Kind::Adder; }
+		// One output per bit, after the word
+		bool fanned() const { return bit_register() || kind == Kind::Decoder || kind == Kind::BusSplit; }
+		// One input per bit
+		bool gathers() const { return kind == Kind::Encoder || kind == Kind::BusMerge; }
 		// The value of output `i`, from the one the simulation gives the block
 		double output_value(int i, double value) const;
 		std::vector<std::string> bit_outputs = std::vector<std::string>(4); // Q0 is the least significant bit
@@ -89,12 +96,12 @@ namespace model
 		int input_count() const;
 		const char* input_name(int i) const;
 		bool bit_register() const { return kind == Kind::ShiftRegister || kind == Kind::BinaryCounter; }
-		bool sequential() const { return kind == Kind::FlipFlop || kind == Kind::Register || kind == Kind::Ram || bit_register(); }
-		int output_count() const { return bit_register() ? 1 + (int)bit_outputs.size() : kind == Kind::Comparator ? 3 : kind == Kind::FlipFlop || kind == Kind::Adder || kind == Kind::Alu ? 2 : 1; }
-		std::string& output_channel(int i) { return i == 0 ? output : bit_register() ? bit_outputs[i - 1] : i == 1 ? output_not : output_third; }
+		bool sequential() const { return kind == Kind::FlipFlop || kind == Kind::Register || kind == Kind::Ram || kind == Kind::PresetCounter || bit_register(); }
+		int output_count() const { return fanned() ? 1 + (int)bit_outputs.size() : kind == Kind::Comparator ? 3 : kind == Kind::FlipFlop || kind == Kind::Adder || kind == Kind::Alu || kind == Kind::Encoder || kind == Kind::PresetCounter ? 2 : 1; }
+		std::string& output_channel(int i) { return i == 0 ? output : fanned() ? bit_outputs[i - 1] : i == 1 ? output_not : output_third; }
 		const std::string& output_channel(int i) const { return const_cast<BlockWidget*>(this)->output_channel(i); }
 		std::string output_name(int i) const;
-		int clock_input() const { return bit_register() || kind == Kind::Register ? 1 : kind == Kind::Ram ? 2 : arithmetic() || op == 0 ? -1 : op == 2 ? 2 : 1; }
+		int clock_input() const { return kind == Kind::PresetCounter ? 0 : bit_register() || kind == Kind::Register ? 1 : kind == Kind::Ram ? 2 : arithmetic() || op == 0 ? -1 : op == 2 ? 2 : 1; }
 
 	protected:
 		void read(const json::Value& value) override;

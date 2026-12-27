@@ -752,6 +752,47 @@ static void test_arithmetic()
 	CHECK(value(channels, "ram") == 42.0 && value(channels, "reg") == 42.0);
 }
 
+// Encoder, decoder and buses of bits
+static void test_buses()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "encoder", "inputs": [1, 0, 1, 0], "output": "code", "output_not": "valid" },
+		{ "type": "block", "kind": "decoder", "bits": 4, "inputs": [2], "bit_outputs": ["d0", "d1", "d2", "d3"] },
+		{ "type": "block", "kind": "bus_merge", "bits": 8, "inputs": [1, 0, 1, 0, 0, 0, 0, 1], "output": "bus" },
+		{ "type": "block", "kind": "bus_split", "bits": 4, "inputs": [10], "bit_outputs": ["s0", "s1", "s2", "s3"] } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	::run(thread, channels, 0.0);
+	CHECK(value(channels, "code") == 2.0 && value(channels, "valid") == 1.0);
+	CHECK(value(channels, "d2") == 1.0 && value(channels, "d0") == 0.0 && value(channels, "d3") == 0.0);
+	CHECK(value(channels, "bus") == 133.0);
+	CHECK(value(channels, "s1") == 1.0 && value(channels, "s3") == 1.0 && value(channels, "s0") == 0.0);
+}
+
+// Quartz clock and programmable counter
+static void test_quartz()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "quartz", "frequency": 1, "output": "clk" },
+		{ "type": "block", "kind": "preset_counter", "op": 1, "inputs": ["step", 0, 2], "output": "n", "output_not": "tc" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	::run(thread, channels, 0.0);
+	CHECK(value(channels, "clk") == 1.0 && value(channels, "n") == 2.0 && value(channels, "tc") == 0.0);
+	for (int i = 1; i <= 15; i++)		// a long step is shortened: go there by small ones
+		::run(thread, channels, i * 0.05);
+	CHECK(value(channels, "clk") == 0.0);
+	for (int i = 1; i <= 4; i++)
+	{
+		channels.post({ { "step", double(i & 1) } });
+		channels.apply();
+		::run(thread, channels, 0.75 + i * 0.01);
+	}
+	CHECK(value(channels, "n") == 0.0 && value(channels, "tc") == 1.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -935,6 +976,8 @@ int main()
 	test_arbitration();
 	test_limits();
 	test_arithmetic();
+	test_buses();
+	test_quartz();
 	test_scripts();
 	test_devices();
 	test_control();

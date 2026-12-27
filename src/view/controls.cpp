@@ -708,6 +708,12 @@ namespace view
 		case Kind::Ram: return "RAM";
 		case Kind::Rom: return "ROM";
 		case Kind::Alu: return "ALU";
+		case Kind::Encoder: return "ENC";
+		case Kind::Decoder: return "DEC";
+		case Kind::BusMerge: return "BUS IN";
+		case Kind::BusSplit: return "BUS OUT";
+		case Kind::Quartz: return "XTAL";
+		case Kind::PresetCounter: return op == 1 ? "DOWN" : "UP";
 		case Kind::Quality: return op == 1 ? "AGE" : op == 2 ? "TIME" : "QUAL";
 		case Kind::Array: return op == 1 ? "LEN" : op == 2 ? "SUM" : op == 3 ? "MEAN" : op == 4 ? "MIN" : op == 5 ? "MAX" : "[B]";
 		}
@@ -932,6 +938,12 @@ namespace view
 		case Kind::Ram:
 		case Kind::Rom:
 		case Kind::Alu:
+		case Kind::Encoder:
+		case Kind::Decoder:
+		case Kind::BusMerge:
+		case Kind::BusSplit:
+		case Kind::Quartz:
+		case Kind::PresetCounter:
 		case Kind::FlipFlop:
 			dl->AddRect(p(-0.9f, -0.85f), p(0.9f, 0.85f), color, 0, 0, width);
 			if (w.clock_input() >= 0)
@@ -985,17 +997,19 @@ namespace view
 		const int n = w.input_count();
 		const bool flip = w.kind == model::BlockWidget::Kind::FlipFlop;
 		const float px = w.sequential() ? std::min(H * 0.12f, W * 0.105f) : std::min(H * 0.2f, W * 0.14f);
-		if (!w.bit_register() && !(w.arithmetic() && w.output_count() > 1))
+		if (!w.fanned() && !w.gathers() && !(w.arithmetic() && w.output_count() > 1))
 		{
 			const int first = dl->VtxBuffer.Size;
 			draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
 			if (w.mirror_ports && w.kind == model::BlockWidget::Kind::Logic)
 				for (int i = first; i < dl->VtxBuffer.Size; i++) dl->VtxBuffer[i].pos.x = a.x + b.x - dl->VtxBuffer[i].pos.x;
 		}
+		// many inputs take smaller names
+		const float in_px = std::min(px, (H - band) * 0.75f / (n + 1));
 		for (int i = 0; i < n; i++)
-			instrument_text(dl, w.kind == model::BlockWidget::Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : w.input_name(i), ImVec2(a.x + W * (w.mirror_ports ? 0.94f : 0.06f), a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), px, W * 0.20f, dim, w.mirror_ports ? 1.0f : 0.0f, 0.5f);
+			instrument_text(dl, w.kind == model::BlockWidget::Kind::Relay ? TR(i == 0 ? "RELAY_SIGNAL" : "RELAY_TRIGGER") : w.input_name(i), ImVec2(a.x + W * (w.mirror_ports ? 0.94f : 0.06f), a.y + band + (H - band) * (i + 1.0f) / (n + 1.0f)), in_px, W * 0.20f, dim, w.mirror_ports ? 1.0f : 0.0f, 0.5f);
 		const double v = block_value ? block_value(w) : 0.0;
-		if (w.bit_register())
+		if (w.fanned())
 		{
 			const int bits = (int)w.bit_outputs.size(), columns = std::min(bits, 8), rows = (bits + columns - 1) / columns;
 			const float cell = std::min(W * 0.44f / columns, (H - band) * 0.6f / rows);
@@ -1029,7 +1043,10 @@ namespace view
 		{
 			for (int i = 0; i < w.output_count(); i++)
 			{
-				const std::string text = w.output_name(i) + " = " + std::to_string((long long)w.output_value(i, v));
+				char number[32];
+				const bool based = w.kind == model::BlockWidget::Kind::PresetCounter && i == 0;
+				std::snprintf(number, sizeof(number), based && w.base == 8 ? "0o%llo" : based && w.base == 16 ? "0x%llX" : "%llu", (unsigned long long)w.output_value(i, v));
+				const std::string text = w.output_name(i) + " = " + number;
 				instrument_text(dl, text, ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), a.y + band + (H - band) * (i + 1.0f) / (w.output_count() + 1)), px, W * 0.28f, ink, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
 			}
 			return;

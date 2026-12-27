@@ -75,7 +75,9 @@ namespace ui
 			TR("BLOCK_FORMULA"), TR("BLOCK_STOPWATCH"), TR("BLOCK_PENDULUM"), TR("BLOCK_SPRING"), TR("BLOCK_RELAY"), TR("BLOCK_FLIP_FLOP"), TR("BLOCK_SHIFT_REGISTER"), TR("BLOCK_BINARY_COUNTER"),
 			TR("BLOCK_SATURATION"), TR("BLOCK_DEAD_ZONE"), TR("BLOCK_RAMP"), TR("BLOCK_DERIVATIVE"), TR("BLOCK_AVERAGE"), TR("BLOCK_EXTREMUM"), TR("BLOCK_EDGE"), TR("BLOCK_DEBOUNCE"), TR("BLOCK_DELAY"),
 			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY"), TR("BLOCK_CONVERT"), TR("BLOCK_QUALITY"),
-			TR("BLOCK_ADDER"), TR("BLOCK_COMPARATOR"), TR("BLOCK_REGISTER"), TR("BLOCK_RAM"), TR("BLOCK_ROM"), TR("BLOCK_ALU") };
+			TR("BLOCK_ADDER"), TR("BLOCK_COMPARATOR"), TR("BLOCK_REGISTER"), TR("BLOCK_RAM"), TR("BLOCK_ROM"), TR("BLOCK_ALU"),
+			TR("BLOCK_ENCODER"), TR("BLOCK_DECODER"), TR("BLOCK_BUS_MERGE"), TR("BLOCK_BUS_SPLIT"),
+			TR("BLOCK_QUARTZ"), TR("BLOCK_PRESET_COUNTER") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -83,8 +85,11 @@ namespace ui
 			if (b.kind == Kind::FlipFlop && b.output_not.empty()) b.output_not = _host.new_channel_name("not_q");
 			if (b.arithmetic())
 				for (int i = 1; i < b.output_count(); i++)
-					if (b.output_channel(i).empty()) b.output_channel(i) = _host.new_channel_name(b.kind == Kind::Comparator ? "cmp" : "carry");
-			if (b.bit_register())
+					if (b.output_channel(i).empty()) b.output_channel(i) = _host.new_channel_name(b.kind == Kind::Comparator ? "cmp" : b.kind == Kind::PresetCounter ? "end" : "carry");
+			if (b.kind == Kind::Decoder && b.inputs[1].channel.empty()) b.inputs[1].value = 1.0;
+			if (b.kind == Kind::Quartz) b.gain = 1.0, b.amplitude = 50.0, b.inputs[0].value = 1.0;
+			if (b.kind == Kind::PresetCounter && b.inputs[2].channel.empty()) b.inputs[2].value = 10.0;
+			if (b.fanned())
 			{
 				for (auto& name : b.bit_outputs) if (name.empty()) name = _host.new_channel_name("bit");
 				if (b.kind == Kind::BinaryCounter && b.inputs[0].channel.empty()) b.inputs[0].value = 1.0;
@@ -95,7 +100,7 @@ namespace ui
 		static const char* tips[] = { "GENERATOR", "COMPARE", "LOGIC", "MATH", "TIMER", "SMOOTH", "INTEGRATOR", "COUNTER", "PID", "FORMULA",
 			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
 			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY",
-			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU" };
+			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU", "ENCODER", "DECODER", "BUS_MERGE", "BUS_SPLIT", "QUARTZ", "PRESET_COUNTER" };
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
@@ -117,6 +122,7 @@ namespace ui
 			"\xc2\xb0 \xe2\x86\x92 rad", "rad \xe2\x86\x92 \xc2\xb0", "m/s \xe2\x86\x92 km/h", "km/h \xe2\x86\x92 m/s", "bar \xe2\x86\x92 psi", "psi \xe2\x86\x92 bar",
 			"\xc3\x97 \xe2\x86\x92 dB", "dB \xe2\x86\x92 \xc3\x97", TR("CONVERT_ROUND") }; break;
 		case Kind::Quality: ops = { TR("QUALITY_STATE"), TR("QUALITY_AGE"), TR("QUALITY_TIME") }; break;
+		case Kind::PresetCounter: ops = { TR("COUNT_UP"), TR("COUNT_DOWN") }; break;
 		case Kind::Edge: ops = { TR("EDGE_RISING"), TR("EDGE_FALLING"), TR("EDGE_BOTH") }; break;
 		default: break;
 		}
@@ -126,14 +132,15 @@ namespace ui
 			if (w::combo("##block_op", ops, b.op))
 				_host.touch();
 		}
-		if (b.bit_register())
+		if (b.fanned() || b.gathers())
 		{
 			label_row("PROP_BIT_COUNT");
 			int bits = (int)b.bit_outputs.size();
 			if (ImGui::InputInt("##bits", &bits))
 			{
 				b.bit_outputs.resize(std::clamp(bits, 1, model::BlockWidget::max_bits));
-				for (auto& name : b.bit_outputs) if (name.empty()) name = _host.new_channel_name("bit");
+				if (b.fanned())
+					for (auto& name : b.bit_outputs) if (name.empty()) name = _host.new_channel_name("bit");
 				_host.touch();
 			}
 		}
@@ -148,7 +155,7 @@ namespace ui
 				_host.touch();
 			// logic inputs are 0 or 1; a relay switches any number, on a 0 or 1 trigger
 			const bool binary = b.kind == Kind::Logic || b.kind == Kind::FlipFlop || b.kind == Kind::ShiftRegister || b.kind == Kind::BinaryCounter
-				|| (b.kind == Kind::Relay && i == 1) || (b.kind == Kind::SampleHold && i == 1) || (b.kind == Kind::Multiplexer && i == 2);
+				|| b.gathers() || b.kind == Kind::Quartz || (b.kind == Kind::PresetCounter && i < 2) || (b.kind == Kind::Decoder && i == 1) || (b.kind == Kind::Relay && i == 1) || (b.kind == Kind::SampleHold && i == 1) || (b.kind == Kind::Multiplexer && i == 2);
 			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : (b.kind == Kind::Array && i == 0) || b.kind == Kind::Quality ? Expected::Any : Expected::Number });
 			ImGui::SameLine();
 			if (_host.pick_channel(b.inputs[i].channel)) _host.touch();
@@ -169,7 +176,7 @@ namespace ui
 			else label_row("PROP_BLOCK_OUTPUT");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
 			if (w::input("##block_out", output, TR("PROP_CHANNEL_HINT"))) _host.touch();
-			const bool logical = b.kind == Kind::Comparator || (i == 1 && (b.kind == Kind::Adder || b.kind == Kind::Alu)) || b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::Edge || b.kind == Kind::FlipFlop || b.bit_register();
+			const bool logical = b.kind == Kind::Comparator || (i == 1 && (b.kind == Kind::Adder || b.kind == Kind::Alu)) || b.kind == Kind::Compare || b.kind == Kind::Logic || b.kind == Kind::Timer || b.kind == Kind::Edge || b.kind == Kind::FlipFlop || b.fanned() || (i == 1 && (b.kind == Kind::Encoder || b.kind == Kind::PresetCounter)) || b.kind == Kind::Quartz;
 			_host.channel_tip(output, { logical ? Expected::Switch : b.kind == Kind::Collect ? Expected::Any : Expected::Number });
 			ImGui::SameLine();
 			ImGui::PushID("block_output");
@@ -189,7 +196,7 @@ namespace ui
 			if (w::number((std::string("##") + key).c_str(), v, 0.05f, lo, hi, "%g"))
 				_host.touch();
 		};
-		if (b.arithmetic() && b.kind != Kind::Comparator)
+		if (b.arithmetic() && b.kind != Kind::Comparator && !b.fanned() && !b.gathers() && b.kind != Kind::Quartz)
 		{
 			label_row("PROP_WORD_BITS");
 			if (ImGui::InputInt("##word_bits", &b.width))
@@ -200,6 +207,20 @@ namespace ui
 			label_row("PROP_MEMORY_DATA");
 			if (w::input("##memory_data", b.data, "1, 2, 0x0C")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_MEMORY_DATA_TIP"));
+		}
+		if (b.kind == Kind::Quartz)
+		{
+			label_row("PROP_QUARTZ_FREQUENCY");
+			if (w::number("##frequency", b.gain, 0.1f, 0.0, 1000.0, "%g Hz")) _host.touch();
+			label_row("PROP_QUARTZ_DUTY");
+			if (w::number("##duty", b.amplitude, 1.0f, 0.0, 100.0, "%g %%")) _host.touch();
+		}
+		if (b.kind == Kind::PresetCounter)
+		{
+			label_row("PROP_COUNTER_BASE");
+			int base = b.base == 8 ? 0 : b.base == 10 ? 1 : 2;
+			if (w::combo("##base", { TR("BASE_OCTAL"), TR("BASE_DECIMAL"), TR("BASE_HEXADECIMAL") }, base))
+				b.base = base == 0 ? 8 : base == 1 ? 10 : 16, _host.touch();
 		}
 		if (b.kind == Kind::Alu)
 			ImGui::TextDisabled("%s", TR("PROP_ALU_OPERATIONS"));

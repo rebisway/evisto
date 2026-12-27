@@ -665,6 +665,12 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | RAM | ADR, D, WE | Q: word at ADR; D is written there on a rise of WE (256 words) |
 | ROM | ADR | Q: fixed word at ADR, from **First content** |
 | ALU | A, B, OP | Q and C: OP 0 A+B, 1 A−B, 2 AND, 3 OR, 4 XOR, 5 NOT A, 6 shift left, 7 shift right |
+| Quartz clock | EN | clock: **Frequency** (Hz) and **Duty cycle**; limited by the computing rate |
+| Programmable counter | CLK, LOAD, P | Q counts 0 to P or P to 0, shown in octal, decimal or hexadecimal; TC at the end |
+| Encoder | I0 to In | Q: number of the highest active input; V: an input is active |
+| Decoder | A, EN | Q0 to Qn: only output number A is 1 |
+| Bus merge | I0 to In | word made of the bits |
+| Bus split | A | one channel per bit (1 to 16) |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 

@@ -665,6 +665,12 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | RAM | ADR, D, WE | Q : mot à l’adresse ADR ; D y est écrit au front montant de WE (256 mots) |
 | ROM | ADR | Q : mot fixe à l’adresse ADR, pris dans le **Contenu initial** |
 | UAL | A, B, OP | Q et C : OP 0 A+B, 1 A−B, 2 ET, 3 OU, 4 OU exclusif, 5 NON A, 6 décalage à gauche, 7 à droite |
+| Quartz | EN | horloge : **Fréquence** (Hz) et **Rapport cyclique** ; limitée par le rythme de calcul |
+| Compteur programmable | CLK, LOAD, P | Q compte de 0 à P ou de P à 0, affiché en octal, décimal ou hexadécimal ; TC à l’échéance |
+| Codeur | I0 à In | Q : numéro de l’entrée active la plus haute ; V : une entrée est active |
+| Décodeur | A, EN | Q0 à Qn : seule la sortie numéro A est à 1 |
+| Regroupement en bus | I0 à In | mot formé par les bits |
+| Séparation d’un bus | A | un canal par bit (1 à 16) |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 

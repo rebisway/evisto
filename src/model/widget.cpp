@@ -1206,7 +1206,7 @@ namespace model
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
-		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu" };
+		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1254,12 +1254,26 @@ namespace model
 		case Kind::Register:
 		case Kind::Ram:
 		case Kind::Alu: return 3;
+		case Kind::Encoder:
+		case Kind::BusMerge: return (int)bit_outputs.size();
+		case Kind::Decoder: return 2;
+		case Kind::BusSplit: return 1;
+		case Kind::Quartz: return 1;
+		case Kind::PresetCounter: return 3;
 		}
 		return 0;
 	}
 
 	const char* BlockWidget::input_name(int i) const
 	{
+		if (gathers())
+		{
+			static const char* const lines[] = { "I0", "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11", "I12", "I13", "I14", "I15" };
+			return lines[i & 15];
+		}
+		if (kind == Kind::Decoder) return i == 0 ? "A" : "EN";
+		if (kind == Kind::Quartz) return "EN";
+		if (kind == Kind::PresetCounter) return i == 0 ? "CLK" : i == 1 ? "LOAD" : "P";
 		if (kind == Kind::Adder && i == 2) return "CI";
 		if (kind == Kind::Alu && i == 2) return "OP";
 		if (kind == Kind::Register) return i == 0 ? "D" : i == 1 ? "CLK" : "R";
@@ -1295,6 +1309,9 @@ namespace model
 		if (kind == Kind::Comparator) return i == 0 ? "GT" : i == 1 ? "EQ" : "LT";
 		if (kind == Kind::Adder) return i == 0 ? "S" : "CO";
 		if (kind == Kind::Alu) return i == 0 ? "Q" : "C";
+		if (kind == Kind::Encoder) return i == 0 ? "Q" : "V";
+		if (kind == Kind::PresetCounter) return i == 0 ? "Q" : "TC";
+		if (fanned() && !bit_register()) return i == 0 ? "N" : "Q" + std::to_string(i - 1);
 		if (arithmetic()) return "Q";
 		if (bit_register()) return i == 0 ? "N" : "Q" + std::to_string(i - 1);
 		return i == 0 ? "Q" : "Q\xcc\x85";
@@ -1302,9 +1319,13 @@ namespace model
 
 	double BlockWidget::output_value(int i, double value) const
 	{
+		if (fanned())
+			return i == 0 ? value : ((unsigned)value >> (i - 1)) & 1u;
+		if (kind == Kind::Encoder)
+			return i == 0 ? std::fmod(value, 256.0) : std::floor(value / 256.0);
 		if (kind == Kind::Comparator)
 			return ((unsigned)value >> i) & 1u;
-		if (kind == Kind::Adder || kind == Kind::Alu)
+		if (kind == Kind::Adder || kind == Kind::Alu || kind == Kind::PresetCounter)
 			return i == 0 ? std::fmod(value, std::ldexp(1.0, width)) : std::floor(value / std::ldexp(1.0, width));
 		return value;
 	}
@@ -1319,6 +1340,9 @@ namespace model
 		if (kind == Kind::FlipFlop) op = std::min(op, 3);
 		const json::Value& list = v.get("inputs");
 		if (kind == Kind::BinaryCounter) inputs[0].value = 1.0;
+		if (kind == Kind::Decoder) inputs[1].value = 1.0;
+		if (kind == Kind::Quartz) inputs[0].value = 1.0, gain = v.num("frequency", 1.0), amplitude = v.num("duty", 50.0);
+		if (kind == Kind::PresetCounter) inputs[2].value = 10.0, base = (int)v.num("base", 16);
 		for (int i = 0; i < input_slots && i < (int)list.items.size(); i++)
 		{
 			const json::Value& in = list.items[i];
@@ -1333,7 +1357,7 @@ namespace model
 		width = std::clamp((int)v.num("bits", width), 1, 32);
 		data = v.str("data");
 		initial_q = v.flag("initial_q", false);
-		if (bit_register())
+		if (fanned() || gathers())
 		{
 			const auto& names = v.get("bit_outputs").items;
 			bit_outputs.resize(std::clamp((int)v.num("bits", names.empty() ? 4 : (int)names.size()), 1, max_bits));
@@ -1388,6 +1412,12 @@ namespace model
 		switch (kind)
 		{
 		case Kind::FlipFlop: v.set("output_not", output_not).set("initial_q", initial_q); break;
+		case Kind::Quartz: v.set("frequency", gain).set("duty", amplitude); break;
+		case Kind::PresetCounter: v.set("bits", width).set("base", base).set("output_not", output_not); break;
+		case Kind::Encoder:
+		case Kind::BusMerge: v.set("bits", (int)bit_outputs.size()).set("output_not", output_not); break;
+		case Kind::Decoder:
+		case Kind::BusSplit:
 		case Kind::ShiftRegister:
 		case Kind::BinaryCounter:
 		{

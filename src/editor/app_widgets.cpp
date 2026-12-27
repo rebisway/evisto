@@ -112,6 +112,9 @@ namespace ui
 			else if (b.kind == BK::Spring)
 				b.inputs[0].value = 20.0, b.inputs[1].value = 1.0, b.inputs[2].value = 0.3, b.amplitude = 50.0;
 			else if (b.kind == BK::BinaryCounter) b.inputs[0].value = 1.0;
+			else if (b.kind == BK::Decoder) b.inputs[1].value = 1.0;
+			else if (b.kind == BK::Quartz) b.inputs[0].value = 1.0, b.gain = 1.0, b.amplitude = 50.0;
+			else if (b.kind == BK::PresetCounter) b.inputs[2].value = 10.0;
 			else if (b.kind == BK::DeadZone) b.threshold = 5.0;
 			else if (b.kind == BK::Ramp) b.gain = 10.0;
 			else if (b.kind == BK::Average || b.kind == BK::Delay || b.kind == BK::Rms || b.kind == BK::Window) b.period = 1.0;
@@ -344,6 +347,12 @@ namespace ui
 			{ block_base + 39, Category::Logic, "BLOCK_RAM", "BLOCK_RAM_TIP" },
 			{ block_base + 40, Category::Logic, "BLOCK_ROM", "BLOCK_ROM_TIP" },
 			{ block_base + 41, Category::Logic, "BLOCK_ALU", "BLOCK_ALU_TIP" },
+			{ block_base + 42, Category::Logic, "BLOCK_ENCODER", "BLOCK_ENCODER_TIP" },
+			{ block_base + 43, Category::Logic, "BLOCK_DECODER", "BLOCK_DECODER_TIP" },
+			{ block_base + 44, Category::Logic, "BLOCK_BUS_MERGE", "BLOCK_BUS_MERGE_TIP" },
+			{ block_base + 45, Category::Logic, "BLOCK_BUS_SPLIT", "BLOCK_BUS_SPLIT_TIP" },
+			{ block_base + 46, Category::Logic, "BLOCK_QUARTZ", "BLOCK_QUARTZ_TIP" },
+			{ block_base + 47, Category::Logic, "BLOCK_PRESET_COUNTER", "BLOCK_PRESET_COUNTER_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },
@@ -1132,10 +1141,12 @@ namespace ui
 					if (b.arithmetic())
 					{
 						for (int i = 1; i < b.output_count(); i++)
-							b.output_channel(i) = new_channel_name(b.kind == model::BlockWidget::Kind::Comparator ? "cmp" : "carry");
+							b.output_channel(i) = new_channel_name(b.kind == model::BlockWidget::Kind::Comparator ? "cmp" : b.kind == model::BlockWidget::Kind::PresetCounter ? "end" : "carry");
 						b.frame.h *= 1.5f;
 					}
-					if (b.bit_register())
+					if (b.gathers())
+						b.frame.h *= 1.5f;
+					if (b.fanned())
 					{
 						for (auto& name : b.bit_outputs) name = new_channel_name("bit");
 						b.frame.h *= 2.0f;

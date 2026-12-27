@@ -1255,6 +1255,234 @@
           "data": "1, 2, 3"
         }
       ]
+    },
+    {
+      "title": "Buses and codes",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Buses and codes",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Word",
+          "channel": "bus_word",
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "value": 5,
+          "decimals": 0,
+          "frame": {
+            "x": 130,
+            "y": 320,
+            "w": 200,
+            "h": 100
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Address",
+          "channel": "bus_addr",
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "value": 2,
+          "decimals": 0,
+          "frame": {
+            "x": 130,
+            "y": 580,
+            "w": 200,
+            "h": 100
+          }
+        },
+        {
+          "type": "block",
+          "kind": "bus_split",
+          "shown": true,
+          "frame": {
+            "x": 420,
+            "y": 270,
+            "w": 280,
+            "h": 230
+          },
+          "bits": 4,
+          "inputs": [
+            "bus_word"
+          ],
+          "bit_outputs": [
+            "bus_b0",
+            "bus_b1",
+            "bus_b2",
+            "bus_b3"
+          ]
+        },
+        {
+          "type": "block",
+          "kind": "encoder",
+          "shown": true,
+          "frame": {
+            "x": 770,
+            "y": 270,
+            "w": 280,
+            "h": 230
+          },
+          "bits": 4,
+          "inputs": [
+            "bus_b0",
+            "bus_b1",
+            "bus_b2",
+            "bus_b3"
+          ],
+          "output": "bus_code",
+          "output_not": "bus_valid"
+        },
+        {
+          "type": "block",
+          "kind": "decoder",
+          "shown": true,
+          "frame": {
+            "x": 420,
+            "y": 540,
+            "w": 280,
+            "h": 230
+          },
+          "bits": 4,
+          "inputs": [
+            "bus_addr",
+            1
+          ],
+          "bit_outputs": [
+            "bus_y0",
+            "bus_y1",
+            "bus_y2",
+            "bus_y3"
+          ]
+        },
+        {
+          "type": "block",
+          "kind": "bus_merge",
+          "shown": true,
+          "frame": {
+            "x": 770,
+            "y": 540,
+            "w": 280,
+            "h": 230
+          },
+          "bits": 4,
+          "inputs": [
+            "bus_y0",
+            "bus_y1",
+            "bus_y2",
+            "bus_y3"
+          ],
+          "output": "bus_out"
+        }
+      ]
+    },
+    {
+      "title": "Clock and counter",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Clock and counter",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "toggle",
+          "label": "Run",
+          "channel": "clk_run",
+          "frame": {
+            "x": 130,
+            "y": 330,
+            "w": 200,
+            "h": 100
+          },
+          "value": 1
+        },
+        {
+          "type": "control",
+          "kind": "toggle",
+          "label": "Load",
+          "channel": "clk_load",
+          "frame": {
+            "x": 130,
+            "y": 470,
+            "w": 200,
+            "h": 100
+          },
+          "value": 0
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "label": "Preset",
+          "channel": "clk_preset",
+          "frame": {
+            "x": 130,
+            "y": 610,
+            "w": 200,
+            "h": 100
+          },
+          "min": 1,
+          "max": 63,
+          "step": 1,
+          "value": 20,
+          "decimals": 0
+        },
+        {
+          "type": "block",
+          "kind": "quartz",
+          "shown": true,
+          "frame": {
+            "x": 420,
+            "y": 310,
+            "w": 300,
+            "h": 250
+          },
+          "frequency": 2,
+          "duty": 50,
+          "inputs": [
+            "clk_run"
+          ],
+          "output": "clk_tick"
+        },
+        {
+          "type": "block",
+          "kind": "preset_counter",
+          "shown": true,
+          "frame": {
+            "x": 780,
+            "y": 310,
+            "w": 300,
+            "h": 250
+          },
+          "bits": 6,
+          "base": 8,
+          "inputs": [
+            "clk_tick",
+            "clk_load",
+            "clk_preset"
+          ],
+          "output": "clk_n",
+          "output_not": "clk_end"
+        }
+      ]
     }
   ]
 }
