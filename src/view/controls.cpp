@@ -713,6 +713,7 @@ namespace view
 		case Kind::BusMerge: return "BUS IN";
 		case Kind::BusSplit: return "BUS OUT";
 		case Kind::Quartz: return "XTAL";
+		case Kind::StateMachine: return "FSM";
 		case Kind::PresetCounter: return op == 1 ? "DOWN" : "UP";
 		case Kind::Quality: return op == 1 ? "AGE" : op == 2 ? "TIME" : "QUAL";
 		case Kind::Array: return op == 1 ? "LEN" : op == 2 ? "SUM" : op == 3 ? "MEAN" : op == 4 ? "MIN" : op == 5 ? "MAX" : "[B]";
@@ -942,6 +943,7 @@ namespace view
 		case Kind::Decoder:
 		case Kind::BusMerge:
 		case Kind::BusSplit:
+		case Kind::StateMachine:
 		case Kind::Quartz:
 		case Kind::PresetCounter:
 		case Kind::FlipFlop:

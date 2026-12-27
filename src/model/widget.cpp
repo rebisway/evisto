@@ -1206,7 +1206,7 @@ namespace model
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
-		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter" };
+		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter", "state_machine" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1260,6 +1260,7 @@ namespace model
 		case Kind::BusSplit: return 1;
 		case Kind::Quartz: return 1;
 		case Kind::PresetCounter: return 3;
+		case Kind::StateMachine: return 4;
 		}
 		return 0;
 	}
@@ -1272,6 +1273,7 @@ namespace model
 			return lines[i & 15];
 		}
 		if (kind == Kind::Decoder) return i == 0 ? "A" : "EN";
+		if (kind == Kind::StateMachine) return i == 0 ? "A" : i == 1 ? "B" : i == 2 ? "C" : "R";
 		if (kind == Kind::Quartz) return "EN";
 		if (kind == Kind::PresetCounter) return i == 0 ? "CLK" : i == 1 ? "LOAD" : "P";
 		if (kind == Kind::Adder && i == 2) return "CI";
@@ -1355,7 +1357,7 @@ namespace model
 		output_not = v.str("output_not");
 		output_third = v.str("output_third");
 		width = std::clamp((int)v.num("bits", width), 1, 32);
-		data = v.str("data");
+		data = v.str(kind == Kind::StateMachine ? "transitions" : "data");
 		initial_q = v.flag("initial_q", false);
 		if (fanned() || gathers())
 		{
@@ -1412,6 +1414,7 @@ namespace model
 		switch (kind)
 		{
 		case Kind::FlipFlop: v.set("output_not", output_not).set("initial_q", initial_q); break;
+		case Kind::StateMachine: v.set("transitions", data); break;
 		case Kind::Quartz: v.set("frequency", gain).set("duty", amplitude); break;
 		case Kind::PresetCounter: v.set("bits", width).set("base", base).set("output_not", output_not); break;
 		case Kind::Encoder:

@@ -1552,6 +1552,70 @@
           }
         }
       ]
+    },
+    {
+      "title": "State machine",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# State machine",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "toggle",
+          "label": "Pedestrian",
+          "channel": "fsm_call",
+          "value": 0,
+          "frame": {
+            "x": 140,
+            "y": 330,
+            "w": 220,
+            "h": 100
+          }
+        },
+        {
+          "type": "block",
+          "kind": "state_machine",
+          "shown": true,
+          "transitions": "0>1:A, 1>2:3s, 2>0:5s",
+          "inputs": [
+            "fsm_call",
+            0,
+            0,
+            0
+          ],
+          "output": "fsm_state",
+          "frame": {
+            "x": 430,
+            "y": 300,
+            "w": 320,
+            "h": 280
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "positions",
+          "channel": "fsm_state",
+          "options": [
+            "Green",
+            "Yellow",
+            "Red"
+          ],
+          "frame": {
+            "x": 830,
+            "y": 330,
+            "w": 230,
+            "h": 220
+          }
+        }
+      ]
     }
   ]
 }

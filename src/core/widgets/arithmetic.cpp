@@ -1,6 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Blocks on unsigned words: adder, comparator, ALU, register, RAM and ROM; encoder, decoder and buses of bits; quartz clock and programmable counter
+// Blocks on unsigned words: adder, comparator, ALU, register, RAM and ROM; encoder, decoder and buses of bits; quartz clock and programmable counter; state machine
 
 #include "core/widgets/sequential.h"
 #include <algorithm>
@@ -13,7 +13,51 @@ namespace core
 	{
 		constexpr size_t memory_size = 256;		// words of a RAM or a ROM; addresses wrap around
 
-		enum Operation { Adder, Comparator, Alu, Register, Ram, Rom, Encoder, Decoder, Merge, Split, Quartz, Counter };
+		enum Operation { Adder, Comparator, Alu, Register, Ram, Rom, Encoder, Decoder, Merge, Split, Quartz, Counter, Machine };
+
+		// One transition of a state machine: "from>to:condition", the condition made of A, B, C (with ! for not) and of a
+		// time in seconds spent in the state ("3s"); all of them must hold
+		struct Transition
+		{
+			int from = 0, to = 0;
+			int wanted[3] = { -1, -1, -1 };		// -1 = does not matter
+			double after = 0.0;
+		};
+
+		std::vector<Transition> read_transitions(const std::string& text)
+		{
+			std::vector<Transition> list;
+			size_t start = 0;
+			while (start < text.size())
+			{
+				const size_t end = std::min(text.find(',', start), text.size());
+				const std::string item = text.substr(start, end - start);
+				start = end + 1;
+				Transition t;
+				const size_t arrow = item.find('>'), colon = item.find(':');
+				if (arrow == std::string::npos || colon == std::string::npos || colon < arrow)
+					continue;
+				t.from = std::atoi(item.c_str());
+				t.to = std::atoi(item.c_str() + arrow + 1);
+				bool negated = false;
+				for (size_t i = colon + 1; i < item.size(); i++)
+				{
+					const char c = item[i];
+					if (c == '!')
+						negated = true;
+					else if (c >= 'A' && c <= 'C')
+						t.wanted[c - 'A'] = negated ? 0 : 1, negated = false;
+					else if (c >= '0' && c <= '9')
+					{
+						char* after = nullptr;
+						t.after = std::strtod(item.c_str() + i, &after);
+						i = size_t(after - item.c_str()) - 1;
+					}
+				}
+				list.push_back(t);
+			}
+			return list;
+		}
 
 		struct Arithmetic : Widget
 		{
@@ -29,12 +73,13 @@ namespace core
 			double frequency = 1.0, duty = 0.5;	// quartz: Hz, and the part of the period spent high
 			bool down = false;					// counter: from the preset to 0 instead of 0 to the preset
 			std::vector<uint64_t> data;			// first content of a memory
+			std::vector<Transition> transitions;
 			std::vector<Input> in;				// at least three
 			std::string output, second, third;
 			std::vector<std::string> fan;		// one channel per bit, the lowest first
 
 			bool continuous() const override { return true; }
-			bool latched() const override { return operation == Register || operation == Ram || operation == Counter; }
+			bool latched() const override { return operation == Machine || operation == Register || operation == Ram || operation == Counter; }
 			std::vector<std::string> inputs() const override
 			{
 				std::vector<std::string> names;
@@ -97,6 +142,29 @@ namespace core
 					else
 						std::any_cast<Memory&>(state).phase = std::fmod(std::any_cast<Memory&>(state).phase + dt * frequency, 1.0);
 					return publish(context, std::any_cast<Memory&>(state).phase < duty, 0);
+				}
+				if (operation == Machine)
+				{
+					if (!state.has_value())
+						state = Memory();
+					Memory& m = std::any_cast<Memory&>(state);
+					m.phase += dt;				// time spent in the state
+					const bool holds[3] = { in[0].read(context) != 0.0, in[1].read(context) != 0.0, in[2].read(context) != 0.0 };
+					if (in[3].read(context) != 0.0)
+						m.value = 0, m.phase = 0.0;
+					else
+						for (const Transition& t : transitions)		// the first that holds, one a step
+						{
+							bool fires = t.from == int(m.value) && m.phase >= t.after;
+							for (int i = 0; fires && i < 3; i++)
+								fires = t.wanted[i] < 0 || holds[i] == (t.wanted[i] == 1);
+							if (fires)
+							{
+								m.value = uint64_t(std::max(t.to, 0)), m.phase = 0.0;
+								break;
+							}
+						}
+					return publish(context, m.value, 0);
 				}
 				if (operation == Counter)
 				{
@@ -193,12 +261,14 @@ namespace core
 		const std::string kind = w.str("kind");
 		block->operation = kind == "comparator" ? Comparator : kind == "alu" ? Alu : kind == "register" ? Register : kind == "ram" ? Ram : kind == "rom" ? Rom
 			: kind == "encoder" ? Encoder : kind == "decoder" ? Decoder : kind == "bus_merge" ? Merge : kind == "bus_split" ? Split
-			: kind == "quartz" ? Quartz : kind == "preset_counter" ? Counter : Adder;
+			: kind == "quartz" ? Quartz : kind == "preset_counter" ? Counter
+			: kind == "state_machine" ? Machine : Adder;
 		block->bits = std::clamp((int)w.num("bits", 8), 1, 32);
 		const auto& inputs = w.get("inputs").items;
 		const size_t lines = (size_t)std::clamp((int)w.num("bits", 4), 1, 16);
 		const bool gathers = block->operation == Encoder || block->operation == Merge;
-		block->in.resize(gathers ? lines : 3);
+		block->in.resize(gathers ? lines : block->operation == Machine ? 4 : 3);
+		block->transitions = read_transitions(w.str("transitions"));
 		if (block->operation == Decoder)
 			block->in[1].value = 1.0;			// enabled unless told otherwise
 		if (block->operation == Quartz)

@@ -71,6 +71,7 @@ namespace core
 			{ "block/smooth", create_smooth },
 			{ "block/stopwatch", create_stopwatch },
 			{ "block/timer", create_timer },
+			{ "block/state_machine", create_arithmetic },
 			{ "block/quartz", create_arithmetic },
 			{ "block/preset_counter", create_arithmetic },
 			{ "block/encoder", create_arithmetic },

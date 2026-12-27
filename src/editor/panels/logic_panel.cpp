@@ -77,7 +77,7 @@ namespace ui
 			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY"), TR("BLOCK_CONVERT"), TR("BLOCK_QUALITY"),
 			TR("BLOCK_ADDER"), TR("BLOCK_COMPARATOR"), TR("BLOCK_REGISTER"), TR("BLOCK_RAM"), TR("BLOCK_ROM"), TR("BLOCK_ALU"),
 			TR("BLOCK_ENCODER"), TR("BLOCK_DECODER"), TR("BLOCK_BUS_MERGE"), TR("BLOCK_BUS_SPLIT"),
-			TR("BLOCK_QUARTZ"), TR("BLOCK_PRESET_COUNTER") };
+			TR("BLOCK_QUARTZ"), TR("BLOCK_PRESET_COUNTER"), TR("BLOCK_STATE_MACHINE") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -100,7 +100,7 @@ namespace ui
 		static const char* tips[] = { "GENERATOR", "COMPARE", "LOGIC", "MATH", "TIMER", "SMOOTH", "INTEGRATOR", "COUNTER", "PID", "FORMULA",
 			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
 			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY",
-			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU", "ENCODER", "DECODER", "BUS_MERGE", "BUS_SPLIT", "QUARTZ", "PRESET_COUNTER" };
+			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU", "ENCODER", "DECODER", "BUS_MERGE", "BUS_SPLIT", "QUARTZ", "PRESET_COUNTER", "STATE_MACHINE" };
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
@@ -155,7 +155,7 @@ namespace ui
 				_host.touch();
 			// logic inputs are 0 or 1; a relay switches any number, on a 0 or 1 trigger
 			const bool binary = b.kind == Kind::Logic || b.kind == Kind::FlipFlop || b.kind == Kind::ShiftRegister || b.kind == Kind::BinaryCounter
-				|| b.gathers() || b.kind == Kind::Quartz || (b.kind == Kind::PresetCounter && i < 2) || (b.kind == Kind::Decoder && i == 1) || (b.kind == Kind::Relay && i == 1) || (b.kind == Kind::SampleHold && i == 1) || (b.kind == Kind::Multiplexer && i == 2);
+				|| b.gathers() || b.kind == Kind::StateMachine || b.kind == Kind::Quartz || (b.kind == Kind::PresetCounter && i < 2) || (b.kind == Kind::Decoder && i == 1) || (b.kind == Kind::Relay && i == 1) || (b.kind == Kind::SampleHold && i == 1) || (b.kind == Kind::Multiplexer && i == 2);
 			_host.channel_tip(b.inputs[i].channel, { binary ? Expected::Switch : (b.kind == Kind::Array && i == 0) || b.kind == Kind::Quality ? Expected::Any : Expected::Number });
 			ImGui::SameLine();
 			if (_host.pick_channel(b.inputs[i].channel)) _host.touch();
@@ -196,7 +196,7 @@ namespace ui
 			if (w::number((std::string("##") + key).c_str(), v, 0.05f, lo, hi, "%g"))
 				_host.touch();
 		};
-		if (b.arithmetic() && b.kind != Kind::Comparator && !b.fanned() && !b.gathers() && b.kind != Kind::Quartz)
+		if (b.arithmetic() && b.kind != Kind::Comparator && !b.fanned() && !b.gathers() && b.kind != Kind::Quartz && b.kind != Kind::StateMachine)
 		{
 			label_row("PROP_WORD_BITS");
 			if (ImGui::InputInt("##word_bits", &b.width))
@@ -221,6 +221,12 @@ namespace ui
 			int base = b.base == 8 ? 0 : b.base == 10 ? 1 : 2;
 			if (w::combo("##base", { TR("BASE_OCTAL"), TR("BASE_DECIMAL"), TR("BASE_HEXADECIMAL") }, base))
 				b.base = base == 0 ? 8 : base == 1 ? 10 : 16, _host.touch();
+		}
+		if (b.kind == Kind::StateMachine)
+		{
+			label_row("PROP_TRANSITIONS");
+			if (w::input("##state_machine", b.data, "0>1:A, 1>2:B, 2>0:3s")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_TRANSITIONS_TIP"));
 		}
 		if (b.kind == Kind::Alu)
 			ImGui::TextDisabled("%s", TR("PROP_ALU_OPERATIONS"));

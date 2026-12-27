@@ -50,7 +50,7 @@ namespace model
 			Window, Noise, Collect, Array, Convert, Quality,
 			Adder, Comparator, Register, Ram, Rom, Alu,
 			Encoder, Decoder, BusMerge, BusSplit,
-			Quartz, PresetCounter };
+			Quartz, PresetCounter, StateMachine };
 		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
@@ -96,7 +96,7 @@ namespace model
 		int input_count() const;
 		const char* input_name(int i) const;
 		bool bit_register() const { return kind == Kind::ShiftRegister || kind == Kind::BinaryCounter; }
-		bool sequential() const { return kind == Kind::FlipFlop || kind == Kind::Register || kind == Kind::Ram || kind == Kind::PresetCounter || bit_register(); }
+		bool sequential() const { return kind == Kind::FlipFlop || kind == Kind::Register || kind == Kind::Ram || kind == Kind::PresetCounter || kind == Kind::StateMachine || bit_register(); }
 		int output_count() const { return fanned() ? 1 + (int)bit_outputs.size() : kind == Kind::Comparator ? 3 : kind == Kind::FlipFlop || kind == Kind::Adder || kind == Kind::Alu || kind == Kind::Encoder || kind == Kind::PresetCounter ? 2 : 1; }
 		std::string& output_channel(int i) { return i == 0 ? output : fanned() ? bit_outputs[i - 1] : i == 1 ? output_not : output_third; }
 		const std::string& output_channel(int i) const { return const_cast<BlockWidget*>(this)->output_channel(i); }

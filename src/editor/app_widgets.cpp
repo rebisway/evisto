@@ -354,6 +354,7 @@ namespace ui
 			{ block_base + 45, Category::Logic, "BLOCK_BUS_SPLIT", "BLOCK_BUS_SPLIT_TIP" },
 			{ block_base + 46, Category::Logic, "BLOCK_QUARTZ", "BLOCK_QUARTZ_TIP" },
 			{ block_base + 47, Category::Logic, "BLOCK_PRESET_COUNTER", "BLOCK_PRESET_COUNTER_TIP" },
+			{ block_base + 48, Category::Logic, "BLOCK_STATE_MACHINE", "BLOCK_STATE_MACHINE_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

@@ -793,6 +793,30 @@ static void test_quartz()
 	CHECK(value(channels, "n") == 0.0 && value(channels, "tc") == 1.0);
 }
 
+// State machine: conditions, delay and reset
+static void test_machine()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "state_machine", "transitions": "0>1:A, 1>2:!A, 2>0:0.2s", "inputs": ["a", 0, 0, 0], "output": "s" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	double time = 0.0;
+	auto step = [&](double a) {
+		channels.post({ { "a", a } });
+		channels.apply();
+		::run(thread, channels, time += 0.05);
+		return value(channels, "s");
+	};
+	CHECK(step(0) == 0.0);
+	CHECK(step(1) == 1.0);
+	CHECK(step(1) == 1.0);
+	CHECK(step(0) == 2.0);
+	for (int i = 0; i < 8; i++)
+		step(0);
+	CHECK(value(channels, "s") == 0.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -978,6 +1002,7 @@ int main()
 	test_arithmetic();
 	test_buses();
 	test_quartz();
+	test_machine();
 	test_scripts();
 	test_devices();
 	test_control();
