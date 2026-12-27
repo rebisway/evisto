@@ -37,6 +37,13 @@ Cinq [tutoriels](TUTORIALS.fr.md) construisent pas à pas des tableaux de bord, 
 14. [Clavier et souris](#14-clavier-et-souris)
 15. [Travailler avec un assistant](#15-travailler-avec-un-assistant)
 
+## Manuels par domaine
+
+- [Simulation et logique](domains/simulation.fr.md)
+- [Audio et MIDI](domains/audio.fr.md)
+- [Instrumentation et données](domains/instrumentation.fr.md)
+- [Édition](domains/edition.fr.md)
+
 ## 1. Bien démarrer
 
 Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvrez `evisto.exe`. La première fois, Evisto vous demande votre langue, propose d'ouvrir vos fichiers `.evo` d'un double-clic et vérifie si Python 3.12 ou plus récent est installé. Python anime les diapos interactives et le correcteur grammatical avancé ; un bouton vous mène à python.org si besoin.

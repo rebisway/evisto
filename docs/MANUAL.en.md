@@ -37,6 +37,13 @@ Five [tutorials](TUTORIALS.en.md) build dashboards, simulations and connected sl
 14. [Keyboard and mouse](#14-keyboard-and-mouse)
 15. [Working with an assistant](#15-working-with-an-assistant)
 
+## Domain manuals
+
+- [Simulation and logic](domains/simulation.en.md)
+- [Audio and MIDI](domains/audio.en.md)
+- [Instrumentation and data](domains/instrumentation.en.md)
+- [Editing](domains/edition.en.md)
+
 ## 1. Getting started
 
 Run `Evisto-<version>-setup.exe`, or unzip the portable archive and launch `evisto.exe`. The first time, Evisto asks which language you prefer, offers to open your `.evo` files with a double click, and checks whether Python 3.12 or later is installed. Python powers the interactive slides and the advanced grammar checker; a button takes you to python.org if you need it.
