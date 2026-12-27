@@ -43,9 +43,13 @@ namespace ui
 		else
 		{
 			const float inset = std::min(s.stroke_width * 0.5f, std::min(w, h) * 0.9f), x = (w - inset) * fine, y = (h - inset) * fine;
-			out = { view::shape_outlines(s, ImVec2(-x, -y), ImVec2(x, y), fine)[0].points };
-			for (ImVec2& p : out[0])
-				p = ImVec2(p.x / fine, p.y / fine);
+			for (auto& outline : view::shape_outlines(s, ImVec2(-x, -y), ImVec2(x, y), fine))
+				if (outline.closed)
+				{
+					for (ImVec2& p : outline.points)
+						p = ImVec2(p.x / fine, p.y / fine);
+					out.push_back(std::move(outline.points));
+				}
 		}
 		for (auto& contour : out)
 			for (ImVec2& p : contour)

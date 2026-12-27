@@ -1484,6 +1484,9 @@ namespace ui
 			case Kind::Star:
 			case Kind::Cross:
 			case Kind::Heart:
+			case Kind::Arc:
+			case Kind::Sector:
+			case Kind::Ring:
 				f.w = f.h = d * 0.3f;
 				break;
 			case Kind::Brace:

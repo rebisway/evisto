@@ -192,6 +192,41 @@ namespace view
 			add_arc(p, ImVec2(cx, cy), cx, cy, 0.0f, 2.0f * pi);
 			p.pop_back();
 			break;
+		case Kind::Arc:
+		case Kind::Sector:
+		case Kind::Ring:
+		{
+			const ImVec2 center(cx, cy);
+			const float start = s.arc_start * pi / 180.0f, end = start + s.arc_sweep * pi / 180.0f;
+			const bool full = s.arc_sweep >= 360.0f;
+			add_arc(p, center, cx, cy, start, end);
+			if (s.kind == Kind::Arc)
+				out[0].closed = false;
+			else
+			{
+				if (full && p.size() > 1)
+					p.pop_back();
+				if (s.kind == Kind::Ring)
+				{
+					const float inner = 1.0f - s.ring_thickness / 100.0f;
+					if (full)
+					{
+						Outline hole;
+						add_arc(hole.points, center, cx * inner, cy * inner, end, start);
+						if (hole.points.size() > 1)
+						{
+							hole.points.pop_back();
+							out.push_back(std::move(hole));
+						}
+					}
+					else
+						add_arc(p, center, cx * inner, cy * inner, end, start);
+				}
+				else if (!full)
+					p.push_back(center);
+			}
+			break;
+		}
 		case Kind::Triangle:
 			p = { { ratio * w, 0 }, { w, h }, { 0, h } };
 			break;

@@ -209,6 +209,18 @@ namespace ui
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::SliderFloat("##ratio", &s.ratio, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) _host.touch();
 		}
+		if (s.has_arc_angles())
+		{
+			label_row("PROP_ARC_START");
+			if (number("##arc_start", s.arc_start, 0.5f, 0.0, 360.0, "%.0f", "°")) _host.touch();
+			label_row("PROP_ARC_SWEEP");
+			if (number("##arc_sweep", s.arc_sweep, 0.5f, 1.0, 360.0, "%.0f", "°")) _host.touch();
+		}
+		if (s.kind == Kind::Ring)
+		{
+			label_row("PROP_RING_THICKNESS");
+			if (number("##ring_thickness", s.ring_thickness, 0.25f, 1.0, 99.0, "%.0f", "%")) _host.touch();
+		}
 		if (s.kind == Kind::Freehand)
 		{
 			bool changed = false;

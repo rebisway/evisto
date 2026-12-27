@@ -66,6 +66,9 @@ namespace ui
 		case Kind::Cross:
 		case Kind::BlockArrow:
 		case Kind::BlockDoubleArrow:
+		case Kind::Arc:
+		case Kind::Sector:
+		case Kind::Ring:
 		case Kind::Chevron: return true;
 		default: return false;
 		}
@@ -77,6 +80,8 @@ namespace ui
 		// along the middle of the stroke, which is drawn inside the frame; from the centre
 		const float w = f.w * 0.5f - shape.stroke_width * 0.5f, h = f.h * 0.5f - shape.stroke_width * 0.5f;
 		std::vector<ImVec2> points;
+		const bool closed = shape.is_closed();
+		shape.breaks.clear();
 		shape.smooth = shape.kind == model::ShapeWidget::Kind::Ellipse;
 		if (shape.smooth)
 			for (int i = 0; i < 8; i++)
@@ -85,9 +90,16 @@ namespace ui
 				points.push_back(ImVec2(w * std::cos(a), h * std::sin(a)));
 			}
 		else
-			points = view::shape_outlines(shape, ImVec2(-w, -h), ImVec2(w, h), 1.0f)[0].points;
+			for (const auto& outline : view::shape_outlines(shape, ImVec2(-w, -h), ImVec2(w, h), 1.0f))
+			{
+				if (closed && !outline.closed)
+					continue;
+				if (!points.empty())
+					shape.breaks.push_back((int)points.size());
+				points.insert(points.end(), outline.points.begin(), outline.points.end());
+			}
 		shape.kind = model::ShapeWidget::Kind::Freehand;
-		shape.closed = true;
+		shape.closed = closed;
 		fit_points(shape, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), points);
 		edit_points(true);
 		touch();

@@ -89,7 +89,8 @@ namespace model
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ShapeWidget>(*this); }
 		static const char* kind_name(Kind k);
 		// Has an inside to fill
-		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Connector && kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace && !(kind >= Kind::Resistor && kind <= Kind::Tank); }
+		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Connector && kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace && kind != Kind::Arc && !(kind >= Kind::Resistor && kind <= Kind::Tank); }
+		bool has_arc_angles() const { return kind == Kind::Arc || kind == Kind::Sector || kind == Kind::Ring; }
 		// Takes another kind, with its usual proportions
 		void set_kind(Kind k);
 
@@ -104,6 +105,9 @@ namespace model
 		// 0..1, what it means depends on the kind: place of the top of the triangle or of the tip of the bubble, slant of the
 		// parallelogram and the trapezoid, inner radius of the star, width of the cross, length of the heads, rim of the cylinder
 		float ratio = 0.5f;
+		float arc_start = 0.0f;						// degrees clockwise from the right
+		float arc_sweep = 360.0f;					// degrees clockwise
+		float ring_thickness = 30.0f;				// percent of the outer radii
 		std::string text;							// centred in the closed shapes, wrapped
 		float text_size = 40.0f;					// slide units
 		uint32_t text_color = 0xFFFFFFFF;

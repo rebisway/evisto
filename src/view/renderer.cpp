@@ -1438,6 +1438,31 @@ namespace view
 			text, true, 1);
 	}
 
+	static void fill_shape_contours(ImDrawList* dl, const std::vector<std::vector<ImVec2>>& contours, ImU32 color, bool smooth_edge)
+	{
+		if (contours.size() == 1)
+		{
+			fill_path(dl, contours.front(), color, smooth_edge);
+			return;
+		}
+		// Holes are reached by a cut which takes no room.
+		drawing::Path path;
+		path.even_odd = true;
+		for (const auto& contour : contours)
+		{
+			path.contours.emplace_back();
+			for (const ImVec2& point : contour)
+				path.contours.back().points.push_back({ point.x, point.y });
+		}
+		for (const drawing::Outline& outline : drawing::outlines(path))
+		{
+			std::vector<ImVec2> points;
+			for (const drawing::Vec& point : outline.points)
+				points.emplace_back((float)point.x, (float)point.y);
+			fill_path(dl, std::move(points), color, false);
+		}
+	}
+
 	void Renderer::draw_shape(ImDrawList* dl, const model::ShapeWidget& s, const ImVec2& a, const ImVec2& b, float scale)
 	{
 		using Kind = model::ShapeWidget::Kind;
@@ -1449,8 +1474,14 @@ namespace view
 			// the stroke stays inside the frame
 			const float h = has_stroke ? std::min(w, std::min(b.x - a.x, b.y - a.y)) * 0.5f : 0.0f;
 			const std::vector<Outline> outlines = shape_outlines(s, ImVec2(a.x + h, a.y + h), ImVec2(b.x - h, b.y - h), scale);
-			if (has_fill && outlines[0].closed)
-				fill_path(dl, outlines[0].points, fill, !has_stroke || s.dash != model::ShapeWidget::Dash::Solid);
+			if (has_fill && !outlines.empty() && outlines.front().closed)
+			{
+				const bool smooth_edge = !has_stroke || s.dash != model::ShapeWidget::Dash::Solid;
+				if (outlines.size() == 1 || !outlines[1].closed)
+					fill_path(dl, outlines.front().points, fill, smooth_edge);
+				else
+					fill_shape_contours(dl, { outlines[0].points, outlines[1].points }, fill, smooth_edge);
+			}
 			if (has_stroke)
 				for (const Outline& o : outlines)
 					stroke_path(dl, o.points, o.closed, stroke, w, s.dash);
@@ -1514,27 +1545,8 @@ namespace view
 				break;
 			}
 			const std::vector<std::vector<ImVec2>> contours = split_contours(pts, s.breaks, s.smooth);
-			if (has_fill && contours.size() == 1)
-				fill_path(dl, contours[0], fill, !has_stroke);
-			else if (has_fill)
-			{
-				// holes are reached by a cut which takes no room
-				drawing::Path path;
-				path.even_odd = true;
-				for (const auto& c : contours)
-				{
-					path.contours.emplace_back();
-					for (const ImVec2& q : c)
-						path.contours.back().points.push_back({ q.x, q.y });
-				}
-				for (const drawing::Outline& o : drawing::outlines(path))
-				{
-					std::vector<ImVec2> q;
-					for (const drawing::Vec& v : o.points)
-						q.push_back(ImVec2((float)v.x, (float)v.y));
-					fill_path(dl, q, fill, false);
-				}
-			}
+			if (has_fill)
+				fill_shape_contours(dl, contours, fill, !has_stroke);
 			if (has_stroke)
 				for (const auto& c : contours)
 					stroke_path(dl, c, true, stroke, w, s.dash);
