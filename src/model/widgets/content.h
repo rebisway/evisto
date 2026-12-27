@@ -80,6 +80,8 @@ namespace model
 			Rectangle, Ellipse, Line, Arrow, DoubleArrow,
 			Triangle, Diamond, Parallelogram, Trapezoid, RegularPolygon, Star, Cross, BlockArrow,
 			BlockDoubleArrow, Chevron, Bubble, Cloud, Heart, Cylinder, Brace,
+			// technical symbols: lines only, the terminals on the left and on the right
+			Resistor, Capacitor, Inductor, Diode, Ground, Source, Switch, Valve, Pump, Tank,
 			Freehand,						// from here: drawn on the slide, not picked
 			Connector
 		};
@@ -87,7 +89,7 @@ namespace model
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<ShapeWidget>(*this); }
 		static const char* kind_name(Kind k);
 		// Has an inside to fill
-		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Connector && kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace; }
+		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Connector && kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace && !(kind >= Kind::Resistor && kind <= Kind::Tank); }
 		// Takes another kind, with its usual proportions
 		void set_kind(Kind k);
 

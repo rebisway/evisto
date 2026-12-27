@@ -392,7 +392,8 @@ namespace model
 
 	static const char* shape_names[] = { "rectangle", "ellipse", "line", "arrow", "double_arrow",
 		"triangle", "diamond", "parallelogram", "trapezoid", "regular_polygon", "star", "cross", "block_arrow",
-		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace", "freehand", "connector" };
+		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace",
+		"resistor", "capacitor", "inductor", "diode", "ground", "source", "switch", "valve", "pump", "tank", "freehand", "connector" };
 	static const char* head_names[] = { "none", "triangle", "stealth", "open", "circle", "diamond", "bar" };
 	static const char* route_names[] = { "straight", "elbow", "curve" };
 	static const char* side_names[] = { "auto", "left", "right", "top", "bottom" };

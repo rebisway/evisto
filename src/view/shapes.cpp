@@ -87,6 +87,93 @@ namespace view
 		const float w = std::max(b.x - a.x, 0.01f), h = std::max(b.y - a.y, 0.01f), cx = w * 0.5f, cy = h * 0.5f;
 		const float ratio = std::clamp(s.ratio, 0.0f, 1.0f);
 		std::vector<Outline> out(1);
+		if (s.kind >= Kind::Resistor && s.kind <= Kind::Tank)
+		{
+			// strokes of a symbol, in fractions of the frame
+			out.clear();
+			auto line = [&](std::initializer_list<ImVec2> points)
+			{
+				Outline o;
+				o.closed = false;
+				for (const ImVec2& q : points)
+					o.points.push_back(ImVec2(a.x + q.x * w, a.y + q.y * h));
+				out.push_back(std::move(o));
+			};
+			auto round = [&](float x, float y, float rx, float ry, float from, float to)
+			{
+				Outline o;
+				o.closed = false;
+				add_arc(o.points, ImVec2(a.x + x * w, a.y + y * h), rx, ry, from, to);
+				out.push_back(std::move(o));
+			};
+			switch (s.kind)
+			{
+			case Kind::Resistor:
+				line({ { 0, 0.5f }, { 0.2f, 0.5f } });
+				line({ { 0.2f, 0.25f }, { 0.8f, 0.25f }, { 0.8f, 0.75f }, { 0.2f, 0.75f }, { 0.2f, 0.25f } });
+				line({ { 0.8f, 0.5f }, { 1, 0.5f } });
+				break;
+			case Kind::Capacitor:
+				line({ { 0, 0.5f }, { 0.44f, 0.5f } });
+				line({ { 0.44f, 0.1f }, { 0.44f, 0.9f } });
+				line({ { 0.56f, 0.1f }, { 0.56f, 0.9f } });
+				line({ { 0.56f, 0.5f }, { 1, 0.5f } });
+				break;
+			case Kind::Inductor:
+				line({ { 0, 0.5f }, { 0.2f, 0.5f } });
+				for (int i = 0; i < 4; i++)
+					round(0.275f + 0.15f * i, 0.5f, 0.075f * w, 0.3f * h, pi, 2.0f * pi);
+				line({ { 0.8f, 0.5f }, { 1, 0.5f } });
+				break;
+			case Kind::Diode:
+				line({ { 0, 0.5f }, { 1, 0.5f } });
+				line({ { 0.35f, 0.15f }, { 0.65f, 0.5f }, { 0.35f, 0.85f }, { 0.35f, 0.15f } });
+				line({ { 0.65f, 0.15f }, { 0.65f, 0.85f } });
+				break;
+			case Kind::Ground:
+				line({ { 0.5f, 0 }, { 0.5f, 0.55f } });
+				line({ { 0.15f, 0.55f }, { 0.85f, 0.55f } });
+				line({ { 0.28f, 0.75f }, { 0.72f, 0.75f } });
+				line({ { 0.4f, 0.95f }, { 0.6f, 0.95f } });
+				break;
+			case Kind::Source:
+			{
+				const float r = std::min(w * 0.3f, h * 0.45f);
+				line({ { 0, 0.5f }, { 0.5f - r / w, 0.5f } });
+				round(0.5f, 0.5f, r, r, 0.0f, 2.0f * pi);
+				line({ { 0.5f + r / w, 0.5f }, { 1, 0.5f } });
+				line({ { 0.5f - r * 0.55f / w, 0.5f }, { 0.5f - r * 0.15f / w, 0.5f } });
+				line({ { 0.5f + r * 0.15f / w, 0.5f }, { 0.5f + r * 0.55f / w, 0.5f } });
+				line({ { 0.5f + r * 0.35f / w, 0.5f - r * 0.2f / h }, { 0.5f + r * 0.35f / w, 0.5f + r * 0.2f / h } });
+				break;
+			}
+			case Kind::Switch:
+				line({ { 0, 0.7f }, { 0.3f, 0.7f }, { 0.68f, 0.2f } });
+				line({ { 0.7f, 0.7f }, { 1, 0.7f } });
+				break;
+			case Kind::Valve:
+				line({ { 0, 0.5f }, { 0.2f, 0.5f } });
+				line({ { 0.2f, 0.2f }, { 0.8f, 0.8f }, { 0.8f, 0.2f }, { 0.2f, 0.8f }, { 0.2f, 0.2f } });
+				line({ { 0.8f, 0.5f }, { 1, 0.5f } });
+				break;
+			case Kind::Pump:
+			{
+				const float r = std::min(w * 0.3f, h * 0.45f);
+				line({ { 0, 0.5f }, { 0.5f - r / w, 0.5f } });
+				round(0.5f, 0.5f, r, r, 0.0f, 2.0f * pi);
+				line({ { 0.5f - r * 0.5f / w, 0.5f - r * 0.86f / h }, { 0.5f + r / w, 0.5f }, { 0.5f - r * 0.5f / w, 0.5f + r * 0.86f / h } });
+				line({ { 0.5f + r / w, 0.5f }, { 1, 0.5f } });
+				break;
+			}
+			default:	// tank
+				line({ { 0.15f, 0.05f }, { 0.15f, 0.95f }, { 0.85f, 0.95f }, { 0.85f, 0.05f } });
+				line({ { 0.15f, 0.4f }, { 0.85f, 0.4f } });
+				line({ { 0, 0.85f }, { 0.15f, 0.85f } });
+				line({ { 0.85f, 0.85f }, { 1, 0.85f } });
+				break;
+			}
+			return out;
+		}
 		Points& p = out[0].points;
 		switch (s.kind)
 		{

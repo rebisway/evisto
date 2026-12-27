@@ -2334,6 +2334,262 @@
           }
         }
       ]
+    },
+    {
+      "title": "Technical symbols",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Technical symbols",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "resistor",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 150,
+            "y": 310,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "resistor",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 150,
+            "y": 420,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "capacitor",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 340,
+            "y": 310,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "capacitor",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 340,
+            "y": 420,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "inductor",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 530,
+            "y": 310,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "inductor",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 530,
+            "y": 420,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "diode",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 720,
+            "y": 310,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "diode",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 720,
+            "y": 420,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "ground",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 910,
+            "y": 310,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "ground",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 910,
+            "y": 420,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "source",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 150,
+            "y": 530,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "source",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 150,
+            "y": 640,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "switch",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 340,
+            "y": 530,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "switch",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 340,
+            "y": 640,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "valve",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 530,
+            "y": 530,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "valve",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 530,
+            "y": 640,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "pump",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 720,
+            "y": 530,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "pump",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 720,
+            "y": 640,
+            "w": 150,
+            "h": 50
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "tank",
+          "stroke": "#5AA0FFFF",
+          "stroke_width": 5,
+          "frame": {
+            "x": 910,
+            "y": 530,
+            "w": 150,
+            "h": 100
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "tank",
+          "align": "center",
+          "size": 26,
+          "frame": {
+            "x": 910,
+            "y": 640,
+            "w": 150,
+            "h": 50
+          }
+        }
+      ]
     }
   ]
 }
