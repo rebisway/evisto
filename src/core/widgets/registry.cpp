@@ -75,6 +75,8 @@ namespace core
 			{ "block/state_machine", create_arithmetic },
 			{ "block/schedule", create_arithmetic },
 			{ "block/midi_note", create_lab },
+			{ "block/midi_player", create_lab },
+			{ "block/midi_recorder", create_lab },
 			{ "block/midi_monitor", create_lab },
 			{ "block/midi_transpose", create_lab },
 			{ "block/midi_filter", create_lab },
@@ -120,7 +122,7 @@ namespace core
 		const auto it = registry.find(key);
 		if (it != registry.end() && !it->second)
 			return nullptr;
-		std::unique_ptr<Widget> widget = it == registry.end() ? nullptr : it->second(w, { slide, out.scripts, out.devices, place });
+		std::unique_ptr<Widget> widget = it == registry.end() ? nullptr : it->second(w, { slide, out.scripts, out.devices, place, out.folder });
 		if (!widget)
 		{
 			// it keeps its place in the sequence, without behaviour

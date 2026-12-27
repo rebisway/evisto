@@ -72,6 +72,7 @@ namespace ui
 		auto loaded = std::make_unique<core::Loaded>();
 		loaded->single_group = true;
 		loaded->devices = &_devices;
+		loaded->folder = presentation.folder();
 		if (stepping && !_runtime)
 		{
 			std::string error;

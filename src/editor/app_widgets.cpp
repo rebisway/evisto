@@ -396,6 +396,8 @@ namespace ui
 			{ more_blocks + 16, Category::Audio, "BLOCK_ARPEGGIATOR", "BLOCK_ARPEGGIATOR_TIP" },
 			{ more_blocks + 17, Category::Audio, "BLOCK_DRUM_MACHINE", "BLOCK_DRUM_MACHINE_TIP" },
 			{ more_blocks + 18, Category::Audio, "BLOCK_MIDI_NOTE", "BLOCK_MIDI_NOTE_TIP" },
+			{ more_blocks + 19, Category::Logic, "BLOCK_MIDI_PLAYER", "BLOCK_MIDI_PLAYER_TIP" },
+			{ more_blocks + 20, Category::Logic, "BLOCK_MIDI_RECORDER", "BLOCK_MIDI_RECORDER_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

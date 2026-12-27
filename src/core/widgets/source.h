@@ -4,6 +4,7 @@
 
 #pragma once
 #include <compare>
+#include <string>
 
 namespace json
 {
@@ -28,5 +29,6 @@ namespace core
 		ScriptRuntime* scripts;					// null: scripts are not allowed to run
 		Devices* devices = nullptr;				// null: the equipment is not driven
 		Place place = {};
+		std::string folder = {};					// of the presentation; empty: no file is read or written
 	};
 }

@@ -5,6 +5,8 @@
 #include "core/clock.h"
 #include "core/dsp.h"
 #include "core/synth.h"
+#include "core/midi_file.h"
+#include <filesystem>
 #include "data/summary.h"
 #include "core/widgets/devices.h"
 #include "core/load.h"
@@ -1021,6 +1023,56 @@ static void test_synth()
 	CHECK(core::synth::parse("attack=abc release=1e9 nothing=1").release == 5000.0f);
 }
 
+// A MIDI file written then read, with a change of tempo read from another one; a block records a bus and another plays it
+static void test_midi_files()
+{
+	std::vector<core::midi::Message> read;
+	CHECK(core::midi::read(core::midi::write({ { 0.0, 0x90, 60, 100 }, { 0.5, 0x80, 60, 0 } }), read));
+	CHECK(read.size() == 2 && read[0].first == 60 && std::fabs(read[1].time - 0.5) < 0.002);
+	// 96 ticks a quarter: one quarter at 120, then one at 60, the second note with a running status
+	const char raw[] = "MThd\0\0\0\6\0\0\0\1\0\x60" "MTrk\0\0\0\x15" "\0\x90\x3C\x64" "\x60\xFF\x51\x03\x0F\x42\x40" "\0\x90\x3E\x64" "\x60\x3E\0" "\0\xFF\x2F\0";
+	CHECK(core::midi::read(std::string(raw, sizeof(raw) - 1), read));
+	CHECK(read.size() == 3 && std::fabs(read[1].time - 0.5) < 0.001 && std::fabs(read[2].time - 1.5) < 0.001);
+	CHECK(!core::midi::read("not a file", read));
+
+	const std::string folder = std::filesystem::temp_directory_path().generic_string();
+	std::filesystem::remove(std::filesystem::temp_directory_path() / "evisto_take.mid");
+	core::Loaded loaded;
+	loaded.folder = folder;
+	CHECK(core::load(R"J({"slides":[{"widgets":[
+		{"type":"block","kind":"midi_recorder","params":"in=keys file=evisto_take.mid","inputs":["rec"],"output":"count"}
+	]}]})J", loaded));
+	Channels channels;
+	{
+		Thread thread(*loaded.groups[0].sequence, channels);
+		double time = 0.0;
+		auto step = [&](int times) { while (times--) ::run(thread, channels, time += 0.05); };
+		channels.post({ { "rec", 1.0 } }); channels.apply(); step(2);
+		channels.post({ { "midi:keys", std::vector<double>{ 144, 64, 90 }, Write::Operation::Emit } }); channels.apply(); step(4);
+		channels.post({ { "midi:keys", std::vector<double>{ 128, 64, 0 }, Write::Operation::Emit } }); channels.apply(); step(2);
+		channels.post({ { "rec", 0.0 } }); channels.apply(); step(2);
+		CHECK(value(channels, "count") == 1.0);
+	}
+	std::ifstream file(std::filesystem::temp_directory_path() / "evisto_take.mid", std::ios::binary);
+	CHECK(file && core::midi::read(std::string(std::istreambuf_iterator<char>(file), {}), read) && read.size() == 2 && read[0].first == 64);
+
+	core::Loaded played;
+	played.folder = folder;
+	CHECK(core::load(R"J({"slides":[{"widgets":[
+		{"type":"block","kind":"midi_player","params":"file=evisto_take.mid out=song","inputs":["run"],"output":"at","bit_outputs":["playing"]},
+		{"type":"block","kind":"midi_monitor","params":"in=song","output":"heard","bit_outputs":["v","held"]},
+		{"type":"block","kind":"midi_player","params":"file=../evisto_take.mid out=no","inputs":["run"],"output":"refused"}
+	]}]})J", played));
+	Channels after;
+	Thread player(*played.groups[0].sequence, after);
+	double clock = 0.0;
+	after.post({ { "run", 1.0 } }); after.apply();
+	for (int i = 0; i < 5; i++) ::run(player, after, clock += 0.05);
+	CHECK(value(after, "heard") == 64.0 && value(after, "held") == 1.0 && value(after, "playing") == 1.0);
+	for (int i = 0; i < 8; i++) ::run(player, after, clock += 0.05);
+	CHECK(value(after, "held") == 0.0 && value(after, "playing") == 0.0);
+}
+
 // Soft clipping raises a quiet signal, bounds a loud one and leaves the dry signal alone
 static void test_saturation()
 {
@@ -1254,6 +1306,7 @@ int main()
 	test_summary();
 	test_saturation();
 	test_synth();
+	test_midi_files();
 	test_scripts();
 	test_devices();
 	test_control();

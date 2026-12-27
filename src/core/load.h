@@ -29,6 +29,7 @@ namespace core
 	{
 		bool single_group = false;				// set before load(): the continuous widgets of all the slides in one program
 		ScriptRuntime* scripts = nullptr;		// set before load() to run the scripts; it must outlive the widgets
+		std::string folder;						// of the presentation, set before load(); the files of the widgets are in it
 		Devices* devices = nullptr;				// set before load() to drive the equipment; it must outlive the widgets
 		std::vector<Program> programs;			// one per start node
 		std::vector<Program> groups;			// the continuous nodes, one per slide which has some

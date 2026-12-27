@@ -36,6 +36,8 @@ namespace model
 			{ "ARPEGGIATOR", "ARP", { "RUN" }, { "NOTE", "GATE" }, "in=keys out=synth rate=8 pattern=up octaves=1" },
 			{ "DRUM_MACHINE", "DRUMS", { "RUN", "BPM" }, { "STEP" }, "out=drums tempo=120 kick=x...x...x...x... snare=....x.......x... hat=x.x.x.x.x.x.x.x." },
 			{ "MIDI_NOTE", "NOTE", { "NOTE", "VEL" }, { "N" }, "out=keys" },
+			{ "MIDI_PLAYER", "PLAY", { "RUN" }, { "TIME", "ON" }, "file=assets/song.mid out=synth loop=0" },
+			{ "MIDI_RECORDER", "REC", { "REC" }, { "COUNT" }, "in=keys out=synth file=assets/take.mid" },
 		};
 		return blocks;
 	}

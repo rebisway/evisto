@@ -1267,7 +1267,7 @@ namespace model
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
 		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter", "state_machine", "schedule", "transfer", "envelope",
 		"circuit", "motor", "sensor", "grafcet", "cam", "rack", "belt", "tristate", "bus_resolve", "totalizer",
-		"midi_monitor", "midi_transpose", "midi_filter", "midi_scale", "arpeggiator", "drum_machine", "midi_note" };
+		"midi_monitor", "midi_transpose", "midi_filter", "midi_scale", "arpeggiator", "drum_machine", "midi_note", "midi_player", "midi_recorder" };
 
 	int BlockWidget::input_count() const
 	{

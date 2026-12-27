@@ -1,6 +1,10 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "core/widgets/lab.h"
+#include "core/midi_file.h"
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -743,9 +747,106 @@ namespace core
 				publish(context, 0, double(mem.step % 16 + (mem.step < 0 ? 0 : 1)));
 			}
 		};
+
+		// ---- MIDI files, in the folder of the presentation ----
+
+		// The path of a .mid file of that folder; empty for any other: the name comes from the presentation
+		std::filesystem::path midi_path(const std::string& folder, const std::string& name)
+		{
+			auto wide = [](const std::string& s) { return std::filesystem::path(std::u8string(s.begin(), s.end())); };
+			const std::filesystem::path relative = wide(name);
+			std::string extension = relative.extension().string();
+			for (char& c : extension)
+				c = (char)std::tolower((unsigned char)c);
+			if (folder.empty() || name.empty() || relative.has_root_path() || (extension != ".mid" && extension != ".midi"))
+				return {};
+			for (const auto& part : relative)
+				if (part == "..")
+					return {};
+			return wide(folder) / relative;
+		}
+
+		// Plays a file on a bus while RUN is set, from the start at each rise of RUN
+		struct MidiPlayer : Midi
+		{
+			std::vector<midi::Message> song;
+			struct Memory
+			{
+				double time = 0.0;
+				size_t next = 0;
+				int held[16][128] = {};
+			};
+			void silence(Context& context, Memory& mem) const
+			{
+				for (int channel = 0; channel < 16; channel++)
+					for (int note = 0; note < 128; note++)
+						if (mem.held[channel][note])
+							send(context, word("out", "synth"), 0x80 | channel, note, 0), mem.held[channel][note] = 0;
+			}
+			void update(Context& context, std::any& state, double dt) const override
+			{
+				Memory& mem = memory_of<Memory>(state);
+				const bool run = in.empty() || in[0].read(context) != 0.0;
+				if (run)
+				{
+					for (; mem.next < song.size() && song[mem.next].time <= mem.time; mem.next++)
+					{
+						const midi::Message& m = song[mem.next];
+						const int m3[3] = { m.status, m.first, m.second };
+						if (note_on(m3) || note_off(m3))
+							mem.held[m.status & 15][m.first & 127] = note_on(m3);
+						send(context, word("out", "synth"), m.status, m.first, m.second);
+					}
+					mem.time += dt;
+					if (mem.next >= song.size() && !song.empty() && number("loop", 0.0) != 0.0)
+						silence(context, mem), mem.time = 0.0, mem.next = 0;
+				}
+				else
+					silence(context, mem), mem.time = 0.0, mem.next = 0;
+				publish(context, 0, run ? mem.time : 0.0);
+				publish(context, 1, run && mem.next < song.size() ? 1.0 : 0.0);
+			}
+		};
+
+		// Keeps the messages of a bus while REC is set, and writes them when it falls; they go on to `out`
+		struct MidiRecorder : Midi
+		{
+			std::filesystem::path path;
+			struct Memory
+			{
+				std::vector<midi::Message> take;
+				double time = 0.0;
+				bool recording = false;
+				int count = 0;
+			};
+			void update(Context& context, std::any& state, double dt) const override
+			{
+				Memory& mem = memory_of<Memory>(state);
+				const bool rec = !in.empty() && in[0].read(context) != 0.0;
+				if (rec && !mem.recording)
+					mem.take.clear(), mem.time = 0.0, mem.count = 0;
+				for (int m[3]; this->take(context, m);)
+				{
+					send(context, word("out", ""), m[0], m[1], m[2]);
+					if (rec && mem.take.size() < 200000)
+					{
+						mem.take.push_back({ mem.time, (uint8_t)m[0], (uint8_t)m[1], (uint8_t)m[2] });
+						mem.count += note_on(m);
+					}
+				}
+				if (!rec && mem.recording && !path.empty())
+				{
+					const std::string bytes = midi::write(mem.take);
+					std::ofstream(path, std::ios::binary).write(bytes.data(), (std::streamsize)bytes.size());
+				}
+				mem.recording = rec;
+				mem.time += dt;
+				publish(context, 0, double(mem.count));
+			}
+		};
 	}
 
-	std::unique_ptr<Widget> create_lab(const json::Value& w, const Source&)
+	std::unique_ptr<Widget> create_lab(const json::Value& w, const Source& source)
 	{
 		const std::string kind = w.str("kind");
 		std::unique_ptr<Lab> block;
@@ -759,6 +860,8 @@ namespace core
 		else if (kind == "midi_note") block = std::make_unique<MidiNote>();
 		else if (kind == "arpeggiator") block = std::make_unique<Arpeggiator>();
 		else if (kind == "drum_machine") block = std::make_unique<Drums>();
+		else if (kind == "midi_player") block = std::make_unique<MidiPlayer>();
+		else if (kind == "midi_recorder") block = std::make_unique<MidiRecorder>();
 		else if (kind.rfind("midi_", 0) == 0)
 		{
 			auto rule = std::make_unique<MidiRule>();
@@ -773,6 +876,12 @@ namespace core
 			block->out.push_back(name.string);
 		block->text = w.str("params");
 		block->keys = read_keys(block->text);
+		// the files are named in the parameters, so read once these are
+		if (auto* player = dynamic_cast<MidiPlayer*>(block.get()))
+			if (std::ifstream file(midi_path(source.folder, player->word("file", "")), std::ios::binary); file)
+				midi::read(std::string(std::istreambuf_iterator<char>(file), {}), player->song);
+		if (auto* recorder = dynamic_cast<MidiRecorder*>(block.get()))
+			recorder->path = midi_path(source.folder, recorder->word("file", ""));
 		if (auto* circuit = dynamic_cast<Circuit*>(block.get()))
 			circuit->parse();
 		if (auto* grafcet = dynamic_cast<Grafcet*>(block.get()))

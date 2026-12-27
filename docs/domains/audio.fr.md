@@ -4,7 +4,7 @@ Des briques à câbler : une source, des effets, une sortie pour le son ; des bl
 
 ## Chaîne audio
 
-Reliez la sortie son d'une source (lecteur, synthétiseur, entrée) à l'entrée d'un effet, puis d'effet en effet jusqu'à la sortie générale. Le réglage **Mélange** dose le son traité et le son d'origine. La dernière diapo de l'exemple « audio » enchaîne les huit effets ci-dessous.
+Reliez la sortie son d'une source (lecteur, synthétiseur, entrée) à l'entrée d'un effet, puis d'effet en effet jusqu'à la sortie générale. Le réglage **Mélange** dose le son traité et le son d'origine. La dernière diapo de l'exemple « audio » enchaîne huit des effets ci-dessous.
 
 | Effet | Rôle | Réglages |
 |---|---|---|
@@ -16,6 +16,27 @@ Reliez la sortie son d'une source (lecteur, synthétiseur, entrée) à l'entrée
 | Auto-wah | filtre qui suit le niveau joué | sensibilité, résonance |
 | Réducteur de bits | son numérique rugueux | bits |
 | Baffle | réponse d'un haut-parleur de guitare | mélange |
+| Saturation | écrêtage doux et chaud | drive, tonalité |
+
+## Synthétiseur
+
+Cinq formes d'onde : sinus, carré, triangle, aléatoire et dent de scie. Le champ **Réglages du son** les façonne avec des mots `nom=valeur`.
+
+```
+attack=20 release=300 cutoff=900 res=4 lfo=0.5 sweep=2
+```
+
+| Mot | Effet |
+|---|---|
+| `attack`, `release` | montée et extinction de la note, en millisecondes |
+| `fm`, `ratio` | modulation de fréquence : profondeur et rapport du modulateur à la note |
+| `cutoff`, `res` | filtre passe-bas : fréquence en Hz et résonance |
+| `lfo` | vitesse de l'oscillateur lent, en Hz |
+| `vibrato` | variation de hauteur, en demi-tons |
+| `tremolo` | variation de volume, de 0 à 1 |
+| `sweep` | balayage du filtre, en octaves |
+
+Une cloche : `fm=4 ratio=3.5 release=1500`.
 
 ## Bus MIDI
 
@@ -39,6 +60,8 @@ Un synthétiseur joue le bus indiqué dans son entrée MIDI.
 | Gamme | ramène chaque note dans la gamme | `scale` (`major`, `minor`, `penta`), `root` (0 = do) |
 | Arpégiateur | joue les notes tenues l'une après l'autre | `rate` (notes par seconde), `pattern` (`up`, `down`, `updown`), `octaves` |
 | Boîte à rythmes | 16 pas sur les percussions | `tempo`, `kick`, `snare`, `hat` |
+| Lecteur MIDI | joue un fichier tant que `RUN` est vrai | `file`, `out`, `loop` |
+| Enregistreur MIDI | enregistre tant que `REC` est vrai | `in`, `out`, `file` |
 
 Dans un motif de la boîte à rythmes, `x` frappe et `.` laisse un silence :
 
@@ -47,3 +70,9 @@ out=drums tempo=120 kick=x...x...x...x... snare=....x.......x... hat=x.x.x.x.x.x
 ```
 
 L'entrée `RUN` démarre et arrête ; l'entrée `BPM` remplace le tempo.
+
+## Fichiers MIDI
+
+Placez le fichier `.mid` dans le dossier de la présentation, par exemple `assets/song.mid`, sans espace dans le nom. Le **lecteur** le reprend au début à chaque activation de `RUN`.
+
+L'**enregistreur** écrit le fichier quand `REC` retombe, et transmet les notes au bus `out` pour les entendre.
