@@ -3735,6 +3735,136 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "Y-arrows and three-way arrows",
+			"notes": "Choose a native arrow in + Shape, then adjust Shaft thickness or Arrowhead size in the shape properties. The Y-arrow forks into two diagonal branches. The three-way arrow points up, left and right.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 70, "y": 53, "w": 1060, "h": 92},
+					"focus": false,
+					"markdown": "Y-arrows and three-way arrows",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 61,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 80, "y": 151, "w": 1040, "h": 62},
+					"focus": false,
+					"markdown": "Adjust the shaft thickness and arrowhead size",
+					"font": "",
+					"size": 32,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 90, "y": 237, "w": 1020, "h": 55},
+					"focus": false,
+					"markdown": "Y-arrow · same shaft thickness",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 36,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 240, "y": 320, "w": 260, "h": 200},
+					"focus": false,
+					"shape": "y_arrow",
+					"arrowhead_size": 10,
+					"arrow_thickness": 18,
+					"fill": "#FFC26AFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 700, "y": 320, "w": 260, "h": 200},
+					"focus": false,
+					"shape": "y_arrow",
+					"arrowhead_size": 85,
+					"arrow_thickness": 18,
+					"fill": "#FFC26AFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 545, "w": 340, "h": 50},
+					"focus": false,
+					"markdown": "10% arrowhead size",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 660, "y": 545, "w": 340, "h": 50},
+					"focus": false,
+					"markdown": "85% arrowhead size",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 90, "y": 645, "w": 1020, "h": 55},
+					"focus": false,
+					"markdown": "Three-way arrow · same arrowhead size setting",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 36,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 245, "y": 730, "w": 250, "h": 220},
+					"focus": false,
+					"shape": "three_way_arrow",
+					"arrowhead_size": 50,
+					"arrow_thickness": 12,
+					"fill": "#7AB9FFFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 705, "y": 730, "w": 250, "h": 220},
+					"focus": false,
+					"shape": "three_way_arrow",
+					"arrowhead_size": 50,
+					"arrow_thickness": 30,
+					"fill": "#7AB9FFFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 180, "y": 979, "w": 380, "h": 50},
+					"focus": false,
+					"markdown": "12% shaft thickness",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 640, "y": 979, "w": 380, "h": 50},
+					"focus": false,
+					"markdown": "30% shaft thickness",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				}
+			]
 		}
 	]
 }

@@ -775,6 +775,8 @@ An **Elbow arrow** turns 90°, and a **U-turn arrow** turns 180°. **Shaft thick
 
 A **T-arrow** has a stem and two opposing arrowheads. A **Four-way arrow** has a head on each arm. **Shaft thickness** is a percentage of the shorter side of the frame. **Arrowhead size** increases both the length and width of all the heads. At 0%, the heads are at their smallest.
 
+A **Y-arrow** splits into two diagonal branches from a common stem. A **Three-way arrow** points up, left and right. Both use the same **Shaft thickness** and **Arrowhead size** settings.
+
 ### Arrows and connectors
 
 Lines can end with a triangle, an open arrow, a circle, a diamond or a bar, at either end.

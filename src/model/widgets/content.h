@@ -82,7 +82,7 @@ namespace model
 			BlockDoubleArrow, Chevron, Bubble, Cloud, Heart, Cylinder, Brace,
 			// technical symbols: lines only, the terminals on the left and on the right
 			Resistor, Capacitor, Inductor, Diode, Ground, Source, Switch, Valve, Pump, Tank,
-			Arc, Sector, Ring, CurvedArrow, CircularArrow, ElbowArrow, UTurnArrow, TArrow, FourWayArrow,
+			Arc, Sector, Ring, CurvedArrow, CircularArrow, ElbowArrow, UTurnArrow, TArrow, FourWayArrow, YArrow, ThreeWayArrow,
 			Freehand,						// from here: drawn on the slide, not picked
 			Connector
 		};
@@ -93,7 +93,7 @@ namespace model
 		bool is_closed() const { return kind == Kind::Freehand ? closed : kind != Kind::Connector && kind != Kind::Line && kind != Kind::Arrow && kind != Kind::DoubleArrow && kind != Kind::Brace && kind != Kind::Arc && !(kind >= Kind::Resistor && kind <= Kind::Tank); }
 		bool is_arc_arrow() const { return kind == Kind::CurvedArrow || kind == Kind::CircularArrow; }
 		bool is_bend_arrow() const { return kind == Kind::ElbowArrow || kind == Kind::UTurnArrow; }
-		bool is_branch_arrow() const { return kind == Kind::TArrow || kind == Kind::FourWayArrow; }
+		bool is_branch_arrow() const { return kind == Kind::TArrow || kind == Kind::FourWayArrow || kind == Kind::YArrow || kind == Kind::ThreeWayArrow; }
 		bool has_arrow_thickness() const { return is_arc_arrow() || is_bend_arrow() || is_branch_arrow(); }
 		bool has_arc_angles() const { return kind == Kind::Arc || kind == Kind::Sector || kind == Kind::Ring || is_arc_arrow(); }
 		float min_arc_sweep() const { return is_arc_arrow() ? 15.0f : 1.0f; }

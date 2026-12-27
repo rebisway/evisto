@@ -394,7 +394,7 @@ namespace model
 		"triangle", "diamond", "parallelogram", "trapezoid", "regular_polygon", "star", "cross", "block_arrow",
 		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace",
 		"resistor", "capacitor", "inductor", "diode", "ground", "source", "switch", "valve", "pump", "tank",
-		"arc", "sector", "ring", "curved_arrow", "circular_arrow", "elbow_arrow", "u_turn_arrow", "t_arrow", "four_way_arrow", "freehand", "connector" };
+		"arc", "sector", "ring", "curved_arrow", "circular_arrow", "elbow_arrow", "u_turn_arrow", "t_arrow", "four_way_arrow", "y_arrow", "three_way_arrow", "freehand", "connector" };
 	static const char* head_names[] = { "none", "triangle", "stealth", "open", "circle", "diamond", "bar" };
 	static const char* route_names[] = { "straight", "elbow", "curve" };
 	static const char* side_names[] = { "auto", "left", "right", "top", "bottom" };
@@ -461,7 +461,9 @@ namespace model
 		case Kind::ElbowArrow: arrow_thickness = 22.0f, bend_radius = 40.0f; break;
 		case Kind::UTurnArrow: arrow_thickness = 18.0f, bend_radius = 65.0f; break;
 		case Kind::TArrow:
-		case Kind::FourWayArrow: arrow_thickness = 18.0f, arrowhead_size = 50.0f; break;
+		case Kind::FourWayArrow:
+		case Kind::YArrow:
+		case Kind::ThreeWayArrow: arrow_thickness = 18.0f, arrowhead_size = 50.0f; break;
 		default: ratio = 0.5f; break;
 		}
 	}

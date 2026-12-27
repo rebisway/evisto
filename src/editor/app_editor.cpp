@@ -1493,6 +1493,8 @@ namespace ui
 			case Kind::UTurnArrow:
 			case Kind::TArrow:
 			case Kind::FourWayArrow:
+			case Kind::YArrow:
+			case Kind::ThreeWayArrow:
 				f.w = f.h = d * 0.3f;
 				break;
 			case Kind::Brace:

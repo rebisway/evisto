@@ -75,6 +75,8 @@ namespace ui
 		case Kind::UTurnArrow:
 		case Kind::TArrow:
 		case Kind::FourWayArrow:
+		case Kind::YArrow:
+		case Kind::ThreeWayArrow:
 		case Kind::Chevron: return true;
 		default: return false;
 		}

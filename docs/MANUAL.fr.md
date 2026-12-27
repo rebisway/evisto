@@ -775,6 +775,8 @@ La **flèche coudée** tourne à 90° et la **flèche en U** fait demi-tour. L�
 
 La **flèche en T** possède une tige et deux pointes opposées. La **flèche à quatre directions** porte une pointe sur chaque branche. L’**épaisseur du corps** se règle en pourcentage du petit côté du cadre. La **taille des pointes** règle à la fois leur longueur et leur largeur. À 0 %, les pointes prennent leur taille minimale.
 
+La **flèche en Y** part d’une tige commune et se divise en deux branches diagonales. La **flèche à trois directions** pointe vers le haut, la gauche et la droite. Ces deux formes reprennent les réglages **Épaisseur du corps** et **Taille des pointes**.
+
 ### Flèches et connecteurs
 
 Une ligne peut se terminer, à chaque bout, par un triangle, une flèche ouverte, un rond, un losange ou une barre.

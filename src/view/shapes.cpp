@@ -194,33 +194,42 @@ namespace view
 			break;
 		case Kind::TArrow:
 		case Kind::FourWayArrow:
+		case Kind::YArrow:
+		case Kind::ThreeWayArrow:
 		{
 			const float size = std::min(w, h);
 			const float half = size * s.arrow_thickness / 200.0f;
 			const float adjust = s.arrowhead_size / 100.0f;
 			const float head = half + size * (0.04f + 0.10f * adjust);
+			const bool tee = s.kind == Kind::TArrow, fork = s.kind == Kind::YArrow, three_way = s.kind == Kind::ThreeWayArrow;
 			const float length = size * (0.07f + 0.10f * adjust);
-			const bool tee = s.kind == Kind::TArrow;
-			const float y = tee ? head : cy;
-			const ImVec2 directions[] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
-			const float reach[] = { y, cx, h - y, cx };
-			// Walk the perimeter from arm to arm, starting at each corner of the central square.
-			for (int i = 0; i < 4; i++)
+			const float y = tee ? head : three_way ? h - head : cy;
+			const ImVec2 cardinal[] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+			const float sin60 = std::sqrt(3.0f) * 0.5f;
+			const ImVec2 diagonal[] = { { -sin60, -0.5f }, { sin60, -0.5f }, { 0, 1 } };
+			const ImVec2* directions = fork ? diagonal : cardinal;
+			const float head_length = fork ? std::max(length, head / (2.0f * sin60)) : length;
+			// The diagonal tips and both shoulders must fit inside the frame.
+			const float diagonal_reach = std::min(cx / sin60, 2.0f * (y - sin60 * head) + head_length);
+			const float reach[] = { fork ? diagonal_reach : y, fork ? diagonal_reach : cx, h - y, cx };
+			const float hub = fork ? half / (2.0f * sin60) : half;
+			// Walk the perimeter from arm to arm, starting at each corner of the hub.
+			for (int i = 0; i < (fork ? 3 : 4); i++)
 			{
 				const ImVec2 d = directions[i];
 				const auto point = [cx, y, d](float along, float across) {
 					return ImVec2(cx + d.x * along - d.y * across, y + d.y * along + d.x * across);
 				};
-				p.push_back(point(half, -half));
-				if (tee && i == 0)
+				p.push_back(point(hub, -half));
+				if ((tee && i == 0) || (three_way && i == 2))
 					continue;
-				if (tee && i == 2)
+				if ((tee || fork) && i == 2)
 				{
 					p.push_back(point(reach[i], -half));
 					p.push_back(point(reach[i], half));
 					continue;
 				}
-				const float base = reach[i] - length;
+				const float base = reach[i] - head_length;
 				p.insert(p.end(), { point(base, -half), point(base, -head), point(reach[i], 0),
 					point(base, head), point(base, half) });
 			}
