@@ -771,6 +771,10 @@ On a **Trapezoid**, increasing **Proportion** narrows the top edge. On a **Chevr
 
 **Curved arrow** and **Circular arrow** are filled arrows with a short or nearly complete sweep by default. **Sweep angle** controls how far they turn, from 15° to 350°. **Start angle** rotates the shape around its centre, and **Shaft thickness** sets the width of the band as a percentage of the outer radius.
 
+An **Elbow arrow** turns 90°, and a **U-turn arrow** turns 180°. **Shaft thickness** is a percentage of the shorter side of the shape’s frame. **Bend radius** sets the inside rounding, from a square inside corner at 0% to the largest radius available at the current thickness and frame size at 100%.
+
+A **T-arrow** has a stem and two opposing arrowheads. A **Four-way arrow** has a head on each arm. **Shaft thickness** is a percentage of the shorter side of the frame. **Arrowhead size** increases both the length and width of all the heads. At 0%, the heads are at their smallest.
+
 ### Arrows and connectors
 
 Lines can end with a triangle, an open arrow, a circle, a diamond or a bar, at either end.

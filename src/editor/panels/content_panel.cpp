@@ -221,10 +221,20 @@ namespace ui
 			label_row("PROP_RING_THICKNESS");
 			if (number("##ring_thickness", s.ring_thickness, 0.25f, 1.0, 99.0, "%.0f", "%")) _host.touch();
 		}
-		if (s.is_arc_arrow())
+		if (s.has_arrow_thickness())
 		{
 			label_row("PROP_ARROW_THICKNESS");
-			if (number("##arrow_thickness", s.arrow_thickness, 0.25f, model::ShapeWidget::min_arrow_thickness, model::ShapeWidget::max_arrow_thickness, "%.0f", "%")) _host.touch();
+			if (number("##arrow_thickness", s.arrow_thickness, 0.25f, model::ShapeWidget::min_arrow_thickness, s.max_arrow_thickness(), "%.0f", "%")) _host.touch();
+		}
+		if (s.is_bend_arrow())
+		{
+			label_row("PROP_BEND_RADIUS");
+			if (number("##bend_radius", s.bend_radius, 0.5f, 0.0, 100.0, "%.0f", "%")) _host.touch();
+		}
+		if (s.is_branch_arrow())
+		{
+			label_row("PROP_ARROWHEAD_SIZE");
+			if (number("##arrowhead_size", s.arrowhead_size, 0.5f, 0.0, 100.0, "%.0f", "%")) _host.touch();
 		}
 		if (s.kind == Kind::Freehand)
 		{

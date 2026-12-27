@@ -1489,6 +1489,10 @@ namespace ui
 			case Kind::Ring:
 			case Kind::CurvedArrow:
 			case Kind::CircularArrow:
+			case Kind::ElbowArrow:
+			case Kind::UTurnArrow:
+			case Kind::TArrow:
+			case Kind::FourWayArrow:
 				f.w = f.h = d * 0.3f;
 				break;
 			case Kind::Brace:

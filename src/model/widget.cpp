@@ -393,7 +393,8 @@ namespace model
 	static const char* shape_names[] = { "rectangle", "ellipse", "line", "arrow", "double_arrow",
 		"triangle", "diamond", "parallelogram", "trapezoid", "regular_polygon", "star", "cross", "block_arrow",
 		"block_double_arrow", "chevron", "bubble", "cloud", "heart", "cylinder", "brace",
-		"resistor", "capacitor", "inductor", "diode", "ground", "source", "switch", "valve", "pump", "tank", "freehand", "connector" };
+		"resistor", "capacitor", "inductor", "diode", "ground", "source", "switch", "valve", "pump", "tank",
+		"arc", "sector", "ring", "curved_arrow", "circular_arrow", "elbow_arrow", "u_turn_arrow", "t_arrow", "four_way_arrow", "freehand", "connector" };
 	static const char* head_names[] = { "none", "triangle", "stealth", "open", "circle", "diamond", "bar" };
 	static const char* route_names[] = { "straight", "elbow", "curve" };
 	static const char* side_names[] = { "auto", "left", "right", "top", "bottom" };
@@ -457,6 +458,10 @@ namespace model
 		case Kind::Ring: arc_start = 0.0f, arc_sweep = 360.0f, ring_thickness = 30.0f; break;
 		case Kind::CurvedArrow: arc_start = 180.0f, arc_sweep = 150.0f, arrow_thickness = 22.0f; break;
 		case Kind::CircularArrow: arc_start = 30.0f, arc_sweep = 315.0f, arrow_thickness = 22.0f; break;
+		case Kind::ElbowArrow: arrow_thickness = 22.0f, bend_radius = 40.0f; break;
+		case Kind::UTurnArrow: arrow_thickness = 18.0f, bend_radius = 65.0f; break;
+		case Kind::TArrow:
+		case Kind::FourWayArrow: arrow_thickness = 18.0f, arrowhead_size = 50.0f; break;
 		default: ratio = 0.5f; break;
 		}
 	}
@@ -487,8 +492,12 @@ namespace model
 		}
 		if (kind == Kind::Ring)
 			ring_thickness = std::clamp((float)value.num("ring_thickness", ring_thickness), 1.0f, 99.0f);
-		if (is_arc_arrow())
-			arrow_thickness = std::clamp((float)value.num("arrow_thickness", arrow_thickness), min_arrow_thickness, max_arrow_thickness);
+		if (has_arrow_thickness())
+			arrow_thickness = std::clamp((float)value.num("arrow_thickness", arrow_thickness), min_arrow_thickness, max_arrow_thickness());
+		if (is_bend_arrow())
+			bend_radius = std::clamp((float)value.num("bend_radius", bend_radius), 0.0f, 100.0f);
+		if (is_branch_arrow())
+			arrowhead_size = std::clamp((float)value.num("arrowhead_size", arrowhead_size), 0.0f, 100.0f);
 		closed = value.flag("closed", closed);
 		smooth = value.flag("smooth", smooth);
 		points.clear();
@@ -526,8 +535,12 @@ namespace model
 			value.set("arc_start", arc_start).set("arc_sweep", arc_sweep);
 		if (kind == Kind::Ring)
 			value.set("ring_thickness", ring_thickness);
-		if (is_arc_arrow())
+		if (has_arrow_thickness())
 			value.set("arrow_thickness", arrow_thickness);
+		if (is_bend_arrow())
+			value.set("bend_radius", bend_radius);
+		if (is_branch_arrow())
+			value.set("arrowhead_size", arrowhead_size);
 		if (!text.empty())
 			value.set("text", text).set("text_size", text_size).set("text_color", color_to_text(text_color));
 		if (kind == Kind::Freehand)

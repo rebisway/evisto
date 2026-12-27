@@ -771,6 +771,10 @@ Quand on augmente la **Proportion**, le bord supérieur du **trapèze** rétréc
 
 La **flèche courbe** décrit un arc court par défaut, et la **flèche circulaire** fait presque un tour complet. Réglez l’**ouverture** de 15° à 350° et l’**angle de départ** pour orienter la flèche. L’**épaisseur du corps** se règle en pourcentage du rayon extérieur.
 
+La **flèche coudée** tourne à 90° et la **flèche en U** fait demi-tour. L’**épaisseur du corps** se règle en pourcentage du petit côté du cadre. Le **rayon du coude** règle l’arrondi intérieur. À 0 %, l’angle intérieur est vif. À 100 %, l’arrondi atteint le maximum permis par la taille du cadre et l’épaisseur du corps.
+
+La **flèche en T** possède une tige et deux pointes opposées. La **flèche à quatre directions** porte une pointe sur chaque branche. L’**épaisseur du corps** se règle en pourcentage du petit côté du cadre. La **taille des pointes** règle à la fois leur longueur et leur largeur. À 0 %, les pointes prennent leur taille minimale.
+
 ### Flèches et connecteurs
 
 Une ligne peut se terminer, à chaque bout, par un triangle, une flèche ouverte, un rond, un losange ou une barre.

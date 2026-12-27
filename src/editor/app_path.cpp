@@ -71,6 +71,10 @@ namespace ui
 		case Kind::Ring:
 		case Kind::CurvedArrow:
 		case Kind::CircularArrow:
+		case Kind::ElbowArrow:
+		case Kind::UTurnArrow:
+		case Kind::TArrow:
+		case Kind::FourWayArrow:
 		case Kind::Chevron: return true;
 		default: return false;
 		}

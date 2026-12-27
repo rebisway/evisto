@@ -192,6 +192,76 @@ namespace view
 			add_arc(p, ImVec2(cx, cy), cx, cy, 0.0f, 2.0f * pi);
 			p.pop_back();
 			break;
+		case Kind::TArrow:
+		case Kind::FourWayArrow:
+		{
+			const float size = std::min(w, h);
+			const float half = size * s.arrow_thickness / 200.0f;
+			const float adjust = s.arrowhead_size / 100.0f;
+			const float head = half + size * (0.04f + 0.10f * adjust);
+			const float length = size * (0.07f + 0.10f * adjust);
+			const bool tee = s.kind == Kind::TArrow;
+			const float y = tee ? head : cy;
+			const ImVec2 directions[] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+			const float reach[] = { y, cx, h - y, cx };
+			// Walk the perimeter from arm to arm, starting at each corner of the central square.
+			for (int i = 0; i < 4; i++)
+			{
+				const ImVec2 d = directions[i];
+				const auto point = [cx, y, d](float along, float across) {
+					return ImVec2(cx + d.x * along - d.y * across, y + d.y * along + d.x * across);
+				};
+				p.push_back(point(half, -half));
+				if (tee && i == 0)
+					continue;
+				if (tee && i == 2)
+				{
+					p.push_back(point(reach[i], -half));
+					p.push_back(point(reach[i], half));
+					continue;
+				}
+				const float base = reach[i] - length;
+				p.insert(p.end(), { point(base, -half), point(base, -head), point(reach[i], 0),
+					point(base, head), point(base, half) });
+			}
+			break;
+		}
+		case Kind::ElbowArrow:
+		case Kind::UTurnArrow:
+		{
+			const float shaft = std::min(w, h) * s.arrow_thickness / 100.0f;
+			const float half = shaft * 0.5f, head = shaft * 0.75f;
+			const float axis = w - head;
+			const float head_length = std::clamp(shaft * 1.1f, h * 0.13f, h * 0.34f);
+			const bool turn_back = s.kind == Kind::UTurnArrow;
+			const float width_limit = turn_back ? (axis - half - shaft) * 0.5f : axis - half;
+			const float radius = std::min(width_limit, h - head_length - shaft) * s.bend_radius * 0.009f;
+			const float outer = radius + shaft;
+			if (turn_back)
+			{
+				const ImVec2 left(outer, outer), right(axis - half - radius, outer);
+				const float base = h - head_length;
+				p.push_back(ImVec2(0, h));
+				add_arc(p, left, outer, outer, pi, pi * 1.5f);
+				add_arc(p, right, outer, outer, pi * 1.5f, pi * 2.0f);
+				p.insert(p.end(), { { axis + half, base }, { w, base }, { axis, h },
+					{ axis - head, base }, { axis - half, base } });
+				add_arc(p, right, radius, radius, 0.0f, -pi * 0.5f);
+				add_arc(p, left, radius, radius, -pi * 0.5f, -pi);
+				p.push_back(ImVec2(shaft, h));
+			}
+			else
+			{
+				const ImVec2 bend(axis - half - radius, h - outer);
+				p.push_back(ImVec2(0, h - shaft));
+				add_arc(p, bend, radius, radius, pi * 0.5f, 0.0f);
+				p.insert(p.end(), { { axis - half, head_length }, { axis - head, head_length }, { axis, 0 },
+					{ w, head_length }, { axis + half, head_length } });
+				add_arc(p, bend, outer, outer, 0.0f, pi * 0.5f);
+				p.push_back(ImVec2(0, h));
+			}
+			break;
+		}
 		case Kind::CurvedArrow:
 		case Kind::CircularArrow:
 		{
