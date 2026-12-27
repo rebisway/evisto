@@ -49,7 +49,7 @@ The size of the text and of every control comes from the **Size** property of th
 
 ## 2. Text and layout
 
-| Function | What it does |
+| Function | Effect |
 |---|---|
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | a picture computed on the graphics card; see below |
@@ -363,7 +363,7 @@ def draw(ui):
 | `equal=False` | uses the same scale on both axes |
 | `x_range=None`, `y_range=None` | fixed limits, as `(low, high)`; otherwise they follow the data |
 
-| Series | What it draws |
+| Series | Drawing |
 |---|---|
 | `ui.line(label, ys, xs=None, color=None, width=2, markers=False)` | a line |
 | `ui.scatter(label, ys, xs=None, color=None, size=4)` | points |
@@ -414,7 +414,7 @@ Close it with `ui.end_canvas()`. Between the two, `ui.view()` returns the visibl
 
 ### Figures
 
-| Function | What it draws |
+| Function | Drawing |
 |---|---|
 | `ui.segment(a, b, color=None, width=2, dashed=False)` | a segment |
 | `ui.straight(a, b, color=None, width=2, dashed=False)` | the whole line through two points |
@@ -544,7 +544,7 @@ A script can apply a dead zone to axes and compare a button's state with the pre
 
 ### Sounds
 
-| Function | What it plays |
+| Function | Sound |
 |---|---|
 | `ui.sound(file, volume=1, loop=False)` | a sound file of the presentation, for example `"assets/bell.wav"` |
 | `ui.beep(frequency=440, duration=0.15, volume=0.3, wave="sine")` | a single note |
@@ -589,7 +589,7 @@ A script runs with your rights, like any program on your computer. That is why E
 
 To help you read them, the **Python scripts** window (also in the **Edit** menu) points out anything that deserves attention:
 
-| Colour | What it means |
+| Colour | Meaning |
 |---|---|
 | red | access to files, to the system or to the network (`open`, `os`, `subprocess`, `socket`...), or code built on the fly (`exec`, `eval`...) |
 | orange | a module Evisto does not know, or an indirect way of reaching objects (`getattr`, `globals`...) |

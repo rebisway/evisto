@@ -2,7 +2,7 @@
 
 *Version française : [README.fr.md](README.fr.md).*
 
-**Presentations that run.** Slides hold live instruments, simulations, 3D scenes and real devices: instead of explaining how a system works, you run it in front of your audience.
+**Evisto brings together presentation, supervision, control and simulation:** on your slides, instruments measure, controls act on your equipment and models compute. You no longer describe a system, you show it at work.
 
 ![A pumping station, a studio, mechanics, connected devices, curves and alarms](docs/images/showcase.png)
 

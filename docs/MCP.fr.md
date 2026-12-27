@@ -315,7 +315,7 @@ Le protocole est public et dispose de bibliothèques toutes prêtes pour de nomb
 
 Un assistant compatible MCP se sert des mêmes outils. Cliquez sur **Copier la configuration** dans les préférences, collez-la dans ses réglages MCP, et demandez vos diapos avec vos mots. Le [manuel](MANUAL.fr.md#15-travailler-avec-un-assistant) montre comment.
 
-## Ce qui reste entre vos mains
+## Contrôle conservé
 
 - Chaque modification des diapos s'annule avec **Ctrl+Z**.
 - Une diapo ou un widget verrouillé ne bouge pas.

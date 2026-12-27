@@ -315,7 +315,7 @@ The protocol is public and has ready-made libraries for many languages: see [mod
 
 An assistant that speaks MCP uses the same tools. Click **Copy the settings** in the preferences, paste them into its MCP settings, and ask for your slides in plain words. The [manual](MANUAL.en.md#15-working-with-an-assistant) shows how.
 
-## What stays in your hands
+## Your control
 
 - Every change of the slides can be undone with **Ctrl+Z**.
 - A locked slide or widget stays as it is.

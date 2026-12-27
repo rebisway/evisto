@@ -2,7 +2,7 @@
 
 *English version: [README.md](README.md).*
 
-**Des présentations qui fonctionnent.** Les diapos portent des instruments en direct, des simulations, des scènes 3D et de vrais appareils : au lieu d’expliquer un système, vous le faites tourner devant votre public.
+**Evisto réunit présentation, supervision, pilotage et simulation :** sur vos diapos, les instruments mesurent, les commandes agissent sur vos équipements et les modèles calculent. Vous ne décrivez plus un système, vous le montrez à l’œuvre.
 
 ![Une station de pompage, un studio, de la mécanique, des objets connectés, des courbes et des alarmes](docs/images/showcase.png)
 

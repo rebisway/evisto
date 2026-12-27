@@ -49,7 +49,7 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 
 ## 2. Texte et mise en page
 
-| Fonction | Ce qu'elle fait |
+| Fonction | Effet |
 |---|---|
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | une image calculée par la carte graphique ; voir plus bas |
@@ -363,7 +363,7 @@ def draw(ui):
 | `equal=False` | prend la même échelle sur les deux axes |
 | `x_range=None`, `y_range=None` | des limites fixes, sous la forme `(bas, haut)` ; sinon elles suivent les données |
 
-| Série | Ce qu'elle dessine |
+| Série | Tracé |
 |---|---|
 | `ui.line(label, ys, xs=None, color=None, width=2, markers=False)` | une courbe |
 | `ui.scatter(label, ys, xs=None, color=None, size=4)` | des points |
@@ -414,7 +414,7 @@ Fermez-la avec `ui.end_canvas()`. Entre les deux, `ui.view()` renvoie la partie 
 
 ### Les figures
 
-| Fonction | Ce qu'elle dessine |
+| Fonction | Tracé |
 |---|---|
 | `ui.segment(a, b, color=None, width=2, dashed=False)` | un segment |
 | `ui.straight(a, b, color=None, width=2, dashed=False)` | la droite entière passant par deux points |
@@ -544,7 +544,7 @@ Le script peut appliquer une zone morte aux axes et comparer l’état d’un bo
 
 ### Les sons
 
-| Fonction | Ce qu'elle joue |
+| Fonction | Son |
 |---|---|
 | `ui.sound(file, volume=1, loop=False)` | un fichier son de la présentation, par exemple `"assets/cloche.wav"` |
 | `ui.beep(frequency=440, duration=0.15, volume=0.3, wave="sine")` | une seule note |
@@ -589,7 +589,7 @@ Un script s'exécute avec vos droits, comme tout programme de votre ordinateur. 
 
 Pour vous aider à les lire, la fenêtre **Scripts Python** (aussi dans le menu **Édition**) signale ce qui mérite votre attention :
 
-| Couleur | Ce qu'elle signifie |
+| Couleur | Signification |
 |---|---|
 | rouge | un accès aux fichiers, au système ou au réseau (`open`, `os`, `subprocess`, `socket`...), ou du code fabriqué à la volée (`exec`, `eval`...) |
 | orange | un module qu'Evisto ne connaît pas, ou un accès indirect aux objets (`getattr`, `globals`...) |
