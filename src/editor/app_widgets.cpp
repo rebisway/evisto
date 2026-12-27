@@ -115,6 +115,7 @@ namespace ui
 			else if (b.kind == BK::Decoder) b.inputs[1].value = 1.0;
 			else if (b.kind == BK::Quartz) b.inputs[0].value = 1.0, b.gain = 1.0, b.amplitude = 50.0;
 			else if (b.kind == BK::PresetCounter) b.inputs[2].value = 10.0;
+			else if (b.kind == BK::Schedule) b.inputs[0].value = 1.0;
 			else if (b.kind == BK::DeadZone) b.threshold = 5.0;
 			else if (b.kind == BK::Ramp) b.gain = 10.0;
 			else if (b.kind == BK::Average || b.kind == BK::Delay || b.kind == BK::Rms || b.kind == BK::Window) b.period = 1.0;
@@ -355,6 +356,7 @@ namespace ui
 			{ block_base + 46, Category::Logic, "BLOCK_QUARTZ", "BLOCK_QUARTZ_TIP" },
 			{ block_base + 47, Category::Logic, "BLOCK_PRESET_COUNTER", "BLOCK_PRESET_COUNTER_TIP" },
 			{ block_base + 48, Category::Logic, "BLOCK_STATE_MACHINE", "BLOCK_STATE_MACHINE_TIP" },
+			{ block_base + 49, Category::Logic, "BLOCK_SCHEDULE", "BLOCK_SCHEDULE_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

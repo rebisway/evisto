@@ -1,11 +1,12 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Blocks on unsigned words: adder, comparator, ALU, register, RAM and ROM; encoder, decoder and buses of bits; quartz clock and programmable counter; state machine
+// Blocks on unsigned words: adder, comparator, ALU, register, RAM and ROM; encoder, decoder and buses of bits; quartz clock and programmable counter; state machine; daily schedule
 
 #include "core/widgets/sequential.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <ctime>
 
 namespace core
 {
@@ -13,7 +14,7 @@ namespace core
 	{
 		constexpr size_t memory_size = 256;		// words of a RAM or a ROM; addresses wrap around
 
-		enum Operation { Adder, Comparator, Alu, Register, Ram, Rom, Encoder, Decoder, Merge, Split, Quartz, Counter, Machine };
+		enum Operation { Adder, Comparator, Alu, Register, Ram, Rom, Encoder, Decoder, Merge, Split, Quartz, Counter, Machine, Schedule };
 
 		// One transition of a state machine: "from>to:condition", the condition made of A, B, C (with ! for not) and of a
 		// time in seconds spent in the state ("3s"); all of them must hold
@@ -59,6 +60,22 @@ namespace core
 			return list;
 		}
 
+		// "08:00-12:00, 22:30-06:00": minutes of the day, a range may cross midnight
+		std::vector<std::pair<int, int>> read_ranges(const std::string& text)
+		{
+			std::vector<std::pair<int, int>> list;
+			size_t start = 0;
+			while (start < text.size())
+			{
+				const size_t end = std::min(text.find(',', start), text.size());
+				int h1 = 0, m1 = 0, h2 = 0, m2 = 0;
+				if (std::sscanf(text.substr(start, end - start).c_str(), " %d:%d - %d:%d", &h1, &m1, &h2, &m2) == 4)
+					list.emplace_back(h1 * 60 + m1, h2 * 60 + m2);
+				start = end + 1;
+			}
+			return list;
+		}
+
 		struct Arithmetic : Widget
 		{
 			struct Memory
@@ -74,6 +91,7 @@ namespace core
 			bool down = false;					// counter: from the preset to 0 instead of 0 to the preset
 			std::vector<uint64_t> data;			// first content of a memory
 			std::vector<Transition> transitions;
+			std::vector<std::pair<int, int>> ranges;
 			std::vector<Input> in;				// at least three
 			std::string output, second, third;
 			std::vector<std::string> fan;		// one channel per bit, the lowest first
@@ -142,6 +160,16 @@ namespace core
 					else
 						std::any_cast<Memory&>(state).phase = std::fmod(std::any_cast<Memory&>(state).phase + dt * frequency, 1.0);
 					return publish(context, std::any_cast<Memory&>(state).phase < duty, 0);
+				}
+				if (operation == Schedule)
+				{
+					const std::time_t now = std::time(nullptr);
+					const std::tm* local = std::localtime(&now);
+					const int minute = local ? local->tm_hour * 60 + local->tm_min : 0;
+					bool on = false;
+					for (const auto& [from, to] : ranges)
+						on |= from <= to ? minute >= from && minute < to : minute >= from || minute < to;
+					return publish(context, on && in[0].read(context) != 0.0, 0);
 				}
 				if (operation == Machine)
 				{
@@ -262,7 +290,7 @@ namespace core
 		block->operation = kind == "comparator" ? Comparator : kind == "alu" ? Alu : kind == "register" ? Register : kind == "ram" ? Ram : kind == "rom" ? Rom
 			: kind == "encoder" ? Encoder : kind == "decoder" ? Decoder : kind == "bus_merge" ? Merge : kind == "bus_split" ? Split
 			: kind == "quartz" ? Quartz : kind == "preset_counter" ? Counter
-			: kind == "state_machine" ? Machine : Adder;
+			: kind == "state_machine" ? Machine : kind == "schedule" ? Schedule : Adder;
 		block->bits = std::clamp((int)w.num("bits", 8), 1, 32);
 		const auto& inputs = w.get("inputs").items;
 		const size_t lines = (size_t)std::clamp((int)w.num("bits", 4), 1, 16);
@@ -273,6 +301,9 @@ namespace core
 			block->in[1].value = 1.0;			// enabled unless told otherwise
 		if (block->operation == Quartz)
 			block->in[0].value = 1.0;
+		if (block->operation == Schedule)
+			block->in[0].value = 1.0;
+		block->ranges = read_ranges(w.str("ranges"));
 		if (block->operation == Counter)
 			block->in[2].value = 10.0;
 		block->frequency = std::clamp(w.num("frequency", 1.0), 0.0, 1000.0);

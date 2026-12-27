@@ -50,7 +50,7 @@ namespace model
 			Window, Noise, Collect, Array, Convert, Quality,
 			Adder, Comparator, Register, Ram, Rom, Alu,
 			Encoder, Decoder, BusMerge, BusSplit,
-			Quartz, PresetCounter, StateMachine };
+			Quartz, PresetCounter, StateMachine, Schedule };
 		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input

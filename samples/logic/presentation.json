@@ -1616,6 +1616,49 @@
           }
         }
       ]
+    },
+    {
+      "title": "Time schedule",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Time schedule",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "block",
+          "kind": "schedule",
+          "shown": true,
+          "ranges": "08:00-12:00, 14:00-18:00",
+          "output": "sch_on",
+          "frame": {
+            "x": 340,
+            "y": 320,
+            "w": 300,
+            "h": 240
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "led",
+          "channel": "sch_on",
+          "label": "Office hours",
+          "min": 0,
+          "max": 1,
+          "frame": {
+            "x": 740,
+            "y": 340,
+            "w": 220,
+            "h": 200
+          }
+        }
+      ]
     }
   ]
 }

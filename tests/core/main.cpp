@@ -817,6 +817,20 @@ static void test_machine()
 	CHECK(value(channels, "s") == 0.0);
 }
 
+// Daily schedule: the whole day, no range, disabled
+static void test_schedule()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "schedule", "ranges": "00:00-24:00", "output": "on" },
+		{ "type": "block", "kind": "schedule", "ranges": "", "output": "never" },
+		{ "type": "block", "kind": "schedule", "ranges": "00:00-24:00", "inputs": [0], "output": "off" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	::run(thread, channels, 0.0);
+	CHECK(value(channels, "on") == 1.0 && value(channels, "never") == 0.0 && value(channels, "off") == 0.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1003,6 +1017,7 @@ int main()
 	test_buses();
 	test_quartz();
 	test_machine();
+	test_schedule();
 	test_scripts();
 	test_devices();
 	test_control();

@@ -669,6 +669,7 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Quartz clock | EN | clock: **Frequency** (Hz) and **Duty cycle**; limited by the computing rate |
 | Programmable counter | CLK, LOAD, P | Q counts 0 to P or P to 0, shown in octal, decimal or hexadecimal; TC at the end |
 | State machine | A, B, C, R | state number; **Transitions** `from>to:condition` (A, B, C, `!A`, `3s`); R goes back to 0 |
+| Time schedule | EN | 1 during the **Time ranges** of the local time (`08:00-12:00, 22:00-06:00`) |
 | Encoder | I0 to In | Q: number of the highest active input; V: an input is active |
 | Decoder | A, EN | Q0 to Qn: only output number A is 1 |
 | Bus merge | I0 to In | word made of the bits |

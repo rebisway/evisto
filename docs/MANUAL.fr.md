@@ -669,6 +669,7 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | Quartz | EN | horloge : **Fréquence** (Hz) et **Rapport cyclique** ; limitée par le rythme de calcul |
 | Compteur programmable | CLK, LOAD, P | Q compte de 0 à P ou de P à 0, affiché en octal, décimal ou hexadécimal ; TC à l’échéance |
 | Machine à états | A, B, C, R | numéro de l’état ; **Transitions** `depuis>vers:condition` (A, B, C, `!A`, `3s`) ; R revient à 0 |
+| Programmateur horaire | EN | 1 pendant les **Plages horaires** de l’heure locale (`08:00-12:00, 22:00-06:00`) |
 | Codeur | I0 à In | Q : numéro de l’entrée active la plus haute ; V : une entrée est active |
 | Décodeur | A, EN | Q0 à Qn : seule la sortie numéro A est à 1 |
 | Regroupement en bus | I0 à In | mot formé par les bits |
