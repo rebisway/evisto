@@ -1705,6 +1705,7 @@ namespace ui
 		if (const auto picture = std::move(_picture_pending))
 			export_data_image(static_cast<const model::DataWidget&>(*picture));
 		_channels->store().set_rules(_presentation.channel_rules);
+		_channels->store().set_limits(_presentation.channel_limits);
 		if (std::exchange(_initial_pending, false))
 			for (const auto& [name, value] : _presentation.initial_values)
 				write_initial(name, value);

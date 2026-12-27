@@ -5,6 +5,7 @@
 // once to the queue of every subscriber of its channel.
 
 #pragma once
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <deque>
@@ -70,6 +71,9 @@ namespace core
 	// Author whose Set replaces the value of a channel and forgets what its sources wrote
 	inline const char* const reset_author = "reset";
 
+	// How often a channel may change, per second, and the smallest change of a number it takes; 0 for no limit
+	using Limit = std::array<double, 2>;
+
 	// The last value of each source of a channel, the latest written at the back
 	using Sources = std::vector<std::pair<std::string, Value>>;
 
@@ -124,6 +128,8 @@ namespace core
 		bool held(const std::string& channel) const;
 		// Arbitration rules by channel, see arbitrated(); applied by the next apply(). Any thread.
 		void set_rules(const std::map<std::string, std::string>& rules);
+		// Limits by channel. A change held back by the rate is published once its time has come. Any thread.
+		void set_limits(const std::map<std::string, Limit>& limits);
 		// Who wrote the channel and what. Owner thread only.
 		const Sources& sources(const std::string& channel) const;
 		// Seconds since the channels were made, the time of the traces and of the journal
@@ -133,6 +139,16 @@ namespace core
 		static constexpr size_t journal_size = 1000;
 
 	private:
+		// What was last written to a limited channel, published or not
+		struct Limited
+		{
+			Value value;
+			std::string author;
+			double published = -1e9;		// time of its last change
+		};
+		// True when a value waits in `limited` and may be published at `time`
+		static bool due(const Limited& limited, const Limit& limit, const Value& current, double time);
+
 		mutable std::mutex _mutex;			// protects what follows
 		std::vector<std::vector<Write>> _queue;
 		uint64_t _posted = 0;
@@ -142,6 +158,8 @@ namespace core
 		std::deque<Change> _journal;
 		std::map<std::string, Value> _held;
 		std::map<std::string, std::string> _rules;
+		std::map<std::string, Limit> _limits;
+		std::map<std::string, Limited> _limited;	// of the owner thread
 		std::map<std::string, Sources> _sources;	// of the owner thread; vectors are not kept without a rule
 		const std::chrono::steady_clock::time_point _start = std::chrono::steady_clock::now();
 	};

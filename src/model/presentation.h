@@ -200,6 +200,8 @@ namespace model
 		std::map<std::string, std::string> initial_values;
 		// Arbitration of the sources of a channel, by name; see core::arbitrated()
 		std::map<std::string, std::string> channel_rules;
+		// Writes per second and smallest change of a channel, by name; see core::Limit
+		std::map<std::string, std::array<double, 2>> channel_limits;
 		Meta meta;
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;

@@ -703,6 +703,28 @@ static void test_arbitration()
 	CHECK(value(channels, "x") == 4.0 && channels.sources("x").empty());
 }
 
+// A channel which changes less often than it is written
+static void test_limits()
+{
+	Channels channels;
+	channels.set_limits({ { "x", { 0.0, 1.0 } } });
+	channels.post({ { "x", 10.0 } });
+	channels.apply();
+	channels.post({ { "x", 0.4, Write::Operation::Add } });
+	channels.apply();
+	CHECK(value(channels, "x") == 10.0);		// under the threshold
+	channels.post({ { "x", 0.6, Write::Operation::Add } });
+	channels.apply();
+	CHECK(value(channels, "x") == 11.0);		// the small steps add up
+	channels.set_limits({ { "x", { 0.001, 0.0 } } });
+	channels.post({ { "x", 20.0 } });
+	channels.apply();
+	CHECK(value(channels, "x") == 11.0);		// too soon
+	channels.set_limits({});
+	channels.apply();
+	CHECK(value(channels, "x") == 20.0);		// what waited is published
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -884,6 +906,7 @@ int main()
 	test_pendulum();
 	test_first_values();
 	test_arbitration();
+	test_limits();
 	test_scripts();
 	test_devices();
 	test_control();

@@ -43,7 +43,7 @@ Lancez `Evisto-<version>-setup.exe`, ou décompressez l'archive portable et ouvr
 
 La visite guidée **Aide > Exemples > welcome** présente l'ensemble des fonctions. Le même menu propose d'autres exemples. Chacun a son **guide** : un bouton sur sa première diapo l'ouvre dans une fenêtre, avec des images, ce qu'il faut essayer et, pour les scripts, leur fonctionnement.
 
-| Exemple | Ce que vous y trouverez |
+| Exemple | Contenu |
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | les différentes mises en page |
 | `survey` | un formulaire construit à la souris, sans Python |
@@ -70,7 +70,7 @@ La visite guidée **Aide > Exemples > welcome** présente l'ensemble des fonctio
 
 Pour commencer votre propre exposé, choisissez **Fichier > Nouvelle présentation...** (**Ctrl+N**). La fenêtre montre chaque choix en image : un **Modèle**, vide ou prêt à l'emploi, puis sa **Mise en page**, la **Forme des diapos** et le **Thème de couleurs** ; **=** conserve le réglage du modèle. Le **Résultat**, à droite, donne un aperçu de la présentation avant de cliquer sur **Créer**. Remplacez ensuite les textes par les vôtres :
 
-| Modèle | Ce qui vous attend |
+| Modèle | Contenu |
 |---|---|
 | **Exposé**, **Sections**, **Chronologie**, **Fiches** | un plan simple pour chaque mise en page |
 | **Pitch** | problème, solution, marché, chiffres clés, équipe, besoins |
@@ -93,9 +93,64 @@ Pour commencer votre propre exposé, choisissez **Fichier > Nouvelle présentati
 - **Le panneau de création**, à gauche : la liste des diapos, puis les widgets de la diapo en cours. **Ctrl+E** l'affiche ou le masque.
 - **Les propriétés**, à droite : les réglages de ce qui est sélectionné, que ce soit un widget, une diapo ou toute la présentation. **F4** les affiche ou les masque. La flèche en haut du panneau le détache dans une fenêtre.
 - **Le journal** : les messages d'Evisto et de vos scripts. **Ctrl+L** l'ouvre.
-- **L'inspecteur des canaux** : chaque canal avec sa valeur, son type, son unité, les widgets qui l'écrivent et le lisent et son état (sans source, écritures en conflit, valeur hors type). **Ctrl+I** l'ouvre, dans un onglet à côté du journal ; tirez le bord supérieur du panneau pour le redimensionner, et double-cliquez un canal pour afficher son widget. Les boutons au-dessus mettent la simulation en pause, la font avancer pas à pas, changent sa vitesse et remettent les canaux à leurs valeurs initiales. Le champ **initiale** donne au canal la valeur prise à l'ouverture et à chaque redémarrage ; la flèche ronde à côté l'y ramène tout de suite. Le crayon renomme le canal choisi partout dans la présentation : widgets, conditions, textes, algorithmes et noms écrits entre guillemets dans les scripts. Cliquez un canal pour voir ses derniers changements, ou pour lui forcer une valeur : il la garde jusqu'à ce que vous le libériez. Cochez **Tracer** sur des canaux et passez à **Courbes** pour les enregistrer : la pause permet de zoomer et de se déplacer, deux curseurs de mesurer, et les échantillons s'exportent en CSV (dix dernières minutes). **Échelles** donne à chaque voie son gain et son décalage, sans changer les valeurs mesurées ni exportées. **Déclenchement** cale la vue, comme sur un oscilloscope, sur le dernier front montant ou descendant d'une voie au niveau choisi (la ligne jaune se tire à la souris), dès que la fenêtre qui le suit est remplie ; **Unique** met en pause à la première capture. Le journal et l'inspecteur s'ouvrent aussi pendant la présentation, avec les mêmes raccourcis ; ils sont masqués à son démarrage. La colonne **État** signale une valeur hors type, un canal sans source, écrit par plusieurs widgets, utilisé à la fois comme nombre et comme audio ou MIDI, ou pris dans une boucle de blocs sans mémoire ; **Problèmes seulement** ne garde que ceux-là. **Arbitrage** choisit la valeur d'un canal écrit par plusieurs sources : dernier écrit, priorité (ordre réglé sous **Sources**), minimum, maximum ou somme. Chaque source garde sa dernière valeur écrite ; la remise à la valeur initiale les oublie.
+- **L'inspecteur des canaux** (**Ctrl+I**) : valeurs en direct, courbes et réglages des canaux ; voir [L'inspecteur des canaux](#linspecteur-des-canaux).
 
 ![Le mode création : diapos et widgets à gauche, propriétés à droite](images/editor-medium.png)
+
+### L'inspecteur des canaux
+
+Un **canal** est une valeur nommée que des widgets écrivent et que d'autres lisent.
+
+```
+ curseur ──┐                                             ┌── cadran
+ capteur ──┼──►  arbitrage  ──►  cadence et seuil  ──►  canal ──┼── courbe
+ script  ──┘                                             └── condition
+```
+
+**Ctrl+I** ouvre l'inspecteur dans un onglet à côté du journal, en création comme en présentation (il est masqué au démarrage de celle-ci). Tirez son bord supérieur pour le redimensionner.
+
+#### Liste des canaux
+
+Chaque ligne donne la valeur, le type, l'unité, les widgets qui écrivent et lisent le canal, et son **État** : valeur hors type, aucune source, plusieurs sources, emploi à la fois comme nombre et comme audio ou MIDI, boucle de blocs sans mémoire. **Problèmes seulement** ne garde que ces cas. Un double clic montre le widget du canal ; un clic affiche ses derniers changements et ses réglages.
+
+| Réglage | Effet |
+|---|---|
+| **Forcer** | le canal garde la valeur saisie jusqu'à ce que vous le libériez |
+| **initiale** | valeur prise à l'ouverture et à chaque redémarrage ; la flèche ronde y revient tout de suite |
+| Crayon | renomme le canal dans les widgets, conditions, textes, algorithmes et noms entre guillemets des scripts |
+
+Les boutons du haut mettent la simulation en pause, l'avancent pas à pas, changent sa vitesse et remettent les valeurs initiales.
+
+#### Plusieurs sources
+
+**Arbitrage** choisit la valeur du canal : dernier écrit, priorité, minimum, maximum ou somme. **Sources** liste qui écrit quoi et règle l'ordre de priorité. Chaque source garde sa dernière valeur ; le retour à la valeur initiale les oublie.
+
+```
+ pompe A : 30 ──┐     dernier écrit → la plus récente
+                ├──►  minimum → 30    maximum → 50    somme → 80
+ pompe B : 50 ──┘     priorité → la première source de la liste
+```
+
+#### Cadence et seuil
+
+**Cadence max** limite le nombre de changements par seconde : la dernière valeur est publiée dès que le délai est passé. **Seuil** ignore les variations plus petites d'un nombre. 0 : aucune limite.
+
+```
+ seuil 1 :   20,0   20,3   20,8   21,2
+ canal   :   20,0   20,0   20,0   21,2
+```
+
+#### Courbes
+
+Cochez **Tracer** sur des canaux puis passez à **Courbes** (dix dernières minutes).
+
+| Commande | Effet |
+|---|---|
+| Pause | zoom, déplacement, deux curseurs de mesure |
+| Export | échantillons en CSV |
+| **Échelles** | gain et décalage d'une voie, à l'affichage seulement |
+| **Déclenchement** | cale la vue sur un front montant ou descendant au niveau de la ligne jaune, à tirer à la souris |
+| **Unique** | pause à la première capture |
 
 ## 3. Présenter
 
@@ -329,7 +384,7 @@ Les premières secondes donnent le ton. Dans les propriétés de la présentatio
 
 ![Une roue qui ralentit, des diapos qui suivent leur chemin, des papiers distribués sur une table, des diapos qui tombent en place](images/openings.gif)
 
-| Ouverture | Ce que voit le public |
+| Ouverture | Effet |
 |---|---|
 | **Adaptée à la mise en page** | l'effet qui va le mieux avec votre mise en page, quelle qu'elle soit |
 | **Zoom arrière** | le titre en gros plan, puis tout l'exposé à mesure que la vue recule |
@@ -776,7 +831,7 @@ Un **script** est un petit programme Python qui vit dans une diapo. Il peut affi
 
 ![Un quiz remplit la diapo de bilan et choisit le badge](images/quiz.gif)
 
-### Ce que vous pouvez faire
+### Réalisations possibles
 
 - Des **formulaires** : devis, quiz, budgets, questionnaires. Ce que l'on y saisit est enregistré avec la présentation.
 - Des **graphiques** qui suivent vos données quand elles changent.
@@ -934,7 +989,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 
 **Ctrl+,** ouvre les préférences :
 
-| Préférence | Ce qu'elle change |
+| Préférence | Effet |
 |---|---|
 | **Langue** | la langue de l'interface |
 | **Taille du texte de l'interface** | appliquée au prochain démarrage |
@@ -1045,7 +1100,7 @@ Le texte copié ressemble à ceci, avec le dossier de votre propre copie d'Evist
 }
 ```
 
-### Ce que vous pouvez demander
+### Demandes possibles
 
 | Pour obtenir... | Par exemple |
 |---|---|

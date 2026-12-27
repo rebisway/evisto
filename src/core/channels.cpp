@@ -2,6 +2,7 @@
 
 #include "core/channels.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <numbers>
 
@@ -161,9 +162,20 @@ namespace core
 		std::shared_ptr<const Snapshot> previous;
 		std::map<std::string, Value> held;
 		std::map<std::string, std::string> rules;
+		std::map<std::string, Limit> limits;
+		const double time = elapsed();
 		{
 			std::lock_guard<std::mutex> lock(_mutex);
+			// a value which the rate held back makes a batch of its own once its time has come
+			for (const auto& [name, limited] : _limited)
+				if (const auto it = _limits.find(name); it != _limits.end() && !_held.count(name) && due(limited, it->second, _snapshot->get(name), time))
+				{
+					_queue.push_back({});
+					++_posted;
+					break;
+				}
 			batches.swap(_queue);
+			limits = _limits;
 			held = _held;
 			rules = _rules;
 			previous = _snapshot;
@@ -173,7 +185,6 @@ namespace core
 		// built without the lock: the writers and the readers are not blocked
 		auto next = std::make_shared<Snapshot>(*previous);
 		std::vector<const Write*> events;
-		const double time = elapsed();
 		std::vector<std::pair<const Write*, Change>> done;		// every write, with its change if any
 		for (const auto& batch : batches)
 		{
@@ -185,15 +196,30 @@ namespace core
 				}
 				else if (!write.channel.empty() && !constant(write.channel) && !held.count(write.channel))
 				{
+					const bool reset = write.author == reset_author;
 					const Value before = next->get(write.channel);
-					Value& value = next->values[write.channel];
+					const auto limit = limits.find(write.channel);
+					Limited* limited = limit == limits.end() ? nullptr : &_limited.try_emplace(write.channel, Limited{ before }).first->second;
+					// Add and Toggle go on from what was written, published or not
+					const Value latest = limited ? limited->value : before;
+					Value written;
+					Value& value = limited ? written : next->values[write.channel];
 					const auto rule = rules.find(write.channel);
-					if (write.author == reset_author)
-						_sources.erase(write.channel), value = applied(before, write);
+					if (reset)
+						_sources.erase(write.channel), value = applied(latest, write);
 					else if (write.operation == Write::Operation::Default)
-						value = applied(before, write);
+						value = applied(latest, write);
 					else
-						value = arbitrate(_sources[write.channel], rule == rules.end() ? std::string() : rule->second, before, write);
+						value = arbitrate(_sources[write.channel], rule == rules.end() ? std::string() : rule->second, latest, write);
+					if (limited)
+					{
+						limited->value = value, limited->author = write.author;
+						// going back to a first value does not wait; the others are published below
+						if (reset)
+							next->values[write.channel] = value, limited->published = time;
+						else
+							value = before;
+					}
 					done.push_back({ &write, { time, next->batch + 1, value != before ? write.channel : std::string(), write.author, value } });
 				}
 			++next->batch;
@@ -201,8 +227,29 @@ namespace core
 		// a rule which was just set or changed takes effect without a new write
 		for (const auto& [name, rule] : rules)
 			if (const auto it = _sources.find(name); it != _sources.end() && !it->second.empty() && !held.count(name))
-				next->values[name] = arbitrated(rule, it->second);
-		std::vector<Change> forced;
+			{
+				if (const auto limited = _limited.find(name); limited != _limited.end())
+					limited->second.value = arbitrated(rule, it->second);
+				else
+					next->values[name] = arbitrated(rule, it->second);
+			}
+		std::vector<Change> forced;			// the changes which no write made
+		for (auto it = _limited.begin(); it != _limited.end();)
+		{
+			auto& [name, limited] = *it;
+			const auto limit = limits.find(name);
+			const bool removed = limit == limits.end();
+			if (!held.count(name) && (removed ? next->get(name) != limited.value : due(limited, limit->second, next->get(name), time)))
+			{
+				next->values[name] = limited.value;
+				limited.published = time;
+				forced.push_back({ time, next->batch, name, limited.author, limited.value });
+			}
+			if (removed)
+				it = _limited.erase(it);
+			else
+				++it;
+		}
 		for (const auto& [name, value] : held)
 			if (next->get(name) != value)
 			{
@@ -257,6 +304,26 @@ namespace core
 				else
 					it = _subscribers.erase(it);
 		}
+	}
+
+	bool Channels::due(const Limited& limited, const Limit& limit, const Value& current, double time)
+	{
+		if (limited.value == current || (limit[0] > 0.0 && time - limited.published < 1.0 / limit[0]))
+			return false;
+		const double* to = std::get_if<double>(&limited.value);
+		const double* from = std::get_if<double>(&current);
+		return !to || !from || std::abs(*to - *from) >= limit[1];
+	}
+
+	void Channels::set_limits(const std::map<std::string, Limit>& limits)
+	{
+		{
+			std::lock_guard<std::mutex> lock(_mutex);
+			if (_limits == limits)
+				return;
+			_limits = limits;
+		}
+		post({});		// so that the next apply() publishes what waited
 	}
 
 	void Channels::set_rules(const std::map<std::string, std::string>& rules)

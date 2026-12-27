@@ -43,7 +43,7 @@ Run `Evisto-<version>-setup.exe`, or unzip the portable archive and launch `evis
 
 The best introduction is the guided tour: **Help > Examples > welcome**. Made with Evisto, it gives an overview of everything it can do. The same menu holds more examples. Each one has a **guide**: a button on its first slide opens it in a window, with pictures, what to try and, for the scripts, how they work.
 
-| Example | What you will find |
+| Example | Content |
 |---|---|
 | `timeline`, `roadmap`, `cheatsheet`, `trip` | the different layouts |
 | `survey` | a form built with the mouse, without Python |
@@ -93,9 +93,64 @@ To start your own talk, choose **File > New presentation...** (**Ctrl+N**). The 
 - **Creation panel**, on the left: the list of slides, then the widgets of the current slide. **Ctrl+E** shows or hides it.
 - **Properties**, on the right: the settings of whatever is selected, whether a widget, a slide or the whole presentation. **F4** shows or hides them. The arrow at the top turns the panel into a floating window.
 - **Log**: messages from Evisto and from your scripts. **Ctrl+L** opens it.
-- **Channel inspector**: every channel with its value, type, unit, the widgets which write and read it and its state (no source, conflicting writes, value out of type). **Ctrl+I** opens it, as a tab beside the log; drag the top edge of the panel to resize it, and double-click a channel to show its widget. The buttons above pause the simulation, run it one step at a time, change its speed and put the channels back to their initial values. The **initial** field gives the channel the value taken at the opening and at each restart; the round arrow beside it brings it back at once. The pencil renames the selected channel everywhere in the presentation: widgets, conditions, texts, algorithms and the names written in quotes in the scripts. Click a channel to see its last changes, or to force a value on it: it keeps that value until you release it. Tick **Plot** on channels and switch to **Curves** to record them: pause to zoom and move, place two cursors to measure, and export the samples to CSV (the last ten minutes). **Scales** gives each channel its gain and offset, without changing the measured or exported values. **Trigger** holds the view, as on an oscilloscope, on the last rising or falling edge of a channel at the chosen level (the yellow line can be dragged), once the window after it is filled; **Single** pauses on the first capture. The log and the inspector also open during the presentation, with the same shortcuts; they are hidden when it starts. The **State** column reports a value of the wrong type, a channel without a source, written by several widgets, used both as a number and as audio or MIDI, or caught in a loop of blocks without memory; **Problems only** keeps those. **Arbitration** chooses the value of a channel written by several sources: last written, priority (order set under **Sources**), minimum, maximum or sum. Each source keeps the last value it wrote; going back to the initial value forgets them.
+- **Channel inspector** (**Ctrl+I**): live values, curves and settings of the channels; see [The channel inspector](#the-channel-inspector).
 
 ![Creation mode: slides and widgets on the left, properties on the right](images/editor-medium.png)
+
+### The channel inspector
+
+A **channel** is a named value which some widgets write and others read.
+
+```
+ slider ──┐                                              ┌── dial
+ sensor ──┼──►  arbitration  ──►  rate, threshold  ──►  channel ──┼── curve
+ script ──┘                                              └── condition
+```
+
+**Ctrl+I** opens the inspector as a tab beside the log, in creation mode or during the presentation (hidden when it starts). Drag its top edge to resize it.
+
+#### Channel list
+
+Each row gives the value, type, unit, the widgets which write and read the channel, and its **State**: value of the wrong type, no source, several sources, used both as a number and as audio or MIDI, loop of blocks without memory. **Problems only** keeps those. A double click shows the widget of the channel; a click shows its last changes and its settings.
+
+| Setting | Effect |
+|---|---|
+| **Force** | the channel keeps the typed value until you release it |
+| **initial** | value taken at the opening and at each restart; the round arrow brings it back at once |
+| Pencil | renames the channel in widgets, conditions, texts, algorithms and quoted names of the scripts |
+
+The buttons at the top pause the simulation, step it, change its speed and restore the initial values.
+
+#### Several sources
+
+**Arbitration** chooses the value of the channel: last written, priority, minimum, maximum or sum. **Sources** lists who writes what and sets the order of priority. Each source keeps its last value; going back to the initial value forgets them.
+
+```
+ pump A: 30 ──┐      last written → the most recent
+              ├──►   minimum → 30    maximum → 50    sum → 80
+ pump B: 50 ──┘      priority → the first source of the list
+```
+
+#### Rate and threshold
+
+**Max rate** limits the changes per second: the last value is published once the delay has passed. **Threshold** ignores smaller variations of a number. 0: no limit.
+
+```
+ threshold 1:   20.0   20.3   20.8   21.2
+ channel    :   20.0   20.0   20.0   21.2
+```
+
+#### Curves
+
+Tick **Plot** on channels, then switch to **Curves** (last ten minutes).
+
+| Command | Effect |
+|---|---|
+| Pause | zoom, move, two measuring cursors |
+| Export | samples to CSV |
+| **Scales** | gain and offset of a channel, on screen only |
+| **Trigger** | holds the view on a rising or falling edge at the level of the yellow line, which can be dragged |
+| **Single** | pauses on the first capture |
 
 ## 3. Giving a talk
 
@@ -289,7 +344,7 @@ Click a link to change its curve, its colour, its width, its style and its heads
 
 **Size and angle of a slide.** In any layout, the properties of a slide hold its **Scale** and its **Angle**. A slide at 200 % is twice as large in the whole view, with everything on it, and its neighbours make room for it. The view turns and zooms to reach each slide, so the audience always sees it upright and full size: the movement in between is what they notice.
 
-| Setting | What it does |
+| Setting | Effect |
 |---|---|
 | **Title** | appears in the middle of the wheel and in the title bar |
 | **Language of the texts** | used by the spelling and grammar checkers |
@@ -329,7 +384,7 @@ The first seconds set the tone. In the presentation properties, choose an **Open
 
 ![A wheel slowing down, slides following their path, papers dealt on a table, slides falling into place](images/openings.gif)
 
-| Opening | What the audience sees |
+| Opening | Effect |
 |---|---|
 | **Suited to the layout** | the effect that goes best with your layout, whichever it is |
 | **Zoom out** | the title in close-up, then the whole talk as the view moves back |
@@ -776,7 +831,7 @@ A **script** is a short Python program that lives in a slide. It can show button
 
 ![A quiz fills in the summary slide and chooses the badge](images/quiz.gif)
 
-### What you can make
+### Uses
 
 - **Forms**: quotes, quizzes, budgets, surveys. What people type is saved with the presentation.
 - **Charts** that follow your data as it changes.
@@ -934,7 +989,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 
 **Ctrl+,** opens the preferences:
 
-| Preference | What it changes |
+| Preference | Effect |
 |---|---|
 | **Language** | the language of the interface |
 | **Size of the interface text** | applied the next time Evisto starts |
@@ -1045,7 +1100,7 @@ The text copied looks like this, with the folder of your own copy of Evisto:
 }
 ```
 
-### What you can ask
+### Requests
 
 | Ask for... | For example |
 |---|---|

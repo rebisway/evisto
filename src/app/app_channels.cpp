@@ -347,6 +347,35 @@ namespace ui
 		ImGui::EndPopup();
 	}
 
+	void App::limit_row(const std::string& channel)
+	{
+		const auto found = _presentation.channel_limits.find(channel);
+		core::Limit limit = found == _presentation.channel_limits.end() ? core::Limit{} : found->second;
+		bool changed = false;
+		const char* labels[] = { TR("LIMIT_RATE"), TR("LIMIT_THRESHOLD") };
+		for (int i = 0; i < 2; i++)
+		{
+			ImGui::PushID(i);
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextUnformatted(labels[i]);
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+			changed |= ImGui::InputDouble("##limit", &limit[i], 0.0, 0.0, "%g");
+			ImGui::SetItemTooltip("%s", TR("LIMIT_TIP"));
+			ImGui::SameLine();
+			ImGui::PopID();
+		}
+		ImGui::NewLine();
+		if (!changed)
+			return;
+		limit = { std::max(limit[0], 0.0), std::max(limit[1], 0.0) };
+		if (limit == core::Limit{})
+			_presentation.channel_limits.erase(channel);
+		else
+			_presentation.channel_limits[channel] = limit;
+		touch();
+	}
+
 	void App::channels_contents(bool docked)
 	{
 		simulation_row();
@@ -433,6 +462,7 @@ namespace ui
 					ImGui::TextDisabled("%s", TR("CHANNELS_RENAME_REFUSED"));
 				ImGui::EndPopup();
 			}
+			limit_row(_channel_selected);
 			ImGui::SameLine();
 			bool plotted = std::find(_plot_names.begin(), _plot_names.end(), _channel_selected) != _plot_names.end();
 			if (ImGui::Checkbox(TR("CHANNELS_PLOT"), &plotted))

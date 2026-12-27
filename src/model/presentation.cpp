@@ -347,6 +347,10 @@ namespace model
 		for (const auto& [name, value] : root.get("channel_rules").members)
 			if (value.type == json::Value::String)
 				p.channel_rules[name] = value.string;
+		p.channel_limits.clear();
+		for (const auto& [name, value] : root.get("channel_limits").members)
+			if (value.items.size() == 2)
+				p.channel_limits[name] = { std::max(value.items[0].number, 0.0), std::max(value.items[1].number, 0.0) };
 		p.projects.clear();
 		for (const auto& value:root.get("projects").items) { auto project=Project::read(value); if(project.id>0 && !p.project(project.id)) p.projects.push_back(std::move(project)); }
 		p.meta.read(root.get("meta"));
@@ -584,6 +588,13 @@ namespace model
 			for (const auto& [name, rule] : channel_rules)
 				values.set(name, rule);
 			root.set("channel_rules", std::move(values));
+		}
+		if (!channel_limits.empty())
+		{
+			json::Value values = json::Value::object();
+			for (const auto& [name, limit] : channel_limits)
+				values.set(name, json::Value::array().add(json::Value::of(limit[0])).add(json::Value::of(limit[1])));
+			root.set("channel_limits", std::move(values));
 		}
 		if (!projects.empty()) { json::Value values=json::Value::array(); for(const auto& p:projects) values.add(p.to_json()); root.set("projects",values); }
 		json::Value styles_value = json::Value::array();

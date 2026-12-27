@@ -278,6 +278,12 @@ namespace model
 			presentation.channel_rules.insert(std::move(node));
 			++rename.count;
 		}
+		if (auto node = presentation.channel_limits.extract(from); !node.empty())
+		{
+			node.key() = to;
+			presentation.channel_limits.insert(std::move(node));
+			++rename.count;
+		}
 		json::Value data;
 		if (json::parse(presentation.script_data, data))
 		{
