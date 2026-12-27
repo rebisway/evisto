@@ -156,14 +156,14 @@ namespace ui
 			}
 			double* fixed = nullptr, min = 0, max = 100;
 			const char* label = a.kind == K::Recorder ? "AUDIO_RECORD_GATE" : "SPEAKER_GATE";
-			if (&name == &a.frequency_channel) fixed = &a.frequency, min = 8, max = 20000, label = "SPEAKER_FREQUENCY";
+			if (&name == &a.frequency_channel) fixed = &a.frequency, min = 8, max = 20000, label = a.kind == K::Saturation ? "AUDIO_TONE" : "SPEAKER_FREQUENCY";
 			else if (&name == &a.gain_channel)
 			{
 				fixed = &a.gain; label = a.kind == K::Amplifier ? "AUDIO_GAIN" : "SPEAKER_VOLUME";
 				if (a.kind == K::Amplifier) min = -60, max = 24;
 			}
 			else if (&name == &a.threshold_channel) fixed = &a.threshold, min = -60, max = 0, label = "AUDIO_THRESHOLD";
-			else if (&name == &a.ratio_channel) fixed = &a.ratio, min = 1, max = a.kind == K::Crusher ? 16 : 20, label = a.kind == K::Crusher ? "AUDIO_BITS" : "AUDIO_RATIO";
+			else if (&name == &a.ratio_channel) fixed = &a.ratio, min = 1, max = a.kind == K::Crusher ? 16 : 20, label = a.kind == K::Crusher ? "AUDIO_BITS" : a.kind == K::Saturation ? "AUDIO_DRIVE" : "AUDIO_RATIO";
 			else if (&name == &a.q_channel) fixed = &a.q, min = 0.1, max = 20, label = "AUDIO_RESONANCE";
 			else if (&name == &a.drive_channel) fixed = &a.drive, max = 60, label = "AUDIO_DRIVE";
 			else if (&name == &a.time_channel) fixed = &a.delay_ms, min = 1, max = 2000, label = "AUDIO_TIME";

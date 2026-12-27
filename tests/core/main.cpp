@@ -994,6 +994,26 @@ static void test_effects()
 		CHECK(std::fabs(effect_level(effect, p) - dry) < 0.001);
 }
 
+// Soft clipping raises a quiet signal, bounds a loud one and leaves the dry signal alone
+static void test_saturation()
+{
+	core::dsp::Params p;
+	p.ratio = 8.0f, p.frequency = 8000.0f;
+	auto peak = [&](float level, float mix) {
+		core::dsp::State state;
+		std::vector<float> samples(9600);
+		for (int k = 0; k < 4800; k++)
+			samples[k * 2] = samples[k * 2 + 1] = level * std::sin(k * 0.0576f);
+		p.mix = mix;
+		core::dsp::process(core::dsp::Effect::Saturation, p, state, samples.data(), 4800, 48000.0f);
+		float highest = 0.0f;
+		for (int k = 4000; k < 9600; k++)
+			highest = std::max(highest, std::fabs(samples[k]));
+		return highest;
+	};
+	CHECK(peak(0.1f, 1.0f) > 0.4f && peak(0.9f, 1.0f) < 1.5f && std::fabs(peak(0.5f, 0.0f) - 0.5f) < 0.001f);
+}
+
 // Grouping and pivot of a table
 static void test_summary()
 {
@@ -1205,6 +1225,7 @@ int main()
 	test_midi();
 	test_effects();
 	test_summary();
+	test_saturation();
 	test_scripts();
 	test_devices();
 	test_control();

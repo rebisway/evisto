@@ -761,7 +761,8 @@ namespace model
 		case Kind::Compressor:
 		case Kind::Gate:
 		case Kind::Flanger:
-		case Kind::Wah: return 4;
+		case Kind::Wah:
+		case Kind::Saturation: return 4;
 		default: break;
 		}
 		return kind == Kind::Echo || kind == Kind::Chorus || kind == Kind::Equalizer ? 4 : kind == Kind::Player || kind == Kind::Amplifier || kind == Kind::Recorder || kind == Kind::AudioInput ? 2 : 3;
@@ -792,6 +793,7 @@ namespace model
 		if (kind == Kind::Flanger) return slot == 1 ? "RATE" : "DEPTH";
 		if (kind == Kind::Wah) return slot == 1 ? "SENS" : "Q";
 		if (kind == Kind::Crusher) return "BITS";
+		if (kind == Kind::Saturation) return slot == 1 ? "DRIVE" : "TONE";
 		if (kind == Kind::Reverb) return slot == 1 ? "DECAY" : "MIX";
 		if (kind == Kind::Chorus) return slot == 1 ? "RATE" : slot == 2 ? "DEPTH" : "MIX";
 		if (kind == Kind::Equalizer) return slot == 1 ? "LOW" : slot == 2 ? "MID" : "HIGH";
@@ -815,6 +817,7 @@ namespace model
 		if (kind == Kind::Flanger) return slot == 1 ? rate_channel : depth_channel;
 		if (kind == Kind::Wah) return slot == 1 ? depth_channel : q_channel;
 		if (kind == Kind::Crusher) return ratio_channel;
+		if (kind == Kind::Saturation) return slot == 1 ? ratio_channel : frequency_channel;
 		if (kind == Kind::Reverb) return slot == 1 ? decay_channel : mix_channel;
 		if (kind == Kind::Chorus) return slot == 1 ? rate_channel : slot == 2 ? depth_channel : mix_channel;
 		if (kind == Kind::Equalizer) return slot == 1 ? low_channel : slot == 2 ? mid_channel : high_channel;
@@ -823,7 +826,7 @@ namespace model
 
 	void AudioWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Cabinet);
+		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Saturation);
 		file = v.str("file"), audio_in = v.str("audio_in"), audio_out = v.str("audio_out"), midi_in = v.str("midi_in");
 		device = v.str("device");
 		gate = v.str("gate", kind == Kind::Synth || kind == Kind::AudioInput ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");

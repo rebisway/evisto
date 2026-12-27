@@ -13,7 +13,7 @@ namespace media::audio
 {
 	class SampleQueue;
 	enum class Kind { Player, Synth, Buzzer, Mixer, Amplifier, Distortion, Echo, Delay, Reverb, Chorus, Equalizer, Recorder, AudioInput, Speaker,
-		Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet };		// the effects of core/dsp.h, in its order
+		Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet, Saturation };		// the effects of core/dsp.h, in its order
 	struct Input
 	{
 		std::string bus;

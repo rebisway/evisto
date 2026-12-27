@@ -9,7 +9,7 @@
 
 namespace core::dsp
 {
-	enum class Effect { Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet };
+	enum class Effect { Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet, Saturation };
 
 	struct Params
 	{
@@ -141,6 +141,18 @@ namespace core::dsp
 					for (int c = 0; c < 2; c++)
 						s.held[c] = std::round(dry[c] * levels) / levels;
 				wet[0] = s.held[0], wet[1] = s.held[1];
+				break;
+			}
+			case Effect::Saturation:
+			{
+				// a biased soft clip adds even harmonics, then the offset it leaves is removed and the top is softened
+				const float drive = std::clamp(p.ratio, 1.0f, 20.0f);
+				for (int c = 0; c < 2; c++)
+				{
+					const float bent = (std::tanh(drive * dry[c] + 0.2f) - std::tanh(0.2f)) / std::tanh(drive);
+					s.held[c] += (bent - s.held[c]) * 0.001f;
+					wet[c] = fixed.run(bent - s.held[c], s.z[c][0]);
+				}
 				break;
 			}
 			case Effect::Cabinet:

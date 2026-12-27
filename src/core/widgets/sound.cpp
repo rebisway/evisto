@@ -243,7 +243,7 @@ namespace core
 		using K = audio::Kind;
 		// in the order of the kinds of the presentation
 		static constexpr K kinds[] = { K::Player, K::Synth, K::Buzzer, K::Amplifier, K::Distortion, K::Echo, K::Delay, K::Reverb, K::Chorus, K::Equalizer, K::Recorder, K::AudioInput,
-			K::Filter, K::Compressor, K::Gate, K::Tremolo, K::Flanger, K::Wah, K::Crusher, K::Cabinet };
+			K::Filter, K::Compressor, K::Gate, K::Tremolo, K::Flanger, K::Wah, K::Crusher, K::Cabinet, K::Saturation };
 		auto a = std::make_unique<Audio>();
 		a->devices = source.devices;
 		a->place = source.place;
