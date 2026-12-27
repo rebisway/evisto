@@ -738,7 +738,7 @@ namespace model
 		volume_channel = v.str("volume_channel");
 		pitch_value = std::clamp(v.num("pitch_value", source == Source::Midi ? 0.0 : 440.0), 0.0, 20000.0);
 		volume = std::clamp(v.num("volume", volume), 0.0, 100.0);
-		wave = std::clamp((int)v.num("wave"), 0, 3);
+		wave = std::clamp((int)v.num("wave"), 0, 4);
 		loop = v.flag("loop");
 		channels = std::clamp((int)v.num("channels"), 0, 3);
 	}
@@ -837,16 +837,19 @@ namespace model
 		low_channel = v.str("low_channel"), mid_channel = v.str("mid_channel"), high_channel = v.str("high_channel");
 		decay = v.num("decay", decay), rate = v.num("rate", rate), depth = v.num("depth", depth);
 		low = v.num("low", low), mid = v.num("mid", mid), high = v.num("high", high);
-		wave = std::clamp((int)v.num("wave"), 0, 3), loop = v.flag("loop");
+		wave = std::clamp((int)v.num("wave"), 0, 4), loop = v.flag("loop");
 		speed = std::clamp(v.num("speed", 1.0), 0.25, 4.0);
 		channels = std::clamp((int)v.num("channels"), 0, 3);
 		threshold_channel = v.str("threshold_channel"), ratio_channel = v.str("ratio_channel"), q_channel = v.str("q_channel");
 		threshold = v.num("threshold", threshold), ratio = v.num("ratio", ratio), q = v.num("q", q);
 		speed_channel = v.str("speed_channel"), position_channel = v.str("position_channel");
+		patch = v.str("patch");
 	}
 
 	void AudioWidget::write(json::Value& v) const
 	{
+		if (!patch.empty())
+			v.set("patch", patch);
 		v.set("kind", (int)kind).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("midi_in", midi_in)
 			.set("device", device).set("gate", gate).set("frequency_channel", frequency_channel).set("gain_channel", gain_channel).set("drive_channel", drive_channel)
 			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)

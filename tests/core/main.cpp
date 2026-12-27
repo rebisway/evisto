@@ -4,6 +4,7 @@
 
 #include "core/clock.h"
 #include "core/dsp.h"
+#include "core/synth.h"
 #include "data/summary.h"
 #include "core/widgets/devices.h"
 #include "core/load.h"
@@ -994,6 +995,32 @@ static void test_effects()
 		CHECK(std::fabs(effect_level(effect, p) - dry) < 0.001);
 }
 
+// The voice of the synthesizer: its plain form is the oscillator, and each setting changes it
+static void test_synth()
+{
+	auto play = [](const char* text, int wave) {
+		const core::synth::Patch patch = core::synth::parse(text);
+		core::synth::Tone tone;
+		float envelope = 0.0f;
+		uint32_t noise = 1;
+		std::vector<float> samples(9600);
+		core::synth::render(patch, tone, envelope, false, wave, 440.0, 0.25, 1.0f, noise, samples.data(), 4800, 48000.0f);
+		return samples;
+	};
+	auto energy = [](const std::vector<float>& s) {
+		double e = 0.0;
+		for (size_t k = 4800; k < s.size(); k++)
+			e += s[k] * s[k];
+		return e / (s.size() - 4800);
+	};
+	const auto plain = play("", 0);
+	CHECK(std::fabs(energy(plain) - 0.5) < 0.02);
+	CHECK(energy(play("cutoff=100", 1)) < energy(play("", 1)) * 0.2);
+	CHECK(play("fm=3 ratio=2", 0) != plain && play("vibrato=2", 0) != plain);
+	CHECK(energy(play("attack=5000", 0)) < 0.05 && energy(play("tremolo=1 lfo=20", 0)) < energy(plain) * 0.9);
+	CHECK(core::synth::parse("attack=abc release=1e9 nothing=1").release == 5000.0f);
+}
+
 // Soft clipping raises a quiet signal, bounds a loud one and leaves the dry signal alone
 static void test_saturation()
 {
@@ -1226,6 +1253,7 @@ int main()
 	test_effects();
 	test_summary();
 	test_saturation();
+	test_synth();
 	test_scripts();
 	test_devices();
 	test_control();

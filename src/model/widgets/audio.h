@@ -46,6 +46,7 @@ namespace model
 		std::string threshold_channel, ratio_channel, q_channel;
 		double threshold = -24.0, ratio = 4.0, q = 0.7;		// compressor and gate (dB), ratio or bits, resonance
 		int wave = 0;										// synth and buzzer: the wave; filter: its type
+		std::string patch;									// synth: "cutoff=800 fm=2 ..." (core/synth.h)
 		bool loop = false;
 		int channels = 0;									// AudioInput: 0 stereo, 1 left, 2 right, 3 mono
 		double speed = 1.0;									// Player: 0.25 to 4

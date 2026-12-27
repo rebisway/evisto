@@ -224,7 +224,7 @@ namespace core
 		{
 			speaker->note = mode == "midi";
 			n.kind = audio::Kind::Buzzer;
-			n.wave = std::clamp((int)w.num("wave"), 0, 3);
+			n.wave = std::clamp((int)w.num("wave"), 0, 4);
 			speaker->pitch = { w.str("pitch"), w.num("pitch_value", speaker->note ? 0.0 : 440.0), 0.0, speaker->note ? 127.0 : 20000.0 };
 		}
 		else
@@ -255,7 +255,8 @@ namespace core
 		n.channels = n.kind == K::AudioInput ? std::clamp((int)w.num("channels"), 0, 3) : 0;
 		n.file = n.kind == K::Player ? w.str("file") : "";
 		n.loop = w.flag("loop");
-		n.wave = std::clamp((int)w.num("wave"), 0, 3);
+		n.wave = std::clamp((int)w.num("wave"), 0, 4);		// the wave, or the type of the filter
+		n.patch = core::synth::parse(w.str("patch"));
 		a->gate = w.str("gate", n.kind == K::Synth || n.kind == K::AudioInput ? "on" : "off");
 		a->audio_in = w.str("audio_in");
 		auto setting = [&](const char* channel, const char* key, double fallback, double min, double max) {

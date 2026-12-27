@@ -61,7 +61,7 @@ namespace ui
 		else
 		{
 			label_row("PROP_BLOCK_OP");
-			if (w::combo("##speaker_wave", { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM") }, speaker.wave)) _host.touch();
+			if (w::combo("##speaker_wave", { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM"), TR("WAVE_SAW") }, speaker.wave)) _host.touch();
 		}
 		auto channel = [&](const char* key, std::string& name, double* fixed, double maximum) {
 			ImGui::PushID(key);
@@ -138,7 +138,13 @@ namespace ui
 		if (a.kind == K::Synth || a.kind == K::Buzzer)
 		{
 			label_row("PROP_BLOCK_OP");
-			if (w::combo("##wave", { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM") }, a.wave)) _host.touch();
+			if (w::combo("##wave", { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM"), TR("WAVE_SAW") }, a.wave)) _host.touch();
+			if (a.kind == K::Synth)
+			{
+				label_row("PROP_SYNTH_PATCH");
+				if (w::input("##patch", a.patch, "cutoff=800 res=4 fm=2")) _host.touch();
+				ImGui::SetItemTooltip("%s", "attack release fm ratio cutoff res lfo vibrato tremolo sweep");
+			}
 		}
 		if (a.kind == K::Filter)
 		{

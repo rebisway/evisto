@@ -42,22 +42,13 @@ namespace media::audio
 	{
 		constexpr double pi = 3.14159265358979323846;
 		using Buffer = std::array<float, block_size * 2>;
-		float oscillator(double phase, int wave, uint32_t& noise)
-		{
-			switch (wave)
-			{
-			case 1: return phase < 0.5 ? 0.6f : -0.6f;
-			case 2: return (float)(1.0 - 4.0 * std::fabs(phase - 0.5));
-			case 3: noise ^= noise << 13, noise ^= noise >> 17, noise ^= noise << 5; return (float)(noise / 2147483648.0 - 1.0);
-			default: return (float)std::sin(phase * 2.0 * pi);
-			}
-		}
+		using core::synth::oscillator;
 		struct Voice
 		{
 			uintptr_t source = 0;
 			int channel = 0, note = 0;
 			float velocity = 0.0f, envelope = 0.0f;
-			double phase = 0.0;
+			core::synth::Tone tone;
 			bool held = true, releasing = false;
 		};
 		struct Capture
@@ -330,15 +321,11 @@ namespace media::audio
 					for (auto& v : s.voices)
 					{
 						const auto key = std::make_pair(v.source, v.channel);
-						const double step = 440.0 * std::pow(2.0, (v.note - 69.0 + s.bend[key]) / 12.0) / rate;
-						for (int k = 0; k < frames; k++)
-						{
-							v.envelope = std::clamp(v.envelope + (v.releasing ? -1.0f / (rate * 0.08f) : 1.0f / (rate * 0.005f)), 0.0f, 1.0f);
-							const float sample = oscillator(v.phase, n.wave, s.noise) * v.velocity * v.envelope * 0.18f;
-							v.phase = std::fmod(v.phase + step, 1.0);
-							if (n.gate) buf[k*2] += sample, buf[k*2+1] += sample;
-						}
+						const double frequency = 440.0 * std::pow(2.0, (v.note - 69.0 + s.bend[key]) / 12.0);
+						float silent[block_size * 2] = {};			// a muted voice goes on
+						core::synth::render(n.patch, v.tone, v.envelope, v.releasing, n.wave, frequency, s.phase, v.velocity * 0.18f, s.noise, n.gate ? buf.data() : silent, frames, (float)rate);
 					}
+					s.phase = std::fmod(s.phase + (double)n.patch.lfo * frames / rate, 1.0);
 					std::erase_if(s.voices, [](const Voice& v) { return v.releasing && v.envelope <= 0.0f; });
 				}
 				else if (n.kind == Kind::Buzzer)
