@@ -19,6 +19,7 @@ namespace model
 
 		Texts name, description, guide;				// guide: Markdown
 		std::string author, version;
+		std::string id;								// system name, given once: files of the same id are versions of one component
 
 		bool empty() const { return name.empty() && description.empty() && guide.empty() && author.empty() && version.empty(); }
 

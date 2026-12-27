@@ -123,30 +123,44 @@ namespace ui
 			insert_widgets(std::move(copies));
 	}
 
+	std::set<std::string> App::channel_names()
+	{
+		_channels_checked = -1.0;
+		refresh_channel_rows();
+		std::set<std::string> names;
+		for (const auto& row : _channel_rows)
+			names.insert(row.first);
+		return names;
+	}
+
+	std::map<std::string, std::string> App::fresh_names(const std::vector<int>& widgets, const std::set<std::string>& used) const
+	{
+		std::map<std::string, std::string> names;
+		std::set<std::string> given;
+		for (const ChannelPort& port : channel_ports())
+		{
+			if (!port.output || port.type != model::PortType::Control || port.slide != _slide || !used.count(port.name) || names.count(port.name)
+				|| std::find(widgets.begin(), widgets.end(), port.widget) == widgets.end() || !model::channel_name(port.name) || model::Fields::constant(port.name))
+				continue;
+			// speed, speed_2, speed_3...
+			std::string stem = port.name, name;
+			const size_t mark = stem.rfind('_');
+			if (mark != std::string::npos && mark + 1 < stem.size() && stem.find_first_not_of("0123456789", mark + 1) == std::string::npos)
+				stem.resize(mark);
+			for (int n = 2; name.empty() || used.count(name) || given.count(name); n++)
+				name = stem + "_" + std::to_string(n);
+			names[port.name] = name;
+			given.insert(name);
+		}
+		return names;
+	}
+
 	void App::duplicate_with_channels()
 	{
 		const std::vector<int> selected = selection();
 		if (selected.empty() || refuse_locked(_slide))
 			return;
-		_channels_checked = -1.0;
-		refresh_channel_rows();
-		// what the selection writes, each with a new name: speed, speed_2, speed_3...
-		std::map<std::string, std::string> names;
-		std::set<std::string> given;
-		for (const ChannelPort& port : channel_ports())
-		{
-			if (!port.output || port.type != model::PortType::Control || port.slide != _slide || names.count(port.name)
-				|| std::find(selected.begin(), selected.end(), port.widget) == selected.end() || !model::channel_name(port.name) || model::Fields::constant(port.name))
-				continue;
-			std::string stem = port.name, name;
-			const size_t mark = stem.rfind('_');
-			if (mark != std::string::npos && mark + 1 < stem.size() && stem.find_first_not_of("0123456789", mark + 1) == std::string::npos)
-				stem.resize(mark);
-			for (int n = 2; name.empty() || taken(name) || given.count(name); n++)
-				name = stem + "_" + std::to_string(n);
-			names[port.name] = name;
-			given.insert(name);
-		}
+		const std::map<std::string, std::string> names = fresh_names(selected, channel_names());
 		std::vector<std::unique_ptr<model::Widget>> copies;
 		for (int i : selected)
 		{

@@ -59,6 +59,8 @@ namespace model
 			v.set("author", author);
 		if (!version.empty())
 			v.set("version", version);
+		if (!id.empty())
+			v.set("id", id);
 		return v;
 	}
 
@@ -70,6 +72,7 @@ namespace model
 		info.guide = read_texts(value.get("guide"));
 		info.author = value.str("author");
 		info.version = value.str("version");
+		info.id = value.str("id");
 		return info;
 	}
 }

@@ -967,7 +967,7 @@ Scripts and forms appear as you left them: choose the curve or set the slider be
 
 **PNG images.** **File > Export as PNG images** asks for a folder and writes one image per step, or per slide, plus one of the whole layout. The files are numbered in the order of the talk (`001-overview.png`, `002-slide-1.png`...). The width of the images (1280 to 7680 pixels, always 16:9) is set in the preferences.
 
-**A widget.** **Edit > Export the selection as a widget file...** packs the selected widgets, with their scripts and the files they use, into one `.evw` file. In another presentation, **Edit > Import a widget file...** (or drop the file on the window) adds them to the current slide. Scripts that come from a file wait for your review before they run, like any script from outside.
+**A widget.** **Edit > Export the selection as a widget file...** packs the selected widgets, with their scripts and the files they use, into one `.evw` file. In another presentation, **Edit > Import a widget file...** (or drop the file on the window) adds them to the current slide. Scripts that come from a file wait for your review before they run, like any script from outside. In the library a component exists once: importing a new version updates it, while another component of the same name is added beside it. Each insertion on a slide gets ports of its own: a channel written by the component and already taken is renamed (`pump`, then `pump_2`), and its inner links follow.
 
 **A video.** A recorded talk becomes an MP4 file, with its narration: see [Making a video of it](#making-a-video-of-it).
 

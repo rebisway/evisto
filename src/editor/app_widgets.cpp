@@ -829,21 +829,52 @@ namespace ui
 		_widgets_loaded = true;
 	}
 
-	// Copies a widget file into the library; a name already taken gets a number
+	std::string App::own_widget(const std::string& id)
+	{
+		if (!id.empty())
+		{
+			load_own_widgets();
+			for (const std::string& file : _own_widgets)
+				if (plugin_meta(file).info.id == id)
+					return file;
+		}
+		return {};
+	}
+
+	// Its name, picture and preview are read again
+	void App::forget_widget_file(const std::string& file)
+	{
+		_plugin_meta.erase(file);
+		_widgets_preview = WidgetPreview();
+		_widgets_model_key.clear();
+	}
+
+	// Copies a widget file into the library: a new version of a component replaces it, another one of the same name gets a number
 	bool App::keep_widget_file(const std::string& file)
 	{
 		if (!platform::make_directories(own_widgets_root()))
 			return false;
 		const fs::path source = from_utf8(file);
-		fs::path target = from_utf8(platform::combine(own_widgets_root(), source.filename().string()));
-		for (int n = 2; fs::exists(target); n++)
-			target = from_utf8(platform::combine(own_widgets_root(), source.stem().string() + "-" + std::to_string(n) + ".evw"));
-		std::error_code error;
-		fs::copy_file(source, target, error);
-		if (error)
+		const std::string previous = own_widget(plugin_meta(file).info.id);
+		forget_widget_file(file);				// the file may be read again once changed
+		fs::path target = from_utf8(previous);
+		if (previous.empty())
 		{
-			Logger::error("Widget library: " + error.message());
-			return false;
+			target = from_utf8(platform::combine(own_widgets_root(), source.filename().string()));
+			for (int n = 2; fs::exists(target); n++)
+				target = from_utf8(platform::combine(own_widgets_root(), source.stem().string() + "-" + std::to_string(n) + ".evw"));
+		}
+		std::error_code error;
+		if (!fs::equivalent(source, target, error))
+		{
+			error.clear();
+			fs::copy_file(source, target, fs::copy_options::overwrite_existing, error);
+			if (error)
+			{
+				Logger::error("Widget library: " + error.message());
+				return false;
+			}
+			forget_widget_file(previous);
 		}
 		load_own_widgets();
 		return true;

@@ -9,6 +9,8 @@
 // The scripts of a plugin wait for the review of the user, as every script that comes from outside.
 
 #include "app/app.h"
+#include <random>
+#include "model/rename.h"
 #include "common/portable.h"
 #include "app/link_manager.h"
 #include "app/export_manager.h"
@@ -117,7 +119,24 @@ namespace ui
 		bool ok = platform::make_directories(platform::combine(folder, model::Presentation::assets_folder))
 			&& platform::write_text(platform::combine(folder, plugin_file), json::dump(root) + "\n");
 		if (ok && info && !info->empty())
-			ok = platform::write_text(platform::combine(folder, manifest_file), json::dump(info->to_json()) + "\n");
+		{
+			model::PluginInfo kept = *info;
+			// a component given another name than the one it came with is a new one
+			for (int i : selected)
+			{
+				const model::PluginInfo from = model::PluginInfo::from_json(_presentation.slides[_slide].widgets[i]->plugin);
+				if (!kept.id.empty() && from.id == kept.id && from.name != kept.name)
+					kept.id.clear();
+			}
+			if (kept.id.empty())
+			{
+				std::random_device random;
+				char id[17];
+				std::snprintf(id, sizeof id, "%08x%08x", random(), random());
+				kept.id = id;
+			}
+			ok = platform::write_text(platform::combine(folder, manifest_file), json::dump(kept.to_json()) + "\n");
+		}
 		if (ok && !thumbnail.empty())
 		{
 			std::error_code copied;
@@ -197,7 +216,24 @@ namespace ui
 		const bool scripts = has_script(root);
 		if (has_connection(root))
 			_connection_manager->set_allowed(false);					// asked again for the ones of others
+		// each insertion of a component has ports of its own: those already taken in the presentation are renamed
+		const std::set<std::string> used = channel_names();
+		std::set<const model::Widget*> before;
+		for (const auto& widget : _presentation.slides[_slide].widgets)
+			before.insert(widget.get());
 		insert_widgets(std::move(added));
+		std::vector<int> inserted;
+		const auto& widgets = _presentation.slides[_slide].widgets;
+		for (int i = 0; i < (int)widgets.size(); i++)
+			if (!before.count(widgets[i].get()))
+				inserted.push_back(i);
+		_channels_checked = -1.0;
+		refresh_channel_rows();
+		const std::map<std::string, std::string> names = fresh_names(inserted, used);
+		for (int i : inserted)
+			for (const auto& [from, to] : names)
+				model::rename_channel(*widgets[i], from, to);
+		_channels_checked = -1.0;
 		_presentation.apply_styles();
 		touch();
 		if (scripts)
@@ -463,12 +499,18 @@ namespace ui
 					stem += std::strchr("<>:\"/\\|?*", c) || (unsigned char)c < 32 ? '-' : c;
 				std::error_code ignored;
 				fs::create_directories(portable::utf8_path(own_widgets_root()), ignored);
-				target = platform::combine(own_widgets_root(), stem + plugin_extension);
-				for (int n = 2; platform::exists(target); n++)
-					target = platform::combine(own_widgets_root(), stem + "-" + std::to_string(n) + plugin_extension);
+				// a new version takes the place of the previous one
+				target = own_widget(info.id);
+				if (target.empty())
+				{
+					target = platform::combine(own_widgets_root(), stem + plugin_extension);
+					for (int n = 2; platform::exists(target); n++)
+						target = platform::combine(own_widgets_root(), stem + "-" + std::to_string(n) + plugin_extension);
+				}
 			}
 			if (export_plugin(target, &info, d.thumbnail))
 			{
+				forget_widget_file(target);
 				d.open = false;
 				load_own_widgets();
 				if (keep)
