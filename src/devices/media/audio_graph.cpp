@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 #include "devices/media/audio_graph.h"
+#include "core/dsp.h"
 #include "common/portable.h"
 #include <algorithm>
 #include <cmath>
@@ -158,6 +159,7 @@ namespace media::audio
 			std::array<std::vector<float>, 8> reverb;
 			std::array<size_t, 8> reverb_position{};
 			std::array<float, 2> eq_low{}, eq_high{};
+			core::dsp::State effect;
 		};
 		void event(State& s, const MidiEvent& e)
 		{
@@ -437,6 +439,12 @@ namespace media::audio
 							const float wet = n.low * s.eq_low[ch] + n.mid * (s.eq_high[ch] - s.eq_low[ch]) + n.high * (dry - s.eq_high[ch]);
 							buf[k * 2 + ch] = dry * (1.0f - n.wet) + wet * n.wet;
 						}
+				}
+
+				if (n.kind >= Kind::Filter)
+				{
+					const core::dsp::Params p{ n.frequency, n.q, n.threshold, n.ratio, n.delay_ms, n.chorus_rate, n.depth, n.wet, n.wave };
+					core::dsp::process((core::dsp::Effect)((int)n.kind - (int)Kind::Filter), p, s.effect, buf.data(), frames, (float)rate);
 				}
 
 				if (n.kind == Kind::Recorder)

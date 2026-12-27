@@ -228,6 +228,14 @@ namespace ui
 			{ audio_base + 9, Category::Audio, "AUDIO_EQUALIZER", "AUDIO_TIP" },
 			{ audio_base + 10, Category::Audio, "AUDIO_RECORDER", "AUDIO_TIP" },
 			{ audio_base + 11, Category::Audio, "AUDIO_INPUT", "AUDIO_TIP" },
+			{ audio_base + 12, Category::Audio, "AUDIO_FILTER", "AUDIO_FILTER_TIP" },
+			{ audio_base + 13, Category::Audio, "AUDIO_COMPRESSOR", "AUDIO_COMPRESSOR_TIP" },
+			{ audio_base + 14, Category::Audio, "AUDIO_GATE", "AUDIO_GATE_TIP" },
+			{ audio_base + 15, Category::Audio, "AUDIO_TREMOLO", "AUDIO_TREMOLO_TIP" },
+			{ audio_base + 16, Category::Audio, "AUDIO_FLANGER", "AUDIO_FLANGER_TIP" },
+			{ audio_base + 17, Category::Audio, "AUDIO_WAH", "AUDIO_WAH_TIP" },
+			{ audio_base + 18, Category::Audio, "AUDIO_CRUSHER", "AUDIO_CRUSHER_TIP" },
+			{ audio_base + 19, Category::Audio, "AUDIO_CABINET", "AUDIO_CABINET_TIP" },
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
@@ -1117,6 +1125,10 @@ namespace ui
 					a.kind = (model::AudioWidget::Kind)(id - audio_base);
 					if (a.kind == model::AudioWidget::Kind::Synth || a.kind == model::AudioWidget::Kind::AudioInput) a.gate = "on";
 					if (a.kind == model::AudioWidget::Kind::Amplifier) a.gain = 0.0;
+					if (a.kind == model::AudioWidget::Kind::Gate) a.threshold = -40.0, a.delay_ms = 80.0, a.mix = 100.0;
+					if (a.kind == model::AudioWidget::Kind::Compressor || a.kind == model::AudioWidget::Kind::Filter || a.kind == model::AudioWidget::Kind::Cabinet) a.mix = 100.0;
+					if (a.kind == model::AudioWidget::Kind::Filter) a.frequency = 1000.0;
+					if (a.kind == model::AudioWidget::Kind::Crusher) a.ratio = 6.0;
 				}
 			}
 			else if (id >= control_base && id < control_base + 100)

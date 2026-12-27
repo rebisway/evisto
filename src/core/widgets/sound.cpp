@@ -82,7 +82,7 @@ namespace core
 			Place place;
 			audio::Node node;
 			std::string gate, audio_in;
-			Setting frequency, gain, drive, mix, time, feedback, decay, rate, depth, low, mid, high, speed;
+			Setting frequency, gain, drive, mix, time, feedback, decay, rate, depth, low, mid, high, speed, threshold, ratio, q;
 			std::string position;				// Player: channel, in percent of the file
 			bool continuous() const override { return true; }
 			std::vector<std::string> inputs() const override
@@ -121,6 +121,13 @@ namespace core
 				n.low = decibels(low.read(context));
 				n.mid = decibels(mid.read(context));
 				n.high = decibels(high.read(context));
+				if (n.kind >= audio::Kind::Filter)
+				{
+					n.frequency = frequency.read(context);
+					n.threshold = threshold.read(context);
+					n.ratio = ratio.read(context);
+					n.q = q.read(context);
+				}
 				if (n.kind == audio::Kind::Equalizer)
 					n.wet = active ? 1.0f : 0.0f;
 				if (n.kind == audio::Kind::Player)
@@ -235,7 +242,8 @@ namespace core
 			return std::make_unique<Widget>();
 		using K = audio::Kind;
 		// in the order of the kinds of the presentation
-		static constexpr K kinds[] = { K::Player, K::Synth, K::Buzzer, K::Amplifier, K::Distortion, K::Echo, K::Delay, K::Reverb, K::Chorus, K::Equalizer, K::Recorder, K::AudioInput };
+		static constexpr K kinds[] = { K::Player, K::Synth, K::Buzzer, K::Amplifier, K::Distortion, K::Echo, K::Delay, K::Reverb, K::Chorus, K::Equalizer, K::Recorder, K::AudioInput,
+			K::Filter, K::Compressor, K::Gate, K::Tremolo, K::Flanger, K::Wah, K::Crusher, K::Cabinet };
 		auto a = std::make_unique<Audio>();
 		a->devices = source.devices;
 		a->place = source.place;
@@ -265,6 +273,9 @@ namespace core
 		a->low = setting("low_channel", "low", 0.0, -24.0, 24.0);
 		a->mid = setting("mid_channel", "mid", 0.0, -24.0, 24.0);
 		a->high = setting("high_channel", "high", 0.0, -24.0, 24.0);
+		a->threshold = setting("threshold_channel", "threshold", -24.0, -60.0, 0.0);
+		a->ratio = setting("ratio_channel", "ratio", 4.0, 1.0, 20.0);
+		a->q = setting("q_channel", "q", 0.7, 0.1, 20.0);
 		a->speed = setting("speed_channel", "speed", 1.0, 0.25, 4.0);
 		a->position = w.str("position_channel");
 		return a;

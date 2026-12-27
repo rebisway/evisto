@@ -3,6 +3,7 @@
 // Console tests of the core; the exit code is the number of failed checks
 
 #include "core/clock.h"
+#include "core/dsp.h"
 #include "core/widgets/devices.h"
 #include "core/load.h"
 #include "core/mirror.h"
@@ -954,6 +955,44 @@ static void test_midi()
 	CHECK(value(channels, "gate") == 0.0);
 }
 
+// Audio effects on a sine of 1 kHz at half scale
+static double effect_level(core::dsp::Effect effect, core::dsp::Params params, double amplitude = 0.5, double hertz = 1000.0)
+{
+	core::dsp::State state;
+	std::vector<float> samples(48000 * 2);
+	for (int k = 0; k < 48000; k++)
+		samples[k * 2] = samples[k * 2 + 1] = float(amplitude * std::sin(6.283185307 * hertz * k / 48000.0));
+	core::dsp::process(effect, params, state, samples.data(), 48000, 48000.0f);
+	double sum = 0.0;
+	for (int k = 48000; k < 96000; k++)		// the second half, once settled
+		sum += double(samples[k]) * samples[k];
+	return std::sqrt(sum / 48000.0);
+}
+
+static void test_effects()
+{
+	using E = core::dsp::Effect;
+	core::dsp::Params p;
+	const double dry = 0.5 / std::sqrt(2.0);
+	p.frequency = 100.0f;
+	CHECK(effect_level(E::Filter, p) < dry * 0.05);					// low pass far below the tone
+	p.type = 1;
+	CHECK(effect_level(E::Filter, p) > dry * 0.95);					// high pass lets it through
+	p = core::dsp::Params(), p.threshold = -20.0f, p.ratio = 4.0f;
+	CHECK(effect_level(E::Compressor, p) < dry * 0.45);
+	CHECK(std::fabs(effect_level(E::Compressor, p, 0.02) - 0.02 / std::sqrt(2.0)) < 0.001);
+	p.threshold = -30.0f;
+	CHECK(effect_level(E::Gate, p, 0.005) < 0.0002);
+	CHECK(effect_level(E::Gate, p) > dry * 0.95);
+	CHECK(effect_level(E::Tremolo, p) < dry * 0.75);
+	CHECK(effect_level(E::Cabinet, p, 0.5, 12000.0) < dry * 0.2);
+	p.ratio = 2.0f;
+	CHECK(effect_level(E::Crusher, p, 0.2) < 0.001);				// under the first step of two bits
+	p.mix = 0.0f;
+	for (E effect : { E::Flanger, E::Wah, E::Crusher })
+		CHECK(std::fabs(effect_level(effect, p) - dry) < 0.001);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1145,6 +1184,7 @@ int main()
 	test_envelope();
 	test_lab();
 	test_midi();
+	test_effects();
 	test_scripts();
 	test_devices();
 	test_control();

@@ -741,7 +741,7 @@ namespace view
 		instrument_text(dl, TR(model::AudioWidget::keys[(int)audio.kind]), ImVec2(a.x + W * 0.5f, a.y + H * 0.12f), px, W * 0.9f, color, 0.5f, 0.5f);
 		for (int i = 0; i < audio.input_count(); i++)
 			instrument_text(dl, audio.input_name(i), ImVec2(a.x + W * (audio.mirror_ports ? 0.96f : 0.04f), a.y + H * (i + 1.0f) / (audio.input_count() + 1)), px, W * 0.24f, color, audio.mirror_ports ? 1.0f : 0.0f, 0.5f);
-		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY", "REV", "CHORUS", "EQ", "REC", "IN" };
+		const char* symbols[] = { "PLAY", "POLY", "Hz", "GAIN", "CLIP", "ECHO", "DELAY", "REV", "CHORUS", "EQ", "REC", "IN", "FILT", "COMP", "GATE", "TREM", "FLNG", "WAH", "BITS", "CAB" };
 		char duration[32];
 		std::snprintf(duration, sizeof(duration), "%s %d:%02d", take.recording ? "REC" : "WAV", (int)take.seconds / 60, (int)take.seconds % 60);
 		// a player which has sounded shows its waveform, the part played lit

@@ -731,6 +731,18 @@ namespace model
 
 	int AudioWidget::input_count() const
 	{
+		switch (kind)
+		{
+		case Kind::Cabinet: return 2;
+		case Kind::Tremolo:
+		case Kind::Crusher: return 3;
+		case Kind::Filter:
+		case Kind::Compressor:
+		case Kind::Gate:
+		case Kind::Flanger:
+		case Kind::Wah: return 4;
+		default: break;
+		}
 		return kind == Kind::Echo || kind == Kind::Chorus || kind == Kind::Equalizer ? 4 : kind == Kind::Player || kind == Kind::Amplifier || kind == Kind::Recorder || kind == Kind::AudioInput ? 2 : 3;
 	}
 
@@ -751,6 +763,14 @@ namespace model
 		if (kind == Kind::Amplifier) return "dB";
 		if (kind == Kind::Recorder) return "REC";
 		if (kind == Kind::Distortion) return slot == 1 ? "DRIVE" : "MIX";
+		if (slot + 1 == input_count() && kind >= Kind::Filter) return "MIX";
+		if (kind == Kind::Filter) return slot == 1 ? "Hz" : "Q";
+		if (kind == Kind::Compressor) return slot == 1 ? "THR" : "RATIO";
+		if (kind == Kind::Gate) return slot == 1 ? "THR" : "ms";
+		if (kind == Kind::Tremolo) return "RATE";
+		if (kind == Kind::Flanger) return slot == 1 ? "RATE" : "DEPTH";
+		if (kind == Kind::Wah) return slot == 1 ? "SENS" : "Q";
+		if (kind == Kind::Crusher) return "BITS";
 		if (kind == Kind::Reverb) return slot == 1 ? "DECAY" : "MIX";
 		if (kind == Kind::Chorus) return slot == 1 ? "RATE" : slot == 2 ? "DEPTH" : "MIX";
 		if (kind == Kind::Equalizer) return slot == 1 ? "LOW" : slot == 2 ? "MID" : "HIGH";
@@ -766,6 +786,14 @@ namespace model
 		if (kind == Kind::Amplifier) return gain_channel;
 		if (kind == Kind::Recorder) return gate;
 		if (kind == Kind::Distortion) return slot == 1 ? drive_channel : mix_channel;
+		if (slot + 1 == input_count() && kind >= Kind::Filter) return mix_channel;
+		if (kind == Kind::Filter) return slot == 1 ? frequency_channel : q_channel;
+		if (kind == Kind::Compressor) return slot == 1 ? threshold_channel : ratio_channel;
+		if (kind == Kind::Gate) return slot == 1 ? threshold_channel : time_channel;
+		if (kind == Kind::Tremolo) return rate_channel;
+		if (kind == Kind::Flanger) return slot == 1 ? rate_channel : depth_channel;
+		if (kind == Kind::Wah) return slot == 1 ? depth_channel : q_channel;
+		if (kind == Kind::Crusher) return ratio_channel;
 		if (kind == Kind::Reverb) return slot == 1 ? decay_channel : mix_channel;
 		if (kind == Kind::Chorus) return slot == 1 ? rate_channel : slot == 2 ? depth_channel : mix_channel;
 		if (kind == Kind::Equalizer) return slot == 1 ? low_channel : slot == 2 ? mid_channel : high_channel;
@@ -774,7 +802,7 @@ namespace model
 
 	void AudioWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::AudioInput);
+		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Cabinet);
 		file = v.str("file"), audio_in = v.str("audio_in"), audio_out = v.str("audio_out"), midi_in = v.str("midi_in");
 		device = v.str("device");
 		gate = v.str("gate", kind == Kind::Synth || kind == Kind::AudioInput ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");
@@ -788,6 +816,8 @@ namespace model
 		wave = std::clamp((int)v.num("wave"), 0, 3), loop = v.flag("loop");
 		speed = std::clamp(v.num("speed", 1.0), 0.25, 4.0);
 		channels = std::clamp((int)v.num("channels"), 0, 3);
+		threshold_channel = v.str("threshold_channel"), ratio_channel = v.str("ratio_channel"), q_channel = v.str("q_channel");
+		threshold = v.num("threshold", threshold), ratio = v.num("ratio", ratio), q = v.num("q", q);
 		speed_channel = v.str("speed_channel"), position_channel = v.str("position_channel");
 	}
 
@@ -798,6 +828,8 @@ namespace model
 			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)
 			.set("decay_channel", decay_channel).set("rate_channel", rate_channel).set("depth_channel", depth_channel)
 			.set("low_channel", low_channel).set("mid_channel", mid_channel).set("high_channel", high_channel)
+			.set("threshold_channel", threshold_channel).set("ratio_channel", ratio_channel).set("q_channel", q_channel)
+			.set("threshold", threshold).set("ratio", ratio).set("q", q)
 			.set("channels", channels).set("speed", speed).set("speed_channel", speed_channel).set("position_channel", position_channel)
 			.set("decay", decay).set("rate", rate).set("depth", depth).set("low", low).set("mid", mid).set("high", high)
 			.set("frequency", frequency).set("gain", gain).set("drive", drive).set("delay_ms", delay_ms).set("feedback", feedback).set("mix", mix).set("wave", wave).set("loop", loop);

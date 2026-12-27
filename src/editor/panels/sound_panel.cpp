@@ -140,6 +140,11 @@ namespace ui
 			label_row("PROP_BLOCK_OP");
 			if (w::combo("##wave", { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM") }, a.wave)) _host.touch();
 		}
+		if (a.kind == K::Filter)
+		{
+			label_row("PROP_BLOCK_OP");
+			if (w::combo("##filter_type", { TR("FILTER_LOW"), TR("FILTER_HIGH"), TR("FILTER_BAND"), TR("FILTER_NOTCH"), TR("FILTER_PEAK") }, a.wave)) _host.touch();
+		}
 		for (int i = 0; i < a.input_count(); i++)
 		{
 			const auto type = a.input_type(i);
@@ -157,6 +162,9 @@ namespace ui
 				fixed = &a.gain; label = a.kind == K::Amplifier ? "AUDIO_GAIN" : "SPEAKER_VOLUME";
 				if (a.kind == K::Amplifier) min = -60, max = 24;
 			}
+			else if (&name == &a.threshold_channel) fixed = &a.threshold, min = -60, max = 0, label = "AUDIO_THRESHOLD";
+			else if (&name == &a.ratio_channel) fixed = &a.ratio, min = 1, max = a.kind == K::Crusher ? 16 : 20, label = a.kind == K::Crusher ? "AUDIO_BITS" : "AUDIO_RATIO";
+			else if (&name == &a.q_channel) fixed = &a.q, min = 0.1, max = 20, label = "AUDIO_RESONANCE";
 			else if (&name == &a.drive_channel) fixed = &a.drive, max = 60, label = "AUDIO_DRIVE";
 			else if (&name == &a.time_channel) fixed = &a.delay_ms, min = 1, max = 2000, label = "AUDIO_TIME";
 			else if (&name == &a.feedback_channel) fixed = &a.feedback, max = 95, label = "AUDIO_FEEDBACK";
@@ -176,7 +184,7 @@ namespace ui
 			if (fixed)
 			{
 				ImGui::SameLine(); ImGui::BeginDisabled(!name.empty()); ImGui::SetNextItemWidth(-FLT_MIN);
-				const bool fractional = &name == &a.decay_channel || &name == &a.rate_channel || &name == &a.depth_channel;
+				const bool fractional = &name == &a.decay_channel || &name == &a.rate_channel || &name == &a.depth_channel || &name == &a.q_channel;
 				if (w::number("##fixed", *fixed, fractional ? 0.1f : 1.0f, min, max, fractional ? "%.1f" : "%.0f")) _host.touch();
 				ImGui::EndDisabled();
 			}
