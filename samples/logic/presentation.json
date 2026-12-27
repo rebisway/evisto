@@ -1483,6 +1483,75 @@
           "output_not": "clk_end"
         }
       ]
+    },
+    {
+      "title": "Timing diagram",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Timing diagram",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "block",
+          "kind": "quartz",
+          "shown": true,
+          "frequency": 2,
+          "output": "chr_clk",
+          "frame": {
+            "x": 140,
+            "y": 300,
+            "w": 260,
+            "h": 200
+          }
+        },
+        {
+          "type": "block",
+          "kind": "binary_counter",
+          "shown": true,
+          "bits": 3,
+          "inputs": [
+            1,
+            "chr_clk",
+            0
+          ],
+          "output": "chr_n",
+          "bit_outputs": [
+            "chr_q0",
+            "chr_q1",
+            "chr_q2"
+          ],
+          "frame": {
+            "x": 140,
+            "y": 520,
+            "w": 260,
+            "h": 220
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "chronogram",
+          "options": [
+            "chr_clk",
+            "chr_q0",
+            "chr_q1",
+            "chr_q2",
+            "chr_n"
+          ],
+          "frame": {
+            "x": 450,
+            "y": 300,
+            "w": 620,
+            "h": 440
+          }
+        }
+      ]
     }
   ]
 }

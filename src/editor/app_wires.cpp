@@ -164,7 +164,7 @@ namespace ui
 				const auto kind = static_cast<const model::InstrumentWidget&>(w).kind;
 				if (kind == model::InstrumentWidget::Kind::File)		// its channels are chosen in its properties
 					return 0;
-				if (kind == model::InstrumentWidget::Kind::Table)		// its channels are listed by name
+				if (kind == model::InstrumentWidget::Kind::Table || kind == model::InstrumentWidget::Kind::Chronogram)		// its channels are listed by name
 					return 0;
 				return kind == model::InstrumentWidget::Kind::Xy || kind == model::InstrumentWidget::Kind::Alarms || kind == model::InstrumentWidget::Kind::Plot ? 2 : 1;
 			}

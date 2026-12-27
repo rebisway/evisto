@@ -168,8 +168,31 @@ namespace view
 				if (widget->type() != model::WidgetType::Instrument || !active(*widget))
 					continue;
 				const auto& w = static_cast<const model::InstrumentWidget&>(*widget);
-				if (w.kind != Kind::Trend && w.kind != Kind::Xy && w.kind != Kind::Alarms)
+				if (w.kind != Kind::Trend && w.kind != Kind::Xy && w.kind != Kind::Alarms && w.kind != Kind::Chronogram)
 					continue;
+				if (w.kind == Kind::Chronogram)
+				{
+					// one value per channel every 50 ms, side by side in one list; the last 15 seconds
+					std::vector<float>& history = _instrument_trend[&w];
+					double& last = _instrument_trend_time[&w];
+					const size_t lanes = w.options.size();
+					const double now = ImGui::GetTime();
+					if (lanes == 0 || (!history.empty() && now - last < 0.05))
+						continue;
+					if (history.size() % lanes != 0)
+						history.clear();		// the list of channels has changed
+					for (const std::string& name : w.options)
+					{
+						double value = 0.0;
+						if (channel_value)
+							channel_value(name, value);
+						history.push_back((float)value);
+					}
+					if (history.size() > 300 * lanes)
+						history.erase(history.begin(), history.begin() + (history.size() - 300 * lanes));
+					last = now;
+					continue;
+				}
 				double raw = 0.0;
 				const bool present = !w.channel.empty() && channel_value && channel_value(w.channel, raw);
 				const double target = w.shown(raw, present);
@@ -789,6 +812,49 @@ namespace view
 				dl->AddPolyline(points.data(), (int)points.size(), accent, ImDrawFlags_None, std::max(1.5f, H * 0.012f));
 			if (!points.empty())
 				dl->AddCircleFilled(points.back(), std::max(2.0f, H * 0.018f), accent);
+			break;
+		}
+		case Kind::Chronogram:
+		{
+			// a lane per channel, its steps from left to right; each lane takes the scale of its own values, at least 0 to 1
+			const std::vector<float>& history = _instrument_trend[&w];
+			const int lanes = (int)w.options.size();
+			const float head = w.label.empty() ? H * 0.02f : std::min(H * 0.14f, W * 0.07f);
+			if (!w.label.empty())
+				instrument_text(dl, w.label, ImVec2(a.x + W * 0.04f, a.y + head * 0.7f), head * 0.6f, W * 0.9f, dim, 0.0f, 0.5f);
+			if (lanes == 0 || history.size() % (size_t)lanes != 0)
+				break;
+			const int n = (int)history.size() / lanes;
+			const float x0 = a.x + W * 0.18f, x1 = b.x - W * 0.09f, top = a.y + head * 1.3f;
+			const float lane_h = (b.y - H * 0.04f - top) / lanes, px = std::min(lane_h * 0.45f, W * 0.045f);
+			for (int k = 0; k <= 6; k++)
+				dl->AddLine(ImVec2(x0 + (x1 - x0) * k / 6.0f, top), ImVec2(x0 + (x1 - x0) * k / 6.0f, top + lane_h * lanes), col(w.color, 0.08f), 1.0f);
+			for (int i = 0; i < lanes; i++)
+			{
+				const float y = top + lane_h * i, low_y = y + lane_h * 0.82f, high_y = y + lane_h * 0.18f;
+				float low = 0.0f, high = 1.0f;
+				for (int k = 0; k < n; k++)
+					low = std::min(low, history[k * lanes + i]), high = std::max(high, history[k * lanes + i]);
+				instrument_text(dl, w.options[i], ImVec2(a.x + W * 0.02f, y + lane_h * 0.5f), px, W * 0.15f, dim, 0.0f, 0.5f);
+				dl->AddLine(ImVec2(x0, low_y), ImVec2(x1, low_y), col(w.color, 0.12f), 1.0f);
+				std::vector<ImVec2> points;
+				for (int k = 0; k < n; k++)
+				{
+					const float x = x1 - (x1 - x0) * (n - 1 - k) / 299.0f;
+					const float level = low_y - (low_y - high_y) * (history[k * lanes + i] - low) / (high - low);
+					if (!points.empty() && points.back().y != level)
+						points.push_back(ImVec2(x, points.back().y));		// a step, not a slope
+					points.push_back(ImVec2(x, level));
+				}
+				if (points.size() > 1)
+					dl->AddPolyline(points.data(), (int)points.size(), accent, ImDrawFlags_None, std::max(1.0f, lane_h * 0.04f));
+				if (n > 0)
+				{
+					char now[24];
+					std::snprintf(now, sizeof(now), "%g", history[(n - 1) * lanes + i]);
+					instrument_text(dl, now, ImVec2(b.x - W * 0.02f, y + lane_h * 0.5f), px, W * 0.07f, accent, 1.0f, 0.5f);
+				}
+			}
 			break;
 		}
 		case Kind::Compass:

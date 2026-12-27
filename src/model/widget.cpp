@@ -900,7 +900,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file", "chronogram" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -962,7 +962,7 @@ namespace model
 			v.set("format", format);
 		if (kind == Kind::File)
 			v.set("file", file).set("file_mode", (int)file_mode);
-		if (kind == Kind::Positions || kind == Kind::Table || kind == Kind::File)
+		if (kind == Kind::Positions || kind == Kind::Table || kind == Kind::File || kind == Kind::Chronogram)
 		{
 			json::Value list = json::Value::array();
 			for (const std::string& option : options)

@@ -526,6 +526,7 @@ Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels c
 | Analyseur audio | crête, RMS, témoin d'écrêtage et spectre du **Bus son** choisi (ou relié par un fil) ; le son doit atteindre un haut-parleur ou l'enregistreur |
 | Oscilloscope audio | forme d'onde du **Bus son** sur 23 ms, calée sur un front montant ; **Multiplier par** fait le gain |
 | Spectrogramme | spectre du **Bus son** au fil des six dernières secondes, de 40 Hz (en bas) à 16 kHz |
+| Chronogramme | les canaux de la liste, une voie chacun, sur les quinze dernières secondes |
 | Barres d'un tableau | une barre par nombre d'un canal tableau |
 | Fichier | un fichier `.txt`, `.log`, `.csv` ou `.json` du dossier de la présentation : **Texte** (contenu lu dans un canal), **Journal** (ligne datée ajoutée quand un canal passe à 1), **Lire du JSON** ou **Écrire du JSON** (lignes `clé=canal`, avec des clés comme `limits.max`). L'écriture demande de cocher **Autoriser l'écriture sur cet ordinateur** ; exemple : `samples/files` |
 

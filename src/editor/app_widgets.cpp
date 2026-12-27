@@ -272,6 +272,7 @@ namespace ui
 			{ instrument_base + 27, Category::Instruments, "INSTRUMENT_SCOPE", "INSTRUMENT_SCOPE_TIP" },
 			{ instrument_base + 28, Category::Instruments, "INSTRUMENT_SPECTROGRAM", "INSTRUMENT_SPECTROGRAM_TIP" },
 			{ instrument_base + 29, Category::Instruments, "INSTRUMENT_FILE", "INSTRUMENT_FILE_TIP" },
+			{ instrument_base + 30, Category::Instruments, "INSTRUMENT_CHRONOGRAM", "INSTRUMENT_CHRONOGRAM_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },
@@ -536,7 +537,7 @@ namespace ui
 			auto& m = static_cast<model::InstrumentWidget&>(*widget);
 			m.value = 62.0;
 			apply_instrument(m, id);
-			const bool wide = m.kind == IK::Trend || m.kind == IK::Vu || m.kind == IK::Panel;
+			const bool wide = m.kind == IK::Trend || m.kind == IK::Vu || m.kind == IK::Panel || m.kind == IK::Chronogram;
 			size = { 0.0f, 0.0f, d * (wide ? 0.5f : 0.4f), d * (wide ? 0.3f : 0.4f) };
 		}
 		else if (id >= control_base && id < control_base + 100)
@@ -1076,7 +1077,7 @@ namespace ui
 				{
 					auto& m = static_cast<model::InstrumentWidget&>(*w);
 					apply_instrument(m, id);
-					if (m.kind == IK::Trend || m.kind == IK::Vu || m.kind == IK::Panel)
+					if (m.kind == IK::Trend || m.kind == IK::Vu || m.kind == IK::Panel || m.kind == IK::Chronogram)
 						m.frame.h *= 0.6f;
 				}
 			}
