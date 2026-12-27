@@ -765,6 +765,8 @@ The example *My home* reads a temperature and humidity sensor and drives a lamp 
 
 **+ Shape** offers rectangles, ellipses, arrows, stars, speech bubbles, clouds, cylinders and many more. Set the fill, the outline and the rounded corners, and type text inside closed shapes. **Proportion** adjusts what makes each shape special: the points of a star, the tip of a bubble, the head of an arrow.
 
+On a **Trapezoid**, increasing **Proportion** narrows the top edge. On a **Chevron**, it deepens the point and notch. On a **Parallelogram**, it increases the horizontal offset between the top and bottom edges. Open the **Shapes** example to compare two settings side by side.
+
 **Arc**, **Sector** and **Ring** have a start angle and a sweep. Angles run clockwise from the right. Use the stroke width to set the width of an arc or the outline of a sector. A ring has a transparent centre, and **Ring thickness** sets the width of its band as a percentage of the outer radius. A sweep of 360° makes a complete sector or ring.
 
 ### Arrows and connectors

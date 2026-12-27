@@ -3175,6 +3175,172 @@
 					"align": "center"
 				}
 			]
+		},
+		{
+			"title": "Trapezoids, chevrons and parallelograms",
+			"notes": "Choose a native shape in + Shape, then move its Proportion slider in the properties. Both examples in each row use the same frame size.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 70, "w": 1050, "h": 100},
+					"focus": false,
+					"markdown": "One shape, two proportions",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 59,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 170, "w": 1050, "h": 70},
+					"focus": false,
+					"markdown": "Compare two settings of the Proportion slider",
+					"font": "",
+					"size": 34,
+					"color": "#C9D1E0FF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 491, "y": 277, "w": 236, "h": 64},
+					"focus": false,
+					"markdown": "0.20",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 42,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 848, "y": 277, "w": 236, "h": 64},
+					"focus": false,
+					"markdown": "0.65",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 42,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 375, "w": 400, "h": 60},
+					"focus": false,
+					"markdown": "Trapezoid",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 39,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 446, "w": 400, "h": 55},
+					"focus": false,
+					"markdown": "Top edge narrows",
+					"font": "",
+					"size": 29,
+					"color": "#C9D1E0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 491, "y": 365, "w": 236, "h": 146},
+					"focus": false,
+					"shape": "trapezoid",
+					"ratio": 0.2,
+					"fill": "#FFC26AFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 848, "y": 365, "w": 236, "h": 146},
+					"focus": false,
+					"shape": "trapezoid",
+					"ratio": 0.65,
+					"fill": "#FFC26AFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 623, "w": 400, "h": 60},
+					"focus": false,
+					"markdown": "Chevron",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 39,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 694, "w": 400, "h": 55},
+					"focus": false,
+					"markdown": "Point and notch deepen",
+					"font": "",
+					"size": 29,
+					"color": "#C9D1E0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 491, "y": 613, "w": 236, "h": 146},
+					"focus": false,
+					"shape": "chevron",
+					"ratio": 0.2,
+					"fill": "#B89EFFFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 848, "y": 613, "w": 236, "h": 146},
+					"focus": false,
+					"shape": "chevron",
+					"ratio": 0.65,
+					"fill": "#B89EFFFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 871, "w": 400, "h": 60},
+					"focus": false,
+					"markdown": "Parallelogram",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 39,
+					"color": "#FFFFFFFF",
+					"align": "left"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 75, "y": 942, "w": 400, "h": 55},
+					"focus": false,
+					"markdown": "Sides lean farther",
+					"font": "",
+					"size": 29,
+					"color": "#C9D1E0FF",
+					"align": "left"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 491, "y": 861, "w": 236, "h": 146},
+					"focus": false,
+					"shape": "parallelogram",
+					"ratio": 0.2,
+					"fill": "#52DABEFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 848, "y": 861, "w": 236, "h": 146},
+					"focus": false,
+					"shape": "parallelogram",
+					"ratio": 0.65,
+					"fill": "#52DABEFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				}
+			]
 		}
 	]
 }

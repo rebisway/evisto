@@ -765,6 +765,8 @@ L'exemple *My home* lit un capteur de température et d'humidité et pilote une 
 
 **+ Forme** propose rectangles, ellipses, flèches, étoiles, bulles, nuages, cylindres et bien d'autres. Réglez le remplissage, le contour et l'arrondi des coins, et écrivez dans les formes fermées. **Proportion** ajuste ce qui fait le caractère de chaque forme : les branches d'une étoile, la pointe d'une bulle, la tête d'une flèche.
 
+Quand on augmente la **Proportion**, le bord supérieur du **trapèze** rétrécit, la pointe et l’encoche du **chevron** s’accentuent, et les bords supérieur et inférieur du **parallélogramme** se décalent davantage. L’exemple **Shapes** compare deux réglages côte à côte.
+
 **Arc**, **Secteur** et **Anneau** ont un angle de départ et une ouverture. Les angles se mesurent depuis la droite, dans le sens horaire. L’épaisseur du trait règle la largeur de l’arc ou du contour du secteur. Le centre de l’anneau est transparent et son épaisseur se règle en pourcentage du rayon extérieur. À 360°, le secteur et l’anneau forment un tour complet.
 
 ### Flèches et connecteurs
