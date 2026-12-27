@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "core/channels.h"
+#include <algorithm>
 #include <cstdlib>
 #include <numbers>
 
@@ -70,6 +71,46 @@ namespace core
 		}
 	}
 
+	Value arbitrated(const std::string& rule, const Sources& sources)
+	{
+		if (sources.empty())
+			return {};
+		if (rule == "min" || rule == "max" || rule == "sum")
+		{
+			double result = number_of(sources.front().second);
+			for (size_t i = 1; i < sources.size(); i++)
+			{
+				const double v = number_of(sources[i].second);
+				result = rule == "min" ? std::min(result, v) : rule == "max" ? std::max(result, v) : result + v;
+			}
+			return result;
+		}
+		if (rule.starts_with("priority:"))
+			for (size_t at = 9; at < rule.size();)
+			{
+				const size_t end = std::min(rule.find(',', at), rule.size());
+				const std::string author = rule.substr(at, end - at);
+				for (const auto& [name, value] : sources)
+					if (name == author)
+						return value;
+				at = end + 1;
+			}
+		return sources.back().second;
+	}
+
+	// Keeps what an author wrote as the latest of the sources; returns the value of the channel
+	static Value arbitrate(Sources& sources, const std::string& rule, const Value& current, const Write& write)
+	{
+		const auto own = std::find_if(sources.begin(), sources.end(), [&](const auto& s) { return s.first == write.author; });
+		// Add and Toggle change what the author had written
+		const Value value = applied(own != sources.end() ? own->second : current, write);
+		if (own != sources.end())
+			sources.erase(own);
+		if (!std::holds_alternative<std::monostate>(value) && (!rule.empty() || !std::holds_alternative<std::vector<double>>(value)))
+			sources.push_back({ write.author, value });
+		return rule.empty() ? applied(current, write) : arbitrated(rule, sources);
+	}
+
 	const Value* constant(const std::string& name)
 	{
 		static const std::map<std::string, Value> constants = {
@@ -119,10 +160,12 @@ namespace core
 		std::vector<std::vector<Write>> batches;
 		std::shared_ptr<const Snapshot> previous;
 		std::map<std::string, Value> held;
+		std::map<std::string, std::string> rules;
 		{
 			std::lock_guard<std::mutex> lock(_mutex);
 			batches.swap(_queue);
 			held = _held;
+			rules = _rules;
 			previous = _snapshot;
 		}
 		if (batches.empty())
@@ -144,11 +187,21 @@ namespace core
 				{
 					const Value before = next->get(write.channel);
 					Value& value = next->values[write.channel];
-					value = applied(before, write);
+					const auto rule = rules.find(write.channel);
+					if (write.author == reset_author)
+						_sources.erase(write.channel), value = applied(before, write);
+					else if (write.operation == Write::Operation::Default)
+						value = applied(before, write);
+					else
+						value = arbitrate(_sources[write.channel], rule == rules.end() ? std::string() : rule->second, before, write);
 					done.push_back({ &write, { time, next->batch + 1, value != before ? write.channel : std::string(), write.author, value } });
 				}
 			++next->batch;
 		}
+		// a rule which was just set or changed takes effect without a new write
+		for (const auto& [name, rule] : rules)
+			if (const auto it = _sources.find(name); it != _sources.end() && !it->second.empty() && !held.count(name))
+				next->values[name] = arbitrated(rule, it->second);
 		std::vector<Change> forced;
 		for (const auto& [name, value] : held)
 			if (next->get(name) != value)
@@ -165,7 +218,8 @@ namespace core
 			trace.time = time;
 			trace.batch = change.batch;
 			++trace.writes;
-			if (write->operation == Write::Operation::Set && !write->author.empty())
+			// the sources of an arbitrated channel do not conflict
+			if (write->operation == Write::Operation::Set && !write->author.empty() && !rules.count(write->channel))
 			{
 				const Write*& last = set[write->channel];
 				if (last && last->author != write->author && last->value != write->value)
@@ -203,6 +257,24 @@ namespace core
 				else
 					it = _subscribers.erase(it);
 		}
+	}
+
+	void Channels::set_rules(const std::map<std::string, std::string>& rules)
+	{
+		{
+			std::lock_guard<std::mutex> lock(_mutex);
+			if (_rules == rules)
+				return;
+			_rules = rules;
+		}
+		post({});		// so that the next apply() publishes it
+	}
+
+	const Sources& Channels::sources(const std::string& channel) const
+	{
+		static const Sources none;
+		const auto it = _sources.find(channel);
+		return it == _sources.end() ? none : it->second;
 	}
 
 	bool Channels::trace(const std::string& channel, Trace& out) const

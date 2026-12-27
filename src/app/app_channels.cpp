@@ -190,7 +190,7 @@ namespace ui
 
 	void App::write_initial(const std::string& channel, const std::string& value)
 	{
-		_channels->store().post({ { channel, typed(value), core::Write::Operation::Set, "application" } });
+		_channels->store().post({ { channel, typed(value), core::Write::Operation::Set, core::reset_author } });
 		_channels->store().apply();
 	}
 
@@ -281,6 +281,72 @@ namespace ui
 		return true;
 	}
 
+	void App::arbitration_row(const std::string& channel)
+	{
+		auto& store = _channels->store();
+		const auto found = _presentation.channel_rules.find(channel);
+		const std::string rule = found == _presentation.channel_rules.end() ? std::string() : found->second;
+		const bool priority = rule.starts_with("priority:");
+		const std::string kept[] = { "", "priority:", "min", "max", "sum" };
+		const char* labels[] = { TR("ARBITER_LAST"), TR("ARBITER_PRIORITY"), TR("ARBITER_MIN"), TR("ARBITER_MAX"), TR("ARBITER_SUM") };
+		int mode = priority ? 1 : rule == "min" ? 2 : rule == "max" ? 3 : rule == "sum" ? 4 : 0;
+		ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
+		if (ImGui::Combo("##arbiter", &mode, labels, IM_ARRAYSIZE(labels)))
+		{
+			if (mode == 0)
+				_presentation.channel_rules.erase(channel);
+			else
+				_presentation.channel_rules[channel] = kept[mode];
+			touch();
+		}
+		ImGui::SetItemTooltip("%s", TR("ARBITER_TIP"));
+		ImGui::SameLine();
+		if (ImGui::Button(TR("ARBITER_SOURCES")))
+			ImGui::OpenPopup("##sources");
+		if (!ImGui::BeginPopup("##sources"))
+			return;
+		// those of the priority list first, in its order, then the others
+		std::vector<std::string> order;
+		for (size_t at = 9; priority && at < rule.size();)
+		{
+			const size_t end = std::min(rule.find(',', at), rule.size());
+			order.push_back(rule.substr(at, end - at));
+			at = end + 1;
+		}
+		for (const auto& source : store.sources(channel))
+			if (std::find(order.begin(), order.end(), source.first) == order.end())
+				order.push_back(source.first);
+		if (order.empty())
+			ImGui::TextUnformatted(TR("ARBITER_NONE"));
+		for (size_t i = 0; i < order.size(); i++)
+		{
+			ImGui::PushID((int)i);
+			if (priority)
+			{
+				ImGui::BeginDisabled(i == 0);
+				if (ImGui::ArrowButton("##up", ImGuiDir_Up))
+				{
+					std::swap(order[i], order[i - 1]);
+					std::string listed = "priority:";
+					for (const std::string& author : order)
+						listed += (listed.back() == ':' ? "" : ",") + author;
+					_presentation.channel_rules[channel] = listed;
+					touch();
+				}
+				ImGui::EndDisabled();
+				ImGui::SameLine();
+			}
+			std::string value;
+			for (const auto& source : store.sources(channel))
+				if (source.first == order[i])
+					value = shown(source.second);
+			ImGui::AlignTextToFramePadding();
+			ImGui::Text("%s : %s", order[i].c_str(), value.c_str());
+			ImGui::PopID();
+		}
+		ImGui::EndPopup();
+	}
+
 	void App::channels_contents(bool docked)
 	{
 		simulation_row();
@@ -345,6 +411,8 @@ namespace ui
 				write_initial(_channel_selected, first);
 			ImGui::EndDisabled();
 			ImGui::SetItemTooltip("%s", TR("CHANNELS_RESET"));
+			ImGui::SameLine();
+			arbitration_row(_channel_selected);
 			ImGui::SameLine();
 			if (ImGui::Button("\xE2\x9C\x8E##rename"))
 				_channel_rename = _channel_selected, ImGui::OpenPopup("##rename_channel");

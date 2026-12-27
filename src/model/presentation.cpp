@@ -343,6 +343,10 @@ namespace model
 		for (const auto& [name, value] : root.get("initial_values").members)
 			if (value.type == json::Value::String)
 				p.initial_values[name] = value.string;
+		p.channel_rules.clear();
+		for (const auto& [name, value] : root.get("channel_rules").members)
+			if (value.type == json::Value::String)
+				p.channel_rules[name] = value.string;
 		p.projects.clear();
 		for (const auto& value:root.get("projects").items) { auto project=Project::read(value); if(project.id>0 && !p.project(project.id)) p.projects.push_back(std::move(project)); }
 		p.meta.read(root.get("meta"));
@@ -573,6 +577,13 @@ namespace model
 			for (const auto& [name, value] : initial_values)
 				values.set(name, value);
 			root.set("initial_values", std::move(values));
+		}
+		if (!channel_rules.empty())
+		{
+			json::Value values = json::Value::object();
+			for (const auto& [name, rule] : channel_rules)
+				values.set(name, rule);
+			root.set("channel_rules", std::move(values));
 		}
 		if (!projects.empty()) { json::Value values=json::Value::array(); for(const auto& p:projects) values.add(p.to_json()); root.set("projects",values); }
 		json::Value styles_value = json::Value::array();

@@ -239,6 +239,8 @@ namespace ui
 		};
 		void refresh_channel_rows();
 		void channels_contents(bool docked);
+		// Arbitration rule of a channel and the list of its sources
+		void arbitration_row(const std::string& channel);
 		// Height taken at the bottom of the window by the docked panel; 0 when nothing is docked
 		float log_dock_height() const;
 

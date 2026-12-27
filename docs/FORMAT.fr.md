@@ -40,6 +40,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 | `theme` | nom du dernier thème de couleurs appliqué |
 | `meta` | informations facultatives sur le document, en textes : `author`, `organization`, `copyright`, `license`, `version`, `keywords`, `description`, `comment`, `sources`. Evisto ne remplit que `created` et `modified` (`"2026-12-31"`) automatiquement. Les dates absentes d’un ancien projet sont récupérées à partir du fichier `.evo` ou `presentation.json` (la date de modification sert de repli si la création est indisponible). L’ancien champ `dates` est ignoré. Les autres membres sont conservés |
 | `initial_values` | objet : valeur de départ de chaque canal, en texte |
+| `channel_rules` | objet : arbitrage des sources de chaque canal, `min`, `max`, `sum` ou `priority:auteur,auteur` |
 | `script_data` | ce que gardent les scripts (`ui.data`), en texte JSON |
 | `styles` | styles de texte : `[{ "name", "font", "size", "color", "align" }]` |
 | `slides` | les diapos, dans l'ordre de l'exposé |

@@ -680,6 +680,29 @@ void test_journal()
 	CHECK(channels.journal().size() == Channels::journal_size && channels.journal().back().value == Value(1099.0));
 }
 
+// Several sources of a channel, combined by its rule
+static void test_arbitration()
+{
+	Channels channels;
+	channels.set_rules({ { "x", "sum" } });
+	channels.post({ { "x", 2.0, Write::Operation::Set, "1/1" }, { "x", 5.0, Write::Operation::Set, "1/2" }, { "x", 1.0, Write::Operation::Add, "1/1" } });
+	channels.apply();
+	CHECK(value(channels, "x") == 8.0 && channels.sources("x").size() == 2);
+	channels.set_rules({ { "x", "min" } });
+	channels.apply();
+	CHECK(value(channels, "x") == 3.0);			// without a new write
+	channels.set_rules({ { "x", "priority:1/2,1/1" } });
+	channels.post({ { "x", 9.0, Write::Operation::Set, "1/1" } });
+	channels.apply();
+	CHECK(value(channels, "x") == 5.0);
+	channels.post({ { "x", {}, Write::Operation::Set, "1/2" } });		// a source which leaves
+	channels.apply();
+	CHECK(value(channels, "x") == 9.0);
+	channels.post({ { "x", 4.0, Write::Operation::Set, reset_author } });
+	channels.apply();
+	CHECK(value(channels, "x") == 4.0 && channels.sources("x").empty());
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -860,6 +883,7 @@ int main()
 	test_gears();
 	test_pendulum();
 	test_first_values();
+	test_arbitration();
 	test_scripts();
 	test_devices();
 	test_control();

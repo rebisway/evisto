@@ -67,6 +67,16 @@ namespace core
 		bool event = false;
 	};
 
+	// Author whose Set replaces the value of a channel and forgets what its sources wrote
+	inline const char* const reset_author = "reset";
+
+	// The last value of each source of a channel, the latest written at the back
+	using Sources = std::vector<std::pair<std::string, Value>>;
+
+	// The value a rule makes of the sources: "min", "max", "sum", or "priority:author,author" (the first of the list which
+	// wrote wins, else the last written). An empty rule keeps the last written. No value without any source.
+	Value arbitrated(const std::string& rule, const Sources& sources);
+
 	// Value of a channel after a write
 	Value applied(const Value& current, const Write& write);
 
@@ -112,6 +122,10 @@ namespace core
 		void force(const std::string& channel, Value value);
 		void release(const std::string& channel);
 		bool held(const std::string& channel) const;
+		// Arbitration rules by channel, see arbitrated(); applied by the next apply(). Any thread.
+		void set_rules(const std::map<std::string, std::string>& rules);
+		// Who wrote the channel and what. Owner thread only.
+		const Sources& sources(const std::string& channel) const;
 		// Seconds since the channels were made, the time of the traces and of the journal
 		double elapsed() const;
 		// Those of the batches after `batch`, which becomes the last one. The channels "@..." are not kept in the journal.
@@ -127,6 +141,8 @@ namespace core
 		std::map<std::string, Trace> _traces;
 		std::deque<Change> _journal;
 		std::map<std::string, Value> _held;
+		std::map<std::string, std::string> _rules;
+		std::map<std::string, Sources> _sources;	// of the owner thread; vectors are not kept without a rule
 		const std::chrono::steady_clock::time_point _start = std::chrono::steady_clock::now();
 	};
 }
