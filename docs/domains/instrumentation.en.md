@@ -10,7 +10,7 @@
 
 ### Dial with a needle
 
-![Dial with a needle](../images/domains/en/instrument_dial.png)
+<img src="../images/domains/en/instrument_dial.png" alt="Dial with a needle" width="184">
 
 Needle on a minimum–maximum scale.
 
@@ -26,7 +26,7 @@ Needle on a minimum–maximum scale.
 
 ### Digital display
 
-![Digital display](../images/domains/en/instrument_digital.png)
+<img src="../images/domains/en/instrument_digital.png" alt="Digital display" width="184">
 
 Value in figures.
 
@@ -42,7 +42,7 @@ Value in figures.
 
 ### Thermometer
 
-![Thermometer](../images/domains/en/instrument_thermometer.png)
+<img src="../images/domains/en/instrument_thermometer.png" alt="Thermometer" width="184">
 
 Graduated vertical column.
 
@@ -58,7 +58,7 @@ Graduated vertical column.
 
 ### Bar graph
 
-![Bar graph](../images/domains/en/instrument_bar.png)
+<img src="../images/domains/en/instrument_bar.png" alt="Bar graph" width="184">
 
 Horizontal bar.
 
@@ -74,7 +74,7 @@ Horizontal bar.
 
 ### Ring gauge
 
-![Ring gauge](../images/domains/en/instrument_ring.png)
+<img src="../images/domains/en/instrument_ring.png" alt="Ring gauge" width="184">
 
 Filling arc, value in the middle.
 
@@ -90,7 +90,7 @@ Filling arc, value in the middle.
 
 ### LED
 
-![LED](../images/domains/en/instrument_led.png)
+<img src="../images/domains/en/instrument_led.png" alt="LED" width="184">
 
 Light on above the threshold.
 
@@ -106,7 +106,7 @@ Light on above the threshold.
 
 ### Multimeter
 
-![Multimeter](../images/domains/en/instrument_meter.png)
+<img src="../images/domains/en/instrument_meter.png" alt="Multimeter" width="184">
 
 Multimeter display with a bar graph.
 
@@ -122,7 +122,7 @@ Multimeter display with a bar graph.
 
 ### Panel meter
 
-![Panel meter](../images/domains/en/instrument_panel.png)
+<img src="../images/domains/en/instrument_panel.png" alt="Panel meter" width="184">
 
 Analog panel meter.
 
@@ -138,7 +138,7 @@ Analog panel meter.
 
 ### Tank
 
-![Tank](../images/domains/en/instrument_tank.png)
+<img src="../images/domains/en/instrument_tank.png" alt="Tank" width="184">
 
 Tank with an animated level.
 
@@ -154,7 +154,7 @@ Tank with an animated level.
 
 ### Recorder
 
-![Recorder](../images/domains/en/instrument_trend.png)
+<img src="../images/domains/en/instrument_trend.png" alt="Recorder" width="184">
 
 Curve of the last 30 seconds.
 
@@ -170,7 +170,7 @@ Curve of the last 30 seconds.
 
 ### Compass
 
-![Compass](../images/domains/en/instrument_compass.png)
+<img src="../images/domains/en/instrument_compass.png" alt="Compass" width="184">
 
 Compass needle; minimum to maximum = one turn.
 
@@ -186,7 +186,7 @@ Compass needle; minimum to maximum = one turn.
 
 ### VU meter
 
-![VU meter](../images/domains/en/instrument_vu.png)
+<img src="../images/domains/en/instrument_vu.png" alt="VU meter" width="184">
 
 Segments lit in proportion.
 
@@ -202,7 +202,7 @@ Segments lit in proportion.
 
 ### Seven segments
 
-![Seven segments](../images/domains/en/instrument_segments.png)
+<img src="../images/domains/en/instrument_segments.png" alt="Seven segments" width="184">
 
 Seven-segment figures.
 
@@ -218,7 +218,7 @@ Seven-segment figures.
 
 ### XY oscilloscope
 
-![XY oscilloscope](../images/domains/en/instrument_xy.png)
+<img src="../images/domains/en/instrument_xy.png" alt="XY oscilloscope" width="184">
 
 Trace of one channel against another.
 
@@ -234,7 +234,7 @@ Trace of one channel against another.
 
 ### Traffic light
 
-![Traffic light](../images/domains/en/instrument_light.png)
+<img src="../images/domains/en/instrument_light.png" alt="Traffic light" width="184">
 
 Traffic light: by warning and alarm zones, else 0 green, 1 orange, 2 red.
 
@@ -250,7 +250,7 @@ Traffic light: by warning and alarm zones, else 0 green, 1 orange, 2 red.
 
 ### Pipe
 
-![Pipe](../images/domains/en/instrument_pipe.png)
+<img src="../images/domains/en/instrument_pipe.png" alt="Pipe" width="184">
 
 Animated flow; backwards below 0.
 
@@ -266,7 +266,7 @@ Animated flow; backwards below 0.
 
 ### Pump
 
-![Pump](../images/domains/en/instrument_pump.png)
+<img src="../images/domains/en/instrument_pump.png" alt="Pump" width="184">
 
 Impeller turning with the value.
 
@@ -282,7 +282,7 @@ Impeller turning with the value.
 
 ### Valve
 
-![Valve](../images/domains/en/instrument_valve.png)
+<img src="../images/domains/en/instrument_valve.png" alt="Valve" width="184">
 
 Valve open from minimum to maximum.
 
@@ -298,7 +298,7 @@ Valve open from minimum to maximum.
 
 ### Alarm log
 
-![Alarm log](../images/domains/en/instrument_alarms.png)
+<img src="../images/domains/en/instrument_alarms.png" alt="Alarm log" width="184">
 
 Log of entries into warning and alarm zones.
 
@@ -314,7 +314,7 @@ Log of entries into warning and alarm zones.
 
 ### Function plot
 
-![Function plot](../images/domains/en/instrument_plot.png)
+<img src="../images/domains/en/instrument_plot.png" alt="Function plot" width="184">
 
 Curve of a formula y(x).
 
@@ -330,7 +330,7 @@ Curve of a formula y(x).
 
 ### Pendulum
 
-![Pendulum](../images/domains/en/instrument_pendulum.png)
+<img src="../images/domains/en/instrument_pendulum.png" alt="Pendulum" width="184">
 
 Drawing of a pendulum at the angle received.
 
@@ -346,7 +346,7 @@ Drawing of a pendulum at the angle received.
 
 ### Spring and mass
 
-![Spring and mass](../images/domains/en/instrument_spring.png)
+<img src="../images/domains/en/instrument_spring.png" alt="Spring and mass" width="184">
 
 Mass on a spring at the position received.
 
@@ -362,7 +362,7 @@ Mass on a spring at the position received.
 
 ### Formatted display
 
-![Formatted display](../images/domains/en/instrument_formatted.png)
+<img src="../images/domains/en/instrument_formatted.png" alt="Formatted display" width="184">
 
 Formatted text around the value.
 
@@ -378,7 +378,7 @@ Formatted text around the value.
 
 ### Position indicator
 
-![Position indicator](../images/domains/en/instrument_positions.png)
+<img src="../images/domains/en/instrument_positions.png" alt="Position indicator" width="184">
 
 Named boxes; the one of the index received is lit.
 
@@ -394,7 +394,7 @@ Named boxes; the one of the index received is lit.
 
 ### Live table
 
-![Live table](../images/domains/en/instrument_table.png)
+<img src="../images/domains/en/instrument_table.png" alt="Live table" width="184">
 
 List of channels with their live values.
 
@@ -410,7 +410,7 @@ List of channels with their live values.
 
 ### Audio analyzer
 
-![Audio analyzer](../images/domains/en/instrument_analyzer.png)
+<img src="../images/domains/en/instrument_analyzer.png" alt="Audio analyzer" width="184">
 
 Peak and RMS levels of a sound bus, clip light.
 
@@ -426,7 +426,7 @@ Peak and RMS levels of a sound bus, clip light.
 
 ### Array bars
 
-![Array bars](../images/domains/en/instrument_vector.png)
+<img src="../images/domains/en/instrument_vector.png" alt="Array bars" width="184">
 
 An array as bars.
 
@@ -442,7 +442,7 @@ An array as bars.
 
 ### Audio oscilloscope
 
-![Audio oscilloscope](../images/domains/en/instrument_scope.png)
+<img src="../images/domains/en/instrument_scope.png" alt="Audio oscilloscope" width="184">
 
 Waveform of a sound bus.
 
@@ -458,7 +458,7 @@ Waveform of a sound bus.
 
 ### Spectrogram
 
-![Spectrogram](../images/domains/en/instrument_spectrogram.png)
+<img src="../images/domains/en/instrument_spectrogram.png" alt="Spectrogram" width="184">
 
 Spectrum of a sound bus over time.
 
@@ -474,7 +474,7 @@ Spectrum of a sound bus over time.
 
 ### File
 
-![File](../images/domains/en/instrument_file.png)
+<img src="../images/domains/en/instrument_file.png" alt="File" width="184">
 
 Reads or writes a file of the presentation folder (.txt, .log, .csv, .json).
 
@@ -490,7 +490,7 @@ Reads or writes a file of the presentation folder (.txt, .log, .csv, .json).
 
 ### Timing diagram
 
-![Timing diagram](../images/domains/en/instrument_chronogram.png)
+<img src="../images/domains/en/instrument_chronogram.png" alt="Timing diagram" width="184">
 
 Stacked traces of several channels over time.
 
@@ -506,7 +506,7 @@ Stacked traces of several channels over time.
 
 ### Key figure
 
-![Key figure](../images/domains/en/instrument_kpi.png)
+<img src="../images/domains/en/instrument_kpi.png" alt="Key figure" width="184">
 
 Key figure, gap to the target, recent curve.
 
@@ -522,7 +522,7 @@ Key figure, gap to the target, recent curve.
 
 ### Alarm map
 
-![Alarm map](../images/domains/en/instrument_alarm_map.png)
+<img src="../images/domains/en/instrument_alarm_map.png" alt="Alarm map" width="184">
 
 One tile per channel: green, orange or red by the limits; without limits red if ≠ 0; “?” without value.
 
@@ -538,7 +538,7 @@ One tile per channel: green, orange or red by the limits; without limits red if 
 
 ### Artificial horizon
 
-![Artificial horizon](../images/domains/en/instrument_horizon.png)
+<img src="../images/domains/en/instrument_horizon.png" alt="Artificial horizon" width="184">
 
 Artificial horizon.
 
@@ -554,7 +554,7 @@ Artificial horizon.
 
 ### Equation
 
-![Equation](../images/domains/en/instrument_equation.png)
+<img src="../images/domains/en/instrument_equation.png" alt="Equation" width="184">
 
 Formula written as in LaTeX.
 
@@ -566,7 +566,7 @@ Formula written as in LaTeX.
 
 ### Calendar
 
-![Calendar](../images/domains/en/instrument_calendar.png)
+<img src="../images/domains/en/instrument_calendar.png" alt="Calendar" width="184">
 
 Current month, today circled, marked days and their text.
 
@@ -581,7 +581,7 @@ Current month, today circled, marked days and their text.
 
 ### Switch
 
-![Switch](../images/domains/en/control_switch.png)
+<img src="../images/domains/en/control_switch.png" alt="Switch" width="184">
 
 Switch.
 
@@ -597,7 +597,7 @@ Switch.
 
 ### Push button
 
-![Push button](../images/domains/en/control_button.png)
+<img src="../images/domains/en/control_button.png" alt="Push button" width="184">
 
 Push button.
 
@@ -613,7 +613,7 @@ Push button.
 
 ### Slider
 
-![Slider](../images/domains/en/control_slider.png)
+<img src="../images/domains/en/control_slider.png" alt="Slider" width="184">
 
 Slider.
 
@@ -629,7 +629,7 @@ Slider.
 
 ### Knob
 
-![Knob](../images/domains/en/control_knob.png)
+<img src="../images/domains/en/control_knob.png" alt="Knob" width="184">
 
 Knob.
 
@@ -645,7 +645,7 @@ Knob.
 
 ### Selector
 
-![Selector](../images/domains/en/control_selector.png)
+<img src="../images/domains/en/control_selector.png" alt="Selector" width="184">
 
 Rotary selector.
 
@@ -661,7 +661,7 @@ Rotary selector.
 
 ### Stepper (− +)
 
-![Stepper (− +)](../images/domains/en/control_stepper.png)
+<img src="../images/domains/en/control_stepper.png" alt="Stepper (− +)" width="184">
 
 − and + buttons.
 
@@ -677,7 +677,7 @@ Rotary selector.
 
 ### Row of buttons
 
-![Row of buttons](../images/domains/en/control_radio.png)
+<img src="../images/domains/en/control_radio.png" alt="Row of buttons" width="184">
 
 Row of exclusive buttons.
 
@@ -693,7 +693,7 @@ Row of exclusive buttons.
 
 ### Emergency stop
 
-![Emergency stop](../images/domains/en/control_stop.png)
+<img src="../images/domains/en/control_stop.png" alt="Emergency stop" width="184">
 
 Latching emergency stop.
 
@@ -709,7 +709,7 @@ Latching emergency stop.
 
 ### Toggle lever
 
-![Toggle lever](../images/domains/en/control_lever.png)
+<img src="../images/domains/en/control_lever.png" alt="Toggle lever" width="184">
 
 Toggle lever.
 
@@ -725,7 +725,7 @@ Toggle lever.
 
 ### Joystick
 
-![Joystick](../images/domains/en/control_joystick.png)
+<img src="../images/domains/en/control_joystick.png" alt="Joystick" width="184">
 
 Two axes.
 
@@ -741,7 +741,7 @@ Two axes.
 
 ### Keypad
 
-![Keypad](../images/domains/en/control_keypad.png)
+<img src="../images/domains/en/control_keypad.png" alt="Keypad" width="184">
 
 Numeric keypad.
 
@@ -757,7 +757,7 @@ Numeric keypad.
 
 ### Piano keyboard
 
-![Piano keyboard](../images/domains/en/control_piano.png)
+<img src="../images/domains/en/control_piano.png" alt="Piano keyboard" width="184">
 
 Piano keyboard.
 
@@ -773,7 +773,7 @@ Piano keyboard.
 
 ### Mixing desk
 
-![Mixing desk](../images/domains/en/control_mixer.png)
+<img src="../images/domains/en/control_mixer.png" alt="Mixing desk" width="184">
 
 Mixer: fader, pan, mute and solo per strip, and a master.
 
@@ -789,7 +789,7 @@ Mixer: fader, pan, mute and solo per strip, and a master.
 
 ### Range
 
-![Range](../images/domains/en/control_range.png)
+<img src="../images/domains/en/control_range.png" alt="Range" width="184">
 
 Two-handle slider.
 
@@ -808,7 +808,7 @@ Two-handle slider.
 
 ### Data widget
 
-![Data](../images/domains/en/data.png)
+<img src="../images/domains/en/data.png" alt="Data" width="560">
 
 Reads a CSV (file or typed text) and shows it as a table or a chart. Order of the steps: reading, computed columns, filter, summary.
 

@@ -12,11 +12,23 @@
 - Un bus MIDI est lu par un seul bloc : chaîner les blocs avec un bus différent entre chaque (`out=a`, puis `in=a`).
 - Exemple complet : `samples/audio`.
 
+## Chaîne audio
+
+<img src="../images/domains/wiring_audio.png" alt="Chaîne audio" width="472">
+
+Clavier (bus MIDI `keys`) → Synthétiseur → Pédale disto → Réverbération → Haut-parleur (source « entrée audio »). Chaque fil va d’un port OUT au port IN suivant.
+
+## Chaîne MIDI
+
+<img src="../images/domains/wiring_midi.png" alt="Chaîne MIDI" width="457">
+
+Les blocs MIDI ne se relient pas par des fils : ils se suivent par le nom des bus. Clavier : bus sortant `notes` ; Arpégiateur : `in=notes out=arp` ; Quantification à la gamme : `in=arp out=mel` ; Synthétiseur : bus entrant `mel`.
+
 ## Sources
 
 ### Lecteur audio
 
-![Lecteur audio](../images/domains/audio_0.png)
+<img src="../images/domains/audio_0.png" alt="Lecteur audio" width="184">
 
 Joue un fichier son de la présentation.
 
@@ -37,7 +49,7 @@ Joue un fichier son de la présentation.
 
 ### Synthétiseur
 
-![Synthétiseur](../images/domains/audio_1.png)
+<img src="../images/domains/audio_1.png" alt="Synthétiseur" width="184">
 
 Synthétiseur polyphonique (48 voix) joué par MIDI ; molette de hauteur et pédale de maintien prises en compte.
 
@@ -60,7 +72,7 @@ Synthétiseur polyphonique (48 voix) joué par MIDI ; molette de hauteur et péd
 
 ### Buzzer
 
-![Buzzer](../images/domains/audio_2.png)
+<img src="../images/domains/audio_2.png" alt="Buzzer" width="184">
 
 Son continu à une fréquence.
 
@@ -82,7 +94,7 @@ Son continu à une fréquence.
 
 ### Entrée audio
 
-![Entrée audio](../images/domains/audio_11.png)
+<img src="../images/domains/audio_11.png" alt="Entrée audio" width="184">
 
 Entrée d'une carte son (micro, instrument). Connexion demandée dans les propriétés.
 
@@ -106,7 +118,7 @@ Entrée d'une carte son (micro, instrument). Connexion demandée dans les propri
 
 ### Amplificateur
 
-![Amplificateur](../images/domains/audio_3.png)
+<img src="../images/domains/audio_3.png" alt="Amplificateur" width="184">
 
 Gain en décibels.
 
@@ -127,7 +139,7 @@ Gain en décibels.
 
 ### Égaliseur
 
-![Égaliseur](../images/domains/audio_9.png)
+<img src="../images/domains/audio_9.png" alt="Égaliseur" width="184">
 
 Égaliseur trois bandes (séparations à 250 Hz et 4 kHz).
 
@@ -144,7 +156,7 @@ Gain en décibels.
 
 ### Filtre
 
-![Filtre](../images/domains/audio_12.png)
+<img src="../images/domains/audio_12.png" alt="Filtre" width="184">
 
 Filtre résonant.
 
@@ -170,7 +182,7 @@ Filtre résonant.
 
 ### Compresseur
 
-![Compresseur](../images/domains/audio_13.png)
+<img src="../images/domains/audio_13.png" alt="Compresseur" width="184">
 
 Compresseur : au-delà du seuil, le niveau monte « taux » fois moins vite. Attaque 5 ms.
 
@@ -189,7 +201,7 @@ Compresseur : au-delà du seuil, le niveau monte « taux » fois moins vite. Att
 
 ### Noise gate
 
-![Noise gate](../images/domains/audio_14.png)
+<img src="../images/domains/audio_14.png" alt="Noise gate" width="184">
 
 Porte de bruit : coupe tant que le niveau reste sous le seuil.
 
@@ -211,7 +223,7 @@ Porte de bruit : coupe tant que le niveau reste sous le seuil.
 
 ### Pédale disto
 
-![Pédale disto](../images/domains/audio_4.png)
+<img src="../images/domains/audio_4.png" alt="Pédale disto" width="184">
 
 Distorsion : écrêtage marqué.
 
@@ -229,7 +241,7 @@ Distorsion : écrêtage marqué.
 
 ### Saturation
 
-![Saturation](../images/domains/audio_20.png)
+<img src="../images/domains/audio_20.png" alt="Saturation" width="184">
 
 Saturation douce et asymétrique (harmoniques paires), puis passe-bas.
 
@@ -248,7 +260,7 @@ Saturation douce et asymétrique (harmoniques paires), puis passe-bas.
 
 ### Réducteur de bits
 
-![Réducteur de bits](../images/domains/audio_18.png)
+<img src="../images/domains/audio_18.png" alt="Réducteur de bits" width="184">
 
 Réduit le nombre de bits et la cadence.
 
@@ -266,7 +278,7 @@ Réduit le nombre de bits et la cadence.
 
 ### Baffle
 
-![Baffle](../images/domains/audio_19.png)
+<img src="../images/domains/audio_19.png" alt="Baffle" width="184">
 
 Réponse d'un haut-parleur de guitare : coupe sous 90 Hz et au-dessus de 4,5 kHz, présence à 2,5 kHz.
 
@@ -286,7 +298,7 @@ Réponse d'un haut-parleur de guitare : coupe sous 90 Hz et au-dessus de 4,5 kHz
 
 ### Écho
 
-![Écho](../images/domains/audio_5.png)
+<img src="../images/domains/audio_5.png" alt="Écho" width="184">
 
 Écho à répétitions.
 
@@ -305,7 +317,7 @@ Réponse d'un haut-parleur de guitare : coupe sous 90 Hz et au-dessus de 4,5 kHz
 
 ### Delay
 
-![Delay](../images/domains/audio_6.png)
+<img src="../images/domains/audio_6.png" alt="Delay" width="184">
 
 Retard simple, une répétition.
 
@@ -323,7 +335,7 @@ Retard simple, une répétition.
 
 ### Réverbération
 
-![Réverbération](../images/domains/audio_7.png)
+<img src="../images/domains/audio_7.png" alt="Réverbération" width="184">
 
 Réverbération.
 
@@ -341,7 +353,7 @@ Réverbération.
 
 ### Chorus
 
-![Chorus](../images/domains/audio_8.png)
+<img src="../images/domains/audio_8.png" alt="Chorus" width="184">
 
 Chorus : copie retardée et modulée.
 
@@ -360,7 +372,7 @@ Chorus : copie retardée et modulée.
 
 ### Trémolo
 
-![Trémolo](../images/domains/audio_15.png)
+<img src="../images/domains/audio_15.png" alt="Trémolo" width="184">
 
 Variation périodique du volume.
 
@@ -378,7 +390,7 @@ Variation périodique du volume.
 
 ### Flanger
 
-![Flanger](../images/domains/audio_16.png)
+<img src="../images/domains/audio_16.png" alt="Flanger" width="184">
 
 Retard de 1 à 9 ms balayé et réinjecté.
 
@@ -397,7 +409,7 @@ Retard de 1 à 9 ms balayé et réinjecté.
 
 ### Auto-wah
 
-![Auto-wah](../images/domains/audio_17.png)
+<img src="../images/domains/audio_17.png" alt="Auto-wah" width="184">
 
 Passe-bande dont la fréquence (350 à 2850 Hz) suit le niveau joué.
 
@@ -419,7 +431,7 @@ Passe-bande dont la fréquence (350 à 2850 Hz) suit le niveau joué.
 
 ### Enregistreur WAV
 
-![Enregistreur WAV](../images/domains/audio_10.png)
+<img src="../images/domains/audio_10.png" alt="Enregistreur WAV" width="184">
 
 Enregistre le bus dans un fichier WAV tant que REC = 1.
 
@@ -440,7 +452,7 @@ Enregistre le bus dans un fichier WAV tant que REC = 1.
 
 ### Haut-parleur
 
-![Haut-parleur](../images/domains/speaker.png)
+<img src="../images/domains/speaker.png" alt="Haut-parleur" width="184">
 
 Sortie sur une enceinte ; joue aussi un fichier ou une note sans chaîne audio.
 
@@ -463,7 +475,7 @@ Sortie sur une enceinte ; joue aussi un fichier ou une note sans chaîne audio.
 
 ### Note vers MIDI
 
-![Note vers MIDI](../images/domains/block_midi_note.png)
+<img src="../images/domains/block_midi_note.png" alt="Note vers MIDI" width="184">
 
 Envoie en MIDI la note d'un canal numérique, par exemple celle d'un piano à l'écran. 0 = silence.
 
@@ -484,7 +496,7 @@ Envoie en MIDI la note d'un canal numérique, par exemple celle d'un piano à l'
 
 ### Moniteur MIDI
 
-![Moniteur MIDI](../images/domains/block_midi_monitor.png)
+<img src="../images/domains/block_midi_monitor.png" alt="Moniteur MIDI" width="184">
 
 Lit un bus et affiche la dernière note.
 
@@ -502,7 +514,7 @@ Lit un bus et affiche la dernière note.
 
 ### Transposition MIDI
 
-![Transposition MIDI](../images/domains/block_midi_transpose.png)
+<img src="../images/domains/block_midi_transpose.png" alt="Transposition MIDI" width="184">
 
 Décale les notes.
 
@@ -522,7 +534,7 @@ Décale les notes.
 
 ### Filtre MIDI
 
-![Filtre MIDI](../images/domains/block_midi_filter.png)
+<img src="../images/domains/block_midi_filter.png" alt="Filtre MIDI" width="184">
 
 Ne garde qu'une tessiture et un canal MIDI.
 
@@ -538,7 +550,7 @@ Ne garde qu'une tessiture et un canal MIDI.
 
 ### Quantification à la gamme
 
-![Quantification à la gamme](../images/domains/block_midi_scale.png)
+<img src="../images/domains/block_midi_scale.png" alt="Quantification à la gamme" width="184">
 
 Ramène chaque note à la note de la gamme égale ou juste en dessous.
 
@@ -554,7 +566,7 @@ Ramène chaque note à la note de la gamme égale ou juste en dessous.
 
 ### Arpégiateur
 
-![Arpégiateur](../images/domains/block_arpeggiator.png)
+<img src="../images/domains/block_arpeggiator.png" alt="Arpégiateur" width="184">
 
 Joue les notes tenues l'une après l'autre.
 
@@ -575,7 +587,7 @@ Joue les notes tenues l'une après l'autre.
 
 ### Boîte à rythmes
 
-![Boîte à rythmes](../images/domains/block_drum_machine.png)
+<img src="../images/domains/block_drum_machine.png" alt="Boîte à rythmes" width="184">
 
 Séquenceur de percussions en doubles croches (notes 36, 38, 42, canal 10).
 
@@ -596,7 +608,7 @@ Séquenceur de percussions en doubles croches (notes 36, 38, 42, canal 10).
 
 ### Lecteur MIDI
 
-![Lecteur MIDI](../images/domains/block_midi_player.png)
+<img src="../images/domains/block_midi_player.png" alt="Lecteur MIDI" width="184">
 
 Joue un fichier MIDI (.mid, format 0 ou 1, changements de tempo suivis). RUN le reprend au début.
 
@@ -617,7 +629,7 @@ Joue un fichier MIDI (.mid, format 0 ou 1, changements de tempo suivis). RUN le 
 
 ### Enregistreur MIDI
 
-![Enregistreur MIDI](../images/domains/block_midi_recorder.png)
+<img src="../images/domains/block_midi_recorder.png" alt="Enregistreur MIDI" width="184">
 
 Enregistre un bus tant que REC = 1 et écrit le fichier quand REC retombe.
 

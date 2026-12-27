@@ -1,7 +1,7 @@
 # Symboles techniques
 
 
-![Symboles](../images/domains/symbols.png)
+<img src="../images/domains/symbols.png" alt="Symboles" width="560">
 
 | Symbole | `shape` | Bornes |
 |---|---|---|

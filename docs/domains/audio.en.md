@@ -12,11 +12,23 @@
 - A MIDI bus is read by one block: chain blocks with a different bus between each (`out=a`, then `in=a`).
 - Full example: `samples/audio`.
 
+## Audio chain
+
+<img src="../images/domains/en/wiring_audio.png" alt="Audio chain" width="472">
+
+Keyboard (MIDI bus `keys`) → Synthesizer → Distortion pedal → Reverb → Speaker (source “audio input”). Each wire goes from an OUT port to the next IN port.
+
+## MIDI chain
+
+<img src="../images/domains/en/wiring_midi.png" alt="MIDI chain" width="457">
+
+MIDI blocks are not joined by wires: they follow each other by bus name. Keyboard: out bus `notes`; Arpeggiator: `in=notes out=arp`; Scale quantizer: `in=arp out=mel`; Synthesizer: in bus `mel`.
+
 ## Sources
 
 ### Audio player
 
-![Audio player](../images/domains/en/audio_0.png)
+<img src="../images/domains/en/audio_0.png" alt="Audio player" width="184">
 
 Plays a sound file of the presentation.
 
@@ -37,7 +49,7 @@ Plays a sound file of the presentation.
 
 ### Synthesizer
 
-![Synthesizer](../images/domains/en/audio_1.png)
+<img src="../images/domains/en/audio_1.png" alt="Synthesizer" width="184">
 
 Polyphonic synthesizer (48 voices) played over MIDI; pitch bend and sustain pedal honoured.
 
@@ -60,7 +72,7 @@ Polyphonic synthesizer (48 voices) played over MIDI; pitch bend and sustain peda
 
 ### Buzzer
 
-![Buzzer](../images/domains/en/audio_2.png)
+<img src="../images/domains/en/audio_2.png" alt="Buzzer" width="184">
 
 Steady tone at a frequency.
 
@@ -82,7 +94,7 @@ Steady tone at a frequency.
 
 ### Audio input
 
-![Audio input](../images/domains/en/audio_11.png)
+<img src="../images/domains/en/audio_11.png" alt="Audio input" width="184">
 
 Input of a sound card (microphone, instrument). Connected from the properties.
 
@@ -106,7 +118,7 @@ Input of a sound card (microphone, instrument). Connected from the properties.
 
 ### Amplifier
 
-![Amplifier](../images/domains/en/audio_3.png)
+<img src="../images/domains/en/audio_3.png" alt="Amplifier" width="184">
 
 Gain in decibels.
 
@@ -127,7 +139,7 @@ Gain in decibels.
 
 ### Equalizer
 
-![Equalizer](../images/domains/en/audio_9.png)
+<img src="../images/domains/en/audio_9.png" alt="Equalizer" width="184">
 
 Three-band equalizer (crossovers at 250 Hz and 4 kHz).
 
@@ -144,7 +156,7 @@ Three-band equalizer (crossovers at 250 Hz and 4 kHz).
 
 ### Filter
 
-![Filter](../images/domains/en/audio_12.png)
+<img src="../images/domains/en/audio_12.png" alt="Filter" width="184">
 
 Resonant filter.
 
@@ -170,7 +182,7 @@ Resonant filter.
 
 ### Compressor
 
-![Compressor](../images/domains/en/audio_13.png)
+<img src="../images/domains/en/audio_13.png" alt="Compressor" width="184">
 
 Compressor: above the threshold the level rises “ratio” times less. 5 ms attack.
 
@@ -189,7 +201,7 @@ Compressor: above the threshold the level rises “ratio” times less. 5 ms att
 
 ### Noise gate
 
-![Noise gate](../images/domains/en/audio_14.png)
+<img src="../images/domains/en/audio_14.png" alt="Noise gate" width="184">
 
 Noise gate: cuts while the level stays under the threshold.
 
@@ -211,7 +223,7 @@ Noise gate: cuts while the level stays under the threshold.
 
 ### Distortion pedal
 
-![Distortion pedal](../images/domains/en/audio_4.png)
+<img src="../images/domains/en/audio_4.png" alt="Distortion pedal" width="184">
 
 Distortion: hard clipping.
 
@@ -229,7 +241,7 @@ Distortion: hard clipping.
 
 ### Saturation
 
-![Saturation](../images/domains/en/audio_20.png)
+<img src="../images/domains/en/audio_20.png" alt="Saturation" width="184">
 
 Soft asymmetric saturation (even harmonics), then low pass.
 
@@ -248,7 +260,7 @@ Soft asymmetric saturation (even harmonics), then low pass.
 
 ### Bit crusher
 
-![Bit crusher](../images/domains/en/audio_18.png)
+<img src="../images/domains/en/audio_18.png" alt="Bit crusher" width="184">
 
 Reduces the bit depth and the rate.
 
@@ -266,7 +278,7 @@ Reduces the bit depth and the rate.
 
 ### Speaker cabinet
 
-![Speaker cabinet](../images/domains/en/audio_19.png)
+<img src="../images/domains/en/audio_19.png" alt="Speaker cabinet" width="184">
 
 Response of a guitar speaker: cuts below 90 Hz and above 4.5 kHz, presence at 2.5 kHz.
 
@@ -286,7 +298,7 @@ Response of a guitar speaker: cuts below 90 Hz and above 4.5 kHz, presence at 2.
 
 ### Echo
 
-![Echo](../images/domains/en/audio_5.png)
+<img src="../images/domains/en/audio_5.png" alt="Echo" width="184">
 
 Repeating echo.
 
@@ -305,7 +317,7 @@ Repeating echo.
 
 ### Delay
 
-![Delay](../images/domains/en/audio_6.png)
+<img src="../images/domains/en/audio_6.png" alt="Delay" width="184">
 
 Single delay, one repeat.
 
@@ -323,7 +335,7 @@ Single delay, one repeat.
 
 ### Reverb
 
-![Reverb](../images/domains/en/audio_7.png)
+<img src="../images/domains/en/audio_7.png" alt="Reverb" width="184">
 
 Reverberation.
 
@@ -341,7 +353,7 @@ Reverberation.
 
 ### Chorus
 
-![Chorus](../images/domains/en/audio_8.png)
+<img src="../images/domains/en/audio_8.png" alt="Chorus" width="184">
 
 Chorus: delayed, modulated copy.
 
@@ -360,7 +372,7 @@ Chorus: delayed, modulated copy.
 
 ### Tremolo
 
-![Tremolo](../images/domains/en/audio_15.png)
+<img src="../images/domains/en/audio_15.png" alt="Tremolo" width="184">
 
 Periodic volume variation.
 
@@ -378,7 +390,7 @@ Periodic volume variation.
 
 ### Flanger
 
-![Flanger](../images/domains/en/audio_16.png)
+<img src="../images/domains/en/audio_16.png" alt="Flanger" width="184">
 
 Swept, fed back delay of 1 to 9 ms.
 
@@ -397,7 +409,7 @@ Swept, fed back delay of 1 to 9 ms.
 
 ### Auto-wah
 
-![Auto-wah](../images/domains/en/audio_17.png)
+<img src="../images/domains/en/audio_17.png" alt="Auto-wah" width="184">
 
 Band pass whose frequency (350 to 2850 Hz) follows the level played.
 
@@ -419,7 +431,7 @@ Band pass whose frequency (350 to 2850 Hz) follows the level played.
 
 ### WAV recorder
 
-![WAV recorder](../images/domains/en/audio_10.png)
+<img src="../images/domains/en/audio_10.png" alt="WAV recorder" width="184">
 
 Records the bus into a WAV file while REC = 1.
 
@@ -440,7 +452,7 @@ Records the bus into a WAV file while REC = 1.
 
 ### Speaker
 
-![Speaker](../images/domains/en/speaker.png)
+<img src="../images/domains/en/speaker.png" alt="Speaker" width="184">
 
 Output to a loudspeaker; can also play a file or a tone without an audio chain.
 
@@ -463,7 +475,7 @@ Output to a loudspeaker; can also play a file or a tone without an audio chain.
 
 ### Note to MIDI
 
-![Note to MIDI](../images/domains/en/block_midi_note.png)
+<img src="../images/domains/en/block_midi_note.png" alt="Note to MIDI" width="184">
 
 Sends the note of a number channel over MIDI, such as an on-screen piano. 0 = silence.
 
@@ -484,7 +496,7 @@ Sends the note of a number channel over MIDI, such as an on-screen piano. 0 = si
 
 ### MIDI monitor
 
-![MIDI monitor](../images/domains/en/block_midi_monitor.png)
+<img src="../images/domains/en/block_midi_monitor.png" alt="MIDI monitor" width="184">
 
 Reads a bus and shows the last note.
 
@@ -502,7 +514,7 @@ Reads a bus and shows the last note.
 
 ### MIDI transpose
 
-![MIDI transpose](../images/domains/en/block_midi_transpose.png)
+<img src="../images/domains/en/block_midi_transpose.png" alt="MIDI transpose" width="184">
 
 Shifts the notes.
 
@@ -522,7 +534,7 @@ Shifts the notes.
 
 ### MIDI filter
 
-![MIDI filter](../images/domains/en/block_midi_filter.png)
+<img src="../images/domains/en/block_midi_filter.png" alt="MIDI filter" width="184">
 
 Keeps a range and a MIDI channel only.
 
@@ -538,7 +550,7 @@ Keeps a range and a MIDI channel only.
 
 ### Scale quantizer
 
-![Scale quantizer](../images/domains/en/block_midi_scale.png)
+<img src="../images/domains/en/block_midi_scale.png" alt="Scale quantizer" width="184">
 
 Brings each note to the scale note at or just below it.
 
@@ -554,7 +566,7 @@ Brings each note to the scale note at or just below it.
 
 ### Arpeggiator
 
-![Arpeggiator](../images/domains/en/block_arpeggiator.png)
+<img src="../images/domains/en/block_arpeggiator.png" alt="Arpeggiator" width="184">
 
 Plays the held notes one after the other.
 
@@ -575,7 +587,7 @@ Plays the held notes one after the other.
 
 ### Drum machine
 
-![Drum machine](../images/domains/en/block_drum_machine.png)
+<img src="../images/domains/en/block_drum_machine.png" alt="Drum machine" width="184">
 
 Drum step sequencer in sixteenths (notes 36, 38, 42, channel 10).
 
@@ -596,7 +608,7 @@ Drum step sequencer in sixteenths (notes 36, 38, 42, channel 10).
 
 ### MIDI player
 
-![MIDI player](../images/domains/en/block_midi_player.png)
+<img src="../images/domains/en/block_midi_player.png" alt="MIDI player" width="184">
 
 Plays a MIDI file (.mid, format 0 or 1, tempo changes followed). RUN starts it over.
 
@@ -617,7 +629,7 @@ Plays a MIDI file (.mid, format 0 or 1, tempo changes followed). RUN starts it o
 
 ### MIDI recorder
 
-![MIDI recorder](../images/domains/en/block_midi_recorder.png)
+<img src="../images/domains/en/block_midi_recorder.png" alt="MIDI recorder" width="184">
 
 Records a bus while REC = 1 and writes the file when REC falls.
 

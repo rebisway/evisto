@@ -10,7 +10,7 @@
 
 ### Cadran à aiguille
 
-![Cadran à aiguille](../images/domains/instrument_dial.png)
+<img src="../images/domains/instrument_dial.png" alt="Cadran à aiguille" width="184">
 
 Aiguille sur une échelle minimum–maximum.
 
@@ -26,7 +26,7 @@ Aiguille sur une échelle minimum–maximum.
 
 ### Afficheur numérique
 
-![Afficheur numérique](../images/domains/instrument_digital.png)
+<img src="../images/domains/instrument_digital.png" alt="Afficheur numérique" width="184">
 
 Valeur en chiffres.
 
@@ -42,7 +42,7 @@ Valeur en chiffres.
 
 ### Thermomètre
 
-![Thermomètre](../images/domains/instrument_thermometer.png)
+<img src="../images/domains/instrument_thermometer.png" alt="Thermomètre" width="184">
 
 Colonne verticale graduée.
 
@@ -58,7 +58,7 @@ Colonne verticale graduée.
 
 ### Bargraphe
 
-![Bargraphe](../images/domains/instrument_bar.png)
+<img src="../images/domains/instrument_bar.png" alt="Bargraphe" width="184">
 
 Barre horizontale.
 
@@ -74,7 +74,7 @@ Barre horizontale.
 
 ### Jauge circulaire
 
-![Jauge circulaire](../images/domains/instrument_ring.png)
+<img src="../images/domains/instrument_ring.png" alt="Jauge circulaire" width="184">
 
 Arc qui se remplit, valeur au centre.
 
@@ -90,7 +90,7 @@ Arc qui se remplit, valeur au centre.
 
 ### LED
 
-![LED](../images/domains/instrument_led.png)
+<img src="../images/domains/instrument_led.png" alt="LED" width="184">
 
 Voyant allumé au-dessus du seuil.
 
@@ -106,7 +106,7 @@ Voyant allumé au-dessus du seuil.
 
 ### Multimètre
 
-![Multimètre](../images/domains/instrument_meter.png)
+<img src="../images/domains/instrument_meter.png" alt="Multimètre" width="184">
 
 Afficheur de multimètre avec barregraphe.
 
@@ -122,7 +122,7 @@ Afficheur de multimètre avec barregraphe.
 
 ### Galvanomètre
 
-![Galvanomètre](../images/domains/instrument_panel.png)
+<img src="../images/domains/instrument_panel.png" alt="Galvanomètre" width="184">
 
 Galvanomètre à aiguille.
 
@@ -138,7 +138,7 @@ Galvanomètre à aiguille.
 
 ### Cuve
 
-![Cuve](../images/domains/instrument_tank.png)
+<img src="../images/domains/instrument_tank.png" alt="Cuve" width="184">
 
 Cuve au niveau animé.
 
@@ -154,7 +154,7 @@ Cuve au niveau animé.
 
 ### Enregistreur
 
-![Enregistreur](../images/domains/instrument_trend.png)
+<img src="../images/domains/instrument_trend.png" alt="Enregistreur" width="184">
 
 Courbe des 30 dernières secondes.
 
@@ -170,7 +170,7 @@ Courbe des 30 dernières secondes.
 
 ### Boussole
 
-![Boussole](../images/domains/instrument_compass.png)
+<img src="../images/domains/instrument_compass.png" alt="Boussole" width="184">
 
 Aiguille de boussole ; minimum à maximum = un tour.
 
@@ -186,7 +186,7 @@ Aiguille de boussole ; minimum à maximum = un tour.
 
 ### Vumètre
 
-![Vumètre](../images/domains/instrument_vu.png)
+<img src="../images/domains/instrument_vu.png" alt="Vumètre" width="184">
 
 Segments allumés en proportion.
 
@@ -202,7 +202,7 @@ Segments allumés en proportion.
 
 ### 7 segments
 
-![7 segments](../images/domains/instrument_segments.png)
+<img src="../images/domains/instrument_segments.png" alt="7 segments" width="184">
 
 Chiffres à sept segments.
 
@@ -218,7 +218,7 @@ Chiffres à sept segments.
 
 ### Oscilloscope XY
 
-![Oscilloscope XY](../images/domains/instrument_xy.png)
+<img src="../images/domains/instrument_xy.png" alt="Oscilloscope XY" width="184">
 
 Point ou trace d’un canal en fonction d’un autre.
 
@@ -234,7 +234,7 @@ Point ou trace d’un canal en fonction d’un autre.
 
 ### Feu tricolore
 
-![Feu tricolore](../images/domains/instrument_light.png)
+<img src="../images/domains/instrument_light.png" alt="Feu tricolore" width="184">
 
 Feu tricolore : selon les zones d’alerte et d’alarme, sinon 0 vert, 1 orange, 2 rouge.
 
@@ -250,7 +250,7 @@ Feu tricolore : selon les zones d’alerte et d’alarme, sinon 0 vert, 1 orange
 
 ### Tuyau
 
-![Tuyau](../images/domains/instrument_pipe.png)
+<img src="../images/domains/instrument_pipe.png" alt="Tuyau" width="184">
 
 Écoulement animé ; sens inverse sous 0.
 
@@ -266,7 +266,7 @@ Feu tricolore : selon les zones d’alerte et d’alarme, sinon 0 vert, 1 orange
 
 ### Pompe
 
-![Pompe](../images/domains/instrument_pump.png)
+<img src="../images/domains/instrument_pump.png" alt="Pompe" width="184">
 
 Roue qui tourne selon la valeur.
 
@@ -282,7 +282,7 @@ Roue qui tourne selon la valeur.
 
 ### Vanne
 
-![Vanne](../images/domains/instrument_valve.png)
+<img src="../images/domains/instrument_valve.png" alt="Vanne" width="184">
 
 Vanne ouverte de minimum à maximum.
 
@@ -298,7 +298,7 @@ Vanne ouverte de minimum à maximum.
 
 ### Journal d'alarmes
 
-![Journal d'alarmes](../images/domains/instrument_alarms.png)
+<img src="../images/domains/instrument_alarms.png" alt="Journal d'alarmes" width="184">
 
 Journal des entrées en zone d’alerte et d’alarme.
 
@@ -314,7 +314,7 @@ Journal des entrées en zone d’alerte et d’alarme.
 
 ### Traceur de fonction
 
-![Traceur de fonction](../images/domains/instrument_plot.png)
+<img src="../images/domains/instrument_plot.png" alt="Traceur de fonction" width="184">
 
 Courbe d’une formule y(x).
 
@@ -330,7 +330,7 @@ Courbe d’une formule y(x).
 
 ### Pendule
 
-![Pendule](../images/domains/instrument_pendulum.png)
+<img src="../images/domains/instrument_pendulum.png" alt="Pendule" width="184">
 
 Dessin d’un pendule à l’angle reçu.
 
@@ -346,7 +346,7 @@ Dessin d’un pendule à l’angle reçu.
 
 ### Ressort et masse
 
-![Ressort et masse](../images/domains/instrument_spring.png)
+<img src="../images/domains/instrument_spring.png" alt="Ressort et masse" width="184">
 
 Masse au bout d’un ressort à la position reçue.
 
@@ -362,7 +362,7 @@ Masse au bout d’un ressort à la position reçue.
 
 ### Afficheur formaté
 
-![Afficheur formaté](../images/domains/instrument_formatted.png)
+<img src="../images/domains/instrument_formatted.png" alt="Afficheur formaté" width="184">
 
 Texte formaté autour de la valeur.
 
@@ -378,7 +378,7 @@ Texte formaté autour de la valeur.
 
 ### Indicateur à positions
 
-![Indicateur à positions](../images/domains/instrument_positions.png)
+<img src="../images/domains/instrument_positions.png" alt="Indicateur à positions" width="184">
 
 Cases nommées ; celle du rang reçu est allumée.
 
@@ -394,7 +394,7 @@ Cases nommées ; celle du rang reçu est allumée.
 
 ### Table temps réel
 
-![Table temps réel](../images/domains/instrument_table.png)
+<img src="../images/domains/instrument_table.png" alt="Table temps réel" width="184">
 
 Liste de canaux et de leurs valeurs en direct.
 
@@ -410,7 +410,7 @@ Liste de canaux et de leurs valeurs en direct.
 
 ### Analyseur audio
 
-![Analyseur audio](../images/domains/instrument_analyzer.png)
+<img src="../images/domains/instrument_analyzer.png" alt="Analyseur audio" width="184">
 
 Niveaux crête et efficace d’un bus son, témoin de saturation.
 
@@ -426,7 +426,7 @@ Niveaux crête et efficace d’un bus son, témoin de saturation.
 
 ### Barres d'un tableau
 
-![Barres d'un tableau](../images/domains/instrument_vector.png)
+<img src="../images/domains/instrument_vector.png" alt="Barres d'un tableau" width="184">
 
 Un tableau en barres.
 
@@ -442,7 +442,7 @@ Un tableau en barres.
 
 ### Oscilloscope audio
 
-![Oscilloscope audio](../images/domains/instrument_scope.png)
+<img src="../images/domains/instrument_scope.png" alt="Oscilloscope audio" width="184">
 
 Forme d’onde d’un bus son.
 
@@ -458,7 +458,7 @@ Forme d’onde d’un bus son.
 
 ### Spectrogramme
 
-![Spectrogramme](../images/domains/instrument_spectrogram.png)
+<img src="../images/domains/instrument_spectrogram.png" alt="Spectrogramme" width="184">
 
 Spectre d’un bus son au cours du temps.
 
@@ -474,7 +474,7 @@ Spectre d’un bus son au cours du temps.
 
 ### Fichier
 
-![Fichier](../images/domains/instrument_file.png)
+<img src="../images/domains/instrument_file.png" alt="Fichier" width="184">
 
 Lit ou écrit un fichier du dossier de la présentation (.txt, .log, .csv, .json).
 
@@ -490,7 +490,7 @@ Lit ou écrit un fichier du dossier de la présentation (.txt, .log, .csv, .json
 
 ### Chronogramme
 
-![Chronogramme](../images/domains/instrument_chronogram.png)
+<img src="../images/domains/instrument_chronogram.png" alt="Chronogramme" width="184">
 
 Traces superposées de plusieurs canaux au cours du temps.
 
@@ -506,7 +506,7 @@ Traces superposées de plusieurs canaux au cours du temps.
 
 ### Indicateur clé
 
-![Indicateur clé](../images/domains/instrument_kpi.png)
+<img src="../images/domains/instrument_kpi.png" alt="Indicateur clé" width="184">
 
 Chiffre clé, écart à l’objectif, courbe récente.
 
@@ -522,7 +522,7 @@ Chiffre clé, écart à l’objectif, courbe récente.
 
 ### Carte d’alarmes
 
-![Carte d’alarmes](../images/domains/instrument_alarm_map.png)
+<img src="../images/domains/instrument_alarm_map.png" alt="Carte d’alarmes" width="184">
 
 Une tuile par canal : verte, orange ou rouge selon les seuils ; sans seuil, rouge si ≠ 0 ; « ? » sans valeur.
 
@@ -538,7 +538,7 @@ Une tuile par canal : verte, orange ou rouge selon les seuils ; sans seuil, roug
 
 ### Horizon artificiel
 
-![Horizon artificiel](../images/domains/instrument_horizon.png)
+<img src="../images/domains/instrument_horizon.png" alt="Horizon artificiel" width="184">
 
 Horizon artificiel.
 
@@ -554,7 +554,7 @@ Horizon artificiel.
 
 ### Équation
 
-![Équation](../images/domains/instrument_equation.png)
+<img src="../images/domains/instrument_equation.png" alt="Équation" width="184">
 
 Formule écrite comme en LaTeX.
 
@@ -566,7 +566,7 @@ Formule écrite comme en LaTeX.
 
 ### Calendrier
 
-![Calendrier](../images/domains/instrument_calendar.png)
+<img src="../images/domains/instrument_calendar.png" alt="Calendrier" width="184">
 
 Mois en cours, aujourd’hui entouré, jours marqués et leur texte.
 
@@ -581,7 +581,7 @@ Mois en cours, aujourd’hui entouré, jours marqués et leur texte.
 
 ### Interrupteur
 
-![Interrupteur](../images/domains/control_switch.png)
+<img src="../images/domains/control_switch.png" alt="Interrupteur" width="184">
 
 Interrupteur.
 
@@ -597,7 +597,7 @@ Interrupteur.
 
 ### Bouton poussoir
 
-![Bouton poussoir](../images/domains/control_button.png)
+<img src="../images/domains/control_button.png" alt="Bouton poussoir" width="184">
 
 Bouton poussoir.
 
@@ -613,7 +613,7 @@ Bouton poussoir.
 
 ### Curseur
 
-![Curseur](../images/domains/control_slider.png)
+<img src="../images/domains/control_slider.png" alt="Curseur" width="184">
 
 Curseur.
 
@@ -629,7 +629,7 @@ Curseur.
 
 ### Bouton rotatif
 
-![Bouton rotatif](../images/domains/control_knob.png)
+<img src="../images/domains/control_knob.png" alt="Bouton rotatif" width="184">
 
 Bouton rotatif.
 
@@ -645,7 +645,7 @@ Bouton rotatif.
 
 ### Sélecteur
 
-![Sélecteur](../images/domains/control_selector.png)
+<img src="../images/domains/control_selector.png" alt="Sélecteur" width="184">
 
 Sélecteur rotatif à positions.
 
@@ -661,7 +661,7 @@ Sélecteur rotatif à positions.
 
 ### Pas à pas (− +)
 
-![Pas à pas (− +)](../images/domains/control_stepper.png)
+<img src="../images/domains/control_stepper.png" alt="Pas à pas (− +)" width="184">
 
 Boutons − et +.
 
@@ -677,7 +677,7 @@ Boutons − et +.
 
 ### Rangée de boutons
 
-![Rangée de boutons](../images/domains/control_radio.png)
+<img src="../images/domains/control_radio.png" alt="Rangée de boutons" width="184">
 
 Rangée de boutons exclusifs.
 
@@ -693,7 +693,7 @@ Rangée de boutons exclusifs.
 
 ### Arrêt d'urgence
 
-![Arrêt d'urgence](../images/domains/control_stop.png)
+<img src="../images/domains/control_stop.png" alt="Arrêt d'urgence" width="184">
 
 Arrêt d’urgence à verrouillage.
 
@@ -709,7 +709,7 @@ Arrêt d’urgence à verrouillage.
 
 ### Interrupteur à levier
 
-![Interrupteur à levier](../images/domains/control_lever.png)
+<img src="../images/domains/control_lever.png" alt="Interrupteur à levier" width="184">
 
 Interrupteur à levier.
 
@@ -725,7 +725,7 @@ Interrupteur à levier.
 
 ### Joystick
 
-![Joystick](../images/domains/control_joystick.png)
+<img src="../images/domains/control_joystick.png" alt="Joystick" width="184">
 
 Deux axes.
 
@@ -741,7 +741,7 @@ Deux axes.
 
 ### Pavé numérique
 
-![Pavé numérique](../images/domains/control_keypad.png)
+<img src="../images/domains/control_keypad.png" alt="Pavé numérique" width="184">
 
 Pavé numérique.
 
@@ -757,7 +757,7 @@ Pavé numérique.
 
 ### Clavier de piano
 
-![Clavier de piano](../images/domains/control_piano.png)
+<img src="../images/domains/control_piano.png" alt="Clavier de piano" width="184">
 
 Clavier de piano.
 
@@ -773,7 +773,7 @@ Clavier de piano.
 
 ### Table de mixage
 
-![Table de mixage](../images/domains/control_mixer.png)
+<img src="../images/domains/control_mixer.png" alt="Table de mixage" width="184">
 
 Table de mixage : un fader, un panoramique, muet et solo par tranche, plus un général.
 
@@ -789,7 +789,7 @@ Table de mixage : un fader, un panoramique, muet et solo par tranche, plus un g�
 
 ### Plage
 
-![Plage](../images/domains/control_range.png)
+<img src="../images/domains/control_range.png" alt="Plage" width="184">
 
 Curseur à deux poignées.
 
@@ -808,7 +808,7 @@ Curseur à deux poignées.
 
 ### Widget Données
 
-![Données](../images/domains/data.png)
+<img src="../images/domains/data.png" alt="Données" width="560">
 
 Lit un CSV (fichier ou texte saisi) et le montre en tableau ou en graphique. Ordre des traitements : lecture, colonnes calculées, filtre, résumé.
 

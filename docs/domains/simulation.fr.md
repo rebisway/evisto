@@ -9,11 +9,17 @@
 - Une entrée sans canal prend la valeur saisie dans les propriétés.
 - Exemple complet : `samples/logic`.
 
+## Boucle d’asservissement
+
+<img src="../images/domains/wiring_loop.png" alt="Boucle d’asservissement" width="477">
+
+Curseur → SP du PID ; Q du PID → U de la fonction de transfert « 1 / 2 1 » ; sa sortie → Bruit (amplitude 1) → PV du PID. Un chronogramme suit la consigne, la commande et la mesure.
+
 ## Signaux
 
 ### Générateur
 
-![Générateur](../images/domains/block_generator.png)
+<img src="../images/domains/block_generator.png" alt="Générateur" width="184">
 
 Onde périodique ou valeur aléatoire : sortie = décalage + amplitude × onde(−1 à 1). La valeur aléatoire change une fois par période.
 
@@ -34,7 +40,7 @@ Onde périodique ou valeur aléatoire : sortie = décalage + amplitude × onde(�
 
 ### Seuil
 
-![Seuil](../images/domains/block_compare.png)
+<img src="../images/domains/block_compare.png" alt="Seuil" width="184">
 
 Seuil à hystérésis : passe à 1 au-dessus de seuil + hystérésis/2, à 0 en dessous de seuil − hystérésis/2, garde sa valeur entre les deux.
 
@@ -54,7 +60,7 @@ Seuil à hystérésis : passe à 1 au-dessus de seuil + hystérésis/2, à 0 en 
 
 ### Porte logique
 
-![Porte logique](../images/domains/block_logic.png)
+<img src="../images/domains/block_logic.png" alt="Porte logique" width="184">
 
 Porte logique ; toute valeur différente de 0 vaut 1.
 
@@ -74,7 +80,7 @@ Porte logique ; toute valeur différente de 0 vaut 1.
 
 ### Opération
 
-![Opération](../images/domains/block_math.png)
+<img src="../images/domains/block_math.png" alt="Opération" width="184">
 
 Opération entre deux nombres. La division par 0 donne 0.
 
@@ -94,7 +100,7 @@ Opération entre deux nombres. La division par 0 donne 0.
 
 ### Minuterie
 
-![Minuterie](../images/domains/block_timer.png)
+<img src="../images/domains/block_timer.png" alt="Minuterie" width="184">
 
 Temporisation d'un signal tout ou rien.
 
@@ -115,7 +121,7 @@ Temporisation d'un signal tout ou rien.
 
 ### Lissage
 
-![Lissage](../images/domains/block_smooth.png)
+<img src="../images/domains/block_smooth.png" alt="Lissage" width="184">
 
 Filtre passe-bas du premier ordre.
 
@@ -135,7 +141,7 @@ Filtre passe-bas du premier ordre.
 
 ### Intégrateur
 
-![Intégrateur](../images/domains/block_integrator.png)
+<img src="../images/domains/block_integrator.png" alt="Intégrateur" width="184">
 
 Somme de A × gain au cours du temps, bornée.
 
@@ -156,7 +162,7 @@ Somme de A × gain au cours du temps, bornée.
 
 ### Compteur
 
-![Compteur](../images/domains/block_counter.png)
+<img src="../images/domains/block_counter.png" alt="Compteur" width="184">
 
 Compte les fronts montants de A.
 
@@ -173,7 +179,7 @@ Compte les fronts montants de A.
 
 ### Régulateur PID
 
-![Régulateur PID](../images/domains/block_pid.png)
+<img src="../images/domains/block_pid.png" alt="Régulateur PID" width="184">
 
 Régulateur PID de la mesure PV vers la consigne SP ; l'intégrale se fige quand la sortie est en butée.
 
@@ -194,7 +200,7 @@ Régulateur PID de la mesure PV vers la consigne SP ; l'intégrale se fige quand
 
 ### Formule
 
-![Formule](../images/domains/block_formula.png)
+<img src="../images/domains/block_formula.png" alt="Formule" width="184">
 
 Formule libre ; une formule illisible garde la dernière valeur.
 
@@ -214,7 +220,7 @@ Formule libre ; une formule illisible garde la dernière valeur.
 
 ### Chronomètre
 
-![Chronomètre](../images/domains/block_stopwatch.png)
+<img src="../images/domains/block_stopwatch.png" alt="Chronomètre" width="184">
 
 Chronomètre en secondes.
 
@@ -235,7 +241,7 @@ Chronomètre en secondes.
 
 ### Oscillateur pendulaire
 
-![Oscillateur pendulaire](../images/domains/block_pendulum.png)
+<img src="../images/domains/block_pendulum.png" alt="Oscillateur pendulaire" width="184">
 
 Pendule amorti, lâché depuis l'angle de départ.
 
@@ -257,7 +263,7 @@ Pendule amorti, lâché depuis l'angle de départ.
 
 ### Ressort
 
-![Ressort](../images/domains/block_spring.png)
+<img src="../images/domains/block_spring.png" alt="Ressort" width="184">
 
 Masse sur un ressort avec amortissement.
 
@@ -279,7 +285,7 @@ Masse sur un ressort avec amortissement.
 
 ### Relais
 
-![Relais](../images/domains/block_relay.png)
+<img src="../images/domains/block_relay.png" alt="Relais" width="184">
 
 Laisse passer le signal selon la commande.
 
@@ -300,7 +306,7 @@ Laisse passer le signal selon la commande.
 
 ### Saturation
 
-![Saturation](../images/domains/block_saturation.png)
+<img src="../images/domains/block_saturation.png" alt="Saturation" width="184">
 
 Borne la valeur.
 
@@ -320,7 +326,7 @@ Borne la valeur.
 
 ### Zone morte
 
-![Zone morte](../images/domains/block_dead_zone.png)
+<img src="../images/domains/block_dead_zone.png" alt="Zone morte" width="184">
 
 Zone morte autour de 0 : 0 si |A| ≤ largeur, sinon A rapproché de 0 de la largeur.
 
@@ -340,7 +346,7 @@ Zone morte autour de 0 : 0 si |A| ≤ largeur, sinon A rapproché de 0 de la lar
 
 ### Rampe
 
-![Rampe](../images/domains/block_ramp.png)
+<img src="../images/domains/block_ramp.png" alt="Rampe" width="184">
 
 La sortie rejoint A à pente limitée.
 
@@ -360,7 +366,7 @@ La sortie rejoint A à pente limitée.
 
 ### Dérivée
 
-![Dérivée](../images/domains/block_derivative.png)
+<img src="../images/domains/block_derivative.png" alt="Dérivée" width="184">
 
 Variation de A par seconde.
 
@@ -376,7 +382,7 @@ Variation de A par seconde.
 
 ### Moyenne glissante
 
-![Moyenne glissante](../images/domains/block_average.png)
+<img src="../images/domains/block_average.png" alt="Moyenne glissante" width="184">
 
 Moyenne de A sur les dernières secondes.
 
@@ -396,7 +402,7 @@ Moyenne de A sur les dernières secondes.
 
 ### Valeur extrême
 
-![Valeur extrême](../images/domains/block_extremum.png)
+<img src="../images/domains/block_extremum.png" alt="Valeur extrême" width="184">
 
 Plus grande ou plus petite valeur depuis le départ.
 
@@ -417,7 +423,7 @@ Plus grande ou plus petite valeur depuis le départ.
 
 ### Détecteur de front
 
-![Détecteur de front](../images/domains/block_edge.png)
+<img src="../images/domains/block_edge.png" alt="Détecteur de front" width="184">
 
 Impulsion d'un pas de calcul au changement de A.
 
@@ -437,7 +443,7 @@ Impulsion d'un pas de calcul au changement de A.
 
 ### Anti-rebond
 
-![Anti-rebond](../images/domains/block_debounce.png)
+<img src="../images/domains/block_debounce.png" alt="Anti-rebond" width="184">
 
 Recopie A quand il est resté inchangé pendant la durée.
 
@@ -457,7 +463,7 @@ Recopie A quand il est resté inchangé pendant la durée.
 
 ### Retard
 
-![Retard](../images/domains/block_delay.png)
+<img src="../images/domains/block_delay.png" alt="Retard" width="184">
 
 A tel qu'il était il y a la durée ; 0 avant.
 
@@ -477,7 +483,7 @@ A tel qu'il était il y a la durée ; 0 avant.
 
 ### Valeur efficace
 
-![Valeur efficace](../images/domains/block_rms.png)
+<img src="../images/domains/block_rms.png" alt="Valeur efficace" width="184">
 
 Valeur efficace de A sur la période.
 
@@ -497,7 +503,7 @@ Valeur efficace de A sur la période.
 
 ### Échantillonneur-bloqueur
 
-![Échantillonneur-bloqueur](../images/domains/block_sample_hold.png)
+<img src="../images/domains/block_sample_hold.png" alt="Échantillonneur-bloqueur" width="184">
 
 Mémorise A au front montant de T.
 
@@ -514,7 +520,7 @@ Mémorise A au front montant de T.
 
 ### Multiplexeur
 
-![Multiplexeur](../images/domains/block_multiplexer.png)
+<img src="../images/domains/block_multiplexer.png" alt="Multiplexeur" width="184">
 
 Choisit entre A et B.
 
@@ -531,7 +537,7 @@ Choisit entre A et B.
 
 ### Interpolation
 
-![Interpolation](../images/domains/block_interpolation.png)
+<img src="../images/domains/block_interpolation.png" alt="Interpolation" width="184">
 
 Segments de droite entre des points x:y ; constante au-delà des extrémités.
 
@@ -551,7 +557,7 @@ Segments de droite entre des points x:y ; constante au-delà des extrémités.
 
 ### Fenêtre glissante
 
-![Fenêtre glissante](../images/domains/block_window.png)
+<img src="../images/domains/block_window.png" alt="Fenêtre glissante" width="184">
 
 Extrême de A sur la période glissante.
 
@@ -571,7 +577,7 @@ Extrême de A sur la période glissante.
 
 ### Bruit
 
-![Bruit](../images/domains/block_noise.png)
+<img src="../images/domains/block_noise.png" alt="Bruit" width="184">
 
 Ajoute un bruit tiré à chaque pas.
 
@@ -594,7 +600,7 @@ Ajoute un bruit tiré à chaque pas.
 
 ### Tableau
 
-![Tableau](../images/domains/block_collect.png)
+<img src="../images/domains/block_collect.png" alt="Tableau" width="184">
 
 Construit un tableau : derniers échantillons de A, ou A, B, C côte à côte.
 
@@ -614,7 +620,7 @@ Construit un tableau : derniers échantillons de A, ou A, B, C côte à côte.
 
 ### Lecture de tableau
 
-![Lecture de tableau](../images/domains/block_array.png)
+<img src="../images/domains/block_array.png" alt="Lecture de tableau" width="184">
 
 Extrait un nombre d'un tableau.
 
@@ -635,7 +641,7 @@ Extrait un nombre d'un tableau.
 
 ### Conversion
 
-![Conversion](../images/domains/block_convert.png)
+<img src="../images/domains/block_convert.png" alt="Conversion" width="184">
 
 Conversion d'unité ou arrondi.
 
@@ -655,7 +661,7 @@ Conversion d'unité ou arrondi.
 
 ### Qualité de canal
 
-![Qualité de canal](../images/domains/block_quality.png)
+<img src="../images/domains/block_quality.png" alt="Qualité de canal" width="184">
 
 Renseigne sur le canal branché en A.
 
@@ -678,7 +684,7 @@ Renseigne sur le canal branché en A.
 
 ### Table de vérité
 
-![Table de vérité](../images/domains/truth_table.png)
+<img src="../images/domains/truth_table.png" alt="Table de vérité" width="184">
 
 Table de vérité affichée pendant l'exposé ; la ligne active est surlignée.
 
@@ -698,7 +704,7 @@ Table de vérité affichée pendant l'exposé ; la ligne active est surlignée.
 
 ### Bascule
 
-![Bascule](../images/domains/block_flip_flop.png)
+<img src="../images/domains/block_flip_flop.png" alt="Bascule" width="184">
 
 Bascule RS, D, JK ou T ; D, JK et T changent au front montant de CLK. R est asynchrone et prioritaire.
 
@@ -721,7 +727,7 @@ Bascule RS, D, JK ou T ; D, JK et T changent au front montant de CLK. R est asyn
 
 ### Registre à décalage
 
-![Registre à décalage](../images/domains/block_shift_register.png)
+<img src="../images/domains/block_shift_register.png" alt="Registre à décalage" width="184">
 
 Décale les bits vers le poids fort à chaque front de CLK ; D entre par le bit 0.
 
@@ -744,7 +750,7 @@ Décale les bits vers le poids fort à chaque front de CLK ; D entre par le bit 
 
 ### Compteur binaire
 
-![Compteur binaire](../images/domains/block_binary_counter.png)
+<img src="../images/domains/block_binary_counter.png" alt="Compteur binaire" width="184">
 
 Compte les fronts de CLK tant que EN = 1, puis repart de 0.
 
@@ -767,7 +773,7 @@ Compte les fronts de CLK tant que EN = 1, puis repart de 0.
 
 ### Additionneur
 
-![Additionneur](../images/domains/block_adder.png)
+<img src="../images/domains/block_adder.png" alt="Additionneur" width="184">
 
 Addition de deux mots non signés avec retenue.
 
@@ -789,7 +795,7 @@ Addition de deux mots non signés avec retenue.
 
 ### Comparateur de mots
 
-![Comparateur de mots](../images/domains/block_comparator.png)
+<img src="../images/domains/block_comparator.png" alt="Comparateur de mots" width="184">
 
 Compare deux nombres, signe et fraction compris.
 
@@ -805,7 +811,7 @@ Compare deux nombres, signe et fraction compris.
 
 ### Registre
 
-![Registre](../images/domains/block_register.png)
+<img src="../images/domains/block_register.png" alt="Registre" width="184">
 
 Mémorise D au front montant de CLK.
 
@@ -827,7 +833,7 @@ Mémorise D au front montant de CLK.
 
 ### RAM
 
-![RAM](../images/domains/block_ram.png)
+<img src="../images/domains/block_ram.png" alt="RAM" width="184">
 
 Mémoire de 256 mots ; écrit D à l'adresse ADR au front montant de WE.
 
@@ -849,7 +855,7 @@ Mémoire de 256 mots ; écrit D à l'adresse ADR au front montant de WE.
 
 ### ROM
 
-![ROM](../images/domains/block_rom.png)
+<img src="../images/domains/block_rom.png" alt="ROM" width="184">
 
 Mémoire en lecture seule.
 
@@ -869,7 +875,7 @@ Mémoire en lecture seule.
 
 ### UAL
 
-![UAL](../images/domains/block_alu.png)
+<img src="../images/domains/block_alu.png" alt="UAL" width="184">
 
 Unité arithmétique et logique ; OP : 0 A+B, 1 A−B, 2 ET, 3 OU, 4 XOR, 5 NON A, 6 A<<1, 7 A>>1.
 
@@ -891,7 +897,7 @@ Unité arithmétique et logique ; OP : 0 A+B, 1 A−B, 2 ET, 3 OU, 4 XOR, 5 NON 
 
 ### Codeur
 
-![Codeur](../images/domains/block_encoder.png)
+<img src="../images/domains/block_encoder.png" alt="Codeur" width="184">
 
 Donne le rang de l'entrée active la plus haute.
 
@@ -912,7 +918,7 @@ Donne le rang de l'entrée active la plus haute.
 
 ### Décodeur
 
-![Décodeur](../images/domains/block_decoder.png)
+<img src="../images/domains/block_decoder.png" alt="Décodeur" width="184">
 
 Met à 1 la sortie de rang A.
 
@@ -934,7 +940,7 @@ Met à 1 la sortie de rang A.
 
 ### Regroupement en bus
 
-![Regroupement en bus](../images/domains/block_bus_merge.png)
+<img src="../images/domains/block_bus_merge.png" alt="Regroupement en bus" width="184">
 
 Assemble des bits en un mot, I0 poids faible.
 
@@ -954,7 +960,7 @@ Assemble des bits en un mot, I0 poids faible.
 
 ### Séparation d’un bus
 
-![Séparation d’un bus](../images/domains/block_bus_split.png)
+<img src="../images/domains/block_bus_split.png" alt="Séparation d’un bus" width="184">
 
 Découpe un mot en bits.
 
@@ -975,7 +981,7 @@ Découpe un mot en bits.
 
 ### Quartz
 
-![Quartz](../images/domains/block_quartz.png)
+<img src="../images/domains/block_quartz.png" alt="Quartz" width="184">
 
 Horloge à fréquence fixe.
 
@@ -995,7 +1001,7 @@ Horloge à fréquence fixe.
 
 ### Compteur programmable
 
-![Compteur programmable](../images/domains/block_preset_counter.png)
+<img src="../images/domains/block_preset_counter.png" alt="Compteur programmable" width="184">
 
 Compte de 0 à P, ou décompte de P à 0.
 
@@ -1018,7 +1024,7 @@ Compte de 0 à P, ou décompte de P à 0.
 
 ### Machine à états
 
-![Machine à états](../images/domains/block_state_machine.png)
+<img src="../images/domains/block_state_machine.png" alt="Machine à états" width="184">
 
 Automate à un seul état actif ; une transition au plus par pas. Une transition s'écrit « depuis>vers:condition », avec A, B, C, !A et une durée « 3s ».
 
@@ -1039,7 +1045,7 @@ Automate à un seul état actif ; une transition au plus par pas. Une transition
 
 ### Programmateur horaire
 
-![Programmateur horaire](../images/domains/block_schedule.png)
+<img src="../images/domains/block_schedule.png" alt="Programmateur horaire" width="184">
 
 Sortie à 1 pendant les plages horaires de l'ordinateur.
 
@@ -1059,7 +1065,7 @@ Sortie à 1 pendant les plages horaires de l'ordinateur.
 
 ### Tampon trois états
 
-![Tampon trois états](../images/domains/block_tristate.png)
+<img src="../images/domains/block_tristate.png" alt="Tampon trois états" width="184">
 
 Porte à trois états : transmet A quand EN = 1, haute impédance (Z) sinon.
 
@@ -1076,7 +1082,7 @@ Porte à trois états : transmet A quand EN = 1, haute impédance (Z) sinon.
 
 ### Bus partagé
 
-![Bus partagé](../images/domains/block_bus_resolve.png)
+<img src="../images/domains/block_bus_resolve.png" alt="Bus partagé" width="184">
 
 Résout jusqu'à quatre sorties reliées : un niveau imposé, Z si aucune, X si conflit.
 
@@ -1095,7 +1101,7 @@ Résout jusqu'à quatre sorties reliées : un niveau imposé, Z si aucune, X si 
 
 ### Fonction de transfert
 
-![Fonction de transfert](../images/domains/block_transfer.png)
+<img src="../images/domains/block_transfer.png" alt="Fonction de transfert" width="184">
 
 Fonction de transfert N(s)/D(s), ordre 4 au plus.
 
@@ -1115,7 +1121,7 @@ Fonction de transfert N(s)/D(s), ordre 4 au plus.
 
 ### Enveloppe ADSR
 
-![Enveloppe ADSR](../images/domains/block_envelope.png)
+<img src="../images/domains/block_envelope.png" alt="Enveloppe ADSR" width="184">
 
 Enveloppe attaque, déclin, maintien, relâchement, de 0 à 1.
 
@@ -1135,7 +1141,7 @@ Enveloppe attaque, déclin, maintien, relâchement, de 0 à 1.
 
 ### Circuit électrique
 
-![Circuit électrique](../images/domains/block_circuit.png)
+<img src="../images/domains/block_circuit.png" alt="Circuit électrique" width="184">
 
 Simule un circuit électrique décrit élément par élément : « nom nœud nœud valeur », séparés par « ; ». Nœud 0 = masse. Lettres : R, C, L, V (source de tension), I (de courant), D (diode), S (interrupteur). Valeurs avec p n u m k M, entrée A/B/C/S, ou « sin fréquence amplitude ».
 
@@ -1156,7 +1162,7 @@ Simule un circuit électrique décrit élément par élément : « nom nœud nœ
 
 ### Moteur à courant continu
 
-![Moteur à courant continu](../images/domains/block_motor.png)
+<img src="../images/domains/block_motor.png" alt="Moteur à courant continu" width="184">
 
 Moteur à courant continu.
 
@@ -1179,7 +1185,7 @@ Moteur à courant continu.
 
 ### Capteur
 
-![Capteur](../images/domains/block_sensor.png)
+<img src="../images/domains/block_sensor.png" alt="Capteur" width="184">
 
 Capteur imparfait : retard, bruit, quantification, bornes.
 
@@ -1199,7 +1205,7 @@ Capteur imparfait : retard, bruit, quantification, bornes.
 
 ### Grafcet
 
-![Grafcet](../images/domains/block_grafcet.png)
+<img src="../images/domains/block_grafcet.png" alt="Grafcet" width="184">
 
 Grafcet à étapes simultanées. Transition « étapes>étapes:réceptivité » ; « + » réunit des étapes, !A nie, « 2s » impose une durée. Étape 0 initiale.
 
@@ -1221,7 +1227,7 @@ Grafcet à étapes simultanées. Transition « étapes>étapes:réceptivité » 
 
 ### Came
 
-![Came](../images/domains/block_cam.png)
+<img src="../images/domains/block_cam.png" alt="Came" width="184">
 
 Came : montée, palier haut, descente, repos, loi sinusoïdale.
 
@@ -1241,7 +1247,7 @@ Came : montée, palier haut, descente, repos, loi sinusoïdale.
 
 ### Crémaillère
 
-![Crémaillère](../images/domains/block_rack.png)
+<img src="../images/domains/block_rack.png" alt="Crémaillère" width="184">
 
 Pignon et crémaillère : position = angle cumulé (rad) × rayon, bornée.
 
@@ -1261,7 +1267,7 @@ Pignon et crémaillère : position = angle cumulé (rad) × rayon, bornée.
 
 ### Courroie
 
-![Courroie](../images/domains/block_belt.png)
+<img src="../images/domains/block_belt.png" alt="Courroie" width="184">
 
 Transmission par courroie.
 
@@ -1282,7 +1288,7 @@ Transmission par courroie.
 
 ### Totalisateur
 
-![Totalisateur](../images/domains/block_totalizer.png)
+<img src="../images/domains/block_totalizer.png" alt="Totalisateur" width="184">
 
 Intègre X et compte la marche.
 
@@ -1305,7 +1311,7 @@ Intègre X et compte la marche.
 
 ### Engrenage
 
-![Engrenage](../images/domains/gear.png)
+<img src="../images/domains/gear.png" alt="Engrenage" width="184">
 
 Roue dentée qui tourne seule ou engrène avec une autre : sens inverse, rapport des dents.
 

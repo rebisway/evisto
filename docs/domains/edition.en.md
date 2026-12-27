@@ -1,7 +1,7 @@
 # Technical symbols
 
 
-![Symbols](../images/domains/en/symbols.png)
+<img src="../images/domains/en/symbols.png" alt="Symbols" width="560">
 
 | Symbol | `shape` | Terminals |
 |---|---|---|

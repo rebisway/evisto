@@ -9,11 +9,17 @@
 - An input without a channel takes the value typed in the properties.
 - Full example: `samples/logic`.
 
+## Control loop
+
+<img src="../images/domains/en/wiring_loop.png" alt="Control loop" width="477">
+
+Slider → SP of the PID; Q of the PID → U of the transfer function “1 / 2 1”; its output → Noise (amplitude 1) → PV of the PID. A timing diagram follows setpoint, command and measure.
+
 ## Signals
 
 ### Generator
 
-![Generator](../images/domains/en/block_generator.png)
+<img src="../images/domains/en/block_generator.png" alt="Generator" width="184">
 
 Periodic wave or random value: output = offset + amplitude × wave(−1 to 1). The random value changes once per period.
 
@@ -34,7 +40,7 @@ Periodic wave or random value: output = offset + amplitude × wave(−1 to 1). T
 
 ### Threshold
 
-![Threshold](../images/domains/en/block_compare.png)
+<img src="../images/domains/en/block_compare.png" alt="Threshold" width="184">
 
 Threshold with hysteresis: 1 above threshold + hysteresis/2, 0 below threshold − hysteresis/2, keeps its value in between.
 
@@ -54,7 +60,7 @@ Threshold with hysteresis: 1 above threshold + hysteresis/2, 0 below threshold �
 
 ### Logic gate
 
-![Logic gate](../images/domains/en/block_logic.png)
+<img src="../images/domains/en/block_logic.png" alt="Logic gate" width="184">
 
 Logic gate; any value other than 0 counts as 1.
 
@@ -74,7 +80,7 @@ Logic gate; any value other than 0 counts as 1.
 
 ### Operation
 
-![Operation](../images/domains/en/block_math.png)
+<img src="../images/domains/en/block_math.png" alt="Operation" width="184">
 
 Operation on two numbers. Division by 0 gives 0.
 
@@ -94,7 +100,7 @@ Operation on two numbers. Division by 0 gives 0.
 
 ### Timer
 
-![Timer](../images/domains/en/block_timer.png)
+<img src="../images/domains/en/block_timer.png" alt="Timer" width="184">
 
 Timing of an on/off signal.
 
@@ -115,7 +121,7 @@ Timing of an on/off signal.
 
 ### Smoothing
 
-![Smoothing](../images/domains/en/block_smooth.png)
+<img src="../images/domains/en/block_smooth.png" alt="Smoothing" width="184">
 
 First order low pass.
 
@@ -135,7 +141,7 @@ First order low pass.
 
 ### Integrator
 
-![Integrator](../images/domains/en/block_integrator.png)
+<img src="../images/domains/en/block_integrator.png" alt="Integrator" width="184">
 
 Sum of A × gain over time, bounded.
 
@@ -156,7 +162,7 @@ Sum of A × gain over time, bounded.
 
 ### Counter
 
-![Counter](../images/domains/en/block_counter.png)
+<img src="../images/domains/en/block_counter.png" alt="Counter" width="184">
 
 Counts the rises of A.
 
@@ -173,7 +179,7 @@ Counts the rises of A.
 
 ### PID regulator
 
-![PID regulator](../images/domains/en/block_pid.png)
+<img src="../images/domains/en/block_pid.png" alt="PID regulator" width="184">
 
 PID controller of the measure PV towards the setpoint SP; the integral freezes while the output is at a limit.
 
@@ -194,7 +200,7 @@ PID controller of the measure PV towards the setpoint SP; the integral freezes w
 
 ### Formula
 
-![Formula](../images/domains/en/block_formula.png)
+<img src="../images/domains/en/block_formula.png" alt="Formula" width="184">
 
 Free formula; an unreadable formula keeps the last value.
 
@@ -214,7 +220,7 @@ Free formula; an unreadable formula keeps the last value.
 
 ### Stopwatch
 
-![Stopwatch](../images/domains/en/block_stopwatch.png)
+<img src="../images/domains/en/block_stopwatch.png" alt="Stopwatch" width="184">
 
 Stopwatch in seconds.
 
@@ -235,7 +241,7 @@ Stopwatch in seconds.
 
 ### Pendulum oscillator
 
-![Pendulum oscillator](../images/domains/en/block_pendulum.png)
+<img src="../images/domains/en/block_pendulum.png" alt="Pendulum oscillator" width="184">
 
 Damped pendulum, let go from the start angle.
 
@@ -257,7 +263,7 @@ Damped pendulum, let go from the start angle.
 
 ### Spring
 
-![Spring](../images/domains/en/block_spring.png)
+<img src="../images/domains/en/block_spring.png" alt="Spring" width="184">
 
 Mass on a spring with damping.
 
@@ -279,7 +285,7 @@ Mass on a spring with damping.
 
 ### Relay
 
-![Relay](../images/domains/en/block_relay.png)
+<img src="../images/domains/en/block_relay.png" alt="Relay" width="184">
 
 Lets the signal through according to the trigger.
 
@@ -300,7 +306,7 @@ Lets the signal through according to the trigger.
 
 ### Saturation
 
-![Saturation](../images/domains/en/block_saturation.png)
+<img src="../images/domains/en/block_saturation.png" alt="Saturation" width="184">
 
 Clamps the value.
 
@@ -320,7 +326,7 @@ Clamps the value.
 
 ### Dead zone
 
-![Dead zone](../images/domains/en/block_dead_zone.png)
+<img src="../images/domains/en/block_dead_zone.png" alt="Dead zone" width="184">
 
 Dead zone around 0: 0 while |A| ≤ width, else A brought closer to 0 by the width.
 
@@ -340,7 +346,7 @@ Dead zone around 0: 0 while |A| ≤ width, else A brought closer to 0 by the wid
 
 ### Ramp
 
-![Ramp](../images/domains/en/block_ramp.png)
+<img src="../images/domains/en/block_ramp.png" alt="Ramp" width="184">
 
 The output moves towards A at a limited slope.
 
@@ -360,7 +366,7 @@ The output moves towards A at a limited slope.
 
 ### Derivative
 
-![Derivative](../images/domains/en/block_derivative.png)
+<img src="../images/domains/en/block_derivative.png" alt="Derivative" width="184">
 
 Change of A per second.
 
@@ -376,7 +382,7 @@ Change of A per second.
 
 ### Moving average
 
-![Moving average](../images/domains/en/block_average.png)
+<img src="../images/domains/en/block_average.png" alt="Moving average" width="184">
 
 Mean of A over the last seconds.
 
@@ -396,7 +402,7 @@ Mean of A over the last seconds.
 
 ### Peak hold
 
-![Peak hold](../images/domains/en/block_extremum.png)
+<img src="../images/domains/en/block_extremum.png" alt="Peak hold" width="184">
 
 Highest or lowest value since the start.
 
@@ -417,7 +423,7 @@ Highest or lowest value since the start.
 
 ### Edge detector
 
-![Edge detector](../images/domains/en/block_edge.png)
+<img src="../images/domains/en/block_edge.png" alt="Edge detector" width="184">
 
 One-step pulse when A changes.
 
@@ -437,7 +443,7 @@ One-step pulse when A changes.
 
 ### Debounce
 
-![Debounce](../images/domains/en/block_debounce.png)
+<img src="../images/domains/en/block_debounce.png" alt="Debounce" width="184">
 
 Copies A once it has stayed the same for the duration.
 
@@ -457,7 +463,7 @@ Copies A once it has stayed the same for the duration.
 
 ### Delay
 
-![Delay](../images/domains/en/block_delay.png)
+<img src="../images/domains/en/block_delay.png" alt="Delay" width="184">
 
 A as it was that long ago; 0 before.
 
@@ -477,7 +483,7 @@ A as it was that long ago; 0 before.
 
 ### RMS
 
-![RMS](../images/domains/en/block_rms.png)
+<img src="../images/domains/en/block_rms.png" alt="RMS" width="184">
 
 Root mean square of A over the period.
 
@@ -497,7 +503,7 @@ Root mean square of A over the period.
 
 ### Sample and hold
 
-![Sample and hold](../images/domains/en/block_sample_hold.png)
+<img src="../images/domains/en/block_sample_hold.png" alt="Sample and hold" width="184">
 
 Keeps A when T rises.
 
@@ -514,7 +520,7 @@ Keeps A when T rises.
 
 ### Multiplexer
 
-![Multiplexer](../images/domains/en/block_multiplexer.png)
+<img src="../images/domains/en/block_multiplexer.png" alt="Multiplexer" width="184">
 
 Picks A or B.
 
@@ -531,7 +537,7 @@ Picks A or B.
 
 ### Interpolation
 
-![Interpolation](../images/domains/en/block_interpolation.png)
+<img src="../images/domains/en/block_interpolation.png" alt="Interpolation" width="184">
 
 Straight lines between x:y points; flat beyond the ends.
 
@@ -551,7 +557,7 @@ Straight lines between x:y points; flat beyond the ends.
 
 ### Sliding window
 
-![Sliding window](../images/domains/en/block_window.png)
+<img src="../images/domains/en/block_window.png" alt="Sliding window" width="184">
 
 Extreme of A over the sliding period.
 
@@ -571,7 +577,7 @@ Extreme of A over the sliding period.
 
 ### Noise
 
-![Noise](../images/domains/en/block_noise.png)
+<img src="../images/domains/en/block_noise.png" alt="Noise" width="184">
 
 Adds a noise drawn at each step.
 
@@ -594,7 +600,7 @@ Adds a noise drawn at each step.
 
 ### Array
 
-![Array](../images/domains/en/block_collect.png)
+<img src="../images/domains/en/block_collect.png" alt="Array" width="184">
 
 Builds an array: last samples of A, or A, B, C side by side.
 
@@ -614,7 +620,7 @@ Builds an array: last samples of A, or A, B, C side by side.
 
 ### Array reading
 
-![Array reading](../images/domains/en/block_array.png)
+<img src="../images/domains/en/block_array.png" alt="Array reading" width="184">
 
 Takes one number out of an array.
 
@@ -635,7 +641,7 @@ Takes one number out of an array.
 
 ### Conversion
 
-![Conversion](../images/domains/en/block_convert.png)
+<img src="../images/domains/en/block_convert.png" alt="Conversion" width="184">
 
 Unit conversion or rounding.
 
@@ -655,7 +661,7 @@ Unit conversion or rounding.
 
 ### Channel quality
 
-![Channel quality](../images/domains/en/block_quality.png)
+<img src="../images/domains/en/block_quality.png" alt="Channel quality" width="184">
 
 Tells about the channel wired to A.
 
@@ -678,7 +684,7 @@ Tells about the channel wired to A.
 
 ### Truth table
 
-![Truth table](../images/domains/en/truth_table.png)
+<img src="../images/domains/en/truth_table.png" alt="Truth table" width="184">
 
 Truth table shown during the talk; the active row is highlighted.
 
@@ -698,7 +704,7 @@ Truth table shown during the talk; the active row is highlighted.
 
 ### Flip-flop
 
-![Flip-flop](../images/domains/en/block_flip_flop.png)
+<img src="../images/domains/en/block_flip_flop.png" alt="Flip-flop" width="184">
 
 RS, D, JK or T flip-flop; D, JK and T change on the rise of CLK. R is asynchronous and has priority.
 
@@ -721,7 +727,7 @@ RS, D, JK or T flip-flop; D, JK and T change on the rise of CLK. R is asynchrono
 
 ### Shift register
 
-![Shift register](../images/domains/en/block_shift_register.png)
+<img src="../images/domains/en/block_shift_register.png" alt="Shift register" width="184">
 
 Shifts the bits towards the high end on each rise of CLK; D enters at bit 0.
 
@@ -744,7 +750,7 @@ Shifts the bits towards the high end on each rise of CLK; D enters at bit 0.
 
 ### Binary counter
 
-![Binary counter](../images/domains/en/block_binary_counter.png)
+<img src="../images/domains/en/block_binary_counter.png" alt="Binary counter" width="184">
 
 Counts the rises of CLK while EN = 1, then wraps to 0.
 
@@ -767,7 +773,7 @@ Counts the rises of CLK while EN = 1, then wraps to 0.
 
 ### Adder
 
-![Adder](../images/domains/en/block_adder.png)
+<img src="../images/domains/en/block_adder.png" alt="Adder" width="184">
 
 Adds two unsigned words with carry.
 
@@ -789,7 +795,7 @@ Adds two unsigned words with carry.
 
 ### Word comparator
 
-![Word comparator](../images/domains/en/block_comparator.png)
+<img src="../images/domains/en/block_comparator.png" alt="Word comparator" width="184">
 
 Compares two numbers, sign and fraction included.
 
@@ -805,7 +811,7 @@ Compares two numbers, sign and fraction included.
 
 ### Register
 
-![Register](../images/domains/en/block_register.png)
+<img src="../images/domains/en/block_register.png" alt="Register" width="184">
 
 Keeps D on the rise of CLK.
 
@@ -827,7 +833,7 @@ Keeps D on the rise of CLK.
 
 ### RAM
 
-![RAM](../images/domains/en/block_ram.png)
+<img src="../images/domains/en/block_ram.png" alt="RAM" width="184">
 
 Memory of 256 words; writes D at address ADR on the rise of WE.
 
@@ -849,7 +855,7 @@ Memory of 256 words; writes D at address ADR on the rise of WE.
 
 ### ROM
 
-![ROM](../images/domains/en/block_rom.png)
+<img src="../images/domains/en/block_rom.png" alt="ROM" width="184">
 
 Read-only memory.
 
@@ -869,7 +875,7 @@ Read-only memory.
 
 ### ALU
 
-![ALU](../images/domains/en/block_alu.png)
+<img src="../images/domains/en/block_alu.png" alt="ALU" width="184">
 
 Arithmetic and logic unit; OP: 0 A+B, 1 A−B, 2 AND, 3 OR, 4 XOR, 5 NOT A, 6 A<<1, 7 A>>1.
 
@@ -891,7 +897,7 @@ Arithmetic and logic unit; OP: 0 A+B, 1 A−B, 2 AND, 3 OR, 4 XOR, 5 NOT A, 6 A<
 
 ### Encoder
 
-![Encoder](../images/domains/en/block_encoder.png)
+<img src="../images/domains/en/block_encoder.png" alt="Encoder" width="184">
 
 Gives the index of the highest active input.
 
@@ -912,7 +918,7 @@ Gives the index of the highest active input.
 
 ### Decoder
 
-![Decoder](../images/domains/en/block_decoder.png)
+<img src="../images/domains/en/block_decoder.png" alt="Decoder" width="184">
 
 Sets the output of index A.
 
@@ -934,7 +940,7 @@ Sets the output of index A.
 
 ### Bus merge
 
-![Bus merge](../images/domains/en/block_bus_merge.png)
+<img src="../images/domains/en/block_bus_merge.png" alt="Bus merge" width="184">
 
 Packs bits into a word, I0 lowest.
 
@@ -954,7 +960,7 @@ Packs bits into a word, I0 lowest.
 
 ### Bus split
 
-![Bus split](../images/domains/en/block_bus_split.png)
+<img src="../images/domains/en/block_bus_split.png" alt="Bus split" width="184">
 
 Splits a word into bits.
 
@@ -975,7 +981,7 @@ Splits a word into bits.
 
 ### Quartz clock
 
-![Quartz clock](../images/domains/en/block_quartz.png)
+<img src="../images/domains/en/block_quartz.png" alt="Quartz clock" width="184">
 
 Fixed frequency clock.
 
@@ -995,7 +1001,7 @@ Fixed frequency clock.
 
 ### Programmable counter
 
-![Programmable counter](../images/domains/en/block_preset_counter.png)
+<img src="../images/domains/en/block_preset_counter.png" alt="Programmable counter" width="184">
 
 Counts from 0 to P, or down from P to 0.
 
@@ -1018,7 +1024,7 @@ Counts from 0 to P, or down from P to 0.
 
 ### State machine
 
-![State machine](../images/domains/en/block_state_machine.png)
+<img src="../images/domains/en/block_state_machine.png" alt="State machine" width="184">
 
 State machine with one active state; one transition at most per step. A transition is written “from>to:condition”, with A, B, C, !A and a time “3s”.
 
@@ -1039,7 +1045,7 @@ State machine with one active state; one transition at most per step. A transiti
 
 ### Time schedule
 
-![Time schedule](../images/domains/en/block_schedule.png)
+<img src="../images/domains/en/block_schedule.png" alt="Time schedule" width="184">
 
 Output at 1 during the time ranges, from the computer clock.
 
@@ -1059,7 +1065,7 @@ Output at 1 during the time ranges, from the computer clock.
 
 ### Three-state buffer
 
-![Three-state buffer](../images/domains/en/block_tristate.png)
+<img src="../images/domains/en/block_tristate.png" alt="Three-state buffer" width="184">
 
 Three-state gate: passes A while EN = 1, high impedance (Z) otherwise.
 
@@ -1076,7 +1082,7 @@ Three-state gate: passes A while EN = 1, high impedance (Z) otherwise.
 
 ### Shared bus
 
-![Shared bus](../images/domains/en/block_bus_resolve.png)
+<img src="../images/domains/en/block_bus_resolve.png" alt="Shared bus" width="184">
 
 Resolves up to four joined outputs: one level driven, Z if none, X on conflict.
 
@@ -1095,7 +1101,7 @@ Resolves up to four joined outputs: one level driven, Z if none, X on conflict.
 
 ### Transfer function
 
-![Transfer function](../images/domains/en/block_transfer.png)
+<img src="../images/domains/en/block_transfer.png" alt="Transfer function" width="184">
 
 Transfer function N(s)/D(s), 4th order at most.
 
@@ -1115,7 +1121,7 @@ Transfer function N(s)/D(s), 4th order at most.
 
 ### ADSR envelope
 
-![ADSR envelope](../images/domains/en/block_envelope.png)
+<img src="../images/domains/en/block_envelope.png" alt="ADSR envelope" width="184">
 
 Attack, decay, sustain, release envelope, from 0 to 1.
 
@@ -1135,7 +1141,7 @@ Attack, decay, sustain, release envelope, from 0 to 1.
 
 ### Electric circuit
 
-![Electric circuit](../images/domains/en/block_circuit.png)
+<img src="../images/domains/en/block_circuit.png" alt="Electric circuit" width="184">
 
 Simulates a circuit written element by element: “name node node value”, separated by “;”. Node 0 = ground. Letters: R, C, L, V (voltage source), I (current), D (diode), S (switch). Values with p n u m k M, input A/B/C/S, or “sin frequency amplitude”.
 
@@ -1156,7 +1162,7 @@ Simulates a circuit written element by element: “name node node value”, sepa
 
 ### DC motor
 
-![DC motor](../images/domains/en/block_motor.png)
+<img src="../images/domains/en/block_motor.png" alt="DC motor" width="184">
 
 Direct current motor.
 
@@ -1179,7 +1185,7 @@ Direct current motor.
 
 ### Sensor
 
-![Sensor](../images/domains/en/block_sensor.png)
+<img src="../images/domains/en/block_sensor.png" alt="Sensor" width="184">
 
 Imperfect sensor: delay, noise, quantization, bounds.
 
@@ -1199,7 +1205,7 @@ Imperfect sensor: delay, noise, quantization, bounds.
 
 ### Grafcet
 
-![Grafcet](../images/domains/en/block_grafcet.png)
+<img src="../images/domains/en/block_grafcet.png" alt="Grafcet" width="184">
 
 Grafcet with simultaneous steps. Transition “steps>steps:condition”; “+” joins steps, !A negates, “2s” requires a time. Step 0 is initial.
 
@@ -1221,7 +1227,7 @@ Grafcet with simultaneous steps. Transition “steps>steps:condition”; “+”
 
 ### Cam
 
-![Cam](../images/domains/en/block_cam.png)
+<img src="../images/domains/en/block_cam.png" alt="Cam" width="184">
 
 Cam: rise, dwell, fall, rest, cosine law.
 
@@ -1241,7 +1247,7 @@ Cam: rise, dwell, fall, rest, cosine law.
 
 ### Rack and pinion
 
-![Rack and pinion](../images/domains/en/block_rack.png)
+<img src="../images/domains/en/block_rack.png" alt="Rack and pinion" width="184">
 
 Rack and pinion: position = accumulated angle (rad) × radius, bounded.
 
@@ -1261,7 +1267,7 @@ Rack and pinion: position = accumulated angle (rad) × radius, bounded.
 
 ### Belt drive
 
-![Belt drive](../images/domains/en/block_belt.png)
+<img src="../images/domains/en/block_belt.png" alt="Belt drive" width="184">
 
 Belt drive.
 
@@ -1282,7 +1288,7 @@ Belt drive.
 
 ### Totalizer
 
-![Totalizer](../images/domains/en/block_totalizer.png)
+<img src="../images/domains/en/block_totalizer.png" alt="Totalizer" width="184">
 
 Integrates X and counts running.
 
@@ -1305,7 +1311,7 @@ Integrates X and counts running.
 
 ### Gear
 
-![Gear](../images/domains/en/gear.png)
+<img src="../images/domains/en/gear.png" alt="Gear" width="184">
 
 Spur gear, turning by itself or meshing with another: opposite direction, ratio of the teeth.
 
