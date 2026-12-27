@@ -455,6 +455,8 @@ namespace model
 		case Kind::Arc: arc_start = 195.0f, arc_sweep = 150.0f; break;
 		case Kind::Sector: arc_start = 290.0f, arc_sweep = 120.0f; break;
 		case Kind::Ring: arc_start = 0.0f, arc_sweep = 360.0f, ring_thickness = 30.0f; break;
+		case Kind::CurvedArrow: arc_start = 180.0f, arc_sweep = 150.0f, arrow_thickness = 22.0f; break;
+		case Kind::CircularArrow: arc_start = 30.0f, arc_sweep = 315.0f, arrow_thickness = 22.0f; break;
 		default: ratio = 0.5f; break;
 		}
 	}
@@ -481,10 +483,12 @@ namespace model
 		if (has_arc_angles())
 		{
 			arc_start = std::clamp((float)value.num("arc_start", arc_start), 0.0f, 360.0f);
-			arc_sweep = std::clamp((float)value.num("arc_sweep", arc_sweep), 1.0f, 360.0f);
+			arc_sweep = std::clamp((float)value.num("arc_sweep", arc_sweep), min_arc_sweep(), max_arc_sweep());
 		}
 		if (kind == Kind::Ring)
 			ring_thickness = std::clamp((float)value.num("ring_thickness", ring_thickness), 1.0f, 99.0f);
+		if (is_arc_arrow())
+			arrow_thickness = std::clamp((float)value.num("arrow_thickness", arrow_thickness), min_arrow_thickness, max_arrow_thickness);
 		closed = value.flag("closed", closed);
 		smooth = value.flag("smooth", smooth);
 		points.clear();
@@ -522,6 +526,8 @@ namespace model
 			value.set("arc_start", arc_start).set("arc_sweep", arc_sweep);
 		if (kind == Kind::Ring)
 			value.set("ring_thickness", ring_thickness);
+		if (is_arc_arrow())
+			value.set("arrow_thickness", arrow_thickness);
 		if (!text.empty())
 			value.set("text", text).set("text_size", text_size).set("text_color", color_to_text(text_color));
 		if (kind == Kind::Freehand)

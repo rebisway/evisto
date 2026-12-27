@@ -3341,6 +3341,140 @@
 					"stroke_width": 0
 				}
 			]
+		},
+		{
+			"title": "Curved and circular arrows",
+			"notes": "Choose either arrow in + Shape. Change Start angle, Sweep angle or Shaft thickness in the shape properties. The angle starts on the right and increases clockwise.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {"x": 70, "y": 53, "w": 1060, "h": 92},
+					"focus": false,
+					"markdown": "Curved and circular arrows",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 61,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 80, "y": 151, "w": 1040, "h": 62},
+					"focus": false,
+					"markdown": "Adjust the sweep and shaft thickness independently",
+					"font": "",
+					"size": 32,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 90, "y": 237, "w": 1020, "h": 55},
+					"focus": false,
+					"markdown": "Curved arrow · same thickness",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 36,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 260, "y": 315, "w": 220, "h": 220},
+					"focus": false,
+					"shape": "curved_arrow",
+					"arc_start": 180,
+					"arc_sweep": 105,
+					"arrow_thickness": 24,
+					"fill": "#6EBBFFFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 720, "y": 315, "w": 220, "h": 220},
+					"focus": false,
+					"shape": "curved_arrow",
+					"arc_start": 180,
+					"arc_sweep": 210,
+					"arrow_thickness": 24,
+					"fill": "#6EBBFFFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 200, "y": 545, "w": 340, "h": 50},
+					"focus": false,
+					"markdown": "105° sweep",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 660, "y": 545, "w": 340, "h": 50},
+					"focus": false,
+					"markdown": "210° sweep",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 90, "y": 656, "w": 1020, "h": 55},
+					"focus": false,
+					"markdown": "Circular arrow · same 315° sweep",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 36,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 260, "y": 744, "w": 220, "h": 220},
+					"focus": false,
+					"shape": "circular_arrow",
+					"arc_start": 30,
+					"arc_sweep": 315,
+					"arrow_thickness": 12,
+					"fill": "#52DABEFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "shape",
+					"frame": {"x": 720, "y": 744, "w": 220, "h": 220},
+					"focus": false,
+					"shape": "circular_arrow",
+					"arc_start": 30,
+					"arc_sweep": 315,
+					"arrow_thickness": 36,
+					"fill": "#52DABEFF",
+					"stroke": "#FFFFFF00",
+					"stroke_width": 0
+				},
+				{
+					"type": "text",
+					"frame": {"x": 180, "y": 989, "w": 380, "h": 50},
+					"focus": false,
+					"markdown": "12% shaft thickness",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				},
+				{
+					"type": "text",
+					"frame": {"x": 640, "y": 989, "w": 380, "h": 50},
+					"focus": false,
+					"markdown": "36% shaft thickness",
+					"font": "",
+					"size": 30,
+					"color": "#C9D1E0FF",
+					"align": "center"
+				}
+			]
 		}
 	]
 }

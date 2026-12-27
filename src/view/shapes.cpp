@@ -192,6 +192,26 @@ namespace view
 			add_arc(p, ImVec2(cx, cy), cx, cy, 0.0f, 2.0f * pi);
 			p.pop_back();
 			break;
+		case Kind::CurvedArrow:
+		case Kind::CircularArrow:
+		{
+			const ImVec2 center(cx, cy);
+			const float start = s.arc_start * pi / 180.0f, sweep = s.arc_sweep * pi / 180.0f;
+			const float tip = start + sweep;
+			const float shaft = s.arrow_thickness / 100.0f;
+			const float head = shaft * 1.5f;
+			const float shoulder = tip - std::min(sweep * 0.4f, 0.14f + shaft * 0.65f);
+			const auto point = [cx, cy](float radius, float angle) {
+				return ImVec2(cx + cx * radius * std::cos(angle), cy + cy * radius * std::sin(angle));
+			};
+			// A single contour follows the outer shaft, the head and the inner shaft.
+			add_arc(p, center, cx * (1.0f - shaft * 0.25f), cy * (1.0f - shaft * 0.25f), start, shoulder);
+			p.push_back(point(1.0f, shoulder));
+			p.push_back(point(1.0f - head * 0.5f, tip));
+			p.push_back(point(1.0f - head, shoulder));
+			add_arc(p, center, cx * (1.0f - shaft * 1.25f), cy * (1.0f - shaft * 1.25f), shoulder, start);
+			break;
+		}
 		case Kind::Arc:
 		case Kind::Sector:
 		case Kind::Ring:

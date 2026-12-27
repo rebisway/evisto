@@ -69,6 +69,8 @@ namespace ui
 		case Kind::Arc:
 		case Kind::Sector:
 		case Kind::Ring:
+		case Kind::CurvedArrow:
+		case Kind::CircularArrow:
 		case Kind::Chevron: return true;
 		default: return false;
 		}

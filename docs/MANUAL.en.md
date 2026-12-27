@@ -769,6 +769,8 @@ On a **Trapezoid**, increasing **Proportion** narrows the top edge. On a **Chevr
 
 **Arc**, **Sector** and **Ring** have a start angle and a sweep. Angles run clockwise from the right. Use the stroke width to set the width of an arc or the outline of a sector. A ring has a transparent centre, and **Ring thickness** sets the width of its band as a percentage of the outer radius. A sweep of 360° makes a complete sector or ring.
 
+**Curved arrow** and **Circular arrow** are filled arrows with a short or nearly complete sweep by default. **Sweep angle** controls how far they turn, from 15° to 350°. **Start angle** rotates the shape around its centre, and **Shaft thickness** sets the width of the band as a percentage of the outer radius.
+
 ### Arrows and connectors
 
 Lines can end with a triangle, an open arrow, a circle, a diamond or a bar, at either end.

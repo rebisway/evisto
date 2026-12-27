@@ -214,12 +214,17 @@ namespace ui
 			label_row("PROP_ARC_START");
 			if (number("##arc_start", s.arc_start, 0.5f, 0.0, 360.0, "%.0f", "°")) _host.touch();
 			label_row("PROP_ARC_SWEEP");
-			if (number("##arc_sweep", s.arc_sweep, 0.5f, 1.0, 360.0, "%.0f", "°")) _host.touch();
+			if (number("##arc_sweep", s.arc_sweep, 0.5f, s.min_arc_sweep(), s.max_arc_sweep(), "%.0f", "°")) _host.touch();
 		}
 		if (s.kind == Kind::Ring)
 		{
 			label_row("PROP_RING_THICKNESS");
 			if (number("##ring_thickness", s.ring_thickness, 0.25f, 1.0, 99.0, "%.0f", "%")) _host.touch();
+		}
+		if (s.is_arc_arrow())
+		{
+			label_row("PROP_ARROW_THICKNESS");
+			if (number("##arrow_thickness", s.arrow_thickness, 0.25f, model::ShapeWidget::min_arrow_thickness, model::ShapeWidget::max_arrow_thickness, "%.0f", "%")) _host.touch();
 		}
 		if (s.kind == Kind::Freehand)
 		{

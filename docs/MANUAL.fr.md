@@ -769,6 +769,8 @@ Quand on augmente la **Proportion**, le bord supérieur du **trapèze** rétréc
 
 **Arc**, **Secteur** et **Anneau** ont un angle de départ et une ouverture. Les angles se mesurent depuis la droite, dans le sens horaire. L’épaisseur du trait règle la largeur de l’arc ou du contour du secteur. Le centre de l’anneau est transparent et son épaisseur se règle en pourcentage du rayon extérieur. À 360°, le secteur et l’anneau forment un tour complet.
 
+La **flèche courbe** décrit un arc court par défaut, et la **flèche circulaire** fait presque un tour complet. Réglez l’**ouverture** de 15° à 350° et l’**angle de départ** pour orienter la flèche. L’**épaisseur du corps** se règle en pourcentage du rayon extérieur.
+
 ### Flèches et connecteurs
 
 Une ligne peut se terminer, à chaque bout, par un triangle, une flèche ouverte, un rond, un losange ou une barre.
