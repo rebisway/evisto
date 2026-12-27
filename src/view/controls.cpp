@@ -666,6 +666,8 @@ namespace view
 		static const char* timers[] = { "TON", "PULSE", "BLINK" };
 		static const char* watches[] = { "RUN", "START" };
 		const int op = std::max(b.op, 0);
+		if (b.lab())
+			return b.lab_info().symbol;
 		switch (b.kind)
 		{
 		case Kind::Generator: return waves[std::min(op, 4)];
@@ -1005,7 +1007,7 @@ namespace view
 		const int n = w.input_count();
 		const bool flip = w.kind == model::BlockWidget::Kind::FlipFlop;
 		const float px = w.sequential() ? std::min(H * 0.12f, W * 0.105f) : std::min(H * 0.2f, W * 0.14f);
-		if (!w.fanned() && !w.gathers() && !(w.arithmetic() && w.output_count() > 1))
+		if (!w.lab() && !w.fanned() && !w.gathers() && !(w.arithmetic() && w.output_count() > 1))
 		{
 			const int first = dl->VtxBuffer.Size;
 			draw_block_symbol(dl, w, ImVec2(a.x + W * 0.5f, a.y + band + (H - band) * 0.5f), std::min(W * 0.16f, (H - band) * 0.4f), accent);
@@ -1044,6 +1046,23 @@ namespace view
 				const bool high = i == 0 ? v != 0.0 : w.active && v == 0.0;
 				const std::string text = std::string(i == 0 ? "Q = " : "Q\xcc\x85 = ") + (high ? "1" : "0");
 				instrument_text(dl, text, ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), a.y + band + (H - band) * (i + 1.0f) / 3.0f), px, W * 0.28f, high ? accent : dim, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
+			}
+			return;
+		}
+		if (w.lab())
+		{
+			// each output with the value of its channel
+			const float out_px = std::min(px, (H - band) * 0.75f / (w.output_count() + 1));
+			for (int i = 0; i < w.output_count(); i++)
+			{
+				double value = i == 0 ? v : 0.0;
+				if (!w.output_channel(i).empty() && channel_value)
+					channel_value(w.output_channel(i), value);
+				char text[48];
+				std::snprintf(text, sizeof(text), "%s = %.4g", w.output_name(i).c_str(), value);
+				if ((w.kind == model::BlockWidget::Kind::TriState || w.kind == model::BlockWidget::Kind::BusResolve) && v < 0.0)
+					std::snprintf(text, sizeof(text), "%s = %s", w.output_name(i).c_str(), v < -1.5 ? "X" : "Z");
+				instrument_text(dl, text, ImVec2(a.x + W * (w.mirror_ports ? 0.06f : 0.94f), a.y + band + (H - band) * (i + 1.0f) / (w.output_count() + 1)), out_px, W * 0.5f, ink, w.mirror_ports ? 0.0f : 1.0f, 0.5f);
 			}
 			return;
 		}

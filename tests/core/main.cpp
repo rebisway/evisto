@@ -866,6 +866,50 @@ static void test_envelope()
 	CHECK(run_gate(0, 6) == 0.0);
 }
 
+// Laboratory blocks: circuit, motor, Grafcet, mechanisms, three-state bus, totalizer
+static void test_lab()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "circuit", "params": "V1 1 0 10; R1 1 2 1k; R2 2 0 1k", "output": "n1", "bit_outputs": ["n2"] },
+		{ "type": "block", "kind": "circuit", "params": "V1 1 0 5; R1 1 2 1k; C1 2 0 100u", "output": "rc1", "bit_outputs": ["rc2"] },
+		{ "type": "block", "kind": "circuit", "params": "V1 1 0 5; R1 1 2 1k; D1 2 0", "output": "d1", "bit_outputs": ["d2"] },
+		{ "type": "block", "kind": "motor", "inputs": [12, 0], "output": "w", "bit_outputs": ["i", "ang"] },
+		{ "type": "block", "kind": "grafcet", "params": "0>1+2:A, 1+2>3:B", "inputs": ["a", "b", 0, 0], "output": "m", "bit_outputs": ["x0", "x1", "x2", "x3"] },
+		{ "type": "block", "kind": "cam", "inputs": [150], "output": "lift" },
+		{ "type": "block", "kind": "rack", "inputs": [180], "output": "x" },
+		{ "type": "block", "kind": "tristate", "inputs": [1, 0], "output": "t1" },
+		{ "type": "block", "kind": "tristate", "inputs": [1, 1], "output": "t2" },
+		{ "type": "block", "kind": "bus_resolve", "inputs": ["t1", "t2"], "output": "bus" },
+		{ "type": "block", "kind": "totalizer", "params": "per=1", "inputs": [2, 0], "output": "sum", "bit_outputs": ["hours", "starts"] } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	double time = 0.0;
+	auto run_for = [&](int steps) {
+		for (int i = 0; i < steps; i++)
+			::run(thread, channels, time += 0.05);
+	};
+	run_for(20);
+	CHECK(std::fabs(value(channels, "n2") - 5.0) < 0.01);
+	CHECK(value(channels, "rc2") > 4.9);		// ten time constants
+	CHECK(value(channels, "d2") > 0.5 && value(channels, "d2") < 0.75);
+	// at no load: speed = U k / (R f + k k)
+	CHECK(value(channels, "w") > 205.0 && value(channels, "w") < 232.0);		// towards U k / (R f + k k)
+	CHECK(value(channels, "m") == 1.0);
+	CHECK(value(channels, "lift") == 20.0);
+	CHECK(std::fabs(value(channels, "x") - 31.4159) < 0.01);
+	CHECK(value(channels, "bus") == 1.0);
+	CHECK(std::fabs(value(channels, "sum") - 2.0) < 0.2 && value(channels, "starts") == 1.0);
+	channels.post({ { "a", 1.0 } });
+	channels.apply();
+	run_for(2);
+	CHECK(value(channels, "m") == 6.0 && value(channels, "x1") == 1.0 && value(channels, "x2") == 1.0);
+	channels.post({ { "a", 0.0 }, { "b", 1.0 } });
+	channels.apply();
+	run_for(2);
+	CHECK(value(channels, "m") == 8.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1055,6 +1099,7 @@ int main()
 	test_schedule();
 	test_transfer();
 	test_envelope();
+	test_lab();
 	test_scripts();
 	test_devices();
 	test_control();

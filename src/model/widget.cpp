@@ -1206,10 +1206,13 @@ namespace model
 
 	static const char* block_kind_names[] = { "generator", "compare", "logic", "math", "timer", "smooth", "integrator", "counter", "pid", "formula", "stopwatch", "pendulum", "spring", "relay", "flip_flop", "shift_register", "binary_counter",
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
-		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter", "state_machine", "schedule", "transfer", "envelope" };
+		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter", "state_machine", "schedule", "transfer", "envelope",
+		"circuit", "motor", "sensor", "grafcet", "cam", "rack", "belt", "tristate", "bus_resolve", "totalizer" };
 
 	int BlockWidget::input_count() const
 	{
+		if (lab())
+			return (int)lab_info().inputs.size();
 		switch (kind)
 		{
 		case Kind::Generator: return 1;					// optional activation channel
@@ -1276,6 +1279,7 @@ namespace model
 			return lines[i & 15];
 		}
 		if (kind == Kind::Decoder) return i == 0 ? "A" : "EN";
+		if (lab()) return lab_info().inputs[i];
 		if (kind == Kind::Transfer) return "U";
 		if (kind == Kind::Envelope) return "GATE";
 		if (kind == Kind::StateMachine) return i == 0 ? "A" : i == 1 ? "B" : i == 2 ? "C" : "R";
@@ -1316,6 +1320,7 @@ namespace model
 		if (kind == Kind::Comparator) return i == 0 ? "GT" : i == 1 ? "EQ" : "LT";
 		if (kind == Kind::Adder) return i == 0 ? "S" : "CO";
 		if (kind == Kind::Alu) return i == 0 ? "Q" : "C";
+		if (lab()) return lab_info().outputs[i];
 		if (kind == Kind::Encoder) return i == 0 ? "Q" : "V";
 		if (kind == Kind::PresetCounter) return i == 0 ? "Q" : "TC";
 		if (fanned() && !bit_register()) return i == 0 ? "N" : "Q" + std::to_string(i - 1);
@@ -1361,7 +1366,17 @@ namespace model
 		output = v.str("output");
 		output_not = v.str("output_not");
 		output_third = v.str("output_third");
+		if (lab())
+		{
+			const std::string params = v.str("params", lab_info().params);
+			const auto& names = v.get("bit_outputs").items;
+			reset_lab();
+			data = params;
+			for (size_t i = 0; i < bit_outputs.size() && i < names.size(); i++)
+				bit_outputs[i] = names[i].string;
+		}
 		width = std::clamp((int)v.num("bits", width), 1, 32);
+		if (!lab())
 		data = v.str(kind == Kind::StateMachine ? "transitions" : kind == Kind::Schedule ? "ranges" : kind == Kind::Transfer ? "coefficients" : kind == Kind::Envelope ? "envelope" : "data");
 		if (kind == Kind::Envelope && data.empty()) data = "0.1 0.2 0.7 0.5";
 		if (kind == Kind::Transfer && data.empty()) data = "1 / 1 1";
@@ -1424,6 +1439,23 @@ namespace model
 		case Kind::FlipFlop: v.set("output_not", output_not).set("initial_q", initial_q); break;
 		case Kind::StateMachine: v.set("transitions", data); break;
 		case Kind::Schedule: v.set("ranges", data); break;
+		case Kind::Circuit:
+		case Kind::Motor:
+		case Kind::Sensor:
+		case Kind::Grafcet:
+		case Kind::Cam:
+		case Kind::Rack:
+		case Kind::Belt:
+		case Kind::TriState:
+		case Kind::BusResolve:
+		case Kind::Totalizer:
+		{
+			json::Value names = json::Value::array();
+			for (const auto& name : bit_outputs)
+				names.add(json::Value::of(name));
+			v.set("params", data).set("bit_outputs", names);
+			break;
+		}
 		case Kind::Transfer: v.set("coefficients", data); break;
 		case Kind::Envelope: v.set("envelope", data); break;
 		case Kind::Quartz: v.set("frequency", gain).set("duty", amplitude); break;

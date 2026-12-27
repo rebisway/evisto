@@ -79,10 +79,19 @@ namespace ui
 			TR("BLOCK_ENCODER"), TR("BLOCK_DECODER"), TR("BLOCK_BUS_MERGE"), TR("BLOCK_BUS_SPLIT"),
 			TR("BLOCK_QUARTZ"), TR("BLOCK_PRESET_COUNTER"), TR("BLOCK_STATE_MACHINE"), TR("BLOCK_SCHEDULE"),
 			TR("BLOCK_TRANSFER"), TR("BLOCK_ENVELOPE") };
+		std::vector<std::string> all_kinds = kinds;
+		for (const model::LabInfo& info : model::lab_blocks())
+			all_kinds.emplace_back(TR(("BLOCK_" + std::string(info.key)).c_str()));
 		int kind = (int)b.kind;
-		if (w::combo("##block_kind", kinds, kind))
+		if (w::combo("##block_kind", all_kinds, kind))
 		{
 			b.kind = (Kind)kind, b.op = 0;
+			if (b.lab())
+			{
+				b.reset_lab();
+				for (int i = 0; i < b.output_count(); i++)
+					if (b.output_channel(i).empty()) b.output_channel(i) = _host.new_channel_name("lab");
+			}
 			if (b.kind == Kind::FlipFlop && b.output_not.empty()) b.output_not = _host.new_channel_name("not_q");
 			if (b.arithmetic())
 				for (int i = 1; i < b.output_count(); i++)
@@ -105,7 +114,7 @@ namespace ui
 			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
 			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY",
 			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU", "ENCODER", "DECODER", "BUS_MERGE", "BUS_SPLIT", "QUARTZ", "PRESET_COUNTER", "STATE_MACHINE", "SCHEDULE", "TRANSFER", "ENVELOPE" };
-		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
+		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.lab() ? b.lab_info().key : tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
 		switch (b.kind)
@@ -249,6 +258,12 @@ namespace ui
 			label_row("PROP_ENVELOPE");
 			if (w::input("##envelope", b.data, "0.1 0.2 0.7 0.5")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_ENVELOPE_TIP"));
+		}
+		if (b.lab() && *b.lab_info().params)
+		{
+			label_row("PROP_LAB_PARAMS");
+			if (w::input("##params", b.data, b.lab_info().params)) _host.touch();
+			ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(b.lab_info().key) + "_TIP").c_str()));
 		}
 		if (b.kind == Kind::Alu)
 			ImGui::TextDisabled("%s", TR("PROP_ALU_OPERATIONS"));

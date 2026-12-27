@@ -3,6 +3,7 @@
 // Truth table, signal blocks and gears
 
 #pragma once
+#include "model/widgets/lab_info.h"
 #include "model/widget.h"
 
 namespace model
@@ -51,7 +52,8 @@ namespace model
 			Adder, Comparator, Register, Ram, Rom, Alu,
 			Encoder, Decoder, BusMerge, BusSplit,
 			Quartz, PresetCounter, StateMachine, Schedule,
-			Transfer, Envelope };
+			Transfer, Envelope,
+			Circuit, Motor, Sensor, Grafcet, Cam, Rack, Belt, TriState, BusResolve, Totalizer };
 		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
@@ -72,6 +74,11 @@ namespace model
 		int width = 8;								// bits of the words of the arithmetic blocks
 		std::string data;							// first content of a RAM or a ROM
 		int base = 16;								// programmable counter: shown in base 8, 10 or 16
+		// Circuit and the following ones: described by model::lab_blocks(), their parameters in `data`
+		bool lab() const { return kind >= Kind::Circuit; }
+		const LabInfo& lab_info() const { return lab_blocks()[(int)kind - (int)Kind::Circuit]; }
+		// Takes the parameters and the number of outputs of the kind
+		void reset_lab() { data = lab_info().params, bit_outputs.assign(lab_info().outputs.size() - 1, std::string()); }
 		// Adder, comparator and register to ALU
 		bool arithmetic() const { return kind >= Kind::Adder && kind <= Kind::Schedule; }
 		// One output per bit, after the word
@@ -97,9 +104,9 @@ namespace model
 		int input_count() const;
 		const char* input_name(int i) const;
 		bool bit_register() const { return kind == Kind::ShiftRegister || kind == Kind::BinaryCounter; }
-		bool sequential() const { return kind == Kind::FlipFlop || kind == Kind::Register || kind == Kind::Ram || kind == Kind::PresetCounter || kind == Kind::StateMachine || bit_register(); }
-		int output_count() const { return fanned() ? 1 + (int)bit_outputs.size() : kind == Kind::Comparator ? 3 : kind == Kind::FlipFlop || kind == Kind::Adder || kind == Kind::Alu || kind == Kind::Encoder || kind == Kind::PresetCounter ? 2 : 1; }
-		std::string& output_channel(int i) { return i == 0 ? output : fanned() ? bit_outputs[i - 1] : i == 1 ? output_not : output_third; }
+		bool sequential() const { return kind == Kind::FlipFlop || kind == Kind::Register || kind == Kind::Ram || kind == Kind::PresetCounter || kind == Kind::StateMachine || lab() || bit_register(); }
+		int output_count() const { return lab() ? (int)lab_info().outputs.size() : fanned() ? 1 + (int)bit_outputs.size() : kind == Kind::Comparator ? 3 : kind == Kind::FlipFlop || kind == Kind::Adder || kind == Kind::Alu || kind == Kind::Encoder || kind == Kind::PresetCounter ? 2 : 1; }
+		std::string& output_channel(int i) { return i == 0 ? output : fanned() || lab() ? bit_outputs[i - 1] : i == 1 ? output_not : output_third; }
 		const std::string& output_channel(int i) const { return const_cast<BlockWidget*>(this)->output_channel(i); }
 		std::string output_name(int i) const;
 		int clock_input() const { return kind == Kind::PresetCounter ? 0 : bit_register() || kind == Kind::Register ? 1 : kind == Kind::Ram ? 2 : arithmetic() || op == 0 ? -1 : op == 2 ? 2 : 1; }

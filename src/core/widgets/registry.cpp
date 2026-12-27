@@ -7,6 +7,7 @@
 #include "core/widgets/sound.h"
 #include "core/widgets/project.h"
 #include "core/widgets/sequential.h"
+#include "core/widgets/lab.h"
 #include "core/widgets/view.h"
 #include "core/widgets/control.h"
 #include "core/widgets/form.h"
@@ -73,6 +74,16 @@ namespace core
 			{ "block/timer", create_timer },
 			{ "block/state_machine", create_arithmetic },
 			{ "block/schedule", create_arithmetic },
+			{ "block/circuit", create_lab },
+			{ "block/motor", create_lab },
+			{ "block/sensor", create_lab },
+			{ "block/grafcet", create_lab },
+			{ "block/cam", create_lab },
+			{ "block/rack", create_lab },
+			{ "block/belt", create_lab },
+			{ "block/tristate", create_lab },
+			{ "block/bus_resolve", create_lab },
+			{ "block/totalizer", create_lab },
 			{ "block/transfer", create_dynamics },
 			{ "block/envelope", create_dynamics },
 			{ "block/quartz", create_arithmetic },

@@ -107,6 +107,8 @@ namespace ui
 		void block_defaults(model::BlockWidget& b)
 		{
 			using BK = model::BlockWidget::Kind;
+			if (b.lab())
+				b.reset_lab();
 			if (b.kind == BK::Pendulum)
 				b.inputs[0].value = 1.0, b.inputs[1].value = 0.1, b.amplitude = 30.0;
 			else if (b.kind == BK::Spring)
@@ -362,6 +364,16 @@ namespace ui
 			{ block_base + 49, Category::Logic, "BLOCK_SCHEDULE", "BLOCK_SCHEDULE_TIP" },
 			{ more_blocks + 0, Category::Simulation, "BLOCK_TRANSFER", "BLOCK_TRANSFER_TIP" },
 			{ more_blocks + 1, Category::Simulation, "BLOCK_ENVELOPE", "BLOCK_ENVELOPE_TIP" },
+			{ more_blocks + 2, Category::Simulation, "BLOCK_CIRCUIT", "BLOCK_CIRCUIT_TIP" },
+			{ more_blocks + 3, Category::Simulation, "BLOCK_MOTOR", "BLOCK_MOTOR_TIP" },
+			{ more_blocks + 4, Category::Simulation, "BLOCK_SENSOR", "BLOCK_SENSOR_TIP" },
+			{ more_blocks + 5, Category::Simulation, "BLOCK_GRAFCET", "BLOCK_GRAFCET_TIP" },
+			{ more_blocks + 6, Category::Simulation, "BLOCK_CAM", "BLOCK_CAM_TIP" },
+			{ more_blocks + 7, Category::Simulation, "BLOCK_RACK", "BLOCK_RACK_TIP" },
+			{ more_blocks + 8, Category::Simulation, "BLOCK_BELT", "BLOCK_BELT_TIP" },
+			{ more_blocks + 9, Category::Logic, "BLOCK_TRISTATE", "BLOCK_TRISTATE_TIP" },
+			{ more_blocks + 10, Category::Logic, "BLOCK_BUS_RESOLVE", "BLOCK_BUS_RESOLVE_TIP" },
+			{ more_blocks + 11, Category::Simulation, "BLOCK_TOTALIZER", "BLOCK_TOTALIZER_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },
@@ -1147,6 +1159,12 @@ namespace ui
 					auto& b = static_cast<model::BlockWidget&>(*w);
 					b.kind = (model::BlockWidget::Kind)(id >= more_blocks ? 50 + id - more_blocks : id - block_base);
 					block_defaults(b);
+					if (b.lab())
+					{
+						for (int i = 0; i < b.output_count(); i++)
+							b.output_channel(i) = new_channel_name("lab");
+						b.frame.h *= 1.5f;
+					}
 					if (b.arithmetic())
 					{
 						for (int i = 1; i < b.output_count(); i++)
