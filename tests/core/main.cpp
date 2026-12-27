@@ -831,6 +831,19 @@ static void test_schedule()
 	CHECK(value(channels, "on") == 1.0 && value(channels, "never") == 0.0 && value(channels, "off") == 0.0);
 }
 
+// Transfer function: a first order step reaches 63 % after its time constant
+static void test_transfer()
+{
+	Loaded loaded;
+	CHECK(load(R"({ "slides": [ { "widgets": [
+		{ "type": "block", "kind": "transfer", "coefficients": "2 / 1 1", "inputs": [1], "output": "y" } ] } ] })", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	for (int i = 0; i <= 20; i++)
+		::run(thread, channels, i * 0.05);
+	CHECK(std::fabs(value(channels, "y") - 1.264) < 0.02);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1018,6 +1031,7 @@ int main()
 	test_quartz();
 	test_machine();
 	test_schedule();
+	test_transfer();
 	test_scripts();
 	test_devices();
 	test_control();

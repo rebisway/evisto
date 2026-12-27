@@ -71,6 +71,7 @@ add_library(evisto_core STATIC
 	src/core/widgets/algorithm.cpp
 	src/core/widgets/block.cpp
 	src/core/widgets/project.cpp
+	src/core/widgets/dynamics.cpp
 	src/core/widgets/arithmetic.cpp
 	src/core/widgets/sequential.cpp
 	src/core/widgets/blocks/compare.cpp

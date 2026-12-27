@@ -33,6 +33,7 @@
     <ClCompile Include="src\core\widgets\algorithm.cpp" />
     <ClCompile Include="src\core\widgets\block.cpp" />
     <ClCompile Include="src\core\widgets\project.cpp" />
+    <ClCompile Include="src\core\widgets\dynamics.cpp" />
     <ClCompile Include="src\core\widgets\arithmetic.cpp" />
     <ClCompile Include="src\core\widgets\sequential.cpp" />
     <ClCompile Include="src\core\widgets\blocks\compare.cpp"><ObjectFileName>$(IntDir)blocks\</ObjectFileName></ClCompile>

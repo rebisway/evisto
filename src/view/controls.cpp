@@ -714,6 +714,7 @@ namespace view
 		case Kind::BusSplit: return "BUS OUT";
 		case Kind::Quartz: return "XTAL";
 		case Kind::Schedule: return "SCHED";
+		case Kind::Transfer: return "H(s)";
 		case Kind::StateMachine: return "FSM";
 		case Kind::PresetCounter: return op == 1 ? "DOWN" : "UP";
 		case Kind::Quality: return op == 1 ? "AGE" : op == 2 ? "TIME" : "QUAL";
@@ -946,6 +947,7 @@ namespace view
 		case Kind::BusSplit:
 		case Kind::StateMachine:
 		case Kind::Schedule:
+		case Kind::Transfer:
 		case Kind::Quartz:
 		case Kind::PresetCounter:
 		case Kind::FlipFlop:

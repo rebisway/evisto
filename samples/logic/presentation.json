@@ -1659,6 +1659,65 @@
           }
         }
       ]
+    },
+    {
+      "title": "Transfer function",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Transfer function",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "toggle",
+          "label": "Step",
+          "channel": "tf_u",
+          "value": 0,
+          "frame": {
+            "x": 140,
+            "y": 330,
+            "w": 200,
+            "h": 100
+          }
+        },
+        {
+          "type": "block",
+          "kind": "transfer",
+          "shown": true,
+          "coefficients": "4 / 1 1 4",
+          "inputs": [
+            "tf_u"
+          ],
+          "output": "tf_y",
+          "frame": {
+            "x": 380,
+            "y": 300,
+            "w": 300,
+            "h": 240
+          }
+        },
+        {
+          "type": "instrument",
+          "kind": "chronogram",
+          "options": [
+            "tf_u",
+            "tf_y"
+          ],
+          "frame": {
+            "x": 720,
+            "y": 300,
+            "w": 350,
+            "h": 300
+          }
+        }
+      ]
     }
   ]
 }

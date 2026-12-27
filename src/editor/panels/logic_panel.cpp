@@ -77,7 +77,8 @@ namespace ui
 			TR("BLOCK_RMS"), TR("BLOCK_SAMPLE_HOLD"), TR("BLOCK_MULTIPLEXER"), TR("BLOCK_INTERPOLATION"), TR("BLOCK_WINDOW"), TR("BLOCK_NOISE"), TR("BLOCK_COLLECT"), TR("BLOCK_ARRAY"), TR("BLOCK_CONVERT"), TR("BLOCK_QUALITY"),
 			TR("BLOCK_ADDER"), TR("BLOCK_COMPARATOR"), TR("BLOCK_REGISTER"), TR("BLOCK_RAM"), TR("BLOCK_ROM"), TR("BLOCK_ALU"),
 			TR("BLOCK_ENCODER"), TR("BLOCK_DECODER"), TR("BLOCK_BUS_MERGE"), TR("BLOCK_BUS_SPLIT"),
-			TR("BLOCK_QUARTZ"), TR("BLOCK_PRESET_COUNTER"), TR("BLOCK_STATE_MACHINE"), TR("BLOCK_SCHEDULE") };
+			TR("BLOCK_QUARTZ"), TR("BLOCK_PRESET_COUNTER"), TR("BLOCK_STATE_MACHINE"), TR("BLOCK_SCHEDULE"),
+			TR("BLOCK_TRANSFER") };
 		int kind = (int)b.kind;
 		if (w::combo("##block_kind", kinds, kind))
 		{
@@ -88,6 +89,7 @@ namespace ui
 					if (b.output_channel(i).empty()) b.output_channel(i) = _host.new_channel_name(b.kind == Kind::Comparator ? "cmp" : b.kind == Kind::PresetCounter ? "end" : "carry");
 			if (b.kind == Kind::Decoder && b.inputs[1].channel.empty()) b.inputs[1].value = 1.0;
 			if (b.kind == Kind::Schedule) b.inputs[0].value = 1.0;
+			if (b.kind == Kind::Transfer) b.data = "1 / 1 1";
 			if (b.kind == Kind::Quartz) b.gain = 1.0, b.amplitude = 50.0, b.inputs[0].value = 1.0;
 			if (b.kind == Kind::PresetCounter && b.inputs[2].channel.empty()) b.inputs[2].value = 10.0;
 			if (b.fanned())
@@ -101,7 +103,7 @@ namespace ui
 		static const char* tips[] = { "GENERATOR", "COMPARE", "LOGIC", "MATH", "TIMER", "SMOOTH", "INTEGRATOR", "COUNTER", "PID", "FORMULA",
 			"STOPWATCH", "PENDULUM", "SPRING", "RELAY", "FLIP_FLOP", "SHIFT_REGISTER", "BINARY_COUNTER",
 			"SATURATION", "DEAD_ZONE", "RAMP", "DERIVATIVE", "AVERAGE", "EXTREMUM", "EDGE", "DEBOUNCE", "DELAY",
-			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU", "ENCODER", "DECODER", "BUS_MERGE", "BUS_SPLIT", "QUARTZ", "PRESET_COUNTER", "STATE_MACHINE", "SCHEDULE" };
+			"RMS", "SAMPLE_HOLD", "MULTIPLEXER", "INTERPOLATION", "WINDOW", "NOISE", "COLLECT", "ARRAY", "CONVERT", "QUALITY", "ADDER", "COMPARATOR", "REGISTER", "RAM", "ROM", "ALU", "ENCODER", "DECODER", "BUS_MERGE", "BUS_SPLIT", "QUARTZ", "PRESET_COUNTER", "STATE_MACHINE", "SCHEDULE", "TRANSFER" };
 		ImGui::SetItemTooltip("%s", TR(("BLOCK_" + std::string(tips[(int)b.kind]) + "_TIP").c_str()));
 		// the operation, for the kinds that have several
 		std::vector<std::string> ops;
@@ -234,6 +236,12 @@ namespace ui
 			label_row("PROP_SCHEDULE");
 			if (w::input("##schedule", b.data, "08:00-12:00, 14:00-18:00")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_SCHEDULE_TIP"));
+		}
+		if (b.kind == Kind::Transfer)
+		{
+			label_row("PROP_COEFFICIENTS");
+			if (w::input("##transfer", b.data, "1 / 1 1")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_COEFFICIENTS_TIP"));
 		}
 		if (b.kind == Kind::Alu)
 			ImGui::TextDisabled("%s", TR("PROP_ALU_OPERATIONS"));

@@ -2155,6 +2155,10 @@ BLOCK_STATE_MACHINE=Zustandsautomat
 BLOCK_STATE_MACHINE_TIP=Zustände mit Übergängen, Bedingungen A, B, C und Wartezeiten
 BLOCK_SCHEDULE=Zeitschaltuhr
 BLOCK_SCHEDULE_TIP=Aktiv in Zeitfenstern der Ortszeit
+BLOCK_TRANSFER=Übertragungsfunktion
+BLOCK_TRANSFER_TIP=H(s) = Zähler / Nenner, bis zur 4. Ordnung
+PROP_COEFFICIENTS=Koeffizienten
+PROP_COEFFICIENTS_TIP=Zähler / Nenner, höchste Potenz von s zuerst: 1 / 1 2 1
 PROP_SCHEDULE=Zeitfenster
 PROP_SCHEDULE_TIP=08:00-12:00, durch Kommas getrennt; ein Fenster darf über Mitternacht gehen
 PROP_TRANSITIONS=Übergänge

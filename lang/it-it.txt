@@ -2155,6 +2155,10 @@ BLOCK_STATE_MACHINE=Macchina a stati
 BLOCK_STATE_MACHINE_TIP=Stati collegati da transizioni, condizioni A, B, C e ritardi
 BLOCK_SCHEDULE=Programmatore orario
 BLOCK_SCHEDULE_TIP=Attivo in fasce dell’ora locale
+BLOCK_TRANSFER=Funzione di trasferimento
+BLOCK_TRANSFER_TIP=H(s) = numeratore / denominatore, fino all’ordine 4
+PROP_COEFFICIENTS=Coefficienti
+PROP_COEFFICIENTS_TIP=Numeratore / denominatore, potenze di s decrescenti: 1 / 1 2 1
 PROP_SCHEDULE=Fasce orarie
 PROP_SCHEDULE_TIP=08:00-12:00, separate da virgole; una fascia può superare la mezzanotte
 PROP_TRANSITIONS=Transizioni

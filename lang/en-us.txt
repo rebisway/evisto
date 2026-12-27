@@ -2155,6 +2155,10 @@ BLOCK_STATE_MACHINE=State machine
 BLOCK_STATE_MACHINE_TIP=States linked by transitions, conditions A, B, C and delays
 BLOCK_SCHEDULE=Time schedule
 BLOCK_SCHEDULE_TIP=On during ranges of the local time
+BLOCK_TRANSFER=Transfer function
+BLOCK_TRANSFER_TIP=H(s) = numerator / denominator, up to order 4
+PROP_COEFFICIENTS=Coefficients
+PROP_COEFFICIENTS_TIP=Numerator / denominator, highest power of s first: 1 / 1 2 1
 PROP_SCHEDULE=Time ranges
 PROP_SCHEDULE_TIP=08:00-12:00, separated by commas; a range may cross midnight
 PROP_TRANSITIONS=Transitions

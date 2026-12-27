@@ -2155,6 +2155,10 @@ BLOCK_STATE_MACHINE=Toestandsmachine
 BLOCK_STATE_MACHINE_TIP=Toestanden met overgangen, voorwaarden A, B, C en wachttijden
 BLOCK_SCHEDULE=Tijdschakelaar
 BLOCK_SCHEDULE_TIP=Aan tijdens perioden van de lokale tijd
+BLOCK_TRANSFER=Overdrachtsfunctie
+BLOCK_TRANSFER_TIP=H(s) = teller / noemer, tot orde 4
+PROP_COEFFICIENTS=Coëfficiënten
+PROP_COEFFICIENTS_TIP=Teller / noemer, hoogste macht van s eerst: 1 / 1 2 1
 PROP_SCHEDULE=Tijdvakken
 PROP_SCHEDULE_TIP=08:00-12:00, gescheiden door komma’s; een vak mag over middernacht gaan
 PROP_TRANSITIONS=Overgangen

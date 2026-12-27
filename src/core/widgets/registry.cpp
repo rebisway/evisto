@@ -73,6 +73,7 @@ namespace core
 			{ "block/timer", create_timer },
 			{ "block/state_machine", create_arithmetic },
 			{ "block/schedule", create_arithmetic },
+			{ "block/transfer", create_dynamics },
 			{ "block/quartz", create_arithmetic },
 			{ "block/preset_counter", create_arithmetic },
 			{ "block/encoder", create_arithmetic },

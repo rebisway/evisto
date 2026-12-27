@@ -50,7 +50,8 @@ namespace model
 			Window, Noise, Collect, Array, Convert, Quality,
 			Adder, Comparator, Register, Ram, Rom, Alu,
 			Encoder, Decoder, BusMerge, BusSplit,
-			Quartz, PresetCounter, StateMachine, Schedule };
+			Quartz, PresetCounter, StateMachine, Schedule,
+			Transfer };
 		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
@@ -72,7 +73,7 @@ namespace model
 		std::string data;							// first content of a RAM or a ROM
 		int base = 16;								// programmable counter: shown in base 8, 10 or 16
 		// Adder, comparator and register to ALU
-		bool arithmetic() const { return kind >= Kind::Adder; }
+		bool arithmetic() const { return kind >= Kind::Adder && kind <= Kind::Schedule; }
 		// One output per bit, after the word
 		bool fanned() const { return bit_register() || kind == Kind::Decoder || kind == Kind::BusSplit; }
 		// One input per bit

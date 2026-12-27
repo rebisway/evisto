@@ -44,7 +44,7 @@ namespace ui
 		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm, Project, Gpu };
 		constexpr int category_count = 14;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
-		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400, gpu_base = 700;
+		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400, more_blocks = 500, gpu_base = 700;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
 		constexpr int preset_base = instrument_base + 50;
 		struct Preset
@@ -116,6 +116,7 @@ namespace ui
 			else if (b.kind == BK::Quartz) b.inputs[0].value = 1.0, b.gain = 1.0, b.amplitude = 50.0;
 			else if (b.kind == BK::PresetCounter) b.inputs[2].value = 10.0;
 			else if (b.kind == BK::Schedule) b.inputs[0].value = 1.0;
+			else if (b.kind == BK::Transfer) b.data = "1 / 1 1";
 			else if (b.kind == BK::DeadZone) b.threshold = 5.0;
 			else if (b.kind == BK::Ramp) b.gain = 10.0;
 			else if (b.kind == BK::Average || b.kind == BK::Delay || b.kind == BK::Rms || b.kind == BK::Window) b.period = 1.0;
@@ -357,6 +358,7 @@ namespace ui
 			{ block_base + 47, Category::Logic, "BLOCK_PRESET_COUNTER", "BLOCK_PRESET_COUNTER_TIP" },
 			{ block_base + 48, Category::Logic, "BLOCK_STATE_MACHINE", "BLOCK_STATE_MACHINE_TIP" },
 			{ block_base + 49, Category::Logic, "BLOCK_SCHEDULE", "BLOCK_SCHEDULE_TIP" },
+			{ more_blocks + 0, Category::Simulation, "BLOCK_TRANSFER", "BLOCK_TRANSFER_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },
@@ -565,11 +567,11 @@ namespace ui
 			b.op = id >= flip_base ? id - flip_base : id - logic_base;
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
 		}
-		else if (id >= block_base && id < block_base + 50)
+		else if ((id >= block_base && id < block_base + 50) || (id >= more_blocks && id < more_blocks + 50))
 		{
 			widget = model::Widget::create(WidgetType::Block);
 			auto& b = static_cast<model::BlockWidget&>(*widget);
-			b.kind = (model::BlockWidget::Kind)(id - block_base);
+			b.kind = (model::BlockWidget::Kind)(id >= more_blocks ? 50 + id - more_blocks : id - block_base);
 			block_defaults(b);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
 		}
@@ -1134,13 +1136,13 @@ namespace ui
 					}
 				}
 			}
-			else if (id >= block_base && id < block_base + 50)
+			else if ((id >= block_base && id < block_base + 50) || (id >= more_blocks && id < more_blocks + 50))
 			{
 				add_widget(WidgetType::Block);
 				if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Block)
 				{
 					auto& b = static_cast<model::BlockWidget&>(*w);
-					b.kind = (model::BlockWidget::Kind)(id - block_base);
+					b.kind = (model::BlockWidget::Kind)(id >= more_blocks ? 50 + id - more_blocks : id - block_base);
 					block_defaults(b);
 					if (b.arithmetic())
 					{
