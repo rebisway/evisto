@@ -5,4 +5,4 @@
 
 #pragma once
 
-inline constexpr const char* module_public_key = "";
+inline constexpr const char* module_public_key = "45435331200000005367572aa8f349f3c0431a0789f3d4624e487f38ed122a2eb4c798bef66bda92adf1ee350814df6b0c31e909de309ceaaf95c222a16df36498257c1fa31e09e6";

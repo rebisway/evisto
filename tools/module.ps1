@@ -14,7 +14,7 @@ if ($NewKey) {
 	if (Test-Path $Key) { throw "$Key exists already: a new key would refuse the packages signed with it" }
 	$options = New-Object System.Security.Cryptography.CngKeyCreationParameters
 	$options.ExportPolicy = [System.Security.Cryptography.CngExportPolicies]::AllowPlaintextExport
-	$pair = [System.Security.Cryptography.CngKey]::Create([System.Security.Cryptography.CngAlgorithm]::ECDsaP256, $null, $options)
+	$pair = [System.Security.Cryptography.CngKey]::Create([System.Security.Cryptography.CngAlgorithm]::ECDsaP256, [NullString]::Value, $options)
 	[IO.File]::WriteAllText($Key, [Convert]::ToBase64String($pair.Export($blob)))
 	$public = -join ($pair.Export([System.Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob) | ForEach-Object { $_.ToString('x2') })
 	$header = 'src\devices\module_key.h'
