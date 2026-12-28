@@ -23,7 +23,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 |---|---|
 | `format` | `1` |
 | `title`, `language` | name of the presentation; language of the texts for spelling and grammar (`"en_US"`, `"fr"`) |
-| `layout` | `wheel` (default), `snake`, `line`, `grid`, `free`, `star`, `spiral`, `tree`, `nested` |
+| `layout` | `wheel` (default), `snake`, `line`, `grid`, `free`, `star`, `spiral`, `tree`, `nested`, `rectangle` (default of a new presentation) |
 | `columns`, `spacing` | slides per row (snake, grid; 0 = automatic); distance between slides, in diameters (1.25 by default) |
 | `wheel_radius` | radius of the wheel and of the stars; 0 = automatic |
 | `tree_across` | tree: grows to the right |

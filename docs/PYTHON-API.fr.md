@@ -54,6 +54,8 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | une image calculée par la carte graphique ; voir plus bas |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | un solide en 3D ; voir plus bas |
+| `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | géométrie gardée sur la carte graphique |
+| `ui.scene3d(draws, eye=..., target=..., fov=45, near=0.1, far=500, ...)` | maillages gardés dans une même vue ; voir plus bas |
 | `ui.read(name, places)` | les valeurs d’une passe ; voir plus bas |
 | `ui.image(file, width=1, opacity=1, button=False)` | affiche une image de la présentation ; voir plus bas |
 | `ui.same_line()` | place l'élément suivant sur la même ligne |
@@ -649,6 +651,13 @@ PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.
 def draw(ui):
     ui.mesh(PYRAMID, turn=ui.slider("turn", 0.1, 0.0, 1.0), tilt=0.65)
 ```
+
+`ui.scene3d` dessine plusieurs maillages dans une même vue, avec un tampon de profondeur commun. La géométrie est envoyée une fois par `ui.mesh_upload` ; à chaque image, seuls les identifiants et les places sont donnés.
+
+- `vertices` est un tampon contigu de flottants 32 bits (`array("f")`, `memoryview`), 8 par sommet : position, normale, uv ; trois sommets par triangle, ou `indices` (entiers non signés de 16 ou 32 bits).
+- `ui.mesh_update` remplace la géométrie sous le même identifiant. `ui.mesh_release` la libère. Evisto libère tous les maillages d’un script quand son code change ou que la présentation est fermée. Au plus 8192 maillages par script.
+- Une entrée est un identifiant, ou un dictionnaire : `mesh`, `at` (x, y, z), `turn` (lacet, ou (lacet, tangage, roulis), en tours), `scale`, `color`, `params` (4 nombres lus par votre shader).
+- `shader`, `images` et `name` s’emploient comme pour `ui.mesh` ; le shader et les textures sont communs à toute la vue (un atlas pour plusieurs textures). La lumière reste fixe dans le monde.
 
 ## Lire une passe
 

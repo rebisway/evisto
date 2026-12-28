@@ -23,7 +23,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 |---|---|
 | `format` | `1` |
 | `title`, `language` | nom de la présentation ; langue des textes pour l'orthographe et la grammaire (`"fr"`, `"en_US"`) |
-| `layout` | `wheel` (par défaut), `snake`, `line`, `grid`, `free`, `star`, `spiral`, `tree`, `nested` |
+| `layout` | `wheel` (par défaut), `snake`, `line`, `grid`, `free`, `star`, `spiral`, `tree`, `nested`, `rectangle` (par défaut d’une nouvelle présentation) |
 | `columns`, `spacing` | diapos par rangée (snake, grid ; 0 = automatique) ; distance entre les diapos, en diamètres (1,25 par défaut) |
 | `wheel_radius` | rayon de la roue et des étoiles ; 0 = automatique |
 | `tree_across` | arbre : pousse vers la droite |

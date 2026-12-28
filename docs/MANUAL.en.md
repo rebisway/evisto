@@ -357,7 +357,7 @@ Click a link to change its curve, its colour, its width, its style and its heads
 |---|---|
 | **Title** | appears in the middle of the wheel and in the title bar |
 | **Language of the texts** | used by the spelling and grammar checkers |
-| **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, stars, a spiral, a tree or nested slides |
+| **Layout** | a square or rectangle (the default), a wheel, an S-shaped path, a line, a grid, free placement with the mouse, stars, a spiral, a tree or nested slides |
 | **Shape of the slides** | squares (the default), discs, or none: the widgets then lie like papers on a table |
 | **Colours, outline, numbers** | the look of the slides |
 | **Link between the slides** | the line that joins them in order; yours are in the properties of each slide |

@@ -24,8 +24,8 @@ namespace model
 {
 	// Where the slides go: on a wheel around the title, along an S path, on a line, on a grid, where the author puts them, or
 	// in stars (each centre slide has the slides that follow it around it)
-	enum class LayoutKind { Wheel, Snake, Line, Grid, Free, Star, Spiral, Tree, Nested };
-	static constexpr int layout_kinds = 9;
+	enum class LayoutKind { Wheel, Snake, Line, Grid, Free, Star, Spiral, Tree, Nested, Rectangle };
+	static constexpr int layout_kinds = 10;
 	// What is drawn under the widgets of a slide; with None only the widgets are seen
 	enum class SlideShape { Disc, Square, None };
 	// How the background image covers the screen: stretched, filled (cropped, proportions kept), tiled, or centred at
@@ -162,7 +162,7 @@ namespace model
 		std::string title;
 		std::string sample_type;					// of an example: the submenu of Help > Examples which lists it
 		std::string language = "fr";				// of the texts, for spelling and grammar: "fr", "en_US"...
-		LayoutKind layout = LayoutKind::Wheel;
+		LayoutKind layout = LayoutKind::Rectangle;
 		int layout_columns = 0;						// slides per row of the S path and of the grid; 0 = automatic
 		float layout_spacing = 1.25f;				// distance between the centres of neighbour slides, in diameters
 		SlideShape slide_shape = SlideShape::Square;

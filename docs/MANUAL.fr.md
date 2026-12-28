@@ -357,7 +357,7 @@ Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son st
 |---|---|
 | **Titre** | s'affiche au centre de la roue et dans la barre de titre |
 | **Langue des textes** | celle des correcteurs d'orthographe et de grammaire |
-| **Mise en page** | une roue, un chemin en S, une frise, une grille, un placement libre à la souris, des étoiles, une spirale, un arbre ou des diapos imbriquées |
+| **Mise en page** | un carré ou un rectangle (par défaut), une roue, un chemin en S, une frise, une grille, un placement libre à la souris, des étoiles, une spirale, un arbre ou des diapos imbriquées |
 | **Forme des diapos** | carrés (par défaut), disques, ou aucune : les widgets sont alors posés comme des papiers sur une table |
 | **Couleurs, contour, numéros** | l'aspect des diapos |
 | **Lien entre les diapos** | le trait qui les relie dans l'ordre ; les vôtres sont dans les propriétés de chaque diapo |

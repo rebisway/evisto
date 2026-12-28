@@ -1453,7 +1453,7 @@ namespace ui
 		if (property_section(TR("PROP_SECTION_PLACEMENT###presentation_placement"), _prefs.presentation_sections.placement) && w::begin_form("##presentation_placement", width))
 		{
 			label_row("PROP_LAYOUT");
-			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR"), TR("LAYOUT_SPIRAL"), TR("LAYOUT_TREE"), TR("LAYOUT_NESTED") };
+			const char* layouts[] = { TR("LAYOUT_WHEEL"), TR("LAYOUT_SNAKE"), TR("LAYOUT_LINE"), TR("LAYOUT_GRID"), TR("LAYOUT_FREE"), TR("LAYOUT_STAR"), TR("LAYOUT_SPIRAL"), TR("LAYOUT_TREE"), TR("LAYOUT_NESTED"), TR("LAYOUT_RECTANGLE") };
 			int layout = (int)_presentation.layout;
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##layout", &layout, layouts, IM_ARRAYSIZE(layouts)))

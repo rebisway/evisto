@@ -598,6 +598,37 @@ namespace view
 			}
 			break;
 		}
+		case LayoutKind::Rectangle:
+		{
+			// around a square or a wider rectangle, clockwise from the top left: across + down - 2 is half its places
+			const int sum = (n + 1) / 2 + 2, down = n < 4 ? 1 : sum / 2, across = n < 4 ? n : sum - down;
+			const float pitch = gap * widest;
+			for (int i = 0; i < n; i++)
+			{
+				int x = i, y = 0;
+				if (i >= across)
+				{
+					const int right = i - across + 1;				// places below the top right corner
+					if (right < down)
+						x = across - 1, y = right;
+					else if (const int bottom = right - down + 1; bottom < across)
+						x = across - 1 - bottom, y = down - 1;
+					else
+						x = 0, y = down - 1 - (bottom - across + 1);
+				}
+				l.centers.push_back(ImVec2(x * pitch, y * pitch));
+			}
+			for (int i = 0; n > 1 && i < n; i++)
+				if (i + 1 < n || n > 3)
+					add_segment(l.links, l.centers[i], l.centers[(i + 1) % n], cuts[i], cuts[(i + 1) % n]);
+			// the title stands inside when there is room for it
+			if (across > 2 && down > 2)
+			{
+				l.title_center = ImVec2((across - 1) * pitch * 0.5f, (down - 1) * pitch * 0.5f);
+				l.title_room = ((across - 1) * pitch - d * widest) * 0.85f;
+			}
+			break;
+		}
 		case LayoutKind::Star:
 			place_stars(p, slides, l, gap / d, cuts);
 			break;
@@ -688,7 +719,7 @@ namespace view
 		if (total == 0)
 			l.bounds_min = ImVec2(-d * 0.5f, -d * 0.5f), l.bounds_max = ImVec2(d * 0.5f, d * 0.5f);
 		l.title_size = d * 0.25f;
-		if (l.kind != LayoutKind::Wheel)
+		if (l.kind != LayoutKind::Wheel && l.title_room <= 0.0f)
 		{
 			// above the slides, as wide as them
 			l.title_room = std::max(l.bounds_max.x - l.bounds_min.x, d) * 0.85f;

@@ -37,7 +37,7 @@ namespace model
 		return copy;
 	}
 
-	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free", "star", "spiral", "tree", "nested" };
+	static const char* const layout_names[] = { "wheel", "snake", "line", "grid", "free", "star", "spiral", "tree", "nested", "rectangle" };
 	static const char* const shape_names[] = { "disc", "square", "none" };
 	static const char* const background_mode_names[] = { "stretch", "fill", "tile", "center" };
 

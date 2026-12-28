@@ -85,5 +85,40 @@ namespace view
 	bool camera_key(SolidCamera camera, ImGuiKey key);
 	const char* default_solid_shader();
 	std::string draw_solid(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SolidView& view, const void* key);
+	// ---- Persistent meshes and scenes ----
+
+	// Geometry kept on the graphics card for `owner` (a script): eight floats per corner (position, normal, uv), three
+	// corners per triangle. 0 when it cannot be kept
+	int upload_mesh(const void* owner, const std::vector<float>& corners);
+	// New geometry under the same number; the old one stays when this one cannot be made
+	bool update_mesh(const void* owner, int mesh, const std::vector<float>& corners);
+	bool release_mesh(const void* owner, int mesh);
+	// All those of an owner; nullptr: of everyone
+	void release_meshes(const void* owner);
+	int owned_meshes(const void* owner);
+
+	struct SceneDraw
+	{
+		int mesh = 0;
+		std::array<float, 3> at{};
+		std::array<float, 3> turn{};				// yaw, pitch and roll, in turns
+		float scale = 1.0f;
+		uint32_t color = 0x6FC3F7FF;				// RGBA
+		std::array<float, 4> params{};				// param[3] of the own shader
+	};
+	struct SceneView
+	{
+		std::vector<SceneDraw> draws;
+		std::array<float, 3> eye{ 0.0f, 2.0f, -5.0f }, target{};
+		float fov = 45.0f, near_at = 0.1f, far_at = 500.0f;
+		std::array<ShaderInput, 4> images{};
+		std::string code;							// its own shader; empty: lit, coloured or textured
+		std::string name;							// of the pass the picture makes; empty: none
+		double time = 0.0;
+		uint32_t background = 0x10151FFF;			// RGBA
+	};
+	// The meshes of `owner` named by the draws, hiding each other; returns why it could not
+	std::string draw_scene(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SceneView& view, const void* owner, const void* key);
+
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image = 0);
 }

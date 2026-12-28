@@ -1168,6 +1168,209 @@ namespace pyscript
 			PyBool_FromLong(glfwGetMouseButton(g_mouse_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS));
 	}
 
+	// The corners of a mesh out of buffers: floats, eight per vertex (position, normal, uv), and indices of 2 or 4 bytes
+	static bool read_corners(PyObject* vertices, PyObject* indices, std::vector<float>& out)
+	{
+		constexpr size_t most = 3000000;			// corners
+		auto refuse = [](const char* why) { value_error(why); return false; };
+		Py_buffer data{};
+		if (PyObject_GetBuffer(vertices, &data, PyBUF_CONTIG_RO | PyBUF_FORMAT) < 0)
+			return false;
+		const char format = data.format ? data.format[std::strlen(data.format) - 1] : 'B';
+		const size_t floats = (size_t)data.len / sizeof(float);
+		if ((format != 'f' && data.itemsize != 1) || data.len % (8 * sizeof(float)) != 0 || floats == 0 || floats / 8 > most)
+		{
+			PyBuffer_Release(&data);
+			return refuse("vertices is a buffer of 32-bit floats, 8 per vertex: position, normal, uv");
+		}
+		std::vector<float> all(floats);
+		std::memcpy(all.data(), data.buf, floats * sizeof(float));
+		PyBuffer_Release(&data);
+		if (!indices || is_none(indices))
+			out = std::move(all);
+		else
+		{
+			if (PyObject_GetBuffer(indices, &data, PyBUF_CONTIG_RO | PyBUF_FORMAT) < 0)
+				return false;
+			const Py_ssize_t size = data.itemsize;
+			const size_t count = size > 0 ? (size_t)(data.len / size) : 0;
+			bool ok = (size == 2 || size == 4) && count > 0 && count <= most;
+			for (size_t i = 0; ok && i < count; i++)
+			{
+				const size_t k = size == 2 ? ((const uint16_t*)data.buf)[i] : ((const uint32_t*)data.buf)[i];
+				ok = k < floats / 8;
+				if (ok)
+					out.insert(out.end(), all.begin() + k * 8, all.begin() + k * 8 + 8);
+			}
+			PyBuffer_Release(&data);
+			if (!ok)
+				return refuse("indices is a buffer of 16 or 32-bit unsigned integers, each below the number of vertices");
+		}
+		return out.size() / 8 % 3 == 0 ? true : refuse("points come in threes, one triangle each");
+	}
+
+	static PyObject* ui_mesh_upload(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "vertices", "indices", nullptr };
+		PyObject* vertices = nullptr;
+		PyObject* indices = nullptr;
+		std::vector<float> corners;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|O", (char**)keywords, &vertices, &indices) || !read_corners(vertices, indices, corners))
+			return nullptr;
+		if (view::owned_meshes(current_script()) >= 8192)
+			return value_error("8192 meshes at most: release those which are far");
+		const int mesh = view::upload_mesh(current_script(), corners);
+		return mesh ? PyLong_FromLong(mesh) : value_error("3D is not available");
+	}
+
+	static PyObject* ui_mesh_update(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "handle", "vertices", "indices", nullptr };
+		int mesh = 0;
+		PyObject* vertices = nullptr;
+		PyObject* indices = nullptr;
+		std::vector<float> corners;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "iO|O", (char**)keywords, &mesh, &vertices, &indices) || !read_corners(vertices, indices, corners))
+			return nullptr;
+		return view::update_mesh(current_script(), mesh, corners) ? none() : value_error("unknown mesh");
+	}
+
+	static PyObject* ui_mesh_release(PyObject*, PyObject* args)
+	{
+		int mesh = 0;
+		if (!PyArg_ParseTuple(args, "i", &mesh))
+			return nullptr;
+		return view::release_mesh(current_script(), mesh) ? none() : value_error("unknown mesh");
+	}
+
+	// Up to `most` numbers of a sequence; false with a Python exception
+	static bool read_floats_into(PyObject* sequence, float* out, size_t least, size_t most)
+	{
+		std::vector<double> values;
+		if (!read_numbers(sequence, values))
+			return false;
+		if (values.size() < least || values.size() > most)
+		{
+			value_error("wrong number of values");
+			return false;
+		}
+		for (size_t i = 0; i < values.size(); i++)
+			out[i] = (float)values[i];
+		return true;
+	}
+
+	static bool read_color(const char* text, uint32_t& out)
+	{
+		ImVec4 c;
+		if (!parse_color(text, c))
+		{
+			value_error("a colour is \"#RRGGBB\" or \"#RRGGBBAA\"");
+			return false;
+		}
+		const ImU32 u = ImGui::ColorConvertFloat4ToU32(c);
+		out = (u & 0xFF) << 24 | (u & 0xFF00) << 8 | (u & 0xFF0000) >> 8 | u >> 24;
+		return true;
+	}
+
+	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params"}
+	static bool read_draw(PyObject* item, view::SceneDraw& draw)
+	{
+		if (PyLong_Check(item))
+		{
+			draw.mesh = (int)PyLong_AsLong(item);
+			return !PyErr_Occurred();
+		}
+		if (!PyDict_Check(item))
+		{
+			value_error("a draw is a mesh handle or a dict with \"mesh\"");
+			return false;
+		}
+		PyObject* mesh = PyDict_GetItemString(item, "mesh");
+		draw.mesh = mesh ? (int)PyLong_AsLong(mesh) : 0;
+		if (PyObject* at = PyDict_GetItemString(item, "at"); at && !read_floats_into(at, draw.at.data(), 3, 3))
+			return false;
+		if (PyObject* turn = PyDict_GetItemString(item, "turn"))
+		{
+			if (PySequence_Check(turn))
+			{
+				if (!read_floats_into(turn, draw.turn.data(), 1, 3))
+					return false;
+			}
+			else
+				draw.turn[0] = (float)PyFloat_AsDouble(turn);
+		}
+		if (PyObject* scale = PyDict_GetItemString(item, "scale"))
+			draw.scale = (float)PyFloat_AsDouble(scale);
+		if (PyObject* color = PyDict_GetItemString(item, "color"))
+		{
+			const char* text = PyUnicode_Check(color) ? PyUnicode_AsUTF8AndSize(color, nullptr) : nullptr;
+			if (!read_color(text ? text : "", draw.color))
+				return false;
+		}
+		if (PyObject* params = PyDict_GetItemString(item, "params"); params && !read_floats_into(params, draw.params.data(), 0, 4))
+			return false;
+		return !PyErr_Occurred();
+	}
+
+	static PyObject* ui_scene3d(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", nullptr };
+		PyObject* list = nullptr;
+		PyObject* e_obj = nullptr;
+		PyObject* t_obj = nullptr;
+		PyObject* h_obj = nullptr;
+		PyObject* i_obj = nullptr;
+		double fov = 45.0, near_at = 0.1, far_at = 500.0, width = 1.0, height = 0.0;
+		const char* background = nullptr;
+		const char* code = nullptr;
+		const char* name = "";
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOs", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name))
+			return nullptr;
+		if (h_obj && !is_none(h_obj))
+		{
+			height = PyFloat_AsDouble(h_obj);
+			if (PyErr_Occurred())
+				return nullptr;
+		}
+		if (!(width > 0.0 && width <= 1.0))
+			return value_error("width is a part of the room left, above 0 and up to 1");
+		if (!(near_at > 0.0 && far_at > near_at))
+			return value_error("near is above 0 and far above near");
+		view::SceneView view;
+		view.fov = (float)fov, view.near_at = (float)near_at, view.far_at = (float)far_at, view.name = name;
+		if (e_obj && !is_none(e_obj) && !read_floats_into(e_obj, view.eye.data(), 3, 3))
+			return nullptr;
+		if (t_obj && !is_none(t_obj) && !read_floats_into(t_obj, view.target.data(), 3, 3))
+			return nullptr;
+		if (background && !read_color(background, view.background))
+			return nullptr;
+		if (code)
+			view.code = code, view.time = ImGui::GetTime();
+		if (i_obj && !is_none(i_obj) && !read_inputs(i_obj, view.images))
+			return nullptr;
+		const Py_ssize_t n = PySequence_Size(list);
+		if (n < 0 || n > 8192)
+			return value_error("draws is a list of 8192 entries at most");
+		view.draws.resize((size_t)n);
+		for (Py_ssize_t i = 0; i < n; i++)
+		{
+			PyObject* item = PySequence_GetItem(list, i);
+			const bool ok = item && read_draw(item, view.draws[i]);
+			Py_XDECREF(item);
+			if (!ok)
+				return nullptr;
+		}
+		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
+		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
+		const ImVec2 at = ImGui::GetCursorPos();
+		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
+		ImGui::Dummy(size);
+		const std::string error = view::draw_scene(ImGui::GetWindowDrawList(), a, b, view, current_script(), key);
+		if (!error.empty())
+			return value_error(error.c_str());
+		return none();
+	}
+
 	PyMethodDef* canvas_methods()
 	{
 		static PyMethodDef methods[] = {
@@ -1176,6 +1379,10 @@ namespace pyscript
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
 			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
 			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\", hover=False): a solid in space" },
+			{ "mesh_upload", KEYWORDS(ui_mesh_upload), "mesh_upload(vertices, indices=None) -> handle: triangles kept on the graphics card, 8 floats per vertex (position, normal, uv)" },
+			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
+			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\"}" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

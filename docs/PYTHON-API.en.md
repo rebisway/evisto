@@ -54,6 +54,8 @@ The size of the text and of every control comes from the **Size** property of th
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | a picture computed on the graphics card; see below |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | a solid in 3D; see below |
+| `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | geometry kept on the graphics card |
+| `ui.scene3d(draws, eye=..., target=..., fov=45, near=0.1, far=500, ...)` | kept meshes in one view; see below |
 | `ui.read(name, places)` | the values of a pass; see below |
 | `ui.image(file, width=1, opacity=1, button=False)` | shows an image of the presentation; see below |
 | `ui.same_line()` | puts the next item on the same line |
@@ -649,6 +651,13 @@ PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.
 def draw(ui):
     ui.mesh(PYRAMID, turn=ui.slider("turn", 0.1, 0.0, 1.0), tilt=0.65)
 ```
+
+`ui.scene3d` draws many meshes in one view, with a common depth buffer. Send the geometry once with `ui.mesh_upload`, then give only handles and places at each frame.
+
+- `vertices` is a contiguous buffer of 32-bit floats (`array("f")`, `memoryview`), 8 per vertex: position, normal, uv; three vertices per triangle, or `indices` (16 or 32-bit unsigned integers).
+- `ui.mesh_update` replaces the geometry under the same handle. `ui.mesh_release` frees it. Evisto frees all the meshes of a script when its code changes or the presentation is closed. At most 8192 meshes per script.
+- A draw is a handle, or a dict: `mesh`, `at` (x, y, z), `turn` (yaw, or (yaw, pitch, roll), in turns), `scale`, `color`, `params` (4 numbers read by your shader).
+- `shader`, `images` and `name` work as for `ui.mesh`; the shader and the textures are common to the whole view (use an atlas for several textures). The light stays fixed in the world.
 
 ## Reading a pass
 

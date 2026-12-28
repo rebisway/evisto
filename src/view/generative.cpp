@@ -1052,6 +1052,168 @@ namespace view
 		return std::string();
 	}
 
+	namespace
+	{
+		struct Kept { const void* owner; imgui_app::render::Mesh mesh; };
+		std::map<int, Kept> kept;					// by the number given to the script
+		int last_kept = 0;
+
+		imgui_app::render::Mesh make_mesh(const std::vector<float>& corners)
+		{
+			static_assert(sizeof(imgui_app::render::Vertex) == 8 * sizeof(float));
+			return imgui_app::render::create_mesh(reinterpret_cast<const imgui_app::render::Vertex*>(corners.data()), (int)(corners.size() / 8));
+		}
+	}
+
+	int upload_mesh(const void* owner, const std::vector<float>& corners)
+	{
+		const imgui_app::render::Mesh mesh = make_mesh(corners);
+		if (!mesh)
+			return 0;
+		kept[++last_kept] = { owner, mesh };
+		return last_kept;
+	}
+
+	bool update_mesh(const void* owner, int number, const std::vector<float>& corners)
+	{
+		const auto it = kept.find(number);
+		if (it == kept.end() || it->second.owner != owner)
+			return false;
+		const imgui_app::render::Mesh mesh = make_mesh(corners);
+		if (!mesh)
+			return false;
+		// the backend frees the old one once no frame reads it
+		imgui_app::render::destroy_mesh(it->second.mesh);
+		it->second.mesh = mesh;
+		return true;
+	}
+
+	bool release_mesh(const void* owner, int number)
+	{
+		const auto it = kept.find(number);
+		if (it == kept.end() || it->second.owner != owner)
+			return false;
+		imgui_app::render::destroy_mesh(it->second.mesh);
+		kept.erase(it);
+		return true;
+	}
+
+	void release_meshes(const void* owner)
+	{
+		std::erase_if(kept, [owner](const auto& entry) {
+			if (owner && entry.second.owner != owner)
+				return false;
+			imgui_app::render::destroy_mesh(entry.second.mesh);
+			return true;
+		});
+	}
+
+	int owned_meshes(const void* owner)
+	{
+		return (int)std::count_if(kept.begin(), kept.end(), [owner](const auto& entry) { return entry.second.owner == owner; });
+	}
+
+	std::string draw_scene(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SceneView& view, const void* owner, const void* key)
+	{
+		auto [entry, added] = solid_shaders.try_emplace(view.code.empty() ? solid_shader : view.code);
+		Compiled& compiled = entry->second;
+		if (added)
+			compiled.shader = imgui_app::render::create_mesh_shader(entry->first, &compiled.error);
+		if (!compiled.shader)
+			return compiled.error.empty() ? "3D is not available" : compiled.error;
+		auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 2048); };
+		const int width = step(b.x - a.x), height = step(b.y - a.y);
+		GpuPicture& s = gpu_pictures[{ key, width, height }];
+		s.used = ImGui::GetFrameCount();
+		if (!s.target[0])
+			s.target[0] = imgui_app::render::create_target(width, height);
+		if (!s.target[0] || !s.target[0]->valid())
+			return "3D is not available";
+
+		// the camera: right, up and forward
+		float r[3][3], move[3];
+		auto unit = [](float* v) {
+			const float length = std::max(std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 1e-6f);
+			v[0] /= length, v[1] /= length, v[2] /= length;
+		};
+		for (int k = 0; k < 3; k++)
+			r[2][k] = view.target[k] - view.eye[k];
+		unit(r[2]);
+		r[0][0] = r[2][2], r[0][1] = 0.0f, r[0][2] = -r[2][0];
+		if (std::fabs(r[2][0]) + std::fabs(r[2][2]) < 1e-5f)
+			r[0][0] = 1.0f;
+		unit(r[0]);
+		r[1][0] = r[2][1] * r[0][2] - r[2][2] * r[0][1], r[1][1] = r[2][2] * r[0][0] - r[2][0] * r[0][2], r[1][2] = r[2][0] * r[0][1] - r[2][1] * r[0][0];
+		for (int i = 0; i < 3; i++)
+			move[i] = -(r[i][0] * view.eye[0] + r[i][1] * view.eye[1] + r[i][2] * view.eye[2]);
+		const float focal = 1.0f / std::tan(std::clamp(view.fov, 10.0f, 120.0f) * pi / 360.0f);
+		const float depth = view.far_at / (view.far_at - view.near_at), aspect = (b.x - a.x) / (b.y - a.y);
+		const float light[3] = { 0.40f, 0.82f, -0.41f };		// stays in the world
+
+		std::array<ImTextureID, imgui_app::render::shader_images> textures{};
+		for (size_t i = 0; i < textures.size(); i++)
+		{
+			textures[i] = view.images[i].texture;
+			if (view.images[i].pass.empty())
+				continue;
+			const auto it = passes.find(view.images[i].pass);
+			textures[i] = it == passes.end() ? ImTextureID() : it->second.target->texture();
+		}
+
+		std::vector<imgui_app::render::MeshDraw> draws;
+		draws.reserve(view.draws.size());
+		for (const SceneDraw& d : view.draws)
+		{
+			const auto it = kept.find(d.mesh);
+			if (it == kept.end() || it->second.owner != owner)
+				return "scene3d: unknown mesh " + std::to_string(d.mesh);
+			// turn of the mesh: roll, then pitch, then yaw
+			const float y = d.turn[0] * 2.0f * pi, p = d.turn[1] * 2.0f * pi, q = d.turn[2] * 2.0f * pi;
+			const float cy = std::cos(y), sy = std::sin(y), cp = std::cos(p), sp = std::sin(p), cq = std::cos(q), sq = std::sin(q);
+			const float m[3][3] = {
+				{ cy * cq + sy * sp * sq, -cy * sq + sy * sp * cq, sy * cp },
+				{ cp * sq, cp * cq, -sp },
+				{ -sy * cq + cy * sp * sq, sy * sq + cy * sp * cq, cy * cp } };
+			// from the mesh to the camera: `turned` then `at`
+			float turned[3][3], at[3];
+			for (int i = 0; i < 3; i++)
+			{
+				for (int j = 0; j < 3; j++)
+					turned[i][j] = d.scale * (r[i][0] * m[0][j] + r[i][1] * m[1][j] + r[i][2] * m[2][j]);
+				at[i] = r[i][0] * d.at[0] + r[i][1] * d.at[1] + r[i][2] * d.at[2] + move[i];
+			}
+			imgui_app::render::MeshDraw& out = draws.emplace_back();
+			out.mesh = it->second.mesh;
+			float* params = out.params;
+			for (int j = 0; j < 3; j++)
+			{
+				params[j] = m[0][j] * light[0] + m[1][j] * light[1] + m[2][j] * light[2];
+				float* column = &params[16 + 4 * j];
+				column[0] = focal * turned[0][j] / aspect, column[1] = -focal * turned[1][j], column[2] = depth * turned[2][j], column[3] = turned[2][j];
+			}
+			params[28] = focal * at[0] / aspect, params[29] = -focal * at[1], params[30] = depth * (at[2] - view.near_at), params[31] = at[2];
+			// one colour from bottom to top: the accent is the colour too
+			for (int i = 0; i < 8; i++)
+				params[4 + i] = (float)((d.color >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
+			params[7] = 0.0f, params[11] = 1.0f;
+			if (view.code.empty())
+				params[12] = textures[0] ? 1.0f : 0.0f;
+			else
+			{
+				params[3] = (float)view.time;
+				std::copy(d.params.begin(), d.params.end(), params + 12);
+			}
+		}
+		float clear[4];
+		for (int i = 0; i < 4; i++)
+			clear[i] = (float)((view.background >> (24 - i * 8)) & 0xFF) / 255.0f;
+		s.target[0]->draw_meshes(compiled.shader, draws.data(), (int)draws.size(), clear, textures.data(), (int)textures.size());
+		if (!view.name.empty())
+			passes[view.name] = { s.target[0].get(), width, height };
+		dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
+		return std::string();
+	}
+
 	float draw_generative(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const model::GenerativeWidget& w, float p, float q, double time, const void* key, ImTextureID image)
 	{
 		using Kind = model::GenerativeWidget::Kind;
