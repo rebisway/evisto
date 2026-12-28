@@ -2,7 +2,8 @@ import math
 
 from .biomes import HIGHLANDS, MEADOW, WOODLAND, classify
 
-HEIGHT, CHUNK = 24, 9
+CHUNK = 9
+MIN_HEIGHT, MAX_HEIGHT = 24, 128        # the blocks beyond 24 are depth under the ground
 MIN_SIDE, MAX_SIDE = 36, 2000           # width (x) and length (z) in blocks; the camp is in the first 36
 VIEW = 4                                # chunks shown on each side of the player
 BUDGET = 5                              # distant chunk meshes built per frame
@@ -62,8 +63,10 @@ def mirror(v):
 
 class World:
     """Blocks are generated chunk by chunk, when first read."""
-    def __init__(self, seed, generation=2, width=MIN_SIDE, length=MIN_SIDE):
-        self.width, self.length = width, length
+    def __init__(self, seed, generation=2, width=MIN_SIDE, length=MIN_SIDE, height=MIN_HEIGHT):
+        self.width, self.length, self.height = width, length, height
+        self.depth = height-MIN_HEIGHT     # raises the whole landscape
+        self.sea = SEA+self.depth
         self.seed = seed
         self.generation = generation
         self.phase = seed % 100 / 18
@@ -97,21 +100,21 @@ class World:
             height = 7
         elif clearing == 5:
             height = int((height+7)/2)
-        found = self.columns[x,z] = (int(clamp(height,2,16)), biome, bank, damp)
+        found = self.columns[x,z] = (int(clamp(height,2,16))+self.depth, biome, bank, damp)
         return found
 
     def height_at(self, x, z):
         return self.column(x,z)[0]
 
     def generate(self, cx, cz):
-        data = bytearray(CHUNK*CHUNK*HEIGHT)
+        data = bytearray(CHUNK*CHUNK*self.height)
         x0, z0 = cx*CHUNK, cz*CHUNK
         seed, generation = self.seed, self.generation
 
         def put(x, y, z, material, keep=False):
             a, b = x-x0, z-z0
             if 0 <= a < CHUNK and 0 <= b < CHUNK and self.inside(x,y,z):
-                i = (a*CHUNK+b)*HEIGHT+y
+                i = (a*CHUNK+b)*self.height+y
                 if not (keep and data[i]):
                     data[i] = material
 
@@ -123,15 +126,15 @@ class World:
                     if y == 0:
                         material = BEDROCK
                     elif y == height:
-                        material = SAND if height <= SEA+1 and bank < 6 else GRASS
-                        if generation >= 2 and biome == HIGHLANDS and (height >= 12 or damp < .53):
+                        material = SAND if height <= self.sea+1 and bank < 6 else GRASS
+                        if generation >= 2 and biome == HIGHLANDS and (height >= 12+self.depth or damp < .53):
                             material = STONE
                     elif y >= height-2:
                         material = EARTH
                     elif hash_grid(seed+5,x,z,y) > .947:
                         material = ORE
                     put(x,y,z,material)
-                for y in range(height+1, SEA+1):
+                for y in range(height+1, self.sea+1):
                     put(x,y,z,WATER)
 
         def tree(x, z, height, pine=False):
@@ -149,7 +152,7 @@ class World:
         for x in range(max(2,x0-2), min(self.width-2,x0+CHUNK+2)):
             for z in range(max(2,z0-2), min(self.length-2,z0+CHUNK+2)):
                 height, biome, bank, damp = self.column(x,z)
-                if max(abs(x-18),abs(z-18)) <= 5 or height <= SEA+1:
+                if max(abs(x-18),abs(z-18)) <= 5 or height <= self.sea+1:
                     continue
                 density = .967-.024*damp
                 if generation >= 2:
@@ -160,19 +163,19 @@ class World:
         tree(*START_TREE, 5)
         for x,y,z,material in ((21,8,19,STONE),(22,8,19,STONE),(22,8,20,STONE),
                                (22,9,19,STONE),(23,8,19,ORE),(22,9,20,STONE)):
-            put(x,y,z,material)
+            put(x,y+self.depth,z,material)
         for i in self.chunk_edits.get((cx,cz),()):
-            column, y = divmod(i,HEIGHT)
+            column, y = divmod(i,self.height)
             x, z = divmod(column,self.length)
             put(x,y,z,self.edits[i])
         self.chunks[cx,cz] = data
         return data
 
     def inside(self, x, y, z):
-        return 0 <= x < self.width and 0 <= y < HEIGHT and 0 <= z < self.length
+        return 0 <= x < self.width and 0 <= y < self.height and 0 <= z < self.length
 
     def index(self, x, y, z):
-        return (x*self.length+z)*HEIGHT+y
+        return (x*self.length+z)*self.height+y
 
     def block(self, x, y, z):
         if not self.inside(x,y,z):
@@ -180,7 +183,7 @@ class World:
         cx, a = divmod(x,CHUNK)
         cz, b = divmod(z,CHUNK)
         data = self.chunks.get((cx,cz)) or self.generate(cx,cz)
-        return data[(a*CHUNK+b)*HEIGHT+y]
+        return data[(a*CHUNK+b)*self.height+y]
 
     def biome_at(self, x, z):
         return self.column(int(clamp(x,0,self.width-1)),int(clamp(z,0,self.length-1)))[1]
@@ -189,7 +192,7 @@ class World:
         if not (1 <= x < self.width-1 and 1 <= z < self.length-1):
             return None
         for height in (near,near+1,near-1):
-            if (0 < height < HEIGHT and self.block(x,height-1,z) not in (EMPTY,WATER,LEAVES,LOG)
+            if (0 < height < self.height and self.block(x,height-1,z) not in (EMPTY,WATER,LEAVES,LOG)
                     and self.block(x,height,z) == EMPTY and self.block(x,height+1,z) == EMPTY):
                 return height
         return None
@@ -202,18 +205,27 @@ class World:
 
     def change(self, x, y, z, material):
         self.block(x,y,z)                       # makes sure the chunk exists
-        self.chunks[x//CHUNK,z//CHUNK][((x%CHUNK)*CHUNK+z%CHUNK)*HEIGHT+y] = material
+        self.chunks[x//CHUNK,z//CHUNK][((x%CHUNK)*CHUNK+z%CHUNK)*self.height+y] = material
         self.set_edit(x,y,z,material)
         for dx,dz in ((0,0),(-1,0),(1,0),(0,-1),(0,1)):
             self.meshes.pop(((x+dx)//CHUNK,(z+dz)//CHUNK),None)
         self.mesh_key = None
 
+    def lowest_shown(self, x, z, edited):
+        """Blocks under this height are buried on all sides: deep worlds skip them."""
+        if not (0 < x < self.width-1 and 0 < z < self.length-1):
+            return 0
+        ground = min(self.height_at(x+a,z+b) for a,b in ((0,0),(1,0),(-1,0),(0,1),(0,-1)))
+        return max(0,min(ground,edited-1))
+
     def build_chunk(self, cx, cz):
         mesh = []
         tops = {}
+        edited = min((i%self.height for a in (-1,0,1) for b in (-1,0,1)
+                      for i in self.chunk_edits.get((cx+a,cz+b),())), default=self.height)
         for x in range(cx*CHUNK,min((cx+1)*CHUNK,self.width)):
             for z in range(cz*CHUNK,min((cz+1)*CHUNK,self.length)):
-                for y in range(HEIGHT):
+                for y in range(self.lowest_shown(x,z,edited),self.height):
                     material = self.block(x,y,z)
                     if not material:
                         continue

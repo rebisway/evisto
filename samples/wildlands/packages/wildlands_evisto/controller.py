@@ -2,7 +2,7 @@ import math
 
 from .game import Game
 from .material import MATERIAL
-from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, MAX_SIDE, MIN_SIDE, SCALE, STONE, SWATCHES, clamp, sky
+from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, MAX_HEIGHT, MAX_SIDE, MIN_HEIGHT, MIN_SIDE, SCALE, STONE, SWATCHES, clamp, sky
 from .biomes import BIOME_NAMES
 from .tool import SWING, pickaxe
 
@@ -17,7 +17,7 @@ def hud(ui, g, hit, now):
     rect(ui,0,0,1600,112,"#101a1c")
     rect(ui,0,110,1600,2,"#bca272")
     ui.label("W I L D L A N D S", (18,86), "#f6e2ae", 1.17, "right")
-    ui.label("SEED  %d   ·   %d x %d" % (g.world.seed, g.world.width, g.world.length), (18,62), "#9eb3ac", .77, "right")
+    ui.label("SEED  %d   ·   %d x %d x %d" % (g.world.seed, g.world.width, g.world.length, g.world.height), (18,62), "#9eb3ac", .77, "right")
     biome = BIOME_NAMES[g.world.biome_at(g.pos[0],g.pos[2])]
     goats, boars = g.wildlife.nearby(g.pos)
     ui.label("%s  /  Goats %d  ·  Boars %d" % (biome,goats,boars),
@@ -54,10 +54,10 @@ def hud(ui, g, hit, now):
         title = "REPLACE THIS WORLD?" if g.mode == "new" else "EXPEDITION PAUSED"
         ui.label(title, (790,84), "#f6e2ae", 1.25)
         if g.mode == "new":
-            width, length = (v+"_" if i == g.field else v for i,v in enumerate(g.new_size))
-            ui.label("Width  %s   x   Length  %s   (%d to %d blocks)     F5 then Ctrl+S keeps the game" % (width,length,MIN_SIDE,MAX_SIDE),
-                     (790,63), "#fff0cb", .95)
-        sub = "Type a number     Tab   Width / Length     Arrows   +/- 10     Enter / A   Generate     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
+            width, length, height = (v+"_" if i == g.field else v for i,v in enumerate(g.new_size))
+            ui.label("Width %s  x  Length %s  (%d-%d)     Height %s  (%d-%d)     F5 then Ctrl+S keeps the game" %
+                     (width,length,MIN_SIDE,MAX_SIDE,height,MIN_HEIGHT,MAX_HEIGHT), (790,63), "#fff0cb", .95)
+        sub = "Type a number     Tab   Next field     Arrows   +/- 10     Enter / A   Generate     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
         ui.label(sub, (790,43), "#c4d2b8", .91)
 
 def draw(ui, game):
@@ -86,12 +86,12 @@ def draw(ui, game):
         if tap("backspace"):
             g.new_size[g.field] = g.new_size[g.field][:-1]
         if tap("tab") or "left_bumper" in press or "right_bumper" in press:
-            g.field = 1-g.field
+            g.field = (g.field+1)%3
         step = 10*(tap("up") or tap("right"))-10*(tap("down") or tap("left"))
         if step:
-            g.new_size[g.field] = str(int(clamp(int(g.new_size[g.field] or 0)+step,MIN_SIDE,MAX_SIDE)))
+            g.new_size[g.field] = str(int(clamp(int(g.new_size[g.field] or 0)+step,*((MIN_HEIGHT,MAX_HEIGHT) if g.field == 2 else (MIN_SIDE,MAX_SIDE)))))
         if tap("enter") or "a" in press:
-            game = g = Game(size=[int(v or MIN_SIDE) for v in g.new_size])
+            game = g = Game(size=[int(v or 0) for v in g.new_size])
             g.save(ui,now)
         elif pause or "b" in press:
             g.mode = "pause"

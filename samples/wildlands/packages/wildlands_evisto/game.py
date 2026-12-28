@@ -1,7 +1,7 @@
 import math
 import random
 
-from .terrain import (World, clamp, HEIGHT, MIN_SIDE, MAX_SIDE, EMPTY, GRASS, EARTH, STONE,
+from .terrain import (World, clamp, MIN_SIDE, MAX_SIDE, MIN_HEIGHT, MAX_HEIGHT, EMPTY, GRASS, EARTH, STONE,
                       LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, NAMES, SAVE)
 from .wildlife import Wildlife
 
@@ -9,12 +9,14 @@ def new_seed():
     return random.getrandbits(30)
 
 class Game:
-    def __init__(self, saved=None, size=(MIN_SIDE,MIN_SIDE)):
+    def __init__(self, saved=None, size=(MIN_SIDE,MIN_SIDE,MIN_HEIGHT)):
         saved = saved if isinstance(saved,dict) and saved.get("version") == 1 else {}
         if saved:
             size = saved.get("size",MIN_SIDE)
-            size = (size,size) if isinstance(size,int) else size
-        size = [int(clamp(v,MIN_SIDE,MAX_SIDE)) for v in size]
+            size = [size,size] if isinstance(size,int) else list(size)
+            size.append(saved.get("height",MIN_HEIGHT))
+        size = [int(clamp(v,low,high)) for v,low,high in
+                zip(size,(MIN_SIDE,MIN_SIDE,MIN_HEIGHT),(MAX_SIDE,MAX_SIDE,MAX_HEIGHT))]
         self.world = World(int(saved["seed"]) if "seed" in saved else new_seed(),
                            saved.get("generation",1) if saved else 2,
                            *size)
@@ -38,14 +40,14 @@ class Game:
         self.wildlife = Wildlife(self.world)
 
     def spawn(self):
-        self.pos = [18.5,8.0,16.5]
+        self.pos = [18.5,8.0+self.world.depth,16.5]
         self.yaw, self.pitch, self.vy = 0.0, -.06, 0.0
         self.grounded = True
 
     def restore(self, saved):
         for i, material in saved.get("blocks", []):
-            if 0 <= i < self.world.width*self.world.length*HEIGHT and 0 <= material <= BEDROCK and i % HEIGHT:
-                column, y = divmod(i,HEIGHT)
+            if 0 <= i < self.world.width*self.world.length*self.world.height and 0 <= material <= BEDROCK and i % self.world.height:
+                column, y = divmod(i,self.world.height)
                 x,z = divmod(column,self.world.length)
                 self.world.set_edit(x,y,z,material)
         for m,value in zip(HOTBAR,saved.get("stock",[])):
@@ -62,7 +64,7 @@ class Game:
         self.notice = "Expedition resumed."
 
     def snapshot(self):
-        return {"version":1,"size":[self.world.width,self.world.length],"fly":self.fly,"seed":self.world.seed,"generation":self.world.generation,
+        return {"version":1,"size":[self.world.width,self.world.length],"height":self.world.height,"fly":self.fly,"seed":self.world.seed,"generation":self.world.generation,
                 "blocks":[list(pair) for pair in sorted(self.world.edits.items())],
                 "stock":[self.counts[m] for m in HOTBAR],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
@@ -85,7 +87,7 @@ class Game:
 
     def collides(self, pos):
         x,y,z = pos
-        if not (.30 <= x <= self.world.width-.30 and .01 <= y < HEIGHT+5 and .30 <= z <= self.world.length-.30):
+        if not (.30 <= x <= self.world.width-.30 and .01 <= y < self.world.height+5 and .30 <= z <= self.world.length-.30):
             return True
         for a in range(math.floor(x-.27),math.floor(x+.27)+1):
             for b in range(math.floor(y+.001),math.floor(y+1.82)+1):
@@ -122,15 +124,15 @@ class Game:
         x,y,z = self.pos
         x += (math.sin(self.yaw)*forward+math.cos(self.yaw)*side)*speed
         z += (math.cos(self.yaw)*forward-math.sin(self.yaw)*side)*speed
-        self.pos = [clamp(x,.3,self.world.width-.3), clamp(y+rise*9*dt,1,HEIGHT+16),
+        self.pos = [clamp(x,.3,self.world.width-.3), clamp(y+rise*9*dt,1,self.world.height+16),
                     clamp(z,.3,self.world.length-.3)]
 
     def toggle_flight(self):
         self.fly = not self.fly
         self.vy = 0
         if not self.fly:
-            self.pos[1] = min(self.pos[1],HEIGHT+4)
-            while self.collides(self.pos) and self.pos[1] < HEIGHT+4:
+            self.pos[1] = min(self.pos[1],self.world.height+4)
+            while self.collides(self.pos) and self.pos[1] < self.world.height+4:
                 self.pos[1] = math.floor(self.pos[1])+1.01
         self.say("Flight: Space up, E down, T to land." if self.fly else "Walking.")
 
