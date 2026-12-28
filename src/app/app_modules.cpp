@@ -6,6 +6,7 @@
 #include "app/script_manager.h"
 #include "common/secret.h"
 #include "common/update_check.h"
+#include "data/live.h"
 #include "devices/net/database.h"
 #include "imgui_app_platform.h"
 #include "devices/module_install.h"
@@ -18,6 +19,7 @@ namespace ui
 	{
 		const std::vector<std::string> present = net::Database::drivers();
 		_missing_modules.clear();
+		data::live::clear();
 		bool unlocked = false;
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)

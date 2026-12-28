@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "data/live.h"
 #include "editor/panels/data_panel.h"
 #include "editor/panels/rows.h"
 #include "data/table.h"
@@ -198,9 +199,21 @@ namespace ui
 		label_row("PROP_FILE");
 		if (path_button("data", !d.text.empty() ? TR("DATA_TYPED") : d.file))
 			_host.reload_data(d, true);
+		// or the whole result of a query of a database connection
+		if (const std::vector<std::string> names = data::live::names(); !names.empty() && d.text.empty())
+		{
+			int chosen = -1;
+			for (int i = 0; i < (int)names.size(); i++)
+				if (d.file == data::live::prefix + names[i])
+					chosen = i;
+			label_row("DATA_DATABASE");
+			if (w::combo("##database", names, chosen) && chosen >= 0 && chosen < (int)names.size())
+				d.file = data::live::prefix + names[chosen], d.follow = false, _host.touch();
+		}
+		const bool live = d.file.rfind(data::live::prefix, 0) == 0;
 		if (d.file.empty() && d.text.empty())
 			return;
-		if (!d.file.empty())
+		if (!d.file.empty() && !live)
 		{
 			w::row("");
 			if (ImGui::Button(TR("DATA_RELOAD")))
@@ -208,7 +221,7 @@ namespace ui
 			if (ImGui::IsItemHovered())
 				ImGui::SetTooltip("%s", TR("DATA_RELOAD_TIP"));
 		}
-		if (!d.file.empty() && d.text.empty())
+		if (!d.file.empty() && d.text.empty() && !live)
 		{
 			label_row("DATA_FOLLOW");
 			if (ImGui::Checkbox("##follow", &d.follow))
@@ -219,7 +232,7 @@ namespace ui
 		if (!t)
 			return;
 		w::row("");
-		if (ImGui::Button(TR("DATA_EDIT"), ImVec2(-FLT_MIN, 0.0f)))
+		if (!live && ImGui::Button(TR("DATA_EDIT"), ImVec2(-FLT_MIN, 0.0f)))
 			_host.request_data_editor();										// after the panel: the widget must not change while it is drawn
 		label_row("DATA_COMPUTED");
 		if (multiline_field("##computed", d.computed, ImVec2(-FLT_MIN, 0.0f)))

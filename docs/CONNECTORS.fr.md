@@ -157,3 +157,7 @@ Un module s'appelle `evisto-db-<nom>` et échange un objet JSON par ligne : `hel
 Écrire un module : un zip contenant `module.json` (`name` en minuscules, `version`, `protocol` : 1, `example` facultatif) et le programme `evisto-db-<name>.exe`, qui suit le protocole ci-dessus.
 
 **PostgreSQL** (module `postgresql`) : hôte, port, base, utilisateur et mot de passe, enregistrés uniquement chiffrés (AES-256-GCM) avec la phrase secrète de la présentation, demandée à l’ouverture et jamais enregistrée. Une phrase oubliée oblige à ressaisir les données. Chiffrement sous Windows seulement. `open` reçoit `host`, `port`, `base`, `user`, `password`, `write`.
+
+**Tout le résultat** : une ligne en réception dont la colonne vaut `*` fait du résultat (1000 lignes au plus) un tableau nommé comme son canal, qui donne le nombre de lignes. Un widget **Données** le choisit dans **Base de données** et l’affiche en tableau ou en graphique.
+
+**Insérer** : une ligne en envoi `INSERT INTO mesures VALUES ({vitesse}, {temperature})` ; `{nom}` prend la valeur de ce canal au moment de l’envoi. Sans `{value}` ni `{on}`, l’ordre part à chaque front montant du canal de la ligne (un bouton).

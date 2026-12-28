@@ -16,6 +16,7 @@ namespace core
 	{
 		int row = 0;
 		Value value;
+		std::string channel;					// sent: where the value was read
 	};
 
 	class Devices

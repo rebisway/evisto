@@ -4,6 +4,8 @@
 // The rows that receive write their channel from the messages of their topic; the rows that send publish their channel
 // each time it changes. The values received are never saved.
 
+#include "data/live.h"
+#include "data/table.h"
 #include "imgui_app_platform.h"
 #include "devices/connection_link.h"
 #include "settings/preferences.h"
@@ -717,12 +719,31 @@ namespace ui
 						{
 							if (row.send || row.channel.empty() || row.topic != result.sql)
 								continue;
+							// "*": the whole result, a table named like the channel, which counts its rows
+							if (row.field == "*")
+							{
+								if (!result.error.empty())
+									continue;
+								std::vector<std::vector<std::string>> cells{ result.columns };
+								for (const json::Value& line : result.rows)
+								{
+									cells.emplace_back();
+									for (const json::Value& v : line.items)
+										cells.back().push_back(v.type == json::Value::Number ? figure(v.number) : v.string);
+								}
+								data::live::set(row.channel, data::join(cells));
+								run.receive(channels, c, row, (double)result.rows.size());
+								continue;
+							}
+							if (result.rows.empty())
+								continue;
+							const std::vector<json::Value>& first = result.rows.front().items;
 							size_t column = 0;
 							while (!row.field.empty() && column < result.columns.size() && result.columns[column] != row.field)
 								column++;
-							if (column >= result.row.size())
+							if (column >= first.size())
 								continue;
-							const json::Value& v = result.row[column];
+							const json::Value& v = first[column];
 							double value = v.number;
 							if (v.type != json::Value::Number && !(v.type == json::Value::String && read_payload(v.string, "", value)))
 								continue;
@@ -746,7 +767,19 @@ namespace ui
 						run.sent[i] = v;
 						if (!due)
 							continue;
-						run.database->write(row.topic, row.to_device(v));
+						// {name} of another channel in the statement: its value goes with it, as a parameter
+						json::Value values = json::Value::object();
+						for (size_t at = row.topic.find('{'); at != std::string::npos; at = row.topic.find('{', at + 1))
+						{
+							const size_t end = row.topic.find('}', at);
+							if (end == std::string::npos)
+								break;
+							const std::string name = row.topic.substr(at + 1, end - at - 1);
+							double other = 0.0;
+							if (name != "value" && name != "on" && channels.number(c, name, other))
+								values.set(name, other);
+						}
+						run.database->write(row.topic, row.to_device(v), values);
 						run.frame(true, row.topic + " = " + figure(row.to_device(v)));
 					}
 					continue;

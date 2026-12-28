@@ -24,7 +24,7 @@ namespace net
 		{
 			std::string sql, error;
 			std::vector<std::string> columns;
-			std::vector<json::Value> row;			// the first one; empty when there is none
+			std::vector<json::Value> rows;			// arrays of cells, 1000 at most
 		};
 
 		Database(const std::string& driver, const json::Value& open, std::vector<std::string> queries, double period, bool writing);
@@ -34,7 +34,8 @@ namespace net
 		int state() const { return _state; }
 		std::string error() const;
 		// Executes a statement with the value of its channel; only when the base was opened for writing
-		void write(const std::string& sql, double value);
+		// `values`: the channels named {so} in the statement
+		void write(const std::string& sql, double value, const json::Value& values);
 		// The results read since the last call
 		std::vector<Result> take();
 
@@ -50,7 +51,7 @@ namespace net
 		mutable std::mutex _lock;
 		std::string _error;
 		std::vector<Result> _results;
-		std::vector<std::pair<std::string, double>> _writes;
+		std::vector<json::Value> _writes;		// parameters of "execute"
 		std::thread _thread;
 	};
 }

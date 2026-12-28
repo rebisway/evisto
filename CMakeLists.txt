@@ -257,6 +257,7 @@ add_executable(evisto
 	src/common/zip.cpp
 	src/data/table.cpp
 	src/data/summary.cpp
+	src/data/live.cpp
 	src/view/equation.cpp
 	src/drawing/drawing.cpp
 	src/drawing/dxf.cpp

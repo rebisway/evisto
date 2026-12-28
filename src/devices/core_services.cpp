@@ -126,7 +126,7 @@ namespace ui
 		if (place == _places.end())
 			return false;
 		for (const core::Exchange& value : _links[place->second].sent)
-			if (value.row >= 0 && value.row < (int)c.rows.size() && c.rows[value.row].channel == channel)
+			if (value.channel == channel)
 				return out = core::number_of(value.value), true;
 		return false;
 	}

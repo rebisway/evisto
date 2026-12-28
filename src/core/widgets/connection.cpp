@@ -31,7 +31,7 @@ namespace core
 				std::vector<Exchange> values;
 				for (const Row& row : sent)
 					if (const Value value = context.read(row.channel); !std::holds_alternative<std::monostate>(value))
-						values.push_back({ row.index, value });
+						values.push_back({ row.index, value, row.channel });
 				for (const Exchange& in : devices->exchange(place, values))
 					for (const Row& row : received)
 						if (row.index == in.row)
@@ -48,9 +48,23 @@ namespace core
 		auto connection = std::make_unique<Connection>();
 		connection->devices = source.devices;
 		connection->place = source.place;
+		// a statement of a database names other channels as {name}: they are sent along
+		const bool database = w.str("protocol") == "database";
 		int index = 0;
 		for (const json::Value& row : w.get("rows").items)
 		{
+			if (database && row.str("direction") == "send")
+			{
+				const std::string sql = row.str("topic");
+				for (size_t at = sql.find('{'); at != std::string::npos; at = sql.find('{', at + 1))
+				{
+					const size_t end = sql.find('}', at);
+					if (end == std::string::npos)
+						break;
+					if (const std::string name = sql.substr(at + 1, end - at - 1); !name.empty() && name != "value" && name != "on")
+						connection->sent.push_back({ -1, name });
+				}
+			}
 			if (const std::string channel = row.str("channel"); !channel.empty())
 				(row.str("direction") == "send" ? connection->sent : connection->received).push_back({ index, channel });
 			++index;

@@ -2,6 +2,7 @@
 
 // Data widgets: the window that reads a CSV file and proposes tables and charts, the properties, the files dropped on the window
 
+#include "data/live.h"
 #include "app/app.h"
 #include <filesystem>
 #include "app/data_manager.h"
@@ -223,6 +224,10 @@ namespace ui
 
 	void App::follow_data_files()
 	{
+		// the tables of the database connections are drawn again when their content changes
+		static int live = 0;
+		if (live != data::live::version())
+			live = data::live::version(), _renderer.clear_drawings();
 		if (ImGui::GetTime() < _follow_check)
 			return;
 		_follow_check = ImGui::GetTime() + 1.0;

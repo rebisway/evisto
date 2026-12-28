@@ -226,6 +226,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\drawing\dxf.cpp" />
     <ClCompile Include="src\drawing\svg.cpp" />
     <ClCompile Include="src\data\table.cpp" />
+    <ClCompile Include="src\data\live.cpp" />
     <ClCompile Include="src\data\summary.cpp" />
     <ClCompile Include="src\view\equation.cpp" />
     <ClCompile Include="src\app\app_annotate.cpp" />

@@ -18,6 +18,7 @@
 #include <cctype>
 #include <chrono>
 #include <iostream>
+#include <vector>
 #include <sstream>
 
 namespace
@@ -75,19 +76,27 @@ namespace
 		for (std::string* word : { &first, &second })
 			for (char& c : *word)
 				c = (char)std::toupper((unsigned char)c);
-		return first == "UPDATE" || first == "DELETE" || ((first == "CREATE" || first == "DROP") && second == "TABLE");
+		return first == "INSERT" || first == "UPDATE" || first == "DELETE" || ((first == "CREATE" || first == "DROP") && second == "TABLE");
 	}
 
-	bool execute(sqlite3* base, std::string sql, double value, json::Value& result, std::string& error)
+	bool execute(sqlite3* base, std::string sql, double value, const json::Value& values, json::Value& result, std::string& error)
 	{
 		if (!writes(sql))
-			return error = "an UPDATE, a DELETE, a CREATE TABLE or a DROP TABLE is expected", false;
-		for (const char* name : { "value", "on" })
-		{
-			const std::string mark = std::string("{") + name + "}";
-			for (size_t at; (at = sql.find(mark)) != std::string::npos;)
-				sql.replace(at, mark.size(), std::string(":") + name);
-		}
+			return error = "an INSERT, an UPDATE, a DELETE, a CREATE TABLE or a DROP TABLE is expected", false;
+		// {value}, {on} and the other channels named become parameters
+		std::vector<std::pair<std::string, double>> bound;
+		auto mark = [&](const std::string& name, double number) {
+			const std::string text = "{" + name + "}";
+			size_t at = sql.find(text);
+			if (at == std::string::npos)
+				return;
+			bound.emplace_back(":p" + std::to_string(bound.size()), number);
+			for (; at != std::string::npos; at = sql.find(text))
+				sql.replace(at, text.size(), bound.back().first);
+		};
+		mark("value", value), mark("on", value >= 0.5 ? 1.0 : 0.0);
+		for (const auto& [name, v] : values.members)
+			mark(name, v.number);
 		sqlite3_stmt* statement = nullptr;
 		const char* rest = nullptr;
 		deadline = std::chrono::steady_clock::now() + max_time;
@@ -97,10 +106,8 @@ namespace
 			error = "one statement at a time";
 		else
 		{
-			if (const int at = sqlite3_bind_parameter_index(statement, ":value"))
-				sqlite3_bind_double(statement, at, value);
-			if (const int at = sqlite3_bind_parameter_index(statement, ":on"))
-				sqlite3_bind_int(statement, at, value >= 0.5);
+			for (const auto& [name, number] : bound)
+				sqlite3_bind_double(statement, sqlite3_bind_parameter_index(statement, name.c_str()), number);
 			if (sqlite3_step(statement) != SQLITE_DONE)
 				error = sqlite3_errmsg(base);
 			else
@@ -140,7 +147,7 @@ int main()
 		else if (method == "query" && base)
 			query(base, params.str("sql"), result, error);
 		else if (method == "execute" && base)
-			execute(base, params.str("sql"), params.num("value"), result, error);
+			execute(base, params.str("sql"), params.num("value"), params.get("values"), result, error);
 		else if (method == "close")
 			break;
 		else

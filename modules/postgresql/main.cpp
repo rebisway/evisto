@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <vector>
 #include <sstream>
 
 namespace
@@ -77,29 +78,33 @@ namespace
 		for (std::string* word : { &first, &second })
 			for (char& c : *word)
 				c = (char)std::toupper((unsigned char)c);
-		return first == "UPDATE" || first == "DELETE" || ((first == "CREATE" || first == "DROP") && second == "TABLE");
+		return first == "INSERT" || first == "UPDATE" || first == "DELETE" || ((first == "CREATE" || first == "DROP") && second == "TABLE");
 	}
 
-	bool execute(PGconn* base, std::string sql, double value, json::Value& result, std::string& error)
+	bool execute(PGconn* base, std::string sql, double value, const json::Value& channels, json::Value& result, std::string& error)
 	{
 		if (!writes(sql))
-			return error = "an UPDATE, a DELETE, a CREATE TABLE or a DROP TABLE is expected", false;
-		// {value} and {on} become parameters, typed by the server from where they stand
-		char number[32];
-		std::snprintf(number, sizeof(number), "%.17g", value);
-		const std::pair<std::string, std::string> marks[] = { { "{value}", number }, { "{on}", value >= 0.5 ? "1" : "0" } };
-		std::string texts[2];
-		const char* values[2] = {};
-		int count = 0;
-		for (const auto& [mark, text] : marks)
-		{
-			if (sql.find(mark) == std::string::npos)
-				continue;
-			texts[count] = text, values[count] = texts[count].c_str(), count++;
-			for (size_t at; (at = sql.find(mark)) != std::string::npos;)
-				sql.replace(at, mark.size(), "$" + std::to_string(count));
-		}
-		PGresult* r = PQexecParams(base, sql.c_str(), count, nullptr, values, nullptr, nullptr, 0);
+			return error = "an INSERT, an UPDATE, a DELETE, a CREATE TABLE or a DROP TABLE is expected", false;
+		// {value}, {on} and the other channels named become parameters, typed by the server from where they stand
+		std::vector<std::string> texts;
+		auto mark = [&](const std::string& name, double number) {
+			const std::string text = "{" + name + "}";
+			size_t at = sql.find(text);
+			if (at == std::string::npos)
+				return;
+			char figure[32];
+			std::snprintf(figure, sizeof(figure), "%.17g", number);
+			texts.push_back(figure);
+			for (; at != std::string::npos; at = sql.find(text))
+				sql.replace(at, text.size(), "$" + std::to_string(texts.size()));
+		};
+		mark("value", value), mark("on", value >= 0.5 ? 1.0 : 0.0);
+		for (const auto& [name, v] : channels.members)
+			mark(name, v.number);
+		std::vector<const char*> values;
+		for (const std::string& text : texts)
+			values.push_back(text.c_str());
+		PGresult* r = PQexecParams(base, sql.c_str(), (int)values.size(), nullptr, values.data(), nullptr, nullptr, 0);
 		if (PQresultStatus(r) != PGRES_COMMAND_OK && PQresultStatus(r) != PGRES_TUPLES_OK)
 			error = PQresultErrorMessage(r);
 		else
@@ -131,7 +136,7 @@ int main()
 		else if (method == "query" && base)
 			query(base, params.str("sql"), result, error);
 		else if (method == "execute" && base)
-			execute(base, params.str("sql"), params.num("value"), result, error);
+			execute(base, params.str("sql"), params.num("value"), params.get("values"), result, error);
 		else if (method == "close")
 			break;
 		else

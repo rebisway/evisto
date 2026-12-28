@@ -242,11 +242,13 @@ namespace net
 		return _error;
 	}
 
-	void Database::write(const std::string& sql, double value)
+	void Database::write(const std::string& sql, double value, const json::Value& values)
 	{
+		json::Value statement = json::Value::object();
+		statement.set("sql", sql).set("value", value).set("values", values);
 		const std::lock_guard guard(_lock);
 		if (_writes.size() < 100)
-			_writes.emplace_back(sql, value);
+			_writes.push_back(statement);
 	}
 
 	std::vector<Database::Result> Database::take()
@@ -292,18 +294,15 @@ namespace net
 				while (!_stop && alive)
 				{
 					std::string first_error;
-					std::vector<std::pair<std::string, double>> writes;
+					std::vector<json::Value> writes;
 					{
 						const std::lock_guard guard(_lock);
 						writes.swap(_writes);
 					}
-					for (const auto& [sql, value] : writes)
+					for (const json::Value& statement : writes)
 					{
-						json::Value statement = json::Value::object();
-						statement.set("sql", sql);
-						statement.set("value", value);
 						Result done;
-						done.sql = sql;
+						done.sql = statement.str("sql");
 						if (!ask(module, _stop, "execute", statement, result, done.error, alive) && first_error.empty())
 							first_error = done.error;
 						const std::lock_guard guard(_lock);
@@ -321,8 +320,7 @@ namespace net
 						{
 							for (const json::Value& name : result.get("columns").items)
 								read.columns.push_back(name.string);
-							if (const auto& rows = result.get("rows").items; !rows.empty())
-								read.row = rows.front().items;
+							read.rows = result.get("rows").items;
 						}
 						else if (first_error.empty())
 							first_error = read.error;

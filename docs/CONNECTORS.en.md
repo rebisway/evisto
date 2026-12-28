@@ -157,3 +157,7 @@ A module is named `evisto-db-<name>` and exchanges one JSON object per line: `he
 Writing a module: a zip holding `module.json` (`name` in lower case, `version`, `protocol`: 1, optional `example`) and the program `evisto-db-<name>.exe`, which follows the protocol above.
 
 **PostgreSQL** (module `postgresql`): host, port, base, user and password, saved only encrypted (AES-256-GCM) with the passphrase of the presentation, asked at the opening and never saved. A forgotten passphrase means typing the data again. Encryption on Windows only. `open` takes `host`, `port`, `base`, `user`, `password`, `write`.
+
+**The whole result**: a receiving row whose column is `*` makes the result (1000 rows at most) a table named like its channel, which holds the number of rows. A **Data** widget picks it under **Database** and shows it as a table or a chart.
+
+**Inserting**: a sending row `INSERT INTO measures VALUES ({speed}, {temperature})`; `{name}` takes the value of that channel when it is sent. Without `{value}` nor `{on}`, the statement runs at each rise of the channel of the row (a button).

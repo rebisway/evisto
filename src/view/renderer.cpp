@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "data/live.h"
 #include "view/renderer.h"
 #include "data/summary.h"
 #include "view/generative.h"
@@ -2038,7 +2039,7 @@ namespace view
 		const data::Table* source = source_table(w, p);
 		if (!source || (w.join.empty() && w.computed.empty() && w.filter.empty() && w.summary.empty()))
 			return source;
-		const std::string key = (w.text.empty() ? p.path_of(w.file) : w.text) + format_key(w.format) + '\x1f' + w.join + '\x1f' + w.computed + '\x1f' + w.filter + '\x1f' + w.summary;
+		const std::string key = (w.text.empty() ? p.path_of(w.file) + w.file : w.text) + format_key(w.format) + '\x1f' + w.join + '\x1f' + w.computed + '\x1f' + w.filter + '\x1f' + w.summary;
 		auto it = _tables.find(key);
 		if (it != _tables.end())
 			return it->second.get();
@@ -2061,6 +2062,24 @@ namespace view
 
 	const data::Table* Renderer::source_table(const model::DataWidget& w, const model::Presentation& p)
 	{
+		// a table filled by a database connection
+		if (w.text.empty() && w.file.rfind(data::live::prefix, 0) == 0)
+		{
+			const std::string* csv = data::live::find(w.file.substr(std::string(data::live::prefix).size()));
+			if (!csv)
+				return nullptr;
+			const std::string key = "live\x1f" + w.file;
+			auto it = _tables.find(key);
+			if (it != _tables.end())
+				return it->second.get();
+			auto t = std::make_unique<data::Table>();
+			data::Format format;
+			format.separator = ';', format.decimal = '.', format.header = 1, format.units = 0;
+			std::string error;
+			if (!data::read(*csv, format, *t, error))
+				t.reset();				// no row yet
+			return (_tables[key] = std::move(t)).get();
+		}
 		if (w.text.empty())
 			return w.file.empty() ? nullptr : table(p.path_of(w.file), w.format);
 		const std::string key = w.text + format_key(w.format);
