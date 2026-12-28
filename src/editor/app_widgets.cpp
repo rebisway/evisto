@@ -44,7 +44,7 @@ namespace ui
 		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm, Project, Gpu };
 		constexpr int category_count = 14;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
-		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400, more_blocks = 500, gpu_base = 700;
+		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400, more_blocks = 500, gpu_base = 700, algo_base = 800, project_base = 830;
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
 		constexpr int preset_base = instrument_base + 50;
 		struct Preset
@@ -406,27 +406,27 @@ namespace ui
 			{ flip_base + 3, Category::Logic, "FLIP_T", "BLOCK_FLIP_FLOP_TIP" },
 			{ block_base + 15, Category::Logic, "BLOCK_SHIFT_REGISTER", "BLOCK_SHIFT_REGISTER_TIP" },
 			{ block_base + 16, Category::Logic, "BLOCK_BINARY_COUNTER", "BLOCK_BINARY_COUNTER_TIP" },
-			{ 500, Category::Algorithm, "ALGO_START", "ALGO_TIP" },
-			{ 501, Category::Algorithm, "ALGO_END", "ALGO_TIP" },
-			{ 502, Category::Algorithm, "ALGO_ASSIGN", "ALGO_TIP" },
-			{ 503, Category::Algorithm, "ALGO_CONDITION", "ALGO_TIP" },
-			{ 504, Category::Algorithm, "ALGO_LOOP", "ALGO_TIP" },
-			{ 505, Category::Algorithm, "ALGO_LOOP_END", "ALGO_TIP" },
-			{ 506, Category::Algorithm, "ALGO_CONTROLLER", "ALGO_TIP" },
-			{ 507, Category::Algorithm, "ALGO_FUNCTION", "ALGO_TIP" },
-			{ 508, Category::Algorithm, "ALGO_CALL", "ALGO_TIP" },
-			{ 509, Category::Algorithm, "ALGO_RETURN", "ALGO_TIP" },
-			{ 520, Category::Project, "PROJECT_GANTT", "PROJECT_TIP" },
-			{ 521, Category::Project, "PROJECT_KANBAN", "PROJECT_TIP" },
-			{ 510, Category::Algorithm, "ALGO_DELAY", "ALGO_TIP" },
-			{ 511, Category::Algorithm, "ALGO_WAIT", "ALGO_TIP" },
-			{ 512, Category::Algorithm, "ALGO_FOR", "ALGO_TIP" },
-			{ 513, Category::Algorithm, "ALGO_REPEAT", "ALGO_TIP" },
-			{ 514, Category::Algorithm, "ALGO_BREAK", "ALGO_TIP" },
-			{ 515, Category::Algorithm, "ALGO_CONTINUE", "ALGO_TIP" },
-			{ 516, Category::Algorithm, "ALGO_LIST", "ALGO_TIP" },
-			{ 517, Category::Algorithm, "ALGO_APPEND", "ALGO_TIP" },
-			{ 518, Category::Algorithm, "ALGO_LIST_SET", "ALGO_TIP" },
+			{ algo_base + 0, Category::Algorithm, "ALGO_START", "ALGO_TIP" },
+			{ algo_base + 1, Category::Algorithm, "ALGO_END", "ALGO_TIP" },
+			{ algo_base + 2, Category::Algorithm, "ALGO_ASSIGN", "ALGO_TIP" },
+			{ algo_base + 3, Category::Algorithm, "ALGO_CONDITION", "ALGO_TIP" },
+			{ algo_base + 4, Category::Algorithm, "ALGO_LOOP", "ALGO_TIP" },
+			{ algo_base + 5, Category::Algorithm, "ALGO_LOOP_END", "ALGO_TIP" },
+			{ algo_base + 6, Category::Algorithm, "ALGO_CONTROLLER", "ALGO_TIP" },
+			{ algo_base + 7, Category::Algorithm, "ALGO_FUNCTION", "ALGO_TIP" },
+			{ algo_base + 8, Category::Algorithm, "ALGO_CALL", "ALGO_TIP" },
+			{ algo_base + 9, Category::Algorithm, "ALGO_RETURN", "ALGO_TIP" },
+			{ project_base + 0, Category::Project, "PROJECT_GANTT", "PROJECT_TIP" },
+			{ project_base + 1, Category::Project, "PROJECT_KANBAN", "PROJECT_TIP" },
+			{ algo_base + 10, Category::Algorithm, "ALGO_DELAY", "ALGO_TIP" },
+			{ algo_base + 11, Category::Algorithm, "ALGO_WAIT", "ALGO_TIP" },
+			{ algo_base + 12, Category::Algorithm, "ALGO_FOR", "ALGO_TIP" },
+			{ algo_base + 13, Category::Algorithm, "ALGO_REPEAT", "ALGO_TIP" },
+			{ algo_base + 14, Category::Algorithm, "ALGO_BREAK", "ALGO_TIP" },
+			{ algo_base + 15, Category::Algorithm, "ALGO_CONTINUE", "ALGO_TIP" },
+			{ algo_base + 16, Category::Algorithm, "ALGO_LIST", "ALGO_TIP" },
+			{ algo_base + 17, Category::Algorithm, "ALGO_APPEND", "ALGO_TIP" },
+			{ algo_base + 18, Category::Algorithm, "ALGO_LIST_SET", "ALGO_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
@@ -671,12 +671,12 @@ namespace ui
 			static_cast<model::AudioWidget&>(*widget).kind = (model::AudioWidget::Kind)(id - audio_base);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 		}
-		if (!widget && (id == 520 || id == 521)) { widget=model::Widget::create(id==520?WidgetType::Gantt:WidgetType::Kanban); size={0,0,d*0.85f,d*0.65f}; }
-		if (!widget && id >= 500 && id < 519)
+		if (!widget && (id == project_base || id == project_base + 1)) { widget=model::Widget::create(id==project_base?WidgetType::Gantt:WidgetType::Kanban); size={0,0,d*0.85f,d*0.65f}; }
+		if (!widget && id >= algo_base && id < algo_base + 19)
 		{
 			widget = model::Widget::create(WidgetType::Algorithm);
 			auto& a = static_cast<model::AlgorithmWidget&>(*widget);
-			a.kind = (model::AlgorithmWidget::Kind)(id - 500);
+			a.kind = (model::AlgorithmWidget::Kind)(id - algo_base);
 			a.name = "node";
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.25f };
 		}
@@ -991,15 +991,15 @@ namespace ui
 	void App::add_builtin_widget(int id)
 	{
 		using model::WidgetType;
-		if (id == 520 || id == 521) { add_widget(id==520?WidgetType::Gantt:WidgetType::Kanban); return; }
-		if (id >= 500 && id < 519)
+		if (id == project_base || id == project_base + 1) { add_widget(id==project_base?WidgetType::Gantt:WidgetType::Kanban); return; }
+		if (id >= algo_base && id < algo_base + 19)
 		{
 			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide)) return;
 			add_widget(WidgetType::Algorithm);
 			if (auto* w = selected_widget(); w && w->type() == WidgetType::Algorithm)
 			{
 				auto& a = static_cast<model::AlgorithmWidget&>(*w);
-				a.kind = (model::AlgorithmWidget::Kind)(id - 500);
+				a.kind = (model::AlgorithmWidget::Kind)(id - algo_base);
 				const float d = _presentation.slide_diameter;
 				if (a.kind == model::AlgorithmWidget::Kind::Controller) a.frame.w = d * 0.36f, a.frame.h = d * 0.24f;
 				a.name = "node" + std::to_string(_presentation.slides[_slide].widgets.size());
