@@ -112,6 +112,8 @@ namespace view
 		// The value a block of calculation has just computed; the blocks are drawn only with `show_blocks` or when marked shown
 		std::function<double(const model::BlockWidget&)> block_value;
 		bool show_blocks = false;
+		// The widgets alone, without the slides and what joins them (application mode)
+		bool bare = false;
 		std::map<const void*, double>* timings = nullptr;	// when set, the time to draw each slide and widget, smoothed, in ms
 		// The angle of a gear now, in radians
 		std::function<double(const model::GearWidget&)> gear_angle;

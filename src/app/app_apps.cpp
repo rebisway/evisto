@@ -1,0 +1,266 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Application mode: slides used as programs of their own, each in a tab. A tab shows the widgets of its slide alone,
+// as during a talk: nothing of the design can be changed there.
+
+#include "app/app.h"
+#include "app/camera_controller.h"
+#include "common/i18n.h"
+#include "imgui_widgets.h"
+#include <algorithm>
+#include <cfloat>
+
+namespace ui
+{
+	namespace w = imgui_widgets;
+
+	// Before the canvas: follows the loading of a presentation and drops the tabs which lost their slide
+	void App::apps_frame()
+	{
+		if (_camera_controller->fit_pending)
+		{
+			_app_open.clear();
+			_app_slide = _app_select = 0;
+			_apps_start = true;
+			return;								// the view of the presentation is fitted first
+		}
+		auto exists = [&](int slide) {
+			return _presentation.slide_of(slide) >= 0 && std::any_of(_presentation.apps.begin(), _presentation.apps.end(),
+				[&](const model::Application& a) { return a.slide == slide; });
+		};
+		if (_app_slide && !exists(_app_slide))
+			activate_app(0);
+		std::erase_if(_app_open, [&](int slide) { return !exists(slide); });
+		if (std::exchange(_apps_start, false))
+		{
+			int first = 0;
+			for (const model::Application& a : _presentation.apps)
+				if (a.at_start && exists(a.slide))
+				{
+					_app_open.push_back(a.slide);
+					first = first ? first : a.slide;
+				}
+			if (first)
+				activate_app(first);
+		}
+	}
+
+	// 0: back to the presentation
+	void App::activate_app(int slide)
+	{
+		if (slide == _app_slide)
+			return;
+		if (!_app_slide)
+		{
+			_app_return = { _camera.view(), _slide, _widget, _editing, _overview_shown };
+			_editing = false;
+			_full_widget = -1;
+			set_tool(Tool::None);
+		}
+		_app_slide = _app_select = slide;
+		if (!slide)
+		{
+			_camera.set(_app_return.view);
+			_slide = _app_return.slide, _widget = _app_return.widget;
+			_editing = _app_return.editing, _overview_shown = _app_return.overview;
+			return;
+		}
+		if (std::find(_app_open.begin(), _app_open.end(), slide) == _app_open.end())
+			_app_open.push_back(slide);
+	}
+
+	// Once the layout is computed: the slide of the tab alone, its widgets as large as the tab
+	void App::app_view()
+	{
+		const int index = _presentation.slide_of(_app_slide);
+		for (int i = 0; i < (int)_presentation.slides.size(); i++)
+			_presentation.slides[i].hidden = i != index;
+		_slide = index, _widget = -1, _overview_shown = false, _whole = true;
+
+		ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
+		for (const auto& item : _presentation.slides[index].widgets)
+		{
+			if (item->hidden)
+				continue;
+			const ImVec2 a = _layout.widget_min(index, item->frame), b = _layout.widget_max(index, item->frame);
+			lo = ImVec2(std::min(lo.x, a.x), std::min(lo.y, a.y)), hi = ImVec2(std::max(hi.x, b.x), std::max(hi.y, b.y));
+		}
+		if (lo.x > hi.x)
+			lo = _layout.slide_min(index), hi = _layout.slide_max(index);
+		_camera.set(_layout.real_view(index, _camera.fit(lo, hi, 0.02f)));
+	}
+
+	// The widget with controls which fills the tab: the only widget of its slide; -1 when the slide is shown as laid out
+	int App::app_filling_widget() const
+	{
+		const int index = _app_slide ? _presentation.slide_of(_app_slide) : -1;
+		if (index < 0)
+			return -1;
+		int found = -1;
+		const auto& widgets = _presentation.slides[index].widgets;
+		for (int k = 0; k < (int)widgets.size(); k++)
+		{
+			if (widgets[k]->hidden)
+				continue;
+			if (found >= 0)
+				return -1;
+			found = k;
+		}
+		if (found < 0)
+			return -1;
+		const model::WidgetType type = widgets[found]->type();
+		return type == model::WidgetType::Gantt || type == model::WidgetType::Kanban || type == model::WidgetType::Script
+			|| type == model::WidgetType::Form ? found : -1;
+	}
+
+	void App::apps_menu()
+	{
+		if (!ImGui::BeginMenu(TR("MENU_APPS")))
+			return;
+		for (const model::Application& a : _presentation.apps)
+		{
+			ImGui::PushID(a.slide);
+			if (ImGui::MenuItem(a.name.c_str(), nullptr, a.slide == _app_slide, _presentation.slide_of(a.slide) >= 0))
+				activate_app(a.slide), _app_select = a.slide;
+			ImGui::PopID();
+		}
+		if (!_presentation.apps.empty())
+			ImGui::Separator();
+		if (ImGui::MenuItem(TR("MENU_APPS_CONFIG"), nullptr, _show_apps, !_app_slide && !_presenting))
+			_show_apps = !_show_apps;
+		ImGui::EndMenu();
+	}
+
+	// Under the menus, as soon as an application is open
+	void App::apps_tabs()
+	{
+		if (_app_open.empty() || _presenting)
+			return;
+		const float height = ImGui::GetFrameHeight() + ImGui::GetStyle().WindowPadding.y;
+		if (ImGui::BeginViewportSideBar("##apps", ImGui::GetMainViewport(), ImGuiDir_Up, height,
+			ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings) && ImGui::BeginTabBar("##tabs"))
+		{
+			const int select = std::exchange(_app_select, 0);
+			int clicked = -1, closed = 0;
+			auto tab = [&](const char* label, int slide, bool* open) {
+				const bool wanted = select ? slide == select : !_app_slide && slide == 0 && ImGui::GetFrameCount() == _app_left;
+				if (ImGui::BeginTabItem(label, open, wanted ? ImGuiTabItemFlags_SetSelected : 0))
+				{
+					if (!select && slide != _app_slide)
+						clicked = slide;
+					ImGui::EndTabItem();
+				}
+			};
+			tab(TR("APP_PRESENTATION"), 0, nullptr);
+			for (int slide : _app_open)
+				for (const model::Application& a : _presentation.apps)
+					if (a.slide == slide)
+					{
+						bool open = true;
+						ImGui::PushID(slide);
+						tab(a.name.c_str(), slide, &open);
+						ImGui::PopID();
+						if (!open)
+							closed = slide;
+						break;
+					}
+			ImGui::EndTabBar();
+			if (closed)
+			{
+				if (closed == _app_slide)
+					activate_app(0), _app_left = ImGui::GetFrameCount() + 1;
+				std::erase(_app_open, closed);
+			}
+			else if (clicked >= 0)
+				activate_app(clicked), _app_select = 0;
+		}
+		ImGui::End();
+	}
+
+	// The applications of the presentation: name, slide, opened with it
+	void App::apps_window()
+	{
+		if (!_show_apps || _app_slide || _presenting)
+			return;
+		const float em = ImGui::GetFontSize();
+		ImGui::SetNextWindowSize(ImVec2(em * 36.0f, em * 18.0f), ImGuiCond_FirstUseEver);
+		if (ImGui::Begin(TR("APP_CONFIG"), &_show_apps))
+		{
+			std::vector<model::Application>& apps = _presentation.apps;
+			auto title = [&](int index) {
+				const std::string& text = _presentation.slides[index].title;
+				return std::to_string(index + 1) + (text.empty() ? "" : " - " + text);
+			};
+			int removed = -1, moved = -1, by = 0;
+			bool changed = false;
+			if (ImGui::BeginTable("##apps", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp))
+			{
+				ImGui::TableSetupColumn(TR("APP_NAME"), 0, 3.0f);
+				ImGui::TableSetupColumn(TR("APP_SLIDE"), 0, 3.0f);
+				ImGui::TableSetupColumn(TR("APP_AT_START"), ImGuiTableColumnFlags_WidthFixed);
+				ImGui::TableSetupColumn("##order", ImGuiTableColumnFlags_WidthFixed);
+				ImGui::TableHeadersRow();
+				for (int i = 0; i < (int)apps.size(); i++)
+				{
+					model::Application& a = apps[i];
+					const int index = _presentation.slide_of(a.slide);
+					ImGui::PushID(i);
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					changed |= w::input("##name", a.name);
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-FLT_MIN);
+					if (ImGui::BeginCombo("##slide", index >= 0 ? title(index).c_str() : "?"))
+					{
+						// a slide serves one application: it cannot run in two places
+						for (int k = 0; k < (int)_presentation.slides.size(); k++)
+						{
+							const int id = _presentation.slides[k].id;
+							const bool taken = id && std::any_of(apps.begin(), apps.end(), [&](const auto& other) { return other.slide == id; });
+							if (ImGui::Selectable(title(k).c_str(), k == index, taken && k != index ? ImGuiSelectableFlags_Disabled : 0))
+								a.slide = _presentation.identify(k), changed = true;
+						}
+						ImGui::EndCombo();
+					}
+					ImGui::TableNextColumn();
+					changed |= ImGui::Checkbox("##start", &a.at_start);
+					ImGui::TableNextColumn();
+					if (ImGui::ArrowButton("##up", ImGuiDir_Up) && i > 0)
+						moved = i, by = -1;
+					ImGui::SameLine();
+					if (ImGui::ArrowButton("##down", ImGuiDir_Down) && i + 1 < (int)apps.size())
+						moved = i, by = 1;
+					ImGui::SameLine();
+					if (ImGui::SmallButton("X"))
+						removed = i;
+					ImGui::PopID();
+				}
+				ImGui::EndTable();
+			}
+			// the current slide, or else the first one which serves no application yet
+			int free = -1;
+			for (int k = 0; k < (int)_presentation.slides.size(); k++)
+			{
+				const int id = _presentation.slides[k].id;
+				if ((free < 0 || k == _slide) && std::none_of(apps.begin(), apps.end(), [&](const auto& a) { return id && a.slide == id; }))
+					free = k;
+			}
+			ImGui::BeginDisabled(free < 0);
+			if (ImGui::Button(TR("APP_ADD")))
+			{
+				const std::string& name = _presentation.slides[free].title;
+				apps.push_back({ name.empty() ? title(free) : name, _presentation.identify(free), false });
+				changed = true;
+			}
+			ImGui::EndDisabled();
+			if (moved >= 0)
+				std::swap(apps[moved], apps[moved + by]), changed = true;
+			if (removed >= 0)
+				apps.erase(apps.begin() + removed), changed = true;
+			if (changed)
+				mark_used();
+		}
+		ImGui::End();
+	}
+}

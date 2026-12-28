@@ -215,6 +215,7 @@ add_executable(evisto
 	src/app/app_file.cpp
 	src/export/pdf.cpp
 	src/app/app_script.cpp
+	src/app/app_apps.cpp
 	src/app/app_project.cpp
 	src/editor/app_script_editor.cpp
 	src/app/app_media.cpp

@@ -147,6 +147,14 @@ namespace ui
 		void menu_bar();
 		void canvas();
 		void canvas_input();
+		// Application mode (app_apps.cpp)
+		void apps_frame();
+		void apps_menu();
+		void apps_tabs();
+		void apps_window();
+		void app_view();
+		void activate_app(int slide);
+		int app_filling_widget() const;
 		bool wheel_zooms() const;
 		bool solid_input();
 		const model::GenerativeWidget* clicked_solid() const;
@@ -790,6 +798,11 @@ namespace ui
 		bool _whole = false;						// the current widget was reached with its whole slide in view, and is not highlighted
 		bool _overview_shown = false;				// whole talk shown (Home): the position is kept, without its highlight
 
+		int _app_slide = 0;							// id of the slide of the active tab; 0: the presentation
+		int _app_select = 0, _app_left = -1;		// tab to bring forward; frame which shows the presentation again
+		bool _apps_start = false, _show_apps = false;
+		std::vector<int> _app_open;					// ids of the slides which have a tab
+		struct { view::View view; int slide, widget; bool editing, overview; } _app_return{};
 		bool _editing = false;						// creation mode: panel of the slides and widget window
 		bool _presenting = false;					// presentation mode: the slides alone, full screen
 		double _pointer_time = 0.0;					// last use of the mouse, see hide_pointer

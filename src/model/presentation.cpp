@@ -71,12 +71,9 @@ namespace model
 		return -1;
 	}
 
-	int Presentation::link_slides(int from, int to)
+	int Presentation::identify(int index)
 	{
-		const int n = (int)slides.size();
-		if (from < 0 || from >= n || to < 0 || to >= n || from == to)
-			return -1;
-		if (!slides[to].id)
+		if (!slides[index].id)
 		{
 			int last = 0;
 			for (const Slide& s : slides)
@@ -85,8 +82,19 @@ namespace model
 				for (const SlideLink& l : s.links)
 					last = std::max(last, l.to);
 			}
-			slides[to].id = last + 1;
+			for (const Application& a : apps)
+				last = std::max(last, a.slide);
+			slides[index].id = last + 1;
 		}
+		return slides[index].id;
+	}
+
+	int Presentation::link_slides(int from, int to)
+	{
+		const int n = (int)slides.size();
+		if (from < 0 || from >= n || to < 0 || to >= n || from == to)
+			return -1;
+		identify(to);
 		std::vector<SlideLink>& links = slides[from].links;
 		for (int i = 0; i < (int)links.size(); i++)
 			if (links[i].to == slides[to].id)
@@ -355,6 +363,10 @@ namespace model
 		for (const auto& [name, value] : root.get("channel_limits").members)
 			if (value.items.size() == 2)
 				p.channel_limits[name] = { std::max(value.items[0].number, 0.0), std::max(value.items[1].number, 0.0) };
+		p.apps.clear();
+		for (const auto& value : root.get("apps").items)
+			if (const int slide = (int)value.num("slide"); slide > 0)
+				p.apps.push_back({ value.str("name"), slide, value.flag("at_start") });
 		p.projects.clear();
 		for (const auto& value:root.get("projects").items) { auto project=Project::read(value); if(project.id>0 && !p.project(project.id)) p.projects.push_back(std::move(project)); }
 		p.meta.read(root.get("meta"));
@@ -607,6 +619,13 @@ namespace model
 			for (const auto& [name, limit] : channel_limits)
 				values.set(name, json::Value::array().add(json::Value::of(limit[0])).add(json::Value::of(limit[1])));
 			root.set("channel_limits", std::move(values));
+		}
+		if (!apps.empty())
+		{
+			json::Value values = json::Value::array();
+			for (const Application& a : apps)
+				values.add(json::Value::object().set("name", a.name).set("slide", a.slide).set("at_start", a.at_start));
+			root.set("apps", std::move(values));
 		}
 		if (!projects.empty()) { json::Value values=json::Value::array(); for(const auto& p:projects) values.add(p.to_json()); root.set("projects",values); }
 		json::Value styles_value = json::Value::array();

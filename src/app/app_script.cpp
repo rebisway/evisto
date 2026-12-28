@@ -107,7 +107,7 @@ namespace ui
 		_live_controls.clear();
 		media::sound::update();
 		if (_player->transition().kind == model::Transition::Fly && !_export_manager->job && _page_frame != ImGui::GetFrameCount())	// the views of a fade or a page are pictures
-			live_windows(_camera, _slide, _widget, !_editing, false);
+			live_windows(_camera, _slide, _app_slide ? -1 : _widget, !_editing, false);
 	}
 
 	void App::live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page)
@@ -160,14 +160,18 @@ namespace ui
 				// slide that appears: its controls grow with it
 				const float shown = i < (int)_layout.shown.size() ? _layout.shown[i] : 1.0f;
 				const float grown = scale * shown * _renderer.highlight_zoom(_presentation, i, k);
-				const float px = text_size * grown;
-				const ImVec2 size(w.frame.w * grown, w.frame.h * grown);
+				float px = text_size * grown;
+				ImVec2 size(w.frame.w * grown, w.frame.h * grown);
+				// application with one widget: it takes the whole tab, at the size of the text of the interface
+				const bool filling = k == app_filling_widget() && i == slide;
+				if (filling)
+					px = base, size = vs;
 				if (px < min_script_px || size.y < px * 1.5f)
 					continue;
 				ImVec2 c = cam.to_screen(_layout.widget_center(i, w.frame));
 				const ImVec2 sc = cam.to_screen(_layout.centers[i]);
 				c = ImVec2(sc.x + (c.x - sc.x) * shown, sc.y + (c.y - sc.y) * shown);
-				const ImVec2 lo(c.x - size.x * 0.5f, c.y - size.y * 0.5f), hi(lo.x + size.x, lo.y + size.y);
+				const ImVec2 lo = filling ? vp : ImVec2(c.x - size.x * 0.5f, c.y - size.y * 0.5f), hi(lo.x + size.x, lo.y + size.y);
 				if (hi.x < vp.x || hi.y < vp.y || lo.x > vp.x + vs.x || lo.y > vp.y + vs.y)
 					continue;
 

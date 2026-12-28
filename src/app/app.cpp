@@ -205,7 +205,8 @@ namespace ui
 		step_simulation();
 		_devices->connect(_presentation, *_connection_manager, _prefs);
 		talk_buttons();
-		update_hidden(!_editing);
+		apps_frame();
+		update_hidden(!_editing && !_app_slide);	// an application has all its widgets at once
 		media_frame();
 		camera_frame();
 		_renderer.show_blocks = _editing;
@@ -216,7 +217,10 @@ namespace ui
 		if (!_presenting)
 		{
 			menu_bar();
-			toolbar();
+			apps_tabs();
+			if (!_app_slide)
+				toolbar();
+			apps_window();
 		}
 		if (_editing)
 		{
@@ -320,6 +324,17 @@ namespace ui
 	{
 		if (_recording_manager->playback.playing && !_stop_presenting)
 			return;													// its keys are read by the playback
+		// in an application the keys of the design do nothing
+		if (_app_slide)
+		{
+			if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S))
+				save();
+			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_O))
+				ask_open();
+			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_L))
+				toggle_panel(Panel::Log);
+			return;
+		}
 		if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_W))
 			toggle_wires();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F11))
@@ -563,7 +578,7 @@ namespace ui
 				glfwSetWindowShouldClose(_window.handle(), GLFW_TRUE);
 			ImGui::EndMenu();
 		}
-		if (ImGui::BeginMenu(TR("MENU_EDIT")))
+		if (ImGui::BeginMenu(TR("MENU_EDIT"), !_app_slide))
 		{
 			const std::string undo_text = _history->undo_count() == 0 ? std::string(TR("MENU_UNDO")) : std::string(TR("MENU_UNDO")) + " : " + _history->undo_label();
 			const std::string redo_text = _history->redo_count() == 0 ? std::string(TR("MENU_REDO")) : std::string(TR("MENU_REDO")) + " : " + _history->redo_label();
@@ -615,7 +630,7 @@ namespace ui
 				_preferences_editor->open = !_preferences_editor->open;
 			ImGui::EndMenu();
 		}
-		if (ImGui::BeginMenu(TR("MENU_VIEW")))
+		if (ImGui::BeginMenu(TR("MENU_VIEW"), !_app_slide))
 		{
 			if (ImGui::MenuItem(TR("MENU_OVERVIEW"), TR("KEY_HOME")))
 				overview(true);
@@ -694,6 +709,7 @@ namespace ui
 			}
 			ImGui::EndMenu();
 		}
+		apps_menu();
 		if (ImGui::BeginMenu(TR("MENU_HELP")))
 		{
 			const std::vector<std::string>& examples = example_folders();
@@ -757,11 +773,20 @@ namespace ui
 				begin_opening();
 			_link_manager->following_talk = false;
 		}
-		refit(previous_size);
-		opening_layout();
-		canvas_input();
-		opening_view();
-		record_view();
+		_renderer.bare = _app_slide != 0;
+		if (_app_slide)
+		{
+			app_view();
+			solid_input();
+		}
+		else
+		{
+			refit(previous_size);
+			opening_layout();
+			canvas_input();
+			opening_view();
+			record_view();
+		}
 		route_connectors();
 		_camera.update(ImGui::GetTime());
 
@@ -769,20 +794,29 @@ namespace ui
 		_renderer.draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
 			ImVec2(_camera.viewport_pos().x + _camera.viewport_size().x, _camera.viewport_pos().y + _camera.viewport_size().y));
 		_renderer.set_light(_prefs.light());
-		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown && !_whole && !full_widget());
+		_renderer.set_focus(_app_slide ? -1 : _slide, _app_slide ? -1 : _widget, !_editing && !_overview_shown && !_whole && !full_widget());
 		// Run the visible producers before drawing the channel consumers of this frame.
 		script_windows();
 		audio_frame();
-		if (!draw_transition(dl))
+		if (_app_slide)
 		{
-			_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
-			draw_annotations(dl, _camera);							// a transition draws them in each of its views
+			// a widget which fills the tab has nothing to draw under it
+			if (app_filling_widget() < 0)
+				_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background, false);
 		}
-		if (_editing || _grab)
-			draw_selection(dl);
 		else
-			draw_wires(dl);
-		draw_comments(dl);
+		{
+			if (!draw_transition(dl))
+			{
+				_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
+				draw_annotations(dl, _camera);							// a transition draws them in each of its views
+			}
+			if (_editing || _grab)
+				draw_selection(dl);
+			else
+				draw_wires(dl);
+			draw_comments(dl);
+		}
 		dl->PopClipRect();
 		if (_full_widget >= 0)
 			draw_full_mask();

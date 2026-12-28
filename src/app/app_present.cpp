@@ -93,6 +93,7 @@ namespace ui
 		_full_widget = -1;
 		if (_presenting)
 			return;
+		activate_app(0);
 		if (!_export_manager->movie)										// a video is drawn off screen: the window stays as it is
 			cover_screen();
 		if (!_export_manager->movie && !_covers_screen)

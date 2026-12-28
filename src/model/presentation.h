@@ -10,6 +10,7 @@
 #include "common/curve.h"
 #include "model/widget.h"
 #include "model/project.h"
+#include "model/application.h"
 #include "model/wire_mode.h"
 #include "model/widgets/content.h"
 #include <memory>
@@ -209,6 +210,9 @@ namespace model
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;
 		std::vector<Project> projects;
+		std::vector<Application> apps;		// slides used as programs of their own, in tabs
+		// Id of the slide at `index`, given to it when it has none
+		int identify(int index);
 		Project* project(int id) { for(auto& p:projects) if(p.id==id) return &p; return nullptr; }
 		const Project* project(int id) const { for(const auto& p:projects) if(p.id==id) return &p; return nullptr; }
 

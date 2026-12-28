@@ -190,6 +190,7 @@
       ]
     }
   ],
+  "apps": [{ "name": "Gantt", "slide": 101, "at_start": false }, { "name": "Kanban", "slide": 102, "at_start": false }],
   "slides": [
     {
       "title": "Project dashboard",
@@ -319,6 +320,7 @@
       ]
     },
     {
+      "id": 101,
       "title": "Gantt planning",
       "notes": "Move or resize a bar. Drag a task name onto another task name to create a finish-to-start dependency. Double-click to edit.",
       "widgets": [
@@ -349,6 +351,7 @@
       ]
     },
     {
+      "id": 102,
       "title": "Kanban board",
       "notes": "Drag a card between columns; the status and progress are shared with Gantt. Double-click a card to edit.",
       "widgets": [

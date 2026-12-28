@@ -296,6 +296,7 @@ namespace view
 
 	void Renderer::draw_scene(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, Textures& textures, uint32_t background)
 	{
+		if (!bare)
 		upright(dl, cam, [&](const Camera& flat) {
 			draw_title(dl, flat, layout, p);
 			if (!layout.links_over_slides)
@@ -308,12 +309,12 @@ namespace view
 				continue;
 			const int vtx0 = dl->VtxBuffer.Size;
 			upright(dl, layout.seen_from(i, cam), [&](const Camera& flat) { draw_slide(dl, flat, layout, p, i, textures, _background); });
-			if (!p.slides[i].visible)
+			if (!p.slides[i].visible && !bare)
 				fade_vertices(dl, vtx0);
 			if (i < (int)layout.shown.size() && layout.shown[i] < 1.0f)
 				shrink_vertices(dl, vtx0, cam.to_screen(layout.centers[i]), layout.shown[i]);
 		}
-		if (layout.links_over_slides)
+		if (layout.links_over_slides && !bare)
 			upright(dl, cam, [&](const Camera& flat) { draw_links(dl, flat, layout, p), draw_joins(dl, flat, layout, p); });
 	}
 
@@ -440,7 +441,7 @@ namespace view
 		const ImVec2 center = cam.to_screen(layout.centers[index]);
 		const float r = layout.diameter * 0.5f * cam.scale();
 		const ImU32 color = themed(p.slide_color, default_slide, light_slide);
-		const model::SlideShape shape = layout.shape_of(index);
+		const model::SlideShape shape = bare ? model::SlideShape::None : layout.shape_of(index);
 		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
 		if (shape == model::SlideShape::Disc)
 			disc(dl, cam, center, r, color);
