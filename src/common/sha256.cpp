@@ -52,7 +52,7 @@ namespace sha256
 			block(h, (const unsigned char*)data.data() + i);
 		// the rest, the bit 1, zeros and the length in bits on 64 bits
 		unsigned char tail[128] = {};
-		const size_t rest = n - i;
+		const size_t rest = n % 64;				// n - i, with a bound the compiler can see
 		for (size_t j = 0; j < rest; j++)
 			tail[j] = (unsigned char)data[i + j];
 		tail[rest] = 0x80;

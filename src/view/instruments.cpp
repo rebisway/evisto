@@ -979,7 +979,7 @@ namespace view
 			{
 				const int place = first + day - 1;
 				const ImVec2 c(a.x + (place % 7 + 0.5f) * cw, top + (place / 7 + 0.5f) * ch);
-				char date[16];
+				char date[40];							// room for any int, as GCC checks
 				std::snprintf(date, sizeof(date), "%04d-%02d-%02d", year, month + 1, day);
 				bool marked = false;
 				for (const std::string& option : w.options)
