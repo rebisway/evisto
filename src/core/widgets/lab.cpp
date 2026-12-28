@@ -58,6 +58,7 @@ namespace core
 				const auto it = keys.find(key);
 				return it == keys.end() ? fallback : it->second;
 			}
+			bool follows(size_t i) const { return i < in.size() && !in[i].channel.empty(); }
 			double read(const Context& context, size_t i) const
 			{
 				const double v = i < in.size() ? in[i].read(context) : 0.0;
@@ -671,6 +672,7 @@ namespace core
 			{
 				std::vector<int> held;
 				double phase = 1.0;
+				long long tick = -1;			// last subdivision of the beat played
 				int position = 0, playing = -1;
 			};
 			void update(Context& context, std::any& state, double dt) const override
@@ -685,9 +687,15 @@ namespace core
 					if (note_on(m))
 						mem.held.insert(std::upper_bound(mem.held.begin(), mem.held.end(), note), note);
 				}
-				const bool run = in.empty() || in[0].read(context) != 0.0;
+				// with BEAT wired, `division` notes per beat; else `rate` notes per second
+				const bool synced = follows(1);
+				const double beat = synced ? read(context, 1) : 0.0;
+				const bool run = (in.empty() || in[0].read(context) != 0.0) && beat >= 0.0;
 				mem.phase += dt * std::clamp(number("rate", 8.0), 0.1, 50.0);
-				if (mem.phase >= 1.0 || !run || mem.held.empty())
+				const long long tick = (long long)std::floor(beat * std::clamp(number("division", 4.0), 1.0, 24.0) + 1e-6);
+				const bool due = synced ? tick != mem.tick : mem.phase >= 1.0;
+				mem.tick = tick;
+				if (due || !run || mem.held.empty())
 				{
 					if (mem.playing >= 0)
 						send(context, bus, 0x80, mem.playing, 0), mem.playing = -1;
@@ -717,21 +725,35 @@ namespace core
 		// A step sequencer of drums on MIDI channel 10, sixteenths at `tempo`
 		struct Drums : Midi
 		{
-			struct Memory { double phase = 1.0; int step = -1; };
+			struct Memory { double phase = 1.0; long long step = -1; };
 			void update(Context& context, std::any& state, double dt) const override
 			{
 				Memory& mem = memory_of<Memory>(state);
-				const bool run = in.empty() || in[0].read(context) != 0.0;
-				const double tempo = in.size() > 1 && !in[1].channel.empty() ? read(context, 1) : number("tempo", 120.0);
+				const bool synced = follows(2);
+				const double beat = synced ? read(context, 2) : 0.0;
+				const bool run = (in.empty() || in[0].read(context) != 0.0) && beat >= 0.0;
+				const double tempo = follows(1) ? read(context, 1) : number("tempo", 120.0);
 				if (!run)
 					mem = Memory();
 				else
 				{
-					mem.phase += dt * std::clamp(tempo, 20.0, 400.0) / 15.0;
-					if (mem.phase >= 1.0)
+					// four steps per beat: those of the shared clock, or counted from the tempo
+					bool due;
+					if (synced)
 					{
-						mem.phase = mem.step < 0 ? 0.0 : std::fmod(mem.phase, 1.0);
-						mem.step++;
+						const long long step = (long long)std::floor(beat * 4.0 + 1e-6);
+						due = step != mem.step;
+						mem.step = step;
+					}
+					else
+					{
+						mem.phase += dt * std::clamp(tempo, 20.0, 400.0) / 15.0;
+						due = mem.phase >= 1.0;
+						if (due)
+							mem.phase = mem.step < 0 ? 0.0 : std::fmod(mem.phase, 1.0), mem.step++;
+					}
+					if (due)
+					{
 						static const std::pair<const char*, int> drums[] = { { "kick", 36 }, { "snare", 38 }, { "hat", 42 } };
 						for (const auto& [name, note] : drums)
 						{
@@ -744,7 +766,34 @@ namespace core
 						}
 					}
 				}
-				publish(context, 0, double(mem.step % 16 + (mem.step < 0 ? 0 : 1)));
+				publish(context, 0, mem.step < 0 ? 0.0 : double(mem.step % 16 + 1));
+			}
+		};
+
+		// The tempo shared by the blocks which read its BEAT output: beats since RUN rose, -1 while stopped. It sends MIDI
+		// start, clock (24 per beat) and stop on `out`
+		struct MidiClock : Midi
+		{
+			struct Memory { double beat = 0.0; long long pulse = -1; bool running = false; };
+			void update(Context& context, std::any& state, double dt) const override
+			{
+				Memory& mem = memory_of<Memory>(state);
+				const bool run = in.empty() || in[0].read(context) != 0.0;
+				const double tempo = std::clamp(follows(1) ? read(context, 1) : number("tempo", 120.0), 20.0, 400.0);
+				const std::string bus = word("out", "");
+				if (run)
+				{
+					if (mem.running)
+						mem.beat += dt * tempo / 60.0;		// summed: a new tempo does not move the beat
+					else
+						mem = { 0.0, -1, true }, send(context, bus, 0xFA, 0, 0);
+					for (const long long last = (long long)std::floor(mem.beat * 24.0 + 1e-6); mem.pulse < last; mem.pulse++)
+						send(context, bus, 0xF8, 0, 0);
+				}
+				else if (mem.running)
+					mem.running = false, send(context, bus, 0xFC, 0, 0);
+				publish(context, 0, run ? mem.beat : -1.0);
+				publish(context, 1, tempo);
 			}
 		};
 
@@ -772,7 +821,7 @@ namespace core
 			std::vector<midi::Message> song;
 			struct Memory
 			{
-				double time = 0.0;
+				double time = 0.0, start = -1.0;		// start: beat where the song began
 				size_t next = 0;
 				int held[16][128] = {};
 			};
@@ -786,9 +835,20 @@ namespace core
 			void update(Context& context, std::any& state, double dt) const override
 			{
 				Memory& mem = memory_of<Memory>(state);
-				const bool run = in.empty() || in[0].read(context) != 0.0;
+				// with BEAT wired the song follows the clock: `bpm` is the tempo it was written at
+				const bool synced = follows(1);
+				const double beat = synced ? read(context, 1) : 0.0;
+				const bool run = (in.empty() || in[0].read(context) != 0.0) && beat >= 0.0;
 				if (run)
 				{
+					if (synced)
+					{
+						if (mem.start >= 0.0 && beat < mem.start - 1.0)		// the clock started again
+							silence(context, mem), mem.start = -1.0, mem.next = 0;
+						if (mem.start < 0.0)
+							mem.start = std::ceil(beat - 1e-3);
+						mem.time = (beat - mem.start) * 60.0 / std::clamp(number("bpm", 120.0), 20.0, 400.0);
+					}
 					for (; mem.next < song.size() && song[mem.next].time <= mem.time; mem.next++)
 					{
 						const midi::Message& m = song[mem.next];
@@ -797,13 +857,14 @@ namespace core
 							mem.held[m.status & 15][m.first & 127] = note_on(m3);
 						send(context, word("out", "synth"), m.status, m.first, m.second);
 					}
-					mem.time += dt;
+					if (!synced)
+						mem.time += dt;
 					if (mem.next >= song.size() && !song.empty() && number("loop", 0.0) != 0.0)
-						silence(context, mem), mem.time = 0.0, mem.next = 0;
+						silence(context, mem), mem.time = 0.0, mem.start = -1.0, mem.next = 0;
 				}
 				else
-					silence(context, mem), mem.time = 0.0, mem.next = 0;
-				publish(context, 0, run ? mem.time : 0.0);
+					silence(context, mem), mem.time = 0.0, mem.start = -1.0, mem.next = 0;
+				publish(context, 0, run ? std::max(mem.time, 0.0) : 0.0);
 				publish(context, 1, run && mem.next < song.size() ? 1.0 : 0.0);
 			}
 		};
@@ -862,6 +923,7 @@ namespace core
 		else if (kind == "drum_machine") block = std::make_unique<Drums>();
 		else if (kind == "midi_player") block = std::make_unique<MidiPlayer>();
 		else if (kind == "midi_recorder") block = std::make_unique<MidiRecorder>();
+		else if (kind == "midi_clock") block = std::make_unique<MidiClock>();
 		else if (kind.rfind("midi_", 0) == 0)
 		{
 			auto rule = std::make_unique<MidiRule>();

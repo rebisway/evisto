@@ -1408,6 +1408,174 @@
           }
         }
       ]
+    },
+    {
+      "title": "Shared tempo",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Shared tempo",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "control",
+          "kind": "switch",
+          "channel": "tempo_run",
+          "label": "RUN",
+          "value": 0,
+          "frame": {
+            "x": 140,
+            "y": 300,
+            "w": 200,
+            "h": 150
+          }
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "channel": "tempo_bpm",
+          "label": "BPM",
+          "min": 60,
+          "max": 180,
+          "value": 110,
+          "frame": {
+            "x": 140,
+            "y": 480,
+            "w": 200,
+            "h": 170
+          }
+        },
+        {
+          "type": "block",
+          "kind": "midi_clock",
+          "shown": true,
+          "inputs": [
+            "tempo_run",
+            "tempo_bpm"
+          ],
+          "output": "tempo_beat",
+          "bit_outputs": [
+            "tempo_now"
+          ],
+          "params": "tempo=120 out=tempo_sync",
+          "frame": {
+            "x": 380,
+            "y": 330,
+            "w": 200,
+            "h": 220
+          }
+        },
+        {
+          "type": "block",
+          "kind": "drum_machine",
+          "shown": true,
+          "inputs": [
+            "tempo_run",
+            0,
+            "tempo_beat"
+          ],
+          "output": "tempo_step",
+          "bit_outputs": [],
+          "params": "out=tempo_drums kick=x...x...x...x... snare=....x.......x... hat=x.x.x.x.x.x.x.x.",
+          "frame": {
+            "x": 620,
+            "y": 290,
+            "w": 200,
+            "h": 220
+          }
+        },
+        {
+          "type": "block",
+          "kind": "arpeggiator",
+          "shown": true,
+          "inputs": [
+            "tempo_run",
+            "tempo_beat"
+          ],
+          "output": "tempo_note",
+          "bit_outputs": [
+            "tempo_gate"
+          ],
+          "params": "in=tempo_keys out=tempo_lead division=2 pattern=updown octaves=2",
+          "frame": {
+            "x": 620,
+            "y": 540,
+            "w": 200,
+            "h": 220
+          }
+        },
+        {
+          "type": "audio",
+          "kind": 1,
+          "midi_in": "tempo_drums",
+          "audio_out": "tempo_kit",
+          "wave": 3,
+          "patch": "release=60",
+          "frame": {
+            "x": 850,
+            "y": 290,
+            "w": 200,
+            "h": 190
+          }
+        },
+        {
+          "type": "audio",
+          "kind": 1,
+          "midi_in": "tempo_lead",
+          "audio_out": "tempo_voice",
+          "wave": 2,
+          "frame": {
+            "x": 850,
+            "y": 540,
+            "w": 200,
+            "h": 190
+          }
+        },
+        {
+          "type": "speaker",
+          "source": "bus",
+          "audio_in": "tempo_voice",
+          "frame": {
+            "x": 850,
+            "y": 760,
+            "w": 200,
+            "h": 150
+          }
+        },
+        {
+          "type": "speaker",
+          "source": "bus",
+          "audio_in": "tempo_kit",
+          "frame": {
+            "x": 620,
+            "y": 790,
+            "w": 200,
+            "h": 150
+          }
+        },
+        {
+          "type": "control",
+          "kind": "piano",
+          "channel": "tempo_key",
+          "label": "Chord",
+          "min": 48,
+          "max": 72,
+          "value": 0,
+          "midi_out_bus": "tempo_keys",
+          "frame": {
+            "x": 140,
+            "y": 800,
+            "w": 440,
+            "h": 150
+          }
+        }
+      ]
     }
   ]
 }

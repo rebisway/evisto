@@ -6,7 +6,7 @@
 - **Saturation** : [Pédale disto](#pédale-disto), [Saturation](#saturation), [Réducteur de bits](#réducteur-de-bits), [Baffle](#baffle)
 - **Temps et modulation** : [Écho](#écho), [Delay](#delay), [Réverbération](#réverbération), [Chorus](#chorus), [Trémolo](#trémolo), [Flanger](#flanger), [Auto-wah](#auto-wah)
 - **Sorties** : [Enregistreur WAV](#enregistreur-wav), [Haut-parleur](#haut-parleur)
-- **MIDI** : [Note vers MIDI](#note-vers-midi), [Moniteur MIDI](#moniteur-midi), [Transposition MIDI](#transposition-midi), [Filtre MIDI](#filtre-midi), [Quantification à la gamme](#quantification-à-la-gamme), [Arpégiateur](#arpégiateur), [Boîte à rythmes](#boîte-à-rythmes), [Lecteur MIDI](#lecteur-midi), [Enregistreur MIDI](#enregistreur-midi)
+- **MIDI** : [Note vers MIDI](#note-vers-midi), [Moniteur MIDI](#moniteur-midi), [Transposition MIDI](#transposition-midi), [Filtre MIDI](#filtre-midi), [Quantification à la gamme](#quantification-à-la-gamme), [Arpégiateur](#arpégiateur), [Boîte à rythmes](#boîte-à-rythmes), [Horloge MIDI](#horloge-midi), [Lecteur MIDI](#lecteur-midi), [Enregistreur MIDI](#enregistreur-midi)
 
 - Le son circule sur des bus son (port OUT vers port IN), les notes sur des bus MIDI nommés.
 - Un bus MIDI est lu par un seul bloc : chaîner les blocs avec un bus différent entre chaque (`out=a`, puis `in=a`).
@@ -573,6 +573,7 @@ Joue les notes tenues l'une après l'autre.
 | Entrée | Rôle |
 |---|---|
 | RUN | marche (1 par défaut) |
+| BEAT | temps de l’Horloge MIDI : joue « division » notes par temps, au lieu de « rate » |
 
 | Sortie | Rôle |
 |---|---|
@@ -581,7 +582,7 @@ Joue les notes tenues l'une après l'autre.
 
 **Propriétés**
 
-- Paramètres : in=keys out=synth rate=8 (notes/s) pattern=up|down|updown octaves=1 à 4
+- Paramètres : in=keys out=synth rate=8 (notes/s) division=4 (notes/temps) pattern=up|down|updown octaves=1 à 4
 
 **Exemple** : Tenir do-mi-sol, « pattern=updown octaves=2 ».
 
@@ -595,6 +596,7 @@ Séquenceur de percussions en doubles croches (notes 36, 38, 42, canal 10).
 |---|---|
 | RUN | marche |
 | BPM | tempo ; remplace le paramètre |
+| BEAT | temps de l’Horloge MIDI : quatre pas par temps |
 
 | Sortie | Rôle |
 |---|---|
@@ -606,6 +608,28 @@ Séquenceur de percussions en doubles croches (notes 36, 38, 42, canal 10).
 
 **Exemple** : Synthétiseur sur le bus « drums », onde aléatoire, « release=60 ».
 
+### Horloge MIDI
+
+<img src="../images/domains/block_midi_clock.png" alt="Horloge MIDI" width="184">
+
+Tempo partagé : compte les temps tant que RUN = 1 et envoie l’horloge MIDI (start, 24 impulsions par temps, stop) sur un bus.
+
+| Entrée | Rôle |
+|---|---|
+| RUN | marche ; à 0, BEAT vaut −1 |
+| BPM | tempo ; remplace le paramètre |
+
+| Sortie | Rôle |
+|---|---|
+| BEAT | temps écoulés, à relier aux entrées BEAT |
+| BPM | tempo appliqué |
+
+**Propriétés**
+
+- Paramètres : tempo=120 out=clock
+
+**Exemple** : BEAT → Boîte à rythmes et Arpégiateur : les deux restent en phase quand le tempo change.
+
 ### Lecteur MIDI
 
 <img src="../images/domains/block_midi_player.png" alt="Lecteur MIDI" width="184">
@@ -615,6 +639,7 @@ Joue un fichier MIDI (.mid, format 0 ou 1, changements de tempo suivis). RUN le 
 | Entrée | Rôle |
 |---|---|
 | RUN | marche |
+| BEAT | temps de l’Horloge MIDI : le morceau suit le tempo ; « bpm » : tempo d’origine du fichier |
 
 | Sortie | Rôle |
 |---|---|
@@ -623,7 +648,7 @@ Joue un fichier MIDI (.mid, format 0 ou 1, changements de tempo suivis). RUN le 
 
 **Propriétés**
 
-- Paramètres : file=assets/song.mid out=synth loop=0 (chemin dans le dossier de la présentation, sans espace)
+- Paramètres : file=assets/song.mid out=synth loop=0 bpm=120 (chemin dans le dossier de la présentation, sans espace)
 
 **Exemple** : « loop=1 » : accompagnement en boucle.
 

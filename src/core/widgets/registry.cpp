@@ -77,6 +77,7 @@ namespace core
 			{ "block/midi_note", create_lab },
 			{ "block/midi_player", create_lab },
 			{ "block/midi_recorder", create_lab },
+			{ "block/midi_clock", create_lab },
 			{ "block/midi_monitor", create_lab },
 			{ "block/midi_transpose", create_lab },
 			{ "block/midi_filter", create_lab },

@@ -33,11 +33,12 @@ namespace model
 			{ "MIDI_TRANSPOSE", "TRANSP", { "SEMI" }, { "NOTE", "VEL", "GATE" }, "in=keys out=synth semitones=12" },
 			{ "MIDI_FILTER", "FILTER", {}, { "NOTE", "VEL", "GATE" }, "in=keys out=synth low=48 high=72 channel=0" },
 			{ "MIDI_SCALE", "SCALE", {}, { "NOTE", "VEL", "GATE" }, "in=keys out=synth scale=major root=0" },
-			{ "ARPEGGIATOR", "ARP", { "RUN" }, { "NOTE", "GATE" }, "in=keys out=synth rate=8 pattern=up octaves=1" },
-			{ "DRUM_MACHINE", "DRUMS", { "RUN", "BPM" }, { "STEP" }, "out=drums tempo=120 kick=x...x...x...x... snare=....x.......x... hat=x.x.x.x.x.x.x.x." },
+			{ "ARPEGGIATOR", "ARP", { "RUN", "BEAT" }, { "NOTE", "GATE" }, "in=keys out=synth rate=8 division=4 pattern=up octaves=1" },
+			{ "DRUM_MACHINE", "DRUMS", { "RUN", "BPM", "BEAT" }, { "STEP" }, "out=drums tempo=120 kick=x...x...x...x... snare=....x.......x... hat=x.x.x.x.x.x.x.x." },
 			{ "MIDI_NOTE", "NOTE", { "NOTE", "VEL" }, { "N" }, "out=keys" },
-			{ "MIDI_PLAYER", "PLAY", { "RUN" }, { "TIME", "ON" }, "file=assets/song.mid out=synth loop=0" },
+			{ "MIDI_PLAYER", "PLAY", { "RUN", "BEAT" }, { "TIME", "ON" }, "file=assets/song.mid out=synth loop=0 bpm=120" },
 			{ "MIDI_RECORDER", "REC", { "REC" }, { "COUNT" }, "in=keys out=synth file=assets/take.mid" },
+			{ "MIDI_CLOCK", "CLOCK", { "RUN", "BPM" }, { "BEAT", "BPM" }, "tempo=120 out=clock" },
 		};
 		return blocks;
 	}

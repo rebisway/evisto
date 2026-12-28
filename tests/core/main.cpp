@@ -1111,6 +1111,47 @@ static void test_summary()
 	CHECK(t.size() == 4 && !t.warning.empty());
 }
 
+// Columns of a second table added by a key
+static void test_join()
+{
+	data::Table sales, cities;
+	std::string error;
+	CHECK(data::read("region;sales\nNorth;10\nSouth;20\nEast;30\n", {}, sales, error));
+	CHECK(data::read("name,sales,people\nNorth,1,2.5\nSouth,2,4\nSouth,3,5\n", {}, cities, error));
+	data::Join keys;
+	CHECK(data::parse_join("cities.csv on region = name", keys) && keys.file == "cities.csv" && keys.left == "region" && keys.right == "name");
+	CHECK(!data::parse_join("cities.csv", keys));
+	CHECK(data::parse_join("cities.csv on region = name", keys));
+	data::join(sales, cities, keys);
+	// South matches twice, East not at all
+	CHECK(sales.size() == 4 && sales.columns.size() == 4 && sales.columns[2].name == "sales 2");
+	CHECK(sales.columns[3].values[0] == 2.5 && sales.columns[3].values[2] == 5.0 && sales.rows[3][3].empty());
+	keys.left = "nothing";
+	data::join(sales, cities, keys);
+	CHECK(sales.size() == 4 && !sales.warning.empty());
+}
+
+// The beat of a MIDI clock, followed by a drum machine
+static void test_midi_clock()
+{
+	core::Loaded loaded;
+	CHECK(core::load(R"J({"slides":[{"widgets":[
+		{"type":"block","kind":"midi_clock","params":"tempo=120 out=sync","inputs":["run"],"output":"beat","bit_outputs":["bpm"]},
+		{"type":"block","kind":"drum_machine","params":"out=drums kick=x...","inputs":[1,0,"beat"],"output":"pad"}
+	]}]})J", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	double time = 0.0;
+	channels.post({ { "run", 1.0 } }); channels.apply();
+	for (int i = 0; i < 41; i++) ::run(thread, channels, time += 0.05);
+	// two seconds at 120: four beats, sixteen sixteenths
+	CHECK(value(channels, "bpm") == 120.0 && std::fabs(value(channels, "beat") - 4.0) < 0.21);
+	CHECK(value(channels, "pad") >= 1.0);
+	channels.post({ { "run", 0.0 } }); channels.apply();
+	for (int i = 0; i < 3; i++) ::run(thread, channels, time += 0.05);
+	CHECK(value(channels, "beat") == -1.0 && value(channels, "pad") == 0.0);
+}
+
 // What the widgets declare of their channels, and the way back to the first values
 void test_channel_infos()
 {
@@ -1304,9 +1345,11 @@ int main()
 	test_midi();
 	test_effects();
 	test_summary();
+	test_join();
 	test_saturation();
 	test_synth();
 	test_midi_files();
+	test_midi_clock();
 	test_scripts();
 	test_devices();
 	test_control();

@@ -6,7 +6,7 @@
 - **Distortion** : [Distortion pedal](#distortion-pedal), [Saturation](#saturation), [Bit crusher](#bit-crusher), [Speaker cabinet](#speaker-cabinet)
 - **Time and modulation** : [Echo](#echo), [Delay](#delay), [Reverb](#reverb), [Chorus](#chorus), [Tremolo](#tremolo), [Flanger](#flanger), [Auto-wah](#auto-wah)
 - **Outputs** : [WAV recorder](#wav-recorder), [Speaker](#speaker)
-- **MIDI** : [Note to MIDI](#note-to-midi), [MIDI monitor](#midi-monitor), [MIDI transpose](#midi-transpose), [MIDI filter](#midi-filter), [Scale quantizer](#scale-quantizer), [Arpeggiator](#arpeggiator), [Drum machine](#drum-machine), [MIDI player](#midi-player), [MIDI recorder](#midi-recorder)
+- **MIDI** : [Note to MIDI](#note-to-midi), [MIDI monitor](#midi-monitor), [MIDI transpose](#midi-transpose), [MIDI filter](#midi-filter), [Scale quantizer](#scale-quantizer), [Arpeggiator](#arpeggiator), [Drum machine](#drum-machine), [MIDI clock](#midi-clock), [MIDI player](#midi-player), [MIDI recorder](#midi-recorder)
 
 - Sound travels on sound buses (OUT port to IN port), notes on named MIDI buses.
 - A MIDI bus is read by one block: chain blocks with a different bus between each (`out=a`, then `in=a`).
@@ -573,6 +573,7 @@ Plays the held notes one after the other.
 | Input | Role |
 |---|---|
 | RUN | run (1 by default) |
+| BEAT | beat of the MIDI clock: plays “division” notes per beat instead of “rate” |
 
 | Output | Role |
 |---|---|
@@ -581,7 +582,7 @@ Plays the held notes one after the other.
 
 **Properties**
 
-- Parameters: in=keys out=synth rate=8 (notes/s) pattern=up|down|updown octaves=1 to 4
+- Parameters: in=keys out=synth rate=8 (notes/s) division=4 (notes/beat) pattern=up|down|updown octaves=1 to 4
 
 **Example**: Hold C-E-G, “pattern=updown octaves=2”.
 
@@ -595,6 +596,7 @@ Drum step sequencer in sixteenths (notes 36, 38, 42, channel 10).
 |---|---|
 | RUN | run |
 | BPM | tempo; replaces the parameter |
+| BEAT | beat of the MIDI clock: four steps per beat |
 
 | Output | Role |
 |---|---|
@@ -606,6 +608,28 @@ Drum step sequencer in sixteenths (notes 36, 38, 42, channel 10).
 
 **Example**: Synthesizer on bus “drums”, random wave, “release=60”.
 
+### MIDI clock
+
+<img src="../images/domains/en/block_midi_clock.png" alt="MIDI clock" width="184">
+
+Shared tempo: counts the beats while RUN = 1 and sends MIDI clock (start, 24 pulses per beat, stop) on a bus.
+
+| Input | Role |
+|---|---|
+| RUN | run; at 0, BEAT is −1 |
+| BPM | tempo; replaces the parameter |
+
+| Output | Role |
+|---|---|
+| BEAT | beats elapsed, to wire to the BEAT inputs |
+| BPM | tempo in use |
+
+**Properties**
+
+- Parameters: tempo=120 out=clock
+
+**Example**: BEAT → Drum machine and Arpeggiator: both stay in step when the tempo changes.
+
 ### MIDI player
 
 <img src="../images/domains/en/block_midi_player.png" alt="MIDI player" width="184">
@@ -615,6 +639,7 @@ Plays a MIDI file (.mid, format 0 or 1, tempo changes followed). RUN starts it o
 | Input | Role |
 |---|---|
 | RUN | run |
+| BEAT | beat of the MIDI clock: the song follows the tempo; “bpm” is the tempo of the file |
 
 | Output | Role |
 |---|---|
@@ -623,7 +648,7 @@ Plays a MIDI file (.mid, format 0 or 1, tempo changes followed). RUN starts it o
 
 **Properties**
 
-- Parameters: file=assets/song.mid out=synth loop=0 (path in the presentation folder, no space)
+- Parameters: file=assets/song.mid out=synth loop=0 bpm=120 (path in the presentation folder, no space)
 
 **Example**: “loop=1”: looping backing track.
 

@@ -54,7 +54,7 @@ namespace model
 			Quartz, PresetCounter, StateMachine, Schedule,
 			Transfer, Envelope,
 			Circuit, Motor, Sensor, Grafcet, Cam, Rack, Belt, TriState, BusResolve, Totalizer,
-			MidiMonitor, MidiTranspose, MidiFilter, MidiScale, Arpeggiator, DrumMachine, MidiNote, MidiPlayer, MidiRecorder };
+			MidiMonitor, MidiTranspose, MidiFilter, MidiScale, Arpeggiator, DrumMachine, MidiNote, MidiPlayer, MidiRecorder, MidiClock };
 		static constexpr int input_slots = 16, max_bits = 16;
 		static constexpr const char* flip_names[] = { "RS", "D", "JK", "T" };
 		struct Input
