@@ -327,7 +327,7 @@ namespace view
 				// a flat button: its icon, then its label, on a plate
 				const bool over = ImGui::IsMouseHoveringRect(a, b);
 				const float inset = H * 0.04f, side = H * 0.42f, text = H * 0.42f;
-				dl->AddRectFilled(ImVec2(a.x + inset, a.y + inset), ImVec2(b.x - inset, b.y - inset), col(w.accent, on ? 0.75f : over ? 0.4f : 0.2f), H * 0.22f);
+				dl->AddRectFilled(ImVec2(a.x + inset, a.y + inset), ImVec2(b.x - inset, b.y - inset), col(w.accent, on ? 0.75f : over ? 0.4f : 0.2f), H * 0.08f);
 				const std::string label = i18n::local(w.label);
 				const float wide = label.empty() ? 0.0f : std::min((_fonts.text ? _fonts.text : ImGui::GetFont())->CalcTextSizeA(text, FLT_MAX, 0.0f, label.c_str()).x, W - side - H * 0.6f);
 				const float gap = label.empty() ? 0.0f : H * 0.22f, left = a.x + (W - side - gap - wide) * 0.5f;
@@ -481,7 +481,7 @@ namespace view
 				const std::string value = w.options.empty() ? std::to_string(at) : i18n::local(w.options[at]);
 				const float text = H * 0.42f, pad = H * 0.3f, mark = H * 0.4f;
 				const bool over = ImGui::IsMouseHoveringRect(a, b), window = w.style == "window";
-				dl->AddRectFilled(a, b, col(w.accent, over ? 0.4f : 0.2f), H * 0.22f);
+				dl->AddRectFilled(a, b, col(w.accent, over ? 0.4f : 0.2f), H * 0.08f);
 				float left = a.x + pad;
 				if (window)
 					draw_icon(dl, w.icon, ImVec2(left + mark * 0.5f, a.y + H * 0.5f), mark, ink), left += mark + pad * 0.6f;
