@@ -6,6 +6,7 @@
 #include "app/window_zoom.h"
 #include "imgui_md.h"
 #include <functional>
+#include <vector>
 
 namespace ui
 {
@@ -28,6 +29,15 @@ namespace ui
 		bool open_confirm = false;
 		ImGuiMdDocument* doc = nullptr;			// the document in the reader
 		std::string doc_path, doc_text;
+		// doc_text cut at its display formulas; a part without a formula has its own document
+		struct DocPart
+		{
+			std::string formula;
+			ImGuiMdDocument* doc = nullptr;
+		};
+		std::vector<DocPart> doc_parts;
+		std::string doc_parts_text;					// the text which doc_parts was made of
+		const std::vector<DocPart>& split_document();
 		bool doc_open = false, doc_focus = false, doc_widget = false;
 		ProseField doc_field;
 		WindowZoom doc_zoom;

@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "app/link_manager.h"
+#include "view/equation.h"
 #include "app/document_manager.h"
 #include "common/logger.h"
 #include "imgui_app_platform.h"
@@ -130,6 +131,33 @@ namespace ui
 	{
 		if (doc)
 			ImGuiMd::DestroyDocument(doc);
+		for (const DocPart& part : doc_parts)
+			if (part.doc)
+				ImGuiMd::DestroyDocument(part.doc);
+	}
+
+	const std::vector<LinkManager::DocPart>& LinkManager::split_document()
+	{
+		if (doc_parts_text == doc_text)
+			return doc_parts;
+		for (const DocPart& part : doc_parts)
+			if (part.doc)
+				ImGuiMd::DestroyDocument(part.doc);
+		doc_parts.clear();
+		doc_parts_text = doc_text;
+		for (const view::TextPart& piece : view::split_formulas(doc_text))
+		{
+			DocPart part;
+			if (piece.formula)
+				part.formula = piece.text;
+			else
+			{
+				part.doc = ImGuiMd::CreateDocument();
+				ImGuiMd::SetText(part.doc, piece.text.data(), piece.text.data() + piece.text.size());
+			}
+			doc_parts.push_back(part);
+		}
+		return doc_parts;
 	}
 
 	void LinkManager::queue_follow(const std::string& target, int chain)

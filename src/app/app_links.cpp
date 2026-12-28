@@ -11,6 +11,7 @@
 #include "app/presentation_player.h"
 #include "common/i18n.h"
 #include "common/logger.h"
+#include "view/equation.h"
 #include "script/pyscript.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
@@ -402,7 +403,25 @@ namespace ui
 		canvas.Origin = ImGui::GetCursorScreenPos();
 		canvas.Width = std::max(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize, 50.0f);
 		canvas.FontSize = ImGui::GetFontSize() * 1.15f;
-		const float height = ImGuiMd::RenderCanvas(_link_manager->doc, config, canvas);
+		// texts and display formulas one under the other, as on a slide
+		float height = 0.0f;
+		for (const auto& part : _link_manager->split_document())
+		{
+			const float top = canvas.Origin.y;
+			if (part.doc)
+				canvas.Origin.y += ImGuiMd::RenderCanvas(part.doc, config, canvas);
+			else
+			{
+				const ImVec2 size = view::equation_size(part.formula, canvas.FontSize);
+				const float fit = std::min(1.0f, canvas.Width / std::max(size.x, 1.0f));
+				const float w = size.x * fit, h = (size.y * fit + canvas.FontSize * 0.5f) * 1.06f;
+				const float left = canvas.Origin.x + (canvas.Width - w) * 0.5f;
+				view::draw_equation(canvas.DrawList, part.formula, ImVec2(left - w * 0.03f, top), ImVec2(left + w * 1.03f, top + h),
+					canvas.FontSize * fit, ImGui::GetColorU32(ImGuiCol_Text));
+				canvas.Origin.y += h;
+			}
+			height += canvas.Origin.y - top;
+		}
 		ImGui::Dummy(ImVec2(canvas.Width, height + canvas.FontSize));
 		ImGui::EndChild();
 		ImGui::End();
