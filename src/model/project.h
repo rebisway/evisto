@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "common/json.h"
+#include <cstdint>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -13,6 +14,10 @@
 
 namespace model
 {
+	// colours as written in the files (model/widget.h)
+	std::string color_to_text(uint32_t rgba);
+	uint32_t color_from_text(const std::string& text, uint32_t fallback);
+
 	// Dates are whole days since 1970-01-01. Task durations are working days; finishes are exclusive.
 	inline int project_today()
 	{
@@ -52,6 +57,7 @@ namespace model
 		std::vector<ProjectAllocation> allocations;
 		bool group=false,milestone=false,blocked=false,archived=false;
 		std::string title,description,owner,tags,link;
+		uint32_t color=0;		// bar of a group in the Gantt chart, 0xRRGGBBAA; 0 for the default one
 		std::vector<ProjectDependency> predecessors;
 		json::Value to_json() const
 		{
@@ -61,11 +67,11 @@ namespace model
 			return json::Value::object().set("id",id).set("parent",parent).set("title",title).set("description",description).set("owner",owner).set("tags",tags).set("link",link)
 				.set("status",status).set("priority",priority).set("progress",progress).set("start",start).set("planned_start",planned_start).set("duration",duration).set("deadline",deadline)
 				.set("actual_start",actual_start).set("actual_end",actual_end).set("baseline_start",baseline_start).set("baseline_duration",baseline_duration).set("baseline_finish",baseline_finish).set("actual_hours",actual_hours).set("allocations",resources)
-				.set("group",group).set("milestone",milestone).set("blocked",blocked).set("archived",archived).set("predecessors",links);
+				.set("group",group).set("color",color?color_to_text(color):std::string()).set("milestone",milestone).set("blocked",blocked).set("archived",archived).set("predecessors",links);
 		}
 		static ProjectTask read(const json::Value& v)
 		{
-			ProjectTask t; t.id=(int)v.num("id"); t.parent=(int)v.num("parent"); t.title=v.str("title"); t.description=v.str("description"); t.owner=v.str("owner"); t.tags=v.str("tags"); t.link=v.str("link");
+			ProjectTask t; t.color=color_from_text(v.str("color"),0); t.id=(int)v.num("id"); t.parent=(int)v.num("parent"); t.title=v.str("title"); t.description=v.str("description"); t.owner=v.str("owner"); t.tags=v.str("tags"); t.link=v.str("link");
 			t.status=std::clamp((int)v.num("status"),0,3); t.priority=std::clamp((int)v.num("priority",1),0,2); t.progress=std::clamp((int)v.num("progress"),0,100);
 			t.start=std::clamp((int)v.num("start",project_today()),-25567,84005); t.duration=std::clamp((int)v.num("duration",1),1,36500); t.planned_start=std::clamp((int)v.num("planned_start",t.start),-25568,84005);
 			t.deadline=(int)v.num("deadline",-1); t.actual_start=(int)v.num("actual_start",-1); t.actual_end=(int)v.num("actual_end",-1);

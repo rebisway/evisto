@@ -45,6 +45,10 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 | `channel_limits` | objet : `[changements par seconde, écart minimal]` par canal, 0 sans limite |
 | `script_data` | ce que gardent les scripts (`ui.data`), en texte JSON |
 | `styles` | styles de texte : `[{ "name", "font", "size", "color", "align" }]` |
+| `languages` | langues des traductions : `[{ "code": "fr-fr", "name": "Français" }]` |
+| `translations` | textes par langue puis par clé : `{ "fr-fr": { "TEXT_1": "Bonjour" } }` ; un texte `@TEXT_1` les affiche |
+| `apps`, `app_mode` | applications en onglets : `[{ "name", "slide", "at_start", "fixed" }]` ; la présentation s’ouvre sur ses seuls onglets |
+| `projects` | tâches des Gantt et Kanban ; la `color` (`"#RRGGBB"`) d’un groupe est celle de sa barre |
 | `slides` | les diapos, dans l'ordre de l'exposé |
 
 ## Les diapos

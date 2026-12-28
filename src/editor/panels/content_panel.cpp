@@ -32,7 +32,8 @@ namespace ui
 		label_row("PROP_TEXT");
 		if (_markdown.edit("##markdown", t.markdown, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 10.0f), &_checker, true))
 			_host.touch();
-		w::row("");
+		if (_host.presentation().text_languages.size() > 1 || t.markdown.starts_with('@'))
+			w::row("");
 		translations_button(_host, { { TR("PROP_TEXT"), &t.markdown, "", true } });
 		w::row("");
 		// a floating image, copied into the assets: the text goes around it

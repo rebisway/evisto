@@ -213,6 +213,8 @@ namespace model
 		std::vector<Project> projects;
 		// the texts of the "@KEY" labels, by language (see common/i18n.h)
 		std::map<std::string, std::map<std::string, std::string>> translations;
+		// the languages of those texts, as declared in the properties: code ("fr-fr") and name
+		std::vector<std::pair<std::string, std::string>> text_languages;
 		std::vector<Application> apps;		// slides used as programs of their own, in tabs
 		bool app_mode = false;				// opened as its applications alone, without the wheel of slides
 		// Set in a data file: the presentation it keeps the data of, from its own folder or absolute; empty in a model

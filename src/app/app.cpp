@@ -1602,6 +1602,7 @@ namespace ui
 					languages = Spell::languages();
 				if (w::combo("##language", languages, _presentation.language))
 					touch();
+				language_rows();
 				label_row("PROP_INFORMATION");
 				if (ImGui::Button(TR("BTN_INFORMATION")))
 					_show_information = true;

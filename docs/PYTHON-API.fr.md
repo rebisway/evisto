@@ -209,6 +209,15 @@ Les mêmes noms servent dans la propriété **Visible si** d'un widget, avec des
 | un réglage propre à ce widget | `ui.property` | propriétés du widget Script |
 | garder ou partager un résultat | `ui.data`, `ui.shared` | dans le code |
 
+### `ui.lang`
+
+Langue des textes de la présentation (`"fr-fr"`, `"en-us"`…), lue et modifiable dans `draw(ui)` ; une chaîne vide revient à celle de l’interface.
+
+```python
+if ui.button("English"):
+    ui.lang = "en-us"
+```
+
 ### Déclarer les canaux d'un script
 
 `ui.register(name, direction="inout", kind=None, label=None, low=None, high=None)` affiche un canal dans les propriétés du widget Script et sur ses connecteurs. Elle retourne le nom du canal et ne modifie pas sa valeur.

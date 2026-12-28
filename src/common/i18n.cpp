@@ -129,6 +129,10 @@ namespace i18n
 				if (const auto texts = presented->find(language); texts != presented->end())
 					if (const auto found = texts->second.find(text.substr(1)); found != texts->second.end())
 						return found->second.c_str();
+		if (presented)
+			for (const auto& [language, texts] : *presented)
+				if (const auto found = texts.find(text.substr(1)); found != texts.end())
+					return found->second.c_str();
 		return tr(text.c_str() + 1);
 	}
 

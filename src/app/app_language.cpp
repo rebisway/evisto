@@ -4,30 +4,109 @@
 
 #include "app/app.h"
 #include "common/i18n.h"
+#include "imgui_widgets.h"
+#include <algorithm>
+
+namespace w = imgui_widgets;
 
 namespace ui
 {
+	namespace
+	{
+		// The languages offered when one is added; any other code may be typed
+		const std::pair<const char*, const char*> known[] = {
+			{ "de-de", "Deutsch" }, { "en-us", "English" }, { "es-es", "Espa\xc3\xb1ol" }, { "fr-fr", "Fran\xc3\xa7" "ais" },
+			{ "it-it", "Italiano" }, { "nl-nl", "Nederlands" }, { "pl-pl", "Polski" }, { "pt-br", "Portugu\xc3\xaas (Brasil)" },
+			{ "pt-pt", "Portugu\xc3\xaas" }, { "sv-se", "Svenska" }, { "da-dk", "Dansk" }, { "ru-ru", "\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9" } };
+
+		std::string name_of(const std::pair<std::string, std::string>& language)
+		{
+			for (const auto& [code, name] : known)
+				if (language.first == code && (language.second.empty() || language.second == language.first))
+					return name;
+			return language.second.empty() ? language.first : language.second;
+		}
+	}
+
+	// The properties of the presentation: the languages its texts are translated into
+	void App::language_rows()
+	{
+		auto& languages = _presentation.text_languages;
+		auto has = [&](const std::string& code) {
+			return std::any_of(languages.begin(), languages.end(), [&](const auto& l) { return l.first == code; });
+		};
+		w::row(TR("PROP_TEXT_LANGUAGES"));
+		// none declared: the presentation is in the language of the interface, which joins the list with a second one
+		auto declare = [&](const std::string& code, const std::string& name) {
+			if (languages.empty() && code != i18n::current())
+				languages.push_back({ i18n::current(), name_of({ i18n::current(), "" }) });
+			languages.push_back({ code, name });
+			touch();
+		};
+		if (languages.empty())
+			ImGui::Text("%s (%s)", name_of({ i18n::current(), "" }).c_str(), i18n::current().c_str());
+		for (int i = 0; i < (int)languages.size(); i++)
+		{
+			ImGui::PushID(i);
+			// the last language stays: without it the translated texts would show their keys
+			ImGui::BeginDisabled(languages.size() < 2);
+			const bool removed = ImGui::SmallButton("x");
+			ImGui::EndDisabled();
+			if (removed)
+			{
+				// its translations go with it
+				_presentation.translations.erase(languages[i].first);
+				languages.erase(languages.begin() + i);
+				touch();
+				ImGui::PopID();
+				break;
+			}
+			ImGui::SameLine();
+			ImGui::Text("%s (%s)", name_of(languages[i]).c_str(), languages[i].first.c_str());
+			ImGui::PopID();
+		}
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::BeginCombo("##add_language", TR("BTN_ADD_LANGUAGE")))
+		{
+			for (const auto& [code, name] : known)
+				if (!has(code) && !(languages.empty() && code == i18n::current()) && ImGui::Selectable(name))
+					declare(code, name);
+			ImGui::Separator();
+			static std::string code, name;
+			w::input("##code", code, "ja-jp");
+			w::input("##name", name, TR("APP_NAME"));
+			if (ImGui::Button(TR("BTN_ADD_LANGUAGE")) && !code.empty() && !has(code))
+			{
+				declare(code, name.empty() ? code : name);
+				code.clear(), name.clear();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndCombo();
+		}
+	}
+
 	// A list at the right end of the current bar, shown when there is a choice to make
 	void App::language_combo()
 	{
-		const auto& texts = _presentation.translations;
-		if (texts.size() < 2)
+		const auto& languages = _presentation.text_languages;
+		if (languages.size() < 2)
 			return;
-		const auto languages = i18n::languages();
-		const std::string current = i18n::text_language();
-		std::string shown = current;
-		for (const auto& [code, name] : languages)
-			if (code == current)
-				shown = name;
+		// the one shown: the language asked for, else English, else the first declared
+		std::string current = i18n::text_language();
+		std::string shown;
+		for (const std::string& wanted : { current, std::string("en-us"), languages.front().first })
+			for (const auto& language : languages)
+				if (shown.empty() && language.first == wanted)
+					current = wanted, shown = name_of(language);
 		const float width = ImGui::GetFontSize() * 9.0f;
 		ImGui::SameLine();
 		ImGui::SetCursorPosX(ImGui::GetWindowWidth() - width - ImGui::GetStyle().WindowPadding.x);
 		ImGui::SetNextItemWidth(width);
 		if (ImGui::BeginCombo("##text_language", shown.c_str()))
 		{
-			for (const auto& [code, name] : languages)
-				if (texts.count(code) && ImGui::Selectable(name.c_str(), code == current))
-					i18n::set_text_language(code);
+			for (const auto& language : languages)
+				if (ImGui::Selectable(name_of(language).c_str(), language.first == current))
+					i18n::set_text_language(language.first);
 			ImGui::EndCombo();
 		}
 	}

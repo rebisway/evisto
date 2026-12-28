@@ -32,9 +32,13 @@ Instruments, controls and calculation blocks are linked by channels: drag a wire
 
 ### Control real devices
 
-MQTT, HTTP and HTTPS, WebSocket, UDP and OSC, Modbus TCP and RTU, serial, Bluetooth LE, HID, MIDI, gamepads. A presentation only goes on the network once you have allowed it.
+MQTT, HTTP and HTTPS, WebSocket, UDP and OSC, Modbus TCP and RTU, serial, Bluetooth LE, HID, MIDI, gamepads. A presentation only goes on the network once you have allowed it. Text, log and JSON files are linked the same way ([connectors](docs/CONNECTORS.en.md)).
 
 ![A Zigbee sensor, a Shelly plug and an Arduino board](docs/images/tutorial-4.png)
+
+### Applications in tabs
+
+A slide becomes a program in its own tab, with its buttons and its data saved apart: a linked Gantt planning and Kanban board, in **Applications > Models**. The texts of a presentation can be translated into several languages.
 
 ### Script in Python
 
@@ -43,6 +47,10 @@ When blocks are not enough: interactive figures, physics, games, with a debugger
 | Drag the corners | Physics in motion |
 | --- | --- |
 | ![A triangle and its remarkable lines](docs/images/canvas.gif) | ![A double pendulum and an orbit](docs/images/physics.gif) |
+
+### Applications in tabs
+
+A slide becomes a program in its own tab, with its buttons and its data saved apart: a linked Gantt planning and Kanban board, in **Applications > Models**. The texts of a presentation can be translated into several languages.
 
 ### Use the graphics card
 
@@ -84,6 +92,7 @@ All in **Help > Examples**, by theme; sources in [`samples`](samples).
 | --- | --- |
 | [Tutorials](docs/TUTORIALS.en.md) | without code |
 | [User manual](docs/MANUAL.en.md) | every widget, block and connection |
+| [Connectors](docs/CONNECTORS.en.md) | every link, with examples |
 | [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | Python step by step |
 | [Python API](docs/PYTHON-API.en.md) | every function of the scripts |
 | [MCP](docs/MCP.en.md) | driving Evisto from outside |

@@ -32,7 +32,7 @@ Instruments, commandes et blocs de calcul sont reliés par des canaux : tirez un
 
 ### Piloter de vrais appareils
 
-MQTT, HTTP et HTTPS, WebSocket, UDP et OSC, Modbus TCP et RTU, série, Bluetooth LE, HID, MIDI, manettes. Une présentation ne va sur le réseau qu’avec votre accord.
+MQTT, HTTP et HTTPS, WebSocket, UDP et OSC, Modbus TCP et RTU, série, Bluetooth LE, HID, MIDI, manettes. Une présentation ne va sur le réseau qu’avec votre accord. Des fichiers texte, journal ou JSON se lient de la même façon ([connecteurs](docs/CONNECTORS.fr.md)).
 
 ![Un capteur Zigbee, une prise Shelly et une carte Arduino](docs/images/tutorial-4.png)
 
@@ -43,6 +43,10 @@ Quand les blocs ne suffisent pas : figures interactives, physique, jeux, avec un
 | Tirez les sommets | Physique en mouvement |
 | --- | --- |
 | ![Un triangle et ses droites remarquables](docs/images/canvas.gif) | ![Un double pendule et une orbite](docs/images/physics.gif) |
+
+### Des applications dans des onglets
+
+Une diapo devient un programme dans son onglet, avec ses boutons et ses données enregistrées à part : planning Gantt et tableau Kanban liés, dans **Applications > Modèles**. Les textes d’une présentation peuvent se traduire en plusieurs langues.
 
 ### Exploiter la carte graphique
 
@@ -84,6 +88,7 @@ Tous dans **Aide > Exemples**, par thème ; sources dans [`samples`](samples).
 | --- | --- |
 | [Tutoriels](docs/TUTORIALS.fr.md) | sans code |
 | [Manuel](docs/MANUAL.fr.md) | chaque widget, bloc et connexion |
+| [Connecteurs](docs/CONNECTORS.fr.md) | chaque liaison, avec exemples |
 | [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | Python pas à pas |
 | [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions des scripts |
 | [MCP](docs/MCP.fr.md) | piloter Evisto de l’extérieur |

@@ -714,6 +714,8 @@ La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côt
 
 ### Liaisons avec des appareils réels
 
+Référence de chaque liaison, avec exemples : [Connecteurs](CONNECTORS.fr.md).
+
 Les liaisons de la catégorie *Entrées / sorties* relient les canaux de la présentation à de vrais équipements, sans code. Les capteurs alimentent les instruments, et les commandes pilotent les appareils.
 
 **+ MQTT (domotique)** utilise le protocole **MQTT**, très répandu en domotique et en automatisme (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED…).
@@ -1217,7 +1219,7 @@ Les blocs Temporisation et Attente d’événement suspendent le flux sans bloqu
 
 ### Gestion de projet
 
-Les widgets **Gantt** et **Kanban** partagent les tâches d’un projet enregistré dans la présentation. Créez un projet depuis leurs propriétés, puis ajoutez des tâches ou des groupes depuis une vue. Double-cliquez sur une tâche pour éditer son responsable, ses dates, son avancement, ses prédécesseurs et ses autres propriétés. La molette fait défiler une liste ou un tableau qui dépasse et zoome la vue sinon ; Maj+molette parcourt le Gantt dans le temps et Ctrl+molette zoome toujours. Le Kanban accepte le glisser-déposer entre colonnes et le classement par état, responsable, priorité ou groupe. La liste voisine ajoute des couloirs par responsable, priorité ou groupe : déposer une tâche dans un autre couloir change aussi cette valeur. Le Gantt permet de déplacer ou redimensionner une barre, de définir un planning initial et de relier deux tâches en faisant glisser le nom du prédécesseur vers le nom de la tâche suivante. Les dépendances fin-début sont vérifiées et recalculées en mode automatique. Les deux vues partagent la sélection et les modifications. Les canaux `<préfixe>_progress`, `_remaining`, `_late`, `_work` et `_milestones` alimentent les instruments et scripts. L’exemple `project-management` illustre un projet complet avec tableau de bord, planning, Kanban et revue de groupe.
+Les widgets **Gantt** et **Kanban** partagent les tâches d’un projet enregistré dans la présentation. Créez un projet depuis leurs propriétés, puis ajoutez des tâches ou des groupes depuis une vue. Double-cliquez sur une tâche pour éditer son responsable, ses dates, son avancement, ses prédécesseurs et ses autres propriétés. La molette fait défiler une liste ou un tableau qui dépasse et zoome la vue sinon ; Maj+molette parcourt le Gantt dans le temps et Ctrl+molette zoome toujours. Le Kanban accepte le glisser-déposer entre colonnes et le classement par état, responsable, priorité ou groupe. La liste voisine ajoute des couloirs par responsable, priorité ou groupe : déposer une tâche dans un autre couloir change aussi cette valeur. Le Gantt permet de déplacer ou redimensionner une barre, de définir un planning initial et de relier deux tâches en faisant glisser le nom du prédécesseur vers le nom de la tâche suivante. Les dépendances fin-début sont vérifiées et recalculées en mode automatique. Les deux vues partagent la sélection et les modifications. Les canaux `<préfixe>_progress`, `_remaining`, `_late`, `_work` et `_milestones` alimentent les instruments et scripts. L’exemple `project-management` illustre un projet complet avec tableau de bord, planning, Kanban et revue de groupe. La couleur de la barre d’un groupe se choisit dans ses propriétés (**Couleur**, **Par défaut** pour revenir à la couleur d’origine).
 
 ## Applications
 
@@ -1227,15 +1229,17 @@ Une diapo peut servir de programme à part entière. **Applications > Configurer
 
 **Taille fixe** garde aux widgets ancrés leur taille à l’écran : agrandir la fenêtre donne de la place aux widgets étirés, sans grossir les boutons.
 
-Un texte de la forme `@CLÉ` (libellé, choix, nom d’application) s’affiche dans la langue de l’interface (voir `translations`). Un **bouton** avec une **Icône** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) est dessiné à plat. Pour supprimer une tâche ou un groupe, cliquez son nom puis **Supprimer** (préfixe `_delete`) ; sans sélection, c’est le groupe filtré. Les tâches d’un groupe supprimé sont conservées.
+Un texte de la forme `@CLÉ` (libellé, choix, nom d’application) s’affiche dans la langue choisie pour les textes, par défaut celle de l’interface (voir `translations`). Un **bouton** avec une **Icône** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) est dessiné à plat. Pour supprimer une tâche ou un groupe, cliquez son nom puis **Supprimer** (préfixe `_delete`) ; sans sélection, c’est le groupe filtré. Les tâches d’un groupe supprimé sont conservées.
 
 La présentation porte ses traductions : `"translations": {"fr-fr": {"APP_BOARD": "Tableau"}}` ; une clé absente prend l’anglais de la présentation, puis celui des fichiers `lang`.
 
 Des boutons **Radio** peuvent aussi être une liste déroulante (`"style": "combo"`) ou un bouton qui ouvre une fenêtre de sélection (`"style": "window"`).
 
-Les widgets **Texte** et **Formulaire** ont un bouton **Traductions** : **Traduire** remplace le texte par une clé `@…`, puis chaque langue se saisit dans la même fenêtre.
+Quand la présentation déclare au moins deux langues, les widgets **Texte** et **Formulaire** ont un bouton **Traductions** : **Traduire** remplace le texte par une clé `@…`, puis chaque langue se saisit dans la même fenêtre.
 
 Quand la présentation porte plusieurs langues, une liste à droite de la barre de raccourcis (ou des onglets) choisit celle des textes affichés.
+
+Les langues d’une présentation se déclarent dans ses propriétés (**Traductions**) ; la fenêtre des widgets et la liste de la barre ne proposent que celles-là, et le fichier ne garde que les traductions saisies.
 
 ## Images génératives
 

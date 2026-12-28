@@ -2778,3 +2778,7 @@ PROJECT_DELETE_GROUP_NOTE=Die Aufgaben bleiben erhalten.
 PROP_ICON=Symbol
 BTN_TRANSLATIONS=Übersetzungen
 BTN_TRANSLATE=Übersetzen
+PROP_TEXT_LANGUAGES=Übersetzungen
+BTN_ADD_LANGUAGE=Sprache hinzufügen
+PROJECT_COLOR=Farbe
+PROJECT_COLOR_DEFAULT=Standard

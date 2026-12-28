@@ -45,6 +45,10 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `channel_limits` | object: `[changes per second, smallest difference]` by channel, 0 for no limit |
 | `script_data` | what the scripts keep (`ui.data`), as JSON text |
 | `styles` | text styles: `[{ "name", "font", "size", "color", "align" }]` |
+| `languages` | languages of the translations: `[{ "code": "fr-fr", "name": "Français" }]` |
+| `translations` | texts by language then by key: `{ "fr-fr": { "TEXT_1": "Bonjour" } }`; a text `@TEXT_1` shows them |
+| `apps`, `app_mode` | applications in tabs: `[{ "name", "slide", "at_start", "fixed" }]`; the presentation opens on its tabs alone |
+| `projects` | tasks of the Gantt and Kanban; the `color` (`"#RRGGBB"`) of a group is the one of its bar |
 | `slides` | the slides, in the order of the talk |
 
 ## Slides

@@ -714,6 +714,8 @@ The library offers it ready to use: **Gear train**, beside **Control panel** and
 
 ### Connecting real devices
 
+Reference of every link, with examples: [Connectors](CONNECTORS.en.md).
+
 The connections in the *Inputs / outputs* category link the presentation's channels to real equipment, without code. Sensors feed the instruments, and controls drive the devices.
 
 **+ MQTT (home automation)** uses **MQTT**, a protocol widely used in home automation and industry (Home Assistant, Zigbee2MQTT, Tasmota, Shelly, ESPHome, Node-RED…).
@@ -1217,7 +1219,7 @@ Delay and Wait for event suspend the flow while keeping the presentation respons
 
 ### Project management
 
-The **Gantt** and **Kanban** widgets share the tasks of a project saved in the presentation. Create a project in their properties, then add tasks or groups from either view. Double-click a task to edit its owner, dates, progress, predecessors and other properties. The wheel scrolls a list or a board which overflows and zooms the view otherwise; Shift+wheel scrolls the Gantt chart through time and Ctrl+wheel always zooms. Kanban supports drag and drop between columns and grouping by status, owner, priority or group. The list beside it adds swimlanes by owner, priority or group: dropping a task in another lane changes that value too. In Gantt, drag or resize a bar, save a baseline, or drag a predecessor task name onto its successor to create a dependency. Finish-to-start dependencies are checked and recalculated in automatic mode. Both views share selection and edits. The `<prefix>_progress`, `_remaining`, `_late`, `_work` and `_milestones` channels feed instruments and scripts. The `project-management` sample includes a dashboard, planning view, Kanban board and group review.
+The **Gantt** and **Kanban** widgets share the tasks of a project saved in the presentation. Create a project in their properties, then add tasks or groups from either view. Double-click a task to edit its owner, dates, progress, predecessors and other properties. The wheel scrolls a list or a board which overflows and zooms the view otherwise; Shift+wheel scrolls the Gantt chart through time and Ctrl+wheel always zooms. Kanban supports drag and drop between columns and grouping by status, owner, priority or group. The list beside it adds swimlanes by owner, priority or group: dropping a task in another lane changes that value too. In Gantt, drag or resize a bar, save a baseline, or drag a predecessor task name onto its successor to create a dependency. Finish-to-start dependencies are checked and recalculated in automatic mode. Both views share selection and edits. The `<prefix>_progress`, `_remaining`, `_late`, `_work` and `_milestones` channels feed instruments and scripts. The `project-management` sample includes a dashboard, planning view, Kanban board and group review. The colour of the bar of a group is set in its properties (**Colour**, **Default** to go back to the original one).
 
 ## Applications
 
@@ -1227,7 +1229,7 @@ A slide can be used as a program of its own. **Applications > Configure...** giv
 
 **Fixed size** keeps anchored widgets at the same size on screen: a larger window gives room to the stretched ones instead of bigger buttons.
 
-A text written `@KEY` (label, choice, application name) is shown in the language of the interface (see `translations`). A **button** with an **Icon** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) is drawn flat. To delete a task or a group, click its name then **Delete** (prefix `_delete`); with nothing selected, the filtered group goes. The tasks of a deleted group are kept.
+A text written `@KEY` (label, choice, application name) is shown in the language chosen for the texts, by default the one of the interface (see `translations`). A **button** with an **Icon** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) is drawn flat. To delete a task or a group, click its name then **Delete** (prefix `_delete`); with nothing selected, the filtered group goes. The tasks of a deleted group are kept.
 
 The presentation carries its translations: `"translations": {"fr-fr": {"APP_BOARD": "Tableau"}}`; a missing key takes the English of the presentation, then the `lang` files.
 
@@ -1236,6 +1238,8 @@ The presentation carries its translations: `"translations": {"fr-fr": {"APP_BOAR
 **Text** and **Form** widgets have a **Translations** button: **Translate** replaces the text with a `@…` key, then each language is typed in the same window.
 
 When the presentation carries several languages, a list at the right of the shortcut bar (or of the tabs) picks the one of the texts shown.
+
+The languages of a presentation are declared in its properties (**Translations**); the window of the widgets and the list of the bar offer those only, and the file keeps only the translations typed.
 
 ## Generative pictures
 

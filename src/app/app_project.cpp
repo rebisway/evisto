@@ -2,6 +2,7 @@
 
 #include "app/app.h"
 #include "editor/panels/project_panel.h"
+#include "editor/panels/rows.h"
 #include "app/runtime/channel_manager.h"
 #include "app/fields.h"
 #include "common/i18n.h"
@@ -24,6 +25,12 @@ namespace ui
 		const char* dependency_keys[] = {"PROJECT_FS","PROJECT_SS","PROJECT_FF","PROJECT_SF"};
 		const char* weekday_keys[] = {"PROJECT_MON","PROJECT_TUE","PROJECT_WED","PROJECT_THU","PROJECT_FRI","PROJECT_SAT","PROJECT_SUN"};
 		const ImU32 colors[] = {IM_COL32(105,119,145,255),IM_COL32(70,151,226,255),IM_COL32(221,164,72,255),IM_COL32(72,174,122,255)};
+		const uint32_t group_color=0x555E73FF;
+		ImU32 group_fill(uint32_t rgba)
+		{
+			const uint32_t c=rgba?rgba:group_color;
+			return IM_COL32(c>>24&0xFF,c>>16&0xFF,c>>8&0xFF,c&0xFF);
+		}
 		struct Payload { int project,task; };
 		bool matches(const model::ProjectWidget& view,const Project& p,const Task& t)
 		{
@@ -62,6 +69,12 @@ namespace ui
 				ImGui::TextUnformatted(TR("PROJECT_OWNER")); changed|=w::input("##owner",t->owner);
 				ImGui::TextUnformatted(TR("PROJECT_TAGS")); changed|=w::input("##tags",t->tags);
 				ImGui::TextUnformatted(TR("PROJECT_LINK")); changed|=w::input("##link",t->link);
+				if(t->group) {
+					ImGui::TextUnformatted(TR("PROJECT_COLOR"));
+					uint32_t color=t->color?t->color:group_color;
+					if(color_edit("##color",color)) t->color=color,changed=true;
+					ImGui::SameLine(); if(ImGui::SmallButton(TR("PROJECT_COLOR_DEFAULT"))) t->color=0,changed=true;
+				}
 				changed|=ImGui::Checkbox(TR("PROJECT_ARCHIVED"),&t->archived);
 				ImGui::EndTabItem();
 			}
@@ -384,7 +397,7 @@ namespace ui
 			if(t.baseline_start>=0 && !t.group) { const float bx=x0+(t.baseline_start-first)*day_width; dl->AddRectFilled(ImVec2(bx,y+h+1),ImVec2(bx+std::max(2.0f,(t.baseline_finish-t.baseline_start)*day_width),y+h+3),IM_COL32(145,150,165,255)); }
 			if(t.actual_start>=0 && !t.group) { const float ax=x0+(t.actual_start-first)*day_width, ae=x0+((t.actual_end>=0?t.actual_end+1:today+1)-first)*day_width; dl->AddRectFilled(ImVec2(ax,y-3),ImVec2(std::max(ax+2,ae),y-1),IM_COL32(69,205,147,255)); }
 			if(t.milestone) { const ImVec2 pts[]={{x,y+h*.5f},{x+h*.5f,y},{x+h,y+h*.5f},{x+h*.5f,y+h}}; dl->AddConvexPolyFilled(pts,4,colors[t.status]); }
-			else { dl->AddRectFilled(ImVec2(x,y),ImVec2(x+width,y+h),t.group?IM_COL32(85,94,115,255):colors[t.status],3); dl->AddRectFilled(ImVec2(x,y),ImVec2(x+width*(float)(t.group?group_summary.progress:t.progress)/100.0f,y+h),IM_COL32(230,240,255,90),3); }
+			else { dl->AddRectFilled(ImVec2(x,y),ImVec2(x+width,y+h),t.group?group_fill(t.color):colors[t.status],3); dl->AddRectFilled(ImVec2(x,y),ImVec2(x+width*(float)(t.group?group_summary.progress:t.progress)/100.0f,y+h),IM_COL32(230,240,255,90),3); }
 			const auto margin=slack.find(t.id); const bool critical=margin!=slack.end() && margin->second<=0;
 			if(critical) dl->AddLine(ImVec2(x,y),ImVec2(x+width,y),IM_COL32(255,87,87,255),3);
 			if(p.conflict(t)) dl->AddRect(ImVec2(x,y),ImVec2(x+width,y+h),IM_COL32(244,100,100,255),3,0,2);

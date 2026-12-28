@@ -3,6 +3,7 @@
 // The translations of the texts of a widget: a text made translatable is replaced by "@KEY", and the presentation
 // keeps what each language shows for it.
 
+#include <algorithm>
 #include "editor/panels/translation_popup.h"
 #include "editor/panels/rows.h"
 #include "common/i18n.h"
@@ -40,6 +41,10 @@ namespace ui
 
 	void translations_button(PanelHost& host, const std::vector<Translatable>& items)
 	{
+		// nothing to translate with a single language; a text already replaced by its key stays editable
+		const bool keyed = std::any_of(items.begin(), items.end(), [](const Translatable& item) { return item.text->starts_with('@'); });
+		if (host.presentation().text_languages.size() < 2 && !keyed)
+			return;
 		if (ImGui::SmallButton(TR("BTN_TRANSLATIONS")))
 			ImGui::OpenPopup("##translations");
 		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -48,7 +53,7 @@ namespace ui
 			return;
 		ImGui::SeparatorText(TR("BTN_TRANSLATIONS"));
 		i18n::Texts& texts = host.presentation().translations;
-		const auto languages = i18n::languages();
+		const auto& languages = host.presentation().text_languages;
 		if (ImGui::BeginChild("##texts", ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing())))
 			for (int i = 0; i < (int)items.size(); i++)
 			{
@@ -62,12 +67,15 @@ namespace ui
 				if (source.size() < 2 || source[0] != '@')
 				{
 					ImGui::TextWrapped("%s", shown.c_str());
-					if (ImGui::Button(TR("BTN_TRANSLATE")))
+					if (!languages.empty() && ImGui::Button(TR("BTN_TRANSLATE")))
 					{
-						// the text as written serves the current language, and English for the others
 						const std::string key = free_key(texts);
-						texts[i18n::current()][key] = shown;
-						texts["en-us"][key] = shown;
+						// (the text stays in the language of the interface when declared, else in the first one)
+						std::string code = languages.front().first;
+						for (const auto& [declared, name] : languages)
+							if (declared == i18n::current())
+								code = declared;
+						texts[code][key] = shown;
 						source = "@" + key;
 						host.touch();
 					}
@@ -81,7 +89,7 @@ namespace ui
 					{
 						ImGui::TableNextRow();
 						ImGui::TableNextColumn();
-						ImGui::TextUnformatted(name.c_str());
+						ImGui::TextUnformatted(name.empty() ? code.c_str() : name.c_str());
 						ImGui::TableNextColumn();
 						ImGui::PushID(code.c_str());
 						const auto found = texts.find(code);
@@ -92,7 +100,11 @@ namespace ui
 							if (!value.empty())
 								texts[code][key] = value;
 							else if (found != texts.end())
+							{
 								found->second.erase(key);
+								if (found->second.empty())
+									texts.erase(found);
+							}
 							host.touch();
 						}
 						ImGui::PopID();

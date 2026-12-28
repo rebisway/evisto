@@ -384,9 +384,18 @@ namespace model
 		p.model_file = root.str("model");
 		p.app_mode = root.flag("app_mode");
 		p.apps.clear();
+		p.translations.clear();
+		p.text_languages.clear();
+		for (const auto& value : root.get("languages").items)
+			if (!value.str("code").empty())
+				p.text_languages.push_back({ value.str("code"), value.str("name") });
 		for (const auto& [language, texts] : root.get("translations").members)
 			for (const auto& [key, text] : texts.members)
 				p.translations[language][key] = text.string;
+		// translations written without a declared list: their languages
+		if (p.text_languages.empty())
+			for (const auto& [language, texts] : p.translations)
+				p.text_languages.push_back({ language, language });
 		for (const auto& value : root.get("apps").items)
 			if (const int slide = (int)value.num("slide"); slide > 0)
 				p.apps.push_back({ value.str("name"), slide, value.flag("at_start"), value.flag("fixed") });
@@ -647,6 +656,13 @@ namespace model
 			root.set("model", model_file);
 		if (app_mode)
 			root.set("app_mode", true);
+		if (!text_languages.empty())
+		{
+			json::Value values = json::Value::array();
+			for (const auto& [code, name] : text_languages)
+				values.add(json::Value::object().set("code", code).set("name", name));
+			root.set("languages", std::move(values));
+		}
 		if (!translations.empty())
 		{
 			json::Value languages = json::Value::object();

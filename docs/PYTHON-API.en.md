@@ -209,6 +209,15 @@ The same names work in the **Shown if** property of a widget, with conditions su
 | a setting of this widget | `ui.property` | properties of the Script widget |
 | keep or share a result | `ui.data`, `ui.shared` | in the code |
 
+### `ui.lang`
+
+Language of the texts of the presentation (`"fr-fr"`, `"en-us"`…), read and set in `draw(ui)`; an empty string goes back to the one of the interface.
+
+```python
+if ui.button("English"):
+    ui.lang = "en-us"
+```
+
 ### Declaring the channels of a script
 
 `ui.register(name, direction="inout", kind=None, label=None, low=None, high=None)` shows a channel in the properties of the Script widget and on its connectors. It returns the channel name and leaves its value as it is.
