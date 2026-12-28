@@ -1404,6 +1404,52 @@ namespace ui
 		apply_theme();
 	}
 
+	bool App::import_look(const std::string& folder)
+	{
+		model::Presentation from;
+		std::string error;
+		if (!from.load(folder, error))
+		{
+			Logger::error(error);
+			status(i18n::fmt(TR("MSG_OPEN_FAILED"), folder.c_str()), true);
+			return false;
+		}
+		// the theme first: it recolours the content, whose styles are then replaced
+		model::apply_theme(_presentation, model::theme_named(from.theme));
+		_presentation.slide_color = from.slide_color;
+		_presentation.slide_border_color = from.slide_border_color;
+		_presentation.ring_color = from.ring_color;
+		_presentation.title_color = from.title_color;
+		_presentation.highlight = from.highlight;
+		// a style of the same name is replaced, the others are added
+		for (model::TextStyle s : from.styles)
+		{
+			// a font of its own comes along; a presentation never saved has no place for it
+			if (s.font.starts_with(model::Presentation::assets_folder))
+			{
+				std::string copied;
+				if (!_presentation.folder().empty())
+					copied = _presentation.import_asset(from.path_of(s.font), error);
+				if (copied.empty() && !error.empty())
+					Logger::warning(error);
+				s.font = copied;
+			}
+			if (model::TextStyle* own = _presentation.style(s.name))
+				*own = s;
+			else
+				_presentation.styles.push_back(s);
+		}
+		for (const model::WidgetStyle& s : from.widget_styles)
+		{
+			std::erase_if(_presentation.widget_styles, [&](const model::WidgetStyle& own) { return own.name == s.name; });
+			_presentation.widget_styles.push_back(s);
+		}
+		_presentation.apply_styles();
+		touch();
+		status(i18n::fmt(TR("MSG_LOOK_IMPORTED"), from.title.c_str()), false);
+		return true;
+	}
+
 	void App::apply_theme()
 	{
 		imgui_app::apply_theme(PreferencesEditor::theme_of(_prefs.theme));
@@ -1651,6 +1697,11 @@ namespace ui
 					ImGui::EndCombo();
 				}
 				ImGui::SetItemTooltip("%s", TR("PROP_THEME_TIP"));
+				w::row("");
+				if (ImGui::Button(TR("BTN_IMPORT_LOOK")))
+					if (const std::string folder = platform::open_folder_dialog(); !folder.empty())
+						import_look(folder);
+				ImGui::SetItemTooltip("%s", TR("BTN_IMPORT_LOOK_TIP"));
 				label_row("PROP_SLIDE_COLOR");
 				if (color_edit("##slide_color", _presentation.slide_color))
 					touch();
@@ -2096,6 +2147,8 @@ namespace ui
 				_presentation.remove_style(t.style);
 			touch();
 		}
+		else if (name == "importlook" && !arg.empty())
+			import_look(arg);
 		else if (name == "open" && !arg.empty())
 			open(arg);
 		else if (name == "save")

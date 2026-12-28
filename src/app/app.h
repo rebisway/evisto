@@ -428,6 +428,8 @@ namespace ui
 		void style_rows(model::TextWidget& text) override;
 		// The same for the style of a widget which is not a text
 		void widget_style_rows(model::Widget& widget);
+		// Takes the colours and the styles of the presentation of a folder
+		bool import_look(const std::string& folder);
 		char _style_name[128] = {};					// name typed in the rename box
 		// Left drag on the wheel in creation mode (Ctrl+Shift+left drag elsewhere): moves the widget under the mouse, or resizes the
 		// selected one by its edges.
