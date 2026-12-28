@@ -139,3 +139,14 @@ Windows, paired device. `ble_device`, `period`. Received: a characteristic UUID,
 {"type": "connection", "protocol": "file", "file": "machine.json", "file_mode": 2, "rows": [
   {"topic": "limits.max", "channel": "machine_max", "direction": "receive"}]}
 ```
+
+## Databases
+
+**Database** protocol of the Connection widget. Evisto holds no database: a **module**, a program apart in the `connectors/` folder, talks to one database system. The module delivered is **SQLite**.
+
+- **Database file**: a file of the folder of the presentation, opened read only.
+- **Period**: the queries are asked again at this pace.
+- One row: a `SELECT` **query**, a **column** (empty: the first) and a channel. The first row of the result is read.
+- The connections have to be allowed.
+
+A module is named `evisto-db-<name>` and exchanges one JSON object per line: `hello`, `open` (`source`), `query` (`sql`, answered with `columns` and `rows`), `close`. A failure is answered `{"id", "error": {"message"}}`.

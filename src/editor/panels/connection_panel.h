@@ -36,6 +36,7 @@ namespace ui
 		void poller(model::ConnectionWidget& c);
 		void datagrams(model::ConnectionWidget& c);
 		void file(model::ConnectionWidget& c);
+		void database(model::ConnectionWidget& c);
 
 		PanelHost& _host;
 		ConnectionManager& _connections;

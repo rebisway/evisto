@@ -2,6 +2,7 @@
 
 // Properties of connection widgets.
 
+#include "devices/net/database.h"
 #include "editor/panels/connection_panel.h"
 #include "editor/panels/rows.h"
 #include "settings/preferences.h"
@@ -53,13 +54,13 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY"), "HID", "Bluetooth LE", TR("CONNECTION_FILE") };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY"), "HID", "Bluetooth LE", TR("CONNECTION_FILE"), TR("CONNECTION_DATABASE") };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0, 0, 0, 0 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0, 0, 0, 0, 0 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
@@ -70,6 +71,11 @@ namespace ui
 		if (c.protocol == model::ConnectionWidget::Protocol::File)
 		{
 			file(c);
+			return;
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::Database)
+		{
+			database(c);
 			return;
 		}
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
@@ -655,6 +661,69 @@ namespace ui
 		{
 			model::ConnectionWidget::Row row;
 			row.channel = _host.new_channel_name("ble");
+			c.rows.push_back(row);
+			_host.touch();
+		}
+		ImGui::Separator();
+		label_row("PROP_INSTRUMENT_LABEL");
+		if (w::input("##connection_label", c.label, "")) _host.touch();
+	}
+
+	// A database of the folder of the presentation: its module, then a query per value
+	void ConnectionPanel::database(model::ConnectionWidget& c)
+	{
+		if (!_connections.allowed())
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 190, 90, 255));
+			ImGui::TextWrapped("%s", TR("CONNECTION_BLOCKED"));
+			ImGui::PopStyleColor();
+			if (ImGui::Button(TR("BTN_ALLOW_CONNECTIONS")))
+				_connections.set_allowed(true);
+		}
+		label_row("PROP_CONNECTION_DRIVER");
+		const std::vector<std::string> drivers = net::Database::drivers();
+		int driver = (int)(std::find(drivers.begin(), drivers.end(), c.driver) - drivers.begin());
+		if (w::combo("##driver", drivers, driver) && driver >= 0 && driver < (int)drivers.size())
+			c.driver = drivers[driver], _host.touch();
+		label_row("PROP_CONNECTION_BASE");
+		if (w::input("##base", c.file, "assets/data.db")) _host.touch();
+		label_row("PROP_CONNECTION_PERIOD");
+		if (w::number("##period", c.period, 0.05f, 0.1, 3600.0, "%.1f s")) _host.touch();
+		w::row("");
+		const int state = _connections.status(c);
+		std::string status = TR(state == 2 ? "CONNECTION_CONNECTED" : state == 1 ? "CONNECTION_CONNECTING" : state == 3 ? "CONNECTION_FAILED" : "CONNECTION_STOPPED");
+		if (state == 3)
+			status += " " + _connections.error(c);
+		ImGui::PushStyleColor(ImGuiCol_Text, state == 2 ? ImVec4(0.3f, 0.8f, 0.5f, 1.0f) : state == 3 ? ImVec4(0.95f, 0.4f, 0.35f, 1.0f) : ImVec4(0.9f, 0.7f, 0.3f, 1.0f));
+		ImGui::TextWrapped("%s", status.c_str());
+		ImGui::PopStyleColor();
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_QUERY");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			if (w::input("##query", row.topic, "SELECT speed FROM machine")) _host.touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			label_row("PROP_CONNECTION_COLUMN");
+			if (w::input("##column", row.field, "speed")) _host.touch();
+			row.send = false;
+			if (_host.channel_rows(row.channel, true)) _host.touch();
+			conversion(row);
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _host.touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.channel = _host.new_channel_name("db");
 			c.rows.push_back(row);
 			_host.touch();
 		}

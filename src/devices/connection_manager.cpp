@@ -20,6 +20,7 @@
 #include "devices/net/binary.h"
 #include "devices/net/hid.h"
 #include "devices/net/ble.h"
+#include "devices/net/database.h"
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
@@ -489,6 +490,8 @@ namespace ui
 			std::unique_ptr<net::WebSocket> websocket;
 			std::unique_ptr<net::Hid> hid;
 			std::unique_ptr<net::Ble> ble;
+			std::unique_ptr<net::Database> database;
+			std::string database_signature;
 			std::string hid_signature;
 			double hid_retry = 0.0;
 		};
@@ -528,6 +531,8 @@ namespace ui
 					run.hid.reset();
 				if (c.protocol != model::ConnectionWidget::Protocol::Ble || !_allowed || !c.replay.empty())
 					run.ble.reset();
+				if (c.protocol != model::ConnectionWidget::Protocol::Database || !_allowed || !c.replay.empty())
+					run.database.reset(), run.database_signature.clear();
 				if (!c.replay.empty())
 				{
 					// a virtual device: no port and no network, so nothing to allow
@@ -665,6 +670,50 @@ namespace ui
 						run.sent[i] = v;
 						run.midi_out->send(midi_message(a, row.to_device(v)));
 						run.frame(true, row.topic + " = " + figure(row.to_device(v)));
+					}
+					continue;
+				}
+				if (c.protocol == model::ConnectionWidget::Protocol::Database)
+				{
+					run.client.reset(), run.poller.reset(), run.serial.reset(), run.midi_in.reset(), run.midi_out.reset();
+					if (!_allowed || c.file.empty() || !model::Presentation::inside(c.file))
+					{
+						run.database.reset(), run.database_signature.clear();
+						continue;
+					}
+					std::vector<std::string> queries;
+					for (const auto& row : c.rows)
+						if (!row.send && !row.topic.empty() && std::find(queries.begin(), queries.end(), row.topic) == queries.end())
+							queries.push_back(row.topic);
+					const std::string path = presentation.path_of(c.file);
+					std::string signature = c.driver + "\n" + path + "\n" + std::to_string(c.period);
+					for (const std::string& sql : queries)
+						signature += "\n" + sql;
+					if (!run.database || signature != run.database_signature)
+					{
+						run.database.reset();
+						run.database = std::make_unique<net::Database>(c.driver, path, queries, c.period);
+						run.database_signature = signature;
+					}
+					for (const auto& result : run.database->take())
+					{
+						run.last_topic = result.sql;
+						run.last_payload = result.error;
+						run.frame(false, result.error.empty() ? result.sql : result.error);
+						for (const auto& row : c.rows)
+						{
+							if (row.send || row.channel.empty() || row.topic != result.sql)
+								continue;
+							size_t column = 0;
+							while (!row.field.empty() && column < result.columns.size() && result.columns[column] != row.field)
+								column++;
+							if (column >= result.row.size())
+								continue;
+							const json::Value& v = result.row[column];
+							double value = v.number;
+							if (v.type == json::Value::Number || (v.type == json::Value::String && read_payload(v.string, "", value)))
+								run.receive(channels, c, row, value);
+						}
 					}
 					continue;
 				}
@@ -1288,6 +1337,8 @@ namespace ui
 			return -1;
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return it == _state->_connections.end() || !it->second.udp ? 0 : it->second.udp->is_open() ? 2 : 3;
+		if (c.protocol == model::ConnectionWidget::Protocol::Database)
+			return it == _state->_connections.end() || !it->second.database ? 0 : it->second.database->state();
 		if (c.protocol == model::ConnectionWidget::Protocol::Ble)
 		{
 			if (it == _state->_connections.end() || !it->second.ble)
@@ -1320,6 +1371,8 @@ namespace ui
 			return run.serial ? run.serial->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Udp || c.protocol == model::ConnectionWidget::Protocol::Osc)
 			return run.udp ? run.udp->error() : std::string();
+		if (c.protocol == model::ConnectionWidget::Protocol::Database)
+			return run.database ? run.database->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Ble)
 			return run.ble ? run.ble->error() : std::string();
 		if (c.protocol == model::ConnectionWidget::Protocol::Hid)

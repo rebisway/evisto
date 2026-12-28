@@ -139,3 +139,14 @@ Windows, appareil associé. `ble_device`, `period`. Réception : UUID de caract�
 {"type": "connection", "protocol": "file", "file": "machine.json", "file_mode": 2, "rows": [
   {"topic": "limits.max", "channel": "machine_max", "direction": "receive"}]}
 ```
+
+## Bases de données
+
+Protocole **Base de données** du widget Connexion. Evisto ne contient aucune base : un **module**, programme séparé du dossier `connectors/`, parle à un système de gestion. Le module livré est **SQLite**.
+
+- **Base** : un fichier du dossier de la présentation, ouvert en lecture seule.
+- **Période** : les requêtes sont rejouées à ce rythme.
+- Une ligne : une **requête** `SELECT`, une **colonne** (vide : la première) et un canal. La première ligne du résultat est lue.
+- Les connexions doivent être autorisées.
+
+Un module s'appelle `evisto-db-<nom>` et échange un objet JSON par ligne : `hello`, `open` (`source`), `query` (`sql`, réponse `columns` et `rows`), `close`. Une erreur est répondue par `{"id", "error": {"message"}}`.

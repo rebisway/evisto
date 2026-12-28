@@ -172,6 +172,7 @@ add_executable(evisto
 	src/devices/net/midi.cpp
 	src/devices/net/serial.cpp
 	src/devices/net/poller.cpp
+	src/devices/net/database.cpp
 	src/devices/net/socket.cpp
 	src/devices/net/tls.cpp
 	src/devices/net/udp.cpp
@@ -408,4 +409,20 @@ if(UNIX AND NOT APPLE)
 		set(CPACK_POST_BUILD_SCRIPTS ${CMAKE_CURRENT_SOURCE_DIR}/linux/portable_python.cmake)
 	endif()
 	include(CPack)
+endif()
+
+# Database modules: programs apart, beside evisto in connectors/
+if(WIN32)
+	set(EVISTO_SQLITE winsqlite3)
+else()
+	find_package(SQLite3)
+	set(EVISTO_SQLITE ${SQLite3_LIBRARIES})
+endif()
+if(EVISTO_SQLITE)
+	add_executable(evisto-db-sqlite modules/sqlite/main.cpp)
+	target_include_directories(evisto-db-sqlite PRIVATE src)
+	target_link_libraries(evisto-db-sqlite PRIVATE ${EVISTO_SQLITE})
+	set_target_properties(evisto-db-sqlite PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:evisto>/connectors)
+	install(TARGETS evisto-db-sqlite RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/connectors)
+	add_dependencies(evisto evisto-db-sqlite)
 endif()

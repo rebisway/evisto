@@ -1790,7 +1790,8 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : p == "serial_binary" ? Protocol::SerialBinary : p == "hid" ? Protocol::Hid : p == "ble" ? Protocol::Ble : p == "file" ? Protocol::File : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : p == "serial_binary" ? Protocol::SerialBinary : p == "hid" ? Protocol::Hid : p == "ble" ? Protocol::Ble : p == "file" ? Protocol::File : p == "database" ? Protocol::Database : Protocol::Mqtt;
+		driver = v.str("driver", "sqlite");
 		file = v.str("file");
 		file_mode = (FileMode)std::clamp((int)v.num("file_mode", 0.0), 0, 2);
 		trigger = v.str("trigger");
@@ -1880,6 +1881,8 @@ namespace model
 			v.set("protocol", "hid").set("hid_device", hid_device);
 		else if (protocol == Protocol::Ble)
 			v.set("protocol", "ble").set("ble_device", ble_device).set("period", period);
+		else if (protocol == Protocol::Database)
+			v.set("protocol", "database").set("driver", json::Value::of(driver)).set("file", json::Value::of(file)).set("period", period);
 		else if (protocol == Protocol::File)
 		{
 			v.set("protocol", "file").set("file", json::Value::of(file)).set("file_mode", (int)file_mode);
