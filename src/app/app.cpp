@@ -104,7 +104,7 @@ namespace ui
 		_renderer.channel_vector = [this](const std::string& name, std::vector<double>& out) {
 			return core::numbers_of(_channels->store().snapshot()->get(name), out);
 		};
-		_renderer.file_text = [this](const model::InstrumentWidget& w) {
+		_renderer.file_text = [this](const model::ConnectionWidget& w) {
 			const auto found = _files.find(&w);
 			return found == _files.end() ? std::string() : found->second.text;
 		};

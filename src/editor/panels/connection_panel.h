@@ -35,6 +35,7 @@ namespace ui
 		void byte_rows(model::ConnectionWidget& c, size_t start, const char* send_tip, const char* name);
 		void poller(model::ConnectionWidget& c);
 		void datagrams(model::ConnectionWidget& c);
+		void file(model::ConnectionWidget& c);
 
 		PanelHost& _host;
 		ConnectionManager& _connections;

@@ -50,35 +50,55 @@
      "align": "center"
     },
     {
-     "type": "instrument",
+     "type": "connection",
      "frame": {
       "x": 100,
       "y": 180,
       "w": 480,
       "h": 420
      },
-     "kind": "file",
-     "file_mode": 0,
+     "protocol": "file",
      "file": "notes.txt",
+     "file_mode": 0,
+     "shown": true,
      "label": "notes.txt",
-     "channel": "notes"
+     "rows": [
+      {
+       "topic": "",
+       "channel": "notes",
+       "direction": "receive"
+      }
+     ]
     },
     {
-     "type": "instrument",
+     "type": "connection",
      "frame": {
       "x": 620,
       "y": 180,
       "w": 480,
       "h": 420
      },
-     "kind": "file",
-     "file_mode": 2,
+     "protocol": "file",
      "file": "machine.json",
+     "file_mode": 2,
+     "shown": true,
      "label": "machine.json",
-     "options": [
-      "name=machine_name",
-      "speed=machine_speed",
-      "limits.max=machine_max"
+     "rows": [
+      {
+       "topic": "name",
+       "channel": "machine_name",
+       "direction": "receive"
+      },
+      {
+       "topic": "speed",
+       "channel": "machine_speed",
+       "direction": "receive"
+      },
+      {
+       "topic": "limits.max",
+       "channel": "machine_max",
+       "direction": "receive"
+      }
      ]
     },
     {
@@ -141,34 +161,46 @@
      "label": "Record a line"
     },
     {
-     "type": "instrument",
+     "type": "connection",
      "frame": {
       "x": 100,
       "y": 380,
       "w": 480,
       "h": 500
      },
-     "kind": "file",
-     "file_mode": 1,
+     "protocol": "file",
      "file": "journal.log",
+     "file_mode": 1,
+     "shown": true,
      "label": "journal.log",
-     "channel": "level",
-     "channel_y": "record"
+     "rows": [
+      {
+       "topic": "",
+       "channel": "level",
+       "direction": "send"
+      }
+     ],
+     "trigger": "record"
     },
     {
-     "type": "instrument",
+     "type": "connection",
      "frame": {
       "x": 620,
       "y": 380,
       "w": 480,
       "h": 500
      },
-     "kind": "file",
-     "file_mode": 3,
+     "protocol": "file",
      "file": "settings.json",
+     "file_mode": 2,
+     "shown": true,
      "label": "settings.json",
-     "options": [
-      "level=level"
+     "rows": [
+      {
+       "topic": "level",
+       "channel": "level",
+       "direction": "send"
+      }
      ]
     }
    ]

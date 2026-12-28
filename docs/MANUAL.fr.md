@@ -540,7 +540,6 @@ Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels c
 | Chronogramme | les canaux de la liste, une voie chacun, sur les quinze dernières secondes |
 | Indicateur clé | le chiffre, son écart en % à l’**Objectif** (fixe ou lu dans un canal) et sa courbe des trente dernières secondes |
 | Barres d'un tableau | une barre par nombre d'un canal tableau |
-| Fichier | un fichier `.txt`, `.log`, `.csv` ou `.json` du dossier de la présentation : **Texte** (contenu lu dans un canal), **Journal** (ligne datée ajoutée quand un canal passe à 1), **Lire du JSON** ou **Écrire du JSON** (lignes `clé=canal`, avec des clés comme `limits.max`). L'écriture demande de cocher **Autoriser l'écriture sur cet ordinateur** ; exemple : `samples/files` |
 
 La bibliothèque propose aussi des instruments prêts à l'emploi, avec leur unité, leur échelle et leurs zones déjà réglées : voltmètre, ampèremètre, wattmètre, manomètre, compte-tours, compteur de vitesse, hygromètre, niveau de cuve, direction du vent et niveau sonore.
 
@@ -760,6 +759,16 @@ Une ligne HTTP en envoi qui commence par `POST` ou `PUT` envoie un corps : `POST
 **+ Joystick / manette** (dans *Entrées / sorties*) lit un joystick ou une manette branché sur l'ordinateur, en USB ou en Bluetooth, sous Windows, Linux et macOS : pas de réseau, donc rien à autoriser. Choisissez l'**Appareil**, puis ajoutez une **Entrée** par manche ou bouton : appuyez sur **?** puis bougez le manche ou appuyez sur le bouton, la ligne prend son nom. Un manche donne de -1 à 1 (haut positif), une gâchette de 0 à 1, un bouton 0 ou 1. Reliez les canaux à un oscilloscope XY, une roue dentée ou un bloc : une vraie manette pilote la simulation. Chaque entrée d'une connexion a son propre port sur la carte, comme chaque ligne envoyée par MQTT a son port d'entrée ; un joystick a une sortie pour X et une pour Y, un oscilloscope XY une entrée pour chacun.
 
 L'exemple *My home* lit un capteur de température et d'humidité et pilote une lampe de Zigbee2MQTT ; son guide montre comment le régler.
+
+#### Fichiers
+
+Le widget **Connexion**, liaison **Fichier** (bibliothèque, *Connexions*), relie des canaux à un fichier `.txt`, `.log`, `.csv` ou `.json` du dossier de la présentation, relu dès qu’il change. Trois modes :
+
+- **Texte** : le contenu arrive dans les canaux en réception ; les canaux en envoi y sont écrits, un par ligne.
+- **Journal** : une ligne datée avec les valeurs envoyées, à chaque changement, ou à chaque montée du canal de **Déclenchement**.
+- **JSON** : chaque ligne associe une clé (`limits.max`) à un canal, en réception ou en envoi.
+
+L’écriture demande de cocher **Autoriser l’écriture sur cet ordinateur** ; **Lecture seule** l’interdit. L’ancien instrument *Fichier* est converti à l’ouverture. Exemple : `files`.
 
 ## 7. Formes et dessins
 

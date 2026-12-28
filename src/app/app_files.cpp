@@ -4,6 +4,7 @@
 // them. Nothing is written until the user has allowed the file on this computer.
 
 #include "app/app.h"
+#include "model/widgets/connection.h"
 #include "app/runtime/channel_manager.h"
 #include "data/table.h"
 #include "app/runtime/channel_store.h"
@@ -101,9 +102,10 @@ namespace ui
 		save_preferences();
 	}
 
+	// The connections to files: read when the file changes, written when their channels do
 	void App::run_file_widgets()
 	{
-		using Mode = model::InstrumentWidget::FileMode;
+		using Connection = model::ConnectionWidget;
 		const double now = ImGui::GetTime();
 		if (_presentation.folder().empty())
 			return;
@@ -111,65 +113,81 @@ namespace ui
 			for (int k = 0; k < (int)_presentation.slides[s].widgets.size(); k++)
 			{
 				const model::Widget& widget = *_presentation.slides[s].widgets[k];
-				if (widget.type() != model::WidgetType::Instrument)
+				if (widget.type() != model::WidgetType::Connection)
 					continue;
-				const auto& w = static_cast<const model::InstrumentWidget&>(widget);
-				if (w.kind != model::InstrumentWidget::Kind::File || !usable(w.file) || !_channels->active(widget))
+				const auto& w = static_cast<const Connection&>(widget);
+				if (w.protocol != Connection::Protocol::File || !usable(w.file) || !_channels->active(widget))
 					continue;
 				FileState& state = _files[&widget];
 				const std::string path = _presentation.path_of(w.file);
 				const std::string author = std::to_string(s + 1) + "/" + std::to_string(k + 1);
 				const auto snapshot = _channels->store().snapshot();
 				std::vector<core::Write> writes;
+				const bool sends = !w.read_only && std::any_of(w.rows.begin(), w.rows.end(), [](const auto& r) { return r.send && !r.channel.empty(); });
 
-				// a line of the log at each rising edge of the trigger
-				if (w.file_mode == Mode::Log)
+				if (w.file_mode == Connection::FileMode::Log)
 				{
-					const bool high = !w.channel_y.empty() && core::truth(snapshot->get(w.channel_y));
-					if (high && !state.high && file_write_allowed(w.file))
+					// the values sent, on one line
+					std::string values;
+					for (const auto& row : w.rows)
+						if (row.send && !row.channel.empty())
+							values += (values.empty() ? "" : " ") + logged(snapshot->get(row.channel));
+					const bool high = !w.trigger.empty() && core::truth(snapshot->get(w.trigger));
+					const bool due = w.trigger.empty() ? values != state.written && now >= state.next_write : high && !state.high;
+					state.high = high;
+					if (due && sends && file_write_allowed(w.file))
 					{
 						const std::time_t time = std::time(nullptr);
 						char date[24];
 						std::strftime(date, sizeof date, "%Y-%m-%d %H:%M:%S", std::localtime(&time));
 						std::ofstream out(file_path(path), std::ios::app | std::ios::binary);
-						out << date << ' ' << logged(snapshot->get(w.channel)) << '\n';
+						out << date << ' ' << values << '\n';
+						state.written = values, state.next_write = now + 0.5;
 						state.next = 0.0;
 					}
-					state.high = high;
 				}
+				else if (sends && now >= state.next_write)
+				{
+					state.next_write = now + 0.5;
+					std::string text;
+					if (w.file_mode == Connection::FileMode::Json)
+					{
+						json::Value root = json::Value::object();
+						for (const auto& row : w.rows)
+							if (row.send && !row.channel.empty())
+							{
+								const core::Value value = snapshot->get(row.channel);
+								const std::string key = row.topic.empty() ? row.channel : row.topic;
+								std::vector<double> numbers;
+								if (const bool* b = std::get_if<bool>(&value))
+									root.set(key, json::Value::of(*b));
+								else if (const double* d = std::get_if<double>(&value); d && std::isfinite(*d))
+									root.set(key, json::Value::of(*d));
+								else if (const std::string* t = std::get_if<std::string>(&value))
+									root.set(key, json::Value::of(*t));
+								else if (core::numbers_of(value, numbers))
+								{
+									json::Value list = json::Value::array();
+									for (const double item : numbers)
+										list.add(json::Value::of(item));
+									root.set(key, std::move(list));
+								}
+							}
+						if (!root.members.empty())
+							text = json::dump(root) + "\n";
+					}
+					else
+						for (const auto& row : w.rows)
+							if (row.send && !row.channel.empty() && !std::holds_alternative<std::monostate>(snapshot->get(row.channel)))
+								text += logged(snapshot->get(row.channel)) + "\n";
+					if (!text.empty() && text != state.written && file_write_allowed(w.file)
+						&& (std::ofstream(file_path(path), std::ios::binary) << text))
+						state.written = text;
+				}
+
 				if (now < state.next)
 					continue;
 				state.next = now + 0.5;
-
-				if (w.file_mode == Mode::JsonWrite)
-				{
-					json::Value root = json::Value::object();
-					for (const std::string& line : w.options)
-					{
-						const auto [key, name] = split(line);
-						const core::Value value = snapshot->get(name);
-						std::vector<double> numbers;
-						if (const bool* b = std::get_if<bool>(&value))
-							root.set(key, json::Value::of(*b));
-						else if (const double* d = std::get_if<double>(&value); d && std::isfinite(*d))
-							root.set(key, json::Value::of(*d));
-						else if (const std::string* t = std::get_if<std::string>(&value))
-							root.set(key, json::Value::of(*t));
-						else if (core::numbers_of(value, numbers))
-						{
-							json::Value list = json::Value::array();
-							for (const double item : numbers)
-								list.add(json::Value::of(item));
-							root.set(key, std::move(list));
-						}
-					}
-					const std::string text = json::dump(root) + "\n";
-					if (text != state.text && !root.members.empty() && file_write_allowed(w.file)
-						&& (std::ofstream(file_path(path), std::ios::binary) << text))
-						state.text = text;
-					continue;
-				}
-
 				// read again only when the file has changed
 				std::error_code error;
 				const auto time = std::filesystem::last_write_time(file_path(path), error);
@@ -182,18 +200,20 @@ namespace ui
 					text.clear();
 				// a log shows its end, a text its beginning
 				if (text.size() > max_read)
-					text = w.file_mode == Mode::Log ? text.substr(text.size() - max_read) : text.substr(0, max_read);
+					text = w.file_mode == Connection::FileMode::Log ? text.substr(text.size() - max_read) : text.substr(0, max_read);
 				state.text = text;
-				if (w.file_mode == Mode::Text && !w.channel.empty())
-					writes.push_back({ w.channel, core::Value(text), core::Write::Operation::Set, author });
 				json::Value root;
-				if (w.file_mode == Mode::JsonRead && json::parse(text, root))
-					for (const std::string& line : w.options)
-					{
-						const auto [key, name] = split(line);
-						if (const core::Value value = channel_of(at(root, key)); !std::holds_alternative<std::monostate>(value))
-							writes.push_back({ name, value, core::Write::Operation::Set, author });
-					}
+				const bool parsed = w.file_mode == Connection::FileMode::Json && json::parse(text, root);
+				for (const auto& row : w.rows)
+				{
+					if (row.send || row.channel.empty())
+						continue;
+					if (w.file_mode != Connection::FileMode::Json)
+						writes.push_back({ row.channel, core::Value(text), core::Write::Operation::Set, author });
+					else if (parsed)
+						if (const core::Value value = channel_of(at(root, row.topic.empty() ? row.channel : row.topic)); !std::holds_alternative<std::monostate>(value))
+							writes.push_back({ row.channel, value, core::Write::Operation::Set, author });
+				}
 				if (!writes.empty())
 					_channels->store().post(std::move(writes));
 			}

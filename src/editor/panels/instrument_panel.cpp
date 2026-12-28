@@ -192,9 +192,12 @@ namespace ui
 			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE"), TR("INSTRUMENT_ANALYZER"), TR("INSTRUMENT_VECTOR"),
 			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM"), TR("INSTRUMENT_FILE"), TR("INSTRUMENT_CHRONOGRAM"), TR("INSTRUMENT_KPI"),
 			TR("INSTRUMENT_ALARM_MAP"), TR("INSTRUMENT_HORIZON"), TR("INSTRUMENT_EQUATION"), TR("INSTRUMENT_CALENDAR") };
-		int kind = (int)m.kind;
-		if (w::combo("##instrument_kind", kinds, kind))
-			m.kind = (Kind)kind, _host.touch();
+		// the file is a connection now: its place in the list of kinds is left out
+		std::vector<std::string> listed = kinds;
+		listed.erase(listed.begin() + (int)Kind::File);
+		int kind = (int)m.kind - (m.kind > Kind::File ? 1 : 0);
+		if (w::combo("##instrument_kind", listed, kind))
+			m.kind = (Kind)(kind + (kind >= (int)Kind::File ? 1 : 0)), _host.touch();
 
 		// the range applies to the channel only when its value is shown as it is
 		Expected read{ Expected::Number };
@@ -233,40 +236,16 @@ namespace ui
 				if (w::number("##target", m.threshold, 0.5f, -1e12, 1e12, "%g")) _host.touch();
 			}
 		}
-		if (m.kind == Kind::File)
-		{
-			using Mode = model::InstrumentWidget::FileMode;
-			label_row("PROP_FILE_MODE");
-			const std::vector<std::string> modes = { TR("FILE_TEXT"), TR("FILE_LOG"), TR("FILE_JSON_READ"), TR("FILE_JSON_WRITE") };
-			int mode = (int)m.file_mode;
-			if (w::combo("##file_mode", modes, mode))
-				m.file_mode = (Mode)mode, _host.touch();
-			label_row("PROP_FILE");
-			if (w::input("##file", m.file, mode == 1 ? "journal.log" : mode >= 2 ? "data.json" : "notes.txt")) _host.touch();
-			ImGui::SetItemTooltip("%s", TR("PROP_FILE_TIP"));
-			if ((m.file_mode == Mode::Text && _host.channel_rows(m.channel, true, "PROP_CHANNEL", { Expected::Any }))
-				|| (m.file_mode == Mode::Log && _host.channel_rows(m.channel, false, "PROP_CHANNEL", { Expected::Any })))
-				_host.touch();
-			if (m.file_mode == Mode::Log && _host.channel_rows(m.channel_y, false, "PROP_FILE_TRIGGER", { Expected::Switch }))
-				_host.touch();
-			if ((m.file_mode == Mode::Log || m.file_mode == Mode::JsonWrite) && !m.file.empty())
-			{
-				w::row("");
-				bool allowed = _host.file_write_allowed(m.file);
-				if (ImGui::Checkbox(TR("FILE_ALLOW"), &allowed))
-					_host.allow_file_write(m.file, allowed);
-			}
-		}
 		if (m.kind == Kind::Formatted)
 		{
 			label_row("PROP_INSTRUMENT_FORMAT");
 			if (w::input("##format", m.format, "{}")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_INSTRUMENT_FORMAT_TIP"));
 		}
-		if (m.kind == Kind::Positions || m.kind == Kind::Table || m.kind == Kind::Chronogram || m.kind == Kind::AlarmMap || m.kind == Kind::Calendar || (m.kind == Kind::File && m.file_mode >= model::InstrumentWidget::FileMode::JsonRead))
+		if (m.kind == Kind::Positions || m.kind == Kind::Table || m.kind == Kind::Chronogram || m.kind == Kind::AlarmMap || m.kind == Kind::Calendar)
 		{
 			// one name per line
-			label_row(m.kind == Kind::Calendar ? "PROP_CALENDAR_DAYS" : m.kind == Kind::Table || m.kind == Kind::Chronogram || m.kind == Kind::AlarmMap ? "PROP_TABLE_CHANNELS" : m.kind == Kind::File ? "PROP_FILE_KEYS" : "PROP_CONTROL_POSITIONS");
+			label_row(m.kind == Kind::Calendar ? "PROP_CALENDAR_DAYS" : m.kind == Kind::Table || m.kind == Kind::Chronogram || m.kind == Kind::AlarmMap ? "PROP_TABLE_CHANNELS" : "PROP_CONTROL_POSITIONS");
 			std::string text;
 			for (const std::string& o : m.options)
 				text += (text.empty() ? "" : "\n") + o;

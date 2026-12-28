@@ -1108,7 +1108,7 @@ namespace ui
 		std::vector<std::string> route_names() const;		// of all the slides, once each
 		void follow_data_files();
 		// File instruments (app_files.cpp)
-		struct FileState { long long stamp = -1; double next = 0.0; bool high = false; std::string text; };
+		struct FileState { long long stamp = -1; double next = 0.0, next_write = 0.0; bool high = false; std::string text, written; };
 		std::map<const model::Widget*, FileState> _files;
 		void run_file_widgets();
 		bool file_write_allowed(const std::string& file) const override;

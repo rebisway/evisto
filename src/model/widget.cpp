@@ -151,8 +151,39 @@ namespace model
 			.set(prefix + "glow", glow).set(prefix + "glow_color", color_to_text(glow_color)).set(prefix + "zoom", zoom).set(prefix + "blur", blur);
 	}
 
+	// The File instrument of older presentations, as the connection it is now
+	static json::Value file_connection(const json::Value& old)
+	{
+		json::Value v = json::Value::object();
+		for (const auto& [key, member] : old.members)
+			if (key != "type" && key != "kind" && key != "file_mode" && key != "options" && key != "channel" && key != "channel_y" && key != "shown")
+				v.set(key, member);
+		// 0 text, 1 log, 2 JSON read, 3 JSON written
+		const int mode = (int)old.num("file_mode", 0.0);
+		v.set("type", "connection").set("protocol", "file").set("file_mode", mode >= 2 ? 2 : mode).set("shown", true);
+		json::Value rows = json::Value::array();
+		auto row = [&](const std::string& topic, const std::string& channel, bool send) {
+			rows.add(json::Value::object().set("topic", topic).set("channel", channel).set("direction", send ? "send" : "receive"));
+		};
+		if (mode >= 2)
+			for (const json::Value& option : old.get("options").items)
+			{
+				const size_t equals = option.string.find('=');
+				const std::string key = option.string.substr(0, equals);
+				row(key, equals == std::string::npos ? key : option.string.substr(equals + 1), mode == 3);
+			}
+		else
+			row({}, old.str("channel"), mode == 1);
+		if (mode == 1)
+			v.set("trigger", old.str("channel_y"));
+		v.set("rows", std::move(rows));
+		return v;
+	}
+
 	std::unique_ptr<Widget> Widget::from_json(const json::Value& value)
 	{
+		if (value.str("type") == "instrument" && value.str("kind") == "file")
+			return from_json(file_connection(value));
 		const std::string name = value.str("type");
 		for (int i = 0; i < (int)std::size(type_names); i++)
 		{
@@ -1707,7 +1738,10 @@ namespace model
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
-		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : p == "serial_binary" ? Protocol::SerialBinary : p == "hid" ? Protocol::Hid : p == "ble" ? Protocol::Ble : Protocol::Mqtt;
+		protocol = p == "gamepad" ? Protocol::Gamepad : p == "midi" ? Protocol::Midi : p == "serial" ? Protocol::Serial : p == "modbus" ? Protocol::Modbus : p == "http" ? Protocol::Http : p == "udp" ? Protocol::Udp : p == "osc" ? Protocol::Osc : p == "websocket" ? Protocol::Websocket : p == "modbus_rtu" ? Protocol::ModbusRtu : p == "serial_binary" ? Protocol::SerialBinary : p == "hid" ? Protocol::Hid : p == "ble" ? Protocol::Ble : p == "file" ? Protocol::File : Protocol::Mqtt;
+		file = v.str("file");
+		file_mode = (FileMode)std::clamp((int)v.num("file_mode", 0.0), 0, 2);
+		trigger = v.str("trigger");
 		listen = std::clamp((int)v.num("listen", listen), 0, 65535);
 		unit = std::clamp((int)v.num("unit", unit), 0, 255);
 		if (!v.str("path").empty())
@@ -1794,6 +1828,12 @@ namespace model
 			v.set("protocol", "hid").set("hid_device", hid_device);
 		else if (protocol == Protocol::Ble)
 			v.set("protocol", "ble").set("ble_device", ble_device).set("period", period);
+		else if (protocol == Protocol::File)
+		{
+			v.set("protocol", "file").set("file", json::Value::of(file)).set("file_mode", (int)file_mode);
+			if (!trigger.empty())
+				v.set("trigger", json::Value::of(trigger));
+		}
 		else if (protocol == Protocol::Websocket)
 			v.set("protocol", "websocket").set("host", host).set("port", port).set("path", path);
 		else

@@ -1196,10 +1196,33 @@ namespace view
 		float y = a.y + line * 0.8f;
 		dl->AddCircleFilled(ImVec2(a.x + line * 0.6f, y), line * 0.22f, light, 20);
 		using P = model::ConnectionWidget::Protocol;
-		const std::string name = w.protocol == P::Gamepad ? "#" + std::to_string(w.device + 1) : w.protocol == P::Midi ? (w.midi_in.empty() ? w.midi_out : w.midi_in) : w.protocol == P::Hid ? w.hid_device : w.protocol == P::Ble ? w.ble_device : w.protocol == P::Serial || w.protocol == P::ModbusRtu || w.protocol == P::SerialBinary ? w.serial_port : w.broker();
+		const std::string name = w.protocol == P::Gamepad ? "#" + std::to_string(w.device + 1) : w.protocol == P::Midi ? (w.midi_in.empty() ? w.midi_out : w.midi_in) : w.protocol == P::Hid ? w.hid_device : w.protocol == P::Ble ? w.ble_device : w.protocol == P::Serial || w.protocol == P::ModbusRtu || w.protocol == P::SerialBinary ? w.serial_port : w.protocol == P::File ? w.file : w.broker();
 		static const char* names[] = { "MQTT  ", "USB  ", "MIDI  ", "SERIAL  ", "MODBUS  ", "HTTP  " };
-		const std::string title = names[std::clamp((int)w.protocol, 0, 5)] + (w.label.empty() ? name : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
+		const std::string title = (w.protocol == P::File ? "FILE  " : names[std::clamp((int)w.protocol, 0, 5)]) + (w.label.empty() ? name : w.label) + (state < 0 ? "  \xe2\x80\x94  ?" : "");
 		instrument_text(dl, title, ImVec2(a.x + line * 1.1f, y), px, W - line * 1.6f, IM_COL32(235, 235, 240, 255), 0.0f, 0.5f);
+		if (w.protocol == P::File)
+		{
+			// the rows on one line, then the content: the last lines of a log, the first of the other files
+			std::string joined;
+			for (const auto& row : w.rows)
+				joined += (joined.empty() ? "" : "   ") + std::string(row.send ? "\xe2\x86\x92 " : "\xe2\x86\x90 ") + row.channel;
+			const float small = std::min(H * 0.07f, W * 0.045f);
+			y = a.y + line * 0.8f + small * 1.6f;
+			instrument_text(dl, joined, ImVec2(a.x + small, y), small * 0.85f, W - small * 2.0f, IM_COL32(200, 220, 255, 255), 0.0f, 0.5f);
+			const std::string content = file_text ? file_text(w) : std::string();
+			std::vector<std::string> texts;
+			for (size_t from = 0; from < content.size();)
+			{
+				const size_t to = std::min(content.find('\n', from), content.size());
+				texts.push_back(content.substr(from, to - from - (to > from && content[to - 1] == '\r')));
+				from = to + 1;
+			}
+			const int room = std::max((int)((b.y - y - small) / (small * 1.2f)), 0);
+			const int first = w.file_mode == model::ConnectionWidget::FileMode::Log ? std::max((int)texts.size() - room, 0) : 0;
+			for (int i = 0; i < room && first + i < (int)texts.size(); i++)
+				instrument_text(dl, texts[first + i], ImVec2(a.x + small, y + small * 1.2f * (i + 1)), small, W - small * 2.0f, IM_COL32(235, 235, 240, 255), 0.0f, 0.5f);
+			return;
+		}
 		for (const auto& row : w.rows)
 		{
 			y += line;

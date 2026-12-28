@@ -53,7 +53,14 @@ namespace model
 		// row is an address (/1/fader1), with :2 for its second argument. Both listen on the port `listen`.
 		// Websocket: the text messages of ws://host:port/path; a received row is a name or a JSON path of a message, a sent
 		// row a name (sent as {"name": value}) or a whole message with {value} or {on} in it
-		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http, Udp, Osc, Websocket, ModbusRtu, SerialBinary, Hid, Ble };
+		enum class Protocol { Mqtt, Gamepad, Midi, Serial, Modbus, Http, Udp, Osc, Websocket, ModbusRtu, SerialBinary, Hid, Ble, File };
+		// File: a file of the folder of the presentation. Text: its content in the channels received, the channels sent
+		// written into it. Log: a dated line with the values sent, at each change or at each rise of `trigger`. Json: the
+		// topic of a row is a key of the file ("limits.max"), read for the rows received and written for the rows sent
+		enum class FileMode { Text, Log, Json };
+		std::string file;
+		FileMode file_mode = FileMode::Text;
+		std::string trigger;
 		Protocol protocol = Protocol::Mqtt;
 		int device = 0;								// Gamepad: the place of the device, 0 for the first one plugged in
 		std::string midi_in_bus, midi_out_bus;

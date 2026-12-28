@@ -540,7 +540,6 @@ Trends, the XY oscilloscope, the alarm log and visual programs keep running whil
 | Timing diagram | the channels of the list, one lane each, over the last fifteen seconds |
 | Key figure | the figure, its gap in % to the **Target** (fixed or read from a channel) and its course over thirty seconds |
 | Array bars | one bar per number of an array channel |
-| File | a `.txt`, `.log`, `.csv` or `.json` file of the folder of the presentation: **Text** (content read into a channel), **Log** (dated line added when a channel rises to 1), **Read JSON** or **Write JSON** (`key=channel` lines, with keys such as `limits.max`). Writing asks you to tick **Allow writing on this computer**; example: `samples/files` |
 
 The library also offers ready-made instruments, with their unit, scale and zones already set: voltmeter, ammeter, wattmeter, pressure gauge, tachometer, speedometer, hygrometer, tank level, wind direction and sound level.
 
@@ -760,6 +759,16 @@ A sending row of HTTP that starts with `POST` or `PUT` sends a body: `POST /api/
 **+ Joystick / gamepad** (in *Inputs / outputs*) reads a joystick or a gamepad plugged into the computer, by USB or Bluetooth, on Windows, Linux and macOS alike: no network, so nothing to allow. Choose the **Device**, then add an **Input** per stick or button: press **?** and move the stick or press the button, the row takes its name. A stick gives -1 to 1 (up positive), a trigger 0 to 1, a button 0 or 1. Wire the channels to an XY oscilloscope, a gear or a block: a real controller drives the simulation. Each input of a connection has its own port on the card, as each row sent by MQTT has its own input port; a joystick has an output for X and one for Y, an XY oscilloscope an input for each.
 
 The example *My home* reads a temperature and humidity sensor and drives a lamp of Zigbee2MQTT; its guide shows how to set it up.
+
+#### Files
+
+The **Connection** widget with the **File** link (library, *Connections*) joins channels to a `.txt`, `.log`, `.csv` or `.json` file of the folder of the presentation, read again when it changes. Three modes:
+
+- **Text**: the content goes to the channels received; the channels sent are written into it, one a line.
+- **Log**: a dated line with the values sent, at each change, or at each rise of the **Trigger** channel.
+- **JSON**: each row joins a key (`limits.max`) to a channel, received or sent.
+
+Writing needs **Allow writing on this computer** to be ticked; **Read only** forbids it. The former *File* instrument is converted when opened. Example: `files`.
 
 ## 7. Shapes and drawings
 

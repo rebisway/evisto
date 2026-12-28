@@ -287,7 +287,7 @@ namespace ui
 			{ instrument_base + 26, Category::Instruments, "INSTRUMENT_VECTOR", "INSTRUMENT_VECTOR_TIP" },
 			{ instrument_base + 27, Category::Instruments, "INSTRUMENT_SCOPE", "INSTRUMENT_SCOPE_TIP" },
 			{ instrument_base + 28, Category::Instruments, "INSTRUMENT_SPECTROGRAM", "INSTRUMENT_SPECTROGRAM_TIP" },
-			{ instrument_base + 29, Category::Instruments, "INSTRUMENT_FILE", "INSTRUMENT_FILE_TIP" },
+			{ instrument_base + 29, Category::Connections, "INSTRUMENT_FILE", "INSTRUMENT_FILE_TIP" },
 			{ instrument_base + 30, Category::Instruments, "INSTRUMENT_CHRONOGRAM", "INSTRUMENT_CHRONOGRAM_TIP" },
 			{ instrument_base + 31, Category::Instruments, "INSTRUMENT_KPI", "INSTRUMENT_KPI_TIP" },
 			{ instrument_base + 32, Category::Instruments, "INSTRUMENT_ALARM_MAP", "INSTRUMENT_ALARM_MAP_TIP" },
@@ -614,6 +614,16 @@ namespace ui
 			b.kind = (model::BlockWidget::Kind)(id >= more_blocks ? 50 + id - more_blocks : id - block_base);
 			block_defaults(b);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.32f };
+		}
+		if (!widget && id == instrument_base + 29)
+		{
+			widget = model::Widget::create(WidgetType::Connection);
+			auto& c = static_cast<model::ConnectionWidget&>(*widget);
+			c.protocol = model::ConnectionWidget::Protocol::File, c.file = "notes.txt", c.shown = true;
+			model::ConnectionWidget::Row row;
+			row.channel = "notes";
+			c.rows.push_back(row);
+			size = { 0.0f, 0.0f, d * 0.5f, d * 0.22f };
 		}
 		if (!widget && (id == 25 || id == 26))
 		{
@@ -1049,6 +1059,20 @@ namespace ui
 			}
 			break;
 		}
+		case instrument_base + 29:
+			// a file of the folder of the presentation, read as a text
+			add_widget(WidgetType::Connection);
+			if (model::Widget* w = selected_widget(); w && w->type() == WidgetType::Connection)
+			{
+				auto& c = static_cast<model::ConnectionWidget&>(*w);
+				c.protocol = model::ConnectionWidget::Protocol::File;
+				c.file = "notes.txt", c.shown = true;
+				c.rows.clear();
+				model::ConnectionWidget::Row row;
+				row.channel = new_channel_name("notes");
+				c.rows.push_back(row);
+			}
+			break;
 		case 25:
 		case 26:
 		{

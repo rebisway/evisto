@@ -53,19 +53,24 @@ namespace ui
 	{
 		label_row("PROP_CONNECTION_PROTOCOL");
 		{
-			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY"), "HID", "Bluetooth LE" };
+			const std::vector<std::string> protocols = { "MQTT", TR("CONNECTION_GAMEPAD"), "MIDI", TR("CONNECTION_SERIAL"), "Modbus TCP", "HTTP (Shelly, Tasmota...)", "UDP", "OSC", "WebSocket", "Modbus RTU", TR("CONNECTION_SERIAL_BINARY"), "HID", "Bluetooth LE", TR("CONNECTION_FILE") };
 			int p = (int)c.protocol;
 			if (w::combo("##protocol", protocols, p))
 			{
 				// the usual port of the new protocol, when the port was the usual one of the former
 				using P = model::ConnectionWidget::Protocol;
-				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0, 0, 0 };
+				const int usual[] = { 1883, 0, 0, 0, 502, 80, 9000, 9000, 80, 0, 0, 0, 0, 0 };
 				const int before = usual[(int)c.protocol];
 				c.protocol = (P)p;
 				if (usual[p] && (c.port == before || !before))
 					c.port = usual[p];
 				_host.touch();
 			}
+		}
+		if (c.protocol == model::ConnectionWidget::Protocol::File)
+		{
+			file(c);
+			return;
 		}
 		if (c.protocol == model::ConnectionWidget::Protocol::Gamepad)
 		{
@@ -841,6 +846,63 @@ namespace ui
 		if (w::input("##connection_label", c.label, "")) _host.touch();
 	}
 	// UDP, OSC or WebSocket: the addresses, then a row per value or per address
+	void ConnectionPanel::file(model::ConnectionWidget& c)
+	{
+		using Mode = model::ConnectionWidget::FileMode;
+		label_row("PROP_FILE_MODE");
+		const std::vector<std::string> modes = { TR("FILE_TEXT"), TR("FILE_LOG"), "JSON" };
+		int mode = (int)c.file_mode;
+		if (w::combo("##file_mode", modes, mode))
+			c.file_mode = (Mode)mode, _host.touch();
+		label_row("PROP_FILE");
+		if (w::input("##file", c.file, c.file_mode == Mode::Log ? "journal.log" : c.file_mode == Mode::Json ? "data.json" : "notes.txt")) _host.touch();
+		ImGui::SetItemTooltip("%s", TR("PROP_FILE_TIP"));
+		if (c.file_mode == Mode::Log && _host.channel_rows(c.trigger, false, "PROP_FILE_TRIGGER", { Expected::Switch }))
+			_host.touch();
+		if (!c.file.empty() && std::any_of(c.rows.begin(), c.rows.end(), [](const auto& r) { return r.send; }))
+		{
+			w::row("");
+			bool allowed = _host.file_write_allowed(c.file);
+			if (ImGui::Checkbox(TR("FILE_ALLOW"), &allowed))
+				_host.allow_file_write(c.file, allowed);
+		}
+
+		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_VALUE_SEND") };
+		int remove = -1;
+		for (int i = 0; i < (int)c.rows.size(); i++)
+		{
+			auto& row = c.rows[i];
+			ImGui::PushID(i);
+			label_row("PROP_CONNECTION_DIRECTION");
+			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, _host.touch();
+			ImGui::SameLine();
+			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+				remove = i;
+			if (c.file_mode == Mode::Json)
+			{
+				label_row("PROP_FILE_KEY");
+				if (w::input("##key", row.topic, "limits.max")) _host.touch();
+			}
+			if (_host.channel_rows(row.channel, !row.send)) _host.touch();
+			ImGui::Separator();
+			ImGui::PopID();
+		}
+		if (remove >= 0)
+			c.rows.erase(c.rows.begin() + remove), _host.touch();
+		if (ImGui::Button(TR("BTN_CONNECTION_ADD_VALUE")))
+		{
+			model::ConnectionWidget::Row row;
+			row.send = c.file_mode == Mode::Log;
+			row.channel = _host.new_channel_name("file");
+			c.rows.push_back(row);
+			_host.touch();
+		}
+	}
+
 	void ConnectionPanel::datagrams(model::ConnectionWidget& c)
 	{
 		const bool osc = c.protocol == model::ConnectionWidget::Protocol::Osc;

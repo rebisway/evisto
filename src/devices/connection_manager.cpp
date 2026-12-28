@@ -514,7 +514,8 @@ namespace ui
 				if (widget->type() != model::WidgetType::Connection)
 					continue;
 				const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
-				if (!channels.active(c))
+				// files are read and written by the application
+				if (!channels.active(c) || c.protocol == model::ConnectionWidget::Protocol::File)
 					continue;
 				seen.insert(&c);
 				State::ConnectionRun& run = _state->_connections[&c];
@@ -1256,6 +1257,8 @@ namespace ui
 
 	int ConnectionManager::status(const model::ConnectionWidget& c) const
 	{
+		if (c.protocol == model::ConnectionWidget::Protocol::File)
+			return c.file.empty() ? 0 : 2;
 		if (!c.replay.empty())
 		{
 			const auto run = _state->_connections.find(&c);
