@@ -1258,6 +1258,7 @@ namespace ui
 		ImGuiTextFilter _log_filter;
 		double _log_checked = 0.0;					// ImGui time the file was looked at last
 		long long _log_stamp = -1;					// write time of the file when it was read
+		int _log_from = -1, _log_to = -1;			// selected lines of the log, in either order
 		bool _log_scroll = false, _log_errors_only = false;
 		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit
 

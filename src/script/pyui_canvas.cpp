@@ -15,6 +15,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace pyscript
@@ -82,6 +83,12 @@ namespace pyscript
 			g_mouse_x = x;
 			g_mouse_y = y;
 		}
+		// TEMPORARY: EVISTO_MOUSE_LOG=1 traces what the mouse sends
+		static const bool trace = std::getenv("EVISTO_MOUSE_LOG") != nullptr;
+		const float wheel = ImGui::GetIO().MouseWheel;
+		if (trace && (wheel != 0.0f || g_mouse_dx != 0.0 || g_mouse_dy != 0.0))
+			std::fprintf(stderr, "mouse: wheel %.3f delta %.1f %.1f at %.1f %.1f frame %.1f ms\n", wheel, g_mouse_dx, g_mouse_dy,
+				g_mouse_x, g_mouse_y, ImGui::GetIO().DeltaTime * 1000.0f);
 	}
 
 	void end_mouse_frame()

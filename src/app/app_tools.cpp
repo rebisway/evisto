@@ -291,6 +291,7 @@ namespace ui
 		{
 			Logger::clear();
 			_log_lines.clear();
+			_log_from = _log_to = -1;
 			_log_stamp = -1;
 			_log_checked = 0.0;
 		}
@@ -298,6 +299,12 @@ namespace ui
 		_log_filter.Draw(TR("LOG_FILTER"), ImGui::GetFontSize() * 16.0f);
 		ImGui::SameLine();
 		ImGui::Checkbox(TR("LOG_ERRORS_ONLY"), &_log_errors_only);
+		ImGui::SameLine();
+		if (ImGui::Button(TR("LOG_OPEN")))
+		{
+			Logger::flush();
+			platform::open_with_system(Logger::path());
+		}
 		panel_buttons(docked, _prefs.log_docked, _show_log);
 		ImGui::Separator();
 
@@ -308,17 +315,54 @@ namespace ui
 		const ImVec4 error_col = light ? ImVec4(0.75f, 0.12f, 0.10f, 1.0f) : ImVec4(0.95f, 0.45f, 0.40f, 1.0f);
 		const ImVec4 warning_col = light ? ImVec4(0.65f, 0.42f, 0.0f, 1.0f) : ImVec4(0.95f, 0.75f, 0.35f, 1.0f);
 		const ImVec4 success_col = light ? ImVec4(0.10f, 0.50f, 0.20f, 1.0f) : ImVec4(0.50f, 0.85f, 0.55f, 1.0f);
-		for (const std::string& line : _log_lines)
+		// click selects a line, drag or Shift+click a range; Ctrl+C copies the lines shown in it
+		const auto shown = [&](const std::string& line) {
+			const bool marked = line.find("[ERROR]") != std::string::npos || line.find("[WARNING]") != std::string::npos;
+			return (!_log_errors_only || marked) && _log_filter.PassFilter(line.c_str());
+		};
+		const int count = (int)_log_lines.size();
+		for (int i = 0; i < count; i++)
 		{
+			const std::string& line = _log_lines[i];
 			const bool error = line.find("[ERROR]") != std::string::npos, warning = line.find("[WARNING]") != std::string::npos;
-			if ((_log_errors_only && !error && !warning) || !_log_filter.PassFilter(line.c_str()))
+			if (!shown(line))
 				continue;
+			ImGui::PushID(i);
+			const bool selected = i >= std::min(_log_from, _log_to) && i <= std::max(_log_from, _log_to);
+			ImGui::Selectable("##line", selected);
+			if (ImGui::IsItemClicked())
+			{
+				_log_to = i;
+				if (!ImGui::GetIO().KeyShift || _log_from < 0)
+					_log_from = i;
+			}
+			else if (ImGui::IsMouseDragging(ImGuiMouseButton_Left) && ImGui::IsWindowFocused()
+				&& ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+				_log_to = i;
+			ImGui::PopID();
+			ImGui::SameLine(0.0f, 0.0f);
 			if (error || warning || line.find("[SUCCESS]") != std::string::npos)
 				ImGui::TextColored(error ? error_col : warning ? warning_col : success_col, "%s", line.c_str());
 			else
 				ImGui::TextUnformatted(line.c_str());
 		}
-		if (_log_scroll)
+		bool copy = ImGui::IsWindowFocused() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C);
+		if (ImGui::IsWindowFocused() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A))
+			_log_from = 0, _log_to = count - 1;
+		if (ImGui::BeginPopupContextWindow("##log_menu"))
+		{
+			copy |= ImGui::MenuItem(TR("LOG_COPY"), "Ctrl+C", false, _log_from >= 0);
+			ImGui::EndPopup();
+		}
+		if (copy && _log_from >= 0)
+		{
+			std::string text;
+			for (int i = std::min(_log_from, _log_to); i <= std::max(_log_from, _log_to) && i < count; i++)
+				if (shown(_log_lines[i]))
+					text += _log_lines[i] + "\n";
+			ImGui::SetClipboardText(text.c_str());
+		}
+		if (_log_scroll && _log_from < 0)		// a selection stays in place while lines arrive
 			ImGui::SetScrollHereY(1.0f);
 		_log_scroll = false;
 		ImGui::PopFont();
