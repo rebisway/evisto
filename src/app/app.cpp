@@ -27,6 +27,7 @@
 #include "model/theme.h"
 #include "common/i18n.h"
 #include "common/logger.h"
+#include "imgui_internal.h"
 #include "imgui_app_platform.h"
 #include "imgui_widgets.h"
 #include "imgui_md.h"
@@ -840,6 +841,26 @@ namespace ui
 		return over;
 	}
 
+	// Over a widget with controls, the wheel zooms the view unless something there takes it; Ctrl always zooms
+	bool App::wheel_zooms() const
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		ImGuiWindow* hovered = ImGui::GetCurrentContext()->HoveredWindow;
+		const bool widget = hovered && std::any_of(_live_controls.begin(), _live_controls.end(),
+			[&](const auto& c) { return c.window == hovered->RootWindow; });
+		if (!widget)
+			return !io.WantCaptureMouse || _script_manager->script_hover;
+		if (io.KeyCtrl)
+			return true;								// ImGui does not scroll with Ctrl
+		if (ImGui::GetKeyOwner(ImGuiKey_MouseWheelY) != ImGuiKeyOwner_NoOwner)
+			return false;								// a plot or a solid of a script
+		// a list which scrolls keeps the wheel, also at its end; Shift scrolls sideways
+		for (ImGuiWindow* w = hovered; w; w = w == w->RootWindow ? nullptr : w->ParentWindow)
+			if ((io.KeyShift ? w->ScrollMax.x : w->ScrollMax.y) > 0.0f && !(w->Flags & ImGuiWindowFlags_NoScrollWithMouse))
+				return false;
+		return true;
+	}
+
 	// Mouse and keys on the wheel, when no window of the interface takes them
 	void App::canvas_input()
 	{
@@ -860,10 +881,10 @@ namespace ui
 		}
 		const bool grabbing = edit_input();
 		const bool over_solid = solid_input();			// its wheel and right button are not those of the view
+		if (io.MouseWheel != 0.0f && !over_solid && !pyscript::key_claimed(ImGuiKey_MouseWheelY) && wheel_zooms())
+			_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
 		if (!io.WantCaptureMouse || _script_manager->script_hover)
 		{
-			if (io.MouseWheel != 0.0f && !over_solid && !pyscript::key_claimed(ImGuiKey_MouseWheelY))
-				_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing && !inking)
 			{
 				_camera_controller->pressed = true, _camera_controller->dragged = false;

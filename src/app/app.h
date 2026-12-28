@@ -147,6 +147,7 @@ namespace ui
 		void menu_bar();
 		void canvas();
 		void canvas_input();
+		bool wheel_zooms() const;
 		bool solid_input();
 		const model::GenerativeWidget* clicked_solid() const;
 		// Light or dark interface (and the default background of the wheel with it)
