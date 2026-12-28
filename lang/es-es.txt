@@ -1843,6 +1843,12 @@ AUDIO_SAMPLER=Muestreador
 AUDIO_SAMPLER_TIP=Toca un archivo de sonido a la altura de las notas MIDI
 AUDIO_ROOT_NOTE=Nota original
 AUDIO_ROOT_NOTE_TIP=Nota MIDI grabada en el archivo; 60 = do central
+AUDIO_SOUNDFONT=SoundFont
+AUDIO_SOUNDFONT_TIP=Toca los instrumentos de un banco SoundFont (.sf2)
+AUDIO_INSTRUMENT=Instrumento
+AUDIO_SOUNDFONT_ERROR=No se puede leer el banco
+MSG_SOUNDFONT_SAVE_FIRST=Guarde la presentación antes de elegir un SoundFont.
+WAVE_TABLE=Tabla de ondas
 AUDIO_TONE=Tono (Hz)
 AUDIO_THRESHOLD=Umbral (dB)
 AUDIO_RATIO=Proporción

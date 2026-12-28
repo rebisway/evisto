@@ -15,7 +15,8 @@ namespace media::audio
 	class SampleQueue;
 	enum class Kind { Player, Synth, Buzzer, Mixer, Amplifier, Distortion, Echo, Delay, Reverb, Chorus, Equalizer, Recorder, AudioInput, Speaker,
 		Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet, Saturation, Phaser, DeEsser, Convolution,		// the effects of core/dsp.h, in its order
-		Sampler };					// wave is then the note recorded in the file
+		Sampler,					// wave is then the note recorded in the file
+		SoundFont };				// wave is then the instrument of the bank
 	struct Input
 	{
 		std::string bus;
@@ -31,6 +32,7 @@ namespace media::audio
 		std::string output, midi, file, device;
 		std::shared_ptr<SampleQueue> capture;
 		std::shared_ptr<const std::vector<int16_t>> pcm; // decoded interleaved stereo PCM, shared without copying
+		std::shared_ptr<void> font; // loaded SoundFont of this node (devices/media/soundfont.h)
 		float gain = 1.0f, frequency = 440.0f, drive = 1.0f, wet = 0.5f, delay_ms = 250.0f, feedback = 0.35f;
 		float decay = 1.5f, chorus_rate = 0.8f, depth = 4.0f, low = 1.0f, mid = 1.0f, high = 1.0f;
 		bool gate = false, loop = false, speaker = false;

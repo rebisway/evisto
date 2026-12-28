@@ -145,6 +145,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\devices\media\sound.cpp" />
     <ClCompile Include="src\devices\media\audio_graph.cpp" />
     <ClCompile Include="src\devices\media\audio_io.cpp" />
+    <ClCompile Include="src\devices\media\soundfont.cpp" />
     <ClCompile Include="third\miniaudio\miniaudio.c"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="src\devices\media\microphone.cpp" />
     <ClCompile Include="src\devices\media\camera_thread.cpp" />

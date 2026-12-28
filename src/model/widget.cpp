@@ -876,7 +876,7 @@ namespace model
 	PortType AudioWidget::input_type(int slot) const
 	{
 		if (slot != 0) return PortType::Control;
-		if (kind == Kind::Synth || kind == Kind::Sampler) return PortType::Midi;
+		if (kind == Kind::Synth || kind >= Kind::Sampler) return PortType::Midi;
 		if (kind == Kind::Player || kind == Kind::Buzzer || kind == Kind::AudioInput) return PortType::Control;
 		return PortType::Audio;
 	}
@@ -884,7 +884,7 @@ namespace model
 	const char* AudioWidget::input_name(int slot) const
 	{
 		if (kind == Kind::Player || kind == Kind::AudioInput) return slot == 0 ? "EN" : "VOL";
-		if (kind == Kind::Synth || kind == Kind::Sampler) return slot == 0 ? "MIDI" : slot == 1 ? "EN" : "VOL";
+		if (kind == Kind::Synth || kind >= Kind::Sampler) return slot == 0 ? "MIDI" : slot == 1 ? "EN" : "VOL";
 		if (kind == Kind::Buzzer) return slot == 0 ? "EN" : slot == 1 ? "Hz" : "VOL";
 		if (slot == 0) return "IN";
 		if (kind == Kind::Amplifier) return "dB";
@@ -909,7 +909,7 @@ namespace model
 	std::string& AudioWidget::input_channel(int slot)
 	{
 		if (kind == Kind::Player || kind == Kind::AudioInput) return slot == 0 ? gate : gain_channel;
-		if (kind == Kind::Synth || kind == Kind::Sampler) return slot == 0 ? midi_in : slot == 1 ? gate : gain_channel;
+		if (kind == Kind::Synth || kind >= Kind::Sampler) return slot == 0 ? midi_in : slot == 1 ? gate : gain_channel;
 		if (kind == Kind::Buzzer) return slot == 0 ? gate : slot == 1 ? frequency_channel : gain_channel;
 		if (slot == 0) return audio_in;
 		if (kind == Kind::Amplifier) return gain_channel;
@@ -933,11 +933,12 @@ namespace model
 
 	void AudioWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Sampler);
+		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::SoundFont);
 		file = v.str("file"), audio_in = v.str("audio_in"), audio_out = v.str("audio_out"), midi_in = v.str("midi_in");
 		device = v.str("device");
 		root = std::clamp((int)v.num("root", 60.0), 0, 127);
-		gate = v.str("gate", kind == Kind::Synth || kind == Kind::Sampler || kind == Kind::AudioInput ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");
+		instrument = std::max((int)v.num("instrument"), 0);
+		gate = v.str("gate", kind == Kind::Synth || kind >= Kind::Sampler || kind == Kind::AudioInput ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");
 		drive_channel = v.str("drive_channel"), time_channel = v.str("time_channel"), feedback_channel = v.str("feedback_channel"), mix_channel = v.str("mix_channel");
 		frequency = v.num("frequency", frequency), gain = v.num("gain", kind == Kind::Amplifier ? 0.0 : gain), drive = v.num("drive", drive);
 		delay_ms = v.num("delay_ms", delay_ms), feedback = v.num("feedback", feedback), mix = v.num("mix", mix);
@@ -945,7 +946,7 @@ namespace model
 		low_channel = v.str("low_channel"), mid_channel = v.str("mid_channel"), high_channel = v.str("high_channel");
 		decay = v.num("decay", decay), rate = v.num("rate", rate), depth = v.num("depth", depth);
 		low = v.num("low", low), mid = v.num("mid", mid), high = v.num("high", high);
-		wave = std::clamp((int)v.num("wave"), 0, 4), loop = v.flag("loop");
+		wave = std::clamp((int)v.num("wave"), 0, 5), loop = v.flag("loop");
 		speed = std::clamp(v.num("speed", 1.0), 0.25, 4.0);
 		channels = std::clamp((int)v.num("channels"), 0, 3);
 		threshold_channel = v.str("threshold_channel"), ratio_channel = v.str("ratio_channel"), q_channel = v.str("q_channel");
@@ -960,6 +961,8 @@ namespace model
 			v.set("patch", patch);
 		if (kind == Kind::Sampler)
 			v.set("root", root);
+		if (kind == Kind::SoundFont)
+			v.set("instrument", instrument);
 		v.set("kind", (int)kind).set("file", file).set("audio_in", audio_in).set("audio_out", audio_out).set("midi_in", midi_in)
 			.set("device", device).set("gate", gate).set("frequency_channel", frequency_channel).set("gain_channel", gain_channel).set("drive_channel", drive_channel)
 			.set("time_channel", time_channel).set("feedback_channel", feedback_channel).set("mix_channel", mix_channel)

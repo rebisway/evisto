@@ -235,6 +235,7 @@ add_executable(evisto
 	src/devices/media/sound.cpp
 	src/devices/media/audio_graph.cpp
 	src/devices/media/audio_io.cpp
+	src/devices/media/soundfont.cpp
 	third/miniaudio/miniaudio.c
 	src/devices/media/microphone.cpp
 	src/devices/media/camera_thread.cpp

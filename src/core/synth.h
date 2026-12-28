@@ -4,6 +4,7 @@
 
 #pragma once
 #include "core/dsp.h"
+#include "core/wavetable.h"
 #include <cstdint>
 #include <sstream>
 #include <string>
@@ -19,6 +20,7 @@ namespace core::synth
 		float cutoff = 0.0f, resonance = 0.7f;		// Hz; 0: no filter
 		float lfo = 5.0f;							// Hz
 		float vibrato = 0.0f, tremolo = 0.0f, sweep = 0.0f;	// semitones, share of the volume, octaves of the cutoff
+		float table = 0.0f, morph = 0.0f;			// wave 5: position in the wavetable, and how far the LFO moves it
 		bool operator==(const Patch&) const = default;
 	};
 
@@ -44,6 +46,8 @@ namespace core::synth
 			else if (key == "lfo") p.lfo = std::clamp(v, 0.0f, 30.0f);
 			else if (key == "vibrato") p.vibrato = std::clamp(v, 0.0f, 12.0f);
 			else if (key == "tremolo") p.tremolo = std::clamp(v, 0.0f, 1.0f);
+			else if (key == "table") p.table = std::clamp(v, 0.0f, 4.0f);
+			else if (key == "morph") p.morph = std::clamp(v, 0.0f, 4.0f);
 			else if (key == "sweep") p.sweep = std::clamp(v, 0.0f, 6.0f);
 		}
 		return p;
@@ -76,6 +80,8 @@ namespace core::synth
 		const float up = 1000.0f / (rate * p.attack), down = 1000.0f / (rate * p.release);
 		// the filter is set once for the block
 		const dsp::Biquad low = dsp::biquad(0, p.cutoff * std::pow(2.0f, p.sweep * (float)std::sin(turn * lfo)), p.resonance, rate);
+		// the wavetable moves once a block
+		const float position = p.table + p.morph * (0.5f - 0.5f * (float)std::cos(turn * lfo));
 		for (int k = 0; k < frames; k++)
 		{
 			const float wobble = p.vibrato > 0.0f || p.tremolo > 0.0f ? (float)std::sin(turn * (lfo + k * p.lfo / rate)) : 0.0f;
@@ -88,7 +94,7 @@ namespace core::synth
 				phase -= std::floor(phase);
 				tone.modulator = std::fmod(tone.modulator + step * p.ratio, 1.0);
 			}
-			float sample = oscillator(phase, wave, noise);
+			float sample = wave == 5 ? Wavetable::get().at(phase, position, (float)(rate * 0.45 / frequency)) : oscillator(phase, wave, noise);
 			if (p.cutoff > 0.0f)
 				sample = low.run(sample, tone.z);
 			sample *= level * envelope * (1.0f - p.tremolo * (0.5f - 0.5f * wobble));

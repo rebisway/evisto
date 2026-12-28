@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "devices/media/soundfont.h"
 #include "devices/media/sound.h"
 #include "common/portable.h"
 
@@ -68,6 +69,7 @@ namespace media::sound
 	static bool g_engine_open = false;
 	static std::vector<Voice> g_voices;
 	static std::map<std::string, std::shared_future<PcmPtr>> g_files;
+	static std::map<uintptr_t, std::pair<std::string, std::shared_future<media::soundfont::Font>>> g_fonts;
 	static std::map<const void*, Clock::time_point> g_kept;
 
 	static bool g_offline = false;
@@ -410,6 +412,16 @@ namespace media::sound
 					n.pcm = std::shared_ptr<const std::vector<int16_t>>(pcm, &pcm->samples);
 				}
 			}
+		// a bank is large: read aside, one for each widget
+		if (sink) for (auto& n : nodes)
+			if (n.kind == audio::Kind::SoundFont && !n.file.empty())
+			{
+				auto& [path, loading] = g_fonts[n.id];
+				if (path != n.file)
+					path = n.file, loading = std::async(std::launch::async, media::soundfont::load, n.file, audio::rate).share();
+				if (g_offline || loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+					n.font = loading.get();
+			}
 		audio_io::route(std::move(nodes), std::move(events));
 	}
 
@@ -418,6 +430,7 @@ namespace media::sound
 		audio_io::reset();
 		drop([](const Voice&) { return true; });
 		g_files.clear();
+		g_fonts.clear();
 		g_kept.clear();
 	}
 

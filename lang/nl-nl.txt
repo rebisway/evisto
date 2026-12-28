@@ -1843,6 +1843,12 @@ AUDIO_SAMPLER=Sampler
 AUDIO_SAMPLER_TIP=Speelt een geluidsbestand op de toonhoogte van de MIDI-noten
 AUDIO_ROOT_NOTE=Oorspronkelijke noot
 AUDIO_ROOT_NOTE_TIP=MIDI-noot die in het bestand is opgenomen; 60 = centrale C
+AUDIO_SOUNDFONT=SoundFont
+AUDIO_SOUNDFONT_TIP=Speelt de instrumenten van een SoundFont-bank (.sf2)
+AUDIO_INSTRUMENT=Instrument
+AUDIO_SOUNDFONT_ERROR=De bank kan niet worden gelezen
+MSG_SOUNDFONT_SAVE_FIRST=Sla de presentatie op voordat u een SoundFont kiest.
+WAVE_TABLE=Wavetable
 AUDIO_TONE=Toon (Hz)
 AUDIO_THRESHOLD=Drempel (dB)
 AUDIO_RATIO=Verhouding

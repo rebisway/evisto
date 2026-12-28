@@ -3,6 +3,7 @@
 #include "editor/panels/sound_panel.h"
 #include "editor/panels/rows.h"
 #include "devices/media/sound.h"
+#include "devices/media/soundfont.h"
 #include "common/i18n.h"
 #include "common/portable.h"
 #include "imgui_app_platform.h"
@@ -96,7 +97,7 @@ namespace ui
 		int kind = (int)a.kind;
 		if (w::combo("##audio_kind", kinds, kind))
 		{
-			a.kind = (K)kind; a.gain = a.kind == K::Amplifier ? 0.0 : 35.0; a.gate = a.kind == K::Synth || a.kind == K::Sampler || a.kind == K::AudioInput ? "on" : "off"; _host.touch();
+			a.kind = (K)kind; a.gain = a.kind == K::Amplifier ? 0.0 : 35.0; a.gate = a.kind == K::Synth || a.kind >= K::Sampler || a.kind == K::AudioInput ? "on" : "off"; _host.touch();
 		}
 		if (a.kind == K::AudioInput)
 		{
@@ -147,6 +148,35 @@ namespace ui
 			label_row("SPEAKER_LOOP");
 			if (ImGui::Checkbox("##sample_loop", &a.loop)) _host.touch();
 		}
+		if (a.kind == K::SoundFont)
+		{
+			label_row("PROP_FILE");
+			if (path_button("soundfont_file", a.file))
+			{
+				// the bank is copied beside the presentation, which must have a folder
+				if (_host.presentation().folder().empty())
+					_host.status(TR("MSG_SOUNDFONT_SAVE_FIRST"), true);
+				else
+				{
+					const std::string filter = std::string("SoundFont (*.sf2)") + '\0' + "*.sf2" + '\0' + '\0';
+					if (const std::string source = platform::open_file_dialog(filter.c_str()); !source.empty())
+					{
+						std::string error;
+						if (const std::string copied = _host.presentation().import_asset(source, error); !copied.empty())
+							a.file = copied, a.instrument = 0, _host.touch();
+						else
+							_host.status(error, true);
+					}
+				}
+			}
+			if (!a.file.empty())
+			{
+				const auto& names = media::soundfont::instruments(_host.presentation().path_of(a.file));
+				label_row("AUDIO_INSTRUMENT");
+				if (w::combo("##instrument", names, a.instrument)) _host.touch();
+				if (names.empty()) ImGui::TextWrapped("%s", TR("AUDIO_SOUNDFONT_ERROR"));
+			}
+		}
 		if (a.kind == K::Convolution)
 		{
 			label_row("AUDIO_IMPULSE");
@@ -156,12 +186,16 @@ namespace ui
 		if (a.kind == K::Synth || a.kind == K::Buzzer)
 		{
 			label_row("PROP_BLOCK_OP");
-			if (w::combo("##wave", { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM"), TR("WAVE_SAW") }, a.wave)) _host.touch();
+			// only the synthesizer has a wavetable
+			std::vector<std::string> waves = { TR("WAVE_SINE"), TR("WAVE_SQUARE"), TR("WAVE_TRIANGLE"), TR("WAVE_RANDOM"), TR("WAVE_SAW") };
+			if (a.kind == K::Synth)
+				waves.emplace_back(TR("WAVE_TABLE"));
+			if (w::combo("##wave", waves, a.wave)) _host.touch();
 			if (a.kind == K::Synth)
 			{
 				label_row("PROP_SYNTH_PATCH");
 				if (w::input("##patch", a.patch, "cutoff=800 res=4 fm=2")) _host.touch();
-				ImGui::SetItemTooltip("%s", "attack release fm ratio cutoff res lfo vibrato tremolo sweep");
+				ImGui::SetItemTooltip("%s", "attack release fm ratio cutoff res lfo vibrato tremolo sweep table morph");
 			}
 		}
 		if (a.kind == K::Filter)

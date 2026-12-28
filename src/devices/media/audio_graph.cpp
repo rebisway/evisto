@@ -1,4 +1,5 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+#include "devices/media/soundfont.h"
 #include "devices/media/audio_graph.h"
 #include "core/dsp.h"
 #include "common/portable.h"
@@ -281,6 +282,14 @@ namespace media::audio
 			}
 			if (reconfigure && next != nodes) configure(std::move(next));
 			for (const Node& n : nodes)
+				if (n.kind == Kind::SoundFont && n.font && !n.midi.empty())
+					for (const auto& e : received)
+						if (e.bus == n.midi)
+						{
+							const unsigned char bytes[3] = { e.bytes[0], e.bytes[1], e.bytes[2] };
+							soundfont::event(n.font, n.wave, bytes);
+						}
+			for (const Node& n : nodes)
 				if ((n.kind == Kind::Synth || n.kind == Kind::Sampler) && !n.midi.empty())
 					for (const auto& e : received) if (e.bus == n.midi) event(states[n.id], e);
 			for (auto& buf : buffers) buf.fill(0);
@@ -356,6 +365,14 @@ namespace media::audio
 						}
 					}
 					std::erase_if(s.voices, [](const Voice& v) { return v.releasing && v.envelope <= 0.0f; });
+				}
+				else if (n.kind == Kind::SoundFont)
+				{
+					// rendered when muted too, so that the notes end
+					if (n.font)
+						soundfont::render(n.font, buf.data(), frames);
+					if (!n.gate)
+						buf.fill(0);
 				}
 				else if (n.kind == Kind::Buzzer)
 				{

@@ -94,7 +94,7 @@ namespace core
 			bool recorder() const { return node.kind == audio::Kind::Recorder; }
 			bool capture() const { return node.kind == audio::Kind::AudioInput; }
 			// The processors of a signal, which let it through when they are not enabled
-			bool pedal() const { return node.kind >= audio::Kind::Distortion && node.kind != audio::Kind::Sampler && !recorder() && !capture(); }
+			bool pedal() const { return node.kind >= audio::Kind::Distortion && node.kind < audio::Kind::Sampler && !recorder() && !capture(); }
 
 			void send(const Context& context, bool active) const
 			{
@@ -105,7 +105,7 @@ namespace core
 				if (capture())
 					n.gate = n.gate && active && !n.output.empty();
 				n.frequency = frequency.read(context);
-				if (n.kind == audio::Kind::Player || n.kind == audio::Kind::Synth || n.kind == audio::Kind::Sampler || n.kind == audio::Kind::Buzzer || capture())
+				if (n.kind == audio::Kind::Player || n.kind == audio::Kind::Synth || n.kind == audio::Kind::Sampler || n.kind == audio::Kind::SoundFont || n.kind == audio::Kind::Buzzer || capture())
 					n.gain = gain.read(context) / 100.0f;
 				else
 					n.inputs = { { audio_in, 1.0f } };
@@ -243,7 +243,7 @@ namespace core
 		using K = audio::Kind;
 		// in the order of the kinds of the presentation
 		static constexpr K kinds[] = { K::Player, K::Synth, K::Buzzer, K::Amplifier, K::Distortion, K::Echo, K::Delay, K::Reverb, K::Chorus, K::Equalizer, K::Recorder, K::AudioInput,
-			K::Filter, K::Compressor, K::Gate, K::Tremolo, K::Flanger, K::Wah, K::Crusher, K::Cabinet, K::Saturation, K::Phaser, K::DeEsser, K::Convolution, K::Sampler };
+			K::Filter, K::Compressor, K::Gate, K::Tremolo, K::Flanger, K::Wah, K::Crusher, K::Cabinet, K::Saturation, K::Phaser, K::DeEsser, K::Convolution, K::Sampler, K::SoundFont };
 		auto a = std::make_unique<Audio>();
 		a->devices = source.devices;
 		a->place = source.place;
@@ -253,13 +253,15 @@ namespace core
 		n.midi = w.str("midi_in");
 		n.device = w.str("device");
 		n.channels = n.kind == K::AudioInput ? std::clamp((int)w.num("channels"), 0, 3) : 0;
-		n.file = n.kind == K::Player || n.kind == K::Convolution || n.kind == K::Sampler ? w.str("file") : "";
+		n.file = n.kind == K::Player || n.kind == K::Convolution || n.kind == K::Sampler || n.kind == K::SoundFont ? w.str("file") : "";
 		n.loop = w.flag("loop");
-		n.wave = std::clamp((int)w.num("wave"), 0, 4);		// the wave, or the type of the filter
+		n.wave = std::clamp((int)w.num("wave"), 0, 5);		// the wave, or the type of the filter
 		n.patch = core::synth::parse(w.str("patch"));
 		if (n.kind == K::Sampler)
 			n.wave = std::clamp((int)w.num("root", 60.0), 0, 127);
-		a->gate = w.str("gate", n.kind == K::Synth || n.kind == K::Sampler || n.kind == K::AudioInput ? "on" : "off");
+		if (n.kind == K::SoundFont)
+			n.wave = std::max((int)w.num("instrument"), 0);
+		a->gate = w.str("gate", n.kind == K::Synth || n.kind == K::Sampler || n.kind == K::SoundFont || n.kind == K::AudioInput ? "on" : "off");
 		a->audio_in = w.str("audio_in");
 		auto setting = [&](const char* channel, const char* key, double fallback, double min, double max) {
 			return Setting{ w.str(channel), w.num(key, fallback), min, max };

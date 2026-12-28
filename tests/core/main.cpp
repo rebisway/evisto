@@ -1168,6 +1168,15 @@ static void test_response_effects()
 	CHECK(left(200.0f) > 0.47f && left(10000.0f) < 0.3f);
 }
 
+// The first frame of the wavetable is a sine; a high note keeps only the harmonics it can carry
+static void test_wavetable()
+{
+	const core::synth::Wavetable& table = core::synth::Wavetable::get();
+	CHECK(std::fabs(table.at(0.25, 0.0f, 500.0f) - 0.6f) < 0.001f && std::fabs(table.at(0.5, 0.0f, 500.0f)) < 0.001f);
+	// a sawtooth cut to its first harmonic crosses zero with the sine
+	CHECK(std::fabs(table.at(0.5, 2.0f, 1.0f)) < 0.001f && std::fabs(table.at(0.1, 2.0f, 500.0f) - table.at(0.1, 2.0f, 1.0f)) > 0.05f);
+}
+
 // Grouping and pivot of a table
 static void test_summary()
 {
@@ -1422,6 +1431,7 @@ int main()
 	test_summary();
 	test_join();
 	test_saturation();
+	test_wavetable();
 	test_response_effects();
 	test_synth();
 	test_midi_files();
