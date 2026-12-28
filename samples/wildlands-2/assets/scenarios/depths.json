@@ -1,161 +1,294 @@
 {
   "format": 1,
   "title": "A06 - The Depths",
-  "summary": "Relight the city beneath the mine",
+  "summary": "Repair the mine hoist, bridge the lake and relight the underground city",
   "rows": [
-    "..................................",
-    "..................................",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsssssggggsssssssssssssssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsssssssssssggggsssssssssssssg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsssssssgsssssssssggggsssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..................................",
-    ".................................."
+    "...............gg...............",
+    "...............gg...............",
+    ".........ggggggggggggggg........",
+    ".........ggggggggggggggg........",
+    ".........ggggggggggggggg........",
+    ".........ggggggggggggggg........",
+    ".........ggggggggggggggg........",
+    ".........ggggggggggggggg........",
+    ".........ggggggggggggggg........",
+    "..........gggggggggggggg........",
+    "..........gggggggggggggg........",
+    "..........gggggggggggggg........",
+    "..........gggggggggggggg........",
+    "..........gggggggggggggg........",
+    "..........gggggggggggggg........",
+    "..........gggggggggggggg........",
+    "..........gggggggggggggg........",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    ".........gggggggggggggggg.......",
+    "...............gg...............",
+    "...............gg...............",
+    "...........ggggggggg............",
+    "...........g...g................",
+    "...........g...g................",
+    "...........g....................",
+    "...........g....................",
+    "...........g....................",
+    ".......ggggggggggggg............",
+    "...........g.......g............",
+    "...........g.......g............",
+    "...................g............",
+    "...................g............",
+    "...............gggggggggg.......",
+    "...................g............",
+    "...................g............",
+    "...................g............",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "........gggggggggggggggggg......",
+    "................................",
+    "................................",
+    "................................",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg...........",
+    "...................gg..........."
   ],
   "spawn": [
-    16.5,
+    15.5,
     1,
     4.5
   ],
-  "bridge": [],
+  "bridge": [
+    [
+      15,
+      -14,
+      17
+    ],
+    [
+      16,
+      -14,
+      17
+    ],
+    [
+      15,
+      -14,
+      18
+    ],
+    [
+      16,
+      -14,
+      18
+    ],
+    [
+      15,
+      -14,
+      19
+    ],
+    [
+      16,
+      -14,
+      19
+    ],
+    [
+      15,
+      -14,
+      20
+    ],
+    [
+      16,
+      -14,
+      20
+    ],
+    [
+      15,
+      -14,
+      21
+    ],
+    [
+      16,
+      -14,
+      21
+    ],
+    [
+      15,
+      -14,
+      22
+    ],
+    [
+      16,
+      -14,
+      22
+    ]
+  ],
   "destination": [
     17.5,
     28.5
   ],
-  "steps": [
-    {
-      "id": "station-1",
-      "objective": "Assemble a helmet lamp and metal pick",
-      "cell": [
-        25,
-        1,
-        6
+  "success": "Underground city lights restored",
+  "depths": {
+    "equipment": [
+      12,
+      1,
+      5
+    ],
+    "hoist": [
+      15,
+      1,
+      7
+    ],
+    "landing": [
+      15.5,
+      -13,
+      10.5
+    ],
+    "surface": [
+      15.5,
+      1,
+      6.5
+    ],
+    "supports": [
+      [
+        14,
+        -13,
+        11
       ],
-      "material": "iron"
-    },
-    {
-      "id": "station-2",
-      "objective": "Locate the mine shaft",
-      "cell": [
-        18,
-        1,
-        6
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-3",
-      "objective": "Restore the cable winch",
-      "cell": [
-        9,
-        1,
-        7
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "station-4",
-      "objective": "Brace the gallery with four supports",
-      "cell": [
-        6,
-        1,
+      [
+        14,
+        -13,
         12
       ],
-      "material": "iron"
-    },
-    {
-      "id": "station-5",
-      "objective": "Cross the underground lake",
-      "cell": [
-        12,
-        1,
+      [
+        14,
+        -13,
         13
       ],
-      "material": "station"
-    },
-    {
-      "id": "station-6",
-      "objective": "Extract four conducting crystals",
-      "cell": [
-        23,
-        1,
-        13
+      [
+        14,
+        -13,
+        14
+      ]
+    ],
+    "crystals": [
+      [
+        11,
+        -13,
+        25
       ],
-      "material": "copper"
-    },
-    {
-      "id": "station-7",
-      "objective": "Read the three direction plaques",
-      "cell": [
-        26,
-        1,
-        20
+      [
+        13,
+        -13,
+        25
       ],
-      "material": "iron"
-    },
-    {
-      "id": "station-8",
-      "objective": "Repair the guide automaton",
-      "cell": [
+      [
+        17,
+        -13,
+        25
+      ],
+      [
         19,
-        1,
-        22
+        -13,
+        25
+      ]
+    ],
+    "plaques": [
+      [
+        12,
+        -13,
+        30
       ],
-      "material": "station"
-    },
-    {
-      "id": "station-9",
-      "objective": "Choose the route at the marked junctions",
-      "cell": [
-        10,
-        1,
-        23
+      [
+        14,
+        -13,
+        30
       ],
-      "material": "copper",
-      "hint": "Plaques show left, right, straight",
-      "choices": [
-        "Right / Left / Straight",
-        "Left / Straight / Right",
-        "Left / Right / Straight"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "station-10",
-      "objective": "Power the city's lights",
-      "cell": [
+      [
         16,
-        1,
-        28
+        -13,
+        30
+      ]
+    ],
+    "guide": [
+      15,
+      -13,
+      32
+    ],
+    "generator": [
+      19,
+      -13,
+      57
+    ],
+    "exits": [
+      [
+        [
+          14,
+          35
+        ],
+        [
+          16,
+          35
+        ],
+        [
+          15,
+          36
+        ]
       ],
-      "material": "iron"
-    }
-  ],
-  "success": "Underground city lights restored"
+      [
+        [
+          10,
+          41
+        ],
+        [
+          12,
+          41
+        ],
+        [
+          11,
+          42
+        ]
+      ],
+      [
+        [
+          18,
+          46
+        ],
+        [
+          20,
+          46
+        ],
+        [
+          19,
+          47
+        ]
+      ]
+    ]
+  }
 }

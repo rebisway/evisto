@@ -1,45 +1,45 @@
 {
   "format": 1,
   "title": "A05 - The Observatory",
-  "summary": "Find the lost city's coordinates",
+  "summary": "Observe the Bird, plot its stars and align the projector mirrors",
   "rows": [
-    "..................................",
-    "..................................",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gssssssssssssssssssggggssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssggggssssssssssssssssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssssssssggggssssssgsssssssg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..................................",
-    ".................................."
+    "...............gg.................",
+    "...............gg.................",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggg...",
+    "...............gg.................",
+    "...............gg................."
   ],
   "spawn": [
-    16.5,
+    15.5,
     1,
     4.5
   ],
@@ -48,121 +48,76 @@
     17.5,
     28.5
   ],
-  "steps": [
-    {
-      "id": "station-1",
-      "objective": "Build a ramp up to the observation deck",
-      "cell": [
-        8,
-        1,
-        6
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "station-2",
-      "objective": "Assemble the spyglass",
-      "cell": [
-        15,
-        1,
-        6
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "station-3",
-      "objective": "Recover the three marked lenses",
-      "cell": [
-        24,
-        1,
-        7
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-4",
-      "objective": "Repair the dome with copper panels",
-      "cell": [
-        27,
-        1,
-        12
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "station-5",
-      "objective": "Fit lenses in holders A, B and C",
-      "cell": [
-        21,
-        1,
-        13
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "station-6",
-      "objective": "Observe the Bird constellation",
-      "cell": [
-        10,
-        1,
-        13
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-7",
-      "objective": "Plot the Bird",
-      "cell": [
-        7,
-        1,
-        20
-      ],
-      "material": "copper",
-      "hint": "Left, crown, right, tail",
-      "choices": [
-        "1:2  2:1  3:2  2:4",
-        "1:1  2:1  3:1  2:4",
-        "1:2  2:4  3:2  2:3"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "station-8",
-      "objective": "Align the two projector mirrors",
-      "cell": [
+  "success": "Underground city coordinates recovered",
+  "observatory": {
+    "stations": {
+      "ramp": [
         14,
         1,
+        5
+      ],
+      "bench": [
+        10,
+        5,
+        13
+      ],
+      "dome": [
+        19,
+        5,
+        14
+      ],
+      "mounts": [
+        15,
+        5,
+        17
+      ],
+      "telescope": [
+        17,
+        5,
+        21
+      ],
+      "chart": [
+        13,
+        5,
         22
       ],
-      "material": "iron",
-      "hint": "First quarter turn, then zero",
-      "choices": [
-        "0 / 90",
-        "90 / 0",
-        "90 / 90"
+      "mirror_a": [
+        10,
+        5,
+        25
       ],
-      "answer": 2
+      "mirror_b": [
+        22,
+        5,
+        25
+      ],
+      "projector": [
+        16,
+        5,
+        27
+      ],
+      "map": [
+        16,
+        5,
+        30
+      ]
     },
-    {
-      "id": "station-9",
-      "objective": "Project the network map with the blue crystal",
-      "cell": [
-        23,
-        1,
-        23
+    "lenses": [
+      [
+        7,
+        5,
+        15
       ],
-      "material": "station"
-    },
-    {
-      "id": "station-10",
-      "objective": "Record the underground city coordinates",
-      "cell": [
-        17,
-        1,
-        28
+      [
+        24,
+        5,
+        16
       ],
-      "material": "copper"
-    }
-  ],
-  "success": "Underground city coordinates recovered"
+      [
+        22,
+        5,
+        20
+      ]
+    ]
+  }
 }

@@ -1,164 +1,216 @@
 {
   "format": 1,
   "title": "A03 - The Ancient Forge",
-  "summary": "Restore the quarry forge and cast the temple key",
+  "summary": "Mine copper and iron, restore the furnace and cast the temple key",
   "rows": [
-    "..................................",
-    "..................................",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..sssssssssssssggsssssssssssssss..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggsggggggggggggggggggggsggsg..",
-    "..gsggsggggggggggggggggggggsggsg..",
+    "...............gg.................",
+    "...............gg.................",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggsggggggggggggggggggggsggsg..",
-    "..gsggsggggggggggggggggggggsggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsgssssssggggggggggggssssssgsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsgssssssggggggggggggssssssgsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggsggggggggggggggggggggsggsg..",
-    "..gsggsggggggggggggggggggggsggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggsggggggggggggggggggggsggsg..",
-    "..gsggsggggggggggggggggggggsggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..sssssssssssssggsssssssssssssss..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..................................",
-    ".................................."
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "...............gg.................",
+    "...............gg.................",
+    "...............gg................."
   ],
   "spawn": [
     15.5,
     1,
-    5.5
+    4.5
   ],
   "bridge": [],
   "destination": [
     15.5,
     29.5
   ],
-  "steps": [
-    {
-      "id": "copper",
-      "objective": "Prospect the copper vein",
-      "cell": [
-        11,
-        1,
-        7
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "iron",
-      "objective": "Survey the three iron deposits",
-      "cell": [
-        20,
-        1,
-        7
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "pick",
-      "objective": "Reinforce the pickaxe at the workbench",
-      "cell": [
+  "success": "Forge online - temple key forged",
+  "forge": {
+    "stations": {
+      "survey": [
         15,
+        1,
+        5
+      ],
+      "bench": [
+        13,
+        1,
+        9
+      ],
+      "hearth": [
+        20,
         1,
         11
       ],
-      "material": "station"
-    },
-    {
-      "id": "ore",
-      "objective": "Extract eight copper and eight iron ore in the quarry",
-      "cell": [
-        23,
+      "kiln": [
+        21,
         1,
-        15
+        18
       ],
-      "material": "copper"
-    },
-    {
-      "id": "charcoal",
-      "objective": "Make six charcoal at the hearth",
-      "cell": [
-        8,
+      "mold": [
+        12,
         1,
-        17
+        23
       ],
-      "material": "station"
-    },
-    {
-      "id": "kiln",
-      "objective": "Shape twelve clay bricks and restore the kiln",
-      "cell": [
-        10,
-        1,
-        22
-      ],
-      "material": "station"
-    },
-    {
-      "id": "alloy",
-      "objective": "Smelt two copper and one iron into an alloy ingot",
-      "cell": [
-        14,
+      "anvil": [
+        22,
         1,
         24
       ],
-      "material": "station"
-    },
-    {
-      "id": "mold",
-      "objective": "Fire the clay key mold from the ancient pattern",
-      "cell": [
-        19,
-        1,
-        24
-      ],
-      "material": "station"
-    },
-    {
-      "id": "key",
-      "objective": "Cast the temple key in the mold",
-      "cell": [
-        23,
-        1,
-        22
-      ],
-      "material": "station"
-    },
-    {
-      "id": "gear",
-      "objective": "Fit the twelve-tooth replacement gear",
-      "cell": [
-        20,
+      "console": [
+        16,
         1,
         28
-      ],
-      "material": "iron"
+      ]
     },
-    {
-      "id": "console",
-      "objective": "Insert the temple key and start the forge",
-      "cell": [
-        15,
-        1,
-        29
+    "deposits": {
+      "copper": [
+        [
+          5,
+          1,
+          7
+        ],
+        [
+          5,
+          1,
+          8
+        ],
+        [
+          5,
+          1,
+          9
+        ],
+        [
+          5,
+          1,
+          10
+        ],
+        [
+          5,
+          1,
+          11
+        ],
+        [
+          5,
+          1,
+          12
+        ],
+        [
+          5,
+          1,
+          13
+        ],
+        [
+          5,
+          1,
+          14
+        ],
+        [
+          5,
+          1,
+          15
+        ]
       ],
-      "material": "station"
+      "iron": [
+        [
+          26,
+          1,
+          6
+        ],
+        [
+          26,
+          1,
+          7
+        ],
+        [
+          26,
+          1,
+          8
+        ],
+        [
+          26,
+          1,
+          9
+        ],
+        [
+          26,
+          1,
+          10
+        ],
+        [
+          26,
+          1,
+          11
+        ],
+        [
+          26,
+          1,
+          12
+        ],
+        [
+          26,
+          1,
+          13
+        ]
+      ],
+      "clay": [
+        [
+          9,
+          1,
+          14
+        ],
+        [
+          9,
+          1,
+          16
+        ],
+        [
+          9,
+          1,
+          18
+        ]
+      ],
+      "wood": [
+        [
+          17,
+          1,
+          10
+        ],
+        [
+          18,
+          1,
+          10
+        ],
+        [
+          19,
+          1,
+          10
+        ]
+      ]
     }
-  ],
-  "success": "Forge online - temple key forged"
+  }
 }

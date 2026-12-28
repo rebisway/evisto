@@ -1,45 +1,47 @@
 {
   "format": 1,
   "title": "A07 - The Power Grid",
-  "summary": "Bring the five plateau relays online",
+  "summary": "Route five relays, tune the frequencies and restore distribution",
   "rows": [
-    "..................................",
-    "..................................",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssssssssssggggssssssssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssssssssssssssssggggssssssg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gssssggggssssssssssssgsssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..................................",
-    ".................................."
+    "...................gg................",
+    "...................gg................",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...ggggggggggggggggggggggggggggggg...",
+    "...................gg................",
+    "...................gg................"
   ],
   "spawn": [
-    16.5,
+    19.5,
     1,
     4.5
   ],
@@ -48,121 +50,186 @@
     17.5,
     28.5
   ],
-  "steps": [
-    {
-      "id": "station-1",
-      "objective": "Survey the five relay foundations",
-      "cell": [
-        8,
-        1,
-        6
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-2",
-      "objective": "Fabricate twenty-four conductor segments",
-      "cell": [
+  "success": "Power distributed to all five relays",
+  "grid": {
+    "workbench": [
+      12,
+      1,
+      8
+    ],
+    "generator": [
+      15,
+      1,
+      14
+    ],
+    "pylon": [
+      18,
+      1,
+      23
+    ],
+    "distribution": [
+      15,
+      1,
+      27
+    ],
+    "relays": [
+      [
         15,
         1,
-        6
+        10
       ],
-      "material": "copper"
-    },
-    {
-      "id": "station-3",
-      "objective": "Restore the generator coils",
-      "cell": [
-        24,
-        1,
-        7
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "station-4",
-      "objective": "Connect the generator to relay one",
-      "cell": [
-        27,
-        1,
-        12
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-5",
-      "objective": "Tune relays one through three",
-      "cell": [
-        21,
-        1,
-        13
-      ],
-      "material": "copper",
-      "hint": "Read the stamped values: two, four, six",
-      "choices": [
-        "2 / 4 / 6",
-        "4 / 2 / 6",
-        "6 / 4 / 2"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "station-6",
-      "objective": "Replace relay four's regulator",
-      "cell": [
+      [
         10,
         1,
-        13
+        14
       ],
-      "material": "iron"
-    },
-    {
-      "id": "station-7",
-      "objective": "Connect relays four and five with a pylon",
-      "cell": [
-        7,
+      [
+        20,
         1,
-        20
+        14
       ],
-      "material": "station"
-    },
-    {
-      "id": "station-8",
-      "objective": "Set relay five's switches",
-      "cell": [
-        14,
+      [
+        15,
         1,
         22
       ],
-      "material": "copper",
-      "hint": "A and C closed, B open",
-      "choices": [
-        "OFF / ON / OFF",
-        "ON / OFF / ON",
-        "ON / ON / OFF"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "station-9",
-      "objective": "Complete the remaining relay connections",
-      "cell": [
-        23,
+      [
+        22,
         1,
-        23
+        22
+      ]
+    ],
+    "routes": [
+      [
+        [
+          15,
+          0,
+          13
+        ],
+        [
+          15,
+          0,
+          12
+        ],
+        [
+          15,
+          0,
+          11
+        ]
       ],
-      "material": "iron"
-    },
-    {
-      "id": "station-10",
-      "objective": "Activate the distribution switch",
-      "cell": [
-        17,
-        1,
-        28
+      [
+        [
+          14,
+          0,
+          14
+        ],
+        [
+          13,
+          0,
+          14
+        ],
+        [
+          12,
+          0,
+          14
+        ],
+        [
+          11,
+          0,
+          14
+        ]
       ],
-      "material": "station"
-    }
-  ],
-  "success": "Power distributed to all five relays"
+      [
+        [
+          16,
+          0,
+          14
+        ],
+        [
+          17,
+          0,
+          14
+        ],
+        [
+          18,
+          0,
+          14
+        ],
+        [
+          19,
+          0,
+          14
+        ]
+      ],
+      [
+        [
+          15,
+          0,
+          15
+        ],
+        [
+          15,
+          0,
+          16
+        ],
+        [
+          15,
+          0,
+          17
+        ],
+        [
+          15,
+          0,
+          18
+        ],
+        [
+          15,
+          0,
+          19
+        ],
+        [
+          15,
+          0,
+          20
+        ],
+        [
+          15,
+          0,
+          21
+        ]
+      ],
+      [
+        [
+          16,
+          0,
+          22
+        ],
+        [
+          17,
+          0,
+          22
+        ],
+        [
+          18,
+          0,
+          22
+        ],
+        [
+          19,
+          0,
+          22
+        ],
+        [
+          20,
+          0,
+          22
+        ],
+        [
+          21,
+          0,
+          22
+        ]
+      ]
+    ]
+  }
 }

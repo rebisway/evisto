@@ -1,40 +1,40 @@
 {
   "format": 1,
   "title": "A02 - The Forgotten Village",
-  "summary": "Clear the road and reach the archives",
+  "summary": "Repair the village, reassemble the map and unlock the forge archives",
   "rows": [
     "................................",
     "................................",
-    "...gggggggggggggggggggggggggg...",
-    "...gggggggggggggggggggggggggg...",
-    "...gggggggggggggggggggggggggg...",
-    "...ggsssssssggggggggsssssssgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsssssssggggggggsssssssgg...",
-    "...gggggggggggggggggggggggggg...",
-    "...gggggggggggggggggggggggggg...",
-    "...gggggggggggggggggggggggggg...",
-    "...gggggggggggggggggggggggggg...",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
     "................................",
     "................................",
     "................................",
-    "...gggggggggggggggggggggggggg...",
-    "...gggggggggggggggggggggggggg...",
-    "...ggsssssssggggggggsssssssgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsgggggsggggggggsgggggsgg...",
-    "...ggsssssssggggggggsssssssgg...",
-    "...gggggggggggggggggggggggggg...",
-    "...ggggggggssssggssssgggggggg...",
-    "...gggggggggggggggggggggggggg...",
-    "...gggggggggggggggggggggggggg...",
-    "................................",
-    "................................"
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggg..",
+    "...............gg..............."
   ],
   "spawn": [
     15.5,
@@ -43,29 +43,29 @@
   ],
   "rubble": [
     [
-      15,
+      13,
+      1,
+      7
+    ],
+    [
+      14,
+      1,
+      8
+    ],
+    [
+      14,
+      1,
+      9
+    ],
+    [
+      13,
       1,
       10
     ],
     [
-      15,
+      11,
       1,
       11
-    ],
-    [
-      15,
-      1,
-      12
-    ],
-    [
-      15,
-      1,
-      13
-    ],
-    [
-      15,
-      1,
-      14
     ]
   ],
   "bridge": [
@@ -105,5 +105,101 @@
     27.5
   ],
   "goal": "Follow the road to the archives",
-  "success": "Archives reached"
+  "success": "Archives reached",
+  "village": {
+    "square": [
+      15,
+      1,
+      5
+    ],
+    "well": [
+      11,
+      1,
+      8
+    ],
+    "bucket": [
+      9,
+      1,
+      6
+    ],
+    "flax": [
+      [
+        21,
+        1,
+        8
+      ],
+      [
+        23,
+        1,
+        8
+      ],
+      [
+        25,
+        1,
+        8
+      ],
+      [
+        21,
+        1,
+        10
+      ],
+      [
+        23,
+        1,
+        10
+      ],
+      [
+        25,
+        1,
+        10
+      ]
+    ],
+    "rope": [
+      20,
+      1,
+      12
+    ],
+    "fragments": [
+      [
+        7,
+        1,
+        11
+      ],
+      [
+        7,
+        1,
+        24
+      ],
+      [
+        25,
+        1,
+        23
+      ]
+    ],
+    "map_table": [
+      13,
+      1,
+      22
+    ],
+    "statue": [
+      18,
+      1,
+      23
+    ],
+    "lever": [
+      19,
+      1,
+      25
+    ],
+    "door": [
+      15,
+      1,
+      26
+    ],
+    "ledger": [
+      15,
+      1,
+      29
+    ]
+  }
 }

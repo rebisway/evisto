@@ -1,45 +1,49 @@
 {
   "format": 1,
   "title": "A04 - The Water Temple",
-  "summary": "Restore the valley's waterworks",
+  "summary": "Restore the water wheel, connect three conduits and balance the basins",
   "rows": [
-    "..................................",
-    "..................................",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..g...........gggg.............g..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gs................gggg......sg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gs......g...............ggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..................................",
-    ".................................."
+    "...............gg.......................",
+    "...............gg.......................",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggggggggg..",
+    "......................gg................",
+    "......................gg................"
   ],
   "spawn": [
-    16.5,
+    15.5,
     1,
     4.5
   ],
@@ -48,114 +52,231 @@
     17.5,
     28.5
   ],
-  "steps": [
-    {
-      "id": "station-1",
-      "objective": "Unlock the temple with the hydraulic key",
-      "cell": [
-        25,
-        1,
-        6
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-2",
-      "objective": "Seal a bucket and fill it at the spring",
-      "cell": [
-        18,
-        1,
-        6
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "station-3",
-      "objective": "Clear the three intake obstructions",
-      "cell": [
-        9,
-        1,
-        7
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "station-4",
-      "objective": "Connect the channel to the collector",
-      "cell": [
-        6,
+  "success": "Water generator online",
+  "temple": {
+    "gate": [
+      15,
+      1,
+      5
+    ],
+    "bench": [
+      12,
+      1,
+      8
+    ],
+    "spring": [
+      7,
+      1,
+      10
+    ],
+    "intake": [
+      [
+        8,
         1,
         12
       ],
-      "material": "station"
-    },
-    {
-      "id": "station-5",
-      "objective": "Rebuild the water wheel with six blades",
-      "cell": [
-        12,
+      [
+        9,
         1,
-        13
+        12
       ],
-      "material": "copper"
-    },
-    {
-      "id": "station-6",
-      "objective": "Connect the three side basins",
-      "cell": [
-        23,
-        1,
-        13
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "station-7",
-      "objective": "Balance the basins",
-      "cell": [
-        26,
-        1,
-        20
-      ],
-      "material": "station",
-      "hint": "First to last: six, three, eight",
-      "choices": [
-        "3 / 6 / 8",
-        "6 / 8 / 3",
-        "6 / 3 / 8"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "station-8",
-      "objective": "Open the central sluice",
-      "cell": [
-        19,
-        1,
-        22
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "station-9",
-      "objective": "Retrieve the blue crystal",
-      "cell": [
+      [
         10,
+        1,
+        12
+      ]
+    ],
+    "main": [
+      [
+        10,
+        0,
+        13
+      ],
+      [
+        10,
+        0,
+        14
+      ],
+      [
+        10,
+        0,
+        15
+      ],
+      [
+        10,
+        0,
+        16
+      ],
+      [
+        10,
+        0,
+        17
+      ],
+      [
+        10,
+        0,
+        18
+      ]
+    ],
+    "wheel": [
+      12,
+      1,
+      18
+    ],
+    "conduits": [
+      [
+        [
+          13,
+          0,
+          20
+        ],
+        [
+          12,
+          0,
+          20
+        ],
+        [
+          11,
+          0,
+          20
+        ],
+        [
+          10,
+          0,
+          20
+        ],
+        [
+          9,
+          0,
+          20
+        ],
+        [
+          8,
+          0,
+          20
+        ],
+        [
+          8,
+          0,
+          21
+        ]
+      ],
+      [
+        [
+          14,
+          0,
+          21
+        ],
+        [
+          14,
+          0,
+          22
+        ],
+        [
+          14,
+          0,
+          23
+        ],
+        [
+          14,
+          0,
+          24
+        ],
+        [
+          14,
+          0,
+          25
+        ],
+        [
+          14,
+          0,
+          26
+        ]
+      ],
+      [
+        [
+          15,
+          0,
+          20
+        ],
+        [
+          16,
+          0,
+          20
+        ],
+        [
+          17,
+          0,
+          20
+        ],
+        [
+          18,
+          0,
+          20
+        ],
+        [
+          19,
+          0,
+          20
+        ],
+        [
+          20,
+          0,
+          20
+        ],
+        [
+          21,
+          0,
+          20
+        ],
+        [
+          22,
+          0,
+          20
+        ],
+        [
+          23,
+          0,
+          20
+        ],
+        [
+          23,
+          0,
+          21
+        ]
+      ]
+    ],
+    "basins": [
+      [
+        8,
         1,
         23
       ],
-      "material": "iron"
-    },
-    {
-      "id": "station-10",
-      "objective": "Install the crystal in the generator",
-      "cell": [
-        16,
+      [
+        14,
         1,
         28
       ],
-      "material": "station"
-    }
-  ],
-  "success": "Water generator online"
+      [
+        23,
+        1,
+        23
+      ]
+    ],
+    "valve": [
+      19,
+      1,
+      28
+    ],
+    "crystal": [
+      25,
+      1,
+      32
+    ],
+    "generator": [
+      29,
+      1,
+      32
+    ]
+  }
 }

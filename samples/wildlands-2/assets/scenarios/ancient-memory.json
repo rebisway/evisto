@@ -1,175 +1,143 @@
 {
   "format": 1,
   "title": "A09 - Memory of the Ancients",
-  "summary": "Recover the central key from the archives",
+  "summary": "Recover the five memory capsules and calibrate the portal",
   "rows": [
-    "..................................",
-    "..................................",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssssggggssssssssssssssssssg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gssssssssssssggggssssssssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssssssssssssssssggggssssssg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..................................",
-    ".................................."
+    "...................gg.....................",
+    "...................gg.....................",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggggggggggggg...",
+    "...................gg.....................",
+    "...................gg....................."
   ],
   "spawn": [
-    16.5,
-    1,
-    4.5
+    19.5,
+    30,
+    3.5
   ],
   "bridge": [],
   "destination": [
     17.5,
     28.5
   ],
-  "steps": [
-    {
-      "id": "station-1",
-      "objective": "Open the archives with the access module",
-      "cell": [
-        8,
-        1,
-        6
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "station-2",
-      "objective": "Collect the five memory capsules",
-      "cell": [
-        15,
-        1,
-        6
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-3",
-      "objective": "Restore the memory projector",
-      "cell": [
-        24,
-        1,
-        7
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "station-4",
-      "objective": "Sequence the capsules",
-      "cell": [
-        27,
-        1,
+  "success": "Central key recovered",
+  "archive": {
+    "gate": [
+      19,
+      30,
+      5
+    ],
+    "projector": [
+      19,
+      30,
+      18
+    ],
+    "register": [
+      22,
+      30,
+      20
+    ],
+    "capsules": [
+      [
+        9,
+        30,
         12
       ],
-      "material": "iron",
-      "hint": "Follow the archive timeline: city, mine, water, sky, departure",
-      "choices": [
-        "City / Mine / Water / Sky / Departure",
-        "Mine / City / Water / Sky / Departure",
-        "City / Water / Mine / Sky / Departure"
+      [
+        30,
+        30,
+        12
       ],
-      "answer": 1
-    },
-    {
-      "id": "station-5",
-      "objective": "Read the builders' register",
-      "cell": [
-        21,
-        1,
-        13
-      ],
-      "material": "station"
-    },
-    {
-      "id": "station-6",
-      "objective": "Recover the three portal plans",
-      "cell": [
-        10,
-        1,
-        13
-      ],
-      "material": "copper"
-    },
-    {
-      "id": "station-7",
-      "objective": "Assemble the portal prototype",
-      "cell": [
-        7,
-        1,
-        20
-      ],
-      "material": "iron"
-    },
-    {
-      "id": "station-8",
-      "objective": "Calibrate the prototype",
-      "cell": [
-        14,
-        1,
+      [
+        8,
+        30,
         22
       ],
-      "material": "station",
-      "hint": "Select both marked channels: one and three",
-      "choices": [
-        "1 and 2",
-        "1 and 3",
-        "2 and 3"
+      [
+        31,
+        30,
+        22
       ],
-      "answer": 2
-    },
-    {
-      "id": "station-9",
-      "objective": "Set the return mode",
-      "cell": [
-        23,
-        1,
-        23
+      [
+        19,
+        30,
+        10
+      ]
+    ],
+    "plans": [
+      [
+        10,
+        30,
+        29
       ],
-      "material": "copper",
-      "hint": "The builders requested a welcome",
-      "choices": [
-        "Observe",
-        "Stand by",
-        "Welcome"
+      [
+        30,
+        30,
+        29
       ],
-      "answer": 3
-    },
-    {
-      "id": "station-10",
-      "objective": "Wake the archive intelligence and collect the central key",
-      "cell": [
-        17,
-        1,
-        28
-      ],
-      "material": "iron"
-    }
-  ],
-  "success": "Central key recovered"
+      [
+        12,
+        30,
+        34
+      ]
+    ],
+    "prototype": [
+      20,
+      30,
+      33
+    ],
+    "calibration": [
+      23,
+      30,
+      35
+    ],
+    "return_mode": [
+      18,
+      30,
+      38
+    ],
+    "sentinel": [
+      21,
+      30,
+      40
+    ]
+  }
 }

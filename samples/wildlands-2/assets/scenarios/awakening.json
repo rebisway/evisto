@@ -1,47 +1,47 @@
 {
   "format": 1,
   "title": "A01 - The Awakening",
-  "summary": "Find shelter and unlock the valley",
+  "summary": "Gather supplies, build a shelter and unlock the valley",
   "rows": [
     "..................................",
     "..................................",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
     "..gggggggggggggggggggggggggggggg..",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssggggssssssssssssssssssssg..",
     "..gggggggggggggggggggggggggggggg..",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gggggggggggggggggggggggggggggg..",
-    "..gssssssssssggggssssssssssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
     "..gggggggggggggggggggggggggggggg..",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gssssssssssssssssgggggsssssssg..",
-    "..gsggggggggggggggggggggggggggsg..",
     "..gggggggggggggggggggggggggggggg..",
     "..gggggggggggggggggggggggggggggg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
-    "..gsggggggggggggggggggggggggggsg..",
     "..gggggggggggggggggggggggggggggg..",
     "..gggggggggggggggggggggggggggggg..",
-    "..................................",
-    ".................................."
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..ggggggggggggggggggggggsssgsssg..",
+    "..ggggggggggggggggggggggggggggsg..",
+    "..ggggggggggggggggggggggggggggsg..",
+    "..ggggggggggggggggggggggggggggsg..",
+    "..ggggggggggggggggggggggggggggsg..",
+    "..ggggggggggggggggggggggggggggsg..",
+    "..ggggggggggggggggggggggsssssssg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..ssssssssssssssssssssssssssssss..",
+    "............................gg....",
+    "............................gg....",
+    "............................gg....",
+    "............................gg...."
   ],
   "spawn": [
-    16.5,
+    15.5,
     1,
-    4.5
+    5.5
   ],
   "bridge": [],
   "destination": [
@@ -53,47 +53,47 @@
       "id": "station-1",
       "objective": "Fill the canteen at the spring",
       "cell": [
-        8,
+        13,
         1,
-        6
+        5
       ],
       "material": "iron"
     },
     {
       "id": "station-2",
-      "objective": "Gather twelve fallen logs",
+      "objective": "Collect 12 logs and 2 flint",
       "cell": [
-        15,
+        6,
         1,
-        6
+        13
       ],
       "material": "station"
     },
     {
       "id": "station-3",
-      "objective": "Shape a stone axe at the workbench",
+      "objective": "Craft a stone axe and saw the logs",
       "cell": [
-        24,
+        14,
         1,
-        7
+        8
       ],
       "material": "copper"
     },
     {
       "id": "station-4",
-      "objective": "Build a roofed shelter with a bed",
+      "objective": "Build a shelter with a floor, posts, roof and bed",
       "cell": [
-        27,
+        16,
         1,
-        12
+        10
       ],
       "material": "iron"
     },
     {
       "id": "station-5",
-      "objective": "Light the campfire",
+      "objective": "Make and light a campfire",
       "cell": [
-        21,
+        15,
         1,
         13
       ],
@@ -101,21 +101,21 @@
     },
     {
       "id": "station-6",
-      "objective": "Make four torches and light the cave",
+      "objective": "Collect coal, craft four torches, and light the cave",
       "cell": [
-        10,
+        27,
         1,
-        13
+        23
       ],
       "material": "copper"
     },
     {
       "id": "station-7",
-      "objective": "Follow the engraved markers to the altar",
+      "objective": "Read all three waystones",
       "cell": [
-        7,
+        24,
         1,
-        20
+        25
       ],
       "material": "iron"
     },
@@ -123,9 +123,9 @@
       "id": "station-8",
       "objective": "Set the altar disks",
       "cell": [
-        14,
+        25,
         1,
-        22
+        28
       ],
       "material": "station",
       "hint": "Growth, river, dawn",
@@ -140,9 +140,9 @@
       "id": "station-9",
       "objective": "Retrieve the travel tablet",
       "cell": [
-        23,
+        26,
         1,
-        23
+        28
       ],
       "material": "copper"
     },
@@ -150,12 +150,229 @@
       "id": "station-10",
       "objective": "Insert the tablet in the valley gate",
       "cell": [
-        17,
+        28,
         1,
-        28
+        29
       ],
       "material": "iron"
     }
   ],
-  "success": "The valley gate is open"
+  "success": "Valley gate open - follow the path to the village",
+  "survival": {
+    "site": [
+      17,
+      9
+    ],
+    "supplies": [
+      {
+        "item": "wood",
+        "cell": [
+          4,
+          1,
+          5
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          6,
+          1,
+          5
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          8,
+          1,
+          5
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          10,
+          1,
+          5
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          4,
+          1,
+          7
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          6,
+          1,
+          7
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          8,
+          1,
+          7
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          10,
+          1,
+          7
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          4,
+          1,
+          9
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          6,
+          1,
+          9
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          8,
+          1,
+          9
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          10,
+          1,
+          9
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          4,
+          1,
+          11
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          6,
+          1,
+          11
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          8,
+          1,
+          11
+        ]
+      },
+      {
+        "item": "wood",
+        "cell": [
+          10,
+          1,
+          11
+        ]
+      },
+      {
+        "item": "flint",
+        "cell": [
+          12,
+          1,
+          5
+        ]
+      },
+      {
+        "item": "flint",
+        "cell": [
+          12,
+          1,
+          7
+        ]
+      },
+      {
+        "item": "flint",
+        "cell": [
+          12,
+          1,
+          9
+        ]
+      },
+      {
+        "item": "flint",
+        "cell": [
+          12,
+          1,
+          11
+        ]
+      },
+      {
+        "item": "coal",
+        "cell": [
+          26,
+          1,
+          21
+        ]
+      },
+      {
+        "item": "coal",
+        "cell": [
+          27,
+          1,
+          21
+        ]
+      },
+      {
+        "item": "coal",
+        "cell": [
+          28,
+          1,
+          21
+        ]
+      },
+      {
+        "item": "coal",
+        "cell": [
+          29,
+          1,
+          21
+        ]
+      }
+    ],
+    "markers": [
+      [
+        20,
+        1,
+        25
+      ],
+      [
+        22,
+        1,
+        26
+      ],
+      [
+        24,
+        1,
+        27
+      ]
+    ]
+  }
 }
