@@ -26,6 +26,7 @@
   <ItemGroup>
     <ClCompile Include="src\pch.cpp"><PrecompiledHeader>Create</PrecompiledHeader><PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile><PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile><ForcedIncludeFiles>pch.h</ForcedIncludeFiles></ClCompile>
     <ClCompile Include="src\core\channels.cpp" />
+    <ClCompile Include="src\model\color.cpp" />
     <ClCompile Include="src\core\load.cpp" />
     <ClCompile Include="src\core\mirror.cpp" />
     <ClCompile Include="src\core\sequence.cpp" />

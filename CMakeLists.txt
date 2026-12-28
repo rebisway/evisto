@@ -65,6 +65,7 @@ endif()
 find_package(Threads REQUIRED)
 add_library(evisto_core STATIC
 	src/core/channels.cpp
+	src/model/color.cpp
 	src/core/load.cpp
 	src/core/mirror.cpp
 	src/core/sequence.cpp
