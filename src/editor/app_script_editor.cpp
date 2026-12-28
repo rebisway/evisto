@@ -3,6 +3,7 @@
 // Window of the code of a script, in creation mode: line numbers, the line at fault underlined, and the test beside it
 // with the line run highlighted. The slide runs the code as it is typed.
 
+#include "common/portable.h"
 #include "app/app.h"
 #include "app/document_manager.h"
 #include "app/script_manager.h"
@@ -92,7 +93,7 @@ namespace ui
 
 	static std::filesystem::path module_path(const std::string& folder, const std::string& name)
 	{
-		return std::filesystem::u8path(folder) / "packages" / std::filesystem::u8path(name);
+		return portable::utf8_path(folder) / "packages" / portable::utf8_path(name);
 	}
 
 	void App::close_module()
@@ -192,7 +193,7 @@ namespace ui
 			std::vector<std::string> files;
 			if (!_presentation.folder().empty())
 			{
-				const std::filesystem::path root = std::filesystem::u8path(_presentation.folder()) / "packages";
+				const std::filesystem::path root = portable::utf8_path(_presentation.folder()) / "packages";
 				std::error_code ec;
 				for (std::filesystem::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
 					if (it->is_regular_file(ec) && it->path().extension() == ".py")
