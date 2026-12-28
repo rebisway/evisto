@@ -598,12 +598,15 @@ namespace model
 
 	const char* AlgorithmWidget::kind_key(Kind kind)
 	{
-		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER", "ALGO_FUNCTION", "ALGO_CALL", "ALGO_RETURN", "ALGO_DELAY", "ALGO_WAIT", "ALGO_FOR", "ALGO_REPEAT", "ALGO_BREAK", "ALGO_CONTINUE", "ALGO_LIST", "ALGO_APPEND", "ALGO_LIST_SET", "ALGO_INPUT", "ALGO_OUTPUT" };
+		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER", "ALGO_FUNCTION", "ALGO_CALL", "ALGO_RETURN", "ALGO_DELAY", "ALGO_WAIT", "ALGO_FOR", "ALGO_REPEAT", "ALGO_BREAK", "ALGO_CONTINUE", "ALGO_LIST", "ALGO_APPEND", "ALGO_LIST_SET", "ALGO_INPUT", "ALGO_OUTPUT", "GRAFCET_STEP", "GRAFCET_TRANSITION", "GRAFCET_ACTION" };
 		return keys[(int)kind];
 	}
 
 	bool AlgorithmWidget::accepts_flow(int slot, Kind target) const
 	{
+		if (kind == Kind::GrafcetStep) return target == Kind::GrafcetTransition || target == Kind::GrafcetAction;
+		if (kind == Kind::GrafcetTransition) return target == Kind::GrafcetStep;
+		if (target >= Kind::GrafcetStep) return false;
 		if (kind == Kind::Controller) return target == Kind::Start;
 		if (kind == Kind::LoopEnd || kind == Kind::Break || kind == Kind::Continue) return target == Kind::Loop || target == Kind::For || target == Kind::Repeat;
 		if (kind == Kind::Call && slot == 1) return target == Kind::Function;
@@ -620,7 +623,8 @@ namespace model
 	void AlgorithmWidget::flow_port(bool output, int slot, float& x, float& y, int& side_x, int& side_y) const
 	{
 		const int right = mirror_ports ? -1 : 1;
-		if (flowchart && (!output || slot == 0))
+		const bool vertical = flowchart || kind == Kind::GrafcetStep || kind == Kind::GrafcetTransition;
+		if (vertical && (!output || slot == 0))
 		{
 			x = 0.5f, y = output ? 1.0f : 0.0f;
 			side_x = 0, side_y = output ? 1 : -1;
@@ -631,6 +635,50 @@ namespace model
 		y = flowchart || !output ? 0.5f : slot == 0 ? 0.25f : 0.75f;
 	}
 
+	// The names of "a, b"
+	static std::vector<std::string> listed(const std::string& list)
+	{
+		std::vector<std::string> names;
+		std::string name;
+		for (const char c : list + ",")
+			if (c != ',')
+				name += c;
+			else
+			{
+				const size_t first = name.find_first_not_of(' '), last = name.find_last_not_of(' ');
+				if (first != std::string::npos)
+					names.push_back(name.substr(first, last - first + 1));
+				name.clear();
+			}
+		return names;
+	}
+
+	bool AlgorithmWidget::flow_has(int slot, const std::string& target) const
+	{
+		if (!grafcet())
+			return flow_target(slot) == target;
+		const std::vector<std::string> names = listed(flow_target(slot));
+		return std::find(names.begin(), names.end(), target) != names.end();
+	}
+
+	void AlgorithmWidget::flow_add(int slot, const std::string& target)
+	{
+		if (!grafcet() || flow_target(slot).empty())
+			flow_target(slot) = target;
+		else if (!flow_has(slot, target))
+			flow_target(slot) += ", " + target;
+	}
+
+	void AlgorithmWidget::flow_remove(int slot, const std::string& target)
+	{
+		std::string kept;
+		if (grafcet())
+			for (const std::string& name : listed(flow_target(slot)))
+				if (name != target)
+					kept += (kept.empty() ? "" : ", ") + name;
+		flow_target(slot) = kept;
+	}
+
 	std::unique_ptr<Widget> AlgorithmWidget::clone() const
 	{
 		return Widget::from_json(to_json());
@@ -638,7 +686,7 @@ namespace model
 
 	void AlgorithmWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, (int)Kind::Output);
+		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, (int)Kind::GrafcetAction);
 		flowchart = v.flag("flowchart", false);
 		program = v.str("program", "main"); name = v.str("name", "start");
 		next = v.str("next"); otherwise = v.str("otherwise");

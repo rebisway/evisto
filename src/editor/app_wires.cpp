@@ -90,7 +90,8 @@ namespace ui
 				return c.kind == model::ControlWidget::Kind::Joystick || c.kind == model::ControlWidget::Kind::Range || c.kind == model::ControlWidget::Kind::Piano ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).output_count();
-			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign || static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Output ? 1 : 0;
+			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign || static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Output
+				|| static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::GrafcetAction ? 1 : 0;
 			case model::WidgetType::Gear: return 1;
 			case model::WidgetType::Generative: return 2;
 			case model::WidgetType::Clock: return static_cast<const model::ClockWidget&>(w).kind == model::ClockWidget::Kind::FrameRate ? 1 : 0;
@@ -541,9 +542,9 @@ namespace ui
 				auto& source = static_cast<Node&>(*widgets[i]);
 				if (source.program != node.program) continue;
 				for (int k = 0; k < source.flow_outputs(); ++k)
-					if (!node.name.empty() && source.flow_target(k) == node.name)
+					if (!node.name.empty() && source.flow_has(k, node.name))
 					{
-						_algorithm_wire_from = {in.slide,i,k}; source.flow_target(k).clear(); touch(); break;
+						_algorithm_wire_from = {in.slide,i,k}; source.flow_remove(k, node.name); touch(); break;
 					}
 			}
 		}

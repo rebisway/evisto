@@ -15,10 +15,10 @@ namespace ui
 	void algorithm_properties(PanelHost& _host, model::AlgorithmWidget& a)
 	{
 				using Kind = model::AlgorithmWidget::Kind;
-		const char* kinds[] = { TR("ALGO_START"), TR("ALGO_END"), TR("ALGO_ASSIGN"), TR("ALGO_CONDITION"), TR("ALGO_LOOP"), TR("ALGO_LOOP_END"), TR("ALGO_CONTROLLER"), TR("ALGO_FUNCTION"), TR("ALGO_CALL"), TR("ALGO_RETURN"), TR("ALGO_DELAY"), TR("ALGO_WAIT"), TR("ALGO_FOR"), TR("ALGO_REPEAT"), TR("ALGO_BREAK"), TR("ALGO_CONTINUE"), TR("ALGO_LIST"), TR("ALGO_APPEND"), TR("ALGO_LIST_SET"), TR("ALGO_INPUT"), TR("ALGO_OUTPUT") };
+		const char* kinds[] = { TR("ALGO_START"), TR("ALGO_END"), TR("ALGO_ASSIGN"), TR("ALGO_CONDITION"), TR("ALGO_LOOP"), TR("ALGO_LOOP_END"), TR("ALGO_CONTROLLER"), TR("ALGO_FUNCTION"), TR("ALGO_CALL"), TR("ALGO_RETURN"), TR("ALGO_DELAY"), TR("ALGO_WAIT"), TR("ALGO_FOR"), TR("ALGO_REPEAT"), TR("ALGO_BREAK"), TR("ALGO_CONTINUE"), TR("ALGO_LIST"), TR("ALGO_APPEND"), TR("ALGO_LIST_SET"), TR("ALGO_INPUT"), TR("ALGO_OUTPUT"), TR("GRAFCET_STEP"), TR("GRAFCET_TRANSITION"), TR("GRAFCET_ACTION") };
 		int kind = (int)a.kind;
 		label_row("PROP_TYPE"); ImGui::SetNextItemWidth(-FLT_MIN);
-		if (ImGui::Combo("##kind", &kind, kinds, 21)) a.kind = (Kind)kind, _host.touch();
+		if (ImGui::Combo("##kind", &kind, kinds, 24)) a.kind = (Kind)kind, _host.touch();
 		auto field = [&](const char* label, std::string& value) {
 			label_row(label); ImGui::PushID(label);
 			if (w::input("##value", value)) _host.touch();
@@ -37,6 +37,23 @@ namespace ui
 			field("SCRIPT_VALUE", a.left);
 			if (_host.channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL", { Expected::Number })) _host.touch();
 			if (a.kind == Kind::Output && _host.channel_rows(a.output, true, "PROP_BLOCK_OUTPUT", { Expected::Number })) _host.touch();
+		}
+		if (a.grafcet())
+		{
+			if (a.kind == Kind::GrafcetStep)
+			{
+				bool initial = a.operation == 1;
+				label_row("GRAFCET_INITIAL"); if (ImGui::Checkbox("##initial", &initial)) a.operation = initial, _host.touch();
+			}
+			if (a.kind == Kind::GrafcetTransition) { field("GRAFCET_RECEPTIVITY", a.left); field("ALGO_SECONDS", a.right); }
+			if (a.kind == Kind::GrafcetAction)
+			{
+				const char* modes[] = { TR("GRAFCET_WHILE"), TR("GRAFCET_SET"), TR("GRAFCET_RESET") };
+				label_row("ALGO_OPERATOR"); ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::Combo("##mode", &a.operation, modes, 3)) _host.touch();
+				if (_host.channel_rows(a.output, true, "PROP_BLOCK_OUTPUT", { Expected::Switch })) _host.touch();
+			}
+			return;
 		}
 		label_row("ALGO_FLOWCHART"); if (ImGui::Checkbox("##flowchart", &a.flowchart)) _host.touch();
 		if (a.kind == Kind::Delay || a.kind == Kind::Append) field(a.kind == Kind::Delay ? "ALGO_SECONDS" : "SCRIPT_VALUE", a.left);

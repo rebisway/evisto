@@ -476,12 +476,58 @@ namespace view
 				{
 					if (target.get() == source.get() || target->type() != model::WidgetType::Algorithm || target->hidden || target->unbuilt) continue;
 					const auto& next = static_cast<const Algo&>(*target);
-					if (node.program != next.program || node.flow_target(slot) != next.name || !next.flow_input() || !node.accepts_flow(slot,next.kind)) continue;
+					if (node.program != next.program || !node.flow_has(slot, next.name) || !next.flow_input() || !node.accepts_flow(slot,next.kind)) continue;
 					const ImVec2 start = port(node,true,slot), tip = port(next,false,0);
 					const float scale = cam.scale(), arrow = std::max(4.0f,10.0f*scale), thickness = std::max(1.5f,3.0f*scale);
 					const float out_side = node.mirror_ports ? -1.0f : 1.0f, in_side = next.mirror_ports ? 1.0f : -1.0f;
 					const ImU32 ink = slot == 1 ? IM_COL32(239,177,82,255) : node.kind == Algo::Kind::LoopEnd ? IM_COL32(179,132,247,255) : IM_COL32(92,192,235,255);
 					const float margin = std::max(10.0f,20.0f*scale);
+					if (next.grafcet() || node.grafcet())
+					{
+						const ImU32 black = IM_COL32(150,165,190,255);
+						std::vector<ImVec2> line = { start };
+						if (next.kind == Algo::Kind::GrafcetAction)
+						{
+							// from the side of the step to the side of the action which faces it
+							const bool before = tip.x < start.x;
+							const ImVec2 from(start.x+(before?-0.5f:0.5f)*node.frame.w*scale, start.y-node.frame.h*scale*0.5f);
+							const ImVec2 to(before ? tip.x+next.frame.w*scale : tip.x, tip.y);
+							const float half = (from.x+to.x)*0.5f;
+							const ImVec2 points[] = { from, {half,from.y}, {half,to.y}, to };
+							dl->AddPolyline(points,4,black,ImDrawFlags_None,thickness);
+							continue;
+						}
+						else
+						{
+							// the branches of an AND join on a double bar, close to their transition
+							const bool opens = node.kind == Algo::Kind::GrafcetTransition && node.flow_target(0).find(',') != std::string::npos;
+							int joined = 0;
+							for (const auto& other : slide.widgets)
+								if (next.kind == Algo::Kind::GrafcetTransition && other->type() == model::WidgetType::Algorithm)
+								{
+									const auto& step = static_cast<const Algo&>(*other);
+									joined += step.kind == Algo::Kind::GrafcetStep && step.program == next.program && step.flow_has(0, next.name);
+								}
+							const bool down = tip.y > start.y + margin;
+							const float rail = opens ? start.y+margin : joined > 1 ? tip.y-margin : (start.y+tip.y)*0.5f;
+							if (down)
+								line.insert(line.end(), { {start.x,rail}, {tip.x,rail} });
+							else
+							{
+								// back up: around the boxes, by the left
+								const float left = std::min(start.x - node.frame.w*scale*0.5f, tip.x - next.frame.w*scale*0.5f) - margin;
+								line.insert(line.end(), { {start.x,start.y+margin}, {left,start.y+margin}, {left,tip.y-margin}, {tip.x,tip.y-margin} });
+							}
+							if (down && (opens || joined > 1))
+								for (const float y : { rail - thickness*1.5f, rail + thickness*1.5f })
+									dl->AddLine(ImVec2(std::min(start.x,tip.x)-margin,y), ImVec2(std::max(start.x,tip.x)+margin,y), black, thickness);
+							if (!down)
+								dl->AddTriangleFilled(tip,ImVec2(tip.x-arrow*0.5f,tip.y-arrow),ImVec2(tip.x+arrow*0.5f,tip.y-arrow),black);
+						}
+						line.push_back(tip);
+						dl->AddPolyline(line.data(),(int)line.size(),black,ImDrawFlags_None,thickness);
+						continue;
+					}
 					if (next.flowchart)
 					{
 						// arrows of a flowchart: down into the top of the next box, around it to go back up
@@ -944,9 +990,46 @@ namespace view
 			using Kind = model::AlgorithmWidget::Kind;
 			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 			const float px = std::min((b.x - a.x) / 12.0f, (b.y - a.y) / 4.0f);
-			const ImU32 colors[] = { IM_COL32(36, 112, 82, 255), IM_COL32(136, 55, 66, 255), IM_COL32(43, 82, 130, 255), IM_COL32(143, 95, 37, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(43, 74, 88, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(110, 91, 48, 255), IM_COL32(110, 91, 48, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(136, 55, 66, 255), IM_COL32(100, 65, 150, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255) , IM_COL32(43, 110, 130, 255), IM_COL32(120, 90, 50, 255)};
+			const ImU32 colors[] = { IM_COL32(36, 112, 82, 255), IM_COL32(136, 55, 66, 255), IM_COL32(43, 82, 130, 255), IM_COL32(143, 95, 37, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(43, 74, 88, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(110, 91, 48, 255), IM_COL32(110, 91, 48, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(136, 55, 66, 255), IM_COL32(100, 65, 150, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255) , IM_COL32(43, 110, 130, 255), IM_COL32(120, 90, 50, 255), 0, 0, 0};
 			const ImU32 color = colors[(int)node.kind];
 			const char* signs[] = { "", "+", "-", "*", "/", "%" };
+			if (node.grafcet())
+			{
+				const ImVec2 mid((a.x+b.x)*0.5f, (a.y+b.y)*0.5f);
+				const float stroke = std::max(1.0f, px*0.12f);
+				const ImU32 line = IM_COL32(150,165,190,255), green = IM_COL32(126,255,155,255);
+				const float size = std::min((b.x-a.x)/8.0f, (b.y-a.y)*0.5f);
+				if (node.kind == Kind::GrafcetStep)
+				{
+					// a square box with its number, doubled when initial, green with its token while active
+					dl->AddRectFilled(a, b, node.highlighted ? IM_COL32(36,112,82,255) : IM_COL32(43,49,62,255));
+					dl->AddRect(a, b, node.highlighted ? green : line, 0.0f, 0, stroke);
+					if (node.operation == 1)
+						dl->AddRect(ImVec2(a.x+stroke*3,a.y+stroke*3), ImVec2(b.x-stroke*3,b.y-stroke*3), node.highlighted ? green : line, 0.0f, 0, stroke);
+					instrument_text(dl, node.name, ImVec2(mid.x, node.highlighted ? mid.y - size*0.35f : mid.y), size*1.2f, b.x-a.x, IM_COL32_WHITE, 0.5f, 0.5f);
+					if (node.highlighted)
+						dl->AddCircleFilled(ImVec2(mid.x, mid.y + size*0.75f), size*0.3f, green);
+				}
+				else if (node.kind == Kind::GrafcetTransition)
+				{
+					// a short thick bar across the link, the receptivity beside it
+					const float half = std::min((b.x-a.x)*0.2f, (b.y-a.y)*0.8f);
+					dl->AddLine(ImVec2(mid.x, a.y), ImVec2(mid.x, b.y), line, stroke);
+					dl->AddRectFilled(ImVec2(mid.x-half, mid.y-stroke*1.5f), ImVec2(mid.x+half, mid.y+stroke*1.5f), line);
+					std::string text = node.left;
+					if (std::atof(node.right.c_str()) > 0.0)
+						text += "  (" + node.right + " s)";
+					instrument_text(dl, text, ImVec2((mid.x+half+b.x)*0.5f, mid.y - size*0.7f), size, b.x-mid.x-half, IM_COL32_WHITE, 0.5f, 0.5f);
+				}
+				else
+				{
+					dl->AddRectFilled(a, b, IM_COL32(43,49,62,255));
+					dl->AddRect(a, b, line, 0.0f, 0, stroke);
+					const std::string text = std::string(node.operation == 1 ? "S  " : node.operation == 2 ? "R  " : "") + (node.output.empty() ? node.name : node.output);
+					instrument_text(dl, text, mid, size, b.x-a.x, IM_COL32_WHITE, 0.5f, 0.5f);
+				}
+				break;
+			}
 			if (node.flowchart && node.kind != Kind::Controller)
 			{
 				const char* tests[] = { "==", "!=", "<", "<=", ">", ">=" };

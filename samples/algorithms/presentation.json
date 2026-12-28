@@ -972,6 +972,141 @@
           "focus": false
         }
       ]
+    },
+    {
+      "title": "Grafcet",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 60,
+            "y": 20,
+            "w": 1080,
+            "h": 90
+          },
+          "markdown": "# Grafcet: two branches at once",
+          "size": 40,
+          "align": "center",
+          "focus": false
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 60,
+            "y": 180,
+            "w": 260,
+            "h": 150
+          },
+          "kind": "switch",
+          "channel": "start",
+          "value": 1,
+          "label": "start",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 480,
+            "y": 140,
+            "w": 160,
+            "h": 100
+          },
+          "kind": 21,
+          "program": "cycle",
+          "name": "s0",
+          "focus": false,
+          "operation": 1,
+          "next": "t0"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 410,
+            "y": 290,
+            "w": 300,
+            "h": 70
+          },
+          "kind": 22,
+          "program": "cycle",
+          "name": "t0",
+          "focus": false,
+          "left": "start",
+          "right": "0",
+          "next": "s1, s2"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 420,
+            "y": 440,
+            "w": 160,
+            "h": 100
+          },
+          "kind": 21,
+          "program": "cycle",
+          "name": "s1",
+          "focus": false,
+          "next": "t1, a1"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 760,
+            "y": 440,
+            "w": 160,
+            "h": 100
+          },
+          "kind": 21,
+          "program": "cycle",
+          "name": "s2",
+          "focus": false,
+          "next": "t1, a2"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 120,
+            "y": 455,
+            "w": 230,
+            "h": 70
+          },
+          "kind": 23,
+          "program": "cycle",
+          "name": "a1",
+          "focus": false,
+          "output": "motor"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 970,
+            "y": 455,
+            "w": 190,
+            "h": 70
+          },
+          "kind": 23,
+          "program": "cycle",
+          "name": "a2",
+          "focus": false,
+          "output": "lamp"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 410,
+            "y": 660,
+            "w": 300,
+            "h": 70
+          },
+          "kind": 22,
+          "program": "cycle",
+          "name": "t1",
+          "focus": false,
+          "left": "1",
+          "right": "2",
+          "next": "s0"
+        }
+      ]
     }
   ]
 }

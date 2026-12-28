@@ -41,11 +41,22 @@ namespace ui
 	namespace
 	{
 		// by type, so that a dashboard or a simulation is built from single pieces; the last one holds the widget files delivered with Evisto
-		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm, Flowchart, Project, Gpu };
+		enum class Category { Content, Media, Interactive, Data, Instruments, Controls, Simulation, Logic, Audio, Connections, Examples, Algorithm, Flowchart, Grafcet, Project, Gpu };
 		constexpr int category_count = 14;
 		// the kinds of instruments, controls and blocks are entries of their own: id = base + kind
 		constexpr int instrument_base = 100, control_base = 200, block_base = 300, logic_base = 350, flip_base = 360, audio_base = 400, more_blocks = 500, gpu_base = 700, algo_base = 800, project_base = 830, flow_base = 850;
 		constexpr int algo_count = (int)model::AlgorithmWidget::Kind::Output + 1;
+		constexpr int grafcet_base = 880;	// initial step, step, transition, action
+
+		// The box of an entry of the grafcet category
+		void set_grafcet(model::AlgorithmWidget& a, int entry)
+		{
+			using Kind = model::AlgorithmWidget::Kind;
+			a.kind = entry < 2 ? Kind::GrafcetStep : entry == 2 ? Kind::GrafcetTransition : Kind::GrafcetAction;
+			a.operation = entry == 0;
+			a.program = "grafcet";
+			a.left = "1", a.right = "0";
+		}
 		// ready-made instruments of a trade, from instrument_base + 50 on: a kind, a unit and a scale
 		constexpr int preset_base = instrument_base + 50;
 		struct Preset
@@ -426,6 +437,10 @@ namespace ui
 			{ flow_base + 19, Category::Flowchart, "ALGO_INPUT", "FLOW_TIP" },
 			{ flow_base + 20, Category::Flowchart, "ALGO_OUTPUT", "FLOW_TIP" },
 			{ flow_base + 6, Category::Flowchart, "ALGO_CONTROLLER", "FLOW_TIP" },
+			{ grafcet_base + 0, Category::Grafcet, "GRAFCET_INITIAL", "GRAFCET_TIP" },
+			{ grafcet_base + 1, Category::Grafcet, "GRAFCET_STEP", "GRAFCET_TIP" },
+			{ grafcet_base + 2, Category::Grafcet, "GRAFCET_TRANSITION", "GRAFCET_TIP" },
+			{ grafcet_base + 3, Category::Grafcet, "GRAFCET_ACTION", "GRAFCET_TIP" },
 			{ project_base + 0, Category::Project, "PROJECT_GANTT", "PROJECT_TIP" },
 			{ project_base + 1, Category::Project, "PROJECT_KANBAN", "PROJECT_TIP" },
 			{ algo_base + 10, Category::Algorithm, "ALGO_DELAY", "ALGO_TIP" },
@@ -459,6 +474,7 @@ namespace ui
 			case Category::Logic: return "WDG_CAT_LOGIC";
 			case Category::Algorithm: return "WDG_CAT_ALGORITHM";
 			case Category::Flowchart: return "WDG_CAT_FLOWCHART";
+			case Category::Grafcet: return "WDG_CAT_GRAFCET";
 			case Category::Project: return "PROJECT_CATEGORY";
 			case Category::Audio: return "WDG_CAT_AUDIO";
 			case Category::Gpu: return "WDG_CAT_GPU";
@@ -683,7 +699,15 @@ namespace ui
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
 		}
 		if (!widget && (id == project_base || id == project_base + 1)) { widget=model::Widget::create(id==project_base?WidgetType::Gantt:WidgetType::Kanban); size={0,0,d*0.85f,d*0.65f}; }
-		if (!widget && (id >= algo_base && id < algo_base + algo_count) || (id >= flow_base && id < flow_base + algo_count))
+		if (!widget && id >= grafcet_base && id < grafcet_base + 4)
+		{
+			widget = model::Widget::create(WidgetType::Algorithm);
+			auto& a = static_cast<model::AlgorithmWidget&>(*widget);
+			set_grafcet(a, id - grafcet_base);
+			a.name = "node";
+			size = { 0.0f, 0.0f, d * 0.4f, d * 0.12f };
+		}
+		if (!widget && ((id >= algo_base && id < algo_base + algo_count) || (id >= flow_base && id < flow_base + algo_count)))
 		{
 			widget = model::Widget::create(WidgetType::Algorithm);
 			auto& a = static_cast<model::AlgorithmWidget&>(*widget);
@@ -1004,6 +1028,23 @@ namespace ui
 	{
 		using model::WidgetType;
 		if (id == project_base || id == project_base + 1) { add_widget(id==project_base?WidgetType::Gantt:WidgetType::Kanban); return; }
+		if (id >= grafcet_base && id < grafcet_base + 4)
+		{
+			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide)) return;
+			add_widget(WidgetType::Algorithm);
+			if (auto* w = selected_widget(); w && w->type() == WidgetType::Algorithm)
+			{
+				auto& a = static_cast<model::AlgorithmWidget&>(*w);
+				set_grafcet(a, id - grafcet_base);
+				const float d = _presentation.slide_diameter;
+				a.frame.w = d * 0.3f, a.frame.h = d * 0.09f;
+				// s1, t2, a3: the names which are wired together
+				const char* prefix = a.kind == model::AlgorithmWidget::Kind::GrafcetStep ? "s" : a.kind == model::AlgorithmWidget::Kind::GrafcetTransition ? "t" : "a";
+				a.name = prefix + std::to_string(_presentation.slides[_slide].widgets.size());
+				touch();
+			}
+			return;
+		}
 		if ((id >= algo_base && id < algo_base + algo_count) || (id >= flow_base && id < flow_base + algo_count))
 		{
 			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide)) return;

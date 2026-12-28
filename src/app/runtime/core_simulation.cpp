@@ -205,6 +205,12 @@ namespace ui
 			for (auto& widget : slide.widgets)
 				if (widget->type() == model::WidgetType::Algorithm)
 					static_cast<model::AlgorithmWidget&>(*widget).highlighted = false;
+		// the active steps of the grafcets
+		for (auto& slide : presentation.slides)
+			for (auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Algorithm)
+					if (auto& step = static_cast<model::AlgorithmWidget&>(*widget); step.kind == model::AlgorithmWidget::Kind::GrafcetStep)
+						step.highlighted = core::truth(snapshot->get(step.program + "." + step.name));
 		for (const Running& running : _running)
 		{
 			const core::Place& start = running.program->places.front();

@@ -94,6 +94,16 @@ namespace ui
 					_new_models.push_back(std::move(root)), _new_names.push_back(template_label(folder));
 			}
 			_new_choice = _new_start;
+			// the square model is proposed first, unless the dialog was asked for something else
+			const std::vector<std::string>& folders = template_folders();
+			if (_new_start == decltype(_new_start){ -1, -1, -1, -1 })
+				for (size_t i = 0, n = 0; i < folders.size() && n < _new_models.size(); i++)
+					if (template_label(folders[i]) == _new_names[n])
+					{
+						if (folders[i].ends_with("square"))
+							_new_choice[0] = (int)n;
+						n++;
+					}
 			_new_start = { -1, -1, -1, -1 };
 			_new_preview_key.clear();
 			ImGui::OpenPopup("###new_presentation");

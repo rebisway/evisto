@@ -165,7 +165,7 @@ namespace model
 		LayoutKind layout = LayoutKind::Wheel;
 		int layout_columns = 0;						// slides per row of the S path and of the grid; 0 = automatic
 		float layout_spacing = 1.25f;				// distance between the centres of neighbour slides, in diameters
-		SlideShape slide_shape = SlideShape::Disc;
+		SlideShape slide_shape = SlideShape::Square;
 		// Widgets are placed in the square around a slide (slide units, origin at its top left corner)
 		float slide_diameter = 1200.0f;
 		float wheel_radius = 0.0f;					// distance from the centre of the wheel to the centre of a slide; 0 = automatic

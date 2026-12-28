@@ -325,6 +325,8 @@ namespace core
 			const Place place{ number - 1, index++ };
 			if (w.str("type") != "algorithm")
 				continue;
+			if ((int)w.num("kind") > Output)
+				continue;		// a grafcet, see grafcet.cpp
 			Node node = read_node(w);
 			node.place = place;
 			if (node.kind == Controller)

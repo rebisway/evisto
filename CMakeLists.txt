@@ -71,6 +71,7 @@ add_library(evisto_core STATIC
 	src/core/sequence.cpp
 	src/core/thread.cpp
 	src/core/widgets/algorithm.cpp
+	src/core/widgets/grafcet.cpp
 	src/core/widgets/block.cpp
 	src/core/widgets/project.cpp
 	src/core/widgets/lab.cpp

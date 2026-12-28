@@ -370,6 +370,33 @@ static void test_flowchart()
 
 // The reference run of the application, replayed on the core: every channel of its expected values is compared. The gears
 // are left out, their angle depends on the time of the run.
+// Two branches opened and closed by their transitions, an action and a delay
+static void test_grafcet()
+{
+	const char* text = R"J({ "slides": [ { "widgets": [
+		{ "type": "algorithm", "kind": 21, "program": "g", "name": "s0", "operation": 1, "next": "t0" },
+		{ "type": "algorithm", "kind": 22, "program": "g", "name": "t0", "left": "start && !stop", "next": "s1, s2" },
+		{ "type": "algorithm", "kind": 21, "program": "g", "name": "s1", "next": "t1, a" },
+		{ "type": "algorithm", "kind": 21, "program": "g", "name": "s2", "next": "t1" },
+		{ "type": "algorithm", "kind": 23, "program": "g", "name": "a", "output": "motor" },
+		{ "type": "algorithm", "kind": 22, "program": "g", "name": "t1", "left": "1", "next": "s0" } ] } ] })J";
+	Loaded loaded;
+	CHECK(load(text, loaded) && loaded.programs.size() == 1);
+	if (loaded.programs.size() != 1)
+		return;
+	Channels channels;
+	Thread thread(*loaded.programs[0].sequence, channels);
+	auto tick = [&](double now) { thread.tick(now); channels.apply(); };
+	tick(0.0), tick(0.1);
+	CHECK(value(channels, "g.s0") == 1.0 && value(channels, "motor") == 0.0);
+	channels.post({ { "start", 1.0 } });
+	channels.apply();
+	tick(0.2);
+	CHECK(value(channels, "g.s1") == 1.0 && value(channels, "g.s2") == 1.0 && value(channels, "motor") == 1.0);
+	tick(0.3);
+	CHECK(value(channels, "g.s0") == 1.0 && value(channels, "g.s1") == 0.0 && value(channels, "motor") == 0.0);
+}
+
 static void test_reference()
 {
 	const auto read = [](const char* name) {
@@ -1376,6 +1403,7 @@ int main()
 	test_blocks();
 	test_algorithm_nodes();
 	test_flowchart();
+	test_grafcet();
 	test_reference();
 	test_events();
 	test_emit_to_group();

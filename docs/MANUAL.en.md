@@ -358,7 +358,7 @@ Click a link to change its curve, its colour, its width, its style and its heads
 | **Title** | appears in the middle of the wheel and in the title bar |
 | **Language of the texts** | used by the spelling and grammar checkers |
 | **Layout** | a wheel, an S-shaped path, a line, a grid, free placement with the mouse, stars, a spiral, a tree or nested slides |
-| **Shape of the slides** | discs, squares, or none: the widgets then lie like papers on a table |
+| **Shape of the slides** | squares (the default), discs, or none: the widgets then lie like papers on a table |
 | **Colours, outline, numbers** | the look of the slides |
 | **Link between the slides** | the line that joins them in order; yours are in the properties of each slide |
 | **Background image** | stays still behind the talk, with adjustable opacity |
@@ -1222,6 +1222,14 @@ Delay and Wait for event suspend the flow while keeping the presentation respons
 The **Flowchart** category of the library has the standard shapes: **Start** and **End** as ovals, **Assignment** as a rectangle, **Condition** as a diamond, **Input** and **Output** as parallelograms. Wire the bottom of a box to the top of the next one; the **False** output of a condition leaves from the side, and a wire going back up draws the loop.
 
 A flowchart runs like an algorithm: add **Run control** to follow it step by step. **Input** puts into a variable a value typed or read from a channel; **Output** writes a result to a channel. The **Flowchart shapes** box of the properties changes how an existing block is drawn.
+
+#### Grafcet
+
+The **Grafcet** category has the **Initial step**, the **Step**, the **Transition** and the **Action**. Wire step, transition, step, from top to bottom, and an action to the side of its step.
+
+A transition fires when every step before it is active, after the delay asked for, and its **Receptivity** is true: an expression on the channels, such as `start && !stop` or `level > 80`. Several steps after a transition open simultaneous branches (double bar), and the next transition waits for all of them. Several transitions after a step offer a choice.
+
+An action writes to its channel while the step is active, or sets or resets it. The active step is green, and its channel `program.step` is 1. A grafcet runs by itself; add **Run control**, of the same program, to stop and reset it.
 
 ### Project management
 

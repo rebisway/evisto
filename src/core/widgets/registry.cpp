@@ -2,6 +2,7 @@
 
 #include "core/widgets/registry.h"
 #include "core/widgets/algorithm.h"
+#include "core/widgets/grafcet.h"
 #include "core/widgets/block.h"
 #include "core/widgets/connection.h"
 #include "core/widgets/sound.h"
@@ -139,6 +140,7 @@ namespace core
 	void create_programs(const json::Value& slide, int number, std::set<std::string>& names, Loaded& out)
 	{
 		add_algorithms(slide, number, names, out);
+		add_grafcets(slide, number, names, out);
 	}
 
 	void create_shared(const json::Value& presentation, Loaded& out, Sequence& all)

@@ -11,12 +11,17 @@ namespace model
 	class AlgorithmWidget : public Widget
 	{
 	public:
-		 enum class Kind { Start, End, Assign, Condition, Loop, LoopEnd, Controller, Function, Call, Return, Delay, Wait, For, Repeat, Break, Continue, List, Append, ListSet, Input, Output };
+		 enum class Kind { Start, End, Assign, Condition, Loop, LoopEnd, Controller, Function, Call, Return, Delay, Wait, For, Repeat, Break, Continue, List, Append, ListSet, Input, Output, GrafcetStep, GrafcetTransition, GrafcetAction };
 		 WidgetType type() const override { return WidgetType::Algorithm; }
 		 std::unique_ptr<Widget> clone() const override;
 		 static const char* kind_key(Kind kind);
+		 bool grafcet() const { return kind >= Kind::GrafcetStep; }
+		 // Is `name` wired to the connector; in a grafcet a connector holds several names, "a, b"
+		 bool flow_has(int slot, const std::string& name) const;
+		 void flow_add(int slot, const std::string& name);
+		 void flow_remove(int slot, const std::string& name);
 		 bool flow_input() const { return kind != Kind::Controller; }
-		 int flow_outputs() const { return kind == Kind::End || kind == Kind::Return ? 0 : kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Call || kind == Kind::For || kind == Kind::Repeat ? 2 : 1; }
+		 int flow_outputs() const { return kind == Kind::End || kind == Kind::Return || kind == Kind::GrafcetAction ? 0 : kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Call || kind == Kind::For || kind == Kind::Repeat ? 2 : 1; }
 		 std::string& flow_target(int slot) { return slot == 0 ? next : otherwise; }
 		 const std::string& flow_target(int slot) const { return slot == 0 ? next : otherwise; }
 		 bool accepts_flow(int slot, Kind target) const;

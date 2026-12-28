@@ -32,6 +32,7 @@
     <ClCompile Include="src\core\sequence.cpp" />
     <ClCompile Include="src\core\thread.cpp" />
     <ClCompile Include="src\core\widgets\algorithm.cpp" />
+    <ClCompile Include="src\core\widgets\grafcet.cpp" />
     <ClCompile Include="src\core\widgets\block.cpp" />
     <ClCompile Include="src\core\widgets\project.cpp" />
     <ClCompile Include="src\core\widgets\lab.cpp" />

@@ -358,7 +358,7 @@ Cliquez sur un lien pour régler sa courbure, sa couleur, son épaisseur, son st
 | **Titre** | s'affiche au centre de la roue et dans la barre de titre |
 | **Langue des textes** | celle des correcteurs d'orthographe et de grammaire |
 | **Mise en page** | une roue, un chemin en S, une frise, une grille, un placement libre à la souris, des étoiles, une spirale, un arbre ou des diapos imbriquées |
-| **Forme des diapos** | disques, carrés, ou aucune : les widgets sont alors posés comme des papiers sur une table |
+| **Forme des diapos** | carrés (par défaut), disques, ou aucune : les widgets sont alors posés comme des papiers sur une table |
 | **Couleurs, contour, numéros** | l'aspect des diapos |
 | **Lien entre les diapos** | le trait qui les relie dans l'ordre ; les vôtres sont dans les propriétés de chaque diapo |
 | **Image de fond** | reste immobile derrière l'exposé, avec une opacité réglable |
@@ -1222,6 +1222,14 @@ Les blocs Temporisation et Attente d’événement suspendent le flux sans bloqu
 La catégorie **Logigramme** de la bibliothèque propose les formes normalisées : **Début** et **Fin** en ovale, **Affectation** en rectangle, **Condition** en losange, **Entrée** et **Sortie** en parallélogramme. Reliez le bas d’une boîte au haut de la suivante ; la sortie **Faux** d’une condition part sur le côté, et un retour vers le haut dessine la boucle.
 
 Un logigramme s’exécute comme un algorithme : ajoutez **Commande** pour le lancer pas à pas. **Entrée** range dans une variable une valeur saisie ou lue sur un canal ; **Sortie** écrit un résultat sur un canal. La case **Formes de logigramme** des propriétés change la présentation d’une boîte existante.
+
+#### Grafcet
+
+La catégorie **Grafcet** propose l’**Étape initiale**, l’**Étape**, la **Transition** et l’**Action**. Reliez étape, transition, étape, du haut vers le bas, et une action au côté de son étape.
+
+Une transition est franchie quand toutes les étapes qui la précèdent sont actives, après le délai demandé, et que sa **Réceptivité** est vraie : une expression sur les canaux, telle que `marche && !arret` ou `niveau > 80`. Plusieurs étapes après une transition ouvrent des branches simultanées (double trait), et la transition suivante les attend toutes. Plusieurs transitions après une étape offrent un choix.
+
+Une action écrit sur son canal tant que l’étape est active, ou le met à 1 ou à 0. L’étape active est verte, et son canal `programme.étape` vaut 1. Le grafcet tourne seul ; ajoutez **Commande**, du même programme, pour l’arrêter et le réinitialiser.
 
 ### Gestion de projet
 
