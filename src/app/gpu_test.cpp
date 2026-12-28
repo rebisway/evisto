@@ -5,6 +5,9 @@
 #include "imgui_app.h"
 #include "imgui_app_platform.h"
 #include "imgui_app_render.h"
+#ifdef _WIN32
+#include <windows.h>			// before GLFW, which defines APIENTRY when it is not
+#endif
 #include <GLFW/glfw3.h>
 #include <array>
 #include <cstdio>
@@ -14,9 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
-#ifdef _WIN32
-#include <windows.h>
-#else
+#ifndef _WIN32
 #include <csignal>
 #include <sys/wait.h>
 #include <unistd.h>
