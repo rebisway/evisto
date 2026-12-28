@@ -27,17 +27,20 @@ def load_scenario(name):
 
 
 class World:
-    def __init__(self, data, spans=0):
+    def __init__(self, data, spans=0, cleared=0):
         self.data = data
         self.blocks = {}
         self.spans = max(0,min(int(spans),len(data["bridge"])))
-        self.dirty = set()
+        self.rubble = [tuple(cell) for cell in data.get("rubble", [])]
+        self.cleared = max(0, min(int(cleared), len(self.rubble)))
         for z,row in enumerate(data["rows"]):
             for x,ch in enumerate(row):
                 if ch != ".":
                     self.blocks[x,0,z] = GRASS if ch == "g" else STONE
                 if ch == "s":
                     self.blocks[x,1,z] = STONE
+        for cell in self.rubble[self.cleared:]:
+            self.blocks[cell] = STONE
         for cell in data["bridge"][:self.spans]:
             self.blocks[tuple(cell)] = PLANK
         self.dirty = {self.chunk(x,z) for x,_,z in self.blocks}
@@ -45,6 +48,20 @@ class World:
     @staticmethod
     def chunk(x,z):
         return x//CHUNK,z//CHUNK
+
+    def interact(self, position):
+        if self.cleared == len(self.rubble):
+            return self.place_span(position)
+        x, y, z = self.rubble[self.cleared]
+        if math.hypot(position[0]-x-.5, position[2]-z-.5) > 2:
+            return False
+        del self.blocks[x,y,z]
+        self.cleared += 1
+        self.mark_dirty(x, z)
+        return True
+
+    def mark_dirty(self, x, z):
+        self.dirty.update(self.chunk(x+dx,z+dz) for dx,dz in ((0,0),(1,0),(-1,0),(0,1),(0,-1)))
 
     def place_span(self, position):
         if self.spans == len(self.data["bridge"]):
@@ -54,7 +71,7 @@ class World:
             return False
         self.blocks[x,y,z] = PLANK
         self.spans += 1
-        self.dirty.update(self.chunk(x+dx,z+dz) for dx,dz in ((0,0),(1,0),(-1,0),(0,1),(0,-1)))
+        self.mark_dirty(x, z)
         return True
 
     def can_walk(self,x,z):

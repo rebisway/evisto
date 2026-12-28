@@ -3,25 +3,52 @@ import math
 from .render import SHADER, TerrainMesh
 from .world import World, load_scenario
 
-SAVE = "wildlands2_river_crossing"
+SCENARIOS = ("river-crossing", "forgotten-village")
+
+
+def save_key(scenario):
+    return "wildlands2_" + scenario.replace("-", "_")
+
+
+def draw_menu(ui):
+    ui.begin_canvas((0,1600),(0,900),height=.65,equal=False,background="#122427")
+    ui.label("WILDLANDS 2",(110,705),"#f3d9a1",2.5,"right")
+    ui.label("Choose a scenario",(110,550),"#d0e7ca",1.5,"right")
+    ui.label("1   The River Crossing  /  Repair a broken crossing",(110,370),"#dce4dc",1.2,"right")
+    ui.label("2   The Forgotten Village  /  Clear the road and reach the archives",
+             (110,245),"#dce4dc",1.2,"right")
+    ui.end_canvas()
+    for number, scenario in enumerate(SCENARIOS, 1):
+        title = SCENARIO_TITLES[scenario]
+        if (ui.button(title) or ui.key(str(number))) and ui.active():
+            return Session(ui.data.get(save_key(scenario)), scenario)
+    return None
+
+
+SCENARIO_TITLES = {name: load_scenario(name)["title"] for name in SCENARIOS}
 
 
 class Session:
-    def __init__(self,saved):
+    def __init__(self,saved,scenario="river-crossing"):
         saved = saved or {}
-        self.world = World(load_scenario("river-crossing"),saved.get("spans",0))
+        self.save_key = save_key(scenario)
+        self.world = World(load_scenario(scenario), saved.get("spans",0), saved.get("cleared",0))
         self.position = list(saved.get("position",self.world.data["spawn"]))
         self.yaw = float(saved.get("yaw",0))
         self.mesh = TerrainMesh()
         self.previous_y = False
 
     def snapshot(self):
-        return {"spans":self.world.spans,"position":self.position[:],"yaw":self.yaw}
+        return {"spans":self.world.spans,"cleared":self.world.cleared,"position":self.position[:],"yaw":self.yaw}
 
 
 def draw_game(ui, session):
     if session is None:
-        session = Session(ui.data.get(SAVE))
+        return draw_menu(ui)
+    if ui.active() and ui.key("m"):
+        ui.data[session.save_key] = session.snapshot()
+        session.mesh.release(ui)
+        return draw_menu(ui)
     world = session.world
     dt = max(0,min(.05,ui.dt()))
     active = ui.active()
@@ -43,8 +70,8 @@ def draw_game(ui, session):
         y_pressed = bool(ui.gamepad("y"))
         repair = ui.key("e") or (y_pressed and not session.previous_y)
         session.previous_y = y_pressed
-        if (repair and world.place_span(session.position)) or ui.key("v") or ui.data.get(SAVE) is None:
-            ui.data[SAVE] = session.snapshot()
+        if (repair and world.interact(session.position)) or ui.key("v") or ui.data.get(session.save_key) is None:
+            ui.data[session.save_key] = session.snapshot()
     x,y,z = session.position
     eye = (x,y+1.57,z)
     focus = (x+math.sin(session.yaw),y+1.37,z+math.cos(session.yaw))
@@ -54,12 +81,18 @@ def draw_game(ui, session):
     ui.begin_canvas((0,1600),(0,110),height=.067,equal=False,background="#122427")
     ui.label(world.data["title"],(24,78),"#f3d9a1",1.3,"right")
     destination = world.data["destination"]
-    reached = math.hypot(x-destination[0],z-destination[1]) < 2
-    status = "Survey point reached" if reached else "Bridge spans  %d / %d" % (world.spans,len(world.data["bridge"]))
+    if world.cleared < len(world.rubble):
+        status = "Clear the marked rubble  %d / %d" % (world.cleared,len(world.rubble))
+    elif world.spans < len(world.data["bridge"]):
+        status = "Bridge spans  %d / %d" % (world.spans,len(world.data["bridge"]))
+    elif math.hypot(x-destination[0],z-destination[1]) < 2:
+        status = world.data.get("success", "Survey point reached")
+    else:
+        status = world.data.get("goal", "Reach the survey point")
     ui.label(status,(24,37),"#d0e7ca",1.07,"right")
-    ui.label("WASD / ZQSD  Move   ·   Arrows  Look   ·   E / Y  Repair   ·   V  Checkpoint",
-             (700,72),"#dce4dc",.95,"right")
-    ui.label("GPU chunks  %d   ·   Uploads  %d   ·   Updates  %d" %
+    ui.label("WASD / ZQSD  Move   Â·   Arrows  Look   Â·   E / Y  Repair   Â·   V  Checkpoint",
+             (570,72),"#dce4dc",.86,"right")
+    ui.label("GPU chunks  %d   Â·   Uploads  %d   Â·   Updates  %d" %
              (len(session.mesh.handles),session.mesh.uploads,session.mesh.updates),
              (700,36),"#9bbab6",.95,"right")
     ui.end_canvas()

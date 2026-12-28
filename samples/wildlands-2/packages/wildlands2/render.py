@@ -33,6 +33,14 @@ class TerrainMesh:
         self.uploads = self.updates = 0
         self.water = None
 
+    def release(self, ui):
+        for handle in self.handles.values():
+            ui.mesh_release(handle)
+        self.handles.clear()
+        if self.water is not None:
+            ui.mesh_release(self.water)
+            self.water = None
+
     def sync(self,ui,world):
         for chunk in sorted(world.dirty)[:6]:
             vertices = array("f")

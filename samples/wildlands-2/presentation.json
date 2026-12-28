@@ -21,7 +21,7 @@
       "y": 0,
       "width": 1600,
       "height": 900,
-      "notes": "Allow scripts. Use WASD or ZQSD to move and the arrows to look. Follow the central approach, repair the three marked spans with E, then cross to the survey point. V checkpoints the game. Save the presentation to keep the checkpoint on disk. The map is loaded from assets/scenarios/river-crossing.json.",
+      "notes": "Allow scripts. Use the menu buttons or press 1 or 2 to choose a scenario. WASD or ZQSD moves, arrows look, and E or controller Y interacts. V checkpoints and M returns to the menu. Each scenario keeps its own progress. Save the presentation to keep checkpoints on disk.",
       "widgets": [
         {
           "type": "script",
