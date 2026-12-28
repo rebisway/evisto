@@ -458,10 +458,12 @@ namespace view
 		using Algo = model::AlgorithmWidget;
 		auto port = [&](const Algo& node, bool output, int slot) {
 			ImVec2 corners[4]; layout.widget_corners(index, node, corners);
-			const bool right = output != node.mirror_ports;
-			const ImVec2 a = corners[right ? 1 : 0], b = corners[right ? 2 : 3];
-			const float f = output ? (slot == 0 ? 0.25f : 0.75f) : 0.5f;
-			return cam.to_screen(ImVec2(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f));
+			float x, y;
+			int side_x, side_y;
+			node.flow_port(output, slot, x, y, side_x, side_y);
+			const ImVec2 top(corners[0].x+(corners[1].x-corners[0].x)*x,corners[0].y+(corners[1].y-corners[0].y)*x);
+			const ImVec2 bottom(corners[3].x+(corners[2].x-corners[3].x)*x,corners[3].y+(corners[2].y-corners[3].y)*x);
+			return cam.to_screen(ImVec2(top.x+(bottom.x-top.x)*y,top.y+(bottom.y-top.y)*y));
 		};
 		for (const auto& source : slide.widgets)
 		{
@@ -480,6 +482,28 @@ namespace view
 					const float out_side = node.mirror_ports ? -1.0f : 1.0f, in_side = next.mirror_ports ? 1.0f : -1.0f;
 					const ImU32 ink = slot == 1 ? IM_COL32(239,177,82,255) : node.kind == Algo::Kind::LoopEnd ? IM_COL32(179,132,247,255) : IM_COL32(92,192,235,255);
 					const float margin = std::max(10.0f,20.0f*scale);
+					if (next.flowchart)
+					{
+						// arrows of a flowchart: down into the top of the next box, around it to go back up
+						float x, y;
+						int side_x, side_y;
+						node.flow_port(true, slot, x, y, side_x, side_y);
+						std::vector<ImVec2> line = { start };
+						const float left = std::min(start.x - node.frame.w*scale*0.5f, tip.x - next.frame.w*scale*0.5f) - margin;
+						if (side_y > 0 && tip.y > start.y + margin)
+							line.insert(line.end(), { {start.x,tip.y-margin}, {tip.x,tip.y-margin} });
+						else if (side_y > 0)
+							line.insert(line.end(), { {start.x,start.y+margin}, {left,start.y+margin}, {left,tip.y-margin}, {tip.x,tip.y-margin} });
+						else if (tip.y > start.y + margin && (tip.x-start.x)*side_x > margin)
+							line.push_back({tip.x,start.y});
+						else
+							line.insert(line.end(), { {start.x+side_x*margin,start.y}, {start.x+side_x*margin,tip.y-margin}, {tip.x,tip.y-margin} });
+						line.push_back(tip);
+						const ImU32 black = IM_COL32(150,165,190,255);
+						dl->AddPolyline(line.data(),(int)line.size(),black,ImDrawFlags_None,thickness);
+						dl->AddTriangleFilled(tip,ImVec2(tip.x-arrow*0.5f,tip.y-arrow),ImVec2(tip.x+arrow*0.5f,tip.y-arrow),black);
+						continue;
+					}
 					const bool facing = (tip.x-start.x)*out_side > 0 && (start.x-tip.x)*in_side > 0;
 					if (facing)
 					{
@@ -920,8 +944,65 @@ namespace view
 			using Kind = model::AlgorithmWidget::Kind;
 			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 			const float px = std::min((b.x - a.x) / 12.0f, (b.y - a.y) / 4.0f);
-			const ImU32 colors[] = { IM_COL32(36, 112, 82, 255), IM_COL32(136, 55, 66, 255), IM_COL32(43, 82, 130, 255), IM_COL32(143, 95, 37, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(43, 74, 88, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(110, 91, 48, 255), IM_COL32(110, 91, 48, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(136, 55, 66, 255), IM_COL32(100, 65, 150, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255) };
+			const ImU32 colors[] = { IM_COL32(36, 112, 82, 255), IM_COL32(136, 55, 66, 255), IM_COL32(43, 82, 130, 255), IM_COL32(143, 95, 37, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(43, 74, 88, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(34, 102, 110, 255), IM_COL32(110, 91, 48, 255), IM_COL32(110, 91, 48, 255), IM_COL32(100, 65, 150, 255), IM_COL32(100, 65, 150, 255), IM_COL32(136, 55, 66, 255), IM_COL32(100, 65, 150, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255), IM_COL32(45, 99, 123, 255) , IM_COL32(43, 110, 130, 255), IM_COL32(120, 90, 50, 255)};
 			const ImU32 color = colors[(int)node.kind];
+			const char* signs[] = { "", "+", "-", "*", "/", "%" };
+			if (node.flowchart && node.kind != Kind::Controller)
+			{
+				const char* tests[] = { "==", "!=", "<", "<=", ">", ">=" };
+				const std::string left = node.left_channel.empty() ? node.left : "$" + node.left_channel;
+				const std::string right = node.right_channel.empty() ? node.right : "$" + node.right_channel;
+				const ImVec2 mid((a.x+b.x)*0.5f, (a.y+b.y)*0.5f);
+				const float stroke = std::max(1.0f, px*0.1f), skew = (b.y-a.y)*0.35f;
+				const ImU32 edge = node.highlighted ? IM_COL32(126,255,155,255) : IM_COL32(255,255,255,150);
+				std::string text = i18n::tr(node.kind_key(node.kind));
+				float room = (b.x-a.x) - px*2.0f;
+				std::vector<ImVec2> shape;
+				switch (node.kind)
+				{
+				case Kind::Condition: case Kind::Loop: case Kind::For: case Kind::Repeat: case Kind::Wait:
+					shape = { {mid.x,a.y}, {b.x,mid.y}, {mid.x,b.y}, {a.x,mid.y} };
+					text = node.kind == Kind::For ? node.variable + " = " + left + " .. " + right : left + " " + tests[node.operation] + " " + right + " ?";
+					room = (b.x-a.x)*0.6f;
+					break;
+				case Kind::Input: case Kind::Output:
+					shape = { {a.x+skew,a.y}, {b.x,a.y}, {b.x-skew,b.y}, {a.x,b.y} };
+					text += " : " + (node.kind == Kind::Input ? node.variable : left);
+					room -= skew;
+					break;
+				case Kind::Assign:
+					text = node.variable + " = " + left + (node.operation ? std::string(" ") + signs[node.operation] + " " + right : "");
+					break;
+				case Kind::Call: text = node.otherwise; break;
+				case Kind::Function: text = node.name; break;
+				case Kind::Delay: text = left + " s"; break;
+				default: break;
+				}
+				const bool terminal = node.kind == Kind::Start || node.kind == Kind::End || node.kind == Kind::Return;
+				if (shape.empty())
+				{
+					const float rounding = terminal ? (b.y-a.y)*0.5f : 0.0f;
+					dl->AddRectFilled(a, b, color, rounding);
+					dl->AddRect(a, b, edge, rounding, 0, node.highlighted ? stroke*2.5f : stroke);
+					if (node.kind == Kind::Call || node.kind == Kind::Function)
+						for (const float x : { a.x+px, b.x-px })
+							dl->AddLine(ImVec2(x,a.y), ImVec2(x,b.y), edge, stroke);
+				}
+				else
+				{
+					dl->AddConvexPolyFilled(shape.data(), (int)shape.size(), color);
+					dl->AddPolyline(shape.data(), (int)shape.size(), edge, ImDrawFlags_Closed, node.highlighted ? stroke*2.5f : stroke);
+				}
+				instrument_text(dl, text, mid, std::min((b.x-a.x)/9.0f, (b.y-a.y)*0.42f), room, IM_COL32_WHITE, 0.5f, 0.5f);
+				if (node.breakpoint) dl->AddCircleFilled(ImVec2(b.x-px*0.55f,a.y+px*0.55f),px*0.25f,IM_COL32(255,87,87,255));
+				if (node.flow_outputs() == 2 && node.kind != Kind::Call)
+				{
+					// the answers beside their connectors
+					instrument_text(dl, i18n::tr(node.flow_label(0)), ImVec2(mid.x+px*1.6f, b.y+px*0.6f), px*0.8f, px*4.0f, IM_COL32(150,165,190,255), 0.5f, 0.5f);
+					instrument_text(dl, i18n::tr(node.flow_label(1)), ImVec2(node.mirror_ports ? a.x-px*1.6f : b.x+px*1.6f, mid.y-px*0.7f), px*0.8f, px*4.0f, IM_COL32(150,165,190,255), 0.5f, 0.5f);
+				}
+				break;
+			}
 			dl->AddRectFilled(a, b, color, px * 0.3f);
 			if (node.breakpoint) dl->AddCircleFilled(ImVec2(b.x-px*0.55f,a.y+px*0.55f),px*0.25f,IM_COL32(255,87,87,255));
 			if (node.highlighted) dl->AddRect(a, b, IM_COL32(126, 255, 155, 255), px * 0.3f, 0, std::max(2.0f, px * 0.12f));
@@ -942,7 +1023,7 @@ namespace view
 					dl->AddTriangleFilled(ImVec2(icon.x+radius,icon.y), ImVec2(icon.x+radius*0.1f,icon.y-radius*0.4f), ImVec2(icon.x+radius*1.1f,icon.y-radius*0.9f), IM_COL32_WHITE);
 				}
 				instrument_text(dl, i18n::tr(node.kind_key(node.kind)), ImVec2((a.x+b.x)*0.5f + px*0.4f, a.y+px), px, b.x-a.x-px*2, IM_COL32_WHITE, 0.5f, 0.5f);
-				const char* arithmetic[] = { "", "+", "-", "*", "/", "%" };
+				const auto& arithmetic = signs;
 				const char* comparisons[] = { "==", "!=", "<", "<=", ">", ">=" };
 				std::string expression;
 				const std::string left = node.left_channel.empty() ? node.left : "$" + node.left_channel;
@@ -956,6 +1037,8 @@ namespace view
 				else if (node.kind == Kind::ListSet) expression = node.variable + "[" + left + "] = " + right;
 				else if (node.kind == Kind::Call) expression = node.otherwise;
 				else if (node.kind == Kind::Function) expression = node.name;
+				else if (node.kind == Kind::Input) expression = node.variable + " = " + left;
+				else if (node.kind == Kind::Output) expression = (node.output.empty() ? std::string("> ") : node.output + " = ") + left;
 				if (!expression.empty())
 				{
 					dl->AddLine(ImVec2(a.x+px*0.5f,a.y+px*1.65f), ImVec2(b.x-px*0.5f,a.y+px*1.65f), IM_COL32(255,255,255,75), stroke);

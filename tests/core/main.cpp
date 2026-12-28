@@ -349,6 +349,25 @@ static void test_algorithm_nodes()
 	CHECK(value(channels, "count") == 4.0 && value(channels, "last") == 16.0);
 }
 
+// The input and output boxes of a flowchart
+static void test_flowchart()
+{
+	const char* text = R"J({ "slides": [ { "widgets": [
+		{ "type": "algorithm", "kind": 0, "name": "start", "next": "read" },
+		{ "type": "algorithm", "kind": 19, "name": "read", "variable": "n", "left": "5", "next": "print" },
+		{ "type": "algorithm", "kind": 20, "name": "print", "left": "n * 3", "output": "total", "next": "end" },
+		{ "type": "algorithm", "kind": 1, "name": "end" } ] } ] })J";
+	Loaded loaded;
+	CHECK(load(text, loaded) && loaded.programs.size() == 1);
+	if (loaded.programs.size() != 1)
+		return;
+	Channels channels;
+	Thread thread(*loaded.programs[0].sequence, channels);
+	run(thread, channels);
+	CHECK(thread.state() == Thread::State::Done);
+	CHECK(value(channels, "total") == 15.0);
+}
+
 // The reference run of the application, replayed on the core: every channel of its expected values is compared. The gears
 // are left out, their angle depends on the time of the run.
 static void test_reference()
@@ -1356,6 +1375,7 @@ int main()
 	test_mirror();
 	test_blocks();
 	test_algorithm_nodes();
+	test_flowchart();
 	test_reference();
 	test_events();
 	test_emit_to_group();

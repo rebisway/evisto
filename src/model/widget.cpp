@@ -617,7 +617,7 @@ namespace model
 
 	const char* AlgorithmWidget::kind_key(Kind kind)
 	{
-		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER", "ALGO_FUNCTION", "ALGO_CALL", "ALGO_RETURN", "ALGO_DELAY", "ALGO_WAIT", "ALGO_FOR", "ALGO_REPEAT", "ALGO_BREAK", "ALGO_CONTINUE", "ALGO_LIST", "ALGO_APPEND", "ALGO_LIST_SET" };
+		static const char* keys[] = { "ALGO_START", "ALGO_END", "ALGO_ASSIGN", "ALGO_CONDITION", "ALGO_LOOP", "ALGO_LOOP_END", "ALGO_CONTROLLER", "ALGO_FUNCTION", "ALGO_CALL", "ALGO_RETURN", "ALGO_DELAY", "ALGO_WAIT", "ALGO_FOR", "ALGO_REPEAT", "ALGO_BREAK", "ALGO_CONTINUE", "ALGO_LIST", "ALGO_APPEND", "ALGO_LIST_SET", "ALGO_INPUT", "ALGO_OUTPUT" };
 		return keys[(int)kind];
 	}
 
@@ -636,6 +636,20 @@ namespace model
 		return "ALGO_NEXT";
 	}
 
+	void AlgorithmWidget::flow_port(bool output, int slot, float& x, float& y, int& side_x, int& side_y) const
+	{
+		const int right = mirror_ports ? -1 : 1;
+		if (flowchart && (!output || slot == 0))
+		{
+			x = 0.5f, y = output ? 1.0f : 0.0f;
+			side_x = 0, side_y = output ? 1 : -1;
+			return;
+		}
+		side_x = output ? right : -right, side_y = 0;
+		x = side_x > 0 ? 1.0f : 0.0f;
+		y = flowchart || !output ? 0.5f : slot == 0 ? 0.25f : 0.75f;
+	}
+
 	std::unique_ptr<Widget> AlgorithmWidget::clone() const
 	{
 		return Widget::from_json(to_json());
@@ -643,7 +657,8 @@ namespace model
 
 	void AlgorithmWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, 18);
+		kind = (Kind)std::clamp((int)v.num("kind", 0), 0, (int)Kind::Output);
+		flowchart = v.flag("flowchart", false);
 		program = v.str("program", "main"); name = v.str("name", "start");
 		next = v.str("next"); otherwise = v.str("otherwise");
 		variable = v.str("variable", "x"); left = v.str("left", "0"); right = v.str("right", "1");
@@ -660,6 +675,8 @@ namespace model
 			.set("otherwise", otherwise).set("variable", variable).set("left", left).set("right", right)
 			.set("operation", operation).set("output", output).set("left_channel", left_channel).set("right_channel", right_channel).set("speed", speed)
 			.set("parameter", parameter).set("argument", argument).set("result_variable", result_variable).set("return_value", return_value).set("increment", increment).set("breakpoint", breakpoint);
+		if (flowchart)
+			v.set("flowchart", true);
 	}
 
 	void ProjectWidget::read(const json::Value& v)

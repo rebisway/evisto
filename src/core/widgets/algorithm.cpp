@@ -12,7 +12,7 @@ namespace core
 	namespace
 	{
 		// Values of AlgorithmWidget::Kind, as saved
-		enum Kind { Start, End_, Assign_, Condition, Loop, LoopEnd, Controller, Function, Call, Return_, Delay_, Wait, For, Repeat, Break, Continue, List, Append, ListSet };
+		enum Kind { Start, End_, Assign_, Condition, Loop, LoopEnd, Controller, Function, Call, Return_, Delay_, Wait, For, Repeat, Break, Continue, List, Append, ListSet, Input, Output };
 
 		struct Node
 		{
@@ -193,6 +193,19 @@ namespace core
 					context.write({ node.variable, current });
 					return jump(node.next);
 				}
+				if (node.kind == Input)
+				{
+					if (node.variable.empty())
+						return fail;
+					context.write({ node.variable, a });
+					return jump(node.next);
+				}
+				if (node.kind == Output)
+				{
+					if (!node.output.empty())
+						context.write({ node.output, a });
+					return jump(node.next);
+				}
 				const bool binary = node.kind != Assign_ || node.operation != 0;
 				if (binary && !value(context, node.right, node.right_channel, b))
 					return fail;
@@ -217,7 +230,7 @@ namespace core
 		Node read_node(const json::Value& w)
 		{
 			Node n;
-			n.kind = std::clamp((int)w.num("kind"), 0, (int)ListSet);
+			n.kind = std::clamp((int)w.num("kind"), 0, (int)Output);
 			n.operation = std::clamp((int)w.num("operation"), 0, 5);
 			n.program = w.str("program", "main");
 			n.name = w.str("name", "start");
@@ -260,7 +273,7 @@ namespace core
 			std::set<std::string> outer;		// channels of the presentation that the program reads or writes
 			for (const Node& n : nodes)
 			{
-				if (n.kind == Assign_ || n.kind == For)
+				if (n.kind == Assign_ || n.kind == For || n.kind == Input)
 					shared->variables.insert(n.variable);
 				if (n.kind == Function)
 					shared->functions.insert(n.name);

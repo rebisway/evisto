@@ -90,7 +90,7 @@ namespace ui
 				return c.kind == model::ControlWidget::Kind::Joystick || c.kind == model::ControlWidget::Kind::Range || c.kind == model::ControlWidget::Kind::Piano ? 2 : c.kind == model::ControlWidget::Kind::Mixer ? (int)c.options.size() + 2 : 1;
 			}
 			case model::WidgetType::Block: return static_cast<const model::BlockWidget&>(w).output_count();
-			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign ? 1 : 0;
+			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign || static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Output ? 1 : 0;
 			case model::WidgetType::Gear: return 1;
 			case model::WidgetType::Generative: return 2;
 			case model::WidgetType::Clock: return static_cast<const model::ClockWidget&>(w).kind == model::ClockWidget::Kind::FrameRate ? 1 : 0;
@@ -174,7 +174,7 @@ namespace ui
 			{
 				using Kind = model::AlgorithmWidget::Kind;
 				const auto kind = static_cast<const model::AlgorithmWidget&>(w).kind;
-				if (kind == Kind::Delay || kind == Kind::Append) return 1;
+				if (kind == Kind::Delay || kind == Kind::Append || kind == Kind::Input || kind == Kind::Output) return 1;
 				return kind == Kind::Assign || kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Repeat || kind == Kind::Wait || kind == Kind::For || kind == Kind::ListSet ? 2 : 0;
 			}
 			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
@@ -448,10 +448,12 @@ namespace ui
 		const auto& node = static_cast<const model::AlgorithmWidget&>(*_presentation.slides[port.slide].widgets[port.widget]);
 		ImVec2 corners[4];
 		_layout.widget_corners(port.slide, node, corners);
-		const bool right = output != node.mirror_ports;
-		const ImVec2 a = corners[right ? 1 : 0], b = corners[right ? 2 : 3];
-		const float fraction = output ? (port.slot == 0 ? 0.25f : 0.75f) : 0.5f;
-		return slide_camera(port.slide).to_screen(ImVec2(a.x + (b.x-a.x)*fraction, a.y + (b.y-a.y)*fraction));
+		float x, y;
+		int side_x, side_y;
+		node.flow_port(output, port.slot, x, y, side_x, side_y);
+		const ImVec2 top(corners[0].x + (corners[1].x - corners[0].x) * x, corners[0].y + (corners[1].y - corners[0].y) * x);
+		const ImVec2 bottom(corners[3].x + (corners[2].x - corners[3].x) * x, corners[3].y + (corners[2].y - corners[3].y) * x);
+		return slide_camera(port.slide).to_screen(ImVec2(top.x + (bottom.x - top.x) * y, top.y + (bottom.y - top.y) * y));
 	}
 
 	App::WirePort App::algorithm_port_at(ImVec2 screen, bool output) const
@@ -573,7 +575,9 @@ namespace ui
 					{
 						const char* label = TR(node.flow_label(slot));
 						const ImVec2 text = ImGui::CalcTextSize(label);
-						dl->AddText(ImVec2(node.mirror_ports ? p.x-radius-4-text.x : p.x+radius+4,p.y-text.y*0.5f),color,label);
+						// a flowchart draws its own answers on the slide
+						if (!node.flowchart)
+							dl->AddText(ImVec2(node.mirror_ports ? p.x-radius-4-text.x : p.x+radius+4,p.y-text.y*0.5f),color,label);
 					}
 				};
 				if (node.flow_input()) draw(0,false);

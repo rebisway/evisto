@@ -786,6 +786,192 @@
           "focus": false
         }
       ]
+    },
+    {
+      "title": "Flowchart",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 60,
+            "y": 20,
+            "w": 1080,
+            "h": 90
+          },
+          "markdown": "# Flowchart: sum of 1 to n",
+          "size": 40,
+          "align": "center",
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 120,
+            "w": 260,
+            "h": 60
+          },
+          "kind": 0,
+          "program": "flow",
+          "name": "start",
+          "flowchart": true,
+          "focus": false,
+          "next": "read"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 440,
+            "y": 215,
+            "w": 320,
+            "h": 70
+          },
+          "kind": 19,
+          "program": "flow",
+          "name": "read",
+          "flowchart": true,
+          "focus": false,
+          "variable": "n",
+          "left": "5",
+          "next": "init"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 320,
+            "w": 260,
+            "h": 70
+          },
+          "kind": 2,
+          "program": "flow",
+          "name": "init",
+          "flowchart": true,
+          "focus": false,
+          "variable": "s",
+          "left": "0",
+          "next": "first"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 425,
+            "w": 260,
+            "h": 70
+          },
+          "kind": 2,
+          "program": "flow",
+          "name": "first",
+          "flowchart": true,
+          "focus": false,
+          "variable": "i",
+          "left": "1",
+          "next": "test"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 450,
+            "y": 530,
+            "w": 300,
+            "h": 120
+          },
+          "kind": 3,
+          "program": "flow",
+          "name": "test",
+          "flowchart": true,
+          "focus": false,
+          "left": "i",
+          "right": "n",
+          "operation": 3,
+          "next": "add",
+          "otherwise": "print"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 690,
+            "w": 260,
+            "h": 70
+          },
+          "kind": 2,
+          "program": "flow",
+          "name": "add",
+          "flowchart": true,
+          "focus": false,
+          "variable": "s",
+          "left": "s",
+          "right": "i",
+          "operation": 1,
+          "next": "step"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 470,
+            "y": 795,
+            "w": 260,
+            "h": 70
+          },
+          "kind": 2,
+          "program": "flow",
+          "name": "step",
+          "flowchart": true,
+          "focus": false,
+          "variable": "i",
+          "left": "i",
+          "right": "1",
+          "operation": 1,
+          "next": "test"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 830,
+            "y": 690,
+            "w": 300,
+            "h": 70
+          },
+          "kind": 20,
+          "program": "flow",
+          "name": "print",
+          "flowchart": true,
+          "focus": false,
+          "left": "s",
+          "output": "total",
+          "next": "end"
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 850,
+            "y": 800,
+            "w": 260,
+            "h": 60
+          },
+          "kind": 1,
+          "program": "flow",
+          "name": "end",
+          "flowchart": true,
+          "focus": false
+        },
+        {
+          "type": "algorithm",
+          "frame": {
+            "x": 40,
+            "y": 120,
+            "w": 340,
+            "h": 330
+          },
+          "kind": 6,
+          "program": "flow",
+          "name": "run",
+          "speed": 3,
+          "focus": false
+        }
+      ]
     }
   ]
 }

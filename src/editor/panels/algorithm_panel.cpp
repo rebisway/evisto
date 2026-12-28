@@ -15,10 +15,10 @@ namespace ui
 	void algorithm_properties(PanelHost& _host, model::AlgorithmWidget& a)
 	{
 				using Kind = model::AlgorithmWidget::Kind;
-		const char* kinds[] = { TR("ALGO_START"), TR("ALGO_END"), TR("ALGO_ASSIGN"), TR("ALGO_CONDITION"), TR("ALGO_LOOP"), TR("ALGO_LOOP_END"), TR("ALGO_CONTROLLER"), TR("ALGO_FUNCTION"), TR("ALGO_CALL"), TR("ALGO_RETURN"), TR("ALGO_DELAY"), TR("ALGO_WAIT"), TR("ALGO_FOR"), TR("ALGO_REPEAT"), TR("ALGO_BREAK"), TR("ALGO_CONTINUE"), TR("ALGO_LIST"), TR("ALGO_APPEND"), TR("ALGO_LIST_SET") };
+		const char* kinds[] = { TR("ALGO_START"), TR("ALGO_END"), TR("ALGO_ASSIGN"), TR("ALGO_CONDITION"), TR("ALGO_LOOP"), TR("ALGO_LOOP_END"), TR("ALGO_CONTROLLER"), TR("ALGO_FUNCTION"), TR("ALGO_CALL"), TR("ALGO_RETURN"), TR("ALGO_DELAY"), TR("ALGO_WAIT"), TR("ALGO_FOR"), TR("ALGO_REPEAT"), TR("ALGO_BREAK"), TR("ALGO_CONTINUE"), TR("ALGO_LIST"), TR("ALGO_APPEND"), TR("ALGO_LIST_SET"), TR("ALGO_INPUT"), TR("ALGO_OUTPUT") };
 		int kind = (int)a.kind;
 		label_row("PROP_TYPE"); ImGui::SetNextItemWidth(-FLT_MIN);
-		if (ImGui::Combo("##kind", &kind, kinds, 19)) a.kind = (Kind)kind, _host.touch();
+		if (ImGui::Combo("##kind", &kind, kinds, 21)) a.kind = (Kind)kind, _host.touch();
 		auto field = [&](const char* label, std::string& value) {
 			label_row(label); ImGui::PushID(label);
 			if (w::input("##value", value)) _host.touch();
@@ -31,6 +31,14 @@ namespace ui
 		if (a.kind == Kind::Call) { field("ALGO_ARGUMENT", a.argument); field("ALGO_RESULT", a.result_variable); }
 		if (a.kind == Kind::Return) field("ALGO_RETURN_VALUE", a.return_value);
 		if (a.kind != Kind::Controller) { label_row("ALGO_BREAKPOINT"); if (ImGui::Checkbox("##breakpoint", &a.breakpoint)) _host.touch(); }
+		if (a.kind == Kind::Input || a.kind == Kind::Output)
+		{
+			if (a.kind == Kind::Input) field("ALGO_VARIABLE", a.variable);
+			field("SCRIPT_VALUE", a.left);
+			if (_host.channel_rows(a.left_channel, false, "ALGO_LEFT_CHANNEL", { Expected::Number })) _host.touch();
+			if (a.kind == Kind::Output && _host.channel_rows(a.output, true, "PROP_BLOCK_OUTPUT", { Expected::Number })) _host.touch();
+		}
+		label_row("ALGO_FLOWCHART"); if (ImGui::Checkbox("##flowchart", &a.flowchart)) _host.touch();
 		if (a.kind == Kind::Delay || a.kind == Kind::Append) field(a.kind == Kind::Delay ? "ALGO_SECONDS" : "SCRIPT_VALUE", a.left);
 		if (a.kind == Kind::List || a.kind == Kind::Append || a.kind == Kind::ListSet) field("ALGO_LIST_NAME", a.variable);
 		if (a.kind == Kind::ListSet) { field("ALGO_INDEX", a.left); field("SCRIPT_VALUE", a.right); }
