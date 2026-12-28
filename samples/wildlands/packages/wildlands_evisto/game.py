@@ -5,12 +5,13 @@ from .terrain import (World, clamp, MIN_SIDE, MAX_SIDE, MIN_HEIGHT, MAX_HEIGHT, 
                       LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, CREATIVE_BAR, NAMES, SAVE)
 from .wildlife import Wildlife
 from .avatar import Avatar
+from .watchtower import BRIDGE, Watchtower
 
 def new_seed():
     return random.getrandbits(30)
 
 class Game:
-    def __init__(self, saved=None, size=(MIN_SIDE,MIN_SIDE,MIN_HEIGHT), creative=False):
+    def __init__(self, saved=None, size=(MIN_SIDE,MIN_SIDE,MIN_HEIGHT), creative=False, tower=False):
         saved = saved if isinstance(saved,dict) and saved.get("version") == 1 else {}
         if saved:
             size = saved.get("size",MIN_SIDE)
@@ -18,12 +19,15 @@ class Game:
             size.append(saved.get("height",MIN_HEIGHT))
         size = [int(clamp(v,low,high)) for v,low,high in
                 zip(size,(MIN_SIDE,MIN_SIDE,MIN_HEIGHT),(MAX_SIDE,MAX_SIDE,MAX_HEIGHT))]
-        self.creative = bool(saved.get("creative")) if saved else creative
+        self.challenge = Watchtower(saved.get("watchtower")) if (("watchtower" in saved) if saved else tower) else None
+        if self.challenge:
+            size = (MIN_SIDE,MIN_SIDE,MIN_HEIGHT)
+        self.creative = (bool(saved.get("creative")) if saved else creative) and self.challenge is None
         self.world = World(int(saved["seed"]) if "seed" in saved else new_seed(),
                            saved.get("generation",1) if saved else 2,
-                           *size,flat=self.creative)
+                           *size,flat=self.creative,tower=self.challenge is not None)
         self.palette = CREATIVE_BAR if self.creative else HOTBAR
-        self.new_creative = self.creative
+        self.new_world = 2 if self.challenge else int(self.creative)
         self.new_size = [str(v) for v in size]   # typed in the new world screen
         self.field = 0
         self.fly = self.creative
@@ -42,10 +46,14 @@ class Game:
         self.changed = False
         self.notice = "Select a block and build. T toggles flight." if self.creative else "Aim at the tree and harvest timber."
         self.notice_until = 5
+        if self.challenge:
+            self.slot = self.palette.index(PLANK)
+            self.counts[PLANK] = len(BRIDGE)
+            self.notice = "Follow the sandy path to the ravine."
         self.spawn()
         if saved:
             self.restore(saved)
-        self.wildlife = Wildlife(self.world,enabled=not self.creative)
+        self.wildlife = Wildlife(self.world,enabled=not self.creative and self.challenge is None)
 
     def spawn(self):
         self.pos = [18.5,8.0+self.world.depth,16.5]
@@ -64,7 +72,7 @@ class Game:
         self.pickaxe = self.creative or bool(saved.get("pickaxe"))
         self.placed = int(saved.get("placed",0))
         pos = saved.get("position",self.pos)
-        self.fly = bool(saved.get("fly",self.creative))
+        self.fly = bool(saved.get("fly",self.creative)) and self.challenge is None
         self.third_person = bool(saved.get("third_person",False))
         if len(pos) == 3 and (self.fly or not self.collides(pos)):
             self.pos = list(pos)
@@ -73,12 +81,15 @@ class Game:
         self.notice = "Expedition resumed."
 
     def snapshot(self):
-        return {"version":1,"size":[self.world.width,self.world.length],"height":self.world.height,"fly":self.fly,"seed":self.world.seed,"generation":self.world.generation,
+        state = {"version":1,"size":[self.world.width,self.world.length],"height":self.world.height,"fly":self.fly,"seed":self.world.seed,"generation":self.world.generation,
                 "blocks":[list(pair) for pair in sorted(self.world.edits.items())],
                 "creative":self.creative,"third_person":self.third_person,
                 "stock":[self.counts[m] for m in self.palette],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
                 "yaw":self.yaw,"pitch":self.pitch}
+        if self.challenge:
+            state["watchtower"] = self.challenge.snapshot()
+        return state
 
     def save(self, ui, now):
         ui.data[SAVE] = self.snapshot()
@@ -138,6 +149,9 @@ class Game:
                     clamp(z,.3,self.world.length-.3)]
 
     def toggle_flight(self):
+        if self.challenge:
+            self.say("Use the bridge to cross the ravine.")
+            return
         self.fly = not self.fly
         self.vy = 0
         if not self.fly:
@@ -171,6 +185,9 @@ class Game:
     def mine(self, hit):
         self.swung = self.time or 0.0
         cell, previous, material = hit
+        if self.challenge and (cell not in BRIDGE or material != PLANK or self.challenge.lit):
+            self.say("Harvesting is limited to bridge planks during this scenario.")
+            return False
         if cell is None or material == BEDROCK:
             self.say("Aim at a harvestable block.")
             return False
@@ -187,6 +204,9 @@ class Game:
     def build(self, hit):
         cell = hit[1]
         item = self.palette[self.slot]
+        if self.challenge and not self.challenge.can_build(self.world,cell,item):
+            self.say("Fill the missing bridge spans in order with planks.")
+            return False
         if not self.creative and not self.counts[item]:
             self.say("No "+NAMES[item].lower()+" selected in stock.")
             return False

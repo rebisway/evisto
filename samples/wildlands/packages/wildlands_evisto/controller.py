@@ -6,6 +6,9 @@ from .terrain import LOG, NAMES, PLANK, SAVE, MAX_HEIGHT, MAX_SIDE, MIN_HEIGHT, 
 from .biomes import BIOME_NAMES
 from .tool import SWING, pickaxe
 from .camera import view as camera_view
+from .watchtower import BRIDGE, CLUES, SYMBOLS
+
+WORLD_TITLES = ("EXPLORATION · NATURAL WORLD", "CREATIVE · FLAT WORLD", "SCENARIO · THE WATCHTOWER")
 
 def axis(ui, name):
     value = ui.gamepad(name) or 0
@@ -48,11 +51,14 @@ def help_window(ui):
 def hud(ui, g, hit, now):
     rect(ui,0,0,1600,112,"#101a1c")
     rect(ui,0,110,1600,2,"#bca272")
-    ui.label("W I L D L A N D S", (18,86), "#f6e2ae", 1.17, "right")
+    ui.label("T H E  W A T C H T O W E R" if g.challenge else "W I L D L A N D S", (18,86), "#f6e2ae", 1.17, "right")
     ui.label("SEED  %d   ·   %d x %d x %d" % (g.world.seed, g.world.width, g.world.length, g.world.height), (18,62), "#9eb3ac", .77, "right")
     biome = BIOME_NAMES[g.world.biome_at(g.pos[0],g.pos[2])]
     goats, boars = g.wildlife.nearby(g.pos)
     status = "CREATIVE  /  Unlimited materials" if g.creative else "%s  /  Goats %d  ·  Boars %d" % (biome,goats,boars)
+    if g.challenge:
+        spans = sum(g.world.block(*c)==PLANK for c in BRIDGE)
+        status = "BRIDGE %d / %d   ·   CLUES %d / 3%s" % (spans,len(BRIDGE),len(g.challenge.clues),"   ·   BEACON LIT" if g.challenge.lit else "")
     ui.label(status,
              (18,44), "#d8d0a6", .80, "right")
     footer = "Click here to capture mouse  ·  Esc releases" if not g.captured else "Mouse captured  ·  Left harvest  /  Right place"
@@ -72,11 +78,24 @@ def hud(ui, g, hit, now):
         if g.creative:
             text = "%s   ·   %s" % ("FLYING: Space / E" if g.fly else "ON FOOT: T to fly",
                                      g.notice if now < g.notice_until else NAMES[g.palette[g.slot]])
+        if g.challenge:
+            text = g.notice if now < g.notice_until else g.challenge.context(g)
         ui.label(text, (790,20), "#e8dcb9", .86)
         ui.label("WASD / ZQSD / Wheel   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
-        ui.label("C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly  ·  H  Help", (1127,40), "#d8e2d5", .79, "right")
+        controls = "E / Y  Interact  ·  V  Save  ·  P  Pause" if g.challenge else "C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly  ·  H  Help"
+        ui.label(controls, (1127,40), "#d8e2d5", .79, "right")
         ui.label("B / Right stick click   Camera", (1127,17), "#9eb3ac", .79, "right")
+    elif g.mode == "beacon":
+        challenge = g.challenge
+        for i in range(3):
+            x = 440+i*335
+            active = i == challenge.selected
+            rect(ui,x-124,57,248,43,"#26352e","#c79e5c" if active else "#344844")
+            ui.label("%d   %s" % (i+1,SYMBOLS[challenge.dials[i]]),(x,78),"#f6e2ae",.97)
+            ui.label(CLUES[i],(x,44),"#c4d2b8",.72)
+        hint = "1–3 Turn dials   ·   Pad LB / RB + A   ·   E / Y Light beacon   ·   P / B Back"
+        ui.label(g.notice if now < g.notice_until else hint,(790,19),"#e8dcb9",.81)
     elif g.mode == "help":
         ui.label("M   Music on / off   ·   H / P   Back to the game", (790,56), "#c4d2b8", .91)
     elif g.mode == "craft":
@@ -90,13 +109,15 @@ def hud(ui, g, hit, now):
         ui.label("C / X   Back", (1360,61), "#bfd1c8", .9)
         ui.label("Pad LB / RB + A   Craft", (1360,31), "#bfd1c8", .83)
     else:
-        title = ("CREATIVE · FLAT WORLD" if g.new_creative else "EXPLORATION · NATURAL WORLD") if g.mode == "new" else "EXPEDITION PAUSED"
+        title = WORLD_TITLES[g.new_world] if g.mode == "new" else "EXPEDITION PAUSED"
         ui.label(title, (790,84), "#f6e2ae", 1.25)
-        if g.mode == "new":
+        if g.mode == "new" and g.new_world != 2:
             width, length, height = (v+"_" if i == g.field else v for i,v in enumerate(g.new_size))
             ui.label("Width %s  x  Length %s  (%d-%d)     Height %s  (%d-%d)     F5 then Ctrl+S keeps the game" %
                      (width,length,MIN_SIDE,MAX_SIDE,height,MIN_HEIGHT,MAX_HEIGHT), (790,63), "#fff0cb", .95)
-        sub = "F / X   Switch world mode     Tab   Next field     Arrows   +/- 10     Enter / A   Replace     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
+        if g.mode == "new" and g.new_world == 2:
+            ui.label("Rebuild the bridge. Read the marked stones. Relight the beacon.",(790,63),"#fff0cb",.95)
+        sub = "F / X   Switch world mode     Tab   Next field     Enter / A   Replace     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
         ui.label(sub, (790,43), "#c4d2b8", .91)
 
 def draw(ui, game):
@@ -124,14 +145,14 @@ def draw(ui, game):
         g.music = not g.music
         if not g.music:
             ui.stop_sound()
-    if g.mode != "new" and tap("h"):
+    if g.mode not in ("new","beacon") and tap("h"):
         g.mode = "play" if g.mode == "help" else "help"
     elif g.mode == "help":
         if pause:
             g.mode = "play"
     elif g.mode == "new":
         if tap("f") or "x" in press:
-            g.new_creative = not g.new_creative
+            g.new_world = (g.new_world+1)%3
         for digit in "0123456789":
             if tap(digit):
                 g.new_size[g.field] = (g.new_size[g.field]+digit)[-4:].lstrip("0")
@@ -144,16 +165,33 @@ def draw(ui, game):
             g.new_size[g.field] = str(int(clamp(int(g.new_size[g.field] or 0)+step,*((MIN_HEIGHT,MAX_HEIGHT) if g.field == 2 else (MIN_SIDE,MAX_SIDE)))))
         if tap("enter") or "a" in press:
             third_person = g.third_person
-            game = g = Game(size=[int(v or 0) for v in g.new_size],creative=g.new_creative)
+            game = g = Game(size=[int(v or 0) for v in g.new_size],creative=g.new_world == 1,tower=g.new_world == 2)
             g.third_person = third_person
             g.save(ui,now)
         elif pause or "b" in press:
             g.mode = "pause"
+    elif g.mode == "beacon":
+        challenge = g.challenge
+        if pause or "b" in press:
+            g.mode = "play"
+        else:
+            challenge.selected = (challenge.selected+("right_bumper" in press)-("left_bumper" in press))%3
+            dial = next((i for i in range(3) if tap(str(i+1))),None)
+            if dial is not None or "a" in press:
+                challenge.selected = challenge.selected if dial is None else dial
+                i = challenge.selected
+                challenge.dials[i] = (challenge.dials[i]+1)%len(SYMBOLS)
+                g.notice_until = 0
+                save = True
+            if tap("e") or "y" in press:
+                save = challenge.try_light(g) or save
     elif pause:
         g.mode = "play" if g.mode != "play" else "pause"
         save = True
     elif craft and g.mode in ("play","craft"):
-        if g.creative:
+        if g.challenge:
+            g.say("Bridge planks are already in your pack.")
+        elif g.creative:
             g.say("All building materials are available in the hotbar.")
         else:
             g.mode = "craft" if g.mode == "play" else "play"
@@ -204,10 +242,16 @@ def draw(ui, game):
             g.changed = g.changed or held("space") or held("e") or "a" in pad or "b" in pad
         else:
             g.move(side,forward,tap("space") or "a" in press,held("shift"),dt)
+        if g.challenge and g.pos[1] < 5:
+            g.spawn()
+            g.say("Back at camp. Your bridge and clues are safe.")
+            save = True
         g.avatar.update(math.hypot(g.pos[0]-x,g.pos[2]-z),dt)
         if abs(side)+abs(forward)+abs(turn)+abs(lift)>0:
             g.changed = True
         hit = g.target()
+        if g.challenge and (tap("e") or "y" in press):
+            save = g.challenge.interact(g) or save
         if tap("f") or "right_trigger" in press:
             save = g.mine(hit) or save
         if tap("g") or "left_trigger" in press:
@@ -217,7 +261,9 @@ def draw(ui, game):
     eyes = g.eye()
     direction = g.facing()
     eye, focus, show_avatar = camera_view(g.world,eyes,direction,g.yaw,g.third_person,distance)
-    params = hit[0]+(1.0,) if hit[0] is not None and g.mode == "play" else (0,0,0,0)
+    highlight = hit[0] is not None and g.mode == "play"
+    lit = bool(g.challenge and g.challenge.lit)
+    params = (*(hit[0] if highlight else (0,0,0)),float(highlight)+2.0*lit)
     actors = g.wildlife.geometry()
     progress = clamp((now-g.swung)/SWING,0,1)
     if show_avatar:

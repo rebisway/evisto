@@ -32,6 +32,7 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     vec3 eye=-(inverse(a)*vp[3].xyw)/1.25;
     vec3 farRay=normalize(w-eye);
     int material=int(uv.x+.5);
+    bool beacon=param[3].w>=2.;
     vec3 color=vec3(.44,.48,.49);
     if(material==11) color=skyColor(farRay);
     else if(material>=21 && material<=24) {
@@ -89,6 +90,14 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
         if(material==29) color=vec3(.16,.10,.08)*variation;
         if(material==30) color=vec3(.79,.40,.19)*variation;
         if(material==31) color=vec3(.79,.63,.36)*variation;
+        if(material==32) {
+            vec2 mark=fract(face)-.5;
+            float seal=1.-smoothstep(.032,.067,abs(length(mark)-.27));
+            seal=max(seal,1.-smoothstep(.027,.047,abs(mark.x)+max(abs(mark.y)-.23,0.)));
+            color=mix(vec3(.30,.34,.33)*variation,vec3(.88,.68,.36),seal);
+        }
+        if(material==33) color=vec3(.52,.46,.32)*variation;
+        if(material==34) color=vec3(.25,.36,.33)*variation;
         if(material==8) {
             float wave=.55+.23*sin(q.x*4.+q.z*3.+param[0].w*1.6)+.20*sin(q.z*11.-q.x*3.-param[0].w*2.);
             float streak=smoothstep(.74,.97,wave);
@@ -99,7 +108,7 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
             color*=vec3(.69,.75,.80)+diffuse*vec3(.45,.37,.25);
         }
         vec3 cell=floor(q-n*.012);
-        if(material<14 && param[3].w>0. && all(equal(cell,floor(param[3].xyz)))) {
+        if(material<14 && mod(param[3].w,2.)>.5 && all(equal(cell,floor(param[3].xyz)))) {
             vec2 e=min(fract(face),1.-fract(face));
             color=mix(color,vec3(.99,.88,.49),.12+.60*(1.-smoothstep(.023,.055,min(e.x,e.y))));
         }
@@ -107,8 +116,18 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
         color=mix(color,vec3(.65,.73,.68),fog*.76);
         // fades into the sky before the last chunk shown
         color=mix(color,skyColor(farRay),smoothstep(27.,35.,length(w.xz-eye.xz)));
+        if(material==34 && beacon) color=vec3(1.,.79,.31)*(.86+.14*chips);
     }
     vec2 screen=clip.xy/clip.w;
+    if(beacon) {
+        vec4 lamp=vp*vec4(vec3(18.5,20.5,31.5)*1.25,1.);
+        if(lamp.w>.3 && clip.w>lamp.w-.6) {
+            vec2 delta=(screen-lamp.xy/lamp.w)*vec2(2.1,1.);
+            float r=length(delta);
+            float flare=exp(-19.*r)*.38+exp(-62.*r)*.58;
+            color+=vec3(1.,.60,.19)*flare*(.94+.06*sin(param[0].w*3.));
+        }
+    }
     vec2 px=abs(screen)/max(fwidth(screen),vec2(.0001));
     float crossMark=min(max(px.x*.13,px.y*.85),max(px.x*.85,px.y*.13));
     color=mix(color,vec3(.06,.13,.12),.76*(1.-smoothstep(.91,1.25,crossMark)));

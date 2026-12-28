@@ -1,6 +1,7 @@
 import math
 
 from .biomes import HIGHLANDS, MEADOW, WOODLAND, classify
+from . import watchtower
 
 CHUNK = 9
 MIN_HEIGHT, MAX_HEIGHT = 24, 128        # the blocks beyond 24 are depth under the ground
@@ -64,13 +65,14 @@ def mirror(v):
 
 class World:
     """Blocks are generated chunk by chunk, when first read."""
-    def __init__(self, seed, generation=2, width=MIN_SIDE, length=MIN_SIDE, height=MIN_HEIGHT, flat=False):
+    def __init__(self, seed, generation=2, width=MIN_SIDE, length=MIN_SIDE, height=MIN_HEIGHT, flat=False, tower=False):
         self.width, self.length, self.height = width, length, height
         self.depth = height-MIN_HEIGHT     # raises the whole landscape
         self.sea = SEA+self.depth
         self.seed = seed
         self.generation = generation
         self.flat = flat
+        self.tower = tower
         self.phase = seed % 100 / 18
         self.columns = {}           # (x,z) -> height, biome, river distance, damp
         self.chunks = {}            # (cx,cz) -> blocks
@@ -81,6 +83,8 @@ class World:
         self.chunk_edits = {}       # (cx,cz) -> indices of self.edits
 
     def column(self, x, z):
+        if self.tower:
+            return watchtower.ground(x,z), MEADOW, 100, 0
         if self.flat:
             return 7+self.depth, MEADOW, 100, 0
         found = self.columns.get((x,z))
@@ -111,7 +115,9 @@ class World:
         return self.column(x,z)[0]
 
     def generate(self, cx, cz):
-        if self.flat:
+        if self.tower:
+            data = watchtower.chunk(self,cx,cz)
+        elif self.flat:
             surface = self.height_at(0,0)
             profile = bytes([BEDROCK])+bytes([STONE])*(surface-3)+bytes([EARTH,EARTH,GRASS])
             data = bytearray(profile.ljust(self.height,b"\0")*(CHUNK*CHUNK))
