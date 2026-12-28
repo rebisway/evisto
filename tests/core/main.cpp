@@ -1139,6 +1139,35 @@ static void test_saturation()
 	CHECK(peak(0.1f, 1.0f) > 0.4f && peak(0.9f, 1.0f) < 1.5f && std::fabs(peak(0.5f, 0.0f) - 0.5f) < 0.001f);
 }
 
+// The convolver gives a single impulse back one block later; a de-esser lowers a loud high tone and leaves a low one
+static void test_response_effects()
+{
+	const std::vector<int16_t> impulse{ 32767, 32767 };
+	core::dsp::Params p;
+	p.impulse = &impulse, p.mix = 1.0f;
+	core::dsp::State state;
+	std::vector<float> samples(4096);
+	samples[0] = samples[1] = 0.5f;
+	core::dsp::process(core::dsp::Effect::Convolution, p, state, samples.data(), 2048, 48000.0f);
+	const size_t late = core::dsp::Convolver::block * 2;
+	CHECK(std::fabs(samples[0]) < 0.001f && std::fabs(samples[late] - 0.5f) < 0.001f && std::fabs(samples[late + 2]) < 0.001f);
+
+	p = core::dsp::Params();
+	p.frequency = 5000.0f, p.threshold = -30.0f, p.mix = 1.0f;
+	auto left = [&](float hertz) {
+		core::dsp::State state;
+		std::vector<float> tone(9600);
+		for (int k = 0; k < 4800; k++)
+			tone[k * 2] = tone[k * 2 + 1] = 0.5f * std::sin(k * 6.2831853f * hertz / 48000.0f);
+		core::dsp::process(core::dsp::Effect::DeEsser, p, state, tone.data(), 4800, 48000.0f);
+		float highest = 0.0f;
+		for (int k = 4000; k < 9600; k++)
+			highest = std::max(highest, std::fabs(tone[k]));
+		return highest;
+	};
+	CHECK(left(200.0f) > 0.47f && left(10000.0f) < 0.3f);
+}
+
 // Grouping and pivot of a table
 static void test_summary()
 {
@@ -1393,6 +1422,7 @@ int main()
 	test_summary();
 	test_join();
 	test_saturation();
+	test_response_effects();
 	test_synth();
 	test_midi_files();
 	test_midi_clock();

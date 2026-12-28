@@ -3,18 +3,20 @@
 // Audio effects on interleaved stereo blocks, without any device
 
 #pragma once
+#include "core/convolver.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
 
 namespace core::dsp
 {
-	enum class Effect { Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet, Saturation };
+	enum class Effect { Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet, Saturation, Phaser, DeEsser, Convolution };
 
 	struct Params
 	{
 		float frequency = 1000.0f, q = 0.7f, threshold = -24.0f, ratio = 4.0f, release = 100.0f, rate = 4.0f, depth = 4.0f, mix = 1.0f;
 		int type = 0;		// Filter: low pass, high pass, band pass, notch, peak
+		const std::vector<int16_t>* impulse = nullptr;	// Convolution: interleaved stereo at the rate of the signal
 	};
 
 	struct State
@@ -24,6 +26,9 @@ namespace core::dsp
 		double phase = 0.0;
 		std::vector<float> line;
 		size_t position = 0, count = 0;
+		float all_pass[2][4] = {}, low[2][2] = {};	// Phaser: its stages; DeEsser: the two poles of its split
+		Convolver convolver;
+		const std::vector<int16_t>* loaded = nullptr;	// the impulse of the convolver
 	};
 
 	// Biquad of the Audio EQ Cookbook, transposed direct form II
@@ -67,6 +72,8 @@ namespace core::dsp
 		const auto follow = [rate](float milliseconds) { return 1.0f - std::exp(-1000.0f / (std::max(milliseconds, 0.1f) * rate)); };
 		if (effect == Effect::Flanger && s.line.empty())
 			s.line.assign((size_t)(rate / 50.0f) * 2, 0.0f);		// 20 ms
+		if (effect == Effect::Convolution && p.impulse && s.loaded != p.impulse)
+			s.convolver.load(*p.impulse, (size_t)(rate * 4.0f)), s.loaded = p.impulse;	// 4 s at most
 		const Biquad fixed = biquad(p.type, p.frequency, p.q, rate);
 		const Biquad low_cut = biquad(1, 90.0f, 0.7f, rate), high_cut = biquad(0, 4500.0f, 0.8f, rate), presence = biquad(4, 2500.0f, 1.0f, rate, 4.0f);
 		for (int k = 0; k < frames; k++)
@@ -155,6 +162,49 @@ namespace core::dsp
 				}
 				break;
 			}
+			case Effect::Phaser:
+			{
+				// all pass stages whose corner sweeps; added to the dry signal they dig moving notches
+				const float sweep = 0.5f - 0.5f * (float)std::cos(6.283185307 * s.phase);
+				const float corner = 200.0f * std::pow(2.0f, sweep * std::clamp(p.depth, 0.0f, 10.0f) * 0.5f);
+				const float t = std::tan(3.14159265f * std::min(corner, rate * 0.45f) / rate), a = (t - 1.0f) / (t + 1.0f);
+				for (int c = 0; c < 2; c++)
+				{
+					float v = dry[c];
+					for (float& z : s.all_pass[c])
+					{
+						const float y = a * v + z;
+						z = v - a * y;
+						v = y;
+					}
+					wet[c] = (dry[c] + v) * 0.5f;
+				}
+				break;
+			}
+			case Effect::DeEsser:
+			{
+				// only the band above the corner is turned down, when it gets louder than the threshold
+				const float a = 1.0f - std::exp(-6.2831853f * std::clamp(p.frequency, 1000.0f, rate * 0.4f) / rate);
+				float low[2], high[2];
+				for (int c = 0; c < 2; c++)
+				{
+					s.low[c][0] += a * (dry[c] - s.low[c][0]);
+					s.low[c][1] += a * (s.low[c][0] - s.low[c][1]);
+					low[c] = s.low[c][1], high[c] = dry[c] - low[c];
+				}
+				const float level = std::max(std::fabs(high[0]), std::fabs(high[1]));
+				s.envelope += (level - s.envelope) * follow(level > s.envelope ? 1.0f : 60.0f);
+				const float over = 20.0f * std::log10(s.envelope + 1e-9f) - p.threshold;
+				const float gain = over > 0.0f ? std::pow(10.0f, -over * 0.85f / 20.0f) : 1.0f;
+				for (int c = 0; c < 2; c++)
+					wet[c] = low[c] + high[c] * gain;
+				break;
+			}
+			case Effect::Convolution:
+				// without a response the signal goes through
+				if (s.loaded)
+					s.convolver.run(dry, wet);
+				break;
 			case Effect::Cabinet:
 				for (int c = 0; c < 2; c++)
 					wet[c] = presence.run(high_cut.run(low_cut.run(dry[c], s.z[c][0]), s.z[c][1]), s.z[c][2]);

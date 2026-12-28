@@ -243,7 +243,7 @@ namespace core
 		using K = audio::Kind;
 		// in the order of the kinds of the presentation
 		static constexpr K kinds[] = { K::Player, K::Synth, K::Buzzer, K::Amplifier, K::Distortion, K::Echo, K::Delay, K::Reverb, K::Chorus, K::Equalizer, K::Recorder, K::AudioInput,
-			K::Filter, K::Compressor, K::Gate, K::Tremolo, K::Flanger, K::Wah, K::Crusher, K::Cabinet, K::Saturation };
+			K::Filter, K::Compressor, K::Gate, K::Tremolo, K::Flanger, K::Wah, K::Crusher, K::Cabinet, K::Saturation, K::Phaser, K::DeEsser, K::Convolution };
 		auto a = std::make_unique<Audio>();
 		a->devices = source.devices;
 		a->place = source.place;
@@ -253,7 +253,7 @@ namespace core
 		n.midi = w.str("midi_in");
 		n.device = w.str("device");
 		n.channels = n.kind == K::AudioInput ? std::clamp((int)w.num("channels"), 0, 3) : 0;
-		n.file = n.kind == K::Player ? w.str("file") : "";
+		n.file = n.kind == K::Player || n.kind == K::Convolution ? w.str("file") : "";
 		n.loop = w.flag("loop");
 		n.wave = std::clamp((int)w.num("wave"), 0, 4);		// the wave, or the type of the filter
 		n.patch = core::synth::parse(w.str("patch"));

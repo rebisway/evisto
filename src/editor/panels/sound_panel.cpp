@@ -135,6 +135,12 @@ namespace ui
 			if (_host.channel_rows(a.speed_channel, false, "PROP_PLAY_SPEED_CHANNEL", { Expected::Number, 0.25, 4.0 })) _host.touch();
 			if (_host.channel_rows(a.position_channel, false, "PROP_PLAY_POSITION_CHANNEL", { Expected::Number, 0.0, 100.0 })) _host.touch();
 		}
+		if (a.kind == K::Convolution)
+		{
+			label_row("AUDIO_IMPULSE");
+			if (path_button("impulse_file", a.file)) _host.open_media_library(false, &a);
+			ImGui::SetItemTooltip("%s", TR("AUDIO_IMPULSE_TIP"));
+		}
 		if (a.kind == K::Synth || a.kind == K::Buzzer)
 		{
 			label_row("PROP_BLOCK_OP");

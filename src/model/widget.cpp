@@ -856,7 +856,8 @@ namespace model
 	{
 		switch (kind)
 		{
-		case Kind::Cabinet: return 2;
+		case Kind::Cabinet:
+		case Kind::Convolution: return 2;
 		case Kind::Tremolo:
 		case Kind::Crusher: return 3;
 		case Kind::Filter:
@@ -864,7 +865,9 @@ namespace model
 		case Kind::Gate:
 		case Kind::Flanger:
 		case Kind::Wah:
-		case Kind::Saturation: return 4;
+		case Kind::Saturation:
+		case Kind::Phaser:
+		case Kind::DeEsser: return 4;
 		default: break;
 		}
 		return kind == Kind::Echo || kind == Kind::Chorus || kind == Kind::Equalizer ? 4 : kind == Kind::Player || kind == Kind::Amplifier || kind == Kind::Recorder || kind == Kind::AudioInput ? 2 : 3;
@@ -892,7 +895,8 @@ namespace model
 		if (kind == Kind::Compressor) return slot == 1 ? "THR" : "RATIO";
 		if (kind == Kind::Gate) return slot == 1 ? "THR" : "ms";
 		if (kind == Kind::Tremolo) return "RATE";
-		if (kind == Kind::Flanger) return slot == 1 ? "RATE" : "DEPTH";
+		if (kind == Kind::Flanger || kind == Kind::Phaser) return slot == 1 ? "RATE" : "DEPTH";
+		if (kind == Kind::DeEsser) return slot == 1 ? "Hz" : "THR";
 		if (kind == Kind::Wah) return slot == 1 ? "SENS" : "Q";
 		if (kind == Kind::Crusher) return "BITS";
 		if (kind == Kind::Saturation) return slot == 1 ? "DRIVE" : "TONE";
@@ -916,7 +920,8 @@ namespace model
 		if (kind == Kind::Compressor) return slot == 1 ? threshold_channel : ratio_channel;
 		if (kind == Kind::Gate) return slot == 1 ? threshold_channel : time_channel;
 		if (kind == Kind::Tremolo) return rate_channel;
-		if (kind == Kind::Flanger) return slot == 1 ? rate_channel : depth_channel;
+		if (kind == Kind::Flanger || kind == Kind::Phaser) return slot == 1 ? rate_channel : depth_channel;
+		if (kind == Kind::DeEsser) return slot == 1 ? frequency_channel : threshold_channel;
 		if (kind == Kind::Wah) return slot == 1 ? depth_channel : q_channel;
 		if (kind == Kind::Crusher) return ratio_channel;
 		if (kind == Kind::Saturation) return slot == 1 ? ratio_channel : frequency_channel;
@@ -928,7 +933,7 @@ namespace model
 
 	void AudioWidget::read(const json::Value& v)
 	{
-		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Saturation);
+		kind = (Kind)std::clamp((int)v.num("kind"), 0, (int)Kind::Convolution);
 		file = v.str("file"), audio_in = v.str("audio_in"), audio_out = v.str("audio_out"), midi_in = v.str("midi_in");
 		device = v.str("device");
 		gate = v.str("gate", kind == Kind::Synth || kind == Kind::AudioInput ? "on" : "off"), frequency_channel = v.str("frequency_channel"), gain_channel = v.str("gain_channel");

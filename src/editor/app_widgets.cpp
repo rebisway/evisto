@@ -251,6 +251,9 @@ namespace ui
 			{ audio_base + 18, Category::Audio, "AUDIO_CRUSHER", "AUDIO_CRUSHER_TIP" },
 			{ audio_base + 19, Category::Audio, "AUDIO_CABINET", "AUDIO_CABINET_TIP" },
 			{ audio_base + 20, Category::Audio, "AUDIO_SATURATION", "AUDIO_SATURATION_TIP" },
+			{ audio_base + 21, Category::Audio, "AUDIO_PHASER", "AUDIO_PHASER_TIP" },
+			{ audio_base + 22, Category::Audio, "AUDIO_DEESSER", "AUDIO_DEESSER_TIP" },
+			{ audio_base + 23, Category::Audio, "AUDIO_CONVOLUTION", "AUDIO_CONVOLUTION_TIP" },
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
@@ -1218,6 +1221,9 @@ namespace ui
 					if (a.kind == model::AudioWidget::Kind::Filter) a.frequency = 1000.0;
 					if (a.kind == model::AudioWidget::Kind::Crusher) a.ratio = 6.0;
 					if (a.kind == model::AudioWidget::Kind::Saturation) a.frequency = 6000.0, a.mix = 100.0;
+					if (a.kind == model::AudioWidget::Kind::Phaser) a.rate = 0.5, a.depth = 6.0;
+					if (a.kind == model::AudioWidget::Kind::DeEsser) a.frequency = 5000.0, a.threshold = -30.0, a.mix = 100.0;
+					if (a.kind == model::AudioWidget::Kind::Convolution) a.mix = 35.0;
 				}
 			}
 			else if (id >= control_base && id < control_base + 100)

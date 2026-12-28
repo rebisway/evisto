@@ -430,7 +430,7 @@ namespace media::audio
 
 				if (n.kind >= Kind::Filter)
 				{
-					const core::dsp::Params p{ n.frequency, n.q, n.threshold, n.ratio, n.delay_ms, n.chorus_rate, n.depth, n.wet, n.wave };
+					const core::dsp::Params p{ n.frequency, n.q, n.threshold, n.ratio, n.delay_ms, n.chorus_rate, n.depth, n.wet, n.wave, n.pcm.get() };
 					core::dsp::process((core::dsp::Effect)((int)n.kind - (int)Kind::Filter), p, s.effect, buf.data(), frames, (float)rate);
 				}
 
