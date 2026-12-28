@@ -153,6 +153,7 @@ namespace ui
 		void apps_tabs();
 		void apps_window();
 		bool save_data_file();
+		void run_background_apps();
 		void app_view();
 		void activate_app(int slide);
 		int app_filling_widget() const;

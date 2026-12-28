@@ -108,6 +108,7 @@ namespace ui
 		media::sound::update();
 		if (_player->transition().kind == model::Transition::Fly && !_export_manager->job && _page_frame != ImGui::GetFrameCount())	// the views of a fade or a page are pictures
 			live_windows(_camera, _slide, _app_slide ? -1 : _widget, !_editing, false);
+		run_background_apps();
 	}
 
 	void App::live_windows(const view::Camera& camera, int slide, int widget, bool talk, bool page)

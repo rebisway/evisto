@@ -6,6 +6,12 @@
 #include "app/app.h"
 #include "app/camera_controller.h"
 #include "app/document_manager.h"
+#include "app/runtime/channel_manager.h"
+#include "app/script_manager.h"
+#include "model/widgets/script.h"
+#include "script/pyscript.h"
+#include "script/pyui.h"
+#include "imgui_internal.h"
 #include "common/portable.h"
 #include "imgui_app_platform.h"
 #include "common/i18n.h"
@@ -13,6 +19,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <filesystem>
+#include <cstdio>
 
 namespace platform = imgui_app::platform;
 
@@ -147,6 +154,49 @@ namespace ui
 			return true;
 		_presentation.model_file.clear();
 		return false;
+	}
+
+	// The scripts of the other open tabs go on, unseen: what they compute reaches the widgets they are linked to
+	void App::run_background_apps()
+	{
+		if (!_app_slide || !_script_manager->scripts_allowed)
+			return;
+		pyscript::set_muted(true);
+		pyscript::set_active(false);
+		for (const int id : _app_open)
+		{
+			const int i = _presentation.slide_of(id);
+			if (id == _app_slide || i < 0)
+				continue;
+			for (const auto& item : _presentation.slides[i].widgets)
+			{
+				if (item->type() != model::WidgetType::Script || item->hidden || !_channels->active(*item))
+					continue;
+				const auto& script = static_cast<const model::ScriptWidget&>(*item);
+				char window_id[48];
+				std::snprintf(window_id, sizeof(window_id), "##background%p", (const void*)&script);
+				ImGui::SetNextWindowPos(ImGui::GetMainViewport()->Pos);
+				ImGui::SetNextWindowSize(ImVec2(script.frame.w, script.frame.h));
+				const bool open = ImGui::Begin(window_id, nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings
+					| ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav);
+				ImGuiWindow* window = ImGui::GetCurrentWindow();
+				if (open)
+				{
+					ImGui::PushFont(_window.font("text"), script.size);
+					json::Value kept = json::Value::object();
+					for (const auto& [property, value] : script.properties)
+						kept.set(property, value);
+					pyscript::set_properties(&script, json::dump(kept, false));
+					std::string error;				// shown when its tab comes back
+					pyscript::draw(&script, "background", script.code, error);
+					ImGui::PopFont();
+					_channels->sync();
+				}
+				ImGui::End();
+				window->Hidden = true;
+			}
+		}
+		pyscript::set_muted(false);
 	}
 
 	void App::apps_menu()
