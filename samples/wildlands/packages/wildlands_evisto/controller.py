@@ -2,7 +2,7 @@ import math
 
 from .game import Game
 from .material import MATERIAL
-from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, SCALE, STONE, SWATCHES, clamp
+from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, SCALE, SIZES, STONE, SWATCHES, clamp
 from .biomes import BIOME_NAMES
 from .tool import SWING, pickaxe
 
@@ -17,7 +17,7 @@ def hud(ui, g, hit, now):
     rect(ui,0,0,1600,112,"#101a1c")
     rect(ui,0,110,1600,2,"#bca272")
     ui.label("W I L D L A N D S", (18,86), "#f6e2ae", 1.17, "right")
-    ui.label("SEED  "+str(g.world.seed), (18,62), "#9eb3ac", .77, "right")
+    ui.label("SEED  %d   ·   %d x %d" % (g.world.seed, g.world.side, g.world.side), (18,62), "#9eb3ac", .77, "right")
     biome = BIOME_NAMES[g.world.biome_at(g.pos[0],g.pos[2])]
     goats, boars = g.wildlife.nearby(g.pos)
     ui.label("%s  /  Goats %d  ·  Boars %d" % (biome,goats,boars),
@@ -53,7 +53,10 @@ def hud(ui, g, hit, now):
     else:
         title = "REPLACE THIS WORLD?" if g.mode == "new" else "EXPEDITION PAUSED"
         ui.label(title, (790,84), "#f6e2ae", 1.25)
-        sub = "Enter / A   Generate new world     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
+        if g.mode == "new":
+            ui.label("Size  <  %d x %d blocks  >     F5 then Ctrl+S keeps the game" % (g.new_size, g.new_size),
+                     (790,63), "#fff0cb", .95)
+        sub = "Left / Right   Size     Enter / A   Generate     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
         ui.label(sub, (790,43), "#c4d2b8", .91)
 
 def draw(ui, game):
@@ -76,8 +79,10 @@ def draw(ui, game):
     craft = tap("c") or "x" in press
     save = tap("v")
     if g.mode == "new":
+        step = bool(tap("right") or "right_bumper" in press)-bool(tap("left") or "left_bumper" in press)
+        g.new_size = SIZES[int(clamp(SIZES.index(g.new_size)+step,0,len(SIZES)-1))]
         if tap("enter") or "a" in press:
-            game = g = Game()
+            game = g = Game(size=g.new_size)
             g.save(ui,now)
         elif pause or "b" in press:
             g.mode = "pause"

@@ -1,7 +1,7 @@
 import math
 import random
 
-from .terrain import (World, clamp, inside, SIDE, HEIGHT, EMPTY, GRASS, EARTH, STONE,
+from .terrain import (World, clamp, HEIGHT, SIZES, EMPTY, GRASS, EARTH, STONE,
                       LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, NAMES, SAVE)
 from .wildlife import Wildlife
 
@@ -9,10 +9,12 @@ def new_seed():
     return random.getrandbits(30)
 
 class Game:
-    def __init__(self, saved=None):
+    def __init__(self, saved=None, size=SIZES[0]):
         saved = saved if isinstance(saved,dict) and saved.get("version") == 1 else {}
         self.world = World(int(saved["seed"]) if "seed" in saved else new_seed(),
-                           saved.get("generation",1) if saved else 2)
+                           saved.get("generation",1) if saved else 2,
+                           saved.get("size",SIZES[0]) if saved else size)
+        self.new_size = self.world.side   # chosen in the new world screen
         self.counts = {m:0 for m in HOTBAR}
         self.slot, self.pickaxe, self.placed = 0, False, 0
         self.mode, self.recipe = "play", 0
@@ -38,7 +40,7 @@ class Game:
         for i, material in saved.get("blocks", []):
             if 0 <= i < len(self.world.blocks) and 0 <= material <= BEDROCK and i % HEIGHT:
                 column, y = divmod(i,HEIGHT)
-                x,z = divmod(column,SIDE)
+                x,z = divmod(column,self.world.side)
                 self.world.change(x,y,z,material)
         for m,value in zip(HOTBAR,saved.get("stock",[])):
             self.counts[m] = max(0,int(value))
@@ -53,7 +55,7 @@ class Game:
         self.notice = "Expedition resumed."
 
     def snapshot(self):
-        return {"version":1,"seed":self.world.seed,"generation":self.world.generation,
+        return {"version":1,"size":self.world.side,"seed":self.world.seed,"generation":self.world.generation,
                 "blocks":[list(pair) for pair in sorted(self.world.edits.items())],
                 "stock":[self.counts[m] for m in HOTBAR],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
@@ -76,7 +78,7 @@ class Game:
 
     def collides(self, pos):
         x,y,z = pos
-        if not (.30 <= x <= SIDE-.30 and .01 <= y < HEIGHT+5 and .30 <= z <= SIDE-.30):
+        if not (.30 <= x <= self.world.side-.30 and .01 <= y < HEIGHT+5 and .30 <= z <= self.world.side-.30):
             return True
         for a in range(math.floor(x-.27),math.floor(x+.27)+1):
             for b in range(math.floor(y+.001),math.floor(y+1.82)+1):
@@ -147,7 +149,7 @@ class Game:
         if not self.counts[item]:
             self.say("No "+NAMES[item].lower()+" selected in stock.")
             return False
-        if cell is None or not inside(*cell) or self.world.block(*cell) not in (EMPTY,WATER):
+        if cell is None or not self.world.inside(*cell) or self.world.block(*cell) not in (EMPTY,WATER):
             self.say("Aim at the face where you want to build.")
             return False
         old = self.world.block(*cell)

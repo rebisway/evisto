@@ -27,7 +27,8 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     vec4 clip=vp*vec4(p,1.);
     vec3 w=p/1.25;                      // position in blocks (SCALE of terrain.py)
     vec3 q=w, n=normalize(normal);
-    vec3 farRay=normalize(w-vec3(18.,9.6,18.));
+    float centre=floor(uv.y+.5);          // column of the sky box
+    vec3 farRay=normalize(w-vec3(floor(centre/256.),9.6,mod(centre,256.)));
     int material=int(uv.x+.5);
     vec3 color=vec3(.44,.48,.49);
     if(material==11) color=skyColor(farRay);

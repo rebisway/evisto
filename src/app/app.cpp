@@ -1170,7 +1170,7 @@ namespace ui
 		}
 		else
 		{
-			if (_overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
+			if (_slide < 0 || _slide >= (int)_presentation.slides.size())
 				return;
 			// the current widget, else the largest one shown
 			const auto& widgets = _presentation.slides[_slide].widgets;
@@ -1184,6 +1184,7 @@ namespace ui
 				return;
 			_full_from_slide = from_slide;
 			_full_slide = _slide, _widget = _full_widget = target;
+			_overview_shown = false;			// from the whole talk as well
 		}
 		_camera.move_to(framing(_slide, _whole ? -1 : _widget), _prefs.animation_duration, talk_curve());
 	}
