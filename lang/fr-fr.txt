@@ -468,6 +468,7 @@ STYLE_DEFAULT_NAME=Style
 PROP_STYLE=Style
 PROP_STYLE_TIP=Police, taille, couleur et alignement partagés par plusieurs textes : modifier l'un les modifie tous.
 BTN_STYLE_NEW=Nouveau style
+PROP_WIDGET_STYLE_TIP=Couleurs et tailles partagées par plusieurs widgets du même type : modifier l’un les modifie tous.
 BTN_STYLE_RENAME=Renommer
 TPL_TALK_TITLE=Titre de l'exposé
 TPL_SUBTITLE=Votre nom - date

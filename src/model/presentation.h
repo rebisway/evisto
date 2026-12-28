@@ -52,6 +52,18 @@ namespace model
 		std::vector<Message> messages;				// the first one, then the replies
 	};
 
+	// Look shared by widgets other than texts: the colours and sizes of the widget it was made from
+	struct WidgetStyle
+	{
+		std::string name;							// unique in the presentation
+		std::shared_ptr<const Widget> look;
+	};
+
+	// Whether widgets of this type can have a style of their own
+	bool has_look(const Widget& widget);
+	// Gives `to` the colours and sizes of `from`, of the same type; true when that changed something
+	bool copy_look(const Widget& from, Widget& to);
+
 	struct Slide
 	{
 		static constexpr float min_scale = 0.05f, max_scale = 20.0f;
@@ -209,6 +221,7 @@ namespace model
 		std::map<std::string, std::array<double, 2>> channel_limits;
 		Meta meta;
 		std::vector<TextStyle> styles;
+		std::vector<WidgetStyle> widget_styles;
 		std::vector<Slide> slides;
 		std::vector<Project> projects;
 		// the texts of the "@KEY" labels, by language (see common/i18n.h)
@@ -235,7 +248,14 @@ namespace model
 
 		// Null when there is no style of that name
 		TextStyle* style(const std::string& name);
-		// Gives every styled text the values of its style; a name without a style is dropped
+		// Null when there is no style of that name for this type of widget
+		const WidgetStyle* widget_style(const std::string& name, WidgetType type) const;
+		// New style from the look of a widget, named "base" or "base 2"...; the widget takes it
+		void add_widget_style(Widget& from, const std::string& base);
+		// The style of a widget takes its look, and so do all the widgets of the style
+		void update_widget_style(const Widget& from);
+		void remove_widget_style(const std::string& name);
+		// Gives every styled text and widget the values of its style; a name without a style is dropped
 		void apply_styles();
 		// New style from the look of a text, named "base" or "base 2"...; the text takes it
 		void add_style(TextWidget& from, const std::string& base);

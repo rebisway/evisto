@@ -106,6 +106,7 @@ namespace model
 		json::Value plugin;							// name and guide of the widget file it came from (PluginInfo); null = none
 		// false: not a step of the talk (a title, a decoration): the arrows skip it and a click on it frames its slide
 		int step = 0;								// place in the talk of its slide; 0: after the numbered ones, as listed
+		std::string widget_style;				// name of its style (Presentation::widget_styles); empty = none
 		bool focusable = true;
 		bool visible = true, active = true;		// current visibility and activation, evaluated from the channels
 		bool mirror_ports = false;

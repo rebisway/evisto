@@ -2068,8 +2068,20 @@ namespace ui
 		{
 			const int s = std::atoi(args[2].c_str()) - 1, k = std::atoi(args[3].c_str()) - 1;
 			if (s < 0 || s >= (int)_presentation.slides.size() || k < 0 || k >= (int)_presentation.slides[s].widgets.size()
-				|| _presentation.slides[s].widgets[k]->type() != model::WidgetType::Text)
-				return std::printf("no text widget %s %s\n", args[2].c_str(), args[3].c_str()), true;
+				|| (_presentation.slides[s].widgets[k]->type() != model::WidgetType::Text && !model::has_look(*_presentation.slides[s].widgets[k])))
+				return std::printf("no widget with a style %s %s\n", args[2].c_str(), args[3].c_str()), true;
+			if (model::Widget& w = *_presentation.slides[s].widgets[k]; model::has_look(w))
+			{
+				const std::string name_of = args.size() > 4 ? args[4] : std::string();
+				if (arg == "new")
+					_presentation.add_widget_style(w, name_of.empty() ? std::string(TR("STYLE_DEFAULT_NAME")) : name_of);
+				else if (arg == "apply")
+					w.widget_style = name_of, _presentation.apply_styles();
+				else if (arg == "delete")
+					_presentation.remove_widget_style(w.widget_style);
+				touch();
+				return true;
+			}
 			auto& t = static_cast<model::TextWidget&>(*_presentation.slides[s].widgets[k]);
 			const std::string value = args.size() > 4 ? args[4] : std::string();
 			if (arg == "new")

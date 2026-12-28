@@ -1152,6 +1152,14 @@ namespace ui
 				}
 			}
 
+			// the look of a styled widget is the one of its style: a change goes to all of them
+			std::unique_ptr<model::Widget> before;
+			if (model::has_look(*widget))
+			{
+				widget_style_rows(*widget);
+				if (!widget->widget_style.empty())
+					before = widget->clone();
+			}
 			bool split = false;
 			switch (widget->type())
 			{
@@ -1251,6 +1259,9 @@ namespace ui
 				break;
 			}
 
+			if (before && !widget->widget_style.empty() && model::copy_look(*widget, *before))
+				_presentation.update_widget_style(*widget), touch();
+
 			ImGui::EndDisabled();
 			w::end_form();
 			if (widget->type() == model::WidgetType::TruthTable)
@@ -1321,6 +1332,44 @@ namespace ui
 			ImGui::EndDisabled();
 			ImGui::EndPopup();
 		}
+	}
+
+	void App::widget_style_rows(model::Widget& widget)
+	{
+		ImGui::PushID("widget_style");
+		label_row("PROP_STYLE");
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::BeginCombo("##style", widget.widget_style.empty() ? TR("STYLE_NONE") : widget.widget_style.c_str()))
+		{
+			if (ImGui::Selectable(TR("STYLE_NONE"), widget.widget_style.empty()))
+				widget.widget_style.clear(), touch();
+			for (const model::WidgetStyle& s : _presentation.widget_styles)
+				if (s.look->type() == widget.type() && ImGui::Selectable(s.name.c_str(), s.name == widget.widget_style))
+				{
+					widget.widget_style = s.name;
+					_presentation.apply_styles();
+					touch();
+				}
+			ImGui::EndCombo();
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR("PROP_WIDGET_STYLE_TIP"));
+		w::row("");
+		if (ImGui::Button(TR("BTN_STYLE_NEW")))
+		{
+			_presentation.add_widget_style(widget, TR("STYLE_DEFAULT_NAME"));
+			touch();
+		}
+		if (!widget.widget_style.empty())
+		{
+			ImGui::SameLine();
+			if (ImGui::Button(TR("BTN_DELETE")))
+			{
+				_presentation.remove_widget_style(widget.widget_style);
+				touch();
+			}
+		}
+		ImGui::PopID();
 	}
 
 	// ---- Widgets ----

@@ -131,6 +131,12 @@ namespace model
 		set(p.highlight.glow_color, to.accents[2]);
 		for (TextStyle& s : p.styles)
 			r(&s.color);
+		for (WidgetStyle& s : p.widget_styles)
+		{
+			auto look = s.look->clone();
+			recolor(*look, r, f);
+			s.look = std::move(look);
+		}
 		for (Slide& slide : p.slides)
 		{
 			for (SlideLink& l : slide.links)

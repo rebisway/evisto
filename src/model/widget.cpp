@@ -175,6 +175,7 @@ namespace model
 			const json::Value& f = value.get("frame");
 			widget->frame = { (float)f.num("x"), (float)f.num("y"), (float)f.num("w", 400), (float)f.num("h", 300) };
 			widget->angle = (float)value.num("angle", 0.0);
+			widget->widget_style = value.str("widget_style");
 			widget->transition = transition_from_name(value.str("transition"), Transition::Default);
 			if (widget->own_highlight = value.get("highlight").type == json::Value::Object; widget->own_highlight)
 				widget->highlight.read(value.get("highlight"), "");
@@ -283,6 +284,8 @@ namespace model
 			value.set("step", step);
 		if (anchors)
 			value.set("anchors", anchors);
+		if (!widget_style.empty())
+			value.set("widget_style", widget_style);
 		value.set("visible_if", visible_if.empty() ? "on" : visible_if);
 		value.set("enabled_if", enabled_if.empty() ? "on" : enabled_if);
 		if (appear != Appear::None)

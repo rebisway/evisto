@@ -100,6 +100,7 @@ namespace ui
 		slide.visible = true;
 		slide.angle = 0.0f, slide.scale = 1.0f, slide.level = 1;
 		p.styles = _presentation.styles;
+		p.widget_styles = _presentation.widget_styles;
 		p.apply_styles();									// the texts without a style of that name keep their look
 		for (auto& widget : slide.widgets)
 		{
@@ -182,6 +183,7 @@ namespace ui
 		p.slide_shape = _presentation.slide_shape;
 		p.slide_color = _presentation.slide_color;
 		p.styles = _presentation.styles;
+		p.widget_styles = _presentation.widget_styles;
 		std::string error;
 		bool ok = p.save(folder, error);					// first, for the files to have a place
 		if (ok)

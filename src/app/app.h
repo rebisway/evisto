@@ -426,6 +426,8 @@ namespace ui
 		float widget_dock_width() const;				// 0 when it is not docked or not shown
 		// Rows of the style of a text: choice, new from the text, rename, delete
 		void style_rows(model::TextWidget& text) override;
+		// The same for the style of a widget which is not a text
+		void widget_style_rows(model::Widget& widget);
 		char _style_name[128] = {};					// name typed in the rename box
 		// Left drag on the wheel in creation mode (Ctrl+Shift+left drag elsewhere): moves the widget under the mouse, or resizes the
 		// selected one by its edges.

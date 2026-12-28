@@ -5,6 +5,9 @@
 #include "imgui_app_platform.h"
 #include "model/widgets/content.h"
 #include "model/widgets/instrument.h"
+#include "model/widgets/control.h"
+#include "model/widgets/logic.h"
+#include "model/widgets/data.h"
 #include <map>
 #include <algorithm>
 #include <ctime>
@@ -147,8 +150,94 @@ namespace model
 		return nullptr;
 	}
 
+	bool has_look(const Widget& w)
+	{
+		const WidgetType t = w.type();
+		return t == WidgetType::Shape || t == WidgetType::Instrument || t == WidgetType::Control || t == WidgetType::Block || t == WidgetType::Code;
+	}
+
+	bool copy_look(const Widget& from, Widget& to)
+	{
+		if (from.type() != to.type())
+			return false;
+		bool changed = false;
+		// copies the members named, from a source of the same class
+		auto give = [&](auto& target, auto... member)
+		{
+			const auto& source = static_cast<const std::remove_reference_t<decltype(target)>&>(from);
+			((changed |= !(target.*member == source.*member), target.*member = source.*member), ...);
+		};
+		switch (to.type())
+		{
+		case WidgetType::Text:
+			give(static_cast<TextWidget&>(to), &TextWidget::style, &TextWidget::font, &TextWidget::size, &TextWidget::color, &TextWidget::align);
+			break;
+		case WidgetType::Shape:
+			give(static_cast<ShapeWidget&>(to), &ShapeWidget::fill, &ShapeWidget::stroke, &ShapeWidget::stroke_width, &ShapeWidget::dash,
+				&ShapeWidget::radius, &ShapeWidget::text_size, &ShapeWidget::text_color, &ShapeWidget::head_size);
+			break;
+		case WidgetType::Instrument:
+			give(static_cast<InstrumentWidget&>(to), &InstrumentWidget::color, &InstrumentWidget::accent, &InstrumentWidget::background);
+			break;
+		case WidgetType::Control:
+			give(static_cast<ControlWidget&>(to), &ControlWidget::color, &ControlWidget::accent, &ControlWidget::background);
+			break;
+		case WidgetType::Block:
+			give(static_cast<BlockWidget&>(to), &BlockWidget::accent);
+			break;
+		case WidgetType::Code:
+			give(static_cast<CodeWidget&>(to), &CodeWidget::size);
+			break;
+		default:
+			break;
+		}
+		return changed;
+	}
+
+	const WidgetStyle* Presentation::widget_style(const std::string& name, WidgetType type) const
+	{
+		for (const WidgetStyle& s : widget_styles)
+			if (s.name == name && s.look->type() == type)
+				return &s;
+		return nullptr;
+	}
+
+	void Presentation::add_widget_style(Widget& from, const std::string& base)
+	{
+		// a name is taken whatever the type
+		auto taken = [&](const std::string& n) { return std::any_of(widget_styles.begin(), widget_styles.end(), [&](const WidgetStyle& s) { return s.name == n; }); };
+		std::string name = base;
+		for (int i = 2; taken(name); i++)
+			name = base + " " + std::to_string(i);
+		from.widget_style = name;
+		widget_styles.push_back({ name, from.clone() });
+	}
+
+	void Presentation::update_widget_style(const Widget& from)
+	{
+		for (WidgetStyle& s : widget_styles)
+			if (s.name == from.widget_style && s.look->type() == from.type())
+				s.look = from.clone();
+		apply_styles();
+	}
+
+	void Presentation::remove_widget_style(const std::string& name)
+	{
+		std::erase_if(widget_styles, [&](const WidgetStyle& s) { return s.name == name; });
+		apply_styles();
+	}
+
 	void Presentation::apply_styles()
 	{
+		for (Slide& slide : slides)
+			for (auto& w : slide.widgets)
+				if (!w->widget_style.empty())
+				{
+					if (const WidgetStyle* s = widget_style(w->widget_style, w->type()))
+						copy_look(*s->look, *w);
+					else
+						w->widget_style.clear();
+				}
 		for_each_text(slides, [&](TextWidget& t) {
 			if (t.style.empty())
 				return;
@@ -415,6 +504,10 @@ namespace model
 			s.align = TextWidget::align_from_name(v.str("align"), s.align);
 			p.styles.push_back(std::move(s));
 		}
+		p.widget_styles.clear();
+		for (const json::Value& v : root.get("widget_styles").items)
+			if (auto look = Widget::from_json(v.get("look")); look && !v.str("name").empty())
+				p.widget_styles.push_back({ v.str("name"), std::move(look) });
 		for (const json::Value& s : root.get("slides").items)
 			p.slides.push_back(Slide::from_json(s));
 		p.apply_styles();
@@ -688,6 +781,13 @@ namespace model
 			styles_value.add(json::Value::object().set("name", s.name).set("font", s.font).set("size", s.size)
 				.set("color", color_to_text(s.color)).set("align", TextWidget::align_name(s.align)));
 		root.set("styles", std::move(styles_value));
+		if (!widget_styles.empty())
+		{
+			json::Value values = json::Value::array();
+			for (const WidgetStyle& s : widget_styles)
+				values.add(json::Value::object().set("name", s.name).set("look", s.look->to_json()));
+			root.set("widget_styles", std::move(values));
+		}
 		json::Value slides_value = json::Value::array();
 		for (const Slide& s : slides)
 			slides_value.add(s.to_json());

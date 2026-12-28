@@ -468,6 +468,7 @@ STYLE_DEFAULT_NAME=Stile
 PROP_STYLE=Stile
 PROP_STYLE_TIP=Carattere, dimensione, colore e allineamento condivisi da più testi: modificandone uno si modificano tutti.
 BTN_STYLE_NEW=Nuovo stile
+PROP_WIDGET_STYLE_TIP=Colori e dimensioni condivisi da widget dello stesso tipo: modificandone uno cambiano tutti.
 BTN_STYLE_RENAME=Rinomina
 TPL_TALK_TITLE=Titolo dell'intervento
 TPL_SUBTITLE=Il tuo nome - data

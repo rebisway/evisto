@@ -711,32 +711,8 @@ namespace ui
 			to.own_highlight = from.own_highlight, to.highlight = from.highlight;
 			if (to.type() != from.type())
 				continue;
-			// copies the members named, from a source of the same class
-			auto give = [&](auto& target, auto... member) { ((target.*member = static_cast<const std::remove_reference_t<decltype(target)>&>(from).*member), ...); };
-			switch (to.type())
-			{
-			case WidgetType::Text:
-				give(static_cast<TextWidget&>(to), &TextWidget::style, &TextWidget::font, &TextWidget::size, &TextWidget::color, &TextWidget::align);
-				break;
-			case WidgetType::Shape:
-				give(static_cast<ShapeWidget&>(to), &ShapeWidget::fill, &ShapeWidget::stroke, &ShapeWidget::stroke_width, &ShapeWidget::dash,
-					&ShapeWidget::radius, &ShapeWidget::text_size, &ShapeWidget::text_color, &ShapeWidget::head_size);
-				break;
-			case WidgetType::Instrument:
-				give(static_cast<InstrumentWidget&>(to), &InstrumentWidget::color, &InstrumentWidget::accent, &InstrumentWidget::background);
-				break;
-			case WidgetType::Control:
-				give(static_cast<ControlWidget&>(to), &ControlWidget::color, &ControlWidget::accent, &ControlWidget::background);
-				break;
-			case WidgetType::Block:
-				give(static_cast<BlockWidget&>(to), &BlockWidget::accent);
-				break;
-			case WidgetType::Code:
-				give(static_cast<CodeWidget&>(to), &CodeWidget::size);
-				break;
-			default:
-				break;
-			}
+			model::copy_look(from, to);
+			to.widget_style = from.widget_style;
 			touch();
 		}
 	}

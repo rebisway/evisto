@@ -468,6 +468,7 @@ STYLE_DEFAULT_NAME=Stil
 PROP_STYLE=Stil
 PROP_STYLE_TIP=Schrift, Größe, Farbe und Ausrichtung für mehrere Texte: Eine Änderung wirkt auf alle.
 BTN_STYLE_NEW=Neuer Stil
+PROP_WIDGET_STYLE_TIP=Farben und Größen, die sich Widgets desselben Typs teilen: Wird eines geändert, ändern sich alle.
 BTN_STYLE_RENAME=Umbenennen
 TPL_TALK_TITLE=Titel des Vortrags
 TPL_SUBTITLE=Dein Name - Datum

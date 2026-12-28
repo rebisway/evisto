@@ -450,6 +450,8 @@ Text is written in Markdown: `# Title`, `**bold**`, `*italic*`, `` `code` ``, li
 
 **Styles** keep your talk consistent. Give a text the style *Title*, *Body* or *Note*, or create your own. Change the font, size or colour of one text and every text with the same style follows.
 
+Shapes, instruments, controls, blocks and code have styles too: **New style**, in the properties, keeps their colours and sizes. Choose that style on other widgets of the same type; changing one of them updates them all.
+
 ### Image
 
 PNG, JPEG, BMP, GIF and TGA images are copied into the presentation. You can crop them (**Crop…** in the properties: drag the sides, the inside or a new rectangle), give them a **Mask** (ellipse, rounded corners, hexagon, star, soft edge) and an **Opacity**, rotate them, or drag their four corners to put them in perspective. Give a transparent image a **background colour**, or let the slide show through.

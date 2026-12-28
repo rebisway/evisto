@@ -450,6 +450,8 @@ Le texte s'écrit en Markdown : `# Titre`, `**gras**`, `*italique*`, `` `code` `
 
 Les **styles** gardent votre exposé homogène. Donnez à un texte le style *Titre*, *Corps* ou *Note*, ou créez les vôtres. Changez la police, la taille ou la couleur d'un texte, et tous ceux du même style suivent.
 
+Les formes, instruments, commandes, blocs et codes ont aussi leurs styles : **Nouveau style**, dans les propriétés, retient leurs couleurs et leurs tailles. Choisissez ce style sur d’autres widgets du même type ; modifier l’un d’eux les met tous à jour.
+
 ### Image
 
 Les images PNG, JPEG, BMP, GIF et TGA sont copiées dans la présentation. Vous pouvez les recadrer (**Recadrer…** dans les propriétés : tirez les bords, l'intérieur ou un nouveau rectangle), leur donner un **Masque** (ellipse, coins arrondis, hexagone, étoile, bord fondu) et une **Opacité**, les faire tourner, ou déplacer leurs quatre coins pour les mettre en perspective. Donnez une **couleur de fond** à une image transparente, ou laissez la diapo apparaître derrière.
