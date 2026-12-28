@@ -2,7 +2,7 @@ import math
 
 from .game import Game
 from .material import MATERIAL
-from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, MAX_HEIGHT, MAX_SIDE, MIN_HEIGHT, MIN_SIDE, SCALE, STONE, SWATCHES, clamp, sky
+from .terrain import LOG, NAMES, PLANK, SAVE, MAX_HEIGHT, MAX_SIDE, MIN_HEIGHT, MIN_SIDE, SCALE, STONE, SWATCHES, clamp, sky
 from .biomes import BIOME_NAMES
 from .tool import SWING, pickaxe
 
@@ -18,14 +18,16 @@ HELP = (
     ("MOVE", (("WASD / ZQSD", "Walk"), ("Mouse wheel", "Forward / back, one block a notch"), ("Arrows", "Look"),
               ("Click the bottom strip", "Capture the mouse"), ("Esc", "Release the mouse"),
               ("Space", "Jump"), ("Shift", "Run"), ("T", "Fly / land"), ("Space / E", "Up / down in flight"))),
-    ("ACT", (("F / Left click", "Harvest"), ("G / Right click", "Place a block"), ("1 to 6", "Select a material"),
+    ("ACT", (("F / Left click", "Harvest"), ("G / Right click", "Place a block"), ("1–6 / 1–8", "Select a material in Exploration / Creative"),
              ("C", "Workbench, then 1 planks, 2 pickaxe"), ("V", "Save the game in the presentation"),
              ("H", "This window"), ("M", "Music on / off"), ("F11", "Widget full screen"), ("F5", "Leave the presentation"))),
     ("MENUS", (("P", "Pause / resume"), ("Pause, N", "New world"), ("Pause, R", "Return to camp"),
-               ("New world", "Type a size, Tab next field"), ("New world, Arrows", "+/- 10, then Enter generates"),
+               ("New world, F / X", "Switch Exploration / Creative"), ("New world", "Type a size, Tab next field"),
+               ("New world, Arrows", "+/- 10, then Enter generates"),
                ("Ctrl+S", "After F5: keep the game on disk"))),
     ("GAMEPAD", (("Sticks", "Move / look"), ("RT / LT", "Harvest / place"), ("A / B", "Jump; up / down in flight"),
-                 ("LB / RB", "Select"), ("X", "Workbench"), ("Start", "Pause"), ("Pause, Y", "New world"))),
+                 ("LB / RB", "Select"), ("Left stick click", "Fly / land"), ("X", "Workbench"),
+                 ("Start", "Pause"), ("Pause, Y", "New world"))),
 )
 
 def help_window(ui):
@@ -48,21 +50,26 @@ def hud(ui, g, hit, now):
     ui.label("SEED  %d   ·   %d x %d x %d" % (g.world.seed, g.world.width, g.world.length, g.world.height), (18,62), "#9eb3ac", .77, "right")
     biome = BIOME_NAMES[g.world.biome_at(g.pos[0],g.pos[2])]
     goats, boars = g.wildlife.nearby(g.pos)
-    ui.label("%s  /  Goats %d  ·  Boars %d" % (biome,goats,boars),
+    status = "CREATIVE  /  Unlimited materials" if g.creative else "%s  /  Goats %d  ·  Boars %d" % (biome,goats,boars)
+    ui.label(status,
              (18,44), "#d8d0a6", .80, "right")
     footer = "Click here to capture mouse  ·  Esc releases" if not g.captured else "Mouse captured  ·  Left harvest  /  Right place"
     ui.label(footer, (18,24), "#c4d2b8", .77, "right")
     if g.mode == "play":
-        for j,material in enumerate(HOTBAR):
-            x = 484+j*104
+        pitch = 85 if g.creative else 104
+        for j,material in enumerate(g.palette):
+            x = (420 if g.creative else 484)+j*pitch
             color = "#d9b779" if j == g.slot else "#324644"
-            rect(ui,x,39,96,60,"#283a38" if j == g.slot else "#192725",color)
+            rect(ui,x,39,pitch-8,60,"#283a38" if j == g.slot else "#192725",color)
             rect(ui,x+8,78,11,11,SWATCHES[j])
-            ui.label(str(j+1), (x+80,84), "#b0c1b6", .7)
-            ui.label(str(g.counts[material]), (x+48,74), "#fff0cb", 1.1)
-            ui.label(NAMES[material], (x+48,53), "#ccdbd2", .73)
+            ui.label(str(j+1), (x+pitch-24,84), "#b0c1b6", .7)
+            ui.label("∞" if g.creative else str(g.counts[material]), (x+(pitch-8)/2,74), "#fff0cb", 1.1)
+            ui.label(NAMES[material], (x+(pitch-8)/2,53), "#ccdbd2", .73)
         text = g.notice if now < g.notice_until else (
             "Aim: "+NAMES.get(hit[2],"open ground")+"   ·   "+("Stone pickaxe equipped" if g.pickaxe else "Craft a stone pickaxe to mine copper"))
+        if g.creative:
+            text = "%s   ·   %s" % ("FLYING: Space / E" if g.fly else "ON FOOT: T to fly",
+                                     g.notice if now < g.notice_until else NAMES[g.palette[g.slot]])
         ui.label(text, (790,20), "#e8dcb9", .86)
         ui.label("WASD / ZQSD / Wheel   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
@@ -81,13 +88,13 @@ def hud(ui, g, hit, now):
         ui.label("C / X   Back", (1360,61), "#bfd1c8", .9)
         ui.label("Pad LB / RB + A   Craft", (1360,31), "#bfd1c8", .83)
     else:
-        title = "REPLACE THIS WORLD?" if g.mode == "new" else "EXPEDITION PAUSED"
+        title = ("CREATIVE · FLAT WORLD" if g.new_creative else "EXPLORATION · NATURAL WORLD") if g.mode == "new" else "EXPEDITION PAUSED"
         ui.label(title, (790,84), "#f6e2ae", 1.25)
         if g.mode == "new":
             width, length, height = (v+"_" if i == g.field else v for i,v in enumerate(g.new_size))
             ui.label("Width %s  x  Length %s  (%d-%d)     Height %s  (%d-%d)     F5 then Ctrl+S keeps the game" %
                      (width,length,MIN_SIDE,MAX_SIDE,height,MIN_HEIGHT,MAX_HEIGHT), (790,63), "#fff0cb", .95)
-        sub = "Type a number     Tab   Next field     Arrows   +/- 10     Enter / A   Generate     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
+        sub = "F / X   Switch world mode     Tab   Next field     Arrows   +/- 10     Enter / A   Replace     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
         ui.label(sub, (790,43), "#c4d2b8", .91)
 
 def draw(ui, game):
@@ -99,7 +106,7 @@ def draw(ui, game):
     g.time = now
     active = ui.active()
     pad = {name for name in ("a","b","x","y","start","left_bumper","right_bumper",
-            "left_trigger","right_trigger") if (ui.gamepad(name) or 0)>.55} if active else set()
+            "left_trigger","right_trigger","left_thumb") if (ui.gamepad(name) or 0)>.55} if active else set()
     press = pad-g.previous
     g.previous = pad
     tap = lambda k: active and ui.key(k)
@@ -121,6 +128,8 @@ def draw(ui, game):
         if pause:
             g.mode = "play"
     elif g.mode == "new":
+        if tap("f") or "x" in press:
+            g.new_creative = not g.new_creative
         for digit in "0123456789":
             if tap(digit):
                 g.new_size[g.field] = (g.new_size[g.field]+digit)[-4:].lstrip("0")
@@ -132,7 +141,7 @@ def draw(ui, game):
         if step:
             g.new_size[g.field] = str(int(clamp(int(g.new_size[g.field] or 0)+step,*((MIN_HEIGHT,MAX_HEIGHT) if g.field == 2 else (MIN_SIDE,MAX_SIDE)))))
         if tap("enter") or "a" in press:
-            game = g = Game(size=[int(v or 0) for v in g.new_size])
+            game = g = Game(size=[int(v or 0) for v in g.new_size],creative=g.new_creative)
             g.save(ui,now)
         elif pause or "b" in press:
             g.mode = "pause"
@@ -140,7 +149,10 @@ def draw(ui, game):
         g.mode = "play" if g.mode != "play" else "pause"
         save = True
     elif craft and g.mode in ("play","craft"):
-        g.mode = "craft" if g.mode == "play" else "play"
+        if g.creative:
+            g.say("All building materials are available in the hotbar.")
+        else:
+            g.mode = "craft" if g.mode == "play" else "play"
     elif g.mode == "pause":
         if tap("n") or "y" in press:
             g.mode = "new"
@@ -157,10 +169,10 @@ def draw(ui, game):
         elif "a" in press:
             save = g.craft(g.recipe) or save
     if active and g.mode == "play":
-        for i in range(len(HOTBAR)):
+        for i in range(len(g.palette)):
             if tap(str(i+1)):
                 g.slot = i
-        g.slot = (g.slot+("right_bumper" in press)-("left_bumper" in press))%len(HOTBAR)
+        g.slot = (g.slot+("right_bumper" in press)-("left_bumper" in press))%len(g.palette)
         turn = (held("right")-held("left"))*1.65+axis(ui,"right_x")*2.25
         lift = (held("up")-held("down"))*1.35+axis(ui,"right_y")*1.65
         g.yaw = (g.yaw+turn*dt)%math.tau
@@ -175,12 +187,12 @@ def draw(ui, game):
                 forward = math.copysign(1,g.glide)
             g.glide = math.copysign(abs(g.glide)-step,g.glide) if abs(g.glide) > step else 0.0
             g.changed = True
-        if tap("t"):
+        if tap("t") or "left_thumb" in press:
             g.toggle_flight()
             save = True
         if g.fly:
             g.soar(side,forward,(held("space") or "a" in pad)-(held("e") or "b" in pad),held("shift"),dt)
-            g.changed = g.changed or held("space") or held("e")
+            g.changed = g.changed or held("space") or held("e") or "a" in pad or "b" in pad
         else:
             g.move(side,forward,tap("space") or "a" in press,held("shift"),dt)
         if abs(side)+abs(forward)+abs(turn)+abs(lift)>0:

@@ -2,14 +2,14 @@ import math
 import random
 
 from .terrain import (World, clamp, MIN_SIDE, MAX_SIDE, MIN_HEIGHT, MAX_HEIGHT, EMPTY, GRASS, EARTH, STONE,
-                      LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, NAMES, SAVE)
+                      LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, CREATIVE_BAR, NAMES, SAVE)
 from .wildlife import Wildlife
 
 def new_seed():
     return random.getrandbits(30)
 
 class Game:
-    def __init__(self, saved=None, size=(MIN_SIDE,MIN_SIDE,MIN_HEIGHT)):
+    def __init__(self, saved=None, size=(MIN_SIDE,MIN_SIDE,MIN_HEIGHT), creative=False):
         saved = saved if isinstance(saved,dict) and saved.get("version") == 1 else {}
         if saved:
             size = saved.get("size",MIN_SIDE)
@@ -17,16 +17,19 @@ class Game:
             size.append(saved.get("height",MIN_HEIGHT))
         size = [int(clamp(v,low,high)) for v,low,high in
                 zip(size,(MIN_SIDE,MIN_SIDE,MIN_HEIGHT),(MAX_SIDE,MAX_SIDE,MAX_HEIGHT))]
+        self.creative = bool(saved.get("creative")) if saved else creative
         self.world = World(int(saved["seed"]) if "seed" in saved else new_seed(),
                            saved.get("generation",1) if saved else 2,
-                           *size)
+                           *size,flat=self.creative)
+        self.palette = CREATIVE_BAR if self.creative else HOTBAR
+        self.new_creative = self.creative
         self.new_size = [str(v) for v in size]   # typed in the new world screen
         self.field = 0
-        self.fly = False
+        self.fly = self.creative
         self.music = True
         self.glide = 0.0                  # blocks still to walk for the mouse wheel
-        self.counts = {m:0 for m in HOTBAR}
-        self.slot, self.pickaxe, self.placed = 0, False, 0
+        self.counts = {m:0 for m in self.palette}
+        self.slot, self.pickaxe, self.placed = 0, self.creative, 0
         self.mode, self.recipe = "play", 0
         self.previous = set()
         self.swung = -10.0                 # time of the last stroke
@@ -34,12 +37,12 @@ class Game:
         self.captured = False
         self.time = self.last_save = None
         self.changed = False
-        self.notice = "Aim at the tree and harvest timber."
+        self.notice = "Select a block and build. T toggles flight." if self.creative else "Aim at the tree and harvest timber."
         self.notice_until = 5
         self.spawn()
         if saved:
             self.restore(saved)
-        self.wildlife = Wildlife(self.world)
+        self.wildlife = Wildlife(self.world,enabled=not self.creative)
 
     def spawn(self):
         self.pos = [18.5,8.0+self.world.depth,16.5]
@@ -52,13 +55,13 @@ class Game:
                 column, y = divmod(i,self.world.height)
                 x,z = divmod(column,self.world.length)
                 self.world.set_edit(x,y,z,material)
-        for m,value in zip(HOTBAR,saved.get("stock",[])):
+        for m,value in zip(self.palette,saved.get("stock",[])):
             self.counts[m] = max(0,int(value))
-        self.slot = int(clamp(saved.get("slot",0),0,len(HOTBAR)-1))
-        self.pickaxe = bool(saved.get("pickaxe"))
+        self.slot = int(clamp(saved.get("slot",0),0,len(self.palette)-1))
+        self.pickaxe = self.creative or bool(saved.get("pickaxe"))
         self.placed = int(saved.get("placed",0))
         pos = saved.get("position",self.pos)
-        self.fly = bool(saved.get("fly"))
+        self.fly = bool(saved.get("fly",self.creative))
         if len(pos) == 3 and (self.fly or not self.collides(pos)):
             self.pos = list(pos)
         self.yaw = float(saved.get("yaw",self.yaw))
@@ -68,7 +71,7 @@ class Game:
     def snapshot(self):
         return {"version":1,"size":[self.world.width,self.world.length],"height":self.world.height,"fly":self.fly,"seed":self.world.seed,"generation":self.world.generation,
                 "blocks":[list(pair) for pair in sorted(self.world.edits.items())],
-                "stock":[self.counts[m] for m in HOTBAR],"slot":self.slot,
+                "creative":self.creative,"stock":[self.counts[m] for m in self.palette],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
                 "yaw":self.yaw,"pitch":self.pitch}
 
@@ -167,15 +170,16 @@ class Game:
             self.say("Copper needs a stone pickaxe.")
             return False
         item = EARTH if material in (GRASS,SAND) else material
-        self.counts[item] += 1
+        if not self.creative:
+            self.counts[item] += 1
         self.world.change(*cell,EMPTY)
-        self.say("+1 "+NAMES[item])
+        self.say(("Removed " if self.creative else "+1 ")+NAMES[item])
         return True
 
     def build(self, hit):
         cell = hit[1]
-        item = HOTBAR[self.slot]
-        if not self.counts[item]:
+        item = self.palette[self.slot]
+        if not self.creative and not self.counts[item]:
             self.say("No "+NAMES[item].lower()+" selected in stock.")
             return False
         if cell is None or not self.world.inside(*cell) or self.world.block(*cell) not in (EMPTY,WATER):
@@ -187,7 +191,8 @@ class Game:
             self.world.change(*cell,old)
             self.say("Step back before placing this block.")
             return False
-        self.counts[item] -= 1
+        if not self.creative:
+            self.counts[item] -= 1
         self.placed += 1
         self.say("Placed "+NAMES[item].lower())
         return True

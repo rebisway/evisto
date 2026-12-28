@@ -12,10 +12,11 @@ MAX_VERTICES = 60000
 SEA, SCALE = 5, 1.25
 EMPTY, GRASS, EARTH, STONE, LOG, LEAVES, PLANK, ORE, WATER, SAND, BEDROCK = range(11)
 HOTBAR = (LOG, PLANK, STONE, EARTH, LEAVES, ORE)
+CREATIVE_BAR = (*HOTBAR, GRASS, SAND)
 NAMES = {LOG: "Timber", PLANK: "Planks", STONE: "Stone", EARTH: "Earth",
          LEAVES: "Leaves", ORE: "Copper", GRASS: "Turf", SAND: "Sand",
          WATER: "Water", BEDROCK: "Bedrock"}
-SWATCHES = ("#8d5f3d", "#d9a770", "#9aa9b0", "#ac7952", "#6a9c5e", "#d48b60")
+SWATCHES = ("#8d5f3d", "#d9a770", "#9aa9b0", "#ac7952", "#6a9c5e", "#d48b60", "#8ba94f", "#dec38e")
 SAVE = "wildlands_save"
 START_TREE = (18, 21)
 FACES = (
@@ -63,12 +64,13 @@ def mirror(v):
 
 class World:
     """Blocks are generated chunk by chunk, when first read."""
-    def __init__(self, seed, generation=2, width=MIN_SIDE, length=MIN_SIDE, height=MIN_HEIGHT):
+    def __init__(self, seed, generation=2, width=MIN_SIDE, length=MIN_SIDE, height=MIN_HEIGHT, flat=False):
         self.width, self.length, self.height = width, length, height
         self.depth = height-MIN_HEIGHT     # raises the whole landscape
         self.sea = SEA+self.depth
         self.seed = seed
         self.generation = generation
+        self.flat = flat
         self.phase = seed % 100 / 18
         self.columns = {}           # (x,z) -> height, biome, river distance, damp
         self.chunks = {}            # (cx,cz) -> blocks
@@ -79,6 +81,8 @@ class World:
         self.chunk_edits = {}       # (cx,cz) -> indices of self.edits
 
     def column(self, x, z):
+        if self.flat:
+            return 7+self.depth, MEADOW, 100, 0
         found = self.columns.get((x,z))
         if found:
             return found
@@ -107,6 +111,21 @@ class World:
         return self.column(x,z)[0]
 
     def generate(self, cx, cz):
+        if self.flat:
+            surface = self.height_at(0,0)
+            profile = bytes([BEDROCK])+bytes([STONE])*(surface-3)+bytes([EARTH,EARTH,GRASS])
+            data = bytearray(profile.ljust(self.height,b"\0")*(CHUNK*CHUNK))
+        else:
+            data = self.landscape(cx,cz)
+        for i in self.chunk_edits.get((cx,cz),()):
+            column, y = divmod(i,self.height)
+            x,z = divmod(column,self.length)
+            local = ((x%CHUNK)*CHUNK+z%CHUNK)*self.height+y
+            data[local] = self.edits[i]
+        self.chunks[cx,cz] = data
+        return data
+
+    def landscape(self, cx, cz):
         data = bytearray(CHUNK*CHUNK*self.height)
         x0, z0 = cx*CHUNK, cz*CHUNK
         seed, generation = self.seed, self.generation
@@ -164,11 +183,6 @@ class World:
         for x,y,z,material in ((21,8,19,STONE),(22,8,19,STONE),(22,8,20,STONE),
                                (22,9,19,STONE),(23,8,19,ORE),(22,9,20,STONE)):
             put(x,y+self.depth,z,material)
-        for i in self.chunk_edits.get((cx,cz),()):
-            column, y = divmod(i,self.height)
-            x, z = divmod(column,self.length)
-            put(x,y,z,self.edits[i])
-        self.chunks[cx,cz] = data
         return data
 
     def inside(self, x, y, z):

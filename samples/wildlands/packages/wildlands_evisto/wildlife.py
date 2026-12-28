@@ -130,9 +130,11 @@ class Animal:
 
 
 class Wildlife:
-    def __init__(self, world):
+    def __init__(self, world, enabled=True):
         self.animals = []
         self.time = 0.0
+        if not enabled:
+            return
         rng = random.Random(world.seed ^ 0x7ab41)
         plans = ((BOAR,(15,21)),(GOAT,(23,23)),(GOAT,(29,20)),(GOAT,(29,29)),
                  (BOAR,(17,27)),(BOAR,(14,30)),(BOAR,(21,29)))

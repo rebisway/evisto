@@ -34,6 +34,13 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     int material=int(uv.x+.5);
     vec3 color=vec3(.44,.48,.49);
     if(material==11) color=skyColor(farRay);
+    else if(material>=21 && material<=24) {
+        float facing=.62+.38*abs(dot(n,farRay));
+        if(material==21) color=vec3(.44,.26,.13)*facing;
+        if(material==22) color=vec3(.24,.17,.12)*facing;
+        if(material==23) color=vec3(.48,.60,.63)*facing;
+        if(material==24) color=vec3(.80,.89,.88)*facing;
+    }
     else {
         vec2 face=abs(n.y)>.5?q.xz:(abs(n.x)>.5?q.zy:q.xy);
         float chips=hash2(floor(face*12.));
