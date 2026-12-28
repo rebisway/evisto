@@ -137,12 +137,12 @@ class Wildlife:
         plans = ((BOAR,(15,21)),(GOAT,(23,23)),(GOAT,(29,20)),(GOAT,(29,29)),
                  (BOAR,(17,27)),(BOAR,(14,30)),(BOAR,(21,29)))
         for species,(cx,cz) in plans:
-            nearby = [(x,z) for x in range(max(1,cx-3),min(world.side-1,cx+4))
-                      for z in range(max(1,cz-3),min(world.side-1,cz+4))]
+            nearby = [(x,z) for x in range(max(1,cx-3),min(world.width-1,cx+4))
+                      for z in range(max(1,cz-3),min(world.length-1,cz+4))]
             nearby.sort(key=lambda p: ((p[0]-cx)**2+(p[1]-cz)**2,rng.random()))
             occupied = {a.cell for a in self.animals}
             for cell in nearby:
-                height = world.walking_floor(*cell,world.heights[cell]+1)
+                height = world.walking_floor(*cell,world.height_at(*cell)+1)
                 if height is not None and cell not in occupied:
                     self.animals.append(Animal(species,cell,height,rng))
                     break

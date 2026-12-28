@@ -42,6 +42,7 @@ namespace pyscript
 	bool values(std::string&, std::string&) { return false; }
 	void set_active(bool) {}
 	void begin_mouse_frame(GLFWwindow*) {}
+	void lock_captured_keys() {}
 	void end_mouse_frame() {}
 	bool mouse_captured() { return false; }
 	void set_muted(bool) {}

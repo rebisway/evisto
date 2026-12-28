@@ -3,6 +3,7 @@
 // Keys, sounds and state of the slide for the scripts
 
 #ifdef EVISTO_PYTHON
+#include <imgui_internal.h>
 #include "script/pyui.h"
 #include "common/portable.h"
 #include "script/pyscript.h"
@@ -14,12 +15,28 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <set>
 
 namespace pyscript
 {
 	static bool g_active = false;
 	static std::function<std::string(const std::string&)> g_files;
 	static std::map<int, int> g_claimed;			// key of ImGui -> frame at which a script asked for it last
+	// Keys taken from the application by ui.capture_keys, and the frame of the last call
+	static std::set<ImGuiKey> g_captured;
+	static int g_captured_frame = -2;
+	static constexpr ImGuiID capture_owner = 0x5C21B7;	// any value no widget of ImGui uses
+
+	static bool capturing() { return ImGui::GetFrameCount() - g_captured_frame <= 1; }
+
+	void lock_captured_keys()
+	{
+		// a dialog or a field being typed in keeps its keys
+		if (!capturing() || ImGui::GetIO().WantTextInput || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
+			return;
+		for (ImGuiKey k : g_captured)
+			ImGui::SetKeyOwner(k, capture_owner, ImGuiInputFlags_LockThisFrame);
+	}
 
 	void set_active(bool active) { g_active = active; }
 	bool input_active() { return g_active; }
@@ -54,7 +71,8 @@ namespace pyscript
 		return it != g_claimed.end() && ImGui::GetFrameCount() - it->second <= 1;
 	}
 
-	// Null with ValueError. Escape, Home, Page Up and Page Down are kept for the talk: a script never traps the speaker.
+	// Null with ValueError. Escape, Home, End, Page Up, Page Down and the function keys only reach a script which captured
+	// them; F5 and F6 never: a script never traps the speaker.
 	static const std::vector<ImGuiKey>* read_key(const char* name)
 	{
 		static const std::map<std::string, std::vector<ImGuiKey>> named = {
@@ -68,6 +86,11 @@ namespace pyscript
 		if (keys.empty())
 		{
 			keys = named;
+			keys.insert({ { "escape", { ImGuiKey_Escape } }, { "home", { ImGuiKey_Home } }, { "end", { ImGuiKey_End } },
+				{ "pageup", { ImGuiKey_PageUp } }, { "pagedown", { ImGuiKey_PageDown } } });
+			for (int i = 1; i <= 12; i++)
+				if (i != 5 && i != 6)
+					keys["f" + std::to_string(i)] = { (ImGuiKey)(ImGuiKey_F1 + i - 1) };
 			for (int i = 0; i < 26; i++)
 				keys[std::string(1, (char)('a' + i))] = { (ImGuiKey)(ImGuiKey_A + i) };
 			for (int i = 0; i < 10; i++)
@@ -77,7 +100,7 @@ namespace pyscript
 		std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return (char)std::tolower(c); });
 		const auto it = keys.find(lower);
 		if (it == keys.end())
-			return value_error("unknown key: a letter, a digit, +, -, left, right, up, down, space, enter, tab, backspace, delete, shift, ctrl or alt"), nullptr;
+			return value_error("unknown key: a letter, a digit, +, -, left, right, up, down, space, enter, tab, backspace, delete, escape, home, end, pageup, pagedown, f1 to f12 but f5 and f6, shift, ctrl or alt"), nullptr;
 		return &it->second;
 	}
 
@@ -91,6 +114,10 @@ namespace pyscript
 		if (g_active)
 			for (ImGuiKey k : *keys)
 			{
+				const bool reserved = k == ImGuiKey_Escape || k == ImGuiKey_Home || k == ImGuiKey_End || k == ImGuiKey_PageUp
+					|| k == ImGuiKey_PageDown || (k >= ImGuiKey_F1 && k <= ImGuiKey_F12);
+				if (reserved && !(capturing() && g_captured.count(k)))
+					continue;
 				g_claimed[k] = ImGui::GetFrameCount();
 				on |= state(k);
 			}
@@ -105,7 +132,7 @@ namespace pyscript
 		int repeat = 0;
 		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|p", (char**)keywords, &name, &repeat))
 			return nullptr;
-		return any_key(name, [&](ImGuiKey k) { return ImGui::IsKeyPressed(k, repeat != 0); });
+		return any_key(name, [&](ImGuiKey k) { return ImGui::IsKeyPressed(k, repeat ? ImGuiInputFlags_Repeat : ImGuiInputFlags_None, capture_owner); });
 	}
 
 	static PyObject* ui_key_down(PyObject*, PyObject* args)
@@ -113,7 +140,53 @@ namespace pyscript
 		const char* name;
 		if (!PyArg_ParseTuple(args, "s", &name))
 			return nullptr;
-		return any_key(name, [](ImGuiKey k) { return ImGui::IsKeyDown(k); });
+		return any_key(name, [](ImGuiKey k) { return ImGui::IsKeyDown(k, capture_owner); });
+	}
+
+	// capture_keys(enabled=True, keys=None) -> bool
+	static PyObject* ui_capture_keys(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "enabled", "keys", nullptr };
+		int enabled = 1;
+		PyObject* names = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|pO", (char**)keywords, &enabled, &names))
+			return nullptr;
+		std::set<ImGuiKey> wanted;
+		// None is the whole keyboard too; its address is not linked, python3.dll being delay-loaded
+		PyObject* nothing = none();
+		const bool all = !names || names == nothing;
+		Py_DECREF(nothing);
+		if (all)
+		{
+				for (int k = ImGuiKey_NamedKey_BEGIN; k < ImGuiKey_GamepadStart; k++)
+				if (k != ImGuiKey_F5 && k != ImGuiKey_F6 && !(k >= ImGuiKey_LeftCtrl && k <= ImGuiKey_RightSuper))
+					wanted.insert((ImGuiKey)k);
+		}
+		else
+		{
+			const Py_ssize_t count = PySequence_Check(names) && !PyUnicode_Check(names) ? PySequence_Size(names) : -1;
+			if (count < 0)
+				return value_error("keys is a list of key names");
+			for (Py_ssize_t i = 0; i < count; i++)
+			{
+				PyObject* item = PySequence_GetItem(names, i);
+				Py_ssize_t length = 0;
+				const char* name = item ? PyUnicode_AsUTF8AndSize(item, &length) : nullptr;
+				const std::vector<ImGuiKey>* keys = name ? read_key(name) : nullptr;
+				Py_XDECREF(item);
+				if (!keys)
+					return nullptr;
+				wanted.insert(keys->begin(), keys->end());
+			}
+		}
+		if (!enabled || !g_active)
+			return PyBool_FromLong(false);
+		// several calls of a frame add up
+		if (g_captured_frame != ImGui::GetFrameCount())
+			g_captured.clear();
+		g_captured.insert(wanted.begin(), wanted.end());
+		g_captured_frame = ImGui::GetFrameCount();
+		return PyBool_FromLong(true);
 	}
 
 	static PyObject* ui_gamepad(PyObject*, PyObject* args, PyObject* kwargs)
@@ -256,6 +329,7 @@ namespace pyscript
 			{ "active", ui_active, METH_NOARGS, "active() -> True while the slide of the script is the one shown" },
 			{ "key", KEYWORDS(ui_key), "key(name, repeat=False) -> True when the key is pressed; the key no longer moves the talk" },
 			{ "key_down", ui_key_down, METH_VARARGS, "key_down(name) -> True while the key is held" },
+			{ "capture_keys", KEYWORDS(ui_capture_keys), "capture_keys(enabled=True, keys=None) -> bool: the keys no longer act in Evisto, F5 and F6 apart" },
 			{ "gamepad", KEYWORDS(ui_gamepad), "gamepad(name, device=0) -> input value or None" },
 			{ "sound", KEYWORDS(ui_sound), "sound(file, volume=1, loop=False): a sound file of the presentation" },
 			{ "beep", KEYWORDS(ui_beep), "beep(frequency=440, duration=0.15, volume=0.3, wave=\"sine\")" },

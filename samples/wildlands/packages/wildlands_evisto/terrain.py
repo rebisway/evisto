@@ -3,7 +3,10 @@ import math
 from .biomes import HIGHLANDS, MEADOW, WOODLAND, classify
 
 HEIGHT, CHUNK = 24, 9
-SIZES = (36, 54, 72)                    # blocks along each side of a world; the camp is in the first 36
+MIN_SIDE, MAX_SIDE = 36, 2000           # width (x) and length (z) in blocks; the camp is in the first 36
+VIEW = 4                                # chunks shown on each side of the player
+BUDGET = 5                              # distant chunk meshes built per frame
+MAX_VERTICES = 60000
 # SCALE: scene units per block. The near plane of ui.mesh (0.3 unit) must stay inside the collision box.
 SEA, SCALE = 5, 1.25
 EMPTY, GRASS, EARTH, STONE, LOG, LEAVES, PLANK, ORE, WATER, SAND, BEDROCK = range(11)
@@ -46,49 +49,75 @@ def quad(mesh, x, y, z, corners, material, size=1, drop=0):
                     (z+c*size)*SCALE, material, 0.0) for a,b,c in corners)
     mesh.extend(points[i] for i in TRIS)
 
-def sky(x, z):
-    """A box around the block column (x, z); each vertex carries that centre for the shader."""
+def sky(eye):
+    """A box around the eye, beyond the farthest chunk shown."""
     mesh = []
     for _, corners in FACES:
-        quad(mesh, x-26, -16, z-26, corners[::-1], 11, 52)
-    return [vertex[:4]+(float(x*256+z),) for vertex in mesh]
+        quad(mesh, eye[0]-36, eye[1]-36, eye[2]-36, corners[::-1], 11, 72)
+    return mesh
+
+def mirror(v):
+    """Repeats the biome layout of the first 36 blocks back and forth over large worlds."""
+    return 36-abs(36-v%72)
 
 class World:
-    def __init__(self, seed, generation=2, side=SIZES[0]):
-        self.side = side
+    """Blocks are generated chunk by chunk, when first read."""
+    def __init__(self, seed, generation=2, width=MIN_SIDE, length=MIN_SIDE):
+        self.width, self.length = width, length
         self.seed = seed
         self.generation = generation
-        self.blocks = bytearray(side*side*HEIGHT)
-        self.heights = {}
-        self.biomes = {}
-        self.chunks = {}
-        self.all_chunks = {(x,z) for x in range(side//CHUNK) for z in range(side//CHUNK)}
-        self.dirty = set(self.all_chunks)
+        self.phase = seed % 100 / 18
+        self.columns = {}           # (x,z) -> height, biome, river distance, damp
+        self.chunks = {}            # (cx,cz) -> blocks
+        self.meshes = {}
         self.mesh = []
         self.mesh_key = None
-        self.edits = {}
-        phase = seed % 100 / 18
-        for x in range(side):
-            for z in range(side):
-                bank = abs(x - (8.5 + 2.7*math.sin(z*.145+phase)))
-                hills = 4.8*noise(seed,x/12,z/12)+3.4*noise(seed+7,x/6,z/6)
-                ridge = 3.2*max(0,(x-23)/13)*noise(seed+13,x/8,z/11)
-                height = int(3.8+hills+ridge-5.0*max(0,1-bank/5))
-                damp = noise(seed+91,x/10,z/10)
-                biome = classify(x,z,bank,height,damp,SEA)
-                clearing = max(abs(x-18), abs(z-18))
-                if generation >= 2:
-                    if biome == HIGHLANDS:
-                        height += int(6*clamp((x-23)/9,0,1)*(.45+.55*noise(seed+31,x/6,z/9)))
-                    elif bank < 2:
-                        height = min(height,SEA-1)
-                if clearing <= 4:
-                    height = 7
-                elif clearing == 5:
-                    height = int((height+7)/2)
-                height = int(clamp(height, 2, 16))
-                self.heights[x,z] = height
-                self.biomes[x,z] = biome
+        self.edits = {}             # index -> material, the part which is saved
+        self.chunk_edits = {}       # (cx,cz) -> indices of self.edits
+
+    def column(self, x, z):
+        found = self.columns.get((x,z))
+        if found:
+            return found
+        seed, generation = self.seed, self.generation
+        u, v = mirror(x), mirror(z)
+        bank = abs(u - (8.5 + 2.7*math.sin(z*.145+self.phase)))
+        hills = 4.8*noise(seed,x/12,z/12)+3.4*noise(seed+7,x/6,z/6)
+        ridge = 3.2*max(0,(u-23)/13)*noise(seed+13,x/8,z/11)
+        height = int(3.8+hills+ridge-5.0*max(0,1-bank/5))
+        damp = noise(seed+91,x/10,z/10)
+        biome = classify(u,v,bank,height,damp,SEA)
+        clearing = max(abs(x-18), abs(z-18))
+        if generation >= 2:
+            if biome == HIGHLANDS:
+                height += int(6*clamp((u-23)/9,0,1)*(.45+.55*noise(seed+31,x/6,z/9)))
+            elif bank < 2:
+                height = min(height,SEA-1)
+        if clearing <= 4:
+            height = 7
+        elif clearing == 5:
+            height = int((height+7)/2)
+        found = self.columns[x,z] = (int(clamp(height,2,16)), biome, bank, damp)
+        return found
+
+    def height_at(self, x, z):
+        return self.column(x,z)[0]
+
+    def generate(self, cx, cz):
+        data = bytearray(CHUNK*CHUNK*HEIGHT)
+        x0, z0 = cx*CHUNK, cz*CHUNK
+        seed, generation = self.seed, self.generation
+
+        def put(x, y, z, material, keep=False):
+            a, b = x-x0, z-z0
+            if 0 <= a < CHUNK and 0 <= b < CHUNK and self.inside(x,y,z):
+                i = (a*CHUNK+b)*HEIGHT+y
+                if not (keep and data[i]):
+                    data[i] = material
+
+        for x in range(x0, min(x0+CHUNK,self.width)):
+            for z in range(z0, min(z0+CHUNK,self.length)):
+                height, biome, bank, damp = self.column(x,z)
                 for y in range(height+1):
                     material = STONE
                     if y == 0:
@@ -101,58 +130,63 @@ class World:
                         material = EARTH
                     elif hash_grid(seed+5,x,z,y) > .947:
                         material = ORE
-                    self.blocks[self.index(x,y,z)] = material
+                    put(x,y,z,material)
                 for y in range(height+1, SEA+1):
-                    self.blocks[self.index(x,y,z)] = WATER
-        for x in range(2,side-2):
-            for z in range(2,side-2):
-                if max(abs(x-18),abs(z-18)) <= 5 or self.heights[x,z] <= SEA+1:
+                    put(x,y,z,WATER)
+
+        def tree(x, z, height, pine=False):
+            bottom = self.height_at(x,z)+1
+            for y in range(bottom, bottom+height):
+                put(x,y,z,LOG)
+            crown = ((-3,2),(-2,1),(-1,2),(0,1),(1,0)) if pine else ((-2,2),(-1,2),(0,1),(1,0))
+            for dy, radius in crown:
+                for a in range(-radius,radius+1):
+                    for b in range(-radius,radius+1):
+                        if abs(a)+abs(b) <= radius+1:
+                            put(x+a,bottom+height+dy,z+b,LEAVES,keep=True)
+
+        # crowns reach two blocks beyond their trunk, hence the margin
+        for x in range(max(2,x0-2), min(self.width-2,x0+CHUNK+2)):
+            for z in range(max(2,z0-2), min(self.length-2,z0+CHUNK+2)):
+                height, biome, bank, damp = self.column(x,z)
+                if max(abs(x-18),abs(z-18)) <= 5 or height <= SEA+1:
                     continue
-                damp = noise(seed+91,x/10,z/10)
-                biome = self.biomes[x,z]
                 density = .967-.024*damp
                 if generation >= 2:
                     density = {WOODLAND:.912, MEADOW:.986}.get(biome,.996)
                 if hash_grid(seed+32,x,z) > density:
                     pine = generation >= 2 and biome == WOODLAND
-                    self.tree(x,z,3+int(2.4*hash_grid(seed+51,x,z))+2*pine,pine)
-        self.tree(*START_TREE, 5)
+                    tree(x,z,3+int(2.4*hash_grid(seed+51,x,z))+2*pine,pine)
+        tree(*START_TREE, 5)
         for x,y,z,material in ((21,8,19,STONE),(22,8,19,STONE),(22,8,20,STONE),
                                (22,9,19,STONE),(23,8,19,ORE),(22,9,20,STONE)):
-            self.blocks[self.index(x,y,z)] = material
-        self.base = bytes(self.blocks)
+            put(x,y,z,material)
+        for i in self.chunk_edits.get((cx,cz),()):
+            column, y = divmod(i,HEIGHT)
+            x, z = divmod(column,self.length)
+            put(x,y,z,self.edits[i])
+        self.chunks[cx,cz] = data
+        return data
 
     def inside(self, x, y, z):
-        return 0 <= x < self.side and 0 <= y < HEIGHT and 0 <= z < self.side
+        return 0 <= x < self.width and 0 <= y < HEIGHT and 0 <= z < self.length
 
     def index(self, x, y, z):
-        return (x*self.side+z)*HEIGHT+y
-
-    def tree(self, x, z, height, pine=False):
-        bottom = self.heights[x,z]+1
-        for y in range(bottom, bottom+height):
-            self.blocks[self.index(x,y,z)] = LOG
-        crown = ((-3,2),(-2,1),(-1,2),(0,1),(1,0)) if pine else ((-2,2),(-1,2),(0,1),(1,0))
-        for dy, radius in crown:
-            y = bottom+height+dy
-            for a in range(-radius,radius+1):
-                for b in range(-radius,radius+1):
-                    if abs(a)+abs(b) > radius+1:
-                        continue
-                    if not self.inside(x+a,y,z+b):
-                        continue
-                    i = self.index(x+a,y,z+b)
-                    if not self.blocks[i]:
-                        self.blocks[i] = LEAVES
+        return (x*self.length+z)*HEIGHT+y
 
     def block(self, x, y, z):
-        return self.blocks[self.index(x,y,z)] if self.inside(x,y,z) else EMPTY
+        if not self.inside(x,y,z):
+            return EMPTY
+        cx, a = divmod(x,CHUNK)
+        cz, b = divmod(z,CHUNK)
+        data = self.chunks.get((cx,cz)) or self.generate(cx,cz)
+        return data[(a*CHUNK+b)*HEIGHT+y]
 
     def biome_at(self, x, z):
-        return self.biomes[int(clamp(x,0,self.side-1)),int(clamp(z,0,self.side-1))]
+        return self.column(int(clamp(x,0,self.width-1)),int(clamp(z,0,self.length-1)))[1]
 
     def walking_floor(self, x, z, near):
-        if not (1 <= x < self.side-1 and 1 <= z < self.side-1):
+        if not (1 <= x < self.width-1 and 1 <= z < self.length-1):
             return None
         for height in (near,near+1,near-1):
             if (0 < height < HEIGHT and self.block(x,height-1,z) not in (EMPTY,WATER,LEAVES,LOG)
@@ -160,30 +194,32 @@ class World:
                 return height
         return None
 
-    def change(self, x, y, z, material):
+    def set_edit(self, x, y, z, material):
+        """Records a change, applied again when the chunk is generated."""
         i = self.index(x,y,z)
-        self.blocks[i] = material
-        if self.base[i] == material:
-            self.edits.pop(i, None)
-        else:
-            self.edits[i] = material
+        self.edits[i] = material
+        self.chunk_edits.setdefault((x//CHUNK,z//CHUNK),set()).add(i)
+
+    def change(self, x, y, z, material):
+        self.block(x,y,z)                       # makes sure the chunk exists
+        self.chunks[x//CHUNK,z//CHUNK][((x%CHUNK)*CHUNK+z%CHUNK)*HEIGHT+y] = material
+        self.set_edit(x,y,z,material)
         for dx,dz in ((0,0),(-1,0),(1,0),(0,-1),(0,1)):
-            if 0 <= x+dx < self.side and 0 <= z+dz < self.side:
-                self.dirty.add(((x+dx)//CHUNK,(z+dz)//CHUNK))
+            self.meshes.pop(((x+dx)//CHUNK,(z+dz)//CHUNK),None)
         self.mesh_key = None
 
     def build_chunk(self, cx, cz):
         mesh = []
         tops = {}
-        for x in range(cx*CHUNK,(cx+1)*CHUNK):
-            for z in range(cz*CHUNK,(cz+1)*CHUNK):
+        for x in range(cx*CHUNK,min((cx+1)*CHUNK,self.width)):
+            for z in range(cz*CHUNK,min((cz+1)*CHUNK,self.length)):
                 for y in range(HEIGHT):
-                    material = self.blocks[self.index(x,y,z)]
+                    material = self.block(x,y,z)
                     if not material:
                         continue
                     tone = material
                     if material == GRASS:
-                        tone = 12 if self.biomes[x,z] == WOODLAND else 13 if self.biomes[x,z] == HIGHLANDS else GRASS
+                        tone = 12 if self.column(x,z)[1] == WOODLAND else 13 if self.column(x,z)[1] == HIGHLANDS else GRASS
                     for (dx,dy,dz), corners in FACES:
                         if y == 0 and dy < 0:
                             continue
@@ -210,20 +246,37 @@ class World:
                 mesh.extend(corners[i] for i in TRIS)
         return mesh
 
-    def geometry(self, x, z):
-        key = (int(x)//CHUNK,int(z)//CHUNK)
+    def geometry(self, x, z, yaw, pitch):
+        """Terrain around the player, nearest chunks first. It extends over the following frames."""
+        px, pz = x/CHUNK, z/CHUNK
+        # chunks behind the player are left out, unless the view looks down on them
+        heading = int(yaw/(math.pi/8)) if abs(pitch) < .9 else None
+        key = (int(px), int(pz), heading)
         if self.mesh_key == key:
             return self.mesh
-        mesh = sky(int(x), int(z))
-        nearby = sorted(self.all_chunks,key=lambda p: ((p[0]-key[0])**2+(p[1]-key[1])**2,p))
-        for chunk in nearby:
-            if chunk in self.dirty:
-                self.chunks[chunk] = self.build_chunk(*chunk)
-                self.dirty.discard(chunk)
-            faces = self.chunks[chunk]
-            remaining = 60000-len(mesh)
-            mesh.extend(faces[:remaining])
-            if len(mesh) == 60000:
+        forward = None if heading is None else (math.sin((heading+.5)*math.pi/8), math.cos((heading+.5)*math.pi/8))
+        shown = []
+        for cx in range(max(0,int(px)-VIEW), min((self.width-1)//CHUNK,int(px)+VIEW)+1):
+            for cz in range(max(0,int(pz)-VIEW), min((self.length-1)//CHUNK,int(pz)+VIEW)+1):
+                dx, dz = cx+.5-px, cz+.5-pz
+                distance = math.hypot(dx,dz)
+                if forward and distance > 1.6 and dx*forward[0]+dz*forward[1] < -.25*distance:
+                    continue
+                shown.append((distance,cx,cz))
+        mesh, built, complete = [], 0, True
+        for distance, cx, cz in sorted(shown):
+            faces = self.meshes.get((cx,cz))
+            if faces is None:
+                if distance > 1.6 and built >= BUDGET:
+                    complete = False
+                    continue
+                faces = self.meshes[cx,cz] = self.build_chunk(cx,cz)
+                built += 1
+            mesh.extend(faces[:MAX_VERTICES-len(mesh)])
+            if len(mesh) == MAX_VERTICES:
                 break
-        self.mesh, self.mesh_key = mesh, key
+        # meshes left far behind are dropped, a long walk would keep them all
+        for cx, cz in [c for c in self.meshes if max(abs(c[0]-px),abs(c[1]-pz)) > VIEW+3]:
+            del self.meshes[cx,cz]
+        self.mesh, self.mesh_key = mesh, key if complete else None
         return mesh

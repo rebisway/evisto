@@ -2,7 +2,7 @@ import math
 
 from .game import Game
 from .material import MATERIAL
-from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, SCALE, SIZES, STONE, SWATCHES, clamp
+from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, MAX_SIDE, MIN_SIDE, SCALE, STONE, SWATCHES, clamp, sky
 from .biomes import BIOME_NAMES
 from .tool import SWING, pickaxe
 
@@ -17,7 +17,7 @@ def hud(ui, g, hit, now):
     rect(ui,0,0,1600,112,"#101a1c")
     rect(ui,0,110,1600,2,"#bca272")
     ui.label("W I L D L A N D S", (18,86), "#f6e2ae", 1.17, "right")
-    ui.label("SEED  %d   ·   %d x %d" % (g.world.seed, g.world.side, g.world.side), (18,62), "#9eb3ac", .77, "right")
+    ui.label("SEED  %d   ·   %d x %d" % (g.world.seed, g.world.width, g.world.length), (18,62), "#9eb3ac", .77, "right")
     biome = BIOME_NAMES[g.world.biome_at(g.pos[0],g.pos[2])]
     goats, boars = g.wildlife.nearby(g.pos)
     ui.label("%s  /  Goats %d  ·  Boars %d" % (biome,goats,boars),
@@ -38,7 +38,7 @@ def hud(ui, g, hit, now):
         ui.label(text, (790,20), "#e8dcb9", .86)
         ui.label("WASD / ZQSD   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
-        ui.label("C   Craft   ·   V   Save   ·   P   Pause", (1127,40), "#d8e2d5", .79, "right")
+        ui.label("C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly", (1127,40), "#d8e2d5", .79, "right")
         ui.label("Gamepad:  sticks, triggers, button A jump, button X craft", (1127,17), "#9eb3ac", .73, "right")
     elif g.mode == "craft":
         ui.label("WORKBENCH", (790,91), "#f6e2ae", 1.1)
@@ -54,9 +54,10 @@ def hud(ui, g, hit, now):
         title = "REPLACE THIS WORLD?" if g.mode == "new" else "EXPEDITION PAUSED"
         ui.label(title, (790,84), "#f6e2ae", 1.25)
         if g.mode == "new":
-            ui.label("Size  <  %d x %d blocks  >     F5 then Ctrl+S keeps the game" % (g.new_size, g.new_size),
+            width, length = (v+"_" if i == g.field else v for i,v in enumerate(g.new_size))
+            ui.label("Width  %s   x   Length  %s   (%d to %d blocks)     F5 then Ctrl+S keeps the game" % (width,length,MIN_SIDE,MAX_SIDE),
                      (790,63), "#fff0cb", .95)
-        sub = "Left / Right   Size     Enter / A   Generate     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
+        sub = "Type a number     Tab   Width / Length     Arrows   +/- 10     Enter / A   Generate     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
         ui.label(sub, (790,43), "#c4d2b8", .91)
 
 def draw(ui, game):
@@ -79,10 +80,18 @@ def draw(ui, game):
     craft = tap("c") or "x" in press
     save = tap("v")
     if g.mode == "new":
-        step = bool(tap("right") or "right_bumper" in press)-bool(tap("left") or "left_bumper" in press)
-        g.new_size = SIZES[int(clamp(SIZES.index(g.new_size)+step,0,len(SIZES)-1))]
+        for digit in "0123456789":
+            if tap(digit):
+                g.new_size[g.field] = (g.new_size[g.field]+digit)[-4:].lstrip("0")
+        if tap("backspace"):
+            g.new_size[g.field] = g.new_size[g.field][:-1]
+        if tap("tab") or "left_bumper" in press or "right_bumper" in press:
+            g.field = 1-g.field
+        step = 10*(tap("up") or tap("right"))-10*(tap("down") or tap("left"))
+        if step:
+            g.new_size[g.field] = str(int(clamp(int(g.new_size[g.field] or 0)+step,MIN_SIDE,MAX_SIDE)))
         if tap("enter") or "a" in press:
-            game = g = Game(size=g.new_size)
+            game = g = Game(size=[int(v or MIN_SIDE) for v in g.new_size])
             g.save(ui,now)
         elif pause or "b" in press:
             g.mode = "pause"
@@ -117,7 +126,14 @@ def draw(ui, game):
         g.pitch = clamp(g.pitch+lift*dt,-1.47,1.47)
         side = held("d")-(held("a") or held("q"))+axis(ui,"left_x")
         forward = (held("w") or held("z"))-held("s")+axis(ui,"left_y")
-        g.move(side,forward,tap("space") or "a" in press,held("shift"),dt)
+        if tap("t"):
+            g.toggle_flight()
+            save = True
+        if g.fly:
+            g.soar(side,forward,(held("space") or "a" in pad)-(held("e") or "b" in pad),held("shift"),dt)
+            g.changed = g.changed or held("space") or held("e")
+        else:
+            g.move(side,forward,tap("space") or "a" in press,held("shift"),dt)
         if abs(side)+abs(forward)+abs(turn)+abs(lift)>0:
             g.changed = True
         hit = g.target()
@@ -134,7 +150,7 @@ def draw(ui, game):
     if g.pickaxe and g.mode == "play":
         progress = min(1.0, (now-g.swung)/SWING)
         wildlife += pickaxe(eye, direction, progress)
-    terrain = g.world.geometry(g.pos[0],g.pos[2])
+    terrain = sky(eye)+g.world.geometry(g.pos[0],g.pos[2],g.yaw,g.pitch)
     ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=728, shader=MATERIAL,
             eye=tuple(v*SCALE for v in eye),
             target=tuple((a+b)*SCALE for a,b in zip(eye,direction)),

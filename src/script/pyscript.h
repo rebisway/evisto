@@ -84,6 +84,8 @@ namespace pyscript
 	void set_images(ImageSource source);
 	// A script asked for this ImGuiKey at this frame or the last one: it does not move the talk
 	bool key_claimed(int key);
+	// The keys captured by ui.capture_keys are kept from the application; called once a frame, before its shortcuts
+	void lock_captured_keys();
 	// A widget whose link is an action was clicked: each script sees it once through ui.action(name)
 	void trigger_action(const std::string& name);
 

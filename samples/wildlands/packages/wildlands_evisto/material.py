@@ -27,8 +27,10 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     vec4 clip=vp*vec4(p,1.);
     vec3 w=p/1.25;                      // position in blocks (SCALE of terrain.py)
     vec3 q=w, n=normalize(normal);
-    float centre=floor(uv.y+.5);          // column of the sky box
-    vec3 farRay=normalize(w-vec3(floor(centre/256.),9.6,mod(centre,256.)));
+    // the eye is where clip x, y and w vanish
+    mat3 a=mat3(vp[0].xyw,vp[1].xyw,vp[2].xyw);
+    vec3 eye=-(inverse(a)*vp[3].xyw)/1.25;
+    vec3 farRay=normalize(w-eye);
     int material=int(uv.x+.5);
     vec3 color=vec3(.44,.48,.49);
     if(material==11) color=skyColor(farRay);
@@ -89,6 +91,8 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
         }
         float fog=1.-exp(-pow(max(clip.w/1.25-4.,0.)*.02375,1.35));
         color=mix(color,vec3(.65,.73,.68),fog*.76);
+        // fades into the sky before the last chunk shown
+        color=mix(color,skyColor(farRay),smoothstep(27.,35.,length(w.xz-eye.xz)));
     }
     vec2 screen=clip.xy/clip.w;
     vec2 px=abs(screen)/max(fwidth(screen),vec2(.0001));

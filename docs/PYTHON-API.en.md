@@ -455,6 +455,9 @@ def draw(ui):
 
 - `ui.point(label, p, color=None, size=7)` draws a point that can be dragged, and returns its new position.
 - `ui.mouse()` returns `(x, y, pressed)` while the pointer is over a canvas opened with `mouse=True`, and `None` otherwise.
+
+- `ui.capture_keys(enabled=True, keys=None)` takes keys from Evisto, which no longer reacts to them: all of the keyboard, or the names listed in `keys`. **F5** and **F6** always stay with Evisto. Call it every frame; it works while the slide of the script is shown. `ui.key` then also reads `escape`, `home`, `end`, `pageup`, `pagedown` and `f1` to `f12`.
+
 - `ui.capture_mouse(enabled=True)` captures the mouse after a left click on a canvas opened with `mouse=True` on the active slide. It hides the pointer and returns `(dx, dy, left, right)` with relative movement in canvas units and the two button states. It returns `None` without capture.
 
 Call `ui.capture_mouse()` every frame to keep the capture. Pass `False` to release it explicitly. Escape and loss of focus also release the mouse.

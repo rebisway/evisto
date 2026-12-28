@@ -193,6 +193,7 @@ namespace ui
 		benchmark_frame();
 		remote_frame();
 		playback();
+		pyscript::lock_captured_keys();
 		shortcuts();
 		version_tick();
 		recovery_tick();

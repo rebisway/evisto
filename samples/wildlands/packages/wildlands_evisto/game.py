@@ -1,7 +1,7 @@
 import math
 import random
 
-from .terrain import (World, clamp, HEIGHT, SIZES, EMPTY, GRASS, EARTH, STONE,
+from .terrain import (World, clamp, HEIGHT, MIN_SIDE, MAX_SIDE, EMPTY, GRASS, EARTH, STONE,
                       LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, NAMES, SAVE)
 from .wildlife import Wildlife
 
@@ -9,12 +9,18 @@ def new_seed():
     return random.getrandbits(30)
 
 class Game:
-    def __init__(self, saved=None, size=SIZES[0]):
+    def __init__(self, saved=None, size=(MIN_SIDE,MIN_SIDE)):
         saved = saved if isinstance(saved,dict) and saved.get("version") == 1 else {}
+        if saved:
+            size = saved.get("size",MIN_SIDE)
+            size = (size,size) if isinstance(size,int) else size
+        size = [int(clamp(v,MIN_SIDE,MAX_SIDE)) for v in size]
         self.world = World(int(saved["seed"]) if "seed" in saved else new_seed(),
                            saved.get("generation",1) if saved else 2,
-                           saved.get("size",SIZES[0]) if saved else size)
-        self.new_size = self.world.side   # chosen in the new world screen
+                           *size)
+        self.new_size = [str(v) for v in size]   # typed in the new world screen
+        self.field = 0
+        self.fly = False
         self.counts = {m:0 for m in HOTBAR}
         self.slot, self.pickaxe, self.placed = 0, False, 0
         self.mode, self.recipe = "play", 0
@@ -38,24 +44,25 @@ class Game:
 
     def restore(self, saved):
         for i, material in saved.get("blocks", []):
-            if 0 <= i < len(self.world.blocks) and 0 <= material <= BEDROCK and i % HEIGHT:
+            if 0 <= i < self.world.width*self.world.length*HEIGHT and 0 <= material <= BEDROCK and i % HEIGHT:
                 column, y = divmod(i,HEIGHT)
-                x,z = divmod(column,self.world.side)
-                self.world.change(x,y,z,material)
+                x,z = divmod(column,self.world.length)
+                self.world.set_edit(x,y,z,material)
         for m,value in zip(HOTBAR,saved.get("stock",[])):
             self.counts[m] = max(0,int(value))
         self.slot = int(clamp(saved.get("slot",0),0,len(HOTBAR)-1))
         self.pickaxe = bool(saved.get("pickaxe"))
         self.placed = int(saved.get("placed",0))
         pos = saved.get("position",self.pos)
-        if len(pos) == 3 and not self.collides(pos):
+        self.fly = bool(saved.get("fly"))
+        if len(pos) == 3 and (self.fly or not self.collides(pos)):
             self.pos = list(pos)
         self.yaw = float(saved.get("yaw",self.yaw))
         self.pitch = clamp(float(saved.get("pitch",self.pitch)),-1.47,1.47)
         self.notice = "Expedition resumed."
 
     def snapshot(self):
-        return {"version":1,"size":self.world.side,"seed":self.world.seed,"generation":self.world.generation,
+        return {"version":1,"size":[self.world.width,self.world.length],"fly":self.fly,"seed":self.world.seed,"generation":self.world.generation,
                 "blocks":[list(pair) for pair in sorted(self.world.edits.items())],
                 "stock":[self.counts[m] for m in HOTBAR],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
@@ -78,7 +85,7 @@ class Game:
 
     def collides(self, pos):
         x,y,z = pos
-        if not (.30 <= x <= self.world.side-.30 and .01 <= y < HEIGHT+5 and .30 <= z <= self.world.side-.30):
+        if not (.30 <= x <= self.world.width-.30 and .01 <= y < HEIGHT+5 and .30 <= z <= self.world.length-.30):
             return True
         for a in range(math.floor(x-.27),math.floor(x+.27)+1):
             for b in range(math.floor(y+.001),math.floor(y+1.82)+1):
@@ -108,6 +115,24 @@ class Game:
             elif axis == 1:
                 self.grounded = self.vy < 0
                 self.vy = 0
+
+    def soar(self, side, forward, rise, fast, dt):
+        """Flight goes through the blocks: it is there to look at the scene."""
+        speed = (30 if fast else 11)*dt/max(1,math.hypot(side,forward))
+        x,y,z = self.pos
+        x += (math.sin(self.yaw)*forward+math.cos(self.yaw)*side)*speed
+        z += (math.cos(self.yaw)*forward-math.sin(self.yaw)*side)*speed
+        self.pos = [clamp(x,.3,self.world.width-.3), clamp(y+rise*9*dt,1,HEIGHT+16),
+                    clamp(z,.3,self.world.length-.3)]
+
+    def toggle_flight(self):
+        self.fly = not self.fly
+        self.vy = 0
+        if not self.fly:
+            self.pos[1] = min(self.pos[1],HEIGHT+4)
+            while self.collides(self.pos) and self.pos[1] < HEIGHT+4:
+                self.pos[1] = math.floor(self.pos[1])+1.01
+        self.say("Flight: Space up, E down, T to land." if self.fly else "Walking.")
 
     def target(self):
         origin, direction = self.eye(), self.facing()
@@ -154,7 +179,7 @@ class Game:
             return False
         old = self.world.block(*cell)
         self.world.change(*cell,item)
-        if self.collides(self.pos):
+        if not self.fly and self.collides(self.pos):
             self.world.change(*cell,old)
             self.say("Step back before placing this block.")
             return False
