@@ -34,7 +34,9 @@ namespace core
 		};
 
 		// The events emitted from now on are kept for the widgets which await them
-		Thread(const Sequence& sequence, Channels& channels, Control control = {});
+		Thread(const Sequence& sequence, Channels& channels, Control control);
+		// Not controlled. An overload: GCC rejects '= {}' for a nested struct with member initializers
+		Thread(const Sequence& sequence, Channels& channels) : Thread(sequence, channels, Control{}) {}
 		// A step run by a controlled thread, with the values of the variables of its group after it
 		struct Step
 		{
