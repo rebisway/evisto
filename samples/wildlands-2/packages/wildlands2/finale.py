@@ -121,13 +121,16 @@ class FinaleMeshes:
         extent = scale if isinstance(scale,tuple) else None
         return {"mesh":self.mesh(ui,name,extent),"at":at,"scale":1. if extent else scale,"turn":turn}
 
-    def person(self,ui,base,gait=0.,raised=0.,variation=0):
-        pieces = [self.instance(ui,"body",base,1)]
+    def person(self,ui,base,gait=0.,raised=0.,variation=0,yaw=0.):
+        turn = yaw/math.tau
+        def side_offset(x,y):
+            return offset(base,(x*math.cos(yaw),y,-x*math.sin(yaw)))
+        pieces = [self.instance(ui,"body",base,1,(turn,0,0))]
         for side in (-1,1):
-            pieces.append(self.instance(ui,"leg",offset(base,(side*.16,.58,0)),1,
-                                        (0,side*gait,0)))
-            pieces.append(self.instance(ui,"arm",offset(base,(side*.40,1.37,0)),1,
-                                        (0,-side*gait+(raised if side==1 else 0.),0)))
+            pieces.append(self.instance(ui,"leg",side_offset(side*.16,.58),1,
+                                        (turn,side*gait,0)))
+            pieces.append(self.instance(ui,"arm",side_offset(side*.40,1.37),1,
+                                        (turn,-side*gait+(raised if side==1 else 0.),0)))
         if variation:
             tint = "#8aac8f" if variation==1 else "#9a84b5"
             for piece in pieces:

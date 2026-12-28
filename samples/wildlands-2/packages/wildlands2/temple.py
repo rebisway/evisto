@@ -1,5 +1,6 @@
 """Hydraulic controls and persistent works in the Water Temple."""
 
+from .i18n import tr
 from .valley_decor import CASCADE, MASONRY, MOSS
 from .world import ACTIVE, LIT, PLANK, STONE, World
 
@@ -86,12 +87,12 @@ class WaterTemple(World):
     def status(self):
         objectives = ("Unlock the temple with the hydraulic key" if self.has_key else "Finish the ancient forge to obtain the hydraulic key",
           "Seal a bucket at the workbench","Fill the bucket at the spring",
-          f"Clear the intake: {self.intake}/3",f"Line the main channel: {self.channel}/6",
-          f"Fit the wooden wheel blades: {self.blades}/6",
-          "Connect the three side conduits: " + " / ".join(
-              f"{done}:{len(path)}" for done,path in zip(self.conduits,self.layout["conduits"])),
+          tr('Clear the intake: {0}/3', self.intake),tr('Line the main channel: {0}/6', self.channel),
+          tr('Fit the wooden wheel blades: {0}/6', self.blades),
+          tr("Connect the three side conduits: {0}", " / ".join(
+              f"{done}:{len(path)}" for done,path in zip(self.conduits,self.layout["conduits"]))),
           "",
-          f"Basins: {' / '.join(map(str,self.levels))} | Open the central valve when stable",
+          tr('Basins: {0} | Open the central valve when stable', ' / '.join(map(str,self.levels))),
           "Retrieve the blue crystal","Install the blue crystal in the generator",
           "Water generator online | Follow the rear path to the observatory")
         return objectives[self.stage]

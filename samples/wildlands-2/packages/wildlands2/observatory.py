@@ -1,5 +1,6 @@
 """Observation, star plotting and optical alignment in the mountain district."""
 
+from .i18n import tr
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 
@@ -104,13 +105,13 @@ class Observatory(World):
 
     def status(self):
         if self.stage==0:
-            return f"Build the four-step access ramp: {self.ramp}/4"
+            return tr('Build the four-step access ramp: {0}/4', self.ramp)
         if self.stage==2:
-            return f"Find the marked lenses: {len(self.lenses)}/3"
+            return tr('Find the marked lenses: {0}/3', len(self.lenses))
         if self.stage==3:
-            return f"Restore the dome with copper panels: {self.panels}/8"
+            return tr('Restore the dome with copper panels: {0}/8', self.panels)
         if self.stage==7:
-            return f"Align mirror {self.locked_mirrors+1}: {self.mirrors[self.locked_mirrors]} degrees"
+            return tr('Align mirror {0}: {1} degrees', self.locked_mirrors+1, self.mirrors[self.locked_mirrors])
         return GOALS[self.stage]
 
     def available(self):

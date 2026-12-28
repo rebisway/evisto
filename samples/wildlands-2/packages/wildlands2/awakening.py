@@ -1,5 +1,7 @@
 """Inventory, construction and quest rules for the opening valley."""
 
+from .i18n import tr
+from .recipes import awakening_recipe
 from .world import ACTIVE, COPPER, IRON, LIT, PLANK, STATION, World
 
 
@@ -7,6 +9,7 @@ SUPPLY_MATERIAL = {"wood": PLANK, "flint": IRON, "coal": COPPER}
 CORNER_POSTS = tuple((x, z) for x in (0, 3) for z in (0, 3))
 FLOOR = tuple((x, z) for z in range(4) for x in range(4))
 PLAN = (FLOOR, CORNER_POSTS, FLOOR, ((1, 2),))
+PARCHMENT_CELL = (15,1,7)
 BUILD_NAMES = ("Floor", "Posts", "Roof", "Bed")
 
 
@@ -22,6 +25,7 @@ class Awakening(World):
         self.markers = data["survival"]["markers"]
         self.read_markers = set(progress.get("markers", []))
         self.message = ""
+        self.parchment = progress.get("parchment", self.step>0)
         for index, supply in enumerate(self.supplies):
             if index not in self.collected:
                 self.set_block(tuple(supply["cell"]), SUPPLY_MATERIAL[supply["item"]])
@@ -39,7 +43,8 @@ class Awakening(World):
 
     def save(self):
         return dict(step=self.step, inventory=self.inventory.copy(), collected=sorted(self.collected),
-                    built=[sorted(cells) for cells in self.built], markers=sorted(self.read_markers))
+                    built=[sorted(cells) for cells in self.built], markers=sorted(self.read_markers),
+                    parchment=self.parchment)
 
     def set_block(self, cell, material):
         self.blocks[cell] = material
@@ -69,6 +74,8 @@ class Awakening(World):
     def supplies_needed(self):
         if self.step in (1, 2):
             return ("wood", "flint")
+        if self.step>=3 and self.step!=5 and self.inventory.get("axe",0):
+            return ("wood",)
         if self.step == 5 and not self.inventory.get("torches", 0):
             return ("coal",)
         return ()
@@ -104,7 +111,8 @@ class Awakening(World):
         self.collected.add(index)
         self.add(supply["item"])
         self.remove_block(tuple(supply["cell"]))
-        self.message = "Gathered " + supply["item"]
+        self.harvest_action = "axe" if supply["item"]=="wood" else "hand"
+        self.message = tr("Gathered {0}",supply["item"])
         if self.step == 1 and self.inventory.get("wood", 0) >= 12 and self.inventory.get("flint", 0) >= 2:
             super().advance_station(self.steps[1]["cell"], None)
         return True
@@ -134,8 +142,17 @@ class Awakening(World):
             super().advance_station(position, None)
         return True
 
+    def current_recipe(self):
+        return awakening_recipe(self.step,self.inventory)
+
+    def recipe_in_reach(self,position):
+        return self.station_in_reach(position)
+
     def interact(self, position, choice=None):
         self.message = ""
+        if not self.parchment and self.in_reach(position,PARCHMENT_CELL):
+            self.parchment = True
+            return True
         if self.harvest(position):
             return True
         if self.step == 6:
@@ -150,24 +167,26 @@ class Awakening(World):
             return False
         if self.step in (1, 3) or not self.station_in_reach(position):
             return False
+        recipe = self.current_recipe()
         if self.step == 2:
             logs = self.inventory.get("wood", 0)
-            if logs < 12 or not self.pay(flint=2, wood=logs):
+            if not self.pay(**dict(recipe.costs)):
                 return False
             self.add("axe")
             self.add("planks", (logs-1)*4)
         elif self.step == 4:
-            if not self.pay(planks=2):
+            if not self.pay(**dict(recipe.costs)):
                 return False
         elif self.step == 5:
             if not self.inventory.get("torches", 0):
-                if not self.pay(coal=4, planks=4):
+                if not self.pay(**dict(recipe.costs)):
                     self.message = "Gather four coal pieces near the cave"
                     return False
-                self.add("torches", 4)
+                self.add(recipe.item,recipe.count)
                 self.message = "Four torches crafted. Interact again to place one."
                 return True
             self.pay(torches=1)
+            self.harvest_action = "torch"
         elif self.step == 9 and not self.pay(tablet=1):
             return False
         previous = self.step

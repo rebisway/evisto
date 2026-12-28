@@ -1,5 +1,6 @@
 """Archive playback, prototype assembly and portal calibration."""
 
+from .i18n import tr
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 
@@ -115,13 +116,13 @@ class Archives(World):
 
     def status(self):
         if self.stage==1:
-            return f"Collect the memory capsules: {len(self.capsules)}/5"
+            return tr('Collect the memory capsules: {0}/5', len(self.capsules))
         if self.stage==2:
-            return f"Restore projector optics: {self.optics}/2"
+            return tr('Restore projector optics: {0}/2', self.optics)
         if self.stage==5:
-            return f"Recover the laboratory plans: {len(self.plans)}/3"
+            return tr('Recover the laboratory plans: {0}/3', len(self.plans))
         if self.stage==6:
-            return f"Install prototype parts: {self.parts}/4"
+            return tr('Install prototype parts: {0}/4', self.parts)
         return GOALS[self.stage]
 
     @staticmethod
@@ -193,7 +194,7 @@ class Archives(World):
             collected = getattr(self,key)
             collected.add(index)
             self.put(cell,None)
-            self.message = f"{CAPSULES[index]} capsule recovered." if key=="capsules" else "Portal plan recovered."
+            self.message = tr('{0} capsule recovered.', CAPSULES[index]) if key=="capsules" else "Portal plan recovered."
             self.stage += len(collected)==len(self.layout[key])
             return True
         elif key=="projector":
@@ -210,7 +211,7 @@ class Archives(World):
             self.message = "The builders left deliberately to escape the approaching catastrophe."
         elif key=="prototype":
             self.install(self.parts)
-            self.message = f"{PARTS[self.parts]} installed."
+            self.message = tr('{0} installed.', PARTS[self.parts])
             self.parts += 1
             self.stage += self.parts==4
             return True

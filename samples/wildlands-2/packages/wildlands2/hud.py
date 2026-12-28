@@ -1,0 +1,99 @@
+"""The single line under the view (status, quick slots, menu icons) and the command list."""
+
+from .hotbar import SLOTS
+from .i18n import tr
+from .item_models import draw_icon
+
+SLOT_X = (1192, 1256, 1320)
+BUTTONS = (("inventory", 1420, "Inventory  |  I"), ("recipes", 1490, "Workshop  |  K"),
+           ("help", 1560, "Commands  |  H"))
+ICONS_LEFT = 1158            # clicks right of this never capture the mouse
+COMMANDS = (
+    ("WASD / ZQSD / Wheel", "Move"), ("Arrows / Mouse", "Look"),
+    ("Click the bottom line", "Capture the mouse"), ("Esc", "Release the mouse"),
+    ("Shift", "Run"), ("Space", "Jump"), ("C", "Descend in flight"), ("B", "First / third person"),
+    ("F / E / Left click", "Interact"), ("G / Right click", "Place a torch"),
+    ("7 8 9", "Quick slots"), ("0", "Stow"), ("I", "Inventory"), ("K", "Workshop"),
+    ("P", "Overlook"), ("J", "Parchment"), ("R", "Replay a mission ending"), ("M", "Menu"),
+)
+
+
+def draw_help(ui, height):
+    """Takes the place of the 3D view."""
+    ui.begin_canvas((0,1600),(0,800),height=height,equal=False,background="#101a1c")
+    ui.label("Commands",(800,745),"#f3d9a1",1.6)
+    half = (len(COMMANDS)+1)//2
+    for index,(key,action) in enumerate(COMMANDS):
+        x = 200+index//half*700
+        y = 660-index%half*66
+        ui.label(key,(x,y),"#fff0cb",1.0,"right")
+        ui.label(action,(x+300,y),"#c4d2b8",1.0,"right")
+    ui.label("H or Esc to close",(800,40),"#9bbab6",.9)
+    ui.end_canvas()
+
+
+def box(ui,x,selected):
+    ui.polygon(((x-30,4),(x+30,4),(x+30,60),(x-30,60)),
+               fill="#2b4952" if selected else "#1c303c",color="#eed39a" if selected else "#345460")
+
+
+def draw_button(ui,name,x):
+    ink = "#e8dcb9"
+    if name == "inventory":          # backpack
+        ui.polygon(((x-14,14),(x+14,14),(x+14,40),(x-14,40)),fill="#9a7347",color=ink)
+        ui.polyline(((x-8,40),(x-6,49),(x+6,49),(x+8,40)),ink,3)
+        ui.segment((x-14,29),(x+14,29),ink,2)
+    elif name == "recipes":          # hammer
+        ui.segment((x-13,13),(x+6,36),"#b98a55",6)
+        ui.polygon(((x-5,42),(x+7,52),(x+19,37),(x+7,27)),fill="#aebcc2",color=ink)
+    else:
+        ui.label("?",(x,32),ink,1.8)
+
+
+def draw_strip(ui,session,title,status,hint,active):
+    """Draw the line and handle its icons. Return True when the equipped slot changed."""
+    controls, hotbar = session.controls, session.hotbar
+    ui.begin_canvas((0,1600),(0,64),height=.04,equal=False,background="#122427",mouse=True)
+    pointer = ui.mouse()
+    down = pointer is not None and pointer[2]
+    click = active and down and not hotbar.pressed and not controls.captured
+    hotbar.pressed = down
+    hover = None
+    changed = False
+    if session.campaign:
+        stock = hotbar.stock(session)
+        for (key,slot,default,label),x in zip(SLOTS,SLOT_X):
+            item,count = stock.get(slot,(default,0))
+            box(ui,x,slot==hotbar.selection and count>0)
+            draw_icon(ui,item,x,30,34)
+            ui.label(key,(x-21,48),"#b9d1d6",.75)
+            ui.label(str(count),(x+19,15),"#efd08a",.8)
+            if pointer is not None and abs(pointer[0]-x)<30:
+                hover = label if count else "Empty"
+                if click:
+                    changed = hotbar.equip(session,slot) or changed
+    for name,x,label in BUTTONS:
+        opened = session.show_help if name=="help" else session.workshop.mode==name
+        box(ui,x,opened)
+        draw_button(ui,name,x)
+        if pointer is not None and abs(pointer[0]-x)<30:
+            hover = label
+            if click:
+                if name=="help":
+                    session.show_help = not session.show_help
+                else:
+                    session.show_help = False
+                    session.workshop.toggle(name,session)
+    ui.label(tr('{0}  —  {1}',title,status),(14,44),"#d0e7ca",.95,"right")
+    ui.label(hover or hotbar.notice or hint,(14,17),"#f3d9a1",.85,"right")
+    if not controls.captured:
+        ui.label("Click here to capture the mouse",(880,17),"#9bbab6",.75,"right")
+    over_icons = pointer is not None and pointer[0]>ICONS_LEFT
+    left,right = controls.capture(ui,session,active and not session.show_help
+                                  and (controls.captured or not over_icons))
+    ui.end_canvas()
+    if left and session.interact():
+        changed = True
+    if right and hotbar.plant(session):
+        changed = True
+    return changed

@@ -2,6 +2,7 @@
 
 import math
 
+from .i18n import tr
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 
@@ -97,13 +98,13 @@ class SkyIslands(World):
 
     def status(self):
         if self.stage==0:
-            return f"Gather lightstone: {3*len(self.stone)}/6"
+            return tr('Gather lightstone: {0}/6', 3*len(self.stone))
         if self.stage==2:
-            return f"Anchor the lift platform: {len(self.anchors)}/4"
+            return tr('Anchor the lift platform: {0}/4', len(self.anchors))
         if self.stage==3:
-            return f"Fit lift cores: {self.cores}/3" if self.cores<3 else "Ride the lift to the first island"
+            return tr('Fit lift cores: {0}/3', self.cores) if self.cores<3 else "Ride the lift to the first island"
         if self.stage==7:
-            return f"Wind corridor: {self.beacons}/3 beacons | Land at the sanctuary"
+            return tr('Wind corridor: {0}/3 beacons | Land at the sanctuary', self.beacons)
         return GOALS[self.stage]
 
     @staticmethod
@@ -173,7 +174,7 @@ class SkyIslands(World):
             next_position[1] = max(next_position[1],ground+1)
         if self.beacons<3 and self.distance_sq(next_position,self.layout["beacons"][self.beacons])<=6.25:
             self.beacons += 1
-            self.message = f"Wind beacon {self.beacons}/3 recorded."
+            self.message = tr('Wind beacon {0}/3 recorded.', self.beacons)
             return next_position,True
         return next_position,False
 

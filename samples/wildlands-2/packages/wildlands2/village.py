@@ -1,5 +1,6 @@
 """Village quest objects in local A02 block coordinates."""
 
+from .i18n import tr
 from .valley_decor import CASCADE, LEAVES, MASONRY, MOSS
 from .world import ACTIVE, LIT, PLANK, STONE, World
 
@@ -110,7 +111,7 @@ class ForgottenVillage(World):
                         choices=["Keep orientation","90 degrees clockwise","Turn around"],answer=(1,3,2)[self.map_parts])
         if self.stage == 7:
             return dict(cell=self.objects["statue"],
-                        hint=f"Arm {self.arms+1}: the old dial reads north, east, south.",
+                        hint=tr('Arm {0}: the old dial reads north, east, south.', self.arms+1),
                         choices=["North","East","South"],answer=self.arms+1)
         return None
 
@@ -178,11 +179,11 @@ class ForgottenVillage(World):
         return True
 
     def status(self):
-        objectives = ("Find the cracked column",f"Clear rubble {self.cleared}/5",
+        objectives = ("Find the cracked column",tr('Clear rubble {0}/5', self.cleared),
                       "Repair the well and draw water" if self.bucket else "Find the bucket",
-                      f"Gather flax {len(self.flax)}/6" if len(self.flax)<6 else "Twist the flax into rope",
-                      f"Build the two-wide bridge {self.spans}/6",f"Recover map fragments {len(self.fragments)}/3",
-                      f"Orient map fragments {self.map_parts}/3",f"Align statue arms {self.arms}/3",
+                      tr('Gather flax {0}/6', len(self.flax)) if len(self.flax)<6 else "Twist the flax into rope",
+                      tr('Build the two-wide bridge {0}/6', self.spans),tr('Recover map fragments {0}/3', len(self.fragments)),
+                      tr('Orient map fragments {0}/3', self.map_parts),tr('Align statue arms {0}/3', self.arms),
                       "Pull the lever with the rope","Enter the archives and read the forge plans",
                       "Forge plans recovered | Follow the road behind the archives")
         return objectives[self.stage]

@@ -91,6 +91,7 @@ class Campaign:
                 district.quest.blocks.pop(cell, None)
             else:
                 district.quest.blocks[cell] = material
+        self.torches = set(map(tuple,saved.get("torches",[])))
         self.dirty = set()
         self.loaded = set()
         self.center = None
@@ -183,7 +184,7 @@ class Campaign:
     def save(self):
         valley = self.districts[AWAKENING].quest
         village = self.districts[VILLAGE].quest
-        return {AWAKENING: {"survival":valley.save()}, "village":village.save(), "forge":self.districts[FORGE].quest.save(),
+        return {"torches":sorted(self.torches),AWAKENING: {"survival":valley.save()}, "village":village.save(), "forge":self.districts[FORGE].quest.save(),
                 "temple":self.districts[TEMPLE].quest.save(),
                 "observatory":self.districts[OBSERVATORY].quest.save(),
                 "depths":self.districts[DEPTHS].quest.save(),

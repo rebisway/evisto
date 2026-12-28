@@ -1,5 +1,6 @@
 """Build and commission the plateau relay network."""
 
+from .i18n import tr
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, LIT, PLANK, World
 
@@ -187,13 +188,13 @@ class PowerGrid(World):
         if not self.has_plans:
             return "Recover the relay plans from the underground city"
         if len(self.surveyed)<5:
-            return f"Survey relay foundations {len(self.surveyed)}/5"
+            return tr('Survey relay foundations {0}/5', len(self.surveyed))
         if not self.generator:
             return "Fabricate the conductors" if not self.wire else "Fit both generator coils"
         live = sum(self.signals())
         if live==5:
-            return f"Five signals green | {self.stable:.1f}/{HOLD_SECONDS} s | Distribution switch"
-        return f"Lay and configure relays | Conductors {self.wire} | Signals {live}/5"
+            return tr('Five signals green | {0:.1f}/{1} s | Distribution switch', self.stable, HOLD_SECONDS)
+        return tr('Lay and configure relays | Conductors {0} | Signals {1}/5', self.wire, live)
 
 
 def plateau_architecture(relays):

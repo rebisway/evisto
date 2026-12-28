@@ -1,5 +1,6 @@
 """Construction and final portal commissioning in the campaign sanctuary."""
 
+from .i18n import translate, tr
 from .archives import DECK
 from .reconstruction import Reconstruction
 from .valley_decor import MASONRY, MOSS
@@ -190,15 +191,15 @@ class Sanctuary(World):
 
     def status(self):
         stages = (
-            f"Register the campaign seals: {len(self.seals)}/6",
-            f"Build the 9 x 9 foundation: {len(self.rows_built)}/9 rows and {len(self.supports)}/4 supports",
-            f"Build the three tower tiers: {self.tiers}/3",
-            f"Connect tower feeds: {len(self.feeds)}/5",
-            f"Fit replica crystals: {len(self.replicas)}/3",
+            tr('Register the campaign seals: {0}/6', len(self.seals)),
+            tr('Build the 9 x 9 foundation: {0}/9 rows and {1}/4 supports', len(self.rows_built), len(self.supports)),
+            tr('Build the three tower tiers: {0}/3', self.tiers),
+            tr('Connect tower feeds: {0}/5', len(self.feeds)),
+            tr('Fit replica crystals: {0}/3', len(self.replicas)),
             "Align the three rings to the engraved angles",
-            f"Keep all five signals stable: {self.stable:.1f}/{HOLD_SECONDS} s",
+            tr('Keep all five signals stable: {0:.1f}/{1} s', self.stable, HOLD_SECONDS),
             "Insert the central key",
-            f"Clear the 8 x 8 arrival zone: {len(self.cleared_landing)}/6 obstructions",
+            tr('Clear the 8 x 8 arrival zone: {0}/6 obstructions', len(self.cleared_landing)),
             "Verify the arrival zone and confirm opening at the console",
             "The builders have returned | Talk to a builder to rebuild a quarter",
         )
@@ -211,7 +212,7 @@ class Sanctuary(World):
         cell,key,index = target
         self.message = ""
         if self.stage==0 and set(SEALS)!=self.seals:
-            self.message = "Missing seals: " + ", ".join(seal for seal in SEALS if seal not in self.seals)
+            self.message = tr("Missing seals: {0}", ", ".join(translate(seal) for seal in SEALS if seal not in self.seals))
             return False
         if self.stage==1:
             if len(self.rows_built)<9:

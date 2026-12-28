@@ -1,5 +1,7 @@
 """Extraction and metallurgy in the shared campaign quarry."""
 
+from .i18n import tr
+from .recipes import KEY_MOLD, forge_recipe
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, IRON, LIT, PLANK, STONE, World
 
@@ -65,7 +67,7 @@ class AncientForge(World):
 
     def status(self):
         if self.stage==2:
-            return f"Mine copper {self.inventory.get('copper',0)}/8 and iron {self.inventory.get('iron',0)}/8"
+            return tr('Mine copper {0}/8 and iron {1}/8', self.inventory.get('copper',0), self.inventory.get('iron',0))
         return GOALS[self.stage]
 
     @staticmethod
@@ -135,6 +137,13 @@ class AncientForge(World):
         self.inventory[item] = self.inventory.get(item,0)+count
         return True
 
+    def current_recipe(self):
+        return forge_recipe(self.stage,self.inventory)
+
+    def recipe_in_reach(self,position):
+        target = self.next_action(position)
+        return bool(target and target[2] is None and self.distance_sq(position,target[0])<=4)
+
     def interact(self, position, choice=None):
         target = self.next_action(position)
         if target is None or self.distance_sq(position,target[0])>4:
@@ -146,31 +155,23 @@ class AncientForge(World):
         if index is not None:
             self.mined.setdefault(key,set()).add(index)
             self.put(cell,None)
+            self.harvest_action = "pick" if key in ("copper","iron","clay") else "hand"
             quantity = 6 if key=="clay" else 1
             self.inventory[key] = self.inventory.get(key,0)+quantity
-            self.message = f"Collected {quantity} {key}"
+            self.message = tr('Collected {0} {1}', quantity, key)
             if self.stage==2 and all(self.inventory.get(ore,0)==8 for ore in ("copper","iron")):
                 self.stage += 1
             return True
 
-        if self.stage==6 and not self.inventory.get("key mold"):
-            if not self.craft({"clay":1},"key mold"):
-                return False
-            self.message = "Mold fired. Interact again to cast the key."
-            return True
-        recipes = {1:({"copper":1},"reinforced pickaxe",1),
-                   3:({"wood":3},"charcoal",6),
-                   4:({"clay":12,"charcoal":2},"kiln repaired",1),
-                   5:({"copper":2,"iron":1,"charcoal":2},"alloy",1),
-                   6:({"alloy":1,"key mold":1},"temple key",1),
-                   7:({"copper":2,"iron":1,"charcoal":2},"twelve-tooth gear",1),
-                   8:({"twelve-tooth gear":1},"forge seal",1)}
-        recipe = recipes.get(self.stage)
+        recipe = self.current_recipe()
         if self.stage==8 and not self.inventory.get("temple key"):
             return False
-        if recipe and not self.craft(*recipe):
+        if recipe and not self.craft(dict(recipe.costs),recipe.item,recipe.count):
             return False
-        self.message = ("Crafted " + recipe[1]) if recipe else "Survey recorded"
+        if recipe==KEY_MOLD:
+            self.message = "Mold fired. Interact again to cast the key."
+            return True
+        self.message = tr("Crafted {0}",recipe.item) if recipe else "Survey recorded"
         self.stage += 1
         if self.stage in (5,9):
             self.put(self.stations["kiln"],LIT)

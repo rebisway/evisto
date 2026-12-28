@@ -1,5 +1,6 @@
 """Builders, plan exchange and district reconstruction after the Return."""
 
+from .i18n import tr
 from .valley_decor import MASONRY, MOSS
 from .world import COPPER, LIT, PLANK
 
@@ -81,11 +82,11 @@ class Reconstruction:
             return False
         _,_,plan,cost,*_ = PROJECTS[index]
         if self.salvage<cost:
-            self.message = f"Need {cost} salvage to trade for the {plan.lower()}."
+            self.message = tr('Need {0} salvage to trade for the {1}.', cost, plan.lower())
             return False
         self.salvage -= cost
         self.plans.add(index)
-        self.message = f"{plan} received. Go to the marked foundation."
+        self.message = tr('{0} received. Go to the marked foundation.', plan)
         return True
 
     def build(self,position,index,row):
@@ -97,7 +98,7 @@ class Reconstruction:
         self.build_row(index,row)
         if self.complete(index):
             self.finish(index)
-            self.message = f"{PROJECTS[index][1]} rebuilt."
+            self.message = tr('{0} rebuilt.', PROJECTS[index][1])
         return True
 
     def build_row(self,index,row):

@@ -1,5 +1,6 @@
 """Mine hoist, lake crossing and physical maze in the Depths district."""
 
+from .i18n import tr
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, LIT, PLANK, STONE, World
 
@@ -127,15 +128,15 @@ class Depths(World):
         if self.stage==1:
             return ("Fit cable","Fit crank","Operate the repaired hoist")[self.hoist]
         if self.stage==2:
-            return f"Install gallery supports: {self.supports}/4"
+            return tr('Install gallery supports: {0}/4', self.supports)
         if self.stage==3:
-            return f"Bridge across the lake: {self.spans}/{len(self.data['bridge'])}"
+            return tr('Bridge across the lake: {0}/{1}', self.spans, len(self.data['bridge']))
         if self.stage==4:
-            return f"Mine conducting crystals: {len(self.crystals)}/4"
+            return tr('Mine conducting crystals: {0}/4', len(self.crystals))
         if self.stage==5:
-            return f"Read plaques: {len(self.plaques)}/3"
+            return tr('Read plaques: {0}/3', len(self.plaques))
         if self.stage==7:
-            return f"Junction {self.junction+1}/3 | Plaques: left, right, straight"
+            return tr('Junction {0}/3 | Plaques: left, right, straight', self.junction+1)
         return GOALS[self.stage]
 
     def available(self):
@@ -169,10 +170,10 @@ class Depths(World):
             return False
         direction = exits.index(cell)
         if direction!=ROUTE[self.junction]:
-            self.message = f"{DIRECTIONS[direction]} leads to a dead end. Check the plaque."
+            self.message = tr('{0} leads to a dead end. Check the plaque.', DIRECTIONS[direction])
             return False
         self.junction += 1
-        self.message = f"{DIRECTIONS[direction]} confirmed."
+        self.message = tr('{0} confirmed.', DIRECTIONS[direction])
         self.stage += self.junction==3
         return True
 
@@ -214,6 +215,7 @@ class Depths(World):
         elif key=="crystals":
             self.crystals.add(index)
             self.charge += 1
+            self.harvest_action = "pick"
             self.put(cell,None)
             self.stage += len(self.crystals)==4
             return True
