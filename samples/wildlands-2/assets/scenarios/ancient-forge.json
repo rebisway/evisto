@@ -1,0 +1,164 @@
+{
+  "format": 1,
+  "title": "A03 - The Ancient Forge",
+  "summary": "Restore the quarry forge and cast the temple key",
+  "rows": [
+    "..................................",
+    "..................................",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..sssssssssssssggsssssssssssssss..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsgssssssggggggggggggssssssgsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsgssssssggggggggggggssssssgsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gsggsggggggggggggggggggggsggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..sssssssssssssggsssssssssssssss..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..................................",
+    ".................................."
+  ],
+  "spawn": [
+    15.5,
+    1,
+    5.5
+  ],
+  "bridge": [],
+  "destination": [
+    15.5,
+    29.5
+  ],
+  "steps": [
+    {
+      "id": "copper",
+      "objective": "Prospect the copper vein",
+      "cell": [
+        11,
+        1,
+        7
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "iron",
+      "objective": "Survey the three iron deposits",
+      "cell": [
+        20,
+        1,
+        7
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "pick",
+      "objective": "Reinforce the pickaxe at the workbench",
+      "cell": [
+        15,
+        1,
+        11
+      ],
+      "material": "station"
+    },
+    {
+      "id": "ore",
+      "objective": "Extract eight copper and eight iron ore in the quarry",
+      "cell": [
+        23,
+        1,
+        15
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "charcoal",
+      "objective": "Make six charcoal at the hearth",
+      "cell": [
+        8,
+        1,
+        17
+      ],
+      "material": "station"
+    },
+    {
+      "id": "kiln",
+      "objective": "Shape twelve clay bricks and restore the kiln",
+      "cell": [
+        10,
+        1,
+        22
+      ],
+      "material": "station"
+    },
+    {
+      "id": "alloy",
+      "objective": "Smelt two copper and one iron into an alloy ingot",
+      "cell": [
+        14,
+        1,
+        24
+      ],
+      "material": "station"
+    },
+    {
+      "id": "mold",
+      "objective": "Fire the clay key mold from the ancient pattern",
+      "cell": [
+        19,
+        1,
+        24
+      ],
+      "material": "station"
+    },
+    {
+      "id": "key",
+      "objective": "Cast the temple key in the mold",
+      "cell": [
+        23,
+        1,
+        22
+      ],
+      "material": "station"
+    },
+    {
+      "id": "gear",
+      "objective": "Fit the twelve-tooth replacement gear",
+      "cell": [
+        20,
+        1,
+        28
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "console",
+      "objective": "Insert the temple key and start the forge",
+      "cell": [
+        15,
+        1,
+        29
+      ],
+      "material": "station"
+    }
+  ],
+  "success": "Forge online - temple key forged"
+}

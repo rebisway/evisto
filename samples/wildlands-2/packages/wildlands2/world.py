@@ -58,9 +58,9 @@ class World:
     def chunk(x,z):
         return x//CHUNK,z//CHUNK
 
-    def interact(self, position):
+    def interact(self, position, choice=None):
         if self.steps:
-            return self.advance_station(position)
+            return self.advance_station(position, choice)
         if self.cleared == len(self.rubble):
             return self.place_span(position)
         x, y, z = self.rubble[self.cleared]
@@ -71,13 +71,21 @@ class World:
         self.mark_dirty(x, z)
         return True
 
-    def advance_station(self, position):
-        if self.step >= len(self.steps):
+    def current_station(self):
+        return self.steps[self.step] if self.step < len(self.steps) else None
+
+    def station_in_reach(self, position):
+        station = self.current_station()
+        if station is None:
             return False
-        station = self.steps[self.step]
+        x, _, z = station["cell"]
+        return math.hypot(position[0]-x-.5, position[2]-z-.5) <= 2
+
+    def advance_station(self, position, choice):
+        station = self.current_station()
+        if not self.station_in_reach(position) or station.get("answer") != choice:
+            return False
         x, y, z = station["cell"]
-        if math.hypot(position[0]-x-.5, position[2]-z-.5) > 2:
-            return False
         self.step += 1
         if self.step < len(self.steps):
             self.blocks[x,y,z] = STATION_MATERIALS[station["material"]]

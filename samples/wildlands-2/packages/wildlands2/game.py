@@ -3,7 +3,14 @@ import math
 from .render import SHADER, TerrainMesh
 from .world import World, load_scenario
 
-SCENARIOS = ("river-crossing", "forgotten-village", "ancient-forge")
+SHORTCUTS = ("river-crossing", "forgotten-village", "ancient-forge")
+SCENARIOS = (
+    "awakening", "forgotten-village", "ancient-forge", "water-temple",
+    "observatory", "depths", "power-grid", "floating-islands", "ancient-memory",
+    "great-return", "river-crossing",
+)
+SCENARIO_INFO = {name: load_scenario(name) for name in SCENARIOS}
+MENU_SELECTION = "wildlands2_menu_selection"
 
 
 def save_key(scenario):
@@ -11,21 +18,30 @@ def save_key(scenario):
 
 
 def draw_menu(ui):
-    ui.begin_canvas((0,1600),(0,900),height=.65,equal=False,background="#122427")
-    ui.label("WILDLANDS 2",(110,705),"#f3d9a1",2.5,"right")
-    ui.label("Choose a scenario",(110,550),"#d0e7ca",1.5,"right")
-    for number, scenario in enumerate(SCENARIOS, 1):
-        info = SCENARIO_INFO[scenario]
-        label = f"{number}   {info['title']}  /  {info['summary']}"
-        ui.label(label, (110,410-(number-1)*110),"#dce4dc",1.17,"right")
+    selected = ui.data.get(MENU_SELECTION, "awakening")
+    if selected not in SCENARIO_INFO:
+        selected = "awakening"
+    titles = [SCENARIO_INFO[name]["title"] for name in SCENARIOS]
+    index = ui.combo("Scenario", SCENARIOS.index(selected), titles)
+    scenario = SCENARIOS[index]
+    if scenario != selected:
+        ui.data[MENU_SELECTION] = scenario
+    launch = ui.button("Play / Resume") or ui.key("enter")
+    for number, shortcut in enumerate(SHORTCUTS, 1):
+        if ui.key(str(number)):
+            scenario, launch = shortcut, True
+    if launch and ui.active():
+        ui.data[MENU_SELECTION] = scenario
+        return Session(ui.data.get(save_key(scenario)), scenario)
+    ui.begin_canvas((0,1600),(0,600),height=.48,equal=False,background="#122427")
+    info = SCENARIO_INFO[scenario]
+    ui.label("The Builders' Legacy",(110,460),"#f3d9a1",2.4,"right")
+    ui.label(info["title"],(110,300),"#d0e7ca",1.6,"right")
+    ui.label(info["summary"],(110,195),"#dce4dc",1.2,"right")
+    ui.label("Shortcuts: 1 River Crossing   |   2 Village   |   3 Forge",
+             (110,79),"#9bbab6",1.0,"right")
     ui.end_canvas()
-    for number, scenario in enumerate(SCENARIOS, 1):
-        if (ui.button(SCENARIO_INFO[scenario]["title"]) or ui.key(str(number))) and ui.active():
-            return Session(ui.data.get(save_key(scenario)), scenario)
     return None
-
-
-SCENARIO_INFO = {name: load_scenario(name) for name in SCENARIOS}
 
 
 class Session:
@@ -37,6 +53,7 @@ class Session:
         self.yaw = float(saved.get("yaw",0))
         self.mesh = TerrainMesh()
         self.previous_y = False
+        self.choice_error = False
 
     def snapshot(self):
         return {"spans":self.world.spans,"cleared":self.world.cleared,"step":self.world.step,"position":self.position[:],"yaw":self.yaw}
@@ -68,15 +85,19 @@ def draw_game(ui, session):
             z = nz
         session.position = [x,y,z]
         y_pressed = bool(ui.gamepad("y"))
-        repair = ui.key("e") or (y_pressed and not session.previous_y)
+        interact = ui.key("e") or (y_pressed and not session.previous_y)
         session.previous_y = y_pressed
-        if (repair and world.interact(session.position)) or ui.key("v") or ui.data.get(session.save_key) is None:
+        if (interact and world.interact(session.position)) or ui.key("v") or ui.data.get(session.save_key) is None:
             ui.data[session.save_key] = session.snapshot()
+    station = world.current_station()
+    puzzle = station if station and station.get("choices") and world.station_in_reach(session.position) else None
+    if not puzzle:
+        session.choice_error = False
     x,y,z = session.position
     eye = (x,y+1.57,z)
     focus = (x+math.sin(session.yaw),y+1.37,z+math.cos(session.yaw))
     draws = session.mesh.sync(ui,world)
-    ui.scene3d(draws,eye=eye,target=focus,fov=65,near=.1,far=65,height=720,
+    ui.scene3d(draws,eye=eye,target=focus,fov=65,near=.1,far=65,height=665 if puzzle else 720,
                background="#9ec8cf",shader=SHADER)
     ui.begin_canvas((0,1600),(0,110),height=.067,equal=False,background="#122427")
     ui.label(world.data["title"],(24,78),"#f3d9a1",1.3,"right")
@@ -102,7 +123,9 @@ def draw_game(ui, session):
         dx, dz = tx+.5-x, tz+.5-z
         distance = math.hypot(dx,dz)
         angle = math.remainder(math.atan2(dx,dz)-session.yaw, math.tau)
-        if distance <= 2:
+        if puzzle:
+            hint = "Try another setting" if session.choice_error else "Choose 1, 2 or 3 below"
+        elif distance <= 2:
             hint = "Press E / Y to interact"
         elif abs(angle) < .35:
             hint = f"Station ahead  {distance:.0f} m"
@@ -115,4 +138,14 @@ def draw_game(ui, session):
                  (len(session.mesh.handles),session.mesh.uploads,session.mesh.updates),
                  (840,36),"#9bbab6",.95,"right")
     ui.end_canvas()
+    if puzzle:
+        ui.text(puzzle["hint"])
+        for number, label in enumerate(puzzle["choices"], 1):
+            if number > 1:
+                ui.same_line()
+            if (ui.button(f"{number}  {label}") or ui.key(str(number))) and active:
+                session.choice_error = not world.interact(session.position, number)
+                if not session.choice_error:
+                    ui.data[session.save_key] = session.snapshot()
+                    break
     return session
