@@ -36,9 +36,9 @@ MQTT, HTTP and HTTPS, WebSocket, UDP and OSC, Modbus TCP and RTU, serial, Blueto
 
 ![A Zigbee sensor, a Shelly plug and an Arduino board](docs/images/tutorial-4.png)
 
-### Applications in tabs
+### A real application environment
 
-A slide becomes a program in its own tab, with its buttons and its data saved apart: a linked Gantt planning and Kanban board, in **Applications > Models**. The texts of a presentation can be translated into several languages.
+Evisto is not only for presentations: it can be used as a true application environment. A slide becomes a program in its own tab, with its buttons, controls, forms, scripts and device links, its data saved apart, its own languages and printing. A presentation can even open directly on its applications. For example, a linked Gantt planning and Kanban board, in **Applications > Models**. The texts of a presentation can be translated into several languages.
 
 ![A project planning open in an application tab](docs/images/application-tabs.png)
 
@@ -49,10 +49,6 @@ When blocks are not enough: interactive figures, physics, games, with a debugger
 | Drag the corners | Physics in motion |
 | --- | --- |
 | ![A triangle and its remarkable lines](docs/images/canvas.gif) | ![A double pendulum and an orbit](docs/images/physics.gif) |
-
-### Applications in tabs
-
-A slide becomes a program in its own tab, with its buttons and its data saved apart: a linked Gantt planning and Kanban board, in **Applications > Models**. The texts of a presentation can be translated into several languages.
 
 ### Use the graphics card
 

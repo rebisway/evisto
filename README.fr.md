@@ -44,9 +44,9 @@ Quand les blocs ne suffisent pas : figures interactives, physique, jeux, avec un
 | --- | --- |
 | ![Un triangle et ses droites remarquables](docs/images/canvas.gif) | ![Un double pendule et une orbite](docs/images/physics.gif) |
 
-### Des applications dans des onglets
+### Un véritable environnement applicatif
 
-Une diapo devient un programme dans son onglet, avec ses boutons et ses données enregistrées à part : planning Gantt et tableau Kanban liés, dans **Applications > Modèles**. Les textes d’une présentation peuvent se traduire en plusieurs langues.
+Evisto ne sert pas qu’à présenter : il peut être utilisé comme un véritable environnement applicatif. Une diapo devient un programme dans son onglet, avec ses boutons, commandes, formulaires, scripts et liaisons avec des appareils, ses données enregistrées à part, ses langues et l’impression. Une présentation peut même s’ouvrir directement sur ses applications. Par exemple, planning Gantt et tableau Kanban liés, dans **Applications > Modèles**. Les textes d’une présentation peuvent se traduire en plusieurs langues.
 
 ![Un planning de projet ouvert dans un onglet application](docs/images/application-tabs.png)
 
