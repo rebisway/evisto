@@ -142,6 +142,59 @@ namespace view
 		};
 	}
 
+	ImVec2 equation_size(const std::string& source, float size)
+	{
+		float up = 0.0f, down = 0.0f;
+		const float width = Layout{ nullptr, 0 }.row(source, size, 0, 0, up, down);
+		return ImVec2(width, up + down);
+	}
+
+	std::vector<TextPart> split_formulas(const std::string& markdown)
+	{
+		std::vector<TextPart> parts;
+		std::string text, formula;
+		bool fenced = false, open = false;
+		auto trim = [](const std::string& s) {
+			const size_t a = s.find_first_not_of(" \t\r"), b = s.find_last_not_of(" \t\r");
+			return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+		};
+		auto add = [&](bool is_formula, std::string& s) {
+			if (!trim(s).empty() && s.find_first_not_of("\r\n") != std::string::npos)
+				parts.push_back({ is_formula, s });
+			s.clear();
+		};
+		for (size_t at = 0; at < markdown.size();)
+		{
+			const size_t end = std::min(markdown.find('\n', at), markdown.size());
+			const std::string line = markdown.substr(at, end - at), bare = trim(line);
+			at = end + 1;
+			if (!open && bare.rfind("```", 0) == 0)
+				fenced = !fenced;
+			if (!fenced && open)
+			{
+				if (bare == "$$")
+					open = false, add(true, formula);
+				else
+					formula += bare + " ";
+			}
+			else if (!fenced && bare == "$$")
+				add(false, text), open = true;
+			else if (!fenced && bare.size() > 4 && bare.rfind("$$", 0) == 0 && bare.compare(bare.size() - 2, 2, "$$") == 0)
+			{
+				add(false, text);
+				formula = trim(bare.substr(2, bare.size() - 4));
+				add(true, formula);
+			}
+			else
+				text += line + "\n";
+		}
+		// a formula left open is shown as written
+		if (open)
+			text += "$$\n" + formula;
+		add(false, text);
+		return parts;
+	}
+
 	void draw_equation(ImDrawList* dl, const std::string& source, ImVec2 a, ImVec2 b, float size, ImU32 color)
 	{
 		const float W = b.x - a.x, H = b.y - a.y;

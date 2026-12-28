@@ -277,8 +277,13 @@ namespace view
 		// parsed markdown of the text widgets drawn lately, by widget
 		struct Markdown
 		{
+			struct Part
+			{
+				std::string formula;				// a display formula, or
+				ImGuiMdDocument* doc = nullptr;		// the text between formulas
+			};
 			std::string text;
-			ImGuiMdDocument* doc = nullptr;
+			std::vector<Part> parts;
 			int tick = 0;							// draw call that used it last
 		};
 		std::unordered_map<const model::Widget*, Markdown> _markdown;

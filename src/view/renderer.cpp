@@ -9,6 +9,7 @@
 #include "view/data_view.h"
 #include "view/path.h"
 #include "view/shapes.h"
+#include "view/equation.h"
 #include "common/logger.h"
 #include "drawing/drawing.h"
 #include "imgui_md.h"
@@ -227,7 +228,9 @@ namespace view
 	Renderer::~Renderer()
 	{
 		for (auto& m : _markdown)
-			ImGuiMd::DestroyDocument(m.second.doc);
+			for (auto& part : m.second.parts)
+				if (part.doc)
+					ImGuiMd::DestroyDocument(part.doc);
 	}
 
 	// Calls `draw` with a camera that has no angle. When the real one has an angle, what is drawn covers the viewport whatever the
@@ -279,7 +282,9 @@ namespace view
 			for (auto it = _markdown.begin(); it != _markdown.end(); )
 				if (_tick - it->second.tick > keep_ticks)
 				{
-					ImGuiMd::DestroyDocument(it->second.doc);
+					for (auto& part : it->second.parts)
+						if (part.doc)
+							ImGuiMd::DestroyDocument(part.doc);
 					it = _markdown.erase(it);
 				}
 				else
@@ -1640,12 +1645,25 @@ namespace view
 		Markdown& m = _markdown[&t];
 		std::string filled;
 		const std::string& source = fill_text && fill_text(t.markdown, filled) ? filled : t.markdown;
-		if (!m.doc || m.text != source)
+		if (m.parts.empty() || m.text != source)
 		{
-			if (!m.doc)
-				m.doc = ImGuiMd::CreateDocument();
+			for (auto& part : m.parts)
+				if (part.doc)
+					ImGuiMd::DestroyDocument(part.doc);
+			m.parts.clear();
 			m.text = source;
-			ImGuiMd::SetText(m.doc, m.text.data(), m.text.data() + m.text.size());
+			for (const auto& piece : split_formulas(m.text))
+			{
+				Markdown::Part part;
+				if (piece.formula)
+					part.formula = piece.text;
+				else
+				{
+					part.doc = ImGuiMd::CreateDocument();
+					ImGuiMd::SetText(part.doc, piece.text.data(), piece.text.data() + piece.text.size());
+				}
+				m.parts.push_back(part);
+			}
 		}
 		m.tick = _tick;
 
@@ -1685,7 +1703,22 @@ namespace view
 		const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
 		const float side = std::max(2.0f, t.size * cam.scale() * 0.15f);
 		dl->PushClipRect(ImVec2(a.x - side, a.y), ImVec2(b.x + side, b.y), true);
-		ImGuiMd::RenderCanvas(m.doc, config, canvas);
+		// the texts and the formulas one under the other
+		for (const auto& part : m.parts)
+		{
+			if (part.doc)
+			{
+				canvas.Origin.y += ImGuiMd::RenderCanvas(part.doc, config, canvas) * cam.scale();
+				continue;
+			}
+			const float px = t.size * cam.scale(), width = canvas.Width * cam.scale();
+			const ImVec2 size = equation_size(part.formula, px);
+			const float fit = std::min(1.0f, width / std::max(size.x, 1.0f)), w = size.x * fit, h = size.y * fit + px * 0.5f;
+			const float left = canvas.Origin.x + (width - w) * 0.5f * (float)(int)t.align;
+			// the rectangle leaves the margin which draw_equation keeps around a formula
+			draw_equation(dl, part.formula, ImVec2(left - w * 0.03f, canvas.Origin.y), ImVec2(left + w * 1.03f, canvas.Origin.y + h * 1.06f), px * fit, text_color);
+			canvas.Origin.y += h * 1.06f;
+		}
 		dl->PopClipRect();
 	}
 

@@ -444,6 +444,8 @@ Text is written in Markdown: `# Title`, `**bold**`, `*italic*`, `` `code` ``, li
 
 **Insert an image...** places a picture inside the text, which flows around it. Set its side with `align="left"` or `align="right"`, and its width in pixels or percent.
 
+**Formulas** are written as in LaTeX between two `$$`, on their own line: `$$ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} $$`. Fractions `\frac{a}{b}`, roots `\sqrt{x}`, exponents `x^2`, indices `a_n`, Greek letters (`\pi`, `\Omega`) and the signs `\sum \int \le \ge \pm \to \times`.
+
 **Styles** keep your talk consistent. Give a text the style *Title*, *Body* or *Note*, or create your own. Change the font, size or colour of one text and every text with the same style follows.
 
 ### Image
