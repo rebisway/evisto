@@ -48,6 +48,8 @@ Quand les blocs ne suffisent pas : figures interactives, physique, jeux, avec un
 
 Une diapo devient un programme dans son onglet, avec ses boutons et ses données enregistrées à part : planning Gantt et tableau Kanban liés, dans **Applications > Modèles**. Les textes d’une présentation peuvent se traduire en plusieurs langues.
 
+![Un planning de projet ouvert dans un onglet application](docs/images/application-tabs.png)
+
 ### Exploiter la carte graphique
 
 Shaders, solides 3D, caméras et images calculées (fractales, bruit, paysages) dans les widgets et les scripts, sous Vulkan ou OpenGL.

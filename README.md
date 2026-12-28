@@ -40,6 +40,8 @@ MQTT, HTTP and HTTPS, WebSocket, UDP and OSC, Modbus TCP and RTU, serial, Blueto
 
 A slide becomes a program in its own tab, with its buttons and its data saved apart: a linked Gantt planning and Kanban board, in **Applications > Models**. The texts of a presentation can be translated into several languages.
 
+![A project planning open in an application tab](docs/images/application-tabs.png)
+
 ### Script in Python
 
 When blocks are not enough: interactive figures, physics, games, with a debugger. Scripts share the channels of the instruments.

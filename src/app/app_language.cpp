@@ -100,10 +100,9 @@ namespace ui
 		ImGui::SetNextItemWidth(width - arrow);
 		int typed = _app_zoom;
 		// taken when Enter is pressed or the field is left, so that "150" does not pass through 1 %
-		ImGui::InputInt("##app_zoom", &typed, 0, 0);
+		ImGui::InputScalar("##app_zoom", ImGuiDataType_S32, &typed, nullptr, nullptr, "%d %%");
 		if (ImGui::IsItemDeactivatedAfterEdit())
 			_app_zoom = std::clamp(typed, 10, 400);
-		ImGui::SetItemTooltip("%%");
 		ImGui::SameLine(0.0f, 0.0f);
 		if (ImGui::BeginCombo("##app_zoom_sizes", nullptr, ImGuiComboFlags_NoPreview | ImGuiComboFlags_PopupAlignLeft))
 		{
