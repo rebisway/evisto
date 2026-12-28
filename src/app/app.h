@@ -75,6 +75,9 @@ struct ImGuiWindow;
 
 namespace ui
 {
+	// What the buttons of a slide ask a project widget to open
+	struct ProjectCommands { bool editor = false, settings = false; };
+
 	class DocumentManager;
 	class PresentationPlayer;
 	class Editor;
@@ -1164,6 +1167,7 @@ namespace ui
 		void script_windows();
 		// The same ones for a camera and a focused widget; `page`: for a page drawn off screen, they take no input and stay hidden
 		void algorithm_controls(model::AlgorithmWidget& start, int slide, bool interactive);
+		ProjectCommands project_commands(model::ProjectWidget& view,model::Project& p,bool edit);
 		void project_view(model::ProjectWidget& widget, bool interactive);
 		void project_task_editor(model::Project& project, int id);
 		void project_settings(model::Project& project);

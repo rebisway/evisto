@@ -261,6 +261,15 @@ namespace ui
 		}
 		else if (ImGui::MenuItem(TR("MENU_APPS_CONFIG"), nullptr, _show_apps, !_app_slide && !_presenting))
 			_show_apps = !_show_apps;
+		// the applications delivered with Evisto
+		static const std::vector<std::string> models = delivered_folders("applications");
+		if (!models.empty() && ImGui::BeginMenu(TR("MENU_APPS_MODELS")))
+		{
+			for (const std::string& folder : models)
+				if (ImGui::MenuItem(platform::file_name(folder).c_str()))
+					request(Pending::Open, folder);
+			ImGui::EndMenu();
+		}
 		ImGui::EndMenu();
 	}
 

@@ -3,6 +3,7 @@
 // Gantt chart and Kanban board
 
 #pragma once
+#include <map>
 #include "model/widget.h"
 
 namespace model
@@ -17,6 +18,10 @@ namespace model
 		int project_id=1, group=0, grouping=0, state_filter=-1, timeline_scale=1;
 		int lanes=0;				// Kanban swimlanes: none, owner, priority or group
 		std::string filter;
+		bool chrome=true;			// its own title, progress, buttons and lists; false when the slide has them
+		std::string commands;		// prefix of the channels which drive it: _scale, _group, _lanes, _filter, _search, and
+									// the buttons _add_task, _add_group, _edit, _baseline, _settings
+		std::map<std::string,double> pressed;	// runtime: the last value of each button
 		std::vector<int> collapsed_groups;
 		bool editable=true, show_archived=false;
 		int drag_task=0, drag_start=0, drag_duration=0, drag_mode=0;

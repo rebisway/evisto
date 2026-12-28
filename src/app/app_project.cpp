@@ -170,6 +170,10 @@ namespace ui
 		auto* p=_presentation.project(view.project_id); if(!p) { ImGui::TextWrapped("%s",TR("PROJECT_MISSING")); return; }
 		ImGui::PushID(&view); const bool edit=interactive && view.editable;
 		const auto summary=p->summary(view.group);
+		const ProjectCommands asked=project_commands(view,*p,edit);
+		if(asked.editor) ImGui::OpenPopup("##task_editor");
+		if(asked.settings) ImGui::OpenPopup("##project_settings");
+		if(view.chrome) {
 		ImGui::Text("%s | %s",p->title.c_str(),TR(view.gantt?"PROJECT_GANTT":"PROJECT_KANBAN"));
 		ImGui::ProgressBar((float)summary.progress/100.0f,ImVec2(-FLT_MIN,0));
 		ImGui::BeginDisabled(!edit);
@@ -186,6 +190,7 @@ namespace ui
 		else { const char* groups[]={TR("PROJECT_STATUS"),TR("PROJECT_OWNER"),TR("PROJECT_PRIORITY"),TR("PROJECT_GROUP")}; ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*0.5f); if(ImGui::Combo("##grouping",&view.grouping,groups,4)) touch();
 			const char* lanes[]={TR("PROJECT_NO_LANES"),TR("PROJECT_OWNER"),TR("PROJECT_PRIORITY"),TR("PROJECT_GROUP")}; ImGui::SameLine(); ImGui::SetNextItemWidth(-FLT_MIN); if(ImGui::Combo("##lanes",&view.lanes,lanes,4)) touch(); }
 		ImGui::EndDisabled();
+		}
 		if(view.gantt) gantt_view(view,*p,edit); else kanban_view(view,*p,edit);
 		if(view.edit_requested) { view.edit_requested=false; ImGui::OpenPopup("##task_editor"); }
 		const ImVec2 popup_size(std::min(560.0f,ImGui::GetMainViewport()->WorkSize.x*.9f),std::min(500.0f,ImGui::GetMainViewport()->WorkSize.y*.8f));
@@ -226,9 +231,9 @@ namespace ui
 		if(columns.empty()) return;
 		int dropped=0,destination=-1,lane_destination=-1,before=0; const float height=std::max(40.0f,ImGui::GetContentRegionAvail().y);
 		const int count=std::min<int>((int)columns.size(),64);
-		if(ImGui::BeginTable("##kanban",count,ImGuiTableFlags_BordersInnerV|ImGuiTableFlags_ScrollX|ImGuiTableFlags_ScrollY|ImGuiTableFlags_SizingFixedFit,ImVec2(0,height))) {
+		if(ImGui::BeginTable("##kanban",count,ImGuiTableFlags_BordersInnerV|ImGuiTableFlags_ScrollY|(view.chrome?ImGuiTableFlags_ScrollX|ImGuiTableFlags_SizingFixedFit:ImGuiTableFlags_SizingStretchSame),ImVec2(0,height))) {
 			const float width=std::max(ImGui::GetFontSize()*11.0f,ImGui::GetContentRegionAvail().x/count);
-			for(int i=0;i<count;++i) ImGui::TableSetupColumn(columns[i].name.c_str(),ImGuiTableColumnFlags_WidthFixed,width);
+			for(int i=0;i<count;++i) ImGui::TableSetupColumn(columns[i].name.c_str(),view.chrome?ImGuiTableColumnFlags_WidthFixed:ImGuiTableColumnFlags_WidthStretch,view.chrome?width:1.0f);
 			ImGui::TableSetupScrollFreeze(0,1);
 			ImGui::TableNextRow();
 			for(int i=0;i<count;++i) {
@@ -243,7 +248,11 @@ namespace ui
 				ImGui::TableSetColumnIndex(i); ImGui::PushID(i); auto& column=columns[i];
 				for(int id:column.tasks) if(auto* t=p.task(id); t && (!laned || belongs(view.lanes,lanes[lane],*t))) {
 					ImGui::PushID(id); ImGui::PushStyleColor(ImGuiCol_Header,ImGui::ColorConvertU32ToFloat4(colors[t->status]));
-					if(ImGui::Selectable(t->title.c_str(),p.selected==id,ImGuiSelectableFlags_AllowDoubleClick)) { p.selected=id; if(interactive && ImGui::IsMouseDoubleClicked(0)) view.edit_requested=true; }
+					// a card: its content first, then the plate behind it, with the colour of its priority on the edge
+					ImDrawList* draw=ImGui::GetWindowDrawList(); ImDrawListSplitter layers; layers.Split(draw,2); layers.SetCurrentChannel(draw,1);
+					const float pad=ImGui::GetFontSize()*.6f, wide=ImGui::GetContentRegionAvail().x; const ImVec2 corner=ImGui::GetCursorScreenPos();
+					ImGui::Dummy(ImVec2(0,pad*.2f)); ImGui::Indent(pad);
+					if(ImGui::Selectable(t->title.c_str(),p.selected==id,ImGuiSelectableFlags_AllowDoubleClick,ImVec2(wide-pad*2,0))) { p.selected=id; if(interactive && ImGui::IsMouseDoubleClicked(0)) view.edit_requested=true; }
 					ImGui::PopStyleColor();
 					if(interactive && ImGui::BeginDragDropSource()) { const Payload payload{p.id,id}; ImGui::SetDragDropPayload("EVISTO_TASK",&payload,sizeof(payload)); ImGui::TextUnformatted(t->title.c_str()); ImGui::EndDragDropSource(); }
 					if(interactive && ImGui::BeginDragDropTarget()) { if(const auto* payload=ImGui::AcceptDragDropPayload("EVISTO_TASK")) { const auto& d=*static_cast<const Payload*>(payload->Data); if(d.project==p.id) dropped=d.task,destination=i,lane_destination=lane,before=id; } ImGui::EndDragDropTarget(); }
@@ -254,7 +263,15 @@ namespace ui
 					if(!t->tags.empty()) ImGui::TextWrapped("%s",t->tags.c_str());
 					if(auto critical=slack.find(id);critical!=slack.end() && critical->second<=0) ImGui::TextColored(ImVec4(1,.4f,.4f,1),"%s",TR("PROJECT_CRITICAL"));
 					if(std::any_of(t->allocations.begin(),t->allocations.end(),[&](const auto& a){return overload[a.resource]>0;})) ImGui::TextColored(ImVec4(1,.6f,.3f,1),"%s",TR("PROJECT_OVERLOAD"));
-					ImGui::ProgressBar(t->progress/100.0f,ImVec2(-FLT_MIN,ImGui::GetFontSize()*.7f)); ImGui::Separator(); ImGui::PopID();
+					ImGui::ProgressBar(t->progress/100.0f,ImVec2(wide-pad*2,ImGui::GetFontSize()*.4f),"");
+					ImGui::Unindent(pad); ImGui::Dummy(ImVec2(0,pad*.2f));
+					const ImVec2 end(corner.x+wide,ImGui::GetItemRectMax().y);
+					static const ImU32 edges[]={IM_COL32(120,140,170,255),IM_COL32(90,160,255,255),IM_COL32(240,110,100,255)};
+					layers.SetCurrentChannel(draw,0);
+					draw->AddRectFilled(corner,end,IM_COL32(255,255,255,p.selected==id?34:18),pad*.6f);
+					draw->AddRectFilled(corner,ImVec2(corner.x+pad*.35f,end.y),edges[std::clamp(t->priority,0,2)],pad*.6f,ImDrawFlags_RoundCornersLeft);
+					layers.Merge(draw);
+					ImGui::Spacing(); ImGui::PopID();
 				}
 				ImGui::Selectable(TR("PROJECT_DROP"),false,0,ImVec2(0,ImGui::GetFontSize()*1.8f));
 				if(interactive && ImGui::BeginDragDropTarget()) { if(const auto* payload=ImGui::AcceptDragDropPayload("EVISTO_TASK")) { const auto& d=*static_cast<const Payload*>(payload->Data); if(d.project==p.id) dropped=d.task,destination=i,lane_destination=lane; } ImGui::EndDragDropTarget(); }

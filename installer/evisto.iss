@@ -74,6 +74,7 @@ Source: "..\bin\Release\icons\*"; DestDir: "{app}\icons"; Flags: ignoreversion r
 Source: "..\bin\Release\lang\*"; DestDir: "{app}\lang"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\templates\*"; DestDir: "{app}\templates"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\applications\*"; DestDir: "{app}\applications"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\objects\*"; DestDir: "{app}\objects"; Flags: ignoreversion recursesubdirs createallsubdirs
 #ifdef WithGrammar
 Source: "..\bin\Release\grammar-engine\*"; DestDir: "{app}\grammar-engine"; Excludes: "__pycache__"; Flags: ignoreversion recursesubdirs createallsubdirs

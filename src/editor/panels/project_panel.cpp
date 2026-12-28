@@ -46,6 +46,8 @@ namespace ui
 		w::row(TR("PROP_TITLE")); if(w::input("##project_title",project->title)) _host.touch();
 		w::row(TR("PROJECT_GROUP")); ImGui::SetNextItemWidth(-FLT_MIN); if(group_combo("##group",*project,view.group)) _host.touch();
 		w::row(TR("PROJECT_EDITABLE")); if(ImGui::Checkbox("##editable",&view.editable)) _host.touch();
+		w::row(TR("PROJECT_CHROME")); if(ImGui::Checkbox("##chrome",&view.chrome)) _host.touch();
+		w::row(TR("PROJECT_COMMANDS")); if(w::input("##commands",view.commands,"plan")) _host.touch();
 		w::row(TR("PROJECT_ARCHIVED")); if(ImGui::Checkbox("##show_archived",&view.show_archived)) _host.touch();
 		w::row(TR("PROJECT_STATUS")); ImGui::SetNextItemWidth(-FLT_MIN);
 		if(ImGui::BeginCombo("##state_filter",view.state_filter<0?TR("PROJECT_ALL"):project_status_text(*project,view.state_filter).c_str())) {

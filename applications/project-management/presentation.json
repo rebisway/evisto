@@ -1,0 +1,902 @@
+{
+ "format": 1,
+ "sample_type": "work",
+ "title": "Project studio",
+ "language": "en_US",
+ "layout": "line",
+ "slide_shape": "square",
+ "slide_diameter": 1200,
+ "slide_color": "#171A22FF",
+ "projects": [
+  {
+   "id": 1,
+   "next_id": 11,
+   "title": "Workshop controller",
+   "channel_prefix": "workshop",
+   "automatic": true,
+   "actual_dates": true,
+   "statuses": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "limits": [
+    0,
+    2,
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "id": 1,
+     "title": "Design",
+     "start": 20804,
+     "duration": 1,
+     "status": 0,
+     "progress": 0,
+     "parent": 0,
+     "owner": "",
+     "predecessors": [],
+     "baseline_start": 20804,
+     "baseline_duration": 1,
+     "group": true
+    },
+    {
+     "id": 2,
+     "title": "Requirements",
+     "start": 20804,
+     "duration": 3,
+     "status": 3,
+     "progress": 100,
+     "parent": 1,
+     "owner": "Alice",
+     "predecessors": [],
+     "baseline_start": 20804,
+     "baseline_duration": 3,
+     "tags": "scope",
+     "priority": 2,
+     "actual_start": 20804,
+     "actual_end": 20806
+    },
+    {
+     "id": 3,
+     "title": "Architecture",
+     "start": 20807,
+     "duration": 4,
+     "status": 1,
+     "progress": 65,
+     "parent": 1,
+     "owner": "Bob",
+     "predecessors": [
+      2
+     ],
+     "baseline_start": 20807,
+     "baseline_duration": 4,
+     "tags": "design",
+     "deadline": 20811,
+     "actual_start": 20807
+    },
+    {
+     "id": 4,
+     "title": "Design approval",
+     "start": 20811,
+     "duration": 1,
+     "status": 0,
+     "progress": 0,
+     "parent": 1,
+     "owner": "Alice",
+     "predecessors": [
+      3
+     ],
+     "baseline_start": 20811,
+     "baseline_duration": 1,
+     "milestone": true
+    },
+    {
+     "id": 5,
+     "title": "Implementation",
+     "start": 20811,
+     "duration": 1,
+     "status": 0,
+     "progress": 0,
+     "parent": 0,
+     "owner": "",
+     "predecessors": [],
+     "baseline_start": 20811,
+     "baseline_duration": 1,
+     "group": true
+    },
+    {
+     "id": 6,
+     "title": "Prototype",
+     "start": 20811,
+     "duration": 5,
+     "status": 0,
+     "progress": 0,
+     "parent": 5,
+     "owner": "Chen",
+     "predecessors": [
+      4
+     ],
+     "baseline_start": 20811,
+     "baseline_duration": 5,
+     "tags": "build",
+     "priority": 2
+    },
+    {
+     "id": 7,
+     "title": "Integration",
+     "start": 20816,
+     "duration": 4,
+     "status": 0,
+     "progress": 0,
+     "parent": 5,
+     "owner": "Bob",
+     "predecessors": [
+      6
+     ],
+     "baseline_start": 20816,
+     "baseline_duration": 4,
+     "tags": "build"
+    },
+    {
+     "id": 8,
+     "title": "Validation",
+     "start": 20820,
+     "duration": 1,
+     "status": 0,
+     "progress": 0,
+     "parent": 0,
+     "owner": "",
+     "predecessors": [],
+     "baseline_start": 20820,
+     "baseline_duration": 1,
+     "group": true
+    },
+    {
+     "id": 9,
+     "title": "Test and review",
+     "start": 20820,
+     "duration": 4,
+     "status": 0,
+     "progress": 0,
+     "parent": 8,
+     "owner": "Alice",
+     "predecessors": [
+      7
+     ],
+     "baseline_start": 20820,
+     "baseline_duration": 4,
+     "tags": "test"
+    },
+    {
+     "id": 10,
+     "title": "Release",
+     "start": 20824,
+     "duration": 1,
+     "status": 0,
+     "progress": 0,
+     "parent": 8,
+     "owner": "Chen",
+     "predecessors": [
+      9
+     ],
+     "baseline_start": 20824,
+     "baseline_duration": 1,
+     "milestone": true,
+     "deadline": 20824
+    }
+   ]
+  }
+ ],
+ "app_mode": true,
+ "apps": [
+  {
+   "name": "Planning",
+   "slide": 1,
+   "at_start": true
+  },
+  {
+   "name": "Board",
+   "slide": 2,
+   "at_start": true
+  }
+ ],
+ "slides": [
+  {
+   "id": 1,
+   "title": "Planning",
+   "x": 0,
+   "y": 0,
+   "width": 1600,
+   "height": 900,
+   "placement": "free",
+   "notes": "",
+   "widgets": [
+    {
+     "type": "shape",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 110
+     },
+     "shape": "rectangle",
+     "fill": "#232838FF",
+     "stroke": "#00000000",
+     "stroke_width": 0,
+     "radius": 0,
+     "text": "",
+     "text_size": 30,
+     "text_color": "#FFFFFFFF",
+     "anchors": 7,
+     "focus": false
+    },
+    {
+     "type": "shape",
+     "frame": {
+      "x": 0,
+      "y": 108,
+      "w": 1600,
+      "h": 4
+     },
+     "shape": "rectangle",
+     "fill": "#5AA0FFFF",
+     "stroke": "#00000000",
+     "stroke_width": 0,
+     "radius": 0,
+     "text": "",
+     "text_size": 30,
+     "text_color": "#FFFFFFFF",
+     "anchors": 7,
+     "focus": false
+    },
+    {
+     "type": "drawing",
+     "frame": {
+      "x": 28,
+      "y": 22,
+      "w": 66,
+      "h": 66
+     },
+     "file": "assets/calendar.svg",
+     "anchors": 5,
+     "focus": false
+    },
+    {
+     "type": "shape",
+     "frame": {
+      "x": 110,
+      "y": 20,
+      "w": 520,
+      "h": 70
+     },
+     "shape": "rectangle",
+     "fill": "#00000000",
+     "stroke": "#00000000",
+     "stroke_width": 0,
+     "radius": 14,
+     "text": "Planning",
+     "text_size": 44,
+     "text_color": "#FFFFFFFF",
+     "anchors": 5,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 850,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_progress",
+     "label": "Progress",
+     "unit": "%",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AC8A0FF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 1035,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_late",
+     "label": "Late",
+     "unit": "",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#F06E64FF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 1220,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_remaining",
+     "label": "Remaining",
+     "unit": "",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#F2A93BFF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 1405,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_milestones",
+     "label": "Milestones",
+     "unit": "",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#B384F7FF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 30,
+      "y": 139,
+      "w": 190,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "plan_add_task",
+       "label": "+ Task"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 232,
+      "y": 139,
+      "w": 190,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "plan_add_group",
+       "label": "+ Group"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 434,
+      "y": 139,
+      "w": 150,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "plan_edit",
+       "label": "Edit"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 596,
+      "y": 139,
+      "w": 190,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "plan_baseline",
+       "label": "Baseline"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 798,
+      "y": 139,
+      "w": 190,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "plan_settings",
+       "label": "Project"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 1220,
+      "y": 132,
+      "w": 350,
+      "h": 80
+     },
+     "size": 26,
+     "anchors": 6,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "text",
+       "name": "plan_search",
+       "label": "Search",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "type": "control",
+     "kind": "radio",
+     "channel": "plan_scale",
+     "label": "Time scale",
+     "frame": {
+      "x": 30,
+      "y": 228,
+      "w": 640,
+      "h": 84
+     },
+     "anchors": 5,
+     "focus": false,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#232838FF",
+     "options": [
+      "Day",
+      "Week",
+      "Month",
+      "Quarter",
+      "Year"
+     ],
+     "value": 1
+    },
+    {
+     "type": "control",
+     "kind": "radio",
+     "channel": "plan_filter",
+     "label": "Group",
+     "frame": {
+      "x": 690,
+      "y": 228,
+      "w": 880,
+      "h": 84
+     },
+     "anchors": 5,
+     "focus": false,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#232838FF",
+     "options": [
+      "All",
+      "Design",
+      "Implementation",
+      "Validation"
+     ],
+     "value": 0
+    },
+    {
+     "type": "gantt",
+     "frame": {
+      "x": 30,
+      "y": 330,
+      "w": 1540,
+      "h": 540
+     },
+     "project_id": 1,
+     "chrome": false,
+     "commands": "plan",
+     "editable": true,
+     "timeline_scale": 1,
+     "anchors": 15,
+     "focus": false
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Board",
+   "x": 1900,
+   "y": 0,
+   "width": 1600,
+   "height": 900,
+   "placement": "free",
+   "notes": "",
+   "widgets": [
+    {
+     "type": "shape",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 110
+     },
+     "shape": "rectangle",
+     "fill": "#232838FF",
+     "stroke": "#00000000",
+     "stroke_width": 0,
+     "radius": 0,
+     "text": "",
+     "text_size": 30,
+     "text_color": "#FFFFFFFF",
+     "anchors": 7,
+     "focus": false
+    },
+    {
+     "type": "shape",
+     "frame": {
+      "x": 0,
+      "y": 108,
+      "w": 1600,
+      "h": 4
+     },
+     "shape": "rectangle",
+     "fill": "#5AA0FFFF",
+     "stroke": "#00000000",
+     "stroke_width": 0,
+     "radius": 0,
+     "text": "",
+     "text_size": 30,
+     "text_color": "#FFFFFFFF",
+     "anchors": 7,
+     "focus": false
+    },
+    {
+     "type": "drawing",
+     "frame": {
+      "x": 28,
+      "y": 22,
+      "w": 66,
+      "h": 66
+     },
+     "file": "assets/team.svg",
+     "anchors": 5,
+     "focus": false
+    },
+    {
+     "type": "shape",
+     "frame": {
+      "x": 110,
+      "y": 20,
+      "w": 520,
+      "h": 70
+     },
+     "shape": "rectangle",
+     "fill": "#00000000",
+     "stroke": "#00000000",
+     "stroke_width": 0,
+     "radius": 14,
+     "text": "Board",
+     "text_size": 44,
+     "text_color": "#FFFFFFFF",
+     "anchors": 5,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 850,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_progress",
+     "label": "Progress",
+     "unit": "%",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AC8A0FF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 1035,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_late",
+     "label": "Late",
+     "unit": "",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#F06E64FF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 1220,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_remaining",
+     "label": "Remaining",
+     "unit": "",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#F2A93BFF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "instrument",
+     "kind": "digital",
+     "frame": {
+      "x": 1405,
+      "y": 16,
+      "w": 170,
+      "h": 78
+     },
+     "channel": "workshop_milestones",
+     "label": "Milestones",
+     "unit": "",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#B384F7FF",
+     "background": "#2C3246FF",
+     "anchors": 6,
+     "focus": false
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 30,
+      "y": 139,
+      "w": 190,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "board_add_task",
+       "label": "+ Task"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 232,
+      "y": 139,
+      "w": 190,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "board_add_group",
+       "label": "+ Group"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 434,
+      "y": 139,
+      "w": 150,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "board_edit",
+       "label": "Edit"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 596,
+      "y": 139,
+      "w": 190,
+      "h": 66
+     },
+     "size": 28,
+     "anchors": 5,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "button",
+       "name": "board_settings",
+       "label": "Project"
+      }
+     ]
+    },
+    {
+     "type": "form",
+     "frame": {
+      "x": 1220,
+      "y": 132,
+      "w": 350,
+      "h": 80
+     },
+     "size": 26,
+     "anchors": 6,
+     "focus": false,
+     "fields": [
+      {
+       "kind": "text",
+       "name": "board_search",
+       "label": "Search",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "type": "control",
+     "kind": "radio",
+     "channel": "board_group",
+     "label": "Columns",
+     "frame": {
+      "x": 30,
+      "y": 228,
+      "w": 450,
+      "h": 84
+     },
+     "anchors": 5,
+     "focus": false,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#232838FF",
+     "options": [
+      "Status",
+      "Owner",
+      "Priority",
+      "Group"
+     ],
+     "value": 0
+    },
+    {
+     "type": "control",
+     "kind": "radio",
+     "channel": "board_lanes",
+     "label": "Swimlanes",
+     "frame": {
+      "x": 495,
+      "y": 228,
+      "w": 450,
+      "h": 84
+     },
+     "anchors": 5,
+     "focus": false,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#232838FF",
+     "options": [
+      "None",
+      "Owner",
+      "Priority",
+      "Group"
+     ],
+     "value": 0
+    },
+    {
+     "type": "control",
+     "kind": "radio",
+     "channel": "board_filter",
+     "label": "Group",
+     "frame": {
+      "x": 960,
+      "y": 228,
+      "w": 610,
+      "h": 84
+     },
+     "anchors": 5,
+     "focus": false,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#232838FF",
+     "options": [
+      "All",
+      "Design",
+      "Implementation",
+      "Validation"
+     ],
+     "value": 0
+    },
+    {
+     "type": "kanban",
+     "frame": {
+      "x": 30,
+      "y": 330,
+      "w": 1540,
+      "h": 540
+     },
+     "project_id": 1,
+     "chrome": false,
+     "commands": "board",
+     "editable": true,
+     "timeline_scale": 1,
+     "anchors": 15,
+     "focus": false
+    }
+   ]
+  }
+ ]
+}
