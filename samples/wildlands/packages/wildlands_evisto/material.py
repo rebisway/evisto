@@ -32,7 +32,7 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     vec3 eye=-(inverse(a)*vp[3].xyw)/1.25;
     vec3 farRay=normalize(w-eye);
     int material=int(uv.x+.5);
-    bool beacon=param[3].w>=2.;
+    bool beacon=mod(floor(param[3].w/2.),2.)>.5;
     vec3 color=vec3(.44,.48,.49);
     if(material==11) color=skyColor(farRay);
     else if(material>=21 && material<=24) {
@@ -130,8 +130,10 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     }
     vec2 px=abs(screen)/max(fwidth(screen),vec2(.0001));
     float crossMark=min(max(px.x*.13,px.y*.85),max(px.x*.85,px.y*.13));
-    color=mix(color,vec3(.06,.13,.12),.76*(1.-smoothstep(.91,1.25,crossMark)));
-    color=mix(color,vec3(.99,.94,.76),1.-smoothstep(.52,.81,crossMark));
+    if(param[3].w<4.) {
+        color=mix(color,vec3(.06,.13,.12),.76*(1.-smoothstep(.91,1.25,crossMark)));
+        color=mix(color,vec3(.99,.94,.76),1.-smoothstep(.52,.81,crossMark));
+    }
     color*=1.-.15*dot(screen*vec2(.71,.55),screen*vec2(.71,.55));
     return vec4(clamp(color,0.,1.),1.);
 }

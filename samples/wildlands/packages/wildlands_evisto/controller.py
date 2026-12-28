@@ -6,7 +6,8 @@ from .terrain import LOG, NAMES, PLANK, SAVE, MAX_HEIGHT, MAX_SIDE, MIN_HEIGHT, 
 from .biomes import BIOME_NAMES
 from .tool import SWING, pickaxe
 from .camera import view as camera_view
-from .watchtower import BRIDGE, CLUES, SYMBOLS
+from .watchtower import BRIDGE, CLUES, FINALE_LENGTH, LIGHT_CUE, SYMBOLS
+from . import journal
 
 WORLD_TITLES = ("EXPLORATION · NATURAL WORLD", "CREATIVE · FLAT WORLD", "SCENARIO · THE WATCHTOWER")
 
@@ -64,14 +65,14 @@ def hud(ui, g, hit, now):
     footer = "Click here to capture mouse  ·  Esc releases" if not g.captured else "Mouse captured  ·  Left harvest  /  Right place"
     ui.label(footer, (18,24), "#c4d2b8", .77, "right")
     if g.mode == "play":
-        pitch = 85 if g.creative else 104
+        pitch = 85 if g.unlimited else 104
         for j,material in enumerate(g.palette):
-            x = (420 if g.creative else 484)+j*pitch
+            x = (420 if g.unlimited else 484)+j*pitch
             color = "#d9b779" if j == g.slot else "#324644"
             rect(ui,x,39,pitch-8,60,"#283a38" if j == g.slot else "#192725",color)
             rect(ui,x+8,78,11,11,SWATCHES[j])
             ui.label(str(j+1), (x+pitch-24,84), "#b0c1b6", .7)
-            ui.label("∞" if g.creative else str(g.counts[material]), (x+(pitch-8)/2,74), "#fff0cb", 1.1)
+            ui.label("∞" if g.unlimited else str(g.counts[material]), (x+(pitch-8)/2,74), "#fff0cb", 1.1)
             ui.label(NAMES[material], (x+(pitch-8)/2,53), "#ccdbd2", .73)
         text = g.notice if now < g.notice_until else (
             "Aim: "+NAMES.get(hit[2],"open ground")+"   ·   "+("Stone pickaxe equipped" if g.pickaxe else "Craft a stone pickaxe to mine copper"))
@@ -83,11 +84,23 @@ def hud(ui, g, hit, now):
         ui.label(text, (790,20), "#e8dcb9", .86)
         ui.label("WASD / ZQSD / Wheel   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
-        controls = "E / Y  Interact  ·  V  Save  ·  P  Pause" if g.challenge else "C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly  ·  H  Help"
+        controls = "E / Y  Interact  ·  J  Journal  ·  V  Save" if g.challenge else "C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly  ·  H  Help"
+        if g.challenge and g.challenge.lit:
+            controls = "J  Journal  ·  T  Fly  ·  V  Save  ·  P  Pause"
         ui.label(controls, (1127,40), "#d8e2d5", .79, "right")
         ui.label("B / Right stick click  Camera   ·   K / Back  Map", (1127,17), "#9eb3ac", .79, "right")
         if g.chart.pin:
             ui.label(g.chart.direction(g.pos),(18,9),"#8ce0cb",.74,"right")
+    elif g.mode == "finale":
+        elapsed = g.challenge.elapsed
+        ui.label("THE BEACON RETURNS" if elapsed >= LIGHT_CUE else "THE VALLEY WAITS",
+                 (790,77),"#f6e2ae",1.3)
+        rect(ui,518,43,544,3,"#253939")
+        rect(ui,518,43,544*elapsed/FINALE_LENGTH,3,"#e6b76d")
+        ui.label("Enter / A   Skip",(790,22),"#c4d2b8",.86)
+    elif g.mode == "journal":
+        ui.label("Watchtower expedition",(790,70),"#f6e2ae",1.08)
+        ui.label("K opens the map from the valley.",(790,34),"#d8e2d5",.88)
     elif g.mode == "map":
         heading = g.chart.direction(g.pos) if g.chart.pin else "Place a waypoint on surveyed ground."
         ui.label(heading,(790,70),"#8ce0cb",1.01)
@@ -136,7 +149,7 @@ def draw(ui, game):
     g.time = now
     active = ui.active()
     pad = {name for name in ("a","b","x","y","start","left_bumper","right_bumper",
-            "left_trigger","right_trigger","left_thumb","right_thumb","back") if (ui.gamepad(name) or 0)>.55} if active else set()
+            "left_trigger","right_trigger","left_thumb","right_thumb","back","up") if (ui.gamepad(name) or 0)>.55} if active else set()
     press = pad-g.previous
     g.previous = pad
     tap = lambda k: active and ui.key(k)
@@ -153,7 +166,23 @@ def draw(ui, game):
         if not g.music:
             ui.stop_sound()
     map_key = tap("k") or "back" in press
-    if g.mode == "map":
+    journal_key = tap("j") or "up" in press
+    if g.mode == "finale":
+        if active:
+            g.challenge.elapsed = min(FINALE_LENGTH,g.challenge.elapsed+dt)
+            if tap("enter") or "a" in press or g.challenge.elapsed >= FINALE_LENGTH:
+                save |= g.challenge.finish_finale(g)
+    elif g.mode == "journal":
+        if journal_key or tap("enter") or pause or "a" in press or "b" in press:
+            g.mode = "play"
+        elif active and g.challenge.lit and (tap("r") or "x" in press):
+            g.challenge.start_finale(g)
+        elif active and not g.challenge.lit and (tap("i") or "y" in press):
+            g.challenge.hint = min(2,g.challenge.hint+1)
+    elif g.mode == "play" and g.challenge and journal_key:
+        g.challenge.hint = 0
+        g.mode = "journal"
+    elif g.mode == "map":
         if map_key or pause or "b" in press:
             g.mode = "play"
         elif active:
@@ -241,7 +270,7 @@ def draw(ui, game):
             save = g.craft(1) or save
         elif "a" in press:
             save = g.craft(g.recipe) or save
-    if active and g.mode == "play" and not map_key:
+    if active and g.mode == "play" and not (map_key or journal_key):
         if tap("b") or "right_thumb" in press:
             g.third_person = not g.third_person
             g.say("Third-person camera." if g.third_person else "First-person camera.")
@@ -273,7 +302,7 @@ def draw(ui, game):
             g.changed = g.changed or held("space") or held("e") or "a" in pad or "b" in pad
         else:
             g.move(side,forward,tap("space") or "a" in press,held("shift"),dt)
-        if g.challenge and g.pos[1] < 5:
+        if g.challenge and not g.fly and g.pos[1] < 5:
             g.spawn()
             g.say("Back at camp. Your bridge and clues are safe.")
             save = True
@@ -289,8 +318,11 @@ def draw(ui, game):
             save = g.build(hit) or save
         g.wildlife.update(g.world,dt,g.pos)
         g.changed |= g.chart.reveal(g.pos[0],g.pos[2])
-    if g.mode == "map":
-        save |= g.chart.draw(ui,g,active)
+    if g.mode in ("map","journal"):
+        if g.mode == "map":
+            save |= g.chart.draw(ui,g,active)
+        else:
+            journal.draw(ui,g)
         if active and (save or g.changed):
             g.save(ui,now)
         ui.begin_canvas((0,1600),(0,112),height=.070,equal=False,background="#101a1c")
@@ -306,14 +338,24 @@ def draw(ui, game):
     eye, focus, show_avatar = camera_view(g.world,eyes,direction,g.yaw,g.third_person,distance)
     highlight = hit[0] is not None and g.mode == "play"
     lit = bool(g.challenge and g.challenge.lit)
-    params = (*(hit[0] if highlight else (0,0,0)),float(highlight)+2.0*lit)
+    finale = g.mode == "finale"
+    if finale:
+        eye,focus = g.challenge.camera()
+        show_avatar = False
+        lit = g.challenge.elapsed>=LIGHT_CUE
+    params = (*(hit[0] if highlight else (0,0,0)),float(highlight)+2.0*lit+4.0*finale)
     actors = g.wildlife.geometry()
     progress = clamp((now-g.swung)/SWING,0,1)
     if show_avatar:
         actors += g.avatar.geometry(g.pos,g.yaw,g.fly,not g.grounded,g.pickaxe,progress)
     elif g.pickaxe and g.mode == "play":
         actors += pickaxe(eye,direction,progress)
-    terrain = sky(eye)+g.world.geometry(g.pos[0],g.pos[2],g.yaw,g.pitch)
+    if finale:
+        yaw = math.atan2(focus[0]-eye[0],focus[2]-eye[2])
+        blocks = g.world.geometry(eye[0],eye[2],yaw,0)
+    else:
+        blocks = g.world.geometry(g.pos[0],g.pos[2],g.yaw,g.pitch)
+    terrain = sky(eye)+blocks
     if g.mode == "help":
         help_window(ui)
     else:

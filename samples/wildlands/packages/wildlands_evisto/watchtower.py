@@ -10,6 +10,7 @@ CLUES = ("The first dial is the light that rules the tide.",
          "The last dial rises to start the day.")
 ANSWER = (1,2,0)
 PLAQUE, TRIM, LENS = 32,33,34
+FINALE_LENGTH, LIGHT_CUE = 8.0, 3.4
 
 
 def ground(x,z):
@@ -94,9 +95,35 @@ class Watchtower:
         self.dials += [0]*(3-len(self.dials))
         self.selected = 0
         self.lit = bool(saved.get("lit"))
+        self.pending = bool(saved.get("pending")) and not self.lit
+        self.elapsed = 0.0
+        self.hint = 0
 
     def snapshot(self):
-        return {"clues":sorted(self.clues),"dials":self.dials[:],"lit":self.lit}
+        return {"clues":sorted(self.clues),"dials":self.dials[:],"lit":self.lit,"pending":self.pending}
+
+    def objectives(self, game):
+        from .terrain import PLANK
+
+        spans = sum(game.world.block(*c)==PLANK for c in BRIDGE)
+        return ((spans==len(BRIDGE),"Repair the bridge","%d / %d spans" % (spans,len(BRIDGE))),
+                (len(self.clues)==3,"Read the marked stones","%d / 3 clues" % len(self.clues)),
+                (self.lit,"Relight the beacon","Restored" if self.lit else "Combination accepted" if self.pending else "Awaiting the three dials"))
+
+    def guidance(self,game):
+        if self.lit:
+            return "The valley is open for free building. Press R to replay the finale."
+        if self.next_span(game.world):
+            return ("Follow the sandy path to the ravine.",
+                    "At the bridge posts, press E to lay a span. Walk onto it to reach the next.",
+                    "All five planks are in your pack. Use E from the centre of the sandy path.")[self.hint]
+        if len(self.clues)<3:
+            return ("Find the three stones marked with a gold seal.",
+                    "Look beside camp, east of the far bank, and west of the tower.",
+                    "Stone coordinates: X14 Z17, X23 Z26 and X13 Z29. Press E at each.")[self.hint]
+        return ("Use the console inside the tower.",
+                "Each inscription describes one dial. Keys 1–3 turn them; E tests the sequence.",
+                "Set the dials to Moon, Pine, Sun, in that order.")[self.hint]
 
     def next_span(self, world):
         from .terrain import PLANK
@@ -110,7 +137,7 @@ class Watchtower:
 
     def context(self, game):
         if self.lit:
-            return "Beacon lit. The watchtower is restored."
+            return "Beacon lit. Explore, fly or build freely in the valley."
         span = self.next_span(game.world)
         if span is not None and nearby(game.pos,(18.5,8,span[2]+.3),3.05):
             return "E / Y   Lay the next bridge span"
@@ -152,12 +179,31 @@ class Watchtower:
         return False
 
     def try_light(self,game):
-        if self.next_span(game.world) is not None or len(self.clues) != 3:
+        if self.lit or self.pending or self.next_span(game.world) is not None or len(self.clues) != 3:
             return False
         if tuple(self.dials) != ANSWER:
             game.say("The beacon stays dark. Check the stone markers.")
             return False
-        self.lit = True
-        game.mode = "play"
-        game.say("Beacon lit. The watchtower is restored.")
+        self.pending = True
+        self.start_finale(game)
         return True
+
+    def start_finale(self,game):
+        self.elapsed = 0.0
+        game.mode = "finale"
+
+    def finish_finale(self,game):
+        changed = self.pending
+        if changed:
+            self.lit, self.pending = True, False
+            game.unlock_building()
+            game.say("Beacon restored. Free building unlocked in this valley.")
+        game.mode = "play"
+        return changed
+
+    def camera(self):
+        t = min(1.0,self.elapsed/FINALE_LENGTH)
+        s = t*t*(3-2*t)
+        eye = (15.4-2.0*s, 10.1+10.3*s, 16.8+9.0*s)
+        focus = (18.5, 11.2+9.3*s, 31.5)
+        return eye,focus

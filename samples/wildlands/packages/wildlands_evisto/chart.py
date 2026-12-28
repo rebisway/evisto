@@ -83,7 +83,7 @@ class Chart:
         return x,z,nx,nz
 
     def draw(self,ui,game,active):
-        ui.begin_canvas((0,1600),(0,728),height=.455,equal=False,mouse=active,background=INK)
+        ui.begin_canvas((0,1600),(0,728),height=.42,equal=False,mouse=active,background=INK)
         ui.label("F I E L D   M A P",(76,671),GOLD,1.8,"right")
         ui.label("Surveyed ground and landmarks",(76,628),PAPER,.94,"right")
         ui.label("N  ↑",(956,628),GOLD,.95,"left")

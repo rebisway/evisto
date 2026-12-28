@@ -5,7 +5,7 @@ from .terrain import (World, clamp, MIN_SIDE, MAX_SIDE, MIN_HEIGHT, MAX_HEIGHT, 
                       LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, CREATIVE_BAR, NAMES, SAVE)
 from .wildlife import Wildlife
 from .avatar import Avatar
-from .watchtower import BRIDGE, Watchtower
+from .watchtower import BRIDGE, LENS, PLAQUE, TRIM, Watchtower
 from .chart import Chart
 
 def new_seed():
@@ -27,7 +27,7 @@ class Game:
         self.world = World(int(saved["seed"]) if "seed" in saved else new_seed(),
                            saved.get("generation",1) if saved else 2,
                            *size,flat=self.creative,tower=self.challenge is not None)
-        self.palette = CREATIVE_BAR if self.creative else HOTBAR
+        self.palette = CREATIVE_BAR if self.unlimited else HOTBAR
         self.new_world = 2 if self.challenge else int(self.creative)
         self.new_size = [str(v) for v in size]   # typed in the new world screen
         self.field = 0
@@ -54,6 +54,10 @@ class Game:
         self.spawn()
         if saved:
             self.restore(saved)
+        if self.challenge and self.challenge.pending:
+            self.challenge.start_finale(self)
+        elif self.challenge and not saved:
+            self.mode = "journal"
         self.chart = Chart(self.world,saved.get("chart"))
         self.chart.reveal(self.pos[0],self.pos[2])
         self.wildlife = Wildlife(self.world,enabled=not self.creative and self.challenge is None)
@@ -75,7 +79,7 @@ class Game:
         self.pickaxe = self.creative or bool(saved.get("pickaxe"))
         self.placed = int(saved.get("placed",0))
         pos = saved.get("position",self.pos)
-        self.fly = bool(saved.get("fly",self.creative)) and self.challenge is None
+        self.fly = bool(saved.get("fly",self.creative)) and (self.challenge is None or self.challenge.lit)
         self.third_person = bool(saved.get("third_person",False))
         if len(pos) == 3 and (self.fly or not self.collides(pos)):
             self.pos = list(pos)
@@ -100,6 +104,15 @@ class Game:
 
     def say(self, text):
         self.notice, self.notice_until = text, (self.time or 0)+3.8
+
+    @property
+    def unlimited(self):
+        return self.creative or bool(self.challenge and self.challenge.lit)
+
+    def unlock_building(self):
+        self.palette = CREATIVE_BAR
+        for material in self.palette:
+            self.counts.setdefault(material,0)
 
     def eye(self):
         x,y,z = self.pos
@@ -152,7 +165,7 @@ class Game:
                     clamp(z,.3,self.world.length-.3)]
 
     def toggle_flight(self):
-        if self.challenge:
+        if self.challenge and not self.challenge.lit:
             self.say("Use the bridge to cross the ravine.")
             return
         self.fly = not self.fly
@@ -188,9 +201,13 @@ class Game:
     def mine(self, hit):
         self.swung = self.time or 0.0
         cell, previous, material = hit
-        if self.challenge and (cell not in BRIDGE or material != PLANK or self.challenge.lit):
-            self.say("Harvesting is limited to bridge planks during this scenario.")
-            return False
+        if self.challenge:
+            if not self.challenge.lit and (cell not in BRIDGE or material != PLANK):
+                self.say("Harvesting is limited to bridge planks during this scenario.")
+                return False
+            if self.challenge.lit and (cell in BRIDGE or material in (PLAQUE,TRIM,LENS)):
+                self.say("The restored landmark is protected.")
+                return False
         if cell is None or material == BEDROCK:
             self.say("Aim at a harvestable block.")
             return False
@@ -198,19 +215,19 @@ class Game:
             self.say("Copper needs a stone pickaxe.")
             return False
         item = EARTH if material in (GRASS,SAND) else material
-        if not self.creative:
+        if not self.unlimited:
             self.counts[item] += 1
         self.world.change(*cell,EMPTY)
-        self.say(("Removed " if self.creative else "+1 ")+NAMES[item])
+        self.say(("Removed " if self.unlimited else "+1 ")+NAMES[item])
         return True
 
     def build(self, hit):
         cell = hit[1]
         item = self.palette[self.slot]
-        if self.challenge and not self.challenge.can_build(self.world,cell,item):
+        if self.challenge and not self.challenge.lit and not self.challenge.can_build(self.world,cell,item):
             self.say("Fill the missing bridge spans in order with planks.")
             return False
-        if not self.creative and not self.counts[item]:
+        if not self.unlimited and not self.counts[item]:
             self.say("No "+NAMES[item].lower()+" selected in stock.")
             return False
         if cell is None or not self.world.inside(*cell) or self.world.block(*cell) not in (EMPTY,WATER):
@@ -222,7 +239,7 @@ class Game:
             self.world.change(*cell,old)
             self.say("Step back before placing this block.")
             return False
-        if not self.creative:
+        if not self.unlimited:
             self.counts[item] -= 1
         self.placed += 1
         self.say("Placed "+NAMES[item].lower())
