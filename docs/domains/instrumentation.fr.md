@@ -810,11 +810,12 @@ Curseur à deux poignées.
 
 <img src="../images/domains/data.png" alt="Données" width="560">
 
-Lit un CSV (fichier ou texte saisi) et le montre en tableau ou en graphique. Ordre des traitements : lecture, colonnes calculées, filtre, résumé.
+Lit un CSV (fichier ou texte saisi) et le montre en tableau ou en graphique. Ordre des traitements : lecture, jointure, colonnes calculées, filtre, résumé.
 
 **Propriétés**
 
 - Fichier ou texte CSV ; séparateur, décimale, ligne de titres, ligne d’unités, types de colonnes (détectés par défaut) ; « suivre » relit le fichier modifié.
+- Jointure : `fichier.csv on colonne`, ou `on colonne = autre` : ajoute les colonnes de ce fichier, une ligne par correspondance, cellules vides sans correspondance.
 - Colonnes calculées : une `nom = formule` par ligne ; les colonnes s’appellent c1, c2… ou par leur titre.
 - Filtre : une formule (`price * quantity > 100`), `colonne ~ texte` (contient) ou `colonne !~ texte`.
 - Résumé : voir ci-dessous.

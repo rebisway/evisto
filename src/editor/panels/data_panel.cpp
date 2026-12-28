@@ -225,6 +225,10 @@ namespace ui
 		if (multiline_field("##computed", d.computed, ImVec2(-FLT_MIN, 0.0f)))
 			_host.touch();
 		ImGui::SetItemTooltip("%s", TR("DATA_COMPUTED_TIP"));
+		label_row("DATA_JOIN");
+		if (w::input("##join", d.join, "cities.csv on region"))
+			_host.touch();
+		ImGui::SetItemTooltip("%s", TR("DATA_JOIN_TIP"));
 		label_row("DATA_FILTER");
 		if (w::input("##filter", d.filter, ""))
 			_host.touch();

@@ -2154,6 +2154,8 @@ DATA_COMPUTED=Calculs
 DATA_COMPUTED_TIP=Une colonne par ligne : nom = formule, avec c1, c2… ou les titres des colonnes
 DATA_FILTER=Filtre
 DATA_FILTER_TIP=Lignes gardées : une formule (c2 > 10), ou colonne ~ texte, colonne !~ texte
+DATA_JOIN=Jointure
+DATA_JOIN_TIP=fichier.csv on colonne, ou on colonne = autre : ajoute les colonnes de ce fichier
 DATA_EXPORT_PNG=Exporter en image…
 DATA_EXPORT_CSV=Exporter en CSV…
 INSTRUMENT_ANALYZER=Analyseur audio

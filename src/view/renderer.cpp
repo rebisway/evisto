@@ -1838,13 +1838,24 @@ namespace view
 	const data::Table* Renderer::table_of(const model::DataWidget& w, const model::Presentation& p)
 	{
 		const data::Table* source = source_table(w, p);
-		if (!source || (w.computed.empty() && w.filter.empty() && w.summary.empty()))
+		if (!source || (w.join.empty() && w.computed.empty() && w.filter.empty() && w.summary.empty()))
 			return source;
-		const std::string key = (w.text.empty() ? p.path_of(w.file) : w.text) + format_key(w.format) + '\x1f' + w.computed + '\x1f' + w.filter + '\x1f' + w.summary;
+		const std::string key = (w.text.empty() ? p.path_of(w.file) : w.text) + format_key(w.format) + '\x1f' + w.join + '\x1f' + w.computed + '\x1f' + w.filter + '\x1f' + w.summary;
 		auto it = _tables.find(key);
 		if (it != _tables.end())
 			return it->second.get();
 		auto t = std::make_unique<data::Table>(*source);
+		// only a file of the presentation can be joined
+		if (data::Join keys; data::parse_join(w.join, keys) && keys.file.find("..") == std::string::npos && keys.file.find(':') == std::string::npos
+			&& keys.file.front() != '/' && keys.file.front() != '\\')
+		{
+			if (const data::Table* other = table(p.path_of(keys.file), data::Format{}))
+				data::join(*t, *other, keys);
+			else
+				t->warning = keys.file;
+		}
+		else if (!w.join.empty())
+			t->warning = w.join;
 		data::derive(*t, w.computed, w.filter);
 		data::summarize(*t, w.summary);
 		return (_tables[key] = std::move(t)).get();

@@ -4,6 +4,7 @@
 // beside the preferences, one by process, deleted when the changes are saved or given up. Also the files a
 // presentation names and does not hold.
 
+#include "data/summary.h"
 #include "app/app.h"
 #include "app/document_manager.h"
 #include "app/script_manager.h"
@@ -155,7 +156,13 @@ namespace ui
 		for (const json::Value& item : value.items)
 			named_files(item, files);
 		for (const auto& [name, member] : value.members)
-			named_files(member, files);
+		{
+			// a join names its file before its columns
+			if (data::Join keys; name == "join" && member.type == json::Value::String && data::parse_join(member.string, keys))
+				named_files(json::Value::of(keys.file), files);
+			else
+				named_files(member, files);
+		}
 	}
 
 	void App::check_files()

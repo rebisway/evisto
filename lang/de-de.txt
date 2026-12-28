@@ -2154,6 +2154,8 @@ DATA_COMPUTED=Berechnet
 DATA_COMPUTED_TIP=Eine Spalte je Zeile: Name = Formel, mit c1, c2… oder den Spaltentiteln
 DATA_FILTER=Filter
 DATA_FILTER_TIP=Behaltene Zeilen: eine Formel (c2 > 10) oder Spalte ~ Text, Spalte !~ Text
+DATA_JOIN=Verknüpfung
+DATA_JOIN_TIP=datei.csv on Spalte, oder on Spalte = andere: fügt die Spalten dieser Datei hinzu
 DATA_EXPORT_PNG=Als Bild exportieren…
 DATA_EXPORT_CSV=Als CSV exportieren…
 INSTRUMENT_ANALYZER=Audio-Analysator

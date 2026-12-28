@@ -64,5 +64,46 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Join",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Join",
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 940,
+            "h": 80
+          }
+        },
+        {
+          "type": "text",
+          "markdown": "A table joined to a file by a column: `zones.csv on zone`",
+          "size": 28,
+          "align": "center",
+          "frame": {
+            "x": 130,
+            "y": 290,
+            "w": 940,
+            "h": 150
+          }
+        },
+        {
+          "type": "data",
+          "data": "runner;zone;km\nLina;A;12\nNoa;B;8\nSam;A;15\nYan;C;6",
+          "view": "table",
+          "size": 28,
+          "join": "assets/zones.csv on zone",
+          "frame": {
+            "x": 180,
+            "y": 450,
+            "w": 840,
+            "h": 330
+          }
+        }
+      ]
     }
   ]}

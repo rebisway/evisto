@@ -810,11 +810,12 @@ Two-handle slider.
 
 <img src="../images/domains/en/data.png" alt="Data" width="560">
 
-Reads a CSV (file or typed text) and shows it as a table or a chart. Order of the steps: reading, computed columns, filter, summary.
+Reads a CSV (file or typed text) and shows it as a table or a chart. Order of the steps: reading, join, computed columns, filter, summary.
 
 **Properties**
 
 - File or CSV text; separator, decimal mark, title row, unit row, column types (detected by default); “follow” reads a changed file again.
+- Join: `file.csv on column`, or `on column = other`: adds the columns of that file, one row per match, empty cells without match.
 - Computed columns: one `name = formula` per line; columns are named c1, c2… or by their title.
 - Filter: a formula (`price * quantity > 100`), `column ~ text` (contains) or `column !~ text`.
 - Summary: see below.

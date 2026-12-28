@@ -33,6 +33,7 @@ namespace model
 		std::string text;
 		data::Format format;						// how they are read
 		bool follow = false;						// read again each time the file changes
+		std::string join;							// another file added by a key (data::parse_join)
 		std::string computed;						// columns added by formulas, one "name = formula" per line
 		std::string filter;							// the rows shown; empty = all (data::derive)
 		std::string summary;						// grouping or pivot of the rows kept (data::summarize)

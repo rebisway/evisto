@@ -1985,6 +1985,7 @@ namespace model
 		format.day_first = (int)value.num("day_first", -1.0);
 		format.types = value.str("types");
 		follow = value.flag("follow");
+		join = value.str("join");
 		computed = value.str("computed");
 		filter = value.str("filter");
 		summary = value.str("summary");
@@ -2024,6 +2025,8 @@ namespace model
 			value.set("types", format.types);
 		if (follow)
 			value.set("follow", true);
+		if (!join.empty())
+			value.set("join", join);
 		if (!computed.empty())
 			value.set("computed", computed);
 		if (!filter.empty())

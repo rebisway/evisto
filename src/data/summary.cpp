@@ -70,6 +70,74 @@ namespace data
 		struct Measure { std::string operation; int column; std::string name, unit; };
 	}
 
+	bool parse_join(const std::string& text, Join& join)
+	{
+		const std::string all = trimmed(text);
+		const size_t on = lower(all).rfind(" on ");
+		if (on == std::string::npos)
+			return false;
+		join.file = trimmed(all.substr(0, on));
+		const std::string keys = all.substr(on + 4);
+		const size_t equal = keys.find('=');
+		join.left = trimmed(keys.substr(0, std::min(equal, keys.size())));
+		join.right = equal == std::string::npos ? join.left : trimmed(keys.substr(equal + 1));
+		return !join.file.empty() && !join.left.empty() && !join.right.empty();
+	}
+
+	void join(Table& table, const Table& other, const Join& keys)
+	{
+		const int left = column_of(table, keys.left), right = column_of(other, keys.right);
+		if (left < 0 || right < 0)
+		{
+			table.warning = left < 0 ? keys.left : keys.right;
+			return;
+		}
+		std::multimap<std::string, size_t> index;
+		for (size_t r = 0; r < other.size(); r++)
+			index.emplace(trimmed(other.rows[r][right]), r);
+
+		Table result;
+		result.format = table.format;
+		result.warning = table.warning;
+		auto kind_code = [](Column::Kind k) { return k == Column::Kind::Number ? 'n' : k == Column::Kind::Date ? 'd' : 't'; };
+		result.format.types.clear();
+		for (const Column& c : table.columns)
+			result.columns.push_back({ c.name, c.unit, c.kind, {} }), result.format.types += kind_code(c.kind);
+		std::vector<int> added;
+		for (int c = 0; c < (int)other.columns.size(); c++)
+		{
+			if (c == right)
+				continue;
+			std::string name = other.columns[c].name;
+			if (column_of(result, name) >= 0)
+				name += " 2";
+			added.push_back(c);
+			result.columns.push_back({ name, other.columns[c].unit, other.columns[c].kind, {} }), result.format.types += kind_code(other.columns[c].kind);
+		}
+		auto add_row = [&](const std::vector<std::string>& start, const std::vector<std::string>* match) {
+			std::vector<std::string> row = start;
+			for (int c : added)
+			{
+				std::string cell = match ? (*match)[c] : std::string();
+				// the numbers take the decimal mark of the table which receives them
+				if (other.columns[c].kind == Column::Kind::Number && other.format.decimal != table.format.decimal)
+					std::replace(cell.begin(), cell.end(), other.format.decimal, table.format.decimal);
+				row.push_back(cell);
+			}
+			result.rows.push_back(row);
+		};
+		for (const std::vector<std::string>& row : table.rows)
+		{
+			const auto [first, last] = index.equal_range(trimmed(row[left]));
+			for (auto it = first; it != last; ++it)
+				add_row(row, &other.rows[it->second]);
+			if (first == last)
+				add_row(row, nullptr);
+		}
+		measure(result);
+		table = std::move(result);
+	}
+
 	void summarize(Table& table, const std::string& query)
 	{
 		const std::string text = trimmed(query);
