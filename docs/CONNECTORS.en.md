@@ -163,3 +163,5 @@ Writing a module: a zip holding `module.json` (`name` in lower case, `version`, 
 **Inserting**: a sending row `INSERT INTO measures VALUES ({speed}, {temperature})`; `{name}` takes the value of that channel when it is sent. Without `{value}` nor `{on}`, the statement runs at each rise of the channel of the row (a button).
 
 Once connected, the panel lists the **tables** and their columns: a click adds the row which reads them. The PostgreSQL module brings an example, which creates the table `evisto_example`, adds measures to it and plots them.
+
+**SQL Server** (module `sqlserver`): server, port (ignored for `server\instance` or `(localdb)\name`), base, user and password; without a user, the Windows account. It uses the ODBC driver of the computer (18, 17, else the one of Windows; LocalDB needs 17 or 18). When reading, each query is rolled back afterwards, as there is no read only session.

@@ -163,3 +163,5 @@ Un module s'appelle `evisto-db-<nom>` et échange un objet JSON par ligne : `hel
 **Insérer** : une ligne en envoi `INSERT INTO mesures VALUES ({vitesse}, {temperature})` ; `{nom}` prend la valeur de ce canal au moment de l’envoi. Sans `{value}` ni `{on}`, l’ordre part à chaque front montant du canal de la ligne (un bouton).
 
 Le panneau liste les **tables** et leurs colonnes une fois connecté : un clic ajoute la ligne qui les lit. Le module PostgreSQL apporte un exemple, qui crée la table `evisto_example`, y ajoute des mesures et les trace.
+
+**SQL Server** (module `sqlserver`) : serveur, port (ignoré pour `serveur\instance` ou `(localdb)\nom`), base, utilisateur et mot de passe ; sans utilisateur, le compte Windows. Il utilise le pilote ODBC installé sur le poste (18, 17, sinon celui de Windows ; LocalDB demande le 17 ou le 18). En lecture, chaque requête est annulée après coup, faute de session en lecture seule.

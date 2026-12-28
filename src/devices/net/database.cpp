@@ -231,6 +231,9 @@ namespace net
 		else if (driver == "postgresql")
 			_listing = "SELECT CASE WHEN table_schema = 'public' THEN table_name::text ELSE table_schema || '.' || table_name END, column_name FROM information_schema.columns "
 				"WHERE table_schema NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, ordinal_position";
+		else if (driver == "sqlserver")
+			_listing = "SELECT CASE WHEN TABLE_SCHEMA = 'dbo' THEN TABLE_NAME ELSE TABLE_SCHEMA + '.' + TABLE_NAME END, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+				"ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION";
 		_thread = std::thread(&Database::run, this, program, open, std::move(queries), period, writing);
 	}
 

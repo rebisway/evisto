@@ -1872,7 +1872,7 @@ namespace model
 		secret = v.str("secret");
 		// a server not yet described: the usual port of PostgreSQL rather than the one of MQTT
 		if (server() && secret.empty() && port == 1883)
-			port = 5432;
+			port = driver == "sqlserver" ? 1433 : 5432;
 		locked = !secret.empty();
 		if (locked)
 			unlock();

@@ -750,8 +750,9 @@ namespace ui
 		{
 			c.driver = drivers[driver];
 			c.secret.clear(), c.locked = false;
-			if (c.driver == "postgresql" && c.port == 1883)
-				c.port = 5432;
+			// the usual port of the server, unless one was typed
+			if (c.port == 1883 || c.port == 5432 || c.port == 1433)
+				c.port = c.driver == "sqlserver" ? 1433 : 5432;
 			_host.touch();
 		}
 		// downloaded from evisto-modules, on request only: the list, then a module of it
