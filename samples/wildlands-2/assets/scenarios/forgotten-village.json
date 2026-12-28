@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "title": "The Forgotten Village",
+  "summary": "Clear the road and reach the archives",
+  "rows": [
+    "................................",
+    "................................",
+    "...gggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "...ggsssssssggggggggsssssssgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsssssssggggggggsssssssgg...",
+    "...gggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "................................",
+    "................................",
+    "................................",
+    "...gggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "...ggsssssssggggggggsssssssgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsgggggsggggggggsgggggsgg...",
+    "...ggsssssssggggggggsssssssgg...",
+    "...gggggggggggggggggggggggggg...",
+    "...ggggggggssssggssssgggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "...gggggggggggggggggggggggggg...",
+    "................................",
+    "................................"
+  ],
+  "spawn": [
+    15.5,
+    1,
+    7.5
+  ],
+  "rubble": [
+    [
+      15,
+      1,
+      10
+    ],
+    [
+      15,
+      1,
+      11
+    ],
+    [
+      15,
+      1,
+      12
+    ],
+    [
+      15,
+      1,
+      13
+    ],
+    [
+      15,
+      1,
+      14
+    ]
+  ],
+  "bridge": [
+    [
+      15,
+      0,
+      15
+    ],
+    [
+      16,
+      0,
+      15
+    ],
+    [
+      15,
+      0,
+      16
+    ],
+    [
+      16,
+      0,
+      16
+    ],
+    [
+      15,
+      0,
+      17
+    ],
+    [
+      16,
+      0,
+      17
+    ]
+  ],
+  "destination": [
+    15.5,
+    27.5
+  ],
+  "goal": "Follow the road to the archives",
+  "success": "Archives reached"
+}

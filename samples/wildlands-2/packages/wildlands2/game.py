@@ -3,7 +3,7 @@ import math
 from .render import SHADER, TerrainMesh
 from .world import World, load_scenario
 
-SCENARIOS = ("river-crossing", "forgotten-village")
+SCENARIOS = ("river-crossing", "forgotten-village", "ancient-forge")
 
 
 def save_key(scenario):
@@ -14,32 +14,32 @@ def draw_menu(ui):
     ui.begin_canvas((0,1600),(0,900),height=.65,equal=False,background="#122427")
     ui.label("WILDLANDS 2",(110,705),"#f3d9a1",2.5,"right")
     ui.label("Choose a scenario",(110,550),"#d0e7ca",1.5,"right")
-    ui.label("1   The River Crossing  /  Repair a broken crossing",(110,370),"#dce4dc",1.2,"right")
-    ui.label("2   The Forgotten Village  /  Clear the road and reach the archives",
-             (110,245),"#dce4dc",1.2,"right")
+    for number, scenario in enumerate(SCENARIOS, 1):
+        info = SCENARIO_INFO[scenario]
+        label = f"{number}   {info['title']}  /  {info['summary']}"
+        ui.label(label, (110,410-(number-1)*110),"#dce4dc",1.17,"right")
     ui.end_canvas()
     for number, scenario in enumerate(SCENARIOS, 1):
-        title = SCENARIO_TITLES[scenario]
-        if (ui.button(title) or ui.key(str(number))) and ui.active():
+        if (ui.button(SCENARIO_INFO[scenario]["title"]) or ui.key(str(number))) and ui.active():
             return Session(ui.data.get(save_key(scenario)), scenario)
     return None
 
 
-SCENARIO_TITLES = {name: load_scenario(name)["title"] for name in SCENARIOS}
+SCENARIO_INFO = {name: load_scenario(name) for name in SCENARIOS}
 
 
 class Session:
     def __init__(self,saved,scenario="river-crossing"):
         saved = saved or {}
         self.save_key = save_key(scenario)
-        self.world = World(load_scenario(scenario), saved.get("spans",0), saved.get("cleared",0))
+        self.world = World(SCENARIO_INFO[scenario], saved.get("spans",0), saved.get("cleared",0), saved.get("step",0))
         self.position = list(saved.get("position",self.world.data["spawn"]))
         self.yaw = float(saved.get("yaw",0))
         self.mesh = TerrainMesh()
         self.previous_y = False
 
     def snapshot(self):
-        return {"spans":self.world.spans,"cleared":self.world.cleared,"position":self.position[:],"yaw":self.yaw}
+        return {"spans":self.world.spans,"cleared":self.world.cleared,"step":self.world.step,"position":self.position[:],"yaw":self.yaw}
 
 
 def draw_game(ui, session):
@@ -81,7 +81,12 @@ def draw_game(ui, session):
     ui.begin_canvas((0,1600),(0,110),height=.067,equal=False,background="#122427")
     ui.label(world.data["title"],(24,78),"#f3d9a1",1.3,"right")
     destination = world.data["destination"]
-    if world.cleared < len(world.rubble):
+    if world.steps:
+        if world.step < len(world.steps):
+            status = f"{world.step+1}/{len(world.steps)}  {world.steps[world.step]['objective']}"
+        else:
+            status = world.data["success"]
+    elif world.cleared < len(world.rubble):
         status = "Clear the marked rubble  %d / %d" % (world.cleared,len(world.rubble))
     elif world.spans < len(world.data["bridge"]):
         status = "Bridge spans  %d / %d" % (world.spans,len(world.data["bridge"]))
@@ -90,10 +95,24 @@ def draw_game(ui, session):
     else:
         status = world.data.get("goal", "Reach the survey point")
     ui.label(status,(24,37),"#d0e7ca",1.07,"right")
-    ui.label("WASD / ZQSD  Move   Â·   Arrows  Look   Â·   E / Y  Repair   Â·   V  Checkpoint",
-             (570,72),"#dce4dc",.86,"right")
-    ui.label("GPU chunks  %d   Â·   Uploads  %d   Â·   Updates  %d" %
-             (len(session.mesh.handles),session.mesh.uploads,session.mesh.updates),
-             (700,36),"#9bbab6",.95,"right")
+    ui.label("WASD / ZQSD Move   |   Arrows Look   |   E / Y Interact   |   V Checkpoint   |   M Menu",
+             (840,72),"#dce4dc",.86,"right")
+    if world.steps and world.step < len(world.steps):
+        tx, _, tz = world.steps[world.step]["cell"]
+        dx, dz = tx+.5-x, tz+.5-z
+        distance = math.hypot(dx,dz)
+        angle = math.remainder(math.atan2(dx,dz)-session.yaw, math.tau)
+        if distance <= 2:
+            hint = "Press E / Y to interact"
+        elif abs(angle) < .35:
+            hint = f"Station ahead  {distance:.0f} m"
+        else:
+            turn = "right" if angle > 0 else "left"
+            hint = f"Turn {turn} toward station  {distance:.0f} m"
+        ui.label(hint,(1050,36),"#f3d9a1",.95,"right")
+    elif not world.steps:
+        ui.label("GPU chunks  %d   |   Uploads  %d   |   Updates  %d" %
+                 (len(session.mesh.handles),session.mesh.uploads,session.mesh.updates),
+                 (840,36),"#9bbab6",.95,"right")
     ui.end_canvas()
     return session

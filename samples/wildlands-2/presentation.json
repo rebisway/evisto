@@ -21,7 +21,7 @@
       "y": 0,
       "width": 1600,
       "height": 900,
-      "notes": "Allow scripts. Use the menu buttons or press 1 or 2 to choose a scenario. WASD or ZQSD moves, arrows look, and E or controller Y interacts. V checkpoints and M returns to the menu. Each scenario keeps its own progress. Save the presentation to keep checkpoints on disk.",
+      "notes": "Allow scripts. Use the menu buttons or press 1, 2 or 3 to choose a scenario. WASD or ZQSD moves, arrows look, and E or controller Y interacts. In The Ancient Forge, follow the highlighted station and the objective in the HUD. V checkpoints and M returns to the menu. Save the presentation to keep each scenario checkpoint on disk.",
       "widgets": [
         {
           "type": "script",

@@ -3,7 +3,8 @@ import math
 from pathlib import Path
 
 CHUNK = 8
-AIR, GRASS, STONE, PLANK = range(4)
+AIR, GRASS, STONE, PLANK, WATER, COPPER, IRON, STATION, ACTIVE, LIT = range(10)
+STATION_MATERIALS = {"copper": COPPER, "iron": IRON, "station": STATION}
 FACES = (
     ((1,0,0), ((1,0,0),(1,1,0),(1,1,1),(1,0,1))),
     ((-1,0,0), ((0,0,1),(0,1,1),(0,1,0),(0,0,0))),
@@ -27,7 +28,7 @@ def load_scenario(name):
 
 
 class World:
-    def __init__(self, data, spans=0, cleared=0):
+    def __init__(self, data, spans=0, cleared=0, step=0):
         self.data = data
         self.blocks = {}
         self.spans = max(0,min(int(spans),len(data["bridge"])))
@@ -43,6 +44,14 @@ class World:
             self.blocks[cell] = STONE
         for cell in data["bridge"][:self.spans]:
             self.blocks[tuple(cell)] = PLANK
+        self.steps = data.get("steps", [])
+        self.step = max(0, min(int(step), len(self.steps)))
+        for index, station in enumerate(self.steps):
+            self.blocks[tuple(station["cell"])] = (
+                ACTIVE if index == self.step else STATION_MATERIALS[station["material"]]
+            )
+        if self.steps and self.step == len(self.steps):
+            self.blocks[tuple(self.steps[-1]["cell"])] = LIT
         self.dirty = {self.chunk(x,z) for x,_,z in self.blocks}
 
     @staticmethod
@@ -50,6 +59,8 @@ class World:
         return x//CHUNK,z//CHUNK
 
     def interact(self, position):
+        if self.steps:
+            return self.advance_station(position)
         if self.cleared == len(self.rubble):
             return self.place_span(position)
         x, y, z = self.rubble[self.cleared]
@@ -58,6 +69,25 @@ class World:
         del self.blocks[x,y,z]
         self.cleared += 1
         self.mark_dirty(x, z)
+        return True
+
+    def advance_station(self, position):
+        if self.step >= len(self.steps):
+            return False
+        station = self.steps[self.step]
+        x, y, z = station["cell"]
+        if math.hypot(position[0]-x-.5, position[2]-z-.5) > 2:
+            return False
+        self.step += 1
+        if self.step < len(self.steps):
+            self.blocks[x,y,z] = STATION_MATERIALS[station["material"]]
+            self.mark_dirty(x, z)
+            nx, ny, nz = self.steps[self.step]["cell"]
+            self.blocks[nx,ny,nz] = ACTIVE
+            self.mark_dirty(nx, nz)
+        else:
+            self.blocks[x,y,z] = LIT
+            self.mark_dirty(x, z)
         return True
 
     def mark_dirty(self, x, z):

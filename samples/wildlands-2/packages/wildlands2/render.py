@@ -1,6 +1,6 @@
 from array import array
 
-from .world import CHUNK, FACES
+from .world import CHUNK, FACES, WATER
 
 SHADER = """
 vec4 shade(vec3 p, vec3 normal, vec2 uv) {
@@ -13,6 +13,11 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     if(item==4) color=vec3(.24,.57,.60);
     vec2 cell=abs(n.y)>.5?p.xz:(abs(n.x)>.5?p.zy:p.xy);
     float grain=fract(sin(dot(floor(cell*9.),vec2(17.2,69.3)))*45758.2);
+    if(item==5) color=mix(vec3(.25,.23,.18),vec3(.21,.60,.44),smoothstep(.38,.72,grain));
+    if(item==6) color=mix(vec3(.33,.32,.30),vec3(.66,.27,.12),smoothstep(.38,.72,grain));
+    if(item==7) color=mix(vec3(.22,.20,.19),vec3(.52,.27,.17),grain);
+    if(item==8) color=mix(vec3(.71,.32,.09),vec3(1.,.75,.24),grain);
+    if(item==9) color=mix(vec3(.56,.12,.04),vec3(1.,.91,.54),grain);
     float lines=1.-.19*(1.-smoothstep(.028,.065,fract(cell.y*4.)));
     if(item==3) color*=lines;
     color*=.81+.20*grain;
@@ -68,6 +73,6 @@ class TerrainMesh:
         if self.water is None:
             vertices = array("f")
             width,length = len(world.data["rows"][0]),len(world.data["rows"])
-            quad(vertices,((0,-.17,length),(width,-.17,length),(width,-.17,0),(0,-.17,0)),(0,1,0),4)
+            quad(vertices,((0,-.17,length),(width,-.17,length),(width,-.17,0),(0,-.17,0)),(0,1,0),WATER)
             self.water = ui.mesh_upload(vertices)
         return [self.water,*self.handles.values()]
