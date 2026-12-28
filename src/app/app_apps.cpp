@@ -5,10 +5,16 @@
 
 #include "app/app.h"
 #include "app/camera_controller.h"
+#include "app/document_manager.h"
+#include "common/portable.h"
+#include "imgui_app_platform.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include <algorithm>
 #include <cfloat>
+#include <filesystem>
+
+namespace platform = imgui_app::platform;
 
 namespace ui
 {
@@ -111,6 +117,36 @@ namespace ui
 		const model::WidgetType type = widgets[found]->type();
 		return type == model::WidgetType::Gantt || type == model::WidgetType::Kanban || type == model::WidgetType::Script
 			|| type == model::WidgetType::Form ? found : -1;
+	}
+
+	// The first save of data entered in an application: a file of its own, a copy of the presentation which knows its model
+	bool App::save_data_file()
+	{
+		const std::string model = document();
+		std::string name = platform::file_name(model);
+		if (DocumentManager::has_extension(name))
+			name.resize(name.size() - std::string(DocumentManager::extension).size());
+		name += std::string("-data") + DocumentManager::extension;
+		const std::string filter = std::string("Evisto (*") + DocumentManager::extension + ")" + '\0' + "*" + DocumentManager::extension + '\0' + '\0';
+		std::string file = platform::save_file_dialog(filter.c_str(), name);
+		if (file.empty())
+			return false;
+		if (!DocumentManager::has_extension(file))
+			file += DocumentManager::extension;
+		std::error_code ec;
+		if (std::filesystem::equivalent(portable::utf8_path(file), portable::utf8_path(model), ec))
+		{
+			status(TR("MSG_DATA_NOT_MODEL"), true);
+			return false;
+		}
+		// from the folder of the data file, so that both can move together; absolute across drives
+		std::filesystem::path relative = std::filesystem::relative(portable::utf8_path(model), portable::utf8_path(file).parent_path(), ec);
+		const std::u8string text = (ec || relative.empty() ? portable::utf8_path(model) : relative).generic_u8string();
+		_presentation.model_file.assign(text.begin(), text.end());
+		if (save_to(file))
+			return true;
+		_presentation.model_file.clear();
+		return false;
 	}
 
 	void App::apps_menu()

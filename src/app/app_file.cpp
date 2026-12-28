@@ -159,6 +159,15 @@ namespace ui
 			status(i18n::fmt(TR("MSG_OPEN_FAILED"), target.c_str()), true);
 			return false;
 		}
+		// a data file whose model has moved on shows the model, with its own data
+		if (const std::string model = _document_manager->newer_model(target); !model.empty())
+		{
+			if (_document_manager->rebase(model, error))
+				Logger::log("Model updated from " + model);
+			else
+				Logger::warning(error);
+		}
+		_app_data = false;
 		_recording_manager->before_cut = model::Recording();		// of the presentation just left
 		_talk_wire_override.reset();
 		media_clear();
@@ -207,6 +216,9 @@ namespace ui
 
 	bool App::save()
 	{
+		// data entered in an application does not go into the model
+		if (_app_data && !document().empty() && _presentation.model_file.empty())
+			return save_data_file();
 		return document().empty() ? save_as() : save_to(document());
 	}
 
@@ -274,7 +286,7 @@ namespace ui
 			status(i18n::fmt(TR("MSG_SAVE_FAILED"), path.c_str()), true);
 			return false;
 		}
-		_modified = _script_manager->talk_changed = _script_manager->used_in_creation = false;
+		_modified = _script_manager->talk_changed = _script_manager->used_in_creation = _app_data = false;
 		_script_manager->talk_states.erase(talk_key());
 		trust_scripts();
 		add_version("save");

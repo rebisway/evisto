@@ -2760,3 +2760,4 @@ APP_NAME=Nom
 APP_SLIDE=Diapo
 APP_AT_START=Au démarrage
 APP_ADD=Ajouter une application
+MSG_DATA_NOT_MODEL=Enregistrez les données dans un autre fichier que la présentation

@@ -211,6 +211,10 @@ namespace model
 		std::vector<Slide> slides;
 		std::vector<Project> projects;
 		std::vector<Application> apps;		// slides used as programs of their own, in tabs
+		// Set in a data file: the presentation it keeps the data of, from its own folder or absolute; empty in a model
+		std::string model_file;
+		// Takes what was filled in while using `from`: script data, poll votes and projects
+		void take_data(const Presentation& from);
 		// Id of the slide at `index`, given to it when it has none
 		int identify(int index);
 		Project* project(int id) { for(auto& p:projects) if(p.id==id) return &p; return nullptr; }

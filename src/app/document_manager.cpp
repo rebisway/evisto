@@ -214,6 +214,50 @@ namespace ui
 		return true;
 	}
 
+	std::string DocumentManager::newer_model(const std::string& path) const
+	{
+		if (_presentation.model_file.empty() || !is_archive(path))
+			return {};
+		fs::path model = portable::utf8_path(_presentation.model_file);
+		if (model.is_relative())
+			model = portable::utf8_path(path).parent_path() / model;
+		std::error_code ec;
+		const bool folder = fs::is_directory(model, ec);
+		const auto changed = fs::last_write_time(folder ? model / model::Presentation::file_name : model, ec);
+		if (ec)
+			return {};								// moved or left on another computer: the copy of the file serves
+		const auto saved = fs::last_write_time(portable::utf8_path(path), ec);
+		return !ec && changed > saved ? to_utf8(model.lexically_normal()) : std::string();
+	}
+
+	bool DocumentManager::rebase(const std::string& model, std::string& error)
+	{
+		// always a copy: the next save writes into it
+		const std::string folder = new_work_folder();
+		if (is_archive(model))
+		{
+			if (!zip::unpack(model, folder, model::Presentation::file_name, error))
+				return false;
+		}
+		else
+		{
+			std::error_code ec;
+			fs::copy(portable::utf8_path(model), portable::utf8_path(folder), fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+			if (ec)
+			{
+				error = ec.message();
+				return false;
+			}
+		}
+		model::Presentation next;
+		if (!next.load(folder, error))
+			return false;
+		next.take_data(_presentation);
+		next.model_file = _presentation.model_file;
+		_presentation = std::move(next);
+		return true;
+	}
+
 	bool DocumentManager::save(const std::string& path, model::Recording& recording, const std::function<bool(const std::string&)>& thumbnail, std::string& error, bool& moved)
 	{
 		const bool archive = is_archive(path);

@@ -2760,3 +2760,4 @@ APP_NAME=Nome
 APP_SLIDE=Slide
 APP_AT_START=Ao iniciar
 APP_ADD=Adicionar um aplicativo
+MSG_DATA_NOT_MODEL=Salve os dados em um arquivo diferente da apresentação

@@ -2760,3 +2760,4 @@ APP_NAME=Nombre
 APP_SLIDE=Diapositiva
 APP_AT_START=Al inicio
 APP_ADD=Añadir una aplicación
+MSG_DATA_NOT_MODEL=Guarde los datos en un archivo distinto de la presentación

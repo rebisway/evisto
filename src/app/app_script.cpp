@@ -277,12 +277,17 @@ namespace ui
 			return;											// the forms are filled by the recording
 		// not while the examples only fill their first values
 		if (pyscript::data_changed(_presentation.script_data, now))
-			(_script_manager->used_in_creation ? _modified : _script_manager->talk_changed) |= _script_manager->scripts_used;
+		{
+			// in an application the data is to be saved, as a change is
+			(_script_manager->used_in_creation || _app_slide ? _modified : _script_manager->talk_changed) |= _script_manager->scripts_used;
+			_app_data |= _app_slide && _script_manager->scripts_used;
+		}
 	}
 
 	void App::mark_used()
 	{
-		(_editing ? _modified : _script_manager->talk_changed) = true;
+		(_editing || _app_slide ? _modified : _script_manager->talk_changed) = true;
+		_app_data |= _app_slide != 0;
 	}
 
 	std::string App::talk_key() const

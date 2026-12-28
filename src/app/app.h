@@ -152,6 +152,7 @@ namespace ui
 		void apps_menu();
 		void apps_tabs();
 		void apps_window();
+		bool save_data_file();
 		void app_view();
 		void activate_app(int slide);
 		int app_filling_widget() const;
@@ -801,6 +802,7 @@ namespace ui
 		int _app_slide = 0;							// id of the slide of the active tab; 0: the presentation
 		int _app_select = 0, _app_left = -1;		// tab to bring forward; frame which shows the presentation again
 		bool _apps_start = false, _show_apps = false;
+		bool _app_data = false;						// data entered in an application and not saved
 		std::vector<int> _app_open;					// ids of the slides which have a tab
 		struct { view::View view; int slide, widget; bool editing, overview; } _app_return{};
 		bool _editing = false;						// creation mode: panel of the slides and widget window

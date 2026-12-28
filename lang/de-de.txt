@@ -2760,3 +2760,4 @@ APP_NAME=Name
 APP_SLIDE=Folie
 APP_AT_START=Beim Start
 APP_ADD=Anwendung hinzufügen
+MSG_DATA_NOT_MODEL=Speichern Sie die Daten in einer anderen Datei als der Präsentation

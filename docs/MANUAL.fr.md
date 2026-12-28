@@ -1210,7 +1210,7 @@ Les widgets **Gantt** et **Kanban** partagent les tâches d’un projet enregist
 
 ## Applications
 
-Une diapo peut servir de programme à part entière. **Applications > Configurer…** lui donne un nom, choisit la diapo et indique si elle s’ouvre avec la présentation. Chaque application s’ouvre dans un onglet, à côté de l’onglet **Présentation**. Un onglet montre les seuls widgets de sa diapo, sans la diapo autour, et fonctionne comme pendant une présentation : rien de la mise en forme ne peut y être modifié. Quand un Gantt, un Kanban, un script ou un formulaire est le seul widget de la diapo, il remplit l’onglet. Une diapo ne sert qu’à une application. L’exemple `project-management` en déclare deux.
+Une diapo peut servir de programme à part entière. **Applications > Configurer…** lui donne un nom, choisit la diapo et indique si elle s’ouvre avec la présentation. Chaque application s’ouvre dans un onglet, à côté de l’onglet **Présentation**. Un onglet montre les seuls widgets de sa diapo, sans la diapo autour, et fonctionne comme pendant une présentation : rien de la mise en forme ne peut y être modifié. Quand un Gantt, un Kanban, un script ou un formulaire est le seul widget de la diapo, il remplit l’onglet. Ce qui est saisi dans un onglet ne modifie pas la présentation : au premier enregistrement, un autre fichier est demandé, `<nom>-data.evo`, copie complète qui se souvient de sa présentation et reçoit les enregistrements suivants. Il s’ouvre sur n’importe quel poste ; quand la présentation a été modifiée après lui, il montre la présentation modifiée avec ses propres données (données des scripts, votes, projets). Une diapo ne sert qu’à une application. L’exemple `project-management` en déclare deux.
 
 ## Images génératives
 

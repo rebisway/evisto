@@ -1997,6 +1997,7 @@ namespace ui
 	void App::touch()
 	{
 		_modified = true;
+		_app_data |= _app_slide != 0;
 		_history->set_changed(true);
 	}
 

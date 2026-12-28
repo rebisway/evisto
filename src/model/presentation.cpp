@@ -1,9 +1,11 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/presentation.h"
+#include "model/widgets/form.h"
 #include "imgui_app_platform.h"
 #include "model/widgets/content.h"
 #include "model/widgets/instrument.h"
+#include <map>
 #include <algorithm>
 #include <ctime>
 #include <filesystem>
@@ -69,6 +71,22 @@ namespace model
 			if (slides[i].id == id)
 				return i;
 		return -1;
+	}
+
+	void Presentation::take_data(const Presentation& from)
+	{
+		script_data = from.script_data;
+		projects = from.projects;
+		std::map<std::string, const PollWidget*> polls;
+		for (const Slide& slide : from.slides)
+			for (const auto& w : slide.widgets)
+				if (w->type() == WidgetType::Poll)
+					polls[static_cast<const PollWidget&>(*w).id] = static_cast<const PollWidget*>(w.get());
+		for (Slide& slide : slides)
+			for (auto& w : slide.widgets)
+				if (w->type() == WidgetType::Poll)
+					if (const auto found = polls.find(static_cast<PollWidget&>(*w).id); found != polls.end())
+						static_cast<PollWidget&>(*w).counts = found->second->counts;
 	}
 
 	int Presentation::identify(int index)
@@ -363,6 +381,7 @@ namespace model
 		for (const auto& [name, value] : root.get("channel_limits").members)
 			if (value.items.size() == 2)
 				p.channel_limits[name] = { std::max(value.items[0].number, 0.0), std::max(value.items[1].number, 0.0) };
+		p.model_file = root.str("model");
 		p.apps.clear();
 		for (const auto& value : root.get("apps").items)
 			if (const int slide = (int)value.num("slide"); slide > 0)
@@ -620,6 +639,8 @@ namespace model
 				values.set(name, json::Value::array().add(json::Value::of(limit[0])).add(json::Value::of(limit[1])));
 			root.set("channel_limits", std::move(values));
 		}
+		if (!model_file.empty())
+			root.set("model", model_file);
 		if (!apps.empty())
 		{
 			json::Value values = json::Value::array();
