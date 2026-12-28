@@ -2761,3 +2761,5 @@ APP_SLIDE=Diapo
 APP_AT_START=Au démarrage
 APP_ADD=Ajouter une application
 MSG_DATA_NOT_MODEL=Enregistrez les données dans un autre fichier que la présentation
+APP_MODE=Démarrer en mode application
+MENU_APPS_NORMAL=Mode normal

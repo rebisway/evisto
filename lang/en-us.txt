@@ -2761,3 +2761,5 @@ APP_SLIDE=Slide
 APP_AT_START=At start
 APP_ADD=Add an application
 MSG_DATA_NOT_MODEL=Save the data in another file than the presentation
+APP_MODE=Open in application mode
+MENU_APPS_NORMAL=Normal mode

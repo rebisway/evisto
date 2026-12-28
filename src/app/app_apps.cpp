@@ -34,6 +34,7 @@ namespace ui
 		{
 			_app_open.clear();
 			_app_slide = _app_select = 0;
+			_app_locked = false;
 			_apps_start = true;
 			return;								// the view of the presentation is fitted first
 		}
@@ -46,9 +47,14 @@ namespace ui
 		std::erase_if(_app_open, [&](int slide) { return !exists(slide); });
 		if (std::exchange(_apps_start, false))
 		{
+			_app_locked = _presentation.app_mode && std::any_of(_presentation.apps.begin(), _presentation.apps.end(),
+				[&](const model::Application& a) { return exists(a.slide); });
+			// in application mode, one tab at least: the first application when none is marked
+			const bool marked = std::any_of(_presentation.apps.begin(), _presentation.apps.end(),
+				[&](const model::Application& a) { return a.at_start && exists(a.slide); });
 			int first = 0;
 			for (const model::Application& a : _presentation.apps)
-				if (a.at_start && exists(a.slide))
+				if ((a.at_start || (_app_locked && !marked && !first)) && exists(a.slide))
 				{
 					_app_open.push_back(a.slide);
 					first = first ? first : a.slide;
@@ -212,7 +218,13 @@ namespace ui
 		}
 		if (!_presentation.apps.empty())
 			ImGui::Separator();
-		if (ImGui::MenuItem(TR("MENU_APPS_CONFIG"), nullptr, _show_apps, !_app_slide && !_presenting))
+		if (_app_locked)
+		{
+			// the way back to the design
+			if (ImGui::MenuItem(TR("MENU_APPS_NORMAL")))
+				_app_locked = false, activate_app(0), _app_left = ImGui::GetFrameCount() + 1;
+		}
+		else if (ImGui::MenuItem(TR("MENU_APPS_CONFIG"), nullptr, _show_apps, !_app_slide && !_presenting))
 			_show_apps = !_show_apps;
 		ImGui::EndMenu();
 	}
@@ -237,14 +249,15 @@ namespace ui
 					ImGui::EndTabItem();
 				}
 			};
-			tab(TR("APP_PRESENTATION"), 0, nullptr);
+			if (!_app_locked)
+				tab(TR("APP_PRESENTATION"), 0, nullptr);
 			for (int slide : _app_open)
 				for (const model::Application& a : _presentation.apps)
 					if (a.slide == slide)
 					{
 						bool open = true;
 						ImGui::PushID(slide);
-						tab(a.name.c_str(), slide, &open);
+						tab(a.name.c_str(), slide, _app_locked && _app_open.size() == 1 ? nullptr : &open);
 						ImGui::PopID();
 						if (!open)
 							closed = slide;
@@ -253,9 +266,14 @@ namespace ui
 			ImGui::EndTabBar();
 			if (closed)
 			{
-				if (closed == _app_slide)
-					activate_app(0), _app_left = ImGui::GetFrameCount() + 1;
 				std::erase(_app_open, closed);
+				if (closed == _app_slide)
+				{
+					if (_app_locked)
+						activate_app(_app_open.front());
+					else
+						activate_app(0), _app_left = ImGui::GetFrameCount() + 1;
+				}
 			}
 			else if (clicked >= 0)
 				activate_app(clicked), _app_select = 0;
@@ -340,6 +358,7 @@ namespace ui
 				changed = true;
 			}
 			ImGui::EndDisabled();
+			changed |= ImGui::Checkbox(TR("APP_MODE"), &_presentation.app_mode);
 			if (moved >= 0)
 				std::swap(apps[moved], apps[moved + by]), changed = true;
 			if (removed >= 0)

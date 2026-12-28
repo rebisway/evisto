@@ -803,6 +803,7 @@ namespace ui
 		int _app_slide = 0;							// id of the slide of the active tab; 0: the presentation
 		int _app_select = 0, _app_left = -1;		// tab to bring forward; frame which shows the presentation again
 		bool _apps_start = false, _show_apps = false;
+		bool _app_locked = false;					// application mode: the tabs alone
 		bool _app_data = false;						// data entered in an application and not saved
 		std::vector<int> _app_open;					// ids of the slides which have a tab
 		struct { view::View view; int slide, widget; bool editing, overview; } _app_return{};

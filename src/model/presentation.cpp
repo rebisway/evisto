@@ -382,6 +382,7 @@ namespace model
 			if (value.items.size() == 2)
 				p.channel_limits[name] = { std::max(value.items[0].number, 0.0), std::max(value.items[1].number, 0.0) };
 		p.model_file = root.str("model");
+		p.app_mode = root.flag("app_mode");
 		p.apps.clear();
 		for (const auto& value : root.get("apps").items)
 			if (const int slide = (int)value.num("slide"); slide > 0)
@@ -641,6 +642,8 @@ namespace model
 		}
 		if (!model_file.empty())
 			root.set("model", model_file);
+		if (app_mode)
+			root.set("app_mode", true);
 		if (!apps.empty())
 		{
 			json::Value values = json::Value::array();

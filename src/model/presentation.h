@@ -211,6 +211,7 @@ namespace model
 		std::vector<Slide> slides;
 		std::vector<Project> projects;
 		std::vector<Application> apps;		// slides used as programs of their own, in tabs
+		bool app_mode = false;				// opened as its applications alone, without the wheel of slides
 		// Set in a data file: the presentation it keeps the data of, from its own folder or absolute; empty in a model
 		std::string model_file;
 		// Takes what was filled in while using `from`: script data, poll votes and projects

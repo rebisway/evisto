@@ -2761,3 +2761,5 @@ APP_SLIDE=Dia
 APP_AT_START=Bij start
 APP_ADD=Toepassing toevoegen
 MSG_DATA_NOT_MODEL=Sla de gegevens op in een ander bestand dan de presentatie
+APP_MODE=Starten in toepassingsmodus
+MENU_APPS_NORMAL=Normale modus
