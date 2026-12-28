@@ -1229,6 +1229,8 @@ A slide can be used as a program of its own. **Applications > Configure...** giv
 
 ![A project planning open in an application tab](images/application-tabs.png)
 
+![The same tasks on the Kanban board](images/application-board.png)
+
 
 **Applications > Models** opens the delivered applications (`applications` folder). `project-management`: a Planning and a Board sharing one project, whose buttons, lists and search are widgets of the slide. To do the same, remove the trimmings of a Gantt or Kanban (`"chrome": false`) and give it a prefix (`"commands": "plan"`): it then follows the channels `plan_scale`, `plan_filter`, `plan_search`, `plan_group`, `plan_lanes` and the buttons `plan_add_task`, `plan_add_group`, `plan_edit`, `plan_baseline`, `plan_settings`.
 

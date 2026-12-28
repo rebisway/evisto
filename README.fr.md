@@ -50,6 +50,8 @@ Evisto ne sert pas qu’à présenter : il peut être utilisé comme un véritab
 
 ![Un planning de projet ouvert dans un onglet application](docs/images/application-tabs.png)
 
+![Les mêmes tâches sur le tableau Kanban](docs/images/application-board.png)
+
 ### Exploiter la carte graphique
 
 Shaders, solides 3D, caméras et images calculées (fractales, bruit, paysages) dans les widgets et les scripts, sous Vulkan ou OpenGL.

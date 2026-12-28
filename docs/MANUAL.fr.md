@@ -1227,6 +1227,8 @@ Evisto peut être utilisé comme un véritable environnement applicatif : une di
 
 ![Un planning de projet ouvert dans un onglet application](images/application-tabs.png)
 
+![Les mêmes tâches sur le tableau Kanban](images/application-board.png)
+
 
 **Applications > Modèles** ouvre les applications livrées (dossier `applications`). `project-management` : un Planning et un Tableau liés au même projet, dont les boutons, listes et recherche sont des widgets de la diapo. Pour faire de même, décochez l’habillage d’un Gantt ou d’un Kanban (`"chrome": false`) et donnez-lui un préfixe (`"commands": "plan"`) : il suit alors les canaux `plan_scale`, `plan_filter`, `plan_search`, `plan_group`, `plan_lanes` et les boutons `plan_add_task`, `plan_add_group`, `plan_edit`, `plan_baseline`, `plan_settings`.
 

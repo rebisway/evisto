@@ -42,6 +42,8 @@ Evisto is not only for presentations: it can be used as a true application envir
 
 ![A project planning open in an application tab](docs/images/application-tabs.png)
 
+![The same tasks on the Kanban board](docs/images/application-board.png)
+
 ### Script in Python
 
 When blocks are not enough: interactive figures, physics, games, with a debugger. Scripts share the channels of the instruments.
