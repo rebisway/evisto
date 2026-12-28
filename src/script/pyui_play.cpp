@@ -189,6 +189,15 @@ namespace pyscript
 		return PyBool_FromLong(true);
 	}
 
+	// wheel() -> notches of this frame, positive away from the user
+	static PyObject* ui_wheel(PyObject*, PyObject*)
+	{
+		if (!g_active)
+			return PyFloat_FromDouble(0);
+		g_claimed[ImGuiKey_MouseWheelY] = ImGui::GetFrameCount();
+		return PyFloat_FromDouble(ImGui::GetIO().MouseWheel);
+	}
+
 	static PyObject* ui_gamepad(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "name", "device", nullptr };
@@ -330,6 +339,7 @@ namespace pyscript
 			{ "key", KEYWORDS(ui_key), "key(name, repeat=False) -> True when the key is pressed; the key no longer moves the talk" },
 			{ "key_down", ui_key_down, METH_VARARGS, "key_down(name) -> True while the key is held" },
 			{ "capture_keys", KEYWORDS(ui_capture_keys), "capture_keys(enabled=True, keys=None) -> bool: the keys no longer act in Evisto, F5 and F6 apart" },
+			{ "wheel", ui_wheel, METH_NOARGS, "wheel() -> notches of the mouse wheel; it no longer acts on the view" },
 			{ "gamepad", KEYWORDS(ui_gamepad), "gamepad(name, device=0) -> input value or None" },
 			{ "sound", KEYWORDS(ui_sound), "sound(file, volume=1, loop=False): a sound file of the presentation" },
 			{ "beep", KEYWORDS(ui_beep), "beep(frequency=440, duration=0.15, volume=0.3, wave=\"sine\")" },

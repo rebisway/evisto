@@ -36,7 +36,7 @@ def hud(ui, g, hit, now):
         text = g.notice if now < g.notice_until else (
             "Aim: "+NAMES.get(hit[2],"open ground")+"   ·   "+("Stone pickaxe equipped" if g.pickaxe else "Craft a stone pickaxe to mine copper"))
         ui.label(text, (790,20), "#e8dcb9", .86)
-        ui.label("WASD / ZQSD   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
+        ui.label("WASD / ZQSD / Wheel   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
         ui.label("C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly", (1127,40), "#d8e2d5", .79, "right")
         ui.label("Gamepad:  sticks, triggers, button A jump, button X craft", (1127,17), "#9eb3ac", .73, "right")
@@ -126,6 +126,14 @@ def draw(ui, game):
         g.pitch = clamp(g.pitch+lift*dt,-1.47,1.47)
         side = held("d")-(held("a") or held("q"))+axis(ui,"left_x")
         forward = (held("w") or held("z"))-held("s")+axis(ui,"left_y")
+        # one notch of the wheel is one block, walked at the usual pace
+        g.glide = clamp(g.glide+ui.wheel(),-6,6)
+        if g.glide:
+            step = min(abs(g.glide),(11 if g.fly else 4.25)*dt)
+            if not forward:
+                forward = math.copysign(1,g.glide)
+            g.glide = math.copysign(abs(g.glide)-step,g.glide) if abs(g.glide) > step else 0.0
+            g.changed = True
         if tap("t"):
             g.toggle_flight()
             save = True

@@ -456,6 +456,8 @@ def draw(ui):
 - `ui.point(label, p, color=None, size=7)` dessine un point que l'on peut déplacer, et renvoie sa nouvelle position.
 - `ui.mouse()` renvoie `(x, y, appuyé)` tant que le pointeur survole une zone ouverte avec `mouse=True`, et `None` sinon.
 
+- `ui.wheel()` renvoie les crans de la molette pendant cette image (positifs en s'éloignant de vous), quand la diapo du script est affichée. Appelée à chaque image, elle empêche la molette de zoomer la vue.
+
 - `ui.capture_keys(enabled=True, keys=None)` retire des touches à Evisto, qui n'y réagit plus : tout le clavier, ou les noms donnés dans `keys`. **F5** et **F6** restent toujours à Evisto. Appelez-la à chaque image ; elle agit quand la diapo du script est affichée. `ui.key` lit alors aussi `escape`, `home`, `end`, `pageup`, `pagedown` et `f1` à `f12`.
 
 - `ui.capture_mouse(enabled=True)` capture la souris à la suite d’un clic gauche dans une zone ouverte avec `mouse=True` sur la diapo active. Le pointeur est masqué et la fonction renvoie `(dx, dy, gauche, droite)` avec les déplacements relatifs dans le repère du dessin et l’état des deux boutons. Elle renvoie `None` sans capture.

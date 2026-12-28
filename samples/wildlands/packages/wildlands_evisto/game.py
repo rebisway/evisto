@@ -23,6 +23,7 @@ class Game:
         self.new_size = [str(v) for v in size]   # typed in the new world screen
         self.field = 0
         self.fly = False
+        self.glide = 0.0                  # blocks still to walk for the mouse wheel
         self.counts = {m:0 for m in HOTBAR}
         self.slot, self.pickaxe, self.placed = 0, False, 0
         self.mode, self.recipe = "play", 0

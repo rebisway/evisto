@@ -862,7 +862,7 @@ namespace ui
 		const bool over_solid = solid_input();			// its wheel and right button are not those of the view
 		if (!io.WantCaptureMouse || _script_manager->script_hover)
 		{
-			if (io.MouseWheel != 0.0f && !over_solid)
+			if (io.MouseWheel != 0.0f && !over_solid && !pyscript::key_claimed(ImGuiKey_MouseWheelY))
 				_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
 			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !grabbing && !inking)
 			{
