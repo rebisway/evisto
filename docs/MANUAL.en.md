@@ -161,7 +161,7 @@ Tick **Plot** on channels, then switch to **Curves** (last ten minutes).
 
 ## 3. Giving a talk
 
-Press **F5** to present full screen from the beginning, or **Shift+F5** to start where you are. **Escape** brings you back to the window.
+Press **F5** to present full screen from the beginning, or **Shift+F5** to start where you are. **F5** brings you back to the window; **Escape** is left to the widgets. **F11** shows the current widget alone, as large as the screen allows, and F11 again brings the slide back.
 
 The arrow keys do most of the work. **→** moves to the next step: a slide, then each of its widgets in turn, then the next slide. **←** goes back. A remote control works the same way. **Alt+→** also moves to the next step, but without zooming: the widgets appear one after another and the whole slide stays in view; **←** takes them away the same way. To get this with **→** or a remote control, tick **Steps without zoom** in the properties of the slide; **↑** then zooms on the current widget. The PDF and the PNG pictures show the whole slide too.
 
@@ -212,7 +212,7 @@ Record your talk once, with your voice if you like, and Evisto gives it again by
 
 1. Open **View > Recording...** (**Shift+F6**) and click **Record**. The presentation starts full screen.
 2. Give your talk as usual. Your steps, their timing, the moves of the view and what you do in the interactive slides are all recorded.
-3. Press **Escape** to finish, then save the presentation: the recording is saved with it.
+3. Press **F5** to finish, then save the presentation: the recording is saved with it.
 
 **F6** plays the recording. Meanwhile:
 
@@ -1077,12 +1077,13 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | **Alt+click**, **Enter** | follow the link of a widget or of a slide |
 | **Alt+Left** | back to the presentation you came from |
 | **F5** / **Shift+F5** | present from the start / from here |
-| **Escape** | leave the full screen |
+| **F5** | leave the full screen |
+| **F11** | current widget in full screen |
 | **Ctrl+P** | presenter screen |
 | **P** / **H** / **E** | pen / highlighter / eraser on the slides |
 | **F6** / **Shift+F6** | play the recording / recording window |
 
-When a script uses the arrows or the space bar, for example in a game, **Page Up**, **Page Down**, **Home** and **Escape** always stay available to run the talk.
+When a script uses the arrows or the space bar, for example in a game, **Page Up**, **Page Down**, **Home** and **F5** always stay available to run the talk.
 
 ### Creating
 

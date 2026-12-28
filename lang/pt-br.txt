@@ -577,7 +577,7 @@ UPDATE_DOWNLOAD=Baixar
 UPDATE_LATER=Mais tarde
 MENU_PRESENT=Iniciar a apresentação
 MENU_PRESENT_HERE=Apresentar a partir da etapa atual
-TIP_PRESENT=Iniciar a apresentação em tela cheia (F5). Esc: voltar ao modo de criação
+TIP_PRESENT=Iniciar a apresentação em tela cheia (F5). F5: voltar ao modo de criação
 WIDGET_DOCK=Encaixar as propriedades à direita da janela
 WIDGET_FREE=Propriedades em uma janela livre
 PROP_FREE_LINKS=Ligar os slides
@@ -1676,7 +1676,7 @@ INFO_SOURCES=Fontes
 INFO_CREATED=Criação
 INFO_MODIFIED=Modificação
 BTN_PRESENTER_KEYS=Atalhos
-PRESENTER_KEYS=→;avançar|Alt+→;avançar sem zoom|←;voltar|Espaço;próximo slide|Ctrl+Espaço;slide anterior|↑ ↓;mais perto, mais longe|C;visão geral|Enter;seguir o link|Alt+←;apresentação anterior|P H E;caneta, marca-texto, borracha|Esc;encerrar
+PRESENTER_KEYS=→;avançar|Alt+→;avançar sem zoom|←;voltar|Espaço;próximo slide|Ctrl+Espaço;slide anterior|↑ ↓;mais perto, mais longe|C;visão geral|Enter;seguir o link|Alt+←;apresentação anterior|P H E;caneta, marca-texto, borracha|F11;widget em tela cheia|F5;encerrar
 PROP_STILL=Etapas sem zoom
 PROP_STILL_TIP=Durante a apresentação, os elementos surgem um a um e o slide inteiro continua visível; ↑ aproxima o elemento atual
 

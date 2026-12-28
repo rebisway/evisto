@@ -794,6 +794,12 @@ namespace ui
 		double _pointer_time = 0.0;					// last use of the mouse, see hide_pointer
 		bool _pointer_hidden = false;
 		int _solid_slide = -1, _solid_widget = -1;	// the clicked 3D solid
+		// F11: the current widget alone, as large as the view allows; -1 = none
+		int _full_slide = -1, _full_widget = -1;
+		bool _full_from_slide = false;				// no widget was current: F11 again shows the slide
+		bool full_widget() const { return _full_widget >= 0 && _full_slide == _slide && _full_widget == _widget && !_overview_shown; }
+		void toggle_full_widget();
+		void draw_full_mask();						// hides what surrounds it
 		bool _stop_presenting = false;				// asked from the presenter screen, done in the next frame of the main window
 		void follow_window();						// notes where the window is, except while it covers the screen
 		void save_window() const;					// in the preferences, when the window is left

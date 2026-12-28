@@ -2,7 +2,7 @@ import math
 
 from .game import Game
 from .material import MATERIAL
-from .terrain import HOTBAR, NAMES, SAVE, SCALE, SWATCHES, clamp
+from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, SCALE, STONE, SWATCHES, clamp
 from .biomes import BIOME_NAMES
 
 def axis(ui, name):
@@ -38,7 +38,7 @@ def hud(ui, g, hit, now):
         ui.label("WASD / ZQSD   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
         ui.label("C   Craft   ·   V   Save   ·   P   Pause", (1127,40), "#d8e2d5", .79, "right")
-        ui.label("Pad   Sticks / Triggers / A jump / X craft", (1127,17), "#9eb3ac", .73, "right")
+        ui.label("Gamepad:  sticks, triggers, button A jump, button X craft", (1127,17), "#9eb3ac", .73, "right")
     elif g.mode == "craft":
         ui.label("WORKBENCH", (790,91), "#f6e2ae", 1.1)
         a = "#f6e2ae" if g.recipe == 0 else "#bfd1c8"
@@ -105,7 +105,7 @@ def draw(ui, game):
             if tap(str(i+1)):
                 g.slot = i
         g.slot = (g.slot+("right_bumper" in press)-("left_bumper" in press))%len(HOTBAR)
-        turn = (held("left")-held("right"))*1.65-axis(ui,"right_x")*2.25
+        turn = (held("right")-held("left"))*1.65+axis(ui,"right_x")*2.25
         lift = (held("up")-held("down"))*1.35+axis(ui,"right_y")*1.65
         g.yaw = (g.yaw+turn*dt)%math.tau
         g.pitch = clamp(g.pitch+lift*dt,-1.47,1.47)
@@ -126,7 +126,7 @@ def draw(ui, game):
     params = hit[0]+(1.0,) if hit[0] is not None and g.mode == "play" else (0,0,0,0)
     wildlife = g.wildlife.geometry()
     terrain = g.world.geometry(g.pos[0],g.pos[2])
-    ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=748, shader=MATERIAL,
+    ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=728, shader=MATERIAL,
             eye=tuple(v*SCALE for v in eye),
             target=tuple((a+b)*SCALE for a,b in zip(eye,direction)),
             fov=67, params=params, background="#8fa9ac")
@@ -137,7 +137,7 @@ def draw(ui, game):
     if capture:
         dx,dy,left,right = capture
         if dx or dy:
-            g.yaw = (g.yaw-dx*.0024)%math.tau
+            g.yaw = (g.yaw+dx*.0024)%math.tau
             g.pitch = clamp(g.pitch+dy*.0024,-1.47,1.47)
             g.changed = True
         if had_capture and left and not g.mouse_held[0]:

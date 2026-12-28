@@ -449,7 +449,8 @@ namespace ui
 				{
 					switch (in.Key.Key)
 					{
-					case ImGuiKey_Escape: _recording_manager->playback.order = PlayOrder::Stop; keep = false; break;
+					case ImGuiKey_Escape:
+					case ImGuiKey_F5: _recording_manager->playback.order = PlayOrder::Stop; keep = false; break;
 					case ImGuiKey_Space: _recording_manager->playback.order = PlayOrder::Toggle; keep = false; break;
 					case ImGuiKey_RightArrow:
 					case ImGuiKey_PageDown: _recording_manager->playback.order = PlayOrder::Next; keep = false; break;

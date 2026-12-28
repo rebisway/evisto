@@ -577,7 +577,7 @@ UPDATE_DOWNLOAD=Télécharger
 UPDATE_LATER=Plus tard
 MENU_PRESENT=Lancer la présentation
 MENU_PRESENT_HERE=Présenter à partir de l'étape courante
-TIP_PRESENT=Lancer la présentation en plein écran (F5). Échap : retour au mode création
+TIP_PRESENT=Lancer la présentation en plein écran (F5). F5 : retour au mode création
 WIDGET_DOCK=Ancrer les propriétés à droite de la fenêtre
 WIDGET_FREE=Propriétés dans une fenêtre libre
 PROP_FREE_LINKS=Relier les diapos
@@ -1676,7 +1676,7 @@ INFO_SOURCES=Sources
 INFO_CREATED=Création
 INFO_MODIFIED=Modification
 BTN_PRESENTER_KEYS=Raccourcis
-PRESENTER_KEYS=→;suite|Alt+→;suite sans zoom|←;retour|Espace;diapo suivante|Ctrl+Espace;diapo précédente|↑ ↓;plus près, plus loin|C;vue d'ensemble|Entrée;suivre le lien|Alt+←;présentation précédente|P H E;stylo, surligneur, gomme|Échap;arrêter
+PRESENTER_KEYS=→;suite|Alt+→;suite sans zoom|←;retour|Espace;diapo suivante|Ctrl+Espace;diapo précédente|↑ ↓;plus près, plus loin|C;vue d'ensemble|Entrée;suivre le lien|Alt+←;présentation précédente|P H E;stylo, surligneur, gomme|F11;widget plein écran|F5;arrêter
 PROP_STILL=Étapes sans zoom
 PROP_STILL_TIP=Pendant l'exposé, les éléments viennent un à un et toute la diapo reste en vue ; ↑ zoome sur l'élément en cours
 

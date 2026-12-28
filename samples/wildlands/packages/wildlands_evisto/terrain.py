@@ -3,7 +3,8 @@ import math
 from .biomes import HIGHLANDS, MEADOW, WOODLAND, classify
 
 SIDE, HEIGHT, CHUNK = 36, 24, 9
-SEA, SCALE = 5, 0.25
+# SCALE: scene units per block. The near plane of ui.mesh (0.3 unit) must stay inside the collision box.
+SEA, SCALE = 5, 1.25
 EMPTY, GRASS, EARTH, STONE, LOG, LEAVES, PLANK, ORE, WATER, SAND, BEDROCK = range(11)
 HOTBAR = (LOG, PLANK, STONE, EARTH, LEAVES, ORE)
 NAMES = {LOG: "Timber", PLANK: "Planks", STONE: "Stone", EARTH: "Earth",
@@ -51,7 +52,7 @@ def quad(mesh, x, y, z, corners, material, size=1, drop=0):
 
 SKY = []
 for normal, corners in FACES:
-    quad(SKY, -32, -40, -32, corners[::-1], 11, 100)
+    quad(SKY, -8, -16, -8, corners[::-1], 11, 52)
 
 class World:
     def __init__(self, seed, generation=2):

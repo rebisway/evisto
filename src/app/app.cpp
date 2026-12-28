@@ -320,14 +320,16 @@ namespace ui
 			return;													// its keys are read by the playback
 		if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_W))
 			toggle_wires();
+		if (ImGui::IsKeyChordPressed(ImGuiKey_F11))
+			toggle_full_widget();
 		if (_presenting)
 		{
 			// Escape first closes a dialog or leaves a field of a script; the shortcuts of the interface hidden here do nothing
 			const bool taken = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) || ImGui::GetIO().WantTextInput;
-			// the first Escape puts the pen away
+			// Escape puts the pen away, and is otherwise left to the widgets; F5 ends the talk
 			if (!taken && _ink != Ink::Off && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 				set_ink(Ink::Off), _ink_escape_frame = ImGui::GetFrameCount();
-			else if (_stop_presenting || (!taken && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
+			else if (_stop_presenting || ImGui::IsKeyPressed(ImGuiKey_F5, false))
 				stop_presenting();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 				toggle_presenter();
@@ -765,7 +767,7 @@ namespace ui
 		_renderer.draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
 			ImVec2(_camera.viewport_pos().x + _camera.viewport_size().x, _camera.viewport_pos().y + _camera.viewport_size().y));
 		_renderer.set_light(_prefs.light());
-		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown && !_whole);
+		_renderer.set_focus(_slide, _widget, !_editing && !_overview_shown && !_whole && !full_widget());
 		// Run the visible producers before drawing the channel consumers of this frame.
 		script_windows();
 		audio_frame();
@@ -780,6 +782,8 @@ namespace ui
 			draw_wires(dl);
 		draw_comments(dl);
 		dl->PopClipRect();
+		if (_full_widget >= 0)
+			draw_full_mask();
 	}
 
 	void App::route_connectors()
@@ -1149,7 +1153,63 @@ namespace ui
 
 	view::Camera App::slide_camera(int slide) const { return _camera_controller->slide_camera(slide); }
 
-	view::View App::framing(int slide, int widget) const { return _camera_controller->framing(_presentation, slide, widget, (float)_prefs.frame_margin, _editing); }
+	view::View App::framing(int slide, int widget) const
+	{
+		if (full_widget() && slide == _slide && _full_widget < (int)_presentation.slides[slide].widgets.size())
+			return _camera_controller->full_framing(_presentation, slide, _full_widget);
+		return _camera_controller->framing(_presentation, slide, widget, (float)_prefs.frame_margin, _editing);
+	}
+
+	void App::toggle_full_widget()
+	{
+		if (full_widget())
+		{
+			_full_widget = -1;
+			if (_full_from_slide)
+				return go_to(_slide, -1);
+		}
+		else
+		{
+			if (_overview_shown || _slide < 0 || _slide >= (int)_presentation.slides.size())
+				return;
+			// the current widget, else the largest one shown
+			const auto& widgets = _presentation.slides[_slide].widgets;
+			int target = _widget < (int)widgets.size() ? _widget : -1;
+			const bool from_slide = target < 0;
+			float area = 0.0f;
+			for (int i = 0; from_slide && i < (int)widgets.size(); i++)
+				if (!widgets[i]->hidden && widgets[i]->frame.w * widgets[i]->frame.h > area)
+					area = widgets[i]->frame.w * widgets[i]->frame.h, target = i;
+			if (target < 0)
+				return;
+			_full_from_slide = from_slide;
+			_full_slide = _slide, _widget = _full_widget = target;
+		}
+		_camera.move_to(framing(_slide, _whole ? -1 : _widget), _prefs.animation_duration, talk_curve());
+	}
+
+	void App::draw_full_mask()
+	{
+		if (!full_widget() || _widget >= (int)_presentation.slides[_slide].widgets.size())
+		{
+			_full_widget = -1;						// left by another step or selection
+			return;
+		}
+		if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
+			return;
+		const model::Rect& r = _presentation.slides[_slide].widgets[_widget]->frame;
+		const ImVec2 pos = _camera.viewport_pos(), size = _camera.viewport_size(), end(pos.x + size.x, pos.y + size.y);
+		const ImVec2 center(pos.x + size.x * 0.5f, pos.y + size.y * 0.5f);
+		const float w = r.w * _camera.scale() * 0.5f, h = r.h * _camera.scale() * 0.5f;
+		const float left = std::max(pos.x, center.x - w), right = std::min(end.x, center.x + w);
+		const float top = std::max(pos.y, center.y - h), bottom = std::min(end.y, center.y + h);
+		// above the windows of the scripts of the other widgets
+		ImDrawList* dl = ImGui::GetForegroundDrawList();
+		dl->AddRectFilled(pos, ImVec2(end.x, top), IM_COL32_BLACK);
+		dl->AddRectFilled(ImVec2(pos.x, bottom), end, IM_COL32_BLACK);
+		dl->AddRectFilled(ImVec2(pos.x, top), ImVec2(left, bottom), IM_COL32_BLACK);
+		dl->AddRectFilled(ImVec2(right, top), ImVec2(end.x, bottom), IM_COL32_BLACK);
+	}
 
 	void App::go_to(int slide, int widget, int dir, bool whole)
 	{
@@ -1166,6 +1226,8 @@ namespace ui
 		// a step that keeps the slide in view turns no page
 		const bool same = slide == _slide && (widget == _widget || whole);
 		_whole = whole && widget >= 0;
+		if (slide != _full_slide || widget != _full_widget)
+			_full_widget = -1;
 		_slide = slide;
 		_widget = widget;
 		_editor->slide_list_reveal = _editor->widget_list_reveal = true;

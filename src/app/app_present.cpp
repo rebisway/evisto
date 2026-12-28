@@ -90,6 +90,7 @@ namespace ui
 
 	void App::start_presenting(bool from_start)
 	{
+		_full_widget = -1;
 		if (_presenting)
 			return;
 		if (!_export_manager->movie)										// a video is drawn off screen: the window stays as it is
@@ -144,6 +145,7 @@ namespace ui
 
 	void App::stop_presenting()
 	{
+		_full_widget = -1;
 		if (!_presenting)
 			return;
 		finish_recording();

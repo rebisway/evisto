@@ -161,7 +161,7 @@ Cochez **Tracer** sur des canaux puis passez à **Courbes** (dix dernières minu
 
 ## 3. Présenter
 
-Appuyez sur **F5** pour présenter en plein écran depuis le début, ou sur **Maj+F5** pour partir de l'endroit où vous êtes. **Échap** vous ramène à la fenêtre.
+Appuyez sur **F5** pour présenter en plein écran depuis le début, ou sur **Maj+F5** pour partir de l'endroit où vous êtes. **F5** vous ramène à la fenêtre ; **Échap** reste aux widgets. **F11** montre le widget en cours seul, aussi grand que l'écran le permet, et F11 à nouveau rend la diapo.
 
 Les flèches font l'essentiel du travail. **→** passe à l'étape suivante : une diapo, puis chacun de ses widgets, puis la diapo d'après. **←** revient en arrière. Une télécommande fonctionne de la même façon. **Alt+→** passe aussi à l'étape suivante, mais sans zoomer : les widgets apparaissent l'un après l'autre et toute la diapo reste en vue ; **←** les retire de la même façon. Pour obtenir cela avec **→** ou une télécommande, cochez **Étapes sans zoom** dans les propriétés de la diapo ; **↑** zoome alors sur le widget en cours. Le PDF et les images PNG montrent eux aussi la diapo entière.
 
@@ -212,7 +212,7 @@ Enregistrez votre exposé une fois, avec votre voix si vous le souhaitez, et Evi
 
 1. Ouvrez **Affichage > Enregistrement...** (**Maj+F6**) et cliquez sur **Enregistrer**. La présentation démarre en plein écran.
 2. Présentez comme d'habitude. Vos étapes, leur rythme, les mouvements de la vue et vos gestes dans les diapos interactives sont enregistrés.
-3. Appuyez sur **Échap** pour terminer, puis enregistrez la présentation : l'enregistrement est conservé avec elle.
+3. Appuyez sur **F5** pour terminer, puis enregistrez la présentation : l'enregistrement est conservé avec elle.
 
 **F6** lance la lecture. Pendant ce temps :
 
@@ -1077,12 +1077,13 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | **Alt+clic**, **Entrée** | suivre le lien d'un widget ou d'une diapo |
 | **Alt+Gauche** | revenir à la présentation d'où l'on vient |
 | **F5** / **Maj+F5** | présenter depuis le début / d'ici |
-| **Échap** | quitter le plein écran |
+| **F5** | quitter le plein écran |
+| **F11** | widget en cours en plein écran |
 | **Ctrl+P** | écran présentateur |
 | **P** / **H** / **E** | stylo / surligneur / gomme sur les diapos |
 | **F6** / **Maj+F6** | rejouer l'enregistrement / fenêtre d'enregistrement |
 
-Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemple, **Page précédente**, **Page suivante**, **Origine** et **Échap** restent toujours disponibles pour mener l'exposé.
+Quand un script utilise les flèches ou la barre d'espace, dans un jeu par exemple, **Page précédente**, **Page suivante**, **Origine** et **F5** restent toujours disponibles pour mener l'exposé.
 
 ### Créer
 

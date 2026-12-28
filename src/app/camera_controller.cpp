@@ -47,6 +47,12 @@ namespace ui
 		return layout.real_view(slide, v);
 	}
 
+	view::View CameraController::full_framing(const model::Presentation& presentation, int slide, int widget) const
+	{
+		const model::Widget& w = *presentation.slides[slide].widgets[widget];
+		return layout.real_view(slide, camera.fit(layout.widget_min(slide, w.frame), layout.widget_max(slide, w.frame), 0.0f, w.angle));
+	}
+
 	void CameraController::zoom(const ImVec2& point, float factor)
 	{
 		camera.move_to(camera.zoomed_at(point, factor), 0.12);

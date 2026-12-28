@@ -25,8 +25,9 @@ vec3 skyColor(vec3 ray) {
 vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     mat4 vp=mat4(param[4],param[5],param[6],param[7]);
     vec4 clip=vp*vec4(p,1.);
-    vec3 q=p*4., n=normalize(normal);
-    vec3 farRay=normalize(p-vec3(4.5,2.4,4.5));
+    vec3 w=p/1.25;                      // position in blocks (SCALE of terrain.py)
+    vec3 q=w, n=normalize(normal);
+    vec3 farRay=normalize(w-vec3(18.,9.6,18.));
     int material=int(uv.x+.5);
     vec3 color=vec3(.44,.48,.49);
     if(material==11) color=skyColor(farRay);
@@ -85,7 +86,7 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
             vec2 e=min(fract(face),1.-fract(face));
             color=mix(color,vec3(.99,.88,.49),.12+.60*(1.-smoothstep(.023,.055,min(e.x,e.y))));
         }
-        float fog=1.-exp(-pow(max(clip.w-1.,0.)*.095,1.35));
+        float fog=1.-exp(-pow(max(clip.w/1.25-4.,0.)*.02375,1.35));
         color=mix(color,vec3(.65,.73,.68),fog*.76);
     }
     vec2 screen=clip.xy/clip.w;

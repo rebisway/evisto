@@ -22,6 +22,8 @@ namespace ui
 		ImVec2 view_center() const;
 		ImVec2 zoom_point(bool script_hover, bool pointer_hidden) const;
 		view::View framing(const model::Presentation& presentation, int slide, int widget, float margin, bool editing) const;
+		// The widget alone, as large as the viewport allows
+		view::View full_framing(const model::Presentation& presentation, int slide, int widget) const;
 		view::Camera slide_camera(int slide) const { return layout.seen_from(slide, camera); }
 		void zoom(const ImVec2& point, float factor);
 		void overview(float margin, double duration, const Curve& curve);

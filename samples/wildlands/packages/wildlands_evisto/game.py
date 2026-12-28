@@ -78,7 +78,7 @@ class Game:
         if not (.30 <= x <= SIDE-.30 and .01 <= y < HEIGHT+5 and .30 <= z <= SIDE-.30):
             return True
         for a in range(math.floor(x-.27),math.floor(x+.27)+1):
-            for b in range(math.floor(y+.001),math.floor(y+1.71)+1):
+            for b in range(math.floor(y+.001),math.floor(y+1.82)+1):
                 for c in range(math.floor(z-.27),math.floor(z+.27)+1):
                     if self.world.block(a,b,c) not in (EMPTY,WATER):
                         return True
@@ -89,8 +89,8 @@ class Game:
         wet = self.world.block(*(math.floor(v) for v in self.pos)) == WATER
         speed *= .57 if wet else 1
         norm = max(1,math.hypot(side,forward))
-        dx = (math.sin(self.yaw)*forward-math.cos(self.yaw)*side)*speed*dt/norm
-        dz = (math.cos(self.yaw)*forward+math.sin(self.yaw)*side)*speed*dt/norm
+        dx = (math.sin(self.yaw)*forward+math.cos(self.yaw)*side)*speed*dt/norm
+        dz = (math.cos(self.yaw)*forward-math.sin(self.yaw)*side)*speed*dt/norm
         if jump and (self.grounded or wet):
             self.vy = 7.0 if not wet else 3.3
             self.grounded = False

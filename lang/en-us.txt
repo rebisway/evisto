@@ -577,7 +577,7 @@ UPDATE_DOWNLOAD=Download
 UPDATE_LATER=Later
 MENU_PRESENT=Start the presentation
 MENU_PRESENT_HERE=Present from the current step
-TIP_PRESENT=Start the presentation, full screen (F5). Escape: back to the creation mode
+TIP_PRESENT=Start the presentation, full screen (F5). F5: back to the creation mode
 WIDGET_DOCK=Dock the properties on the right of the window
 WIDGET_FREE=Properties in a free window
 PROP_FREE_LINKS=Link the slides
@@ -1676,7 +1676,7 @@ INFO_SOURCES=Sources
 INFO_CREATED=Created
 INFO_MODIFIED=Modified
 BTN_PRESENTER_KEYS=Shortcuts
-PRESENTER_KEYS=→;next|Alt+→;next without zooming|←;back|Space;next slide|Ctrl+Space;previous slide|↑ ↓;closer, further|C;whole talk|Enter;follow the link|Alt+←;previous presentation|P H E;pen, highlighter, eraser|Esc;stop
+PRESENTER_KEYS=→;next|Alt+→;next without zooming|←;back|Space;next slide|Ctrl+Space;previous slide|↑ ↓;closer, further|C;whole talk|Enter;follow the link|Alt+←;previous presentation|P H E;pen, highlighter, eraser|F11;widget full screen|F5;stop
 PROP_STILL=Steps without zoom
 PROP_STILL_TIP=During the talk, the elements come one by one and the whole slide stays in view; ↑ zooms on the current one
 

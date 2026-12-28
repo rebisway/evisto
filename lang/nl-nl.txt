@@ -577,7 +577,7 @@ UPDATE_DOWNLOAD=Downloaden
 UPDATE_LATER=Later
 MENU_PRESENT=Presentatie starten
 MENU_PRESENT_HERE=Presenteren vanaf de huidige stap
-TIP_PRESENT=Presentatie op volledig scherm starten (F5). Esc: terug naar de bewerkmodus
+TIP_PRESENT=Presentatie op volledig scherm starten (F5). F5: terug naar de bewerkmodus
 WIDGET_DOCK=Eigenschappen rechts in het venster vastzetten
 WIDGET_FREE=Eigenschappen in een los venster
 PROP_FREE_LINKS=Dia's verbinden
@@ -1676,7 +1676,7 @@ INFO_SOURCES=Bronnen
 INFO_CREATED=Aangemaakt
 INFO_MODIFIED=Gewijzigd
 BTN_PRESENTER_KEYS=Sneltoetsen
-PRESENTER_KEYS=→;volgende|Alt+→;volgende zonder zoomen|←;terug|Spatie;volgende dia|Ctrl+Spatie;vorige dia|↑ ↓;dichterbij, verder weg|C;overzicht|Enter;link volgen|Alt+←;vorige presentatie|P H E;pen, markeerstift, gum|Esc;stoppen
+PRESENTER_KEYS=→;volgende|Alt+→;volgende zonder zoomen|←;terug|Spatie;volgende dia|Ctrl+Spatie;vorige dia|↑ ↓;dichterbij, verder weg|C;overzicht|Enter;link volgen|Alt+←;vorige presentatie|P H E;pen, markeerstift, gum|F11;widget op volledig scherm|F5;stoppen
 PROP_STILL=Stappen zonder zoomen
 PROP_STILL_TIP=Tijdens de presentatie komen de elementen een voor een en blijft de hele dia in beeld; ↑ zoomt in op het huidige element
 

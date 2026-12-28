@@ -89,7 +89,7 @@ namespace ui
 				for (const auto& [key, ink] : { std::pair(ImGuiKey_P, Ink::Pen), std::pair(ImGuiKey_H, Ink::Highlighter), std::pair(ImGuiKey_E, Ink::Eraser) })
 					if (ImGui::IsKeyPressed(key, false))
 						set_ink(_ink == ink ? Ink::Off : ink);
-			if (_presenting && _ink_escape_frame != ImGui::GetFrameCount() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+			if (_presenting && _ink_escape_frame != ImGui::GetFrameCount() && ImGui::IsKeyPressed(ImGuiKey_F5, false))
 				_stop_presenting = true;
 		}
 

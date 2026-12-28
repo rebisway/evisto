@@ -577,7 +577,7 @@ UPDATE_DOWNLOAD=Descargar
 UPDATE_LATER=Más tarde
 MENU_PRESENT=Iniciar la presentación
 MENU_PRESENT_HERE=Presentar desde el paso actual
-TIP_PRESENT=Iniciar la presentación a pantalla completa (F5). Esc: volver al modo creación
+TIP_PRESENT=Iniciar la presentación a pantalla completa (F5). F5: volver al modo creación
 WIDGET_DOCK=Acoplar las propiedades a la derecha de la ventana
 WIDGET_FREE=Propiedades en una ventana libre
 PROP_FREE_LINKS=Enlazar las diapositivas
@@ -1676,7 +1676,7 @@ INFO_SOURCES=Fuentes
 INFO_CREATED=Creación
 INFO_MODIFIED=Modificación
 BTN_PRESENTER_KEYS=Atajos
-PRESENTER_KEYS=→;siguiente|Alt+→;siguiente sin zoom|←;atrás|Espacio;diapositiva siguiente|Ctrl+Espacio;diapositiva anterior|↑ ↓;más cerca, más lejos|C;vista general|Intro;seguir el enlace|Alt+←;presentación anterior|P H E;lápiz, rotulador, goma|Esc;detener
+PRESENTER_KEYS=→;siguiente|Alt+→;siguiente sin zoom|←;atrás|Espacio;diapositiva siguiente|Ctrl+Espacio;diapositiva anterior|↑ ↓;más cerca, más lejos|C;vista general|Intro;seguir el enlace|Alt+←;presentación anterior|P H E;lápiz, rotulador, goma|F11;widget a pantalla completa|F5;detener
 PROP_STILL=Pasos sin zoom
 PROP_STILL_TIP=Durante la charla, los elementos aparecen uno a uno y toda la diapositiva sigue a la vista; ↑ amplía el elemento actual
 
