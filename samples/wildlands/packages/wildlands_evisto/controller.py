@@ -13,6 +13,34 @@ def axis(ui, name):
 def rect(ui,x,y,w,h,fill,edge=None):
     ui.polygon(((x,y),(x+w,y),(x+w,y+h),(x,y+h)),fill=fill,color=edge or fill,width=1)
 
+MUSIC = "assets/wildlands.mp3"
+HELP = (
+    ("MOVE", (("WASD / ZQSD", "Walk"), ("Mouse wheel", "Forward / back, one block a notch"), ("Arrows", "Look"),
+              ("Click the bottom strip", "Capture the mouse"), ("Esc", "Release the mouse"),
+              ("Space", "Jump"), ("Shift", "Run"), ("T", "Fly / land"), ("Space / E", "Up / down in flight"))),
+    ("ACT", (("F / Left click", "Harvest"), ("G / Right click", "Place a block"), ("1 to 6", "Select a material"),
+             ("C", "Workbench, then 1 planks, 2 pickaxe"), ("V", "Save the game in the presentation"),
+             ("H", "This window"), ("M", "Music on / off"), ("F11", "Widget full screen"), ("F5", "Leave the presentation"))),
+    ("MENUS", (("P", "Pause / resume"), ("Pause, N", "New world"), ("Pause, R", "Return to camp"),
+               ("New world", "Type a size, Tab next field"), ("New world, Arrows", "+/- 10, then Enter generates"),
+               ("Ctrl+S", "After F5: keep the game on disk"))),
+    ("GAMEPAD", (("Sticks", "Move / look"), ("RT / LT", "Harvest / place"), ("A / B", "Jump; up / down in flight"),
+                 ("LB / RB", "Select"), ("X", "Workbench"), ("Start", "Pause"), ("Pause, Y", "New world"))),
+)
+
+def help_window(ui):
+    """Takes the place of the 3D view."""
+    ui.begin_canvas((0,1600),(0,728),height=.455,equal=False,background="#101a1c")
+    ui.label("COMMANDS", (800,690), "#f6e2ae", 1.6)
+    ui.label("H or P to close", (800,30), "#9eb3ac", .9)
+    for column,(title,rows) in enumerate(HELP):
+        x = 40+column*400
+        ui.label(title, (x,625), "#bca272", 1.15, "right")
+        for row,(key,action) in enumerate(rows):
+            ui.label(key, (x,570-row*56), "#fff0cb", .95, "right")
+            ui.label(action, (x,546-row*56), "#c4d2b8", .82, "right")
+    ui.end_canvas()
+
 def hud(ui, g, hit, now):
     rect(ui,0,0,1600,112,"#101a1c")
     rect(ui,0,110,1600,2,"#bca272")
@@ -38,8 +66,10 @@ def hud(ui, g, hit, now):
         ui.label(text, (790,20), "#e8dcb9", .86)
         ui.label("WASD / ZQSD / Wheel   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
-        ui.label("C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly", (1127,40), "#d8e2d5", .79, "right")
+        ui.label("C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly  ·  H  Help", (1127,40), "#d8e2d5", .79, "right")
         ui.label("Gamepad:  sticks, triggers, button A jump, button X craft", (1127,17), "#9eb3ac", .73, "right")
+    elif g.mode == "help":
+        ui.label("M   Music on / off   ·   H / P   Back to the game", (790,56), "#c4d2b8", .91)
     elif g.mode == "craft":
         ui.label("WORKBENCH", (790,91), "#f6e2ae", 1.1)
         a = "#f6e2ae" if g.recipe == 0 else "#bfd1c8"
@@ -79,7 +109,18 @@ def draw(ui, game):
     pause = tap("p") or "start" in press
     craft = tap("c") or "x" in press
     save = tap("v")
-    if g.mode == "new":
+    if active and g.music:
+        ui.sound(MUSIC, volume=.5, loop=True)     # a looping sound is started once
+    if g.mode != "new" and tap("m"):
+        g.music = not g.music
+        if not g.music:
+            ui.stop_sound()
+    if g.mode != "new" and tap("h"):
+        g.mode = "play" if g.mode == "help" else "help"
+    elif g.mode == "help":
+        if pause:
+            g.mode = "play"
+    elif g.mode == "new":
         for digit in "0123456789":
             if tap(digit):
                 g.new_size[g.field] = (g.new_size[g.field]+digit)[-4:].lstrip("0")
@@ -159,7 +200,10 @@ def draw(ui, game):
         progress = min(1.0, (now-g.swung)/SWING)
         wildlife += pickaxe(eye, direction, progress)
     terrain = sky(eye)+g.world.geometry(g.pos[0],g.pos[2],g.yaw,g.pitch)
-    ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=728, shader=MATERIAL,
+    if g.mode == "help":
+        help_window(ui)
+    else:
+        ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=728, shader=MATERIAL,
             eye=tuple(v*SCALE for v in eye),
             target=tuple((a+b)*SCALE for a,b in zip(eye,direction)),
             fov=67, params=params, background="#8fa9ac")
