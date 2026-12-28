@@ -1,5 +1,7 @@
 import math
 
+from .biomes import HIGHLANDS, MEADOW, WOODLAND, classify
+
 SIDE, HEIGHT, CHUNK = 36, 24, 9
 SEA, SCALE = 5, 0.25
 EMPTY, GRASS, EARTH, STONE, LOG, LEAVES, PLANK, ORE, WATER, SAND, BEDROCK = range(11)
@@ -52,10 +54,12 @@ for normal, corners in FACES:
     quad(SKY, -32, -40, -32, corners[::-1], 11, 100)
 
 class World:
-    def __init__(self, seed):
+    def __init__(self, seed, generation=2):
         self.seed = seed
+        self.generation = generation
         self.blocks = bytearray(SIDE*SIDE*HEIGHT)
         self.heights = {}
+        self.biomes = {}
         self.chunks = {}
         self.all_chunks = {(x,z) for x in range(SIDE//CHUNK) for z in range(SIDE//CHUNK)}
         self.dirty = set(self.all_chunks)
@@ -69,19 +73,29 @@ class World:
                 hills = 4.8*noise(seed,x/12,z/12)+3.4*noise(seed+7,x/6,z/6)
                 ridge = 3.2*max(0,(x-23)/13)*noise(seed+13,x/8,z/11)
                 height = int(3.8+hills+ridge-5.0*max(0,1-bank/5))
+                damp = noise(seed+91,x/10,z/10)
+                biome = classify(x,z,bank,height,damp,SEA)
                 clearing = max(abs(x-18), abs(z-18))
+                if generation >= 2:
+                    if biome == HIGHLANDS:
+                        height += int(6*clamp((x-23)/9,0,1)*(.45+.55*noise(seed+31,x/6,z/9)))
+                    elif bank < 2:
+                        height = min(height,SEA-1)
                 if clearing <= 4:
                     height = 7
                 elif clearing == 5:
                     height = int((height+7)/2)
                 height = int(clamp(height, 2, 16))
                 self.heights[x,z] = height
+                self.biomes[x,z] = biome
                 for y in range(height+1):
                     material = STONE
                     if y == 0:
                         material = BEDROCK
                     elif y == height:
                         material = SAND if height <= SEA+1 and bank < 6 else GRASS
+                        if generation >= 2 and biome == HIGHLANDS and (height >= 12 or damp < .53):
+                            material = STONE
                     elif y >= height-2:
                         material = EARTH
                     elif hash_grid(seed+5,x,z,y) > .947:
@@ -93,24 +107,32 @@ class World:
             for z in range(2,SIDE-2):
                 if max(abs(x-18),abs(z-18)) <= 5 or self.heights[x,z] <= SEA+1:
                     continue
-                biome = noise(seed+91,x/10,z/10)
-                if hash_grid(seed+32,x,z) > .967-.024*biome:
-                    self.tree(x,z,3+int(2.4*hash_grid(seed+51,x,z)))
+                damp = noise(seed+91,x/10,z/10)
+                biome = self.biomes[x,z]
+                density = .967-.024*damp
+                if generation >= 2:
+                    density = {WOODLAND:.912, MEADOW:.986}.get(biome,.996)
+                if hash_grid(seed+32,x,z) > density:
+                    pine = generation >= 2 and biome == WOODLAND
+                    self.tree(x,z,3+int(2.4*hash_grid(seed+51,x,z))+2*pine,pine)
         self.tree(*START_TREE, 5)
         for x,y,z,material in ((21,8,19,STONE),(22,8,19,STONE),(22,8,20,STONE),
                                (22,9,19,STONE),(23,8,19,ORE),(22,9,20,STONE)):
             self.blocks[index(x,y,z)] = material
         self.base = bytes(self.blocks)
 
-    def tree(self, x, z, height):
+    def tree(self, x, z, height, pine=False):
         bottom = self.heights[x,z]+1
         for y in range(bottom, bottom+height):
             self.blocks[index(x,y,z)] = LOG
-        for dy, radius in ((-2,2),(-1,2),(0,1),(1,0)):
+        crown = ((-3,2),(-2,1),(-1,2),(0,1),(1,0)) if pine else ((-2,2),(-1,2),(0,1),(1,0))
+        for dy, radius in crown:
             y = bottom+height+dy
             for a in range(-radius,radius+1):
                 for b in range(-radius,radius+1):
                     if abs(a)+abs(b) > radius+1:
+                        continue
+                    if not inside(x+a,y,z+b):
                         continue
                     i = index(x+a,y,z+b)
                     if not self.blocks[i]:
@@ -118,6 +140,18 @@ class World:
 
     def block(self, x, y, z):
         return self.blocks[index(x,y,z)] if inside(x,y,z) else EMPTY
+
+    def biome_at(self, x, z):
+        return self.biomes[int(clamp(x,0,SIDE-1)),int(clamp(z,0,SIDE-1))]
+
+    def walking_floor(self, x, z, near):
+        if not (1 <= x < SIDE-1 and 1 <= z < SIDE-1):
+            return None
+        for height in (near,near+1,near-1):
+            if (0 < height < HEIGHT and self.block(x,height-1,z) not in (EMPTY,WATER,LEAVES,LOG)
+                    and self.block(x,height,z) == EMPTY and self.block(x,height+1,z) == EMPTY):
+                return height
+        return None
 
     def change(self, x, y, z, material):
         i = index(x,y,z)
@@ -140,6 +174,9 @@ class World:
                     material = self.blocks[index(x,y,z)]
                     if not material:
                         continue
+                    tone = material
+                    if material == GRASS:
+                        tone = 12 if self.biomes[x,z] == WOODLAND else 13 if self.biomes[x,z] == HIGHLANDS else GRASS
                     for (dx,dy,dz), corners in FACES:
                         if y == 0 and dy < 0:
                             continue
@@ -147,9 +184,9 @@ class World:
                         if neighbor and (neighbor != WATER or material == WATER):
                             continue
                         if dy > 0:
-                            tops.setdefault((y,material),set()).add((x,z))
+                            tops.setdefault((y,tone),set()).add((x,z))
                         elif material != WATER or dy == 0:
-                            quad(mesh,x,y,z,corners,material,drop=.13 if material == WATER else 0)
+                            quad(mesh,x,y,z,corners,tone,drop=.13 if material == WATER else 0)
         # Merge level surfaces in the chunk; procedural textures still use world coordinates.
         for (y,material), cells in tops.items():
             height = (y+1-(.13 if material == WATER else 0))*SCALE

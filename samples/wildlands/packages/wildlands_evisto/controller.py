@@ -3,6 +3,7 @@ import math
 from .game import Game
 from .material import MATERIAL
 from .terrain import HOTBAR, NAMES, SAVE, SCALE, SWATCHES, clamp
+from .biomes import BIOME_NAMES
 
 def axis(ui, name):
     value = ui.gamepad(name) or 0
@@ -16,6 +17,10 @@ def hud(ui, g, hit, now):
     rect(ui,0,110,1600,2,"#bca272")
     ui.label("W I L D L A N D S", (18,86), "#f6e2ae", 1.17, "right")
     ui.label("SEED  "+str(g.world.seed), (18,62), "#9eb3ac", .77, "right")
+    biome = BIOME_NAMES[g.world.biome_at(g.pos[0],g.pos[2])]
+    goats, boars = g.wildlife.nearby(g.pos)
+    ui.label("%s  /  Goats %d  ·  Boars %d" % (biome,goats,boars),
+             (18,44), "#d8d0a6", .80, "right")
     footer = "Click here to capture mouse  ·  Esc releases" if not g.captured else "Mouse captured  ·  Left harvest  /  Right place"
     ui.label(footer, (18,24), "#c4d2b8", .77, "right")
     if g.mode == "play":
@@ -114,11 +119,14 @@ def draw(ui, game):
             save = g.mine(hit) or save
         if tap("g") or "left_trigger" in press:
             save = g.build(hit) or save
+        g.wildlife.update(g.world,dt,g.pos)
     hit = g.target()
     eye = g.eye()
     direction = g.facing()
     params = hit[0]+(1.0,) if hit[0] is not None and g.mode == "play" else (0,0,0,0)
-    ui.mesh(g.world.geometry(g.pos[0],g.pos[2]), height=748, shader=MATERIAL,
+    wildlife = g.wildlife.geometry()
+    terrain = g.world.geometry(g.pos[0],g.pos[2])
+    ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=748, shader=MATERIAL,
             eye=tuple(v*SCALE for v in eye),
             target=tuple((a+b)*SCALE for a,b in zip(eye,direction)),
             fov=67, params=params, background="#8fa9ac")

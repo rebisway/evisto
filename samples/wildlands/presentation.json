@@ -18,7 +18,7 @@
 			"y": 0,
 			"width": 1600,
 			"height": 900,
-			"notes": "Allow scripts and start the presentation. Move with WASD or ZQSD, look with the arrow keys, or click the lower control strip to capture the mouse. F or left click harvests; G or right click builds. Space jumps, 1–6 selects a material, C opens crafting, and V checkpoints the expedition. Save the presentation in Evisto to keep the checkpoint on disk. On a controller use both sticks, RT and LT, A to jump, X to craft, and the bumpers to select. P or Start pauses. Use a writable copy of the presentation to keep your world. Copy the entire Wildlands folder, including packages, before moving the presentation.",
+			"notes": "Allow scripts and start the presentation. Move with WASD or ZQSD, look with the arrow keys, or click the lower control strip to capture the mouse. F or left click harvests; G or right click builds. Space jumps, 1–6 selects a material, C opens crafting, and V checkpoints the expedition. Save the presentation in Evisto to keep the checkpoint on disk. On a controller use both sticks, RT and LT, A to jump, X to craft, and the bumpers to select. P or Start pauses. Use a writable copy of the presentation to keep your world. Copy the entire Wildlands folder, including packages, before moving the presentation. Explore sunlit meadows, pine woodland, rocky highlands and riverbanks. Look for goats on ledges and boars in the undergrowth. Animals wander on their own and move away if you get close. To generate a fresh world with the expanded terrain, press P, then N and Enter. Older saves keep the terrain they were created with.",
 			"widgets": [
 				{
 					"type": "script",

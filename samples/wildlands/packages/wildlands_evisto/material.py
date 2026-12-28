@@ -35,8 +35,10 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
         float chips=hash2(floor(face*12.));
         float mottling=noise2(face*3.2);
         float variation=.80+.22*mottling+.10*chips;
-        if(material==1) {
+        if(material==1 || material==12 || material==13) {
             vec3 moss=mix(vec3(.22,.37,.16),vec3(.62,.67,.29),mottling*.8+chips*.2);
+            if(material==12) moss=mix(vec3(.10,.24,.14),vec3(.37,.52,.24),mottling*.75+chips*.25);
+            if(material==13) moss=mix(vec3(.31,.35,.24),vec3(.62,.62,.40),mottling*.82+chips*.18);
             vec3 earth=vec3(.43,.30,.20)*variation;
             color=n.y>.5?moss:mix(earth,moss,step(.77-chips*.10,fract(q.y)));
         }
@@ -59,6 +61,16 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
             color=mix(vec3(.43,.27,.15),vec3(.77,.57,.34),grain)*mix(.60,1.,seam);
         }
         if(material==9) color=vec3(.75,.63,.40)*variation;
+        if(material==14) color=mix(vec3(.62,.48,.33),vec3(.95,.88,.71),variation);
+        if(material==15) color=vec3(.23,.18,.16)*variation;
+        if(material==16) color=vec3(.52,.46,.36)*variation;
+        if(material==17) {
+            float fur=noise2(face*vec2(23.,5.));
+            color=mix(vec3(.20,.13,.105),vec3(.48,.33,.23),fur*.65+chips*.35);
+        }
+        if(material==18) color=vec3(.57,.33,.27)*variation;
+        if(material==19) color=vec3(.94,.88,.73)*variation;
+        if(material==20) color=vec3(.045,.037,.027);
         if(material==8) {
             float wave=.55+.23*sin(q.x*4.+q.z*3.+param[0].w*1.6)+.20*sin(q.z*11.-q.x*3.-param[0].w*2.);
             float streak=smoothstep(.74,.97,wave);
@@ -69,7 +81,7 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
             color*=vec3(.69,.75,.80)+diffuse*vec3(.45,.37,.25);
         }
         vec3 cell=floor(q-n*.012);
-        if(param[3].w>0. && all(equal(cell,floor(param[3].xyz)))) {
+        if(material<14 && param[3].w>0. && all(equal(cell,floor(param[3].xyz)))) {
             vec2 e=min(fract(face),1.-fract(face));
             color=mix(color,vec3(.99,.88,.49),.12+.60*(1.-smoothstep(.023,.055,min(e.x,e.y))));
         }

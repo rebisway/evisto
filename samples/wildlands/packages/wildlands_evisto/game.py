@@ -3,6 +3,7 @@ import random
 
 from .terrain import (World, clamp, inside, SIDE, HEIGHT, EMPTY, GRASS, EARTH, STONE,
                       LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, NAMES, SAVE)
+from .wildlife import Wildlife
 
 def new_seed():
     return random.getrandbits(30)
@@ -10,7 +11,8 @@ def new_seed():
 class Game:
     def __init__(self, saved=None):
         saved = saved if isinstance(saved,dict) and saved.get("version") == 1 else {}
-        self.world = World(int(saved["seed"]) if "seed" in saved else new_seed())
+        self.world = World(int(saved["seed"]) if "seed" in saved else new_seed(),
+                           saved.get("generation",1) if saved else 2)
         self.counts = {m:0 for m in HOTBAR}
         self.slot, self.pickaxe, self.placed = 0, False, 0
         self.mode, self.recipe = "play", 0
@@ -24,6 +26,7 @@ class Game:
         self.spawn()
         if saved:
             self.restore(saved)
+        self.wildlife = Wildlife(self.world)
 
     def spawn(self):
         self.pos = [18.5,8.0,16.5]
@@ -49,7 +52,7 @@ class Game:
         self.notice = "Expedition resumed."
 
     def snapshot(self):
-        return {"version":1,"seed":self.world.seed,
+        return {"version":1,"seed":self.world.seed,"generation":self.world.generation,
                 "blocks":[list(pair) for pair in sorted(self.world.edits.items())],
                 "stock":[self.counts[m] for m in HOTBAR],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
