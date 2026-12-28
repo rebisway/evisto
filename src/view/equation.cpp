@@ -142,6 +142,12 @@ namespace view
 		};
 	}
 
+	float markdown_math(const char* tex, const char* tex_end, float size, ImU32 color, ImDrawList* dl, ImVec2 pos, float* up, float* down, void*)
+	{
+		*up = *down = 0.0f;
+		return Layout{ dl, color }.row(std::string(tex, tex_end), size, pos.x, pos.y, *up, *down);
+	}
+
 	ImVec2 equation_size(const std::string& source, float size)
 	{
 		float up = 0.0f, down = 0.0f;

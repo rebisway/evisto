@@ -385,6 +385,7 @@ namespace ui
 		config.Fonts.Code = _window.font("mono");
 		config.UserData = &context;
 		config.ShowTooltips = false;
+		config.MathCallback = view::markdown_math;
 		config.ImageCallback = [](const char* url, ImVec2* size, void* user) -> ImTextureID
 		{
 			Context& c = *(Context*)user;

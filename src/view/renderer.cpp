@@ -1686,6 +1686,7 @@ namespace view
 		config.LineSpacing = line_spacing;
 		config.Align = (int)t.align;
 		config.ShowTooltips = false;
+		config.MathCallback = markdown_math;
 		MarkdownImages images{ &p, &textures };
 		config.ImageCallback = markdown_image;
 		config.UserData = &images;
