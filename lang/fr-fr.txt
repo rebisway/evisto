@@ -2776,3 +2776,5 @@ PROJECT_COMMANDS=Piloté par
 APP_FIXED=Taille fixe
 PROJECT_DELETE_GROUP_NOTE=Ses tâches sont conservées.
 PROP_ICON=Icône
+BTN_TRANSLATIONS=Traductions
+BTN_TRANSLATE=Traduire

@@ -940,6 +940,8 @@ Click the margin of a line to set a **breakpoint**: a recording opens on the fir
 
 ![The script editor, going through a script line by line](images/script-editor.png)
 
+**`ui.lang`** reads and changes the language of the texts of the presentation (`"fr-fr"`, `"en-us"`…), the same as the list at the right of the bar; an empty string goes back to the one of the interface.
+
 - The list at the top takes you from one script of the presentation to another.
 - The line to correct is underlined in red. Rest the mouse on it to read the message, or click the message at the bottom to go to the line.
 - **Pause** freezes the animation.
@@ -1230,6 +1232,10 @@ A text written `@KEY` (label, choice, application name) is shown in the language
 The presentation carries its translations: `"translations": {"fr-fr": {"APP_BOARD": "Tableau"}}`; a missing key takes the English of the presentation, then the `lang` files.
 
 **Radio** buttons can also be a drop-down list (`"style": "combo"`) or a button which opens a selection window (`"style": "window"`).
+
+**Text** and **Form** widgets have a **Translations** button: **Translate** replaces the text with a `@…` key, then each language is typed in the same window.
+
+When the presentation carries several languages, a list at the right of the shortcut bar (or of the tabs) picks the one of the texts shown.
 
 ## Generative pictures
 

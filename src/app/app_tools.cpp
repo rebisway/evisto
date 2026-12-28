@@ -120,6 +120,7 @@ namespace ui
 			ImGui::SameLine();
 			if (icon_button("\xE2\x9A\x99", TR("TIP_PREFERENCES"), _preferences_editor->open))			// gear
 				_preferences_editor->open = !_preferences_editor->open;
+			language_combo();
 		}
 		ImGui::End();
 		ImGui::PopStyleVar(3);

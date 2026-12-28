@@ -8,6 +8,7 @@
 #include "view/textures.h"
 #include "view/fonts.h"
 #include "common/i18n.h"
+#include "editor/panels/translation_popup.h"
 #include "imgui_widgets.h"
 #include "model/widgets/content.h"
 #include "model/widgets/script.h"
@@ -31,6 +32,8 @@ namespace ui
 		label_row("PROP_TEXT");
 		if (_markdown.edit("##markdown", t.markdown, ImVec2(-1.0f, ImGui::GetTextLineHeight() * 10.0f), &_checker, true))
 			_host.touch();
+		w::row("");
+		translations_button(_host, { { TR("PROP_TEXT"), &t.markdown, "", true } });
 		w::row("");
 		// a floating image, copied into the assets: the text goes around it
 		if (ImGui::Button(TR("BTN_INSERT_IMAGE")))

@@ -121,10 +121,10 @@ namespace ui
 			{
 				std::string chosen = current.type == json::Value::String ? current.string : std::string();
 				labelled();
-				if (ImGui::BeginCombo("##value", chosen.c_str()))
+				if (ImGui::BeginCombo("##value", i18n::local(chosen)))
 				{
 					for (const std::string& option : f.options)
-						if (ImGui::Selectable(option.c_str(), option == chosen))
+						if (ImGui::Selectable(i18n::local(option), option == chosen))
 							form_set(f.name, json::Value::of(option), true);
 					ImGui::EndCombo();
 				}

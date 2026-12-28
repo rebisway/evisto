@@ -231,6 +231,7 @@ namespace ui
 
 		// ---- Bar of icons and log (app_tools.cpp) ----
 		void toolbar();
+		void language_combo();
 		// The log and the inspector of the channels: tabs of one panel along the bottom of the window, or free windows
 		enum class Panel { None, Log, Channels };
 		void bottom_panel();

@@ -2776,3 +2776,5 @@ PROJECT_COMMANDS=Comandato da
 APP_FIXED=Dimensione fissa
 PROJECT_DELETE_GROUP_NOTE=Le attività restano.
 PROP_ICON=Icona
+BTN_TRANSLATIONS=Traduzioni
+BTN_TRANSLATE=Traduci

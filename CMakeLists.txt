@@ -50,6 +50,7 @@ add_library(evisto_panels STATIC
 	src/editor/panels/poll_panel.cpp
 	src/editor/panels/sound_panel.cpp
 	src/editor/panels/form_panel.cpp
+	src/editor/panels/translation_popup.cpp
 	src/editor/panels/instrument_panel.cpp
 	src/editor/panels/rows.cpp
 )
@@ -220,6 +221,7 @@ add_executable(evisto
 	src/app/app_project.cpp
 	src/app/app_project_commands.cpp
 	src/app/app_dropdown.cpp
+	src/app/app_language.cpp
 	src/editor/app_script_editor.cpp
 	src/app/app_media.cpp
 	src/devices/media/player.cpp

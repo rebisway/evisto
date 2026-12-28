@@ -1646,7 +1646,9 @@ namespace view
 			return;
 		Markdown& m = _markdown[&t];
 		std::string filled;
-		const std::string& source = fill_text && fill_text(t.markdown, filled) ? filled : t.markdown;
+		// "@KEY" alone is a translated text, which may still hold {{names}}
+		const std::string written = i18n::local(t.markdown);
+		const std::string& source = fill_text && fill_text(written, filled) ? filled : written;
 		if (m.parts.empty() || m.text != source)
 		{
 			for (auto& part : m.parts)

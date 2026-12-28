@@ -2776,3 +2776,5 @@ PROJECT_COMMANDS=Gesteuert von
 APP_FIXED=Feste Größe
 PROJECT_DELETE_GROUP_NOTE=Die Aufgaben bleiben erhalten.
 PROP_ICON=Symbol
+BTN_TRANSLATIONS=Übersetzungen
+BTN_TRANSLATE=Übersetzen

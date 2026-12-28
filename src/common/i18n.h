@@ -26,6 +26,9 @@ namespace i18n
 	// The texts a presentation carries: language code ("fr-fr") -> key -> text
 	using Texts = std::map<std::string, std::map<std::string, std::string>>;
 	void set_texts(const Texts* texts);
+	// The language of those texts when it is not the one of the interface; empty = the same
+	void set_text_language(const std::string& code);
+	std::string text_language();
 	// A text of a presentation: "@KEY" is shown in the language of the interface, from the presentation, else its English,
 	// else the keys of Evisto; anything else as written
 	const char* local(const std::string& text);

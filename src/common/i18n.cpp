@@ -114,14 +114,18 @@ namespace i18n
 
 	static const Texts* presented = nullptr;
 
+	static std::string chosen_language;
+
 	void set_texts(const Texts* texts) { presented = texts; }
+	void set_text_language(const std::string& code) { chosen_language = code; }
+	std::string text_language() { return chosen_language.empty() ? current() : chosen_language; }
 
 	const char* local(const std::string& text)
 	{
 		if (text.size() < 2 || text[0] != '@')
 			return text.c_str();
 		if (presented)
-			for (const std::string& language : { current(), std::string("en-us") })
+			for (const std::string& language : { text_language(), std::string("en-us") })
 				if (const auto texts = presented->find(language); texts != presented->end())
 					if (const auto found = texts->second.find(text.substr(1)); found != texts->second.end())
 						return found->second.c_str();

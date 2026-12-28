@@ -3,6 +3,7 @@
 #include "editor/panels/form_panel.h"
 #include "editor/panels/rows.h"
 #include "common/i18n.h"
+#include "editor/panels/translation_popup.h"
 #include "imgui_widgets.h"
 #include "model/widgets/form.h"
 #include <algorithm>
@@ -44,6 +45,15 @@ namespace ui
 		label_row("PROP_SIZE");
 		if (number("##form_size", form.size, 0.5f, 1.0, 5000.0, "%.1f"))
 			_host.touch();
+		w::row("");
+		std::vector<Translatable> texts;
+		for (Field& f : form.fields)
+		{
+			texts.push_back({ f.name, &f.label, f.name });
+			for (std::string& option : f.options)
+				texts.push_back({ f.name + " - " + option, &option });
+		}
+		translations_button(_host, texts);
 		label_row("PROP_FIELDS");
 		_field = std::clamp(_field, 0, std::max((int)form.fields.size() - 1, 0));
 		if (ImGui::BeginChild("##fields", ImVec2(-1.0f, ImGui::GetTextLineHeightWithSpacing() * 6.0f), ImGuiChildFlags_Borders))

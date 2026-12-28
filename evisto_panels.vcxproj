@@ -41,6 +41,7 @@
     <ClCompile Include="src\editor\panels\poll_panel.cpp" />
     <ClCompile Include="src\editor\panels\sound_panel.cpp" />
     <ClCompile Include="src\editor\panels\form_panel.cpp" />
+    <ClCompile Include="src\editor\panels\translation_popup.cpp" />
     <ClCompile Include="src\editor\panels\instrument_panel.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

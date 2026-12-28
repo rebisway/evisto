@@ -311,6 +311,12 @@ namespace ui
 						break;
 					}
 			ImGui::EndTabBar();
+			if (_app_slide || _app_locked)
+			{
+				ImGui::SetCursorPos(ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y * 0.5f));
+				ImGui::Dummy(ImVec2(0.0f, 0.0f));
+				language_combo();
+			}
 			if (closed)
 			{
 				std::erase(_app_open, closed);

@@ -2776,3 +2776,5 @@ PROJECT_COMMANDS=Aangestuurd door
 APP_FIXED=Vaste grootte
 PROJECT_DELETE_GROUP_NOTE=De taken blijven behouden.
 PROP_ICON=Pictogram
+BTN_TRANSLATIONS=Vertalingen
+BTN_TRANSLATE=Vertalen

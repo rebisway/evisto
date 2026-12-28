@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "common/i18n.h"
 #include "script/pyscript.h"
 #include "script/pyhost.h"
 #include "script/pyui.h"
@@ -1496,11 +1497,24 @@ def record(fn, arg, limit):
 			ok = run_recorded(s);
 		else if (ok)
 		{
+			// ui.lang: the language of the texts of the presentation, which the script may change
+			const std::string language = i18n::text_language();
+			if (PyObject* code = PyUnicode_FromString(language.c_str()))
+			{
+				PyObject_SetAttrString(g_ui, "lang", code);
+				Py_DECREF(code);
+			}
 			PyObject* r = PyObject_CallFunctionObjArgs(s.draw, g_ui, nullptr);
 			if (r)
 				Py_DECREF(r);
 			else
 				s.error = exception_text(), ok = false;			// the code stays: the error shows until it changes
+			if (PyObject* code = PyObject_GetAttrString(g_ui, "lang"))
+			{
+				if (const char* text = PyUnicode_Check(code) ? PyUnicode_AsUTF8AndSize(code, nullptr) : nullptr; text && text != language)
+					i18n::set_text_language(text);
+				Py_DECREF(code);
+			}
 		}
 		if (timed)
 		{

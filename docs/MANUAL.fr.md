@@ -940,6 +940,8 @@ Un clic dans la marge d'une ligne pose un **point d'arrêt** : un enregistrement
 
 ![L'éditeur de scripts, pendant un parcours ligne par ligne](images/script-editor.png)
 
+**`ui.lang`** lit et change la langue des textes de la présentation (`"fr-fr"`, `"en-us"`…), la même que la liste à droite de la barre ; une chaîne vide revient à celle de l’interface.
+
 - La liste du haut vous fait passer d'un script de la présentation à un autre.
 - La ligne à corriger est soulignée en rouge. Arrêtez la souris dessus pour lire le message, ou cliquez sur le message en bas pour aller à la ligne.
 - **Pause** fige l'animation.
@@ -1230,6 +1232,10 @@ Un texte de la forme `@CLÉ` (libellé, choix, nom d’application) s’affiche 
 La présentation porte ses traductions : `"translations": {"fr-fr": {"APP_BOARD": "Tableau"}}` ; une clé absente prend l’anglais de la présentation, puis celui des fichiers `lang`.
 
 Des boutons **Radio** peuvent aussi être une liste déroulante (`"style": "combo"`) ou un bouton qui ouvre une fenêtre de sélection (`"style": "window"`).
+
+Les widgets **Texte** et **Formulaire** ont un bouton **Traductions** : **Traduire** remplace le texte par une clé `@…`, puis chaque langue se saisit dans la même fenêtre.
+
+Quand la présentation porte plusieurs langues, une liste à droite de la barre de raccourcis (ou des onglets) choisit celle des textes affichés.
 
 ## Images génératives
 
