@@ -1154,6 +1154,7 @@ namespace model
 		step = std::max(v.num("step", step), 0.0);
 		latch = v.flag("latch", latch);
 		icon = v.str("icon");
+		style = v.str("style");
 		label = v.str("label");
 		unit = v.str("unit");
 		decimals = std::clamp((int)v.num("decimals", decimals), 0, 6);
@@ -1203,6 +1204,8 @@ namespace model
 			v.set("high", high);
 		if (kind == Kind::Button && latch)
 			v.set("latch", true);
+		if (!style.empty())
+			v.set("style", json::Value::of(style));
 		if (!icon.empty())
 			v.set("icon", json::Value::of(icon));
 		if (!label.empty())

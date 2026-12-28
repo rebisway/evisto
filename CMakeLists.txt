@@ -219,6 +219,7 @@ add_executable(evisto
 	src/app/app_apps.cpp
 	src/app/app_project.cpp
 	src/app/app_project_commands.cpp
+	src/app/app_dropdown.cpp
 	src/editor/app_script_editor.cpp
 	src/app/app_media.cpp
 	src/devices/media/player.cpp

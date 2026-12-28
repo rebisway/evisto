@@ -326,10 +326,10 @@ namespace view
 			{
 				// a flat button: its icon, then its label, on a plate
 				const bool over = ImGui::IsMouseHoveringRect(a, b);
-				const float inset = H * 0.04f, side = H * 0.42f, text = H * 0.36f;
+				const float inset = H * 0.04f, side = H * 0.42f, text = H * 0.42f;
 				dl->AddRectFilled(ImVec2(a.x + inset, a.y + inset), ImVec2(b.x - inset, b.y - inset), col(w.accent, on ? 0.75f : over ? 0.4f : 0.2f), H * 0.22f);
 				const std::string label = i18n::local(w.label);
-				const float wide = label.empty() ? 0.0f : std::min(ImGui::GetFont()->CalcTextSizeA(text, FLT_MAX, 0.0f, label.c_str()).x, W - side - H * 0.8f);
+				const float wide = label.empty() ? 0.0f : std::min((_fonts.text ? _fonts.text : ImGui::GetFont())->CalcTextSizeA(text, FLT_MAX, 0.0f, label.c_str()).x, W - side - H * 0.6f);
 				const float gap = label.empty() ? 0.0f : H * 0.22f, left = a.x + (W - side - gap - wide) * 0.5f;
 				draw_icon(dl, w.icon, ImVec2(left + side * 0.5f, a.y + H * 0.5f), side, ink);
 				if (!label.empty())
@@ -474,6 +474,29 @@ namespace view
 		}
 		case Kind::Radio:
 		{
+			if (!w.style.empty())
+			{
+				// the choice made, on a plate: a list drops from it, or a window opens
+				const int at = std::clamp((int)v, 0, std::max((int)w.options.size() - 1, 0));
+				const std::string value = w.options.empty() ? std::to_string(at) : i18n::local(w.options[at]);
+				const float text = H * 0.42f, pad = H * 0.3f, mark = H * 0.4f;
+				const bool over = ImGui::IsMouseHoveringRect(a, b), window = w.style == "window";
+				dl->AddRectFilled(a, b, col(w.accent, over ? 0.4f : 0.2f), H * 0.22f);
+				float left = a.x + pad;
+				if (window)
+					draw_icon(dl, w.icon, ImVec2(left + mark * 0.5f, a.y + H * 0.5f), mark, ink), left += mark + pad * 0.6f;
+				const float room = b.x - left - (window ? pad : mark + pad);
+				std::string shown = w.label.empty() ? value : std::string(i18n::local(w.label)) + " : " + value;
+				if ((_fonts.text ? _fonts.text : ImGui::GetFont())->CalcTextSizeA(text, FLT_MAX, 0.0f, shown.c_str()).x > room)
+					shown = value;
+				instrument_text(dl, shown, ImVec2(left, a.y + H * 0.5f), text, room, ink, 0.0f, 0.5f);
+				if (!window)
+				{
+					const ImVec2 c(b.x - pad - mark * 0.3f, a.y + H * 0.5f);
+					dl->AddTriangleFilled(ImVec2(c.x - mark * 0.3f, c.y - mark * 0.15f), ImVec2(c.x + mark * 0.3f, c.y - mark * 0.15f), ImVec2(c.x, c.y + mark * 0.25f), ink);
+				}
+				break;
+			}
 			// one key per position, side by side in a wide frame, one under the other in a tall one; the chosen one lit
 			const int n = w.positions(), chosen = (int)v;
 			const bool across = W >= H;

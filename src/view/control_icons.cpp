@@ -35,6 +35,8 @@ namespace view
 		}
 		else if (name == "flag")
 			line(-0.6f, -0.85f, -0.6f, 0.85f), path({ { -0.6f, -0.75f }, { 0.75f, -0.75f }, { 0.4f, -0.3f }, { 0.75f, 0.15f }, { -0.6f, 0.15f } }, false);
+		else if (name == "filter")
+			path({ { -0.85f, -0.7f }, { 0.85f, -0.7f }, { 0.2f, 0.05f }, { 0.2f, 0.8f }, { -0.2f, 0.55f }, { -0.2f, 0.05f } }, true);
 		else if (name == "settings")
 		{
 			// three sliders

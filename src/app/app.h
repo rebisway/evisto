@@ -1171,6 +1171,7 @@ namespace ui
 		void project_remove(model::Project& p,int id);
 		void filter_choices(const std::string& channel,const model::Project& p);
 		int _remove_task = 0;		// waiting for a confirmation
+		void use_choice(const model::ControlWidget& c,ImVec2 lo,ImVec2 hi);
 		void project_view(model::ProjectWidget& widget, bool interactive);
 		void project_task_editor(model::Project& project, int id);
 		void project_settings(model::Project& project);

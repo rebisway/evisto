@@ -572,6 +572,15 @@ namespace view
 		}
 		case Kind::Digital:
 		{
+			// a low and wide display holds on one line: its label, then the figures and the unit
+			if (W > H * 3.0f && !w.label.empty())
+			{
+				const float text = H * 0.45f, pad = H * 0.35f;
+				const std::string shown = w.unit.empty() ? figure : figure + " " + w.unit;
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + pad, a.y + H * 0.5f), text, W * 0.65f, dim, 0.0f, 0.5f);
+				instrument_text(dl, shown, ImVec2(b.x - pad, a.y + H * 0.5f), text, W * 0.3f, accent, 1.0f, 0.5f);
+				break;
+			}
 			// the figures in the colour of the zone, the unit after them, the label above
 			const float label_h = w.label.empty() ? 0.0f : H * 0.22f;
 			if (label_h > 0.0f)

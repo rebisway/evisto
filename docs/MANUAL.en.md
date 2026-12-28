@@ -1229,6 +1229,8 @@ A text written `@KEY` (label, choice, application name) is shown in the language
 
 The presentation carries its translations: `"translations": {"fr-fr": {"APP_BOARD": "Tableau"}}`; a missing key takes the English of the presentation, then the `lang` files.
 
+**Radio** buttons can also be a drop-down list (`"style": "combo"`) or a button which opens a selection window (`"style": "window"`).
+
 ## Generative pictures
 
 The **Generative** widget draws a picture computed by a rule, with no file: fractal (Julia set), noise, Truchet tiling, particles, reaction-diffusion or plant (L-system). **Parameter A** and **Parameter B** change it, set by hand or by a channel (a slider, a sensor, a script); **Full scale** is the channel value that stands for 1. **Speed** 0 freezes the picture. For fractal, noise and reaction-diffusion, **Combined with** adds a second engine (noise, fractal or relief): **Operation** mixes it, multiplies by it, takes the difference or distorts the first picture, and **Strength** (0 to 1, or a channel) sets how much.

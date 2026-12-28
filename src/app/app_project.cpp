@@ -357,7 +357,7 @@ namespace ui
 			if(t.group) {
 				const bool collapsed=std::find(view.collapsed_groups.begin(),view.collapsed_groups.end(),id)!=view.collapsed_groups.end();
 				if(ImGui::SmallButton(collapsed?">":"v")) { if(collapsed) std::erase(view.collapsed_groups,id); else view.collapsed_groups.push_back(id); touch(); }
-				name_width-=ImGui::GetItemRectSize().x; ImGui::SameLine(0,0);
+				const float breath=ImGui::GetFontSize()*.4f; name_width-=ImGui::GetItemRectSize().x+breath; ImGui::SameLine(0,breath);
 			}
 			if(ImGui::Selectable(name.c_str(),p.selected==t.id,ImGuiSelectableFlags_AllowDoubleClick,ImVec2(name_width,row_height))) { p.selected=t.id; if(interactive && ImGui::IsMouseDoubleClicked(0)) view.edit_requested=true; }
 			if(interactive && !t.group && ImGui::BeginDragDropSource()) { const Payload payload{p.id,t.id}; ImGui::SetDragDropPayload("EVISTO_DEPENDENCY",&payload,sizeof(payload)); ImGui::TextUnformatted(TR("PROJECT_ADD_DEPENDENCY")); ImGui::EndDragDropSource(); }

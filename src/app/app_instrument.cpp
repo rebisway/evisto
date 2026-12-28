@@ -159,6 +159,11 @@ namespace ui
 			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 		const double current = _renderer.control_value(c);
 		double next = current;
+		if (c.kind == Kind::Radio && !c.style.empty())
+		{
+			use_choice(c, lo, hi);
+			return;
+		}
 		switch (c.kind)
 		{
 		case Kind::Switch:

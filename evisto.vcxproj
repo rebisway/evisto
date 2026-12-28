@@ -132,6 +132,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\app\app_apps.cpp" />
     <ClCompile Include="src\app\app_project.cpp" />
     <ClCompile Include="src\app\app_project_commands.cpp" />
+    <ClCompile Include="src\app\app_dropdown.cpp" />
     <ClCompile Include="src\editor\app_script_editor.cpp" />
     <ClCompile Include="src\app\app_media.cpp" />
     <ClCompile Include="src\devices\media\player.cpp" />

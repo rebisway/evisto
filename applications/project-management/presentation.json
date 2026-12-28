@@ -211,7 +211,7 @@
    "title": "Planning",
    "x": 0,
    "y": 0,
-   "width": 1600,
+   "width": 1800,
    "height": 900,
    "placement": "free",
    "notes": "",
@@ -220,10 +220,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 870,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 30,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_progress",
      "label": "@PROJECT_PROGRESS",
@@ -234,17 +234,17 @@
      "color": "#EBEBF0FF",
      "accent": "#5AC8A0FF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 954,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 258,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_late",
      "label": "@PROJECT_LATE",
@@ -255,17 +255,17 @@
      "color": "#EBEBF0FF",
      "accent": "#F06E64FF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1038,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 486,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_remaining",
      "label": "@PROJECT_REMAINING",
@@ -276,17 +276,17 @@
      "color": "#EBEBF0FF",
      "accent": "#F2A93BFF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1122,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 714,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_milestones",
      "label": "@PROJECT_MILESTONES",
@@ -297,7 +297,7 @@
      "color": "#EBEBF0FF",
      "accent": "#B384F7FF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
@@ -328,7 +328,7 @@
      "label": "@PROJECT_GROUP",
      "icon": "group",
      "frame": {
-      "x": 158,
+      "x": 156,
       "y": 14,
       "w": 130,
       "h": 48
@@ -349,9 +349,9 @@
      "label": "@PROJECT_EDIT",
      "icon": "edit",
      "frame": {
-      "x": 296,
+      "x": 292,
       "y": 14,
-      "w": 130,
+      "w": 140,
       "h": 48
      },
      "anchors": 5,
@@ -370,9 +370,9 @@
      "label": "@PROJECT_DELETE",
      "icon": "delete",
      "frame": {
-      "x": 434,
+      "x": 438,
       "y": 14,
-      "w": 130,
+      "w": 150,
       "h": 48
      },
      "anchors": 5,
@@ -391,9 +391,9 @@
      "label": "@PROJECT_BASELINE_SHORT",
      "icon": "flag",
      "frame": {
-      "x": 572,
+      "x": 594,
       "y": 14,
-      "w": 140,
+      "w": 150,
       "h": 48
      },
      "anchors": 5,
@@ -412,9 +412,9 @@
      "label": "@PROJECT_SETTINGS_SHORT",
      "icon": "settings",
      "frame": {
-      "x": 720,
+      "x": 750,
       "y": 14,
-      "w": 130,
+      "w": 140,
       "h": 48
      },
      "anchors": 5,
@@ -429,12 +429,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 1210,
+      "x": 1440,
       "y": 12,
-      "w": 360,
+      "w": 330,
       "h": 52
      },
-     "size": 22,
+     "size": 20,
      "anchors": 6,
      "focus": false,
      "fields": [
@@ -452,16 +452,16 @@
      "channel": "plan_scale",
      "label": "@PROJECT_SCALE",
      "frame": {
-      "x": 30,
-      "y": 74,
-      "w": 640,
-      "h": 68
+      "x": 900,
+      "y": 14,
+      "w": 240,
+      "h": 48
      },
      "anchors": 5,
      "focus": false,
      "color": "#EBEBF0FF",
      "accent": "#5AA0FFFF",
-     "background": "#232838FF",
+     "background": "#00000000",
      "options": [
       "@PROJECT_DAY",
       "@PROJECT_WEEK",
@@ -469,7 +469,8 @@
       "@PROJECT_QUARTER",
       "@PROJECT_YEAR"
      ],
-     "value": 1
+     "value": 1,
+     "style": "combo"
     },
     {
      "type": "control",
@@ -477,31 +478,33 @@
      "channel": "plan_filter",
      "label": "@PROJECT_GROUP",
      "frame": {
-      "x": 690,
-      "y": 74,
-      "w": 880,
-      "h": 68
+      "x": 1150,
+      "y": 14,
+      "w": 210,
+      "h": 48
      },
      "anchors": 5,
      "focus": false,
      "color": "#EBEBF0FF",
      "accent": "#5AA0FFFF",
-     "background": "#232838FF",
+     "background": "#00000000",
      "options": [
       "@PROJECT_ALL",
       "Design",
       "Implementation",
       "Validation"
      ],
-     "value": 0
+     "value": 0,
+     "style": "window",
+     "icon": "filter"
     },
     {
      "type": "gantt",
      "frame": {
       "x": 30,
-      "y": 150,
-      "w": 1540,
-      "h": 720
+      "y": 74,
+      "w": 1740,
+      "h": 752
      },
      "project_id": 1,
      "chrome": false,
@@ -516,9 +519,9 @@
   {
    "id": 2,
    "title": "Board",
-   "x": 1900,
+   "x": 2100,
    "y": 0,
-   "width": 1600,
+   "width": 1800,
    "height": 900,
    "placement": "free",
    "notes": "",
@@ -527,10 +530,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 870,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 30,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_progress",
      "label": "@PROJECT_PROGRESS",
@@ -541,17 +544,17 @@
      "color": "#EBEBF0FF",
      "accent": "#5AC8A0FF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 954,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 258,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_late",
      "label": "@PROJECT_LATE",
@@ -562,17 +565,17 @@
      "color": "#EBEBF0FF",
      "accent": "#F06E64FF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1038,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 486,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_remaining",
      "label": "@PROJECT_REMAINING",
@@ -583,17 +586,17 @@
      "color": "#EBEBF0FF",
      "accent": "#F2A93BFF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1122,
-      "y": 10,
-      "w": 80,
-      "h": 56
+      "x": 714,
+      "y": 838,
+      "w": 220,
+      "h": 44
      },
      "channel": "workshop_milestones",
      "label": "@PROJECT_MILESTONES",
@@ -604,7 +607,7 @@
      "color": "#EBEBF0FF",
      "accent": "#B384F7FF",
      "background": "#2C3246FF",
-     "anchors": 6,
+     "anchors": 9,
      "focus": false
     },
     {
@@ -635,7 +638,7 @@
      "label": "@PROJECT_GROUP",
      "icon": "group",
      "frame": {
-      "x": 158,
+      "x": 156,
       "y": 14,
       "w": 130,
       "h": 48
@@ -656,9 +659,9 @@
      "label": "@PROJECT_EDIT",
      "icon": "edit",
      "frame": {
-      "x": 296,
+      "x": 292,
       "y": 14,
-      "w": 130,
+      "w": 140,
       "h": 48
      },
      "anchors": 5,
@@ -677,9 +680,9 @@
      "label": "@PROJECT_DELETE",
      "icon": "delete",
      "frame": {
-      "x": 434,
+      "x": 438,
       "y": 14,
-      "w": 130,
+      "w": 150,
       "h": 48
      },
      "anchors": 5,
@@ -698,9 +701,9 @@
      "label": "@PROJECT_SETTINGS_SHORT",
      "icon": "settings",
      "frame": {
-      "x": 572,
+      "x": 594,
       "y": 14,
-      "w": 130,
+      "w": 140,
       "h": 48
      },
      "anchors": 5,
@@ -715,12 +718,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 1210,
+      "x": 1440,
       "y": 12,
-      "w": 360,
+      "w": 330,
       "h": 52
      },
-     "size": 22,
+     "size": 20,
      "anchors": 6,
      "focus": false,
      "fields": [
@@ -738,23 +741,24 @@
      "channel": "board_group",
      "label": "@PROJECT_COLUMNS",
      "frame": {
-      "x": 30,
-      "y": 74,
-      "w": 450,
-      "h": 68
+      "x": 744,
+      "y": 14,
+      "w": 210,
+      "h": 48
      },
      "anchors": 5,
      "focus": false,
      "color": "#EBEBF0FF",
      "accent": "#5AA0FFFF",
-     "background": "#232838FF",
+     "background": "#00000000",
      "options": [
       "@PROJECT_STATUS",
       "@PROJECT_OWNER",
       "@PROJECT_PRIORITY",
       "@PROJECT_GROUP"
      ],
-     "value": 0
+     "value": 0,
+     "style": "combo"
     },
     {
      "type": "control",
@@ -762,23 +766,24 @@
      "channel": "board_lanes",
      "label": "@PROJECT_LANES",
      "frame": {
-      "x": 495,
-      "y": 74,
-      "w": 450,
-      "h": 68
+      "x": 962,
+      "y": 14,
+      "w": 250,
+      "h": 48
      },
      "anchors": 5,
      "focus": false,
      "color": "#EBEBF0FF",
      "accent": "#5AA0FFFF",
-     "background": "#232838FF",
+     "background": "#00000000",
      "options": [
       "@PROJECT_NO_LANES",
       "@PROJECT_OWNER",
       "@PROJECT_PRIORITY",
       "@PROJECT_GROUP"
      ],
-     "value": 0
+     "value": 0,
+     "style": "combo"
     },
     {
      "type": "control",
@@ -786,31 +791,33 @@
      "channel": "board_filter",
      "label": "@PROJECT_GROUP",
      "frame": {
-      "x": 960,
-      "y": 74,
-      "w": 610,
-      "h": 68
+      "x": 1222,
+      "y": 14,
+      "w": 200,
+      "h": 48
      },
      "anchors": 5,
      "focus": false,
      "color": "#EBEBF0FF",
      "accent": "#5AA0FFFF",
-     "background": "#232838FF",
+     "background": "#00000000",
      "options": [
       "@PROJECT_ALL",
       "Design",
       "Implementation",
       "Validation"
      ],
-     "value": 0
+     "value": 0,
+     "style": "window",
+     "icon": "filter"
     },
     {
      "type": "kanban",
      "frame": {
       "x": 30,
-      "y": 150,
-      "w": 1540,
-      "h": 720
+      "y": 74,
+      "w": 1740,
+      "h": 752
      },
      "project_id": 1,
      "chrome": false,
