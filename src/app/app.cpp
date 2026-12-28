@@ -1677,6 +1677,7 @@ namespace ui
 		_slide = _widget = -1;
 		_link_manager->links_trusted = _link_manager->trust_choice = false;
 		_script_manager->scripts_allowed = _script_manager->scripts_trusted = true;	// its scripts are the user's
+		close_module();
 		pyscript::forget_all();
 		pyscript::set_data("");
 		reset_channels();
@@ -2255,6 +2256,8 @@ namespace ui
 		}
 		else if (name == "scripteditor")
 			_script_manager->show_script_editor ? (void)(_script_manager->show_script_editor = false) : open_script_editor();
+		else if (name == "scriptmodule")
+			arg == "save" ? save_module() : open_module(arg);
 		else if (name == "scriptfile" && !arg.empty())
 			insert_script_file(arg);
 		else if (name == "connectionswindow")

@@ -2745,3 +2745,7 @@ GEN_MIX=Mezcla
 GEN_MULTIPLY=Multiplicar
 GEN_DIFFERENCE=Diferencia
 GEN_DISTORT=Deformar
+SCRIPT_MAIN=Script del widget
+SCRIPT_MODULE_NEW=Nuevo módulo (nombre y Intro)
+BTN_MODULE_SAVE=Guardar
+BTN_MODULE_SAVE_TIP=Escribe el archivo en packages/ y reinicia los scripts; un archivo .evo también se guarda

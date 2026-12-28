@@ -4,6 +4,7 @@
 // with the line run highlighted. The slide runs the code as it is typed.
 
 #include "app/app.h"
+#include "app/document_manager.h"
 #include "app/script_manager.h"
 #include "app/runtime/core_simulation.h"
 #include "script/pyscript.h"
@@ -12,6 +13,9 @@
 #include "imgui_app_platform.h"
 #include "model/widgets/script.h"
 #include <algorithm>
+#include <fstream>
+#include <iterator>
+#include <filesystem>
 
 namespace platform = imgui_app::platform;
 
@@ -86,6 +90,143 @@ namespace ui
 		_script_manager->script_editor_focus = 1;
 	}
 
+	static std::filesystem::path module_path(const std::string& folder, const std::string& name)
+	{
+		return std::filesystem::u8path(folder) / "packages" / std::filesystem::u8path(name);
+	}
+
+	void App::close_module()
+	{
+		_script_manager->module_file.clear();
+		_script_manager->module_text.clear();
+		_script_manager->module_dirty = false;
+	}
+
+	void App::open_module(const std::string& name)
+	{
+		// what was typed in the file left is kept
+		if (_script_manager->module_dirty && !write_module())
+			return;
+		close_module();
+		if (name.empty())
+			return;
+		// the folder of the presentation holds the packages: it must exist
+		if (_presentation.folder().empty())
+		{
+			status(TR("MSG_SAVE_FIRST"));
+			if (!save_as())
+				return;
+		}
+		std::string relative = name;
+		std::replace(relative.begin(), relative.end(), '\\', '/');
+		if (relative.size() < 3 || relative.compare(relative.size() - 3, 3, ".py") != 0)
+			relative += ".py";
+		if (!model::Presentation::inside("packages/" + relative))
+		{
+			status(i18n::fmt(TR("MSG_SAVE_FAILED"), relative.c_str()), true);
+			return;
+		}
+		const std::filesystem::path path = module_path(_presentation.folder(), relative);
+		std::error_code ec;
+		const bool exists = std::filesystem::exists(path, ec);
+		if (exists)
+		{
+			std::ifstream in(path, std::ios::binary);
+			if (!in)
+			{
+				status(i18n::fmt(TR("MSG_IMPORT_FAILED"), relative.c_str()), true);
+				return;
+			}
+			_script_manager->module_text.assign(std::istreambuf_iterator<char>(in), {});
+		}
+		_script_manager->module_file = relative;
+		_script_manager->module_folder = _presentation.folder();
+		_script_manager->module_dirty = !exists;		// a new file is to be saved
+		_script_manager->script_editor_focus = 1;
+	}
+
+	bool App::write_module()
+	{
+		const std::filesystem::path path = module_path(_script_manager->module_folder, _script_manager->module_file);
+		std::error_code ec;
+		std::filesystem::create_directories(path.parent_path(), ec);
+		std::ofstream out(path, std::ios::binary | std::ios::trunc);
+		out << _script_manager->module_text;
+		out.close();
+		if (!out)
+		{
+			status(i18n::fmt(TR("MSG_SAVE_FAILED"), _script_manager->module_file.c_str()), true);
+			return false;
+		}
+		// a compiled copy of the same second and size would be taken for the new source
+		std::filesystem::remove_all(path.parent_path() / "__pycache__", ec);
+		_script_manager->module_dirty = false;
+		// the scripts import it again
+		pyscript::set_packages(std::string());
+		pyscript::forget_all();
+		_restart_simulation = true;
+		return true;
+	}
+
+	void App::save_module()
+	{
+		if (!write_module())
+			return;
+		// a .evo file only holds the module once packed again
+		if (DocumentManager::has_extension(document()))
+			save();
+		else
+			status(i18n::fmt(TR("MSG_SAVED"), _script_manager->module_file.c_str()));
+	}
+
+	void App::script_modules()
+	{
+		const float em = ImGui::GetFontSize();
+		const std::string current = _script_manager->module_file;
+		ImGui::SetNextItemWidth(em * 16.0f);
+		if (ImGui::BeginCombo("##module", current.empty() ? TR("SCRIPT_MAIN") : current.c_str(), ImGuiComboFlags_HeightLarge))
+		{
+			if (ImGui::Selectable(TR("SCRIPT_MAIN"), current.empty()))
+				open_module("");
+			// read only while the list is open: installed packages hold many files
+			std::vector<std::string> files;
+			if (!_presentation.folder().empty())
+			{
+				const std::filesystem::path root = std::filesystem::u8path(_presentation.folder()) / "packages";
+				std::error_code ec;
+				for (std::filesystem::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
+					if (it->is_regular_file(ec) && it->path().extension() == ".py")
+					{
+						const std::u8string name = it->path().lexically_relative(root).generic_u8string();
+						files.emplace_back(name.begin(), name.end());
+					}
+			}
+			std::sort(files.begin(), files.end());
+			for (const std::string& file : files)
+				if (ImGui::Selectable(file.c_str(), file == current))
+					open_module(file);
+			ImGui::Separator();
+			static char name[128] = "";
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::InputTextWithHint("##new", TR("SCRIPT_MODULE_NEW"), name, sizeof name, ImGuiInputTextFlags_EnterReturnsTrue) && name[0])
+			{
+				open_module(name);
+				name[0] = '\0';
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndCombo();
+		}
+		if (!_script_manager->module_file.empty())
+		{
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!_script_manager->module_dirty);
+			if (ImGui::Button(TR("BTN_MODULE_SAVE")))
+				save_module();
+			ImGui::EndDisabled();
+			ImGui::SetItemTooltip("%s", TR("BTN_MODULE_SAVE_TIP"));
+		}
+	}
+
 	void App::script_editor()
 	{
 		if (!_script_manager->show_script_editor || !_editing || _presenting)
@@ -137,8 +278,16 @@ namespace ui
 			ImGui::End();
 			return;
 		}
+		// the module opened belongs to the presentation it was read from
+		if (!_script_manager->module_file.empty() && _script_manager->module_folder != _presentation.folder())
+			close_module();
 		ImGui::SameLine();
-		ImGui::BeginDisabled(is_locked(_slide, _widget));
+		script_modules();
+		const bool module = !_script_manager->module_file.empty();
+		std::string& code = module ? _script_manager->module_text : script->code;
+		const bool read_only = !module && is_locked(_slide, _widget);
+		ImGui::SameLine();
+		ImGui::BeginDisabled(read_only);
 		if (ImGui::Button(TR("BTN_SCRIPT_FILE")))
 			insert_script_file("");
 		ImGui::SetItemTooltip("%s", TR("BTN_SCRIPT_FILE_TIP"));
@@ -161,16 +310,16 @@ namespace ui
 		// the syntax is read as it is typed; the other errors come from the last run
 		int line = 0;
 		std::string message;
-		for (const pyscript::Finding& f : script_findings(script->code))
+		for (const pyscript::Finding& f : script_findings(code))
 			if (f.kind == "syntax")
 			{
 				line = f.line;
 				message = i18n::fmt(TR("RISK_SYNTAX"), f.detail.c_str());
 			}
-		if (message.empty() && _script_manager->scripts_allowed)
+		if (message.empty() && !module && _script_manager->scripts_allowed)
 			line = pyscript::error_line(script, message);
 
-		const std::vector<pyscript::Step>* steps = _script_manager->step_key == script ? pyscript::steps(script) : nullptr;
+		const std::vector<pyscript::Step>* steps = !module && _script_manager->step_key == script ? pyscript::steps(script) : nullptr;
 		const float status = ImGui::GetFrameHeightWithSpacing();
 		ImGui::BeginChild("##test", ImVec2(em * 17.0f, -status), ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders);
 		script_test(*script, false);
@@ -179,19 +328,22 @@ namespace ui
 
 		_script_field.set_language("python");
 		_script_field.view.on = true;
-		_script_field.view.read_only = is_locked(_slide, _widget);
+		_script_field.view.read_only = read_only;
 		_script_field.view.current = steps && !steps->empty() ? (*steps)[std::clamp(_script_manager->step, 0, (int)steps->size() - 1)].line : 0;
 		_script_field.view.error = line;
 		_script_field.view.message = message;
 		_script_field.view.completions = &script_members();
-		_script_field.view.breakpoints = &_script_manager->breakpoints[script];
+		_script_field.view.breakpoints = module ? nullptr : &_script_manager->breakpoints[script];
 		ImGui::PushFont(_window.font("mono"), em);
 		if (_script_manager->script_editor_focus > 0)
 			_script_manager->script_editor_focus--, ImGui::SetNextWindowFocus();
-		if (_script_field.edit("##code", script->code, ImVec2(-1.0f, -status), nullptr, false))
+		if (_script_field.edit("##code", code, ImVec2(-1.0f, -status), nullptr, false))
 		{
 			touch();
-			_script_manager->step_key = nullptr;									// the lines recorded are no longer these ones
+			if (module)
+				_script_manager->module_dirty = true;
+			else
+				_script_manager->step_key = nullptr;								// the lines recorded are no longer these ones
 		}
 		ImGui::PopFont();
 

@@ -636,6 +636,19 @@ namespace model
 				return false;
 			}
 		}
+		// and the Python modules, the newer ones replacing those of the folder
+		if (!_folder.empty() && folder != _folder && platform::is_directory(path_of("packages")))
+		{
+			platform::make_directories(folder);
+			std::error_code ec;
+			std::filesystem::copy(fs_path(path_of("packages")), fs_path(platform::combine(folder, "packages")),
+				std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing, ec);
+			if (ec)
+			{
+				error = "cannot copy the packages to " + folder + ": " + ec.message();
+				return false;
+			}
+		}
 		platform::make_directories(platform::combine(folder, assets_folder));
 		// so do the files of the File instruments
 		if (!_folder.empty() && folder != _folder)

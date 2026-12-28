@@ -2745,3 +2745,7 @@ GEN_MIX=Mengen
 GEN_MULTIPLY=Vermenigvuldigen
 GEN_DIFFERENCE=Verschil
 GEN_DISTORT=Vervormen
+SCRIPT_MAIN=Script van de widget
+SCRIPT_MODULE_NEW=Nieuwe module (naam, dan Enter)
+BTN_MODULE_SAVE=Opslaan
+BTN_MODULE_SAVE_TIP=Schrijft het bestand in packages/ en start de scripts opnieuw; een .evo-bestand wordt ook opgeslagen

@@ -1187,6 +1187,12 @@ namespace ui
 		void script_editor();
 		void insert_script_file(std::string source);	// copies a file beside the presentation and writes its name at the caret; empty = asks for it
 		void open_script_editor() override;
+		// Modules of the packages folder of the presentation, edited in the script editor
+		void script_modules();						// the list of files and the save button
+		void open_module(const std::string& name);	// relative to packages/, created if absent; empty = the code of the widget
+		bool write_module();						// false when the file cannot be written
+		void save_module();							// writes it, restarts the scripts which import it, saves a .evo
+		void close_module();						// forgets what is not written
 		// PDF export running: one page drawn per frame
 		// Asks where to write when `path` is empty; `slides_only`: a page per slide instead of a page per step
 		void export_pdf(const std::string& path, bool slides_only);

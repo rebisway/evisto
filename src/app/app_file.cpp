@@ -177,6 +177,7 @@ namespace ui
 			restore_talk_state();
 		else
 			_script_manager->talk_states.clear();
+		close_module();
 		pyscript::forget_all();
 		pyscript::set_data(_presentation.script_data);
 		reset_channels();
@@ -252,6 +253,8 @@ namespace ui
 	bool App::save_to(std::string path)
 	{
 		keep_script_data(true);
+		if (_script_manager->module_dirty && _script_manager->module_folder == _presentation.folder() && !write_module())
+			return false;
 		const std::string today = model::Meta::today();
 		if (_presentation.meta.created.empty() || ((_modified || _presentation.meta.modified.empty()) && _presentation.meta.modified != today))
 		{

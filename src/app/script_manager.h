@@ -41,6 +41,9 @@ namespace ui
 		int script_editor_focus = 0;				// frames for which the code asks for the keyboard
 		const void* step_key = nullptr;			// the script whose recording is read
 		int step = 0;
+		// Module of packages/ edited in place of the code of the widget; empty for none
+		std::string module_file, module_text, module_folder;
+		bool module_dirty = false;					// typed and not written yet
 		std::set<std::string> unreviewed;			// codes of the scripts written from outside, until the user allows them
 		void trust_scripts(const model::Presentation& presentation, Preferences& prefs, const std::string& path);
 		void hold_unreviewed_scripts(const model::Presentation& presentation, const Preferences& prefs);
