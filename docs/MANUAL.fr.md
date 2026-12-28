@@ -446,7 +446,7 @@ Le texte s'écrit en Markdown : `# Titre`, `**gras**`, `*italique*`, `` `code` `
 
 **Insérer une image...** place une image dans le texte, qui s'écoule autour. Choisissez son côté avec `align="left"` ou `align="right"`, et sa largeur en pixels ou en pourcentage.
 
-**Les formules** s'écrivent comme en LaTeX entre deux `$$`, sur leur ligne : `$$ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} $$`. Fractions `\frac{a}{b}`, racines `\sqrt{x}`, exposants `x^2`, indices `a_n`, lettres grecques (`\pi`, `\Omega`) et les signes `\sum \int \le \ge \pm \to \times`.
+**Les formules** s'écrivent comme en LaTeX entre deux `$$`, sur leur ligne : `$$ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} $$`. Fractions `\frac{a}{b}`, racines `\sqrt{x}`, exposants `x^2`, indices `a_n`, lettres grecques (`\pi`, `\Omega`) et les signes `\sum \int \le \ge \pm \to \times`. Entre deux `$` simples, la formule prend place dans la phrase : `l'énergie $E = mc^2$`.
 
 Les **styles** gardent votre exposé homogène. Donnez à un texte le style *Titre*, *Corps* ou *Note*, ou créez les vôtres. Changez la police, la taille ou la couleur d'un texte, et tous ceux du même style suivent.
 
