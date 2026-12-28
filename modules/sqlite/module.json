@@ -1,0 +1,1 @@
+{ "name": "sqlite", "label": "SQLite", "version": "1.0.0", "protocol": 1, "example": "sqlite-database" }

@@ -142,7 +142,7 @@ Windows, paired device. `ble_device`, `period`. Received: a characteristic UUID,
 
 ## Databases
 
-**Database** protocol of the Connection widget. Evisto holds no database: a **module**, a program apart in the `connectors/` folder, talks to one database system. The module delivered is **SQLite**.
+**Database** protocol of the Connection widget. Evisto holds no database: a **module**, a program apart in the `connectors/` folder, talks to one database system. Evisto ships none: modules are downloaded from the [evisto-modules](https://github.com/rebisway/evisto-modules) repository, on request, with the **Available modules** and **Install the module** buttons of the panel. A package is signed; it is installed in the data folder of the user, with an example added to the examples menu. The first module is **SQLite** (Windows).
 
 - **Database file**: a file of the folder of the presentation, opened read only.
 - **Period**: the queries are asked again at this pace.

@@ -1,5 +1,6 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "devices/module_install.h"
 #include "view/generative.h"
 #include "app/app.h"
 #include "app/offscreen.h"
@@ -471,7 +472,16 @@ namespace ui
 
 	static const std::vector<std::string>& example_folders()
 	{
-		static const std::vector<std::string> found = delivered_folders("samples");
+		// those delivered, then those of the installed modules
+		static std::vector<std::string> found;
+		static int read = -1;
+		if (read != modules::installed())
+		{
+			read = modules::installed();
+			found = delivered_folders("samples");
+			for (const std::string& folder : modules::examples())
+				found.push_back(folder);
+		}
 		return found;
 	}
 
@@ -2104,6 +2114,12 @@ namespace ui
 			_open_new = true;
 			for (int i = 0; i < 4; i++)
 				_new_start[i] = i + 1 < (int)args.size() ? std::atoi(args[i + 1].c_str()) : -1;
+		}
+		else if (name == "installmodule" && !arg.empty())
+		{
+			std::string error;
+			const bool done = modules::install(arg, error);
+			Logger::log("Module: " + (done ? "installed " + arg : error));
 		}
 		else if (name == "add_slide")
 		{

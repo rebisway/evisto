@@ -173,6 +173,7 @@ add_executable(evisto
 	src/devices/net/serial.cpp
 	src/devices/net/poller.cpp
 	src/devices/net/database.cpp
+	src/devices/module_install.cpp
 	src/devices/net/socket.cpp
 	src/devices/net/tls.cpp
 	src/devices/net/udp.cpp
@@ -423,6 +424,5 @@ if(EVISTO_SQLITE)
 	target_include_directories(evisto-db-sqlite PRIVATE src)
 	target_link_libraries(evisto-db-sqlite PRIVATE ${EVISTO_SQLITE})
 	set_target_properties(evisto-db-sqlite PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:evisto>/connectors)
-	install(TARGETS evisto-db-sqlite RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/connectors)
 	add_dependencies(evisto evisto-db-sqlite)
 endif()

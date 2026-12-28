@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "devices/net/database.h"
+#include "devices/module_install.h"
 #include "common/portable.h"
 #include "imgui_app_platform.h"
 #include <algorithm>
@@ -182,33 +183,49 @@ namespace net
 		}
 	}
 
+	// The module beside the application (a build of the sources), else the installed one; empty when there is none
+	static std::string program_of(const std::string& driver)
+	{
+		std::string name = prefix + driver;
+#ifdef _WIN32
+		name += ".exe";
+#endif
+		for (const std::string& folder : { modules_folder(), platform::combine(modules::folder(), driver) })
+		{
+			const std::string program = platform::combine(folder, name);
+			std::error_code failed;
+			if (std::filesystem::exists(portable::utf8_path(program), failed))
+				return program;
+		}
+		return {};
+	}
+
 	std::vector<std::string> Database::drivers()
 	{
-		std::vector<std::string> found;
+		// beside the application every file is a module; installed, every folder is one
+		std::vector<std::string> names;
 		std::error_code failed;
 		for (const auto& entry : std::filesystem::directory_iterator(portable::utf8_path(modules_folder()), failed))
-		{
-			const std::string name = entry.path().stem().string();
-			if (name.rfind(prefix, 0) == 0 && entry.path().extension() != ".pdb")
-				found.push_back(name.substr(std::string(prefix).size()));
-		}
-		std::sort(found.begin(), found.end());
-		return found;
+			if (const std::string name = entry.path().stem().string(); name.rfind(prefix, 0) == 0)
+				names.push_back(name.substr(std::string(prefix).size()));
+		for (const auto& entry : std::filesystem::directory_iterator(portable::utf8_path(modules::folder()), failed))
+			names.push_back(entry.path().filename().string());
+		std::sort(names.begin(), names.end());
+		names.erase(std::unique(names.begin(), names.end()), names.end());
+		std::erase_if(names, [](const std::string& name) { return program_of(name).empty(); });
+		return names;
 	}
 
 	Database::Database(const std::string& driver, const std::string& source, std::vector<std::string> queries, double period)
 	{
-		// a presentation names the driver: only a delivered module can be run
+		// a presentation names the driver: only a known module can be run
 		const std::vector<std::string> known = drivers();
 		if (std::find(known.begin(), known.end(), driver) == known.end())
 		{
-			fail("no database module \"" + driver + "\"");
+			fail("the database module \"" + driver + "\" is not installed");
 			return;
 		}
-		std::string program = platform::combine(modules_folder(), prefix + driver);
-#ifdef _WIN32
-		program += ".exe";
-#endif
+		const std::string program = program_of(driver);
 		_thread = std::thread(&Database::run, this, program, source, std::move(queries), period);
 	}
 

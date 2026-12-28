@@ -2,7 +2,8 @@
 
 // Properties of connection widgets.
 
-#include "devices/net/database.h"
+#include "devices/net/database.h"
+#include "devices/module_install.h"
 #include "editor/panels/connection_panel.h"
 #include "editor/panels/rows.h"
 #include "settings/preferences.h"
@@ -681,10 +682,37 @@ namespace ui
 				_connections.set_allowed(true);
 		}
 		label_row("PROP_CONNECTION_DRIVER");
-		const std::vector<std::string> drivers = net::Database::drivers();
+		const std::vector<std::string> present = net::Database::drivers();
+		std::vector<std::string> drivers = present;
+		if (std::find(drivers.begin(), drivers.end(), c.driver) == drivers.end())
+			drivers.push_back(c.driver);
 		int driver = (int)(std::find(drivers.begin(), drivers.end(), c.driver) - drivers.begin());
 		if (w::combo("##driver", drivers, driver) && driver >= 0 && driver < (int)drivers.size())
 			c.driver = drivers[driver], _host.touch();
+		// downloaded from evisto-modules, on request only: the list, then a module of it
+		w::row("");
+		if (modules::downloading())
+			ImGui::TextUnformatted(TR("MODULE_DOWNLOADING"));
+		else
+		{
+			if (std::find(present.begin(), present.end(), c.driver) == present.end() && ImGui::Button(TR("BTN_INSTALL_MODULE")))
+				modules::download(c.driver);
+			if (ImGui::Button(TR("BTN_LIST_MODULES")))
+				modules::list();
+			for (const modules::Entry& e : modules::catalog())
+			{
+				w::row("");
+				ImGui::PushID(e.name.c_str());
+				if (ImGui::Button((std::string(TR("BTN_INSTALL_MODULE")) + " " + e.name + " " + e.version).c_str()))
+					c.driver = e.name, modules::download(e.name), _host.touch();
+				ImGui::PopID();
+			}
+		}
+		if (const std::string error = modules::download_error(); !error.empty())
+		{
+			w::row("");
+			ImGui::TextWrapped("%s", error.c_str());
+		}
 		label_row("PROP_CONNECTION_BASE");
 		if (w::input("##base", c.file, "assets/data.db")) _host.touch();
 		label_row("PROP_CONNECTION_PERIOD");

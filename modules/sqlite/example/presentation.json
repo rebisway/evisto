@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "title": "SQLite database",
+  "slide_shape": "square",
+  "slides": [
+    {
+      "title": "Workshop",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 100,
+            "y": 60,
+            "w": 1000,
+            "h": 110
+          },
+          "markdown": "# A database read by SQLite",
+          "size": 44,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 100,
+            "y": 260,
+            "w": 1000,
+            "h": 340
+          },
+          "markdown": "Speed: **{{speed}}**\n\nTemperature: **{{temperature}}** \u00b0C\n\nParts produced: **{{produced}}**",
+          "size": 52,
+          "align": "center"
+        },
+        {
+          "type": "connection",
+          "frame": {
+            "x": 200,
+            "y": 640,
+            "w": 800,
+            "h": 300
+          },
+          "protocol": "database",
+          "driver": "sqlite",
+          "file": "assets/workshop.db",
+          "period": 1,
+          "shown": true,
+          "rows": [
+            {
+              "topic": "SELECT speed, temperature, produced FROM machine",
+              "field": "speed",
+              "channel": "speed"
+            },
+            {
+              "topic": "SELECT speed, temperature, produced FROM machine",
+              "field": "temperature",
+              "channel": "temperature"
+            },
+            {
+              "topic": "SELECT speed, temperature, produced FROM machine",
+              "field": "produced",
+              "channel": "produced"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

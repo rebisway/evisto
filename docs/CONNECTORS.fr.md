@@ -142,7 +142,7 @@ Windows, appareil associé. `ble_device`, `period`. Réception : UUID de caract�
 
 ## Bases de données
 
-Protocole **Base de données** du widget Connexion. Evisto ne contient aucune base : un **module**, programme séparé du dossier `connectors/`, parle à un système de gestion. Le module livré est **SQLite**.
+Protocole **Base de données** du widget Connexion. Evisto ne contient aucune base : un **module**, programme séparé du dossier `connectors/`, parle à un système de gestion. Evisto n’en livre aucun : les modules se téléchargent depuis le dépôt [evisto-modules](https://github.com/rebisway/evisto-modules), à la demande, par les boutons **Modules disponibles** et **Installer le module** du panneau. Le paquet est signé ; il est installé dans le dossier des données de l’utilisateur, avec un exemple ajouté au menu des exemples. Le premier module est **SQLite** (Windows).
 
 - **Base** : un fichier du dossier de la présentation, ouvert en lecture seule.
 - **Période** : les requêtes sont rejouées à ce rythme.

@@ -15,7 +15,7 @@ Write-Host "== Evisto $version"
 
 # the libraries: submodules in third\, else the sibling folders
 $libs = @('imgui-app', 'imgui-widgets') + $(if ($Grammar) { 'grammar-engine' } else { @() })
-$dirs = @('connectors', 'dict', 'fonts', 'icons', 'lang') + $(if ($Grammar) { 'grammar-engine' } else { @() })
+$dirs = @('dict', 'fonts', 'icons', 'lang') + $(if ($Grammar) { 'grammar-engine' } else { @() })
 $edition = if ($Grammar) { '-grammar' } else { '' }
 foreach ($lib in $libs) {
 	if (-not (Test-Path "third\$lib\README.md") -and -not (Test-Path "..\$lib\README.md")) {
@@ -71,7 +71,6 @@ foreach ($dir in $dirs) {
 Copy-Item -Recurse 'samples' "$stage\samples"						# from the sources: a build folder may hold edited copies
 Copy-Item -Recurse 'templates' "$stage\templates"
 Copy-Item -Recurse 'objects' "$stage\objects"
-Get-ChildItem "$stage\connectors" -Exclude '*.exe' | Remove-Item -Force
 Get-ChildItem -Recurse -Directory -Filter '__pycache__' $stage | Remove-Item -Recurse -Force
 $zip = "dist\$name-win64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }

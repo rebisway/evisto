@@ -21,6 +21,7 @@
 #include "devices/net/hid.h"
 #include "devices/net/ble.h"
 #include "devices/net/database.h"
+#include "devices/module_install.h"
 #include "script/pyscript.h"
 #include <algorithm>
 #include "common/portable.h"
@@ -686,7 +687,7 @@ namespace ui
 						if (!row.send && !row.topic.empty() && std::find(queries.begin(), queries.end(), row.topic) == queries.end())
 							queries.push_back(row.topic);
 					const std::string path = presentation.path_of(c.file);
-					std::string signature = c.driver + "\n" + path + "\n" + std::to_string(c.period);
+					std::string signature = c.driver + std::to_string(modules::installed()) + "\n" + path + "\n" + std::to_string(c.period);
 					for (const std::string& sql : queries)
 						signature += "\n" + sql;
 					if (!run.database || signature != run.database_signature)
