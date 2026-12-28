@@ -1158,7 +1158,7 @@ namespace ui
 		std::vector<int> free_selection() const;	// the selection without its locked widgets
 		bool refuse_locked(int slide);				// says so when the slide is locked
 		// An eye and a padlock at the right end of a row of a list; true when one was clicked
-		bool row_flags(bool& visible, bool& locked);
+		bool row_flags(bool& visible, bool& locked, const char* visible_tip = "PROP_VISIBLE_TIP");
 		void lock_rows(bool& visible, bool& locked) override;	// the same in a form
 		void update_fields();						// values of the scripts shown by the texts, widgets shown under a condition
 		void refresh_fields();						// the values read again now

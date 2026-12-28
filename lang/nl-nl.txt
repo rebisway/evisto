@@ -175,6 +175,7 @@ PROP_VISIBLE_TIP=Uit: niet getoond of bezocht tijdens de presentatie, vaag in de
 PROP_LOCKED=Vergrendeld
 PROP_LOCKED_TIP=Aan: niet te verplaatsen, wijzigen of verwijderen in de ontwerpmodus
 PROP_LAYER=Laag
+LAYER_VISIBLE_TIP=Uitgevinkt: de laag verdwijnt uit de dia's, de presentatie en de exports
 MSG_LOCKED=Dit element of deze dia is vergrendeld
 PROP_VISIBLE_IF=Zichtbaar als
 PROP_VISIBLE_IF_HINT=altijd; of naam, !naam, score >= 10

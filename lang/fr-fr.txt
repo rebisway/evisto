@@ -175,6 +175,7 @@ PROP_VISIBLE_TIP=Décoché : ni affiché ni parcouru pendant l'exposé, estompé
 PROP_LOCKED=Verrouillé
 PROP_LOCKED_TIP=Coché : ni déplacé, ni modifié, ni supprimé en mode création
 PROP_LAYER=Calque
+LAYER_VISIBLE_TIP=Décoché : le calque disparaît des diapos, de l'exposé et des exports
 MSG_LOCKED=Élément ou diapo verrouillé
 PROP_VISIBLE_IF=Visible si
 PROP_VISIBLE_IF_HINT=toujours ; ou nom, !nom, score >= 10

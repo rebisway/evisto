@@ -175,6 +175,7 @@ PROP_VISIBLE_TIP=Nicht angekreuzt: im Vortrag weder angezeigt noch angesteuert, 
 PROP_LOCKED=Gesperrt
 PROP_LOCKED_TIP=Angekreuzt: im Erstellungsmodus nicht verschiebbar, änderbar oder löschbar
 PROP_LAYER=Ebene
+LAYER_VISIBLE_TIP=Abgewählt: Die Ebene verschwindet aus Folien, Vortrag und Exporten
 MSG_LOCKED=Dieses Element oder diese Folie ist gesperrt
 PROP_VISIBLE_IF=Sichtbar wenn
 PROP_VISIBLE_IF_HINT=immer; sonst name, !name, score >= 10

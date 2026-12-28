@@ -175,6 +175,7 @@ PROP_VISIBLE_TIP=Desmarcado: não aparece nem é percorrido na apresentação, e
 PROP_LOCKED=Bloqueado
 PROP_LOCKED_TIP=Marcado: não é movido, alterado nem excluído no modo de criação
 PROP_LAYER=Camada
+LAYER_VISIBLE_TIP=Desmarcada: a camada some dos slides, da apresentação e das exportações
 MSG_LOCKED=Este elemento ou slide está bloqueado
 PROP_VISIBLE_IF=Visível se
 PROP_VISIBLE_IF_HINT=sempre; ou nome, !nome, score >= 10

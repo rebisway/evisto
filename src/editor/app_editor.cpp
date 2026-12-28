@@ -286,7 +286,7 @@ namespace ui
 		dl->AddLine(ImVec2(x - r * 0.42f, c.y - r * 0.4f), ImVec2(x - r * 0.42f, c.y), color, 1.5f);
 	}
 
-	bool App::row_flags(bool& visible, bool& locked)
+	bool App::row_flags(bool& visible, bool& locked, const char* visible_tip)
 	{
 		const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
 		const bool row = ImGui::IsMouseHoveringRect(a, b);
@@ -304,7 +304,7 @@ namespace ui
 				(k == 0 ? visible : locked) ^= true, changed = true;
 			const bool hovered = ImGui::IsItemHovered();
 			if (hovered)
-				ImGui::SetTooltip("%s", TR(k == 0 ? "PROP_VISIBLE_TIP" : "PROP_LOCKED_TIP"));
+				ImGui::SetTooltip("%s", TR(k == 0 ? visible_tip : "PROP_LOCKED_TIP"));
 			ImGui::PopID();
 			if (usual && !row)
 				continue;
@@ -542,7 +542,7 @@ namespace ui
 				select(_slide, members);
 			}
 			bool visible = !_presentation.hidden_layers.count(name), locked = _presentation.locked_layers.count(name) > 0;
-			if (row_flags(visible, locked))
+			if (row_flags(visible, locked, "LAYER_VISIBLE_TIP"))
 			{
 				visible ? (void)_presentation.hidden_layers.erase(name) : (void)_presentation.hidden_layers.insert(name);
 				locked ? (void)_presentation.locked_layers.insert(name) : (void)_presentation.locked_layers.erase(name);
@@ -562,7 +562,7 @@ namespace ui
 			{
 				const std::string label = std::to_string(i + 1) + "  " + widget_label(*widgets[i]) + "##w" + std::to_string(i);
 				// a widget that is not a step of the talk is greyed
-				const bool step = widgets[i]->focusable && widgets[i]->visible;
+				const bool step = widgets[i]->focusable && widgets[i]->visible && !widgets[i]->hidden;
 				ImGui::SetNextItemAllowOverlap();
 				if (!step)
 					ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
