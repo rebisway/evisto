@@ -4,6 +4,7 @@ import random
 from .terrain import (World, clamp, MIN_SIDE, MAX_SIDE, MIN_HEIGHT, MAX_HEIGHT, EMPTY, GRASS, EARTH, STONE,
                       LOG, PLANK, ORE, WATER, SAND, BEDROCK, HOTBAR, CREATIVE_BAR, NAMES, SAVE)
 from .wildlife import Wildlife
+from .avatar import Avatar
 
 def new_seed():
     return random.getrandbits(30)
@@ -26,6 +27,8 @@ class Game:
         self.new_size = [str(v) for v in size]   # typed in the new world screen
         self.field = 0
         self.fly = self.creative
+        self.third_person = False
+        self.avatar = Avatar()
         self.music = True
         self.glide = 0.0                  # blocks still to walk for the mouse wheel
         self.counts = {m:0 for m in self.palette}
@@ -62,6 +65,7 @@ class Game:
         self.placed = int(saved.get("placed",0))
         pos = saved.get("position",self.pos)
         self.fly = bool(saved.get("fly",self.creative))
+        self.third_person = bool(saved.get("third_person",False))
         if len(pos) == 3 and (self.fly or not self.collides(pos)):
             self.pos = list(pos)
         self.yaw = float(saved.get("yaw",self.yaw))
@@ -71,7 +75,8 @@ class Game:
     def snapshot(self):
         return {"version":1,"size":[self.world.width,self.world.length],"height":self.world.height,"fly":self.fly,"seed":self.world.seed,"generation":self.world.generation,
                 "blocks":[list(pair) for pair in sorted(self.world.edits.items())],
-                "creative":self.creative,"stock":[self.counts[m] for m in self.palette],"slot":self.slot,
+                "creative":self.creative,"third_person":self.third_person,
+                "stock":[self.counts[m] for m in self.palette],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
                 "yaw":self.yaw,"pitch":self.pitch}
 
@@ -142,6 +147,9 @@ class Game:
         self.say("Flight: Space up, E down, T to land." if self.fly else "Walking.")
 
     def target(self):
+        return self.trace()[0]
+
+    def trace(self):
         origin, direction = self.eye(), self.facing()
         cell = [math.floor(v) for v in origin]
         signs = [1 if v>0 else -1 for v in direction]
@@ -152,13 +160,13 @@ class Game:
         while distance < 5.6:
             material = self.world.block(*cell)
             if material not in (EMPTY,WATER):
-                return tuple(cell), previous, material
+                return (tuple(cell), previous, material), max(.18,distance)
             previous = tuple(cell)
             axis = min(range(3),key=edge.__getitem__)
             distance = edge[axis]
             edge[axis] += strides[axis]
             cell[axis] += signs[axis]
-        return None, None, EMPTY
+        return (None,None,EMPTY), 12.0
 
     def mine(self, hit):
         self.swung = self.time or 0.0

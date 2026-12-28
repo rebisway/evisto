@@ -82,6 +82,13 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
         if(material==18) color=vec3(.57,.33,.27)*variation;
         if(material==19) color=vec3(.94,.88,.73)*variation;
         if(material==20) color=vec3(.045,.037,.027);
+        if(material==25) color=vec3(.26,.55,.49)*variation;
+        if(material==26) color=vec3(.22,.31,.38)*variation;
+        if(material==27) color=vec3(.36,.23,.15)*variation;
+        if(material==28) color=vec3(.81,.57,.39)*variation;
+        if(material==29) color=vec3(.16,.10,.08)*variation;
+        if(material==30) color=vec3(.79,.40,.19)*variation;
+        if(material==31) color=vec3(.79,.63,.36)*variation;
         if(material==8) {
             float wave=.55+.23*sin(q.x*4.+q.z*3.+param[0].w*1.6)+.20*sin(q.z*11.-q.x*3.-param[0].w*2.);
             float streak=smoothstep(.74,.97,wave);

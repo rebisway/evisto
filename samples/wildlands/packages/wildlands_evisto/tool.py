@@ -17,7 +17,6 @@ def pickaxe(eye, facing, progress):
     tilt = -.21+.48*strike
     c,s = math.cos(roll),math.sin(roll)
     ct,st = math.cos(tilt),math.sin(tilt)
-    mesh = []
 
     def point(x,y,z,material):
         # Tilt the head into depth so the cutting face and bevel are both visible.
@@ -27,6 +26,12 @@ def pickaxe(eye, facing, progress):
         deep = .447+.093*strike+z
         return tuple((eye[i]+right[i]*side+up[i]*high+facing[i]*deep)*SCALE
                      for i in range(3))+(material,0.0)
+
+    return tool_mesh(point)
+
+
+def tool_mesh(point):
+    mesh = []
 
     def bar(sections, vertical, material, polished=False):
         for i in range(len(sections)-1):

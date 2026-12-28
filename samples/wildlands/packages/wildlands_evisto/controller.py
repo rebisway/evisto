@@ -5,6 +5,7 @@ from .material import MATERIAL
 from .terrain import LOG, NAMES, PLANK, SAVE, MAX_HEIGHT, MAX_SIDE, MIN_HEIGHT, MIN_SIDE, SCALE, STONE, SWATCHES, clamp, sky
 from .biomes import BIOME_NAMES
 from .tool import SWING, pickaxe
+from .camera import view as camera_view
 
 def axis(ui, name):
     value = ui.gamepad(name) or 0
@@ -17,7 +18,8 @@ MUSIC = "assets/wildlands.mp3"
 HELP = (
     ("MOVE", (("WASD / ZQSD", "Walk"), ("Mouse wheel", "Forward / back, one block a notch"), ("Arrows", "Look"),
               ("Click the bottom strip", "Capture the mouse"), ("Esc", "Release the mouse"),
-              ("Space", "Jump"), ("Shift", "Run"), ("T", "Fly / land"), ("Space / E", "Up / down in flight"))),
+              ("Space", "Jump"), ("Shift", "Run"), ("T", "Fly / land"), ("Space / E", "Up / down in flight"),
+              ("B", "First person / third person"))),
     ("ACT", (("F / Left click", "Harvest"), ("G / Right click", "Place a block"), ("1–6 / 1–8", "Select a material in Exploration / Creative"),
              ("C", "Workbench, then 1 planks, 2 pickaxe"), ("V", "Save the game in the presentation"),
              ("H", "This window"), ("M", "Music on / off"), ("F11", "Widget full screen"), ("F5", "Leave the presentation"))),
@@ -26,7 +28,7 @@ HELP = (
                ("New world, Arrows", "+/- 10, then Enter generates"),
                ("Ctrl+S", "After F5: keep the game on disk"))),
     ("GAMEPAD", (("Sticks", "Move / look"), ("RT / LT", "Harvest / place"), ("A / B", "Jump; up / down in flight"),
-                 ("LB / RB", "Select"), ("Left stick click", "Fly / land"), ("X", "Workbench"),
+                 ("LB / RB", "Select"), ("Left stick click", "Fly / land"), ("Right stick click", "Switch camera"), ("X", "Workbench"),
                  ("Start", "Pause"), ("Pause, Y", "New world"))),
 )
 
@@ -74,7 +76,7 @@ def hud(ui, g, hit, now):
         ui.label("WASD / ZQSD / Wheel   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
         ui.label("C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly  ·  H  Help", (1127,40), "#d8e2d5", .79, "right")
-        ui.label("Gamepad:  sticks, triggers, button A jump, button X craft", (1127,17), "#9eb3ac", .73, "right")
+        ui.label("B / Right stick click   Camera", (1127,17), "#9eb3ac", .79, "right")
     elif g.mode == "help":
         ui.label("M   Music on / off   ·   H / P   Back to the game", (790,56), "#c4d2b8", .91)
     elif g.mode == "craft":
@@ -106,7 +108,7 @@ def draw(ui, game):
     g.time = now
     active = ui.active()
     pad = {name for name in ("a","b","x","y","start","left_bumper","right_bumper",
-            "left_trigger","right_trigger","left_thumb") if (ui.gamepad(name) or 0)>.55} if active else set()
+            "left_trigger","right_trigger","left_thumb","right_thumb") if (ui.gamepad(name) or 0)>.55} if active else set()
     press = pad-g.previous
     g.previous = pad
     tap = lambda k: active and ui.key(k)
@@ -141,7 +143,9 @@ def draw(ui, game):
         if step:
             g.new_size[g.field] = str(int(clamp(int(g.new_size[g.field] or 0)+step,*((MIN_HEIGHT,MAX_HEIGHT) if g.field == 2 else (MIN_SIDE,MAX_SIDE)))))
         if tap("enter") or "a" in press:
+            third_person = g.third_person
             game = g = Game(size=[int(v or 0) for v in g.new_size],creative=g.new_creative)
+            g.third_person = third_person
             g.save(ui,now)
         elif pause or "b" in press:
             g.mode = "pause"
@@ -169,6 +173,10 @@ def draw(ui, game):
         elif "a" in press:
             save = g.craft(g.recipe) or save
     if active and g.mode == "play":
+        if tap("b") or "right_thumb" in press:
+            g.third_person = not g.third_person
+            g.say("Third-person camera." if g.third_person else "First-person camera.")
+            save = True
         for i in range(len(g.palette)):
             if tap(str(i+1)):
                 g.slot = i
@@ -190,11 +198,13 @@ def draw(ui, game):
         if tap("t") or "left_thumb" in press:
             g.toggle_flight()
             save = True
+        x,_,z = g.pos
         if g.fly:
             g.soar(side,forward,(held("space") or "a" in pad)-(held("e") or "b" in pad),held("shift"),dt)
             g.changed = g.changed or held("space") or held("e") or "a" in pad or "b" in pad
         else:
             g.move(side,forward,tap("space") or "a" in press,held("shift"),dt)
+        g.avatar.update(math.hypot(g.pos[0]-x,g.pos[2]-z),dt)
         if abs(side)+abs(forward)+abs(turn)+abs(lift)>0:
             g.changed = True
         hit = g.target()
@@ -203,21 +213,24 @@ def draw(ui, game):
         if tap("g") or "left_trigger" in press:
             save = g.build(hit) or save
         g.wildlife.update(g.world,dt,g.pos)
-    hit = g.target()
-    eye = g.eye()
+    hit, distance = g.trace()
+    eyes = g.eye()
     direction = g.facing()
+    eye, focus, show_avatar = camera_view(g.world,eyes,direction,g.yaw,g.third_person,distance)
     params = hit[0]+(1.0,) if hit[0] is not None and g.mode == "play" else (0,0,0,0)
-    wildlife = list(g.wildlife.geometry())
-    if g.pickaxe and g.mode == "play":
-        progress = min(1.0, (now-g.swung)/SWING)
-        wildlife += pickaxe(eye, direction, progress)
+    actors = g.wildlife.geometry()
+    progress = clamp((now-g.swung)/SWING,0,1)
+    if show_avatar:
+        actors += g.avatar.geometry(g.pos,g.yaw,g.fly,not g.grounded,g.pickaxe,progress)
+    elif g.pickaxe and g.mode == "play":
+        actors += pickaxe(eye,direction,progress)
     terrain = sky(eye)+g.world.geometry(g.pos[0],g.pos[2],g.yaw,g.pitch)
     if g.mode == "help":
         help_window(ui)
     else:
-        ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=728, shader=MATERIAL,
+        ui.mesh(terrain[:60000-len(actors)]+actors, height=728, shader=MATERIAL,
             eye=tuple(v*SCALE for v in eye),
-            target=tuple((a+b)*SCALE for a,b in zip(eye,direction)),
+            target=tuple(v*SCALE for v in focus),
             fov=67, params=params, background="#8fa9ac")
     ui.begin_canvas((0,1600),(0,112),height=.070,equal=False,mouse=True,background="#101a1c")
     capture = ui.capture_mouse(active and g.mode == "play")
