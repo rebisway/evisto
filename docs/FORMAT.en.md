@@ -32,6 +32,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `slide_color`, `slide_border`, `slide_border_color` | background of the slides; width and colour of their edge |
 | `title_color`, `title_scale` | the title at the centre of the wheel |
 | `ring`, `ring_color`, `free_links`, `slide_numbers`, `talk_wires` | the link between slides (width, colour), links in the free layout, numbers at the bottom of the slides, wires drawn during the talk (`false` hidden, `true` permanent, `"activity"` activity) |
+| `hidden_layers`, `locked_layers` | names of the layers hidden or locked |
 | `highlight_dim`, `highlight_shadow`, `highlight_frame`, `highlight_frame_color`, `highlight_glow`, `highlight_glow_color`, `highlight_zoom`, `highlight_blur` | how a widget stands out during the talk |
 | `background_image`, `background_mode`, `background_opacity` | picture behind the talk; `stretch`, `fill`, `tile`, `center` |
 | `transition`, `transition_duration`, `transition_curve` | default transition (`fly`, `fade`, `page`, `flip`, `zoom`); `[x1, y1, x2, y2]` as in CSS |
@@ -73,7 +74,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 
 Every widget has `type` and `frame` (`{ "x", "y", "w", "h" }`, in slide units), and may have:
 
-`angle`; `transition`; `highlight` (the `highlight_*` members without the prefix); `link` (`url`, `file`, `command`, `presentation`, `action`) with its `target`; `tooltip`; `wire_modes` (visibility of the wires by input: `true`, `false` or `"activity"`); `focus` (`false`: not a step of the talk); `visible_if` (visibility channel or condition, `on` by default), `enabled_if` (activation channel or condition, `on` by default; the former boolean `visible` is migrated to a channel); `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) with `appear_duration`; `locked`; `mirror_ports` (inputs on the right, outputs on the left); `wire_points` (waypoints of the wires reaching each input: `{"0": [x, y, …]}`, from the centre of the slide, in slide diameters); `id` (name of the widget for connectors); `group` (widgets that move together); `plugin` (the `manifest.json` of the widget file it came from, which keeps its guide at hand).
+`angle`; `transition`; `highlight` (the `highlight_*` members without the prefix); `link` (`url`, `file`, `command`, `presentation`, `action`) with its `target`; `tooltip`; `wire_modes` (visibility of the wires by input: `true`, `false` or `"activity"`); `focus` (`false`: not a step of the talk); `visible_if` (visibility channel or condition, `on` by default), `enabled_if` (activation channel or condition, `on` by default; the former boolean `visible` is migrated to a channel); `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) with `appear_duration`; `locked`; `layer` (name of its layer); `mirror_ports` (inputs on the right, outputs on the left); `wire_points` (waypoints of the wires reaching each input: `{"0": [x, y, …]}`, from the centre of the slide, in slide diameters); `id` (name of the widget for connectors); `group` (widgets that move together); `plugin` (the `manifest.json` of the widget file it came from, which keeps its guide at hand).
 
 | `type` | Members |
 |---|---|

@@ -315,6 +315,10 @@ namespace model
 		p.free_links = root.flag("free_links", p.free_links);
 		p.slide_numbers = root.flag("slide_numbers", p.slide_numbers);
 		p.talk_wires = wire_mode_from_json(root.get("talk_wires"), p.talk_wires);
+		for (const json::Value& name : root.get("hidden_layers").items)
+			p.hidden_layers.insert(name.string);
+		for (const json::Value& name : root.get("locked_layers").items)
+			p.locked_layers.insert(name.string);
 		p.loop = root.flag("loop", p.loop);
 		p.duration = (float)root.num("duration", 0.0);
 		p.after = root.str("after");
@@ -563,6 +567,14 @@ namespace model
 			.set("background_opacity", background_opacity)
 			.set("transition", transition_name(transition)).set("transition_duration", transition_duration)
 			.set("opening", opening_name(opening)).set("opening_duration", opening_duration);
+		for (const auto& [key, names] : { std::pair{ "hidden_layers", &hidden_layers }, std::pair{ "locked_layers", &locked_layers } })
+			if (!names->empty())
+			{
+				json::Value list = json::Value::array();
+				for (const std::string& name : *names)
+					list.add(json::Value::of(name));
+				root.set(key, std::move(list));
+			}
 		if (transition_curve.set)
 		{
 			json::Value curve = json::Value::array();

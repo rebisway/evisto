@@ -775,5 +775,48 @@
 					"align": "center"
 				}
 			]
-		},{"title": "Masks and opacity", "widgets": [{"type": "text", "frame": {"x": 100, "y": 30, "w": 1000, "h": 100}, "markdown": "Masks and opacity", "size": 56, "align": "center"}, {"type": "image", "frame": {"x": 100, "y": 190, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 1}, {"type": "text", "frame": {"x": 100, "y": 500, "w": 300, "h": 60}, "markdown": "Ellipse", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 450, "y": 190, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 2}, {"type": "text", "frame": {"x": 450, "y": 500, "w": 300, "h": 60}, "markdown": "Rounded corners", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 800, "y": 190, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 3}, {"type": "text", "frame": {"x": 800, "y": 500, "w": 300, "h": 60}, "markdown": "Hexagon", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 100, "y": 630, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 4}, {"type": "text", "frame": {"x": 100, "y": 940, "w": 300, "h": 60}, "markdown": "Star", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 450, "y": 630, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 5}, {"type": "text", "frame": {"x": 450, "y": 940, "w": 300, "h": 60}, "markdown": "Soft edge", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 800, "y": 630, "w": 300, "h": 300}, "file": "assets/chart.png", "opacity": 0.35}, {"type": "text", "frame": {"x": 800, "y": 940, "w": 300, "h": 60}, "markdown": "Opacity 35 %", "size": 30, "align": "center"}]}]
+		},{"title": "Masks and opacity", "widgets": [{"type": "text", "frame": {"x": 100, "y": 30, "w": 1000, "h": 100}, "markdown": "Masks and opacity", "size": 56, "align": "center"}, {"type": "image", "frame": {"x": 100, "y": 190, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 1}, {"type": "text", "frame": {"x": 100, "y": 500, "w": 300, "h": 60}, "markdown": "Ellipse", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 450, "y": 190, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 2}, {"type": "text", "frame": {"x": 450, "y": 500, "w": 300, "h": 60}, "markdown": "Rounded corners", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 800, "y": 190, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 3}, {"type": "text", "frame": {"x": 800, "y": 500, "w": 300, "h": 60}, "markdown": "Hexagon", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 100, "y": 630, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 4}, {"type": "text", "frame": {"x": 100, "y": 940, "w": 300, "h": 60}, "markdown": "Star", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 450, "y": 630, "w": 300, "h": 300}, "file": "assets/chart.png", "mask": 5}, {"type": "text", "frame": {"x": 450, "y": 940, "w": 300, "h": 60}, "markdown": "Soft edge", "size": 30, "align": "center"}, {"type": "image", "frame": {"x": 800, "y": 630, "w": 300, "h": 300}, "file": "assets/chart.png", "opacity": 0.35}, {"type": "text", "frame": {"x": 800, "y": 940, "w": 300, "h": 60}, "markdown": "Opacity 35 %", "size": 30, "align": "center"}]},
+    {
+      "title": "Formulas and layers",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "Formulas and layers",
+          "size": 56,
+          "align": "center",
+          "frame": {
+            "x": 200,
+            "y": 130,
+            "w": 800,
+            "h": 90
+          }
+        },
+        {
+          "type": "text",
+          "size": 34,
+          "align": "center",
+          "markdown": "The roots of a x² + b x + c:\n\n$$ x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} $$\n\nand the energy of a capacitor:\n\n$$ W = \\frac{1}{2} C U^2 $$",
+          "frame": {
+            "x": 200,
+            "y": 260,
+            "w": 800,
+            "h": 360
+          }
+        },
+        {
+          "type": "text",
+          "size": 28,
+          "align": "center",
+          "layer": "Notes",
+          "markdown": "This line belongs to the layer **Notes**: hide or lock it from the widget list.",
+          "frame": {
+            "x": 250,
+            "y": 680,
+            "w": 700,
+            "h": 110
+          }
+        }
+      ]
+    }
+  ]
 }

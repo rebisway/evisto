@@ -522,6 +522,34 @@ namespace ui
 			order_selection(Order::Forward);
 		ImGui::EndDisabled();
 
+		// the layers of the whole presentation, each with its eye and its padlock
+		std::set<std::string> layers;
+		for (const model::Slide& each : _presentation.slides)
+			for (const auto& widget : each.widgets)
+				if (!widget->layer.empty())
+					layers.insert(widget->layer);
+		for (const std::string& name : layers)
+		{
+			ImGui::PushID(name.c_str());
+			ImGui::SetNextItemAllowOverlap();
+			// a click selects the widgets of the layer on this slide
+			if (ImGui::Selectable(name.c_str()))
+			{
+				std::vector<int> members;
+				for (int i = 0; i < (int)widgets.size(); i++)
+					if (widgets[i]->layer == name)
+						members.push_back(i);
+				select(_slide, members);
+			}
+			bool visible = !_presentation.hidden_layers.count(name), locked = _presentation.locked_layers.count(name) > 0;
+			if (row_flags(visible, locked))
+			{
+				visible ? (void)_presentation.hidden_layers.erase(name) : (void)_presentation.hidden_layers.insert(name);
+				locked ? (void)_presentation.locked_layers.insert(name) : (void)_presentation.locked_layers.erase(name);
+			}
+			ImGui::PopID();
+		}
+
 		int from = -1, to = -1;
 		const std::vector<int> selected = selection();
 		if (ImGui::BeginChild("##widgets", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders))
@@ -933,6 +961,7 @@ namespace ui
 			};
 			using model::Widget;
 			give(&Widget::locked);
+			give(&Widget::layer);
 			if (is_locked(_slide, i))
 				continue;
 			// its ends decide the place of a connector
@@ -1002,6 +1031,8 @@ namespace ui
 			condition("PROP_ENABLED_IF", widget->enabled_if);
 			label_row("PROP_LOCKED");
 			if (ImGui::Checkbox("##locked", &widget->locked)) touch();
+			label_row("PROP_LAYER");
+			if (w::input("##layer", widget->layer, "")) touch();
 			ImGui::BeginDisabled(is_locked(_slide, _widget));
 			label_row("PROP_MIRROR_PORTS");
 			if (ImGui::Checkbox("##mirror_ports", &widget->mirror_ports)) touch();

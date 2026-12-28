@@ -70,7 +70,10 @@ namespace ui
 		if (slide < 0 || slide >= (int)_presentation.slides.size())
 			return false;
 		const model::Slide& s = _presentation.slides[slide];
-		return s.locked || (widget >= 0 && widget < (int)s.widgets.size() && s.widgets[widget]->locked);
+		if (s.locked || widget < 0 || widget >= (int)s.widgets.size())
+			return s.locked;
+		const model::Widget& w = *s.widgets[widget];
+		return w.locked || (!w.layer.empty() && _presentation.locked_layers.count(w.layer));
 	}
 
 	std::vector<int> Editor::free_selection() const

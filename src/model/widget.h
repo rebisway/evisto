@@ -113,6 +113,7 @@ namespace model
 		std::map<int, std::vector<float>> wire_points;
 		// Visibility of the wires which reach an input, by input; absent: as the presentation says
 		std::map<int, WireMode> wire_modes;
+		std::string layer;							// name of its layer; empty = none
 		bool locked = false;						// creation mode: selected, but not moved, edited or deleted
 		std::string visible_if = "on", enabled_if = "on";	// channel names or conditions; empty also means on
 		void set_visibility(bool on) { visible_if = on ? "on" : "off"; visible = on; }

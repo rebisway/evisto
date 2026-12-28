@@ -195,6 +195,7 @@ namespace model
 			for (const auto& [slot, mode] : value.get("wire_modes").members)
 				widget->wire_modes[std::atoi(slot.c_str())] = wire_mode_from_json(mode, WireMode::Permanent);
 			widget->locked = value.flag("locked", false);
+			widget->layer = value.str("layer");
 			widget->id = std::max(0, (int)value.num("id", 0.0));
 			widget->group = std::max(0, (int)value.num("group", 0.0));
 			widget->read(value);
@@ -291,6 +292,8 @@ namespace model
 				modes.set(std::to_string(slot).c_str(), wire_mode_json(mode));
 			value.set("wire_modes", std::move(modes));
 		}
+		if (!layer.empty())
+			value.set("layer", layer);
 		if (locked)
 			value.set("locked", true);
 		if (id)

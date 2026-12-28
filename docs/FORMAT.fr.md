@@ -32,6 +32,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 | `slide_color`, `slide_border`, `slide_border_color` | fond des diapos ; largeur et couleur de leur bord |
 | `title_color`, `title_scale` | le titre au centre de la roue |
 | `ring`, `ring_color`, `free_links`, `slide_numbers`, `talk_wires` | le lien entre les diapos (largeur, couleur), les liens de la mise en page libre, les numéros au bas des diapos, les fils dessinés pendant l'exposé (`false` masqués, `true` permanents, `"activity"` activité) |
+| `hidden_layers`, `locked_layers` | noms des calques masqués ou verrouillés |
 | `highlight_dim`, `highlight_shadow`, `highlight_frame`, `highlight_frame_color`, `highlight_glow`, `highlight_glow_color`, `highlight_zoom`, `highlight_blur` | la mise en valeur d'un widget pendant l'exposé |
 | `background_image`, `background_mode`, `background_opacity` | image derrière l'exposé ; `stretch`, `fill`, `tile`, `center` |
 | `transition`, `transition_duration`, `transition_curve` | transition par défaut (`fly`, `fade`, `page`, `flip`, `zoom`) ; `[x1, y1, x2, y2]` comme en CSS |
@@ -73,7 +74,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 
 Tout widget a `type` et `frame` (`{ "x", "y", "w", "h" }`, en unités de diapo), et peut avoir :
 
-`angle` ; `transition` ; `highlight` (les membres `highlight_*` sans le préfixe) ; `link` (`url`, `file`, `command`, `presentation`, `action`) avec sa `target` ; `tooltip` ; `wire_modes` (visibilité des fils par entrée : `true`, `false` ou `"activity"`) ; `focus` (`false` : n'est pas une étape de l'exposé) ; `visible_if` (canal ou condition de visibilité, `on` par défaut), `enabled_if` (canal ou condition d’activation, `on` par défaut ; l’ancien booléen `visible` est converti en canal) ; `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) avec `appear_duration` ; `locked` ; `mirror_ports` (entrées à droite, sorties à gauche) ; `wire_points` (points de passage des fils qui arrivent à chaque entrée : `{"0": [x, y, …]}`, depuis le centre de la diapo, en diamètres de diapo) ; `id` (nom du widget pour les connecteurs) ; `group` (widgets qui se déplacent ensemble) ; `plugin` (le `manifest.json` du fichier de widget d'où il vient, qui garde son mode d'emploi à portée de main).
+`angle` ; `transition` ; `highlight` (les membres `highlight_*` sans le préfixe) ; `link` (`url`, `file`, `command`, `presentation`, `action`) avec sa `target` ; `tooltip` ; `wire_modes` (visibilité des fils par entrée : `true`, `false` ou `"activity"`) ; `focus` (`false` : n'est pas une étape de l'exposé) ; `visible_if` (canal ou condition de visibilité, `on` par défaut), `enabled_if` (canal ou condition d’activation, `on` par défaut ; l’ancien booléen `visible` est converti en canal) ; `appear` (`fade`, `rise`, `left`, `right`, `zoom`, `pop`) avec `appear_duration` ; `locked` ; `layer` (nom de son calque) ; `mirror_ports` (entrées à droite, sorties à gauche) ; `wire_points` (points de passage des fils qui arrivent à chaque entrée : `{"0": [x, y, …]}`, depuis le centre de la diapo, en diamètres de diapo) ; `id` (nom du widget pour les connecteurs) ; `group` (widgets qui se déplacent ensemble) ; `plugin` (le `manifest.json` du fichier de widget d'où il vient, qui garde son mode d'emploi à portée de main).
 
 | `type` | Membres |
 |---|---|

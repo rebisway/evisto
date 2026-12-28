@@ -309,6 +309,8 @@ Every slide and every widget has two switches, in its properties, in the right-c
 
 ![The second slide is hidden, the selected shape is locked](images/visible-locked.png)
 
+**Layers** group widgets across the whole presentation: type the same name in the **Layer** property of each. Above the widget list, every layer has its eye and its padlock; a hidden layer disappears from the slides, the talk and the exports, a locked one cannot be changed. Click its name to select its widgets on the slide.
+
 ### Organising the slides
 
 Drag the thumbnails to reorder the slides, and drag the widgets in their list to change the order in which they are shown. The same order decides which widget is in front.

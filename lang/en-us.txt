@@ -174,6 +174,7 @@ PROP_VISIBLE=Visible
 PROP_VISIBLE_TIP=Unticked: not shown or visited during the talk, faded in creation mode
 PROP_LOCKED=Locked
 PROP_LOCKED_TIP=Ticked: not moved, changed or deleted in creation mode
+PROP_LAYER=Layer
 MSG_LOCKED=This element or slide is locked
 PROP_VISIBLE_IF=Shown if
 PROP_VISIBLE_IF_HINT=always; or name, !name, score >= 10

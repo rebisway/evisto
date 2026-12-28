@@ -361,7 +361,7 @@ namespace ui
 			for (int j = 0; j < (int)slide.widgets.size(); j++)
 			{
 				model::Widget& w = *slide.widgets[j];
-				w.hidden = talk && !w.visible;
+				w.hidden = (talk && !w.visible) || (!w.layer.empty() && _presentation.hidden_layers.count(w.layer));
 				// the slides before the current one are complete, the ones after it not started
 				const bool unbuilt = talk && w.appear != model::Appear::None && at_slide >= 0 && (i > at_slide || (i == at_slide && at_rank < brought[j]));
 				if (!unbuilt && w.unbuilt && animate)

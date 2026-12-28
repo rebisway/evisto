@@ -309,6 +309,8 @@ Chaque diapo et chaque widget a deux réglages, dans ses propriétés, dans le m
 
 ![La deuxième diapo est masquée, la forme sélectionnée est verrouillée](images/visible-locked.png)
 
+**Les calques** regroupent des widgets dans toute la présentation : saisissez le même nom dans la propriété **Calque** de chacun. Au-dessus de la liste des widgets, chaque calque a son œil et son cadenas ; un calque masqué disparaît des diapos, de l'exposé et des exports, un calque verrouillé ne se modifie plus. Un clic sur son nom sélectionne ses widgets sur la diapo.
+
 ### Organiser les diapos
 
 Glissez les vignettes pour changer l'ordre des diapos, et glissez les widgets dans leur liste pour changer l'ordre dans lequel ils sont montrés. Cet ordre détermine aussi ce qui passe au premier plan.
