@@ -93,6 +93,7 @@ namespace ui
 		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _connection_panel(std::make_unique<ConnectionPanel>(*this, *_connection_manager, _prefs)), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
 	{
 		set_icon(_window.handle());
+		i18n::set_texts(&_presentation.translations);
 		accept_drops();
 		hook_inputs();
 		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _channels->fields().fill(text, out); };

@@ -112,9 +112,20 @@ namespace i18n
 		return it->second.c_str();
 	}
 
+	static const Texts* presented = nullptr;
+
+	void set_texts(const Texts* texts) { presented = texts; }
+
 	const char* local(const std::string& text)
 	{
-		return text.size() > 1 && text[0] == '@' ? tr(text.c_str() + 1) : text.c_str();
+		if (text.size() < 2 || text[0] != '@')
+			return text.c_str();
+		if (presented)
+			for (const std::string& language : { current(), std::string("en-us") })
+				if (const auto texts = presented->find(language); texts != presented->end())
+					if (const auto found = texts->second.find(text.substr(1)); found != texts->second.end())
+						return found->second.c_str();
+		return tr(text.c_str() + 1);
 	}
 
 	std::string fmt(const char* format, ...)

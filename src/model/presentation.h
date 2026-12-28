@@ -13,6 +13,7 @@
 #include "model/application.h"
 #include "model/wire_mode.h"
 #include "model/widgets/content.h"
+#include <map>
 #include <memory>
 #include <algorithm>
 #include <set>
@@ -210,6 +211,8 @@ namespace model
 		std::vector<TextStyle> styles;
 		std::vector<Slide> slides;
 		std::vector<Project> projects;
+		// the texts of the "@KEY" labels, by language (see common/i18n.h)
+		std::map<std::string, std::map<std::string, std::string>> translations;
 		std::vector<Application> apps;		// slides used as programs of their own, in tabs
 		bool app_mode = false;				// opened as its applications alone, without the wheel of slides
 		// Set in a data file: the presentation it keeps the data of, from its own folder or absolute; empty in a model

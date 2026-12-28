@@ -1225,7 +1225,9 @@ Une diapo peut servir de programme à part entière. **Applications > Configurer
 
 **Taille fixe** garde aux widgets ancrés leur taille à l’écran : agrandir la fenêtre donne de la place aux widgets étirés, sans grossir les boutons.
 
-Un texte de la forme `@CLÉ` (libellé, choix, nom d’application) s’affiche dans la langue de l’interface (clés des fichiers `lang`). Un **bouton** avec une **Icône** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) est dessiné à plat. Pour supprimer une tâche ou un groupe, cliquez son nom puis **Supprimer** (préfixe `_delete`) ; sans sélection, c’est le groupe filtré. Les tâches d’un groupe supprimé sont conservées.
+Un texte de la forme `@CLÉ` (libellé, choix, nom d’application) s’affiche dans la langue de l’interface (voir `translations`). Un **bouton** avec une **Icône** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) est dessiné à plat. Pour supprimer une tâche ou un groupe, cliquez son nom puis **Supprimer** (préfixe `_delete`) ; sans sélection, c’est le groupe filtré. Les tâches d’un groupe supprimé sont conservées.
+
+La présentation porte ses traductions : `"translations": {"fr-fr": {"APP_BOARD": "Tableau"}}` ; une clé absente prend l’anglais de la présentation, puis celui des fichiers `lang`.
 
 ## Images génératives
 

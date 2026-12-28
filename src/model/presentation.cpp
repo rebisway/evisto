@@ -384,6 +384,9 @@ namespace model
 		p.model_file = root.str("model");
 		p.app_mode = root.flag("app_mode");
 		p.apps.clear();
+		for (const auto& [language, texts] : root.get("translations").members)
+			for (const auto& [key, text] : texts.members)
+				p.translations[language][key] = text.string;
 		for (const auto& value : root.get("apps").items)
 			if (const int slide = (int)value.num("slide"); slide > 0)
 				p.apps.push_back({ value.str("name"), slide, value.flag("at_start"), value.flag("fixed") });
@@ -644,6 +647,18 @@ namespace model
 			root.set("model", model_file);
 		if (app_mode)
 			root.set("app_mode", true);
+		if (!translations.empty())
+		{
+			json::Value languages = json::Value::object();
+			for (const auto& [language, texts] : translations)
+			{
+				json::Value values = json::Value::object();
+				for (const auto& [key, text] : texts)
+					values.set(key, json::Value::of(text));
+				languages.set(language, std::move(values));
+			}
+			root.set("translations", std::move(languages));
+		}
 		if (!apps.empty())
 		{
 			json::Value values = json::Value::array();

@@ -1225,7 +1225,9 @@ A slide can be used as a program of its own. **Applications > Configure...** giv
 
 **Fixed size** keeps anchored widgets at the same size on screen: a larger window gives room to the stretched ones instead of bigger buttons.
 
-A text written `@KEY` (label, choice, application name) is shown in the language of the interface (keys of the `lang` files). A **button** with an **Icon** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) is drawn flat. To delete a task or a group, click its name then **Delete** (prefix `_delete`); with nothing selected, the filtered group goes. The tasks of a deleted group are kept.
+A text written `@KEY` (label, choice, application name) is shown in the language of the interface (see `translations`). A **button** with an **Icon** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) is drawn flat. To delete a task or a group, click its name then **Delete** (prefix `_delete`); with nothing selected, the filtered group goes. The tasks of a deleted group are kept.
+
+The presentation carries its translations: `"translations": {"fr-fr": {"APP_BOARD": "Tableau"}}`; a missing key takes the English of the presentation, then the `lang` files.
 
 ## Generative pictures
 
