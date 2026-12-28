@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/widget.h"
+#include "common/secret.h"
 #include "model/widgets/content.h"
 #include "model/widgets/script.h"
 #include "model/widgets/algorithm.h"
@@ -1787,6 +1788,26 @@ namespace model
 
 	// ---- Connection ----
 
+	bool ConnectionWidget::unlock()
+	{
+		std::string plain;
+		json::Value data;
+		if (!secret::open(secret, plain) || !json::parse(plain, data))
+			return false;
+		host = data.str("host"), port = (int)data.num("port", 5432), file = data.str("base");
+		db_user = data.str("user"), db_password = data.str("password");
+		locked = false;
+		return true;
+	}
+
+	void ConnectionWidget::seal()
+	{
+		json::Value data = json::Value::object();
+		data.set("host", json::Value::of(host)).set("port", port).set("base", json::Value::of(file));
+		data.set("user", json::Value::of(db_user)).set("password", json::Value::of(db_password));
+		secret = secret::seal(json::dump(data, false));
+	}
+
 	void ConnectionWidget::read(const json::Value& v)
 	{
 		const std::string p = v.str("protocol");
@@ -1848,6 +1869,10 @@ namespace model
 			&& (v.get("shown").type == json::Value::Bool || v.get("visible_if").type != json::Value::String))
 			set_visibility(false);
 		label = v.str("label");
+		secret = v.str("secret");
+		locked = !secret.empty();
+		if (locked)
+			unlock();
 	}
 
 	void ConnectionWidget::write(json::Value& v) const
@@ -1882,7 +1907,14 @@ namespace model
 		else if (protocol == Protocol::Ble)
 			v.set("protocol", "ble").set("ble_device", ble_device).set("period", period);
 		else if (protocol == Protocol::Database)
-			v.set("protocol", "database").set("driver", json::Value::of(driver)).set("file", json::Value::of(file)).set("period", period);
+		{
+			v.set("protocol", "database").set("driver", json::Value::of(driver)).set("period", period);
+			// the data of a server never go in clear
+			if (!server())
+				v.set("file", json::Value::of(file));
+			else if (!secret.empty())
+				v.set("secret", json::Value::of(secret));
+		}
 		else if (protocol == Protocol::File)
 		{
 			v.set("protocol", "file").set("file", json::Value::of(file)).set("file_mode", (int)file_mode);

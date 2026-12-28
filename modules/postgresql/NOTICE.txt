@@ -1,0 +1,3 @@
+Libraries delivered with this module, each under its own license:
+libpq (PostgreSQL License), OpenSSL: libssl, libcrypto (Apache 2.0), gettext: libintl (LGPL 2.1 or later),
+libiconv (LGPL 2.1 or later), winpthreads (MIT). The license of PostgreSQL is in server_license.txt.

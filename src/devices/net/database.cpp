@@ -216,7 +216,7 @@ namespace net
 		return names;
 	}
 
-	Database::Database(const std::string& driver, const std::string& source, std::vector<std::string> queries, double period, bool writing)
+	Database::Database(const std::string& driver, const json::Value& open, std::vector<std::string> queries, double period, bool writing)
 	{
 		// a presentation names the driver: only a known module can be run
 		const std::vector<std::string> known = drivers();
@@ -226,7 +226,7 @@ namespace net
 			return;
 		}
 		const std::string program = program_of(driver);
-		_thread = std::thread(&Database::run, this, program, source, std::move(queries), period, writing);
+		_thread = std::thread(&Database::run, this, program, open, std::move(queries), period, writing);
 	}
 
 	Database::~Database()
@@ -262,7 +262,7 @@ namespace net
 		_state = 3;
 	}
 
-	void Database::run(std::string program, std::string source, std::vector<std::string> queries, double period, bool writing)
+	void Database::run(std::string program, json::Value open, std::vector<std::string> queries, double period, bool writing)
 	{
 		// waits, or less: a statement to execute ends the wait
 		auto wait = [this](double seconds) {
@@ -280,8 +280,7 @@ namespace net
 		while (!_stop)
 		{
 			Module module;
-			json::Value params = json::Value::object(), result;
-			params.set("source", source);
+			json::Value params = open, result;
 			params.set("write", writing);
 			std::string error;
 			bool alive = false;

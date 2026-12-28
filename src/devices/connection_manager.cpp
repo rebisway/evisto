@@ -678,7 +678,7 @@ namespace ui
 				if (c.protocol == model::ConnectionWidget::Protocol::Database)
 				{
 					run.client.reset(), run.poller.reset(), run.serial.reset(), run.midi_in.reset(), run.midi_out.reset();
-					if (!_allowed || c.file.empty())
+					if (!_allowed || c.file.empty() || c.locked)
 					{
 						run.database.reset(), run.database_signature.clear();
 						continue;
@@ -692,13 +692,19 @@ namespace ui
 							queries.push_back(row.topic);
 					// a base anywhere on the computer or the network; a relative path starts at the presentation
 					const std::string path = portable::utf8_path(c.file).is_absolute() ? c.file : imgui_app::platform::combine(presentation.folder(), c.file);
-					std::string signature = c.driver + std::to_string(modules::installed()) + (writing ? "w\n" : "\n") + path + "\n" + std::to_string(c.period);
+					json::Value open = json::Value::object();
+					if (c.server())
+						open.set("host", json::Value::of(c.host)).set("port", c.port).set("base", json::Value::of(c.file))
+							.set("user", json::Value::of(c.db_user)).set("password", json::Value::of(c.db_password));
+					else
+						open.set("source", json::Value::of(path));
+					std::string signature = c.driver + std::to_string(modules::installed()) + (writing ? "w\n" : "\n") + json::dump(open, false) + "\n" + std::to_string(c.period);
 					for (const std::string& sql : queries)
 						signature += "\n" + sql;
 					if (!run.database || signature != run.database_signature)
 					{
 						run.database.reset();
-						run.database = std::make_unique<net::Database>(c.driver, path, queries, c.period, writing);
+						run.database = std::make_unique<net::Database>(c.driver, open, queries, c.period, writing);
 						run.database_signature = signature;
 						run.sent.clear();
 					}

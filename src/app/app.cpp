@@ -1,6 +1,8 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "devices/module_install.h"
+#include "app/passphrase_window.h"
+#include "common/secret.h"
 #include "view/generative.h"
 #include "app/app.h"
 #include "app/offscreen.h"
@@ -280,6 +282,7 @@ namespace ui
 		new_window();
 		about_window();
 		modules_window();
+		passphrase_window(_presentation);
 		rehearse_tick();
 		vote_update();
 		presenter();
@@ -2124,6 +2127,8 @@ namespace ui
 			const bool done = modules::remove(arg, error);
 			Logger::log("Module: " + (done ? "removed " + arg : error));
 		}
+		else if (name == "passphrase" && !arg.empty())
+			secret::set_passphrase(arg);
 		else if (name == "modules")
 			_open_modules = true;
 		else if (name == "installmodule" && !arg.empty())

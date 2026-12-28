@@ -61,6 +61,13 @@ namespace model
 		// topic of a row is a key of the file ("limits.max"), read for the rows received and written for the rows sent
 		enum class FileMode { Text, Log, Json };
 		std::string driver = "sqlite";
+		// A server (every module but sqlite): host, port, file (the name of the base), user and password are saved only
+		// sealed with the passphrase of the presentation, in `secret`; `locked` until it is given
+		std::string db_user, db_password, secret;
+		bool locked = false;
+		bool server() const { return protocol == Protocol::Database && driver != "sqlite"; }
+		bool unlock();								// false: not the passphrase which sealed them
+		void seal();								// after a change; without a passphrase nothing is kept
 		std::string file;
 		FileMode file_mode = FileMode::Text;
 		std::string trigger;

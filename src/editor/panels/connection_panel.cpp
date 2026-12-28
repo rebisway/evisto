@@ -4,6 +4,7 @@
 
 #include "devices/net/database.h"
 #include "devices/module_install.h"
+#include "common/secret.h"
 #include "editor/panels/connection_panel.h"
 #include "editor/panels/rows.h"
 #include "settings/preferences.h"
@@ -671,6 +672,64 @@ namespace ui
 	}
 
 	// A database of the folder of the presentation: its module, then a query per value
+	// A server: its data are saved only sealed, so the passphrase comes first
+	void ConnectionPanel::database_server(model::ConnectionWidget& c)
+	{
+		static char phrase[128] = "", again[128] = "";
+		const auto masked = [](const char* id, char* text, size_t size) {
+			ImGui::SetNextItemWidth(-1.0f);
+			return ImGui::InputText(id, text, size, ImGuiInputTextFlags_Password);
+		};
+		if (c.locked || !secret::has_passphrase())
+		{
+			label_row("PROP_PASSPHRASE");
+			masked("##phrase", phrase, sizeof(phrase));
+			// typed twice when it seals for the first time: a slip would lose the data
+			const bool first = c.secret.empty();
+			if (first)
+			{
+				label_row("PROP_PASSPHRASE_AGAIN");
+				masked("##again", again, sizeof(again));
+			}
+			w::row("");
+			ImGui::BeginDisabled(!phrase[0] || (first && std::string(phrase) != again));
+			if (ImGui::Button(TR("BTN_UNLOCK")))
+			{
+				secret::set_passphrase(phrase);
+				if (!first && !c.unlock())
+					secret::forget();
+				phrase[0] = again[0] = 0;
+			}
+			ImGui::EndDisabled();
+			if (!first)
+			{
+				w::row("");
+				ImGui::TextWrapped("%s", TR("CONNECTION_LOCKED"));
+			}
+			return;
+		}
+		bool changed = false;
+		label_row("PROP_CONNECTION_HOST");
+		changed |= w::input("##host", c.host, "localhost");
+		label_row("PROP_CONNECTION_PORT");
+		ImGui::SetNextItemWidth(-1.0f);
+		changed |= ImGui::InputInt("##port", &c.port, 0);
+		label_row("PROP_CONNECTION_BASE");
+		changed |= w::input("##base", c.file, "data");
+		label_row("PROP_CONNECTION_USER");
+		changed |= w::input("##user", c.db_user, "");
+		label_row("PROP_CONNECTION_PASSWORD");
+		char password[128];
+		snprintf(password, sizeof(password), "%s", c.db_password.c_str());
+		if (masked("##password", password, sizeof(password)))
+			c.db_password = password, changed = true;
+		if (changed || c.secret.empty())
+		{
+			c.seal();
+			_host.touch();
+		}
+	}
+
 	void ConnectionPanel::database(model::ConnectionWidget& c)
 	{
 		if (!_connections.allowed())
@@ -688,7 +747,13 @@ namespace ui
 			drivers.push_back(c.driver);
 		int driver = (int)(std::find(drivers.begin(), drivers.end(), c.driver) - drivers.begin());
 		if (w::combo("##driver", drivers, driver) && driver >= 0 && driver < (int)drivers.size())
-			c.driver = drivers[driver], _host.touch();
+		{
+			c.driver = drivers[driver];
+			c.secret.clear(), c.locked = false;
+			if (c.driver == "postgresql" && c.port == 1883)
+				c.port = 5432;
+			_host.touch();
+		}
 		// downloaded from evisto-modules, on request only: the list, then a module of it
 		w::row("");
 		if (modules::downloading())
@@ -713,8 +778,13 @@ namespace ui
 			w::row("");
 			ImGui::TextWrapped("%s", error.c_str());
 		}
-		label_row("PROP_CONNECTION_BASE");
-		if (w::input("##base", c.file, "assets/data.db")) _host.touch();
+		if (!c.server())
+		{
+			label_row("PROP_CONNECTION_BASE");
+			if (w::input("##base", c.file, "assets/data.db")) _host.touch();
+		}
+		else
+			database_server(c);
 		label_row("PROP_CONNECTION_PERIOD");
 		if (w::number("##period", c.period, 0.05f, 0.1, 3600.0, "%.1f s")) _host.touch();
 		w::row("");

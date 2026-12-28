@@ -6,7 +6,7 @@
 //   {"id": 3, "method": "query", "params": {"sql": "SELECT"}}  -> {"id": 3, "result": {"columns": [...], "rows": [[...]]}}
 //   {"id": 4, "method": "execute", "params": {"sql": "UPDATE", "value": 2.5}} -> {"id": 4, "result": {"changes": 1}}
 // A failure is answered {"id": n, "error": {"message": text}}. The base is opened read only unless "open" has "write": true.
-// "execute" takes one UPDATE or DELETE, where {value} and {on} are bound parameters.
+// "execute" takes one UPDATE, DELETE, CREATE TABLE or DROP TABLE, where {value} and {on} are bound parameters.
 
 #include "common/json.h"
 #ifdef _WIN32
@@ -18,6 +18,7 @@
 #include <cctype>
 #include <chrono>
 #include <iostream>
+#include <sstream>
 
 namespace
 {
@@ -65,13 +66,22 @@ namespace
 		return error.empty();
 	}
 
+	// The statements a sending row may run
+	bool writes(const std::string& sql)
+	{
+		std::istringstream words(sql);
+		std::string first, second;
+		words >> first >> second;
+		for (std::string* word : { &first, &second })
+			for (char& c : *word)
+				c = (char)std::toupper((unsigned char)c);
+		return first == "UPDATE" || first == "DELETE" || ((first == "CREATE" || first == "DROP") && second == "TABLE");
+	}
+
 	bool execute(sqlite3* base, std::string sql, double value, json::Value& result, std::string& error)
 	{
-		std::string verb;
-		for (size_t i = sql.find_first_not_of(" \t\r\n"); i < sql.size() && std::isalpha((unsigned char)sql[i]); i++)
-			verb += (char)std::toupper((unsigned char)sql[i]);
-		if (verb != "UPDATE" && verb != "DELETE")
-			return error = "an UPDATE or a DELETE is expected", false;
+		if (!writes(sql))
+			return error = "an UPDATE, a DELETE, a CREATE TABLE or a DROP TABLE is expected", false;
 		for (const char* name : { "value", "on" })
 		{
 			const std::string mark = std::string("{") + name + "}";

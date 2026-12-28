@@ -206,6 +206,7 @@ add_executable(evisto
 	src/remote/tools.cpp
 	src/app/app_about.cpp
 	src/app/app_modules.cpp
+	src/app/passphrase_window.cpp
 	src/app/app_splash.cpp
 	src/app/app_copy.cpp
 	src/editor/app_joins.cpp
@@ -251,6 +252,7 @@ add_executable(evisto
 	src/app/app_history.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
+	src/common/secret.cpp
 	src/common/text_diff.cpp
 	src/common/zip.cpp
 	src/data/table.cpp

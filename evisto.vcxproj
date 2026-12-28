@@ -116,6 +116,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\remote\tools.cpp" />
     <ClCompile Include="src\app\app_about.cpp" />
     <ClCompile Include="src\app\app_modules.cpp" />
+    <ClCompile Include="src\app\passphrase_window.cpp" />
     <ClCompile Include="src\app\app_splash.cpp" />
     <ClCompile Include="src\app\app_copy.cpp" />
     <ClCompile Include="src\editor\app_joins.cpp" />
@@ -173,6 +174,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\app\app_history.cpp" />
     <ClCompile Include="src\script\pyhost.cpp" />
     <ClCompile Include="src\common\sha256.cpp" />
+    <ClCompile Include="src\common\secret.cpp" />
     <ClCompile Include="src\common\text_diff.cpp" />
     <ClCompile Include="src\common\zip.cpp" />
     <ClCompile Include="src\common\update_check.cpp" />

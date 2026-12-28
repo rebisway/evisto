@@ -145,7 +145,7 @@ Windows, appareil associé. `ble_device`, `period`. Réception : UUID de caract�
 Protocole **Base de données** du widget Connexion. Evisto ne contient aucune base : un **module**, programme séparé du dossier `connectors/`, parle à un système de gestion. Evisto n’en livre aucun : les modules se téléchargent depuis le dépôt [evisto-modules](https://github.com/rebisway/evisto-modules), à la demande, par les boutons **Modules disponibles** et **Installer le module** du panneau. Le paquet est signé ; il est installé dans le dossier des données de l’utilisateur, avec un exemple ajouté au menu des exemples. Le premier module est **SQLite** (Windows).
 
 - **Base** : un fichier du dossier de la présentation (chemin relatif) ou de n’importe quel dossier local ou réseau (`\\serveur\partage\base.db`).
-- **Écriture** : une ligne en **envoi** porte un `UPDATE` ou un `DELETE`. Avec `{value}` ou `{on}`, il part à chaque changement du canal ; sans, à chaque front montant (bouton). Rien n’est écrit à l’ouverture. Une présentation dont les connexions sont autorisées peut modifier toute base accessible à votre compte. Sur un partage réseau, évitez que plusieurs postes écrivent en même temps.
+- **Écriture** : une ligne en **envoi** porte un `UPDATE`, un `DELETE`, un `CREATE TABLE` ou un `DROP TABLE` (un `DROP TABLE` efface la table sans retour). Avec `{value}` ou `{on}`, il part à chaque changement du canal ; sans, à chaque front montant (bouton). Rien n’est écrit à l’ouverture. Une présentation dont les connexions sont autorisées peut modifier toute base accessible à votre compte. Sur un partage réseau, évitez que plusieurs postes écrivent en même temps.
 - **Période** : les requêtes sont rejouées à ce rythme.
 - Une ligne : une **requête** `SELECT`, une **colonne** (vide : la première) et un canal. La première ligne du résultat est lue.
 - Les connexions doivent être autorisées.
@@ -155,3 +155,5 @@ Un module s'appelle `evisto-db-<nom>` et échange un objet JSON par ligne : `hel
 **Aide ▸ Modules** liste les modules : installer, mettre à jour, désinstaller. **Installer depuis un fichier** accepte le zip d’un module écrit par quelqu’un d’autre, après confirmation s’il n’est pas signé.
 
 Écrire un module : un zip contenant `module.json` (`name` en minuscules, `version`, `protocol` : 1, `example` facultatif) et le programme `evisto-db-<name>.exe`, qui suit le protocole ci-dessus.
+
+**PostgreSQL** (module `postgresql`) : hôte, port, base, utilisateur et mot de passe, enregistrés uniquement chiffrés (AES-256-GCM) avec la phrase secrète de la présentation, demandée à l’ouverture et jamais enregistrée. Une phrase oubliée oblige à ressaisir les données. Chiffrement sous Windows seulement. `open` reçoit `host`, `port`, `base`, `user`, `password`, `write`.

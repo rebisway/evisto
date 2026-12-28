@@ -32,7 +32,13 @@ if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage, 'dist\modules' | Out-Null
 Copy-Item $program, "modules\$Module\module.json", 'LICENSE' $stage
 $manifest = Get-Content "$stage\module.json" -Raw | ConvertFrom-Json
-Copy-Item -Recurse "modules\$Module\example" (Join-Path $stage $manifest.example)
+if ($manifest.example) { Copy-Item -Recurse "modules\$Module\example" (Join-Path $stage $manifest.example) }
+# other files of the module (libraries, notices), relative to the installation of its database system
+if (Test-Path "modules\$Module\files.txt") {
+	$from = if ($env:PostgreSQLDir) { $env:PostgreSQLDir } else { 'C:\Program Files\PostgreSQL\18' }
+	Get-Content "modules\$Module\files.txt" | Where-Object { $_ } | ForEach-Object { Copy-Item (Join-Path $from $_) $stage }
+	Copy-Item "modules\$Module\NOTICE.txt" $stage
+}
 $zip = "dist\modules\evisto-module-$Module-win64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Add-Type -AssemblyName System.IO.Compression.FileSystem

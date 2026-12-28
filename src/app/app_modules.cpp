@@ -4,6 +4,7 @@
 
 #include "app/app.h"
 #include "app/script_manager.h"
+#include "common/secret.h"
 #include "common/update_check.h"
 #include "devices/net/database.h"
 #include "imgui_app_platform.h"
@@ -17,6 +18,16 @@ namespace ui
 	{
 		const std::vector<std::string> present = net::Database::drivers();
 		_missing_modules.clear();
+		bool unlocked = false;
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Connection)
+				{
+					const auto& c = static_cast<const model::ConnectionWidget&>(*widget);
+					unlocked = unlocked || (!c.secret.empty() && !c.locked);
+				}
+		if (!unlocked)
+			secret::forget();
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)
 			{

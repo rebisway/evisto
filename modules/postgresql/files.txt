@@ -1,0 +1,7 @@
+bin\libpq.dll
+bin\libssl-3-x64.dll
+bin\libcrypto-3-x64.dll
+bin\libintl-9.dll
+bin\libiconv-2.dll
+bin\libwinpthread-1.dll
+server_license.txt

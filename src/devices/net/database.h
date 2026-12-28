@@ -27,7 +27,7 @@ namespace net
 			std::vector<json::Value> row;			// the first one; empty when there is none
 		};
 
-		Database(const std::string& driver, const std::string& source, std::vector<std::string> queries, double period, bool writing);
+		Database(const std::string& driver, const json::Value& open, std::vector<std::string> queries, double period, bool writing);
 		~Database();
 
 		// 1 connecting, 2 connected, 3 failed
@@ -42,7 +42,7 @@ namespace net
 		static std::vector<std::string> drivers();
 
 	private:
-		void run(std::string program, std::string source, std::vector<std::string> queries, double period, bool writing);
+		void run(std::string program, json::Value open, std::vector<std::string> queries, double period, bool writing);
 		void fail(const std::string& why);
 
 		std::atomic<bool> _stop{ false };
