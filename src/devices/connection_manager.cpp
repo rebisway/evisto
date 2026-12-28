@@ -4,6 +4,7 @@
 // The rows that receive write their channel from the messages of their topic; the rows that send publish their channel
 // each time it changes. The values received are never saved.
 
+#include "imgui_app_platform.h"
 #include "devices/connection_link.h"
 #include "settings/preferences.h"
 #include "model/presentation.h"
@@ -677,24 +678,29 @@ namespace ui
 				if (c.protocol == model::ConnectionWidget::Protocol::Database)
 				{
 					run.client.reset(), run.poller.reset(), run.serial.reset(), run.midi_in.reset(), run.midi_out.reset();
-					if (!_allowed || c.file.empty() || !model::Presentation::inside(c.file))
+					if (!_allowed || c.file.empty())
 					{
 						run.database.reset(), run.database_signature.clear();
 						continue;
 					}
 					std::vector<std::string> queries;
+					bool writing = false;
 					for (const auto& row : c.rows)
-						if (!row.send && !row.topic.empty() && std::find(queries.begin(), queries.end(), row.topic) == queries.end())
+						if (row.send)
+							writing = writing || (!c.read_only && !row.topic.empty());
+						else if (!row.topic.empty() && std::find(queries.begin(), queries.end(), row.topic) == queries.end())
 							queries.push_back(row.topic);
-					const std::string path = presentation.path_of(c.file);
-					std::string signature = c.driver + std::to_string(modules::installed()) + "\n" + path + "\n" + std::to_string(c.period);
+					// a base anywhere on the computer or the network; a relative path starts at the presentation
+					const std::string path = portable::utf8_path(c.file).is_absolute() ? c.file : imgui_app::platform::combine(presentation.folder(), c.file);
+					std::string signature = c.driver + std::to_string(modules::installed()) + (writing ? "w\n" : "\n") + path + "\n" + std::to_string(c.period);
 					for (const std::string& sql : queries)
 						signature += "\n" + sql;
 					if (!run.database || signature != run.database_signature)
 					{
 						run.database.reset();
-						run.database = std::make_unique<net::Database>(c.driver, path, queries, c.period);
+						run.database = std::make_unique<net::Database>(c.driver, path, queries, c.period, writing);
 						run.database_signature = signature;
+						run.sent.clear();
 					}
 					for (const auto& result : run.database->take())
 					{
@@ -712,9 +718,30 @@ namespace ui
 								continue;
 							const json::Value& v = result.row[column];
 							double value = v.number;
-							if (v.type == json::Value::Number || (v.type == json::Value::String && read_payload(v.string, "", value)))
-								run.receive(channels, c, row, value);
+							if (v.type != json::Value::Number && !(v.type == json::Value::String && read_payload(v.string, "", value)))
+								continue;
+							const double taken = run.receive(channels, c, row, value);
+							// what comes from the base is not written back into it
+							for (int k = 0; k < (int)c.rows.size(); k++)
+								if (c.rows[k].send && c.rows[k].channel == row.channel)
+									run.sent[k] = taken;
 						}
+					}
+					for (int i = 0; writing && i < (int)c.rows.size(); i++)
+					{
+						const auto& row = c.rows[i];
+						double v = 0.0;
+						if (!row.send || row.channel.empty() || row.topic.empty() || !channels.number(c, row.channel, v))
+							continue;
+						// nothing at the opening; then at each change, a statement without a value at each rise (a button)
+						const auto last = run.sent.find(i);
+						const bool valued = row.topic.find("{value}") != std::string::npos || row.topic.find("{on}") != std::string::npos;
+						const bool due = last != run.sent.end() && last->second != v && (valued || (v >= 0.5 && last->second < 0.5));
+						run.sent[i] = v;
+						if (!due)
+							continue;
+						run.database->write(row.topic, row.to_device(v));
+						run.frame(true, row.topic + " = " + figure(row.to_device(v)));
 					}
 					continue;
 				}

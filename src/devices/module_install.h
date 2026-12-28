@@ -20,12 +20,20 @@ namespace modules
 	// The examples brought by the installed modules
 	std::vector<std::string> examples();
 
-	// Installs a package whose signature is in the file beside it (package + ".sig"); false with why
-	bool install(const std::string& package, std::string& error);
+	// Whether the signature beside the package (package + ".sig") is the one of Evisto
+	bool is_signed(const std::string& package);
+	// Installs a package; false with why. One which is not signed by Evisto is installed only with `any_origin`, when the
+	// user chose the file and confirmed
+	bool install(const std::string& package, std::string& error, bool any_origin = false);
 
 	// The modules of the list which run on this system, after list(); empty before
 	struct Entry { std::string name, version, path; };
 	std::vector<Entry> catalog();
+
+	// The installed modules, from their module.json (no path)
+	std::vector<Entry> local();
+	// Deletes an installed module and its example; false with why
+	bool remove(const std::string& name, std::string& error);
 
 	// Reads the list on a thread of its own; download() then installs the module `name` of it
 	void list();

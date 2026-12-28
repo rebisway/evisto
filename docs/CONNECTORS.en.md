@@ -144,9 +144,14 @@ Windows, paired device. `ble_device`, `period`. Received: a characteristic UUID,
 
 **Database** protocol of the Connection widget. Evisto holds no database: a **module**, a program apart in the `connectors/` folder, talks to one database system. Evisto ships none: modules are downloaded from the [evisto-modules](https://github.com/rebisway/evisto-modules) repository, on request, with the **Available modules** and **Install the module** buttons of the panel. A package is signed; it is installed in the data folder of the user, with an example added to the examples menu. The first module is **SQLite** (Windows).
 
-- **Database file**: a file of the folder of the presentation, opened read only.
+- **Database file**: a file of the folder of the presentation (relative path) or of any local or network folder (`\\server\share\base.db`).
+- **Writing**: a row which **sends** holds an `UPDATE` or a `DELETE`. With `{value}` or `{on}` it runs at each change of the channel; without, at each rise (a button). Nothing is written at the opening. A presentation whose connections are allowed can change any base your account reaches. On a network share, avoid several computers writing at once.
 - **Period**: the queries are asked again at this pace.
 - One row: a `SELECT` **query**, a **column** (empty: the first) and a channel. The first row of the result is read.
 - The connections have to be allowed.
 
-A module is named `evisto-db-<name>` and exchanges one JSON object per line: `hello`, `open` (`source`), `query` (`sql`, answered with `columns` and `rows`), `close`. A failure is answered `{"id", "error": {"message"}}`.
+A module is named `evisto-db-<name>` and exchanges one JSON object per line: `hello`, `open` (`source`), `execute` (`sql`, `value`), `query` (`sql`, answered with `columns` and `rows`), `close`. A failure is answered `{"id", "error": {"message"}}`.
+
+**Help ▸ Modules** lists the modules: install, update, uninstall. **Install from a file** takes the zip of a module written by someone else, after a confirmation when it is not signed.
+
+Writing a module: a zip holding `module.json` (`name` in lower case, `version`, `protocol`: 1, optional `example`) and the program `evisto-db-<name>.exe`, which follows the protocol above.

@@ -198,6 +198,7 @@ namespace ui
 		_script_manager->scripts_allowed = _script_manager->scripts_trusted;
 		_script_manager->open_scripts_dialog = !_script_manager->scripts_allowed;
 		_script_manager->trust_scripts_choice = false;
+		check_modules();
 		if (script_count() > 0 && _script_manager->scripts_trusted)
 			Logger::log("Scripts trusted: " + scripts_hash());
 		reset_history();

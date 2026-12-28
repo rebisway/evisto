@@ -279,6 +279,7 @@ namespace ui
 		media_library_window();
 		new_window();
 		about_window();
+		modules_window();
 		rehearse_tick();
 		vote_update();
 		presenter();
@@ -729,6 +730,8 @@ namespace ui
 				example_menu(examples);
 				ImGui::EndMenu();
 			}
+			if (ImGui::MenuItem(TR("MENU_MODULES")))
+				_open_modules = true;
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_DOCUMENTATION")))
 				platform::open_with_system("https://github.com/rebisway/evisto/tree/main/docs");
@@ -2115,6 +2118,14 @@ namespace ui
 			for (int i = 0; i < 4; i++)
 				_new_start[i] = i + 1 < (int)args.size() ? std::atoi(args[i + 1].c_str()) : -1;
 		}
+		else if (name == "removemodule" && !arg.empty())
+		{
+			std::string error;
+			const bool done = modules::remove(arg, error);
+			Logger::log("Module: " + (done ? "removed " + arg : error));
+		}
+		else if (name == "modules")
+			_open_modules = true;
 		else if (name == "installmodule" && !arg.empty())
 		{
 			std::string error;

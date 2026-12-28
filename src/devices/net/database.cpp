@@ -216,7 +216,7 @@ namespace net
 		return names;
 	}
 
-	Database::Database(const std::string& driver, const std::string& source, std::vector<std::string> queries, double period)
+	Database::Database(const std::string& driver, const std::string& source, std::vector<std::string> queries, double period, bool writing)
 	{
 		// a presentation names the driver: only a known module can be run
 		const std::vector<std::string> known = drivers();
@@ -226,7 +226,7 @@ namespace net
 			return;
 		}
 		const std::string program = program_of(driver);
-		_thread = std::thread(&Database::run, this, program, source, std::move(queries), period);
+		_thread = std::thread(&Database::run, this, program, source, std::move(queries), period, writing);
 	}
 
 	Database::~Database()
@@ -242,6 +242,13 @@ namespace net
 		return _error;
 	}
 
+	void Database::write(const std::string& sql, double value)
+	{
+		const std::lock_guard guard(_lock);
+		if (_writes.size() < 100)
+			_writes.emplace_back(sql, value);
+	}
+
 	std::vector<Database::Result> Database::take()
 	{
 		const std::lock_guard guard(_lock);
@@ -255,18 +262,27 @@ namespace net
 		_state = 3;
 	}
 
-	void Database::run(std::string program, std::string source, std::vector<std::string> queries, double period)
+	void Database::run(std::string program, std::string source, std::vector<std::string> queries, double period, bool writing)
 	{
+		// waits, or less: a statement to execute ends the wait
 		auto wait = [this](double seconds) {
 			const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
 			while (!_stop && std::chrono::steady_clock::now() < end)
+			{
+				{
+					const std::lock_guard guard(_lock);
+					if (!_writes.empty() && _state == 2)
+						return;
+				}
 				std::this_thread::sleep_for(std::chrono::milliseconds(20));
+			}
 		};
 		while (!_stop)
 		{
 			Module module;
 			json::Value params = json::Value::object(), result;
 			params.set("source", source);
+			params.set("write", writing);
 			std::string error;
 			bool alive = false;
 			if (!module.start(program))
@@ -277,6 +293,25 @@ namespace net
 				while (!_stop && alive)
 				{
 					std::string first_error;
+					std::vector<std::pair<std::string, double>> writes;
+					{
+						const std::lock_guard guard(_lock);
+						writes.swap(_writes);
+					}
+					for (const auto& [sql, value] : writes)
+					{
+						json::Value statement = json::Value::object();
+						statement.set("sql", sql);
+						statement.set("value", value);
+						Result done;
+						done.sql = sql;
+						if (!ask(module, _stop, "execute", statement, result, done.error, alive) && first_error.empty())
+							first_error = done.error;
+						const std::lock_guard guard(_lock);
+						_results.push_back(std::move(done));
+						if (!alive)
+							break;
+					}
 					for (const std::string& sql : queries)
 					{
 						json::Value query = json::Value::object();

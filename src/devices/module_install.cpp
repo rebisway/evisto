@@ -205,12 +205,52 @@ namespace modules
 		return found;
 	}
 
-	bool install(const std::string& package, std::string& error)
+	std::vector<Entry> local()
+	{
+		std::vector<Entry> found;
+		std::error_code failed;
+		for (const auto& entry : std::filesystem::directory_iterator(portable::utf8_path(folder()), failed))
+		{
+			json::Value manifest;
+			const std::u8string path = entry.path().u8string();
+			if (json::parse(read_file(platform::combine(std::string(path.begin(), path.end()), "module.json")), manifest) && plain_name(manifest.str("name")))
+				found.push_back({ manifest.str("name"), manifest.str("version"), "" });
+		}
+		std::sort(found.begin(), found.end(), [](const Entry& a, const Entry& b) { return a.name < b.name; });
+		return found;
+	}
+
+	bool remove(const std::string& name, std::string& error)
+	{
+		if (!plain_name(name))
+			return error = "wrong module name", false;
+		const std::filesystem::path target = portable::utf8_path(folder()) / name;
+		std::error_code failed;
+		// the program first: while it runs it cannot be deleted, and the module stays whole
+		std::filesystem::remove(target / ("evisto-db-" + name + ".exe"), failed);
+		if (!failed)
+			std::filesystem::remove_all(target, failed);
+		if (failed)
+			return error = "the module is in use: close its presentation", false;
+		count++;
+		return true;
+	}
+
+	bool is_signed(const std::string& package)
+	{
+#ifdef _WIN32
+		return signed_by_us(read_file(package), read_file(package + ".sig"));
+#else
+		return false;
+#endif
+	}
+
+	bool install(const std::string& package, std::string& error, bool any_origin)
 	{
 #ifdef _WIN32
 		// the bytes which are checked are the ones unpacked: a copy of our own
 		const std::string bytes = read_file(package), signature = read_file(package + ".sig");
-		if (bytes.empty() || !signed_by_us(bytes, signature))
+		if (bytes.empty() || (!any_origin && !signed_by_us(bytes, signature)))
 			return error = "the signature of the package is not the one of Evisto", false;
 		const std::filesystem::path root = portable::utf8_path(folder()), staging = root / "new", copy = root / "package.zip";
 		std::error_code failed;
@@ -223,15 +263,25 @@ namespace modules
 			&& json::parse(read_file(platform::combine(staged, "module.json")), manifest);
 		std::filesystem::remove(copy, failed);
 		const std::string name = manifest.str("name");
-		if (good && (!plain_name(name) || name == "new" || (int)manifest.num("protocol") != 1))
+		if (good && (!plain_name(name) || name == "new" || name == "old" || (int)manifest.num("protocol") != 1))
 			good = false, error = "this module is made for another version of Evisto";
 		if (good)
 		{
 			const std::filesystem::path target = root / name;
-			std::filesystem::remove_all(target, failed);
-			std::filesystem::rename(staging, target, failed);
+			const std::filesystem::path former = root / "old";
+			std::filesystem::remove_all(former, failed);
+			const bool replaced = std::filesystem::exists(target, failed);
+			if (replaced)
+				std::filesystem::rename(target, former, failed);
+			if (!failed)
+				std::filesystem::rename(staging, target, failed);
 			if (failed)
+			{
 				good = false, error = "the module in use cannot be replaced: close its presentation";
+				if (replaced && !std::filesystem::exists(target, failed))
+					std::filesystem::rename(former, target, failed);
+			}
+			std::filesystem::remove_all(former, failed);
 		}
 		std::filesystem::remove_all(staging, failed);
 		if (good)

@@ -4,7 +4,9 @@
 //   {"id": 1, "method": "hello"}                               -> {"id": 1, "result": {"protocol": 1, "name": "SQLite"}}
 //   {"id": 2, "method": "open", "params": {"source": path}}    -> {"id": 2, "result": {}}
 //   {"id": 3, "method": "query", "params": {"sql": "SELECT"}}  -> {"id": 3, "result": {"columns": [...], "rows": [[...]]}}
-// A failure is answered {"id": n, "error": {"message": text}}. The base is opened read only.
+//   {"id": 4, "method": "execute", "params": {"sql": "UPDATE", "value": 2.5}} -> {"id": 4, "result": {"changes": 1}}
+// A failure is answered {"id": n, "error": {"message": text}}. The base is opened read only unless "open" has "write": true.
+// "execute" takes one UPDATE or DELETE, where {value} and {on} are bound parameters.
 
 #include "common/json.h"
 #ifdef _WIN32
@@ -13,6 +15,7 @@
 #else
 #include <sqlite3.h>
 #endif
+#include <cctype>
 #include <chrono>
 #include <iostream>
 
@@ -61,6 +64,41 @@ namespace
 		result.set("columns", columns).set("rows", rows);
 		return error.empty();
 	}
+
+	bool execute(sqlite3* base, std::string sql, double value, json::Value& result, std::string& error)
+	{
+		std::string verb;
+		for (size_t i = sql.find_first_not_of(" \t\r\n"); i < sql.size() && std::isalpha((unsigned char)sql[i]); i++)
+			verb += (char)std::toupper((unsigned char)sql[i]);
+		if (verb != "UPDATE" && verb != "DELETE")
+			return error = "an UPDATE or a DELETE is expected", false;
+		for (const char* name : { "value", "on" })
+		{
+			const std::string mark = std::string("{") + name + "}";
+			for (size_t at; (at = sql.find(mark)) != std::string::npos;)
+				sql.replace(at, mark.size(), std::string(":") + name);
+		}
+		sqlite3_stmt* statement = nullptr;
+		const char* rest = nullptr;
+		deadline = std::chrono::steady_clock::now() + max_time;
+		if (sqlite3_prepare_v2(base, sql.c_str(), -1, &statement, &rest) != SQLITE_OK || !statement)
+			return error = sqlite3_errmsg(base), false;
+		if (std::string(rest).find_first_not_of("; \t\r\n") != std::string::npos)
+			error = "one statement at a time";
+		else
+		{
+			if (const int at = sqlite3_bind_parameter_index(statement, ":value"))
+				sqlite3_bind_double(statement, at, value);
+			if (const int at = sqlite3_bind_parameter_index(statement, ":on"))
+				sqlite3_bind_int(statement, at, value >= 0.5);
+			if (sqlite3_step(statement) != SQLITE_DONE)
+				error = sqlite3_errmsg(base);
+			else
+				result.set("changes", sqlite3_changes(base));
+		}
+		sqlite3_finalize(statement);
+		return error.empty();
+	}
 }
 
 int main()
@@ -80,7 +118,8 @@ int main()
 		else if (method == "open")
 		{
 			sqlite3_close(base), base = nullptr;
-			if (sqlite3_open_v2(params.str("source").c_str(), &base, SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK)
+			const int mode = params.get("write").boolean ? SQLITE_OPEN_READWRITE : SQLITE_OPEN_READONLY;
+			if (sqlite3_open_v2(params.str("source").c_str(), &base, mode, nullptr) != SQLITE_OK)
 				error = base ? sqlite3_errmsg(base) : "cannot open", sqlite3_close(base), base = nullptr;
 			else
 			{
@@ -90,6 +129,8 @@ int main()
 		}
 		else if (method == "query" && base)
 			query(base, params.str("sql"), result, error);
+		else if (method == "execute" && base)
+			execute(base, params.str("sql"), params.num("value"), result, error);
 		else if (method == "close")
 			break;
 		else

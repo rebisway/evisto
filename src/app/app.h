@@ -722,6 +722,8 @@ namespace ui
 		void reset_channels();
 		void talk_buttons();
 		void example_menu(const std::vector<std::string>& folders);
+		void modules_window();
+		void check_modules();
 		bool _talk_held[2] = {};
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
@@ -958,6 +960,8 @@ namespace ui
 		bool _show_properties = false;
 		bool _show_information = false;
 		bool _open_about = false;
+		bool _open_modules = false;
+		std::set<std::string> _missing_modules;		// used by the presentation, not installed
 		// Media widgets (app_media.cpp): a player per widget, the one of the active step playing during the talk
 		struct MediaEntry
 		{

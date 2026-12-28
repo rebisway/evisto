@@ -727,6 +727,7 @@ namespace ui
 		ImGui::PopStyleColor();
 
 		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
+		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_VALUE_SEND") };
 		int remove = -1;
 		for (int i = 0; i < (int)c.rows.size(); i++)
 		{
@@ -734,14 +735,20 @@ namespace ui
 			ImGui::PushID(i);
 			label_row("PROP_CONNECTION_QUERY");
 			ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - ImGui::GetStyle().ItemSpacing.x);
-			if (w::input("##query", row.topic, "SELECT speed FROM machine")) _host.touch();
+			if (w::input("##query", row.topic, row.send ? "UPDATE machine SET speed = {value}" : "SELECT speed FROM machine")) _host.touch();
 			ImGui::SameLine();
 			if (ImGui::Button("x", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
 				remove = i;
-			label_row("PROP_CONNECTION_COLUMN");
-			if (w::input("##column", row.field, "speed")) _host.touch();
-			row.send = false;
-			if (_host.channel_rows(row.channel, true)) _host.touch();
+			label_row("PROP_CONNECTION_DIRECTION");
+			int direction = row.send ? 1 : 0;
+			if (w::combo("##direction", directions, direction))
+				row.send = direction == 1, _host.touch();
+			if (!row.send)
+			{
+				label_row("PROP_CONNECTION_COLUMN");
+				if (w::input("##column", row.field, "speed")) _host.touch();
+			}
+			if (_host.channel_rows(row.channel, !row.send)) _host.touch();
 			conversion(row);
 			ImGui::Spacing();
 			ImGui::PopID();
