@@ -10,7 +10,7 @@
 
 ### Present
 
-Slides sit on a wheel, a timeline, a grid, a spiral, a tree or anywhere on a table, and the camera glides from the overview down to a detail. Presenter view, timed rehearsals, annotations, named routes. A recorded talk replays by itself and exports to MP4, landscape or vertical.
+Slides sit on a square or a rectangle, a wheel, a timeline, a grid, a spiral, a tree or anywhere on a table, and the camera glides from the overview down to a detail. Presenter view, timed rehearsals, annotations, named routes. A recorded talk replays by itself and exports to MP4, landscape or vertical.
 
 ![From the whole talk to a slide, then to one of its elements](docs/images/navigation.gif)
 
@@ -24,7 +24,7 @@ Markdown written on the slide, shapes and connectors, freehand drawing, SVG and 
 
 ### Simulate and measure
 
-Instruments, controls and calculation blocks are linked by channels: drag a wire and the dial follows the slider. Signals, logic, filters, PID, gears, pendulums, visual programs. The channel inspector shows, records, forces and arbitrates the values.
+Instruments, controls and calculation blocks are linked by channels: drag a wire and the dial follows the slider. Signals, logic, filters, PID, gears, pendulums, visual programs, flowcharts and grafcets that run. The channel inspector shows, records, forces and arbitrates the values.
 
 | Studio | Pumping station |
 | --- | --- |
@@ -54,7 +54,7 @@ When blocks are not enough: interactive figures, physics, games, with a debugger
 
 ### Use the graphics card
 
-Shaders, 3D solids, cameras and computed pictures (fractals, noise, landscapes) in widgets and scripts, under Vulkan or OpenGL.
+Shaders, 3D solids, cameras and computed pictures (fractals, noise, landscapes) in widgets and scripts, under Vulkan or OpenGL. For games and simulations, scripts keep their meshes on the card (`ui.scene3d`).
 
 ### Work with an assistant
 

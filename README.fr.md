@@ -10,7 +10,7 @@
 
 ### Présenter
 
-Les diapos se rangent sur une roue, une frise, une grille, une spirale, un arbre ou librement sur une table, et la caméra glisse de la vue d’ensemble jusqu’au détail. Écran du présentateur, répétition chronométrée, annotations, routes nommées. Un exposé enregistré se rejoue tout seul et s’exporte en MP4, horizontal ou vertical.
+Les diapos se rangent en carré ou en rectangle, sur une roue, une frise, une grille, une spirale, un arbre ou librement sur une table, et la caméra glisse de la vue d’ensemble jusqu’au détail. Écran du présentateur, répétition chronométrée, annotations, routes nommées. Un exposé enregistré se rejoue tout seul et s’exporte en MP4, horizontal ou vertical.
 
 ![De l’exposé entier à une diapo, puis à l’un de ses éléments](docs/images/navigation.gif)
 
@@ -24,7 +24,7 @@ Markdown écrit sur la diapo, formes et connecteurs, dessin libre, SVG et DXF, i
 
 ### Simuler et mesurer
 
-Instruments, commandes et blocs de calcul sont reliés par des canaux : tirez un fil, le cadran suit le curseur. Signaux, logique, filtres, PID, engrenages, pendules, programmes visuels. L’inspecteur des canaux montre, enregistre, force et arbitre les valeurs.
+Instruments, commandes et blocs de calcul sont reliés par des canaux : tirez un fil, le cadran suit le curseur. Signaux, logique, filtres, PID, engrenages, pendules, programmes visuels, logigrammes et grafcets qui s’exécutent. L’inspecteur des canaux montre, enregistre, force et arbitre les valeurs.
 
 | Studio | Station de pompage |
 | --- | --- |
@@ -54,7 +54,7 @@ Evisto ne sert pas qu’à présenter : il peut être utilisé comme un véritab
 
 ### Exploiter la carte graphique
 
-Shaders, solides 3D, caméras et images calculées (fractales, bruit, paysages) dans les widgets et les scripts, sous Vulkan ou OpenGL.
+Shaders, solides 3D, caméras et images calculées (fractales, bruit, paysages) dans les widgets et les scripts, sous Vulkan ou OpenGL. Pour les jeux et les simulations, les scripts gardent leurs maillages sur la carte (`ui.scene3d`).
 
 ### Travailler avec un assistant
 
