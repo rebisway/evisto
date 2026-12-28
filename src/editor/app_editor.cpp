@@ -975,6 +975,7 @@ namespace ui
 			}
 			give(&Widget::visible_if);
 			give(&Widget::enabled_if);
+			give(&Widget::anchors);
 			give(&Widget::mirror_ports);
 			give(&Widget::link);
 			give(&Widget::target);
@@ -1029,6 +1030,14 @@ namespace ui
 			};
 			condition("PROP_WIDGET_VISIBLE", widget->visible_if);
 			condition("PROP_ENABLED_IF", widget->enabled_if);
+			label_row("PROP_ANCHORS");
+			for (const auto& [key, side] : { std::pair{ "ANCHOR_LEFT", model::Widget::AnchorLeft }, { "ANCHOR_RIGHT", model::Widget::AnchorRight },
+				{ "ANCHOR_TOP", model::Widget::AnchorTop }, { "ANCHOR_BOTTOM", model::Widget::AnchorBottom } })
+			{
+				if (side == model::Widget::AnchorRight || side == model::Widget::AnchorBottom)
+					ImGui::SameLine();
+				if (ImGui::CheckboxFlags(TR(key), &widget->anchors, side)) touch();
+			}
 			label_row("PROP_LOCKED");
 			if (ImGui::Checkbox("##locked", &widget->locked)) touch();
 			label_row("PROP_LAYER");

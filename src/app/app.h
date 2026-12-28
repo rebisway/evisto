@@ -155,6 +155,7 @@ namespace ui
 		bool save_data_file();
 		void run_background_apps();
 		void app_view();
+		void app_restore_frames();
 		void activate_app(int slide);
 		int app_filling_widget() const;
 		bool wheel_zooms() const;
@@ -805,6 +806,7 @@ namespace ui
 		bool _apps_start = false, _show_apps = false;
 		bool _app_locked = false;					// application mode: the tabs alone
 		bool _app_data = false;						// data entered in an application and not saved
+		std::vector<std::pair<model::Widget*, model::Rect>> _app_frames;	// frames as designed, during a tab's frame
 		std::vector<int> _app_open;					// ids of the slides which have a tab
 		struct { view::View view; int slide, widget; bool editing, overview; } _app_return{};
 		bool _editing = false;						// creation mode: panel of the slides and widget window

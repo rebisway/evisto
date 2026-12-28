@@ -115,6 +115,9 @@ namespace model
 		std::map<int, WireMode> wire_modes;
 		std::string layer;							// name of its layer; empty = none
 		bool locked = false;						// creation mode: selected, but not moved, edited or deleted
+		// Sides of the slide the widget stays attached to when an application tab is larger; two opposite sides stretch it
+		enum Anchor { AnchorLeft = 1, AnchorRight = 2, AnchorTop = 4, AnchorBottom = 8 };
+		int anchors = 0;
 		std::string visible_if = "on", enabled_if = "on";	// channel names or conditions; empty also means on
 		void set_visibility(bool on) { visible_if = on ? "on" : "off"; visible = on; }
 		bool hidden = false;						// not saved: not shown during the talk

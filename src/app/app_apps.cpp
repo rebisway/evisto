@@ -97,7 +97,34 @@ namespace ui
 		_slide = index, _widget = -1, _overview_shown = false, _whole = true;
 
 		ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
-		for (const auto& item : _presentation.slides[index].widgets)
+		auto& widgets = _presentation.slides[index].widgets;
+		if (std::any_of(widgets.begin(), widgets.end(), [](const auto& item) { return item->anchors != 0; }))
+		{
+			// the slide grows to the shape of the tab, and its widgets follow the sides they are anchored to
+			const ImVec2 slide = _layout.size(index), tab = _camera.viewport_size();
+			const float scale = std::max(std::min(tab.x / slide.x, tab.y / slide.y), 1e-3f);
+			const ImVec2 extra(std::max(tab.x / scale - slide.x, 0.0f), std::max(tab.y / scale - slide.y, 0.0f));
+			auto follow = [](float& at, float& size, float more, bool near_side, bool far_side) {
+				if (near_side && far_side)
+					size += more;
+				else if (far_side)
+					at += more;
+				else if (!near_side)
+					at += more * 0.5f;
+			};
+			for (auto& item : widgets)
+			{
+				if (model::is_connector(*item))
+					continue;
+				_app_frames.emplace_back(item.get(), item->frame);
+				follow(item->frame.x, item->frame.w, extra.x, item->anchors & model::Widget::AnchorLeft, item->anchors & model::Widget::AnchorRight);
+				follow(item->frame.y, item->frame.h, extra.y, item->anchors & model::Widget::AnchorTop, item->anchors & model::Widget::AnchorBottom);
+			}
+			lo = _layout.slide_min(index), hi = ImVec2(lo.x + slide.x + extra.x, lo.y + slide.y + extra.y);
+			_camera.set(_layout.real_view(index, _camera.fit(lo, hi, 0.0f)));
+			return;
+		}
+		for (const auto& item : widgets)
 		{
 			if (item->hidden)
 				continue;
@@ -107,6 +134,14 @@ namespace ui
 		if (lo.x > hi.x)
 			lo = _layout.slide_min(index), hi = _layout.slide_max(index);
 		_camera.set(_layout.real_view(index, _camera.fit(lo, hi, 0.02f)));
+	}
+
+	// The frames moved by the anchors are those of the tab only: the presentation keeps its own
+	void App::app_restore_frames()
+	{
+		for (const auto& [item, frame] : _app_frames)
+			item->frame = frame;
+		_app_frames.clear();
 	}
 
 	// The widget with controls which fills the tab: the only widget of its slide; -1 when the slide is shown as laid out

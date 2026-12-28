@@ -818,6 +818,7 @@ namespace ui
 			draw_comments(dl);
 		}
 		dl->PopClipRect();
+		app_restore_frames();
 		if (_full_widget >= 0)
 			draw_full_mask();
 	}

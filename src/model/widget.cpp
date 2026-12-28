@@ -176,6 +176,7 @@ namespace model
 			widget->focusable = value.flag("focus", true);
 			widget->step = std::max((int)value.num("step"), 0);
 			widget->visible_if = value.str("visible_if", "on");
+		widget->anchors = (int)value.num("anchors", 0.0) & 15;
 			widget->enabled_if = value.str("enabled_if", value.flag("enabled", true) ? "on" : "off");
 			widget->appear = appear_from_name(value.str("appear"), Appear::None);
 			widget->appear_delay = std::clamp((float)value.num("appear_delay"), 0.0f, 30.0f);
@@ -267,6 +268,8 @@ namespace model
 			value.set("focus", false);
 		if (step > 0)
 			value.set("step", step);
+		if (anchors)
+			value.set("anchors", anchors);
 		value.set("visible_if", visible_if.empty() ? "on" : visible_if);
 		value.set("enabled_if", enabled_if.empty() ? "on" : enabled_if);
 		if (appear != Appear::None)
