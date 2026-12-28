@@ -39,6 +39,8 @@ namespace model
 			{ "MIDI_PLAYER", "PLAY", { "RUN", "BEAT" }, { "TIME", "ON" }, "file=assets/song.mid out=synth loop=0 bpm=120" },
 			{ "MIDI_RECORDER", "REC", { "REC" }, { "COUNT" }, "in=keys out=synth file=assets/take.mid" },
 			{ "MIDI_CLOCK", "CLOCK", { "RUN", "BPM" }, { "BEAT", "BPM" }, "tempo=120 out=clock" },
+			{ "MIDI_QUANTIZE", "QUANT", { "BEAT" }, { "NOTE", "VEL", "GATE" }, "in=keys out=synth division=4 tempo=120" },
+			{ "MIDI_LEARN", "LEARN", { "R" }, { "VALUE", "CC" }, "in=keys cc=0 min=0 max=100" },
 		};
 		return blocks;
 	}

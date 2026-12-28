@@ -2327,6 +2327,10 @@ BLOCK_MIDI_RECORDER=MIDI-recorder
 BLOCK_MIDI_RECORDER_TIP=Neemt een bus op in een MIDI-bestand
 BLOCK_MIDI_CLOCK=MIDI-klok
 BLOCK_MIDI_CLOCK_TIP=Gedeeld tempo: BEAT-uitgang voor de blokken, MIDI-klok op een bus
+BLOCK_MIDI_QUANTIZE=MIDI-kwantisering
+BLOCK_MIDI_QUANTIZE_TIP=Zet de gespeelde noten op de maat: division=4 voor zestienden
+BLOCK_MIDI_LEARN=MIDI leren
+BLOCK_MIDI_LEARN_TIP=Een regelaar van het toetsenbord stuurt een kanaal: de eerst bewogen regelaar of cc=N; R leert opnieuw
 PROP_LAB_PARAMS=Parameters
 PROP_ENVELOPE=Omhullende
 PROP_ENVELOPE_TIP=Attack (s), decay (s), sustainniveau (0 tot 1), release (s)

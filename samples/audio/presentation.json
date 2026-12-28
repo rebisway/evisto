@@ -1576,6 +1576,190 @@
           }
         }
       ]
+    },
+    {
+      "title": "New sounds",
+      "notes": "Top: a wavetable synth through a phaser. Middle: the sampler plays the chime at the pitch of the keys, through a convolution with a short room response. Bottom: the keys are put on the beat before reaching the synth. The SoundFont widget needs a bank of your own, so it is not shown.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 100,
+            "y": 40,
+            "w": 1000,
+            "h": 90
+          },
+          "markdown": "# New sounds",
+          "align": "center"
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 130,
+            "y": 170,
+            "w": 520,
+            "h": 150
+          },
+          "kind": "piano",
+          "channel": "new_wt_key",
+          "label": "Wavetable",
+          "min": 48,
+          "max": 72,
+          "value": 0,
+          "midi_out_bus": "new_wt"
+        },
+        {
+          "type": "audio",
+          "kind": 1,
+          "frame": {
+            "x": 130,
+            "y": 340,
+            "w": 220,
+            "h": 200
+          },
+          "midi_in": "new_wt",
+          "audio_out": "new_wt_dry",
+          "gate": "on",
+          "wave": 5,
+          "patch": "table=1 morph=3 lfo=0.3",
+          "gain": 35
+        },
+        {
+          "type": "audio",
+          "kind": 21,
+          "frame": {
+            "x": 380,
+            "y": 340,
+            "w": 220,
+            "h": 200
+          },
+          "audio_in": "new_wt_dry",
+          "audio_out": "new_wt_fx",
+          "rate": 0.4,
+          "depth": 6,
+          "mix": 80
+        },
+        {
+          "type": "speaker",
+          "frame": {
+            "x": 630,
+            "y": 360,
+            "w": 200,
+            "h": 150
+          },
+          "source": "bus",
+          "audio_in": "new_wt_fx",
+          "volume": 35
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 130,
+            "y": 570,
+            "w": 520,
+            "h": 150
+          },
+          "kind": "piano",
+          "channel": "new_smp_key",
+          "label": "Sampler",
+          "min": 48,
+          "max": 72,
+          "value": 0,
+          "midi_out_bus": "new_smp"
+        },
+        {
+          "type": "audio",
+          "kind": 24,
+          "frame": {
+            "x": 130,
+            "y": 740,
+            "w": 220,
+            "h": 200
+          },
+          "midi_in": "new_smp",
+          "audio_out": "new_smp_dry",
+          "gate": "on",
+          "file": "assets/chime.wav",
+          "root": 60,
+          "gain": 60
+        },
+        {
+          "type": "audio",
+          "kind": 23,
+          "frame": {
+            "x": 380,
+            "y": 740,
+            "w": 220,
+            "h": 200
+          },
+          "audio_in": "new_smp_dry",
+          "audio_out": "new_smp_room",
+          "file": "assets/room.wav",
+          "mix": 40
+        },
+        {
+          "type": "audio",
+          "kind": 22,
+          "frame": {
+            "x": 630,
+            "y": 740,
+            "w": 220,
+            "h": 200
+          },
+          "audio_in": "new_smp_room",
+          "audio_out": "new_smp_out",
+          "frequency": 5000,
+          "threshold": -30,
+          "mix": 100
+        },
+        {
+          "type": "speaker",
+          "frame": {
+            "x": 880,
+            "y": 760,
+            "w": 200,
+            "h": 150
+          },
+          "source": "bus",
+          "audio_in": "new_smp_out",
+          "volume": 35
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 130,
+            "y": 935,
+            "w": 520,
+            "h": 150
+          },
+          "kind": "piano",
+          "channel": "new_free_key",
+          "label": "On the beat",
+          "min": 48,
+          "max": 72,
+          "value": 0,
+          "midi_out_bus": "new_free"
+        },
+        {
+          "type": "block",
+          "frame": {
+            "x": 680,
+            "y": 945,
+            "w": 200,
+            "h": 130
+          },
+          "kind": "midi_quantize",
+          "params": "in=new_free out=new_wt division=2 tempo=100",
+          "inputs": [
+            ""
+          ],
+          "output": "new_q_note",
+          "bit_outputs": [
+            "new_q_velocity",
+            "new_q_gate"
+          ]
+        }
+      ]
     }
   ]
 }

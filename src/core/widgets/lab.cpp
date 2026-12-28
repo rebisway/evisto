@@ -665,6 +665,80 @@ namespace core
 			}
 		};
 
+		// The notes played wait for the next step of the beat, `division` steps per beat; each one keeps its length
+		struct Quantize : Midi
+		{
+			struct Message { double due; int m[3]; };
+			struct Memory
+			{
+				double beat = 0.0, note = 0.0, velocity = 0.0;
+				double delay[128] = {};			// how long the start of each note was held back, in beats
+				std::vector<Message> waiting;
+				int held = 0;
+			};
+			void update(Context& context, std::any& state, double dt) const override
+			{
+				Memory& mem = memory_of<Memory>(state);
+				// with BEAT wired, the grid is that of the shared clock
+				mem.beat = follows(0) ? read(context, 0) : mem.beat + dt * std::clamp(number("tempo", 120.0), 20.0, 400.0) / 60.0;
+				const bool running = mem.beat >= 0.0;
+				const double division = std::clamp(number("division", 4.0), 1.0, 24.0);
+				for (int m[3]; take(context, m);)
+				{
+					double due = mem.beat;
+					if (note_on(m))
+					{
+						if (running)
+							due = std::ceil(mem.beat * division - 1e-6) / division;
+						mem.delay[m[1] & 127] = due - mem.beat;
+					}
+					else if (note_off(m))
+						due += mem.delay[m[1] & 127];
+					mem.waiting.push_back({ due, { m[0], m[1], m[2] } });
+				}
+				std::erase_if(mem.waiting, [&](const Message& w) {
+					// a stopped clock holds nothing back
+					if (running && w.due > mem.beat + 1e-6)
+						return false;
+					send(context, word("out", ""), w.m[0], w.m[1], w.m[2]);
+					if (note_on(w.m))
+						mem.note = w.m[1], mem.velocity = w.m[2], mem.held++;
+					else if (note_off(w.m))
+						mem.held = std::max(mem.held - 1, 0);
+					return true;
+				});
+				publish(context, 0, mem.note);
+				publish(context, 1, mem.velocity);
+				publish(context, 2, mem.held > 0 ? 1.0 : 0.0);
+			}
+		};
+
+		// A controller of the keyboard drives a channel: the one named by `cc`, else the first one moved. R learns anew
+		struct Learn : Midi
+		{
+			struct Memory { int cc = 0; double value = 0.0; };
+			void update(Context& context, std::any& state, double) const override
+			{
+				Memory& mem = memory_of<Memory>(state);
+				const int fixed = std::clamp((int)number("cc", 0.0), 0, 127);
+				if (in.empty() ? false : in[0].read(context) != 0.0)
+					mem = Memory();
+				const double low = number("min", 0.0), high = number("max", 100.0);
+				for (int m[3]; take(context, m);)
+				{
+					send(context, word("out", ""), m[0], m[1], m[2]);
+					if ((m[0] & 0xF0) != 0xB0 || (fixed && m[1] != fixed))
+						continue;
+					if (!mem.cc)
+						mem.cc = m[1];
+					if (m[1] == mem.cc)
+						mem.value = low + (high - low) * m[2] / 127.0;
+				}
+				publish(context, 0, mem.value);
+				publish(context, 1, double(fixed ? fixed : mem.cc));
+			}
+		};
+
 		// The held notes played one after the other
 		struct Arpeggiator : Midi
 		{
@@ -924,6 +998,8 @@ namespace core
 		else if (kind == "midi_player") block = std::make_unique<MidiPlayer>();
 		else if (kind == "midi_recorder") block = std::make_unique<MidiRecorder>();
 		else if (kind == "midi_clock") block = std::make_unique<MidiClock>();
+		else if (kind == "midi_quantize") block = std::make_unique<Quantize>();
+		else if (kind == "midi_learn") block = std::make_unique<Learn>();
 		else if (kind.rfind("midi_", 0) == 0)
 		{
 			auto rule = std::make_unique<MidiRule>();

@@ -1177,6 +1177,30 @@ static void test_wavetable()
 	CHECK(std::fabs(table.at(0.5, 2.0f, 1.0f)) < 0.001f && std::fabs(table.at(0.1, 2.0f, 500.0f) - table.at(0.1, 2.0f, 1.0f)) > 0.05f);
 }
 
+// A note waits for the next step of the beat and keeps its length; the first controller moved is learnt
+static void test_midi_quantize_learn()
+{
+	core::Loaded loaded;
+	CHECK(core::load(R"J({"slides":[{"widgets":[
+		{"type":"block","kind":"midi_quantize","params":"in=keys out=late division=1 tempo=60","output":"note","bit_outputs":["v","held"]},
+		{"type":"block","kind":"midi_learn","params":"in=knobs min=0 max=127","output":"level","bit_outputs":["cc"]}
+	]}]})J", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	double time = 0.0;
+	auto step = [&](int times) { while (times--) ::run(thread, channels, time += 0.1); };
+	auto post = [&](const char* bus, double status, double data, double value) {
+		channels.post({ { bus, std::vector<double>{ status, data, value }, Write::Operation::Emit } }); channels.apply();
+	};
+	step(3);
+	post("midi:keys", 144, 60, 90); step(3);
+	CHECK(value(channels, "held") == 0.0);
+	step(8);
+	CHECK(value(channels, "held") == 1.0 && value(channels, "note") == 60.0);
+	post("midi:knobs", 176, 21, 64); post("midi:knobs", 176, 7, 5); step(2);
+	CHECK(value(channels, "cc") == 21.0 && value(channels, "level") == 64.0);
+}
+
 // Grouping and pivot of a table
 static void test_summary()
 {
@@ -1432,6 +1456,7 @@ int main()
 	test_join();
 	test_saturation();
 	test_wavetable();
+	test_midi_quantize_learn();
 	test_response_effects();
 	test_synth();
 	test_midi_files();

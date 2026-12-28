@@ -2327,6 +2327,10 @@ BLOCK_MIDI_RECORDER=Gravador MIDI
 BLOCK_MIDI_RECORDER_TIP=Grava um barramento num arquivo MIDI
 BLOCK_MIDI_CLOCK=Relógio MIDI
 BLOCK_MIDI_CLOCK_TIP=Andamento compartilhado: saída BEAT para os blocos, clock MIDI em um barramento
+BLOCK_MIDI_QUANTIZE=Quantização MIDI
+BLOCK_MIDI_QUANTIZE_TIP=Alinha ao tempo as notas tocadas: division=4 para semicolcheias
+BLOCK_MIDI_LEARN=Aprendizado MIDI
+BLOCK_MIDI_LEARN_TIP=Um controlador do teclado comanda um canal: o primeiro movido ou cc=N; R aprende de novo
 PROP_LAB_PARAMS=Parâmetros
 PROP_ENVELOPE=Envelope
 PROP_ENVELOPE_TIP=Ataque (s), decaimento (s), nível de sustentação (0 a 1), liberação (s)
