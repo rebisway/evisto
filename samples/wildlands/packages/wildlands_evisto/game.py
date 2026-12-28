@@ -6,6 +6,7 @@ from .terrain import (World, clamp, MIN_SIDE, MAX_SIDE, MIN_HEIGHT, MAX_HEIGHT, 
 from .wildlife import Wildlife
 from .avatar import Avatar
 from .watchtower import BRIDGE, Watchtower
+from .chart import Chart
 
 def new_seed():
     return random.getrandbits(30)
@@ -53,6 +54,8 @@ class Game:
         self.spawn()
         if saved:
             self.restore(saved)
+        self.chart = Chart(self.world,saved.get("chart"))
+        self.chart.reveal(self.pos[0],self.pos[2])
         self.wildlife = Wildlife(self.world,enabled=not self.creative and self.challenge is None)
 
     def spawn(self):
@@ -86,7 +89,7 @@ class Game:
                 "creative":self.creative,"third_person":self.third_person,
                 "stock":[self.counts[m] for m in self.palette],"slot":self.slot,
                 "pickaxe":self.pickaxe,"placed":self.placed,"position":list(self.pos),
-                "yaw":self.yaw,"pitch":self.pitch}
+                "yaw":self.yaw,"pitch":self.pitch,"chart":self.chart.snapshot()}
         if self.challenge:
             state["watchtower"] = self.challenge.snapshot()
         return state

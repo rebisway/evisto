@@ -22,7 +22,7 @@ HELP = (
     ("MOVE", (("WASD / ZQSD", "Walk"), ("Mouse wheel", "Forward / back, one block a notch"), ("Arrows", "Look"),
               ("Click the bottom strip", "Capture the mouse"), ("Esc", "Release the mouse"),
               ("Space", "Jump"), ("Shift", "Run"), ("T", "Fly / land"), ("Space / E", "Up / down in flight"),
-              ("B", "First person / third person"))),
+              ("B", "First person / third person"), ("K", "Field map"))),
     ("ACT", (("F / Left click", "Harvest"), ("G / Right click", "Place a block"), ("1–6 / 1–8", "Select a material in Exploration / Creative"),
              ("C", "Workbench, then 1 planks, 2 pickaxe"), ("V", "Save the game in the presentation"),
              ("H", "This window"), ("M", "Music on / off"), ("F11", "Widget full screen"), ("F5", "Leave the presentation"))),
@@ -85,7 +85,14 @@ def hud(ui, g, hit, now):
         ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
         controls = "E / Y  Interact  ·  V  Save  ·  P  Pause" if g.challenge else "C  Craft  ·  V  Save  ·  P  Pause  ·  T  Fly  ·  H  Help"
         ui.label(controls, (1127,40), "#d8e2d5", .79, "right")
-        ui.label("B / Right stick click   Camera", (1127,17), "#9eb3ac", .79, "right")
+        ui.label("B / Right stick click  Camera   ·   K / Back  Map", (1127,17), "#9eb3ac", .79, "right")
+        if g.chart.pin:
+            ui.label(g.chart.direction(g.pos),(18,9),"#8ce0cb",.74,"right")
+    elif g.mode == "map":
+        heading = g.chart.direction(g.pos) if g.chart.pin else "Place a waypoint on surveyed ground."
+        ui.label(heading,(790,70),"#8ce0cb",1.01)
+        ui.label(g.notice if now < g.notice_until else "Position and waypoints are saved with the world.",
+                 (790,34),"#d8e2d5",.87)
     elif g.mode == "beacon":
         challenge = g.challenge
         for i in range(3):
@@ -129,7 +136,7 @@ def draw(ui, game):
     g.time = now
     active = ui.active()
     pad = {name for name in ("a","b","x","y","start","left_bumper","right_bumper",
-            "left_trigger","right_trigger","left_thumb","right_thumb") if (ui.gamepad(name) or 0)>.55} if active else set()
+            "left_trigger","right_trigger","left_thumb","right_thumb","back") if (ui.gamepad(name) or 0)>.55} if active else set()
     press = pad-g.previous
     g.previous = pad
     tap = lambda k: active and ui.key(k)
@@ -145,7 +152,31 @@ def draw(ui, game):
         g.music = not g.music
         if not g.music:
             ui.stop_sound()
-    if g.mode not in ("new","beacon") and tap("h"):
+    map_key = tap("k") or "back" in press
+    if g.mode == "map":
+        if map_key or pause or "b" in press:
+            g.mode = "play"
+        elif active:
+            if tap("space") or "y" in press:
+                g.chart.recenter(g.pos)
+            dx = held("right")-held("left")+axis(ui,"left_x")
+            dz = held("up")-held("down")+axis(ui,"left_y")
+            g.chart.move(dx,dz,dt)
+            g.chart.magnify(ui.wheel()+("right_trigger" in press)-("left_trigger" in press))
+            if tap("e") or "a" in press:
+                marked = g.chart.mark(*g.chart.center)
+                g.say("Waypoint set." if marked else "Explore this area before marking it.")
+                save |= marked
+            if (tap("delete") or "x" in press) and g.chart.pin is not None:
+                g.chart.pin = None
+                g.say("Waypoint cleared.")
+                save = True
+    elif g.mode == "play" and map_key:
+        g.mode = "map"
+        g.chart.recenter(g.pos)
+        g.chart.mouse_held = False
+        g.notice_until = 0
+    elif g.mode not in ("new","beacon") and tap("h"):
         g.mode = "play" if g.mode == "help" else "help"
     elif g.mode == "help":
         if pause:
@@ -210,7 +241,7 @@ def draw(ui, game):
             save = g.craft(1) or save
         elif "a" in press:
             save = g.craft(g.recipe) or save
-    if active and g.mode == "play":
+    if active and g.mode == "play" and not map_key:
         if tap("b") or "right_thumb" in press:
             g.third_person = not g.third_person
             g.say("Third-person camera." if g.third_person else "First-person camera.")
@@ -257,6 +288,18 @@ def draw(ui, game):
         if tap("g") or "left_trigger" in press:
             save = g.build(hit) or save
         g.wildlife.update(g.world,dt,g.pos)
+        g.changed |= g.chart.reveal(g.pos[0],g.pos[2])
+    if g.mode == "map":
+        save |= g.chart.draw(ui,g,active)
+        if active and (save or g.changed):
+            g.save(ui,now)
+        ui.begin_canvas((0,1600),(0,112),height=.070,equal=False,background="#101a1c")
+        ui.capture_mouse(False)
+        g.captured = False
+        g.mouse_held = [False,False]
+        hud(ui,g,(None,None,0),now)
+        ui.end_canvas()
+        return game
     hit, distance = g.trace()
     eyes = g.eye()
     direction = g.facing()
