@@ -630,7 +630,7 @@ namespace model
 
 	void ProjectWidget::read(const json::Value& v)
 	{
-		project_id=(int)v.num("project_id",1); group=(int)v.num("group"); grouping=std::clamp((int)v.num("grouping"),0,3);
+		project_id=(int)v.num("project_id",1); group=(int)v.num("group"); grouping=std::clamp((int)v.num("grouping"),0,3); lanes=std::clamp((int)v.num("lanes"),0,3);
 		state_filter=std::clamp((int)v.num("state_filter",-1),-1,3); timeline_scale=std::clamp((int)v.num("timeline_scale",1),0,4);
 		filter=v.str("filter"); editable=v.flag("editable",true); show_archived=v.flag("show_archived");
 		for(const auto& item:v.get("collapsed_groups").items) if(item.type==json::Value::Number) collapsed_groups.push_back((int)item.number);
@@ -638,7 +638,7 @@ namespace model
 	void ProjectWidget::write(json::Value& v) const
 	{
 		json::Value groups=json::Value::array(); for(int id:collapsed_groups) groups.add(json::Value::of(id));
-		v.set("project_id",project_id).set("group",group).set("grouping",grouping).set("state_filter",state_filter).set("timeline_scale",timeline_scale).set("filter",filter).set("editable",editable).set("show_archived",show_archived).set("collapsed_groups",groups);
+		v.set("project_id",project_id).set("group",group).set("grouping",grouping).set("lanes",lanes).set("state_filter",state_filter).set("timeline_scale",timeline_scale).set("filter",filter).set("editable",editable).set("show_archived",show_archived).set("collapsed_groups",groups);
 	}
 
 	void ScriptWidget::read(const json::Value& value)

@@ -15,6 +15,7 @@ namespace model
 		WidgetType type() const override { return gantt ? WidgetType::Gantt : WidgetType::Kanban; }
 		std::unique_ptr<Widget> clone() const override { return Widget::from_json(to_json()); }
 		int project_id=1, group=0, grouping=0, state_filter=-1, timeline_scale=1;
+		int lanes=0;				// Kanban swimlanes: none, owner, priority or group
 		std::string filter;
 		std::vector<int> collapsed_groups;
 		bool editable=true, show_archived=false;

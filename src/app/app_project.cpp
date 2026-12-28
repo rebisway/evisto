@@ -183,7 +183,8 @@ namespace ui
 		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*0.32f); if(w::input("##search",view.filter,TR("PROJECT_SEARCH"))) touch();
 		ImGui::SameLine(); ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*0.48f); if(group_combo("##filter_group",*p,view.group)) touch();
 		ImGui::SameLine(); if(view.gantt) { const char* scales[]={TR("PROJECT_DAY"),TR("PROJECT_WEEK"),TR("PROJECT_MONTH"),TR("PROJECT_QUARTER"),TR("PROJECT_YEAR")}; ImGui::SetNextItemWidth(-FLT_MIN); if(ImGui::Combo("##scale",&view.timeline_scale,scales,5)) touch(); }
-		else { const char* groups[]={TR("PROJECT_STATUS"),TR("PROJECT_OWNER"),TR("PROJECT_PRIORITY"),TR("PROJECT_GROUP")}; ImGui::SetNextItemWidth(-FLT_MIN); if(ImGui::Combo("##grouping",&view.grouping,groups,4)) touch(); }
+		else { const char* groups[]={TR("PROJECT_STATUS"),TR("PROJECT_OWNER"),TR("PROJECT_PRIORITY"),TR("PROJECT_GROUP")}; ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*0.5f); if(ImGui::Combo("##grouping",&view.grouping,groups,4)) touch();
+			const char* lanes[]={TR("PROJECT_NO_LANES"),TR("PROJECT_OWNER"),TR("PROJECT_PRIORITY"),TR("PROJECT_GROUP")}; ImGui::SameLine(); ImGui::SetNextItemWidth(-FLT_MIN); if(ImGui::Combo("##lanes",&view.lanes,lanes,4)) touch(); }
 		ImGui::EndDisabled();
 		if(view.gantt) gantt_view(view,*p,edit); else kanban_view(view,*p,edit);
 		if(view.edit_requested) { view.edit_requested=false; ImGui::OpenPopup("##task_editor"); }
@@ -197,34 +198,55 @@ namespace ui
 
 	void App::kanban_view(model::ProjectWidget& view,Project& p,bool interactive)
 	{
+		// a column or a swimlane: the tasks which share a status, an owner, a priority or a group
 		struct Column { std::string name,key; int value=0; std::vector<int> tasks; };
-		std::vector<Column> columns;
+		auto buckets=[&](int by) {
+			std::vector<Column> found;
+			if(by==0) for(int i=0;i<4;++i) found.push_back({project_status_text(p,i),{},i,{}});
+			else if(by==2) for(int i=0;i<3;++i) found.push_back({TR(priority_keys[i]),{},i,{}});
+			else if(by==3) { found.push_back({TR("PROJECT_ALL"),{},0,{}}); for(const auto& t:p.tasks) if(t.group) found.push_back({t.title,{},t.id,{}}); }
+			else { found.push_back({TR("PROJECT_UNASSIGNED"),{},0,{}}); for(const auto& t:p.tasks) if(!t.owner.empty() && std::none_of(found.begin(),found.end(),[&](const auto& c){return c.key==t.owner;})) found.push_back({t.owner,t.owner,0,{}}); }
+			return found;
+		};
+		auto belongs=[](int by,const Column& c,const Task& t) { return by==0?c.value==t.status : by==1?c.key==t.owner : by==2?c.value==t.priority : c.value==t.parent; };
+		auto assign=[&](int by,const Column& c,Task& t) {
+			if(by==0) p.set_status(t,c.value); else if(by==1) t.owner=c.key; else if(by==2) t.priority=c.value; else if(p.parent_allowed(t,c.value)) t.parent=c.value;
+		};
+		// swimlanes of the columns' own kind would repeat them
+		const bool laned=view.lanes>0 && view.lanes!=view.grouping;
+		std::vector<Column> columns=buckets(view.grouping), lanes=laned?buckets(view.lanes):std::vector<Column>{{}};
 		const auto slack=p.slack(); std::map<int,int> overload;
 		for(const auto& resource:p.resources) overload[resource.id]=p.load(resource.id).overload_days;
-		if(view.grouping==0) for(int i=0;i<4;++i) columns.push_back({project_status_text(p,i),{},i,{}});
-		else if(view.grouping==2) for(int i=0;i<3;++i) columns.push_back({TR(priority_keys[i]),{},i,{}});
-		else if(view.grouping==3) { columns.push_back({TR("PROJECT_ALL"),{},0,{}}); for(const auto& t:p.tasks) if(t.group) columns.push_back({t.title,{},t.id,{}}); }
-		else { columns.push_back({TR("PROJECT_UNASSIGNED"),{},0,{}}); for(const auto& t:p.tasks) if(!t.owner.empty() && std::none_of(columns.begin(),columns.end(),[&](const auto& c){return c.key==t.owner;})) columns.push_back({t.owner,t.owner,0,{}}); }
-		for(const auto& t:p.tasks) if(!t.group && matches(view,p,t)) for(auto& c:columns) {
-			if((view.grouping==0 && c.value==t.status)||(view.grouping==1 && c.key==t.owner)||(view.grouping==2 && c.value==t.priority)||(view.grouping==3 && c.value==t.parent)) { c.tasks.push_back(t.id); break; }
+		for(const auto& t:p.tasks) if(!t.group && matches(view,p,t)) {
+			for(auto& c:columns) if(belongs(view.grouping,c,t)) { c.tasks.push_back(t.id); break; }
+			if(laned) for(auto& l:lanes) if(belongs(view.lanes,l,t)) { l.tasks.push_back(t.id); break; }
 		}
+		// lanes without a task take no room
+		if(laned) std::erase_if(lanes,[](const Column& l){return l.tasks.empty();});
 		if(columns.empty()) return;
-		int dropped=0,destination=-1,before=0; const float height=std::max(40.0f,ImGui::GetContentRegionAvail().y);
+		int dropped=0,destination=-1,lane_destination=-1,before=0; const float height=std::max(40.0f,ImGui::GetContentRegionAvail().y);
 		const int count=std::min<int>((int)columns.size(),64);
 		if(ImGui::BeginTable("##kanban",count,ImGuiTableFlags_BordersInnerV|ImGuiTableFlags_ScrollX|ImGuiTableFlags_ScrollY|ImGuiTableFlags_SizingFixedFit,ImVec2(0,height))) {
 			const float width=std::max(ImGui::GetFontSize()*11.0f,ImGui::GetContentRegionAvail().x/count);
 			for(int i=0;i<count;++i) ImGui::TableSetupColumn(columns[i].name.c_str(),ImGuiTableColumnFlags_WidthFixed,width);
+			ImGui::TableSetupScrollFreeze(0,1);
 			ImGui::TableNextRow();
 			for(int i=0;i<count;++i) {
-				ImGui::TableSetColumnIndex(i); ImGui::PushID(i); auto& column=columns[i];
+				ImGui::TableSetColumnIndex(i); const auto& column=columns[i];
 				const int limit=view.grouping==0?p.limits[column.value]:0;
 				if(limit && (int)column.tasks.size()>limit) ImGui::TextColored(ImVec4(1,.48f,.4f,1),"%s %zu/%d",column.name.c_str(),column.tasks.size(),limit); else ImGui::Text("%s (%zu)",column.name.c_str(),column.tasks.size());
-				for(int id:column.tasks) if(auto* t=p.task(id)) {
+			}
+			for(int lane=0;lane<(int)lanes.size();++lane) {
+			if(laned) { ImGui::TableNextRow(); ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0,IM_COL32(128,140,160,50)); ImGui::TableSetColumnIndex(0); ImGui::Text("%s (%zu)",lanes[lane].name.c_str(),lanes[lane].tasks.size()); }
+			ImGui::TableNextRow(); ImGui::PushID(lane);
+			for(int i=0;i<count;++i) {
+				ImGui::TableSetColumnIndex(i); ImGui::PushID(i); auto& column=columns[i];
+				for(int id:column.tasks) if(auto* t=p.task(id); t && (!laned || belongs(view.lanes,lanes[lane],*t))) {
 					ImGui::PushID(id); ImGui::PushStyleColor(ImGuiCol_Header,ImGui::ColorConvertU32ToFloat4(colors[t->status]));
 					if(ImGui::Selectable(t->title.c_str(),p.selected==id,ImGuiSelectableFlags_AllowDoubleClick)) { p.selected=id; if(interactive && ImGui::IsMouseDoubleClicked(0)) view.edit_requested=true; }
 					ImGui::PopStyleColor();
 					if(interactive && ImGui::BeginDragDropSource()) { const Payload payload{p.id,id}; ImGui::SetDragDropPayload("EVISTO_TASK",&payload,sizeof(payload)); ImGui::TextUnformatted(t->title.c_str()); ImGui::EndDragDropSource(); }
-					if(interactive && ImGui::BeginDragDropTarget()) { if(const auto* payload=ImGui::AcceptDragDropPayload("EVISTO_TASK")) { const auto& d=*static_cast<const Payload*>(payload->Data); if(d.project==p.id) dropped=d.task,destination=i,before=id; } ImGui::EndDragDropTarget(); }
+					if(interactive && ImGui::BeginDragDropTarget()) { if(const auto* payload=ImGui::AcceptDragDropPayload("EVISTO_TASK")) { const auto& d=*static_cast<const Payload*>(payload->Data); if(d.project==p.id) dropped=d.task,destination=i,lane_destination=lane,before=id; } ImGui::EndDragDropTarget(); }
 					
 					ImGui::TextDisabled("%s | %s",t->owner.c_str(),model::project_date(t->deadline>=0?t->deadline:p.finish(*t)-(t->milestone?0:1)).c_str());
 					if(t->blocked || p.waiting(*t)) ImGui::TextColored(ImVec4(1,.6f,.3f,1),"%s",TR("PROJECT_BLOCKED"));
@@ -235,14 +257,16 @@ namespace ui
 					ImGui::ProgressBar(t->progress/100.0f,ImVec2(-FLT_MIN,ImGui::GetFontSize()*.7f)); ImGui::Separator(); ImGui::PopID();
 				}
 				ImGui::Selectable(TR("PROJECT_DROP"),false,0,ImVec2(0,ImGui::GetFontSize()*1.8f));
-				if(interactive && ImGui::BeginDragDropTarget()) { if(const auto* payload=ImGui::AcceptDragDropPayload("EVISTO_TASK")) { const auto& d=*static_cast<const Payload*>(payload->Data); if(d.project==p.id) dropped=d.task,destination=i; } ImGui::EndDragDropTarget(); }
+				if(interactive && ImGui::BeginDragDropTarget()) { if(const auto* payload=ImGui::AcceptDragDropPayload("EVISTO_TASK")) { const auto& d=*static_cast<const Payload*>(payload->Data); if(d.project==p.id) dropped=d.task,destination=i,lane_destination=lane; } ImGui::EndDragDropTarget(); }
 				ImGui::PopID();
+			}
+			ImGui::PopID();
 			}
 			ImGui::EndTable();
 		}
 		if(dropped && destination>=0) if(auto* t=p.task(dropped)) {
-			const auto& c=columns[destination];
-			if(view.grouping==0) p.set_status(*t,c.value); else if(view.grouping==1) t->owner=c.key; else if(view.grouping==2) t->priority=c.value; else if(p.parent_allowed(*t,c.value)) t->parent=c.value;
+			assign(view.grouping,columns[destination],*t);
+			if(laned && lane_destination>=0) assign(view.lanes,lanes[lane_destination],*t);
 			if(before && before!=dropped) { auto from=std::find_if(p.tasks.begin(),p.tasks.end(),[&](const auto& x){return x.id==dropped;}); auto to=std::find_if(p.tasks.begin(),p.tasks.end(),[&](const auto& x){return x.id==before;}); if(from!=p.tasks.end() && to!=p.tasks.end()) { if(from<to) std::rotate(from,from+1,to+1); else std::rotate(to,from,from+1); } }
 			p.selected=dropped; touch();
 		}
