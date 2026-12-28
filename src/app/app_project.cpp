@@ -321,7 +321,7 @@ namespace ui
 			}
 		};
 		descend(view.group,0);
-		const float bottom=origin.y+row_height*(ordered.size()+1);
+		const float bottom=origin.y+row_height+(row_height+ImGui::GetStyle().ItemSpacing.y)*ordered.size();
 		const float visible_left=ImGui::GetWindowPos().x,visible_right=visible_left+ImGui::GetWindowWidth();
 		const int from=std::max(first,first+(int)std::floor((visible_left-x0)/day_width)), to=std::min(last,first+(int)std::ceil((visible_right-x0)/day_width));
 		if(day_width>=1.0f) for(int day=from;day<=to;++day) if(!p.working(day)) { const float x=x0+(day-first)*day_width; dl->AddRectFilled(ImVec2(x,origin.y+row_height),ImVec2(x+day_width,bottom),IM_COL32(130,145,160,24)); }

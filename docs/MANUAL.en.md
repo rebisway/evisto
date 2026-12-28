@@ -1223,6 +1223,8 @@ A slide can be used as a program of its own. **Applications > Configure...** giv
 
 **Applications > Models** opens the delivered applications (`applications` folder). `project-management`: a Planning and a Board sharing one project, whose buttons, lists and search are widgets of the slide. To do the same, remove the trimmings of a Gantt or Kanban (`"chrome": false`) and give it a prefix (`"commands": "plan"`): it then follows the channels `plan_scale`, `plan_filter`, `plan_search`, `plan_group`, `plan_lanes` and the buttons `plan_add_task`, `plan_add_group`, `plan_edit`, `plan_baseline`, `plan_settings`.
 
+**Fixed size** keeps anchored widgets at the same size on screen: a larger window gives room to the stretched ones instead of bigger buttons.
+
 ## Generative pictures
 
 The **Generative** widget draws a picture computed by a rule, with no file: fractal (Julia set), noise, Truchet tiling, particles, reaction-diffusion or plant (L-system). **Parameter A** and **Parameter B** change it, set by hand or by a channel (a slider, a sensor, a script); **Full scale** is the channel value that stands for 1. **Speed** 0 freezes the picture. For fractal, noise and reaction-diffusion, **Combined with** adds a second engine (noise, fractal or relief): **Operation** mixes it, multiplies by it, takes the difference or distorts the first picture, and **Strength** (0 to 1, or a channel) sets how much.

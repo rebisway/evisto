@@ -386,7 +386,7 @@ namespace model
 		p.apps.clear();
 		for (const auto& value : root.get("apps").items)
 			if (const int slide = (int)value.num("slide"); slide > 0)
-				p.apps.push_back({ value.str("name"), slide, value.flag("at_start") });
+				p.apps.push_back({ value.str("name"), slide, value.flag("at_start"), value.flag("fixed") });
 		p.projects.clear();
 		for (const auto& value:root.get("projects").items) { auto project=Project::read(value); if(project.id>0 && !p.project(project.id)) p.projects.push_back(std::move(project)); }
 		p.meta.read(root.get("meta"));
@@ -648,7 +648,7 @@ namespace model
 		{
 			json::Value values = json::Value::array();
 			for (const Application& a : apps)
-				values.add(json::Value::object().set("name", a.name).set("slide", a.slide).set("at_start", a.at_start));
+				values.add(json::Value::object().set("name", a.name).set("slide", a.slide).set("at_start", a.at_start).set("fixed", a.fixed));
 			root.set("apps", std::move(values));
 		}
 		if (!projects.empty()) { json::Value values=json::Value::array(); for(const auto& p:projects) values.add(p.to_json()); root.set("projects",values); }

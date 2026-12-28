@@ -195,12 +195,14 @@
   {
    "name": "Planning",
    "slide": 1,
-   "at_start": true
+   "at_start": true,
+   "fixed": true
   },
   {
    "name": "Board",
    "slide": 2,
-   "at_start": true
+   "at_start": true,
+   "fixed": true
   }
  ],
  "slides": [
@@ -215,82 +217,13 @@
    "notes": "",
    "widgets": [
     {
-     "type": "shape",
-     "frame": {
-      "x": 0,
-      "y": 0,
-      "w": 1600,
-      "h": 110
-     },
-     "shape": "rectangle",
-     "fill": "#232838FF",
-     "stroke": "#00000000",
-     "stroke_width": 0,
-     "radius": 0,
-     "text": "",
-     "text_size": 30,
-     "text_color": "#FFFFFFFF",
-     "anchors": 7,
-     "focus": false
-    },
-    {
-     "type": "shape",
-     "frame": {
-      "x": 0,
-      "y": 108,
-      "w": 1600,
-      "h": 4
-     },
-     "shape": "rectangle",
-     "fill": "#5AA0FFFF",
-     "stroke": "#00000000",
-     "stroke_width": 0,
-     "radius": 0,
-     "text": "",
-     "text_size": 30,
-     "text_color": "#FFFFFFFF",
-     "anchors": 7,
-     "focus": false
-    },
-    {
-     "type": "drawing",
-     "frame": {
-      "x": 28,
-      "y": 22,
-      "w": 66,
-      "h": 66
-     },
-     "file": "assets/calendar.svg",
-     "anchors": 5,
-     "focus": false
-    },
-    {
-     "type": "shape",
-     "frame": {
-      "x": 110,
-      "y": 20,
-      "w": 520,
-      "h": 70
-     },
-     "shape": "rectangle",
-     "fill": "#00000000",
-     "stroke": "#00000000",
-     "stroke_width": 0,
-     "radius": 14,
-     "text": "Planning",
-     "text_size": 44,
-     "text_color": "#FFFFFFFF",
-     "anchors": 5,
-     "focus": false
-    },
-    {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 850,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 766,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_progress",
      "label": "Progress",
@@ -308,10 +241,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1035,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 874,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_late",
      "label": "Late",
@@ -329,10 +262,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1220,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 982,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_remaining",
      "label": "Remaining",
@@ -350,10 +283,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1405,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 1090,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_milestones",
      "label": "Milestones",
@@ -371,11 +304,11 @@
      "type": "form",
      "frame": {
       "x": 30,
-      "y": 139,
-      "w": 190,
-      "h": 66
+      "y": 18,
+      "w": 140,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -389,12 +322,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 232,
-      "y": 139,
-      "w": 190,
-      "h": 66
+      "x": 178,
+      "y": 18,
+      "w": 140,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -408,12 +341,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 434,
-      "y": 139,
-      "w": 150,
-      "h": 66
+      "x": 326,
+      "y": 18,
+      "w": 100,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -427,12 +360,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 596,
-      "y": 139,
-      "w": 190,
-      "h": 66
+      "x": 434,
+      "y": 18,
+      "w": 150,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -446,12 +379,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 798,
-      "y": 139,
-      "w": 190,
-      "h": 66
+      "x": 592,
+      "y": 18,
+      "w": 140,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -465,10 +398,10 @@
     {
      "type": "form",
      "frame": {
-      "x": 1220,
-      "y": 132,
-      "w": 350,
-      "h": 80
+      "x": 1210,
+      "y": 14,
+      "w": 360,
+      "h": 70
      },
      "size": 26,
      "anchors": 6,
@@ -489,9 +422,9 @@
      "label": "Time scale",
      "frame": {
       "x": 30,
-      "y": 228,
+      "y": 94,
       "w": 640,
-      "h": 84
+      "h": 72
      },
      "anchors": 5,
      "focus": false,
@@ -514,9 +447,9 @@
      "label": "Group",
      "frame": {
       "x": 690,
-      "y": 228,
+      "y": 94,
       "w": 880,
-      "h": 84
+      "h": 72
      },
      "anchors": 5,
      "focus": false,
@@ -535,9 +468,9 @@
      "type": "gantt",
      "frame": {
       "x": 30,
-      "y": 330,
+      "y": 178,
       "w": 1540,
-      "h": 540
+      "h": 692
      },
      "project_id": 1,
      "chrome": false,
@@ -560,82 +493,13 @@
    "notes": "",
    "widgets": [
     {
-     "type": "shape",
-     "frame": {
-      "x": 0,
-      "y": 0,
-      "w": 1600,
-      "h": 110
-     },
-     "shape": "rectangle",
-     "fill": "#232838FF",
-     "stroke": "#00000000",
-     "stroke_width": 0,
-     "radius": 0,
-     "text": "",
-     "text_size": 30,
-     "text_color": "#FFFFFFFF",
-     "anchors": 7,
-     "focus": false
-    },
-    {
-     "type": "shape",
-     "frame": {
-      "x": 0,
-      "y": 108,
-      "w": 1600,
-      "h": 4
-     },
-     "shape": "rectangle",
-     "fill": "#5AA0FFFF",
-     "stroke": "#00000000",
-     "stroke_width": 0,
-     "radius": 0,
-     "text": "",
-     "text_size": 30,
-     "text_color": "#FFFFFFFF",
-     "anchors": 7,
-     "focus": false
-    },
-    {
-     "type": "drawing",
-     "frame": {
-      "x": 28,
-      "y": 22,
-      "w": 66,
-      "h": 66
-     },
-     "file": "assets/team.svg",
-     "anchors": 5,
-     "focus": false
-    },
-    {
-     "type": "shape",
-     "frame": {
-      "x": 110,
-      "y": 20,
-      "w": 520,
-      "h": 70
-     },
-     "shape": "rectangle",
-     "fill": "#00000000",
-     "stroke": "#00000000",
-     "stroke_width": 0,
-     "radius": 14,
-     "text": "Board",
-     "text_size": 44,
-     "text_color": "#FFFFFFFF",
-     "anchors": 5,
-     "focus": false
-    },
-    {
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 850,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 766,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_progress",
      "label": "Progress",
@@ -653,10 +517,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1035,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 874,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_late",
      "label": "Late",
@@ -674,10 +538,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1220,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 982,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_remaining",
      "label": "Remaining",
@@ -695,10 +559,10 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1405,
-      "y": 16,
-      "w": 170,
-      "h": 78
+      "x": 1090,
+      "y": 14,
+      "w": 104,
+      "h": 70
      },
      "channel": "workshop_milestones",
      "label": "Milestones",
@@ -716,11 +580,11 @@
      "type": "form",
      "frame": {
       "x": 30,
-      "y": 139,
-      "w": 190,
-      "h": 66
+      "y": 18,
+      "w": 170,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -734,12 +598,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 232,
-      "y": 139,
-      "w": 190,
-      "h": 66
+      "x": 208,
+      "y": 18,
+      "w": 170,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -753,12 +617,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 434,
-      "y": 139,
-      "w": 150,
-      "h": 66
+      "x": 386,
+      "y": 18,
+      "w": 140,
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -772,12 +636,12 @@
     {
      "type": "form",
      "frame": {
-      "x": 596,
-      "y": 139,
+      "x": 534,
+      "y": 18,
       "w": 190,
-      "h": 66
+      "h": 62
      },
-     "size": 28,
+     "size": 26,
      "anchors": 5,
      "focus": false,
      "fields": [
@@ -791,10 +655,10 @@
     {
      "type": "form",
      "frame": {
-      "x": 1220,
-      "y": 132,
-      "w": 350,
-      "h": 80
+      "x": 1210,
+      "y": 14,
+      "w": 360,
+      "h": 70
      },
      "size": 26,
      "anchors": 6,
@@ -815,9 +679,9 @@
      "label": "Columns",
      "frame": {
       "x": 30,
-      "y": 228,
+      "y": 94,
       "w": 450,
-      "h": 84
+      "h": 72
      },
      "anchors": 5,
      "focus": false,
@@ -839,9 +703,9 @@
      "label": "Swimlanes",
      "frame": {
       "x": 495,
-      "y": 228,
+      "y": 94,
       "w": 450,
-      "h": 84
+      "h": 72
      },
      "anchors": 5,
      "focus": false,
@@ -863,9 +727,9 @@
      "label": "Group",
      "frame": {
       "x": 960,
-      "y": 228,
+      "y": 94,
       "w": 610,
-      "h": 84
+      "h": 72
      },
      "anchors": 5,
      "focus": false,
@@ -884,9 +748,9 @@
      "type": "kanban",
      "frame": {
       "x": 30,
-      "y": 330,
+      "y": 178,
       "w": 1540,
-      "h": 540
+      "h": 692
      },
      "project_id": 1,
      "chrome": false,

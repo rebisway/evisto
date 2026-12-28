@@ -2774,3 +2774,4 @@ PROP_FILE_KEY=Schlüssel
 MENU_APPS_MODELS=Vorlagen
 PROJECT_CHROME=Titel und Schaltflächen
 PROJECT_COMMANDS=Gesteuert von
+APP_FIXED=Feste Größe

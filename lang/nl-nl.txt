@@ -2774,3 +2774,4 @@ PROP_FILE_KEY=Sleutel
 MENU_APPS_MODELS=Modellen
 PROJECT_CHROME=Titel en knoppen
 PROJECT_COMMANDS=Aangestuurd door
+APP_FIXED=Vaste grootte

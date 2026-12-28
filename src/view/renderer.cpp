@@ -451,7 +451,8 @@ namespace view
 				ImVec2(std::min(b.x, vp.x + vs.x + 1.0f), std::min(b.y, vp.y + vs.y + 1.0f)), color);
 
 		// nothing of the slide goes beyond its square; for a disc, mask_outside covers the rest outside it
-		dl->PushClipRect(a, b, true);
+		// an application tab has no square: its anchored widgets may stand beyond the slide
+		dl->PushClipRect(bare ? vp : a, bare ? ImVec2(vp.x + vs.x, vp.y + vs.y) : b, true);
 		const model::Slide& slide = p.slides[index];
 		// Execution wires use the same edge coordinates as the mouse connectors.
 		using Algo = model::AlgorithmWidget;

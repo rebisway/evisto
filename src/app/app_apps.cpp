@@ -102,11 +102,14 @@ namespace ui
 		{
 			// the slide grows to the shape of the tab, and its widgets follow the sides they are anchored to
 			const ImVec2 slide = _layout.size(index), tab = _camera.viewport_size();
-			const float scale = std::max(std::min(tab.x / slide.x, tab.y / slide.y), 1e-3f);
-			const ImVec2 extra(std::max(tab.x / scale - slide.x, 0.0f), std::max(tab.y / scale - slide.y, 0.0f));
+			const auto& apps = _presentation.apps;
+			const bool fixed = std::any_of(apps.begin(), apps.end(), [&](const auto& app) { return app.slide == _app_slide && app.fixed; });
+			// fixed: a slide unit is always as large on screen, unless the window is narrower than the slide
+			const float scale = std::max(fixed ? std::min(0.75f * ImGui::GetStyle().FontScaleDpi, tab.x / slide.x) : std::min(tab.x / slide.x, tab.y / slide.y), 1e-3f);
+			const ImVec2 extra(tab.x / scale - slide.x, tab.y / scale - slide.y);
 			auto follow = [](float& at, float& size, float more, bool near_side, bool far_side) {
 				if (near_side && far_side)
-					size += more;
+					size = std::max(size + more, 40.0f);
 				else if (far_side)
 					at += more;
 				else if (!near_side)
@@ -341,11 +344,12 @@ namespace ui
 			};
 			int removed = -1, moved = -1, by = 0;
 			bool changed = false;
-			if (ImGui::BeginTable("##apps", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp))
+			if (ImGui::BeginTable("##apps", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp))
 			{
 				ImGui::TableSetupColumn(TR("APP_NAME"), 0, 3.0f);
 				ImGui::TableSetupColumn(TR("APP_SLIDE"), 0, 3.0f);
 				ImGui::TableSetupColumn(TR("APP_AT_START"), ImGuiTableColumnFlags_WidthFixed);
+				ImGui::TableSetupColumn(TR("APP_FIXED"), ImGuiTableColumnFlags_WidthFixed);
 				ImGui::TableSetupColumn("##order", ImGuiTableColumnFlags_WidthFixed);
 				ImGui::TableHeadersRow();
 				for (int i = 0; i < (int)apps.size(); i++)
@@ -373,6 +377,8 @@ namespace ui
 					}
 					ImGui::TableNextColumn();
 					changed |= ImGui::Checkbox("##start", &a.at_start);
+					ImGui::TableNextColumn();
+					changed |= ImGui::Checkbox("##fixed", &a.fixed);
 					ImGui::TableNextColumn();
 					if (ImGui::ArrowButton("##up", ImGuiDir_Up) && i > 0)
 						moved = i, by = -1;
