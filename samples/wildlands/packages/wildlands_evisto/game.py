@@ -17,6 +17,7 @@ class Game:
         self.slot, self.pickaxe, self.placed = 0, False, 0
         self.mode, self.recipe = "play", 0
         self.previous = set()
+        self.swung = -10.0                 # time of the last stroke
         self.mouse_held = [False,False]
         self.captured = False
         self.time = self.last_save = None
@@ -126,6 +127,7 @@ class Game:
         return None, None, EMPTY
 
     def mine(self, hit):
+        self.swung = self.time or 0.0
         cell, previous, material = hit
         if cell is None or material == BEDROCK:
             self.say("Aim at a harvestable block.")

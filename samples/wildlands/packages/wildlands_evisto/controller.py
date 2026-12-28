@@ -4,6 +4,7 @@ from .game import Game
 from .material import MATERIAL
 from .terrain import HOTBAR, LOG, NAMES, PLANK, SAVE, SCALE, STONE, SWATCHES, clamp
 from .biomes import BIOME_NAMES
+from .tool import SWING, pickaxe
 
 def axis(ui, name):
     value = ui.gamepad(name) or 0
@@ -124,7 +125,10 @@ def draw(ui, game):
     eye = g.eye()
     direction = g.facing()
     params = hit[0]+(1.0,) if hit[0] is not None and g.mode == "play" else (0,0,0,0)
-    wildlife = g.wildlife.geometry()
+    wildlife = list(g.wildlife.geometry())
+    if g.pickaxe and g.mode == "play":
+        progress = min(1.0, (now-g.swung)/SWING)
+        wildlife += pickaxe(eye, direction, progress)
     terrain = g.world.geometry(g.pos[0],g.pos[2])
     ui.mesh(terrain[:60000-len(wildlife)]+wildlife, height=728, shader=MATERIAL,
             eye=tuple(v*SCALE for v in eye),
