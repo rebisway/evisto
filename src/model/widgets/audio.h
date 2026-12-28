@@ -33,10 +33,10 @@ namespace model
 	{
 	public:
 		enum class Kind { Player, Synth, Buzzer, Amplifier, Distortion, Echo, Delay, Reverb, Chorus, Equalizer, Recorder, AudioInput,
-			Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet, Saturation, Phaser, DeEsser, Convolution };
+			Filter, Compressor, Gate, Tremolo, Flanger, Wah, Crusher, Cabinet, Saturation, Phaser, DeEsser, Convolution, Sampler };
 		static constexpr const char* keys[] = { "AUDIO_PLAYER", "AUDIO_SYNTH", "AUDIO_BUZZER", "AUDIO_AMPLIFIER", "AUDIO_DISTORTION", "AUDIO_ECHO", "AUDIO_DELAY", "AUDIO_REVERB", "AUDIO_CHORUS", "AUDIO_EQUALIZER", "AUDIO_RECORDER", "AUDIO_INPUT",
 			"AUDIO_FILTER", "AUDIO_COMPRESSOR", "AUDIO_GATE", "AUDIO_TREMOLO", "AUDIO_FLANGER", "AUDIO_WAH", "AUDIO_CRUSHER", "AUDIO_CABINET", "AUDIO_SATURATION",
-			"AUDIO_PHASER", "AUDIO_DEESSER", "AUDIO_CONVOLUTION" };
+			"AUDIO_PHASER", "AUDIO_DEESSER", "AUDIO_CONVOLUTION", "AUDIO_SAMPLER" };
 		WidgetType type() const override { return WidgetType::Audio; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<AudioWidget>(*this); }
 		Kind kind = Kind::Player;
@@ -49,6 +49,7 @@ namespace model
 		int wave = 0;										// synth and buzzer: the wave; filter: its type
 		std::string patch;									// synth: "cutoff=800 fm=2 ..." (core/synth.h)
 		bool loop = false;
+		int root = 60;										// Sampler: MIDI note recorded in the file
 		int channels = 0;									// AudioInput: 0 stereo, 1 left, 2 right, 3 mono
 		double speed = 1.0;									// Player: 0.25 to 4
 		std::string speed_channel, position_channel;		// Player: the position in percent of the file

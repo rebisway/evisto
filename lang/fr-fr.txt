@@ -1839,6 +1839,10 @@ AUDIO_CONVOLUTION=Convolution
 AUDIO_CONVOLUTION_TIP=Applique la réponse enregistrée d’une salle ou d’un baffle
 AUDIO_IMPULSE=Réponse
 AUDIO_IMPULSE_TIP=Fichier son d’un claquement ou d’un balayage enregistré dans une salle ou devant un baffle ; 4 secondes au plus
+AUDIO_SAMPLER=Échantillonneur
+AUDIO_SAMPLER_TIP=Joue un fichier son à la hauteur des notes MIDI
+AUDIO_ROOT_NOTE=Note d’origine
+AUDIO_ROOT_NOTE_TIP=Note MIDI enregistrée dans le fichier ; 60 = do central
 AUDIO_TONE=Tonalité (Hz)
 AUDIO_THRESHOLD=Seuil (dB)
 AUDIO_RATIO=Taux

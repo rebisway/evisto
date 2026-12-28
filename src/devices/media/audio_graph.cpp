@@ -50,6 +50,7 @@ namespace media::audio
 			float velocity = 0.0f, envelope = 0.0f;
 			core::synth::Tone tone;
 			bool held = true, releasing = false;
+			double cursor = 0.0;			// Sampler: frame of the file being played
 		};
 		struct Capture
 		{
@@ -265,7 +266,7 @@ namespace media::audio
 					const int lengths[] = { 1307, 1637, 1987, 2237, 1429, 1723, 2081, 2371 };
 					for (int k = 0; k < 8; k++) s.reverb[k].resize(lengths[k]);
 				}
-				if (n.kind == Kind::Synth && s.voices.capacity() < 48) s.voices.reserve(48);
+				if ((n.kind == Kind::Synth || n.kind == Kind::Sampler) && s.voices.capacity() < 48) s.voices.reserve(48);
 			}
 		}
 		void block(float* out, int frames, DeviceMix* outputs = nullptr)
@@ -280,7 +281,7 @@ namespace media::audio
 			}
 			if (reconfigure && next != nodes) configure(std::move(next));
 			for (const Node& n : nodes)
-				if (n.kind == Kind::Synth && !n.midi.empty())
+				if ((n.kind == Kind::Synth || n.kind == Kind::Sampler) && !n.midi.empty())
 					for (const auto& e : received) if (e.bus == n.midi) event(states[n.id], e);
 			for (auto& buf : buffers) buf.fill(0);
 			for (int i : order)
@@ -326,6 +327,34 @@ namespace media::audio
 						core::synth::render(n.patch, v.tone, v.envelope, v.releasing, n.wave, frequency, s.phase, v.velocity * 0.18f, s.noise, n.gate ? buf.data() : silent, frames, (float)rate);
 					}
 					s.phase = std::fmod(s.phase + (double)n.patch.lfo * frames / rate, 1.0);
+					std::erase_if(s.voices, [](const Voice& v) { return v.releasing && v.envelope <= 0.0f; });
+				}
+				else if (n.kind == Kind::Sampler)
+				{
+					// each note reads the file faster or slower than it was recorded
+					const size_t total = n.pcm ? n.pcm->size() / 2 : 0;
+					const float attack = 1.0f / (rate * 0.005f), release = 1.0f / (rate * 0.08f);
+					for (auto& v : s.voices)
+					{
+						const auto key = std::make_pair(v.source, v.channel);
+						const double step = std::pow(2.0, (v.note - n.wave + s.bend[key]) / 12.0);
+						for (int k = 0; k < frames && total; k++)
+						{
+							if (v.cursor >= (double)total)
+							{
+								// a looped sound lasts as long as the key, the others end with the file
+								if (!n.loop) { v.releasing = true, v.envelope = 0.0f; break; }
+								v.cursor = std::fmod(v.cursor, (double)total);
+							}
+							v.envelope = std::clamp(v.envelope + (v.releasing ? -release : attack), 0.0f, 1.0f);
+							const size_t i0 = (size_t)v.cursor, i1 = i0 + 1 < total ? i0 + 1 : n.loop ? 0 : i0;
+							const float f = (float)(v.cursor - (double)i0), level = v.envelope * v.velocity / 32768.0f;
+							if (n.gate)
+								for (int c = 0; c < 2; c++)
+									buf[k * 2 + c] += ((*n.pcm)[i0 * 2 + c] * (1.0f - f) + (*n.pcm)[i1 * 2 + c] * f) * level;
+							v.cursor += step;
+						}
+					}
 					std::erase_if(s.voices, [](const Voice& v) { return v.releasing && v.envelope <= 0.0f; });
 				}
 				else if (n.kind == Kind::Buzzer)
@@ -428,7 +457,7 @@ namespace media::audio
 						}
 				}
 
-				if (n.kind >= Kind::Filter)
+				if (n.kind >= Kind::Filter && n.kind < Kind::Sampler)
 				{
 					const core::dsp::Params p{ n.frequency, n.q, n.threshold, n.ratio, n.delay_ms, n.chorus_rate, n.depth, n.wet, n.wave, n.pcm.get() };
 					core::dsp::process((core::dsp::Effect)((int)n.kind - (int)Kind::Filter), p, s.effect, buf.data(), frames, (float)rate);

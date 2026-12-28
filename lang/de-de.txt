@@ -1839,6 +1839,10 @@ AUDIO_CONVOLUTION=Faltung
 AUDIO_CONVOLUTION_TIP=Wendet die aufgenommene Antwort eines Raums oder einer Box an
 AUDIO_IMPULSE=Antwort
 AUDIO_IMPULSE_TIP=Tondatei eines Klatschens in einem Raum oder vor einer Box; höchstens 4 Sekunden
+AUDIO_SAMPLER=Sampler
+AUDIO_SAMPLER_TIP=Spielt eine Tondatei in der Höhe der MIDI-Noten
+AUDIO_ROOT_NOTE=Originalnote
+AUDIO_ROOT_NOTE_TIP=In der Datei aufgenommene MIDI-Note; 60 = eingestrichenes C
 AUDIO_TONE=Klang (Hz)
 AUDIO_THRESHOLD=Schwelle (dB)
 AUDIO_RATIO=Verhältnis

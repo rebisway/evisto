@@ -1839,6 +1839,10 @@ AUDIO_CONVOLUTION=Convoluzione
 AUDIO_CONVOLUTION_TIP=Applica la risposta registrata di una sala o di una cassa
 AUDIO_IMPULSE=Risposta
 AUDIO_IMPULSE_TIP=File audio di un battito di mani registrato in una sala o davanti a una cassa; al massimo 4 secondi
+AUDIO_SAMPLER=Campionatore
+AUDIO_SAMPLER_TIP=Suona un file audio all’altezza delle note MIDI
+AUDIO_ROOT_NOTE=Nota originale
+AUDIO_ROOT_NOTE_TIP=Nota MIDI registrata nel file; 60 = do centrale
 AUDIO_TONE=Tono (Hz)
 AUDIO_THRESHOLD=Soglia (dB)
 AUDIO_RATIO=Rapporto

@@ -1839,6 +1839,10 @@ AUDIO_CONVOLUTION=Convolution
 AUDIO_CONVOLUTION_TIP=Applies the recorded response of a room or a cabinet
 AUDIO_IMPULSE=Response
 AUDIO_IMPULSE_TIP=Sound file of a clap or sweep recorded in a room or in front of a cabinet; 4 seconds at most
+AUDIO_SAMPLER=Sampler
+AUDIO_SAMPLER_TIP=Plays a sound file at the pitch of the MIDI notes
+AUDIO_ROOT_NOTE=Original note
+AUDIO_ROOT_NOTE_TIP=MIDI note recorded in the file; 60 = middle C
 AUDIO_TONE=Tone (Hz)
 AUDIO_THRESHOLD=Threshold (dB)
 AUDIO_RATIO=Ratio

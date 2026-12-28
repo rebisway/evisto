@@ -400,7 +400,7 @@ namespace media::sound
 				|| (n.kind == audio::Kind::AudioInput && n.gate && !n.output.empty());
 		});
 		if (sink) for (auto& n : nodes)
-			if ((n.kind == audio::Kind::Player || n.kind == audio::Kind::Convolution) && !n.file.empty())
+			if ((n.kind == audio::Kind::Player || n.kind == audio::Kind::Convolution || n.kind == audio::Kind::Sampler) && !n.file.empty())
 			{
 				auto it = g_files.find(n.file);
 				if (it == g_files.end()) it = g_files.emplace(n.file, std::async(std::launch::async, decode, n.file).share()).first;

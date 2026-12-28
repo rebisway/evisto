@@ -254,6 +254,7 @@ namespace ui
 			{ audio_base + 21, Category::Audio, "AUDIO_PHASER", "AUDIO_PHASER_TIP" },
 			{ audio_base + 22, Category::Audio, "AUDIO_DEESSER", "AUDIO_DEESSER_TIP" },
 			{ audio_base + 23, Category::Audio, "AUDIO_CONVOLUTION", "AUDIO_CONVOLUTION_TIP" },
+			{ audio_base + 24, Category::Audio, "AUDIO_SAMPLER", "AUDIO_SAMPLER_TIP" },
 			{ 6, Category::Media, "BTN_ADD_DRAWING", "BTN_ADD_DRAWING_TIP" },
 			{ 7, Category::Media, "BTN_ADD_OBJECT", "BTN_ADD_OBJECT_TIP" },
 			{ 8, Category::Media, "BTN_ADD_CAMERA", "BTN_ADD_CAMERA_TIP" },
@@ -1214,7 +1215,7 @@ namespace ui
 				{
 					auto& a = static_cast<model::AudioWidget&>(*w);
 					a.kind = (model::AudioWidget::Kind)(id - audio_base);
-					if (a.kind == model::AudioWidget::Kind::Synth || a.kind == model::AudioWidget::Kind::AudioInput) a.gate = "on";
+					if (a.kind == model::AudioWidget::Kind::Synth || a.kind == model::AudioWidget::Kind::Sampler || a.kind == model::AudioWidget::Kind::AudioInput) a.gate = "on";
 					if (a.kind == model::AudioWidget::Kind::Amplifier) a.gain = 0.0;
 					if (a.kind == model::AudioWidget::Kind::Gate) a.threshold = -40.0, a.delay_ms = 80.0, a.mix = 100.0;
 					if (a.kind == model::AudioWidget::Kind::Compressor || a.kind == model::AudioWidget::Kind::Filter || a.kind == model::AudioWidget::Kind::Cabinet) a.mix = 100.0;

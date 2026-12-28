@@ -96,7 +96,7 @@ namespace ui
 		int kind = (int)a.kind;
 		if (w::combo("##audio_kind", kinds, kind))
 		{
-			a.kind = (K)kind; a.gain = a.kind == K::Amplifier ? 0.0 : 35.0; a.gate = a.kind == K::Synth || a.kind == K::AudioInput ? "on" : "off"; _host.touch();
+			a.kind = (K)kind; a.gain = a.kind == K::Amplifier ? 0.0 : 35.0; a.gate = a.kind == K::Synth || a.kind == K::Sampler || a.kind == K::AudioInput ? "on" : "off"; _host.touch();
 		}
 		if (a.kind == K::AudioInput)
 		{
@@ -134,6 +134,18 @@ namespace ui
 			if (ImGui::SliderScalar("##speed", ImGuiDataType_Double, &a.speed, &slowest, &fastest, "%.2f \xc3\x97")) _host.touch();
 			if (_host.channel_rows(a.speed_channel, false, "PROP_PLAY_SPEED_CHANNEL", { Expected::Number, 0.25, 4.0 })) _host.touch();
 			if (_host.channel_rows(a.position_channel, false, "PROP_PLAY_POSITION_CHANNEL", { Expected::Number, 0.0, 100.0 })) _host.touch();
+		}
+		if (a.kind == K::Sampler)
+		{
+			label_row("PROP_FILE");
+			if (path_button("sample_file", a.file)) _host.open_media_library(false, &a);
+			label_row("AUDIO_ROOT_NOTE");
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			const int lowest = 0, highest = 127;
+			if (ImGui::SliderScalar("##root", ImGuiDataType_S32, &a.root, &lowest, &highest)) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("AUDIO_ROOT_NOTE_TIP"));
+			label_row("SPEAKER_LOOP");
+			if (ImGui::Checkbox("##sample_loop", &a.loop)) _host.touch();
 		}
 		if (a.kind == K::Convolution)
 		{

@@ -1839,6 +1839,10 @@ AUDIO_CONVOLUTION=Convolución
 AUDIO_CONVOLUTION_TIP=Aplica la respuesta grabada de una sala o de un altavoz
 AUDIO_IMPULSE=Respuesta
 AUDIO_IMPULSE_TIP=Archivo de sonido de una palmada grabada en una sala o ante un altavoz; 4 segundos como máximo
+AUDIO_SAMPLER=Muestreador
+AUDIO_SAMPLER_TIP=Toca un archivo de sonido a la altura de las notas MIDI
+AUDIO_ROOT_NOTE=Nota original
+AUDIO_ROOT_NOTE_TIP=Nota MIDI grabada en el archivo; 60 = do central
 AUDIO_TONE=Tono (Hz)
 AUDIO_THRESHOLD=Umbral (dB)
 AUDIO_RATIO=Proporción

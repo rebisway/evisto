@@ -1839,6 +1839,10 @@ AUDIO_CONVOLUTION=Convolutie
 AUDIO_CONVOLUTION_TIP=Past de opgenomen respons van een ruimte of luidsprekerkast toe
 AUDIO_IMPULSE=Respons
 AUDIO_IMPULSE_TIP=Geluidsbestand van een klap in een ruimte of voor een kast; hoogstens 4 seconden
+AUDIO_SAMPLER=Sampler
+AUDIO_SAMPLER_TIP=Speelt een geluidsbestand op de toonhoogte van de MIDI-noten
+AUDIO_ROOT_NOTE=Oorspronkelijke noot
+AUDIO_ROOT_NOTE_TIP=MIDI-noot die in het bestand is opgenomen; 60 = centrale C
 AUDIO_TONE=Toon (Hz)
 AUDIO_THRESHOLD=Drempel (dB)
 AUDIO_RATIO=Verhouding
