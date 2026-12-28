@@ -1153,6 +1153,7 @@ namespace model
 			max = min + 1.0;
 		step = std::max(v.num("step", step), 0.0);
 		latch = v.flag("latch", latch);
+		icon = v.str("icon");
 		label = v.str("label");
 		unit = v.str("unit");
 		decimals = std::clamp((int)v.num("decimals", decimals), 0, 6);
@@ -1202,6 +1203,8 @@ namespace model
 			v.set("high", high);
 		if (kind == Kind::Button && latch)
 			v.set("latch", true);
+		if (!icon.empty())
+			v.set("icon", json::Value::of(icon));
 		if (!label.empty())
 			v.set("label", label);
 		if (kind == Kind::Selector || kind == Kind::Radio || kind == Kind::Mixer)

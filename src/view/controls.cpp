@@ -3,6 +3,8 @@
 // Controls of a panel: a switch, a push button, a slider, a knob and a selector. Each one shows the value of its channel;
 // the same geometry gives the value under the mouse (control_value_at), so that what is drawn is what is grabbed.
 
+#include "common/i18n.h"
+#include "view/control_icons.h"
 #include "view/renderer.h"
 #include "devices/media/sound.h"
 #include "common/i18n.h"
@@ -320,6 +322,20 @@ namespace view
 		{
 			// a round push button in its ring: lit and pressed in while its value is 1
 			const bool on = v != 0.0;
+			if (!w.icon.empty())
+			{
+				// a flat button: its icon, then its label, on a plate
+				const bool over = ImGui::IsMouseHoveringRect(a, b);
+				const float inset = H * 0.04f, side = H * 0.42f, text = H * 0.36f;
+				dl->AddRectFilled(ImVec2(a.x + inset, a.y + inset), ImVec2(b.x - inset, b.y - inset), col(w.accent, on ? 0.75f : over ? 0.4f : 0.2f), H * 0.22f);
+				const std::string label = i18n::local(w.label);
+				const float wide = label.empty() ? 0.0f : std::min(ImGui::GetFont()->CalcTextSizeA(text, FLT_MAX, 0.0f, label.c_str()).x, W - side - H * 0.8f);
+				const float gap = label.empty() ? 0.0f : H * 0.22f, left = a.x + (W - side - gap - wide) * 0.5f;
+				draw_icon(dl, w.icon, ImVec2(left + side * 0.5f, a.y + H * 0.5f), side, ink);
+				if (!label.empty())
+					instrument_text(dl, label, ImVec2(left + side + gap, a.y + H * 0.5f), text, wide + 1.0f, ink, 0.0f, 0.5f);
+				break;
+			}
 			const float r = s.radius;
 			dl->AddCircleFilled(s.centre, r, track, 48);
 			dl->AddCircle(s.centre, r, dim, 48, std::max(1.0f, r * 0.04f));
@@ -463,7 +479,7 @@ namespace view
 			const bool across = W >= H;
 			const float top = radio_top(w, a, b);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, (a.y + top) * 0.5f), (top - a.y) * 0.6f, W * 0.92f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, (a.y + top) * 0.5f), (top - a.y) * 0.6f, W * 0.92f, dim, 0.5f, 0.5f);
 			const float gap = std::min(W, H) * 0.04f;
 			for (int i = 0; i < n; i++)
 			{
@@ -477,7 +493,7 @@ namespace view
 				dl->AddRectFilled(p, q, on ? accent : track, rr);
 				if (on)
 					dl->AddRect(p, q, col(0xFFFFFFFFu, 0.5f), rr, 0, std::max(1.0f, rr * 0.15f));
-				const std::string name = i < (int)w.options.size() ? w.options[i] : std::to_string(i);
+				const std::string name = i < (int)w.options.size() ? std::string(i18n::local(w.options[i])) : std::to_string(i);
 				instrument_text(dl, name, ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f), std::min((q.y - p.y) * 0.4f, (q.x - p.x) * 0.3f), (q.x - p.x) * 0.9f,
 					on ? col(0x14161CFFu) : ink, 0.5f, 0.5f);
 			}

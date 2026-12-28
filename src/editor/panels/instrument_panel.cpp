@@ -95,6 +95,8 @@ namespace ui
 			{
 				label_row("PROP_CONTROL_LATCH");
 				if (ImGui::Checkbox("##latch", &c.latch)) _host.touch();
+				label_row("PROP_ICON");
+				if (w::input("##icon", c.icon, "add, group, edit, delete, flag, settings")) _host.touch();
 			}
 			break;
 		}

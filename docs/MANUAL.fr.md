@@ -1225,6 +1225,8 @@ Une diapo peut servir de programme à part entière. **Applications > Configurer
 
 **Taille fixe** garde aux widgets ancrés leur taille à l’écran : agrandir la fenêtre donne de la place aux widgets étirés, sans grossir les boutons.
 
+Un texte de la forme `@CLÉ` (libellé, choix, nom d’application) s’affiche dans la langue de l’interface (clés des fichiers `lang`). Un **bouton** avec une **Icône** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) est dessiné à plat. Pour supprimer une tâche ou un groupe, cliquez son nom puis **Supprimer** (préfixe `_delete`) ; sans sélection, c’est le groupe filtré. Les tâches d’un groupe supprimé sont conservées.
+
 ## Images génératives
 
 Le widget **Génératif** dessine une image calculée par une règle, sans aucun fichier : fractale (ensemble de Julia), bruit, pavage de Truchet, particules, réaction-diffusion ou plante (L-system). **Paramètre A** et **Paramètre B** la modifient, réglés à la main ou par un canal (curseur, capteur, script) ; **Pleine échelle** est la valeur du canal qui vaut 1. La **Vitesse** 0 fige l’image. Pour la fractale, le bruit et la réaction-diffusion, **Combiné avec** ajoute un second moteur (bruit, fractale ou relief) : **Opération** le mélange, le multiplie, en prend la différence ou déforme la première image, et **Force** (0 à 1, ou un canal) en règle la part.

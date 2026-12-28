@@ -5,6 +5,7 @@
 #include "app/app.h"
 #include "app/runtime/channel_manager.h"
 #include "common/i18n.h"
+#include "model/widgets/control.h"
 #include "model/widgets/project.h"
 #include <algorithm>
 
@@ -63,8 +64,26 @@ namespace ui
 				t.baseline_start = t.start, t.baseline_duration = t.milestone ? 0 : t.duration, t.baseline_finish = p.finish(t);
 			touch();
 		}
+		if (pressed("delete"))
+			// the task selected, or else the group shown
+			asked.remove = p.task(p.selected) ? p.selected : view.group;
+		filter_choices(view.commands + "_filter", p);
 		if (pressed("settings"))
 			asked.settings = true;
 		return asked;
+	}
+
+	// The radio buttons of the group filter follow the groups of the project
+	void App::filter_choices(const std::string& channel, const model::Project& p)
+	{
+		std::vector<std::string> names = { "@PROJECT_ALL" };
+		for (const auto& task : p.tasks)
+			if (task.group)
+				names.push_back(task.title);
+		for (auto& slide : _presentation.slides)
+			for (auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Control)
+					if (auto& control = static_cast<model::ControlWidget&>(*widget); control.channel == channel)
+						control.options = names, control.max = (double)names.size() - 1.0;
 	}
 }

@@ -22,6 +22,8 @@ namespace i18n
 	// Translation of a key; a suffix "##id" (ImGui identifier) is kept
 	std::string tr(const std::string& key);
 	const char* tr(const char* key);
+	// A text of a presentation: "@KEY" is shown in the language of the interface, anything else as written
+	const char* local(const std::string& text);
 	// printf-like formatting
 	std::string fmt(const char* format, ...);
 }

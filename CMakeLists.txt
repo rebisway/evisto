@@ -163,6 +163,7 @@ add_executable(evisto
 	src/script/python_runtime.cpp
 	src/view/instruments.cpp
 	src/view/controls.cpp
+	src/view/control_icons.cpp
 	src/devices/net/vote_server.cpp
 	src/model/formula.cpp
 	src/devices/net/midi.cpp

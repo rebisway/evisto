@@ -1225,6 +1225,8 @@ A slide can be used as a program of its own. **Applications > Configure...** giv
 
 **Fixed size** keeps anchored widgets at the same size on screen: a larger window gives room to the stretched ones instead of bigger buttons.
 
+A text written `@KEY` (label, choice, application name) is shown in the language of the interface (keys of the `lang` files). A **button** with an **Icon** (`add`, `group`, `edit`, `delete`, `flag`, `settings`) is drawn flat. To delete a task or a group, click its name then **Delete** (prefix `_delete`); with nothing selected, the filtered group goes. The tasks of a deleted group are kept.
+
 ## Generative pictures
 
 The **Generative** widget draws a picture computed by a rule, with no file: fractal (Julia set), noise, Truchet tiling, particles, reaction-diffusion or plant (L-system). **Parameter A** and **Parameter B** change it, set by hand or by a channel (a slider, a sensor, a script); **Full scale** is the channel value that stands for 1. **Speed** 0 freezes the picture. For fractal, noise and reaction-diffusion, **Combined with** adds a second engine (noise, fractal or relief): **Operation** mixes it, multiplies by it, takes the difference or distorts the first picture, and **Strength** (0 to 1, or a channel) sets how much.

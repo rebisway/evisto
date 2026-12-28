@@ -68,7 +68,7 @@ namespace ui
 		for (const Field& f : form.fields)
 		{
 			ImGui::PushID(id++);
-			const std::string label = f.label.empty() ? f.name : f.label;
+			const std::string label = f.label.empty() ? f.name : i18n::local(f.label);
 			if (f.kind == Field::Kind::Copy)
 			{
 				// says for a moment that it is done

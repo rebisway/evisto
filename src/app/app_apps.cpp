@@ -250,7 +250,7 @@ namespace ui
 		for (const model::Application& a : _presentation.apps)
 		{
 			ImGui::PushID(a.slide);
-			if (ImGui::MenuItem(a.name.c_str(), nullptr, a.slide == _app_slide, _presentation.slide_of(a.slide) >= 0))
+			if (ImGui::MenuItem(i18n::local(a.name), nullptr, a.slide == _app_slide, _presentation.slide_of(a.slide) >= 0))
 				activate_app(a.slide), _app_select = a.slide;
 			ImGui::PopID();
 		}
@@ -304,7 +304,7 @@ namespace ui
 					{
 						bool open = true;
 						ImGui::PushID(slide);
-						tab(a.name.c_str(), slide, _app_locked && _app_open.size() == 1 ? nullptr : &open);
+						tab(i18n::local(a.name), slide, _app_locked && _app_open.size() == 1 ? nullptr : &open);
 						ImGui::PopID();
 						if (!open)
 							closed = slide;

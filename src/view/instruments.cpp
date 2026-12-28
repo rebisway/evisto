@@ -3,6 +3,7 @@
 // Measuring instruments: a dial with a needle, a digital display, a thermometer, a bar graph, a ring, a LED and a multimeter.
 // Each one shows the value of a channel; the needles and the bars move towards a new value instead of jumping to it.
 
+#include "common/i18n.h"
 #include "view/renderer.h"
 #include "view/equation.h"
 #include <ctime>
@@ -326,7 +327,7 @@ namespace view
 				arc(0.0f, t, r - thick * 0.5f, accent, thick);
 				instrument_text(dl, figure, ImVec2(c.x, c.y), r * 0.5f, r * 1.2f, ink, 0.5f, 0.5f);
 				instrument_text(dl, w.unit, ImVec2(c.x, c.y + r * 0.32f), r * 0.2f, r, dim, 0.5f, 0.5f);
-				instrument_text(dl, w.label, ImVec2(c.x, c.y + r * 0.78f), r * 0.17f, r * 1.2f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(c.x, c.y + r * 0.78f), r * 0.17f, r * 1.2f, dim, 0.5f, 0.5f);
 				break;
 			}
 			// the zones along the rim, the ticks and their values, then the needle
@@ -346,7 +347,7 @@ namespace view
 						dl->AddLine(at(g, r), at(g, r * 0.93f), dim, std::max(1.0f, r * 0.01f));
 				}
 			}
-			instrument_text(dl, w.label, ImVec2(c.x, c.y + r * 0.32f), r * 0.14f, r * 0.9f, dim, 0.5f, 0.5f);
+			instrument_text(dl, i18n::local(w.label), ImVec2(c.x, c.y + r * 0.32f), r * 0.14f, r * 0.9f, dim, 0.5f, 0.5f);
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(c.x, c.y + r * 0.6f), r * 0.2f, r * 1.0f, accent, 0.5f, 0.5f);
 			const ImVec2 tip = at(t, r * 0.9f), tail = at(t, -r * 0.12f);
 			dl->AddLine(tail, tip, accent, std::max(1.5f, r * 0.03f));
@@ -358,7 +359,7 @@ namespace view
 		{
 			const float label_h = w.label.empty() ? 0.0f : H * 0.14f;
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
 			std::vector<double> items;
 			if (!channel_vector || !channel_vector(w.channel, items) || items.empty())
 				break;
@@ -393,7 +394,7 @@ namespace view
 			const bool clipped = clip != _analyzer_clip.end() && now - clip->second < 2.0;
 			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
 
 			// peak and RMS from -60 dB to 0, then the clipping light
 			auto decibels = [](double v) { return v > 1e-6 ? 20.0 * std::log10(v) : -120.0; };
@@ -429,7 +430,7 @@ namespace view
 				wave.assign(2048, 0.0f);
 			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
 			const float left = a.x + W * 0.04f, right = a.x + W * 0.96f, top = a.y + label_h + H * 0.04f, bottom = b.y - H * 0.04f;
 			const float middle = (top + bottom) * 0.5f, half = (bottom - top) * 0.5f;
 			for (int i = 0; i <= 8; i++)
@@ -454,7 +455,7 @@ namespace view
 		{
 			const float label_h = w.label.empty() ? 0.0f : H * 0.12f;
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.75f, W * 0.9f, dim, 0.5f, 0.5f);
 			constexpr size_t kept = 120;
 			History& history = _spectrograms[&w];
 			const double now = ImGui::GetTime();
@@ -499,7 +500,7 @@ namespace view
 		{
 			const float label_h = w.label.empty() ? 0.0f : std::min(H * 0.16f, W * 0.1f);
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
 			const int count = (int)w.options.size();
 			if (count == 0)
 				break;
@@ -526,7 +527,7 @@ namespace view
 		{
 			const float label_h = w.label.empty() ? 0.0f : H * 0.22f;
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
 			const float mid = a.y + label_h + (H - label_h) * 0.5f;
 			if (w.kind == Kind::Formatted)
 			{
@@ -574,7 +575,7 @@ namespace view
 			// the figures in the colour of the zone, the unit after them, the label above
 			const float label_h = w.label.empty() ? 0.0f : H * 0.22f;
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.7f, W * 0.9f, dim, 0.5f, 0.5f);
 			// the figures and the unit side by side, centred together
 			const float mid = a.y + label_h + (H - label_h) * 0.5f, px = (H - label_h) * 0.72f;
 			ImFont* font = _fonts.text;
@@ -610,7 +611,7 @@ namespace view
 				instrument_text(dl, tick_text(m), ImVec2(x + tube * 3.0f, y), tube * 1.3f, b.x - x - tube * 3.2f, ink, 0.0f, 0.5f);
 			}
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.05f), H * 0.055f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + H * 0.05f), H * 0.055f, W * 0.95f, dim, 0.5f, 0.5f);
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * (w.label.empty() ? 0.06f : 0.12f)), H * 0.07f, W * 0.95f, accent, 0.5f, 0.5f);
 			break;
 		}
@@ -628,7 +629,7 @@ namespace view
 					dl->AddRectFilled(ImVec2(p.x + (q.x - p.x) * f, q.y + h * 0.12f), ImVec2(p.x + (q.x - p.x) * g, q.y + h * 0.28f), c2);
 				if (t > 0.0f)
 					dl->AddRectFilled(p, ImVec2(p.x + (q.x - p.x) * t, q.y), accent, h * 0.3f);
-				instrument_text(dl, w.label, ImVec2(p.x, a.y + H * 0.2f), text_h * 0.6f, W * 0.6f, dim, 0.0f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(p.x, a.y + H * 0.2f), text_h * 0.6f, W * 0.6f, dim, 0.0f, 0.5f);
 				instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(q.x, a.y + H * 0.2f), text_h * 0.7f, W * 0.4f, accent, 1.0f, 0.5f);
 				instrument_text(dl, tick_text(w.min), ImVec2(p.x, q.y + h * 0.35f), text_h * 0.45f, W * 0.3f, dim, 0.0f, 0.0f);
 				instrument_text(dl, tick_text(w.max), ImVec2(q.x, q.y + h * 0.35f), text_h * 0.45f, W * 0.3f, dim, 1.0f, 0.0f);
@@ -643,7 +644,7 @@ namespace view
 				if (t > 0.0f)
 					dl->AddRectFilled(ImVec2(p.x, q.y - (q.y - p.y) * t), q, accent, ww * 0.2f);
 				instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * 0.07f), text_h, W * 0.95f, accent, 0.5f, 0.5f);
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, b.y - H * 0.05f), text_h * 0.8f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - H * 0.05f), text_h * 0.8f, W * 0.95f, dim, 0.5f, 0.5f);
 			}
 			break;
 		}
@@ -661,7 +662,7 @@ namespace view
 			dl->AddCircle(c, r, col(w.color, 0.35f), 0, std::max(1.0f, r * 0.06f));
 			dl->AddCircleFilled(ImVec2(c.x - r * 0.3f, c.y - r * 0.3f), r * 0.22f, IM_COL32(255, 255, 255, on ? 110 : 30));
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(c.x, b.y - label_h * 0.5f), label_h * 0.65f, W * 0.95f, ink, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(c.x, b.y - label_h * 0.5f), label_h * 0.65f, W * 0.95f, ink, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Meter:
@@ -685,7 +686,7 @@ namespace view
 			}
 			if (target > w.max || target < w.min)
 				instrument_text(dl, "OL", ImVec2(p.x + sw * 0.05f, p.y + sh * 0.12f), sh * 0.2f, sw * 0.3f, lcd, 0.0f, 0.0f);
-			instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.8f), H * 0.11f, W * 0.84f, col(0xEBEBF0FFu), 0.5f, 0.5f);
+			instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + H * 0.8f), H * 0.11f, W * 0.84f, col(0xEBEBF0FFu), 0.5f, 0.5f);
 			// the zone colour as a small lamp beside the label
 			if (w.use_warn || w.use_alarm)
 				dl->AddCircleFilled(ImVec2(b.x - W * 0.1f, a.y + H * 0.8f), std::min(W, H) * 0.035f, accent);
@@ -724,7 +725,7 @@ namespace view
 				}
 			}
 			instrument_text(dl, w.unit, ImVec2(c.x, c.y - r * 0.42f), r * 0.28f, fw * 0.5f, face_ink, 0.5f, 0.5f);
-			instrument_text(dl, w.label, ImVec2(p.x + fw * 0.06f, q.y - fh * 0.08f), r * 0.1f, fw * 0.4f, face_dim, 0.0f, 0.5f);
+			instrument_text(dl, i18n::local(w.label), ImVec2(p.x + fw * 0.06f, q.y - fh * 0.08f), r * 0.1f, fw * 0.4f, face_dim, 0.0f, 0.5f);
 			dl->AddLine(c, at(t, r * 1.05f), col(w.accent), std::max(1.5f, r * 0.018f));
 			dl->AddCircleFilled(c, r * 0.06f, face_ink);
 			break;
@@ -762,7 +763,7 @@ namespace view
 				instrument_text(dl, tick_text(m), ImVec2(p.x - W * 0.07f, y), std::min(W * 0.08f, H * 0.05f), W * 0.2f, ink, 1.0f, 0.5f);
 			}
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.05f), H * 0.055f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + H * 0.05f), H * 0.055f, W * 0.95f, dim, 0.5f, 0.5f);
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * (w.label.empty() ? 0.07f : 0.13f)), H * 0.07f, W * 0.95f, accent, 0.5f, 0.5f);
 			break;
 		}
@@ -772,7 +773,7 @@ namespace view
 			const std::vector<float>& history = _instrument_trend[&w];
 			const float head = std::min(H * 0.18f, W * 0.08f);
 			const ImVec2 p(a.x + W * 0.04f, a.y + head * 1.4f), q(b.x - W * 0.04f, b.y - H * 0.06f);
-			instrument_text(dl, w.label, ImVec2(p.x, a.y + head * 0.7f), head * 0.6f, W * 0.55f, dim, 0.0f, 0.5f);
+			instrument_text(dl, i18n::local(w.label), ImVec2(p.x, a.y + head * 0.7f), head * 0.6f, W * 0.55f, dim, 0.0f, 0.5f);
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(q.x, a.y + head * 0.7f), head * 0.8f, W * 0.45f, accent, 1.0f, 0.5f);
 			const float gh = q.y - p.y, gw = q.x - p.x;
 			for (const auto& [f, g, c2] : zones)
@@ -803,7 +804,7 @@ namespace view
 			const int lanes = (int)w.options.size();
 			const float head = w.label.empty() ? H * 0.02f : std::min(H * 0.14f, W * 0.07f);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.04f, a.y + head * 0.7f), head * 0.6f, W * 0.9f, dim, 0.0f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.04f, a.y + head * 0.7f), head * 0.6f, W * 0.9f, dim, 0.0f, 0.5f);
 			if (lanes == 0 || history.size() % (size_t)lanes != 0)
 				break;
 			const int n = (int)history.size() / lanes;
@@ -842,7 +843,7 @@ namespace view
 		case Kind::Kpi:
 		{
 			// the figure, its gap to the target, and its course over the last 30 seconds
-			instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.11f), H * 0.11f, W * 0.9f, dim, 0.5f, 0.5f);
+			instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + H * 0.11f), H * 0.11f, W * 0.9f, dim, 0.5f, 0.5f);
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * 0.36f), H * 0.27f, W * 0.9f, ink, 0.5f, 0.5f);
 			double goal = w.threshold;
 			if (!w.channel_y.empty() && channel_value)
@@ -878,7 +879,7 @@ namespace view
 			const int n = (int)w.options.size();
 			const float head = w.label.empty() ? 0.0f : H * 0.12f;
 			if (head > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + head * 0.6f), head * 0.65f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + head * 0.6f), head * 0.65f, W * 0.95f, dim, 0.5f, 0.5f);
 			if (n == 0)
 				break;
 			const int columns = std::max(1, (int)std::ceil(std::sqrt(n * W / std::max(H - head, 1.0f) * 0.6f)));
@@ -1007,7 +1008,7 @@ namespace view
 			dl->AddCircleFilled(c, r * 0.05f, ink);
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(c.x, c.y + r * 0.3f), r * 0.14f, r, accent, 0.5f, 0.5f);
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(c.x, b.y - label_h * 0.5f), label_h * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(c.x, b.y - label_h * 0.5f), label_h * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Segments:
@@ -1038,7 +1039,7 @@ namespace view
 			if (!w.unit.empty())
 				instrument_text(dl, w.unit, ImVec2(x + total + unit_w * 0.15f, y + ch), ch * 0.3f, unit_w, dim, 0.0f, 1.0f);
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.6f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.6f), label_h * 0.6f, W * 0.9f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Xy:
@@ -1072,7 +1073,7 @@ namespace view
 			dl->AddCircleFilled(spot, std::max(2.0f, side * 0.01f), IM_COL32(220, 255, 230, 255), 16);
 			dl->AddRect(p, q, col(w.color, 0.3f), side * 0.04f, 0, std::max(1.0f, side * 0.008f));
 			if (label_h > 0.0f)
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + label_h * 0.55f), label_h * 0.6f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + label_h * 0.55f), label_h * 0.6f, W * 0.9f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Light:
@@ -1100,7 +1101,7 @@ namespace view
 				dl->AddCircleFilled(c, r, col(colors[k], on ? 1.0f : 0.15f), 32);
 			}
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(hx, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(hx, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Pipe:
@@ -1155,7 +1156,7 @@ namespace view
 			}
 			dl->AddCircleFilled(c, r * 0.14f, col(w.color), 20);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(c.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(c.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Valve:
@@ -1176,7 +1177,7 @@ namespace view
 			dl->AddLine(ImVec2(c.x - half, top), ImVec2(c.x + half, top), col(w.color), std::max(2.0f, s * 0.12f));
 			instrument_text(dl, std::to_string((int)std::lround(t * 100.0f)) + " %", ImVec2(c.x, c.y + s * 0.85f), s * 0.3f, W * 0.9f, ink, 0.5f, 0.5f);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(c.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(c.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Alarms:
@@ -1215,7 +1216,7 @@ namespace view
 			const ImVec2 p(a.x + W * 0.04f, a.y + H * 0.04f + head), q(b.x - W * 0.04f, b.y - H * 0.04f);
 			const float gw = q.x - p.x, gh = q.y - p.y;
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(p.x, a.y + H * 0.02f + head * 0.5f), head * 0.7f, W * 0.9f, dim, 0.0f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(p.x, a.y + H * 0.02f + head * 0.5f), head * 0.7f, W * 0.9f, dim, 0.0f, 0.5f);
 			dl->AddRectFilled(p, q, IM_COL32(16, 20, 28, 255), rounding * 0.5f);
 			const double xspan = w.x_max - w.x_min;
 			auto sx = [&](double x) { return p.x + (float)((x - w.x_min) / xspan) * gw; };
@@ -1276,7 +1277,7 @@ namespace view
 			dl->AddCircleFilled(ImVec2(bob.x - r * 0.3f, bob.y - r * 0.3f), r * 0.3f, IM_COL32(255, 255, 255, 70), 16);
 			instrument_text(dl, figure + "\xc2\xb0", ImVec2(b.x - W * 0.04f, a.y + H * 0.14f), H * 0.07f, W * 0.4f, ink, 1.0f, 0.5f);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(pivot.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(pivot.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Spring:
@@ -1308,7 +1309,7 @@ namespace view
 			dl->AddLine(ImVec2(rx - W * 0.05f, y + mass_h * 0.5f), ImVec2(rx, y + mass_h * 0.5f), accent, std::max(1.5f, H * 0.008f));
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - W * 0.03f, a.y + H * 0.12f), H * 0.06f, W * 0.3f, ink, 1.0f, 0.5f);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Vu:
@@ -1341,13 +1342,13 @@ namespace view
 			}
 			if (across)
 			{
-				instrument_text(dl, w.label, ImVec2(p.x, a.y + H * 0.2f), text_h * 0.6f, W * 0.6f, dim, 0.0f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(p.x, a.y + H * 0.2f), text_h * 0.6f, W * 0.6f, dim, 0.0f, 0.5f);
 				instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(q.x, a.y + H * 0.2f), text_h * 0.7f, W * 0.4f, accent, 1.0f, 0.5f);
 			}
 			else
 			{
 				instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(a.x + W * 0.5f, a.y + H * 0.05f), text_h, W * 0.95f, accent, 0.5f, 0.5f);
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, b.y - H * 0.04f), text_h * 0.8f, W * 0.95f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - H * 0.04f), text_h * 0.8f, W * 0.95f, dim, 0.5f, 0.5f);
 			}
 			break;
 		}

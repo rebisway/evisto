@@ -122,14 +122,20 @@ namespace ui
 		ImGui::SameLine(); if(ImGui::Button(TR("BTN_CLOSE"))) ImGui::CloseCurrentPopup();
 		if(ImGui::BeginPopup("##confirm_task_delete")) {
 			if(ImGui::Button(TR("PROJECT_DELETE"))) {
-				const int parent=p.task(id)?p.task(id)->parent:0;
-				for(auto& slide:_presentation.slides) for(auto& widget:slide.widgets) if(widget->type()==model::WidgetType::Gantt || widget->type()==model::WidgetType::Kanban) {
-					auto& view=static_cast<model::ProjectWidget&>(*widget); if(view.project_id==p.id) { if(view.group==id) view.group=parent; std::erase(view.collapsed_groups,id); }
-				}
-				p.remove(id); p.schedule(p.automatic); touch(); ImGui::CloseCurrentPopup();
+				project_remove(p,id); ImGui::CloseCurrentPopup();
 			}
 			ImGui::EndPopup();
 		}
+	}
+
+	// A task or a group removed: the tasks of a group go to its parent, and the views which showed it follow
+	void App::project_remove(Project& p,int id)
+	{
+		const int parent=p.task(id)?p.task(id)->parent:0;
+		for(auto& slide:_presentation.slides) for(auto& widget:slide.widgets) if(widget->type()==model::WidgetType::Gantt || widget->type()==model::WidgetType::Kanban) {
+			auto& view=static_cast<model::ProjectWidget&>(*widget); if(view.project_id==p.id) { if(view.group==id) view.group=parent; std::erase(view.collapsed_groups,id); }
+		}
+		p.remove(id); p.schedule(p.automatic); touch();
 	}
 
 	void App::project_settings(Project& p)
@@ -173,6 +179,16 @@ namespace ui
 		const ProjectCommands asked=project_commands(view,*p,edit);
 		if(asked.editor) ImGui::OpenPopup("##task_editor");
 		if(asked.settings) ImGui::OpenPopup("##project_settings");
+		if(asked.remove) ImGui::OpenPopup("##remove_task"), _remove_task=asked.remove;
+		if(ImGui::BeginPopupModal("##remove_task",nullptr,ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoTitleBar)) {
+			if(const auto* t=p->task(_remove_task)) {
+				ImGui::Text("%s : %s",TR("PROJECT_DELETE"),t->title.c_str());
+				if(t->group) ImGui::TextDisabled("%s",TR("PROJECT_DELETE_GROUP_NOTE"));
+			}
+			if(ImGui::Button(TR("PROJECT_DELETE"))) { project_remove(*p,_remove_task); ImGui::CloseCurrentPopup(); }
+			ImGui::SameLine(); if(ImGui::Button(TR("BTN_CLOSE"))) ImGui::CloseCurrentPopup();
+			ImGui::EndPopup();
+		}
 		if(view.chrome) {
 		ImGui::Text("%s | %s",p->title.c_str(),TR(view.gantt?"PROJECT_GANTT":"PROJECT_KANBAN"));
 		ImGui::ProgressBar((float)summary.progress/100.0f,ImVec2(-FLT_MIN,0));

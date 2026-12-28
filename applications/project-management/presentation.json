@@ -193,13 +193,13 @@
  "app_mode": true,
  "apps": [
   {
-   "name": "Planning",
+   "name": "@APP_PLANNING",
    "slide": 1,
    "at_start": true,
    "fixed": true
   },
   {
-   "name": "Board",
+   "name": "@APP_BOARD",
    "slide": 2,
    "at_start": true,
    "fixed": true
@@ -220,13 +220,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 766,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 870,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_progress",
-     "label": "Progress",
+     "label": "@PROJECT_PROGRESS",
      "unit": "%",
      "min": 0,
      "max": 100,
@@ -241,13 +241,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 874,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 954,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_late",
-     "label": "Late",
+     "label": "@PROJECT_LATE",
      "unit": "",
      "min": 0,
      "max": 100,
@@ -262,13 +262,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 982,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 1038,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_remaining",
-     "label": "Remaining",
+     "label": "@PROJECT_REMAINING",
      "unit": "",
      "min": 0,
      "max": 100,
@@ -283,13 +283,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1090,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 1122,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_milestones",
-     "label": "Milestones",
+     "label": "@PROJECT_MILESTONES",
      "unit": "",
      "min": 0,
      "max": 100,
@@ -301,116 +301,147 @@
      "focus": false
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "plan_add_task",
+     "label": "@PROJECT_TASK",
+     "icon": "add",
      "frame": {
       "x": 30,
-      "y": 18,
-      "w": 140,
-      "h": 62
+      "y": 14,
+      "w": 120,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "plan_add_task",
-       "label": "+ Task"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "plan_add_group",
+     "label": "@PROJECT_GROUP",
+     "icon": "group",
      "frame": {
-      "x": 178,
-      "y": 18,
-      "w": 140,
-      "h": 62
+      "x": 158,
+      "y": 14,
+      "w": 130,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "plan_add_group",
-       "label": "+ Group"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "plan_edit",
+     "label": "@PROJECT_EDIT",
+     "icon": "edit",
      "frame": {
-      "x": 326,
-      "y": 18,
-      "w": 100,
-      "h": 62
+      "x": 296,
+      "y": 14,
+      "w": 130,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "plan_edit",
-       "label": "Edit"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "plan_delete",
+     "label": "@PROJECT_DELETE",
+     "icon": "delete",
      "frame": {
       "x": 434,
-      "y": 18,
-      "w": 150,
-      "h": 62
+      "y": 14,
+      "w": 130,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "plan_baseline",
-       "label": "Baseline"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "plan_baseline",
+     "label": "@PROJECT_BASELINE_SHORT",
+     "icon": "flag",
      "frame": {
-      "x": 592,
-      "y": 18,
+      "x": 572,
+      "y": 14,
       "w": 140,
-      "h": 62
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "plan_settings",
-       "label": "Project"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
+    },
+    {
+     "type": "control",
+     "kind": "button",
+     "channel": "plan_settings",
+     "label": "@PROJECT_SETTINGS_SHORT",
+     "icon": "settings",
+     "frame": {
+      "x": 720,
+      "y": 14,
+      "w": 130,
+      "h": 48
+     },
+     "anchors": 5,
+     "focus": false,
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
      "type": "form",
      "frame": {
       "x": 1210,
-      "y": 14,
+      "y": 12,
       "w": 360,
-      "h": 70
+      "h": 52
      },
-     "size": 26,
+     "size": 22,
      "anchors": 6,
      "focus": false,
      "fields": [
       {
        "kind": "text",
        "name": "plan_search",
-       "label": "Search",
+       "label": "@PROJECT_SEARCH",
        "text": ""
       }
      ]
@@ -419,12 +450,12 @@
      "type": "control",
      "kind": "radio",
      "channel": "plan_scale",
-     "label": "Time scale",
+     "label": "@PROJECT_SCALE",
      "frame": {
       "x": 30,
-      "y": 94,
+      "y": 74,
       "w": 640,
-      "h": 72
+      "h": 68
      },
      "anchors": 5,
      "focus": false,
@@ -432,11 +463,11 @@
      "accent": "#5AA0FFFF",
      "background": "#232838FF",
      "options": [
-      "Day",
-      "Week",
-      "Month",
-      "Quarter",
-      "Year"
+      "@PROJECT_DAY",
+      "@PROJECT_WEEK",
+      "@PROJECT_MONTH",
+      "@PROJECT_QUARTER",
+      "@PROJECT_YEAR"
      ],
      "value": 1
     },
@@ -444,12 +475,12 @@
      "type": "control",
      "kind": "radio",
      "channel": "plan_filter",
-     "label": "Group",
+     "label": "@PROJECT_GROUP",
      "frame": {
       "x": 690,
-      "y": 94,
+      "y": 74,
       "w": 880,
-      "h": 72
+      "h": 68
      },
      "anchors": 5,
      "focus": false,
@@ -457,7 +488,7 @@
      "accent": "#5AA0FFFF",
      "background": "#232838FF",
      "options": [
-      "All",
+      "@PROJECT_ALL",
       "Design",
       "Implementation",
       "Validation"
@@ -468,9 +499,9 @@
      "type": "gantt",
      "frame": {
       "x": 30,
-      "y": 178,
+      "y": 150,
       "w": 1540,
-      "h": 692
+      "h": 720
      },
      "project_id": 1,
      "chrome": false,
@@ -496,13 +527,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 766,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 870,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_progress",
-     "label": "Progress",
+     "label": "@PROJECT_PROGRESS",
      "unit": "%",
      "min": 0,
      "max": 100,
@@ -517,13 +548,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 874,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 954,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_late",
-     "label": "Late",
+     "label": "@PROJECT_LATE",
      "unit": "",
      "min": 0,
      "max": 100,
@@ -538,13 +569,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 982,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 1038,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_remaining",
-     "label": "Remaining",
+     "label": "@PROJECT_REMAINING",
      "unit": "",
      "min": 0,
      "max": 100,
@@ -559,13 +590,13 @@
      "type": "instrument",
      "kind": "digital",
      "frame": {
-      "x": 1090,
-      "y": 14,
-      "w": 104,
-      "h": 70
+      "x": 1122,
+      "y": 10,
+      "w": 80,
+      "h": 56
      },
      "channel": "workshop_milestones",
-     "label": "Milestones",
+     "label": "@PROJECT_MILESTONES",
      "unit": "",
      "min": 0,
      "max": 100,
@@ -577,97 +608,126 @@
      "focus": false
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "board_add_task",
+     "label": "@PROJECT_TASK",
+     "icon": "add",
      "frame": {
       "x": 30,
-      "y": 18,
-      "w": 170,
-      "h": 62
+      "y": 14,
+      "w": 120,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "board_add_task",
-       "label": "+ Task"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "board_add_group",
+     "label": "@PROJECT_GROUP",
+     "icon": "group",
      "frame": {
-      "x": 208,
-      "y": 18,
-      "w": 170,
-      "h": 62
+      "x": 158,
+      "y": 14,
+      "w": 130,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "board_add_group",
-       "label": "+ Group"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "board_edit",
+     "label": "@PROJECT_EDIT",
+     "icon": "edit",
      "frame": {
-      "x": 386,
-      "y": 18,
-      "w": 140,
-      "h": 62
+      "x": 296,
+      "y": 14,
+      "w": 130,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "board_edit",
-       "label": "Edit"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
-     "type": "form",
+     "type": "control",
+     "kind": "button",
+     "channel": "board_delete",
+     "label": "@PROJECT_DELETE",
+     "icon": "delete",
      "frame": {
-      "x": 534,
-      "y": 18,
-      "w": 190,
-      "h": 62
+      "x": 434,
+      "y": 14,
+      "w": 130,
+      "h": 48
      },
-     "size": 26,
      "anchors": 5,
      "focus": false,
-     "fields": [
-      {
-       "kind": "button",
-       "name": "board_settings",
-       "label": "Project"
-      }
-     ]
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
+    },
+    {
+     "type": "control",
+     "kind": "button",
+     "channel": "board_settings",
+     "label": "@PROJECT_SETTINGS_SHORT",
+     "icon": "settings",
+     "frame": {
+      "x": 572,
+      "y": 14,
+      "w": 130,
+      "h": 48
+     },
+     "anchors": 5,
+     "focus": false,
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "color": "#EBEBF0FF",
+     "accent": "#5AA0FFFF",
+     "background": "#00000000"
     },
     {
      "type": "form",
      "frame": {
       "x": 1210,
-      "y": 14,
+      "y": 12,
       "w": 360,
-      "h": 70
+      "h": 52
      },
-     "size": 26,
+     "size": 22,
      "anchors": 6,
      "focus": false,
      "fields": [
       {
        "kind": "text",
        "name": "board_search",
-       "label": "Search",
+       "label": "@PROJECT_SEARCH",
        "text": ""
       }
      ]
@@ -676,12 +736,12 @@
      "type": "control",
      "kind": "radio",
      "channel": "board_group",
-     "label": "Columns",
+     "label": "@PROJECT_COLUMNS",
      "frame": {
       "x": 30,
-      "y": 94,
+      "y": 74,
       "w": 450,
-      "h": 72
+      "h": 68
      },
      "anchors": 5,
      "focus": false,
@@ -689,10 +749,10 @@
      "accent": "#5AA0FFFF",
      "background": "#232838FF",
      "options": [
-      "Status",
-      "Owner",
-      "Priority",
-      "Group"
+      "@PROJECT_STATUS",
+      "@PROJECT_OWNER",
+      "@PROJECT_PRIORITY",
+      "@PROJECT_GROUP"
      ],
      "value": 0
     },
@@ -700,12 +760,12 @@
      "type": "control",
      "kind": "radio",
      "channel": "board_lanes",
-     "label": "Swimlanes",
+     "label": "@PROJECT_LANES",
      "frame": {
       "x": 495,
-      "y": 94,
+      "y": 74,
       "w": 450,
-      "h": 72
+      "h": 68
      },
      "anchors": 5,
      "focus": false,
@@ -713,10 +773,10 @@
      "accent": "#5AA0FFFF",
      "background": "#232838FF",
      "options": [
-      "None",
-      "Owner",
-      "Priority",
-      "Group"
+      "@PROJECT_NO_LANES",
+      "@PROJECT_OWNER",
+      "@PROJECT_PRIORITY",
+      "@PROJECT_GROUP"
      ],
      "value": 0
     },
@@ -724,12 +784,12 @@
      "type": "control",
      "kind": "radio",
      "channel": "board_filter",
-     "label": "Group",
+     "label": "@PROJECT_GROUP",
      "frame": {
       "x": 960,
-      "y": 94,
+      "y": 74,
       "w": 610,
-      "h": 72
+      "h": 68
      },
      "anchors": 5,
      "focus": false,
@@ -737,7 +797,7 @@
      "accent": "#5AA0FFFF",
      "background": "#232838FF",
      "options": [
-      "All",
+      "@PROJECT_ALL",
       "Design",
       "Implementation",
       "Validation"
@@ -748,9 +808,9 @@
      "type": "kanban",
      "frame": {
       "x": 30,
-      "y": 178,
+      "y": 150,
       "w": 1540,
-      "h": 692
+      "h": 720
      },
      "project_id": 1,
      "chrome": false,

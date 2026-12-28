@@ -39,6 +39,7 @@ namespace model
 		double step = 0.0;							// 0 = continuous
 		bool latch = false;							// Button: stays pressed until the next click
 		std::string label, unit;
+		std::string icon;							// Button: drawn flat, with this icon (see view/control_icons.h)
 		int decimals = 0;
 		std::vector<std::string> options;			// Selector: the names of the positions; Mixer: the channels of its strips
 		uint32_t color = 0xEBEBF0FFu;				// texts, marks

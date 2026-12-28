@@ -112,6 +112,11 @@ namespace i18n
 		return it->second.c_str();
 	}
 
+	const char* local(const std::string& text)
+	{
+		return text.size() > 1 && text[0] == '@' ? tr(text.c_str() + 1) : text.c_str();
+	}
+
 	std::string fmt(const char* format, ...)
 	{
 		char buf[2048];
