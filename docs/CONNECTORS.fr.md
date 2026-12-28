@@ -161,3 +161,5 @@ Un module s'appelle `evisto-db-<nom>` et échange un objet JSON par ligne : `hel
 **Tout le résultat** : une ligne en réception dont la colonne vaut `*` fait du résultat (1000 lignes au plus) un tableau nommé comme son canal, qui donne le nombre de lignes. Un widget **Données** le choisit dans **Base de données** et l’affiche en tableau ou en graphique.
 
 **Insérer** : une ligne en envoi `INSERT INTO mesures VALUES ({vitesse}, {temperature})` ; `{nom}` prend la valeur de ce canal au moment de l’envoi. Sans `{value}` ni `{on}`, l’ordre part à chaque front montant du canal de la ligne (un bouton).
+
+Le panneau liste les **tables** et leurs colonnes une fois connecté : un clic ajoute la ligne qui les lit. Le module PostgreSQL apporte un exemple, qui crée la table `evisto_example`, y ajoute des mesures et les trace.

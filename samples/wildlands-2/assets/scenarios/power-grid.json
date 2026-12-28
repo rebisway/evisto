@@ -1,0 +1,168 @@
+{
+  "format": 1,
+  "title": "A07 - The Power Grid",
+  "summary": "Bring the five plateau relays online",
+  "rows": [
+    "..................................",
+    "..................................",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gssssssssssssggggssssssssssssg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gssssssssssssssssssggggssssssg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gssssggggssssssssssssgsssssssg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..................................",
+    ".................................."
+  ],
+  "spawn": [
+    16.5,
+    1,
+    4.5
+  ],
+  "bridge": [],
+  "destination": [
+    17.5,
+    28.5
+  ],
+  "steps": [
+    {
+      "id": "station-1",
+      "objective": "Survey the five relay foundations",
+      "cell": [
+        8,
+        1,
+        6
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-2",
+      "objective": "Fabricate twenty-four conductor segments",
+      "cell": [
+        15,
+        1,
+        6
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-3",
+      "objective": "Restore the generator coils",
+      "cell": [
+        24,
+        1,
+        7
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-4",
+      "objective": "Connect the generator to relay one",
+      "cell": [
+        27,
+        1,
+        12
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-5",
+      "objective": "Tune relays one through three",
+      "cell": [
+        21,
+        1,
+        13
+      ],
+      "material": "copper",
+      "hint": "Read the stamped values: two, four, six",
+      "choices": [
+        "2 / 4 / 6",
+        "4 / 2 / 6",
+        "6 / 4 / 2"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "station-6",
+      "objective": "Replace relay four's regulator",
+      "cell": [
+        10,
+        1,
+        13
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-7",
+      "objective": "Connect relays four and five with a pylon",
+      "cell": [
+        7,
+        1,
+        20
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-8",
+      "objective": "Set relay five's switches",
+      "cell": [
+        14,
+        1,
+        22
+      ],
+      "material": "copper",
+      "hint": "A and C closed, B open",
+      "choices": [
+        "OFF / ON / OFF",
+        "ON / OFF / ON",
+        "ON / ON / OFF"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "station-9",
+      "objective": "Complete the remaining relay connections",
+      "cell": [
+        23,
+        1,
+        23
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-10",
+      "objective": "Activate the distribution switch",
+      "cell": [
+        17,
+        1,
+        28
+      ],
+      "material": "station"
+    }
+  ],
+  "success": "Power distributed to all five relays"
+}

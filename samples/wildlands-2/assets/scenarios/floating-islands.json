@@ -1,0 +1,161 @@
+{
+  "format": 1,
+  "title": "A08 - The Floating Islands",
+  "summary": "Recover the archives access module",
+  "rows": [
+    "..................................",
+    "..................................",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gs..................gggg....sg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..g.....gggg...................g..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gs......g...gggg............sg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..................................",
+    ".................................."
+  ],
+  "spawn": [
+    16.5,
+    1,
+    4.5
+  ],
+  "bridge": [],
+  "destination": [
+    17.5,
+    28.5
+  ],
+  "steps": [
+    {
+      "id": "station-1",
+      "objective": "Gather lightweight stone from the two outcrops",
+      "cell": [
+        25,
+        1,
+        6
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-2",
+      "objective": "Build a grappling hook",
+      "cell": [
+        18,
+        1,
+        6
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-3",
+      "objective": "Anchor the departure platform",
+      "cell": [
+        9,
+        1,
+        7
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-4",
+      "objective": "Restore the lift with three lightweight cores",
+      "cell": [
+        6,
+        1,
+        12
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-5",
+      "objective": "Activate the return beacon on the first island",
+      "cell": [
+        12,
+        1,
+        13
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-6",
+      "objective": "Recover the three navigation modules",
+      "cell": [
+        23,
+        1,
+        13
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-7",
+      "objective": "Assemble the survey craft",
+      "cell": [
+        26,
+        1,
+        20
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-8",
+      "objective": "Follow the three wind corridor beacons",
+      "cell": [
+        19,
+        1,
+        22
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-9",
+      "objective": "Align the sanctuary rings",
+      "cell": [
+        10,
+        1,
+        23
+      ],
+      "material": "station",
+      "hint": "Zero, quarter turn, half turn",
+      "choices": [
+        "90 / 0 / 180",
+        "0 / 180 / 90",
+        "0 / 90 / 180"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "station-10",
+      "objective": "Retrieve the archives access module",
+      "cell": [
+        16,
+        1,
+        28
+      ],
+      "material": "copper"
+    }
+  ],
+  "success": "Archives access module secured"
+}

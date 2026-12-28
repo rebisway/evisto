@@ -1429,6 +1429,14 @@ namespace ui
 		return (int)it->second.client->state();
 	}
 
+	std::vector<std::pair<std::string, std::vector<std::string>>> ConnectionManager::schema(const model::ConnectionWidget& c) const
+	{
+		const auto it = _state->_connections.find(&c);
+		if (it == _state->_connections.end() || !it->second.database)
+			return {};
+		return it->second.database->schema();
+	}
+
 	std::string ConnectionManager::error(const model::ConnectionWidget& c) const
 	{
 		const auto it = _state->_connections.find(&c);

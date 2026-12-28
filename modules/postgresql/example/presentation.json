@@ -1,0 +1,178 @@
+{
+  "format": 1,
+  "title": "PostgreSQL database",
+  "slide_shape": "square",
+  "slides": [
+    {
+      "title": "Measures",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 100,
+            "y": 30,
+            "w": 1000,
+            "h": 90
+          },
+          "markdown": "# Measures kept in PostgreSQL",
+          "size": 40,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "frame": {
+            "x": 100,
+            "y": 130,
+            "w": 1000,
+            "h": 110
+          },
+          "markdown": "In the creation mode, select the connection and give a passphrase, then your server. **Create**, set the two values, **Add**.",
+          "size": 26,
+          "align": "center"
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 100,
+            "y": 260,
+            "w": 190,
+            "h": 110
+          },
+          "kind": "slider",
+          "channel": "speed",
+          "label": "Speed",
+          "value": 40,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 310,
+            "y": 260,
+            "w": 190,
+            "h": 110
+          },
+          "kind": "slider",
+          "channel": "temperature",
+          "label": "Temperature",
+          "value": 20,
+          "min": 0,
+          "max": 80
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 520,
+            "y": 260,
+            "w": 190,
+            "h": 110
+          },
+          "kind": "button",
+          "channel": "create_table",
+          "label": "Create",
+          "value": 0,
+          "min": 0,
+          "max": 1
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 720,
+            "y": 260,
+            "w": 190,
+            "h": 110
+          },
+          "kind": "button",
+          "channel": "add_row",
+          "label": "Add",
+          "value": 0,
+          "min": 0,
+          "max": 1
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 920,
+            "y": 260,
+            "w": 190,
+            "h": 110
+          },
+          "kind": "button",
+          "channel": "drop_table",
+          "label": "Drop",
+          "value": 0,
+          "min": 0,
+          "max": 1
+        },
+        {
+          "type": "connection",
+          "frame": {
+            "x": 200,
+            "y": 390,
+            "w": 800,
+            "h": 200
+          },
+          "protocol": "database",
+          "driver": "postgresql",
+          "period": 1,
+          "shown": true,
+          "rows": [
+            {
+              "topic": "CREATE TABLE IF NOT EXISTS evisto_example (speed numeric, temperature numeric)",
+              "channel": "create_table",
+              "direction": "send"
+            },
+            {
+              "topic": "INSERT INTO evisto_example VALUES ({speed}, {temperature})",
+              "channel": "add_row",
+              "direction": "send"
+            },
+            {
+              "topic": "DROP TABLE IF EXISTS evisto_example",
+              "channel": "drop_table",
+              "direction": "send"
+            },
+            {
+              "topic": "SELECT speed, temperature FROM evisto_example",
+              "field": "*",
+              "channel": "measures"
+            }
+          ]
+        },
+        {
+          "type": "data",
+          "frame": {
+            "x": 100,
+            "y": 620,
+            "w": 420,
+            "h": 440
+          },
+          "file": "db:measures",
+          "view": "table",
+          "size": 22
+        },
+        {
+          "type": "data",
+          "frame": {
+            "x": 560,
+            "y": 620,
+            "w": 540,
+            "h": 440
+          },
+          "file": "db:measures",
+          "view": "line",
+          "series": [
+            {
+              "column": 0
+            },
+            {
+              "column": 1
+            }
+          ],
+          "size": 22
+        }
+      ]
+    }
+  ]
+}

@@ -226,6 +226,11 @@ namespace net
 			return;
 		}
 		const std::string program = program_of(driver);
+		if (driver == "sqlite")
+			_listing = "SELECT m.name, p.name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type IN ('table', 'view') ORDER BY m.name, p.cid";
+		else if (driver == "postgresql")
+			_listing = "SELECT CASE WHEN table_schema = 'public' THEN table_name::text ELSE table_schema || '.' || table_name END, column_name FROM information_schema.columns "
+				"WHERE table_schema NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, ordinal_position";
 		_thread = std::thread(&Database::run, this, program, open, std::move(queries), period, writing);
 	}
 
@@ -249,6 +254,12 @@ namespace net
 		const std::lock_guard guard(_lock);
 		if (_writes.size() < 100)
 			_writes.push_back(statement);
+	}
+
+	Database::Schema Database::schema() const
+	{
+		const std::lock_guard guard(_lock);
+		return _schema;
 	}
 
 	std::vector<Database::Result> Database::take()
@@ -291,6 +302,8 @@ namespace net
 			else if (!ask(module, _stop, "open", params, result, error, alive))
 				fail(error);
 			else
+			{
+				bool list = !_listing.empty();
 				while (!_stop && alive)
 				{
 					std::string first_error;
@@ -309,6 +322,27 @@ namespace net
 						_results.push_back(std::move(done));
 						if (!alive)
 							break;
+						list = !_listing.empty();
+					}
+					if (list && alive)
+					{
+						list = false;
+						json::Value query = json::Value::object();
+						query.set("sql", _listing);
+						std::string ignored;
+						if (ask(module, _stop, "query", query, result, ignored, alive))
+						{
+							Schema found;
+							for (const json::Value& row : result.get("rows").items)
+								if (row.items.size() == 2)
+								{
+									if (found.empty() || found.back().first != row.items[0].string)
+										found.push_back({ row.items[0].string, {} });
+									found.back().second.push_back(row.items[1].string);
+								}
+							const std::lock_guard guard(_lock);
+							_schema = std::move(found);
+						}
 					}
 					for (const std::string& sql : queries)
 					{
@@ -340,6 +374,7 @@ namespace net
 						fail(first_error);
 					wait(period);
 				}
+			}
 			// a module which failed or crashed is started again a little later
 			wait(3.0);
 		}

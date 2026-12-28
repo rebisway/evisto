@@ -1,0 +1,168 @@
+{
+  "format": 1,
+  "title": "A10 - The Great Return",
+  "summary": "Prepare and open the valley portal",
+  "rows": [
+    "..................................",
+    "..................................",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsssssssssssssggggsssssssssssg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsssssssssssssssssssggggsssssg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsssssggggsssssssssssssssssssg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..................................",
+    ".................................."
+  ],
+  "spawn": [
+    16.5,
+    1,
+    4.5
+  ],
+  "bridge": [],
+  "destination": [
+    17.5,
+    28.5
+  ],
+  "steps": [
+    {
+      "id": "station-1",
+      "objective": "Check in the six campaign seals",
+      "cell": [
+        25,
+        1,
+        6
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-2",
+      "objective": "Prepare the tower foundation and supports",
+      "cell": [
+        18,
+        1,
+        6
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-3",
+      "objective": "Assemble the tower's three conduit levels",
+      "cell": [
+        9,
+        1,
+        7
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-4",
+      "objective": "Connect the five relay feeds to the tower",
+      "cell": [
+        6,
+        1,
+        12
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-5",
+      "objective": "Fit the three replica crystals",
+      "cell": [
+        12,
+        1,
+        13
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-6",
+      "objective": "Align the convergence rings",
+      "cell": [
+        23,
+        1,
+        13
+      ],
+      "material": "iron",
+      "hint": "Quarter turn, half turn, zero",
+      "choices": [
+        "90 / 180 / 0",
+        "180 / 90 / 0",
+        "0 / 90 / 180"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "station-7",
+      "objective": "Check the five active energy feeds",
+      "cell": [
+        26,
+        1,
+        20
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-8",
+      "objective": "Unlock the return command with the central key",
+      "cell": [
+        19,
+        1,
+        22
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-9",
+      "objective": "Set a welcome beacon and clear the landing area",
+      "cell": [
+        10,
+        1,
+        23
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-10",
+      "objective": "Confirm the portal command",
+      "cell": [
+        16,
+        1,
+        28
+      ],
+      "material": "station",
+      "hint": "The landing area is ready",
+      "choices": [
+        "Keep closed",
+        "Open the portal",
+        "Return to standby"
+      ],
+      "answer": 2
+    }
+  ],
+  "success": "Portal open - the builders can return"
+}

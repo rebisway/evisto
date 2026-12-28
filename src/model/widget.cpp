@@ -1870,6 +1870,9 @@ namespace model
 			set_visibility(false);
 		label = v.str("label");
 		secret = v.str("secret");
+		// a server not yet described: the usual port of PostgreSQL rather than the one of MQTT
+		if (server() && secret.empty() && port == 1883)
+			port = 5432;
 		locked = !secret.empty();
 		if (locked)
 			unlock();

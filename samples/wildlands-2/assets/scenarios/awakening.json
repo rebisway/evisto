@@ -1,0 +1,161 @@
+{
+  "format": 1,
+  "title": "A01 - The Awakening",
+  "summary": "Find shelter and unlock the valley",
+  "rows": [
+    "..................................",
+    "..................................",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gssssggggssssssssssssssssssssg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gssssssssssggggssssssssssssssg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gssssssssssssssssgggggsssssssg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..................................",
+    ".................................."
+  ],
+  "spawn": [
+    16.5,
+    1,
+    4.5
+  ],
+  "bridge": [],
+  "destination": [
+    17.5,
+    28.5
+  ],
+  "steps": [
+    {
+      "id": "station-1",
+      "objective": "Fill the canteen at the spring",
+      "cell": [
+        8,
+        1,
+        6
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-2",
+      "objective": "Gather twelve fallen logs",
+      "cell": [
+        15,
+        1,
+        6
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-3",
+      "objective": "Shape a stone axe at the workbench",
+      "cell": [
+        24,
+        1,
+        7
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-4",
+      "objective": "Build a roofed shelter with a bed",
+      "cell": [
+        27,
+        1,
+        12
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-5",
+      "objective": "Light the campfire",
+      "cell": [
+        21,
+        1,
+        13
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-6",
+      "objective": "Make four torches and light the cave",
+      "cell": [
+        10,
+        1,
+        13
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-7",
+      "objective": "Follow the engraved markers to the altar",
+      "cell": [
+        7,
+        1,
+        20
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-8",
+      "objective": "Set the altar disks",
+      "cell": [
+        14,
+        1,
+        22
+      ],
+      "material": "station",
+      "hint": "Growth, river, dawn",
+      "choices": [
+        "Leaf / Sun / Water",
+        "Leaf / Water / Sun",
+        "Water / Leaf / Sun"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "station-9",
+      "objective": "Retrieve the travel tablet",
+      "cell": [
+        23,
+        1,
+        23
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-10",
+      "objective": "Insert the tablet in the valley gate",
+      "cell": [
+        17,
+        1,
+        28
+      ],
+      "material": "iron"
+    }
+  ],
+  "success": "The valley gate is open"
+}

@@ -161,3 +161,5 @@ Writing a module: a zip holding `module.json` (`name` in lower case, `version`, 
 **The whole result**: a receiving row whose column is `*` makes the result (1000 rows at most) a table named like its channel, which holds the number of rows. A **Data** widget picks it under **Database** and shows it as a table or a chart.
 
 **Inserting**: a sending row `INSERT INTO measures VALUES ({speed}, {temperature})`; `{name}` takes the value of that channel when it is sent. Without `{value}` nor `{on}`, the statement runs at each rise of the channel of the row (a button).
+
+Once connected, the panel lists the **tables** and their columns: a click adds the row which reads them. The PostgreSQL module brings an example, which creates the table `evisto_example`, adds measures to it and plots them.

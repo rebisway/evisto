@@ -709,7 +709,7 @@ namespace ui
 			return;
 		}
 		bool changed = false;
-		label_row("PROP_CONNECTION_HOST");
+		label_row("PROP_CONNECTION_SERVER");
 		changed |= w::input("##host", c.host, "localhost");
 		label_row("PROP_CONNECTION_PORT");
 		ImGui::SetNextItemWidth(-1.0f);
@@ -796,8 +796,37 @@ namespace ui
 		ImGui::TextWrapped("%s", status.c_str());
 		ImGui::PopStyleColor();
 
+		// the base as it is: a click on a table or a column adds the row which reads it
+		if (const auto tables = _connections.schema(c); !tables.empty())
+		{
+			ImGui::SeparatorText(TR("PROP_CONNECTION_TABLES"));
+			const auto add = [&](const std::string& sql, const std::string& column, const std::string& name) {
+				model::ConnectionWidget::Row row;
+				row.topic = sql, row.field = column;
+				row.channel = _host.new_channel_name(name);
+				c.rows.push_back(row);
+				_host.touch();
+			};
+			// names which SQL would not take bare are quoted
+			const auto quoted = [](const std::string& name) {
+				const bool bare = name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_.") == std::string::npos;
+				return bare ? name : "\"" + name + "\"";
+			};
+			for (const auto& [table, columns] : tables)
+			{
+				if (!ImGui::TreeNode(table.c_str()))
+					continue;
+				if (ImGui::SmallButton(TR("BTN_DATABASE_ALL_ROWS")))
+					add("SELECT * FROM " + quoted(table), "*", table);
+				for (const std::string& column : columns)
+					if (ImGui::Selectable(column.c_str()))
+						add("SELECT " + quoted(column) + " FROM " + quoted(table), column, column);
+				ImGui::TreePop();
+			}
+		}
+
 		ImGui::SeparatorText(TR("PROP_CONNECTION_VALUES"));
-		const std::vector<std::string> directions = { TR("CONNECTION_VALUE_RECEIVE"), TR("CONNECTION_VALUE_SEND") };
+		const std::vector<std::string> directions = { TR("CONNECTION_DATABASE_READ"), TR("CONNECTION_DATABASE_RUN") };
 		int remove = -1;
 		for (int i = 0; i < (int)c.rows.size(); i++)
 		{

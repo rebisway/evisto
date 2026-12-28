@@ -30,6 +30,10 @@ namespace net
 		Database(const std::string& driver, const json::Value& open, std::vector<std::string> queries, double period, bool writing);
 		~Database();
 
+		// The tables and views with their columns, read at the opening and after each statement which writes
+		using Schema = std::vector<std::pair<std::string, std::vector<std::string>>>;
+		Schema schema() const;
+
 		// 1 connecting, 2 connected, 3 failed
 		int state() const { return _state; }
 		std::string error() const;
@@ -52,6 +56,8 @@ namespace net
 		std::string _error;
 		std::vector<Result> _results;
 		std::vector<json::Value> _writes;		// parameters of "execute"
+		std::string _listing;					// the query which lists tables and columns, per database system
+		Schema _schema;
 		std::thread _thread;
 	};
 }

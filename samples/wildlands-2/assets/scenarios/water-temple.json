@@ -1,0 +1,161 @@
+{
+  "format": 1,
+  "title": "A04 - The Water Temple",
+  "summary": "Restore the valley's waterworks",
+  "rows": [
+    "..................................",
+    "..................................",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..g...........gggg.............g..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gs................gggg......sg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gs......g...............ggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gsggggggggggggggggggggggggggsg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..gggggggggggggggggggggggggggggg..",
+    "..................................",
+    ".................................."
+  ],
+  "spawn": [
+    16.5,
+    1,
+    4.5
+  ],
+  "bridge": [],
+  "destination": [
+    17.5,
+    28.5
+  ],
+  "steps": [
+    {
+      "id": "station-1",
+      "objective": "Unlock the temple with the hydraulic key",
+      "cell": [
+        25,
+        1,
+        6
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-2",
+      "objective": "Seal a bucket and fill it at the spring",
+      "cell": [
+        18,
+        1,
+        6
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-3",
+      "objective": "Clear the three intake obstructions",
+      "cell": [
+        9,
+        1,
+        7
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-4",
+      "objective": "Connect the channel to the collector",
+      "cell": [
+        6,
+        1,
+        12
+      ],
+      "material": "station"
+    },
+    {
+      "id": "station-5",
+      "objective": "Rebuild the water wheel with six blades",
+      "cell": [
+        12,
+        1,
+        13
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-6",
+      "objective": "Connect the three side basins",
+      "cell": [
+        23,
+        1,
+        13
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-7",
+      "objective": "Balance the basins",
+      "cell": [
+        26,
+        1,
+        20
+      ],
+      "material": "station",
+      "hint": "First to last: six, three, eight",
+      "choices": [
+        "3 / 6 / 8",
+        "6 / 8 / 3",
+        "6 / 3 / 8"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "station-8",
+      "objective": "Open the central sluice",
+      "cell": [
+        19,
+        1,
+        22
+      ],
+      "material": "copper"
+    },
+    {
+      "id": "station-9",
+      "objective": "Retrieve the blue crystal",
+      "cell": [
+        10,
+        1,
+        23
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "station-10",
+      "objective": "Install the crystal in the generator",
+      "cell": [
+        16,
+        1,
+        28
+      ],
+      "material": "station"
+    }
+  ],
+  "success": "Water generator online"
+}
