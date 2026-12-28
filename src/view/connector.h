@@ -16,6 +16,10 @@ namespace view
 	ImVec2 border_point(const model::Widget& widget, const ImVec2& direction);
 	ImVec2 side_direction(model::ShapeWidget::Side side, float angle = 0.0f);
 
+	// Where a connector meets a widget on a side (slide units). A technical symbol is met at its terminals only:
+	// false for a side of it which has none
+	bool attach_point(const model::Widget& widget, model::ShapeWidget::Side side, ImVec2& point);
+
 	// Gives the connectors of a slide their path and their frame. An end whose widget is gone stays where it was.
 	void route_connectors(model::Slide& slide);
 }

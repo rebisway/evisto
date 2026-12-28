@@ -796,7 +796,7 @@ La **flèche en Y** part d’une tige commune et se divise en deux branches diag
 
 Une ligne peut se terminer, à chaque bout, par un triangle, une flèche ouverte, un rond, un losange ou une barre.
 
-Un **connecteur** reste attaché aux widgets qu'il relie. Choisissez-le dans **+ Forme**, puis glissez d'un widget à l'autre : quand vous les déplacez, le trait suit. Visez le point blanc au milieu d'un côté pour l'y accrocher. Pour relier plusieurs widgets d'un coup, sélectionnez-les, faites un clic droit et choisissez **Relier**. Le tracé peut être droit, coudé ou courbe.
+Un **connecteur** reste attaché aux widgets qu'il relie. Choisissez-le dans **+ Forme**, puis glissez d'un widget à l'autre : quand vous les déplacez, le trait suit. Visez le point blanc au milieu d'un côté pour l'y accrocher. Sur un symbole (résistance, vanne, pompe, interrupteur, masse…), ces points sont ses bornes, et le connecteur s'y branche toujours. Pour relier plusieurs widgets d'un coup, sélectionnez-les, faites un clic droit et choisissez **Relier**. Le tracé peut être droit, coudé ou courbe.
 
 ### Dessiner soi-même
 

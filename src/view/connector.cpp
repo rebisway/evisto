@@ -77,6 +77,53 @@ namespace view
 		}
 	}
 
+	static bool is_symbol(const model::Widget& w)
+	{
+		if (w.type() != model::WidgetType::Shape)
+			return false;
+		const Shape::Kind kind = static_cast<const Shape&>(w).kind;
+		return kind >= Shape::Kind::Resistor && kind <= Shape::Kind::Tank;
+	}
+
+	bool attach_point(const model::Widget& w, Side side, ImVec2& point)
+	{
+		if (!is_symbol(w))
+		{
+			point = border_point(w, side_direction(side, w.angle));
+			return true;
+		}
+		// the ends of the strokes drawn by shape_outlines(), in fractions of the frame
+		const Shape::Kind kind = static_cast<const Shape&>(w).kind;
+		const float y = kind == Shape::Kind::Switch ? 0.7f : kind == Shape::Kind::Tank ? 0.85f : 0.5f;
+		ImVec2 at;
+		if (kind == Shape::Kind::Ground && side == Side::Top)
+			at = ImVec2(0.5f, 0.0f);
+		else if (kind != Shape::Kind::Ground && side == Side::Left)
+			at = ImVec2(0.0f, y);
+		else if (kind != Shape::Kind::Ground && side == Side::Right)
+			at = ImVec2(1.0f, y);
+		else
+			return false;
+		const ImVec2 t = turned(ImVec2((at.x - 0.5f) * w.frame.w, (at.y - 0.5f) * w.frame.h), w.angle);
+		point = ImVec2(w.frame.x + w.frame.w * 0.5f + t.x, w.frame.y + w.frame.h * 0.5f + t.y);
+		return true;
+	}
+
+	// The side of the terminal of a symbol nearest to a point
+	static Side nearest_terminal(const model::Widget& w, const ImVec2& to)
+	{
+		Side best = Side::Auto;
+		float nearest = FLT_MAX;
+		for (int k = (int)Side::Left; k <= (int)Side::Bottom; k++)
+		{
+			ImVec2 p;
+			if (attach_point(w, (Side)k, p))
+				if (const float d = std::hypot(p.x - to.x, p.y - to.y); d < nearest)
+					nearest = d, best = (Side)k;
+		}
+		return best;
+	}
+
 	// Horizontal and vertical segments from p, left towards u, to q, reached from the side v
 	static std::vector<ImVec2> elbow(const ImVec2& p, const ImVec2& u, const ImVec2& q, const ImVec2& v)
 	{
@@ -149,27 +196,38 @@ namespace view
 		const bool across = std::fabs(d.x) - half[0].x - half[1].x >= std::fabs(d.y) - half[0].y - half[1].y;
 		const ImVec2 axis = across ? ImVec2(d.x < 0.0f ? -1.0f : 1.0f, 0.0f) : ImVec2(0.0f, d.y < 0.0f ? -1.0f : 1.0f);
 		ImVec2 direction[2], tip[2];
+		// an end on a symbol goes to a terminal: the chosen one, else the nearest to the other widget
+		Side sides[2];
+		for (int i = 0; i < 2; i++)
+		{
+			sides[i] = s.ends[i].side;
+			ImVec2 p;
+			if (widget[i] && is_symbol(*widget[i]) && (sides[i] == Side::Auto || !attach_point(*widget[i], sides[i], p)))
+				sides[i] = nearest_terminal(*widget[i], at[1 - i]);
+		}
 		for (int i = 0; i < 2; i++)
 		{
 			const float sign = i == 0 ? 1.0f : -1.0f;
-			const bool fixed = widget[i] && s.ends[i].side != Side::Auto;
-			direction[i] = fixed ? side_direction(s.ends[i].side, widget[i]->angle) : ImVec2(axis.x * sign, axis.y * sign);
+			const bool fixed = widget[i] && sides[i] != Side::Auto;
+			direction[i] = fixed ? side_direction(sides[i], widget[i]->angle) : ImVec2(axis.x * sign, axis.y * sign);
 			// a bent connector leaves along an axis: the nearest one to the side of a turned widget
 			if (fixed && s.route == Shape::Route::Elbow)
 			{
 				const ImVec2 t = direction[i];
 				direction[i] = std::fabs(t.x) >= std::fabs(t.y) ? ImVec2(t.x < 0.0f ? -1.0f : 1.0f, 0.0f) : ImVec2(0.0f, t.y < 0.0f ? -1.0f : 1.0f);
 			}
-			tip[i] = !widget[i] ? at[i] : border_point(*widget[i], direction[i]);
+			tip[i] = at[i];
+			if (widget[i] && !(fixed && is_symbol(*widget[i]) && attach_point(*widget[i], sides[i], tip[i])))
+				tip[i] = border_point(*widget[i], direction[i]);
 		}
 		std::vector<ImVec2> path;
 		if (s.route == Shape::Route::Straight)
 		{
 			// straight from centre to centre, or to the chosen side
 			for (int i = 0; i < 2; i++)
-				if (widget[i] && s.ends[i].side == Side::Auto)
+				if (widget[i] && sides[i] == Side::Auto)
 				{
-					const bool side = widget[1 - i] && s.ends[1 - i].side != Side::Auto;
+					const bool side = widget[1 - i] && sides[1 - i] != Side::Auto;
 					const ImVec2 to = side ? tip[1 - i] : at[1 - i];
 					tip[i] = border_point(*widget[i], ImVec2(to.x - at[i].x, to.y - at[i].y));
 				}

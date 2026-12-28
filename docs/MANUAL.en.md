@@ -796,7 +796,7 @@ A **Y-arrow** splits into two diagonal branches from a common stem. A **Three-wa
 
 Lines can end with a triangle, an open arrow, a circle, a diamond or a bar, at either end.
 
-A **connector** stays attached to the widgets it joins. Choose it in **+ Shape**, then drag from one widget to another: when you move them, the line follows. Aim at the white dot in the middle of a side to attach it there. To join several widgets at once, select them, right-click and choose **Connect**. Connectors can be straight, bent or curved.
+A **connector** stays attached to the widgets it joins. Choose it in **+ Shape**, then drag from one widget to another: when you move them, the line follows. Aim at the white dot in the middle of a side to attach it there. On a symbol (resistor, valve, pump, switch, ground…), these dots are its terminals, and the connector always plugs into one. To join several widgets at once, select them, right-click and choose **Connect**. Connectors can be straight, bent or curved.
 
 ### Drawing your own
 
