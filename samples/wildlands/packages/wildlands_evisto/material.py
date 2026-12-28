@@ -1,0 +1,87 @@
+MATERIAL = r"""
+float hash2(vec2 p) {
+    vec3 v = fract(vec3(p.xyx)*.1031);
+    v += dot(v,v.yzx+33.33);
+    return fract((v.x+v.y)*v.z);
+}
+float noise2(vec2 p) {
+    vec2 i=floor(p), f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),
+               mix(hash2(i+vec2(0,1)),hash2(i+1.),f.x),f.y);
+}
+vec3 skyColor(vec3 ray) {
+    vec3 sun=normalize(vec3(-.44,.37,.81));
+    float elevation=max(ray.y,0.);
+    vec3 sky=mix(vec3(.86,.79,.60),vec3(.23,.48,.68),pow(elevation,.43));
+    float glow=max(dot(ray,sun),0.);
+    sky+=vec3(.32,.23,.09)*pow(glow,12.);
+    sky=mix(sky,vec3(1.,.92,.67),smoothstep(.9982,.9991,glow));
+    vec2 q=ray.xz/(max(ray.y,.04)+.24)*5.+vec2(param[0].w*.025,0);
+    float cloud=.67*noise2(q)+.23*noise2(q*2.7)+.10*noise2(q*7.3);
+    cloud=smoothstep(.57,.74,cloud)*smoothstep(.01,.17,elevation);
+    return mix(sky,vec3(.99,.88,.72),cloud*.78);
+}
+vec4 shade(vec3 p, vec3 normal, vec2 uv) {
+    mat4 vp=mat4(param[4],param[5],param[6],param[7]);
+    vec4 clip=vp*vec4(p,1.);
+    vec3 q=p*4., n=normalize(normal);
+    vec3 farRay=normalize(p-vec3(4.5,2.4,4.5));
+    int material=int(uv.x+.5);
+    vec3 color=vec3(.44,.48,.49);
+    if(material==11) color=skyColor(farRay);
+    else {
+        vec2 face=abs(n.y)>.5?q.xz:(abs(n.x)>.5?q.zy:q.xy);
+        float chips=hash2(floor(face*12.));
+        float mottling=noise2(face*3.2);
+        float variation=.80+.22*mottling+.10*chips;
+        if(material==1) {
+            vec3 moss=mix(vec3(.22,.37,.16),vec3(.62,.67,.29),mottling*.8+chips*.2);
+            vec3 earth=vec3(.43,.30,.20)*variation;
+            color=n.y>.5?moss:mix(earth,moss,step(.77-chips*.10,fract(q.y)));
+        }
+        if(material==2) color=mix(vec3(.27,.18,.13),vec3(.58,.42,.28),mottling*.75+chips*.25);
+        if(material==3 || material==7 || material==10) {
+            float layer=.5+.5*sin(face.y*15.+noise2(face*4.)*2.);
+            color=mix(vec3(.30,.36,.38),vec3(.62,.66,.63),mottling*.65+layer*.22+chips*.13);
+            if(material==7 && hash2(floor(face*7.)+31.)>.76) color=mix(color,vec3(.83,.43,.22),.78);
+            if(material==10) color*=.63;
+        }
+        if(material==4) {
+            float bark=noise2(face*vec2(26.,3.));
+            float rings=.5+.5*sin(length(fract(face)-.5)*79.+mottling*2.);
+            color=abs(n.y)>.5?mix(vec3(.55,.32,.16),vec3(.76,.54,.31),rings):mix(vec3(.23,.15,.11),vec3(.51,.32,.17),bark);
+        }
+        if(material==5) color=mix(vec3(.11,.29,.19),vec3(.39,.58,.31),mottling*.75+chips*.25);
+        if(material==6) {
+            float seam=step(.055,fract(face.y*4.));
+            float grain=noise2(face*vec2(3.,33.));
+            color=mix(vec3(.43,.27,.15),vec3(.77,.57,.34),grain)*mix(.60,1.,seam);
+        }
+        if(material==9) color=vec3(.75,.63,.40)*variation;
+        if(material==8) {
+            float wave=.55+.23*sin(q.x*4.+q.z*3.+param[0].w*1.6)+.20*sin(q.z*11.-q.x*3.-param[0].w*2.);
+            float streak=smoothstep(.74,.97,wave);
+            color=mix(vec3(.12,.37,.44),vec3(.42,.68,.65),wave*.55+streak*.32);
+        } else {
+            vec3 sun=normalize(vec3(-.44,.63,.49));
+            float diffuse=max(dot(n,sun),0.);
+            color*=vec3(.69,.75,.80)+diffuse*vec3(.45,.37,.25);
+        }
+        vec3 cell=floor(q-n*.012);
+        if(param[3].w>0. && all(equal(cell,floor(param[3].xyz)))) {
+            vec2 e=min(fract(face),1.-fract(face));
+            color=mix(color,vec3(.99,.88,.49),.12+.60*(1.-smoothstep(.023,.055,min(e.x,e.y))));
+        }
+        float fog=1.-exp(-pow(max(clip.w-1.,0.)*.095,1.35));
+        color=mix(color,vec3(.65,.73,.68),fog*.76);
+    }
+    vec2 screen=clip.xy/clip.w;
+    vec2 px=abs(screen)/max(fwidth(screen),vec2(.0001));
+    float crossMark=min(max(px.x*.13,px.y*.85),max(px.x*.85,px.y*.13));
+    color=mix(color,vec3(.06,.13,.12),.76*(1.-smoothstep(.91,1.25,crossMark)));
+    color=mix(color,vec3(.99,.94,.76),1.-smoothstep(.52,.81,crossMark));
+    color*=1.-.15*dot(screen*vec2(.71,.55),screen*vec2(.71,.55));
+    return vec4(clamp(color,0.,1.),1.);
+}
+"""

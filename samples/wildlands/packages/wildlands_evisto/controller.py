@@ -1,0 +1,148 @@
+import math
+
+from .game import Game
+from .material import MATERIAL
+from .terrain import HOTBAR, NAMES, SAVE, SCALE, SWATCHES, clamp
+
+def axis(ui, name):
+    value = ui.gamepad(name) or 0
+    return 0.0 if abs(value)<.17 else math.copysign((abs(value)-.17)/.83,value)
+
+def rect(ui,x,y,w,h,fill,edge=None):
+    ui.polygon(((x,y),(x+w,y),(x+w,y+h),(x,y+h)),fill=fill,color=edge or fill,width=1)
+
+def hud(ui, g, hit, now):
+    rect(ui,0,0,1600,112,"#101a1c")
+    rect(ui,0,110,1600,2,"#bca272")
+    ui.label("W I L D L A N D S", (18,86), "#f6e2ae", 1.17, "right")
+    ui.label("SEED  "+str(g.world.seed), (18,62), "#9eb3ac", .77, "right")
+    footer = "Click here to capture mouse  ·  Esc releases" if not g.captured else "Mouse captured  ·  Left harvest  /  Right place"
+    ui.label(footer, (18,24), "#c4d2b8", .77, "right")
+    if g.mode == "play":
+        for j,material in enumerate(HOTBAR):
+            x = 484+j*104
+            color = "#d9b779" if j == g.slot else "#324644"
+            rect(ui,x,39,96,60,"#283a38" if j == g.slot else "#192725",color)
+            rect(ui,x+8,78,11,11,SWATCHES[j])
+            ui.label(str(j+1), (x+80,84), "#b0c1b6", .7)
+            ui.label(str(g.counts[material]), (x+48,74), "#fff0cb", 1.1)
+            ui.label(NAMES[material], (x+48,53), "#ccdbd2", .73)
+        text = g.notice if now < g.notice_until else (
+            "Aim: "+NAMES.get(hit[2],"open ground")+"   ·   "+("Stone pickaxe equipped" if g.pickaxe else "Craft a stone pickaxe to mine copper"))
+        ui.label(text, (790,20), "#e8dcb9", .86)
+        ui.label("WASD / ZQSD   Move   ·   Arrows   Look", (1127,86), "#d8e2d5", .79, "right")
+        ui.label("F / G   Harvest / Place   ·   Space   Jump", (1127,63), "#d8e2d5", .79, "right")
+        ui.label("C   Craft   ·   V   Save   ·   P   Pause", (1127,40), "#d8e2d5", .79, "right")
+        ui.label("Pad   Sticks / Triggers / A jump / X craft", (1127,17), "#9eb3ac", .73, "right")
+    elif g.mode == "craft":
+        ui.label("WORKBENCH", (790,91), "#f6e2ae", 1.1)
+        a = "#f6e2ae" if g.recipe == 0 else "#bfd1c8"
+        b = "#f6e2ae" if g.recipe == 1 else "#bfd1c8"
+        ui.label("1   1 Timber  →  4 Planks", (608,58), a, .99)
+        ui.label("2   2 Planks + 3 Stone  →  Stone Pickaxe", (1000,58), b, .99)
+        ui.label(g.notice if now < g.notice_until else "Timber %d   /   Planks %d   /   Stone %d" %
+                 (g.counts[LOG],g.counts[PLANK],g.counts[STONE]), (790,23), "#d6c6a0", .84)
+        ui.label("C / X   Back", (1360,61), "#bfd1c8", .9)
+        ui.label("Pad LB / RB + A   Craft", (1360,31), "#bfd1c8", .83)
+    else:
+        title = "REPLACE THIS WORLD?" if g.mode == "new" else "EXPEDITION PAUSED"
+        ui.label(title, (790,84), "#f6e2ae", 1.25)
+        sub = "Enter / A   Generate new world     P / B   Cancel" if g.mode == "new" else "P / Start   Resume     V   Save     N / Y   New world     R   Return to camp"
+        ui.label(sub, (790,43), "#c4d2b8", .91)
+
+def draw(ui, game):
+    if game is None:
+        game = Game(ui.data.get(SAVE))
+    g = game
+    now = ui.time()
+    dt = clamp(now-(g.time if g.time is not None else now),0,.05)
+    g.time = now
+    active = ui.active()
+    pad = {name for name in ("a","b","x","y","start","left_bumper","right_bumper",
+            "left_trigger","right_trigger") if (ui.gamepad(name) or 0)>.55} if active else set()
+    press = pad-g.previous
+    g.previous = pad
+    tap = lambda k: active and ui.key(k)
+    held = lambda k: active and ui.key_down(k)
+    if g.last_save is None and active:
+        g.save(ui,now)
+    pause = tap("p") or "start" in press
+    craft = tap("c") or "x" in press
+    save = tap("v")
+    if g.mode == "new":
+        if tap("enter") or "a" in press:
+            game = g = Game()
+            g.save(ui,now)
+        elif pause or "b" in press:
+            g.mode = "pause"
+    elif pause:
+        g.mode = "play" if g.mode != "play" else "pause"
+        save = True
+    elif craft and g.mode in ("play","craft"):
+        g.mode = "craft" if g.mode == "play" else "play"
+    elif g.mode == "pause":
+        if tap("n") or "y" in press:
+            g.mode = "new"
+        if tap("r"):
+            g.spawn()
+            g.mode,save = "play",True
+    elif g.mode == "craft":
+        if "left_bumper" in press or "right_bumper" in press:
+            g.recipe = 1-g.recipe
+        if tap("1"):
+            save = g.craft(0) or save
+        elif tap("2"):
+            save = g.craft(1) or save
+        elif "a" in press:
+            save = g.craft(g.recipe) or save
+    if active and g.mode == "play":
+        for i in range(len(HOTBAR)):
+            if tap(str(i+1)):
+                g.slot = i
+        g.slot = (g.slot+("right_bumper" in press)-("left_bumper" in press))%len(HOTBAR)
+        turn = (held("left")-held("right"))*1.65-axis(ui,"right_x")*2.25
+        lift = (held("up")-held("down"))*1.35+axis(ui,"right_y")*1.65
+        g.yaw = (g.yaw+turn*dt)%math.tau
+        g.pitch = clamp(g.pitch+lift*dt,-1.47,1.47)
+        side = held("d")-(held("a") or held("q"))+axis(ui,"left_x")
+        forward = (held("w") or held("z"))-held("s")+axis(ui,"left_y")
+        g.move(side,forward,tap("space") or "a" in press,held("shift"),dt)
+        if abs(side)+abs(forward)+abs(turn)+abs(lift)>0:
+            g.changed = True
+        hit = g.target()
+        if tap("f") or "right_trigger" in press:
+            save = g.mine(hit) or save
+        if tap("g") or "left_trigger" in press:
+            save = g.build(hit) or save
+    hit = g.target()
+    eye = g.eye()
+    direction = g.facing()
+    params = hit[0]+(1.0,) if hit[0] is not None and g.mode == "play" else (0,0,0,0)
+    ui.mesh(g.world.geometry(g.pos[0],g.pos[2]), height=748, shader=MATERIAL,
+            eye=tuple(v*SCALE for v in eye),
+            target=tuple((a+b)*SCALE for a,b in zip(eye,direction)),
+            fov=67, params=params, background="#8fa9ac")
+    ui.begin_canvas((0,1600),(0,112),height=.070,equal=False,mouse=True,background="#101a1c")
+    capture = ui.capture_mouse(active and g.mode == "play")
+    had_capture = g.captured
+    g.captured = capture is not None
+    if capture:
+        dx,dy,left,right = capture
+        if dx or dy:
+            g.yaw = (g.yaw-dx*.0024)%math.tau
+            g.pitch = clamp(g.pitch+dy*.0024,-1.47,1.47)
+            g.changed = True
+        if had_capture and left and not g.mouse_held[0]:
+            save = g.mine(g.target()) or save
+        if had_capture and right and not g.mouse_held[1]:
+            save = g.build(g.target()) or save
+        g.mouse_held = [left,right]
+    else:
+        g.mouse_held = [False,False]
+    hud(ui,g,hit,now)
+    ui.end_canvas()
+    if active and (save or (g.changed and now-g.last_save>=8)):
+        g.save(ui,now)
+        if tap("v"):
+            g.say("Expedition saved.")
+    return game
