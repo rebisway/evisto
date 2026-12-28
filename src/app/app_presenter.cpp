@@ -210,7 +210,7 @@ namespace ui
 			ImGui::BeginChild("##notes", ImVec2(right_w, area.y - used), ImGuiChildFlags_Borders);
 			ImGui::TextDisabled("%s", TR("PRESENTER_NOTES"));
 			ImGui::PushFont(nullptr, base * _prefs.presenter_notes_size);
-			const std::string notes = _slide >= 0 && _slide < count ? _presentation.slides[_slide].notes : std::string();
+			const std::string notes = _slide >= 0 && _slide < count ? i18n::local(_presentation.slides[_slide].notes) : "";
 			if (notes.empty())
 				ImGui::TextDisabled("%s", TR("PRESENTER_NO_NOTES"));
 			else

@@ -299,7 +299,7 @@ namespace view
 			dl->AddRectFilled(a, b, col(w.background), std::min(W, H) * 0.06f);
 		auto label_at = [&](float y) {
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, y), s.text_px, W * 0.92f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, y), s.text_px, W * 0.92f, dim, 0.5f, 0.5f);
 		};
 
 		switch (w.kind)
@@ -392,7 +392,7 @@ namespace view
 			{
 				const float y = a.y + H * 0.08f;
 				if (!w.label.empty())
-					instrument_text(dl, w.label, ImVec2(s.from.x, y), s.text_px, W * 0.55f, dim, 0.0f, 0.0f);
+					instrument_text(dl, i18n::local(w.label), ImVec2(s.from.x, y), s.text_px, W * 0.55f, dim, 0.0f, 0.0f);
 				instrument_text(dl, figure, ImVec2(s.to.x, y), s.text_px, W * 0.4f, accent, 1.0f, 0.0f);
 			}
 			break;
@@ -456,7 +456,7 @@ namespace view
 			const float top = w.label.empty() ? a.y + H * 0.12f : a.y + H * 0.36f, bottom = b.y - H * 0.12f;
 			const float kh = bottom - top, kw = std::min(kh, W * 0.26f);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + H * 0.18f), std::min(H * 0.16f, W * 0.1f), W * 0.92f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + H * 0.18f), std::min(H * 0.16f, W * 0.1f), W * 0.92f, dim, 0.5f, 0.5f);
 			const ImVec2 l0(a.x + W * 0.05f, top), l1(a.x + W * 0.05f + kw, bottom), r0(b.x - W * 0.05f - kw, top), r1(b.x - W * 0.05f, bottom);
 			for (const auto& [p, q, sign] : { std::make_tuple(l0, l1, 0), std::make_tuple(r0, r1, 1) })
 			{
@@ -569,7 +569,7 @@ namespace view
 			ImVec2 s0, s1, g0, g1;
 			keypad_layout(w, a, b, s0, s1, g0, g1);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, (a.y + s0.y) * 0.5f), (s0.y - a.y) * 0.5f, W * 0.9f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, (a.y + s0.y) * 0.5f), (s0.y - a.y) * 0.5f, W * 0.9f, dim, 0.5f, 0.5f);
 			dl->AddRectFilled(s0, s1, IM_COL32(176, 196, 170, 255), (s1.y - s0.y) * 0.15f);
 			const std::string entry = control_entry ? control_entry(w) : std::string();
 			const std::string shown = entry.empty() ? number(v, w.decimals) + (w.unit.empty() ? "" : " " + w.unit) : entry + "_";
@@ -625,7 +625,7 @@ namespace view
 			// a strip per channel: its value, a slot with marks, a fader cap and its name; the master last, set apart
 			const MixerLayout m = mixer_layout(w, a, b);
 			if (!w.label.empty())
-				instrument_text(dl, w.label, ImVec2(a.x + W * 0.5f, a.y + m.text * 0.9f), m.text, W * 0.92f, dim, 0.5f, 0.5f);
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, a.y + m.text * 0.9f), m.text, W * 0.92f, dim, 0.5f, 0.5f);
 			for (int i = 0; i < m.strips; i++)
 			{
 				const bool master = i == m.strips - 1;

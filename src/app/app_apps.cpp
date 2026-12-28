@@ -104,9 +104,16 @@ namespace ui
 			const ImVec2 slide = _layout.size(index), tab = _camera.viewport_size();
 			const auto& apps = _presentation.apps;
 			const bool fixed = std::any_of(apps.begin(), apps.end(), [&](const auto& app) { return app.slide == _app_slide && app.fixed; });
-			// fixed: a slide unit is always as large on screen, unless the window is narrower than the slide
-			const float scale = std::max(fixed ? std::min(0.75f * ImGui::GetStyle().FontScaleDpi, tab.x / slide.x) : std::min(tab.x / slide.x, tab.y / slide.y), 1e-3f);
-			const ImVec2 extra(tab.x / scale - slide.x, tab.y / scale - slide.y);
+			// fixed: a slide unit is always as large on screen; what a small window cannot hold is cut off
+			const float scale = std::max(fixed ? 0.75f * ImGui::GetStyle().FontScaleDpi : std::min(tab.x / slide.x, tab.y / slide.y), 1e-3f) * _app_zoom / 100.0f;
+			const ImVec2 view(tab.x / scale, tab.y / scale);
+			ImVec2 extra(view.x - slide.x, view.y - slide.y);
+			if (fixed)
+			{
+				// the layout stops shrinking before widgets run into each other
+				const ImVec2 least = app_least_extra(widgets);
+				extra = ImVec2(std::max(extra.x, least.x), std::max(extra.y, least.y));
+			}
 			auto follow = [](float& at, float& size, float more, bool near_side, bool far_side) {
 				if (near_side && far_side)
 					size = std::max(size + more, 40.0f);
@@ -123,7 +130,7 @@ namespace ui
 				follow(item->frame.x, item->frame.w, extra.x, item->anchors & model::Widget::AnchorLeft, item->anchors & model::Widget::AnchorRight);
 				follow(item->frame.y, item->frame.h, extra.y, item->anchors & model::Widget::AnchorTop, item->anchors & model::Widget::AnchorBottom);
 			}
-			lo = _layout.slide_min(index), hi = ImVec2(lo.x + slide.x + extra.x, lo.y + slide.y + extra.y);
+			lo = _layout.slide_min(index), hi = ImVec2(lo.x + view.x, lo.y + view.y);
 			_camera.set(_layout.real_view(index, _camera.fit(lo, hi, 0.0f)));
 			return;
 		}
@@ -136,7 +143,37 @@ namespace ui
 		}
 		if (lo.x > hi.x)
 			lo = _layout.slide_min(index), hi = _layout.slide_max(index);
+		// zoomed about the centre
+		const ImVec2 middle((lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f), half((hi.x - lo.x) * 50.0f / _app_zoom, (hi.y - lo.y) * 50.0f / _app_zoom);
+		lo = ImVec2(middle.x - half.x, middle.y - half.y), hi = ImVec2(middle.x + half.x, middle.y + half.y);
 		_camera.set(_layout.real_view(index, _camera.fit(lo, hi, 0.02f)));
+	}
+
+	// How much the anchored widgets of a slide may lose: a stretched widget keeps a usable size, and a widget which
+	// follows the far side stops against those which stay on the near one
+	ImVec2 App::app_least_extra(const std::vector<std::unique_ptr<model::Widget>>& widgets)
+	{
+		ImVec2 least(-FLT_MAX, -FLT_MAX);
+		for (const auto& far : widgets)
+		{
+			const bool left = far->anchors & model::Widget::AnchorLeft, right = far->anchors & model::Widget::AnchorRight;
+			const bool top = far->anchors & model::Widget::AnchorTop, bottom = far->anchors & model::Widget::AnchorBottom;
+			const auto& f = far->frame;
+			if (left && right)
+				least.x = std::max(least.x, std::min(240.0f - f.w, 0.0f));
+			if (top && bottom)
+				least.y = std::max(least.y, std::min(240.0f - f.h, 0.0f));
+			for (const auto& near : widgets)
+			{
+				const auto& n = near->frame;
+				const bool beside = n.y < f.y + f.h && f.y < n.y + n.h, under = n.x < f.x + f.w && f.x < n.x + n.w;
+				if (right && !left && beside && !(near->anchors & model::Widget::AnchorRight) && n.x + n.w <= f.x)
+					least.x = std::max(least.x, n.x + n.w + 8.0f - f.x);
+				if (bottom && !top && under && !(near->anchors & (model::Widget::AnchorBottom)) && n.y + n.h <= f.y)
+					least.y = std::max(least.y, std::min(n.y + n.h + 8.0f - f.y, 0.0f));
+			}
+		}
+		return ImVec2(std::min(least.x, 0.0f), std::min(least.y, 0.0f));
 	}
 
 	// The frames moved by the anchors are those of the tab only: the presentation keeps its own
@@ -313,6 +350,9 @@ namespace ui
 			ImGui::EndTabBar();
 			if (_app_slide || _app_locked)
 			{
+				ImGui::SetCursorPos(ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y * 0.5f));
+				ImGui::Dummy(ImVec2(0.0f, 0.0f));
+				zoom_combo();
 				ImGui::SetCursorPos(ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y * 0.5f));
 				ImGui::Dummy(ImVec2(0.0f, 0.0f));
 				language_combo();

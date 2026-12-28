@@ -216,6 +216,7 @@ add_executable(evisto
 	src/editor/curve_edit.cpp
 	src/app/app_file.cpp
 	src/export/pdf.cpp
+	src/export/printer.cpp
 	src/app/app_script.cpp
 	src/app/app_apps.cpp
 	src/app/app_project.cpp

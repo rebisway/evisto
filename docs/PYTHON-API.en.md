@@ -209,6 +209,15 @@ The same names work in the **Shown if** property of a widget, with conditions su
 | a setting of this widget | `ui.property` | properties of the Script widget |
 | keep or share a result | `ui.data`, `ui.shared` | in the code |
 
+### `ui.print_slide(slide=None)`, `ui.print_widget(element, slide=None)` and `ui.print_setup()`
+
+On Windows, `ui.print_slide` prints one slide per sheet: the current one by default, `ui.print_slide(3)` the third, `ui.print_slide(0)` all of them. `ui.print_widget(2)` prints the second widget of the slide, alone. `ui.print_setup` opens the print dialog (printer, paper, orientation); without it the default printer is used, in landscape. Call it from a button: one document at a time, at least 5 s apart.
+
+```python
+if ui.button("Print the chart"):
+    ui.print_widget(2)
+```
+
 ### `ui.lang`
 
 Language of the texts of the presentation (`"fr-fr"`, `"en-us"`…), read and set in `draw(ui)`; an empty string goes back to the one of the interface.

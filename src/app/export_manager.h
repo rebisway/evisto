@@ -4,6 +4,7 @@
 #include "model/presentation.h"
 #include "model/fields.h"
 #include "export/pdf.h"
+#include "export/printer.h"
 #include <functional>
 #include <memory>
 
@@ -31,6 +32,8 @@ namespace ui
 			bool slides_only = false;	// one page per slide, each one complete
 			int width = 1920, height = 1080;
 			size_t written = 0;
+			bool alone = false;				// the widget of a step, without its neighbours
+			std::unique_ptr<exporter::PrintJob> printer;	// sheets sent to a printer instead of a file
 			int settled = 0;			// frames given to the controls of the next page
 		};
 		std::shared_ptr<Export> job;			// while pages are being written

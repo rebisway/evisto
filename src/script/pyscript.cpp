@@ -650,6 +650,54 @@ namespace pyscript
 
 	static Move g_move;
 
+	static PrintRequest g_print;
+	static bool g_muted = false;		// see set_muted: a muted script asks for nothing
+
+	static PyObject* ui_print_slide(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "slide", nullptr };
+		PyObject* slide = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|O", (char**)keywords, &slide))
+			return nullptr;
+		const int number = slide && !is_none(slide) ? (int)PyLong_AsLong(slide) : -1;
+		if (PyErr_Occurred())
+			return nullptr;
+		if (!g_muted)
+			g_print = { g_print.setup, true, number, 0 };
+		return none();
+	}
+
+	static PyObject* ui_print_widget(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "element", "slide", nullptr };
+		int element = 0;
+		PyObject* slide = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "i|O", (char**)keywords, &element, &slide))
+			return nullptr;
+		const int number = slide && !is_none(slide) ? (int)PyLong_AsLong(slide) : -1;
+		if (PyErr_Occurred())
+			return nullptr;
+		if (element < 1 || number == 0)
+			return value_error("print_widget: an element and a slide are numbered from 1");
+		if (!g_muted)
+			g_print = { g_print.setup, true, number, element };
+		return none();
+	}
+
+	static PyObject* ui_print_setup(PyObject*, PyObject*)
+	{
+		if (!g_muted)
+			g_print.setup = true;
+		return none();
+	}
+
+	bool take_print(PrintRequest& request)
+	{
+		request = g_print;
+		g_print = {};
+		return request.print || request.setup;
+	}
+
 	// goto(slide, element=None): a number from 1, or the title of the slide
 	static PyObject* ui_goto(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -698,7 +746,7 @@ namespace pyscript
 	static std::string g_name;					// of the script being run, for print()
 
 	// print(*values) of the scripts: to the log
-	static PyObject* ui_print(PyObject*, PyObject* args)
+	static PyObject* ui_log(PyObject*, PyObject* args)
 	{
 		std::string line;
 		const Py_ssize_t n = PyTuple_Size(args);
@@ -750,7 +798,10 @@ namespace pyscript
 		{ "next", ui_next, METH_NOARGS, "the next step of the talk" },
 		{ "previous", ui_previous, METH_NOARGS, "the previous step of the talk" },
 		{ "overview", ui_overview, METH_NOARGS, "the whole view" },
-		{ "log", ui_print, METH_VARARGS, "log(*values): a line in the log of the application" },
+		{ "log", ui_log, METH_VARARGS, "log(*values): a line in the log of the application" },
+		{ "print_slide", (PyCFunction)(void (*)(void))ui_print_slide, METH_VARARGS | METH_KEYWORDS, "print_slide(slide=None): prints a slide, the current one by default; 0 prints them all" },
+		{ "print_widget", (PyCFunction)(void (*)(void))ui_print_widget, METH_VARARGS | METH_KEYWORDS, "print_widget(element, slide=None): prints a widget alone" },
+		{ "print_setup", ui_print_setup, METH_NOARGS, "the printer dialog: printer, paper, orientation" },
 		{ nullptr, nullptr, 0, nullptr }
 	};
 
@@ -783,7 +834,6 @@ namespace pyscript
 	static std::map<const void*, Script> g_scripts;
 	static Script* g_current = nullptr;
 	static const void* g_current_key = nullptr;
-	static bool g_muted = false;
 
 	struct Declarations
 	{

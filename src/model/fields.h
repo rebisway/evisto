@@ -23,7 +23,9 @@ namespace model
 		// without its text stays as it is written; an empty value shows the text. False when nothing is replaced.
 		bool fill(const std::string& text, std::string& out) const;
 		// "name", "!name", "score >= 10", "city == Paris"; an empty condition holds
+		// "lang:fr-fr,de-de" holds while the texts are shown in one of these languages
 		bool holds(const std::string& condition) const;
+		static inline std::string language = "en-us";		// of the texts shown, set by the application
 		// Value of a name, as {{name}} reads it; null when there is none
 		const json::Value* value(const std::string& name) const { return find(name); }
 		const json::Value& data() const { return _data; }

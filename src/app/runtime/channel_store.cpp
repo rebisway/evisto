@@ -355,7 +355,8 @@ namespace ui
 		for (const auto& slide : presentation.slides)
 			for (const auto& w : slide.widgets)
 			{
-				condition(w->visible_if);
+				if (w->visible_if.rfind("lang:", 0) != 0)
+					condition(w->visible_if);
 				condition(w->enabled_if);
 				switch (w->type())
 				{

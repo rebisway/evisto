@@ -49,6 +49,7 @@ All the files are written in UTF-8. Evisto ignores the members it does not know 
 | `translations` | texts by language then by key: `{ "fr-fr": { "TEXT_1": "Bonjour" } }`; a text `@TEXT_1` shows them |
 | `apps`, `app_mode` | applications in tabs: `[{ "name", "slide", "at_start", "fixed" }]`; the presentation opens on its tabs alone |
 | `projects` | tasks of the Gantt and Kanban; the `color` (`"#RRGGBB"`) of a group is the one of its bar |
+| `visible_if: "lang:fr-fr,de-de"` | a widget with this condition shows in these languages only; `@KEY` also works for shapes, titles, notes and tooltips |
 | `slides` | the slides, in the order of the talk |
 
 ## Slides

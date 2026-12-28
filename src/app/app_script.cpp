@@ -315,6 +315,7 @@ namespace ui
 
 	void App::update_fields()
 	{
+		model::Fields::language = i18n::shown_language();
 		// ten times a second: the values are read again as a whole
 		const double now = ImGui::GetTime();
 		if (_channels->refresh_due(now))
@@ -400,6 +401,7 @@ namespace ui
 	void App::script_requests()
 	{
 		keep_script_data(false);
+		script_printing();
 		pyscript::Move move;
 		if (!pyscript::take_move(move) || _editing)
 			return;
@@ -713,5 +715,46 @@ namespace ui
 			rows(step.globals, true);
 			ImGui::EndTable();
 		}
+	}
+
+	void App::script_printing()
+	{
+		pyscript::PrintRequest request;
+		if (!pyscript::take_print(request))
+			return;
+		if (request.setup)
+			exporter::PrintJob::setup();
+		// a script which asks at every frame must not empty the paper tray: one document at a time, a few seconds apart
+		if (!request.print || _export_manager->job || ImGui::GetTime() < _next_print)
+			return;
+		_next_print = ImGui::GetTime() + 5.0;
+		const int count = (int)_presentation.slides.size();
+		const int slide = request.slide < 0 ? _slide + 1 : request.slide;
+		auto job = std::make_shared<ExportManager::Export>();
+		job->printer = std::make_unique<exporter::PrintJob>();
+		job->slides_only = true;
+		job->width = 2400, job->height = 1350;
+		for (int s = 0; s < count; s++)
+			if (slide == 0 ? _presentation.slides[s].visible : s == slide - 1)
+				job->steps.push_back({ s, request.element - 1 });
+		if (request.element && !job->steps.empty())
+		{
+			const auto& widgets = _presentation.slides[job->steps.front().first].widgets;
+			if (request.element > (int)widgets.size())
+			{
+				Logger::error("ui.print_widget: no element " + std::to_string(request.element));
+				return;
+			}
+			// the sheet takes the shape of the widget
+			const model::Rect& f = widgets[request.element - 1]->frame;
+			job->alone = true, job->slides_only = false;
+			job->height = std::clamp((int)(job->width * f.h / std::max(f.w, 1.0f)), 200, 4000);
+		}
+		if (job->steps.empty() || !job->printer->open(_presentation.title.empty() ? "Evisto" : i18n::local(_presentation.title)))
+		{
+			status(TR("MSG_PRINT_FAILED"), true);
+			return;
+		}
+		_export_manager->job = std::move(job);
 	}
 }

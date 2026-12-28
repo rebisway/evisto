@@ -166,6 +166,11 @@ namespace ui
 			}
 			cam.set(_layout.real_view(slide, cam.fit(lo, hi, 0.02f)));
 		}
+		else if (_export_manager->job && _export_manager->job->alone && slide >= 0 && widget >= 0)
+		{
+			const model::Widget& w = *_presentation.slides[slide].widgets[widget];
+			cam.set(_layout.real_view(slide, cam.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), 0.02f, w.angle)));
+		}
 		else if (slide < 0)
 			cam.set(cam.fit(_layout.bounds_min, _layout.bounds_max, margin));
 		else if (widget < 0)

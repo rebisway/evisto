@@ -137,7 +137,7 @@ namespace ui
 				ImGui::TableNextRow();
 				ImGui::TableNextColumn();
 				ImGui::PushID(i);
-				if (ImGui::Selectable((std::to_string(i + 1) + ". " + s.title).c_str(), _slide == i, ImGuiSelectableFlags_SpanAllColumns))
+				if (ImGui::Selectable((std::to_string(i + 1) + ". " + i18n::local(s.title)).c_str(), _slide == i, ImGuiSelectableFlags_SpanAllColumns))
 					go_to(i, -1);
 				ImGui::PopID();
 				ImGui::TableNextColumn();

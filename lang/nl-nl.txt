@@ -2782,3 +2782,6 @@ PROP_TEXT_LANGUAGES=Vertalingen
 BTN_ADD_LANGUAGE=Taal toevoegen
 PROJECT_COLOR=Kleur
 PROJECT_COLOR_DEFAULT=Standaard
+MSG_PRINTING=Afdrukken %d/%d…
+MSG_PRINTED=Naar de printer gestuurd
+MSG_PRINT_FAILED=Afdrukken mislukt

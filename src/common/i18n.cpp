@@ -120,6 +120,12 @@ namespace i18n
 	void set_text_language(const std::string& code) { chosen_language = code; }
 	std::string text_language() { return chosen_language.empty() ? current() : chosen_language; }
 
+	std::string shown_language()
+	{
+		const std::string wanted = text_language();
+		return !presented || presented->count(wanted) ? wanted : "en-us";
+	}
+
 	const char* local(const std::string& text)
 	{
 		if (text.size() < 2 || text[0] != '@')

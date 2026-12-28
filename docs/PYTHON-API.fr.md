@@ -209,6 +209,15 @@ Les mêmes noms servent dans la propriété **Visible si** d'un widget, avec des
 | un réglage propre à ce widget | `ui.property` | propriétés du widget Script |
 | garder ou partager un résultat | `ui.data`, `ui.shared` | dans le code |
 
+### `ui.print_slide(slide=None)`, `ui.print_widget(element, slide=None)` et `ui.print_setup()`
+
+Sous Windows, `ui.print_slide` imprime une diapo par feuille : la courante par défaut, `ui.print_slide(3)` la troisième, `ui.print_slide(0)` toutes. `ui.print_widget(2)` imprime le deuxième widget de la diapo, seul. `ui.print_setup` ouvre la fenêtre d’impression (imprimante, papier, orientation) ; sans elle, l’imprimante par défaut est utilisée en paysage. À appeler depuis un bouton : un seul document à la fois, à 5 s d’intervalle au moins.
+
+```python
+if ui.button("Imprimer le graphique"):
+    ui.print_widget(2)
+```
+
 ### `ui.lang`
 
 Langue des textes de la présentation (`"fr-fr"`, `"en-us"`…), lue et modifiable dans `draw(ui)` ; une chaîne vide revient à celle de l’interface.

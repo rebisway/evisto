@@ -286,6 +286,8 @@ namespace view
 			};
 			std::string text;
 			std::vector<Part> parts;
+			std::pair<std::string, ImVec2> fitted;	// text and frame the scale of a translation was measured for
+			float fit = 1.0f;
 			int tick = 0;							// draw call that used it last
 		};
 		std::unordered_map<const model::Widget*, Markdown> _markdown;

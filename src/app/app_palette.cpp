@@ -87,7 +87,7 @@ namespace ui
 		{
 			const model::Slide& slide = _presentation.slides[s];
 			const std::string number = std::to_string(s + 1);
-			entries.push_back({ number + "  " + slide.title, TR("PALETTE_SLIDE"), [this, s] { go_to(s, -1); } });
+			entries.push_back({ number + "  " + i18n::local(slide.title), TR("PALETTE_SLIDE"), [this, s] { go_to(s, -1); } });
 			for (int w = 0; w < (int)slide.widgets.size(); w++)
 				entries.push_back({ number + " \xC2\xB7 " + widget_label(*slide.widgets[w]), TR("PALETTE_WIDGET"), [this, s, w] { go_to(s, w); } });
 		}

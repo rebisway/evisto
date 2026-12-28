@@ -182,6 +182,15 @@ namespace ui
 			follow(w.target);								// nothing to confirm: its scripts ask for their own review
 			return true;
 		}
+		if (w.link == model::LinkKind::Action && w.target.rfind("lang:", 0) == 0)
+		{
+			// "lang:fr-fr" shows the texts in French; "lang:fr-fr|plan.evo" then opens that presentation
+			const size_t bar = w.target.find('|');
+			i18n::set_text_language(w.target.substr(5, bar == std::string::npos ? bar : bar - 5));
+			if (bar != std::string::npos)
+				follow(w.target.substr(bar + 1));
+			return true;
+		}
 		if (w.link == model::LinkKind::Action)
 		{
 			// nothing leaves the presentation: the scripts that allowed to run read it
@@ -224,7 +233,7 @@ namespace ui
 				{
 					ImGui::BeginTooltip();
 					if (!w->tooltip.empty())
-						ImGui::TextUnformatted(w->tooltip.c_str());
+						ImGui::TextUnformatted(i18n::local(w->tooltip));
 					if (linked)
 						ImGui::TextDisabled("Alt+%s : %s", TR("LINK_CLICK"), w->target.c_str());
 					ImGui::EndTooltip();

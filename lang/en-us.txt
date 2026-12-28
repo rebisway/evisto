@@ -2782,3 +2782,6 @@ PROP_TEXT_LANGUAGES=Translations
 BTN_ADD_LANGUAGE=Add a language
 PROJECT_COLOR=Colour
 PROJECT_COLOR_DEFAULT=Default
+MSG_PRINTING=Printing %d/%d…
+MSG_PRINTED=Sent to the printer
+MSG_PRINT_FAILED=Printing failed

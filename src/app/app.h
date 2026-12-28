@@ -158,6 +158,7 @@ namespace ui
 		bool save_data_file();
 		void run_background_apps();
 		void app_view();
+		static ImVec2 app_least_extra(const std::vector<std::unique_ptr<model::Widget>>& widgets);
 		void app_restore_frames();
 		void activate_app(int slide);
 		int app_filling_widget() const;
@@ -231,7 +232,10 @@ namespace ui
 
 		// ---- Bar of icons and log (app_tools.cpp) ----
 		void toolbar();
+		void script_printing();
+		double _next_print = 0.0;
 		void language_combo();
+		void zoom_combo();
 		void language_rows();
 		// The log and the inspector of the channels: tabs of one panel along the bottom of the window, or free windows
 		enum class Panel { None, Log, Channels };
@@ -806,6 +810,7 @@ namespace ui
 		bool _whole = false;						// the current widget was reached with its whole slide in view, and is not highlighted
 		bool _overview_shown = false;				// whole talk shown (Home): the position is kept, without its highlight
 
+		int _app_zoom = 100;						// per cent, of what the tabs show
 		int _app_slide = 0;							// id of the slide of the active tab; 0: the presentation
 		int _app_select = 0, _app_left = -1;		// tab to bring forward; frame which shows the presentation again
 		bool _apps_start = false, _show_apps = false;

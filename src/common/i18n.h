@@ -32,6 +32,8 @@ namespace i18n
 	// A text of a presentation: "@KEY" is shown in the language of the interface, from the presentation, else its English,
 	// else the keys of Evisto; anything else as written
 	const char* local(const std::string& text);
+	// The language the translated texts are shown in: the one asked for when they have it, English otherwise
+	std::string shown_language();
 	// printf-like formatting
 	std::string fmt(const char* format, ...);
 }

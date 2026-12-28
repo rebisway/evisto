@@ -232,6 +232,8 @@ namespace model
 		const std::string c = trimmed(condition);
 		if (c.empty())
 			return true;
+		if (c.rfind("lang:", 0) == 0)
+			return ("," + c.substr(5) + ",").find("," + language + ",") != std::string::npos;
 		const size_t at = c.find_first_of("=<>!", 1);
 		if (at == std::string::npos)
 		{

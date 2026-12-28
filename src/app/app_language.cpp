@@ -85,6 +85,35 @@ namespace ui
 		}
 	}
 
+	// The display size of the applications, just left of the list of languages
+	void App::zoom_combo()
+	{
+		const int sizes[] = { 50, 75, 100, 125, 150, 200 };
+		const float width = ImGui::GetFontSize() * 5.0f;
+		float right = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
+		if (_presentation.text_languages.size() > 1)
+			right -= ImGui::GetFontSize() * 9.0f + ImGui::GetStyle().ItemSpacing.x;
+		ImGui::SameLine();
+		ImGui::SetCursorPosX(right - width);
+		// a field to type any size in, and a button which lists the usual ones
+		const float arrow = ImGui::GetFrameHeight();
+		ImGui::SetNextItemWidth(width - arrow);
+		int typed = _app_zoom;
+		// taken when Enter is pressed or the field is left, so that "150" does not pass through 1 %
+		ImGui::InputInt("##app_zoom", &typed, 0, 0);
+		if (ImGui::IsItemDeactivatedAfterEdit())
+			_app_zoom = std::clamp(typed, 10, 400);
+		ImGui::SetItemTooltip("%%");
+		ImGui::SameLine(0.0f, 0.0f);
+		if (ImGui::BeginCombo("##app_zoom_sizes", nullptr, ImGuiComboFlags_NoPreview | ImGuiComboFlags_PopupAlignLeft))
+		{
+			for (int size : sizes)
+				if (ImGui::Selectable((std::to_string(size) + " %").c_str(), size == _app_zoom))
+					_app_zoom = size;
+			ImGui::EndCombo();
+		}
+	}
+
 	// A list at the right end of the current bar, shown when there is a choice to make
 	void App::language_combo()
 	{

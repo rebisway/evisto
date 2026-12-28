@@ -346,10 +346,10 @@ namespace view
 			return;
 		const float room = layout.title_room * p.title_scale;
 		const ImVec2 c = layout.title_center;
-		const float unit_width = _fonts.text->CalcTextSizeA(100.0f, FLT_MAX, 0.0f, p.title.c_str()).x / 100.0f;
+		const float unit_width = _fonts.text->CalcTextSizeA(100.0f, FLT_MAX, 0.0f, i18n::local(p.title)).x / 100.0f;
 		const float size = std::min(layout.title_size * p.title_scale, room / std::max(unit_width, 1e-3f));
 		draw_lines(dl, cam, _fonts.text, size, ImVec2(c.x - room * 0.5f, c.y - size * 0.65f), ImVec2(c.x + room * 0.5f, c.y + size * 0.75f),
-			themed(p.title_color, default_title, light_title), p.title.c_str(), false, 1);
+			themed(p.title_color, default_title, light_title), i18n::local(p.title), false, 1);
 	}
 
 	void Renderer::draw_links(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p)
@@ -1435,13 +1435,17 @@ namespace view
 		if (s.text.empty() || !s.is_closed() || s.text_size <= 0.0f || !_fonts.text)
 			return;
 		std::string filled;
-		const char* text = fill_text && fill_text(s.text, filled) ? filled.c_str() : s.text.c_str();
+		const std::string written = i18n::local(s.text);
+		const char* text = fill_text && fill_text(written, filled) ? filled.c_str() : written.c_str();
 		// centred in its box; a text too high starts at the top of the frame and is cut at its bottom
 		const ImVec4 box = shape_text_box(s);
 		const float w = hi.x - lo.x, h = hi.y - lo.y, left = lo.x + box.x * w, right = lo.x + box.z * w;
-		const float height = _fonts.text->CalcTextSizeA(s.text_size, FLT_MAX, right - left, text).y * line_spacing;
+		float size = s.text_size;
+		float height = _fonts.text->CalcTextSizeA(size, FLT_MAX, right - left, text).y * line_spacing;
+		while (s.text[0] == '@' && height > (box.w - box.y) * h && size > s.text_size * 0.5f)
+			size *= 0.93f, height = _fonts.text->CalcTextSizeA(size, FLT_MAX, right - left, text).y * line_spacing;
 		const float top = std::max(lo.y + (box.y + box.w) * 0.5f * h - height * 0.5f, lo.y);
-		draw_lines(dl, cam, _fonts.text, s.text_size, ImVec2(left, top), ImVec2(right, hi.y), themed(s.text_color, default_text, light_text),
+		draw_lines(dl, cam, _fonts.text, size, ImVec2(left, top), ImVec2(right, hi.y), themed(s.text_color, default_text, light_text),
 			text, true, 1);
 	}
 
@@ -1702,6 +1706,29 @@ namespace view
 		canvas.Origin = cam.to_screen(lo);
 		canvas.Width = hi.x - lo.x;
 		canvas.FontSize = t.size;
+		// a translation too long for its frame is written smaller: measured once by passes which show nothing
+		if (t.markdown[0] == '@' && (m.fitted.first != source || m.fitted.second.x != hi.x - lo.x || m.fitted.second.y != hi.y - lo.y))
+		{
+			m.fitted = { source, ImVec2(hi.x - lo.x, hi.y - lo.y) };
+			m.fit = 1.0f;
+			auto trace = config.TextCallback;
+			config.TextCallback = nullptr;
+			dl->PushClipRect(ImVec2(0.0f, 0.0f), ImVec2(0.0f, 0.0f), false);
+			for (int pass = 0; pass < 6; pass++)
+			{
+				canvas.FontSize = t.size * m.fit;
+				float height = 0.0f;
+				for (const auto& part : m.parts)
+					height += part.doc ? ImGuiMd::RenderCanvas(part.doc, config, canvas) : equation_size(part.formula, t.size * m.fit).y * 1.06f;
+				if (height <= (hi.y - lo.y) * 1.04f || m.fit <= 0.5f)
+					break;
+				m.fit = std::max(0.5f, m.fit * std::max(0.85f, std::sqrt((hi.y - lo.y) / height)));
+			}
+			dl->PopClipRect();
+			config.TextCallback = trace;
+		}
+		const float font_size = t.size * (t.markdown[0] == '@' ? m.fit : 1.0f);
+		canvas.FontSize = font_size;
 		canvas.Zoom = cam.scale();
 		canvas.TextColor = text_color;
 		// the frame clips the text, with some room on the sides for the glyphs which overhang their advance
@@ -1716,7 +1743,7 @@ namespace view
 				canvas.Origin.y += ImGuiMd::RenderCanvas(part.doc, config, canvas) * cam.scale();
 				continue;
 			}
-			const float px = t.size * cam.scale(), width = canvas.Width * cam.scale();
+			const float px = font_size * cam.scale(), width = canvas.Width * cam.scale();
 			const ImVec2 size = equation_size(part.formula, px);
 			const float fit = std::min(1.0f, width / std::max(size.x, 1.0f)), w = size.x * fit, h = size.y * fit + px * 0.5f;
 			const float left = canvas.Origin.x + (width - w) * 0.5f * (float)(int)t.align;

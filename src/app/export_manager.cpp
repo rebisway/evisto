@@ -68,7 +68,7 @@ namespace ui
 		{
 			const auto [slide, widget] = e.steps[e.next];
 			_page_built = e.slides_only ? INT_MAX : widget;	// a step shows what the talk has built so far
-			const int shown = slide >= 0 && _presentation.slides[slide].still ? -1 : widget;		// what the page frames
+			const int shown = slide >= 0 && _presentation.slides[slide].still && !e.alone ? -1 : widget;		// what the page frames
 			if (e.settled < page_settle && page_windows(slide, shown, e.width, e.height))
 			{
 				e.settled++;
@@ -80,7 +80,14 @@ namespace ui
 			bool drawn;
 			{
 				view::TextTrace trace;
+				std::vector<std::pair<model::Widget*, bool>> others;
+				if (e.alone)
+					for (int k = 0; k < (int)_presentation.slides[slide].widgets.size(); k++)
+						if (model::Widget& w = *_presentation.slides[slide].widgets[k]; k != widget)
+							others.emplace_back(&w, w.visible), w.visible = false;
 				drawn = render_page(slide, shown, e.width, e.height, rgba);
+				for (auto& [w, visible] : others)
+					w->visible = visible;
 				_page_built = INT_MAX;
 				for (view::TracedText& t : trace.texts)
 					if (!e.png && t.base.x < e.width && t.base.y > 0.0f && t.base.y < e.height + t.size)
@@ -88,7 +95,9 @@ namespace ui
 			}
 			if (drawn)
 			{
-				if (!e.png)
+				if (e.printer)
+					e.written += e.printer->page(rgba.data(), e.width, e.height);
+				else if (!e.png)
 					e.pdf.add_page(rgba.data(), e.width, e.height, page_width_pt, std::move(texts));
 				else
 				{
@@ -104,11 +113,18 @@ namespace ui
 						e.written++;
 				}
 			}
-			report(i18n::fmt(TR(e.png ? "MSG_EXPORTING_PNG" : "MSG_EXPORTING"), (int)e.next, (int)e.steps.size()), false);
+			report(i18n::fmt(TR(e.printer ? "MSG_PRINTING" : e.png ? "MSG_EXPORTING_PNG" : "MSG_EXPORTING"), (int)e.next, (int)e.steps.size()), false);
 			return;
 		}
 		std::string error;
-		if (e.png)
+		if (e.printer)
+		{
+			const bool sent = e.printer->close() && e.written == e.steps.size();
+			if (!sent)
+				Logger::error("printing: a sheet could not be sent");
+			report(TR(sent ? "MSG_PRINTED" : "MSG_PRINT_FAILED"), !sent);
+		}
+		else if (e.png)
 		{
 			if (e.written == e.steps.size())
 			{

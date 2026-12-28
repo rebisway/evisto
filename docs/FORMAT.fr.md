@@ -49,6 +49,7 @@ Tous les fichiers sont en UTF-8. Evisto ignore les membres qu'il ne connaît pas
 | `translations` | textes par langue puis par clé : `{ "fr-fr": { "TEXT_1": "Bonjour" } }` ; un texte `@TEXT_1` les affiche |
 | `apps`, `app_mode` | applications en onglets : `[{ "name", "slide", "at_start", "fixed" }]` ; la présentation s’ouvre sur ses seuls onglets |
 | `projects` | tâches des Gantt et Kanban ; la `color` (`"#RRGGBB"`) d’un groupe est celle de sa barre |
+| `visible_if: "lang:fr-fr,de-de"` | un widget ainsi conditionné n’est montré que dans ces langues ; `@CLÉ` vaut aussi pour les formes, titres, notes et infobulles |
 | `slides` | les diapos, dans l'ordre de l'exposé |
 
 ## Les diapos

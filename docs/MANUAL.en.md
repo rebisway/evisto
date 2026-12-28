@@ -1241,6 +1241,10 @@ When the presentation carries several languages, a list at the right of the shor
 
 The languages of a presentation are declared in its properties (**Translations**); the window of the widgets and the list of the bar offer those only, and the file keeps only the translations typed.
 
+In application mode, a **Zoom** list next to the language one sets the display size: a value of the list, or one typed from 10 to 400 % (Enter to apply). With **Fixed size**, making the window smaller no longer shrinks the widgets: what does not fit is cut off.
+
+An **Action** link `lang:fr-fr` chooses the language of the texts; `lang:fr-fr|plan.evo` then opens that presentation.
+
 ## Generative pictures
 
 The **Generative** widget draws a picture computed by a rule, with no file: fractal (Julia set), noise, Truchet tiling, particles, reaction-diffusion or plant (L-system). **Parameter A** and **Parameter B** change it, set by hand or by a channel (a slider, a sensor, a script); **Full scale** is the channel value that stands for 1. **Speed** 0 freezes the picture. For fractal, noise and reaction-diffusion, **Combined with** adds a second engine (noise, fractal or relief): **Operation** mixes it, multiplies by it, takes the difference or distorts the first picture, and **Strength** (0 to 1, or a channel) sets how much.

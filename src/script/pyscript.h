@@ -99,6 +99,16 @@ namespace pyscript
 	};
 	bool take_move(Move& move);
 
+	// Printing asked by a script since the last call
+	struct PrintRequest
+	{
+		bool setup = false;				// the printer dialog
+		bool print = false;
+		int slide = -1;					// from 1; 0 = every slide; -1 = the current one
+		int element = 0;				// from 1: that widget alone; 0 = the whole slide
+	};
+	bool take_print(PrintRequest& request);
+
 	// ---- Risks, read from the syntax tree without running the code ----
 
 	struct Finding
