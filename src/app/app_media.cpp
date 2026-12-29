@@ -5,6 +5,9 @@
 
 #include "devices/core_services.h"
 #include "app/app.h"
+#include "devices/media/player.h"
+#include "devices/media/sound.h"
+#include "view/renderer.h"
 #include "app/fields.h"
 #include "app/runtime/channel_manager.h"
 #include "common/portable.h"

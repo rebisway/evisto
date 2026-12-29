@@ -88,7 +88,7 @@ namespace ui
 		grammar_check = root.flag("grammar_check", grammar_check);
 		grammar_ignored = root.str("grammar_ignored");
 		const json::Value& place = root.get("window");
-		window = Placement();
+		window = WindowPlacement();
 		if (place.type == json::Value::Object)
 			window = { (int)place.num("x"), (int)place.num("y"), (int)place.num("width"), (int)place.num("height"), place.flag("maximized") };
 		for (auto [key, list] : { std::pair("widget_favorites", &widget_favorites), std::pair("widget_recent", &widget_recent) })

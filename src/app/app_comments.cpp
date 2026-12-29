@@ -3,6 +3,7 @@
 // Review comments: notes pinned on the slides in creation mode, with their replies; never shown in a talk or an export
 
 #include "app/app.h"
+#include "settings/preferences.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include "app/fields.h"

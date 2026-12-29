@@ -3,6 +3,8 @@
 // Inspector of the channels: their value, their declaration, the widgets which write and read them and what looks wrong.
 
 #include "app/app.h"
+#include "core/sequence.h"
+#include "settings/preferences.h"
 #include "app/runtime/channel_manager.h"
 #include "common/i18n.h"
 #include "common/json.h"
@@ -147,7 +149,7 @@ namespace ui
 			_channels_source = std::move(source);
 			core::Loaded loaded;
 			core::load(_channels_source, loaded);
-			_channel_infos = std::move(loaded.channels);
+			*_channel_infos = std::move(loaded.channels);
 		}
 
 		std::map<std::string, ChannelRow> rows;
@@ -487,8 +489,8 @@ namespace ui
 		for (const auto& [name, row] : _channel_rows)
 		{
 			const core::Value value = snapshot->get(name);
-			const auto found = _channel_infos.find(name);
-			const core::ChannelInfo info = found == _channel_infos.end() ? core::ChannelInfo() : found->second;
+			const auto found = _channel_infos->find(name);
+			const core::ChannelInfo info = found == _channel_infos->end() ? core::ChannelInfo() : found->second;
 			core::Trace trace;
 			const bool written = _channels->store().trace(name, trace);
 			const bool control = row.port == model::PortType::Control;

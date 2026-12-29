@@ -4,7 +4,6 @@
 
 #pragma once
 #include "editor/panels/panel_host.h"
-#include "editor/prose_field.h"
 
 namespace model
 {
@@ -17,6 +16,8 @@ namespace model
 
 namespace ui
 {
+	class ProseField;
+
 	class BasicPanel
 	{
 	public:

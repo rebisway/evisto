@@ -5,6 +5,20 @@
 #include "common/secret.h"
 #include "view/generative.h"
 #include "app/app.h"
+#include "analysis/checker.h"
+#include "common/update_check.h"
+#include "core/sequence.h"
+#include "devices/media/camera.h"
+#include "devices/media/sound.h"
+#include "devices/net/vote_server.h"
+#include "editor/editor_panels.h"
+#include "imgui_app_render.h"
+#include "model/recording.h"
+#include "remote/channel.h"
+#include "script/pyscript.h"
+#include "settings/preferences.h"
+#include "view/polygon.h"
+#include "view/renderer.h"
 #include "app/offscreen.h"
 #include "devices/media/audio_io.h"
 #include "common/portable.h"
@@ -55,6 +69,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cctype>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
@@ -93,27 +108,30 @@ namespace ui
 		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
 		  _data_manager(std::make_unique<DataManager>()), _script_manager(std::make_unique<ScriptManager>()), _recording_manager(std::make_unique<RecordingManager>()), _export_manager(std::make_unique<ExportManager>()),
 		  _camera_controller(std::make_unique<CameraController>()), _link_manager(std::make_unique<LinkManager>()), _preferences_editor(std::make_unique<PreferencesEditor>()),
-		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _connection_panel(std::make_unique<ConnectionPanel>(*this, *_connection_manager, _prefs)), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
+		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(std::make_unique<view::Renderer>(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })), _editor(std::make_unique<Editor>(_presentation, _slide, _widget)),
+		  _placement(std::make_unique<WindowPlacement>()), _checker(std::make_unique<analysis::Checker>()), _vote_server(std::make_unique<net::VoteServer>()), _remote(std::make_unique<remote::Server>()),
+		  _update(std::make_unique<update::Check>()), _channel_infos(std::make_unique<core::ChannelInfos>()),
+		  _panels(std::make_unique<EditorPanels>(*this, *this, *_connection_manager, *_vote_server, _prefs, *_checker, _markdown_field, _code_field, _camera_names, _camera_preview))
 	{
 		set_icon(_window.handle());
 		i18n::set_texts(&_presentation.translations);
 		accept_drops();
 		hook_inputs();
-		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _channels->fields().fill(text, out); };
-		_renderer.control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
-		_renderer.connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
-		_renderer.gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
-		_renderer.block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
-		_renderer.channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
-		_renderer.channel_vector = [this](const std::string& name, std::vector<double>& out) {
+		_renderer->fill_text = [this](const std::string& text, std::string& out) { return _channels->fields().fill(text, out); };
+		_renderer->control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
+		_renderer->connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
+		_renderer->gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
+		_renderer->block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
+		_renderer->channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
+		_renderer->channel_vector = [this](const std::string& name, std::vector<double>& out) {
 			return core::numbers_of(_channels->store().snapshot()->get(name), out);
 		};
-		_renderer.file_text = [this](const model::ConnectionWidget& w) {
+		_renderer->file_text = [this](const model::ConnectionWidget& w) {
 			const auto found = _files.find(&w);
 			return found == _files.end() ? std::string() : found->second.text;
 		};
-		_renderer.audio_samples = [](const std::string& bus, std::vector<float>& out) { return media::audio_io::samples(bus, out); };
-		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
+		_renderer->audio_samples = [](const std::string& bus, std::vector<float>& out) { return media::audio_io::samples(bus, out); };
+		_renderer->vote_address = [this] { return _vote_server->running() ? _vote_server->address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {
 			view::Texture t;
@@ -127,14 +145,14 @@ namespace ui
 			texture = t.id, width = t.width, height = t.height;
 			return t.valid();
 		});
-		_renderer.blur = [this](const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out) {
+		_renderer->blur = [this](const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::BlurredPicture& out) {
 			return blurred(size, radius, scene, out);
 		};
 		_offscreen = std::make_unique<Offscreen>([this](imgui_app::render::Target& target, int width, int height, const Offscreen::Fill& fill) { draw_offscreen(target, width, height, fill); });
-		_renderer.generated = [this](const std::string& file, view::Texture& out) { return generated_picture(file, out); };
-		_renderer.camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
-		_renderer.shaders_allowed = [this] { return _script_manager->scripts_allowed; };
-		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
+		_renderer->generated = [this](const std::string& file, view::Texture& out) { return generated_picture(file, out); };
+		_renderer->camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
+		_renderer->shaders_allowed = [this] { return _script_manager->scripts_allowed; };
+		_renderer->media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		remove_work_folders(false);						// left by a crash
 		find_recovery();
@@ -171,6 +189,8 @@ namespace ui
 		forget_recovery();								// this session ended: saved or given up
 		save_window();
 	}
+
+	float App::zoom_boost() const { return ImGui::GetIO().KeyShift ? (float)_prefs.zoom_boost : 1.0f; }
 
 	// One frame: keyboard, background work, drawing of the slides, then the windows of the interface
 	void App::frame()
@@ -213,7 +233,7 @@ namespace ui
 		update_hidden(!_editing && !_app_slide);	// an application has all its widgets at once
 		media_frame();
 		camera_frame();
-		_renderer.show_blocks = _editing;
+		_renderer->show_blocks = _editing;
 		canvas();
 		camera_buttons();
 		rest_layout();									// the thumbnails and the presenter screen do not follow the opening
@@ -228,15 +248,15 @@ namespace ui
 		}
 		if (_editing)
 		{
-			_checker.configure(_presentation.language, _prefs.spell_check, _prefs.grammar_check, _prefs.grammar_ignored, i18n::current());
+			_checker->configure(_presentation.language, _prefs.spell_check, _prefs.grammar_check, _prefs.grammar_ignored, i18n::current());
 			editor_panel();
 			widget_window();
 			inline_editor();
 			context_menu();
 			// a grammar rule ignored from a menu of a field
-			if (_checker.ignored_rules() != _prefs.grammar_ignored)
+			if (_checker->ignored_rules() != _prefs.grammar_ignored)
 			{
-				_prefs.grammar_ignored = _checker.ignored_rules();
+				_prefs.grammar_ignored = _checker->ignored_rules();
 				save_preferences();
 			}
 		}
@@ -790,7 +810,7 @@ namespace ui
 				begin_opening();
 			_link_manager->following_talk = false;
 		}
-		_renderer.bare = _app_slide != 0;
+		_renderer->bare = _app_slide != 0;
 		if (_app_slide)
 		{
 			app_view();
@@ -808,10 +828,10 @@ namespace ui
 		_camera.update(ImGui::GetTime());
 
 		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + height));
-		_renderer.draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
+		_renderer->draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
 			ImVec2(_camera.viewport_pos().x + _camera.viewport_size().x, _camera.viewport_pos().y + _camera.viewport_size().y));
-		_renderer.set_light(_prefs.light());
-		_renderer.set_focus(_app_slide ? -1 : _slide, _app_slide ? -1 : _widget, !_editing && !_overview_shown && !_whole && !full_widget());
+		_renderer->set_light(_prefs.light());
+		_renderer->set_focus(_app_slide ? -1 : _slide, _app_slide ? -1 : _widget, !_editing && !_overview_shown && !_whole && !full_widget());
 		// Run the visible producers before drawing the channel consumers of this frame.
 		script_windows();
 		audio_frame();
@@ -819,13 +839,13 @@ namespace ui
 		{
 			// a widget which fills the tab has nothing to draw under it
 			if (app_filling_widget() < 0)
-				_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background, false);
+				_renderer->draw(dl, _camera, _layout, _presentation, _textures, _prefs.background, false);
 		}
 		else
 		{
 			if (!draw_transition(dl))
 			{
-				_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
+				_renderer->draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
 				draw_annotations(dl, _camera);							// a transition draws them in each of its views
 			}
 			if (_editing || _grab)
@@ -1118,8 +1138,8 @@ namespace ui
 			cam.set_viewport(ImVec2(vp.x + dx, vp.y), vs);
 			const int vtx0 = dl->VtxBuffer.Size;
 			dl->AddRectFilled(ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y), to_imgui(_prefs.background));
-			_renderer.draw_background(dl, _presentation, _textures, ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y));
-			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+			_renderer->draw_background(dl, _presentation, _textures, ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y));
+			_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
 			draw_annotations(dl, cam);							// the strokes belong to the world: each view shows them its own way
 			if (alpha < 1.0f)
 				for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
@@ -1147,8 +1167,8 @@ namespace ui
 			cam.set_viewport(ImVec2(0.0f, 0.0f), vs);
 			draw_offscreen(*_player->transition().picture, width, height, [&](ImDrawList* list) {
 				list->AddRectFilled(ImVec2(0.0f, 0.0f), vs, to_imgui(_prefs.background));
-				_renderer.draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
-				_renderer.draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+				_renderer->draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
+				_renderer->draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
 				draw_annotations(list, cam);
 			});
 			return true;
@@ -1866,7 +1886,7 @@ namespace ui
 		_link_manager->then_slide = _link_manager->then_widget = -1;
 		_editing = true;
 		_textures.clear();
-		_renderer.clear_drawings();
+		_renderer->clear_drawings();
 		_camera_controller->fit_pending = true;
 		_slide = _widget = -1;
 		_link_manager->links_trusted = _link_manager->trust_choice = false;
@@ -1921,7 +1941,7 @@ namespace ui
 			start_controls();						// their first values, during the talk
 		// paused, the curves stand still
 		if (!_clock.paused() || steps > 0)
-			_renderer.sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
+			_renderer->sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
 		// the measure of each generative picture, taken when it was last drawn
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)

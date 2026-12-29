@@ -6,6 +6,7 @@
 
 #include "data/summary.h"
 #include "app/app.h"
+#include "settings/preferences.h"
 #include "app/document_manager.h"
 #include "app/script_manager.h"
 #include "common/i18n.h"

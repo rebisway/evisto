@@ -31,6 +31,8 @@
 #include <cfloat>
 #include <cstring>
 #include <filesystem>
+#include <cctype>
+#include <iterator>
 
 namespace platform = imgui_app::platform;
 namespace fs = std::filesystem;

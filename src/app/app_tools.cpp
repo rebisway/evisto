@@ -3,6 +3,9 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "app/app.h"
+#include "common/update_check.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
 #include "common/portable.h"
 #include "app/preferences_editor.h"
 #include "app/recording_manager.h"
@@ -454,14 +457,14 @@ namespace ui
 	{
 		_updates_allowed = true;
 		if (_prefs.check_updates && _prefs.welcome_done)	// at the first start the preference is chosen in the welcome window
-			_update.start();
+			_update->start();
 	}
 
 	// Answer of the update check that runs in the background
 	void App::update_tick()
 	{
 		std::string version, error;
-		if (!_update.finished(version, error))
+		if (!_update->finished(version, error))
 			return;
 		// without a network nothing is shown: the log tells why
 		if (version.empty())

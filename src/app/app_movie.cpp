@@ -4,6 +4,8 @@
 // picture of the video, at its size, and is drawn off screen. The window shows the picture and the progress instead.
 
 #include "app/app.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
 #include "common/portable.h"
 #include "app/export_movie_state.h"
 #include "app/recording_manager.h"

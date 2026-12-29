@@ -6,6 +6,7 @@
 #include "common/i18n.h"
 #include "imgui_widgets.h"
 #include "app/fields.h"
+#include <cfloat>
 
 namespace w = imgui_widgets;
 

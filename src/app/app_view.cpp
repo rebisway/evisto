@@ -3,6 +3,9 @@
 // The view of another slide in a camera widget, and generated pictures read as images. During the talk, a click on a switch seen there changes its channel.
 
 #include "app/app.h"
+#include "imgui_app_render.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "app/offscreen.h"
 #include "model/widgets/clock.h"
 #include "model/widgets/control.h"
@@ -30,7 +33,7 @@ namespace ui
 
 	bool App::generated_picture(const std::string& file, view::Texture& out)
 	{
-		return _offscreen->generated(file, _presentation, _layout, _slide, _renderer, _textures, out);
+		return _offscreen->generated(file, _presentation, _layout, _slide, *_renderer, _textures, out);
 	}
 
 	view::CameraView App::slide_view(const std::string& title)
@@ -43,7 +46,7 @@ namespace ui
 		const imgui_app::render::Target* target = _offscreen->picture("slide/" + title, view_size, view_size, [&](ImDrawList* dl) {
 			_drawing_view = true;
 			dl->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)view_size, (float)view_size), IM_COL32(_prefs.background >> 24 & 255, _prefs.background >> 16 & 255, _prefs.background >> 8 & 255, _prefs.background & 255));
-			_renderer.draw_slide(dl, page_camera(slide, -1, view_size, view_size), _layout, _presentation, slide, _textures, _prefs.background);
+			_renderer->draw_slide(dl, page_camera(slide, -1, view_size, view_size), _layout, _presentation, slide, _textures, _prefs.background);
 			_drawing_view = false;
 		});
 		if (target)
@@ -88,7 +91,7 @@ namespace ui
 				const ImVec2 lo = _layout.widget_min(source, control.frame), hi = _layout.widget_max(source, control.frame);
 				if ((control.kind == Kind::Switch || control.kind == Kind::Lever || control.kind == Kind::Stop) && !control.channel.empty()
 					&& world.x >= lo.x && world.x <= hi.x && world.y >= lo.y && world.y <= hi.y)
-					form_set(control.channel, json::Value::of(_renderer.control_value(control) != 0.0 ? 0.0 : 1.0), true);
+					form_set(control.channel, json::Value::of(_renderer->control_value(control) != 0.0 ? 0.0 : 1.0), true);
 			}
 			return true;							// a click on the view does not frame it
 		}

@@ -3,6 +3,9 @@
 // Creation mode on the view: selection of several widgets, groups, order, alignment, guides, context menu, text edited in place
 
 #include "app/app.h"
+#include "analysis/checker.h"
+#include "settings/preferences.h"
+#include "view/polygon.h"
 #include "app/camera_controller.h"
 #include "model/fields.h"
 #include "model/rename.h"
@@ -886,7 +889,7 @@ namespace ui
 			_inline_focus--, ImGui::SetNextWindowFocus();
 		const bool code = widget->type() == model::WidgetType::Code;
 		_inline_field.set_language(code ? static_cast<model::CodeWidget&>(*widget).language : "");
-		if (_inline_field.edit("##inline_text", *text, ImVec2(b.x - a.x, b.y - a.y), code ? nullptr : &_checker, widget->type() == model::WidgetType::Text))
+		if (_inline_field.edit("##inline_text", *text, ImVec2(b.x - a.x, b.y - a.y), code ? nullptr : _checker.get(), widget->type() == model::WidgetType::Text))
 			touch();
 		ImGui::PopStyleColor();
 		ImGui::PopFont();

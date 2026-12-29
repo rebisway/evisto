@@ -3,6 +3,9 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "app/app.h"
+#include "editor/editor_panels.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "editor/panels/algorithm_panel.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
@@ -38,6 +41,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cfloat>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
@@ -257,7 +261,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _slide_panel.notes.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _panels->slide.notes.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
 	}
 
 	// ---- Visible, locked ----
@@ -665,7 +669,7 @@ namespace ui
 					// without the pieces of the links that pass by
 					std::vector<view::Join> joins;
 					joins.swap(_layout.joins);
-					_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
+					_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
 					joins.swap(_layout.joins);
 					dl->PopClipRect();
 					x = b.x + ImGui::GetStyle().ItemSpacing.x;
@@ -731,7 +735,7 @@ namespace ui
 				if (widget)
 					shared_properties(*widget);
 				else if (slide)
-					_slide_panel.draw(*slide, _layout);
+					_panels->slide.draw(*slide, _layout);
 				else
 					presentation_properties();
 			}
@@ -748,7 +752,7 @@ namespace ui
 			if (widget)
 				shared_properties(*widget);
 			else if (slide)
-				_slide_panel.draw(*slide, _layout);
+				_panels->slide.draw(*slide, _layout);
 			else
 				presentation_properties();
 		}
@@ -1164,38 +1168,38 @@ namespace ui
 			switch (widget->type())
 			{
 			case model::WidgetType::Text:
-				_content_panel.text(static_cast<model::TextWidget&>(*widget));
+				_panels->content.text(static_cast<model::TextWidget&>(*widget));
 				break;
 			case model::WidgetType::Image:
-				_content_panel.image(static_cast<model::ImageWidget&>(*widget));
+				_panels->content.image(static_cast<model::ImageWidget&>(*widget));
 				break;
 			case model::WidgetType::Shape:
-				_content_panel.shape(static_cast<model::ShapeWidget&>(*widget));
+				_panels->content.shape(static_cast<model::ShapeWidget&>(*widget));
 				break;
 			case model::WidgetType::Script:
-				_content_panel.script(static_cast<model::ScriptWidget&>(*widget));
+				_panels->content.script(static_cast<model::ScriptWidget&>(*widget));
 				break;
 			case model::WidgetType::Gantt:
 			case model::WidgetType::Kanban:
-				_project_panel.draw(static_cast<model::ProjectWidget&>(*widget));
+				_panels->project.draw(static_cast<model::ProjectWidget&>(*widget));
 				break;
 			case model::WidgetType::Algorithm:
 				algorithm_properties(*this, static_cast<model::AlgorithmWidget&>(*widget));
 				break;
 			case model::WidgetType::Audio:
-				_sound_panel.audio(static_cast<model::AudioWidget&>(*widget));
+				_panels->sound.audio(static_cast<model::AudioWidget&>(*widget));
 				break;
 			case model::WidgetType::Speaker:
-				_sound_panel.speaker(static_cast<model::SpeakerWidget&>(*widget));
+				_panels->sound.speaker(static_cast<model::SpeakerWidget&>(*widget));
 				break;
 			case model::WidgetType::Media:
-				_media_panel.draw(static_cast<model::MediaWidget&>(*widget));
+				_panels->media.draw(static_cast<model::MediaWidget&>(*widget));
 				break;
 			case model::WidgetType::Data:
-				_data_panel.draw(static_cast<model::DataWidget&>(*widget));
+				_panels->data.draw(static_cast<model::DataWidget&>(*widget));
 				break;
 			case model::WidgetType::Form:
-				_form_panel.draw(static_cast<model::FormWidget&>(*widget));
+				_panels->form.draw(static_cast<model::FormWidget&>(*widget));
 				break;
 			case model::WidgetType::Camera:
 			{
@@ -1213,7 +1217,7 @@ namespace ui
 				if (w::combo("##view_slide", sources, source) && source >= 0)
 					c.slide = source == 0 ? "" : sources[source], touch();
 				if (c.slide.empty())
-					_camera_panel.draw(c);
+					_panels->camera.draw(c);
 				if (c.border > 0.0f)
 				{
 					label_row("PROP_COLOR");
@@ -1222,40 +1226,40 @@ namespace ui
 				break;
 			}
 			case model::WidgetType::Generative:
-				_basic_panel.generative(static_cast<model::GenerativeWidget&>(*widget));
+				_panels->basic.generative(static_cast<model::GenerativeWidget&>(*widget));
 				break;
 			case model::WidgetType::Clock:
-				_basic_panel.clock(static_cast<model::ClockWidget&>(*widget));
+				_panels->basic.clock(static_cast<model::ClockWidget&>(*widget));
 				break;
 			case model::WidgetType::Poll:
-				_poll_panel.draw(static_cast<model::PollWidget&>(*widget));
+				_panels->poll.draw(static_cast<model::PollWidget&>(*widget));
 				break;
 			case model::WidgetType::Connection:
-				_connection_panel->draw(static_cast<model::ConnectionWidget&>(*widget));
+				_panels->connection.draw(static_cast<model::ConnectionWidget&>(*widget));
 				break;
 			case model::WidgetType::Gear:
-				_gear_panel.draw(static_cast<model::GearWidget&>(*widget));
+				_panels->gear.draw(static_cast<model::GearWidget&>(*widget));
 				break;
 			case model::WidgetType::TruthTable:
-				_logic_panel.truth_table(static_cast<model::TruthTableWidget&>(*widget));
+				_panels->logic.truth_table(static_cast<model::TruthTableWidget&>(*widget));
 				break;
 			case model::WidgetType::Block:
-				_logic_panel.block(static_cast<model::BlockWidget&>(*widget));
+				_panels->logic.block(static_cast<model::BlockWidget&>(*widget));
 				break;
 			case model::WidgetType::Control:
-				_instrument_panel.control(static_cast<model::ControlWidget&>(*widget));
+				_panels->instrument.control(static_cast<model::ControlWidget&>(*widget));
 				break;
 			case model::WidgetType::Instrument:
-				_instrument_panel.instrument(static_cast<model::InstrumentWidget&>(*widget));
+				_panels->instrument.instrument(static_cast<model::InstrumentWidget&>(*widget));
 				break;
 			case model::WidgetType::Qr:
-				_basic_panel.qr(static_cast<model::QrWidget&>(*widget));
+				_panels->basic.qr(static_cast<model::QrWidget&>(*widget));
 				break;
 			case model::WidgetType::Drawing:
-				split = _basic_panel.drawing(static_cast<model::DrawingWidget&>(*widget));
+				split = _panels->basic.drawing(static_cast<model::DrawingWidget&>(*widget));
 				break;
 			case model::WidgetType::Code:
-				_basic_panel.code(static_cast<model::CodeWidget&>(*widget));
+				_panels->basic.code(static_cast<model::CodeWidget&>(*widget));
 				break;
 			}
 

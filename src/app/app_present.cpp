@@ -3,6 +3,8 @@
 // Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
 
 #include "app/app.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
 #include "app/export_manager.h"
@@ -16,7 +18,7 @@ namespace ui
 {
 	static constexpr double refit_time = 1.0;			// seconds during which the new size of the window frames the step again
 
-	void restore_window(GLFWwindow* window, const Preferences::Placement& p)
+	void restore_window(GLFWwindow* window, const WindowPlacement& p)
 	{
 		if (p.width < 200 || p.height < 150)
 			return;
@@ -43,30 +45,30 @@ namespace ui
 		GLFWwindow* window = _window.handle();
 		if (!_keep_window || _covers_screen || glfwGetWindowAttrib(window, GLFW_ICONIFIED))
 			return;
-		_placement.maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != 0;
-		if (_placement.maximized && _placement.width > 0)
+		_placement->maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != 0;
+		if (_placement->maximized && _placement->width > 0)
 			return;											// the place to come back to is the one before
-		if (_placement.maximized)
+		if (_placement->maximized)
 		{
 			// maximized from the start: the place comes from the last time, or is the size asked for
-			_placement = _prefs.window;
-			_placement.maximized = true;
-			if (_placement.width <= 0)
-				_placement = { 100, 100, 1280, 800, true };
+			*_placement = _prefs.window;
+			_placement->maximized = true;
+			if (_placement->width <= 0)
+				*_placement = { 100, 100, 1280, 800, true };
 			return;
 		}
-		glfwGetWindowPos(window, &_placement.x, &_placement.y);
-		glfwGetWindowSize(window, &_placement.width, &_placement.height);
+		glfwGetWindowPos(window, &_placement->x, &_placement->y);
+		glfwGetWindowSize(window, &_placement->width, &_placement->height);
 	}
 
 	void App::save_window() const
 	{
-		if (!_keep_window || _placement.width <= 0)
+		if (!_keep_window || _placement->width <= 0)
 			return;
 		// read again: another window of Evisto may have saved other settings since the start
 		Preferences latest = _prefs;
 		latest.load(_prefs_path);
-		latest.window = _placement;
+		latest.window = *_placement;
 		latest.save(_prefs_path);
 	}
 

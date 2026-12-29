@@ -17,6 +17,7 @@
 #include <fstream>
 #include <iterator>
 #include <filesystem>
+#include <cfloat>
 
 namespace platform = imgui_app::platform;
 

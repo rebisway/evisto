@@ -4,6 +4,8 @@
 // the delivered ones are in templates/slides, those of the user in the folder "slides" of the data.
 
 #include "app/app.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "app/script_manager.h"
 #include "model/fields.h"
 #include "common/portable.h"
@@ -21,6 +23,7 @@
 #include "model/widgets/data.h"
 #include <algorithm>
 #include <filesystem>
+#include <cfloat>
 
 namespace ui
 {
@@ -426,20 +429,20 @@ namespace ui
 				if (!c.channel.empty())
 					values.set_live(c.channel, c.value);
 			}
-		auto fill = std::move(_renderer.fill_text);
-		_renderer.fill_text = [&values](const std::string& text, std::string& out) { return values.fill(text, out); };
+		auto fill = std::move(_renderer->fill_text);
+		_renderer->fill_text = [&values](const std::string& text, std::string& out) { return values.fill(text, out); };
 		const uint32_t behind = _prefs.background;
 		ImDrawList* dl = ImGui::GetWindowDrawList();
 		dl->PushClipRect(a, b, true);
 		dl->AddRectFilled(a, b, IM_COL32(behind >> 24 & 0xFF, behind >> 16 & 0xFF, behind >> 8 & 0xFF, 255));
 		// no video and no camera here: they are drawn as their card
-		auto media = std::move(_renderer.media_view);
-		auto camera = std::move(_renderer.camera_view);
-		_renderer.media_view = nullptr, _renderer.camera_view = nullptr;
-		const view::Renderer::FocusState focus = _renderer.focus_state();
-		_renderer.show_focus(-1, -1, false);
-		_renderer.draw(dl, cam, layout, p, _textures, behind, false);
-		_renderer.restore_focus(focus);
+		auto media = std::move(_renderer->media_view);
+		auto camera = std::move(_renderer->camera_view);
+		_renderer->media_view = nullptr, _renderer->camera_view = nullptr;
+		const view::Renderer::FocusState focus = _renderer->focus_state();
+		_renderer->show_focus(-1, -1, false);
+		_renderer->draw(dl, cam, layout, p, _textures, behind, false);
+		_renderer->restore_focus(focus);
 		for (const auto& widget : p.slides[0].widgets)
 			if (widget->type() == model::WidgetType::Form)
 			{
@@ -447,8 +450,8 @@ namespace ui
 				const model::Rect& f = widget->frame;
 				sketch_form(dl, static_cast<const model::FormWidget&>(*widget), cam.to_screen(ImVec2(o.x + f.x, o.y + f.y)), cam.to_screen(ImVec2(o.x + f.x + f.w, o.y + f.y + f.h)), cam.scale());
 			}
-		_renderer.media_view = std::move(media), _renderer.camera_view = std::move(camera);
-		_renderer.fill_text = std::move(fill);
+		_renderer->media_view = std::move(media), _renderer->camera_view = std::move(camera);
+		_renderer->fill_text = std::move(fill);
 		dl->PopClipRect();
 	}
 

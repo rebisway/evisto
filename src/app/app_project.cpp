@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <map>
 #include <functional>
+#include <cfloat>
 
 namespace ui
 {

@@ -5,6 +5,11 @@
 // the playback, so that the scripts react as they did.
 
 #include "app/app.h"
+#include "devices/media/player.h"
+#include "devices/media/sound.h"
+#include "model/recording.h"
+#include "script/pyscript.h"
+#include "settings/preferences.h"
 #include "app/export_manager.h"
 #include "app/recording_manager.h"
 #include "app/script_manager.h"

@@ -4,6 +4,7 @@
 // original under the name of an .evo file.
 
 #include "app/app.h"
+#include "settings/preferences.h"
 #include "common/portable.h"
 #include "app/document_manager.h"
 #include "common/i18n.h"

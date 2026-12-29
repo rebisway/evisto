@@ -4,6 +4,8 @@
 // colours, each choice shown as a picture, and the result drawn whole before it is made.
 
 #include "app/app.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "common/i18n.h"
 #include "common/json.h"
 #include "imgui_app_platform.h"
@@ -13,6 +15,7 @@
 #include "script/pyscript.h"
 #include <algorithm>
 #include <cfloat>
+#include <cctype>
 
 namespace ui
 {
@@ -68,14 +71,14 @@ namespace ui
 		ImDrawList* dl = ImGui::GetWindowDrawList();
 		dl->PushClipRect(a, b, true);
 		dl->AddRectFilled(a, b, IM_COL32(behind >> 24 & 0xFF, behind >> 16 & 0xFF, behind >> 8 & 0xFF, 255));
-		auto media = std::move(_renderer.media_view);
-		auto camera = std::move(_renderer.camera_view);
-		_renderer.media_view = nullptr, _renderer.camera_view = nullptr;
-		const view::Renderer::FocusState focus = _renderer.focus_state();
-		_renderer.show_focus(-1, -1, false);
-		_renderer.draw(dl, cam, layout, p, _textures, behind, false);
-		_renderer.restore_focus(focus);
-		_renderer.media_view = std::move(media), _renderer.camera_view = std::move(camera);
+		auto media = std::move(_renderer->media_view);
+		auto camera = std::move(_renderer->camera_view);
+		_renderer->media_view = nullptr, _renderer->camera_view = nullptr;
+		const view::Renderer::FocusState focus = _renderer->focus_state();
+		_renderer->show_focus(-1, -1, false);
+		_renderer->draw(dl, cam, layout, p, _textures, behind, false);
+		_renderer->restore_focus(focus);
+		_renderer->media_view = std::move(media), _renderer->camera_view = std::move(camera);
 		dl->PopClipRect();
 	}
 

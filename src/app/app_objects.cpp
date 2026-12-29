@@ -4,6 +4,7 @@
 // drawings the user keeps, and any file of the computer. Images are added as images, SVG and DXF files as drawings.
 
 #include "app/app.h"
+#include "view/renderer.h"
 #include "common/portable.h"
 #include "common/i18n.h"
 #include "common/logger.h"
@@ -12,6 +13,8 @@
 #include "model/widgets/content.h"
 #include <algorithm>
 #include <filesystem>
+#include <cctype>
+#include <cfloat>
 
 namespace w = imgui_widgets;
 namespace platform = imgui_app::platform;
@@ -452,7 +455,7 @@ namespace ui
 				ImDrawList* dl = ImGui::GetWindowDrawList();
 				const float pad = em * 0.4f;
 				if (is_drawing_file(as_path(object.path)))
-					_renderer.preview_drawing(dl, object.path, ImVec2(at.x + pad, at.y + pad), ImVec2(at.x + tile - pad, at.y + tile - pad));
+					_renderer->preview_drawing(dl, object.path, ImVec2(at.x + pad, at.y + pad), ImVec2(at.x + tile - pad, at.y + tile - pad));
 				else if (ImGui::IsRectVisible(at, ImVec2(at.x + tile, at.y + tile)))
 				{
 					// fitted in its tile, in its proportions

@@ -3,6 +3,7 @@
 // Creation mode: operations on closed shapes, connectors between widgets
 
 #include "app/app.h"
+#include "view/polygon.h"
 #include "app/camera_controller.h"
 #include "common/i18n.h"
 #include "view/connector.h"

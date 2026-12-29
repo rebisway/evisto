@@ -5,6 +5,7 @@
 // slides and widgets, shared with the other instances through the clipboard of the system.
 
 #include "app/app.h"
+#include "settings/preferences.h"
 #include "app/script_manager.h"
 #include "app/history_manager.h"
 #include "devices/connection_manager.h"
@@ -19,6 +20,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <cctype>
 
 namespace ui
 {

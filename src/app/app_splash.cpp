@@ -7,6 +7,7 @@
 #include "common/version.h"
 #include <algorithm>
 #include <cmath>
+#include <cfloat>
 
 namespace ui
 {

@@ -4,6 +4,9 @@
 // A file or a command comes from the presentation, which may come from someone else: it is confirmed first, once per opening.
 
 #include "app/app.h"
+#include "analysis/checker.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
 #include "app/export_manager.h"
@@ -373,7 +376,7 @@ namespace ui
 			if (_link_manager->doc_field.format_buttons(text->markdown)) touch();
 			if (focus)
 				ImGui::SetNextWindowFocus();
-			if (_link_manager->doc_field.edit("##source", text->markdown, ImVec2(ImGui::GetContentRegionAvail().x * 0.5f, 0), &_checker, true))
+			if (_link_manager->doc_field.edit("##source", text->markdown, ImVec2(ImGui::GetContentRegionAvail().x * 0.5f, 0), _checker.get(), true))
 				touch();
 			if (_link_manager->doc_text != text->markdown)
 			{

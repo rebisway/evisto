@@ -5,6 +5,8 @@
 // one action keeps them as free shapes of their slides.
 
 #include "app/app.h"
+#include "model/recording.h"
+#include "script/pyscript.h"
 #include "app/camera_controller.h"
 #include "app/recording_manager.h"
 #include "app/presentation_player.h"

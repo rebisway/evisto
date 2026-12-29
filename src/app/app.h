@@ -6,49 +6,45 @@
 #ifndef _APP_H
 #define _APP_H
 
-#include "imgui_app_render.h"
 #include "core/clock.h"
-#include "core/sequence.h"
-#include "editor/panels/basic_panel.h"
-#include "editor/panels/camera_panel.h"
-#include "editor/panels/connection_panel.h"
-#include "editor/panels/content_panel.h"
-#include "editor/panels/data_panel.h"
-#include "editor/panels/form_panel.h"
-#include "editor/panels/gear_panel.h"
-#include "editor/panels/instrument_panel.h"
-#include "editor/panels/logic_panel.h"
-#include "editor/panels/media_panel.h"
-#include "editor/panels/poll_panel.h"
-#include "editor/panels/project_panel.h"
-#include "editor/panels/slide_panel.h"
-#include "editor/panels/sound_panel.h"
-#include "analysis/checker.h"
+#include "editor/panels/content_host.h"
+#include "editor/panels/slide_host.h"
 #include "editor/editor_types.h"
 #include "imgui_app.h"
-#include "devices/media/camera.h"
-#include "devices/media/player.h"
-#include "common/update_check.h"
 #include "model/presentation.h"
-#include "model/recording.h"
 #include "model/plugin_info.h"
-#include "devices/net/vote_server.h"
-#include "remote/channel.h"
-#include "devices/media/sound.h"
-#include "settings/preferences.h"
-#include "script/pyscript.h"
 #include "editor/prose_field.h"
 #include "app/window_zoom.h"
 #include "view/camera.h"
-#include "view/renderer.h"
+#include "view/fonts.h"
 #include "view/textures.h"
 #include "view/layout.h"
-#include "view/polygon.h"
 #include "model/widgets/content.h"
-#include "data/table.h"
 
+namespace analysis { class Checker; }
+namespace core { struct ChannelInfo; }
+namespace data { struct Table; }
+namespace imgui_app::render { class Target; }
+namespace media
+{
+	class Camera;
+	class Player;
+}
+namespace net { class VoteServer; }
+namespace pyscript { struct Finding; }
+namespace remote { class Server; }
+namespace update { class Check; }
+namespace view
+{
+	class Renderer;
+	struct BlurredPicture;
+	struct CameraView;
+	struct MediaView;
+	enum class Boolean;
+}
 namespace model
 {
+	struct RecordedEvent;
 	class ScriptWidget;
 	class AlgorithmWidget;
 	class ProjectWidget;
@@ -59,10 +55,14 @@ namespace model
 	class ControlWidget;
 	class BlockWidget;
 	class GearWidget;
+	class GenerativeWidget;
 	class ConnectionWidget;
 	class DataWidget;
 }
 #include <array>
+#include <climits>
+#include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -94,8 +94,11 @@ namespace ui
 	class CameraController;
 	class LinkManager;
 	class PreferencesEditor;
+	struct EditorPanels;
+	struct Preferences;
+	struct WindowPlacement;
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
-	void restore_window(GLFWwindow* window, const Preferences::Placement& placement);
+	void restore_window(GLFWwindow* window, const WindowPlacement& placement);
 
 	// The folders of `root` that hold a presentation, sorted by name
 	std::vector<std::string> folders_in(const std::string& root);
@@ -641,7 +644,7 @@ namespace ui
 		void combine_selection(view::Boolean operation);
 		void grow_shape(model::ShapeWidget& shape, float by) override;	// shrinks when negative
 		// Makes it a free shape of these contours (slide units)
-		static void set_contours(model::ShapeWidget& shape, const view::Contours& contours);
+		static void set_contours(model::ShapeWidget& shape, const std::vector<std::vector<ImVec2>>& contours);
 		float _grow_by = 20.0f;
 		// Number naming a widget, given when it has none
 		int widget_id(int slide, int widget);
@@ -795,21 +798,12 @@ namespace ui
 		std::unique_ptr<CoreDevices> _devices;	// before the simulation, whose widgets use them
 		std::unique_ptr<CoreSimulation> _simulation;
 		std::unique_ptr<ConnectionManager> _connection_manager;
-		std::unique_ptr<ConnectionPanel> _connection_panel;	// after what it uses
-		FormPanel _form_panel{ *this };
-		InstrumentPanel _instrument_panel{ *this };
-		SoundPanel _sound_panel{ *this };
-		GearPanel _gear_panel{ *this };
-		ProjectPanel _project_panel{ *this };
-		MediaPanel _media_panel{ *this };
-		DataPanel _data_panel{ *this };
-		LogicPanel _logic_panel{ *this };
 		bool _modified = false;
 
 		view::Camera& _camera;
 		view::Layout& _layout;
 		view::Textures _textures;
-		view::Renderer _renderer;
+		std::unique_ptr<view::Renderer> _renderer;
 		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
 		std::unique_ptr<Editor> _editor;
 		int _level_slide = -1, _level_widget = -1;	// widget left by going back, see change_level
@@ -840,7 +834,7 @@ namespace ui
 		void follow_window();						// notes where the window is, except while it covers the screen
 		void save_window() const;					// in the preferences, when the window is left
 		bool _keep_window = false;
-		Preferences::Placement _placement;
+		std::unique_ptr<WindowPlacement> _placement;
 		bool _window_maximized = false;				// the window as it was before the presentation
 		int _window_x = 0, _window_y = 0, _window_w = 0, _window_h = 0;
 		float _panel_width = 340.0f;
@@ -858,7 +852,7 @@ namespace ui
 			int width = 0, height = 0, used = 0;	// `used`: frame
 		};
 		std::vector<Blur> _blurs;
-		bool blurred(const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out);
+		bool blurred(const ImVec2& size, float radius, const std::function<void(ImDrawList*, float)>& scene, view::BlurredPicture& out);
 		// The rows of a highlight, inside a form; true when something has changed
 		static bool highlight_rows(model::Highlight& h);
 		// Pace of the moves of the view during the talk
@@ -949,13 +943,10 @@ namespace ui
 		imgui_app::SecondWindow _presenter;
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
 		bool _presenter_failed = false;				// the second window could not be created: not retried
-		analysis::Checker _checker;
-		SlidePanel _slide_panel{ *this, *this, _prefs, _checker };
-		BasicPanel _basic_panel{ *this, _code_field };
-		ContentPanel _content_panel{ *this, _markdown_field, _code_field, _checker };
+		std::unique_ptr<analysis::Checker> _checker;
 		ProseField _markdown_field, _code_field, _script_field;
 		// Notches counted for one while Shift is held (1 otherwise): the wheel and the +/- keys zoom faster, then back to normal
-		float zoom_boost() const { return ImGui::GetIO().KeyShift ? (float)_prefs.zoom_boost : 1.0f; }
+		float zoom_boost() const;
 		bool text_editing() const;					// typing in a field: the shortcuts of the wheel and of the history are off
 
 		Pending _pending = Pending::None;
@@ -1007,7 +998,6 @@ namespace ui
 		std::vector<std::string> _camera_names;
 		bool _camera_on = false;					// during the talk
 		bool _camera_preview = false;				// in creation mode
-		CameraPanel _camera_panel{ *this, _camera_names, _camera_preview };
 		std::string camera_name(const model::CameraWidget& w) const;
 
 		std::unique_ptr<class Offscreen> _offscreen;
@@ -1060,8 +1050,7 @@ namespace ui
 		bool _rehearsing = false, _show_rehearsal = false;
 		bool _show_timeline = false;
 		float _timeline_span = 0.0f, _timeline_grab = 0.0f;		// seconds shown; value of the bar when it was taken
-		net::VoteServer _vote_server;
-		PollPanel _poll_panel{ *this, _vote_server };
+		std::unique_ptr<net::VoteServer> _vote_server;
 		int _vote_port = 0;							// the preference the server was started with
 		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
 		std::vector<ObjectCategory> _objects;		// loaded when the window first opens
@@ -1099,7 +1088,7 @@ namespace ui
 		void movie_window();
 
 		// Remote control (app_remote.cpp): requests of an assistant or of another program, one at a frame
-		remote::Server _remote;
+		std::unique_ptr<remote::Server> _remote;
 		double _remote_retry = 0.0;
 		struct RemoteShot
 		{
@@ -1173,7 +1162,7 @@ namespace ui
 		void splash_screen();
 		float _splash = -1.0f;						// seconds since its start, negative: none
 		bool _splash_held = false;					// stopped at a time by a test script
-		update::Check _update;
+		std::unique_ptr<update::Check> _update;
 		bool _updates_allowed = false;				// false while a test script runs
 		std::string _new_version;					// a newer release, until the window is closed
 		void update_tick();
@@ -1269,7 +1258,7 @@ namespace ui
 		bool _log_before_talk = false, _channels_before_talk = false;	// restored when the presentation ends
 		Panel _panel_tab = Panel::None, _panel_select = Panel::None;	// tab shown; tab to show
 		std::vector<std::pair<std::string, ChannelRow>> _channel_rows;
-		core::ChannelInfos _channel_infos;
+		std::unique_ptr<std::map<std::string, core::ChannelInfo>> _channel_infos;	// by channel
 		std::string _channels_source;				// widgets the declarations were read from
 		ImGuiTextFilter _channels_filter;
 		double _channels_checked = -1.0;
@@ -1309,6 +1298,7 @@ namespace ui
 		bool _status_error = false;
 		double _status_time = 0.0;
 		std::string _shown_title;					// title last given to the window
+		std::unique_ptr<EditorPanels> _panels;		// last: they refer to the members above
 	};
 }
 

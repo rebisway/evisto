@@ -7,6 +7,9 @@
 
 #include "common/route.h"
 #include "app/app.h"
+#include "devices/media/sound.h"
+#include "script/pyscript.h"
+#include "settings/preferences.h"
 #include "app/camera_controller.h"
 #include "app/runtime/channel_manager.h"
 #include "common/i18n.h"

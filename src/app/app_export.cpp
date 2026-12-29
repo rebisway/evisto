@@ -3,6 +3,8 @@
 // Export of the talk as a PDF or as PNG images: one page per step (or per slide), each drawn off screen as the audience would see it.
 
 #include "app/app.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "common/portable.h"
 #include "app/export_manager.h"
 #include "app/runtime/channel_manager.h"
@@ -109,7 +111,7 @@ namespace ui
 		target.draw(&data);
 	}
 
-	bool App::blurred(const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out)
+	bool App::blurred(const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::BlurredPicture& out)
 	{
 		const int frame = ImGui::GetFrameCount();
 		// given back a while after their last use
@@ -206,8 +208,8 @@ namespace ui
 	bool App::page_windows(int slide, int widget, int width, int height)
 	{
 		_live_controls.clear();
-		const view::Renderer::FocusState focus = _renderer.focus_state();
-		_renderer.show_focus(slide, widget, true);
+		const view::Renderer::FocusState focus = _renderer->focus_state();
+		_renderer->show_focus(slide, widget, true);
 		const auto kept = keep_appearances();
 		update_hidden(true, slide, _page_built, false);	// as in the talk, also from the creation mode
 		// the windows are cut at the viewport, which is as large as the page for a moment
@@ -218,7 +220,7 @@ namespace ui
 		viewport->Pos = pos, viewport->Size = size;
 		restore_appearances(kept);
 		update_hidden(!_editing);
-		_renderer.restore_focus(focus);
+		_renderer->restore_focus(focus);
 		_page_frame = ImGui::GetFrameCount();
 		return !_live_controls.empty();
 	}
@@ -251,15 +253,15 @@ namespace ui
 			return false;
 		draw_offscreen(*target, width, height, [&](ImDrawList* dl) {
 			dl->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height), to_imgui(_prefs.background));
-			_renderer.draw_background(dl, _presentation, _textures, ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
-			const view::Renderer::FocusState focus = _renderer.focus_state();
-			_renderer.show_focus(slide, widget, true);
+			_renderer->draw_background(dl, _presentation, _textures, ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height));
+			const view::Renderer::FocusState focus = _renderer->focus_state();
+			_renderer->show_focus(slide, widget, true);
 			const auto kept = keep_appearances();
 			update_hidden(true, slide, _page_built, false);	// as in the talk, also from the creation mode
-			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background);
+			_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background);
 			restore_appearances(kept);
 			update_hidden(!_editing);
-			_renderer.restore_focus(focus);
+			_renderer->restore_focus(focus);
 			for (const LiveControls& c : _live_controls)
 				draw_live(dl, c.window, c.window->Pos, 1.0f, ImVec2((float)width, (float)height));
 		});

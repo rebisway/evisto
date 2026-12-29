@@ -5,6 +5,7 @@
 
 #include "model/widgets/generative.h"
 #include "app/app.h"
+#include "settings/preferences.h"
 #include "devices/net/midi.h"
 #include "devices/net/serial.h"
 #include "common/portable.h"
@@ -31,6 +32,8 @@
 #include <cmath>
 #include <filesystem>
 #include <sstream>
+#include <cctype>
+#include <cfloat>
 
 namespace ui
 {

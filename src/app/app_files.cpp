@@ -4,6 +4,7 @@
 // them. Nothing is written until the user has allowed the file on this computer.
 
 #include "app/app.h"
+#include "settings/preferences.h"
 #include "model/widgets/connection.h"
 #include "app/runtime/channel_manager.h"
 #include "data/table.h"
@@ -15,6 +16,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <cctype>
 
 namespace ui
 {

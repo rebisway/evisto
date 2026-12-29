@@ -3,6 +3,7 @@
 // The window of the modules: those installed and those of the list of evisto-modules
 
 #include "app/app.h"
+#include "model/widgets/connection.h"
 #include "app/script_manager.h"
 #include "common/secret.h"
 #include "common/update_check.h"

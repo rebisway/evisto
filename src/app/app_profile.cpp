@@ -3,6 +3,7 @@
 // Window of the time each slide and each of its widgets takes: drawn, on the screen, and simulated by the engine.
 
 #include "app/app.h"
+#include "view/renderer.h"
 #include "app/runtime/core_simulation.h"
 #include "common/i18n.h"
 #include <cfloat>
@@ -12,7 +13,7 @@ namespace ui
 	void App::profile_window()
 	{
 		// measured only while the window is shown
-		_renderer.timings = _show_profile ? &_draw_times : nullptr;
+		_renderer->timings = _show_profile ? &_draw_times : nullptr;
 		_simulation->profile(_show_profile);
 		if (!_show_profile)
 		{

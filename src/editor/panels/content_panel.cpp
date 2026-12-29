@@ -1,6 +1,8 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "editor/panels/content_panel.h"
+#include "editor/panels/content_host.h"
+#include "editor/prose_field.h"
 #include "editor/panels/rows.h"
 #include "editor/panels/script_panel.h"
 #include "script/pyscript.h"
@@ -15,6 +17,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <string>
+#include <cctype>
 
 namespace w = imgui_widgets;
 
