@@ -674,6 +674,8 @@ namespace ui
 		}
 		if (io.WantCaptureMouse)
 			return false;
+		// a wire ends on its ports: a press there draws a new one or unplugs it
+		const bool on_port = port_at(io.MousePos, true) || port_at(io.MousePos, false);
 		for (const WirePath& path : _paths)
 		{
 			model::Widget* to = widget_of(path.to);
@@ -698,7 +700,7 @@ namespace ui
 				return taken();
 			}
 			// a click on a wire stays with the wire, not with what lies under it
-			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+			if (on_port || !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 				continue;
 			for (size_t i = 0; i + 1 < path.line.size(); i++)
 			{
