@@ -226,7 +226,6 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\view\fonts.cpp" />
     <ClCompile Include="src\view\renderer.cpp" />
     <ClCompile Include="src\view\generative.cpp" />
-    <ClCompile Include="src\generation\engines.cpp" />
     <ClCompile Include="src\view\text_trace.cpp" />
     <ClCompile Include="src\view\textures.cpp" />
     <ClCompile Include="src\view\layout.cpp" />
@@ -392,6 +391,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ProjectReference Include="evisto_panels.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C02}</Project></ProjectReference>
     <ProjectReference Include="evisto_glslang.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C03}</Project></ProjectReference>
     <ProjectReference Include="evisto_core.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C01}</Project></ProjectReference>
+    <ProjectReference Include="evisto_gpu.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C05}</Project></ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="evisto.rc" />

@@ -61,6 +61,24 @@ if(MSVC)
 	target_compile_definitions(evisto_panels PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+# Graphics card for every widget: shaders, passes, meshes, scenes and cameras, over the drawing layer of imgui-app
+add_library(evisto_gpu STATIC
+	src/gpu/camera.cpp
+	src/gpu/meshes.cpp
+	src/gpu/passes.cpp
+	src/gpu/pictures.cpp
+	src/gpu/scene.cpp
+	src/gpu/shapes.cpp
+	src/gpu/solid.cpp
+	src/generation/engines.cpp
+)
+target_include_directories(evisto_gpu PRIVATE src)
+target_link_libraries(evisto_gpu PRIVATE imgui_app)
+if(MSVC)
+	target_compile_options(evisto_gpu PRIVATE /utf-8 /W3 /wd4244 /wd4267)
+	target_compile_definitions(evisto_gpu PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
 # Core of the channels, sequences and threads, independent of the application; its console tests are built on demand
 find_package(Threads REQUIRED)
 add_library(evisto_core STATIC
@@ -302,7 +320,6 @@ add_executable(evisto
 	src/view/highlight.cpp
 	src/view/renderer.cpp
 	src/view/generative.cpp
-	src/generation/engines.cpp
 	src/view/text_trace.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp
@@ -314,7 +331,7 @@ add_executable(evisto
 target_include_directories(evisto PRIVATE src third/implot third/miniaudio)
 find_package(Threads REQUIRED)
 target_link_libraries(evisto PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-target_link_libraries(evisto PRIVATE evisto_panels evisto_core imgui_app imgui_widgets imgui_md imgui_prose hunspell)
+target_link_libraries(evisto PRIVATE evisto_panels evisto_core evisto_gpu imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 if(WIN32)
 	target_link_libraries(evisto PRIVATE ws2_32)
 else()

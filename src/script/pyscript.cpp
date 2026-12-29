@@ -10,7 +10,7 @@
 #include "implot_internal.h"
 #include "common/logger.h"
 #include "model/widgets/script.h"
-#include "view/generative.h"
+#include "gpu/meshes.h"
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
@@ -1537,7 +1537,7 @@ def record(fn, arg, limit):
 		g_current = &s;
 		if (!s.globals || s.code != code)
 		{
-			view::release_meshes(key);		// those of the code which goes
+			gpu::release_meshes(key);		// those of the code which goes
 			load(s, name, code);
 		}
 		g_name = name;
@@ -1609,7 +1609,7 @@ def record(fn, arg, limit):
 
 	void forget(const void* key)
 	{
-		view::release_meshes(key);
+		gpu::release_meshes(key);
 		g_declarations.erase(key);
 		auto it = g_scripts.find(key);
 		if (it == g_scripts.end())
@@ -1621,7 +1621,7 @@ def record(fn, arg, limit):
 
 	void forget_all()
 	{
-		view::release_meshes(nullptr);
+		gpu::release_meshes(nullptr);
 		g_declarations.clear();
 		g_start = -1.0;								// time() starts again: a replay shows what was recorded
 		if (!pyhost::initialized())

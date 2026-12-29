@@ -3,7 +3,8 @@
 #include "devices/module_install.h"
 #include "app/passphrase_window.h"
 #include "common/secret.h"
-#include "view/generative.h"
+#include "gpu/camera.h"
+#include "gpu/solid.h"
 #include "app/app.h"
 #include "app/channel_recorder.h"
 #include "app/annotations.h"
@@ -935,11 +936,11 @@ namespace ui
 		int slide, widget;
 		const bool over = widget_under(ImGui::GetIO().MousePos, &slide, &widget) && slide == _solid_slide && widget == _solid_widget;
 		const bool held = _camera_controller->pressed || (over && ImGui::IsMouseDown(ImGuiMouseButton_Right));
-		view::SolidView seen;
+		gpu::SolidView seen;
 		seen.turn = (float)g->a, seen.tilt = (float)g->b, seen.distance = (float)g->distance;
-		model::CameraState state = g->view_state;
-		view::place_camera((view::SolidCamera)g->camera, state, seen);
-		view::drive_camera((view::SolidCamera)g->camera, g->view_state, seen, (float)g->frame.h * _camera.scale(), held, over);
+		CameraState state = g->view_state;
+		gpu::place_camera((gpu::SolidCamera)g->camera, state, seen);
+		gpu::drive_camera((gpu::SolidCamera)g->camera, g->view_state, seen, (float)g->frame.h * _camera.scale(), held, over);
 		return over;
 	}
 
@@ -1041,7 +1042,7 @@ namespace ui
 		else if (!io.KeyCtrl)
 		{
 			// not the keys a script of the slide uses
-			auto pressed = [solid = clicked_solid()](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && !(solid && view::camera_key((view::SolidCamera)solid->camera, key)) && ImGui::IsKeyPressed(key, repeat); };
+			auto pressed = [solid = clicked_solid()](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && !(solid && gpu::camera_key((gpu::SolidCamera)solid->camera, key)) && ImGui::IsKeyPressed(key, repeat); };
 			float factor = 1.0f;
 			if (pressed(ImGuiKey_Equal) || pressed(ImGuiKey_KeypadAdd))
 				factor = std::pow((float)_prefs.zoom_step, zoom_boost());

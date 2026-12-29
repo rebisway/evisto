@@ -8,7 +8,11 @@
 
 #ifdef EVISTO_PYTHON
 #include "view/shapes.h"
-#include "view/generative.h"
+#include "gpu/camera.h"
+#include "gpu/meshes.h"
+#include "gpu/passes.h"
+#include "gpu/scene.h"
+#include "gpu/solid.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <map>
@@ -219,7 +223,7 @@ namespace pyscript
 	}
 
 	// The images of a shader: files, or "@name" for the picture of a pass. False with an error set
-	static bool read_inputs(PyObject* sequence, std::array<view::ShaderInput, 4>& inputs)
+	static bool read_inputs(PyObject* sequence, std::array<gpu::ShaderInput, 4>& inputs)
 	{
 		const Py_ssize_t n = PySequence_Size(sequence);
 		if (n < 0 || n > 4)
@@ -281,7 +285,7 @@ namespace pyscript
 				params[3 + i] = (float)v;
 			}
 		}
-		std::array<view::ShaderInput, 4> inputs{};
+		std::array<gpu::ShaderInput, 4> inputs{};
 		if (i_obj && !read_inputs(i_obj, inputs))
 			return nullptr;
 		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
@@ -290,7 +294,7 @@ namespace pyscript
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		ImGui::Dummy(size);
-		const std::string error = view::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key, inputs, name);
+		const std::string error = gpu::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key, inputs, name);
 		if (!error.empty())
 			return value_error(error.c_str());
 		return none();
@@ -298,7 +302,7 @@ namespace pyscript
 
 	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1,
 	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
-	static view::SolidPick* view_pick = nullptr;		// the pick asked by the call going on
+	static gpu::SolidPick* view_pick = nullptr;		// the pick asked by the call going on
 
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -307,7 +311,7 @@ namespace pyscript
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
 		const char* colors[3] = {};
-		view::SolidView view;
+		gpu::SolidView view;
 		const char* file = nullptr;
 		const char* code = nullptr;
 		PyObject* p_obj = nullptr;
@@ -429,10 +433,10 @@ namespace pyscript
 			const Py_ssize_t n = PySequence_Size(path_obj);
 			if (n < 2 || n > 200)
 				return value_error("path is a list of 2 to 200 camera places");
-			std::vector<view::CameraStep> steps((size_t)n);
+			std::vector<gpu::CameraStep> steps((size_t)n);
 			for (Py_ssize_t i = 0; i < n; i++)
 			{
-				view::CameraStep& step = steps[i];
+				gpu::CameraStep& step = steps[i];
 				std::copy(view.target.begin(), view.target.end(), step.begin() + 3);
 				PyObject* item = PySequence_GetItem(path_obj, i);
 				bool ok = item != nullptr;
@@ -450,7 +454,7 @@ namespace pyscript
 				if (!ok)
 					return value_error("a step of the path is (x, y, z), or ((x, y, z), (x, y, z)) for the eye and the target");
 			}
-			view::camera_on_path(steps, (float)progress, view, eye);
+			gpu::camera_on_path(steps, (float)progress, view, eye);
 		}
 		// a name, or the corners of triangles
 		std::vector<float> points;
@@ -502,10 +506,10 @@ namespace pyscript
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
-		view::follow_camera(key, (float)smooth, view, eye);
+		gpu::follow_camera(key, (float)smooth, view, eye);
 		// the mouse and the keys drive the camera once the solid is clicked, unless the script places it itself
 		// a click which did not drag picks what is under it; with `hover`, the pointer does, and the left button is the script's
-		view::SolidPick pick;
+		gpu::SolidPick pick;
 		bool pressed = false;
 		auto clicked_here = [&pick, &pressed, hover] {
 			const ImGuiIO& io = ImGui::GetIO();
@@ -529,7 +533,7 @@ namespace pyscript
 		}
 		else
 		{
-			static std::map<const void*, model::CameraState> states;
+			static std::map<const void*, CameraState> states;
 			static const void* clicked = nullptr;
 			ImGui::PushID(key);
 			ImGui::InvisibleButton("##solid", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
@@ -539,21 +543,21 @@ namespace pyscript
 				clicked = key;
 			else if (clicked == key && !over && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)))
 				clicked = nullptr;
-			model::CameraState& state = states[key];
+			CameraState& state = states[key];
 			if (clicked == key)
 			{
-				view::SolidView seen = view;
-				model::CameraState copy = state;
-				view::place_camera((view::SolidCamera)camera, copy, seen);
-				view::drive_camera((view::SolidCamera)camera, state, seen, size.y, held && !(hover && ImGui::IsMouseDown(ImGuiMouseButton_Left)), over);
+				gpu::SolidView seen = view;
+				CameraState copy = state;
+				gpu::place_camera((gpu::SolidCamera)camera, copy, seen);
+				gpu::drive_camera((gpu::SolidCamera)camera, state, seen, size.y, held && !(hover && ImGui::IsMouseDown(ImGuiMouseButton_Left)), over);
 				ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
 				ImGui::SetNextFrameWantCaptureKeyboard(true);
 			}
 			ImGui::PopID();
-			view::place_camera((view::SolidCamera)camera, state, view);
+			gpu::place_camera((gpu::SolidCamera)camera, state, view);
 		}
 		view.pick = view_pick;
-		const std::string error = view::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
+		const std::string error = gpu::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
 		if (!error.empty())
 			return value_error(error.c_str());
 		if (pick.instance >= 0 && hover)
@@ -588,7 +592,7 @@ namespace pyscript
 				return nullptr;
 		}
 		std::vector<std::array<float, 4>> values;
-		if (!view::read_pass(name, places, values))
+		if (!gpu::read_pass(name, places, values))
 			return none();
 		PyObject* list = PyList_New(n);
 		for (Py_ssize_t i = 0; list && i < n; i++)
@@ -1217,9 +1221,9 @@ namespace pyscript
 		std::vector<float> corners;
 		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|O", (char**)keywords, &vertices, &indices) || !read_corners(vertices, indices, corners))
 			return nullptr;
-		if (view::owned_meshes(current_script()) >= 8192)
+		if (gpu::owned_meshes(current_script()) >= 8192)
 			return value_error("8192 meshes at most: release those which are far");
-		const int mesh = view::upload_mesh(current_script(), corners);
+		const int mesh = gpu::upload_mesh(current_script(), corners);
 		return mesh ? PyLong_FromLong(mesh) : value_error("3D is not available");
 	}
 
@@ -1232,7 +1236,7 @@ namespace pyscript
 		std::vector<float> corners;
 		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "iO|O", (char**)keywords, &mesh, &vertices, &indices) || !read_corners(vertices, indices, corners))
 			return nullptr;
-		return view::update_mesh(current_script(), mesh, corners) ? none() : value_error("unknown mesh");
+		return gpu::update_mesh(current_script(), mesh, corners) ? none() : value_error("unknown mesh");
 	}
 
 	static PyObject* ui_mesh_release(PyObject*, PyObject* args)
@@ -1240,7 +1244,7 @@ namespace pyscript
 		int mesh = 0;
 		if (!PyArg_ParseTuple(args, "i", &mesh))
 			return nullptr;
-		return view::release_mesh(current_script(), mesh) ? none() : value_error("unknown mesh");
+		return gpu::release_mesh(current_script(), mesh) ? none() : value_error("unknown mesh");
 	}
 
 	// Up to `most` numbers of a sequence; false with a Python exception
@@ -1273,7 +1277,7 @@ namespace pyscript
 	}
 
 	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params"}
-	static bool read_draw(PyObject* item, view::SceneDraw& draw)
+	static bool read_draw(PyObject* item, gpu::SceneDraw& draw)
 	{
 		if (PyLong_Check(item))
 		{
@@ -1336,7 +1340,7 @@ namespace pyscript
 			return value_error("width is a part of the room left, above 0 and up to 1");
 		if (!(near_at > 0.0 && far_at > near_at))
 			return value_error("near is above 0 and far above near");
-		view::SceneView view;
+		gpu::SceneView view;
 		view.fov = (float)fov, view.near_at = (float)near_at, view.far_at = (float)far_at, view.name = name;
 		if (e_obj && !is_none(e_obj) && !read_floats_into(e_obj, view.eye.data(), 3, 3))
 			return nullptr;
@@ -1365,7 +1369,7 @@ namespace pyscript
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		ImGui::Dummy(size);
-		const std::string error = view::draw_scene(ImGui::GetWindowDrawList(), a, b, view, current_script(), key);
+		const std::string error = gpu::draw_scene(ImGui::GetWindowDrawList(), a, b, view, current_script(), key);
 		if (!error.empty())
 			return value_error(error.c_str());
 		return none();

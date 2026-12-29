@@ -2,7 +2,8 @@
 
 #include "editor/panels/basic_panel.h"
 #include "editor/prose_field.h"
-#include "view/generative.h"
+#include "gpu/passes.h"
+#include "gpu/solid.h"
 #include "editor/panels/rows.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
@@ -103,7 +104,7 @@ namespace ui
 		ImGui::SetItemTooltip(TR("PROP_GEN_NAME_TIP"), g.output.empty() ? "nom" : g.output.c_str());
 		if (g.kind == model::GenerativeWidget::Kind::Shader || body)
 		{
-			const char* const standard = body ? view::default_solid_shader() : view::default_shader();
+			const char* const standard = body ? gpu::default_solid_shader() : gpu::default_shader();
 			label_row("PROP_GEN_SHADER");
 			// compiled when the field is left, not at each key
 			static std::string text;
@@ -135,7 +136,7 @@ namespace ui
 				label_row("PROP_GEN_INPUT");
 				if (w::input("##gen_input", g.input)) _host.touch();
 			}
-			const std::string error = view::shader_error(g.code);
+			const std::string error = gpu::shader_error(g.code);
 			if (!error.empty())
 				ImGui::TextWrapped("%s", error.c_str());
 		}
