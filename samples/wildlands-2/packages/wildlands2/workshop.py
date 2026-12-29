@@ -1,12 +1,13 @@
-"""Inventory and recipe browser for the existing campaign inventories."""
+"""Inventory and recipe pages for the existing campaign inventories."""
 
-import math
+from dataclasses import dataclass
+from textwrap import wrap
 
 from .i18n import translate, tr
 from .awakening import Awakening
 from .forge import AncientForge
-from .item_models import PREVIEW_SHADER, draw_icon, preview_vertices
-from .parchment import PARCHMENT, carried
+from .item_models import draw_icon, draw_model
+from .parchment import PARCHMENT
 from .recipes import AWAKENING_RECIPES, FORGE_RECIPES
 
 
@@ -50,147 +51,240 @@ DETAILS = {"axe":"Sawed planks come from the remaining logs.",
            "alloy":"Set the copper and iron ratio at the kiln.",
            "twelve-tooth gear":"Match the tooth count on the neighboring gear.",
            "forge seal":"Fit the gear and use the temple key to start the forge."}
+TABS = (("inventory","Inventory  |  I",190),("recipes","Workshop  |  K",500))
+COLUMNS, ROWS = 5, 4
+GOOD, BAD = "#9fd08a", "#e58f6f"
 
 
 def item_name(item):
     return translate(NAMES.get(item,item.title()))
 
 
+@dataclass
+class Card:
+    """One item of a page. `action` is (label, key, function) when the player can use it."""
+    item: str
+    amount: int
+    costs: tuple = ()
+    detail: str = ""
+    notice: str = ""
+    current: bool = False        # recipe of the present objective
+    action: tuple = None
+
+
+def rectangle(ui,x,y,w,h,fill,color):
+    ui.polygon(((x-w,y-h),(x+w,y-h),(x+w,y+h),(x-w,y+h)),fill=fill,color=color)
+
+
 class Workshop:
+    """Full-screen page with two tabs: items carried and recipes."""
+
     def __init__(self):
         self.mode = None
-        self.catalog = 0
-        self.district = None
+        self.section = 0
         self.selected = None
-        self.mouse_held = False
-        self.meshes = {}
+        self.held = True             # state of the mouse button in the previous frame
         self.notice = ""
 
     def toggle(self,mode,session):
-        if self.mode==mode:
-            self.mode = None
-            return
-        self.mode = mode
-        self.catalog = int(isinstance(session.world,AncientForge))
-        self.district = None
-        current = getattr(session.world,"current_recipe",lambda:None)()
-        self.selected = current.item if mode=="recipes" and current else None
-        self.notice = ""
+        self.mode = None if self.mode==mode else mode
+        self.selected,self.notice,self.held = None,"",True
+        if self.mode:
+            self.section = self.opening_section(session)
+            current = next((card for card in self.cards(session) if card.current),None)
+            self.selected = current and current.item
 
-    def release(self,ui):
-        for handle in self.meshes.values():
-            ui.mesh_release(handle)
-        self.meshes.clear()
+    # Contents, replaced by the expeditions.
+    def sections(self,session):
+        """Titles of the pages of the current tab."""
+        if self.mode=="recipes":
+            return ("Valley workbench","Ancient forge")
+        if session.campaign:
+            return [district.quest.data["title"] for district in session.campaign.districts.values()]
+        return ()
 
-    def draw_grid(self,ui,entries):
-        columns = 5
-        rows = (len(entries)+columns-1)//columns
-        ui.begin_canvas((0,1000),(0,rows*108),height=min(.46,rows*.15),
-                        equal=False,background="#12202a",mouse=True)
-        pointer = ui.mouse()
-        pressed = pointer is not None and pointer[2]
-        clicked = pressed and not self.mouse_held
-        self.mouse_held = pressed
-        for index,(item,amount) in enumerate(entries):
-            column,row = index%columns,index//columns
-            x,y = 100+column*200,rows*108-54-row*108
-            if clicked and abs(pointer[0]-x)<95 and abs(pointer[1]-y)<50:
-                self.selected = item
-                self.notice = ""
-            skin = "#2a4651" if self.selected==item else "#1c303c"
-            trim = "#d9ba78" if self.selected==item else "#355565"
-            ui.polygon(((x-94,y-49),(x+94,y-49),(x+94,y+49),(x-94,y+49)),fill=skin,color=trim)
-            draw_icon(ui,item,x,y+12,55)
-            ui.label(item_name(item),(x,y-34),"#f3edda",.90)
-            if amount is not None:
-                ui.label(f"x{amount}",(x+79,y+31),"#efd08a",1.01,"right")
-        ui.end_canvas()
+    def opening_section(self,session):
+        if self.mode=="recipes":
+            return int(isinstance(session.world,AncientForge))
+        if session.campaign:
+            return next(i for i,district in enumerate(session.campaign.districts.values())
+                        if district.quest is session.world)
+        return 0
 
-    def preview(self,ui,item):
-        if item not in self.meshes:
-            self.meshes[item] = ui.mesh_upload(preview_vertices(item))
-        turn = (ui.time()*.16)%1.
-        ui.scene3d([{"mesh":self.meshes[item],"turn":(turn,0,0)}],
-                   eye=(2.7,1.8,3.8),target=(0,.06,0),fov=31,near=.1,far=12,
-                   height=285,background="#152832",shader=PREVIEW_SHADER)
-
-    def draw(self,ui,session):
-        recipes = self.mode=="recipes"
-        ui.text("Workshop  |  K" if recipes else "Inventory  |  I")
-        ui.same_line()
-        if ui.button("Return to game"):
-            self.mode = None
-            return
-        if not recipes and carried(session):
-            ui.same_line()
-            if ui.button("Read parchment"):
-                session.parchment_open = True
-                self.mode = None
-                return
+    def cards(self,session):
+        if self.mode=="recipes":
+            return [self.recipe_card(session,recipe)
+                    for recipe in (FORGE_RECIPES if self.section else AWAKENING_RECIPES)]
         world = session.world
-        if recipes:
-            self.catalog = ui.combo("Recipe collection",self.catalog,["Valley workbench","Ancient forge"])
-            book = FORGE_RECIPES if self.catalog else AWAKENING_RECIPES
-            listed = {recipe.item:recipe for recipe in book}
-            entries = [(recipe.item,recipe.count) for recipe in book]
-        else:
-            if session.campaign:
-                districts = list(session.campaign.districts.values())
-                current = next(i for i,district in enumerate(districts) if district.quest is world)
-                self.district = ui.combo("Inventory location",current if self.district is None else self.district,
-                                         [district.quest.data["title"] for district in districts])
-                world = districts[self.district].quest
-            entries = list(inventory(world).items())
-        names = [item for item,_ in entries]
-        if not names:
-            ui.text("No items collected in this district.")
-            return
-        if self.selected not in names:
-            self.selected = names[0]
-        if ui.key("left") or ui.key("right"):
-            delta = -1 if ui.key("left") else 1
-            self.selected = names[(names.index(self.selected)+delta)%len(names)]
-            self.notice = ""
-        self.draw_grid(ui,entries)
-        item = self.selected
-        self.preview(ui,item)
-        ui.text(item_name(item))
-        if not recipes:
-            ui.text(tr('Quantity: {0}', dict(entries)[item]))
-            if item==PARCHMENT and ui.button("Read selected parchment"):
-                session.parchment_open = True
-                self.mode = None
-                return
-            stock = session.hotbar.stock(session)
-            slot = next((name for name,(tool,count) in stock.items() if count and tool==item),None)
-            if slot is not None and ui.button("Equip in quick bar") and session.hotbar.equip(session,slot):
-                ui.data[session.save_key] = session.snapshot()
-                self.mode = None
-            return
-        recipe = listed[item]
+        if session.campaign:
+            world = list(session.campaign.districts.values())[self.section].quest
+        return [self.item_card(item,amount,session) for item,amount in inventory(world).items()]
+
+    def item_card(self,item,amount,session):
+        card = Card(item,amount)
+        slot = next((name for name,(tool,count) in session.hotbar.stock(session).items()
+                     if count and tool==item),None) if session.campaign else None
+        if item==PARCHMENT:
+            card.action = "Read parchment",lambda ui:self.read(session)
+        elif slot is not None:
+            card.action = "Equip in quick bar",lambda ui:self.equip(ui,session,slot)
+        uses = self.uses(item)
+        if uses:
+            card.detail = tr("Used for: {0}",", ".join(map(item_name,uses)))
+        return card
+
+    def uses(self,item):
+        return [recipe.item for recipe in AWAKENING_RECIPES+FORGE_RECIPES
+                if any(name==item for name,_ in recipe.costs)]
+
+    def recipe_card(self,session,recipe):
+        world = session.world
         current = getattr(world,"current_recipe",lambda:None)()
-        matching = current is not None and current.item==item
+        matching = current is not None and current.item==recipe.item
         if matching:
             recipe = current
-        resources = getattr(world,"inventory",{})
-        ui.text(tr("Materials: {0}","  |  ".join(f"{item_name(name)} {resources.get(name,0)}/{amount}"
-                                           for name,amount in recipe.costs)))
-        if item in DETAILS:
-            ui.text(DETAILS[item])
-        if self.notice:
-            ui.text(self.notice)
+        stock = getattr(world,"inventory",{})
+        card = Card(recipe.item,recipe.count,recipe.costs,DETAILS.get(recipe.item,""),current=matching)
         if not matching:
-            ui.text("Available when its mission objective is active.")
+            card.notice = "Available when its mission objective is active."
+        elif any(stock.get(name,0)<amount for name,amount in recipe.costs):
+            card.notice = "Missing materials."
         elif not world.recipe_in_reach(session.local_position()):
-            ui.text("Approach the indicated crafting station.")
-        elif any(resources.get(name,0)<amount for name,amount in recipe.costs):
-            ui.text("Missing materials.")
-        elif ui.button("Craft") or ui.key("enter"):
-            self.craft(ui,session,recipe)
+            card.notice = "Approach the indicated crafting station."
+        else:
+            card.action = "Craft",lambda ui:self.craft(ui,session,recipe.item,recipe.count)
+        return card
 
-    def craft(self,ui,session,recipe):
+    # Actions.
+    def read(self,session):
+        session.parchment_open = True
+        self.mode = None
+
+    def equip(self,ui,session,slot):
+        if session.hotbar.equip(session,slot):
+            ui.data[session.save_key] = session.snapshot()
+        self.mode = None
+
+    def craft(self,ui,session,item,count):
         if session.interact():
-            self.notice = tr('Crafted {0} x {1}', recipe.count, item_name(recipe.item))
+            self.notice = tr('Crafted {0} x {1}', count, item_name(item))
             ui.data[session.save_key] = session.snapshot()
         else:
             self.notice = session.world.message or "The recipe is unavailable."
+
+    # Drawing.
+    def draw(self,ui,session):
+        ui.begin_canvas((0,1600),(0,850),height=.53,equal=False,background="#122427",mouse=True)
+        pointer = ui.mouse()
+        down = pointer is not None and pointer[2]
+        click = down and not self.held
+        self.held = down
+
+        def over(x,y,w,h):
+            return pointer is not None and abs(pointer[0]-x)<w and abs(pointer[1]-y)<h
+
+        def pressed(x,y,w,h):
+            if click and over(x,y,w,h):
+                ui.pressed = True
+                return True
+            return False
+
+        for mode,title,x in TABS:
+            lit = self.mode==mode
+            rectangle(ui,x,800,145,30,"#2b4952" if lit or over(x,800,145,30) else "#1c303c",
+                      "#eed39a" if lit else "#345460")
+            ui.label(title,(x,800),"#f3d9a1" if lit else "#c4d2b8",1.25)
+            if not lit and pressed(x,800,145,30):
+                self.toggle(mode,session)
+        rectangle(ui,1520,800,34,30,"#2b4952" if over(1520,800,34,30) else "#1c303c","#345460")
+        for side in (-1,1):
+            ui.segment((1508,800-12*side),(1532,800+12*side),"#e8dcb9",3)
+        if pressed(1520,800,34,30):
+            self.mode = None
+        titles = self.sections(session)
+        if titles:
+            self.draw_sections(ui,titles,over,pressed)
+        cards = self.cards(session) if self.mode else []
+        if cards:
+            card = self.choose(ui,cards)
+            card = self.draw_grid(ui,cards,card,over,pressed)
+            self.draw_card(ui,session,card,over,pressed)
+        elif self.mode:
+            ui.label("Nothing here yet.",(800,400),"#9bbab6",1.3)
+        ui.end_canvas()
+
+    def draw_sections(self,ui,titles,over,pressed):
+        step = 0
+        for side,x in ((-1,75),(1,975)):
+            ink = "#eed39a" if over(x,725,28,24) else "#9bbab6"
+            ui.polygon(((x-9*side,713),(x+11*side,725),(x-9*side,737)),fill=ink)
+            if pressed(x,725,28,24):
+                step = side
+        ui.label(titles[self.section],(525,725),"#d0e7ca",1.3)
+        if step:
+            self.section = (self.section+step)%len(titles)
+            self.selected,self.notice = None,""
+
+    def choose(self,ui,cards):
+        """Selected card, moved with the arrows."""
+        names = [card.item for card in cards]
+        index = names.index(self.selected) if self.selected in names else 0
+        move = (ui.key("right")-ui.key("left"))+COLUMNS*(ui.key("down")-ui.key("up"))
+        if move:
+            index = max(0,min(len(cards)-1,index+move))
+            self.notice = ""
+        self.selected = names[index]
+        return cards[index]
+
+    def draw_grid(self,ui,cards,chosen,over,pressed):
+        size = COLUMNS*ROWS
+        page,pages = cards.index(chosen)//size,(len(cards)+size-1)//size
+        for index,card in enumerate(cards[page*size:(page+1)*size]):
+            x,y = 148+index%COLUMNS*188,615-index//COLUMNS*160
+            if pressed(x,y,88,74):
+                chosen,self.selected,self.notice = card,card.item,""
+            lit = card is chosen
+            rectangle(ui,x,y,88,74,"#2b4952" if lit or over(x,y,88,74) else "#1c303c",
+                      "#eed39a" if lit else GOOD if card.current else "#345460")
+            draw_icon(ui,card.item,x,y+16,74)
+            name = item_name(card.item)
+            ui.label(name,(x,y-52),"#f3edda",min(1.05,23/len(name)))
+            if card.amount>1 or self.mode=="inventory":
+                ui.label(f"x{card.amount}",(x+80,y+56),"#efd08a",.95,"left")
+        if pages>1:
+            for index in range(pages):
+                x = 525+(index-(pages-1)/2)*34
+                ui.circle((x,28),8,fill="#eed39a" if index==page else "#345460")
+                if pressed(x,28,17,20):
+                    self.selected = cards[index*size].item
+        return chosen
+
+    def draw_card(self,ui,session,card,over,pressed):
+        """Panel of the selected item: model, materials and action."""
+        rectangle(ui,1303,391,257,366,"#152c33","#345460")
+        draw_model(ui,card.item,1303,605,112,ui.time()*.9)
+        ui.label(item_name(card.item),(1303,455),"#f3d9a1",1.55)
+        y = 412
+        if self.mode=="inventory":
+            ui.label(tr('Quantity: {0}',card.amount),(1303,y),"#efd08a",1.2)
+            y -= 42
+        stock = getattr(session.world,"inventory",{})
+        for name,amount in card.costs:
+            have = stock.get(name,0)
+            draw_icon(ui,name,1085,y,34)
+            ui.label(item_name(name),(1115,y),"#f3edda",1.2,"right")
+            ui.label(f"{have}/{amount}",(1530,y),GOOD if have>=amount else BAD,1.2,"left")
+            y -= 42
+        for line in wrap(translate(card.detail),44):
+            ui.label(line,(1303,y),"#c4d2b8",1.15)
+            y -= 27
+        lines = wrap(translate(self.notice or card.notice),44)
+        for index,line in enumerate(lines):
+            ui.label(line,(1303,112+27*(len(lines)-1-index)),"#f3d9a1",1.15)
+        if card.action:
+            label,use = card.action
+            near = over(1303,62,215,28)
+            rectangle(ui,1303,62,215,28,"#3d6a5a" if near else "#2c5147","#eed39a")
+            ui.label(label,(1303,62),"#f3edda",1.3)
+            if pressed(1303,62,215,28) or ui.key("enter"):
+                use(ui)

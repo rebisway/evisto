@@ -15,7 +15,7 @@ from .valley_decor import LEAVES, MASONRY
 from .world import CHUNK, COPPER, FACES, GRASS, LIT, PLANK, STONE, WATER
 
 FREE, TUTORIAL = "free", "tutorial"
-FREE_SAVE = "wildlands2_free"
+FREE_SAVE, TUTORIAL_SAVE = "wildlands2_free", "wildlands2_tutorial"
 # Materials of the free mode, with the colour of their icon.
 PALETTE = ((GRASS, "Grass", "#66823a"), (STONE, "Stone", "#7d8784"), (PLANK, "Wood", "#8a5a30"),
            (LEAVES, "Leaves", "#47702c"), (MASONRY, "Masonry", "#8d8268"),
@@ -358,6 +358,8 @@ class Sandbox:
             self.turned += abs(math.remainder(self.yaw-yaw, math.tau))
         if self.mode == TUTORIAL:
             self.progress()
+            if self.step == len(STEPS)-1 and not ui.data.get(TUTORIAL_SAVE):
+                ui.data[TUTORIAL_SAVE] = True
         eye, focus, shown = self.controls.view(self)
         draws = self.mesh.sync_campaign(ui, self.world, self.position)
         if self.mode == TUTORIAL:
