@@ -5,6 +5,13 @@
 #include "common/secret.h"
 #include "view/generative.h"
 #include "app/app.h"
+#include "app/channel_recorder.h"
+#include "app/command_palette.h"
+#include "app/find_window.h"
+#include "app/log_view.h"
+#include "app/new_window.h"
+#include "app/recovery.h"
+#include "app/timeline_window.h"
 #include "analysis/checker.h"
 #include "common/update_check.h"
 #include "core/sequence.h"
@@ -50,6 +57,7 @@
 #include "imgui_md.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <array>
 #include "common/json.h"
 #include "model/widgets/content.h"
 #include "model/widgets/script.h"
@@ -111,6 +119,8 @@ namespace ui
 		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(std::make_unique<view::Renderer>(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })), _editor(std::make_unique<Editor>(_presentation, _slide, _widget)),
 		  _placement(std::make_unique<WindowPlacement>()), _checker(std::make_unique<analysis::Checker>()), _vote_server(std::make_unique<net::VoteServer>()), _remote(std::make_unique<remote::Server>()),
 		  _update(std::make_unique<update::Check>()), _channel_infos(std::make_unique<core::ChannelInfos>()),
+		  _log_view(std::make_unique<LogView>()), _recorder(std::make_unique<ChannelRecorder>()), _recovery(std::make_unique<Recovery>(imgui_app::platform::parent_path(prefs_path))), _palette(std::make_unique<CommandPalette>()),
+		  _find_window(std::make_unique<FindWindow>()), _timeline(std::make_unique<TimelineWindow>()), _new_window(std::make_unique<NewWindow>()),
 		  _panels(std::make_unique<EditorPanels>(*this, *this, *_connection_manager, *_vote_server, _prefs, *_checker, _markdown_field, _code_field, _camera_names, _camera_preview))
 	{
 		set_icon(_window.handle());
@@ -155,7 +165,7 @@ namespace ui
 		_renderer->media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		remove_work_folders(false);						// left by a crash
-		find_recovery();
+		_recovery->find();
 		// the document given, else the last presentation when the preferences ask for it
 		std::string start = folder;
 		if (start.empty() && _prefs.reopen_last && !_prefs.last_document.empty()
@@ -186,7 +196,7 @@ namespace ui
 		_recording_manager->microphone.stop();
 		media::sound::close();
 		remove_work_folders(true);
-		forget_recovery();								// this session ended: saved or given up
+		_recovery->forget();								// this session ended: saved or given up
 		save_window();
 	}
 
@@ -221,7 +231,7 @@ namespace ui
 		pyscript::lock_captured_keys();
 		shortcuts();
 		version_tick();
-		recovery_tick();
+		_recovery->tick(_modified, document(), _presentation);
 		export_step();
 		plugin_capture_step();
 		_channels->set_time(ImGui::GetTime());
@@ -275,7 +285,8 @@ namespace ui
 			save_preferences();
 		}
 		unsaved_popup();
-		recovery_popup();
+		if (const std::string file = _recovery->draw(); !file.empty())
+			restore_recovery(file);
 		bottom_panel();
 		profile_window();
 		connections_window();
@@ -377,7 +388,7 @@ namespace ui
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 				toggle_presenter();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_K))
-				open_palette();
+				_palette->open();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_L))
 				toggle_panel(Panel::Log);
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_I))
@@ -390,9 +401,9 @@ namespace ui
 			return;
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_K))
-			open_palette();
+			_palette->open();
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F))
-			_show_find = !_show_find;
+			_find_window->show = !_find_window->show;
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
 			toggle_properties();
 		if (_editing && !ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_M))
@@ -622,9 +633,9 @@ namespace ui
 			if (ImGui::MenuItem((redo_text + "###redo").c_str(), "Ctrl+Y", false, _history->redo_count() != 0))
 				redo();
 			if (ImGui::MenuItem(TR("MENU_PALETTE"), "Ctrl+K"))
-				open_palette();
-			if (ImGui::MenuItem(TR("MENU_FIND"), "Ctrl+F", _show_find))
-				_show_find = !_show_find;
+				_palette->open();
+			if (ImGui::MenuItem(TR("MENU_FIND"), "Ctrl+F", _find_window->show))
+				_find_window->show = !_find_window->show;
 			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _show_history))
 				_show_history = !_show_history, _scroll_steps = true;
 			ImGui::Separator();
@@ -686,8 +697,8 @@ namespace ui
 				start_rehearsal();
 			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _show_rehearsal))
 				_show_rehearsal = !_show_rehearsal;
-			if (ImGui::MenuItem(TR("MENU_TIMELINE"), nullptr, _show_timeline))
-				_show_timeline = !_show_timeline;
+			if (ImGui::MenuItem(TR("MENU_TIMELINE"), nullptr, _timeline->show))
+				_timeline->show = !_timeline->show;
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("DLG_COMMENTS"), nullptr, _show_comments_list))
 				_show_comments_list = !_show_comments_list;
@@ -1859,7 +1870,7 @@ namespace ui
 		switch (action)
 		{
 		case Pending::New: new_presentation(); break;
-		case Pending::Choose: _open_new = true; break;
+		case Pending::Choose: _new_window->open(); break;
 		case Pending::Template: new_from_template(_pending_folder); break;
 		case Pending::Open: open(_pending_folder); break;
 		case Pending::Import: import_office(_pending_folder); break;
@@ -2188,11 +2199,11 @@ namespace ui
 			duplicate_with_channels();
 		else if (name == "find")
 		{
-			_show_find = true, _find_text = arg;
-			_replace_text = args.size() > 2 ? args[2] : std::string();
+			_find_window->show = true, _find_window->text = arg;
+			_find_window->replacement = args.size() > 2 ? args[2] : std::string();
 		}
 		else if (name == "palette")
-			open_palette(arg);
+			_palette->open(arg);
 		else if (name == "rename" && args.size() > 2)
 		{
 			if (!rename_channel(arg, args[2]))
@@ -2207,9 +2218,10 @@ namespace ui
 		else if (name == "newwindow")
 		{
 			// newwindow [MODEL LAYOUT SHAPE THEME]: opens the window of a new presentation with these choices
-			_open_new = true;
+			std::array<int, 4> choice;
 			for (int i = 0; i < 4; i++)
-				_new_start[i] = i + 1 < (int)args.size() ? std::atoi(args[i + 1].c_str()) : -1;
+				choice[i] = i + 1 < (int)args.size() ? std::atoi(args[i + 1].c_str()) : -1;
+			_new_window->open(choice);
 		}
 		else if (name == "removemodule" && !arg.empty())
 		{
@@ -2384,7 +2396,7 @@ namespace ui
 		else if (name == "renamechannel" && args.size() >= 3)
 			std::printf("rename: %d\n", (int)rename_channel(args[1], args[2]));
 		else if (name == "timeline")
-			_show_timeline = true;
+			_timeline->show = true;
 		else if (name == "talkroute")
 			_talk_route = args.size() > 1 ? args[1] : std::string();
 		else if (name == "channelspanel")

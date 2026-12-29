@@ -143,7 +143,7 @@ add_executable(evisto
 	src/editor/app_editor.cpp
 	src/app/app_presenter.cpp
 	src/app/app_rehearse.cpp
-	src/app/app_timeline.cpp
+	src/app/timeline_window.cpp
 	src/app/app_comments.cpp
 	src/app/app_objects.cpp
 	src/editor/app_widgets.cpp
@@ -211,13 +211,16 @@ add_executable(evisto
 	src/app/app_copy.cpp
 	src/editor/app_joins.cpp
 	src/app/app_library.cpp
-	src/app/app_new.cpp
+	src/app/new_window.cpp
 	src/app/app_links.cpp
 	src/app/app_tools.cpp
 	src/app/app_channels.cpp
-	src/app/app_recorder.cpp
-	src/app/app_palette.cpp
-	src/app/app_replace.cpp
+	src/app/channel_recorder.cpp
+	src/app/app_windows.cpp
+	src/app/log_view.cpp
+	src/app/recovery.cpp
+	src/app/command_palette.cpp
+	src/app/find_window.cpp
 	src/app/app_export.cpp
 	src/editor/curve_edit.cpp
 	src/app/app_file.cpp

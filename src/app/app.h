@@ -59,7 +59,6 @@ namespace model
 	class ConnectionWidget;
 	class DataWidget;
 }
-#include <array>
 #include <climits>
 #include <cstdint>
 #include <functional>
@@ -94,7 +93,15 @@ namespace ui
 	class CameraController;
 	class LinkManager;
 	class PreferencesEditor;
+	class ChannelRecorder;
+	class CommandPalette;
+	class FindWindow;
+	class LogView;
+	class NewWindow;
+	class Recovery;
+	class TimelineWindow;
 	struct EditorPanels;
+	struct PaletteEntry;
 	struct Preferences;
 	struct WindowPlacement;
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
@@ -502,19 +509,8 @@ namespace ui
 		void delete_model(const SlideModel& m);
 		void ask_save_model();
 		void library_window();
-		// The window of a new presentation (app_new): a model, a layout, a shape of slide and a theme, as pictures
+		// The window of a new presentation (see new_window.h): a model, a layout, a shape of slide and a theme, as pictures
 		void new_window();
-		void build_new_choice(model::Presentation& p, int model, int layout, int shape, int theme) const;
-		void draw_overview(const model::Presentation& p, const view::Layout& layout, const ImVec2& a, const ImVec2& b);
-		bool _open_new = false;
-		std::vector<json::Value> _new_models;			// the delivered models, read when the window opens
-		std::vector<std::string> _new_names;
-		std::array<int, 4> _new_choice{ -1, -1, -1, -1 };
-		std::array<int, 4> _new_start{ -1, -1, -1, -1 };	// the choices the window opens with (test command)	// model, layout, shape, theme; -1: blank, or as the model has it
-		std::map<int, std::pair<std::unique_ptr<model::Presentation>, view::Layout>> _new_model_previews, _new_layout_previews;
-		std::unique_ptr<model::Presentation> _new_preview;
-		view::Layout _new_preview_layout;
-		std::string _new_preview_key;
 		void choose_model();
 		void name_model();
 		// tight: framed on its widgets rather than on the whole slide, for the small pictures of a list
@@ -742,16 +738,10 @@ namespace ui
 		bool taken(const std::string& channel) const;
 		bool rename_channel(const std::string& from, const std::string& to);	// in the whole presentation
 		std::string _channel_rename;	// name typed in the inspector
-		// ---- Command palette (app_palette.cpp) ----
-		void open_palette(const std::string& query = {});
+		// ---- Windows with a class of their own (app_windows.cpp) ----
 		void command_palette();
-		std::string _palette_query;
-		int _palette_index = 0;
-		bool _palette_requested = false;
-		// ---- Find and replace (app_replace.cpp) ----
+		std::vector<PaletteEntry> palette_entries();
 		void find_window();
-		std::string _find_text, _replace_text;
-		bool _show_find = false, _find_case = false;
 		void simulation_row();			// pause, step, speed and restart, in the channel inspector
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);
@@ -897,16 +887,8 @@ namespace ui
 		void add_version(const char* kind);
 		void version_tick();
 		// Recovery of unsaved work and missing files, see app_recovery.cpp
-		std::string recovery_path() const;
-		void recovery_tick();
-		void forget_recovery();
-		void find_recovery();
 		void restore_recovery(const std::string& file);
-		void recovery_popup();
 		void check_files();
-		std::string _recovery_found;			// copy left by another session, offered to be restored
-		double _recovery_due = 0.0;
-		bool _recovery_written = false;
 		void restore_version(const std::string& file);
 		// Window of the history: steps and versions
 		void history_window();
@@ -1048,8 +1030,6 @@ namespace ui
 		void recorder_overlay();
 		void recorder_window();
 		bool _rehearsing = false, _show_rehearsal = false;
-		bool _show_timeline = false;
-		float _timeline_span = 0.0f, _timeline_grab = 0.0f;		// seconds shown; value of the bar when it was taken
 		std::unique_ptr<net::VoteServer> _vote_server;
 		int _vote_port = 0;							// the preference the server was started with
 		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
@@ -1266,38 +1246,20 @@ namespace ui
 		std::string _channel_selected, _channel_forced_text;
 		std::string writer_label(const std::string& author) const;
 
-		// ---- Recorder of the inspector (app_recorder.cpp) ----
-		void plot_channel(const std::string& name, bool plot);
-		void sample_recorder();
-		void clear_recorder();
-		void export_recorder();
-		void recorder_contents();
-		std::vector<std::string> _plot_names;
-		std::vector<double> _plot_times;
-		std::vector<std::vector<double>> _plot_values;	// by channel, one per time
-		bool _channels_curves = false, _plot_paused = false, _plot_cursors = false;
-		float _plot_window = 20.0f;					// seconds shown while running
-		struct PlotScale { float gain = 1.0f, offset = 0.0f; };	// a value is drawn at value * gain + offset
-		std::map<std::string, PlotScale> _plot_scales;	// by channel
-		// Trigger, as on an oscilloscope: the view stays on the last time the channel crossed the level
-		int _trigger_edge = 0;						// 0 off, 1 rising, 2 falling
-		std::string _trigger_channel;
-		double _trigger_level = 0.0;				// in the unit of the channel
-		bool _trigger_single = false;				// pause on the first capture
-		double _trigger_armed = 0.0;				// time the single capture was asked at
-		double _plot_cursor[2] = { 0.0, 0.0 };
-		std::vector<std::string> _log_lines;
-		ImGuiTextFilter _log_filter;
-		double _log_checked = 0.0;					// ImGui time the file was looked at last
-		long long _log_stamp = -1;					// write time of the file when it was read
-		int _log_from = -1, _log_to = -1;			// selected lines of the log, in either order
-		bool _log_scroll = false, _log_errors_only = false;
+		bool _channels_curves = false;				// the recorder is shown in place of the table
 		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit
 
 		std::string _status;
 		bool _status_error = false;
 		double _status_time = 0.0;
 		std::string _shown_title;					// title last given to the window
+		std::unique_ptr<LogView> _log_view;
+		std::unique_ptr<ChannelRecorder> _recorder;
+		std::unique_ptr<Recovery> _recovery;
+		std::unique_ptr<CommandPalette> _palette;
+		std::unique_ptr<FindWindow> _find_window;
+		std::unique_ptr<TimelineWindow> _timeline;
+		std::unique_ptr<NewWindow> _new_window;
 		std::unique_ptr<EditorPanels> _panels;		// last: they refer to the members above
 	};
 }

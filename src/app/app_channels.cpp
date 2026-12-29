@@ -3,6 +3,7 @@
 // Inspector of the channels: their value, their declaration, the widgets which write and read them and what looks wrong.
 
 #include "app/app.h"
+#include "app/channel_recorder.h"
 #include "core/sequence.h"
 #include "settings/preferences.h"
 #include "app/runtime/channel_manager.h"
@@ -234,11 +235,7 @@ namespace ui
 		for (const auto& [from, to] : names)
 		{
 			model::rename_channel(_presentation, "rename__" + std::to_string(n++), to);
-			std::replace(_plot_names.begin(), _plot_names.end(), from, to);
-			if (auto scale = _plot_scales.extract(from); !scale.empty())
-				scale.key() = to, _plot_scales.insert(std::move(scale));
-			if (_trigger_channel == from)
-				_trigger_channel = to;
+			_recorder->rename(from, to);
 			if (_wire_filter == from)
 				_wire_filter = to;
 		}
@@ -268,11 +265,7 @@ namespace ui
 			trust_scripts(), save_preferences();
 		for (const auto& [before, after] : all)
 		{
-			std::replace(_plot_names.begin(), _plot_names.end(), before, after);
-			if (auto scale = _plot_scales.extract(before); !scale.empty())
-				scale.key() = after, _plot_scales.insert(std::move(scale));
-			if (_trigger_channel == before)
-				_trigger_channel = after;
+			_recorder->rename(before, after);
 			if (_wire_filter == before)
 				_wire_filter = after;
 		}
@@ -391,7 +384,7 @@ namespace ui
 		{
 			panel_buttons(docked, _prefs.channels_docked, _show_channels);
 			ImGui::Separator();
-			recorder_contents();
+			_recorder->draw();
 			return;
 		}
 		refresh_channel_rows();
@@ -466,9 +459,9 @@ namespace ui
 			}
 			limit_row(_channel_selected);
 			ImGui::SameLine();
-			bool plotted = std::find(_plot_names.begin(), _plot_names.end(), _channel_selected) != _plot_names.end();
+			bool plotted = _recorder->plots(_channel_selected);
 			if (ImGui::Checkbox(TR("CHANNELS_PLOT"), &plotted))
-				plot_channel(_channel_selected, plotted);
+				_recorder->plot(_channel_selected, plotted);
 			ImGui::SameLine();
 			bool isolated = _wire_filter == _channel_selected;
 			if (ImGui::Checkbox(TR("CHANNELS_ISOLATE"), &isolated))

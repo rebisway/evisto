@@ -1,32 +1,32 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Timeline of the appearances of a slide: when each widget comes into view after its step, and how long it takes
-
-#include "app/app.h"
+#include "app/timeline_window.h"
 #include "common/i18n.h"
+#include "imgui.h"
+#include "model/presentation.h"
 #include <algorithm>
 #include <cmath>
 
 namespace ui
 {
-	void App::timeline_window()
+	void TimelineWindow::draw(model::Slide* shown, int current, const Actions& actions)
 	{
-		if (!_show_timeline || _presenting)
+		if (!show)
 			return;
 		const float unit = ImGui::GetFontSize();
 		ImGui::SetNextWindowSize(ImVec2(unit * 40.0f, unit * 18.0f), ImGuiCond_FirstUseEver);
-		if (!ImGui::Begin((std::string(TR("DLG_TIMELINE")) + "###timeline").c_str(), &_show_timeline))
+		if (!ImGui::Begin((std::string(TR("DLG_TIMELINE")) + "###timeline").c_str(), &show))
 		{
 			ImGui::End();
 			return;
 		}
-		if (_slide < 0 || _slide >= (int)_presentation.slides.size())
+		if (!shown)
 		{
 			ImGui::TextDisabled("%s", TR("TIMELINE_EMPTY"));
 			ImGui::End();
 			return;
 		}
-		model::Slide& slide = _presentation.slides[_slide];
+		model::Slide& slide = *shown;
 		const std::vector<int> order = slide.step_order();
 
 		// the step which brings each widget: itself, or the next step after it; 0: the arrival on the slide
@@ -60,7 +60,7 @@ namespace ui
 		auto play = [&](int step) {
 			for (int i : rows)
 				if (step < 0 || brought[i] == step)
-					slide.widgets[i]->appear_start = opening_clock() + slide.widgets[i]->appear_delay;
+					slide.widgets[i]->appear_start = actions.clock() + slide.widgets[i]->appear_delay;
 		};
 		if (ImGui::Button(TR("TIMELINE_PLAY")))
 			play(-1);
@@ -71,9 +71,9 @@ namespace ui
 		for (int i : rows)
 			span = std::max(span, slide.widgets[i]->appear_delay + slide.widgets[i]->appear_duration + 0.5f);
 		// the scale stays still while a bar is dragged
-		if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && _timeline_span > 0.0f)
-			span = _timeline_span;
-		_timeline_span = span;
+		if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && _span > 0.0f)
+			span = _span;
+		_span = span;
 
 		if (ImGui::BeginTable("##timeline", 3, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
 		{
@@ -92,8 +92,8 @@ namespace ui
 				if (ImGui::SmallButton((step + "##play").c_str()))
 					play(brought[i]);
 				ImGui::TableNextColumn();
-				if (ImGui::Selectable(widget_label(widget).c_str(), i == _widget))
-					go_to(_slide, i);
+				if (ImGui::Selectable(actions.label(widget).c_str(), i == current))
+					actions.go_to(i);
 				ImGui::TableNextColumn();
 				const ImVec2 at = ImGui::GetCursorScreenPos();
 				const float width = std::max(ImGui::GetContentRegionAvail().x, unit * 4.0f), height = ImGui::GetTextLineHeight();
@@ -103,7 +103,7 @@ namespace ui
 				for (int s = 1; s < (int)span + 1; s++)
 					list->AddLine(ImVec2(at.x + s * per_second, at.y), ImVec2(at.x + s * per_second, at.y + height), ImGui::GetColorU32(ImGuiCol_Border));
 				// the bar moves the delay, its right end changes the duration
-				const bool locked = is_locked(_slide, i);
+				const bool locked = actions.locked(i);
 				ImGui::BeginDisabled(locked);
 				ImGui::SetCursorScreenPos(ImVec2(x1 - unit * 0.4f, at.y));
 				ImGui::InvisibleButton("##end", ImVec2(unit * 0.8f, height));
@@ -113,16 +113,16 @@ namespace ui
 				ImGui::InvisibleButton("##bar", ImVec2(std::max(x1 - x0 - unit * 0.4f, unit * 0.3f), height));
 				const bool bar_active = ImGui::IsItemActive(), bar_hovered = ImGui::IsItemHovered();
 				if (end_start || ImGui::IsItemActivated())
-					_timeline_grab = end_active ? widget.appear_duration : widget.appear_delay;
+					_grab = end_active ? widget.appear_duration : widget.appear_delay;
 				ImGui::EndDisabled();
 				if (end_active || bar_active)
 				{
 					const float moved = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.0f).x / per_second;
-					const float value = std::round((_timeline_grab + moved) * 20.0f) / 20.0f;		// steps of 50 ms
+					const float value = std::round((_grab + moved) * 20.0f) / 20.0f;		// steps of 50 ms
 					float& target = end_active ? widget.appear_duration : widget.appear_delay;
 					const float next = std::clamp(value, end_active ? 0.05f : 0.0f, end_active ? 10.0f : 30.0f);
 					if (next != target)
-						target = next, touch();
+						target = next, actions.touch();
 				}
 				if (end_hovered || end_active)
 					ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
