@@ -240,12 +240,17 @@ class Fabrics:
         self.ready = False
 
     def draws(self, ui, story, center):
-        result, wanted, breeze = [], [], None
+        wanted, breeze = [], None
         for task in story.past():
             if isinstance(task, (Sail, Tarp)):
                 cloths = task.cloths()
                 if math.hypot(cloths[0]["at"][0]-center[0], cloths[0]["at"][2]-center[2]) < NEAR:
                     wanted, breeze = cloths, task.air(ui.time())
+        return self.hang(ui, wanted, breeze, center)
+
+    def hang(self, ui, wanted, breeze, center, kind=CLOTH):
+        """Show these cloths and drop the others."""
+        result = []
         if not wanted:
             self.release(ui)
             return result
@@ -268,6 +273,6 @@ class Fabrics:
                 self.made[name] = made
             for point, at in (points or {}).items():
                 ui.physics_pin(WORLD, name, point, at)
-            result.append({"soft": f"{WORLD}/{name}", "color": cloth["color"], "params": (*center, CLOTH)})
+            result.append({"soft": f"{WORLD}/{name}", "color": cloth["color"], "params": (*center, kind)})
         ui.physics_wind(WORLD, breeze)
         return result

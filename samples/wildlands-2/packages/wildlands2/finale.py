@@ -4,11 +4,12 @@ from array import array
 import math
 
 from .campaign import FORGE, GRID, OBSERVATORY, SANCTUARY, TEMPLE, VILLAGE
-from .render import GLOW, SHADER, quad
+from .hotbar import TOOL_SHADER
+from .render import GLOW, quad
 from .sanctuary import Sanctuary
-from .sky import sky_draw
-from .surroundings import surroundings
-from .world import COPPER, FACES, LIT, PLANK, WATER
+from .sky import DAY, sky_draw
+from .surroundings import surroundings, upload
+from .world import COPPER, FACES, LIT, PLANK, STONE, WATER
 
 DURATION = 60.
 CLOAK, FACE, CLOTH = 16,17,18
@@ -171,7 +172,8 @@ class FinaleMeshes:
     def people(self,ui,gate,t):
         result = []
         arrivals = ((0,39.8,5.2,0),(-2.2,42.1,4.7,1),(2.3,42.9,4.4,2),
-                    (-3.4,44.1,3.8,1),(3.3,44.8,3.4,2))
+                    (-3.4,44.1,3.8,1),(3.3,44.8,3.4,2),(-1.2,46.4,3.1,2),(1.2,47.2,2.9,0),
+                    (-4.4,48.,3.0,0),(4.4,48.8,2.7,1),(0,50.,2.2,1))
         for index,(x,start,distance,variation) in enumerate(arrivals):
             if t<start:
                 continue
@@ -184,7 +186,11 @@ class FinaleMeshes:
             gait = math.sin((t-start)*7.8)*.075 if moving else 0
             base = offset(gate,(x,(abs(gait)*.25),z))
             raised = .12*ease((t-52)/2.0) if index==0 else 0
-            result.extend(self.person(ui,base,gait,raised,variation))
+            greeting = t-start-duration-.6
+            if index%3==1 and 0<greeting<6:
+                raised = ease(greeting/.6)*ease((6-greeting)/.6)*(.38+.05*math.sin(greeting*9))
+            step = math.cos((t-start)*7.8)*.7 if moving else 0.
+            result.extend(self.person(ui,base,gait,raised,variation,step=step))
         return result
 
     def effects(self,ui,campaign,t,region=None):
@@ -233,16 +239,68 @@ def finale_title(t,region):
     return CAPTIONS[-1][1]
 
 
+def clouds(ui,session,center,t,region):
+    """Dust, water and sparks of the finale."""
+    if region:
+        return []
+    district, params, result = session.campaign.districts[SANCTUARY], (*center,DAY), []
+
+    def puff(name,kind,place,material,strength=1.):
+        result.extend(session.stage.cloud(ui,session.finale_meshes,name,kind,place,material,params,strength))
+
+    if t<8:
+        puff("key","motes",offset(center,(.5,.9,.5)),LIT,ease((t-1.5)/2))
+    elif t<33:
+        basin = offset(district.position((12,29,25)),(.5,.3,.5))
+        for side in (-1,1):
+            puff(f"basin{side}","blast",offset(basin,(side*2.4,0,0)),STONE,.5*(1-ease((t-23.5)/1.5)))
+        puff("basin","splash",basin,WATER,ease((t-23.5)/2))
+        for index,(x,z) in enumerate(((14,12),(24,12),(14,20),(24,20))):
+            age = t-21-index*.9
+            puff(f"tower{index}","dust",offset(district.position((x,30,z)),(0,.3,0)),STONE,ease(age/.5)*(1-ease((age-4)/1.5)))
+        for index,(x,_,z) in enumerate(district.quest.layout["rings"]):
+            puff(f"ring{index}","sparks",district.position((x,32.4,z)),LIT,ease((t-30.5)/.6)*(1-ease((t-32)/1)))
+    else:
+        puff("portal","motes",offset(center,(0,.6,.4)),LIT,ease((t-33)/3))
+        puff("opening","blast",offset(center,(0,.1,-.4)),STONE,.35*ease((t-36)/1)*(1-ease((t-39)/2)))
+    return result
+
+
+def banners(ui,session,gate,t):
+    """Two flags beside the way of the builders."""
+    cloths, draws = [], []
+    if t<33:
+        return session.fabrics.hang(ui,cloths,None,gate)
+    for index,x in enumerate((-6.2,4.2)):
+        a,b,c = offset(gate,(x,0,-4.6))
+        cloths.append({"name":f"banner {index}","size":(2.2,1.4),"at":(a+1.16,b+4.5,c),"turn":(0.,0.,0.,1.),
+                       "pins":"left","color":("#c8443c","#2f7fa8")[index]})
+        draws.append({"mesh":upload(ui,session.finale_meshes,("flag pole",),mast),"at":(a,b,c),
+                      "params":(*(p-q for p,q in zip(gate,(a,b,c))),DAY)})
+    clock = ui.time()
+    gust = 4.6+1.5*math.sin(clock*2.1),.4*math.sin(clock*2.3),1.8*math.sin(clock*.9)
+    return draws+session.fabrics.hang(ui,cloths,gust,gate,-1.)
+
+
+def mast(vertices):
+    cuboid(vertices,(0,2.7,0),(.11,5.4,.11),COPPER)
+    cuboid(vertices,(0,.1,0),(.5,.2,.5),COPPER)
+    cuboid(vertices,(0,5.48,0),(.22,.22,.22),LIT)
+
+
 def draw_finale(ui,session):
     world = session.world
     t = world.finale
     eye,focus,center,next_center,region,fov = shot(session.campaign,t)
     draws = session.mesh.sync_campaign(ui,session.campaign,center,preview=next_center,phase=t)
     draws.extend(session.finale_meshes.effects(ui,session.campaign,t,region))
+    draws.extend(clouds(ui,session,center,t,region))
+    draws.extend(banners(ui,session,center,t))
+    draws.extend(session.flags.draws(ui,session,center))
     draws.append(sky_draw(ui,session.finale_meshes,eye,radius=108.))
     draws.extend(surroundings(ui,session.finale_meshes,session.campaign,center))
     ui.scene3d(draws,eye=eye,target=focus,fov=fov,near=.08,far=115,height=755,
-               background="#849aa9" if t<33 else "#77798f",shader=SHADER)
+               background="#849aa9" if t<33 else "#77798f",shader=TOOL_SHADER)
     ui.begin_canvas((0,1600),(0,100),height=.084,equal=False,background="#101a22")
     ui.label(finale_title(t,region),(30,56),"#f3d9a1",1.14,"right")
     ui.label("E  Skip",(1380,36),"#b7c9cb",.87,"right")

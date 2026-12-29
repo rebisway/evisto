@@ -5,7 +5,7 @@ from .atlas import Journey
 from .archives import CAPSULES, RECORDS, Archives
 from .awakening import Awakening, PARCHMENT_CELL
 from .campaign import ARCHIVES, AWAKENING, DEPTHS, FORGE, GRID, ISLANDS, OBSERVATORY, SANCTUARY, SAVE_KEY, TEMPLE, VILLAGE, Campaign
-from .closures import CLOSURE_LENGTH, completed_closure, draw_closure
+from .closures import closure_length, completed_closure, draw_closure
 from .controls import Controls
 from .depths import Depths
 from .finale import DURATION, FinaleMeshes, draw_finale
@@ -26,7 +26,9 @@ from .render import SHADER, TerrainMesh
 from .sanctuary import ANGLES, Sanctuary
 from .shelter import PLANK_RESERVE, SIDE
 from .sky import DAY, NIGHT, sky_draw
+from .staging import Stage
 from .surroundings import surroundings
+from .fabrics import Fabrics
 from .flags import Flags
 from .motion import Motion, valley_motion
 from .sounds import Sounds
@@ -160,6 +162,7 @@ class Session:
         self.mesh = TerrainMesh()
         self.finale_meshes = FinaleMeshes()
         self.motion, self.flags = Motion(), Flags()
+        self.fabrics, self.stage = Fabrics(), Stage()
         self.workshop = Workshop()
         self.hotbar = Hotbar(saved.get("quick_slot"))
         self.show_help = False
@@ -492,6 +495,8 @@ def draw_localized(ui, session):
     if ui.active() and ui.key("m"):
         ui.data[session.save_key] = session.snapshot()
         session.mesh.release(ui)
+        session.flags.release(ui)
+        session.fabrics.release(ui)
         session.finale_meshes.release(ui)
         session.hotbar.release(ui)
         return draw_menu(ui)
@@ -524,7 +529,7 @@ def draw_localized(ui, session):
             return session
         draw_closure(ui,session,name,elapsed)
         elapsed += max(0.,min(.25,ui.dt())) if active else 0.
-        session.closure = (name,elapsed) if elapsed<CLOSURE_LENGTH else None
+        session.closure = (name,elapsed) if elapsed<closure_length(name) else None
         return session
     if active and carried(session) and ui.key("j"):
         session.parchment_open = not session.parchment_open

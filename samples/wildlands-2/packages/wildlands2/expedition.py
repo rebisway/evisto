@@ -18,6 +18,7 @@ from .motion import Motion
 from .secrets import shrine
 from .rigs import Loads
 from .sky import sky_draw
+from .staging import Stage
 from .tasks import Route, near
 from .vehicles import Vehicles
 from .voxels import CONSOLE, GREEN, GROUND, Terrain
@@ -225,7 +226,7 @@ class Expedition:
         self.controls = Controls(saved.get("pitch", -.02), saved.get("third_person", False))
         self.mesh, self.finale_meshes, self.scenery = Terrain(), Models(), plot.scenery()
         self.motion, self.vehicles, self.dust, self.flags = Motion(), Vehicles(), Dust(), Flags()
-        self.fabrics = Fabrics()
+        self.fabrics, self.stage = Fabrics(), Stage()
         self.workshop, self.hotbar = Stores(), Belt(saved.get("quick_slot"))
         self.help = Guide()
         self.show_help = self.overlook = self.journal = self.previous_y = False
