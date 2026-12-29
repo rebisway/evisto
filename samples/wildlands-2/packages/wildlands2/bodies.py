@@ -135,14 +135,9 @@ class Bodies:
         self.player = at
 
     @staticmethod
-    def places(ui, group, count, scale):
-        """Bodies of a group, 8 numbers each."""
-        result = array("f")
-        for index in range(count):
-            body = ui.physics_body(WORLD, group, index)
-            if body:
-                result.extend((*body["at"], scale, *body["turn"]))
-        return result
+    def places(ui, group):
+        """Bodies of a group, 8 numbers each: place, scale and quaternion."""
+        return ui.physics_transforms(WORLD, group) or array("f")
 
     def cache(self, ui, session, index, secret, clock):
         """Crates of a puzzle. Return the plates which are loaded."""
@@ -272,7 +267,7 @@ class Bodies:
             if loaded is None:
                 continue
             show(upload(ui, meshes, "crate", lambda vertices: crate(vertices, journey.valley)),
-                 self.places(ui, f"crates {index}", len(secret.crates), CRATE))
+                 self.places(ui, f"crates {index}"))
             for spot in secret.plates:
                 lit = spot in loaded
                 mesh = upload(ui, meshes, ("plate", lit), lambda vertices: plate(vertices, journey.valley, lit))
@@ -286,7 +281,7 @@ class Bodies:
                 ui.physics_remove(WORLD, group)
                 self.debris.remove(entry)
                 continue
-            places = self.places(ui, group, DEBRIS, .13)
+            places = self.places(ui, group)
             for body in range(0, len(places), 8):
                 self.ground(ui, session, *places[body:body+3])
             mesh = upload(ui, meshes, ("block", material),
@@ -301,7 +296,7 @@ class Bodies:
         value = self.drive(ui, session, rig) if current else 0.
         if current:
             show(upload(ui, meshes, ("rig", rig.kind), lambda vertices: moving(vertices, rig.kind, valley)),
-                 self.places(ui, "rig", 1, 1.))
+                 self.places(ui, "rig"))
         elif rig.kind in ("lift", "balance"):
             result.append({"mesh": upload(ui, meshes, ("rig", rig.kind), lambda vertices: moving(vertices, rig.kind, valley)),
                            "at": tuple(map(sum, zip(foot, KINDS[rig.kind].center)))})
