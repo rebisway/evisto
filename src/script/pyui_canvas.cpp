@@ -1298,7 +1298,7 @@ namespace pyscript
 		return true;
 	}
 
-	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies", "buffer"}, or {"soft", "color", "params"}; `copies`
+	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies", "buffer", "pick"}, or {"soft", "color", "params", "pick"}; `copies`
 	// keeps the transforms until the scene is drawn
 	static bool read_draw(PyObject* item, gpu::SceneDraw& draw, std::deque<std::vector<Transform>>& copies)
 	{
@@ -1363,12 +1363,14 @@ namespace pyscript
 				return value_error("buffer is the name of a gpu_buffer(), in place of transforms and bodies") != nullptr;
 			draw.buffer = name;
 		}
+		if (PyObject* pick = PyDict_GetItemString(item, "pick"))
+			draw.pick = PyObject_IsTrue(pick) == 1;
 		return !PyErr_Occurred();
 	}
 
 	static PyObject* ui_scene3d(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", nullptr };
+		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", nullptr };
 		PyObject* list = nullptr;
 		PyObject* e_obj = nullptr;
 		PyObject* t_obj = nullptr;
@@ -1378,7 +1380,8 @@ namespace pyscript
 		const char* background = nullptr;
 		const char* code = nullptr;
 		const char* name = "";
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOs", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name))
+		int hover = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOsp", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -1419,10 +1422,26 @@ namespace pyscript
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
-		ImGui::Dummy(size);
+		// with `hover`, both buttons are the script's; one held inside keeps the pointer followed outside
+		gpu::ScenePick pick;
+		bool left = false, right = false;
+		if (hover)
+		{
+			ImGui::PushID(key);
+			ImGui::InvisibleButton("##scene", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+			const bool held = ImGui::IsItemActive();
+			left = held && ImGui::IsMouseDown(ImGuiMouseButton_Left), right = held && ImGui::IsMouseDown(ImGuiMouseButton_Right);
+			if (held || ImGui::IsItemHovered())
+				pick.at = ImGui::GetIO().MousePos, view.pick = &pick;
+			ImGui::PopID();
+		}
+		else
+			ImGui::Dummy(size);
 		const std::string error = gpu::draw_scene(ImGui::GetWindowDrawList(), a, b, view, current_script(), key);
 		if (!error.empty())
 			return value_error(error.c_str());
+		if (pick.draw >= 0)
+			return Py_BuildValue("(iidddNN)", pick.draw, pick.copy, pick.point[0], pick.point[1], pick.point[2], PyBool_FromLong(left), PyBool_FromLong(right));
 		return none();
 	}
 
@@ -1438,7 +1457,7 @@ namespace pyscript
 			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\"}, or {\"soft\", \"color\"}; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

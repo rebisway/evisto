@@ -862,10 +862,47 @@ Chaque élément de `draws` est le numéro d’un maillage, ou un dictionnaire :
 | `bodies` | `"monde/groupe"` : une copie par corps de la [physique](#physique) |
 | `soft` | `"monde/nom"`, à la place de `mesh` : un [corps mou](#corps-mous) |
 | `buffer` | nom d’un tampon : une copie par élément [calculé](#dessiner-les-éléments-calculés) |
+| `pick` | `False` : ignoré par [le pointeur](#pointer-dans-une-scène) |
 
 `transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement.
 
 `shader`, `images` et `name` s’emploient comme pour `ui.mesh`, pour toute la scène.
+
+### Pointer dans une scène
+
+Avec `hover=True`, `ui.scene3d` indique ce qui se trouve sous le pointeur : `(élément, copie, x, y, z, gauche, droit)`, ou `None` s’il n’y a rien.
+
+| Valeur | Contenu |
+|---|---|
+| `élément` | la place de l’élément dans `draws`, à partir de 0 |
+| `copie` | le numéro de la copie dans `transforms` ou `bodies`, 0 sans copies |
+| `x`, `y`, `z` | le point, dans la scène |
+| `gauche`, `droit` | `True` tant que le bouton est enfoncé |
+
+```python
+maillages = {}
+ARBRES = [(-3, 0, 0), (0, 0, 2), (3, 0, 0)]
+vise = choisi = None
+
+def draw(ui):
+    global vise, choisi
+    if not maillages:
+        maillages["sol"] = ui.mesh_shape("box", 12, 0.2, 12)
+        maillages["arbre"] = ui.mesh_shape("capsule", 0.7, 3)
+        maillages["repère"] = ui.mesh_shape("cylinder", 0.4, 0.05)
+    objets = [{"mesh": maillages["sol"], "at": (0, -0.1, 0), "color": "#4E7A45"}]
+    for i, (x, y, z) in enumerate(ARBRES):
+        objets.append({"mesh": maillages["arbre"], "at": (x, 1.5, z), "color": "#FFC857" if choisi == i + 1 else "#7FB069"})
+    if vise and vise[0] == 0:                       # un repère au sol, sous le pointeur
+        objets.append({"mesh": maillages["repère"], "at": vise[2:5], "color": "#FFFFFF", "pick": False})
+    vise = ui.scene3d(objets, eye=(5, 6, -9), target=(0, 1, 0), background="#1B2430", hover=True)
+    if vise and vise[5]:                            # bouton gauche
+        choisi = vise[0]
+```
+
+![L’arbre choisi est jaune, un repère suit le pointeur au sol](images/scene3d-hover.png)
+
+`"pick": False` écarte un élément : le pointeur passe au travers, comme ici pour le repère. Les copies d’un `buffer` sont toujours écartées : leurs places ne sont que sur la carte graphique.
 
 ## Physique
 

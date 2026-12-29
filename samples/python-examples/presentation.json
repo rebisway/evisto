@@ -505,5 +505,37 @@
 					"size": 30
 				}
 			]
+		},
+		{
+			"title": "Pointing at a scene",
+			"notes": "Click a tree to choose it. The mark follows the pointer on the ground, and the trees hide the ground behind them.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 150,
+						"w": 800,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "Pointing at a scene",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 150,
+						"y": 290,
+						"w": 900,
+						"h": 640
+					},
+					"code": "meshes = {}\nTREES = [(-3, 0, 0), (0, 0, 2), (3, 0, 0)]\nhit = chosen = None\n\ndef draw(ui):\n    global hit, chosen\n    if not meshes:\n        meshes[\"ground\"] = ui.mesh_shape(\"box\", 12, 0.2, 12)\n        meshes[\"tree\"] = ui.mesh_shape(\"capsule\", 0.7, 3)\n        meshes[\"mark\"] = ui.mesh_shape(\"cylinder\", 0.4, 0.05)\n    draws = [{\"mesh\": meshes[\"ground\"], \"at\": (0, -0.1, 0), \"color\": \"#4E7A45\"}]\n    for i, (x, y, z) in enumerate(TREES):\n        draws.append({\"mesh\": meshes[\"tree\"], \"at\": (x, 1.5, z), \"color\": \"#FFC857\" if chosen == i + 1 else \"#7FB069\"})\n    if hit and hit[0] == 0:                       # a mark on the ground, under the pointer\n        draws.append({\"mesh\": meshes[\"mark\"], \"at\": hit[2:5], \"color\": \"#FFFFFF\", \"pick\": False})\n    hit = ui.scene3d(draws, eye=(5, 6, -9), target=(0, 1, 0), background=\"#1B2430\", height=325, hover=True)\n    if hit and hit[5]:                            # left button\n        chosen = hit[0]\n",
+					"size": 30
+				}
+			]
 		}]
 }

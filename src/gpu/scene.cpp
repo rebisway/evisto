@@ -42,6 +42,106 @@ namespace gpu
 					out[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
 			return out;
 		}
+
+		// From the eye through a place of the picture; distances are depths in front of the camera
+		struct Ray
+		{
+			std::array<float, 3> from, way;
+			float near_at, nearest;
+		};
+
+		// The nearest triangle the ray crosses (Moller-Trumbore), the mesh being turned by `m`, scaled, then moved to `place`.
+		// `corner(i)` gives the place of the corner `i`. True when it is nearer than those found before
+		template<class Corner>
+		bool crossed(Ray& ray, const Matrix& m, float scale, const float* place, size_t corners, const Corner& corner)
+		{
+			using Vector = std::array<float, 3>;
+			auto cross = [](const Vector& u, const Vector& v) {
+				return Vector{ u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] };
+			};
+			auto dot = [](const Vector& u, const Vector& v) { return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; };
+			// the ray as the mesh sees it; distances along it stay the same
+			Vector from{}, way{};
+			for (int j = 0; j < 3; j++)
+				for (int i = 0; i < 3; i++)
+					from[j] += m[i][j] * (ray.from[i] - place[i]) / scale, way[j] += m[i][j] * ray.way[i] / scale;
+			bool found = false;
+			for (size_t v = 0; v + 2 < corners; v += 3)
+			{
+				const Vector &a = corner(v), &b = corner(v + 1), &c = corner(v + 2);
+				Vector e1, e2, t;
+				for (int k = 0; k < 3; k++)
+					e1[k] = b[k] - a[k], e2[k] = c[k] - a[k], t[k] = from[k] - a[k];
+				const Vector p = cross(way, e2);
+				const float det = dot(e1, p);
+				if (std::fabs(det) < 1e-12f)
+					continue;
+				const float u = dot(t, p) / det;
+				if (u < 0.0f || u > 1.0f)
+					continue;
+				const Vector q = cross(t, e1);
+				const float w = dot(way, q) / det, distance = dot(e2, q) / det;
+				if (w < 0.0f || u + w > 1.0f || distance < ray.near_at || distance >= ray.nearest)
+					continue;
+				ray.nearest = distance, found = true;
+			}
+			return found;
+		}
+
+		void find_picked(const SceneView& view, const void* owner, Ray ray, ScenePick& pick)
+		{
+			const float length = ray.way[0] * ray.way[0] + ray.way[1] * ray.way[1] + ray.way[2] * ray.way[2];
+			for (size_t n = 0; n < view.draws.size(); n++)
+			{
+				const SceneDraw& d = view.draws[n];
+				if (!d.pick || !d.buffer.empty())
+					continue;
+				const Matrix m = turned_by(d.turn);
+				if (d.skin)
+				{
+					const Skin& skin = *d.skin;
+					if (d.scale != 0.0f && crossed(ray, m, d.scale, d.at.data(), skin.triangles.size(), [&skin](size_t i) -> const auto& { return skin.points[skin.triangles[i]]; }))
+						pick.draw = (int)n, pick.copy = 0;
+					continue;
+				}
+				const MeshPoints* mesh = find_points(owner, d.mesh);
+				if (!mesh)
+					continue;
+				auto test = [&](const Matrix& turned, float scale, const float* place, int copy) {
+					if (scale == 0.0f)
+						return;
+					// far from the sphere around the mesh: no need to look at its triangles
+					float to[3], along = 0.0f, square = 0.0f;
+					for (int i = 0; i < 3; i++)
+					{
+						to[i] = place[i] - ray.from[i];
+						for (int j = 0; j < 3; j++)
+							to[i] += scale * turned[i][j] * mesh->center[j];
+						along += to[i] * ray.way[i], square += to[i] * to[i];
+					}
+					const float radius = std::fabs(scale) * mesh->radius * 1.001f;
+					if (square - along * along / length > radius * radius)
+						return;
+					if (crossed(ray, turned, scale, place, mesh->corners.size(), [mesh](size_t i) -> const auto& { return mesh->corners[i]; }))
+						pick.draw = (int)n, pick.copy = copy;
+				};
+				if (!d.instances)
+				{
+					test(m, d.scale, d.at.data(), 0);
+					continue;
+				}
+				for (size_t c = 0; c < d.instances->size(); c++)
+				{
+					const Transform& copy = (*d.instances)[c];
+					float place[3];
+					for (int i = 0; i < 3; i++)
+						place[i] = d.at[i] + d.scale * (m[i][0] * copy.at[0] + m[i][1] * copy.at[1] + m[i][2] * copy.at[2]);
+					test(product(m, turned_by(copy)), d.scale * copy.scale, place, (int)c);
+				}
+			}
+			for (int k = 0; k < 3; k++)
+				pick.point[k] = ray.from[k] + ray.way[k] * ray.nearest;
+		}
 	}
 
 	std::string draw_scene(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SceneView& view, const void* owner, const void* key)
@@ -163,6 +263,14 @@ namespace gpu
 		for (int i = 0; i < 4; i++)
 			clear[i] = (float)((view.background >> (24 - i * 8)) & 0xFF) / 255.0f;
 		s.target[0]->draw_meshes(compiled.shader, draws.data(), (int)draws.size(), clear, textures.data(), (int)textures.size());
+		if (view.pick)
+		{
+			const float x = ((view.pick->at.x - a.x) / (b.x - a.x) * 2.0f - 1.0f) * aspect / focal, y = (1.0f - (view.pick->at.y - a.y) / (b.y - a.y) * 2.0f) / focal;
+			Ray ray{ view.eye, {}, view.near_at, view.far_at };
+			for (int k = 0; k < 3; k++)
+				ray.way[k] = r[0][k] * x + r[1][k] * y + r[2][k];
+			find_picked(view, owner, ray, *view.pick);
+		}
 		if (!view.name.empty())
 			passes[view.name] = { s.target[0].get(), width, height };
 		dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());

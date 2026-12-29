@@ -862,10 +862,47 @@ Each element of `draws` is the number of a mesh, or a dict:
 | `bodies` | `"world/group"`: one copy per body of the [physics](#physics) |
 | `soft` | `"world/name"`, in place of `mesh`: a [soft body](#soft-bodies) |
 | `buffer` | name of a buffer: one copy per [computed](#drawing-the-computed-elements) element |
+| `pick` | `False`: not found by [the pointer](#pointing-at-a-scene) |
 
 `transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly.
 
 `shader`, `images` and `name` work as for `ui.mesh`, for the whole scene.
+
+### Pointing at a scene
+
+With `hover=True`, `ui.scene3d` tells what is under the pointer: `(draw, copy, x, y, z, left, right)`, or `None` when there is nothing.
+
+| Value | Content |
+|---|---|
+| `draw` | the place of the element in `draws`, from 0 |
+| `copy` | the number of the copy in `transforms` or `bodies`, 0 without copies |
+| `x`, `y`, `z` | the point, in the scene |
+| `left`, `right` | `True` while the button is held |
+
+```python
+meshes = {}
+TREES = [(-3, 0, 0), (0, 0, 2), (3, 0, 0)]
+hit = chosen = None
+
+def draw(ui):
+    global hit, chosen
+    if not meshes:
+        meshes["ground"] = ui.mesh_shape("box", 12, 0.2, 12)
+        meshes["tree"] = ui.mesh_shape("capsule", 0.7, 3)
+        meshes["mark"] = ui.mesh_shape("cylinder", 0.4, 0.05)
+    draws = [{"mesh": meshes["ground"], "at": (0, -0.1, 0), "color": "#4E7A45"}]
+    for i, (x, y, z) in enumerate(TREES):
+        draws.append({"mesh": meshes["tree"], "at": (x, 1.5, z), "color": "#FFC857" if chosen == i + 1 else "#7FB069"})
+    if hit and hit[0] == 0:                       # a mark on the ground, under the pointer
+        draws.append({"mesh": meshes["mark"], "at": hit[2:5], "color": "#FFFFFF", "pick": False})
+    hit = ui.scene3d(draws, eye=(5, 6, -9), target=(0, 1, 0), background="#1B2430", hover=True)
+    if hit and hit[5]:                            # left button
+        chosen = hit[0]
+```
+
+![The chosen tree is yellow, a mark follows the pointer on the ground](images/scene3d-hover.png)
+
+`"pick": False` leaves an element out: the pointer goes through it, as here through the mark. The copies of a `buffer` are always left out: their places are only on the graphics card.
 
 ## Physics
 

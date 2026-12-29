@@ -3,6 +3,7 @@
 // Meshes kept on the graphics card from a frame to the next, each one for its owner (a script, a widget)
 
 #pragma once
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -21,6 +22,14 @@ namespace gpu
 	// All those of an owner; nullptr: of everyone
 	void release_meshes(const void* owner);
 	int owned_meshes(const void* owner);
+	// The corners of a kept mesh, to find what is under the pointer, and a sphere around them
+	struct MeshPoints
+	{
+		std::vector<std::array<float, 3>> corners;	// three per triangle
+		std::array<float, 3> center{};
+		float radius = 0.0f;
+	};
+	const MeshPoints* find_points(const void* owner, int mesh);
 	// The mesh of the drawing layer (imgui_app::render::Mesh); 0 when `owner` has none under this number
 	std::uintptr_t find_mesh(const void* owner, int mesh);
 }

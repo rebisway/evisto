@@ -31,6 +31,14 @@ namespace gpu
 		std::string buffer;
 		// Drawn in place of the mesh, as it is now; only read by draw_scene()
 		std::optional<Skin> skin;
+		bool pick = true;							// may be found under the pointer; never the copies of `buffer`
+	};
+	// What is under a place of the picture of a scene
+	struct ScenePick
+	{
+		ImVec2 at;									// on the screen
+		int draw = -1, copy = 0;					// the entry of the draws, -1: nothing; its copy
+		std::array<float, 3> point{};				// where, in the scene
 	};
 	struct SceneView
 	{
@@ -42,6 +50,7 @@ namespace gpu
 		std::string name;							// of the pass the picture makes; empty: none
 		double time = 0.0;
 		uint32_t background = 0x10151FFF;			// RGBA
+		ScenePick* pick = nullptr;					// filled by draw_scene()
 	};
 	// The meshes of `owner` named by the draws, hiding each other; returns why it could not
 	std::string draw_scene(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SceneView& view, const void* owner, const void* key);
