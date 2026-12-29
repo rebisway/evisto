@@ -18,6 +18,7 @@ from .islands import RING_TARGETS, SkyIslands
 from .parchment import carried, draw_parchment
 from .observatory import BIRD, FAINT, Observatory
 from .orma_plot import OrmaPlot
+from .progress import progress
 from .power_grid import FREQUENCIES, PowerGrid
 from .reconstruction import DIALOGUE, PROJECTS
 from .render import SHADER, TerrainMesh
@@ -68,10 +69,16 @@ def draw_menu(ui):
         over = scenario and pointer is not None and abs(pointer[0]-x)<300 and abs(pointer[1]-y)<44
         ui.polygon(((x-300,y-44),(x+300,y-44),(x+300,y+44),(x-300,y+44)),
                    fill="#2b4952" if over else "#1c303c",color="#eed39a" if over else "#345460")
-        ui.label(title,(x,y+(0 if scenario else 9)),"#f3edda" if scenario else "#6f8a88",1.6)
+        ui.label(title,(x,y+15),"#f3edda" if scenario else "#6f8a88",1.5)
+        line,part = progress(ui,scenario,PLOTS,SCENARIO_INFO) if scenario else ("Coming soon",None)
+        ui.label(line,(x,y-15),"#9bbab6" if scenario else "#6f8a88",1.)
+        if part is not None:
+            for end,color in ((1.,"#122427"),(part,"#9fd08a" if part>=1 else "#eed39a")):
+                if end:
+                    ui.polygon(((x-280,y-37),(x-280+560*end,y-37),(x-280+560*end,y-31),(x-280,y-31)),fill=color)
         if not scenario:
-            ui.label("Coming soon",(x,y-24),"#6f8a88",.85)
-        elif over and pointer[2] or ui.key(str(index+1)) or index==0 and ui.key("enter"):
+            continue
+        if over and pointer[2] or ui.key(str(index+1)) or index==0 and ui.key("enter"):
             chosen = scenario
     settings.draw(ui,115)
     current = LOCALE.get()
@@ -472,7 +479,6 @@ def draw_localized(ui, session):
         ui.data[session.save_key] = session.snapshot()
         session.mesh.release(ui)
         session.finale_meshes.release(ui)
-        session.workshop.release(ui)
         session.hotbar.release(ui)
         return draw_menu(ui)
     world = session.world

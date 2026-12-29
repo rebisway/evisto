@@ -1,5 +1,6 @@
 """Voxel item models shared by workshop previews and inventory icons."""
 
+import math
 from array import array
 from functools import lru_cache
 
@@ -137,13 +138,21 @@ def draw_icon(ui,item,x,y,size):
         ui.polygon([(x+a*size,y+b*size) for a,b in points],fill=color)
 
 
-_colors = ",".join("vec3("+",".join(f"{int(c[i:i+2],16)/255:.4f}" for i in (1,3,5))+")"
-                   for c in PALETTE)
-PREVIEW_SHADER = f"""
-vec4 shade(vec3 p, vec3 n, vec2 uv) {{
-    vec3 palette[{len(PALETTE)}] = vec3[]({_colors});
-    float diffuse = max(0.,dot(normalize(n),normalize(vec3(.48,.83,.44))));
-    vec3 color = palette[clamp(int(uv.x+.5),0,{len(PALETTE)-1})];
-    return vec4(color*(.58+.49*diffuse),1.);
-}}
-"""
+
+def draw_model(ui,item,x,y,size,turn):
+    """The model turning around its vertical axis, seen from slightly above."""
+    c,s = math.cos(turn),math.sin(turn)
+    tilt,rise = .90,.43
+    projected = []
+    for vertices,(nx,ny,nz),material in faces(item):
+        right,front = c*nx+s*nz,c*nz-s*nx
+        if front*tilt+ny*rise<=0:
+            continue
+        points,depth = [],0.
+        for a,b,d in vertices:
+            across,near = c*a+s*d,c*d-s*a
+            points.append((x+across*size,y+(b*tilt-near*rise)*size))
+            depth += near*tilt+b*rise
+        projected.append((depth,points,shade(PALETTE[material],.68+.10*right+.25*ny+.14*front)))
+    for _,points,color in sorted(projected,key=lambda entry:entry[0]):
+        ui.polygon(points,fill=color)

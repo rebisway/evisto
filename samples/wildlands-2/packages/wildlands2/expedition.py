@@ -14,7 +14,7 @@ from .motion import Motion
 from .sky import sky_draw
 from .tasks import Route, near
 from .voxels import CONSOLE, GROUND, Terrain
-from .workshop import Workshop, inventory, item_name
+from .workshop import Card, Workshop, inventory
 
 ORDERS = tuple(entry if entry[0] != "J" else ("J", "Journal") for entry in COMMANDS)
 COMMAND_LIST = tuple((key, "Place a lamp" if action == "Place a torch" else action) for key, action in ORDERS)
@@ -163,61 +163,41 @@ class Guide(Help):
 class Stores(Workshop):
     """Inventory and recipes of the expedition."""
 
-    def toggle(self, mode, session):
-        self.mode = None if self.mode == mode else mode
-        self.selected, self.notice = None, ""
+    def sections(self, session):
+        return ()
+
+    def opening_section(self, session):
+        return 0
 
     @staticmethod
     def recipes(story):
-        """Known recipes: item -> (task, costs, count)."""
-        found = {}
-        for task in story.past():
-            product = getattr(task, "product", None)
-            if product:
-                found[product] = task, task.cost, task.count
-        return found
+        """Known recipes: item -> task."""
+        return {task.product: task for task in story.past() if getattr(task, "product", None)}
 
-    def draw(self, ui, session):
-        story, making = session.world, self.mode == "recipes"
-        ui.text("Workshop  |  K" if making else "Inventory  |  I")
-        ui.same_line()
-        if ui.button("Return to game"):
-            self.mode = None
-            return
-        recipes = self.recipes(story)
-        entries = ([(item, count) for item, (_, _, count) in recipes.items()] if making
-                   else list(inventory(story).items()))
-        names = [item for item, _ in entries]
-        if not names:
-            ui.text("Nothing here yet.")
-            return
-        if self.selected not in names:
-            self.selected = names[-1] if making else names[0]
-        if ui.key("left") or ui.key("right"):
-            self.selected = names[(names.index(self.selected)+(-1 if ui.key("left") else 1)) % len(names)]
-        self.draw_grid(ui, entries)
-        self.preview(ui, self.selected)
-        ui.text(item_name(self.selected))
-        if not making:
-            ui.text(tr('Quantity: {0}', dict(entries)[self.selected]))
-            return
-        task, costs, _ = recipes[self.selected]
-        if costs:
-            ui.text(tr("Materials: {0}", "  |  ".join(
-                f"{item_name(name)} {story.inventory.get(name, 0)}/{amount}" for name, amount in costs.items())))
-        if self.notice:
-            ui.text(self.notice)
+    def uses(self, item):
+        return [product for product, task in self.known.items() if item in task.cost]
+
+    def cards(self, session):
+        story = session.world
+        self.known = self.recipes(story)
+        if self.mode == "recipes":
+            # The latest recipes first.
+            return [self.task_card(session, item, task) for item, task in reversed(self.known.items())]
+        return [self.item_card(item, amount, session) for item, amount in inventory(story).items()]
+
+    def task_card(self, session, item, task):
+        story = session.world
+        card = Card(item, task.count, tuple(task.cost.items()), current=task is story.current)
         station = getattr(task, "station", None) or getattr(task, "confirm", None)
-        if task is not story.current:
-            ui.text("Available when its mission objective is active.")
+        if not card.current:
+            card.notice = "Available when its mission objective is active."
+        elif any(story.inventory.get(name, 0) < amount for name, amount in card.costs):
+            card.notice = "Missing materials."
         elif station is None or not near(session.position, station):
-            ui.text("Approach the indicated crafting station.")
-        elif ui.button("Craft") or ui.key("enter"):
-            if session.interact():
-                self.notice = tr('Crafted {0} x {1}', task.count, item_name(self.selected))
-                session.store(ui)
-            else:
-                self.notice = story.message or "The recipe is unavailable."
+            card.notice = "Approach the indicated crafting station."
+        else:
+            card.action = "Craft", lambda ui: self.craft(ui, session, item, task.count)
+        return card
 
 
 class Expedition:
@@ -254,7 +234,7 @@ class Expedition:
         ui.data[self.save_key] = self.snapshot()
 
     def release(self, ui):
-        for owner in (self.mesh, self.finale_meshes, self.scenery, self.workshop, self.hotbar):
+        for owner in (self.mesh, self.finale_meshes, self.scenery, self.hotbar):
             owner.release(ui)
 
     # Actions.
