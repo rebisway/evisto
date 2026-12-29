@@ -117,6 +117,16 @@ namespace physics
 		Vec at{}, normal{};
 	};
 
+	// A capsule which walks: it climbs steps, slides down steep slopes and pushes what is in its way
+	struct Character
+	{
+		float radius = 0.3f, height = 1.8f;			// the whole height, along y
+		float mass = 70.0f;							// weighs on what is under its feet
+		float strength = 100.0f;					// force it pushes with, in newtons
+		float step = 0.4f;							// the highest one it climbs
+		float slope = 0.87f;						// the steepest one it stands on, in radians
+	};
+
 	struct Stats
 	{
 		int bodies = 0, active = 0, contacts = 0;
@@ -148,6 +158,14 @@ namespace physics
 		bool push(std::string_view group, const Push& push, int index = -1);
 		// One force per body, as many as the group has
 		bool push(std::string_view group, std::span<const Force> forces);
+
+		// A group of one body, seen by the others, the sensors and the searches, which walk() moves. set() moves it at once, and its
+		// velocity throws it. Returns why it could not; empty: done
+		std::string add_character(std::string_view name, const Character& character, const Vec& at);
+		// The horizontal velocity it walks at, until the next call; `jump`: height of a jump, made at the next step if it is on the ground
+		bool walk(std::string_view name, const Vec& velocity, float jump = 0.0f);
+		// False in the air and on a slope too steep
+		bool on_ground(std::string_view name) const;
 
 		// Returns why it could not; empty: done
 		std::string join(std::string_view name, const Joint& joint);

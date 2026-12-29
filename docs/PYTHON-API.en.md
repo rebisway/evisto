@@ -884,6 +884,52 @@ def draw(ui):
         ui.physics_push("cubes and ball", "ball", impulse=(0, 200, 0))
 ```
 
+### Characters
+
+A character is a capsule which walks, climbs steps, slides down steep slopes, jumps and pushes what is in its way.
+
+```python
+meshes = {}
+
+def step(io):
+    if io.physics_world("yard"):
+        io.physics_spawn("yard", "ground", ("box", 20, 1, 20), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("yard", "stairs", ("box", 1, 0.3, 3), [(2 + i, 0.15 + 0.3 * i, 0) for i in range(6)], motion="static")
+        io.physics_character("yard", "hero", at=(-2, 1, 0))
+
+def draw(ui):
+    if not meshes:
+        meshes["ground"] = ui.mesh_shape("box", 20, 1, 20)
+        meshes["stairs"] = ui.mesh_shape("box", 1, 0.3, 3)
+        meshes["hero"] = ui.mesh_shape("capsule", 0.3, 1.8)
+    ui.capture_keys(keys=["left", "right", "space"])
+    way = ui.key_down("right") - ui.key_down("left")
+    if ui.physics_body("yard", "hero"):
+        ui.physics_walk("yard", "hero", (4 * way, 0, 0), jump=1.2 if ui.key("space") else 0)
+    colors = {"ground": "#4E7A45", "stairs": "#8D99AE", "hero": "#6FC3F7"}
+    ui.scene3d([{"mesh": meshes[k], "bodies": f"yard/{k}", "color": c} for k, c in colors.items()], eye=(1, 5, -13), target=(1, 1, 0))
+```
+
+![A character at the top of a staircase](images/physics-character.png)
+
+| Function | Effect |
+|---|---|
+| `physics_character(world, name, at, radius=0.3, height=1.8, mass=70, strength=100, step=0.4, slope=50)` | places a character, `at` being its centre |
+| `physics_walk(world, name, velocity=(0, 0, 0), jump=0)` | makes it walk at this velocity, until the next call; `jump`: height of a jump, in metres. `True` when its feet are on the ground |
+
+| Setting | Meaning |
+|---|---|
+| `mass` | its weight on what carries it |
+| `strength` | the force it pushes with, in newtons |
+| `step` | the highest step it climbs, in metres |
+| `slope` | the steepest slope it stands on, in degrees |
+
+- It is also a group of one body: `"world/name"` draws it, `physics_body` gives its place, `physics_contacts` tells which sensors it goes through, `physics_remove` removes it.
+- `physics_set` moves it at once with `at`, and throws it with `velocity`.
+- A `"kinematic"` body carries it along: a lift, a conveyor, a platform.
+
+Example: the "Walk and jump" slide of `samples/physics`, with coins to pick up, crates and a lift.
+
 ## Computing on the graphics card
 
 A compute shader draws nothing: it reads and writes lists of numbers, for thousands of elements at once. It needs Vulkan. The functions are the same in `ui` and in `io`; called from `step(io)`, the computation goes on when the slide is not shown.
@@ -974,7 +1020,7 @@ def draw(ui):
 
 ![2,000 balls attract each other](images/gpu-swarm.png)
 
-In the last slide of the `physics` example, each of the 2,000 balls is attracted by all the others: four million forces, 60 times a second.
+In the "Swarm" slide of the `physics` example, each of the 2,000 balls is attracted by all the others: four million forces, 60 times a second.
 
 ### Drawing the computed elements
 

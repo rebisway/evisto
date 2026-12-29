@@ -616,6 +616,45 @@
       ]
     },
     {
+      "title": "Walk and jump",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Walk and jump",
+          "frame": {
+            "x": 250,
+            "y": 100,
+            "w": 700,
+            "h": 95
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "text",
+          "markdown": "A character climbs steps, pushes crates and rides the lift.",
+          "frame": {
+            "x": 170,
+            "y": 195,
+            "w": 860,
+            "h": 90
+          },
+          "align": "center",
+          "size": 30
+        },
+        {
+          "type": "script",
+          "code": "import math\nmeshes = {}\nSTAIRS = [(3 + i, 0.15 + 0.15 * i, 3) for i in range(6)]                    # their centres; 0.3 m per step\nCOINS = [(-3, 0.6, 2), (5, 1.8, 3), (10, 2.6, 3), (-6, 0.6, -2), (1, 1.9, -3)]\nheading = 0.0\nplay = False\nclock = 0.0\n\n\ndef step(io):\n    global clock\n    clock += io.dt\n    if io.physics_world(\"walk\"):\n        io.physics_spawn(\"walk\", \"ground\", (\"box\", 30, 1, 14), [(0, -0.5, 0)], motion=\"static\")\n        for i, (x, y, z) in enumerate(STAIRS):\n            io.physics_spawn(\"walk\", f\"stair{i}\", (\"box\", 1, 2 * y, 3), [(x, y, z)], motion=\"static\")\n        io.physics_spawn(\"walk\", \"terrace\", (\"box\", 4, 1.8, 3), [(10.5, 0.9, 3)], motion=\"static\")\n        io.physics_spawn(\"walk\", \"crates\", (\"box\", 0.8, 0.8, 0.8), [(-5, 0.4 + 0.8 * j, z) for z in (0, 1, 2) for j in range(2)], mass=4)\n        io.physics_spawn(\"walk\", \"lift\", (\"box\", 2, 0.2, 2), [(1, 0.1, -3)], motion=\"kinematic\")\n        for i, at in enumerate(COINS):\n            io.physics_spawn(\"walk\", f\"coin{i}\", (\"sphere\", 0.35), [at], motion=\"sensor\")\n        io.physics_character(\"walk\", \"hero\", at=(0, 1, 0))\n    io.physics_set(\"walk\", \"lift\", at=(1, 0.7 - 0.6 * math.cos(clock), -3))\n    for contact in io.physics_contacts(\"walk\", \"hero\", state=\"began\"):\n        for body in (contact[\"a\"][0], contact[\"b\"][0]):\n            if body.startswith(\"coin\"):\n                io.physics_remove(\"walk\", body)\n\n\ndef draw(ui):\n    global heading, play\n    if not meshes:\n        meshes[\"stair\"] = [ui.mesh_shape(\"box\", 1, 2 * y, 3) for x, y, z in STAIRS]\n        meshes[\"ground\"] = ui.mesh_shape(\"box\", 30, 1, 14)\n        meshes[\"terrace\"] = ui.mesh_shape(\"box\", 4, 1.8, 3)\n        meshes[\"crate\"] = ui.mesh_shape(\"box\", 0.8, 0.8, 0.8)\n        meshes[\"lift\"] = ui.mesh_shape(\"box\", 2, 0.2, 2)\n        meshes[\"coin\"] = ui.mesh_shape(\"sphere\", 0.35)\n        meshes[\"hero\"] = ui.mesh_shape(\"capsule\", 0.3, 1.8)\n        meshes[\"nose\"] = ui.mesh_shape(\"sphere\", 0.12)\n    play = ui.checkbox(\"Play: arrows to walk, Space to jump\", play)\n    ui.same_line()\n    if ui.button(\"Start again\"):\n        ui.physics_remove(\"walk\")\n    hero = ui.physics_body(\"walk\", \"hero\")\n    if not hero:\n        return\n    ui.capture_keys(play, keys=[\"left\", \"right\", \"up\", \"down\", \"space\"])\n    x = play * (ui.key_down(\"right\") - ui.key_down(\"left\"))\n    z = play * (ui.key_down(\"up\") - ui.key_down(\"down\"))\n    speed = 4 / max(math.hypot(x, z), 1)\n    ui.physics_walk(\"walk\", \"hero\", (x * speed, 0, z * speed), jump=1.2 if play and ui.key(\"space\") else 0)\n    if hero[\"at\"][1] < -10:                                                  # fallen off\n        ui.physics_set(\"walk\", \"hero\", at=(0, 1, 0), velocity=(0, 0, 0))\n    if x or z:\n        heading = math.atan2(x, z)\n    at = hero[\"at\"]\n    nose = (at[0] + 0.3 * math.sin(heading), at[1] + 0.6, at[2] + 0.3 * math.cos(heading))\n    draws = [\n        {\"mesh\": meshes[\"ground\"], \"bodies\": \"walk/ground\", \"color\": \"#4E7A45\"},\n        {\"mesh\": meshes[\"terrace\"], \"bodies\": \"walk/terrace\", \"color\": \"#8D99AE\"},\n        {\"mesh\": meshes[\"crate\"], \"bodies\": \"walk/crates\", \"color\": \"#C08552\"},\n        {\"mesh\": meshes[\"lift\"], \"bodies\": \"walk/lift\", \"color\": \"#B58CFF\"},\n        {\"mesh\": meshes[\"hero\"], \"bodies\": \"walk/hero\", \"color\": \"#6FC3F7\"},\n        {\"mesh\": meshes[\"nose\"], \"at\": nose, \"color\": \"#FF7A90\"},\n    ]\n    draws += [{\"mesh\": mesh, \"bodies\": f\"walk/stair{i}\", \"color\": \"#8D99AE\"} for i, mesh in enumerate(meshes[\"stair\"])]\n    draws += [{\"mesh\": meshes[\"coin\"], \"bodies\": f\"walk/coin{i}\", \"color\": \"#FFC857\"} for i in range(len(COINS))]\n    ui.scene3d(draws, eye=(at[0], at[1] + 5, at[2] - 10), target=at, height=420, background=\"#1B2430\")\n",
+          "frame": {
+            "x": 170,
+            "y": 290,
+            "w": 860,
+            "h": 720
+          }
+        }
+      ]
+    },
+    {
       "title": "Swarm",
       "widgets": [
         {

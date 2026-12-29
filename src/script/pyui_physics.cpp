@@ -325,6 +325,42 @@ namespace pyscript
 			return world->push(group, push, index) ? none() : value_error("only dynamic bodies are pushed, by numbers");
 		}
 
+		PyObject* physics_character(PyObject*, PyObject* args, PyObject* kwargs)
+		{
+			static const char* keywords[] = { "world", "name", "at", "radius", "height", "mass", "strength", "step", "slope", nullptr };
+			const char *name, *character_name;
+			PyObject* at_obj;
+			float slope = 50.0f;
+			physics::Character character;
+			Vec at{};
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ssO|ffffff", (char**)keywords, &name, &character_name, &at_obj, &character.radius, &character.height,
+				&character.mass, &character.strength, &character.step, &slope) || !read_floats_into(at_obj, at.data(), 3, 3))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			character.slope = slope * 3.14159265f / 180.0f;
+			const std::string error = world->add_character(character_name, character, at);
+			return error.empty() ? none() : fail(error);
+		}
+
+		PyObject* physics_walk(PyObject*, PyObject* args, PyObject* kwargs)
+		{
+			static const char* keywords[] = { "world", "name", "velocity", "jump", nullptr };
+			const char *name, *character;
+			PyObject* velocity = nullptr;
+			float jump = 0.0f;
+			Vec way{};
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|Of", (char**)keywords, &name, &character, &velocity, &jump) || !read_vec(velocity, way))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			if (!world->walk(character, way, jump))
+				return fail("physics_walk: " + std::string(character) + " is not a character, or its velocity and jump (0 or more) are not numbers");
+			return PyBool_FromLong(world->on_ground(character));
+		}
+
 		PyObject* physics_joint(PyObject*, PyObject* args, PyObject* kwargs)
 		{
 			static const char* keywords[] = { "world", "name", "kind", "a", "b", "at", "to", "axis", "limits", "spring", "damping", "collide", nullptr };
@@ -533,6 +569,8 @@ namespace pyscript
 			{ "physics_body", physics_body, METH_VARARGS, "physics_body(world, group, index=0) -> {\"at\", \"turn\", \"velocity\", \"spin\", \"active\"}, or None" },
 			{ "physics_set", KEYWORDS(physics_set), "physics_set(world, group, index=0, at=None, turn=None, velocity=None, spin=None)" },
 			{ "physics_push", KEYWORDS(physics_push), "physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None): a body, or the whole group; forces: a buffer, 8 floats per body, or the name of one of the graphics card" },
+			{ "physics_character", KEYWORDS(physics_character), "physics_character(world, name, at, radius=0.3, height=1.8, mass=70, strength=100, step=0.4, slope=50): a capsule which walks, a group of one body; slope in degrees" },
+			{ "physics_walk", KEYWORDS(physics_walk), "physics_walk(world, name, velocity=(0, 0, 0), jump=0) -> True when it is on the ground; jump: height in metres" },
 			{ "physics_joint", KEYWORDS(physics_joint), "physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)" },
 			{ "physics_unjoin", physics_unjoin, METH_VARARGS, "physics_unjoin(world, name) -> bool" },
 			{ "physics_motor", KEYWORDS(physics_motor), "physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1): of a hinge or a slider; neither speed nor target: off" },

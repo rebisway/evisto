@@ -6,6 +6,7 @@
 #include "physics/world.h"
 #include "physics/jolt/contacts.h"
 #include "physics/jolt/runtime.h"
+#include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/GroupFilter.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -36,6 +37,12 @@ namespace physics
 		std::multiset<Pair> pairs;
 	};
 
+	class NoSensor final : public JPH::ObjectLayerFilter
+	{
+	public:
+		bool ShouldCollide(JPH::ObjectLayer l) const override { return l != layer::sensor; }
+	};
+
 	struct World::Impl
 	{
 		struct Group
@@ -52,6 +59,14 @@ namespace physics
 			uint64_t a = 0, b = 0;					// keys; 0: the world
 			bool apart = false;						// the pair is in the filter
 		};
+		// Beside the body of its group, which follows it
+		struct Walker
+		{
+			JPH::Ref<JPH::CharacterVirtual> character;
+			float step = 0.0f, depth = 0.0f;		// highest step; z it keeps in a plane world
+			JPH::Vec3 wanted = JPH::Vec3::sZero();	// horizontal velocity
+			float jump = 0.0f;						// height; 0: none
+		};
 		struct Move { JPH::Vec3 at; JPH::Quat turn; };
 
 		explicit Impl(const Settings& s);
@@ -62,6 +77,7 @@ namespace physics
 		JPH::BodyID id_of(uint64_t key) const;
 		BodyRef name_of(uint64_t key) const;
 		void read_places(Group& group);
+		void move_characters(float dt);
 		void drop(std::map<std::string, Join, std::less<>>::iterator join);
 
 		Settings settings;
@@ -73,6 +89,7 @@ namespace physics
 		std::map<std::string, Group, std::less<>> groups;
 		std::unordered_map<uint32_t, std::pair<const std::string, Group>*> by_serial;
 		std::map<std::string, Join, std::less<>> joints;
+		std::map<std::string, Walker, std::less<>> walkers;		// by the name of their group
 		std::map<uint64_t, Move> moves;				// of kinematic bodies, for the next step
 		std::vector<Contact> contacts;
 		uint32_t last_serial = 0;

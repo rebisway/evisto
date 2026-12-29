@@ -12,14 +12,6 @@
 
 namespace physics
 {
-	namespace
-	{
-		class NoSensor final : public JPH::ObjectLayerFilter
-		{
-			bool ShouldCollide(JPH::ObjectLayer l) const override { return l != layer::sensor; }
-		};
-	}
-
 	std::optional<Hit> World::ray(const Vec& from, const Vec& direction, float distance) const
 	{
 		const JPH::Vec3 way = to_jolt(direction).NormalizedOr(JPH::Vec3::sZero());

@@ -355,6 +355,109 @@ static void test_worlds()
 	}
 }
 
+static void test_character()
+{
+	World world;
+	ground(world);
+	CHECK(world.add_character("hero", {}, { 0, 1.5f, 0 }).empty());
+	CHECK(!world.add_character("hero", {}, { 0, 1.5f, 0 }).empty() && !world.add_character("flat", { 0.5f, 0.8f }, { 5, 1, 0 }).empty());
+	CHECK(!world.on_ground("hero") && !world.walk("ground", {}) && !world.walk("hero", { NAN, 0, 0 }));
+	auto hero = [&] { return *world.body({ "hero" }); };
+	run(world, 1.0);
+	CHECK(world.on_ground("hero") && near(hero().at[1], 0.92f, 0.03f));
+
+	// walks at the speed asked, then stops at once
+	CHECK(world.walk("hero", { 3, 0, 0 }));
+	run(world, 1.0);
+	CHECK(near(hero().at[0], 3, 0.1f) && near(hero().velocity[0], 3, 0.05f) && world.transforms("hero")[0].at[0] == hero().at[0]);
+	world.walk("hero", {});
+	run(world, 0.5);
+	CHECK(near(hero().at[0], 3, 0.1f));
+
+	// jumps as high as asked, once
+	const float feet = hero().at[1];
+	world.walk("hero", {}, 1.2f), world.walk("hero", {});
+	float top = 0.0f;
+	for (int i = 0; i < 90; i++)
+		world.step(tick), top = std::max(top, hero().at[1]);
+	CHECK(near(top - feet, 1.2f, 0.1f) && world.on_ground("hero"));
+
+	// five steps of 0.3 m, then a wall
+	std::vector<Transform> stairs;
+	for (int i = 0; i < 5; i++)
+		stairs.push_back(at(5.5f + 0.5f * i + 5, 0.3f * i - 0.35f, 0));
+	CHECK(world.spawn("stairs", box(10, 1.3f, 4), stairs, Motion::Static).empty());
+	CHECK(world.spawn("wall", box(1, 3, 4), std::vector{ at(11, 3, 0) }, Motion::Static).empty());
+	world.walk("hero", { 2, 0, 0 });
+	run(world, 5.0);
+	CHECK(near(hero().at[1], 1.5f + 0.92f, 0.05f) && near(hero().at[0], 10.2f, 0.1f));
+
+	// a slope: 30 degrees is climbed, 60 is not
+	for (const float angle : { 30.0f, 60.0f })
+	{
+		const float half = angle * pi / 360.0f;
+		World hill;
+		ground(hill);
+		Transform place = at(10, 0, 0);
+		place.turn[2] = std::sin(half), place.turn[3] = std::cos(half);
+		CHECK(hill.spawn("slope", box(16, 0.2f, 6), std::vector{ place }, Motion::Static).empty());
+		CHECK(hill.add_character("hero", {}, { 7, 1, 0 }).empty());
+		if (angle > 45.0f)
+			CHECK(hill.set({ "hero" }, { .at = Vec{ 11, 5, 0 } }));
+		run(hill, 0.2);
+		hill.walk("hero", { 2, 0, 0 });
+		run(hill, 3.0);
+		CHECK(angle < 45.0f ? hill.body({ "hero" })->at[1] > 2.0f : hill.body({ "hero" })->at[1] < 1.2f);
+	}
+}
+
+// What the others do to a character, and it to them
+static void test_character_around()
+{
+	World world;
+	ground(world);
+	CHECK(world.add_character("hero", {}, { 0, 0.92f, 0 }).empty());
+	CHECK(world.spawn("crate", box(1, 1, 1), std::vector{ at(2, 0.5f, 0) }, Motion::Dynamic, { 5.0f }).empty());
+	CHECK(world.spawn("coin", ball(0.3f), std::vector{ at(-2, 1, 0) }, Motion::Sensor).empty());
+	CHECK(world.spawn("lift", box(2, 0.2f, 2), std::vector{ at(-6, 0.1f, 0) }, Motion::Kinematic).empty());
+	world.walk("hero", { 2, 0, 0 });
+	run(world, 2.0);
+	CHECK(world.body({ "crate" })->at[0] > 2.8f);
+	CHECK(world.ray({ 0, 1, -5 }, { 0, 0, 1 }, 3) == std::nullopt && world.around(world.body({ "hero" })->at, 0.2f).size() == 1);
+
+	world.walk("hero", { -2, 0, 0 });
+	bool seen = false;
+	while (world.body({ "hero" })->at[0] > -6.0f && world.on_ground("hero"))
+	{
+		world.step(tick);
+		for (const Contact& c : world.contacts())
+			seen |= c.sensor && c.began && (touches(c, "hero", "coin") || touches(c, "coin", "hero"));
+	}
+	CHECK(seen);
+	// carried up and sideways
+	world.walk("hero", {});
+	for (int i = 1; i <= 120; i++)
+	{
+		world.set({ "lift" }, { .at = Vec{ -6 - i / 60.0f, 0.1f + i / 60.0f, 0 } });
+		world.step(tick);
+	}
+	CHECK(world.on_ground("hero") && near(world.body({ "hero" })->at[1], 3.12f, 0.1f) && near(world.body({ "hero" })->at[0], -8, 0.15f));
+	// thrown
+	CHECK(world.set({ "hero" }, { .velocity = Vec{ 0, 10, 0 } }));
+	run(world, 0.5);
+	CHECK(world.body({ "hero" })->at[1] > 6.0f);
+	CHECK(world.remove("hero") && !world.has("hero") && !world.walk("hero", {}));
+	world.step(tick);
+
+	Settings settings;
+	settings.plane = true;
+	World flat(settings);
+	ground(flat);
+	CHECK(flat.add_character("hero", {}, { 0, 1, 2 }).empty() && flat.walk("hero", { 1, 0, 5 }));
+	run(flat, 1.0);
+	CHECK(flat.body({ "hero" })->at[2] == 2.0f && near(flat.body({ "hero" })->at[0], 1, 0.1f));
+}
+
 static void test_many()
 {
 	World world(Settings{ .bodies = 10001 });
@@ -394,6 +497,8 @@ int main()
 	test_contacts();
 	test_searches();
 	test_worlds();
+	test_character();
+	test_character_around();
 	test_many();
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
 	return failures;

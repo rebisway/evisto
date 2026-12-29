@@ -200,6 +200,18 @@ def step(io):
         for i in range(60):
             io.physics_step('own', 1 / 60)
         near(io.physics_body('own', 'ball')['at'][2], -0.5)
+        io.physics_world('yard', manual=True)
+        io.physics_spawn('yard', 'ground', ('box', 20, 1, 20), [(0, -0.5, 0)], motion='static')
+        io.physics_character('yard', 'hero', (0, 0.9, 0), slope=45)
+        refused(io.physics_character, 'yard', 'hero', (0, 1, 0))
+        refused(io.physics_walk, 'yard', 'ground')
+        for i in range(60):
+            io.physics_walk('yard', 'hero', (0, 0, 2))
+            io.physics_step('yard', 1 / 60)
+        assert io.physics_walk('yard', 'hero', jump=1)
+        near(io.physics_body('yard', 'hero')['at'][2], 2)
+        io.physics_step('yard', 0.2)
+        assert not io.physics_walk('yard', 'hero')
     io.write('done', count)
 )";
 			std::string escaped;

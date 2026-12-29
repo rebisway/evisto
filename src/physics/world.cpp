@@ -190,6 +190,8 @@ namespace physics
 			bodies.ActivateBodiesInAABox(bodies.GetTransformedShape(id).GetWorldSpaceBounds(), {}, {});
 		bodies.RemoveBodies(it->second.bodies.data(), (int)it->second.bodies.size());
 		bodies.DestroyBodies(it->second.bodies.data(), (int)it->second.bodies.size());
+		if (const auto walker = w.walkers.find(name); walker != w.walkers.end())
+			w.walkers.erase(walker);
 		w.by_serial.erase(serial);
 		w.groups.erase(it);
 		return true;
@@ -214,6 +216,8 @@ namespace physics
 		JPH::Vec3 velocity, spin;
 		bodies.GetPositionAndRotation(*id, at, turn);
 		bodies.GetLinearAndAngularVelocity(*id, velocity, spin);
+		if (const auto walker = _impl->walkers.find(body.group); walker != _impl->walkers.end())
+			velocity = walker->second.character->GetLinearVelocity();
 		return BodyState{ from_jolt(JPH::Vec3(at)), from_jolt(turn), from_jolt(velocity), from_jolt(spin), bodies.IsActive(*id) };
 	}
 
@@ -228,6 +232,8 @@ namespace physics
 			return false;
 		Impl::Group& group = w.by_serial[(uint32_t)(key >> 32)]->second;
 		JPH::BodyInterface& bodies = w.system.GetBodyInterface();
+		const auto walker = w.walkers.find(body.group);
+		const bool walks = walker != w.walkers.end();
 		if (change.at || unit)
 		{
 			JPH::RVec3 at;
@@ -239,7 +245,7 @@ namespace physics
 				at = JPH::RVec3(to_jolt(*change.at));
 			if (unit)
 				turn = to_jolt(*unit);
-			if (group.motion == Motion::Kinematic)
+			if (group.motion == Motion::Kinematic && !walks)
 				w.moves[key] = { JPH::Vec3(at), turn };
 			else
 			{
@@ -247,9 +253,16 @@ namespace physics
 				Transform& place = group.places[body.index];
 				JPH::Vec3(at).StoreFloat3((JPH::Float3*)place.at);
 				turn.StoreFloat4((JPH::Float4*)place.turn);
+				if (walks)
+					walker->second.character->SetPosition(at), walker->second.depth = JPH::Vec3(at).GetZ();
 			}
 		}
-		if (group.motion != Motion::Static)
+		if (walks)
+		{
+			if (change.velocity)
+				walker->second.character->SetLinearVelocity(to_jolt(*change.velocity));
+		}
+		else if (group.motion != Motion::Static)
 		{
 			if (change.velocity)
 				bodies.SetLinearVelocity(*id, to_jolt(*change.velocity));
@@ -312,6 +325,7 @@ namespace physics
 		JPH::BodyInterface& bodies = w.system.GetBodyInterface();
 		for (const auto& [key, move] : w.moves)
 			bodies.MoveKinematic(w.id_of(key), JPH::RVec3(move.at), move.turn, (float)dt);
+		w.move_characters((float)dt);				// after the moves: they follow what carries them
 		const int steps = std::clamp((int)std::ceil(dt * 60.0 * w.settings.precision - 1e-3), 1, 64);
 		w.full = w.system.Update((float)dt, steps, &w.runtime->memory(), &w.runtime->jobs()) != JPH::EPhysicsUpdateError::None;
 		for (const auto& [key, move] : w.moves)		// arrived: it stays there

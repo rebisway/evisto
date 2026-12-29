@@ -884,6 +884,52 @@ def draw(ui):
         ui.physics_push("cubes and ball", "ball", impulse=(0, 200, 0))
 ```
 
+### Personnages
+
+Un personnage est une capsule qui marche, monte les marches, glisse sur les pentes trop raides, saute et pousse ce qui le gêne.
+
+```python
+meshes = {}
+
+def step(io):
+    if io.physics_world("yard"):
+        io.physics_spawn("yard", "ground", ("box", 20, 1, 20), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("yard", "stairs", ("box", 1, 0.3, 3), [(2 + i, 0.15 + 0.3 * i, 0) for i in range(6)], motion="static")
+        io.physics_character("yard", "hero", at=(-2, 1, 0))
+
+def draw(ui):
+    if not meshes:
+        meshes["ground"] = ui.mesh_shape("box", 20, 1, 20)
+        meshes["stairs"] = ui.mesh_shape("box", 1, 0.3, 3)
+        meshes["hero"] = ui.mesh_shape("capsule", 0.3, 1.8)
+    ui.capture_keys(keys=["left", "right", "space"])
+    way = ui.key_down("right") - ui.key_down("left")
+    if ui.physics_body("yard", "hero"):
+        ui.physics_walk("yard", "hero", (4 * way, 0, 0), jump=1.2 if ui.key("space") else 0)
+    colors = {"ground": "#4E7A45", "stairs": "#8D99AE", "hero": "#6FC3F7"}
+    ui.scene3d([{"mesh": meshes[k], "bodies": f"yard/{k}", "color": c} for k, c in colors.items()], eye=(1, 5, -13), target=(1, 1, 0))
+```
+
+![Un personnage en haut d’un escalier](images/physics-character.png)
+
+| Fonction | Effet |
+|---|---|
+| `physics_character(world, name, at, radius=0.3, height=1.8, mass=70, strength=100, step=0.4, slope=50)` | place un personnage, `at` étant son centre |
+| `physics_walk(world, name, velocity=(0, 0, 0), jump=0)` | le fait marcher à cette vitesse, jusqu’au prochain appel ; `jump` : hauteur d’un saut, en mètres. `True` s’il a les pieds au sol |
+
+| Réglage | Sens |
+|---|---|
+| `mass` | son poids sur ce qui le porte |
+| `strength` | la force avec laquelle il pousse, en newtons |
+| `step` | la plus haute marche qu’il monte, en mètres |
+| `slope` | la pente la plus raide où il tient debout, en degrés |
+
+- Il est aussi un groupe d’un seul corps : `"monde/nom"` le dessine, `physics_body` donne sa place, `physics_contacts` dit quels capteurs il traverse, `physics_remove` le retire.
+- `physics_set` le déplace d’un coup avec `at`, et le projette avec `velocity`.
+- Un corps `"kinematic"` l’emporte avec lui : ascenseur, tapis, plateforme.
+
+Exemple : la diapo « Walk and jump » de `samples/physics`, avec des pièces à ramasser, des caisses et un ascenseur.
+
 ## Calculer sur la carte graphique
 
 Un shader de calcul ne dessine rien : il lit et écrit des listes de nombres, pour des milliers d’éléments à la fois. Il lui faut Vulkan. Les fonctions sont les mêmes dans `ui` et dans `io` ; appelé depuis `step(io)`, le calcul continue quand la diapo n’est pas affichée.
@@ -974,7 +1020,7 @@ def draw(ui):
 
 ![2 000 billes s’attirent](images/gpu-swarm.png)
 
-Dans la dernière diapo de l’exemple `physics`, chacune des 2 000 billes est attirée par toutes les autres : quatre millions de forces, 60 fois par seconde.
+Dans la diapo « Swarm » de l’exemple `physics`, chacune des 2 000 billes est attirée par toutes les autres : quatre millions de forces, 60 fois par seconde.
 
 ### Dessiner les éléments calculés
 

@@ -30,6 +30,7 @@
     <ClCompile Include="src\physics\jolt\runtime.cpp" />
     <ClCompile Include="src\physics\jolt\shapes.cpp" />
     <ClCompile Include="src\physics\joints.cpp" />
+    <ClCompile Include="src\physics\characters.cpp" />
     <ClCompile Include="src\physics\queries.cpp" />
     <ClCompile Include="src\physics\world.cpp" />
     <ClCompile Include="src\physics\worlds.cpp" />
