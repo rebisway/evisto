@@ -22,6 +22,7 @@ foreach(lib imgui-app imgui-widgets grammar-engine)
 		set(${var} "${CMAKE_CURRENT_SOURCE_DIR}/../${lib}" CACHE PATH "Folder of ${lib}")
 	endif()
 endforeach()
+find_package(Threads REQUIRED)
 add_subdirectory(${EVISTO_IMGUI_APP_DIR} imgui-app)
 add_subdirectory(${EVISTO_IMGUI_WIDGETS_DIR} imgui-widgets)
 
@@ -79,8 +80,43 @@ if(MSVC)
 	target_compile_definitions(evisto_gpu PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+# Physics for every widget. Jolt is compiled here rather than by its own project, which imposes AVX2 and its runtime; its GPU
+# backends stay empty without their definitions. Its definitions are public: the classes of the engine depend on them.
+file(GLOB_RECURSE JOLT_SOURCES third/JoltPhysics/Jolt/*.cpp)
+if(NOT JOLT_SOURCES)
+	message(FATAL_ERROR "third/JoltPhysics is missing: run git submodule update --init")
+endif()
+add_library(evisto_jolt STATIC ${JOLT_SOURCES})
+target_include_directories(evisto_jolt SYSTEM PUBLIC third/JoltPhysics)
+target_link_libraries(evisto_jolt PUBLIC Threads::Threads)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64|i[3-6]86")
+	target_compile_definitions(evisto_jolt PUBLIC JPH_USE_SSE4_1 JPH_USE_SSE4_2)
+	if(NOT MSVC)
+		target_compile_options(evisto_jolt PUBLIC -msse4.2 -mpopcnt)
+	endif()
+endif()
+if(MSVC)
+	target_compile_options(evisto_jolt PRIVATE /w)
+endif()
+add_library(evisto_physics STATIC
+	src/physics/jolt/contacts.cpp
+	src/physics/jolt/runtime.cpp
+	src/physics/jolt/shapes.cpp
+	src/physics/joints.cpp
+	src/physics/queries.cpp
+	src/physics/world.cpp
+	src/physics/worlds.cpp
+)
+target_include_directories(evisto_physics PUBLIC src)
+target_link_libraries(evisto_physics PRIVATE evisto_jolt)
+add_executable(evisto_physics_tests EXCLUDE_FROM_ALL tests/physics/main.cpp)
+target_link_libraries(evisto_physics_tests PRIVATE evisto_physics)
+if(MSVC)
+	target_compile_options(evisto_physics PRIVATE /utf-8 /W3 /wd4244 /wd4267)
+	target_compile_options(evisto_physics_tests PRIVATE /utf-8 /W3)
+endif()
+
 # Core of the channels, sequences and threads, independent of the application; its console tests are built on demand
-find_package(Threads REQUIRED)
 add_library(evisto_core STATIC
 	src/core/channels.cpp
 	src/model/color.cpp

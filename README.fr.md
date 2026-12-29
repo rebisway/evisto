@@ -146,6 +146,6 @@ sudo apt install ./build-linux/evisto_*.deb
 
 ## Licence
 
-Logiciel libre sous **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur licence : Dear ImGui, ImPlot, GLFW, md4c, stb, miniaudio, imgui-md, imgui-prose, grammar-engine, glslang (MIT, BSD, zlib, domaine public), Hunspell (MPL/GPL/LGPL), en-têtes CPython (PSF), lexique de Grammalecte (MPL 2.0), polices DejaVu et Roboto.
+Logiciel libre sous **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur licence : Dear ImGui, ImPlot, GLFW, md4c, stb, miniaudio, imgui-md, imgui-prose, grammar-engine, glslang, Jolt Physics (MIT, BSD, zlib, domaine public), Hunspell (MPL/GPL/LGPL), en-têtes CPython (PSF), lexique de Grammalecte (MPL 2.0), polices DejaVu et Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)
