@@ -4,7 +4,7 @@ from array import array
 import math
 
 from .campaign import FORGE, GRID, OBSERVATORY, SANCTUARY, TEMPLE, VILLAGE
-from .render import SHADER, quad
+from .render import GLOW, SHADER, quad
 from .sanctuary import Sanctuary
 from .sky import sky_draw
 from .world import COPPER, FACES, LIT, PLANK, WATER
@@ -118,6 +118,8 @@ class FinaleMeshes:
                 angle=index*math.tau/24
                 cuboid(vertices,(math.cos(angle)*1.8,math.sin(angle)*1.8,0),(.48,.48,.26),
                        LIT if index%6==0 else COPPER)
+        elif name=="glow":
+            quad(vertices,((-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)),(0,0,1),GLOW)
         else:
             material = {"crystal":LIT,"door":COPPER,"water":WATER,"tower":CLOTH,"pulse":LIT}[name]
             cuboid(vertices,(0,0,0),extent or (1,1,1),material)
@@ -127,6 +129,10 @@ class FinaleMeshes:
     def instance(self,ui,name,at,scale=1.,turn=(0,0,0)):
         extent = scale if isinstance(scale,tuple) else None
         return {"mesh":self.mesh(ui,name,extent),"at":at,"scale":1. if extent else scale,"turn":turn}
+
+    def glow(self,ui,at,radius):
+        """Ball of light without a clear edge. The interface turns it to the camera."""
+        return {"mesh":self.mesh(ui,"glow"),"at":at,"scale":radius,"glow":True}
 
     def person(self,ui,base,gait=0.,raised=0.,variation=0,yaw=0.):
         turn = yaw/math.tau
@@ -173,8 +179,8 @@ class FinaleMeshes:
             model = [self.instance(ui,"key",offset(key,(.5,1.24+.32*ease(t/2),.5)),1.18,(t*.15,0,0))]
             for i in range(6):
                 angle = t*.76+i*math.tau/6
-                model.append(self.instance(ui,"crystal",offset(key,(.5+math.cos(angle)*1.35,
-                            1.4+.22*math.sin(2*angle),.5+math.sin(angle)*1.35)),(.18,.37,.18),(t*.1,0,.125)))
+                model.append(self.glow(ui,offset(key,(.5+math.cos(angle)*1.35,
+                            1.4+.22*math.sin(2*angle),.5+math.sin(angle)*1.35)),.4))
             return model
         if region:
             center = campaign.districts[region].position(next(point for name,point,_,_ in FLYOVER if name==region))

@@ -95,6 +95,7 @@ class Campaign:
         self.dirty = set()
         self.loaded = set()
         self.center = None
+        self.radius, self.grass = RADIUS, True   # see settings.VALLEY
         self.bridge_was_open = False
         self.sanctuary_pass_was_open = False
         self.landmarks = valley_landmarks(GROUND, STONE, PLANK, LIT)
@@ -368,7 +369,7 @@ class Campaign:
 
     def stream(self, position, preview=None):
         self.center = World.chunk(math.floor(position[0]),math.floor(position[2]))
-        visible = self.chunks_around(self.center,RADIUS)
+        visible = self.chunks_around(self.center,self.radius)
         preview_center = World.chunk(math.floor(preview[0]),math.floor(preview[2])) if preview else None
         upcoming = self.chunks_around(preview_center,4) if preview_center else set()
         loaded = visible | upcoming
@@ -447,7 +448,7 @@ class Campaign:
                     for normal,corners in FACES:
                         a,b,c = normal
                         if self.block(x+a,y+b,z+c) is None:
-                            if b == 1 and material == GRASS and district is not self.districts[DEPTHS]:
+                            if b == 1 and self.grass and material == GRASS and district is not self.districts[DEPTHS]:
                                 yield from self.plants(x,y+1,z)
                             yield tuple((x+i,y+j,z+k) for i,j,k in corners),normal,material
                 if district is self.districts[VILLAGE] and 15 <= z-district.z <= 17:

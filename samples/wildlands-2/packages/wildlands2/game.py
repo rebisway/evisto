@@ -10,7 +10,7 @@ from .depths import Depths
 from .finale import DURATION, FinaleMeshes, draw_finale
 from .expedition import Expedition
 from .forge import AncientForge
-from . import glyphs
+from . import glyphs, settings
 from .hints import Help, beam
 from .hotbar import SLOT_KEYS, TOOL_SHADER, Hotbar
 from .hud import draw_help, draw_strip
@@ -24,6 +24,7 @@ from .render import SHADER, TerrainMesh
 from .sanctuary import ANGLES, Sanctuary
 from .shelter import PLANK_RESERVE, SIDE
 from .sky import DAY, NIGHT, sky_draw
+from .sounds import Sounds
 from .sandbox import FREE, FREE_SAVE, TUTORIAL, Sandbox
 from .temple import STABLE_SECONDS, WaterTemple
 from .village import ForgottenVillage
@@ -35,6 +36,7 @@ SCENARIOS = (
     "observatory", "depths", "power-grid", "floating-islands", "ancient-memory",
     "great-return", "river-crossing",
 )
+SOUNDS = Sounds()
 SCENARIO_INFO = {name: load_scenario(name) for name in SCENARIOS}
 
 
@@ -54,18 +56,19 @@ def draw_menu(ui):
     """Centred buttons, in one column or two. Return the session once one is chosen."""
     ui.begin_canvas((0,1600),(0,850),height=.53,equal=False,background="#122427",mouse=True)
     pointer = ui.mouse()
-    ui.label("Wildlands 2",(800,680),"#f3d9a1",3.)
-    ui.label("Choose a scenario",(800,570),"#9bbab6",1.2)
+    ui.label("Wildlands 2",(800,765),"#f3d9a1",3.)
+    ui.label("Choose a scenario",(800,665),"#9bbab6",1.2)
     chosen = None
     for index,(title,scenario) in enumerate(MENU_ENTRIES):
-        two = len(MENU_ENTRIES)>5
-        x,y = 800+(index%2*660-330)*two,460-(index//2 if two else index)*110
+        two = len(MENU_ENTRIES)>4
+        x,y = 800+(index%2*660-330)*two,565-(index//2 if two else index)*110
         over = pointer is not None and abs(pointer[0]-x)<300 and abs(pointer[1]-y)<44
         ui.polygon(((x-300,y-44),(x+300,y-44),(x+300,y+44),(x-300,y+44)),
                    fill="#2b4952" if over else "#1c303c",color="#eed39a" if over else "#345460")
         ui.label(title,(x,y),"#f3edda",1.6)
         if over and pointer[2] or ui.key(str(index+1)) or index==0 and ui.key("enter"):
             chosen = scenario
+    settings.draw(ui,115)
     current = LOCALE.get()
     for index,(code,name) in enumerate(LANGUAGES):
         x = 260+index*180
@@ -444,7 +447,12 @@ def draw_reconstruction(ui,session,panel,active):
 def draw_game(ui, session):
     locale = LOCALE.set(short_code(ui.lang))
     try:
-        return draw_localized(LocalizedUI(ui),session)
+        options = settings.read(ui)
+        settings.apply(session,options["quality"])
+        screen = LocalizedUI(ui,options["quality"])
+        session = draw_localized(screen,session)
+        SOUNDS.frame(screen,session,options["sound"])
+        return session
     finally:
         LOCALE.reset(locale)
 
@@ -650,11 +658,8 @@ def draw_localized(ui, session):
         local = world.steps[0]["cell"] if world.parchment else PARCHMENT_CELL
         district = session.campaign.districts[AWAKENING]
         t = ui.time()
-        at = district.position((local[0]+.5,local[1]+.55+math.sin(t*2.7)*.15,local[2]+.5))
-        draws.append(session.finale_meshes.instance(ui,"crystal",at,.40,(t*.15,0,.125)))
-        if not world.parchment:
-            draws.append(session.finale_meshes.instance(ui,"pulse",
-                (at[0],at[1]-.65,at[2]),(.08,.75,.08)))
+        at = district.position((local[0]+.5,local[1]+.75+math.sin(t*2.1)*.12,local[2]+.5))
+        draws.append(session.finale_meshes.glow(ui,at,.85))
     if survival:
         draws.extend(glyphs.draws(ui,session))
     if session.campaign:

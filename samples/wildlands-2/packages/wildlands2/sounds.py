@@ -1,0 +1,197 @@
+"""Sounds of the game, found by comparing the session with that of the previous frame."""
+
+import math
+import random
+
+from .depths import Depths
+from .islands import SkyIslands
+from .observatory import Observatory
+from .sanctuary import Sanctuary
+from .valley_decor import LEAVES
+from .voxels import FLUID, HUMUS, ROAD, SAND, SOIL
+from .world import GRASS, PLANK, WATER
+
+FOLDER = "assets/sounds/"
+GAINS = (0., .4, 1.)         # by position of the setting
+FADE = 1.2                   # seconds for an ambience to come or go
+STRIDE = 1.9                 # blocks between two footsteps
+BIRDS, OWL, DROPS = ("bird_1", "bird_2", "bird_3"), ("owl",), ("drop_1", "drop_2", "drop_3")
+TOOLS = {"axe": "chop", "reinforced pickaxe": "mine", "metal pick": "mine", "torches": "place",
+         "multi-tool": "tool", "scanner": "tool"}
+ACTION_KEYS = "123456efgnv"
+
+
+def surface(session):
+    """Kind of footstep for the ground under the player."""
+    x, y, z = session.position
+    block = session.campaign.block(math.floor(x), math.floor(y-.01), math.floor(z)) if session.campaign else GRASS
+    if block == SAND:
+        return "grass" if session.climate > .6 else "sand"
+    if block in (SOIL, HUMUS, ROAD):
+        return "sand"
+    return "grass" if block in (None, GRASS, LEAVES) else "wood" if block == PLANK else "stone"
+
+
+def shore(session):
+    """Loudness of the water around the player, from 0 to 1."""
+    if not session.campaign:
+        return 0.
+    x, y, z = (math.floor(value) for value in session.position)
+    near = [math.hypot(a, c) for a in range(-8, 9, 2) for c in range(-8, 9, 2) for b in (-1, 0, 2)
+            if session.campaign.block(x+a, y+b, z+c) in (WATER, FLUID)]
+    return max(0., 1-min(near)/10) if near else 0.
+
+
+def pieces(session):
+    """Number of pieces the player has placed on the current building site."""
+    shelter = getattr(session.world, "shelter", None)
+    if shelter is not None:
+        return len(shelter.cells)+(shelter.bed is not None)
+    return len(getattr(getattr(session.world, "current", None), "pieces", ()))
+
+
+class Sounds:
+    def __init__(self):
+        self.session = self.last = None
+        self.levels = {}     # loops being played: name -> loudness
+        self.walked = self.water = 0.
+        self.next_call = self.next_shore = self.stored = 0.
+
+    def effect(self, ui, name, volume=1.):
+        ui.sound(FOLDER+name+".wav", volume=volume*self.gain)
+
+    def frame(self, ui, session, setting):
+        """Play the sounds of the frame just drawn."""
+        if not ui.active():
+            return
+        self.gain = GAINS[setting]
+        started = session is not self.session
+        if self.levels and (started or not setting):
+            ui.stop_sound()
+            self.levels.clear()
+        if started:
+            self.session, self.last, self.walked, self.water = session, None, 0., 0.
+            self.next_shore, self.next_call = 0., ui.time()+4
+        if not setting:
+            self.last = None
+            return
+        if ui.pressed or started:
+            self.effect(ui, "touch", .6)
+        if session is None:
+            return
+        now, last = self.look(ui, session), self.last
+        self.last = now
+        if last:
+            self.events(ui, session, now, last)
+        self.ambience(ui, session, now, last)
+
+    def look(self, ui, session):
+        """Everything the sounds depend on."""
+        helper, world = getattr(session, "help", None), session.world
+        workshop = getattr(session, "workshop", None)
+        ended = (getattr(session, "closure", None) or getattr(session, "scene", None)) is not None
+        return {
+            "goal": helper.key if helper else session.step, "advice": helper.level if helper else 0,
+            "pages": (workshop and workshop.mode, session.show_help, getattr(session, "parchment_open", False),
+                      getattr(session, "journal", False)),
+            "ended": ended or getattr(world, "finale", None) is not None,
+            "swing": session.hotbar.swing, "pieces": pieces(session), "position": tuple(session.position),
+            "lift": session.controls.lift, "fall": getattr(session, "speed_up", 0.)}
+
+    def events(self, ui, session, now, last):
+        clock = ui.time()
+        if ui.stored:
+            self.stored = clock
+        if now["ended"] and not last["ended"]:
+            return self.effect(ui, "complete", .8)
+        if now["ended"]:
+            return
+        if now["pages"] != last["pages"]:
+            self.effect(ui, "page", .8)
+        if now["advice"] > last["advice"]:
+            self.effect(ui, "hint", .7)
+        self.action(ui, session, now, last)
+        self.steps(ui, session, now, last)
+        goal, former = now["goal"], last["goal"]
+        if goal != former and goal is not None and former is not None:
+            # In the valley the goal also changes on foot, from one place to another.
+            valley = isinstance(goal, tuple) and isinstance(goal[0], str)
+            if not valley or goal[0] == former[0] and clock-self.stored < 1:
+                self.effect(ui, "success", .7)
+
+    def action(self, ui, session, now, last):
+        change = now["pieces"]-last["pieces"] if now["goal"] == last["goal"] else 0
+        done = getattr(session, "event", None)       # of the tutorial and the free mode
+        if done:
+            session.event = None
+            self.effect(ui, done, .7)
+        elif change:
+            self.effect(ui, "place" if change > 0 else "remove", .7)
+        elif now["swing"] > last["swing"]:
+            self.effect(ui, TOOLS.get(session.hotbar.swing_item, "touch"), .7)
+        elif ui.stored and not ui.pressed and (any(session.controls.buttons)
+                                               or any(ui.key(key) for key in ACTION_KEYS)):
+            self.effect(ui, "touch", .7)
+
+    def steps(self, ui, session, now, last):
+        world = session.world
+        if (getattr(world, "driving", False) or getattr(world, "drone", None) or getattr(session, "fly", False)
+                or isinstance(world, SkyIslands) and (world.flight or world.travel)):
+            self.walked = 0.
+            return
+        if last["lift"] > 0 and not now["lift"] or last["fall"] < -3 and not now["fall"]:
+            self.effect(ui, "land", .5)
+            self.walked = 0.
+        (x, _, z), (a, _, c) = now["position"], last["position"]
+        distance = math.hypot(x-a, z-c)
+        if distance > 2 or now["lift"] or now["fall"] > 0:
+            return
+        self.walked += distance
+        if self.walked > STRIDE:
+            self.walked = 0.
+            self.effect(ui, f"step_{surface(session)}_{random.randint(1, 3)}", random.uniform(.28, .42))
+
+    def ambience(self, ui, session, now, last):
+        """Fade the loops towards those of the place, with a few creatures."""
+        world, clock, dt = session.world, ui.time(), max(0., min(.1, ui.dt()))
+        if clock >= self.next_shore:
+            self.next_shore, self.water = clock+.5, shore(session)
+        wanted = {"water": .4*self.water}
+        climate = getattr(session, "climate", None)
+        callers = BIRDS
+        if climate is not None:
+            heard = session.finale_meshes.heard
+            wanted.update(desert=.5*(1-climate), wind=.35*climate, rain=.5*("drop" in heard),
+                          rocket=.8*("flame" in heard), drone=.25*(world.drone is not None))
+            heard.clear()
+            if world.driving:
+                moved = math.dist(now["position"], last["position"]) if last and dt else 0.
+                wanted["rover"] = .14+.24*min(1., moved/max(dt, .001)/9)
+            if climate < .4:
+                callers = ()
+        elif isinstance(world, Depths) and session.local_position()[1] < 0:
+            wanted["cave"], callers = .6, DROPS
+        elif isinstance(world, Observatory) and world.stage in (5, 6):
+            wanted.update(night=.5, wind=.15)
+            callers = OWL
+        else:
+            wanted["wind"] = .7 if isinstance(world, SkyIslands) else .35
+            if isinstance(world, Sanctuary) and world.stage == 10:
+                gate = session.campaign.district_for_play(session.position).position(world.layout["portal"])
+                near = max(0., 1-math.dist(gate, session.position)/16)
+                wanted["hum"] = .4 if world.finale is not None else .35*near
+        for name in wanted.keys() | self.levels.keys():
+            level, goal = self.levels.get(name, 0.), wanted.get(name, 0.)
+            if not level and goal < .01:
+                continue
+            level += max(-dt/FADE, min(dt/FADE, goal-level))
+            if level < .005 and goal < .01:
+                level = 0.
+                self.levels.pop(name, None)
+            else:
+                self.levels[name] = level
+            # A loop is started once; the next calls only set its volume.
+            ui.sound(FOLDER+name+".wav", volume=level*self.gain, loop=True)
+        if callers and clock >= self.next_call:
+            self.next_call = clock+random.uniform(4, 11)
+            self.effect(ui, random.choice(callers), random.uniform(.25, .6))

@@ -3,6 +3,7 @@
 from array import array
 import math
 
+from .creatures import BEE_POSES, BIRD_POSES, CREATURES
 from .finale import FinaleMeshes, cuboid
 from .render import quad
 from .voxels import (BELT, BLUE, BRONZE, BULB, CANOPY, CLOTHING, CROP, FLUID, FRAME, GLASS, GREEN, HULL, PIPE,
@@ -238,16 +239,20 @@ CATALOG = {
     "probe": boxes(((0, 1., 0), (.1, 2., .1), FRAME), ((0, 2.1, 0), (.4, .4, .4), HULL),
                    ((0, 2.45, 0), (.9, .06, .1), BRONZE)),
     "plume": boxes(((0, 0, 0), (.16, .5, .16), CLOTHING)),
-    "bee": boxes(((0, 0, 0), (.16, .13, .24), GOLD), ((0, .1, 0), (.36, .02, .12), HULL)),
     "ingot": boxes(((0, 0, 0), (.5, .2, .26), BRONZE)),
     "flame": boxes(((0, -.8, 0), (.7, 1.6, .7), GOLD), ((0, -1.9, 0), (.4, 1.4, .4), BULB)),
     "water": boxes(((0, 0, 0), (1., 1., 1.), FLUID)),
     **{f"rocket{parts}": rocket(parts) for parts in range(1, 5)},
+    **CREATURES,
 }
 
 
 class Models(FinaleMeshes):
     """Meshes built once, by name. Falls back on the actors of the first campaign."""
+
+    def __init__(self):
+        super().__init__()
+        self.heard = set()   # names drawn since the last frame, read by the sounds
 
     def mesh(self, ui, name, extent=None):
         build = CATALOG.get(name) if isinstance(name, str) else name[-1]
@@ -288,6 +293,7 @@ class Brush:
     def add(self, name, at, scale=1., turn=(0, 0, 0), color=None, params=None):
         if math.hypot(at[0]-self.position[0], at[2]-self.position[2]) > 150:
             return
+        self.models.heard.add(name if isinstance(name, str) else name[0])
         draw = {"mesh": self.models.mesh(self.ui, name), "at": at, "scale": scale, "turn": turn,
                 "params": params or self.params}
         if color:
@@ -301,12 +307,23 @@ class Brush:
                 cuboid(vertices, center, extent, material)
         self.add((*key, build), at, scale, (turn, 0, 0))
 
+    def bee(self, at, turn, index=0):
+        x, y, z = self.position
+        if math.dist(at, (x, y+1.6, z)) > 1.6:       # never against the camera
+            self.add(f"bee{int(self.clock*14+index) % BEE_POSES}", at, 1.1, (turn, 0, 0))
+
+    def bird(self, at, turn, index=0):
+        """Beats its wings for a while, then glides."""
+        phase = self.clock*1.7+index*.37
+        pose = int(phase*BIRD_POSES) % BIRD_POSES if (phase*.21) % 1. < .7 else 0
+        self.add(f"bird{pose}", (at[0], at[1]+.12*math.sin(phase), at[2]), 1.2, (turn, 0, 0))
+
     def model(self, name, cell, scale=1., yaw=0., lift=0.):
         if name == "swarm":
             for index in range(5):
                 angle = self.clock*(1.1+index*.17)+index*1.3
-                self.add("bee", (cell[0]+.5+math.cos(angle)*(1.+index*.35), cell[1]+1.3+.4*math.sin(angle*1.7),
-                                 cell[2]+.5+math.sin(angle)*(1.+index*.35)), 1., (-angle/math.tau, 0, 0))
+                self.bee((cell[0]+.5+math.cos(angle)*(1.+index*.35), cell[1]+1.3+.4*math.sin(angle*1.7),
+                                 cell[2]+.5+math.sin(angle)*(1.+index*.35)), -angle/math.tau, index)
             return
         self.add(name, (cell[0]+.5, cell[1]+lift, cell[2]+.5), scale, (yaw/math.tau, 0, 0))
 

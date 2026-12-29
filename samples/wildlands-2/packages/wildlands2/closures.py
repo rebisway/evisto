@@ -50,7 +50,7 @@ def draw_closure(ui,session,name,t):
     elif name==OBSERVATORY:
         draws.append(mesh.instance(ui,"ring",district.position((16.5,13.4,20.5)),2.1,(0,.25,t*.12)))
         for x,z in ((15,27),(17,27),(16,29),(19,30)):
-            draws.append(mesh.instance(ui,"crystal",district.position((x+.5,6.1,z+.5)),(.2,.52,.2),(t*.1,0,0)))
+            draws.append(mesh.glow(ui,district.position((x+.5,6.1,z+.5)),.5))
     elif name==DEPTHS:
         builder = district.position((19.5,-13,55.5))
         draws.extend(mesh.people(ui,builder,40.5+t*.44)[:5])

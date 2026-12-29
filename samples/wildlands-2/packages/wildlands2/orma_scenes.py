@@ -4,7 +4,7 @@ import math
 
 from .building import FLOOR, pad_center
 from .finale import ease, mix, offset
-from .voxels import GREEN, HULL
+from .voxels import GREEN
 from .world import LIT
 from .orma import CRASH, GREENHOUSE, LAUNCH, MINE, PLAIN, RELICS, RESERVE, SOLAR_RIDGE, STATION, SUMMITS, elevation
 
@@ -123,8 +123,8 @@ def closing(session, brush, index, t):
             brush.plant("sprout", (place[0]+1, place[1], place[2]), ease((t-1)/6))
         for step in range(4):
             angle = clock*1.3+step*1.6
-            brush.add("bee", at(GREENHOUSE, -2+math.cos(angle)*2.4, 1.8+math.sin(angle*1.7)*.4, 6+math.sin(angle)*2.4), 1.,
-                      (-angle/math.tau, 0, 0))
+            brush.bee(at(GREENHOUSE, -2+math.cos(angle)*2.4, 1.8+math.sin(angle*1.7)*.4, 6+math.sin(angle)*2.4),
+                      -angle/math.tau, step)
     elif index == 4:
         # The projection shows a wood where only sand is left.
         for step in range(14):
@@ -141,7 +141,7 @@ def closing(session, brush, index, t):
         brush.weather("drop", 260, 2.1)
     elif index == 7:
         for step in range(3):
-            bird(brush, at(RESERVE, -8+t*3+step*2, 9+step, -4+step*2+t), clock+step)
+            brush.bird(at(RESERVE, -8+t*3+step*2, 9+step, -4+step*2+t), .2, step)
     elif index == 8:
         a, b, c = pad_center(story.task(8, 2), 9)
         lift = max(0., t-1.5)**2*1.5
@@ -151,13 +151,6 @@ def closing(session, brush, index, t):
             for step in range(8):
                 angle = step*math.tau/8
                 brush.add("plume", (a+.5+math.cos(angle)*(1.5+t*.5), b+.4, c+.5+math.sin(angle)*(1.5+t*.5)), 2.4)
-
-
-def bird(brush, place, phase):
-    flap = math.sin(phase*9)*.09
-    for side in (-1, 1):
-        brush.shapes(("wing", side), lambda: (((side*.35, 0, 0), (.7, .05, .26), HULL),), place, 1.)
-        brush.draws[-1]["turn"] = (.2, 0, side*flap)
 
 
 def caption(ui, text):
@@ -267,7 +260,7 @@ def finale(ui, session, t):
             brush.person(offset(pad, (-9.1, -.5, -3.8)), 0., 1.7, 1, .62)
     for index in range(3):
         if t > 24:
-            bird(brush, offset(focus, (-9+index*3+(t % 9)*2, 7+index, 9-index*2)), clock+index)
+            brush.bird(offset(focus, (-9+index*3+(t % 9)*2, 7+index, 9-index*2)), .25, index)
     session.render(ui, draws+brush.draws, camera(session, eye), focus, params, 750, 56)
     caption(ui, next(text for end, text in FINALE_CAPTIONS if t < end or end == FINALE))
     return FINALE

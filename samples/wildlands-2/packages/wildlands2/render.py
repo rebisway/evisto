@@ -3,7 +3,10 @@ import math
 
 from .world import CHUNK, FACES, FLOWER, PLANK, TUFT, WATER
 
+GLOW = 22                    # ball of light, see FinaleMeshes.glow
+
 SHADER = """
+const int QUALITY=2;
 float hash2(vec2 p) {
     vec3 q=fract(vec3(p.xyx)*.1031);
     q+=dot(q,q.yzx+33.33);
@@ -16,6 +19,7 @@ float valueNoise(vec2 p) {
                mix(hash2(i+vec2(0,1)),hash2(i+1.),w.x),w.y);
 }
 float weather(vec2 p) {
+    if(QUALITY==0) return .66*valueNoise(p)+.34*valueNoise(p*2.13);
     return .54*valueNoise(p)+.27*valueNoise(p*2.13)+.13*valueNoise(p*4.29)+.06*valueNoise(p*8.6);
 }
 vec3 sky(vec3 d, float light) {
@@ -44,6 +48,17 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     vec3 n=normalize(normal);
     // The dome normals point to the camera.
     if(item==19) return vec4(sky(-n,param[3].w),1.);
+    if(item==22) {
+        // Ball of light on a card facing the camera. The view has no transparency:
+        // pixels are dropped at random, more and more towards the rim.
+        float r=length(p.xy), t=param[0].w;
+        float wave=valueNoise(p.xy*2.6+vec2(t*.5,-t*.7));
+        float density=pow(max(0.,1.-r*(.92+.16*wave)),2.1)*1.9*(.92+.08*sin(t*2.3));
+        float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy)+5.588*floor(mod(t*60.,64.)),vec2(.06711056,.00583715))));
+        if(density<=grain) discard;
+        vec3 light=mix(vec3(1.,.60,.18),vec3(1.,.85,.48),smoothstep(.75,.3,r));
+        return vec4(mix(light,vec3(1.,.98,.88),smoothstep(.36,.05,r)),1.);
+    }
     if(item==20 || item==21) {
         // Grass blades and flowers cut out of crossed cards.
         float across=p.x*12.;
@@ -146,15 +161,17 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
         if(param[3].w>.5) color=mix(color,vec3(.66,.80,.86),rim*.55);
     }
     if(item==9) color+=vec3(.29,.115,.019);
+    // The haze hides the edge of the chunks drawn, see settings.VALLEY.
+    float sight=QUALITY==0?34.:QUALITY==1?44.:54.;
     if(param[3].w>1.5 && param[3].w<2.5) {
         float lamp=1.-smoothstep(2.,21.,distance(p,param[3].xyz));
         color*=vec3(.28,.39,.45)+vec3(.84,.80,.69)*lamp;
         if(item==9) color+=vec3(.21,.21,.08);
     } else if(param[3].w>2.5 && param[3].w<3.5) {
         color*=item==9?vec3(1.05,.95,.8):vec3(.24,.31,.50);
-        color=mix(color,vec3(.09,.13,.22),smoothstep(18.,52.,distance(p,param[3].xyz))*.92);
+        color=mix(color,vec3(.09,.13,.22),smoothstep(sight*.33,sight-2.,distance(p,param[3].xyz))*.92);
     } else if(param[3].w>.5) {
-        float haze=smoothstep(20.,param[3].w<1.5?54.:80.,distance(p,param[3].xyz));
+        float haze=smoothstep(sight*.37,param[3].w<1.5?sight:sight*1.48,distance(p,param[3].xyz));
         color=mix(color,vec3(.72,.82,.82),haze*(param[3].w<1.5?.86:.6));
     }
     return vec4(color,1.);
@@ -193,6 +210,7 @@ class TerrainMesh:
         self.wheel = None
         self.wheel_blades = -1
         self.wheel_turn = 0.
+        self.corners = True     # darker corners
 
     def release(self, ui):
         for handle in self.handles.values():
@@ -258,7 +276,7 @@ class TerrainMesh:
             for corners,normal,material in campaign.faces(chunk):
                 flat = material in (WATER,TUFT,FLOWER)
                 quad(vertices,corners,normal,material,
-                     (0,0,0,0) if flat else corner_shades(filled,corners,normal))
+                     (0,0,0,0) if flat or not self.corners else corner_shades(filled,corners,normal))
             if vertices:
                 if chunk in self.handles:
                     ui.mesh_update(self.handles[chunk],vertices)

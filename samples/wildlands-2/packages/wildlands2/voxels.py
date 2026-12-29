@@ -32,6 +32,7 @@ class VoxelWorld:
     NEAR = 3                 # chunks meshed around the player
     SITES = 7                # chunks with structures stay visible up to this distance
     BUDGET = .008            # seconds of meshing per frame
+    grass = True
     size = 704
 
     def __init__(self):

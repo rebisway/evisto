@@ -32,7 +32,7 @@ TUTORIAL_COMMANDS = (
 # Tutorial steps: one gesture each.
 STEPS = (
     "Look around with the mouse or the arrows",
-    "Walk to the glowing crystal (WASD / ZQSD)",
+    "Walk to the ball of light (WASD / ZQSD)",
     "Jump over the wooden ledge (Space)",
     "Aim at the log stack and press F",
     "Aim at the green workbench and press F",
@@ -157,6 +157,7 @@ class Sandbox:
         self.torch = None
         self.show_help = self.pressed = self.overlook = False
         self.since_save = 0.
+        self.event = None        # name of the sound of the last action
 
     def release(self, ui):
         for owner in (self.mesh, self.finale_meshes, self.hotbar):
@@ -220,14 +221,17 @@ class Sandbox:
             if cell[1] <= 1:
                 return False
             self.world.change(cell, None)
+            self.event = "remove"
             return True
         if self.step == 3 and cell[2] == LOG[2] and 4 <= cell[0] <= 6 and cell[1] >= 1:
             self.world.change((LOG[0], 2, LOG[2]), None)
             self.step = 4
+            self.event = "chop"
         elif self.step == 4 and cell == BENCH:
             self.has_torch = True
             self.hotbar.selection = "torch"
             self.step = 5
+            self.event = "touch"
         else:
             return False
         self.hotbar.swing_item, self.hotbar.swing = "hand", .45
@@ -245,6 +249,7 @@ class Sandbox:
             if not self.fly and self.collides(self.position):
                 self.world.change(before, old)
                 return False
+            self.event = "place"
             return True
         if self.step != 5:
             return False
@@ -254,6 +259,7 @@ class Sandbox:
         for block in DOOR:
             self.world.change(block, None)
         self.step = 6
+        self.event = "place"
         return True
 
     def progress(self):
@@ -353,9 +359,8 @@ class Sandbox:
         draws = self.mesh.sync_campaign(ui, self.world, self.position)
         if self.mode == TUTORIAL:
             if self.step == 1:
-                draws.append(self.finale_meshes.instance(
-                    ui, "crystal", (MARKER[0], 1.7+math.sin(ui.time()*2.7)*.15, MARKER[2]), .4,
-                    (ui.time()*.15, 0, .125)))
+                draws.append(self.finale_meshes.glow(
+                    ui, (MARKER[0], 1.6+math.sin(ui.time()*2.1)*.12, MARKER[2]), .85))
             if self.torch:
                 draws.append({"mesh": self.hotbar.mesh(ui, "torches"), "at": self.torch, "scale": .39})
         draws.extend(self.hotbar.scene(ui, self, eye, dt))

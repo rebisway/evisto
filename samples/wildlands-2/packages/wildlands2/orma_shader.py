@@ -15,7 +15,7 @@ MATERIALS = "".join(f"const int M_{name}={value};\n" for name, value in vars(vox
                     or name == "SOLAR")
 
 ORMA_SHADER = tool_shader(MATERIALS+NOISE+"""
-float soft(vec2 p) { return .62*valueNoise(p)+.38*valueNoise(p*2.7+7.); }
+float soft(vec2 p) { return QUALITY==0?valueNoise(p): .62*valueNoise(p)+.38*valueNoise(p*2.7+7.); }
 float green(vec2 p, float climate) {
     float n=.6*valueNoise(p*.045)+.28*valueNoise(p*.21)+.12*valueNoise(p*1.7);
     return smoothstep(n-.05,n+.07,climate*1.12-.06);
@@ -81,7 +81,7 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
     bool top=abs(n.y)>.5;
     vec2 cell=top?p.xz:(abs(n.x)>.5?p.zy:p.xy);
     float coarse=soft(cell*.45);
-    float fine=away<34.?valueNoise(cell*9.):.5;
+    float fine=QUALITY>0 && away<34.?valueNoise(cell*9.):.5;
     vec3 color=vec3(.5);
     vec3 dust=mix(vec3(.50,.33,.22),vec3(.80,.60,.40),coarse*.75+fine*.25);
     vec3 grass=mix(vec3(.13,.27,.10),vec3(.42,.55,.20),coarse*.7+fine*.3);

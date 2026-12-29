@@ -136,7 +136,7 @@ class Orma(VoxelWorld):
 
     def faces(self, chunk):
         vertices = super().faces(chunk)
-        if self.grown > .3 and len(chunk) == 2:
+        if self.grass and self.grown > .3 and len(chunk) == 2:
             self.tufts(vertices, chunk)
         return vertices
 
@@ -182,6 +182,7 @@ class Forest:
 
     def __init__(self):
         self.tiles = {}
+        self.reach = 220     # distance of the crowns
 
     def release(self, ui):
         for handle in self.tiles.values():
@@ -214,10 +215,10 @@ class Forest:
             return []
         result = []
         x, z = position[0], position[2]
-        limit = SIZE//TILE
+        limit, reach = SIZE//TILE, self.reach
         missing = 1
-        for a in range(max(0, int(x-220)//TILE), min(limit, int(x+220)//TILE+1)):
-            for b in range(max(0, int(z-220)//TILE), min(limit, int(z+220)//TILE+1)):
+        for a in range(max(0, int(x-reach)//TILE), min(limit, int(x+reach)//TILE+1)):
+            for b in range(max(0, int(z-reach)//TILE), min(limit, int(z+reach)//TILE+1)):
                 if (a, b) not in self.tiles:
                     if not missing:
                         continue
@@ -229,7 +230,7 @@ class Forest:
         for a in range(cx-world.NEAR, cx+world.NEAR+1):
             for b in range(cz-world.NEAR, cz+world.NEAR+1):
                 for at, kind, scale, turn, need in world.trees((a, b)):
-                    if climate > need and max(abs(at[0]-x), abs(at[2]-z)) < 47:
+                    if climate > need and max(abs(at[0]-x), abs(at[2]-z)) < world.NEAR*world.CHUNK-1:
                         result.append({"mesh": models.mesh(ui, kind), "at": at, "turn": (turn, 0, 0),
                                        "scale": scale*min(1., (climate-need)*9), "params": params})
         return result

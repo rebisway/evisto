@@ -1,5 +1,6 @@
 """The single line under the view (status, quick slots, menu icons) and the command list."""
 
+from . import settings
 from .i18n import tr
 from .item_models import draw_icon
 
@@ -20,16 +21,17 @@ COMMANDS = (
 
 def draw_help(ui, height, commands=COMMANDS):
     """Takes the place of the 3D view."""
-    ui.begin_canvas((0,1600),(0,800),height=height,equal=False,background="#101a1c")
+    ui.begin_canvas((0,1600),(0,800),height=height-.026,equal=False,background="#101a1c")
     ui.label("Commands",(800,745),"#f3d9a1",1.6)
     half = (len(commands)+1)//2
     for index,(key,action) in enumerate(commands):
         x = 200+index//half*700
-        y = 660-index%half*66
+        y = 665-index%half*61
         ui.label(key,(x,y),"#fff0cb",1.0,"right")
         ui.label(action,(x+300,y),"#c4d2b8",1.0,"right")
     ui.label("H or Esc to close",(800,40),"#9bbab6",.9)
     ui.end_canvas()
+    settings.buttons(ui)
 
 
 def box(ui,x,selected):
