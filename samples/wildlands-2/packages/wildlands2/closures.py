@@ -3,6 +3,7 @@
 from .campaign import ARCHIVES, AWAKENING, DEPTHS, FORGE, GRID, ISLANDS, OBSERVATORY, TEMPLE, VILLAGE
 from .finale import ease, mix, offset
 from .sky import sky_draw
+from .surroundings import surroundings
 from .render import SHADER
 
 CLOSURES = {
@@ -72,6 +73,7 @@ def draw_closure(ui,session,name,t):
         draws.append(mesh.instance(ui,"key",district.position((21.5,32.4,37.5)),.72,(t*.15,0,0)))
     if name!=DEPTHS:
         draws.append(sky_draw(ui,mesh,eye,radius=98.))
+        draws.extend(surroundings(ui,mesh,session.campaign,center))
     ui.scene3d(draws,eye=eye,target=center,fov=57,near=.07,far=105,height=750,
                background="#0a1120" if name==DEPTHS else "#879fac",shader=SHADER)
     ui.begin_canvas((0,1600),(0,92),height=.089,equal=False,background="#101a22")

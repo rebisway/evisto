@@ -7,6 +7,7 @@ from .campaign import FORGE, GRID, OBSERVATORY, SANCTUARY, TEMPLE, VILLAGE
 from .render import GLOW, SHADER, quad
 from .sanctuary import Sanctuary
 from .sky import sky_draw
+from .surroundings import surroundings
 from .world import COPPER, FACES, LIT, PLANK, WATER
 
 DURATION = 60.
@@ -83,6 +84,7 @@ def cuboid(vertices,center,extent,material):
 class FinaleMeshes:
     def __init__(self):
         self.handles = {}
+        self.routes = {}     # altitudes of the birds, see surroundings.py
 
     def release(self,ui):
         for handle in self.handles.values():
@@ -224,6 +226,7 @@ def draw_finale(ui,session):
     draws = session.mesh.sync_campaign(ui,session.campaign,center,preview=next_center,phase=t)
     draws.extend(session.finale_meshes.effects(ui,session.campaign,t,region))
     draws.append(sky_draw(ui,session.finale_meshes,eye,radius=108.))
+    draws.extend(surroundings(ui,session.finale_meshes,session.campaign,center))
     ui.scene3d(draws,eye=eye,target=focus,fov=fov,near=.08,far=115,height=755,
                background="#849aa9" if t<33 else "#77798f",shader=SHADER)
     ui.begin_canvas((0,1600),(0,100),height=.084,equal=False,background="#101a22")

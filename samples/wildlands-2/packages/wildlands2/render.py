@@ -131,6 +131,10 @@ vec4 shade(vec3 p, vec3 normal, vec2 uv) {
         color=mix(vec3(.07,.18,.09),vec3(.45,.55,.18),leaves*.63+coarse*.37);
         color*=.78+.24*detail;
     }
+    // Plumage of the birds: white, dark, beak.
+    if(item==23) color=vec3(.93,.92,.88);
+    if(item==24) color=vec3(.20,.21,.26);
+    if(item==25) color=vec3(.93,.55,.16);
     if(item==13) color=mix(vec3(.43,.68,.71),vec3(.85,.96,.96),detail);
     if(item==16) color=mix(vec3(.12,.22,.35),vec3(.31,.44,.55),detail);
     if(item==17) color=mix(vec3(.36,.20,.11),vec3(.81,.59,.37),detail);

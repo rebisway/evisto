@@ -24,6 +24,7 @@ from .render import SHADER, TerrainMesh
 from .sanctuary import ANGLES, Sanctuary
 from .shelter import PLANK_RESERVE, SIDE
 from .sky import DAY, NIGHT, sky_draw
+from .surroundings import surroundings
 from .sounds import Sounds
 from .sandbox import FREE, FREE_SAVE, TUTORIAL, Sandbox
 from .temple import STABLE_SECONDS, WaterTemple
@@ -46,10 +47,11 @@ def save_key(scenario):
     return "wildlands2_" + scenario.replace("-", "_")
 
 
-# One button per scenario on the start screen: (title, first mission).
+# One button per scenario on the start screen: (title, first mission, or None while it is not playable).
 PLOTS = {"orma": OrmaPlot}
 MENU_ENTRIES = (("Tutorial", TUTORIAL), ("The Builders' Legacy", AWAKENING), (OrmaPlot.title, "orma"),
-                ("Free mode", FREE))
+                ("The Ten Elemental Realms", None), ("The Drowned Lands", None), ("The Mechanical World", None),
+                ("The Last Lighthouse", None), ("Free mode", FREE))
 
 
 def draw_menu(ui):
@@ -62,11 +64,13 @@ def draw_menu(ui):
     for index,(title,scenario) in enumerate(MENU_ENTRIES):
         two = len(MENU_ENTRIES)>4
         x,y = 800+(index%2*660-330)*two,565-(index//2 if two else index)*110
-        over = pointer is not None and abs(pointer[0]-x)<300 and abs(pointer[1]-y)<44
+        over = scenario and pointer is not None and abs(pointer[0]-x)<300 and abs(pointer[1]-y)<44
         ui.polygon(((x-300,y-44),(x+300,y-44),(x+300,y+44),(x-300,y+44)),
                    fill="#2b4952" if over else "#1c303c",color="#eed39a" if over else "#345460")
-        ui.label(title,(x,y),"#f3edda",1.6)
-        if over and pointer[2] or ui.key(str(index+1)) or index==0 and ui.key("enter"):
+        ui.label(title,(x,y+(0 if scenario else 9)),"#f3edda" if scenario else "#6f8a88",1.6)
+        if not scenario:
+            ui.label("Coming soon",(x,y-24),"#6f8a88",.85)
+        elif over and pointer[2] or ui.key(str(index+1)) or index==0 and ui.key("enter"):
             chosen = scenario
     settings.draw(ui,115)
     current = LOCALE.get()
@@ -674,6 +678,8 @@ def draw_localized(ui, session):
                 draw["params"] = (*draw["params"][:3],NIGHT)
     if not underground:
         draws.append(sky_draw(ui,session.finale_meshes,eye,light,108. if session.overlook else 58.))
+        if session.campaign:
+            draws.extend(surroundings(ui,session.finale_meshes,session.campaign,stream_position,light))
     if islands and world.flight:
         x,y,z = session.position
         craft = glyphs.upload(ui,session.finale_meshes,("aircraft",4),lambda: glyphs.aircraft(4))

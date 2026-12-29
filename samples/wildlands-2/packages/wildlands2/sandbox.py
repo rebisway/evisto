@@ -9,6 +9,7 @@ from .hotbar import TOOL_SHADER, Hotbar
 from .hud import box, draw_button, draw_help
 from .render import TerrainMesh
 from .sky import sky_draw
+from .surroundings import surroundings
 from .valley_decor import LEAVES, MASONRY
 from .world import CHUNK, COPPER, FACES, GRASS, LIT, PLANK, STONE, WATER
 
@@ -367,6 +368,8 @@ class Sandbox:
         if shown:
             draws.extend(self.controls.avatar(ui, self))
         draws.append(sky_draw(ui, self.finale_meshes, eye))
+        if self.mode == FREE:
+            draws.extend(surroundings(ui, self.finale_meshes, self.world, self.position))
         if self.show_help:
             draw_help(ui, .502, FREE_COMMANDS if self.mode == FREE else TUTORIAL_COMMANDS)
         else:

@@ -134,6 +134,12 @@ class Campaign:
         sanctuary = self.districts[SANCTUARY]
         self.landmarks.update({(x+sanctuary.x,y+GROUND,z+sanctuary.z):material
                                for (x,y,z),material in sanctuary_architecture().items()})
+        # A lone lit block is a lantern, drawn as a model by surroundings.py.
+        self.lanterns = sorted(
+            (x,y,z) for (x,y,z),material in self.landmarks.items() if material==LIT
+            and not any(self.landmarks.get((x+a,y+b,z+c))==LIT for (a,b,c),_ in FACES))
+        for cell in self.lanterns:
+            del self.landmarks[cell]
         self.landmark_tops = {}
         for x,y,z in self.landmarks:
             self.landmark_tops[x,z] = max(y,self.landmark_tops.get((x,z),0))
