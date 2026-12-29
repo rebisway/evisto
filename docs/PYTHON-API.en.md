@@ -821,6 +821,7 @@ Each element of `draws` is the number of a mesh, or a dict:
 | `params` | four numbers for the shader |
 | `transforms` | many copies at once |
 | `bodies` | `"world/group"`: one copy per body of the [physics](#physics) |
+| `buffer` | name of a buffer: one copy per [computed](#drawing-the-computed-elements) element |
 
 `transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly.
 
@@ -974,6 +975,41 @@ def draw(ui):
 ![2,000 balls attract each other](images/gpu-swarm.png)
 
 In the last slide of the `physics` example, each of the 2,000 balls is attracted by all the others: four million forces, 60 times a second.
+
+### Drawing the computed elements
+
+The `buffer` key of an entry of `ui.scene3d` draws one copy of the mesh per element of a buffer. The places stay on the graphics card, from the computation to the picture: 100,000 cubes ask next to nothing of the processor.
+
+Each element is two vec4: x, y, z and the scale, then a unit quaternion. At scale 0, the copy is not seen.
+
+```python
+WAVES = """
+void compute(uint i)
+{
+    int side = int(param[0].w);
+    vec2 at = 0.3 * (vec2(int(i) % side, int(i) / side) - 0.5 * side);
+    float r = length(at), phase = 0.8 * r - 2.0 * param[0].x;
+    float half_turn = 0.4 * cos(phase);
+    buffer0[2 * i] = vec4(at.x, 3.0 * sin(phase) / (1.0 + 0.08 * r), at.y, 1.0);   // x, y, z, scale
+    buffer0[2 * i + 1] = vec4(sin(half_turn), 0.0, 0.0, cos(half_turn));            // quaternion
+}
+"""
+SIDE = 320
+cube = None
+
+
+def draw(ui):
+    global cube
+    if cube is None:
+        cube = ui.mesh_shape("box", 0.22, 0.22, 0.22)
+    ui.gpu_buffer("waves", SIDE * SIDE)
+    ui.gpu_compute(WAVES, ["waves"], SIDE * SIDE, params=(SIDE,))
+    ui.scene3d([{"mesh": cube, "buffer": "waves", "color": "#6FC3F7"}], eye=(0, 22, -40), background="#0B1020")
+```
+
+![A wave of 102,400 cubes](images/gpu-waves.png)
+
+Example: the last slide of `samples/gpu-tutorial`.
 
 ## Reading a pass
 

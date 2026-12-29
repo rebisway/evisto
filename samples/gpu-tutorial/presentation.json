@@ -389,6 +389,33 @@
           }
         }
       ]
+    },
+    {
+      "title": "Computed waves",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# 100,000 cubes",
+          "frame": {
+            "x": 250,
+            "y": 120,
+            "w": 700,
+            "h": 90
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "script",
+          "code": "# The graphics card works out the places of 102,400 cubes, and draws them from there\nWAVES = \"\"\"\nvoid compute(uint i)\n{\n    int side = int(param[0].w);\n    vec2 at = 0.3 * (vec2(int(i) % side, int(i) / side) - 0.5 * side);\n    float r = length(at), phase = 0.8 * r - 2.0 * param[0].x;\n    float half_turn = 0.4 * cos(phase);\n    buffer0[2 * i] = vec4(at.x, 3.0 * sin(phase) / (1.0 + 0.08 * r), at.y, 1.0);   // x, y, z, scale\n    buffer0[2 * i + 1] = vec4(sin(half_turn), 0.0, 0.0, cos(half_turn));            // quaternion\n}\n\"\"\"\nSIDE = 320\ncube = None\n\n\ndef draw(ui):\n    global cube\n    if cube is None:\n        cube = ui.mesh_shape(\"box\", 0.22, 0.22, 0.22)\n    ui.gpu_buffer(\"waves\", SIDE * SIDE)\n    ui.gpu_compute(WAVES, [\"waves\"], SIDE * SIDE, params=(SIDE,))\n    ui.scene3d([{\"mesh\": cube, \"buffer\": \"waves\", \"color\": \"#6FC3F7\"}], eye=(0, 22, -40), background=\"#0B1020\")\n",
+          "frame": {
+            "x": 200,
+            "y": 230,
+            "w": 800,
+            "h": 750
+          }
+        }
+      ]
     }
   ]
 }

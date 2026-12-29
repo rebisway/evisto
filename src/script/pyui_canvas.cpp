@@ -1298,7 +1298,7 @@ namespace pyscript
 		return true;
 	}
 
-	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies"}; `copies` keeps
+	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies", "buffer"}; `copies` keeps
 	// the transforms until the scene is drawn
 	static bool read_draw(PyObject* item, gpu::SceneDraw& draw, std::deque<std::vector<Transform>>& copies)
 	{
@@ -1348,6 +1348,13 @@ namespace pyscript
 			if (!name || !std::strchr(name, '/') || draw.instances)
 				return value_error("bodies is \"world/group\", in place of transforms") != nullptr;
 			draw.instances = bodies_of(name);		// nothing is drawn while there is no such group
+		}
+		if (PyObject* buffer = PyDict_GetItemString(item, "buffer"); buffer && !is_none(buffer))
+		{
+			const char* name = PyUnicode_Check(buffer) ? PyUnicode_AsUTF8AndSize(buffer, nullptr) : nullptr;
+			if (!name || !*name || draw.instances)
+				return value_error("buffer is the name of a gpu_buffer(), in place of transforms and bodies") != nullptr;
+			draw.buffer = name;
 		}
 		return !PyErr_Occurred();
 	}
@@ -1424,7 +1431,7 @@ namespace pyscript
 			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\"}; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\"}; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; buffer: copies laid out the same by gpu_compute(), Vulkan" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

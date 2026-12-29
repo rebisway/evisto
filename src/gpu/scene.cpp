@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "gpu/scene.h"
+#include "gpu/compute.h"
 #include "gpu/meshes.h"
 #include "gpu/pictures.h"
 #include "gpu/solid.h"
@@ -121,7 +122,17 @@ namespace gpu
 			if (!mesh)
 				return "scene3d: unknown mesh " + std::to_string(d.mesh);
 			const Matrix m = turned_by(d.turn);
-			if (!d.instances)
+			if (!d.buffer.empty())
+			{
+				int copies = 0;
+				std::string error;
+				const imgui_app::render::Storage places = find_places(d.buffer, copies, error);
+				if (!places)
+					return "scene3d: " + error;
+				imgui_app::render::MeshDraw& out = add(d, mesh, m, d.scale, d.at.data());
+				out.places = places, out.instance_count = copies;
+			}
+			else if (!d.instances)
 				add(d, mesh, m, d.scale, d.at.data());
 			else if (d.instances->empty())
 				continue;

@@ -26,6 +26,8 @@ namespace gpu
 		// Copies of the mesh, drawn at once, in place of the single one; at, turn and scale then place them all. The data
 		// is only read by draw_scene(). Without the buffers of the graphics card (OpenGL), they are drawn one by one.
 		std::optional<std::span<const Transform>> instances;
+		// Copies placed by a computation: a buffer of open_buffer(), drawn where it is. Empty: none
+		std::string buffer;
 	};
 	struct SceneView
 	{

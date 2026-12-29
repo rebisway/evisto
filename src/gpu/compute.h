@@ -6,6 +6,7 @@
 #include "common/transform.h"
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
@@ -20,6 +21,8 @@ namespace gpu
 	// one holds zeros. `items` elements of `vectors` vec4. Returns why it cannot be made
 	std::string open_buffer(const std::string& name, int items, int vectors, std::span<const float> data, const void* owner, bool& created);
 	bool has_buffer(const std::string& name);
+	// A buffer to draw copies from, laid out as Transform: its storage (imgui_app::render::Storage), or 0 and why
+	std::uintptr_t find_places(const std::string& name, int& copies, std::string& error);
 
 	// A buffer of a computation: one of open_buffer(), or places sent to the card, which the shader reads under this name
 	struct ComputeInput

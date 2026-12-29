@@ -19,6 +19,7 @@ namespace gpu
 		{
 			render::Storage storage = 0;
 			size_t floats = 0;
+			int vectors = 0;							// vec4 per element
 			const void* owner = nullptr;
 			std::vector<float> values;					// see read_buffer()
 			bool followed = false;						// the values come back after each computation
@@ -60,14 +61,14 @@ namespace gpu
 		if (!data.empty() && data.size() != floats)
 			return "data: " + std::to_string(floats) + " floats are expected, not " + std::to_string(data.size());
 		Kept& kept = buffers[name];
-		if (kept.storage && kept.floats == floats)
+		if (kept.storage && kept.floats == floats && kept.vectors == vectors)
 		{
 			if (!data.empty())
 				render::update_storage(kept.storage, data.data(), data.size());
 			return std::string();
 		}
 		render::destroy_storage(kept.storage);
-		kept = { render::create_storage(floats, data.empty() ? nullptr : data.data()), floats, owner };
+		kept = { render::create_storage(floats, data.empty() ? nullptr : data.data()), floats, vectors, owner };
 		if (!kept.storage)
 		{
 			buffers.erase(name);
@@ -78,6 +79,19 @@ namespace gpu
 	}
 
 	bool has_buffer(const std::string& name) { return buffers.count(name) > 0; }
+
+	std::uintptr_t find_places(const std::string& name, int& copies, std::string& error)
+	{
+		const auto it = buffers.find(name);
+		if (it == buffers.end())
+			error = render::has_compute() ? "unknown buffer: " + name : unavailable;
+		else if (it->second.vectors != 2)
+			error = "the buffer " + name + " holds 2 vec4 per copy: x, y, z, scale, then the turn";
+		if (!error.empty())
+			return 0;
+		copies = (int)(it->second.floats * sizeof(float) / sizeof(Transform));
+		return it->second.storage;
+	}
 
 	std::string compute(const std::string& code, std::span<const ComputeInput> inputs, std::array<float, 32> params, double time, int count)
 	{

@@ -821,6 +821,7 @@ Chaque élément de `draws` est le numéro d’un maillage, ou un dictionnaire :
 | `params` | quatre nombres pour le shader |
 | `transforms` | de nombreuses copies d’un coup |
 | `bodies` | `"monde/groupe"` : une copie par corps de la [physique](#physique) |
+| `buffer` | nom d’un tampon : une copie par élément [calculé](#dessiner-les-éléments-calculés) |
 
 `transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement.
 
@@ -974,6 +975,41 @@ def draw(ui):
 ![2 000 billes s’attirent](images/gpu-swarm.png)
 
 Dans la dernière diapo de l’exemple `physics`, chacune des 2 000 billes est attirée par toutes les autres : quatre millions de forces, 60 fois par seconde.
+
+### Dessiner les éléments calculés
+
+La clé `buffer` d’un élément de `ui.scene3d` dessine une copie du maillage par élément d’un tampon. Les places restent sur la carte graphique, du calcul au dessin : 100 000 cubes ne demandent presque rien au processeur.
+
+Chaque élément tient dans deux vec4 : x, y, z et l’échelle, puis un quaternion unitaire. À l’échelle 0, la copie ne se voit pas.
+
+```python
+WAVES = """
+void compute(uint i)
+{
+    int side = int(param[0].w);
+    vec2 at = 0.3 * (vec2(int(i) % side, int(i) / side) - 0.5 * side);
+    float r = length(at), phase = 0.8 * r - 2.0 * param[0].x;
+    float half_turn = 0.4 * cos(phase);
+    buffer0[2 * i] = vec4(at.x, 3.0 * sin(phase) / (1.0 + 0.08 * r), at.y, 1.0);   // x, y, z, échelle
+    buffer0[2 * i + 1] = vec4(sin(half_turn), 0.0, 0.0, cos(half_turn));            // quaternion
+}
+"""
+SIDE = 320
+cube = None
+
+
+def draw(ui):
+    global cube
+    if cube is None:
+        cube = ui.mesh_shape("box", 0.22, 0.22, 0.22)
+    ui.gpu_buffer("waves", SIDE * SIDE)
+    ui.gpu_compute(WAVES, ["waves"], SIDE * SIDE, params=(SIDE,))
+    ui.scene3d([{"mesh": cube, "buffer": "waves", "color": "#6FC3F7"}], eye=(0, 22, -40), background="#0B1020")
+```
+
+![Une onde de 102 400 cubes](images/gpu-waves.png)
+
+Exemple : la dernière diapo de `samples/gpu-tutorial`.
 
 ## Lire une passe
 
