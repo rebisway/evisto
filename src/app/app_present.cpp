@@ -3,6 +3,8 @@
 // Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
 
 #include "app/app.h"
+#include "editor/canvas_editor.h"
+#include "editor/wires.h"
 #include "app/rehearsal.h"
 #include "model/recording.h"
 #include "settings/preferences.h"
@@ -101,13 +103,13 @@ namespace ui
 			cover_screen();
 		if (!_export_manager->movie && !_covers_screen)
 			return;
-		_talk_wire_override.reset();
+		_wires->forget_talk_mode();
 		_presenting = true;
 		// the audience does not see the log or the channels unless they are opened during the talk
 		_log_before_talk = std::exchange(_show_log, false);
 		_channels_before_talk = std::exchange(_show_channels, false);
 		_editing = false;
-		set_tool(Tool::None);
+		_canvas->set_tool(CanvasEditor::Tool::None);
 		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
 		if (from_start)
 			_slide = _widget = -1;

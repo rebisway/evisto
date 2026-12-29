@@ -38,7 +38,6 @@ namespace view
 	struct BlurredPicture;
 	struct CameraView;
 	struct MediaView;
-	enum class Boolean;
 }
 namespace model
 {
@@ -63,7 +62,6 @@ namespace model
 #include <functional>
 #include <map>
 #include <memory>
-#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -76,10 +74,13 @@ namespace ui
 	// What the buttons of a slide ask a project widget to open
 	struct ProjectCommands { bool editor = false, settings = false; int remove = 0; };
 
+	class Annotations;
+	class CanvasEditor;
 	class DocumentManager;
 	class PresentationPlayer;
 	class Editor;
 	class HistoryManager;
+	class InlineEditor;
 	class ChannelManager;
 	class CoreSimulation;
 	class CoreDevices;
@@ -106,6 +107,7 @@ namespace ui
 	class WidgetExportWindow;
 	class WidgetFiles;
 	class WidgetsWindow;
+	class Wires;
 	struct EditorPanels;
 	struct PaletteEntry;
 	struct Preferences;
@@ -132,8 +134,6 @@ namespace ui
 	class App : public imgui_app::Application, public ContentHost, public SlideHost
 	{
 	public:
-		// Box in slide units, x then y
-		using Box = EditorBox;
 		// `folder`: presentation to open at the start, may be empty
 		App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder);
 		~App();
@@ -262,9 +262,7 @@ namespace ui
 		// The log file, read again when it changes; filter, errors only, clear
 		void log_contents(bool docked);
 
-		// ---- Inspector of the channels (app_channels.cpp, app_wires.cpp) ----
-		struct ChannelPort { int slide, widget; std::string name; model::PortType type; bool output; };
-		std::vector<ChannelPort> channel_ports() const;
+		// ---- Inspector of the channels (app_channels.cpp) ----
 		struct ChannelRow
 		{
 			std::string writers, readers;			// labels of the widgets
@@ -311,11 +309,11 @@ namespace ui
 		void request_data_editor() override;
 		model::Presentation& presentation() override { return _presentation; }
 		ImFont* mono_font() override { return _window.font("mono"); }
-		float& grow_by() override { return _grow_by; }
+		float& grow_by() override;
 		bool pick_shape(model::ShapeWidget::Kind& picked) override { return shape_grid(picked); }
-		bool convertible(const model::ShapeWidget& shape) override { return can_convert(shape); }
-		std::vector<ImVec2> points_of(const model::ShapeWidget& shape) override { return local_points(shape); }
-		void refit(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points) override { fit_points(shape, center, points); }
+		bool convertible(const model::ShapeWidget& shape) override;
+		std::vector<ImVec2> points_of(const model::ShapeWidget& shape) override;
+		void refit(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points) override;
 		void algorithm_test(model::AlgorithmWidget& node) override { algorithm_controls(node, _slide, true); }
 		const model::Slide& slide() const override { return _presentation.slides[_slide]; }
 		double block_output(const model::BlockWidget& b) override;
@@ -323,47 +321,7 @@ namespace ui
 		void channel_tip(const std::string& channel, const Expected& expected) override;
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const override;
-		// wires between controls and instruments (app_wires)
-		struct WirePort
-		{
-			int slide = -1, widget = -1, slot = 0;
-			explicit operator bool() const { return slide >= 0; }
-			bool same_widget(const WirePort& other) const { return slide == other.slide && widget == other.widget; }
-		};
-		ImVec2 port_position(WirePort port, bool output) const;
-		WirePort port_at(ImVec2 screen, bool output) const;
-		bool wire_slide_shown(int slide) const;
-		model::WireMode wire_display() const;
-		static const char* wire_mode_label(model::WireMode mode);
-		void set_wire_mode(model::WireMode mode);
-		void toggle_wires();
-		bool wires_shown() const;
-		bool wires_input();
-		// Adds, moves and removes the waypoints of the wires under the mouse
-		bool wire_points_input();
-		WirePort _wire_selected;				// the input of the wire clicked, whose properties are shown
-		bool wire_selected();					// the properties show this wire alone
-		void wire_properties(model::Widget& widget);
-		struct WirePath
-		{
-			WirePort to;						// the input reached
-			std::vector<ImVec2> line;			// as drawn, screen
-			std::vector<int> segment;			// for each point of the line, the waypoint which follows it
-		};
-		std::vector<WirePath> _wire_paths;		// of the last frame
-		WirePort _wire_point_of;				// input whose waypoint is being dragged
-		int _wire_point = -1;
-		std::string _wire_filter;				// only the wires of this channel stand out; empty: all
-		bool algorithm_wires_input();
-		void draw_algorithm_ports(ImDrawList* dl);
-		WirePort algorithm_port_at(ImVec2 screen, bool output) const;
-		ImVec2 algorithm_port_position(WirePort port, bool output) const;
-		void draw_wires(ImDrawList* dl);
-		std::string new_typed_channel(model::PortType type, const std::string& stem) const;
 		bool typed_port_row(const std::string& label, std::string& name, model::PortType type) override;
-		// Block and gear properties (app_instrument)
-
-
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
 		void place_gear(model::GearWidget& g) override;
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
@@ -404,16 +362,10 @@ namespace ui
 		// Takes the colours and the styles of the presentation of a folder
 		bool import_look(const std::string& folder);
 		char _style_name[128] = {};					// name typed in the rename box
-		// Left drag on the wheel in creation mode (Ctrl+Shift+left drag elsewhere): moves the widget under the mouse, or resizes the
-		// selected one by its edges.
-		// Returns true when it took the mouse this frame.
-		bool edit_input();
-		// Outline and handles of the selected widget
-		void draw_selection(ImDrawList* dl);
 		// Pictures of the kinds of shapes; true when one is picked
 		static bool shape_grid(model::ShapeWidget::Kind& picked);
 
-		// ---- Selection, guides, menu and text on the view (app_select.cpp) ----
+		// ---- Selection, slides and menu (app_select.cpp); the mouse on the view: see canvas_editor.h ----
 		// Widgets selected on the current slide, in their order: _widget, the ones added to it, and their groups whole
 		std::vector<int> selection() const;
 		bool is_selected(int slide, int widget) const;
@@ -430,10 +382,6 @@ namespace ui
 		void order_selection(Order order);
 		using Align = EditorAlign;
 		void align_selection(Align align);
-		// The looks of a widget, given to others: effects for any, colours and sizes for those of its type
-		// Creation mode: the guide of the slide under the mouse is dragged; let go outside the slide, it goes
-		bool guide_input();
-		int _guide_axis = -1, _guide_index = -1;	// of the guide held; -1: none
 		// In the names of the channels which the selection uses, `find` becomes `replace`; an empty `find` prefixes them
 		bool rename_selected_channels(const std::string& find, const std::string& replace);
 		char _rename_find[64] = "", _rename_replace[64] = "";
@@ -472,154 +420,29 @@ namespace ui
 		void slide_list();
 		// Drag of a row of a list: the row it starts from and the one it is dropped on, when it is
 		bool reorder_row(const char* type, int index, int& from, int& to);
-		// Widgets that follow the mouse, and their frames at the press
-		void begin_widget_grab();
-		void move_grabbed(float dx, float dy);
-		static Box box_of(const model::Widget& w);	// slide units, its angle included
-		static Box box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices);
-		// ---- Several widgets resized and turned together (app_group.cpp) ----
-		// Box around the selected widgets that are not locked; false when there is nothing to resize
-		bool group_box(Box& box) const;
-		// Its corners on screen, from the top left one, clockwise, and its rotation knob
-		bool group_corners(ImVec2 out[4], ImVec2& knob) const;
-		int group_handle(const ImVec2& screen) const;	// edges or Rotate, 0 = none
-		void begin_group_grab();
-		void drag_group(const ImVec2& mouse);
-		void draw_group(ImDrawList* dl, unsigned int color) const;
-		// Line shown while a moved edge is on it: axis 0 = vertical, at x = `at`
-		struct Guide { int axis; float at, from, to; };
-		std::vector<Box> snap_targets() const;
-		// Shift which puts the nearest of some edges on a line of the other widgets or of the slide; 0 when none is close
-		float snap(int axis, const float* edges, int count) const;
-		void add_guides(int axis, const float* edges, int count, const Box& moved);
-		void draw_guides(ImDrawList* dl) const;
-		void end_marquee();
 		void context_click(const ImVec2& screen);
 		void context_menu();
 		void arrange_items();						// group, order, alignment
 		bool _open_context = false;
 		ImVec2 _context_world{ 0.0f, 0.0f };
-		// Text of a widget that can be edited in place, null when it has none
-		static std::string* inline_text(model::Widget& w, float* size = nullptr);
-		bool edit_inline();
-		void inline_editor();
-		ProseField _inline_field;
-		bool _in_place = false;
-		int _inline_focus = 0;						// frames left to give it the focus
-		int _inline_frame = -1;						// frame of the request: the field comes in the next one, the Enter key is not typed in it
-		int _inline_slide = -1, _inline_widget = -1;
-		// Screen position of the rotation knob of a widget of the selected slide
-		ImVec2 knob_position(const model::Widget& widget) const;
+		bool edit_inline();							// opens the editor of the selected widget: over it for a text, in a window for a script
 		model::Widget* selected_widget();
 		static std::string widget_label(const model::Widget& widget);	// its type and the start of its content
 		// New widget of a type on the selected slide, centred; images ask for a file
 		// `shape`: the kind of a new shape widget
 		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle,
 			const std::string& file = "");
-		// Tools of the creation mode which draw a free shape on a slide: a drag of the pen, or a click for each point
-		enum class Tool { None, Pen, Polygon, Curve, Connector, Join };
-		Tool _tool = Tool::None;
-		uint32_t _pen_color = 0xFFC84AFF;
-		float _pen_width = 10.0f;					// slide units
-		std::vector<ImVec2> _stroke;				// world points of the stroke being drawn
-		int _stroke_slide = -1;
-		void set_tool(Tool tool);
-		// Handle the tool; true when it took the mouse
-		bool tool_input();
-		bool pen_input();
-		bool path_input();
-		// A click there would close the path being drawn
-		bool closes_path(const ImVec2& screen) const;
-		// Ends the stroke: a free shape widget on its slide
-		void finish_stroke(bool smooth, bool closed);
-		void draw_stroke(ImDrawList* dl) const;
-		// Annotations of a talk (app_annotate.cpp): pen, highlighter and eraser on the plane of the slides; not saved
-		enum class Ink { Off, Pen, Highlighter, Eraser };
-		struct Stroke
-		{
-			std::vector<ImVec2> points;				// world
-			uint32_t color = 0xFF3B30FF;
-			float width = 4.0f;						// world units
-			bool highlighter = false;
-		};
-		Ink _ink = Ink::Off;
-		uint32_t _ink_color = 0xFF3B30FF;
-		float _ink_width = 4.0f;					// pixels of the pen at the time of the stroke
-		std::vector<Stroke> _strokes;
-		Stroke _live;								// the stroke being drawn
-		bool _inking = false;						// the button is down on a stroke
-		ImVec2 _ink_last{ 0.0f, 0.0f };				// mouse at the last frame of the eraser
-		int _ink_escape_frame = -1;					// frame in which Escape put the tool away
-		bool can_annotate() const;
-		// Recording and playback of the annotations (app_annotate.cpp)
-		void record_ink(int op, int b = 0, const ImVec2& at = {}, float size = 0.0f, const std::string& color = {});
-		void play_ink(const model::RecordedEvent& e);
-		void set_ink(Ink ink);
-		bool annotate_input();
-		void annotate_ui();
-		void draw_annotations(ImDrawList* dl, const view::Camera& cam) const;
-		void keep_annotations();
-		void clear_annotations();
-		// Edition of the points of the selected free shape, in place of its frame
-		bool _edit_points = false;
-		int _points_slide = -1, _points_widget = -1;	// the shape edited: another selection ends the edition
-		int _point = -1;								// selected point
-		ImVec2 _point_offset{ 0.0f, 0.0f };				// from the mouse to the grabbed point, in the axes of the shape
-		static constexpr int PointGrab = 64;			// value of _grab while a point follows the mouse
-		// The shape whose points are edited, null when none
 		model::ShapeWidget* edited_points() override;
 		void edit_points(bool on) override;
-		// Where the points, and the places that would take a new one between two of them, are on the screen
-		void point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const;
-		// Handles the points; true when it took the mouse
-		bool points_input();
-		void draw_points(ImDrawList* dl);
-		// Points of a free shape in slide units, in its axes and from its centre
-		static std::vector<ImVec2> local_points(const model::ShapeWidget& shape);
-		// Shapes made of few points: the polygons and the ellipse
-		static bool can_convert(const model::ShapeWidget& shape);
-		// Makes it a free shape of the same look, whose points are then edited
 		void convert_to_points(model::ShapeWidget& shape) override;
-		// Gives a free shape its points, in its axes and from `center` (slide), and the frame that holds them
-		static void fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points);
-
-		// ---- Operations on shapes, connectors (app_shapes.cpp) ----
-		std::vector<int> selected_shapes() const;		// the closed ones of the selection
-		// The selected shapes become one, in place of the lowest
-		void combine_selection(view::Boolean operation);
-		void grow_shape(model::ShapeWidget& shape, float by) override;	// shrinks when negative
-		// Makes it a free shape of these contours (slide units)
-		static void set_contours(model::ShapeWidget& shape, const std::vector<std::vector<ImVec2>>& contours);
-		float _grow_by = 20.0f;
-		// Number naming a widget, given when it has none
-		int widget_id(int slide, int widget);
-		void connect_selection();						// each selected widget to the next one
-		model::ShapeWidget::End end_at(int slide, const ImVec2& world);
-		// Links between slides (app_joins.cpp): the tool waits for a click on the other slide
-		void start_join();
-		bool join_input();
-		void join_slides(int from, int to);
-		bool select_join(const ImVec2& screen);			// click on the line of a link: shows its properties
-		void draw_join_tool(ImDrawList* dl) const;
-		int _join_from = -1;
-		WirePort _wire_from, _algorithm_wire_from;
-		std::optional<model::WireMode> _talk_wire_override;
+		void grow_shape(model::ShapeWidget& shape, float by) override;
 		struct PianoState { std::vector<int> notes; std::string bus; int frame = -1; };
 		std::map<const model::ControlWidget*, PianoState> _pianos;
 		const model::ControlWidget* _piano_keyboard = nullptr;
 		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
 		std::map<const void*, int> _mixer_part;
-		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
-		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
-		bool connector_input();							// the tool: a press starts a connector
-		void drag_end();
-		int end_handle(const model::ShapeWidget& connector, const ImVec2& screen) const;	// 0, 1, or -1
-		void draw_connector(ImDrawList* dl, const model::ShapeWidget& connector) const;
-		void draw_targets(ImDrawList* dl) const;		// where the widget under the mouse can be attached
-		static void shift_widget(model::Widget& w, float dx, float dy);
+		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written
 		void route_connectors();						// after any change of the widgets they follow (app.cpp)
-		int _connector_end = 0;							// end that follows the mouse
-		bool _connector_new = false;
 
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
 		std::string import_image() override;
@@ -764,10 +587,6 @@ namespace ui
 		bool _show_widget = false;
 		bool _was_editing = false, _back_from_talk = false;	// creation mode opens the properties, except when the talk ends
 		view::FontCache _font_cache;
-		// grab of a widget (plain drag in creation mode, Ctrl+Shift drag elsewhere): bits of the edges that follow the mouse,
-		// all four = a move
-		enum Edge { Left = 1, Right = 2, Top = 4, Bottom = 8, Move = 15 };
-		int _grab = 0;
 		// Blurred pictures of the highlight; one per use in a frame: the draw lists keep their textures until its end
 		struct Blur
 		{
@@ -794,22 +613,6 @@ namespace ui
 		void opening_layout();						// the slides of this frame
 		void opening_view();						// and the view, after the moves of the user
 		void rest_layout();							// puts the slides back to their places
-		// creation mode: button pressed on a widget, which is grabbed once the mouse moves past the drag threshold
-		int _pending_grab = 0, _pending_slide = -1, _pending_widget = -1;
-		// free layout, creation mode: a drag on a slide outside its widgets moves the slide
-		static constexpr int SlideMove = 16;
-		static constexpr int SlideResize = 512;
-		// the knob above the selected widget turns it
-		static constexpr int Rotate = 32;
-		// Shift+drag from an empty place: a box that selects the widgets inside
-		static constexpr int Marquee = 128;
-		static constexpr int EndGrab = 256;			// an end of a connector follows the mouse
-		float _grab_slide_scale = 1.0f;
-		ImVec2 _grab_slide{ 0.0f, 0.0f };			// centre of the slide when its grab began
-		ImVec2 _grab_mouse{ 0.0f, 0.0f };
-		model::Rect _grab_frame;
-		float _grab_angle = 0.0f;					// degrees, angle of the widget when its grab began
-		bool _script_grab = false;
 		// Versions on disk, in the data folder: history/<hash of the folder of the presentation>/<date>_<kind>.json
 		std::string versions_folder() const;
 		void add_version(const char* kind);
@@ -1157,6 +960,10 @@ namespace ui
 		bool _status_error = false;
 		double _status_time = 0.0;
 		std::string _shown_title;					// title last given to the window
+		std::unique_ptr<Annotations> _annotations;
+		std::unique_ptr<Wires> _wires;
+		std::unique_ptr<CanvasEditor> _canvas;		// refers to the wires
+		std::unique_ptr<InlineEditor> _inline_editor;
 		std::unique_ptr<LogView> _log_view;
 		std::unique_ptr<ChannelRecorder> _recorder;
 		std::unique_ptr<Recovery> _recovery;

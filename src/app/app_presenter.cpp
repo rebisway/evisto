@@ -4,6 +4,7 @@
 // and the notes of the slide. Its keys move along the presentation as those of the main window do.
 
 #include "app/app.h"
+#include "app/annotations.h"
 #include "app/rehearsal.h"
 #include "settings/preferences.h"
 #include "view/renderer.h"
@@ -15,6 +16,8 @@
 
 namespace ui
 {
+	using Ink = Annotations::Ink;
+
 	static const ImU32 highlight_color = IM_COL32(90, 160, 255, 255);
 
 	static ImU32 to_imgui(uint32_t rgba)
@@ -88,11 +91,11 @@ namespace ui
 				change_level(-1);
 			if (!_overview_shown && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) && !activate(_slide, _widget))
 				activate(_slide, -1);
-			if (can_annotate() && !ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
+			if (_annotations->available() && !ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
 				for (const auto& [key, ink] : { std::pair(ImGuiKey_P, Ink::Pen), std::pair(ImGuiKey_H, Ink::Highlighter), std::pair(ImGuiKey_E, Ink::Eraser) })
 					if (ImGui::IsKeyPressed(key, false))
-						set_ink(_ink == ink ? Ink::Off : ink);
-			if (_presenting && _ink_escape_frame != ImGui::GetFrameCount() && ImGui::IsKeyPressed(ImGuiKey_F5, false))
+						_annotations->toggle(ink);
+			if (_presenting && !_annotations->just_put_away() && ImGui::IsKeyPressed(ImGuiKey_F5, false))
 				_stop_presenting = true;
 		}
 
@@ -156,7 +159,7 @@ namespace ui
 			_talk_start = glfwGetTime();
 		ImGui::SameLine();
 		if (ImGui::Button(TR("INK_PEN")))
-			set_ink(_ink == Ink::Off ? Ink::Pen : Ink::Off);
+			_annotations->set(_annotations->ink() == Ink::Off ? Ink::Pen : Ink::Off);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_PRESENTER_KEYS")))
 			_prefs.presenter_keys = !_prefs.presenter_keys, save_preferences();
@@ -276,7 +279,7 @@ namespace ui
 
 		dl->PushClipRect(a, b, true);
 		_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
-		draw_annotations(dl, cam);
+		_annotations->draw(dl, cam);
 		// the current widget, outlined on its whole slide
 		if (has_widget && highlight)
 		{

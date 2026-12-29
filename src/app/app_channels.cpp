@@ -3,6 +3,7 @@
 // Inspector of the channels: their value, their declaration, the widgets which write and read them and what looks wrong.
 
 #include "app/app.h"
+#include "editor/wires.h"
 #include "app/channel_recorder.h"
 #include "core/sequence.h"
 #include "settings/preferences.h"
@@ -154,7 +155,7 @@ namespace ui
 		}
 
 		std::map<std::string, ChannelRow> rows;
-		const std::vector<ChannelPort> ports = channel_ports();
+		const std::vector<ChannelPort> ports = channel_ports(_presentation);
 		std::map<std::pair<int, int>, std::pair<std::vector<std::string>, std::vector<std::string>>> immediates;	// inputs, outputs
 		std::set<std::tuple<std::string, int, int>> sources;
 		for (const ChannelPort& port : ports)
@@ -209,7 +210,7 @@ namespace ui
 		refresh_channel_rows();
 		std::map<std::string, std::string> names;
 		std::set<std::string> given;
-		for (const ChannelPort& port : channel_ports())
+		for (const ChannelPort& port : channel_ports(_presentation))
 		{
 			if (port.type != model::PortType::Control || port.slide != _slide || names.count(port.name) || !model::channel_name(port.name)
 				|| model::Fields::constant(port.name) || std::find(selected.begin(), selected.end(), port.widget) == selected.end())
@@ -236,8 +237,8 @@ namespace ui
 		{
 			model::rename_channel(_presentation, "rename__" + std::to_string(n++), to);
 			_recorder->rename(from, to);
-			if (_wire_filter == from)
-				_wire_filter = to;
+			if (_wires->filter == from)
+				_wires->filter = to;
 		}
 		_channel_selected.clear();
 		_restart_simulation = true;
@@ -266,8 +267,8 @@ namespace ui
 		for (const auto& [before, after] : all)
 		{
 			_recorder->rename(before, after);
-			if (_wire_filter == before)
-				_wire_filter = after;
+			if (_wires->filter == before)
+				_wires->filter = after;
 		}
 		_channel_selected = to;
 		_restart_simulation = true;		// the channels take the new names
@@ -463,9 +464,9 @@ namespace ui
 			if (ImGui::Checkbox(TR("CHANNELS_PLOT"), &plotted))
 				_recorder->plot(_channel_selected, plotted);
 			ImGui::SameLine();
-			bool isolated = _wire_filter == _channel_selected;
+			bool isolated = _wires->filter == _channel_selected;
 			if (ImGui::Checkbox(TR("CHANNELS_ISOLATE"), &isolated))
-				_wire_filter = isolated ? _channel_selected : std::string();
+				_wires->filter = isolated ? _channel_selected : std::string();
 		}
 		// the history of the selected channel takes the bottom third
 		const float history = _channel_selected.empty() ? 0.0f : std::floor(ImGui::GetContentRegionAvail().y * 0.35f);

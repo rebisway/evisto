@@ -5,6 +5,7 @@
 // the other instances through the clipboard of the system.
 
 #include "app/app.h"
+#include "editor/shape_edit.h"
 #include "app/script_manager.h"
 #include "app/history_manager.h"
 #include "app/history_window.h"

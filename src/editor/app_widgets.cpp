@@ -4,6 +4,7 @@
 
 #include "model/widgets/generative.h"
 #include "editor/widgets_window.h"
+#include "editor/wires.h"
 #include "app/app.h"
 #include "app/document_manager.h"
 #include "app/object_library.h"
@@ -1196,8 +1197,8 @@ namespace ui
 					auto& c = static_cast<model::ControlWidget&>(*w);
 					bool tall = false;
 					apply_control(c, id, tall);
-					if (c.kind == model::ControlWidget::Kind::Piano) c.midi_out_bus = new_typed_channel(model::PortType::Midi, "midi");
-					if (c.kind == model::ControlWidget::Kind::Mixer) { c.audio_inputs.resize(c.options.size()); c.audio_out = new_typed_channel(model::PortType::Audio, "mix"); }
+					if (c.kind == model::ControlWidget::Kind::Piano) c.midi_out_bus = new_typed_channel(_presentation, model::PortType::Midi, "midi");
+					if (c.kind == model::ControlWidget::Kind::Mixer) { c.audio_inputs.resize(c.options.size()); c.audio_out = new_typed_channel(_presentation, model::PortType::Audio, "mix"); }
 					if (c.kind == model::ControlWidget::Kind::Joystick)
 						c.channel_y = c.channel + "_y";
 					if (c.kind == model::ControlWidget::Kind::Range)

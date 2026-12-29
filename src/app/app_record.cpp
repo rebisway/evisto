@@ -5,6 +5,7 @@
 // the playback, so that the scripts react as they did.
 
 #include "app/app.h"
+#include "app/annotations.h"
 #include "devices/media/player.h"
 #include "devices/media/sound.h"
 #include "model/recording.h"
@@ -348,8 +349,7 @@ namespace ui
 		_recording_manager->playback.moves.clear();
 		_recording_manager->playback.time = 0.0;
 		_recording_manager->playback.next = 0;
-		clear_annotations();
-		_ink = Ink::Off;
+		_annotations->reset();
 		_recording_manager->playback.clock = play_now();
 		_recording_manager->playback.moved = -bar_delay;
 		pause_playback(false);
@@ -549,7 +549,7 @@ namespace ui
 			_camera.move_to(v, at_once ? 0.0 : view_glide);
 		}
 		else if (e.kind == Event::Ink)
-			play_ink(e);
+			_annotations->play(e);
 		else if (e.kind == Event::Media && slide >= 0 && slide < (int)_presentation.slides.size()
 			&& e.b >= 0 && e.b < (int)_presentation.slides[slide].widgets.size())
 			media_toggle(*_presentation.slides[slide].widgets[e.b]);
@@ -613,12 +613,11 @@ namespace ui
 		_recording_manager->playback.clock = play_now();
 		_recording_manager->playback.next = 0;
 		// the annotations as they were at that time
-		clear_annotations();
-		_ink = Ink::Off;
+		_annotations->reset();
 		while (_recording_manager->playback.next < events.size() && events[_recording_manager->playback.next].time <= time)
 		{
 			if (events[_recording_manager->playback.next].kind == Event::Ink)
-				play_ink(events[_recording_manager->playback.next]);
+				_annotations->play(events[_recording_manager->playback.next]);
 			_recording_manager->playback.next++;
 		}
 		// the step at that time, then the last move of the view since

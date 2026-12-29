@@ -4,6 +4,8 @@
 // A file or a command comes from the presentation, which may come from someone else: it is confirmed first, once per opening.
 
 #include "app/app.h"
+#include "editor/canvas_editor.h"
+#include "editor/inline_editor.h"
 #include "analysis/checker.h"
 #include "model/recording.h"
 #include "settings/preferences.h"
@@ -218,7 +220,7 @@ namespace ui
 	{
 		// tooltip of the widget under the mouse; with Alt held, a linked widget shows the hand
 		const ImGuiIO& io = ImGui::GetIO();
-		if (!io.WantCaptureMouse && _grab == 0 && !_camera_controller->pressed && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId))
+		if (!io.WantCaptureMouse && !_canvas->grabbing() && !_camera_controller->pressed && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId))
 		{
 			const model::Widget* w = widget_under(io.MousePos, nullptr, nullptr);
 			const int slide = io.KeyAlt ? _layout.slide_at(_camera.to_world(io.MousePos)) : -1;
@@ -334,7 +336,7 @@ namespace ui
 		if (!_link_manager->doc)
 			_link_manager->doc = ImGuiMd::CreateDocument();
 		_link_manager->doc_widget = _link_manager->doc_open = _link_manager->doc_focus = true;
-		_in_place = false;
+		_inline_editor->close();
 	}
 
 	void App::document_window()

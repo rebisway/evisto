@@ -3,6 +3,7 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "app/app.h"
+#include "editor/wires.h"
 #include "app/channel_recorder.h"
 #include "app/log_view.h"
 #include "app/runtime/channel_manager.h"
@@ -78,10 +79,10 @@ namespace ui
 			if (icon_button("\xE2\x9C\x8E", TR("TIP_CREATION_MODE"), _editing))				// pencil
 				_editing = !_editing;
 			ImGui::SameLine();
-			const model::WireMode wires = wire_display();
-			const std::string wire_tip = std::string(TR("TIP_CHANNEL_WIRES")) + " - " + wire_mode_label(wires);
+			const model::WireMode wires = _wires->mode();
+			const std::string wire_tip = std::string(TR("TIP_CHANNEL_WIRES")) + " - " + Wires::mode_label(wires);
 			if (icon_button(wires == model::WireMode::Activity ? "\xE2\x9A\xA1" : "\xE2\x86\x9D", wire_tip.c_str(), wires != model::WireMode::Hidden))
-				toggle_wires();
+				_wires->toggle();
 			separator();
 			if (icon_button("\xE2\x97\x8E", TR("TIP_OVERVIEW")))								// bullseye
 				overview(true);

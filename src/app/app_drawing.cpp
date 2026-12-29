@@ -3,6 +3,7 @@
 // Drawing widgets: import of a SVG or DXF file, and its separation into shapes and texts of their own
 
 #include "app/app.h"
+#include "editor/shape_edit.h"
 #include "view/renderer.h"
 #include "common/i18n.h"
 #include "common/logger.h"

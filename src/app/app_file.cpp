@@ -4,6 +4,7 @@
 // working folder of the system's temporary folder, where the rest of the application finds it as any other one.
 
 #include "app/app.h"
+#include "editor/wires.h"
 #include "app/modules_window.h"
 #include "model/recording.h"
 #include "settings/preferences.h"
@@ -173,7 +174,7 @@ namespace ui
 		}
 		_app_data = false;
 		_recording_manager->before_cut = model::Recording();		// of the presentation just left
-		_talk_wire_override.reset();
+		_wires->forget_talk_mode();
 		media_clear();
 		camera_clear();
 		_textures.clear();

@@ -4,6 +4,7 @@
 // as during a talk: nothing of the design can be changed there.
 
 #include "app/app.h"
+#include "editor/canvas_editor.h"
 #include "app/camera_controller.h"
 #include "app/document_manager.h"
 #include "app/runtime/channel_manager.h"
@@ -74,7 +75,7 @@ namespace ui
 			_app_return = { _camera.view(), _slide, _widget, _editing, _overview_shown };
 			_editing = false;
 			_full_widget = -1;
-			set_tool(Tool::None);
+			_canvas->set_tool(CanvasEditor::Tool::None);
 		}
 		_app_slide = _app_select = slide;
 		if (!slide)

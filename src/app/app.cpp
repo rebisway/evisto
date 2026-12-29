@@ -6,6 +6,7 @@
 #include "view/generative.h"
 #include "app/app.h"
 #include "app/channel_recorder.h"
+#include "app/annotations.h"
 #include "app/command_palette.h"
 #include "app/comments.h"
 #include "app/history_window.h"
@@ -16,6 +17,9 @@
 #include "app/widget_export.h"
 #include "app/widget_files.h"
 #include "editor/widgets_window.h"
+#include "editor/canvas_editor.h"
+#include "editor/inline_editor.h"
+#include "editor/wires.h"
 #include "app/find_window.h"
 #include "app/log_view.h"
 #include "app/new_window.h"
@@ -93,6 +97,9 @@ namespace w = imgui_widgets;
 
 namespace ui
 {
+	using Ink = Annotations::Ink;
+	using Tool = CanvasEditor::Tool;
+
 	static std::string upper(std::string s)
 	{
 		for (char& c : s)
@@ -271,7 +278,9 @@ namespace ui
 			_checker->configure(_presentation.language, _prefs.spell_check, _prefs.grammar_check, _prefs.grammar_ignored, i18n::current());
 			editor_panel();
 			widget_window();
-			inline_editor();
+			if (_presenting)
+				_inline_editor->close();
+			_inline_editor->draw(_window.font("text"), _window.font("mono"), _font_cache, *_checker);
 			context_menu();
 			// a grammar rule ignored from a menu of a field
 			if (_checker->ignored_rules() != _prefs.grammar_ignored)
@@ -337,7 +346,7 @@ namespace ui
 		plugin_export_window();
 		splash_screen();
 		if (_editing)
-			_talk_wire_override.reset();
+			_wires->forget_talk_mode();
 		if (_editing && !_was_editing && !_back_from_talk)
 			_show_widget = true;
 		_back_from_talk = false;
@@ -347,10 +356,10 @@ namespace ui
 			_script_manager->used_in_creation = _script_manager->scripts_used = false;
 		}
 		_was_editing = _editing;
-		annotate_ui();
+		_annotations->draw_bar(_piano_keyboard != nullptr);
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
-		if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+		if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && !_canvas->grabbing())
 		{
 			route_connectors();
 			commit();
@@ -383,7 +392,7 @@ namespace ui
 			return;
 		}
 		if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_W))
-			toggle_wires();
+			_wires->toggle();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F11))
 			toggle_full_widget();
 		if (_presenting)
@@ -391,8 +400,8 @@ namespace ui
 			// Escape first closes a dialog or leaves a field of a script; the shortcuts of the interface hidden here do nothing
 			const bool taken = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) || ImGui::GetIO().WantTextInput;
 			// Escape puts the pen away, and is otherwise left to the widgets; F5 ends the talk
-			if (!taken && _ink != Ink::Off && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
-				set_ink(Ink::Off), _ink_escape_frame = ImGui::GetFrameCount();
+			if (!taken && _annotations->ink() != Ink::Off && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+				_annotations->put_away();
 			else if (_stop_presenting || ImGui::IsKeyPressed(ImGuiKey_F5, false))
 				stop_presenting();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
@@ -736,8 +745,8 @@ namespace ui
 				for (int i = 0; i < 3; i++)
 				{
 					const auto mode = (model::WireMode)i;
-					if (ImGui::MenuItem(wire_mode_label(mode), nullptr, wire_display() == mode))
-						set_wire_mode(mode);
+					if (ImGui::MenuItem(Wires::mode_label(mode), nullptr, _wires->mode() == mode))
+						_wires->set_mode(mode);
 				}
 				ImGui::EndMenu();
 			}
@@ -867,12 +876,12 @@ namespace ui
 			if (!draw_transition(dl))
 			{
 				_renderer->draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
-				draw_annotations(dl, _camera);							// a transition draws them in each of its views
+				_annotations->draw(dl, _camera);							// a transition draws them in each of its views
 			}
-			if (_editing || _grab)
-				draw_selection(dl);
+			if (_editing || _canvas->grabbing())
+				_canvas->draw(dl);
 			else
-				draw_wires(dl);
+				_wires->draw(dl, false);
 			_comments->draw(dl, _editing && !_presenting);
 		}
 		dl->PopClipRect();
@@ -963,7 +972,7 @@ namespace ui
 			return;
 		}
 		const ImGuiIO& io = ImGui::GetIO();
-		const bool inking = annotate_input();
+		const bool inking = _annotations->input();
 		if (_recording_manager->playback.playing)
 		{
 			// the view follows the recording; a click beside the controls takes it up again after a pause
@@ -972,7 +981,7 @@ namespace ui
 			_camera_controller->pressed = _camera_controller->panning = false;
 			return;
 		}
-		const bool grabbing = edit_input();
+		const bool grabbing = _canvas->input();
 		const bool over_solid = solid_input();			// its wheel and right button are not those of the view
 		if (io.MouseWheel != 0.0f && !over_solid && !pyscript::key_claimed(ImGuiKey_MouseWheelY) && wheel_zooms())
 			_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
@@ -1002,7 +1011,7 @@ namespace ui
 				_camera_controller->panning = false;
 				// a right click without a move: the menu of what is under the mouse
 				const float still = io.MouseDragThreshold;
-				if (_editing && _tool == Tool::None && io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < still * still)
+				if (_editing && _canvas->tool() == Tool::None && io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < still * still)
 					context_click(io.MousePos);
 			}
 		}
@@ -1077,7 +1086,7 @@ namespace ui
 		const bool select_only = _editing && ImGui::GetIO().MouseClickedLastCount[ImGuiMouseButton_Left] < 2;
 		if (slide < 0)
 		{
-			if (select_only && select_join(screen))
+			if (select_only && _canvas->select_join(screen))
 				return;
 			// outside the slides: no more focus, back to the whole view
 			select(-1, {});
@@ -1161,7 +1170,7 @@ namespace ui
 			dl->AddRectFilled(ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y), to_imgui(_prefs.background));
 			_renderer->draw_background(dl, _presentation, _textures, ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y));
 			_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
-			draw_annotations(dl, cam);							// the strokes belong to the world: each view shows them its own way
+			_annotations->draw(dl, cam);							// the strokes belong to the world: each view shows them its own way
 			if (alpha < 1.0f)
 				for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
 				{
@@ -1190,7 +1199,7 @@ namespace ui
 				list->AddRectFilled(ImVec2(0.0f, 0.0f), vs, to_imgui(_prefs.background));
 				_renderer->draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
 				_renderer->draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
-				draw_annotations(list, cam);
+				_annotations->draw(list, cam);
 			});
 			return true;
 		};
@@ -1626,7 +1635,7 @@ namespace ui
 		if (property_section(TR("PROP_SECTION_BEHAVIOR###presentation_behavior"), _prefs.presentation_sections.behavior) && w::begin_form("##presentation_behavior", width))
 		{
 			label_row("PROP_TALK_WIRES");
-			const char* wire_modes[] = { wire_mode_label(model::WireMode::Hidden), wire_mode_label(model::WireMode::Permanent), wire_mode_label(model::WireMode::Activity) };
+			const char* wire_modes[] = { Wires::mode_label(model::WireMode::Hidden), Wires::mode_label(model::WireMode::Permanent), Wires::mode_label(model::WireMode::Activity) };
 			int wire_mode = (int)_presentation.talk_wires;
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##talk_wires", &wire_mode, wire_modes, IM_ARRAYSIZE(wire_modes)))
@@ -1900,7 +1909,7 @@ namespace ui
 		media_clear();
 		camera_clear();
 		_document_manager->reset();
-		_talk_wire_override.reset();
+		_wires->forget_talk_mode();
 		_link_manager->callers.clear();
 		_script_manager->talk_states.clear();
 		_link_manager->arrive_slide = _link_manager->arrive_widget = -1;
@@ -2550,9 +2559,9 @@ namespace ui
 		else if (name == "scriptstep" && !arg.empty())
 			_script_manager->step = std::atoi(arg.c_str()) - 1;
 		else if (name == "points")
-			edit_points(!_edit_points);
+			_canvas->toggle_points();
 		else if (name == "pen")
-			set_tool(arg == "polygon" ? Tool::Polygon : arg == "curve" ? Tool::Curve : _tool == Tool::Pen ? Tool::None : Tool::Pen);
+			_canvas->set_tool(arg == "polygon" ? Tool::Polygon : arg == "curve" ? Tool::Curve : _canvas->tool() == Tool::Pen ? Tool::None : Tool::Pen);
 		else if (name == "columns" && !arg.empty())
 			_presentation.layout_columns = std::atoi(arg.c_str()), touch();
 		else if (name == "benchmark")
@@ -2647,11 +2656,11 @@ namespace ui
 			io.AddMouseButtonEvent(ImGuiMouseButton_Right, arg == "right");
 		}
 		else if (name == "combine")
-			combine_selection((view::Boolean)std::clamp(std::atoi(arg.c_str()), 0, 3));
-		else if (name == "grow" && selected_shapes().size() == 1)
-			grow_shape(static_cast<model::ShapeWidget&>(*selected_widget()), (float)std::atof(arg.c_str()));
+			_canvas->combine_selection((view::Boolean)std::clamp(std::atoi(arg.c_str()), 0, 3));
+		else if (name == "grow" && _canvas->selected_shapes().size() == 1)
+			_canvas->grow_shape(static_cast<model::ShapeWidget&>(*selected_widget()), (float)std::atof(arg.c_str()));
 		else if (name == "connect" && !selection().empty())
-			connect_selection();
+			_canvas->connect_selection();
 		else if ((name == "route" || name == "heads") && selected_widget() && selected_widget()->type() == model::WidgetType::Shape)
 		{
 			for (int i : selection())
@@ -2666,9 +2675,9 @@ namespace ui
 			touch();
 		}
 		else if (name == "connector")
-			set_tool(Tool::Connector);
+			_canvas->set_tool(Tool::Connector);
 		else if (name == "join")
-			args.size() > 2 ? join_slides(std::atoi(arg.c_str()) - 1, std::atoi(args[2].c_str()) - 1) : start_join();
+			args.size() > 2 ? _canvas->join_slides(std::atoi(arg.c_str()) - 1, std::atoi(args[2].c_str()) - 1) : _canvas->start_join();
 		else if (name == "align")
 			align_selection((Align)std::clamp(std::atoi(arg.c_str()), 0, 7));
 		else if (name == "order")
@@ -2684,9 +2693,9 @@ namespace ui
 		else if (name == "mouse" && args.size() > 2)
 			ImGui::GetIO().AddMousePosEvent((float)std::atof(arg.c_str()), (float)std::atof(args[2].c_str()));
 		else if (name == "ink")
-			set_ink(arg == "pen" ? Ink::Pen : arg == "highlighter" ? Ink::Highlighter : arg == "eraser" ? Ink::Eraser : Ink::Off);
+			_annotations->set(arg == "pen" ? Ink::Pen : arg == "highlighter" ? Ink::Highlighter : arg == "eraser" ? Ink::Eraser : Ink::Off);
 		else if (name == "editgrab")
-			_script_grab = !_script_grab;
+			_canvas->toggle_script_grab();
 		else if (name == "set" && args.size() > 2)
 		{
 			// Temporary write of a number, as a control does

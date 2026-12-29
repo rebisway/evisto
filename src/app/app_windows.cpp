@@ -3,10 +3,13 @@
 // What the windows with a class of their own ask of the application
 
 #include "app/app.h"
+#include "app/annotations.h"
+#include "app/camera_controller.h"
 #include "app/command_palette.h"
 #include "app/comments.h"
 #include "app/find_window.h"
 #include "app/history_manager.h"
+#include "app/recording_manager.h"
 #include "app/history_window.h"
 #include "app/modules_window.h"
 #include "app/new_window.h"
@@ -19,6 +22,11 @@
 #include "app/widget_files.h"
 #include "common/i18n.h"
 #include "common/json.h"
+#include "editor/canvas_editor.h"
+#include "editor/inline_editor.h"
+#include "editor/wires.h"
+#include "editor/editor.h"
+#include "editor/shape_edit.h"
 #include "editor/widgets_window.h"
 #include "script/pyscript.h"
 #include "settings/preferences.h"
@@ -45,6 +53,23 @@ namespace ui
 		comments.go_to = [this](int slide) { _editing = true, go_to(slide, -1); };
 		_comments = std::make_unique<Comments>(_presentation, _layout, _camera, _prefs, std::move(comments));
 
+		const EditPart::Context context{ _presentation, *_camera_controller, _prefs, *_editor, _slide, _widget, _editing, _show_widget, [this] { touch(); },
+			[this](const std::string& text, bool error) { status(text, error); }, [this] { save_preferences(); }, [this] { return text_editing(); } };
+		_wires = std::make_unique<Wires>(context, *_channels, [this](const std::string& stem) { return new_channel_name(stem); });
+		CanvasEditor::Actions canvas;
+		canvas.delete_selection = [this] { delete_selection(); };
+		canvas.overview = [this] { overview(true); };
+		canvas.name_step = [this](const std::string& name) { _history->name_next(name); };
+		canvas.other_input = [this] { return _comments->input(_editing && !_presenting); };
+		_canvas = std::make_unique<CanvasEditor>(context, *_wires, std::move(canvas));
+		_inline_editor = std::make_unique<InlineEditor>(context, [this] { go_to(_slide, _widget); });
+
+		Annotations::Actions annotations;
+		annotations.add_event = [this](const model::RecordedEvent& e) { add_event(e); };
+		annotations.touch = [this] { touch(); };
+		annotations.status = [this](const std::string& text) { status(text); };
+		_annotations = std::make_unique<Annotations>(_presentation, *_camera_controller, *_recording_manager, _presenting, std::move(annotations));
+
 		WidgetsWindow::Actions widgets;
 		widgets.add_builtin = [this](int id) { add_builtin_widget(id); };
 		widgets.add_file = [this](const std::string& file) { import_plugin(file); };
@@ -61,6 +86,18 @@ namespace ui
 		widgets.save_preferences = [this] { save_preferences(); };
 		_widgets_window = std::make_unique<WidgetsWindow>(_presentation, _prefs, _textures, *_widget_files, *_object_library, std::move(widgets));
 	}
+
+	// What the panels ask of the parts of the creation mode
+	model::ShapeWidget* App::edited_points() { return _canvas->edited_points(); }
+	void App::edit_points(bool on) { _canvas->edit_points(on); }
+	void App::convert_to_points(model::ShapeWidget& shape) { _canvas->convert_to_points(shape); }
+	void App::grow_shape(model::ShapeWidget& shape, float by) { _canvas->grow_shape(shape, by); }
+	float& App::grow_by() { return _canvas->grow_by; }
+	bool App::join_rows(model::Slide& slide) { return _canvas->join_rows(slide); }
+	bool App::convertible(const model::ShapeWidget& shape) { return can_convert(shape); }
+	std::vector<ImVec2> App::points_of(const model::ShapeWidget& shape) { return local_points(shape); }
+	void App::refit(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points) { fit_points(shape, center, points); }
+	bool App::typed_port_row(const std::string& label, std::string& name, model::PortType type) { return typed_channel_row(_presentation, label, name, type); }
 
 	void App::command_palette()
 	{
@@ -183,7 +220,7 @@ namespace ui
 			return;
 		HistoryWindow::Actions actions;
 		actions.settle = [this] {
-			if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+			if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && !_canvas->grabbing())
 				commit();
 		};
 		actions.undo = [this] { undo(); };

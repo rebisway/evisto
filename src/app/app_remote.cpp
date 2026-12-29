@@ -4,6 +4,8 @@
 // remote/tools.cpp. Every change of the slides goes through the JSON of the presentation and is one step of the history.
 
 #include "app/app.h"
+#include "editor/canvas_editor.h"
+#include "editor/inline_editor.h"
 #include "app/slide_model.h"
 #include "model/recording.h"
 #include "remote/channel.h"
@@ -369,7 +371,7 @@ namespace ui
 		if (media)
 			media_clear();
 		_script_manager->step_key = nullptr;
-		_grab = _pending_grab = 0;
+		_canvas->release();
 		_editor->clear_secondary();
 		if (_slide >= (int)_presentation.slides.size())
 			_slide = _widget = -1;
@@ -401,7 +403,7 @@ namespace ui
 				throw Refusal{ "a talk is being recorded or played: wait for its end" };
 			if (_export_manager->job)
 				throw Refusal{ "a PDF is being written: try again in a moment" };
-			if (_inline_slide >= 0 || _grab != 0)
+			if ((_editing && _inline_editor->is_open()) || _canvas->grabbing())
 				throw Refusal{ "the user is changing a slide right now: try again in a moment" };
 			root = _presentation.to_json();
 		};

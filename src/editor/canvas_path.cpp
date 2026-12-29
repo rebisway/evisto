@@ -1,13 +1,16 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "app/app.h"
+#include "editor/canvas_editor.h"
 #include "app/camera_controller.h"
 #include "view/path.h"
-#include "view/shapes.h"
+#include "editor/shape_edit.h"
+#include "model/presentation.h"
+#include "view/layout.h"
 #include "model/widgets/content.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <memory>
 
 // Free shapes: drawn with the pen, or point by point
 namespace ui
@@ -21,105 +24,13 @@ namespace ui
 		return std::hypot(b.x - a.x, b.y - a.y);
 	}
 
-	void App::fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points)
-	{
-		// a curve goes beyond its points: the frame holds what is drawn, with the width of the stroke
-		const float pad = std::max(shape.stroke_width * 0.5f + view::head_width(shape, shape.stroke_width) * 0.5f, 5.0f);
-		ImVec2 lo(FLT_MAX, FLT_MAX), hi(-FLT_MAX, -FLT_MAX);
-		if (!shape.closed)
-			shape.breaks.clear();
-		for (const auto& contour : shape.closed ? view::split_contours(points, shape.breaks, shape.smooth)
-			: std::vector<std::vector<ImVec2>>{ shape.smooth ? view::smoothed(points, false) : points })
-			for (const ImVec2& p : contour)
-				lo = ImVec2(std::min(lo.x, p.x), std::min(lo.y, p.y)), hi = ImVec2(std::max(hi.x, p.x), std::max(hi.y, p.y));
-		lo = ImVec2(lo.x - pad, lo.y - pad), hi = ImVec2(hi.x + pad, hi.y + pad);
-		const float w = hi.x - lo.x, h = hi.y - lo.y;
-		// the frame turns around its own centre, which follows the points
-		const ImVec2 shift = view::turned(ImVec2((lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f), shape.angle);
-		shape.frame = { center.x + shift.x - w * 0.5f, center.y + shift.y - h * 0.5f, w, h };
-		shape.points.clear();
-		for (const ImVec2& p : points)
-			shape.points.push_back({ (p.x - lo.x) / w, (p.y - lo.y) / h });
-	}
-
-	std::vector<ImVec2> App::local_points(const model::ShapeWidget& shape)
-	{
-		std::vector<ImVec2> points;
-		for (const model::Point& p : shape.points)
-			points.push_back(ImVec2((p.x - 0.5f) * shape.frame.w, (p.y - 0.5f) * shape.frame.h));
-		return points;
-	}
-
-	bool App::can_convert(const model::ShapeWidget& shape)
-	{
-		using Kind = model::ShapeWidget::Kind;
-		switch (shape.kind)
-		{
-		case Kind::Rectangle: return shape.radius <= 0.0f;
-		case Kind::Ellipse:
-		case Kind::Triangle:
-		case Kind::Diamond:
-		case Kind::Parallelogram:
-		case Kind::Trapezoid:
-		case Kind::RegularPolygon:
-		case Kind::Star:
-		case Kind::Cross:
-		case Kind::BlockArrow:
-		case Kind::BlockDoubleArrow:
-		case Kind::Arc:
-		case Kind::Sector:
-		case Kind::Ring:
-		case Kind::CurvedArrow:
-		case Kind::CircularArrow:
-		case Kind::ElbowArrow:
-		case Kind::UTurnArrow:
-		case Kind::TArrow:
-		case Kind::FourWayArrow:
-		case Kind::YArrow:
-		case Kind::ThreeWayArrow:
-		case Kind::Chevron: return true;
-		default: return false;
-		}
-	}
-
-	void App::convert_to_points(model::ShapeWidget& shape)
-	{
-		const model::Rect f = shape.frame;
-		// along the middle of the stroke, which is drawn inside the frame; from the centre
-		const float w = f.w * 0.5f - shape.stroke_width * 0.5f, h = f.h * 0.5f - shape.stroke_width * 0.5f;
-		std::vector<ImVec2> points;
-		const bool closed = shape.is_closed();
-		shape.breaks.clear();
-		shape.smooth = shape.kind == model::ShapeWidget::Kind::Ellipse;
-		if (shape.smooth)
-			for (int i = 0; i < 8; i++)
-			{
-				const float a = i * 3.14159265f / 4.0f;
-				points.push_back(ImVec2(w * std::cos(a), h * std::sin(a)));
-			}
-		else
-			for (const auto& outline : view::shape_outlines(shape, ImVec2(-w, -h), ImVec2(w, h), 1.0f))
-			{
-				if (closed && !outline.closed)
-					continue;
-				if (!points.empty())
-					shape.breaks.push_back((int)points.size());
-				points.insert(points.end(), outline.points.begin(), outline.points.end());
-			}
-		shape.kind = model::ShapeWidget::Kind::Freehand;
-		shape.closed = closed;
-		fit_points(shape, ImVec2(f.x + f.w * 0.5f, f.y + f.h * 0.5f), points);
-		edit_points(true);
-		touch();
-	}
-
-	void App::set_tool(Tool tool)
+	void CanvasEditor::set_tool(Tool tool)
 	{
 		_tool = tool;
 		_stroke.clear();
 	}
 
-	bool App::tool_input()
+	bool CanvasEditor::tool_input()
 	{
 		if (!_editing)
 		{
@@ -130,7 +41,7 @@ namespace ui
 	}
 
 	// Freehand stroke, from the press to the release. True while it uses the mouse
-	bool App::pen_input()
+	bool CanvasEditor::pen_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		if (_stroke.empty())
@@ -143,7 +54,7 @@ namespace ui
 			if (_stroke_slide < 0)
 				return false;
 			_stroke.push_back(world);
-			_camera_controller->pressed = _camera_controller->dragged = false;				// not a click on the view
+			_camera_controller.pressed = _camera_controller.dragged = false;				// not a click on the view
 			return true;
 		}
 		if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
@@ -161,7 +72,7 @@ namespace ui
 	}
 
 	// Line or curve placed click by click. True when it uses the mouse
-	bool App::path_input()
+	bool CanvasEditor::path_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		const bool smooth = _tool == Tool::Curve;
@@ -193,7 +104,7 @@ namespace ui
 			if (_stroke_slide < 0)
 				return false;
 		}
-		_camera_controller->pressed = _camera_controller->dragged = false;
+		_camera_controller.pressed = _camera_controller.dragged = false;
 		const bool closes = closes_path(io.MousePos);
 		// the first press of a double click has placed the last point
 		if (closes || (_stroke.size() >= 2 && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)))
@@ -206,12 +117,12 @@ namespace ui
 		return true;
 	}
 
-	bool App::closes_path(const ImVec2& screen) const
+	bool CanvasEditor::closes_path(const ImVec2& screen) const
 	{
 		return _stroke.size() >= 3 && distance(screen, _camera.to_screen(_stroke.front())) <= close_distance;
 	}
 
-	void App::finish_stroke(bool smooth, bool closed)
+	void CanvasEditor::finish_stroke(bool smooth, bool closed)
 	{
 		std::vector<ImVec2> stroke;
 		stroke.swap(_stroke);
@@ -223,9 +134,9 @@ namespace ui
 		shape->kind = model::ShapeWidget::Kind::Freehand;
 		shape->smooth = smooth;
 		shape->closed = closed;
-		shape->stroke = _pen_color;
-		shape->stroke_width = _pen_width;
-		shape->fill = (_pen_color & 0xFFFFFF00) | 0x40;		// seen once the shape is closed
+		shape->stroke = pen_color;
+		shape->stroke_width = pen_width;
+		shape->fill = (pen_color & 0xFFFFFF00) | 0x40;		// seen once the shape is closed
 		const ImVec2 origin = _layout.slide_min(_stroke_slide);
 		for (ImVec2& p : stroke)
 			p = _layout.to_slide(_stroke_slide, p), p = ImVec2(p.x - origin.x, p.y - origin.y);
@@ -240,7 +151,7 @@ namespace ui
 	}
 
 	// Preview of the stroke or of the path being drawn
-	void App::draw_stroke(ImDrawList* dl) const
+	void CanvasEditor::draw_stroke(ImDrawList* dl) const
 	{
 		if (_stroke.empty())
 			return;
@@ -248,8 +159,8 @@ namespace ui
 		for (const ImVec2& p : _stroke)
 			points.push_back(_camera.to_screen(p));
 		const std::vector<ImVec2> placed = points;
-		const ImU32 color = IM_COL32(_pen_color >> 24 & 0xFF, _pen_color >> 16 & 0xFF, _pen_color >> 8 & 0xFF, _pen_color & 0xFF);
-		const float width = std::max(_pen_width * slide_camera(_stroke_slide).scale(), 1.0f);
+		const ImU32 color = IM_COL32(pen_color >> 24 & 0xFF, pen_color >> 16 & 0xFF, pen_color >> 8 & 0xFF, pen_color & 0xFF);
+		const float width = std::max(pen_width * slide_camera(_stroke_slide).scale(), 1.0f);
 		const ImVec2 mouse = ImGui::GetIO().MousePos;
 		const bool closes = _tool != Tool::Pen && closes_path(mouse);
 		if (_tool != Tool::Pen && !closes)
@@ -269,7 +180,7 @@ namespace ui
 
 	// ---- Edition of the points ----
 
-	model::ShapeWidget* App::edited_points()
+	model::ShapeWidget* CanvasEditor::edited_points()
 	{
 		model::Widget* widget = _edit_points && _editing && _slide == _points_slide && _widget == _points_widget ? selected_widget() : nullptr;
 		if (!widget || widget->type() != model::WidgetType::Shape || static_cast<model::ShapeWidget*>(widget)->kind != model::ShapeWidget::Kind::Freehand || is_locked(_slide, _widget))
@@ -285,14 +196,21 @@ namespace ui
 		return shape;
 	}
 
-	void App::edit_points(bool on)
+	void CanvasEditor::convert_to_points(model::ShapeWidget& shape)
+	{
+		to_free_shape(shape);
+		edit_points(true);
+		touch();
+	}
+
+	void CanvasEditor::edit_points(bool on)
 	{
 		_edit_points = on;
 		_points_slide = _slide, _points_widget = _widget;
 		_point = -1;
 	}
 
-	void App::point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const
+	void CanvasEditor::point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const
 	{
 		const view::Camera cam = slide_camera(_slide);
 		const ImVec2 c = _layout.widget_center(_slide, shape.frame);
@@ -335,8 +253,7 @@ namespace ui
 		return (after == shape.breaks.end() ? shape.points.size() : (size_t)*after) - (after == shape.breaks.begin() ? 0 : (size_t)*(after - 1));
 	}
 
-
-	bool App::points_input()
+	bool CanvasEditor::points_input()
 	{
 		model::ShapeWidget* shape = edited_points();
 		if (!shape)
@@ -423,12 +340,12 @@ namespace ui
 			_point_offset = ImVec2(local[point].x - mouse.x, local[point].y - mouse.y);
 		_point = point;
 		_grab = PointGrab;
-		_camera_controller->pressed = _camera_controller->dragged = false;
+		_camera_controller.pressed = _camera_controller.dragged = false;
 		return true;
 	}
 
 	// Handles of the points being edited, with the smaller ones that insert a point
-	void App::draw_points(ImDrawList* dl)
+	void CanvasEditor::draw_points(ImDrawList* dl)
 	{
 		std::vector<ImVec2> points, middles;
 		point_handles(*edited_points(), points, middles);
