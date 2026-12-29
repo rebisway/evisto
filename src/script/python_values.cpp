@@ -67,7 +67,9 @@ namespace pyscript
 	PyObject* float_array(const float* values, size_t count)
 	{
 		PyObject* module = PyImport_ImportModule("array");
-		PyObject* made = module ? PyObject_CallMethod(module, "array", "sy#", "f", (const char*)values, (Py_ssize_t)(count * sizeof(float))) : nullptr;
+		PyObject* bytes = module ? PyBytes_FromStringAndSize((const char*)values, (Py_ssize_t)(count * sizeof(float))) : nullptr;
+		PyObject* made = bytes ? PyObject_CallMethod(module, "array", "sO", "f", bytes) : nullptr;
+		Py_XDECREF(bytes);
 		Py_XDECREF(module);
 		return made;
 	}

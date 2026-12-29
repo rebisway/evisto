@@ -64,7 +64,7 @@ namespace pyscript
 		}
 
 		PyObject* to_python(const Vec& v) { return Py_BuildValue("(ddd)", v[0], v[1], v[2]); }
-		PyObject* to_python(BodyRef body) { return Py_BuildValue("(s#i)", body.group.data(), (Py_ssize_t)body.group.size(), body.index); }
+		PyObject* to_python(BodyRef body) { return Py_BuildValue("(Ni)", PyUnicode_FromStringAndSize(body.group.data(), (Py_ssize_t)body.group.size()), body.index); }
 
 		// A list whose items `make` returns; null with an exception
 		template<class Items, class Make> PyObject* list_of(const Items& items, Make&& make)
