@@ -4,11 +4,17 @@
 
 #include "script/pyui.h"
 #include "script/pyscript.h"
+#include "script/pyui_physics.h"
 #include "model/widgets/content.h"
 
 #ifdef EVISTO_PYTHON
+#include "common/transform.h"
 #include "view/shapes.h"
-#include "view/generative.h"
+#include "gpu/camera.h"
+#include "gpu/meshes.h"
+#include "gpu/passes.h"
+#include "gpu/scene.h"
+#include "gpu/solid.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <map>
@@ -17,6 +23,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
+#include <iterator>
 
 namespace pyscript
 {
@@ -219,7 +227,7 @@ namespace pyscript
 	}
 
 	// The images of a shader: files, or "@name" for the picture of a pass. False with an error set
-	static bool read_inputs(PyObject* sequence, std::array<view::ShaderInput, 4>& inputs)
+	static bool read_inputs(PyObject* sequence, std::array<gpu::ShaderInput, 4>& inputs)
 	{
 		const Py_ssize_t n = PySequence_Size(sequence);
 		if (n < 0 || n > 4)
@@ -281,7 +289,7 @@ namespace pyscript
 				params[3 + i] = (float)v;
 			}
 		}
-		std::array<view::ShaderInput, 4> inputs{};
+		std::array<gpu::ShaderInput, 4> inputs{};
 		if (i_obj && !read_inputs(i_obj, inputs))
 			return nullptr;
 		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
@@ -290,7 +298,7 @@ namespace pyscript
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		ImGui::Dummy(size);
-		const std::string error = view::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key, inputs, name);
+		const std::string error = gpu::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key, inputs, name);
 		if (!error.empty())
 			return value_error(error.c_str());
 		return none();
@@ -298,7 +306,7 @@ namespace pyscript
 
 	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1,
 	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
-	static view::SolidPick* view_pick = nullptr;		// the pick asked by the call going on
+	static gpu::SolidPick* view_pick = nullptr;		// the pick asked by the call going on
 
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -307,7 +315,7 @@ namespace pyscript
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
 		const char* colors[3] = {};
-		view::SolidView view;
+		gpu::SolidView view;
 		const char* file = nullptr;
 		const char* code = nullptr;
 		PyObject* p_obj = nullptr;
@@ -429,10 +437,10 @@ namespace pyscript
 			const Py_ssize_t n = PySequence_Size(path_obj);
 			if (n < 2 || n > 200)
 				return value_error("path is a list of 2 to 200 camera places");
-			std::vector<view::CameraStep> steps((size_t)n);
+			std::vector<gpu::CameraStep> steps((size_t)n);
 			for (Py_ssize_t i = 0; i < n; i++)
 			{
-				view::CameraStep& step = steps[i];
+				gpu::CameraStep& step = steps[i];
 				std::copy(view.target.begin(), view.target.end(), step.begin() + 3);
 				PyObject* item = PySequence_GetItem(path_obj, i);
 				bool ok = item != nullptr;
@@ -450,7 +458,7 @@ namespace pyscript
 				if (!ok)
 					return value_error("a step of the path is (x, y, z), or ((x, y, z), (x, y, z)) for the eye and the target");
 			}
-			view::camera_on_path(steps, (float)progress, view, eye);
+			gpu::camera_on_path(steps, (float)progress, view, eye);
 		}
 		// a name, or the corners of triangles
 		std::vector<float> points;
@@ -502,10 +510,10 @@ namespace pyscript
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
-		view::follow_camera(key, (float)smooth, view, eye);
+		gpu::follow_camera(key, (float)smooth, view, eye);
 		// the mouse and the keys drive the camera once the solid is clicked, unless the script places it itself
 		// a click which did not drag picks what is under it; with `hover`, the pointer does, and the left button is the script's
-		view::SolidPick pick;
+		gpu::SolidPick pick;
 		bool pressed = false;
 		auto clicked_here = [&pick, &pressed, hover] {
 			const ImGuiIO& io = ImGui::GetIO();
@@ -529,7 +537,7 @@ namespace pyscript
 		}
 		else
 		{
-			static std::map<const void*, model::CameraState> states;
+			static std::map<const void*, CameraState> states;
 			static const void* clicked = nullptr;
 			ImGui::PushID(key);
 			ImGui::InvisibleButton("##solid", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
@@ -539,21 +547,21 @@ namespace pyscript
 				clicked = key;
 			else if (clicked == key && !over && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)))
 				clicked = nullptr;
-			model::CameraState& state = states[key];
+			CameraState& state = states[key];
 			if (clicked == key)
 			{
-				view::SolidView seen = view;
-				model::CameraState copy = state;
-				view::place_camera((view::SolidCamera)camera, copy, seen);
-				view::drive_camera((view::SolidCamera)camera, state, seen, size.y, held && !(hover && ImGui::IsMouseDown(ImGuiMouseButton_Left)), over);
+				gpu::SolidView seen = view;
+				CameraState copy = state;
+				gpu::place_camera((gpu::SolidCamera)camera, copy, seen);
+				gpu::drive_camera((gpu::SolidCamera)camera, state, seen, size.y, held && !(hover && ImGui::IsMouseDown(ImGuiMouseButton_Left)), over);
 				ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
 				ImGui::SetNextFrameWantCaptureKeyboard(true);
 			}
 			ImGui::PopID();
-			view::place_camera((view::SolidCamera)camera, state, view);
+			gpu::place_camera((gpu::SolidCamera)camera, state, view);
 		}
 		view.pick = view_pick;
-		const std::string error = view::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
+		const std::string error = gpu::draw_solid(ImGui::GetWindowDrawList(), a, b, view, key);
 		if (!error.empty())
 			return value_error(error.c_str());
 		if (pick.instance >= 0 && hover)
@@ -588,7 +596,7 @@ namespace pyscript
 				return nullptr;
 		}
 		std::vector<std::array<float, 4>> values;
-		if (!view::read_pass(name, places, values))
+		if (!gpu::read_pass(name, places, values))
 			return none();
 		PyObject* list = PyList_New(n);
 		for (Py_ssize_t i = 0; list && i < n; i++)
@@ -1217,9 +1225,28 @@ namespace pyscript
 		std::vector<float> corners;
 		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|O", (char**)keywords, &vertices, &indices) || !read_corners(vertices, indices, corners))
 			return nullptr;
-		if (view::owned_meshes(current_script()) >= 8192)
+		if (gpu::owned_meshes(current_script()) >= 8192)
 			return value_error("8192 meshes at most: release those which are far");
-		const int mesh = view::upload_mesh(current_script(), corners);
+		const int mesh = gpu::upload_mesh(current_script(), corners);
+		return mesh ? PyLong_FromLong(mesh) : value_error("3D is not available");
+	}
+
+	static PyObject* ui_mesh_shape(PyObject*, PyObject* args)
+	{
+		const char* name = nullptr;
+		float size[3]{};
+		if (!PyArg_ParseTuple(args, "s|fff", &name, &size[0], &size[1], &size[2]))
+			return nullptr;
+		const struct { const char* name; gpu::Shape shape; int sizes; } shapes[] = { { "box", gpu::Shape::Box, 3 }, { "sphere", gpu::Shape::Sphere, 1 },
+			{ "capsule", gpu::Shape::Capsule, 2 }, { "cylinder", gpu::Shape::Cylinder, 2 } };
+		const auto found = std::find_if(std::begin(shapes), std::end(shapes), [name](const auto& s) { return std::strcmp(s.name, name) == 0; });
+		if (found == std::end(shapes))
+			return value_error("shape is \"box\", \"sphere\", \"capsule\" or \"cylinder\"");
+		if (PyTuple_Size(args) != 1 + found->sizes || !std::all_of(size, size + found->sizes, [](float v) { return v > 0.0f && std::isfinite(v); }))
+			return value_error("box: width, height, depth; sphere: radius; capsule and cylinder: radius, height; all above 0");
+		if (gpu::owned_meshes(current_script()) >= 8192)
+			return value_error("8192 meshes at most: release those which are far");
+		const int mesh = gpu::upload_shape(current_script(), found->shape, size[0], size[1], size[2]);
 		return mesh ? PyLong_FromLong(mesh) : value_error("3D is not available");
 	}
 
@@ -1232,7 +1259,7 @@ namespace pyscript
 		std::vector<float> corners;
 		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "iO|O", (char**)keywords, &mesh, &vertices, &indices) || !read_corners(vertices, indices, corners))
 			return nullptr;
-		return view::update_mesh(current_script(), mesh, corners) ? none() : value_error("unknown mesh");
+		return gpu::update_mesh(current_script(), mesh, corners) ? none() : value_error("unknown mesh");
 	}
 
 	static PyObject* ui_mesh_release(PyObject*, PyObject* args)
@@ -1240,23 +1267,7 @@ namespace pyscript
 		int mesh = 0;
 		if (!PyArg_ParseTuple(args, "i", &mesh))
 			return nullptr;
-		return view::release_mesh(current_script(), mesh) ? none() : value_error("unknown mesh");
-	}
-
-	// Up to `most` numbers of a sequence; false with a Python exception
-	static bool read_floats_into(PyObject* sequence, float* out, size_t least, size_t most)
-	{
-		std::vector<double> values;
-		if (!read_numbers(sequence, values))
-			return false;
-		if (values.size() < least || values.size() > most)
-		{
-			value_error("wrong number of values");
-			return false;
-		}
-		for (size_t i = 0; i < values.size(); i++)
-			out[i] = (float)values[i];
-		return true;
+		return gpu::release_mesh(current_script(), mesh) ? none() : value_error("unknown mesh");
 	}
 
 	static bool read_color(const char* text, uint32_t& out)
@@ -1272,8 +1283,24 @@ namespace pyscript
 		return true;
 	}
 
-	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params"}
-	static bool read_draw(PyObject* item, view::SceneDraw& draw)
+	// The copies of a mesh out of a buffer: floats, eight per copy (position, scale, quaternion)
+	static bool read_transforms(PyObject* buffer, std::vector<Transform>& out)
+	{
+		constexpr size_t most = 1000000;			// copies
+		std::vector<float> floats;
+		if (!read_float_buffer(buffer, floats, 8, "transforms is a buffer of 32-bit floats, 8 per copy: x, y, z, scale, then a quaternion x, y, z, w"))
+			return false;
+		if (floats.size() / 8 > most)
+			return value_error("1000000 copies at most") != nullptr;
+		out.resize(floats.size() / 8);
+		if (!out.empty())
+			std::memcpy(out.data(), floats.data(), floats.size() * sizeof(float));
+		return true;
+	}
+
+	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies"}; `copies` keeps
+	// the transforms until the scene is drawn
+	static bool read_draw(PyObject* item, gpu::SceneDraw& draw, std::deque<std::vector<Transform>>& copies)
 	{
 		if (PyLong_Check(item))
 		{
@@ -1309,6 +1336,19 @@ namespace pyscript
 		}
 		if (PyObject* params = PyDict_GetItemString(item, "params"); params && !read_floats_into(params, draw.params.data(), 0, 4))
 			return false;
+		if (PyObject* transforms = PyDict_GetItemString(item, "transforms"); transforms && !is_none(transforms))
+		{
+			if (!read_transforms(transforms, copies.emplace_back()))
+				return false;
+			draw.instances = copies.back();
+		}
+		if (PyObject* bodies = PyDict_GetItemString(item, "bodies"); bodies && !is_none(bodies))
+		{
+			const char* name = PyUnicode_Check(bodies) ? PyUnicode_AsUTF8AndSize(bodies, nullptr) : nullptr;
+			if (!name || !std::strchr(name, '/') || draw.instances)
+				return value_error("bodies is \"world/group\", in place of transforms") != nullptr;
+			draw.instances = bodies_of(name);		// nothing is drawn while there is no such group
+		}
 		return !PyErr_Occurred();
 	}
 
@@ -1336,7 +1376,7 @@ namespace pyscript
 			return value_error("width is a part of the room left, above 0 and up to 1");
 		if (!(near_at > 0.0 && far_at > near_at))
 			return value_error("near is above 0 and far above near");
-		view::SceneView view;
+		gpu::SceneView view;
 		view.fov = (float)fov, view.near_at = (float)near_at, view.far_at = (float)far_at, view.name = name;
 		if (e_obj && !is_none(e_obj) && !read_floats_into(e_obj, view.eye.data(), 3, 3))
 			return nullptr;
@@ -1352,10 +1392,11 @@ namespace pyscript
 		if (n < 0 || n > 8192)
 			return value_error("draws is a list of 8192 entries at most");
 		view.draws.resize((size_t)n);
+		std::deque<std::vector<Transform>> copies;
 		for (Py_ssize_t i = 0; i < n; i++)
 		{
 			PyObject* item = PySequence_GetItem(list, i);
-			const bool ok = item && read_draw(item, view.draws[i]);
+			const bool ok = item && read_draw(item, view.draws[i], copies);
 			Py_XDECREF(item);
 			if (!ok)
 				return nullptr;
@@ -1365,7 +1406,7 @@ namespace pyscript
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		ImGui::Dummy(size);
-		const std::string error = view::draw_scene(ImGui::GetWindowDrawList(), a, b, view, current_script(), key);
+		const std::string error = gpu::draw_scene(ImGui::GetWindowDrawList(), a, b, view, current_script(), key);
 		if (!error.empty())
 			return value_error(error.c_str());
 		return none();
@@ -1380,9 +1421,10 @@ namespace pyscript
 			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
 			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\", hover=False): a solid in space" },
 			{ "mesh_upload", KEYWORDS(ui_mesh_upload), "mesh_upload(vertices, indices=None) -> handle: triangles kept on the graphics card, 8 floats per vertex (position, normal, uv)" },
+			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\"}" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\"}; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

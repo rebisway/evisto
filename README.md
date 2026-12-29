@@ -80,7 +80,7 @@ All in **Help > Examples**, by theme; sources in [`samples`](samples).
 | Control and simulation | [`plant`](samples/plant), [`lab`](samples/lab), [`instruments`](samples/instruments), [`signals`](samples/signals), [`blocks`](samples/blocks), [`logic`](samples/logic), [`heating`](samples/heating), [`home`](samples/home), [`dashboard`](samples/dashboard), [`automation`](samples/automation), [`quay`](samples/quay) |
 | Data and forms | [`data`](samples/data), [`files`](samples/files), [`forms`](samples/forms), [`survey`](samples/survey), [`generative`](samples/generative) |
 | Scripts | [`python-examples`](samples/python-examples), [`algorithms`](samples/algorithms), [`cheatsheet`](samples/cheatsheet) |
-| Graphics card | [`gpu-tutorial`](samples/gpu-tutorial), [`shader`](samples/shader), [`bourgade`](samples/bourgade), [`tidewatch-3d`](samples/tidewatch-3d) |
+| Graphics card | [`gpu-tutorial`](samples/gpu-tutorial), [`physics`](samples/physics), [`shader`](samples/shader), [`bourgade`](samples/bourgade), [`tidewatch-3d`](samples/tidewatch-3d) |
 | Audio | [`audio`](samples/audio), [`studio`](samples/studio), [`orchestra`](samples/orchestra) |
 | Games | [`gamepad`](samples/gamepad), [`falling-blocks`](samples/falling-blocks), [`brick-breaker`](samples/brick-breaker), [`maze-chase`](samples/maze-chase), [`ion-patrol`](samples/ion-patrol), [`glasshouse-leap`](samples/glasshouse-leap), [`canyon-rally`](samples/canyon-rally), [`rivage-grand-prix`](samples/rivage-grand-prix), [`last-parcel`](samples/last-parcel), [`tide-lighthouse`](samples/tide-lighthouse), [`port-of-bad-deals`](samples/port-of-bad-deals) |
 | Work | [`project`](samples/project), [`project-management`](samples/project-management), [`roadmap`](samples/roadmap), [`trip`](samples/trip), [`cybersecurity`](samples/cybersecurity) |
@@ -146,6 +146,6 @@ sudo apt install ./build-linux/evisto_*.deb
 
 ## License
 
-Free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). Third party components keep their own licenses: Dear ImGui, ImPlot, GLFW, md4c, stb, miniaudio, TinySoundFont, imgui-md, imgui-prose, grammar-engine, glslang (MIT, BSD, zlib, public domain), Hunspell (MPL/GPL/LGPL), CPython headers (PSF), Grammalecte lexicon (MPL 2.0), DejaVu and Roboto fonts.
+Free software under the **GNU Affero General Public License 3.0 or later** (see [LICENSE](LICENSE)). Third party components keep their own licenses: Dear ImGui, ImPlot, GLFW, md4c, stb, miniaudio, TinySoundFont, imgui-md, imgui-prose, grammar-engine, glslang, Jolt Physics (MIT, BSD, zlib, public domain), Hunspell (MPL/GPL/LGPL), CPython headers (PSF), Grammalecte lexicon (MPL 2.0), DejaVu and Roboto fonts.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)

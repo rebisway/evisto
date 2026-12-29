@@ -1,7 +1,8 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "script/python_runtime.h"
-#include "script/python_api.h"
+#include "script/python_values.h"
+#include "script/pyui_physics.h"
 #include "script/register_scan.h"
 #include "common/logger.h"
 #include <chrono>
@@ -41,9 +42,6 @@ namespace pyscript
 				PyErr_SetString(PyDict_GetItemString(PyEval_GetBuiltins(), "RuntimeError"), "io is only usable inside step()");
 			return slot ? *slot : nullptr;
 		}
-
-		// None and bool are reached through functions: their data symbols cannot be imported with a delay loaded Python
-		PyObject* none() { return Py_BuildValue(""); }
 
 		bool same_type(PyObject* object, PyObject* sample)		// takes the reference of `sample`
 		{
@@ -173,7 +171,8 @@ namespace pyscript
 			{ "write", io_write, METH_VARARGS, nullptr },
 			{ "add", io_add, METH_VARARGS, nullptr },
 			{ "emit", io_emit, METH_VARARGS, nullptr },
-			{ "log", io_log, METH_VARARGS, nullptr } };
+			{ "log", io_log, METH_VARARGS, nullptr },
+			{ nullptr, nullptr, 0, nullptr } };
 
 		// A types.SimpleNamespace which holds the functions of io; null with an exception raised
 		PyObject* make_io(core::Context** slot)
@@ -181,15 +180,14 @@ namespace pyscript
 			PyObject* types = PyImport_ImportModule("types");
 			PyObject* io = types ? PyObject_CallMethod(types, "SimpleNamespace", nullptr) : nullptr;
 			PyObject* capsule = io ? PyCapsule_New(slot, capsule_name, nullptr) : nullptr;
-			for (PyMethodDef& method : io_methods)
-			{
-				PyObject* function = capsule ? PyCFunction_NewEx(&method, capsule, nullptr) : nullptr;
-				if (!function || PyObject_SetAttrString(io, method.ml_name, function) < 0)
-					Py_CLEAR(io);
-				Py_XDECREF(function);
-				if (!io)
-					break;
-			}
+			for (PyMethodDef* methods : { io_methods, physics_methods() })
+				for (PyMethodDef* method = methods; io && method->ml_name; method++)
+				{
+					PyObject* function = capsule ? PyCFunction_NewEx(method, capsule, nullptr) : nullptr;
+					if (!function || PyObject_SetAttrString(io, method->ml_name, function) < 0)
+						Py_CLEAR(io);
+					Py_XDECREF(function);
+				}
 			Py_XDECREF(capsule);
 			Py_XDECREF(types);
 			return io;
@@ -204,6 +202,7 @@ namespace pyscript
 		PyObject* io = nullptr;
 		~State()
 		{
+			release_worlds(this);
 			Lock lock;
 			Py_XDECREF(io);
 			Py_XDECREF(globals);
@@ -407,6 +406,12 @@ namespace pyscript
 		_tracer = std::move(tracer);
 	}
 
+	void CoreRuntime::pause(std::any& state)
+	{
+		if (state.has_value())
+			freeze_worlds(std::any_cast<std::shared_ptr<State>&>(state).get(), true);
+	}
+
 	bool CoreRuntime::step(const std::string& code, const std::string& properties, std::any& state, core::Context& context, double dt)
 	{
 		Lock lock;
@@ -425,6 +430,8 @@ namespace pyscript
 		PyObject_SetAttrString(script.io, "dt", elapsed);
 		Py_XDECREF(elapsed);
 		script.context = &context;
+		const PhysicsOwner owner(&script);
+		freeze_worlds(&script, false);
 		Tracer tracer;
 		{
 			const std::lock_guard lock(_mutex);

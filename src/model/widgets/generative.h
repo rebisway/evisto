@@ -4,20 +4,12 @@
 
 #pragma once
 #include <array>
+#include "common/camera_state.h"
 #include "model/widget.h"
 #include "generation/engines.h"
 
 namespace model
 {
-	// What the mouse and the keys did to the camera of a solid during the talk; not saved
-	struct CameraState
-	{
-		float turn = 0.0f, tilt = 0.0f;				// added to the settings, in their units
-		float zoom = 1.0f;							// multiplies the distance
-		std::array<float, 3> move{};				// of the point looked at, of the camera in first person
-		std::array<float, 3> eye{};					// where the first person camera was last placed
-	};
-
 	// A picture computed by a rule. Its two parameters, between 0 and 1, follow a channel when one is named.
 	class GenerativeWidget : public Widget
 	{

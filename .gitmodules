@@ -10,3 +10,6 @@
 [submodule "third/glslang"]
 	path = third/glslang
 	url = https://github.com/KhronosGroup/glslang.git
+[submodule "third/JoltPhysics"]
+	path = third/JoltPhysics
+	url = https://github.com/jrouwe/JoltPhysics.git

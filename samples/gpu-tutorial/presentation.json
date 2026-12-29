@@ -362,6 +362,33 @@
           }
         }
       ]
+    },
+    {
+      "title": "10 000 cubes",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# 10 000 cubes",
+          "frame": {
+            "x": 250,
+            "y": 120,
+            "w": 700,
+            "h": 90
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "script",
+          "code": "from array import array\nimport math\n\nSIDE = 100\nkept = {}\n\n# Eight floats per copy: x, y, z, scale, then a unit quaternion x, y, z, w\ndef place(copies):\n    for i in range(SIDE * SIDE):\n        x, z = i % SIDE - SIDE / 2, i // SIDE - SIDE / 2\n        half = 0.01 * (x * z)\n        copies[i * 8:i * 8 + 8] = array(\"f\", (x, 2.5 * math.sin(0.2 * x) * math.cos(0.2 * z), z, 1.0, 0.0, math.sin(half), 0.0, math.cos(half)))\n\ndef draw(ui):\n    if not kept:\n        kept[\"cube\"] = ui.mesh_shape(\"box\", 0.7, 0.7, 0.7)\n        kept[\"ball\"] = ui.mesh_shape(\"sphere\", 3.0)\n        kept[\"copies\"] = array(\"f\", bytes(SIDE * SIDE * 32))\n        place(kept[\"copies\"])   # again only when they move\n    t = ui.time() * 0.02\n    ui.scene3d([\n        {\"mesh\": kept[\"cube\"], \"transforms\": kept[\"copies\"], \"turn\": t, \"color\": \"#6FC3F7\"},\n        {\"mesh\": kept[\"ball\"], \"at\": (0, 7, 0), \"color\": \"#FFC857\"},\n    ], eye=(0, 32, -62), target=(0, 0, 0), height=420)\n",
+          "frame": {
+            "x": 200,
+            "y": 230,
+            "w": 800,
+            "h": 750
+          }
+        }
+      ]
     }
   ]
 }

@@ -22,6 +22,7 @@ foreach(lib imgui-app imgui-widgets grammar-engine)
 		set(${var} "${CMAKE_CURRENT_SOURCE_DIR}/../${lib}" CACHE PATH "Folder of ${lib}")
 	endif()
 endforeach()
+find_package(Threads REQUIRED)
 add_subdirectory(${EVISTO_IMGUI_APP_DIR} imgui-app)
 add_subdirectory(${EVISTO_IMGUI_WIDGETS_DIR} imgui-widgets)
 
@@ -61,8 +62,61 @@ if(MSVC)
 	target_compile_definitions(evisto_panels PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+# Graphics card for every widget: shaders, passes, meshes, scenes and cameras, over the drawing layer of imgui-app
+add_library(evisto_gpu STATIC
+	src/gpu/camera.cpp
+	src/gpu/meshes.cpp
+	src/gpu/passes.cpp
+	src/gpu/pictures.cpp
+	src/gpu/scene.cpp
+	src/gpu/shapes.cpp
+	src/gpu/solid.cpp
+	src/generation/engines.cpp
+)
+target_include_directories(evisto_gpu PRIVATE src)
+target_link_libraries(evisto_gpu PRIVATE imgui_app)
+if(MSVC)
+	target_compile_options(evisto_gpu PRIVATE /utf-8 /W3 /wd4244 /wd4267)
+	target_compile_definitions(evisto_gpu PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
+# Physics for every widget. Jolt is compiled here rather than by its own project, which imposes AVX2 and its runtime; its GPU
+# backends stay empty without their definitions. Its definitions are public: the classes of the engine depend on them.
+file(GLOB_RECURSE JOLT_SOURCES third/JoltPhysics/Jolt/*.cpp)
+if(NOT JOLT_SOURCES)
+	message(FATAL_ERROR "third/JoltPhysics is missing: run git submodule update --init")
+endif()
+add_library(evisto_jolt STATIC ${JOLT_SOURCES})
+target_include_directories(evisto_jolt SYSTEM PUBLIC third/JoltPhysics)
+target_link_libraries(evisto_jolt PUBLIC Threads::Threads)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64|i[3-6]86")
+	target_compile_definitions(evisto_jolt PUBLIC JPH_USE_SSE4_1 JPH_USE_SSE4_2)
+	if(NOT MSVC)
+		target_compile_options(evisto_jolt PUBLIC -msse4.2 -mpopcnt)
+	endif()
+endif()
+if(MSVC)
+	target_compile_options(evisto_jolt PRIVATE /w)
+endif()
+add_library(evisto_physics STATIC
+	src/physics/jolt/contacts.cpp
+	src/physics/jolt/runtime.cpp
+	src/physics/jolt/shapes.cpp
+	src/physics/joints.cpp
+	src/physics/queries.cpp
+	src/physics/world.cpp
+	src/physics/worlds.cpp
+)
+target_include_directories(evisto_physics PUBLIC src)
+target_link_libraries(evisto_physics PRIVATE evisto_jolt)
+add_executable(evisto_physics_tests EXCLUDE_FROM_ALL tests/physics/main.cpp)
+target_link_libraries(evisto_physics_tests PRIVATE evisto_physics)
+if(MSVC)
+	target_compile_options(evisto_physics PRIVATE /utf-8 /W3 /wd4244 /wd4267)
+	target_compile_options(evisto_physics_tests PRIVATE /utf-8 /W3)
+endif()
+
 # Core of the channels, sequences and threads, independent of the application; its console tests are built on demand
-find_package(Threads REQUIRED)
 add_library(evisto_core STATIC
 	src/core/channels.cpp
 	src/model/color.cpp
@@ -115,9 +169,9 @@ endif()
 # step() of the scripts run by the core, with the embedded Python
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
 	add_executable(evisto_python_tests EXCLUDE_FROM_ALL tests/core/python.cpp
-		src/script/python_runtime.cpp src/script/pyhost.cpp src/common/logger.cpp src/common/portable.cpp)
+		src/script/python_runtime.cpp src/script/python_values.cpp src/script/pyui_physics.cpp src/script/pyhost.cpp src/common/logger.cpp src/common/portable.cpp)
 	target_include_directories(evisto_python_tests PRIVATE third/python/include)
-	target_link_libraries(evisto_python_tests PRIVATE evisto_core imgui_app ${CMAKE_CURRENT_SOURCE_DIR}/third/python/lib/python3.lib delayimp)
+	target_link_libraries(evisto_python_tests PRIVATE evisto_core evisto_physics imgui_app ${CMAKE_CURRENT_SOURCE_DIR}/third/python/lib/python3.lib delayimp)
 	target_link_options(evisto_python_tests PRIVATE /DELAYLOAD:python3.dll)
 	target_compile_definitions(evisto_python_tests PRIVATE EVISTO_PYTHON _CRT_SECURE_NO_WARNINGS)
 	target_compile_options(evisto_python_tests PRIVATE /utf-8 /W3)
@@ -288,6 +342,8 @@ add_executable(evisto
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	src/script/pyui_canvas.cpp
+	src/script/pyui_physics.cpp
+	src/script/python_values.cpp
 	src/script/pyui_forms.cpp
 	src/script/pyui_play.cpp
 	third/implot/implot.cpp
@@ -302,7 +358,6 @@ add_executable(evisto
 	src/view/highlight.cpp
 	src/view/renderer.cpp
 	src/view/generative.cpp
-	src/generation/engines.cpp
 	src/view/text_trace.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp
@@ -314,7 +369,7 @@ add_executable(evisto
 target_include_directories(evisto PRIVATE src third/implot third/miniaudio)
 find_package(Threads REQUIRED)
 target_link_libraries(evisto PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-target_link_libraries(evisto PRIVATE evisto_panels evisto_core imgui_app imgui_widgets imgui_md imgui_prose hunspell)
+target_link_libraries(evisto PRIVATE evisto_panels evisto_core evisto_gpu evisto_physics imgui_app imgui_widgets imgui_md imgui_prose hunspell)
 if(WIN32)
 	target_link_libraries(evisto PRIVATE ws2_32)
 else()

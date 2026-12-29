@@ -1,0 +1,43 @@
+// Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Kept meshes in one view, hiding each other
+
+#pragma once
+#include "common/transform.h"
+#include "gpu/passes.h"
+#include "imgui.h"
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace gpu
+{
+	struct SceneDraw
+	{
+		int mesh = 0;
+		std::array<float, 3> at{};
+		std::array<float, 3> turn{};				// yaw, pitch and roll, in turns
+		float scale = 1.0f;
+		uint32_t color = 0x6FC3F7FF;				// RGBA
+		std::array<float, 4> params{};				// param[3] of the own shader
+		// Copies of the mesh, drawn at once, in place of the single one; at, turn and scale then place them all. The data
+		// is only read by draw_scene(). Without the buffers of the graphics card (OpenGL), they are drawn one by one.
+		std::optional<std::span<const Transform>> instances;
+	};
+	struct SceneView
+	{
+		std::vector<SceneDraw> draws;
+		std::array<float, 3> eye{ 0.0f, 2.0f, -5.0f }, target{};
+		float fov = 45.0f, near_at = 0.1f, far_at = 500.0f;
+		std::array<ShaderInput, 4> images{};
+		std::string code;							// its own shader; empty: lit, coloured or textured
+		std::string name;							// of the pass the picture makes; empty: none
+		double time = 0.0;
+		uint32_t background = 0x10151FFF;			// RGBA
+	};
+	// The meshes of `owner` named by the draws, hiding each other; returns why it could not
+	std::string draw_scene(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SceneView& view, const void* owner, const void* key);
+}

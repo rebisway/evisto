@@ -54,9 +54,10 @@ The size of the text and of every control comes from the **Size** property of th
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | a picture computed on the graphics card; see below |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | a solid in 3D; see below |
-| `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | geometry kept on the graphics card |
+| `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_shape(shape, *size)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | geometry kept on the graphics card |
 | `ui.scene3d(draws, eye=..., target=..., fov=45, near=0.1, far=500, ...)` | kept meshes in one view; see below |
 | `ui.read(name, places)` | the values of a pass; see below |
+| `ui.physics_world(name, ...)`, `ui.physics_spawn(...)` and the others | bodies which fall, collide and hold together; see [Physics](#physics) |
 | `ui.image(file, width=1, opacity=1, button=False)` | shows an image of the presentation; see below |
 | `ui.same_line()` | puts the next item on the same line |
 | `ui.copy(text)` | puts a text in the clipboard, for example when a button is pressed |
@@ -303,6 +304,7 @@ A `step(io)` function, defined at the start of a line, is called about 60 times 
 | `io.emit(channel, value)` | sends an event |
 | `io.log(*values)` | writes a line in the log, like `print` and `ui.log` |
 | `io.dt` | time elapsed, in seconds |
+| `io.physics_world(name, ...)` and the others | the functions of the [physics](#physics), the same as in `ui` |
 
 | Value of a channel | In Python |
 |---|---|
@@ -655,9 +657,60 @@ def draw(ui):
 `ui.scene3d` draws many meshes in one view, with a common depth buffer. Send the geometry once with `ui.mesh_upload`, then give only handles and places at each frame.
 
 - `vertices` is a contiguous buffer of 32-bit floats (`array("f")`, `memoryview`), 8 per vertex: position, normal, uv; three vertices per triangle, or `indices` (16 or 32-bit unsigned integers).
+- `ui.mesh_shape` keeps a basic shape around its centre: `("box", width, height, depth)`, `("sphere", radius)`, `("capsule", radius, height)`, `("cylinder", radius, height)`; the axis is vertical, and the height of a capsule includes its round ends.
 - `ui.mesh_update` replaces the geometry under the same handle. `ui.mesh_release` frees it. Evisto frees all the meshes of a script when its code changes or the presentation is closed. At most 8192 meshes per script.
 - A draw is a handle, or a dict: `mesh`, `at` (x, y, z), `turn` (yaw, or (yaw, pitch, roll), in turns), `scale`, `color`, `params` (4 numbers read by your shader).
+- `transforms`, in the dict, draws many copies of the mesh at once (1,000,000 at most): a contiguous buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned). `at`, `turn` and `scale` then place the whole group; its colour is common. An empty buffer draws nothing. With OpenGL the copies are drawn one by one, more slowly.
+- `bodies`, in place of `transforms`, draws a mesh for each body of a group of the [physics](#physics): `"world/group"`. Nothing is drawn while the group does not exist.
 - `shader`, `images` and `name` work as for `ui.mesh`; the shader and the textures are common to the whole view (use an atlas for several textures). The light stays fixed in the world.
+
+## Physics
+
+A *world* holds *groups* of bodies of the same shape. Both are designated by a name, the same everywhere in the presentation: the `step(io)` of a script can move what the `draw(ui)` of another one shows. The functions are the same in `ui` and in `io`.
+
+```python
+cube = None
+
+def step(io):
+    if io.physics_world("demo"):   # True when it has just been made: the moment to fill it
+        io.physics_spawn("demo", "ground", ("box", 40, 1, 40), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("demo", "cubes", ("box", 1, 1, 1), [(i % 10, 2 + i // 10, 0) for i in range(200)])
+    io.physics_push("demo", "cubes", force=(io.read("wind") or 0, 0, 0))
+
+def draw(ui):
+    global cube
+    if cube is None:
+        cube = ui.mesh_shape("box", 1, 1, 1)
+    ui.scene3d([{"mesh": cube, "bodies": "demo/cubes", "color": "#CC9933"}], eye=(5, 12, -30), target=(5, 6, 0))
+```
+
+Units are metres, seconds, kilograms and newtons; Y goes up. The worlds follow the clock of the simulation: they pause with it, go step by step or faster. The result of a step is read at the next one. A world goes with the script which made it, when its code changes and when the simulation is reset; it stands still while this script is not enabled, or no longer drawn for a world made by `draw(ui)`. The `physics` example shows cubes, joints, a motor, a sensor and a ray.
+
+| Function | Effect |
+|---|---|
+| `physics_world(name, gravity=(0, -9.81, 0), bodies=4096, plane=False, manual=False, precision=1)` | opens a world, `True` when it has just been made; `bodies`: how many it can hold; `plane`: bodies stay in the X, Y plane; `manual`: it only moves with `physics_step`; `precision`: collision steps per step |
+| `physics_spawn(world, group, shape, places, motion="dynamic", mass=1, friction=0.5, bounce=0, fast=False)` | makes a group, one body per place; `fast`: for bodies which would go through a wall between two steps |
+| `physics_remove(world, group=None)` | removes a group, or the whole world; `False` when there is none |
+| `physics_body(world, group, index=0)` | `{"at", "turn", "velocity", "spin", "active"}`, or `None` |
+| `physics_set(world, group, index=0, at=None, turn=None, velocity=None, spin=None)` | sets what is given |
+| `physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None)` | pushes a body, or the whole group without `index`; a force lasts one step, an impulse is a blow; `forces`: a buffer of 32-bit floats, 8 per body (force x, y, z, 0, torque x, y, z, 0) |
+| `physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)` | holds `a` to `b`, or to the world |
+| `physics_unjoin(world, name)` | removes a joint |
+| `physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1)` | drives a hinge or a slider to a speed or to a place; neither: off |
+| `physics_joint_value(world, joint)` | angle of a hinge (radians) or place of a slider, or `None` |
+| `physics_ray(world, origin, direction, distance=1000)` | first body met: `{"body", "distance", "at", "normal"}`, or `None`; a list of origins gives a list |
+| `physics_around(world, center, radius)` | the bodies in a sphere, `[(group, index), ...]` |
+| `physics_contacts(world, group=None, state=None)` | contacts of the last step: `{"a", "b", "at", "normal", "state", "sensor"}`; `state` is `"began"`, `"stays"` or `"ended"` |
+| `physics_transforms(world, group)` | array of 32-bit floats, 8 per body, as in `transforms`; or `None` |
+| `physics_step(world, dt)` | moves a manual world |
+| `physics_stats(world)` | `{"bodies", "active", "contacts", "ms", "full"}`, or `None` |
+
+- **Shapes**: `("box", width, height, depth)`, `("sphere", radius)`, `("capsule", radius, height)`, `("cylinder", radius, height)`, `("hull", points)`, `("mesh", points, indices)`, `("relief", width, height, depth, columns, heights)`. The first four are those of `ui.mesh_shape`, with the same measures. Meshes and reliefs are static.
+- **Places**: a list of `(x, y, z)`, `(x, y, z, scale)` or `(x, y, z, scale, qx, qy, qz, qw)`, or a buffer of 32-bit floats, 8 per body.
+- **Motion**: `"dynamic"` falls and is pushed, `"static"` never moves, `"kinematic"` goes where `physics_set` sends it and pushes the others, `"sensor"` stops nothing and only reports its contacts.
+- **Joints**: `"fixed"`, `"point"` (ball joint), `"hinge"`, `"slider"`, `"distance"`. A body is `"group"` (its first one) or `("group", index)`; `at`, `to` and `axis` are places and a direction of the world, when the joint is made. `limits` are `(low, high)`, in radians or metres.
+- **Turns**: a quaternion of the physics and `turn` of `ui.scene3d` go the same way: about an axis pointing at you, a positive angle turns clockwise.
+- For a whole group, `bodies` and `physics_push` do the work without a Python loop.
 
 ## Reading a pass
 

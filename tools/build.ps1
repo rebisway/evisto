@@ -27,6 +27,8 @@ foreach ($lib in $libs) {
 	}
 }
 
+if (-not (Test-Path 'third\JoltPhysics\Jolt\Jolt.h')) { throw 'JoltPhysics is missing: run git submodule update --init' }
+
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path $vswhere)) { throw 'Visual Studio not found (vswhere.exe)' }
 
