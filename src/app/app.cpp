@@ -1244,10 +1244,15 @@ namespace ui
 		}
 		else
 		{
-			if (_slide < 0 || _slide >= (int)_presentation.slides.size())
+			// no slide is current in the overview of a talk just opened or started: the first one shown
+			const auto& slides = _presentation.slides;
+			int slide = _slide;
+			if (slide < 0)
+				slide = (int)(std::find_if(slides.begin(), slides.end(), [](const auto& s) { return !s.hidden; }) - slides.begin());
+			if (slide >= (int)slides.size())
 				return;
 			// the current widget, else the largest one shown
-			const auto& widgets = _presentation.slides[_slide].widgets;
+			const auto& widgets = slides[slide].widgets;
 			int target = _widget < (int)widgets.size() ? _widget : -1;
 			const bool from_slide = target < 0;
 			float area = 0.0f;
@@ -1257,7 +1262,7 @@ namespace ui
 			if (target < 0)
 				return;
 			_full_from_slide = from_slide;
-			_full_slide = _slide, _widget = _full_widget = target;
+			_full_slide = _slide = slide, _widget = _full_widget = target;
 			_overview_shown = false;			// from the whole talk as well
 		}
 		_camera.move_to(framing(_slide, _whole ? -1 : _widget), _prefs.animation_duration, talk_curve());
