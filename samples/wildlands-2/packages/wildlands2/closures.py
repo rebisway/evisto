@@ -2,7 +2,8 @@
 
 from .campaign import ARCHIVES, AWAKENING, DEPTHS, FORGE, GRID, ISLANDS, OBSERVATORY, TEMPLE, VILLAGE
 from .finale import ease, mix, offset
-from .sky import sky_draw
+from .sky import DAY, sky_draw
+from .motion import valley_motion
 from .surroundings import surroundings
 from .render import SHADER
 
@@ -49,7 +50,6 @@ def draw_closure(ui,session,name,t):
         else:
             draws.append(mesh.instance(ui,"pulse",district.position((17.5,5.6,31.5)),(.12,8,.12)))
     elif name==OBSERVATORY:
-        draws.append(mesh.instance(ui,"ring",district.position((16.5,13.4,20.5)),2.1,(0,.25,t*.12)))
         for x,z in ((15,27),(17,27),(16,29),(19,30)):
             draws.append(mesh.glow(ui,district.position((x+.5,6.1,z+.5)),.5))
     elif name==DEPTHS:
@@ -71,6 +71,7 @@ def draw_closure(ui,session,name,t):
             part["params"] = (*center,80.)
         draws.extend(projection)
         draws.append(mesh.instance(ui,"key",district.position((21.5,32.4,37.5)),.72,(t*.15,0,0)))
+    draws.extend(valley_motion(ui,session,center,DAY,name==DEPTHS))
     if name!=DEPTHS:
         draws.append(sky_draw(ui,mesh,eye,radius=98.))
         draws.extend(surroundings(ui,mesh,session.campaign,center))

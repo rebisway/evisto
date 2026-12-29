@@ -152,7 +152,7 @@ class FinaleMeshes:
                 piece["color"] = tint
         return pieces
 
-    def people(self,ui,gate,t,after=False):
+    def people(self,ui,gate,t):
         result = []
         arrivals = ((0,39.8,5.2,0),(-2.2,42.1,4.7,1),(2.3,42.9,4.4,2),
                     (-3.4,44.1,3.8,1),(3.3,44.8,3.4,2))
@@ -165,11 +165,9 @@ class FinaleMeshes:
             z = .15-walk*distance
             if index==0:
                 z -= 3.2*ease((t-47)/7.5)
-            if after and index==0:
-                x = -2.3
             gait = math.sin((t-start)*7.8)*.075 if moving else 0
             base = offset(gate,(x,(abs(gait)*.25),z))
-            raised = .12*ease((t-52)/2.0) if index==0 and not after else 0
+            raised = .12*ease((t-52)/2.0) if index==0 else 0
             result.extend(self.person(ui,base,gait,raised,variation))
         return result
 
