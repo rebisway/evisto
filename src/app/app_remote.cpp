@@ -4,6 +4,7 @@
 // remote/tools.cpp. Every change of the slides goes through the JSON of the presentation and is one step of the history.
 
 #include "app/app.h"
+#include "app/slide_model.h"
 #include "model/recording.h"
 #include "remote/channel.h"
 #include "script/pyscript.h"

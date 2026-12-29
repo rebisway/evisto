@@ -4,6 +4,7 @@
 // and the notes of the slide. Its keys move along the presentation as those of the main window do.
 
 #include "app/app.h"
+#include "app/rehearsal.h"
 #include "settings/preferences.h"
 #include "view/renderer.h"
 #include "common/i18n.h"
@@ -126,7 +127,7 @@ namespace ui
 			ImGui::TextDisabled("%s", clock);
 			ImGui::PopFont();
 			ImGui::SameLine(0.0f, base * 2.0f);
-			presenter_pace();
+			_rehearsal->draw_pace(_presentation, _slide, _talk_start);
 			ImGui::SameLine(0.0f, base * 2.0f);
 		}
 		ImGui::BeginGroup();

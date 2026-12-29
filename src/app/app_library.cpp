@@ -4,6 +4,7 @@
 // the delivered ones are in templates/slides, those of the user in the folder "slides" of the data.
 
 #include "app/app.h"
+#include "app/slide_model.h"
 #include "settings/preferences.h"
 #include "view/renderer.h"
 #include "app/script_manager.h"

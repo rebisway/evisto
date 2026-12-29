@@ -64,9 +64,9 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="$(WidgetsDir)\imgui-md\src\imgui_md.cpp" />
     <ClCompile Include="$(WidgetsDir)\imgui-md\third\md4c\md4c.c"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="src\app\app_presenter.cpp" />
-    <ClCompile Include="src\app\app_rehearse.cpp" />
+    <ClCompile Include="src\app\rehearsal.cpp" />
     <ClCompile Include="src\app\timeline_window.cpp" />
-    <ClCompile Include="src\app\app_comments.cpp" />
+    <ClCompile Include="src\app\comments.cpp" />
     <ClCompile Include="src\app\app_objects.cpp" />
     <ClCompile Include="src\editor\app_widgets.cpp" />
     <ClCompile Include="src\app\app_poll.cpp" />
@@ -115,7 +115,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\remote\mcp.cpp" />
     <ClCompile Include="src\remote\tools.cpp" />
     <ClCompile Include="src\app\app_about.cpp" />
-    <ClCompile Include="src\app\app_modules.cpp" />
+    <ClCompile Include="src\app\modules_window.cpp" />
     <ClCompile Include="src\app\passphrase_window.cpp" />
     <ClCompile Include="src\app\app_splash.cpp" />
     <ClCompile Include="src\app\app_copy.cpp" />
@@ -176,6 +176,10 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\model\plugin_info.cpp" />
     <ClCompile Include="src\script\pyui_play.cpp" />
     <ClCompile Include="src\app\app_history.cpp" />
+    <ClCompile Include="src\app\history_window.cpp" />
+    <ClCompile Include="src\app\object_library.cpp" />
+    <ClCompile Include="src\app\widget_export.cpp" />
+    <ClCompile Include="src\app\widget_files.cpp" />
     <ClCompile Include="src\script\pyhost.cpp" />
     <ClCompile Include="src\common\sha256.cpp" />
     <ClCompile Include="src\common\secret.cpp" />

@@ -7,6 +7,15 @@
 #include "app/app.h"
 #include "app/channel_recorder.h"
 #include "app/command_palette.h"
+#include "app/comments.h"
+#include "app/history_window.h"
+#include "app/modules_window.h"
+#include "app/object_library.h"
+#include "app/rehearsal.h"
+#include "app/slide_model.h"
+#include "app/widget_export.h"
+#include "app/widget_files.h"
+#include "editor/widgets_window.h"
 #include "app/find_window.h"
 #include "app/log_view.h"
 #include "app/new_window.h"
@@ -123,6 +132,7 @@ namespace ui
 		  _find_window(std::make_unique<FindWindow>()), _timeline(std::make_unique<TimelineWindow>()), _new_window(std::make_unique<NewWindow>()),
 		  _panels(std::make_unique<EditorPanels>(*this, *this, *_connection_manager, *_vote_server, _prefs, *_checker, _markdown_field, _code_field, _camera_names, _camera_preview))
 	{
+		make_windows();
 		set_icon(_window.handle());
 		i18n::set_texts(&_presentation.translations);
 		accept_drops();
@@ -312,15 +322,15 @@ namespace ui
 		media_library_window();
 		new_window();
 		about_window();
-		modules_window();
+		_modules->draw(_script_manager->open_scripts_dialog);
 		passphrase_window(_presentation);
-		rehearse_tick();
+		_rehearsal->tick(_slide, _presenting);
 		vote_update();
 		presenter();
 		rehearsal_window();
 		timeline_window();
-		comment_window();
-		comments_window();
+		_comments->draw_open(_editing && !_presenting);
+		_comments->draw_list(_slide, _editing);
 		information_window();
 		objects_window();
 		widgets_window();
@@ -407,7 +417,7 @@ namespace ui
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
 			toggle_properties();
 		if (_editing && !ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_M))
-			add_comment();
+			_comments->add(_slide);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F5))
 			start_rehearsal();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F5))
@@ -475,7 +485,7 @@ namespace ui
 			}
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_H))
-			_show_history = !_show_history, _scroll_steps = true;
+			_history_window->toggle();
 	}
 
 	std::vector<std::string> folders_in(const std::string& root)
@@ -636,8 +646,8 @@ namespace ui
 				_palette->open();
 			if (ImGui::MenuItem(TR("MENU_FIND"), "Ctrl+F", _find_window->show))
 				_find_window->show = !_find_window->show;
-			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _show_history))
-				_show_history = !_show_history, _scroll_steps = true;
+			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _history_window->show))
+				_history_window->toggle();
 			ImGui::Separator();
 			const bool selection = _editing && _slide >= 0;
 			if (ImGui::MenuItem(TR("MENU_CUT"), "Ctrl+X", false, selection))
@@ -695,15 +705,15 @@ namespace ui
 				start_presenting(false);
 			if (ImGui::MenuItem(TR("MENU_REHEARSE"), "Ctrl+F5"))
 				start_rehearsal();
-			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _show_rehearsal))
-				_show_rehearsal = !_show_rehearsal;
+			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _rehearsal->show))
+				_rehearsal->show = !_rehearsal->show;
 			if (ImGui::MenuItem(TR("MENU_TIMELINE"), nullptr, _timeline->show))
 				_timeline->show = !_timeline->show;
 			ImGui::Separator();
-			if (ImGui::MenuItem(TR("DLG_COMMENTS"), nullptr, _show_comments_list))
-				_show_comments_list = !_show_comments_list;
+			if (ImGui::MenuItem(TR("DLG_COMMENTS"), nullptr, _comments->show_list))
+				_comments->show_list = !_comments->show_list;
 			if (ImGui::MenuItem(TR("MENU_ADD_COMMENT"), "Ctrl+Alt+M", false, _editing && _slide >= 0))
-				add_comment();
+				_comments->add(_slide);
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
 			if (!_link_manager->callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_link_manager->callers.back().path) + "###come_back").c_str(), "Alt+Left"))
@@ -765,7 +775,7 @@ namespace ui
 				ImGui::EndMenu();
 			}
 			if (ImGui::MenuItem(TR("MENU_MODULES")))
-				_open_modules = true;
+				_modules->open();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_DOCUMENTATION")))
 				platform::open_with_system("https://github.com/rebisway/evisto/tree/main/docs");
@@ -863,7 +873,7 @@ namespace ui
 				draw_selection(dl);
 			else
 				draw_wires(dl);
-			draw_comments(dl);
+			_comments->draw(dl, _editing && !_presenting);
 		}
 		dl->PopClipRect();
 		app_restore_frames();
@@ -2232,7 +2242,7 @@ namespace ui
 		else if (name == "passphrase" && !arg.empty())
 			secret::set_passphrase(arg);
 		else if (name == "modules")
-			_open_modules = true;
+			_modules->open();
 		else if (name == "installmodule" && !arg.empty())
 		{
 			std::string error;
@@ -2303,7 +2313,10 @@ namespace ui
 		else if (name == "widgetexport")						// opens the window of the export for the selection
 			open_plugin_export();
 		else if (name == "widgetsave" && !arg.empty())			// FILE: writes the selection with the texts and the picture of that window
-			std::printf("widget file: %d\n", (int)export_plugin(arg, &_plugin_draft.info, _plugin_draft.thumbnail)), _plugin_draft.open = false;
+		{
+			const model::PluginInfo info = _widget_export->info();
+			std::printf("widget file: %d\n", (int)export_plugin(arg, &info, _widget_export->picture())), _widget_export->close();
+		}
 		else if (name == "importdoc" && !arg.empty())			// a PowerPoint or Impress file
 			import_office(arg);
 		else if (name == "thumbnail" && !arg.empty())			// FILE: adds the thumbnail of a presentation
@@ -2522,7 +2535,7 @@ namespace ui
 		else if (name == "profilewindow")
 			_show_profile = !_show_profile;
 		else if (name == "historywindow")
-			_show_history = !_show_history, _scroll_steps = true;
+			_history_window->toggle();
 		else if (name == "copy" || name == "cut")
 			copy_selection(name == "cut");
 		else if (name == "paste")
@@ -2550,61 +2563,57 @@ namespace ui
 			start_presenting(false);
 		else if (name == "comment")
 		{
-			add_comment();
-			if (!arg.empty() && _comment_slide >= 0)
+			_comments->add(_slide);
+			if (!arg.empty())
 			{
 				std::string text = arg;
 				for (size_t i = 2; i < args.size(); i++)
 					text += " " + args[i];
-				_presentation.slides[_comment_slide].comments[_comment].messages.push_back({ "Test", "2026-12-17 10:00", text });
-				touch();
+				if (_comments->reply({ "Test", "2026-12-17 10:00", text }))
+					touch();
 			}
 		}
 		else if (name == "widgets")								// [FILE | CATEGORY [ID]]: shows the library, with that widget file or that category picked
 		{
-			_show_widgets = arg.empty() ? !_show_widgets : true;
+			_widgets_window->show = arg.empty() ? !_widgets_window->show : true;
 			if (args.size() > 1 && platform::exists(args[1]))
-				_widgets_pick = "f" + args[1], _widgets_origin = 1, _widgets_category = 8;	// among the examples
+				_widgets_window->pick(8, "f" + args[1]);	// among the examples
 			else if (args.size() > 1 && std::isdigit((unsigned char)args[1][0]))
-			{
-				_widgets_origin = 1, _widgets_category = std::atoi(args[1].c_str());
-				if (args.size() > 2)
-					_widgets_pick = "b" + args[2];
-			}
+				_widgets_window->pick(std::atoi(args[1].c_str()), args.size() > 2 ? "b" + args[2] : std::string());
 			if (args.size() > 2 && args[2] == "guide")
-				show_plugin_guide(plugin_meta(args[1]).info);
+				show_plugin_guide(_widget_files->meta(args[1]).info);
 		}
 		else if (name == "objects")
 		{
 			if (arg.empty())
-				_show_objects = !_show_objects;
+				_object_library->show = !_object_library->show;
 			else
-				_show_objects = true, _object_category = std::atoi(arg.c_str()) - 1;
+				_object_library->show = true, _object_library->current = std::atoi(arg.c_str()) - 1;
 		}
 		else if (name == "objectlib" && args.size() > 2)		// import FOLDER | rename PATH NAME | delete PATH | add FILE CATEGORY
 		{
 			if (args[1] == "import")
-				std::printf("objects taken: %d\n", import_object_folder(args[2]));
+				std::printf("objects taken: %d\n", _object_library->import_folder(args[2]));
 			else if (args[1] == "rename" && args.size() > 3)
-				std::printf("renamed: %d\n", (int)rename_object_item(args[2], args[3]));
+				std::printf("renamed: %d\n", (int)_object_library->rename(args[2], args[3]));
 			else if (args[1] == "delete")
-				std::printf("deleted: %d\n", (int)delete_object_item(args[2]));
+				std::printf("deleted: %d\n", (int)_object_library->remove(args[2]));
 			else if (args[1] == "add" && args.size() > 3)
-				std::printf("added: %d\n", (int)add_own_objects({ args[2] }, args[3]));
-			load_objects();
-			for (const auto& c : _objects)
+				std::printf("added: %d\n", (int)_object_library->add_files({ args[2] }, args[3]));
+			_object_library->load();
+			for (const auto& c : _object_library->categories())
 				std::printf("%s%s (%d)\n", c.own ? "* " : "", c.label.c_str(), (int)c.objects.size());
 		}
 		else if (name == "object" && !arg.empty())
 		{
-			load_objects();
-			for (const auto& c : _objects)
+			_object_library->load();
+			for (const auto& c : _object_library->categories())
 				for (const auto& o : c.objects)
 					if (platform::file_name(o.path) == arg + ".svg")
 						add_object(o.path);
 		}
 		else if (name == "comments")
-			_show_comments_list = !_show_comments_list;
+			_comments->show_list = !_comments->show_list;
 		else if (name == "rehearse")
 			start_rehearsal();
 		else if (name == "duration" && !arg.empty())

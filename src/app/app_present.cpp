@@ -3,6 +3,7 @@
 // Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
 
 #include "app/app.h"
+#include "app/rehearsal.h"
 #include "model/recording.h"
 #include "settings/preferences.h"
 #include "app/link_manager.h"
@@ -152,7 +153,8 @@ namespace ui
 		if (!_presenting)
 			return;
 		finish_recording();
-		finish_rehearsal();
+		if (_rehearsal->finish(_presentation, _slide))
+			touch();
 		stop_playback();
 		_show_log = _log_before_talk;
 		_show_channels = _channels_before_talk;

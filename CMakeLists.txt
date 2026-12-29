@@ -142,9 +142,9 @@ add_executable(evisto
 	src/app/app.cpp
 	src/editor/app_editor.cpp
 	src/app/app_presenter.cpp
-	src/app/app_rehearse.cpp
+	src/app/rehearsal.cpp
 	src/app/timeline_window.cpp
-	src/app/app_comments.cpp
+	src/app/comments.cpp
 	src/app/app_objects.cpp
 	src/editor/app_widgets.cpp
 	src/app/app_poll.cpp
@@ -205,7 +205,7 @@ add_executable(evisto
 	src/remote/mcp.cpp
 	src/remote/tools.cpp
 	src/app/app_about.cpp
-	src/app/app_modules.cpp
+	src/app/modules_window.cpp
 	src/app/passphrase_window.cpp
 	src/app/app_splash.cpp
 	src/app/app_copy.cpp
@@ -254,6 +254,10 @@ add_executable(evisto
 	src/model/theme.cpp
 	src/model/plugin_info.cpp
 	src/app/app_history.cpp
+	src/app/history_window.cpp
+	src/app/object_library.cpp
+	src/app/widget_export.cpp
+	src/app/widget_files.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
 	src/common/secret.cpp

@@ -4,6 +4,7 @@
 // working folder of the system's temporary folder, where the rest of the application finds it as any other one.
 
 #include "app/app.h"
+#include "app/modules_window.h"
 #include "model/recording.h"
 #include "settings/preferences.h"
 #include "view/renderer.h"
@@ -201,7 +202,7 @@ namespace ui
 		_script_manager->scripts_allowed = _script_manager->scripts_trusted;
 		_script_manager->open_scripts_dialog = !_script_manager->scripts_allowed;
 		_script_manager->trust_scripts_choice = false;
-		check_modules();
+		_modules->check(_presentation);
 		if (script_count() > 0 && _script_manager->scripts_trusted)
 			Logger::log("Scripts trusted: " + scripts_hash());
 		reset_history();

@@ -3,6 +3,10 @@
 // Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
 
 #include "app/app.h"
+#include "app/comments.h"
+#include "app/object_library.h"
+#include "editor/widgets_window.h"
+#include "model/plugin_info.h"
 #include "editor/editor_panels.h"
 #include "settings/preferences.h"
 #include "view/renderer.h"
@@ -457,7 +461,7 @@ namespace ui
 			add_widget(model::WidgetType::Text);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_IMAGE")))
-			_show_objects = true, _objects_once = 1;
+			_object_library->open_once();
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CODE")))
 			add_widget(model::WidgetType::Code);
@@ -486,7 +490,7 @@ namespace ui
 		// every other widget is in the library
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_WIDGET")))
-			_show_widgets = true;
+			_widgets_window->show = true;
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_WIDGET_TIP"));
 		// the pen: on, a drag on a slide draws
@@ -1649,7 +1653,7 @@ namespace ui
 
 		if (_tool != Tool::None)
 			return tool_input();
-		if (comments_input())
+		if (_comments->input(_editing && !_presenting))
 			return true;
 		if (wires_input())
 			return true;

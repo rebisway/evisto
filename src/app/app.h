@@ -12,9 +12,7 @@
 #include "editor/editor_types.h"
 #include "imgui_app.h"
 #include "model/presentation.h"
-#include "model/plugin_info.h"
 #include "editor/prose_field.h"
-#include "app/window_zoom.h"
 #include "view/camera.h"
 #include "view/fonts.h"
 #include "view/textures.h"
@@ -44,6 +42,7 @@ namespace view
 }
 namespace model
 {
+	struct PluginInfo;
 	struct RecordedEvent;
 	class ScriptWidget;
 	class AlgorithmWidget;
@@ -81,7 +80,6 @@ namespace ui
 	class PresentationPlayer;
 	class Editor;
 	class HistoryManager;
-	struct HistoryChange;
 	class ChannelManager;
 	class CoreSimulation;
 	class CoreDevices;
@@ -95,14 +93,23 @@ namespace ui
 	class PreferencesEditor;
 	class ChannelRecorder;
 	class CommandPalette;
+	class Comments;
 	class FindWindow;
+	class HistoryWindow;
 	class LogView;
+	class ModulesWindow;
 	class NewWindow;
+	class ObjectLibrary;
 	class Recovery;
+	class Rehearsal;
 	class TimelineWindow;
+	class WidgetExportWindow;
+	class WidgetFiles;
+	class WidgetsWindow;
 	struct EditorPanels;
 	struct PaletteEntry;
 	struct Preferences;
+	struct SlideModel;
 	struct WindowPlacement;
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
 	void restore_window(GLFWwindow* window, const WindowPlacement& placement);
@@ -290,22 +297,8 @@ namespace ui
 		bool _covers_screen = false;				// the window has the size of the monitor
 		void stop_presenting();							// back to the window, in creation mode
 		void start_rehearsal();							// a talk from the start, timed slide by slide
-		void rehearse_tick();
-		void finish_rehearsal();						// keeps the times with the slides and shows them
 		void rehearsal_window();
 		void timeline_window();									// appearances of the slide, by step
-		void presenter_pace();
-		// review comments (app_comments)
-		bool comments_shown() const;
-		ImVec2 comment_screen(int slide, const model::Comment& c) const;
-		ImVec2 comment_point(int slide, const ImVec2& screen) const;
-		void add_comment();
-		void draw_comments(ImDrawList* dl) const;
-		bool comments_input();
-		void open_comment(int slide, int k);
-		void close_comment();
-		void comment_window();
-		void comments_window();
 		void information_window();
 		// live votes of the audience (app_poll)
 		static std::string new_poll_id();
@@ -376,41 +369,11 @@ namespace ui
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
 		void start_controls();		// writes the first values of the forms and controls, shown or not
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
-		// libraries of drawn objects (app_objects)
-		struct ObjectEntry { std::string path, label; };
-		struct ObjectCategory { std::string order, label, folder; bool own = false; std::vector<ObjectEntry> objects; };
-		void load_objects();
-		// Objects of the user, in <data>/objects/<category>/<name>.svg: a folder of SVG files becomes a category
-		static std::string own_objects_root();
-		int import_object_folder(const std::string& folder);	// number of files taken; 0 = none
-		bool add_own_objects(const std::vector<std::string>& files, const std::string& category);
-		bool rename_object_item(const std::string& path_or_folder, const std::string& name);
-		bool delete_object_item(const std::string& path_or_folder);
-		struct ObjectAsk { int kind = 0; std::string target, text; };	// 1 rename, 2 delete: the question being asked
-		ObjectAsk _object_ask;
-		void object_question();
-		// Library of widgets (app_widgets.cpp): the widgets of Evisto and the .evw files of the user
-		struct WidgetPreview { std::string file; std::vector<std::string> items; bool script = false; };
-		static std::string own_widgets_root();
+		void add_builtin_widget(int id);		// of the library of widgets (app_widgets.cpp)
 		void widgets_window();
-		void load_own_widgets();
-		bool keep_widget_file(const std::string& file);
-		std::string own_widget(const std::string& id);	// the file of the library with this system name, or empty
-		void forget_widget_file(const std::string& file);
-		void read_widget_preview(const std::string& file);
-		void add_builtin_widget(int id);
-		bool _show_widgets = false, _widgets_loaded = false;
-		std::vector<std::string> _own_widgets, _delivered_widgets;	// widget files: the user's, and the ones delivered
-		WidgetPreview _widgets_preview;
-		WindowZoom _widgets_zoom;
-		float _widgets_side = 0.0f, _widgets_list = 0.0f;	// widths of the first two panes in pixels, 0 = not set yet; the third takes the rest
-		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's, 3 favourites, 4 recent
-		void used_widget(const std::string& key);		// first of the recent ones
-		std::string _widgets_find, _widgets_pick, _widgets_delete;	// pick: "b<id>" or "f<file>"
 		bool add_media(const std::string& path);				// a file of the computer, as an image or a drawing
 		bool add_object(const std::string& path);
 		void objects_window();
-		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss
 		void refit(const ImVec2& previous_size);		// frames the current step again after the window changed for the presentation
 		int window_monitor() const;						// index of the monitor holding the centre of the main window
 		// Contents of the second window: timer, current and next positions, notes
@@ -485,23 +448,9 @@ namespace ui
 		void add_slide();
 		void duplicate_slide();
 		// Library of slides (app_library.cpp)
-		struct SlideModel
-		{
-			std::string name;
-			bool own = false;						// made by the user, else delivered
-			model::Presentation look;				// its slide, with the look of this presentation
-			view::Layout layout;
-		};
 		std::vector<std::unique_ptr<SlideModel>> _library;	// while its window is open
 		bool _open_library = false, _open_save_model = false;
 		std::string _model_name;					// typed in the window that saves a model
-		// Picture of the widget picked in the library of widgets: a slide of its own, and the working folder of its files
-		std::unique_ptr<SlideModel> _widgets_model;
-		std::string _widgets_model_key, _widgets_work;
-		void clear_widgets_picture();
-		void sample_widgets_picture(int id);
-		std::unique_ptr<SlideModel> widgets_picture(int id);
-		std::map<int, std::unique_ptr<SlideModel>> _widgets_icons;	// the small pictures of the list, by entry
 		void load_library();
 		void adopt(SlideModel& m) const;
 		void add_from_model(const SlideModel& m);
@@ -691,27 +640,12 @@ namespace ui
 		// Widgets as plugin files, .evw (app_plugin.cpp)
 		// the selected widgets, with a manifest and a thumbnail (a PNG file) when given; asks for the file when none is given
 		bool export_plugin(const std::string& path = "", const model::PluginInfo* info = nullptr, const std::string& thumbnail = "");
-		struct PluginMeta { model::PluginInfo info; std::string thumbnail; };	// thumbnail: extracted PNG, empty = none
-		const PluginMeta& plugin_meta(const std::string& file);
 		void show_plugin_guide(const model::PluginInfo& info);	// in the reader, in the language of the interface
 		// window that names the selected widgets, in each language, before they are written to a file
 		void open_plugin_export();
 		void plugin_export_window();
 		void capture_plugin_thumbnail();
 		void plugin_capture_step();					// at the time of the export of the pages, before the windows of the slides
-		void choose_plugin_thumbnail();
-		struct PluginDraft
-		{
-			bool open = false;
-			model::PluginInfo info;
-			std::string language;					// of the texts being written
-			std::string thumbnail, folder;			// PNG file, in a working folder
-			int capture_until = -1;					// frame up to which the thumbnail is taken again; -1 = kept as it is
-		};
-		PluginDraft _plugin_draft;
-		std::map<std::string, PluginMeta> _plugin_meta;	// by widget file; cleared when the library is read again
-		std::string _plugin_cache;					// working folder of the extracted manifests and thumbnails
-		int _plugin_serial = 0;
 		bool import_plugin(const std::string& path = "");
 		// A page of a PDF in an image widget (app_pdf.cpp)
 		bool add_pdf(const std::string& path = "", int page = 1);
@@ -725,8 +659,6 @@ namespace ui
 		void reset_channels();
 		void talk_buttons();
 		void example_menu(const std::vector<std::string>& folders);
-		void modules_window();
-		void check_modules();
 		bool _talk_held[2] = {};
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
@@ -739,6 +671,7 @@ namespace ui
 		bool rename_channel(const std::string& from, const std::string& to);	// in the whole presentation
 		std::string _channel_rename;	// name typed in the inspector
 		// ---- Windows with a class of their own (app_windows.cpp) ----
+		void make_windows();
 		void command_palette();
 		std::vector<PaletteEntry> palette_entries();
 		void find_window();
@@ -877,11 +810,6 @@ namespace ui
 		model::Rect _grab_frame;
 		float _grab_angle = 0.0f;					// degrees, angle of the widget when its grab began
 		bool _script_grab = false;
-		void show_changes(const std::vector<HistoryChange>& changes) const;
-		// Changes tab: the step whose details are shown, and what it was compared for
-		int _step_shown = 0, _step_compared = -1, _step_present = -1, _step_count = 0;
-		std::string _step_time;
-		std::vector<HistoryChange> _step_changes;
 		// Versions on disk, in the data folder: history/<hash of the folder of the presentation>/<date>_<kind>.json
 		std::string versions_folder() const;
 		void add_version(const char* kind);
@@ -894,15 +822,6 @@ namespace ui
 		void history_window();
 		// First start: language of the interface, Python found or not, reopening of the last presentation
 		void welcome_window();
-		void history_steps();
-		void history_versions();
-		bool _show_history = false;
-		bool _scroll_steps = true;
-		std::vector<std::string> _versions;			// files, newest first
-		std::string _versions_folder;
-		bool _versions_dirty = true;
-		int _version_selected = -1;
-		std::vector<HistoryChange> _version_changes;
 		// Clipboard of slides and widgets, through the one of the system (other instances included)
 		void copy_selection(bool cut);
 		// For the other programs: a picture of the widget or of the slide, the text held by a widget (app_copy.cpp)
@@ -937,8 +856,6 @@ namespace ui
 		bool _show_properties = false;
 		bool _show_information = false;
 		bool _open_about = false;
-		bool _open_modules = false;
-		std::set<std::string> _missing_modules;		// used by the presentation, not installed
 		// Media widgets (app_media.cpp): a player per widget, the one of the active step playing during the talk
 		struct MediaEntry
 		{
@@ -1029,22 +946,9 @@ namespace ui
 		int recorded_slide(int slide) const;		// where a slide of the recording is now
 		void recorder_overlay();
 		void recorder_window();
-		bool _rehearsing = false, _show_rehearsal = false;
 		std::unique_ptr<net::VoteServer> _vote_server;
 		int _vote_port = 0;							// the preference the server was started with
 		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
-		std::vector<ObjectCategory> _objects;		// loaded when the window first opens
-		bool _show_objects = false, _objects_keep = false;		// keep: the browsed file joins the elements of the user
-		int _objects_once = 0;									// opened to insert one element: 1 asked, 2 shown
-		int _object_category = 0;
-		std::string _object_filter;
-		int _comment_slide = -1, _comment = -1;		// the comment open; -1 = none
-		std::string _comment_draft;
-		bool _comment_drag = false, _comment_window_placed = false, _editing_author = false, _show_comments_list = false;
-		std::vector<double> _rehearse_times;		// seconds per slide of the rehearsal under way
-		int _rehearse_slide = -1;					// slide shown at the last frame
-		double _rehearse_since = 0.0, _rehearse_start = 0.0, _rehearse_total = 0.0;
-		double _slide_shown_since = 0.0;			// glfwGetTime() when the current slide of the talk was reached
 		// The narration: the microphone recorded with the talk, or while it plays again
 		void start_voice();
 		void finish_voice();
@@ -1260,6 +1164,14 @@ namespace ui
 		std::unique_ptr<FindWindow> _find_window;
 		std::unique_ptr<TimelineWindow> _timeline;
 		std::unique_ptr<NewWindow> _new_window;
+		std::unique_ptr<ObjectLibrary> _object_library;
+		std::unique_ptr<Comments> _comments;
+		std::unique_ptr<Rehearsal> _rehearsal;
+		std::unique_ptr<HistoryWindow> _history_window;
+		std::unique_ptr<ModulesWindow> _modules;
+		std::unique_ptr<WidgetFiles> _widget_files;
+		std::unique_ptr<WidgetExportWindow> _widget_export;
+		std::unique_ptr<WidgetsWindow> _widgets_window;		// refers to the library of objects and to the widget files
 		std::unique_ptr<EditorPanels> _panels;		// last: they refer to the members above
 	};
 }

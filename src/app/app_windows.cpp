@@ -4,20 +4,64 @@
 
 #include "app/app.h"
 #include "app/command_palette.h"
+#include "app/comments.h"
 #include "app/find_window.h"
+#include "app/history_manager.h"
+#include "app/history_window.h"
+#include "app/modules_window.h"
 #include "app/new_window.h"
+#include "app/object_library.h"
 #include "app/preferences_editor.h"
+#include "app/rehearsal.h"
+#include "app/script_manager.h"
 #include "app/timeline_window.h"
+#include "app/widget_export.h"
+#include "app/widget_files.h"
 #include "common/i18n.h"
+#include "common/json.h"
+#include "editor/widgets_window.h"
 #include "script/pyscript.h"
 #include "settings/preferences.h"
 #include "view/renderer.h"
+#include <GLFW/glfw3.h>
 #include <cstdio>
 #include <functional>
 #include <utility>
 
 namespace ui
 {
+	void App::make_windows()
+	{
+		_object_library = std::make_unique<ObjectLibrary>();
+		_rehearsal = std::make_unique<Rehearsal>();
+		_history_window = std::make_unique<HistoryWindow>();
+		_modules = std::make_unique<ModulesWindow>();
+		_widget_files = std::make_unique<WidgetFiles>();
+		_widget_export = std::make_unique<WidgetExportWindow>(page_settle);
+
+		Comments::Actions comments;
+		comments.touch = [this] { touch(); };
+		comments.save_preferences = [this] { save_preferences(); };
+		comments.go_to = [this](int slide) { _editing = true, go_to(slide, -1); };
+		_comments = std::make_unique<Comments>(_presentation, _layout, _camera, _prefs, std::move(comments));
+
+		WidgetsWindow::Actions widgets;
+		widgets.add_builtin = [this](int id) { add_builtin_widget(id); };
+		widgets.add_file = [this](const std::string& file) { import_plugin(file); };
+		widgets.add_shape = [this](model::ShapeWidget::Kind kind) { add_widget(model::WidgetType::Shape, kind); };
+		widgets.shape_grid = shape_grid;
+		widgets.data_menu = [this] { data_menu(); };
+		widgets.export_selection = [this] { open_plugin_export(); };
+		widgets.show_guide = [this](const model::PluginInfo& info) { show_plugin_guide(info); };
+		widgets.review_script = [this](const std::string& code) { findings_list(script_findings(code)); };
+		widgets.adopt = [this](SlideModel& m) { adopt(m); };
+		widgets.draw_model = [this](const SlideModel* m, const ImVec2& a, const ImVec2& b) { draw_model(m, a, b, true); };
+		widgets.label = widget_label;
+		widgets.status = [this](const std::string& text) { status(text); };
+		widgets.save_preferences = [this] { save_preferences(); };
+		_widgets_window = std::make_unique<WidgetsWindow>(_presentation, _prefs, _textures, *_widget_files, *_object_library, std::move(widgets));
+	}
+
 	void App::command_palette()
 	{
 		_palette->draw([this] { return palette_entries(); });
@@ -42,7 +86,7 @@ namespace ui
 			action("MENU_SAVE", "Ctrl+S", [this] { save(); });
 			action("MENU_SAVE_AS", "Ctrl+Shift+S", [this] { save_as(); });
 			action("MENU_FIND", "Ctrl+F", [this] { _find_window->show = true; });
-			action("MENU_HISTORY", "Ctrl+H", [this] { _show_history = !_show_history, _scroll_steps = true; });
+			action("MENU_HISTORY", "Ctrl+H", [this] { _history_window->toggle(); });
 			action("MENU_PRESENTER", "Ctrl+P", [this] { toggle_presenter(); });
 			action("MENU_LOG", "Ctrl+L", [this] { toggle_panel(Panel::Log); });
 			action("MENU_CHANNELS", "Ctrl+I", [this] { toggle_panel(Panel::Channels); });
@@ -114,5 +158,58 @@ namespace ui
 			default_styles();
 		_presentation.meta.created = model::Meta::today(), _presentation.meta.modified.clear();
 		reset_history();
+	}
+
+	void App::objects_window()
+	{
+		if (_presenting || !_editing)
+			return;
+		ObjectLibrary::Actions actions;
+		actions.add_file = [this](const std::string& path) { return add_media(path); };
+		actions.add_object = [this](const std::string& path) { return add_object(path); };
+		actions.status = [this](const std::string& text) { status(text); };
+		_object_library->draw(*_renderer, _textures, actions);
+	}
+
+	void App::widgets_window()
+	{
+		const bool locked = _slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].locked;
+		_widgets_window->draw(_window.font("mono"), _editing && !_presenting, locked, !selection().empty());
+	}
+
+	void App::history_window()
+	{
+		if (!_history_window->show)
+			return;
+		HistoryWindow::Actions actions;
+		actions.settle = [this] {
+			if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+				commit();
+		};
+		actions.undo = [this] { undo(); };
+		actions.redo = [this] { redo(); };
+		actions.state = [this] { return json::dump(_presentation.to_json(), false); };
+		actions.restore = [this](const std::string& file) { restore_version(file); };
+		_history_window->draw(*_history, versions_folder(), _prefs.light(), actions);
+	}
+
+	void App::start_rehearsal()
+	{
+		start_presenting(true);
+		if (!_presenting)
+			return;
+		_rehearsal->start(_presentation.slides.size());
+		_talk_start = glfwGetTime();
+	}
+
+	void App::rehearsal_window()
+	{
+		if (_presenting)
+			return;
+		Rehearsal::Actions actions;
+		actions.go_to = [this](int slide) { go_to(slide, -1); };
+		actions.start = [this] { start_rehearsal(); };
+		actions.touch = [this] { touch(); };
+		_rehearsal->draw(_presentation, _slide, actions);
 	}
 }

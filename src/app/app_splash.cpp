@@ -4,6 +4,7 @@
 // its first slide and the window appears behind. A click or a key skips it.
 
 #include "app/app.h"
+#include "imgui_internal.h"
 #include "common/version.h"
 #include <algorithm>
 #include <cmath>

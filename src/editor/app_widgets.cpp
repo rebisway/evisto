@@ -1,10 +1,14 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Library of widgets: one window that lists the widgets Evisto brings and the widget files (.evw) of the user, kept in the
-// folder "widgets" of the data. The user finds a widget by category or by name, reads what it does and adds it to the slide.
+// Library of widgets: the catalogue of the widgets Evisto brings, its window, and their addition to the slide
 
 #include "model/widgets/generative.h"
+#include "editor/widgets_window.h"
 #include "app/app.h"
+#include "app/document_manager.h"
+#include "app/object_library.h"
+#include "app/slide_model.h"
+#include "app/widget_files.h"
 #include "settings/preferences.h"
 #include "devices/net/midi.h"
 #include "devices/net/serial.h"
@@ -528,11 +532,6 @@ namespace ui
 			return s;
 		}
 
-		bool is_evw(const fs::path& path)
-		{
-			return lower(path.extension().string()) == ".evw";
-		}
-
 		std::string to_utf8(const fs::path& path)
 		{
 			const std::u8string s = path.generic_u8string();
@@ -607,28 +606,48 @@ namespace ui
 		}
 	}
 
-	void App::clear_widgets_picture()
+	WidgetsWindow::WidgetsWindow(const model::Presentation& presentation, Preferences& prefs, view::Textures& textures, WidgetFiles& files, ObjectLibrary& objects, Actions actions)
+		: _presentation(presentation), _prefs(prefs), _textures(textures), _files(files), _objects(objects), _actions(std::move(actions))
 	{
-		_widgets_model.reset();
-		_widgets_model_key.clear();
-		if (!_widgets_work.empty())
+	}
+
+	WidgetsWindow::~WidgetsWindow() = default;
+
+	void WidgetsWindow::pick(int category, const std::string& key)
+	{
+		_origin = 1, _category = category;
+		if (!key.empty())
+			_pick = key;
+	}
+
+	void WidgetsWindow::reread()
+	{
+		_preview = Preview();
+		_model_key.clear();
+	}
+
+	void WidgetsWindow::clear_picture()
+	{
+		_model.reset();
+		_model_key.clear();
+		if (!_work.empty())
 		{
 			std::error_code ignored;
-			fs::remove_all(from_utf8(_widgets_work), ignored);
-			_widgets_work.clear();
+			fs::remove_all(from_utf8(_work), ignored);
+			_work.clear();
 		}
 	}
 
 	// The picture of a delivered widget, large in the detail pane
-	void App::sample_widgets_picture(int id)
+	void WidgetsWindow::sample_picture(int id)
 	{
-		clear_widgets_picture();
-		_widgets_model_key = "b" + std::to_string(id);
-		_widgets_model = widgets_picture(id);
+		clear_picture();
+		_model_key = "b" + std::to_string(id);
+		_model = picture(id);
 	}
 
 	// A sample of a delivered widget alone on a slide; none for the ones that need a file and have no sample
-	std::unique_ptr<App::SlideModel> App::widgets_picture(int id)
+	std::unique_ptr<SlideModel> WidgetsWindow::picture(int id)
 	{
 		using model::WidgetType;
 		const float d = _presentation.slide_diameter;
@@ -887,9 +906,7 @@ namespace ui
 		if (!widget && id == 7)
 		{
 			// the first drawing of the first category of objects
-			if (_objects.empty())
-				load_objects();
-			for (const auto& category : _objects)
+			for (const auto& category : _objects.categories())
 				if (!category.objects.empty())
 				{
 					widget = model::Widget::create(WidgetType::Drawing);
@@ -931,101 +948,18 @@ namespace ui
 			extra->frame = { (d - s) * 0.5f, (d - s) * 0.5f, s, s };
 			m->look.slides[0].widgets.push_back(std::move(extra));
 		}
-		adopt(*m);
+		_actions.adopt(*m);
 		return m;
 	}
 
-	std::string App::own_widgets_root()
-	{
-		return platform::combine(portable::data_folder(), "widgets");
-	}
-
-	// The .evw files of the user, sorted by name
-	void App::load_own_widgets()
-	{
-		_own_widgets.clear();
-		_delivered_widgets.clear();
-		_plugin_meta.clear();
-		std::error_code error;
-		// the ones delivered, in templates/widgets beside the program
-		const std::string exe = platform::executable_folder();
-		for (const char* up : { "", "../", "../../", "../../../" })
-		{
-			const std::string root = platform::combine(exe, std::string(up) + "templates/widgets");
-			if (!platform::exists(root))
-				continue;
-			for (const auto& file : fs::directory_iterator(from_utf8(root), error))
-				if (file.is_regular_file(error) && is_evw(file.path()))
-					_delivered_widgets.push_back(to_utf8(file.path()));
-			break;
-		}
-		std::sort(_delivered_widgets.begin(), _delivered_widgets.end());
-		for (const auto& file : fs::directory_iterator(from_utf8(own_widgets_root()), error))
-			if (file.is_regular_file(error) && is_evw(file.path()))
-				_own_widgets.push_back(to_utf8(file.path()));
-		std::sort(_own_widgets.begin(), _own_widgets.end(), [](const std::string& a, const std::string& b) { return lower(a) < lower(b); });
-		_widgets_loaded = true;
-	}
-
-	std::string App::own_widget(const std::string& id)
-	{
-		if (!id.empty())
-		{
-			load_own_widgets();
-			for (const std::string& file : _own_widgets)
-				if (plugin_meta(file).info.id == id)
-					return file;
-		}
-		return {};
-	}
-
-	// Its name, picture and preview are read again
-	void App::forget_widget_file(const std::string& file)
-	{
-		_plugin_meta.erase(file);
-		_widgets_preview = WidgetPreview();
-		_widgets_model_key.clear();
-	}
-
-	// Copies a widget file into the library: a new version of a component replaces it, another one of the same name gets a number
-	bool App::keep_widget_file(const std::string& file)
-	{
-		if (!platform::make_directories(own_widgets_root()))
-			return false;
-		const fs::path source = from_utf8(file);
-		const std::string previous = own_widget(plugin_meta(file).info.id);
-		forget_widget_file(file);				// the file may be read again once changed
-		fs::path target = from_utf8(previous);
-		if (previous.empty())
-		{
-			target = from_utf8(platform::combine(own_widgets_root(), source.filename().string()));
-			for (int n = 2; fs::exists(target); n++)
-				target = from_utf8(platform::combine(own_widgets_root(), source.stem().string() + "-" + std::to_string(n) + ".evw"));
-		}
-		std::error_code error;
-		if (!fs::equivalent(source, target, error))
-		{
-			error.clear();
-			fs::copy_file(source, target, fs::copy_options::overwrite_existing, error);
-			if (error)
-			{
-				Logger::error("Widget library: " + error.message());
-				return false;
-			}
-			forget_widget_file(previous);
-		}
-		load_own_widgets();
-		return true;
-	}
-
 	// What a widget file holds, read without touching the presentation; its files stay in a working folder for the picture
-	void App::read_widget_preview(const std::string& file)
+	void WidgetsWindow::read_preview(const std::string& file)
 	{
-		clear_widgets_picture();
-		_widgets_preview = WidgetPreview();
-		_widgets_preview.file = file;
-		_widgets_model_key = "f" + file;
-		const std::string folder = new_work_folder();
+		clear_picture();
+		_preview = Preview();
+		_preview.file = file;
+		_model_key = "f" + file;
+		const std::string folder = DocumentManager::new_work_folder();
 		std::string error, text;
 		json::Value root;
 		if (zip::unpack(file, folder, "widgets.json", error) && platform::read_text(platform::combine(folder, "widgets.json"), text) && json::parse(text, root))
@@ -1038,15 +972,15 @@ namespace ui
 			for (const json::Value& item : root.get("widgets").items)
 				if (auto widget = model::Widget::from_json(item))
 				{
-					_widgets_preview.items.push_back(widget_label(*widget));
+					_preview.items.push_back(_actions.label(*widget));
 					m->look.slides[0].widgets.push_back(std::move(widget));
 				}
-			_widgets_preview.script = has_script(root);
+			_preview.script = has_script(root);
 			if (!m->look.slides[0].widgets.empty())
 			{
-				adopt(*m);
-				_widgets_model = std::move(m);
-				_widgets_work = folder;
+				_actions.adopt(*m);
+				_model = std::move(m);
+				_work = folder;
 				return;
 			}
 		}
@@ -1095,12 +1029,12 @@ namespace ui
 		switch (id)
 		{
 		case 0: add_widget(WidgetType::Text); break;
-		case 1: _show_objects = true, _objects_once = 1; break;
+		case 1: _object_library->open_once(); break;
 		case 2: add_widget(WidgetType::Code); break;
 		case 4: add_pdf(); break;
 		case 5: add_widget(WidgetType::Media); break;
 		case 6: add_widget(WidgetType::Drawing); break;
-		case 7: _show_objects = true, _objects_once = 0; break;
+		case 7: _object_library->open(); break;
 		case 8: add_widget(WidgetType::Camera); break;
 		case 9: add_widget(WidgetType::Script); break;
 		case 10: add_widget(WidgetType::Form); break;
@@ -1327,80 +1261,82 @@ namespace ui
 		}
 	}
 
-	void App::used_widget(const std::string& key)
+	void WidgetsWindow::used(const std::string& key)
 	{
 		auto& list = _prefs.widget_recent;
 		list.erase(std::remove(list.begin(), list.end(), key), list.end());
 		list.insert(list.begin(), key);
 		if (list.size() > 12)
 			list.resize(12);
-		save_preferences();
+		_actions.save_preferences();
 	}
 
-	void App::widgets_window()
+	void WidgetsWindow::draw(ImFont* mono, bool active, bool locked, bool has_selection)
 	{
-		if (!_show_widgets || _presenting || !_editing)
+		if (!show || !active)
 		{
-			clear_widgets_picture();
-			_widgets_preview = WidgetPreview();
-			_widgets_icons.clear();				// made again at the next opening, in its language and its colours
+			clear_picture();
+			_preview = Preview();
+			_icons.clear();				// made again at the next opening, in its language and its colours
 			return;
 		}
-		if (!_widgets_loaded)
-			load_own_widgets();
+		_files.load_once();
 		const float em = ImGui::GetFontSize();
-		if (_widgets_side <= 0.0f)
-			_widgets_side = em * 11.0f, _widgets_list = em * 14.0f;
+		if (_side <= 0.0f)
+			_side = em * 11.0f, _list = em * 14.0f;
 		ImGui::SetNextWindowSize(ImVec2(em * 56.0f, em * 30.0f), ImGuiCond_FirstUseEver);
-		zoom_begin(_widgets_zoom);
-		if (!ImGui::Begin((std::string(TR("DLG_WIDGETS")) + "###widgets").c_str(), &_show_widgets))
+		zoom_begin(_zoom);
+		if (!ImGui::Begin((std::string(TR("DLG_WIDGETS")) + "###widgets").c_str(), &show))
 		{
 			ImGui::End();
 			return;
 		}
-		zoom_button(_widgets_zoom);
-		const bool locked = _slide < 0 || _slide >= (int)_presentation.slides.size() || _presentation.slides[_slide].locked;
-		const std::string filter = lower(_widgets_find);
+		zoom_button(_zoom);
+		const std::string filter = lower(_find);
 		const float total = ImGui::GetContentRegionAvail().x;
 
 		// first pane: search, origin and category, and the library of the user
-		ImGui::BeginChild("##wdg_side", ImVec2(_widgets_side, 0.0f), ImGuiChildFlags_Borders);
+		ImGui::BeginChild("##wdg_side", ImVec2(_side, 0.0f), ImGuiChildFlags_Borders);
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		w::input("##wdg_find", _widgets_find, TR("WDG_FIND"));
-		if (ImGui::Selectable(TR("WDG_ALL"), _widgets_origin == 0 && _widgets_category < 0))
-			_widgets_origin = 0, _widgets_category = -1;
-		if (ImGui::Selectable(TR("WDG_FAVORITES"), _widgets_origin == 3))
-			_widgets_origin = 3, _widgets_category = -1;
-		if (ImGui::Selectable(TR("WDG_RECENT"), _widgets_origin == 4))
-			_widgets_origin = 4, _widgets_category = -1;
+		w::input("##wdg_find", _find, TR("WDG_FIND"));
+		if (ImGui::Selectable(TR("WDG_ALL"), _origin == 0 && _category < 0))
+			_origin = 0, _category = -1;
+		if (ImGui::Selectable(TR("WDG_FAVORITES"), _origin == 3))
+			_origin = 3, _category = -1;
+		if (ImGui::Selectable(TR("WDG_RECENT"), _origin == 4))
+			_origin = 4, _category = -1;
 		ImGui::SeparatorText(TR("WDG_BUILTIN"));
 		for (int c = 0; c < category_count; c++)
-			if (ImGui::Selectable(TR(category_key((Category)c)), _widgets_origin == 1 && _widgets_category == c))
-				_widgets_origin = 1, _widgets_category = c;
+			if (ImGui::Selectable(TR(category_key((Category)c)), _origin == 1 && _category == c))
+				_origin = 1, _category = c;
 		ImGui::SeparatorText(TR("WDG_MINE"));
-		if (ImGui::Selectable(TR("WDG_IMPORTED"), _widgets_origin == 2))
-			_widgets_origin = 2, _widgets_category = -1;
+		if (ImGui::Selectable(TR("WDG_IMPORTED"), _origin == 2))
+			_origin = 2, _category = -1;
 		ImGui::Spacing();
 		if (ImGui::Button(TR("WDG_IMPORT"), ImVec2(-FLT_MIN, 0.0f)))
 		{
 			const std::string filter_text = std::string(TR("FILTER_PLUGIN")) + '\0' + "*.evw" + '\0' + '\0';
 			const std::string file = platform::open_file_dialog(filter_text.c_str());
 			if (!file.empty())
-				status(i18n::fmt(TR(keep_widget_file(file) ? "WDG_IMPORTED_MSG" : "WDG_IMPORT_FAILED"), platform::file_name(file).c_str()), false);
+			{
+				const bool kept = _files.keep(file);
+				reread();
+				_actions.status(i18n::fmt(TR(kept ? "WDG_IMPORTED_MSG" : "WDG_IMPORT_FAILED"), platform::file_name(file).c_str()));
+			}
 		}
 		ImGui::SetItemTooltip("%s", TR("WDG_IMPORT_TIP"));
-		ImGui::BeginDisabled(selection().empty());
+		ImGui::BeginDisabled(!has_selection);
 		if (ImGui::Button(TR("WDG_SAVE_SELECTION"), ImVec2(-FLT_MIN, 0.0f)))
-			open_plugin_export();
+			_actions.export_selection();
 		ImGui::EndDisabled();
 		ImGui::SetItemTooltip("%s", TR("WDG_SAVE_SELECTION_TIP"));
 		ImGui::EndChild();
 		ImGui::SameLine();
-		splitter("##wdg_split_side", _widgets_side, 1.0f, em * 7.0f, total * 0.3f);
+		splitter("##wdg_split_side", _side, 1.0f, em * 7.0f, total * 0.3f);
 		ImGui::SameLine();
 
 		// second pane: the widgets
-		ImGui::BeginChild("##wdg_list", ImVec2(_widgets_list, 0.0f), ImGuiChildFlags_Borders);
+		ImGui::BeginChild("##wdg_list", ImVec2(_list, 0.0f), ImGuiChildFlags_Borders);
 		int shown = 0;
 		bool icon_made = false;
 		auto marked = [](const std::vector<std::string>& list, const std::string& key) { return std::find(list.begin(), list.end(), key) != list.end(); };
@@ -1408,7 +1344,7 @@ namespace ui
 		{
 			if (e.id == 4 && !media::pdf::available())
 				return;
-			if (_widgets_origin == 1 && _widgets_category >= 0 && (int)e.category != _widgets_category)
+			if (_origin == 1 && _category >= 0 && (int)e.category != _category)
 				return;
 			const std::string name = plain(e.button);
 			if (!filter.empty() && lower(name).find(filter) == std::string::npos && lower(i18n::tr(e.tip)).find(filter) == std::string::npos)
@@ -1416,19 +1352,19 @@ namespace ui
 			const std::string key = "b" + std::to_string(e.id);
 			const float row = em * 2.4f;
 			const ImVec2 at = ImGui::GetCursorScreenPos();
-			if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
+			if (ImGui::Selectable(("##" + key).c_str(), _pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
 			{
-				_widgets_pick = key;
+				_pick = key;
 				if (ImGui::IsMouseDoubleClicked(0) && !locked && e.id != 3 && e.id != 15)
-					used_widget(key), add_builtin_widget(e.id), _show_widgets = false;
+					used(key), _actions.add_builtin(e.id), show = false;
 			}
 			// its picture, made once (one a frame, as a sample may have to be read from the examples)
-			auto icon = _widgets_icons.find(e.id);
-			if (icon == _widgets_icons.end() && !icon_made && ImGui::IsItemVisible())
-				icon = _widgets_icons.emplace(e.id, widgets_picture(e.id)).first, icon_made = true;
+			auto icon = _icons.find(e.id);
+			if (icon == _icons.end() && !icon_made && ImGui::IsItemVisible())
+				icon = _icons.emplace(e.id, picture(e.id)).first, icon_made = true;
 			ImDrawList* dl = ImGui::GetWindowDrawList();
-			if (icon != _widgets_icons.end() && icon->second)
-				draw_model(icon->second.get(), at, ImVec2(at.x + row, at.y + row), true);
+			if (icon != _icons.end() && icon->second)
+				_actions.draw_model(icon->second.get(), at, ImVec2(at.x + row, at.y + row));
 			else
 				dl->AddRect(at, ImVec2(at.x + row, at.y + row), ImGui::GetColorU32(ImGuiCol_Border));
 			dl->AddText(ImVec2(at.x + row + em * 0.5f, at.y + (row - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
@@ -1437,7 +1373,7 @@ namespace ui
 		auto file_row = [&](const std::string& file, bool example)
 		{
 			// the name and the description of the manifest, in the language of the interface; the thumbnail before the name
-			const PluginMeta& meta = plugin_meta(file);
+			const WidgetFiles::Meta& meta = _files.meta(file);
 			const std::string language = i18n::current();
 			std::string name = model::PluginInfo::pick(meta.info.name, language);
 			if (name.empty())
@@ -1447,11 +1383,11 @@ namespace ui
 			const std::string key = "f" + file;
 			const float row = em * 2.4f;
 			const ImVec2 at = ImGui::GetCursorScreenPos();
-			if (ImGui::Selectable(("##" + key).c_str(), _widgets_pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
+			if (ImGui::Selectable(("##" + key).c_str(), _pick == key, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, row)))
 			{
-				_widgets_pick = key;
+				_pick = key;
 				if (ImGui::IsMouseDoubleClicked(0) && !locked)
-					used_widget(key), import_plugin(file), _show_widgets = false;
+					used(key), _actions.add_file(file), show = false;
 			}
 			ImDrawList* dl = ImGui::GetWindowDrawList();
 			const view::Texture& tex = meta.thumbnail.empty() ? view::Texture() : _textures.get(meta.thumbnail);
@@ -1466,35 +1402,35 @@ namespace ui
 			if (!example && ImGui::BeginPopupContextItem("##wdg_menu"))
 			{
 				if (ImGui::MenuItem(TR("BTN_DELETE")))
-					_widgets_delete = file;
+					_delete = file;
 				ImGui::EndPopup();
 			}
 			shown++;
 		};
-		if (_widgets_origin == 4)
+		if (_origin == 4)
 			for (const std::string& key : std::vector<std::string>(_prefs.widget_recent))
 			{
 				for (const Entry& e : entries)
 					if (key == "b" + std::to_string(e.id))
 						builtin_row(e);
 				for (const bool example : { true, false })
-					for (const std::string& file : example ? _delivered_widgets : _own_widgets)
+					for (const std::string& file : example ? _files.delivered() : _files.own())
 						if (key == "f" + file)
 							file_row(file, example);
 			}
 		else
 		{
-			if (_widgets_origin != 2)
+			if (_origin != 2)
 				for (const Entry& e : entries)
-					if (_widgets_origin != 3 || marked(_prefs.widget_favorites, "b" + std::to_string(e.id)))
+					if (_origin != 3 || marked(_prefs.widget_favorites, "b" + std::to_string(e.id)))
 						builtin_row(e);
 			for (const bool example : { true, false })
 			{
 				// the delivered files are with the widgets of Evisto, the others in the library of the user
-				if (example ? _widgets_origin == 2 || (_widgets_origin == 1 && _widgets_category != (int)Category::Examples) : _widgets_origin == 1)
+				if (example ? _origin == 2 || (_origin == 1 && _category != (int)Category::Examples) : _origin == 1)
 					continue;
-				for (const std::string& file : example ? _delivered_widgets : _own_widgets)
-					if (_widgets_origin != 3 || marked(_prefs.widget_favorites, "f" + file))
+				for (const std::string& file : example ? _files.delivered() : _files.own())
+					if (_origin != 3 || marked(_prefs.widget_favorites, "f" + file))
 						file_row(file, example);
 			}
 		}
@@ -1502,25 +1438,25 @@ namespace ui
 			ImGui::TextDisabled("%s", TR("WDG_NONE"));
 		ImGui::EndChild();
 		ImGui::SameLine();
-		splitter("##wdg_split_list", _widgets_list, 1.0f, em * 8.0f, total * 0.5f);
+		splitter("##wdg_split_list", _list, 1.0f, em * 8.0f, total * 0.5f);
 		ImGui::SameLine();
 
 		// third pane, which takes the rest: the picture of the picked widget, centred, then what it is and its buttons
 		ImGui::BeginChild("##wdg_detail", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
-		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'b' && _widgets_model_key != _widgets_pick)
-			sample_widgets_picture(std::atoi(_widgets_pick.c_str() + 1));
-		if (_widgets_pick.size() > 1 && _widgets_pick[0] == 'f' && _widgets_model_key != _widgets_pick)
-			read_widget_preview(_widgets_pick.substr(1));
+		if (_pick.size() > 1 && _pick[0] == 'b' && _model_key != _pick)
+			sample_picture(std::atoi(_pick.c_str() + 1));
+		if (_pick.size() > 1 && _pick[0] == 'f' && _model_key != _pick)
+			read_preview(_pick.substr(1));
 		bool add = false, remove = false;
-		if (_widgets_pick.size() > 1)
+		if (_pick.size() > 1)
 		{
-			const bool delivered = _widgets_pick[0] == 'b';
-			const int id = delivered ? std::atoi(_widgets_pick.c_str() + 1) : -1;
+			const bool delivered = _pick[0] == 'b';
+			const int id = delivered ? std::atoi(_pick.c_str() + 1) : -1;
 			const Entry* entry = nullptr;
 			for (const Entry& e : entries)
 				if (e.id == id)
 					entry = &e;
-			const std::string file = delivered ? std::string() : _widgets_pick.substr(1);
+			const std::string file = delivered ? std::string() : _pick.substr(1);
 
 			// the picture: a square as large as the pane allows, in the middle
 			const ImVec2 room = ImGui::GetContentRegionAvail();
@@ -1529,8 +1465,8 @@ namespace ui
 			const ImVec2 at = ImGui::GetCursorScreenPos();
 			// the thumbnail of a widget file shows its scripts running, which the picture drawn here cannot
 			// otherwise the widgets are drawn at the size of the pane, sharp
-			const bool live = _widgets_model && !_widgets_preview.script;
-			const view::Texture& thumb = live || file.empty() || plugin_meta(file).thumbnail.empty() ? view::Texture() : _textures.get(plugin_meta(file).thumbnail);
+			const bool live = _model && !_preview.script;
+			const view::Texture& thumb = live || file.empty() || _files.meta(file).thumbnail.empty() ? view::Texture() : _textures.get(_files.meta(file).thumbnail);
 			if (thumb.valid())
 			{
 				const float k = std::min(side / thumb.width, side / thumb.height), tw = thumb.width * k, th = thumb.height * k;
@@ -1538,8 +1474,8 @@ namespace ui
 				ImGui::GetWindowDrawList()->AddImage(thumb.ref(), o, ImVec2(o.x + tw, o.y + th));
 			}
 			else
-				draw_model(_widgets_model.get(), at, ImVec2(at.x + side, at.y + side), true);
-			if (!_widgets_model && !thumb.valid())
+				_actions.draw_model(_model.get(), at, ImVec2(at.x + side, at.y + side));
+			if (!_model && !thumb.valid())
 			{
 				const char* none = TR("WDG_NO_PICTURE");
 				const ImVec2 t = ImGui::CalcTextSize(none, nullptr, false, side * 0.8f);
@@ -1559,8 +1495,8 @@ namespace ui
 			}
 			else
 			{
-				const bool example = std::find(_delivered_widgets.begin(), _delivered_widgets.end(), file) != _delivered_widgets.end();
-				const PluginMeta& meta = plugin_meta(file);
+				const bool example = std::find(_files.delivered().begin(), _files.delivered().end(), file) != _files.delivered().end();
+				const WidgetFiles::Meta& meta = _files.meta(file);
 				const std::string language = i18n::current();
 				const std::string name = model::PluginInfo::pick(meta.info.name, language);
 				ImGui::TextUnformatted((name.empty() ? stem_of(file) : name).c_str());
@@ -1572,24 +1508,24 @@ namespace ui
 				if (!description.empty())
 					ImGui::TextWrapped("%s", description.c_str());
 				if (!model::PluginInfo::pick(meta.info.guide, language).empty() && ImGui::SmallButton(TR("WDG_GUIDE")))
-					show_plugin_guide(meta.info);
-				ImGui::TextUnformatted(i18n::fmt(TR("WDG_CONTAINS"), (int)_widgets_preview.items.size()).c_str());
-				for (const std::string& item : _widgets_preview.items)
+					_actions.show_guide(meta.info);
+				ImGui::TextUnformatted(i18n::fmt(TR("WDG_CONTAINS"), (int)_preview.items.size()).c_str());
+				for (const std::string& item : _preview.items)
 					ImGui::BulletText("%s", item.c_str());
-				if (_widgets_preview.script)
+				if (_preview.script)
 				{
 					ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TR("WDG_SCRIPT_WARNING"));
 					// the review, as for the scripts of a presentation: what the analysis finds, then the numbered code
-					if (_widgets_model && ImGui::CollapsingHeader(TR("WDG_CODE")))
-						for (const auto& widget : _widgets_model->look.slides[0].widgets)
+					if (_model && ImGui::CollapsingHeader(TR("WDG_CODE")))
+						for (const auto& widget : _model->look.slides[0].widgets)
 						{
 							if (widget->type() != model::WidgetType::Script)
 								continue;
 							const std::string& code = static_cast<const model::ScriptWidget&>(*widget).code;
 							ImGui::PushID(widget.get());
-							findings_list(script_findings(code));
+							_actions.review_script(code);
 							ImGui::BeginChild("##wdg_code", ImVec2(0.0f, em * 14.0f), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
-							ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
+							ImGui::PushFont(mono, ImGui::GetFontSize());
 							std::istringstream lines(code);
 							std::string line;
 							for (int n = 1; std::getline(lines, line); n++)
@@ -1603,74 +1539,74 @@ namespace ui
 			ImGui::Spacing();
 			// the star marks a favourite
 			auto& favorites = _prefs.widget_favorites;
-			const auto favorite = std::find(favorites.begin(), favorites.end(), _widgets_pick);
+			const auto favorite = std::find(favorites.begin(), favorites.end(), _pick);
 			const bool starred = favorite != favorites.end();
 			if (ImGui::Button(starred ? "\xE2\x98\x85##favorite" : "\xE2\x98\x86##favorite"))
 			{
-				starred ? (void)favorites.erase(favorite) : favorites.push_back(_widgets_pick);
-				save_preferences();
+				starred ? (void)favorites.erase(favorite) : favorites.push_back(_pick);
+				_actions.save_preferences();
 			}
 			ImGui::SetItemTooltip("%s", TR("WDG_FAVORITE"));
 			ImGui::SameLine();
-			ImGui::BeginDisabled(locked || (!delivered && _widgets_preview.items.empty()));
+			ImGui::BeginDisabled(locked || (!delivered && _preview.items.empty()));
 			if (delivered && (id == 3 || id == 15))
 			{
 				// the shapes and the data ask a second question
 				if (ImGui::Button(TR("WDG_ADD")))
 				{
 					if (id == 15)
-						used_widget(_widgets_pick);
+						used(_pick);
 					ImGui::OpenPopup(id == 3 ? "##wdg_shapes" : "##wdg_data");
 				}
 				if (ImGui::BeginPopup("##wdg_shapes"))
 				{
 					model::ShapeWidget::Kind kind = model::ShapeWidget::Kind::Freehand;
-					if (shape_grid(kind))
+					if (_actions.shape_grid(kind))
 					{
-						used_widget(_widgets_pick);
-						add_widget(model::WidgetType::Shape, kind);
+						used(_pick);
+						_actions.add_shape(kind);
 						ImGui::CloseCurrentPopup();
-						_show_widgets = false;
+						show = false;
 					}
 					ImGui::EndPopup();
 				}
 				if (ImGui::BeginPopup("##wdg_data"))
 				{
-					data_menu();
+					_actions.data_menu();
 					ImGui::EndPopup();
 				}
 			}
 			else
 				add = ImGui::Button(TR("WDG_ADD"));
 			ImGui::EndDisabled();
-			if (!delivered && std::find(_delivered_widgets.begin(), _delivered_widgets.end(), file) == _delivered_widgets.end())
+			if (!delivered && std::find(_files.delivered().begin(), _files.delivered().end(), file) == _files.delivered().end())
 			{
 				ImGui::SameLine();
 				remove = ImGui::Button(TR("BTN_DELETE"));
 			}
 			if (add)
 			{
-				used_widget(_widgets_pick);
+				used(_pick);
 				if (delivered)
-					add_builtin_widget(id);
+					_actions.add_builtin(id);
 				else
-					import_plugin(file);
-				_show_widgets = false;
+					_actions.add_file(file);
+				show = false;
 			}
 			if (remove)
-				_widgets_delete = file;
+				_delete = file;
 		}
 		else
 			ImGui::TextDisabled("%s", TR("WDG_PICK"));
 		ImGui::EndChild();
 
 		// the question of a deletion
-		if (!_widgets_delete.empty() && !ImGui::IsPopupOpen("###wdg_ask"))
+		if (!_delete.empty() && !ImGui::IsPopupOpen("###wdg_ask"))
 			ImGui::OpenPopup("###wdg_ask");
 		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 		if (ImGui::BeginPopupModal((std::string(TR("DLG_WIDGETS")) + "###wdg_ask").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
 		{
-			ImGui::TextUnformatted(i18n::fmt(TR("WDG_DELETE_ASK"), to_utf8(from_utf8(_widgets_delete).stem()).c_str()).c_str());
+			ImGui::TextUnformatted(i18n::fmt(TR("WDG_DELETE_ASK"), to_utf8(from_utf8(_delete).stem()).c_str()).c_str());
 			ImGui::Spacing();
 			const bool ok = ImGui::Button(TR("BTN_DELETE"));
 			ImGui::SameLine();
@@ -1678,14 +1614,14 @@ namespace ui
 			if (ok)
 			{
 				std::error_code ignored;
-				fs::remove(from_utf8(_widgets_delete), ignored);
-				if (_widgets_pick == "f" + _widgets_delete)
-					_widgets_pick.clear();
-				load_own_widgets();
+				fs::remove(from_utf8(_delete), ignored);
+				if (_pick == "f" + _delete)
+					_pick.clear();
+				_files.load();
 			}
 			if (ok || cancel)
 			{
-				_widgets_delete.clear();
+				_delete.clear();
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::EndPopup();
