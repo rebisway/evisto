@@ -262,7 +262,7 @@ namespace gpu
 		float clear[4];
 		for (int i = 0; i < 4; i++)
 			clear[i] = (float)((view.background >> (24 - i * 8)) & 0xFF) / 255.0f;
-		s.target[0]->draw_meshes(compiled.shader, draws.data(), (int)draws.size(), clear, textures.data(), (int)textures.size());
+		s.target[0]->draw_meshes(compiled.shader, draws.data(), (int)draws.size(), clear, textures.data(), (int)textures.size(), view.samples);
 		if (view.pick)
 		{
 			const float x = ((view.pick->at.x - a.x) / (b.x - a.x) * 2.0f - 1.0f) * aspect / focal, y = (1.0f - (view.pick->at.y - a.y) / (b.y - a.y) * 2.0f) / focal;

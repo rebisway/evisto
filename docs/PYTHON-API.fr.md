@@ -904,6 +904,21 @@ def draw(ui):
 
 `"pick": False` écarte un élément : le pointeur passe au travers, comme ici pour le repère. Les copies d’un `buffer` sont toujours écartées : leurs places ne sont que sur la carte graphique.
 
+### Lisser les bords
+
+`samples` lisse les bords, dans `ui.mesh` comme dans `ui.scene3d` : 1 (tels quels), 2, 4 ou 8. Plus il y en a, plus les bords sont lisses, et plus la carte graphique travaille.
+
+```python
+def draw(ui):
+    ui.mesh("cube", width=0.5, turn=0.1, tilt=0.6, distance=9)
+    ui.same_line()
+    ui.mesh("cube", turn=0.1, tilt=0.6, distance=9, samples=8)
+```
+
+![Le même cube, agrandi : des bords en escalier, puis lissés](images/smooth-edges.png)
+
+Une carte graphique qui en propose moins prend le nombre le plus proche en dessous.
+
 ## Physique
 
 Un *monde* contient des *groupes* de corps de même forme. Tous deux sont désignés par un nom, valable dans toute la présentation : le `step(io)` d’un script peut faire bouger ce que montre le `draw(ui)` d’un autre. Les fonctions sont les mêmes dans `ui` et dans `io`.

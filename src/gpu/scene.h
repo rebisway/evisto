@@ -48,6 +48,7 @@ namespace gpu
 		std::array<ShaderInput, 4> images{};
 		std::string code;							// its own shader; empty: lit, coloured or textured
 		std::string name;							// of the pass the picture makes; empty: none
+		int samples = 1;							// per pixel: 2, 4 or 8 smooth the edges, at most what the card has
 		double time = 0.0;
 		uint32_t background = 0x10151FFF;			// RGBA
 		ScenePick* pick = nullptr;					// filled by draw_scene()
