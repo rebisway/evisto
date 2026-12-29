@@ -21,6 +21,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/data.h"
 #include <algorithm>
 #include <cfloat>
@@ -107,8 +108,40 @@ namespace ui
 					if (!target.empty()) if (auto match = renamed.find({node.program,target}); match != renamed.end()) target = match->second;
 				}
 			}
+		std::vector<model::Widget*> widgets;
+		for (const auto& widget : added)
+			widgets.push_back(widget.get());
+		own_world(widgets);
 		_editor->insert_widgets(std::move(added));
 		touch();
+	}
+
+	// Widgets about to join the presentation: those which would move the bodies of a widget already there get a world of
+	// their own; together, they keep sharing one
+	void App::own_world(const std::vector<model::Widget*>& added) const
+	{
+		std::set<std::string> used;
+		for (const auto& slide : _presentation.slides)
+			for (const auto& widget : slide.widgets)
+				if (widget->type() == model::WidgetType::Physics)
+					used.insert(static_cast<const model::PhysicsWidget&>(*widget).world);
+		std::map<std::string, std::string> names;
+		for (model::Widget* widget : added)
+		{
+			if (widget->type() != model::WidgetType::Physics)
+				continue;
+			std::string& world = static_cast<model::PhysicsWidget&>(*widget).world;
+			std::string& name = names[world];
+			if (name.empty())
+			{
+				name = world;
+				const std::string stem = world.substr(0, world.find_last_not_of("0123456789") + 1);
+				for (int n = 2; used.count(name); n++)
+					name = stem + std::to_string(n);
+				used.insert(name);
+			}
+			world = name;
+		}
 	}
 
 	// The copies are slightly shifted, to be seen
@@ -214,7 +247,12 @@ namespace ui
 		auto& slides = _presentation.slides;
 		if (_slide < 0 || _slide >= (int)slides.size())
 			return;
-		slides.insert(slides.begin() + _slide + 1, slides[_slide].clone());
+		model::Slide copy = slides[_slide].clone();
+		std::vector<model::Widget*> widgets;
+		for (const auto& widget : copy.widgets)
+			widgets.push_back(widget.get());
+		own_world(widgets);
+		slides.insert(slides.begin() + _slide + 1, std::move(copy));
 		select(_slide + 1, {});
 		touch();
 	}
@@ -357,6 +395,8 @@ namespace ui
 					add_widget(model::WidgetType::Poll);
 				if (ImGui::MenuItem(TR("WIDGET_GENERATIVE")))
 					add_widget(model::WidgetType::Generative);
+				if (ImGui::MenuItem(TR("WIDGET_PHYSICS")))
+					add_widget(model::WidgetType::Physics);
 				if (ImGui::MenuItem(TR("BTN_ADD_CAMERA")))
 					add_widget(model::WidgetType::Camera);
 				if (ImGui::MenuItem(TR("BTN_ADD_PRESENTATION")))

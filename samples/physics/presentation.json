@@ -3,6 +3,502 @@
   "title": "Physics",
   "slides": [
     {
+      "title": "Inverted pendulum",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Inverted pendulum",
+          "frame": {
+            "x": 170,
+            "y": 100,
+            "w": 860,
+            "h": 95
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "text",
+          "markdown": "No script: a **PID** reads the angle of the pole and drives the motor of the cart.",
+          "frame": {
+            "x": 170,
+            "y": 195,
+            "w": 860,
+            "h": 70
+          },
+          "align": "center",
+          "size": 30
+        },
+        {
+          "type": "physics",
+          "frame": {
+            "x": 170,
+            "y": 280,
+            "w": 860,
+            "h": 440
+          },
+          "focus": false,
+          "world": "pendulum",
+          "plane": true,
+          "bodies": [
+            {
+              "name": "rail",
+              "shape": "box",
+              "motion": "static",
+              "size": [
+                17,
+                0.1,
+                0.4
+              ],
+              "at": [
+                0,
+                0.15,
+                0
+              ],
+              "color": "#4A5568FF"
+            },
+            {
+              "name": "cart",
+              "shape": "box",
+              "motion": "dynamic",
+              "size": [
+                1.2,
+                0.5,
+                0.8
+              ],
+              "at": [
+                0,
+                0.5,
+                0
+              ],
+              "color": "#6FC3F7FF",
+              "mass": 5
+            },
+            {
+              "name": "pole",
+              "shape": "box",
+              "motion": "dynamic",
+              "size": [
+                0.15,
+                3,
+                0.15
+              ],
+              "at": [
+                0,
+                2,
+                0
+              ],
+              "color": "#FFC857FF",
+              "mass": 0.5
+            }
+          ],
+          "joints": [
+            {
+              "name": "track",
+              "kind": "slider",
+              "a": "cart",
+              "at": [
+                0,
+                0.5,
+                0
+              ],
+              "axis": [
+                1,
+                0,
+                0
+              ],
+              "motor": "speed",
+              "target": 0,
+              "limit": 2000,
+              "limits": [
+                -8,
+                8
+              ]
+            },
+            {
+              "name": "axle",
+              "kind": "hinge",
+              "a": "pole",
+              "b": "cart",
+              "at": [
+                0,
+                0.5,
+                0
+              ],
+              "axis": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "inputs": [
+            {
+              "what": "motor",
+              "of": "track",
+              "channel": "cart_order"
+            },
+            {
+              "what": "torque",
+              "of": "pole",
+              "axis": "z",
+              "channel": "push"
+            }
+          ],
+          "outputs": [
+            {
+              "what": "joint",
+              "of": "axle",
+              "channel": "pole_angle"
+            },
+            {
+              "what": "position",
+              "of": "cart",
+              "axis": "x",
+              "channel": "cart_place"
+            },
+            {
+              "what": "speed",
+              "of": "cart",
+              "axis": "x",
+              "channel": "cart_speed"
+            }
+          ],
+          "camera": "orbit",
+          "turn": 0.0,
+          "tilt": 0.56,
+          "distance": 11,
+          "target": [
+            0,
+            1.6,
+            0
+          ],
+          "background": "#1B2430FF"
+        },
+        {
+          "type": "block",
+          "kind": "formula",
+          "frame": {
+            "x": 170,
+            "y": 740,
+            "w": 200,
+            "h": 120
+          },
+          "focus": false,
+          "formula": "(a - c) * 1.5 + b * 1.5",
+          "inputs": [
+            "cart_place",
+            "cart_speed",
+            "goal"
+          ],
+          "output": "lean",
+          "label": "Lean",
+          "shown": true
+        },
+        {
+          "type": "block",
+          "kind": "pid",
+          "frame": {
+            "x": 390,
+            "y": 740,
+            "w": 200,
+            "h": 120
+          },
+          "focus": false,
+          "inputs": [
+            "lean",
+            "pole_angle"
+          ],
+          "output": "cart_order",
+          "kp": 0.15,
+          "ki": 0.6,
+          "kd": 0,
+          "min": -10,
+          "max": 10,
+          "label": "PID",
+          "shown": true
+        },
+        {
+          "type": "instrument",
+          "kind": "trend",
+          "frame": {
+            "x": 610,
+            "y": 740,
+            "w": 420,
+            "h": 240
+          },
+          "focus": false,
+          "channel": "pole_angle",
+          "min": -10,
+          "max": 10,
+          "decimals": 1,
+          "unit": "°",
+          "label": "Angle",
+          "accent": "#FFC857FF",
+          "color": "#EBEBF0FF",
+          "background": "#1C2230FF"
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "frame": {
+            "x": 220,
+            "y": 880,
+            "w": 220,
+            "h": 110
+          },
+          "focus": false,
+          "channel": "goal",
+          "min": -5,
+          "max": 5,
+          "value": 0,
+          "decimals": 1,
+          "unit": "m",
+          "label": "Place of the cart",
+          "accent": "#6FC3F7FF",
+          "color": "#EBEBF0FF",
+          "background": "#1C2230FF"
+        },
+        {
+          "type": "control",
+          "kind": "button",
+          "frame": {
+            "x": 455,
+            "y": 880,
+            "w": 135,
+            "h": 110
+          },
+          "focus": false,
+          "channel": "push",
+          "label": "Push",
+          "accent": "#FFC857FF",
+          "value": 0,
+          "color": "#EBEBF0FF",
+          "background": "#1C2230FF"
+        }
+      ]
+    },
+    {
+      "title": "Falling ball",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Falling ball",
+          "frame": {
+            "x": 250,
+            "y": 100,
+            "w": 700,
+            "h": 95
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "text",
+          "markdown": "A body has copies, a sensor stops nothing. **Start again** puts everything back.",
+          "frame": {
+            "x": 170,
+            "y": 195,
+            "w": 860,
+            "h": 70
+          },
+          "align": "center",
+          "size": 30
+        },
+        {
+          "type": "physics",
+          "frame": {
+            "x": 170,
+            "y": 280,
+            "w": 860,
+            "h": 500
+          },
+          "focus": false,
+          "world": "cubes and ball",
+          "reset": "again",
+          "bodies": [
+            {
+              "name": "ground",
+              "shape": "box",
+              "motion": "static",
+              "size": [
+                20,
+                1,
+                20
+              ],
+              "at": [
+                0,
+                -0.5,
+                0
+              ],
+              "color": "#4E7A45FF"
+            },
+            {
+              "name": "cubes",
+              "shape": "box",
+              "motion": "dynamic",
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "at": [
+                -2.2,
+                0.6,
+                -2.2
+              ],
+              "color": "#6FC3F7FF",
+              "count": [
+                5,
+                5,
+                5
+              ],
+              "gap": [
+                1.1,
+                1.1,
+                1.1
+              ]
+            },
+            {
+              "name": "ball",
+              "shape": "sphere",
+              "motion": "dynamic",
+              "size": [
+                1
+              ],
+              "at": [
+                0.3,
+                14,
+                0.2
+              ],
+              "color": "#FFC857FF",
+              "mass": 20
+            },
+            {
+              "name": "gate",
+              "shape": "box",
+              "motion": "sensor",
+              "size": [
+                8,
+                0.1,
+                8
+              ],
+              "at": [
+                0,
+                8,
+                0
+              ],
+              "color": "#C86450FF"
+            }
+          ],
+          "inputs": [
+            {
+              "what": "force",
+              "of": "cubes",
+              "axis": "x",
+              "channel": "wind_force"
+            }
+          ],
+          "outputs": [
+            {
+              "what": "position",
+              "of": "ball",
+              "axis": "y",
+              "channel": "ball_height"
+            },
+            {
+              "what": "touch",
+              "of": "gate",
+              "with": "ball",
+              "channel": "in_gate"
+            }
+          ],
+          "camera": "orbit",
+          "turn": 0.1,
+          "tilt": 0.62,
+          "distance": 26,
+          "target": [
+            0,
+            4,
+            0
+          ],
+          "background": "#1B2430FF"
+        },
+        {
+          "type": "control",
+          "kind": "slider",
+          "frame": {
+            "x": 200,
+            "y": 800,
+            "w": 300,
+            "h": 120
+          },
+          "focus": false,
+          "channel": "wind_force",
+          "min": -10,
+          "max": 10,
+          "value": 0,
+          "decimals": 1,
+          "unit": "N",
+          "label": "Wind",
+          "accent": "#6FC3F7FF",
+          "color": "#EBEBF0FF",
+          "background": "#1C2230FF"
+        },
+        {
+          "type": "control",
+          "kind": "button",
+          "frame": {
+            "x": 520,
+            "y": 800,
+            "w": 180,
+            "h": 120
+          },
+          "focus": false,
+          "channel": "again",
+          "label": "Start again",
+          "accent": "#6FC3F7FF",
+          "value": 0,
+          "color": "#EBEBF0FF",
+          "background": "#1C2230FF"
+        },
+        {
+          "type": "instrument",
+          "kind": "digital",
+          "frame": {
+            "x": 720,
+            "y": 800,
+            "w": 170,
+            "h": 120
+          },
+          "focus": false,
+          "channel": "ball_height",
+          "decimals": 1,
+          "unit": "m",
+          "label": "Ball",
+          "accent": "#FFC857FF",
+          "color": "#EBEBF0FF",
+          "background": "#1C2230FF"
+        },
+        {
+          "type": "instrument",
+          "kind": "led",
+          "frame": {
+            "x": 910,
+            "y": 800,
+            "w": 110,
+            "h": 120
+          },
+          "focus": false,
+          "channel": "in_gate",
+          "label": "Gate",
+          "accent": "#C86450FF",
+          "color": "#EBEBF0FF",
+          "background": "#1C2230FF"
+        }
+      ]
+    },
+    {
       "title": "Falling cubes",
       "widgets": [
         {

@@ -228,6 +228,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\view\fonts.cpp" />
     <ClCompile Include="src\view\renderer.cpp" />
     <ClCompile Include="src\view\generative.cpp" />
+    <ClCompile Include="src\view\physics_view.cpp" />
+    <ClCompile Include="src\model\widgets\physics.cpp" />
     <ClCompile Include="src\view\text_trace.cpp" />
     <ClCompile Include="src\view\textures.cpp" />
     <ClCompile Include="src\view\layout.cpp" />

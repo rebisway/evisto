@@ -13,6 +13,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include <algorithm>
 #include <cctype>
@@ -444,6 +445,15 @@ namespace ui
 					const auto& table = static_cast<const model::TruthTableWidget&>(*w);
 					for (const auto& name : table.inputs) add(name);
 					for (const auto& name : table.outputs) add(name);
+					break;
+				}
+				case model::WidgetType::Physics:
+				{
+					const auto& physics = static_cast<const model::PhysicsWidget&>(*w);
+					add(physics.reset);
+					for (const auto* ports : { &physics.inputs, &physics.outputs })
+						for (const auto& port : *ports)
+							add(port.channel);
 					break;
 				}
 				case model::WidgetType::Gear:

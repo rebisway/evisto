@@ -26,7 +26,7 @@ namespace model
 	std::string color_to_text(uint32_t rgba);
 	uint32_t color_from_text(const std::string& text, uint32_t fallback);
 
-	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio, Algorithm, Gantt, Kanban, Generative };
+	enum class WidgetType { Text, Image, Code, Shape, Script, Media, Drawing, Data, Form, Qr, Camera, Clock, Poll, Instrument, Control, Block, Gear, Connection, TruthTable, Speaker, Audio, Algorithm, Gantt, Kanban, Generative, Physics };
 	enum class PortType { Control, Midi, Audio };
 	const char* type_name(WidgetType type);
 

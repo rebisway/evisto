@@ -4,6 +4,7 @@
 #include "app/runtime/channel_manager.h"
 #include "devices/core_services.h"
 #include "common/json.h"
+#include "physics/world.h"
 #include "physics/worlds.h"
 #include "script/pyhost.h"
 #include "script/python_runtime.h"
@@ -13,6 +14,7 @@
 #include "model/widgets/algorithm.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include <numbers>
 
 namespace ui
@@ -64,7 +66,7 @@ namespace ui
 					script = code.rfind("def step(io", 0) == 0 || code.find("\ndef step(io") != std::string::npos;
 				}
 				stepping |= script;
-				const bool simulated = script || mixer || type == model::WidgetType::Block || type == model::WidgetType::TruthTable || type == model::WidgetType::Gear
+				const bool simulated = script || mixer || type == model::WidgetType::Block || type == model::WidgetType::TruthTable || type == model::WidgetType::Gear || type == model::WidgetType::Physics
 					|| type == model::WidgetType::Speaker || type == model::WidgetType::Audio || type == model::WidgetType::Connection;
 				widgets.add(simulated ? list[w]->to_json() : json::Value::object());
 				if (simulated)
@@ -83,6 +85,7 @@ namespace ui
 		auto loaded = std::make_unique<core::Loaded>();
 		loaded->single_group = true;
 		loaded->devices = &_devices;
+		loaded->worlds = _worlds.get();
 		loaded->folder = presentation.folder();
 		if (stepping && !_runtime)
 		{
@@ -321,6 +324,20 @@ namespace ui
 	double CoreSimulation::step_time(const std::string& code) const
 	{
 		return _runtime ? _runtime->time(code) : -1.0;
+	}
+
+	std::span<const Transform> CoreSimulation::bodies(const std::string& world, const std::string& body) const
+	{
+		const physics::World* found = _worlds->find(world);
+		return found ? found->transforms(body) : std::span<const Transform>();
+	}
+
+	std::string CoreSimulation::physics_error(const model::PhysicsWidget& widget) const
+	{
+		const auto it = _probes.find(&widget);
+		const core::Value value = it == _probes.end() ? core::Value() : _app.store().snapshot()->get(it->second);
+		const std::string* text = std::get_if<std::string>(&value);
+		return text ? *text : std::string();
 	}
 
 	double CoreSimulation::block_output(const model::BlockWidget& block) const { return probe(&block); }

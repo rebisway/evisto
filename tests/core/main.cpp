@@ -18,6 +18,8 @@
 #include "core/widgets/oscillator.h"
 #include "core/widgets/script.h"
 #include "core/thread.h"
+#include "physics/world.h"
+#include "physics/worlds.h"
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -1455,6 +1457,111 @@ void test_signal_blocks()
 	CHECK(is("held", 20));
 }
 
+// A scene of the physics widget: `more` holds its other members
+static std::string physics_scene(const std::string& bodies, const std::string& more)
+{
+	return R"J({"slides":[{"widgets":[{"type":"physics","world":"w","enabled_if":"running","bodies":[)J" + bodies + "]" + more + "}]}]}";
+}
+
+static void test_physics()
+{
+	const std::string ground = R"J({"name":"ground","shape":"box","motion":"static","size":[20,1,20],"at":[0,-0.5,0],"color":"#112233"},)J";
+	const std::string cubes = ground + R"J({"name":"cubes","shape":"box","motion":"dynamic","size":[1,1,1],"at":[0,3,0],"count":[2,1,3],"gap":[2,2,2]},
+		{"name":"gate","shape":"box","motion":"sensor","size":[1,0.2,1],"at":[0,1.5,0]},
+		{"name":"lift","shape":"box","motion":"kinematic","size":[1,1,1],"at":[8,1,0],"turn":[0,0,30]})J";
+	const std::string ports = R"J(,"reset":"again","inputs":[{"what":"force","of":"cubes","axis":"x","channel":"wind"},{"what":"place","of":"lift","axis":"y","channel":"height"}],
+		"outputs":[{"what":"position","of":"cubes","axis":"y","channel":"y"},{"what":"position","of":"cubes","axis":"x","channel":"x"},{"what":"speed","of":"cubes","axis":"y","channel":"vy"},
+			{"what":"position","of":"lift","axis":"y","channel":"lift"},{"what":"angle","of":"lift","axis":"z","channel":"tilt"},
+			{"what":"touch","of":"gate","with":"cubes","channel":"through"},{"what":"contact","of":"cubes","with":"ground","channel":"hit"}])J";
+	physics::Worlds worlds;
+	Channels channels;
+	Loaded loaded;
+	loaded.worlds = &worlds;
+	CHECK(load(physics_scene(cubes, ports), loaded));
+	auto thread = std::make_unique<Thread>(*loaded.groups[0].sequence, channels);
+	double now = 0.0;
+	bool through = false;
+	auto play = [&](int steps) {
+		for (int i = 0; i < steps; i++)
+		{
+			run(*thread, channels, now += 1.0 / 60.0);
+			through |= value(channels, "through") != 0.0;
+			worlds.step(1.0 / 60.0);
+		}
+	};
+	channels.post({ { "running", true } });
+	channels.apply();
+	play(20);
+	physics::World* world = worlds.find("w");
+	CHECK(world && world->transforms("cubes").size() == 6 && world->transforms("cubes")[5].at[2] == 4.0f);
+	CHECK(value(channels, "y") < 2.9 && value(channels, "vy") < -1.0);
+	CHECK(std::abs(value(channels, "tilt") - 30.0) < 0.1);
+	const double before = value(channels, "y");
+	channels.post({ { "running", false } });
+	channels.apply();
+	play(30);
+	CHECK(world->transforms("cubes")[0].at[1] < before + 0.01 && world->transforms("cubes")[0].at[1] > before - 0.2);	// frozen
+	channels.post({ { "running", true }, { "height", 2.0 } });
+	channels.apply();
+	play(120);
+	CHECK(std::abs(value(channels, "y") - 0.5) < 0.05 && through && value(channels, "through") == 0.0);
+	CHECK(std::abs(value(channels, "lift") - 2.0) < 0.01);
+	channels.post({ { "wind", 20.0 } });
+	channels.apply();
+	play(60);
+	CHECK(value(channels, "x") > 0.5);
+	channels.post({ { "wind", 0.0 }, { "again", true } });
+	channels.apply();
+	play(3);
+	CHECK(value(channels, "y") > 2.9 && std::abs(value(channels, "x")) < 0.01);		// reset once, on the rise
+	play(60);
+	CHECK(value(channels, "y") < 1.0);
+
+	// read again: another colour leaves the world as it runs, another size makes it anew
+	auto reload = [&](const std::string& bodies) {
+		Loaded next;
+		next.worlds = &worlds;
+		CHECK(load(physics_scene(bodies, ports), next));
+		auto fresh = std::make_unique<Thread>(*next.groups[0].sequence, channels);
+		fresh->adopt(*thread);
+		thread = std::move(fresh);
+		loaded = std::move(next);
+		play(2);
+	};
+	std::string changed = cubes;
+	changed.replace(changed.find("#112233"), 7, "#445566");
+	reload(changed);
+	CHECK(value(channels, "y") < 1.0);
+	changed.replace(changed.find("[2,1,3]"), 7, "[2,1,4]");
+	reload(changed);
+	CHECK(value(channels, "y") > 2.9 && worlds.find("w")->transforms("cubes").size() == 8);
+	thread.reset();
+	CHECK(worlds.empty());							// gone with the widget
+
+	// a cart held upright by a PID
+	const std::string cart = R"J({"name":"cart","size":[1.2,0.5,0.8],"at":[0,0.5,0],"mass":5},{"name":"pole","size":[0.15,3,0.15],"at":[0,2,0],"mass":0.5})J";
+	std::string scene = physics_scene(cart, R"J(,"plane":true,"joints":[{"name":"rail","kind":"slider","a":"cart","axis":[1,0,0],"at":[0,0.5,0],"limits":[-8,8],"motor":"speed","limit":2000},
+		{"name":"axle","kind":"hinge","a":"pole","b":"cart","at":[0,0.5,0],"axis":[0,0,1]}],
+		"inputs":[{"what":"motor","of":"rail","channel":"speed"},{"what":"torque","of":"pole","axis":"z","channel":"push"}],
+		"outputs":[{"what":"joint","of":"axle","channel":"angle"},{"what":"position","of":"cart","axis":"x","channel":"cart"},{"what":"speed","of":"cart","axis":"x","channel":"cart_speed"}])J");
+	scene.insert(scene.rfind("]}]}"), R"J(,{"type":"block","kind":"formula","formula":"(a - c) * 1.5 + b * 1.5","inputs":["cart","cart_speed","goal"],"output":"lean"},{"type":"block","kind":"pid","inputs":["lean","angle"],"output":"speed","kp":0.15,"ki":0.6,"kd":0,"min":-10,"max":10})J");
+	Loaded balance;
+	balance.worlds = &worlds;
+	CHECK(load(scene, balance));
+	thread = std::make_unique<Thread>(*balance.groups[0].sequence, channels);
+	channels.post({ { "push", 2.0 } });
+	channels.apply();
+	play(10);
+	channels.post({ { "push", 0.0 } });
+	channels.apply();
+	play(900);
+	CHECK(std::abs(value(channels, "angle")) < 0.5 && std::abs(value(channels, "cart")) < 0.2);
+	channels.post({ { "goal", 3.0 } });
+	channels.apply();
+	play(900);
+	CHECK(std::abs(value(channels, "angle")) < 0.5 && std::abs(value(channels, "cart") - 3.0) < 0.2);
+}
+
 int main()
 {
 	test_channels();
@@ -1484,6 +1591,7 @@ int main()
 	test_saturation();
 	test_wavetable();
 	test_mechanisms();
+	test_physics();
 	test_midi_quantize_learn();
 	test_response_effects();
 	test_synth();

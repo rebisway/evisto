@@ -13,6 +13,7 @@
 #include "editor/panels/instrument_panel.h"
 #include "editor/panels/logic_panel.h"
 #include "editor/panels/media_panel.h"
+#include "editor/panels/physics_panel.h"
 #include "editor/panels/poll_panel.h"
 #include "editor/panels/project_panel.h"
 #include "editor/panels/slide_panel.h"
@@ -31,7 +32,7 @@ namespace ui
 			analysis::Checker& checker, ProseField& markdown_field, ProseField& code_field, std::vector<std::string>& cameras, bool& camera_preview)
 			: basic(host, code_field), camera(host, cameras, camera_preview), connection(host, connections, prefs),
 			  content(host, markdown_field, code_field, checker), data(host), form(host), gear(host), instrument(host), logic(host),
-			  media(host), poll(host, votes), project(host), slide(host, slides, prefs, checker), sound(host) {}
+			  media(host), physics(host), poll(host, votes), project(host), slide(host, slides, prefs, checker), sound(host) {}
 
 		BasicPanel basic;
 		CameraPanel camera;
@@ -43,6 +44,7 @@ namespace ui
 		InstrumentPanel instrument;
 		LogicPanel logic;
 		MediaPanel media;
+		PhysicsPanel physics;
 		PollPanel poll;
 		ProjectPanel project;
 		SlidePanel slide;

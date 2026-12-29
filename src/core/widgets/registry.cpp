@@ -14,6 +14,7 @@
 #include "core/widgets/form.h"
 #include "core/widgets/gear.h"
 #include "core/widgets/oscillator.h"
+#include "core/widgets/physics.h"
 #include "core/widgets/script.h"
 #include "core/widgets/table.h"
 
@@ -123,13 +124,14 @@ namespace core
 			{ "control", create_control },
 			{ "form", create_form },
 			{ "gear", create_gear },
+			{ "physics", create_physics },
 			{ "script", create_script },
 			{ "truth_table", create_table } };
 		const std::string type = w.str("type"), key = type == "block" ? type + "/" + w.str("kind") : type;
 		const auto it = registry.find(key);
 		if (it != registry.end() && !it->second)
 			return nullptr;
-		std::unique_ptr<Widget> widget = it == registry.end() ? nullptr : it->second(w, { slide, out.scripts, out.devices, place, out.folder });
+		std::unique_ptr<Widget> widget = it == registry.end() ? nullptr : it->second(w, { slide, out.scripts, out.devices, place, out.folder, out.worlds });
 		if (!widget)
 		{
 			// it keeps its place in the sequence, without behaviour

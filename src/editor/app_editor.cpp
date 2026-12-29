@@ -42,6 +42,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include "model/widgets/data.h"
 #include <algorithm>
@@ -121,6 +122,7 @@ namespace ui
 		case model::WidgetType::Block: return "WIDGET_BLOCK";
 		case model::WidgetType::TruthTable: return "WIDGET_TRUTH_TABLE";
 		case model::WidgetType::Gear: return "WIDGET_GEAR";
+		case model::WidgetType::Physics: return "WIDGET_PHYSICS";
 		case model::WidgetType::Connection: return "WIDGET_CONNECTION";
 		}
 		return "";
@@ -165,6 +167,7 @@ namespace ui
 				: c.protocol == model::ConnectionWidget::Protocol::Serial || c.protocol == model::ConnectionWidget::Protocol::ModbusRtu || c.protocol == model::ConnectionWidget::Protocol::SerialBinary ? c.serial_port : c.broker();
 			break;
 		}
+		case model::WidgetType::Physics: excerpt = static_cast<const model::PhysicsWidget&>(widget).world; break;
 		case model::WidgetType::Gear:
 		{
 			const auto& g = static_cast<const model::GearWidget&>(widget);
@@ -1193,6 +1196,9 @@ namespace ui
 			case model::WidgetType::Connection:
 				_panels->connection.draw(static_cast<model::ConnectionWidget&>(*widget));
 				break;
+			case model::WidgetType::Physics:
+				_panels->physics.draw(static_cast<model::PhysicsWidget&>(*widget));
+				break;
 			case model::WidgetType::Gear:
 				_panels->gear.draw(static_cast<model::GearWidget&>(*widget));
 				break;
@@ -1408,6 +1414,11 @@ namespace ui
 			f.w = d * 0.34f, f.h = d * 0.2f;
 			break;
 		}
+		case model::WidgetType::Physics:
+			static_cast<model::PhysicsWidget&>(*widget).sample();
+			own_world({ widget.get() });
+			f.w = d * 0.6f, f.h = d * 0.4f;
+			break;
 		case model::WidgetType::Gear:
 		{
 			auto& g = static_cast<model::GearWidget&>(*widget);

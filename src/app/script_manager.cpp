@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "model/widgets/generative.h"
+#include "model/widgets/physics.h"
 #include "app/script_manager.h"
 #include "common/portable.h"
 #include "common/sha256.h"
@@ -51,6 +52,8 @@ namespace ui
 					if ((g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid) && !g.code.empty())
 						codes.push_back(g.code);
 				}
+				else if (w->type() == model::WidgetType::Physics && !static_cast<const model::PhysicsWidget&>(*w).code.empty())
+					codes.push_back(static_cast<const model::PhysicsWidget&>(*w).code);
 		return codes;
 	}
 

@@ -4,6 +4,7 @@
 #include "view/renderer.h"
 #include "data/summary.h"
 #include "view/generative.h"
+#include "view/physics_view.h"
 #include "common/i18n.h"
 #include "view/text_trace.h"
 #include "common/qrcode.h"
@@ -28,6 +29,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include "model/widgets/data.h"
 #include <algorithm>
@@ -1159,6 +1161,17 @@ namespace view
 			draw_generated(dl, cam.to_screen(lo), cam.to_screen(hi), g, p, textures);
 		}
 			break;
+		case model::WidgetType::Physics:
+		{
+			const auto& physics = static_cast<const model::PhysicsWidget&>(w);
+			const ImVec2 a = cam.to_screen(lo), b = cam.to_screen(hi);
+			std::string error = draw_physics(dl, a, b, physics, body_places, !shaders_allowed || shaders_allowed());
+			if (error.empty() && physics_error)
+				error = physics_error(physics);
+			if (!error.empty())
+				dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(a.x + 6.0f, a.y + 6.0f), IM_COL32(255, 120, 100, 255), error.c_str(), nullptr, std::max(b.x - a.x - 12.0f, 1.0f));
+			break;
+		}
 		case model::WidgetType::Camera:
 			draw_camera(dl, cam, lo, hi, static_cast<const model::CameraWidget&>(w));
 			break;

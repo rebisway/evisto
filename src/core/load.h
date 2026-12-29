@@ -31,6 +31,7 @@ namespace core
 		ScriptRuntime* scripts = nullptr;		// set before load() to run the scripts; it must outlive the widgets
 		std::string folder;						// of the presentation, set before load(); the files of the widgets are in it
 		Devices* devices = nullptr;				// set before load() to drive the equipment; it must outlive the widgets
+		physics::Worlds* worlds = nullptr;		// set before load() to run the physics; it must outlive the threads
 		std::vector<Program> programs;			// one per start node
 		std::vector<Program> groups;			// the continuous nodes, one per slide which has some
 		ChannelInfos channels;					// what the widgets declare of their channels

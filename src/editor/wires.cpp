@@ -21,6 +21,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include <algorithm>
 #include <cfloat>
@@ -96,6 +97,7 @@ namespace ui
 			case model::WidgetType::Algorithm: return static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Assign || static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::Output
 				|| static_cast<const model::AlgorithmWidget&>(w).kind == model::AlgorithmWidget::Kind::GrafcetAction ? 1 : 0;
 			case model::WidgetType::Gear: return 1;
+			case model::WidgetType::Physics: return (int)static_cast<const model::PhysicsWidget&>(w).outputs.size();
 			case model::WidgetType::Generative: return 2;
 			case model::WidgetType::Clock: return static_cast<const model::ClockWidget&>(w).kind == model::ClockWidget::Kind::FrameRate ? 1 : 0;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).outputs.size();
@@ -123,6 +125,7 @@ namespace ui
 			case model::WidgetType::Block: return &static_cast<model::BlockWidget&>(w).output_channel(slot);
 			case model::WidgetType::Algorithm: return &static_cast<model::AlgorithmWidget&>(w).output;
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).output;
+			case model::WidgetType::Physics: return &static_cast<model::PhysicsWidget&>(w).outputs[slot].channel;
 			case model::WidgetType::Clock: return &static_cast<model::ClockWidget&>(w).channel;
 			case model::WidgetType::Generative: { auto& g = static_cast<model::GenerativeWidget&>(w); return slot == 0 ? &g.channel_out : &g.channel_data; }
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).outputs[slot];
@@ -182,6 +185,7 @@ namespace ui
 				return kind == Kind::Assign || kind == Kind::Condition || kind == Kind::Loop || kind == Kind::Repeat || kind == Kind::Wait || kind == Kind::For || kind == Kind::ListSet ? 2 : 0;
 			}
 			case model::WidgetType::Gear: return static_cast<const model::GearWidget&>(w).mesh.empty() ? 1 : 0;
+			case model::WidgetType::Physics: return (int)static_cast<const model::PhysicsWidget&>(w).inputs.size() + 1;
 			case model::WidgetType::TruthTable: return (int)static_cast<const model::TruthTableWidget&>(w).inputs.size();
 			case model::WidgetType::Speaker: return static_cast<const model::SpeakerWidget&>(w).input_count();
 			case model::WidgetType::Audio: return static_cast<const model::AudioWidget&>(w).input_count();
@@ -221,6 +225,11 @@ namespace ui
 			}
 			case model::WidgetType::Algorithm: { auto& a = static_cast<model::AlgorithmWidget&>(w); return slot == 0 ? &a.left_channel : &a.right_channel; }
 			case model::WidgetType::Gear: return &static_cast<model::GearWidget&>(w).channel;
+			case model::WidgetType::Physics:
+			{
+				auto& physics = static_cast<model::PhysicsWidget&>(w);
+				return slot < (int)physics.inputs.size() ? &physics.inputs[slot].channel : &physics.reset;
+			}
 			case model::WidgetType::TruthTable: return &static_cast<model::TruthTableWidget&>(w).inputs[slot];
 			case model::WidgetType::Speaker: return &static_cast<model::SpeakerWidget&>(w).input_channel(slot);
 			case model::WidgetType::Audio: return &static_cast<model::AudioWidget&>(w).input_channel(slot);
@@ -781,7 +790,7 @@ namespace ui
 					{
 						const auto kind = source.type();
 						*out = source_type != model::PortType::Control ? new_typed_channel(_presentation, source_type, source_type == model::PortType::Audio ? "audio" : "midi") : _new_channel_name(kind == model::WidgetType::Block ? "block" : kind == model::WidgetType::TruthTable ? "logic" : kind == model::WidgetType::Connection ? "mqtt"
-							: kind == model::WidgetType::Gear ? "gear" : kind == model::WidgetType::Form ? "field" : "switch");
+							: kind == model::WidgetType::Gear ? "gear" : kind == model::WidgetType::Physics ? "body" : kind == model::WidgetType::Form ? "field" : "switch");
 					}
 					*in = channel_out(source, from.slot);
 					changed = true;

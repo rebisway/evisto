@@ -19,6 +19,8 @@
 #include "view/layout.h"
 #include "data/table.h"
 
+struct Transform;
+
 namespace model
 {
 	class TextWidget;
@@ -32,6 +34,7 @@ namespace model
 	class QrWidget;
 	class PollWidget;
 	class GenerativeWidget;
+	class PhysicsWidget;
 	class ClockWidget;
 	class CameraWidget;
 	class InstrumentWidget;
@@ -46,6 +49,7 @@ namespace model
 #include <map>
 #include <functional>
 #include <memory>
+#include <span>
 #include <string>
 #include <unordered_map>
 
@@ -120,6 +124,9 @@ namespace view
 		std::map<const void*, double>* timings = nullptr;	// when set, the time to draw each slide and widget, smoothed, in ms
 		// The angle of a gear now, in radians
 		std::function<double(const model::GearWidget&)> gear_angle;
+		// Places of the copies of a body in a simulated world, and why the world of a widget is not whole
+		std::function<std::span<const Transform>(const std::string& world, const std::string& body)> body_places;
+		std::function<std::string(const model::PhysicsWidget&)> physics_error;
 		// -1 not allowed, 0 stopped, 1 connecting, 2 connected, 3 failed
 		std::function<int(const model::ConnectionWidget&)> connection_state;
 		// The value a control takes under the mouse at `mouse`, the control being drawn between the screen points `a` and

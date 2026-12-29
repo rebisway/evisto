@@ -5,6 +5,7 @@
 // their syntax tree, and one frame of a script can be recorded to be read step by step.
 
 #include "model/widgets/generative.h"
+#include "model/widgets/physics.h"
 #include "app/app.h"
 #include "devices/media/sound.h"
 #include "model/recording.h"
@@ -515,16 +516,19 @@ namespace ui
 			for (int k = 0; k < (int)widgets.size(); k++)
 			{
 				// a shader of the presentation: its source, without analysis
-				if (widgets[k]->type() == model::WidgetType::Generative)
+				const std::string* shader = nullptr;
+				if (widgets[k]->type() == model::WidgetType::Physics)
+					shader = &static_cast<const model::PhysicsWidget&>(*widgets[k]).code;
+				else if (widgets[k]->type() == model::WidgetType::Generative)
 				{
 					const auto& g = static_cast<const model::GenerativeWidget&>(*widgets[k]);
-					if ((g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid) && !g.code.empty()
-						&& ImGui::TreeNode(widgets[k].get(), "%s %d, shader", TR("SCRIPTS_SLIDE_SHADER"), i + 1))
-					{
-						ImGui::TextUnformatted(g.code.c_str());
-						ImGui::TreePop();
-					}
-					continue;
+					if (g.kind == model::GenerativeWidget::Kind::Shader || g.kind == model::GenerativeWidget::Kind::Solid)
+						shader = &g.code;
+				}
+				if (shader && !shader->empty() && ImGui::TreeNode(widgets[k].get(), "%s %d, shader", TR("SCRIPTS_SLIDE_SHADER"), i + 1))
+				{
+					ImGui::TextUnformatted(shader->c_str());
+					ImGui::TreePop();
 				}
 				if (widgets[k]->type() != model::WidgetType::Script)
 					continue;

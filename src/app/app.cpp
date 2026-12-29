@@ -39,6 +39,7 @@
 #include "script/pyscript.h"
 #include "settings/preferences.h"
 #include "view/polygon.h"
+#include "view/physics_view.h"
 #include "view/renderer.h"
 #include "app/offscreen.h"
 #include "devices/media/audio_io.h"
@@ -82,6 +83,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include "model/widgets/data.h"
 #include <cfloat>
@@ -149,6 +151,8 @@ namespace ui
 		_renderer->control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
 		_renderer->connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
 		_renderer->gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
+		_renderer->body_places = [this](const std::string& world, const std::string& body) { return _simulation->bodies(world, body); };
+		_renderer->physics_error = [this](const model::PhysicsWidget& w) { return _simulation->physics_error(w); };
 		_renderer->block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
 		_renderer->channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
 		_renderer->channel_vector = [this](const std::string& name, std::vector<double>& out) {
@@ -915,32 +919,49 @@ namespace ui
 			ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 	}
 
-	// The clicked 3D solid, if it still is one
-	const model::GenerativeWidget* App::clicked_solid() const
+	struct App::Solid
+	{
+		gpu::SolidCamera camera;
+		gpu::SolidView view;						// its settings
+		CameraState* state;
+		float height;								// slide units
+	};
+
+	std::optional<App::Solid> App::clicked_solid() const
 	{
 		if (_editing || _solid_slide < 0 || _solid_slide >= (int)_presentation.slides.size())
-			return nullptr;
+			return {};
 		const auto& widgets = _presentation.slides[_solid_slide].widgets;
-		if (_solid_widget < 0 || _solid_widget >= (int)widgets.size() || widgets[_solid_widget]->type() != model::WidgetType::Generative)
-			return nullptr;
-		const auto& g = static_cast<const model::GenerativeWidget&>(*widgets[_solid_widget]);
-		return g.kind == model::GenerativeWidget::Kind::Solid ? &g : nullptr;
+		if (_solid_widget < 0 || _solid_widget >= (int)widgets.size())
+			return {};
+		const model::Widget& widget = *widgets[_solid_widget];
+		if (widget.type() == model::WidgetType::Physics)
+		{
+			const auto& p = static_cast<const model::PhysicsWidget&>(widget);
+			return Solid{ (gpu::SolidCamera)p.camera, view::physics_camera(p), &p.view_state, (float)p.frame.h };
+		}
+		if (widget.type() != model::WidgetType::Generative)
+			return {};
+		const auto& g = static_cast<const model::GenerativeWidget&>(widget);
+		if (g.kind != model::GenerativeWidget::Kind::Solid)
+			return {};
+		gpu::SolidView seen;
+		seen.turn = (float)g.a, seen.tilt = (float)g.b, seen.distance = (float)g.distance;
+		return Solid{ (gpu::SolidCamera)g.camera, seen, &g.view_state, (float)g.frame.h };
 	}
 
 	// The mouse and the keys drive the camera of the clicked solid; true while the mouse is on it
 	bool App::solid_input()
 	{
-		const model::GenerativeWidget* g = clicked_solid();
-		if (!g)
+		std::optional<Solid> solid = clicked_solid();
+		if (!solid)
 			return false;
 		int slide, widget;
 		const bool over = widget_under(ImGui::GetIO().MousePos, &slide, &widget) && slide == _solid_slide && widget == _solid_widget;
 		const bool held = _camera_controller->pressed || (over && ImGui::IsMouseDown(ImGuiMouseButton_Right));
-		gpu::SolidView seen;
-		seen.turn = (float)g->a, seen.tilt = (float)g->b, seen.distance = (float)g->distance;
-		CameraState state = g->view_state;
-		gpu::place_camera((gpu::SolidCamera)g->camera, state, seen);
-		gpu::drive_camera((gpu::SolidCamera)g->camera, g->view_state, seen, (float)g->frame.h * _camera.scale(), held, over);
+		CameraState state = *solid->state;
+		gpu::place_camera(solid->camera, state, solid->view);
+		gpu::drive_camera(solid->camera, *solid->state, solid->view, solid->height * _camera.scale(), held, over);
 		return over;
 	}
 
@@ -1042,7 +1063,7 @@ namespace ui
 		else if (!io.KeyCtrl)
 		{
 			// not the keys a script of the slide uses
-			auto pressed = [solid = clicked_solid()](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && !(solid && gpu::camera_key((gpu::SolidCamera)solid->camera, key)) && ImGui::IsKeyPressed(key, repeat); };
+			auto pressed = [solid = clicked_solid()](ImGuiKey key, bool repeat = true) { return !pyscript::key_claimed(key) && !(solid && gpu::camera_key(solid->camera, key)) && ImGui::IsKeyPressed(key, repeat); };
 			float factor = 1.0f;
 			if (pressed(ImGuiKey_Equal) || pressed(ImGuiKey_KeypadAdd))
 				factor = std::pow((float)_prefs.zoom_step, zoom_boost());

@@ -14,6 +14,7 @@
 #include "app/fields.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstdlib>
@@ -344,6 +345,9 @@ namespace ui
 							|| static_cast<const model::BlockWidget&>(*w).output_third == name))
 						|| (w->type() == model::WidgetType::Gear && static_cast<const model::GearWidget&>(*w).output == name))
 						used = true;
+					else if (w->type() == model::WidgetType::Physics)
+						for (const auto& port : static_cast<const model::PhysicsWidget&>(*w).outputs)
+							used |= port.channel == name;
 					else if (w->type() == model::WidgetType::Block)
 					{
 						const auto& b = static_cast<const model::BlockWidget&>(*w);

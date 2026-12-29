@@ -13,6 +13,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include <cctype>
 
@@ -167,6 +168,15 @@ namespace model
 						name(input);
 					for (auto& output : table.outputs)
 						name(output);
+					break;
+				}
+				case WidgetType::Physics:
+				{
+					auto& physics = static_cast<PhysicsWidget&>(w);
+					name(physics.reset);
+					for (auto* ports : { &physics.inputs, &physics.outputs })
+						for (auto& port : *ports)
+							name(port.channel);
 					break;
 				}
 				case WidgetType::Gear:

@@ -23,6 +23,12 @@ namespace physics
 		return *entry.world;
 	}
 
+	bool Worlds::owned(const std::string& name, const void* owner) const
+	{
+		const auto it = _worlds.find(name);
+		return it != _worlds.end() && it->second.owner == owner;
+	}
+
 	bool Worlds::is_manual(const std::string& name) const
 	{
 		const auto it = _worlds.find(name);

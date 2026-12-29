@@ -15,6 +15,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include "model/widgets/data.h"
 #include <algorithm>
@@ -26,7 +27,7 @@
 namespace model
 {
 	static const char* align_names[] = { "left", "center", "right" };
-	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker", "audio", "algorithm", "gantt", "kanban", "generative" };
+	static const char* type_names[] = { "text", "image", "code", "shape", "script", "media", "drawing", "data", "form", "qr", "camera", "clock", "poll", "instrument", "control", "block", "gear", "connection", "truth_table", "speaker", "audio", "algorithm", "gantt", "kanban", "generative", "physics" };
 
 	const char* type_name(WidgetType type)
 	{
@@ -49,6 +50,7 @@ namespace model
 		case WidgetType::Qr: return std::make_unique<QrWidget>();
 		case WidgetType::Clock: return std::make_unique<ClockWidget>();
 		case WidgetType::Generative: return std::make_unique<GenerativeWidget>();
+		case WidgetType::Physics: return std::make_unique<PhysicsWidget>();
 		case WidgetType::Camera: return std::make_unique<CameraWidget>();
 		case WidgetType::Poll: return std::make_unique<PollWidget>();
 		case WidgetType::Instrument: return std::make_unique<InstrumentWidget>();
@@ -240,6 +242,7 @@ namespace model
 		case WidgetType::Qr:
 		case WidgetType::Clock:
 		case WidgetType::Generative:
+		case WidgetType::Physics:
 		case WidgetType::Poll:
 		case WidgetType::Instrument:
 		case WidgetType::Control:

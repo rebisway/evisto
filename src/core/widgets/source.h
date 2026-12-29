@@ -11,6 +11,11 @@ namespace json
 	struct Value;
 }
 
+namespace physics
+{
+	class Worlds;
+}
+
 namespace core
 {
 	class ScriptRuntime;
@@ -30,5 +35,6 @@ namespace core
 		Devices* devices = nullptr;				// null: the equipment is not driven
 		Place place = {};
 		std::string folder = {};					// of the presentation; empty: no file is read or written
+		physics::Worlds* worlds = nullptr;		// null: no physics
 	};
 }

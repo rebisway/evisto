@@ -14,6 +14,7 @@ namespace model
 }
 #include <map>
 #include <memory>
+#include <span>
 
 namespace physics
 {
@@ -31,7 +32,9 @@ namespace model
 	class BlockWidget;
 	class AlgorithmWidget;
 	class GearWidget;
+	class PhysicsWidget;
 }
+struct Transform;
 
 namespace ui
 {
@@ -72,6 +75,9 @@ namespace ui
 		double step_time(const std::string& code) const;	// see pyscript::CoreRuntime::time
 		double block_output(const model::BlockWidget& block) const;
 		double gear_angle(const model::GearWidget& gear) const;			// radians
+		// Places of the bodies of a physics widget; empty before its first step. Valid until the next one
+		std::span<const Transform> bodies(const std::string& world, const std::string& body) const;
+		std::string physics_error(const model::PhysicsWidget& widget) const;	// why its world is not whole; empty: it is
 
 	private:
 		void build(const model::Presentation& presentation, bool scripts);

@@ -24,6 +24,7 @@ namespace physics
 		// The world of this name, made when there is none; `created` tells which. An existing one keeps its settings and its owner.
 		// `manual`: step() leaves it to its owner
 		World& open(const std::string& name, const Settings& settings, const void* owner, bool& created, bool manual = false);
+		bool owned(const std::string& name, const void* owner) const;
 		bool is_manual(const std::string& name) const;
 		bool remove(const std::string& name);
 		// Stops the worlds of an owner, or starts them again

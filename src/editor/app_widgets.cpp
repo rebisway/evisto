@@ -31,6 +31,7 @@
 #include "model/widgets/instrument.h"
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/connection.h"
 #include "model/widgets/data.h"
 #include <algorithm>
@@ -489,6 +490,7 @@ namespace ui
 			{ algo_base + 17, Category::Algorithm, "ALGO_APPEND", "ALGO_TIP" },
 			{ algo_base + 18, Category::Algorithm, "ALGO_LIST_SET", "ALGO_TIP" },
 			{ 20, Category::Simulation, "BTN_ADD_GEAR", "BTN_ADD_GEAR_TIP" },
+			{ 31, Category::Simulation, "WIDGET_PHYSICS", "WIDGET_PHYSICS_TIP" },
 			{ 21, Category::Connections, "BTN_ADD_CONNECTION", "BTN_ADD_CONNECTION_TIP" },
 			{ 22, Category::Connections, "BTN_ADD_GAMEPAD", "BTN_ADD_GAMEPAD_TIP" },
 			{ 23, Category::Connections, "BTN_ADD_MIDI", "BTN_ADD_MIDI_TIP" },
@@ -877,6 +879,12 @@ namespace ui
 			static_cast<model::ClockWidget&>(*widget).kind = model::ClockWidget::Kind::FrameRate;
 			size = { 0.0f, 0.0f, d * 0.24f, d * 0.1f };
 			break;
+		case 31:
+			widget = model::Widget::create(WidgetType::Physics);
+			static_cast<model::PhysicsWidget&>(*widget).sample();
+			static_cast<model::PhysicsWidget&>(*widget).world.clear();		// at rest, not one of the presentation
+			size = { 0.0f, 0.0f, d * 0.6f, d * 0.4f };
+			break;
 		case 29:
 			widget = model::Widget::create(WidgetType::Generative);
 			size = { 0.0f, 0.0f, d * 0.5f, d * 0.34f };
@@ -1052,6 +1060,7 @@ namespace ui
 		case 27: add_widget(WidgetType::TruthTable); break;
 		case 28: add_widget(WidgetType::Speaker); break;
 		case 29: add_widget(WidgetType::Generative); break;
+		case 31: add_widget(WidgetType::Physics); break;
 		case gpu_base + 0:
 		case gpu_base + 1:
 		case gpu_base + 2:

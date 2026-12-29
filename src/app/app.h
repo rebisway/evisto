@@ -61,6 +61,7 @@ namespace model
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <memory>
 #include <set>
 #include <string>
@@ -181,7 +182,9 @@ namespace ui
 		int app_filling_widget() const;
 		bool wheel_zooms() const;
 		bool solid_input();
-		const model::GenerativeWidget* clicked_solid() const;
+		// A 3D view which the mouse and the keys move
+		struct Solid;
+		std::optional<Solid> clicked_solid() const;	// the clicked one, if it still is
 		// Light or dark interface (and the default background of the wheel with it)
 		void set_theme(int theme);
 		void apply_theme();
@@ -377,6 +380,7 @@ namespace ui
 		void duplicate_selection();
 		// Puts widgets on the current slide, over the selection, and selects them
 		void insert_widgets(std::vector<std::unique_ptr<model::Widget>> added);
+		void own_world(const std::vector<model::Widget*>& added) const;
 		void group_selection(bool on);
 		using Order = EditorOrder;
 		void order_selection(Order order);

@@ -37,6 +37,7 @@
     <ClCompile Include="src\editor\panels\data_panel.cpp" />
     <ClCompile Include="src\editor\panels\media_panel.cpp" />
     <ClCompile Include="src\editor\panels\gear_panel.cpp" />
+    <ClCompile Include="src\editor\panels\physics_panel.cpp" />
     <ClCompile Include="src\editor\panels\logic_panel.cpp" />
     <ClCompile Include="src\editor\panels\poll_panel.cpp" />
     <ClCompile Include="src\editor\panels\sound_panel.cpp" />

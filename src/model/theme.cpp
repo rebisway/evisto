@@ -5,6 +5,7 @@
 #include "model/widgets/content.h"
 #include "model/widgets/drawing.h"
 #include "model/widgets/generative.h"
+#include "model/widgets/physics.h"
 #include "model/widgets/clock.h"
 #include "model/widgets/data.h"
 #include <cmath>
@@ -112,6 +113,7 @@ namespace model
 				f(&g.color), f(&g.accent), f(&g.background);
 				break;
 			}
+			case WidgetType::Physics: f(&static_cast<PhysicsWidget&>(w).background); break;
 			case WidgetType::Camera: f(&static_cast<CameraWidget&>(w).border_color); break;
 			default: break;							// a QR code keeps the contrast that the readers need
 			}

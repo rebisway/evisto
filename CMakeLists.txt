@@ -47,6 +47,7 @@ add_library(evisto_panels STATIC
 	src/editor/panels/data_panel.cpp
 	src/editor/panels/media_panel.cpp
 	src/editor/panels/gear_panel.cpp
+	src/editor/panels/physics_panel.cpp
 	src/editor/panels/logic_panel.cpp
 	src/editor/panels/poll_panel.cpp
 	src/editor/panels/sound_panel.cpp
@@ -151,6 +152,7 @@ add_library(evisto_core STATIC
 	src/core/widgets/flow.cpp
 	src/core/widgets/gear.cpp
 	src/core/widgets/oscillator.cpp
+	src/core/widgets/physics.cpp
 	src/core/widgets/registry.cpp
 	src/core/widgets/script.cpp
 	src/core/widgets/sound.cpp
@@ -158,7 +160,7 @@ add_library(evisto_core STATIC
 	src/model/formula.cpp
 )
 target_include_directories(evisto_core PUBLIC src)
-target_link_libraries(evisto_core PUBLIC Threads::Threads)
+target_link_libraries(evisto_core PUBLIC Threads::Threads PRIVATE evisto_physics)
 add_executable(evisto_core_tests EXCLUDE_FROM_ALL tests/core/main.cpp src/data/table.cpp src/data/summary.cpp src/drawing/drawing.cpp src/drawing/svg.cpp src/drawing/dxf.cpp)
 target_link_libraries(evisto_core_tests PRIVATE evisto_core)
 target_compile_definitions(evisto_core_tests PRIVATE EVISTO_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -193,6 +195,7 @@ add_executable(evisto
 	src/model/replace.cpp
 	src/model/recording.cpp
 	src/model/widget.cpp
+	src/model/widgets/physics.cpp
 	src/app/app.cpp
 	src/editor/app_editor.cpp
 	src/app/app_presenter.cpp
@@ -358,6 +361,7 @@ add_executable(evisto
 	src/view/highlight.cpp
 	src/view/renderer.cpp
 	src/view/generative.cpp
+	src/view/physics_view.cpp
 	src/view/text_trace.cpp
 	src/view/textures.cpp
 	src/view/layout.cpp

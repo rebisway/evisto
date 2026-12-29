@@ -58,6 +58,7 @@
     <ClCompile Include="src\core\widgets\flow.cpp" />
     <ClCompile Include="src\core\widgets\gear.cpp" />
     <ClCompile Include="src\core\widgets\oscillator.cpp" />
+    <ClCompile Include="src\core\widgets\physics.cpp" />
     <ClCompile Include="src\core\widgets\registry.cpp" />
     <ClCompile Include="src\core\widgets\script.cpp" />
     <ClCompile Include="src\core\widgets\sound.cpp" />
