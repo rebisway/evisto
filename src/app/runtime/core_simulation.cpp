@@ -15,6 +15,7 @@
 #include "model/widgets/control.h"
 #include "model/widgets/logic.h"
 #include "model/widgets/physics.h"
+#include <chrono>
 #include <numbers>
 
 namespace ui
@@ -117,8 +118,11 @@ namespace ui
 		const bool forced = steps <= 0 && before != _source;
 		if (forced)
 			steps = 1;
+		if (!_thread && _worlds->empty())
+			_cost = 0.0;
 		if ((!_thread && _worlds->empty()) || steps <= 0)
 			return;
+		const auto start = std::chrono::steady_clock::now();
 		pyscript::freeze_hidden();
 		_app.exchange();
 		for (int i = steps - 1; i >= 0; i--)
@@ -132,6 +136,8 @@ namespace ui
 			if (!forced)
 				_worlds->step(dt);
 		}
+		// smoothed: one slow step alone changes nothing
+		_cost += 0.2 * (std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() / steps - _cost);
 		_app.exchange();
 	}
 

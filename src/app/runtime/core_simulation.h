@@ -72,6 +72,8 @@ namespace ui
 		// Measures the time of the widgets simulated, from when it is asked
 		void profile(bool on);
 		std::map<std::string, double> costs() const;		// mean milliseconds of a tick, by "slide/widget" from 1
+		// Real seconds a step takes, all the widgets and worlds together; 0: nothing to run
+		double cost() const { return _cost; }
 		double step_time(const std::string& code) const;	// see pyscript::CoreRuntime::time
 		double block_output(const model::BlockWidget& block) const;
 		double gear_angle(const model::GearWidget& gear) const;			// radians
@@ -93,6 +95,7 @@ namespace ui
 		std::unique_ptr<core::Loaded> _loaded;
 		std::unique_ptr<core::Thread> _thread;
 		bool _profiling = false;
+		double _cost = 0.0;
 		std::string _source;						// what the widgets were made from
 		std::unique_ptr<core::Loaded> _algorithms;
 		std::vector<Running> _running;				// one thread by program

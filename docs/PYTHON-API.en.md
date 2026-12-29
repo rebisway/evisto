@@ -846,7 +846,7 @@ def draw(ui):
     ui.scene3d([{"mesh": cube, "bodies": "demo/cubes", "color": "#CC9933"}], eye=(5, 12, -30), target=(5, 6, 0))
 ```
 
-Units are metres, seconds, kilograms and newtons; Y goes up. The worlds follow the clock of the simulation: they pause with it, go step by step or faster. The result of a step is read at the next one. A world goes with the script which made it, when its code changes and when the simulation is reset; it stands still while this script is not enabled, or no longer drawn for a world made by `draw(ui)`. The `physics` example shows cubes, joints, a motor, a sensor and a ray.
+Units are metres, seconds, kilograms and newtons; Y goes up. The worlds follow the clock of the simulation: they pause with it, go step by step or faster. When a step takes longer to compute than the 1/60 s it covers, the simulation slows down and the display stays fluid. The result of a step is read at the next one. A world goes with the script which made it, when its code changes and when the simulation is reset; it stands still while this script is not enabled, or no longer drawn for a world made by `draw(ui)`. The `physics` example shows cubes, joints, a motor, a sensor and a ray.
 
 | Function | Effect |
 |---|---|

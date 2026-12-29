@@ -1976,12 +1976,12 @@ namespace ui
 		if (std::exchange(_initial_pending, false))
 			for (const auto& [name, value] : _presentation.initial_values)
 				write_initial(name, value);
-		const int steps = _clock.advance(ImGui::GetIO().DeltaTime);
+		const int steps = _clock.advance(ImGui::GetIO().DeltaTime, _export_manager->movie ? 0.0 : _simulation->cost());	// a movie misses no step
 		// paused, what is typed or received still reaches the channels
 		if (_clock.paused())
 			_channels->exchange();
 		// the drawing scripts follow the simulation; at speed 1 they keep the time of the frames
-		if (_clock.paused() || _clock.speed() != 1.0)
+		if (_clock.paused() || _clock.speed() != 1.0 || _clock.late())
 			pyscript::hold_time(ImGui::GetIO().DeltaTime - steps * core::Clock::step);
 		// the packages installed with the presentation are code as its scripts are: only once these are allowed
 		const std::string packages = _script_manager->scripts_allowed && !_presentation.folder().empty() ? _presentation.path_of("packages") : std::string();

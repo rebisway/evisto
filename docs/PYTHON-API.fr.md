@@ -846,7 +846,7 @@ def draw(ui):
     ui.scene3d([{"mesh": cube, "bodies": "demo/cubes", "color": "#CC9933"}], eye=(5, 12, -30), target=(5, 6, 0))
 ```
 
-Les unités sont le mètre, la seconde, le kilogramme et le newton ; Y va vers le haut. Les mondes suivent l’horloge de la simulation : pause, pas à pas, vitesse. Le résultat d’un pas se lit au pas suivant. Un monde disparaît avec le script qui l’a créé, quand son code change et à la remise à zéro ; il se fige tant que ce script est inactif, ou n’est plus dessiné pour un monde créé par `draw(ui)`. L’exemple `physics` montre des cubes, des liaisons, un moteur, un capteur et un rayon.
+Les unités sont le mètre, la seconde, le kilogramme et le newton ; Y va vers le haut. Les mondes suivent l’horloge de la simulation : pause, pas à pas, vitesse. Quand un pas demande plus de calcul que le 1/60 s qu’il couvre, la simulation ralentit et l’affichage reste fluide. Le résultat d’un pas se lit au pas suivant. Un monde disparaît avec le script qui l’a créé, quand son code change et à la remise à zéro ; il se fige tant que ce script est inactif, ou n’est plus dessiné pour un monde créé par `draw(ui)`. L’exemple `physics` montre des cubes, des liaisons, un moteur, un capteur et un rayon.
 
 | Fonction | Effet |
 |---|---|

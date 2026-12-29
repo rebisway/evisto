@@ -1315,6 +1315,11 @@ void test_clock()
 {
 	Clock clock;
 	CHECK(clock.advance(Clock::step) == 1 && clock.advance(1.0) == 6);		// a long frame counts 0.1 s
+	{
+		Clock slow;															// steps of 25 ms: one per frame; of 5 ms: three
+		CHECK(slow.advance(0.1, 0.025) == 1 && slow.late() && slow.advance(Clock::step, 0.025) == 1 && !slow.late());
+		CHECK(slow.advance(0.1, 0.005) == 3 && slow.late());
+	}
 	clock.pause(true);
 	CHECK(clock.advance(0.05) == 0);
 	clock.single_step();
