@@ -12,6 +12,14 @@ VALLEY = ((AWAKENING, AWAKENING, 10), (VILLAGE, "village", 10), (FORGE, "forge",
           (ISLANDS, "islands", 10), (ARCHIVES, "archives", 10), (SANCTUARY, "sanctuary", 10))
 
 
+def finished(name, quest):
+    """Whether a mission of the first campaign is complete."""
+    last = next(entry[2] for entry in VALLEY if entry[0] == name)
+    if name == AWAKENING:
+        return quest.step >= last
+    return quest.online if name == GRID else quest.stage >= last
+
+
 @lru_cache(maxsize=None)
 def outline(plot):
     """Title and number of objectives of each mission of an expedition."""

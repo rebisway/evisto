@@ -48,6 +48,9 @@ class Controls:
         side = held("d")-(held("a") or held("q"))+self.axis(ui, "left_x")
         forward = (held("w") or held("z"))-held("s")+self.axis(ui, "left_y")
         speed = RUN if held("shift") else WALK
+        journey = getattr(session, "journey", None)
+        if journey and journey.complete:
+            speed *= 1.25       # reward of the secrets
         # One notch of the wheel is one block, walked at the usual pace.
         self.glide = max(-6, min(6, self.glide+ui.wheel()))
         if self.glide:

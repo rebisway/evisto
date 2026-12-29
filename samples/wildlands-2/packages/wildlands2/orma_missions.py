@@ -4,6 +4,7 @@ from .building import (AROUND, FLOOR, Build, forest_rules, greenhouse_rules, hal
                        housing_rules, pad_center, pad_rules, shelter_rules, soil_rules, wetland_rules)
 from .orma import (BREACHES, CAMP, CANYON, CRASH, GREENHOUSE, LAUNCH, MINE, PLAIN, RELICS, RESERVE, SOLAR_RIDGE,
                    STATION, SUMMITS, elevation)
+from .puzzles import Beam, Gears, Melody
 from .tasks import Choose, Dial, Dials, Hold, Locate, Order, Route, Spots, Switches, Tend
 from .voxels import BRONZE, FRAME, GLASS, GREEN, GROUND, HULL
 
@@ -239,9 +240,10 @@ def signal():
               "Pick up the adapter and the battery, then press E / Y at the coupler.",
               cells=(far(-6, 6), far(9, 8)), item=("adapter", "battery"), station=far(0, 5),
               cost={"adapter": 1, "battery": 1}),
-        Order("Touch the three signs of the door", "The shape matters, not the colour.",
-              "Touch the circle, then the triangle, then the square.",
-              ((far(-6, -4), "square"), (far(6, -4), "circle"), (far(6, 1), "triangle")), (1, 2, 0), far(-6, 1)),
+        Melody("Answer the melody of the station", "The large bells ring low, the small ones ring high.",
+               "Listen twice: the second time, each bell lights up with its note.",
+               far(0, -1), (far(-7, -4), far(-3, -4), far(3, -4), far(7, -4)),
+               ((0, 2, 1), (3, 1, 2, 0), (1, 3, 0, 2, 3))),
         Spots("Repair the drone", "Two motors glow red on the workshop screen.",
               "Pick up the two rotors, then press E / Y twice at the drone.",
               cells=(far(-13, 0), far(13, 1)), item="rotor", station=far(4, 11), presses=2, cost={"rotor": 1}),
@@ -256,7 +258,6 @@ def signal():
 def industry():
     at = places(MINE)
     veins = (at(-14, -8), at(-14, 0), at(-13, 9))
-    belt = [Dial(at(x, -6), start, 1, 4, style="arrow", model="belt") for x, start in zip((-9, -5, -1, 3), (0, 1, 2, 3))]
 
     def extractor(step):
         x, y, z = at(-16, -10)
@@ -281,8 +282,10 @@ def industry():
               "Set two iron and one silicon, then press E / Y five times at the furnace.",
               [Dial(at(4, -15), 0, 2, 4, name="Iron"), Dial(at(1, -15), 3, 1, 4, name="Silicon")],
               confirm=at(-2, -13), presses=5, product="alloy ingot"),
-        Dials("Line up the conveyor", "Every arrow must follow the same way.",
-              "Turn each grey arrow until it lies above the golden one.", belt),
+        Gears("Start the conveyor", "Chains link the rollers: the lit frames move together.",
+              "Line up rollers 4, 2, 1 then 3, wind the crank five times and pull the lever.",
+              [(at(x, -6), start, 1) for x, start in zip((-9, -5, -1, 3), (0, 3, 2, 2))],
+              ((0, 2), (1, 0), (2,), (3, 1)), at(-5, -1), at(9, -6)),
         Dials("Set the sorter", "Each bin bears the sign of what it takes.",
               "Give ore to the first bin and waste to the second.",
               [Dial(at(7, -2), 1, 0, 3, style="symbol", signs=("ore", "waste", "drop"), name="First bin"),
@@ -340,9 +343,10 @@ def atmosphere():
         Spots("Raise a tower on each summit", "Base, mast, module, then the coupling.",
               "Press E / Y four times on each summit.", cells=feet, per=4, results=raised, look="fit",
               takes={"air module": 3}),
-        Dials("Power the three towers", "A thin line starves the last tower.", "Raise the three gauges to 15.",
-              [Dial(at(x, 5), start, 15, 20, step=5, style="gauge", name="Power")
-               for x, start in ((-4, 5), (0, 0), (4, 10))]),
+        Beam("Send the light through the three receivers", "Follow the beam: each mirror throws it where its arrow points.",
+             "Turn the mirrors along the path north, east, south, then west.", at(-12, 6), 1,
+             ((at(-5, 6), 1), (at(-5, 10), 3), (at(7, 10), 0), (at(7, 3), 2), (at(2, 6), 1)),
+             (at(-5, 8), at(1, 10), at(-1, 3))),
         Dials("Share the air between the valleys", "The middle tower serves the largest valley.",
               "Set the towers to 30, 40 and 30.",
               [Dial(at(x, 12), start, goal, 100, step=10, style="gauge", name="Share")

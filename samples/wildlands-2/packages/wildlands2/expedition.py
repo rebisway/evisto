@@ -3,6 +3,7 @@
 import math
 from textwrap import wrap
 
+from .atlas import Journey
 from .building import LABELS, Build
 from .controls import Controls
 from .hints import DEFAULT, Help
@@ -11,9 +12,10 @@ from .hud import COMMANDS, draw_help, draw_strip
 from .i18n import translate, tr
 from .models import GOLD, Brush, Models
 from .motion import Motion
+from .secrets import shrine
 from .sky import sky_draw
 from .tasks import Route, near
-from .voxels import CONSOLE, GROUND, Terrain
+from .voxels import CONSOLE, GREEN, GROUND, Terrain
 from .workshop import Card, Workshop, inventory
 
 ORDERS = tuple(entry if entry[0] != "J" else ("J", "Journal") for entry in COMMANDS)
@@ -223,12 +225,13 @@ class Expedition:
         self.show_help = self.overlook = self.journal = self.previous_y = False
         self.scene = None        # (mission, seconds) of a closing scene
         self.holding = 0.
+        self.journey = Journey(self, saved.get("journey"))
 
     def snapshot(self):
         return {"story": self.world.save(), "position": list(self.position), "yaw": self.yaw,
                 "pitch": self.controls.pitch, "third_person": self.controls.third_person,
                 "quick_slot": self.hotbar.selection, "air": self.air, "shelter": list(self.shelter),
-                "torches": [list(cell) for cell in sorted(self.campaign.torches)]}
+                "torches": [list(cell) for cell in sorted(self.campaign.torches)], "journey": self.journey.save()}
 
     def store(self, ui):
         ui.data[self.save_key] = self.snapshot()
@@ -266,6 +269,11 @@ class Expedition:
     def interact(self, choice=None):
         story, task = self.world, self.world.current
         story.message = ""
+        secret = not story.driving and self.journey.take(self.position)
+        if secret:
+            story.message = secret
+            self.hotbar.animate(self, "hand")
+            return True
         if isinstance(task, Build):
             hit = self.controls.trace(self)[0]
             if hit and task.remove(story, hit):
@@ -423,6 +431,8 @@ class Expedition:
             self.workshop.toggle("inventory", self)
         elif ui.key("k"):
             self.workshop.toggle("recipes", self)
+        elif ui.key("o"):
+            self.workshop.toggle("map", self)
         elif self.workshop.mode and ui.key("escape"):
             self.workshop.mode = None
         elif ui.key("l"):
@@ -467,6 +477,7 @@ class Expedition:
             self.move(dx, dz)
         self.position = self.campaign.settle(self.position)
         controls.animate(math.hypot(self.position[0]-start[0], self.position[2]-start[2]), dt)
+        self.journey.walk(story.drone or self.position)
         changed = story.current.tick(story, self.position, dt)
         changed = self.breathe(dt) or changed
         y_pressed = bool(ui.gamepad("y"))
@@ -529,6 +540,12 @@ class Expedition:
                 # The outline of a piece set in the ground shows just above it.
                 if b >= GROUND:
                     brush.frame((a, b+.1*(b == GROUND), c))
+        for a, b, c in self.journey.visible(center, 70.):
+            brush.shapes(("secret",), lambda: shrine(False), (a+.5, b+.5, c+.5), 1.3, ui.time()*.12 % 1.)
+        for a, c in self.journey.marks:
+            if math.hypot(a-center[0], c-center[2]) > 4:
+                brush.shapes(("marker",), lambda: (((0, 0, 0), (.16, 18, .16), GREEN),),
+                             (a+.5, self.campaign.height(a, c)+9, c+.5))
         self.plot.air(brush, self)
         self.render(ui, draws+brush.draws, eye, focus, params, height)
 

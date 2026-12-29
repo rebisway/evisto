@@ -55,16 +55,17 @@ class Sounds:
         self.session = self.last = None
         self.levels = {}     # loops being played: name -> loudness
         self.walked = self.water = 0.
-        self.next_call = self.next_shore = self.stored = 0.
+        self.next_call = self.next_shore = self.stored = self.next_chime = 0.
 
     def effect(self, ui, name, volume=1.):
         ui.sound(FOLDER+name+".wav", volume=volume*self.gain)
 
     def frame(self, ui, session, setting):
         """Play the sounds of the frame just drawn."""
+        self.gain = GAINS[setting]
+        notes = self.notes(session, setting)
         if not ui.active():
             return
-        self.gain = GAINS[setting]
         started = session is not self.session
         if self.levels and (started or not setting):
             ui.stop_sound()
@@ -77,6 +78,8 @@ class Sounds:
             return
         if ui.pressed or started:
             self.effect(ui, "touch", .6)
+        for note in notes:
+            self.effect(ui, f"note_{note+1}", .9)
         if session is None:
             return
         now, last = self.look(ui, session), self.last
@@ -85,15 +88,27 @@ class Sounds:
             self.events(ui, session, now, last)
         self.ambience(ui, session, now, last)
 
+    @staticmethod
+    def notes(session, setting):
+        """Notes of a melody puzzle since the previous frame."""
+        world = getattr(session, "world", None)
+        melody = getattr(world, "melody", None) or getattr(getattr(world, "current", None), "melody", None)
+        if melody is None:
+            return ()
+        melody.muted = not setting
+        notes, melody.notes = melody.notes, []
+        return notes
+
     def look(self, ui, session):
         """Everything the sounds depend on."""
         helper, world = getattr(session, "help", None), session.world
-        workshop = getattr(session, "workshop", None)
+        workshop, journey = getattr(session, "workshop", None), getattr(session, "journey", None)
         ended = (getattr(session, "closure", None) or getattr(session, "scene", None)) is not None
         return {
             "goal": helper.key if helper else session.step, "advice": helper.level if helper else 0,
             "pages": (workshop and workshop.mode, session.show_help, getattr(session, "parchment_open", False),
                       getattr(session, "journal", False)),
+            "secrets": len(journey.found) if journey else 0,
             "ended": ended or getattr(world, "finale", None) is not None,
             "swing": session.hotbar.swing, "pieces": pieces(session), "position": tuple(session.position),
             "lift": session.controls.lift, "fall": getattr(session, "speed_up", 0.)}
@@ -110,6 +125,14 @@ class Sounds:
             self.effect(ui, "page", .8)
         if now["advice"] > last["advice"]:
             self.effect(ui, "hint", .7)
+        if now["secrets"] > last["secrets"]:
+            self.effect(ui, "secret", .8)
+        elif clock >= self.next_chime and getattr(session, "journey", None):
+            reach = 16 if session.journey.valley else 34
+            away = session.journey.distance(session.position)
+            if away < reach:
+                self.next_chime = clock+1.4+2.2*away/reach
+                self.effect(ui, "chime", .15+.5*(1-away/reach))
         self.action(ui, session, now, last)
         self.steps(ui, session, now, last)
         goal, former = now["goal"], last["goal"]

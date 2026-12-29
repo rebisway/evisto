@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from textwrap import wrap
 
 from .i18n import translate, tr
+from .atlas import Atlas
 from .awakening import Awakening
 from .forge import AncientForge
 from .item_models import draw_icon, draw_model
@@ -51,7 +52,7 @@ DETAILS = {"axe":"Sawed planks come from the remaining logs.",
            "alloy":"Set the copper and iron ratio at the kiln.",
            "twelve-tooth gear":"Match the tooth count on the neighboring gear.",
            "forge seal":"Fit the gear and use the temple key to start the forge."}
-TABS = (("inventory","Inventory  |  I",190),("recipes","Workshop  |  K",500))
+TABS = (("inventory","Inventory  |  I",190),("recipes","Workshop  |  K",500),("map","Map  |  O",810))
 COLUMNS, ROWS = 5, 4
 GOOD, BAD = "#9fd08a", "#e58f6f"
 
@@ -77,7 +78,7 @@ def rectangle(ui,x,y,w,h,fill,color):
 
 
 class Workshop:
-    """Full-screen page with two tabs: items carried and recipes."""
+    """Full-screen page with three tabs: items carried, recipes and map."""
 
     def __init__(self):
         self.mode = None
@@ -85,11 +86,14 @@ class Workshop:
         self.selected = None
         self.held = True             # state of the mouse button in the previous frame
         self.notice = ""
+        self.atlas = Atlas()
 
     def toggle(self,mode,session):
         self.mode = None if self.mode==mode else mode
         self.selected,self.notice,self.held = None,"",True
-        if self.mode:
+        if self.mode=="map":
+            self.atlas.open(session)
+        elif self.mode:
             self.section = self.opening_section(session)
             current = next((card for card in self.cards(session) if card.current),None)
             self.selected = current and current.item
@@ -201,6 +205,10 @@ class Workshop:
             ui.segment((1508,800-12*side),(1532,800+12*side),"#e8dcb9",3)
         if pressed(1520,800,34,30):
             self.mode = None
+        if self.mode=="map":
+            self.atlas.draw(ui,session,over,pressed,pointer)
+            ui.end_canvas()
+            return
         titles = self.sections(session)
         if titles:
             self.draw_sections(ui,titles,over,pressed)
