@@ -1,4 +1,4 @@
-"""Loose objects moved by the physics of Evisto: debris of the blocks and crates to push.
+"""Objects moved by the physics of Evisto: debris of the blocks, crates to push and mechanisms.
 
 The player still walks on the grid of blocks: a low cylinder follows it and pushes the bodies.
 """
@@ -7,11 +7,13 @@ from array import array
 import math
 
 from .finale import cuboid
+from .rig_models import crate, fixed, moving, pan, ropes
+from .rigs import KINDS
 from .secrets import CRATE
 from .surroundings import upload
 from .valley_decor import CASCADE, FOAM
-from .voxels import BRONZE, DOOR, FLUID, FRAME, HULL
-from .world import COPPER, LIT, PLANK, STONE, WATER
+from .voxels import BRONZE, DOOR, FLUID, FRAME
+from .world import COPPER, LIT, STONE, WATER
 
 WORLD = "wildlands2"
 FLUIDS = {None, WATER, CASCADE, FOAM, FLUID, DOOR}
@@ -20,6 +22,9 @@ BELOW, ABOVE = 3, 9          # levels kept under and over its base
 NEAR, FAR = 26., 38.         # distances at which crates appear and go
 STRAY = 14.                  # a crate pushed further goes back to its place
 CATCH = .45                  # distance at which a plate holds a crate
+SUNK = 1.5                   # a crate which falls lower goes back too
+PACE = {"hinge": 1.1, "slider": 2.5}      # radians or metres per second
+LINK = .3                    # length between two links of a chain
 DEBRIS, LASTING, FADING = 7, 5., .8
 SIDES = (
     ((1, 0, 0), ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1))),
@@ -50,20 +55,14 @@ def surface(block, tile):
     return points
 
 
-def crate(vertices, valley):
-    """Unit box with a frame along its edges."""
-    body, edge = (PLANK, COPPER) if valley else (HULL, FRAME)
-    cuboid(vertices, (0, 0, 0), (.94, .94, .94), body)
-    for a in (-.45, .45):
-        for b in (-.45, .45):
-            cuboid(vertices, (0, a, b), (1, .1, .1), edge)
-            cuboid(vertices, (a, 0, b), (.1, 1, .1), edge)
-            cuboid(vertices, (a, b, 0), (.1, .1, 1), edge)
-
-
 def plate(vertices, valley, lit):
     cuboid(vertices, (0, .03, 0), (1.3, .06, 1.3), STONE if valley else BRONZE)
     cuboid(vertices, (0, .07, 0), (.9, .04, .9), LIT if lit else COPPER if valley else FRAME)
+
+
+def rest(cell):
+    """Middle of a crate which stands in a cell."""
+    return cell[0]+.5, cell[1]+CRATE/2+.01, cell[2]+.5
 
 
 class Bodies:
@@ -77,6 +76,7 @@ class Bodies:
         self.serial = 0
         self.player = None
         self.caches = {}         # index of the secret -> number of crates
+        self.rig, self.aim = None, 0.        # mechanism in the world, place asked to its motor
 
     def open(self, ui):
         """The world, made again after a change of session or of script."""
@@ -153,56 +153,110 @@ class Bodies:
             if away > NEAR:
                 return None
             self.open(ui)
-            for a, b, c in secret.crates:
-                self.ground(ui, session, a+.5, b, c+.5)
-            ui.physics_spawn(WORLD, group, ("box", 1, 1, 1),
-                             [(a+.5, b+CRATE/2+.01, c+.5, CRATE) for a, b, c in secret.crates], mass=15, friction=.6)
+            self.crates(ui, session, group, secret.crates)
             self.caches[index] = len(secret.crates)
         elif away > FAR:
             ui.physics_remove(WORLD, group)
             del self.caches[index]
             return None
-        loaded = set()
-        for number, home in enumerate(secret.crates):
-            body = ui.physics_body(WORLD, group, number)
-            if not body:
-                continue
-            at = body["at"]
-            cell = tuple(math.floor(value) for value in at)
-            if (math.dist(at, home) > STRAY or at[1] < home[1]-6
-                    or session.campaign.block(*cell) not in FLUIDS):
-                ui.physics_set(WORLD, group, number, at=(home[0]+.5, home[1]+CRATE/2+.01, home[2]+.5),
-                               turn=(0, 0, 0, 1), velocity=(0, 0, 0), spin=(0, 0, 0))
-                continue
-            self.ground(ui, session, *at)
-            spot = next((spot for spot in secret.plates if abs(at[1]-spot[1]) < 1
-                         and math.hypot(at[0]-spot[0]-.5, at[2]-spot[2]-.5) < CATCH), None)
-            if spot:                         # the plate holds it
-                loaded.add(spot)
-                ui.physics_set(WORLD, group, number, at=(spot[0]+.5, spot[1]+CRATE/2+.01, spot[2]+.5),
-                               turn=(0, 0, 0, 1), velocity=(0, 0, 0), spin=(0, 0, 0))
-            elif body["active"]:             # it slides without turning, and stops with the player
-                vx, vy, vz = body["velocity"]
-                ui.physics_set(WORLD, group, number, turn=(0, 0, 0, 1), velocity=(vx*.4, vy, vz*.4), spin=(0, 0, 0))
+        loaded = {secret.plates[plate] for _, plate, _ in self.push(ui, session, group, secret.crates, secret.plates)
+                  if plate >= 0}
         if len(loaded) == len(secret.plates) and index not in journey.opened and index not in journey.found:
             journey.opened.add(index)
             session.event = "success"
             session.world.message = "The plates sink under the weight: something appears between them."
         return loaded
 
+    def crates(self, ui, session, group, cells):
+        for a, b, c in cells:
+            self.ground(ui, session, a+.5, b, c+.5)
+        ui.physics_spawn(WORLD, group, ("box", 1, 1, 1), [(*rest(cell), CRATE) for cell in cells], mass=15, friction=.6)
+
+    def push(self, ui, session, group, homes, plates, recalled=()):
+        """Guide the crates of a group. Yield (number, plate under it or -1, place) for each one."""
+        def still(number, cell):
+            ui.physics_set(WORLD, group, number, at=rest(cell), turn=(0, 0, 0, 1), velocity=(0, 0, 0), spin=(0, 0, 0))
+
+        for number, home in enumerate(homes):
+            body = ui.physics_body(WORLD, group, number)
+            if not body:
+                continue
+            at = body["at"]
+            cell = tuple(math.floor(value) for value in at)
+            if (number in recalled or math.dist(at, home) > STRAY or at[1] < home[1]-SUNK
+                    or session.campaign.block(*cell) not in FLUIDS):
+                still(number, home)
+                yield number, -1, rest(home)
+                continue
+            self.ground(ui, session, *at)
+            plate = next((index for index, spot in enumerate(plates) if abs(at[1]-spot[1]) < 1
+                          and math.hypot(at[0]-spot[0]-.5, at[2]-spot[2]-.5) < CATCH), -1)
+            if plate >= 0:                   # the plate holds it
+                still(number, plates[plate])
+            elif body["active"]:             # it slides without turning, and stops with the player
+                vx, vy, vz = body["velocity"]
+                ui.physics_set(WORLD, group, number, turn=(0, 0, 0, 1), velocity=(vx*.4, vy, vz*.4), spin=(0, 0, 0))
+            yield number, plate, at
+
+    def drop(self, ui):
+        """Take the mechanism out of the world."""
+        for group in ("rig", "rig crates"):
+            ui.physics_remove(WORLD, group)
+        self.rig = None
+
+    def drive(self, ui, session, rig):
+        """Mechanism of the current objective. Return the place of its joint."""
+        part, (i, j, k) = KINDS[rig.kind], rig.shift
+
+        def world(cell):
+            return cell[0]+i, cell[1]+j, cell[2]+k
+
+        homes, plates = [world(cell) for cell in rig.crates], [world(cell) for cell in rig.plates]
+        if self.rig != rig.name:
+            self.drop(ui)
+            self.open(ui)
+            self.rig, self.aim = rig.name, 0.
+            foot = world(rig.foot)
+            ui.physics_spawn(WORLD, "rig", ("box", *part.size), [tuple(map(sum, zip(foot, part.center)))],
+                             mass=40, friction=.2)
+            ui.physics_joint(WORLD, "rig joint", part.joint, "rig", at=tuple(map(sum, zip(foot, part.at))),
+                             axis=part.axis, limits=part.limits)
+            self.crates(ui, session, "rig crates",
+                        [plates[plate] if plate >= 0 else home for home, plate in zip(homes, rig.loads)])
+        for number, plate, at in self.push(ui, session, "rig crates", homes, plates, rig.recalled):
+            if plate >= 0 and rig.loads[number] != plate:
+                session.event = "place"
+            rig.put(number, plate)
+            rig.spots[number] = at[0]-i, at[1]-j, at[2]-k
+        rig.recalled.clear()
+        pose = rig.pose()
+        if self.aim != pose:
+            step = PACE[part.joint]*min(.1, max(0., ui.dt()))
+            self.aim += max(-step, min(step, pose-self.aim))
+            ui.physics_motor(WORLD, "rig joint", target=self.aim, limit=200000, spring=1.6, damping=.4)
+            ui.physics_push(WORLD, "rig", impulse=(0, .01, 0))       # a motor does not wake its body
+        return ui.physics_joint_value(WORLD, "rig joint") or 0.
+
     def draws(self, ui, session, clock):
         """Move the bodies with the player and show them."""
         journey, meshes, result = getattr(session, "journey", None), session.finale_meshes, []
         caches = [(index, secret, self.cache(ui, session, index, secret, clock)) for index, secret in
                   enumerate(journey.secrets if journey else ()) if secret.plates]
-        if not self.debris and not self.caches:
+        rigs = [(rig, current) for rig, current in (session.rigs() if hasattr(session, "rigs") else ())
+                if math.hypot(rig.foot[0]+rig.shift[0]-session.position[0],
+                              rig.foot[2]+rig.shift[2]-session.position[2]) < FAR]
+        if self.rig and self.rig not in [rig.name for rig, current in rigs if current]:
+            self.drop(ui)
+        if not self.debris and not self.caches and not any(current for _, current in rigs):
             if self.ready:
                 ui.physics_remove(WORLD)
                 self.ready = False
                 self.clear()
-            return result
-        self.open(ui)
-        self.follow(ui, session)
+            if not rigs:
+                return result
+        else:
+            self.open(ui)
+            self.follow(ui, session)
 
         def show(mesh, copies, share=1.):
             """Copies around the player, where the shader measures its distances."""
@@ -223,6 +277,8 @@ class Bodies:
                 lit = spot in loaded
                 mesh = upload(ui, meshes, ("plate", lit), lambda vertices: plate(vertices, journey.valley, lit))
                 result.append({"mesh": mesh, "at": (spot[0]+.5, spot[1], spot[2]+.5)})
+        for rig, current in rigs:
+            self.show_rig(ui, session, rig, current, result, show)
         for entry in self.debris[:]:
             group, start, material = entry
             age = clock-start
@@ -237,3 +293,38 @@ class Bodies:
                           lambda vertices: cuboid(vertices, (0, 0, 0), (1, 1, 1), material))
             show(mesh, places, min(1., (LASTING-age)/FADING))
         return result
+
+    def show_rig(self, ui, session, rig, current, result, show):
+        """A mechanism with its crates. Once locked, it only keeps the crates it used."""
+        meshes, valley = session.finale_meshes, session.journey.valley
+        foot = tuple(map(sum, zip(rig.foot, rig.shift)))
+        value = self.drive(ui, session, rig) if current else 0.
+        if current:
+            show(upload(ui, meshes, ("rig", rig.kind), lambda vertices: moving(vertices, rig.kind, valley)),
+                 self.places(ui, "rig", 1, 1.))
+        elif rig.kind in ("lift", "balance"):
+            result.append({"mesh": upload(ui, meshes, ("rig", rig.kind), lambda vertices: moving(vertices, rig.kind, valley)),
+                           "at": tuple(map(sum, zip(foot, KINDS[rig.kind].center)))})
+        result.append({"mesh": upload(ui, meshes, ("rig stand", rig.name), lambda vertices: fixed(vertices, rig, valley)),
+                       "at": foot})
+        chains, pans = ropes(rig.kind, value) if current or rig.kind != "bridge" else ([], [])
+        links = array("f")
+        for start, end in chains:
+            count = max(1, round(math.dist(start, end)/LINK))
+            for step in range(count+1):
+                links.extend((*(foot[axis]+start[axis]+(end[axis]-start[axis])*step/count for axis in range(3)),
+                              .1, 0, 0, 0, 1))
+        show(upload(ui, meshes, ("block", COPPER), lambda vertices: cuboid(vertices, (0, 0, 0), (1, 1, 1), COPPER)), links)
+        for place in pans:
+            result.append({"mesh": upload(ui, meshes, "pan", lambda vertices: pan(vertices, valley)),
+                           "at": tuple(map(sum, zip(foot, place)))})
+        for number, load in enumerate(rig.loads):
+            spot = rig.spots.get(number) if current else rest(rig.plates[load]) if load >= 0 else None
+            if spot:
+                weight = rig.weights[number] if rig.marked else 0
+                result.append({"mesh": upload(ui, meshes, ("rig crate", weight), lambda vertices: crate(vertices, valley, weight)),
+                               "at": tuple(map(sum, zip(spot, rig.shift))), "scale": CRATE})
+        for index, cell in enumerate(rig.plates):
+            lit = index in rig.loads
+            result.append({"mesh": upload(ui, meshes, ("plate", lit), lambda vertices: plate(vertices, valley, lit)),
+                           "at": (cell[0]+rig.shift[0]+.5, cell[1]+rig.shift[1], cell[2]+rig.shift[2]+.5)})

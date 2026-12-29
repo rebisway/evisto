@@ -77,6 +77,9 @@ class Campaign:
             ARCHIVES: District(ARCHIVES, Archives(maps[ARCHIVES],saved)),
             SANCTUARY: District(SANCTUARY, Sanctuary(maps[SANCTUARY],saved)),
         }
+        for district in self.districts.values():
+            if hasattr(district.quest,"rig"):
+                district.quest.rig.shift = district.x,GROUND,district.z
         for x,y,z,material in saved.get("blocks", []):
             district = self.district_at(x,z)
             if (district is None or not 0 <= y < HEIGHT

@@ -3,6 +3,7 @@
 import math
 
 from .i18n import tr
+from .rigs import SENT_BACK, Rig
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 
@@ -11,7 +12,7 @@ AIRCRAFT_PARTS = ("Frame","Sail","Cores","Rudder")
 GOALS = (
     "Gather six pieces of lightstone from the two outcrops",
     "Assemble the grappling hook at the bench",
-    "Anchor the departure platform at four points",
+    "Balance the lift with its counterweight",
     "Install three cores and ride the powered lift",
     "Activate the return beacon on the first island",
     "Recover three navigation modules. Use E at a grapple post to cross.",
@@ -24,6 +25,8 @@ GOALS = (
 
 
 class SkyIslands(World):
+    RIG = 2                  # stage of the counterweight
+
     def __init__(self,data,saved):
         super().__init__(data)
         state = saved.get("islands",{})
@@ -37,6 +40,11 @@ class SkyIslands(World):
         self.flight = state.get("flight",False)
         self.beacons = state.get("beacons",0)
         self.rings = list(state.get("rings",[90,180,270]))
+        # Studs give the weight of the crates. The platform must float at the golden marks.
+        self.rig = Rig("lift","lift",(20,1,13),
+                       (((23,1,8),3),((25,1,8),1),((27,1,8),6),((29,1,8),2),((26,1,5),4)),
+                       (((24,1,11),1),((26,1,11),1),((28,1,11),1)),9)
+        self.rig.load(state.get("crates"))
         self.has_power = False
         self.travel = None
         self.message = ""
@@ -70,7 +78,7 @@ class SkyIslands(World):
 
     def save(self):
         return dict(stage=self.stage,stone=sorted(self.stone),anchors=sorted(self.anchors),cores=self.cores,
-                    modules=sorted(self.modules),flight=self.flight,aircraft=self.aircraft,beacons=self.beacons,rings=self.rings[:])
+                    modules=sorted(self.modules),flight=self.flight,aircraft=self.aircraft,beacons=self.beacons,rings=self.rings[:],crates=self.rig.save())
 
     def put(self,cell,material):
         x,y,z = cell
@@ -101,8 +109,6 @@ class SkyIslands(World):
     def status(self):
         if self.stage==0:
             return tr('Gather lightstone: {0}/6', 3*len(self.stone))
-        if self.stage==2:
-            return tr('Anchor the lift platform: {0}/4', len(self.anchors))
         if self.stage==3:
             return tr('Fit lift cores: {0}/3', self.cores) if self.cores<3 else "Ride the lift to the first island"
         if self.stage==6 and self.aircraft<4:
@@ -120,13 +126,12 @@ class SkyIslands(World):
         x,y,z = cell
         return x+.5,y,z+.5
 
-    def available(self):
+    def available(self,position=None):
         layout,stage = self.layout,self.stage
         if stage==0:
             return [(self.reach(cell),"stone",index) for index,cell in enumerate(layout["stone"]) if index not in self.stone]
         if stage==2:
-            return [(self.reach([cell[0],1,cell[2]]),"anchor",index)
-                    for index,cell in enumerate(layout["anchors"]) if index not in self.anchors]
+            return [(self.rig.target(position or layout["lift"]),"counterweight",0)]
         if stage==5:
             return [(self.reach(cell),"module",index) for index,cell in enumerate(layout["modules"]) if index not in self.modules]+[
                     (cell,"grapple",index) for index,cell in enumerate(layout["grapple"])]
@@ -140,13 +145,25 @@ class SkyIslands(World):
         return [(self.reach(layout[key]),key,0)] if key else []
 
     def next_action(self,position):
-        choices = self.available()
+        choices = self.available(position)
         if self.stage==5:
             same_island = [target for target in choices if abs(position[1]-target[0][1])<1.5]
             choices = same_island or choices
         if self.stage==8:
             choices = [target for target in choices if self.rings[target[2]]!=RING_TARGETS[target[2]]] or choices
         return min(choices,key=lambda entry:self.distance_sq(position,entry[0]),default=None)
+
+    def tick(self,dt):
+        """Run the counterweight. Return True when the state must be saved."""
+        if self.stage!=self.RIG or not self.rig.tick(dt):
+            return False
+        self.message = SENT_BACK if max(self.rig.loads)>=0 and not self.rig.matched() else ""
+        if self.rig.locked:
+            for index,cell in enumerate(self.layout["anchors"]):
+                self.anchors.add(index)
+                self.put(cell,PLANK)
+            self.stage += 1
+        return True
 
     def panel(self,position):
         if self.stage!=8:
@@ -199,6 +216,8 @@ class SkyIslands(World):
         return position,False
 
     def interact(self,position,choice=None):
+        if self.stage==self.RIG:
+            return self.rig.take(position)
         target = self.next_action(position)
         if target is None or self.travel:
             return False
@@ -210,11 +229,6 @@ class SkyIslands(World):
             self.stone.add(index)
             self.put(self.layout["stone"][index],None)
             self.stage += len(self.stone)==2
-            return True
-        if key=="anchor":
-            self.anchors.add(index)
-            self.put(self.layout["anchors"][index],PLANK)
-            self.stage += len(self.anchors)==4
             return True
         if key=="lift":
             if not self.has_power:

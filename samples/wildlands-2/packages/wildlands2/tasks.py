@@ -25,6 +25,7 @@ class Task:
 
     fields = ()
     guided = True            # whether the bottom line gives the way to the target
+    advice = None            # bottom line shown near the target, in place of the keys
 
     def __init__(self, goal, clue, solution=None, gives=None, takes=None, on_done=None):
         self.goal, self.clue, self.solution = goal, clue, solution
