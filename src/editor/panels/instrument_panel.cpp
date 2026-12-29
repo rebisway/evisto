@@ -193,7 +193,8 @@ namespace ui
 			TR("INSTRUMENT_LIGHT"), TR("INSTRUMENT_PIPE"), TR("INSTRUMENT_PUMP"), TR("INSTRUMENT_VALVE"), TR("INSTRUMENT_ALARMS"),
 			TR("INSTRUMENT_PLOT"), TR("INSTRUMENT_PENDULUM"), TR("INSTRUMENT_SPRING"), TR("INSTRUMENT_FORMATTED"), TR("INSTRUMENT_POSITIONS"), TR("INSTRUMENT_TABLE"), TR("INSTRUMENT_ANALYZER"), TR("INSTRUMENT_VECTOR"),
 			TR("INSTRUMENT_SCOPE"), TR("INSTRUMENT_SPECTROGRAM"), TR("INSTRUMENT_FILE"), TR("INSTRUMENT_CHRONOGRAM"), TR("INSTRUMENT_KPI"),
-			TR("INSTRUMENT_ALARM_MAP"), TR("INSTRUMENT_HORIZON"), TR("INSTRUMENT_EQUATION"), TR("INSTRUMENT_CALENDAR") };
+			TR("INSTRUMENT_ALARM_MAP"), TR("INSTRUMENT_HORIZON"), TR("INSTRUMENT_EQUATION"), TR("INSTRUMENT_CALENDAR"),
+			TR("INSTRUMENT_CRANK"), TR("INSTRUMENT_CAM"), TR("INSTRUMENT_RACK") };
 		// the file is a connection now: its place in the list of kinds is left out
 		std::vector<std::string> listed = kinds;
 		listed.erase(listed.begin() + (int)Kind::File);
@@ -208,7 +209,7 @@ namespace ui
 		if (ranged && m.scale == 1.0 && m.offset == 0.0) read = { Expected::Number, m.min, m.max };
 		if (m.kind == Kind::Vector) read = { Expected::Any };
 		else if (m.kind == Kind::Positions) read = { Expected::Index };
-		else if (m.kind == Kind::Compass || m.kind == Kind::Pendulum) read.quantity = TR("QTY_ANGLE");
+		else if (m.kind == Kind::Compass || m.kind == Kind::Pendulum || m.kind == Kind::Crank || m.kind == Kind::Cam) read.quantity = TR("QTY_ANGLE");
 		else if (m.scale == 1.0 && m.offset == 0.0) read.unit = m.unit;
 		if (m.listens() || m.kind == Kind::Vu)
 		{
@@ -227,6 +228,12 @@ namespace ui
 			label_row("PROP_EQUATION");
 			if (w::input("##equation", m.format, "E = m c^2")) _host.touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_EQUATION_TIP"));
+		}
+		if (m.kind >= Kind::Crank)
+		{
+			label_row("PROP_MECH_PARAMS");
+			if (w::input("##mechanism", m.format, "key=value")) _host.touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_MECH_PARAMS_TIP"));
 		}
 		if (m.kind == Kind::Kpi)
 		{

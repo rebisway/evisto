@@ -59,7 +59,7 @@ The best introduction is the guided tour: **Help > Examples > welcome**. Made wi
 | `home` | sensors and a lamp of a home, through MQTT |
 | `tutorials` | the result of each [tutorial](TUTORIALS.en.md) |
 | `plant` | a simulated pumping station, then hooked up to a Modbus PLC |
-| `lab` | pendulum, spring, function plot and Lissajous figures |
+| `lab` | pendulum, spring, function plot, Lissajous figures and mechanisms |
 | `studio` | piano keyboard, mixing desk and MIDI keyboard |
 | `project` | a kick-off meeting: a Gantt chart, a kanban board, a clock, risks that appear one by one and a countdown |
 | `network` | the star layout: four centres, each with its slides around it, and links across them |
@@ -693,6 +693,16 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 | Bus split | A | one channel per bit (1 to 16) |
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
+
+Three more instruments of the same category draw mechanisms. Their dimensions are typed in **Dimensions**, as `key=value`.
+
+| Instrument | Value read | Dimensions | Matching block |
+|---|---|---|---|
+| **Slider-crank** | angle of the crank, in degrees | `radius` (crank), `length` (rod) | **Slider-crank**: stroke X, from 0 to twice `radius`, and angle ROD of the rod |
+| **Cam and follower** | angle of the cam, in degrees | `base` (base radius), `lift`, `rise`, `dwell`, `fall` | **Cam**: lift H |
+| **Rack and pinion** | position of the rack, between min and max | `radius` (pinion) | **Rack**: position from the turns of the pinion |
+
+The block and the instrument each take their dimensions: type the same ones. The angle may come from a gear, which writes its own in a channel.
 
 ![Blocks of calculation regulating a tank](images/blocks.png)
 

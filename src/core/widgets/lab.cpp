@@ -448,6 +448,19 @@ namespace core
 			}
 		};
 
+		// Slider-crank: the slider goes from 0 (crank at 180 degrees) to twice the radius (crank at 0)
+		struct Crank : Lab
+		{
+			void update(Context& context, std::any&, double) const override
+			{
+				const double radius = std::max(number("radius", 20.0), 1e-6), length = std::max(number("length", 60.0), radius);
+				const double angle = read(context, 0) * pi / 180.0, side = radius * std::sin(angle);
+				const double reach = std::sqrt(length * length - side * side);
+				publish(context, 0, radius * std::cos(angle) + reach - (length - radius));
+				publish(context, 1, -std::asin(side / length) * 180.0 / pi);
+			}
+		};
+
 		// The turns are counted from the moves of the angle, which may come back to 0 after 360
 		struct Turning : Lab
 		{
@@ -989,6 +1002,7 @@ namespace core
 		else if (kind == "motor") block = std::make_unique<Motor>();
 		else if (kind == "sensor") block = std::make_unique<Sensor>();
 		else if (kind == "grafcet") block = std::make_unique<Grafcet>();
+		else if (kind == "crank") block = std::make_unique<Crank>();
 		else if (kind == "cam") block = std::make_unique<Cam>();
 		else if (kind == "rack" || kind == "belt") { auto t = std::make_unique<Turning>(); t->belt = kind == "belt"; block = std::move(t); }
 		else if (kind == "tristate" || kind == "bus_resolve") { auto t = std::make_unique<TriState>(); t->bus = kind == "bus_resolve"; block = std::move(t); }

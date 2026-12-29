@@ -247,6 +247,19 @@ namespace view
 			}
 	}
 
+	namespace
+	{
+		// The number after "key=" in the dimensions of a mechanism
+		double parameter(const std::string& text, const char* key, double fallback)
+		{
+			const std::string find = std::string(key) + "=";
+			for (size_t at = text.find(find); at != std::string::npos; at = text.find(find, at + 1))
+				if (at == 0 || text[at - 1] == ' ')
+					return std::strtod(text.c_str() + at + find.size(), nullptr);
+			return fallback;
+		}
+	}
+
 	void Renderer::draw_instrument(ImDrawList* dl, const Camera& cam, const ImVec2& lo, const ImVec2& hi, const model::InstrumentWidget& w)
 	{
 		using Kind = model::InstrumentWidget::Kind;
@@ -285,7 +298,8 @@ namespace view
 			eased += (target - eased) * std::min(1.0, (double)ImGui::GetIO().DeltaTime * 8.0);
 		if (std::fabs(target - eased) < std::fabs(w.max - w.min) * 1e-4)
 			eased = target;
-		const double v = eased;
+		// an angle may jump from 180 to -180: no easing for the mechanisms it turns
+		const double v = w.kind == Kind::Crank || w.kind == Kind::Cam ? target : eased;
 		const double span = w.max - w.min;
 		const float t = (float)std::clamp((v - w.min) / span, 0.0, 1.0);
 
@@ -1330,6 +1344,118 @@ namespace view
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - W * 0.03f, a.y + H * 0.12f), H * 0.06f, W * 0.3f, ink, 1.0f, 0.5f);
 			if (!w.label.empty())
 				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Crank:
+		{
+			// the crank on the left, the rod, the piston in its guide on the right
+			const float label = w.label.empty() ? 0.0f : H * 0.12f;
+			const double radius = std::max(parameter(w.format, "radius", 20.0), 1e-6), length = std::max(parameter(w.format, "length", 60.0), radius);
+			// drawn to fit: the crank circle, the rod and the piston across, the crank circle upright
+			const float unit = (float)std::min(W * 0.9 / (length + 2.4 * radius), (H - label) * 0.7 / (2.0 * radius));
+			const float r = (float)radius * unit, l = (float)length * unit, piston = r * 0.8f;
+			const ImVec2 axis(a.x + (W - (r + l + r + piston * 0.5f)) * 0.5f + r, a.y + (H - label) * 0.5f);
+			const float angle = (float)(v * 3.14159265 / 180.0);
+			const ImVec2 pin(axis.x + std::cos(angle) * r, axis.y - std::sin(angle) * r);
+			const float side = pin.y - axis.y;
+			const ImVec2 wrist(pin.x + std::sqrt(std::max(0.0f, l * l - side * side)), axis.y);
+			const float half = r * 0.5f, from = axis.x + l - r - piston * 0.5f, to = axis.x + l + r + piston * 0.5f;
+			const float line = std::max(1.5f, unit * (float)radius * 0.06f);
+			dl->AddLine(ImVec2(from, axis.y - half), ImVec2(to, axis.y - half), col(w.color, 0.5f), line);
+			dl->AddLine(ImVec2(from, axis.y + half), ImVec2(to, axis.y + half), col(w.color, 0.5f), line);
+			dl->AddCircle(axis, r, col(w.color, 0.2f), 64, 1.0f);
+			dl->AddRectFilled(ImVec2(wrist.x - piston * 0.5f, axis.y - half + line), ImVec2(wrist.x + piston * 0.5f, axis.y + half - line), accent, r * 0.1f);
+			dl->AddLine(axis, pin, col(w.color), line * 3.0f);
+			dl->AddLine(pin, wrist, col(w.color, 0.75f), line * 2.0f);
+			for (const ImVec2 joint : { axis, pin, wrist })
+				dl->AddCircleFilled(joint, line * 2.0f, col(w.color), 16);
+			instrument_text(dl, figure + "\xc2\xb0", ImVec2(b.x - W * 0.04f, a.y + H * 0.1f), H * 0.08f, W * 0.3f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Cam:
+		{
+			// the disc turns under a flat follower; its profile follows the law of the cam block
+			const float label = w.label.empty() ? 0.0f : H * 0.1f;
+			const double lift = std::max(parameter(w.format, "lift", 20.0), 0.0), base = std::max(parameter(w.format, "base", 30.0), 1e-6);
+			const double rise = std::max(parameter(w.format, "rise", 120.0), 1.0), dwell = parameter(w.format, "dwell", 60.0), fall = std::max(parameter(w.format, "fall", 120.0), 1.0);
+			auto height = [&](double at) {
+				at = std::fmod(at, 360.0);
+				if (at < 0.0)
+					at += 360.0;
+				if (at < rise)
+					return lift * (1.0 - std::cos(3.14159265 * at / rise)) * 0.5;
+				if (at < rise + dwell)
+					return lift;
+				if (at < rise + dwell + fall)
+					return lift * (1.0 + std::cos(3.14159265 * (at - rise - dwell) / fall)) * 0.5;
+				return 0.0;
+			};
+			const float unit = (float)std::min((H - label) * 0.85 / (2.0 * (base + lift) + base * 0.8), W * 0.8 / (2.0 * (base + lift)));
+			const ImVec2 axis(a.x + W * 0.5f, b.y - label - H * 0.05f - (float)(base + lift) * unit);
+			// the point of the profile at `at` degrees of the cycle is on top when the cam has turned by `at`
+			for (int k = 0; k < 96; k++)
+			{
+				const double at = 360.0 * k / 96.0;
+				const float rho = (float)(base + height(at)) * unit, turn = (float)((90.0 + v - at) * 3.14159265 / 180.0);
+				dl->PathLineTo(ImVec2(axis.x + std::cos(turn) * rho, axis.y - std::sin(turn) * rho));
+			}
+			dl->PathFillConcave(col(w.color, 0.25f));
+			for (int k = 0; k < 96; k++)
+			{
+				const double at = 360.0 * k / 96.0;
+				const float rho = (float)(base + height(at)) * unit, turn = (float)((90.0 + v - at) * 3.14159265 / 180.0);
+				dl->PathLineTo(ImVec2(axis.x + std::cos(turn) * rho, axis.y - std::sin(turn) * rho));
+			}
+			const float line = std::max(1.5f, H * 0.008f);
+			dl->PathStroke(col(w.color), ImDrawFlags_Closed, line);
+			dl->AddCircleFilled(axis, line * 2.5f, col(w.color), 16);
+			const double h = height(v);
+			const float foot = axis.y - (float)(base + h) * unit, half = (float)base * unit * 0.5f, stem = (float)base * unit * 0.6f;
+			dl->AddRectFilled(ImVec2(axis.x - half, foot - line * 3.0f), ImVec2(axis.x + half, foot), accent, line);
+			dl->AddRectFilled(ImVec2(axis.x - line * 1.5f, foot - stem), ImVec2(axis.x + line * 1.5f, foot - line * 3.0f), accent);
+			instrument_text(dl, number(h, 1), ImVec2(b.x - W * 0.04f, a.y + H * 0.1f), H * 0.08f, W * 0.3f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, i18n::local(w.label), ImVec2(axis.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Rack:
+		{
+			// the pinion turns on its axis above the rack, which it drives by the arc it rolls
+			const float label = w.label.empty() ? 0.0f : H * 0.12f;
+			const double radius = std::max(parameter(w.format, "radius", 10.0), 1e-6);
+			const double travel = std::max(std::fabs(span), 1e-6), offset = (t - 0.5) * travel;
+			const float r = std::min((H - label) * 0.28f, W * 0.18f), unit = (float)std::min(W * 0.3 / travel, r / radius);
+			const ImVec2 axis(a.x + W * 0.5f, a.y + (H - label) * 0.4f);
+			const int teeth = 14;
+			const float pitch = 2.0f * 3.14159265f * r / teeth, tooth = pitch * 0.5f;
+			const float line = std::max(1.5f, H * 0.008f);
+			// the rack moves as the pitch circle of the pinion rolls
+			const float shift = (float)(offset * unit), turn = shift / r;
+			const float top = axis.y + r, bottom = top + r * 0.55f;
+			const float left = a.x + W * 0.2f + shift, right = b.x - W * 0.2f + shift;
+			dl->PushClipRect(a, b, true);
+			dl->AddRectFilled(ImVec2(left, top + tooth * 0.5f), ImVec2(right, bottom), accent, line);
+			for (float x = axis.x + shift + pitch * 0.5f - pitch * std::ceil((axis.x + shift - left) / pitch); x + tooth * 0.5f <= right; x += pitch)
+				if (x - tooth * 0.5f >= left)
+					dl->AddQuadFilled(ImVec2(x - tooth * 0.5f, top + tooth * 0.5f), ImVec2(x - tooth * 0.3f, top - tooth * 0.4f),
+						ImVec2(x + tooth * 0.3f, top - tooth * 0.4f), ImVec2(x + tooth * 0.5f, top + tooth * 0.5f), accent);
+			dl->PopClipRect();
+			// a tooth of the pinion at the bottom faces a gap of the rack at rest
+			for (int k = 0; k < teeth; k++)
+			{
+				const float at = 1.5707963f - turn + 2.0f * 3.14159265f * k / teeth, wide = 3.14159265f / teeth;
+				auto polar = [&](float angle, float rho) { return ImVec2(axis.x + std::cos(angle) * rho, axis.y + std::sin(angle) * rho); };
+				dl->AddQuadFilled(polar(at - wide * 0.55f, r - tooth * 0.4f), polar(at - wide * 0.3f, r + tooth * 0.4f),
+					polar(at + wide * 0.3f, r + tooth * 0.4f), polar(at + wide * 0.55f, r - tooth * 0.4f), col(w.color, 0.85f));
+			}
+			dl->AddCircleFilled(axis, r - tooth * 0.35f, col(w.color, 0.85f), 48);
+			dl->AddLine(axis, ImVec2(axis.x + std::cos(1.5707963f - turn) * r * 0.75f, axis.y + std::sin(1.5707963f - turn) * r * 0.75f), accent, line);
+			dl->AddCircleFilled(axis, line * 2.5f, accent, 16);
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - W * 0.04f, a.y + H * 0.1f), H * 0.08f, W * 0.3f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, i18n::local(w.label), ImVec2(axis.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Vu:

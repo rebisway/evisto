@@ -361,6 +361,127 @@
      "align": "center"
     }
    ]
-  }
- ]
+  },
+		{
+			"title": "Mechanisms",
+			"notes": "A gear drives a slider-crank and a cam. The stroke of the slider moves the rack. The knob sets the speed.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 100,
+						"y": 40,
+						"w": 1000,
+						"h": 90
+					},
+					"markdown": "Mechanisms",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 60,
+					"color": "#EBEBF0FF",
+					"align": "center"
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 60,
+						"y": 170,
+						"w": 200,
+						"h": 230
+					},
+					"kind": "knob",
+					"accent": "#5AA0FFFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_speed",
+					"min": -30,
+					"max": 30,
+					"value": 8,
+					"decimals": 0,
+					"label": "rpm"
+				},
+				{
+					"type": "gear",
+					"frame": {
+						"x": 60,
+						"y": 450,
+						"w": 220,
+						"h": 220
+					},
+					"teeth": 20,
+					"channel": "mech_speed",
+					"output": "mech_angle"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 0,
+						"y": 0,
+						"w": 100,
+						"h": 80
+					},
+					"kind": "crank",
+					"inputs": [
+						"mech_angle"
+					],
+					"output": "mech_stroke",
+					"params": "radius=20 length=60",
+					"bit_outputs": [
+						"mech_rod"
+					],
+					"visible": false
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 320,
+						"y": 170,
+						"w": 820,
+						"h": 240
+					},
+					"kind": "crank",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_angle",
+					"label": "Slider-crank",
+					"format": "radius=20 length=60",
+					"value": 60
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 320,
+						"y": 440,
+						"w": 390,
+						"h": 330
+					},
+					"kind": "cam",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_angle",
+					"label": "Cam and follower",
+					"format": "lift=20 base=30 rise=120 dwell=60 fall=120",
+					"value": 90
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 750,
+						"y": 440,
+						"w": 390,
+						"h": 330
+					},
+					"kind": "rack",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_stroke",
+					"label": "Rack and pinion",
+					"format": "radius=10",
+					"min": 0,
+					"max": 40,
+					"value": 20,
+					"decimals": 1
+				}
+			]
+		}
+	]
 }

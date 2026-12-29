@@ -1072,7 +1072,7 @@ namespace model
 
 	// ---- Instrument ----
 
-	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file", "chronogram", "kpi", "alarm_map", "horizon", "equation", "calendar" };
+	static const char* instrument_kind_names[] = { "dial", "digital", "thermometer", "bar", "ring", "led", "meter", "panel", "tank", "trend", "compass", "vu", "segments", "xy", "light", "pipe", "pump", "valve", "alarms", "plot", "pendulum", "spring", "formatted", "positions", "table", "analyzer", "vector", "scope", "spectrogram", "file", "chronogram", "kpi", "alarm_map", "horizon", "equation", "calendar", "crank", "cam", "rack" };
 
 	uint32_t InstrumentWidget::zone_color(double v) const
 	{
@@ -1130,7 +1130,7 @@ namespace model
 		v.set("kind", instrument_kind_names[(int)kind]);
 		if (!bus.empty())
 			v.set("bus", bus);
-		if (kind == Kind::Formatted || kind == Kind::Equation)
+		if (kind == Kind::Formatted || kind == Kind::Equation || kind >= Kind::Crank)
 			v.set("format", format);
 		if (kind == Kind::File)
 			v.set("file", file).set("file_mode", (int)file_mode);
@@ -1386,7 +1386,7 @@ namespace model
 		"saturation", "dead_zone", "ramp", "derivative", "average", "extremum", "edge", "debounce", "delay",
 		"rms", "sample_hold", "multiplexer", "interpolation", "window", "noise", "collect", "array", "convert", "quality", "adder", "comparator", "register", "ram", "rom", "alu", "encoder", "decoder", "bus_merge", "bus_split", "quartz", "preset_counter", "state_machine", "schedule", "transfer", "envelope",
 		"circuit", "motor", "sensor", "grafcet", "cam", "rack", "belt", "tristate", "bus_resolve", "totalizer",
-		"midi_monitor", "midi_transpose", "midi_filter", "midi_scale", "arpeggiator", "drum_machine", "midi_note", "midi_player", "midi_recorder", "midi_clock", "midi_quantize", "midi_learn" };
+		"midi_monitor", "midi_transpose", "midi_filter", "midi_scale", "arpeggiator", "drum_machine", "midi_note", "midi_player", "midi_recorder", "midi_clock", "midi_quantize", "midi_learn", "crank" };
 
 	int BlockWidget::input_count() const
 	{
@@ -1640,6 +1640,7 @@ namespace model
 		case Kind::MidiClock:
 		case Kind::MidiQuantize:
 		case Kind::MidiLearn:
+		case Kind::Crank:
 		{
 			json::Value names = json::Value::array();
 			for (const auto& name : bit_outputs)

@@ -159,6 +159,12 @@ namespace ui
 					m.min = -10.0, m.max = 10.0, m.value = 5.0;
 				else if (m.kind == IK::Pendulum)
 					m.min = -90.0, m.max = 90.0, m.value = 25.0;
+				else if (m.kind == IK::Crank)
+					m.value = 60.0, m.format = "radius=20 length=60", m.unit = "\xc2\xb0";
+				else if (m.kind == IK::Cam)
+					m.value = 90.0, m.format = "lift=20 rise=120 dwell=60 fall=120", m.unit = "\xc2\xb0";
+				else if (m.kind == IK::Rack)
+					m.min = -100.0, m.max = 100.0, m.value = 25.0, m.format = "radius=10";
 				else if (m.kind == IK::Formatted)
 					m.value = 12.5, m.decimals = 1, m.format = "{} m/s";
 				else if (m.kind == IK::Positions)
@@ -311,6 +317,9 @@ namespace ui
 			{ instrument_base + 33, Category::Instruments, "INSTRUMENT_HORIZON", "INSTRUMENT_HORIZON_TIP" },
 			{ instrument_base + 34, Category::Instruments, "INSTRUMENT_EQUATION", "INSTRUMENT_EQUATION_TIP" },
 			{ instrument_base + 35, Category::Instruments, "INSTRUMENT_CALENDAR", "INSTRUMENT_CALENDAR_TIP" },
+			{ instrument_base + 36, Category::Simulation, "INSTRUMENT_CRANK", "INSTRUMENT_CRANK_TIP" },
+			{ instrument_base + 37, Category::Simulation, "INSTRUMENT_CAM", "INSTRUMENT_CAM_TIP" },
+			{ instrument_base + 38, Category::Simulation, "INSTRUMENT_RACK", "INSTRUMENT_RACK_TIP" },
 			{ preset_base + 0, Category::Instruments, "PRESET_VOLTMETER", "PRESET_TIP" },
 			{ preset_base + 1, Category::Instruments, "PRESET_AMMETER", "PRESET_TIP" },
 			{ preset_base + 2, Category::Instruments, "PRESET_WATTMETER", "PRESET_TIP" },
@@ -418,6 +427,7 @@ namespace ui
 			{ more_blocks + 21, Category::Logic, "BLOCK_MIDI_CLOCK", "BLOCK_MIDI_CLOCK_TIP" },
 			{ more_blocks + 22, Category::Audio, "BLOCK_MIDI_QUANTIZE", "BLOCK_MIDI_QUANTIZE_TIP" },
 			{ more_blocks + 23, Category::Audio, "BLOCK_MIDI_LEARN", "BLOCK_MIDI_LEARN_TIP" },
+			{ more_blocks + 24, Category::Simulation, "BLOCK_CRANK", "BLOCK_CRANK_TIP" },
 			{ 27, Category::Logic, "WIDGET_TRUTH_TABLE", "TRUTH_TABLE_TIP" },
 			{ flip_base + 0, Category::Logic, "FLIP_RS", "BLOCK_FLIP_FLOP_TIP" },
 			{ flip_base + 1, Category::Logic, "FLIP_D", "BLOCK_FLIP_FLOP_TIP" },

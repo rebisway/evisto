@@ -23,8 +23,10 @@ namespace model
 		// `channel_y`. Pendulum: a pendulum at the angle of the value in degrees. Spring: a mass hanging from a spring, lower
 		// as the value rises between min and max. Formatted: the text of `format`, where {} is the value with its decimals,
 		// {x} in hexadecimal, {b} in binary, {t} seconds as a time. Positions: the names of `options`, the one whose index
-		// is the value is lit. Analyzer: peak, RMS, clipping and spectrum of the sound bus `bus`. Vector: the numbers of an array channel as bars. Scope: the waveform of the bus. Spectrogram: its spectrum over time. File: a file of the folder of the presentation, see `file_mode`. Table: a row per channel named in `options`, with its value of the moment. Chronogram: the channels of `options` over time. Kpi: a figure, its gap to a target (`channel_y`, else `threshold`) and its recent course. AlarmMap: a tile per channel of `options`, coloured by `warn` and `alarm`. Horizon: artificial horizon, pitch in `channel` and roll in `channel_y`, degrees. Equation: `format` written as in LaTeX. Calendar: the month, the days of `options` ("2026-12-31 text") marked
-		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table, Analyzer, Vector, Scope, Spectrogram, File, Chronogram, Kpi, AlarmMap, Horizon, Equation, Calendar };
+		// is the value is lit. Analyzer: peak, RMS, clipping and spectrum of the sound bus `bus`. Vector: the numbers of an array channel as bars. Scope: the waveform of the bus. Spectrogram: its spectrum over time. File: a file of the folder of the presentation, see `file_mode`. Table: a row per channel named in `options`, with its value of the moment. Chronogram: the channels of `options` over time. Kpi: a figure, its gap to a target (`channel_y`, else `threshold`) and its recent course. AlarmMap: a tile per channel of `options`, coloured by `warn` and `alarm`. Horizon: artificial horizon, pitch in `channel` and roll in `channel_y`, degrees. Equation: `format` written as in LaTeX. Calendar: the month, the days of `options` ("2026-12-31 text") marked. Crank, Cam: a slider-crank and a cam
+		// with its follower at the angle of the value in degrees. Rack: a rack moved by the value between min and max,
+		// its pinion turning with it. Their dimensions are in `format`, as in the parameters of the matching blocks
+		enum class Kind { Dial, Digital, Thermometer, Bar, Ring, Led, Meter, Panel, Tank, Trend, Compass, Vu, Segments, Xy, Light, Pipe, Pump, Valve, Alarms, Plot, Pendulum, Spring, Formatted, Positions, Table, Analyzer, Vector, Scope, Spectrogram, File, Chronogram, Kpi, AlarmMap, Horizon, Equation, Calendar, Crank, Cam, Rack };
 		// File. Text: its content in `channel`. Log: a dated line with the value of `channel` at each rise of `channel_y`.
 		// JsonRead, JsonWrite: the lines "key=channel" of `options`
 		enum class FileMode { Text, Log, JsonRead, JsonWrite };
@@ -48,7 +50,7 @@ namespace model
 		double warn = 70.0, alarm = 90.0;
 		double threshold = 0.5;						// LED: lit above it
 		std::string formula = "a * sin(b * x)";		// Plot
-		std::string format = "{}";					// Formatted
+		std::string format = "{}";					// Formatted, Equation; Crank, Cam, Rack: "key=value ..."
 		std::vector<std::string> options;			// Positions: their names; Table: the channels listed
 		double x_min = -10.0, x_max = 10.0;
 		uint32_t color = 0xEBEBF0FFu;				// texts, scale

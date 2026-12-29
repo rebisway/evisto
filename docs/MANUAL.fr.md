@@ -59,7 +59,7 @@ La visite guidée **Aide > Exemples > welcome** présente l'ensemble des fonctio
 | `home` | capteurs et lampe d'une maison, par MQTT |
 | `tutorials` | le résultat de chaque [tutoriel](TUTORIALS.fr.md) |
 | `plant` | une station de pompage simulée, puis raccordée à un automate Modbus |
-| `lab` | pendule, ressort, traceur de fonction et figures de Lissajous |
+| `lab` | pendule, ressort, traceur de fonction, figures de Lissajous et mécanismes |
 | `studio` | clavier de piano, table de mixage et clavier MIDI |
 | `project` | une réunion de lancement : diagramme de Gantt, tableau kanban, horloge, risques qui apparaissent un par un et compte à rebours |
 | `network` | la mise en page en étoiles : quatre centres, chacun avec ses diapos autour, et des liens entre elles |
@@ -693,6 +693,16 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 | Séparation d’un bus | A | un canal par bit (1 à 16) |
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
+
+Trois autres instruments de la même catégorie dessinent des mécanismes. Leurs dimensions se saisissent dans **Dimensions**, sous la forme `clé=valeur`.
+
+| Instrument | Valeur lue | Dimensions | Bloc associé |
+|---|---|---|---|
+| **Bielle-manivelle** | angle de la manivelle, en degrés | `radius` (manivelle), `length` (bielle) | **Bielle-manivelle** : course X, de 0 à deux fois `radius`, et angle ROD de la bielle |
+| **Came et poussoir** | angle de la came, en degrés | `base` (rayon de base), `lift`, `rise`, `dwell`, `fall` | **Came** : levée H |
+| **Pignon-crémaillère** | position de la crémaillère, entre min et max | `radius` (pignon) | **Crémaillère** : position d’après les tours du pignon |
+
+Le bloc et l’instrument reçoivent chacun leurs dimensions : saisissez les mêmes. L’angle peut venir d’un engrenage, qui écrit le sien dans un canal.
 
 ![Des blocs de calcul qui régulent une cuve](images/blocks.png)
 
