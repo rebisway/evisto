@@ -25,11 +25,11 @@ MISSION_NOTES = {
     "water-temple": ((8,"Gold marks above each basin show the level the builders kept."),),
     "observatory": ((4,"Each holder takes the lens of its own size."),
                     (6,"The Bird shines above the terrace, north of the chart."),
-                    (7,"Turn each mirror towards its golden arrow.")),
+                    (7,"Follow the light: each mirror throws it where its arrow points.")),
     "depths": ((5,"Each plaque has notches. A junction bears the notches of its plaque."),),
     "floating-islands": ((8,"Match the three ring angles to their floor marks."),),
     "ancient-memory": ((3,"The notches in the capsule rooms count the ages of the city."),
-                       (7,"The engraved row shows which channels the builders kept lit.")),
+                       (7,"The way back opens to a melody of five notes.")),
     "great-return": ((5,"Align the three rings to the engraved angles"),),
 }
 

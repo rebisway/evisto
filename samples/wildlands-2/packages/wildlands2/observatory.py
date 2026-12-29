@@ -2,17 +2,20 @@
 
 from .i18n import tr
 from .valley_decor import MASONRY, MOSS
+from .puzzles import trace
 from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 
 BIRD = {(0,1),(1,0),(2,1),(1,3)}
 FAINT = ((0,0),(3,0),(3,2),(0,3),(2,3))
-MIRRORS = ("mirror_a","mirror_b")
-MIRROR_TARGETS = (90,0)
+MIRRORS = ("mirror_a","mirror_b","mirror_c")
+MIRROR_STARTS,MIRROR_ANSWER = [180,0,270],[0,90,180]
+LAMP = (10,5,29)             # its light comes down to the first mirror
+QUARTERS = ((1,0),(0,1),(-1,0),(0,-1))
 GOALS = (
     "Build the four-step access ramp","Assemble the spyglass at the workbench",
     "Find the three marked lenses","Restore the dome with eight copper panels",
     "Fit each lens in the holder of its size","Observe the Bird through the telescope",
-    "Plot the four bright stars on the chart","Align the two projector mirrors",
+    "Plot the four bright stars on the chart","Guide the light to the projector",
     "Insert the blue crystal and project the network map","Read the underground city coordinates",
     "Coordinates recorded | Celestial seal secured",
 )
@@ -29,8 +32,10 @@ class Observatory(World):
         self.holders = list(state.get("holders",[2,0,1]))
         self.panels = state.get("panels",0)
         self.stars = set(map(tuple,state.get("stars",[])))
-        self.mirrors = list(state.get("mirrors",[0,270]))
-        self.locked_mirrors = state.get("locked_mirrors",0)
+        self.mirrors = list(state.get("mirrors",MIRROR_STARTS))
+        if len(self.mirrors)!=len(MIRRORS):          # saves with two separate mirrors
+            self.mirrors = list(MIRROR_ANSWER if self.stage>7 else MIRROR_STARTS)
+        self.pillars = {(x,z) for x,y,z in observatory_architecture() if y==6}
         self.has_crystal = False
         self.message = ""
         for cell,material in list(self.blocks.items()):
@@ -47,8 +52,9 @@ class Observatory(World):
             self.place_step(step)
         for panel in range(self.panels):
             self.place_panel(panel)
-        for index in range(self.locked_mirrors):
-            self.show_mirror(index)
+        self.put(LAMP,LIT)
+        if self.stage>7:
+            self.show_mirrors()
         if self.stage>=9:
             self.project(True)
         if self.stage>=10:
@@ -60,7 +66,7 @@ class Observatory(World):
     def save(self):
         return dict(stage=self.stage,ramp=self.ramp,lenses=sorted(self.lenses),panels=self.panels,
                     holders=self.holders[:],
-                    stars=sorted(self.stars),mirrors=self.mirrors[:],locked_mirrors=self.locked_mirrors)
+                    stars=sorted(self.stars),mirrors=self.mirrors[:])
 
     @staticmethod
     def surface(x,z):
@@ -88,9 +94,20 @@ class Observatory(World):
         x,z = ((13,19),(14,18),(15,18),(16,18),(17,18),(18,19),(18,20),(13,20))[index]
         self.put((x,12,z),COPPER)
 
-    def show_mirror(self,index):
-        x,y,z = self.layout["stations"][MIRRORS[index]]
-        self.put((x,y,z),LIT)
+    def show_mirrors(self):
+        for name in MIRRORS:
+            self.put(self.layout["stations"][name],LIT)
+
+    def beam(self):
+        """Straight parts of the light and cells it crosses, on the ground plan."""
+        places = self.layout["stations"]
+        mirrors = {(places[name][0],places[name][2]):QUARTERS[angle//90] for name,angle in zip(MIRRORS,self.mirrors)}
+        goal = places["projector"][0],places["projector"][2]
+        parts,crossed = trace((LAMP[0],LAMP[2]),(0,-1),mirrors,lambda x,z:(x,z) in self.pillars)
+        if goal in crossed:          # the light ends in the projector
+            start,_ = parts[-1]
+            parts[-1] = start,goal
+        return parts,crossed
 
     def open_pass(self):
         for x in (15,16):
@@ -113,8 +130,6 @@ class Observatory(World):
             return tr('Find the marked lenses: {0}/3', len(self.lenses))
         if self.stage==3:
             return tr('Restore the dome with copper panels: {0}/8', self.panels)
-        if self.stage==7:
-            return tr('Align mirror {0}', self.locked_mirrors+1)
         return GOALS[self.stage]
 
     def available(self):
@@ -125,20 +140,30 @@ class Observatory(World):
             return [([15,self.ramp+1,7+self.ramp],"ramp",0)]
         key = {1:"bench",3:"dome",4:"mounts",5:"telescope",6:"chart",8:"projector",9:"map"}.get(self.stage)
         if self.stage==7:
-            key = MIRRORS[self.locked_mirrors]
+            # The last mirror reached by the light.
+            cells = {(cell[0],cell[2]):cell for cell in map(self.layout["stations"].get,MIRRORS)}
+            return [([cells[cell] for cell in self.beam()[1] if cell in cells][-1],"mirror",0)]
         return [(self.layout["stations"][key],key,0)] if key else []
 
     def next_action(self,position):
         return min(self.available(),key=lambda entry:self.distance_sq(position,entry[0]),default=None)
 
     def panel(self,position):
+        if self.stage==7:
+            return None if self.mirror(position) is None else "mirror"
         target = self.next_action(position)
         if target and self.distance_sq(position,target[0])<=4:
-            if target[1] in ("telescope","chart","mirror_a","mirror_b","map"):
+            if target[1] in ("telescope","chart","map"):
                 return target[1]
         if self.stage==6 and self.distance_sq(position,self.layout["stations"]["telescope"])<=4:
             return "telescope"
         return None
+
+    def mirror(self,position):
+        """Index of the mirror in reach, or None."""
+        cells = [self.layout["stations"][name] for name in MIRRORS]
+        index = min(range(len(cells)),key=lambda i:self.distance_sq(position,cells[i]))
+        return index if self.distance_sq(position,cells[index])<=4 else None
 
     def dial(self,position):
         if self.stage!=4 or self.distance_sq(position,self.layout["stations"]["mounts"])>4:
@@ -161,11 +186,17 @@ class Observatory(World):
         return True
 
     def rotate(self,position,direction):
-        if self.stage!=7 or self.panel(position)!=MIRRORS[self.locked_mirrors] or direction not in (-1,1):
+        index = self.mirror(position)
+        if self.stage!=7 or index is None or direction not in (-1,1):
             return False
-        index = self.locked_mirrors
-        self.mirrors[index] = (self.mirrors[index]+90*direction)%360
+        # A quarter turn to the right goes the same way as on the arrow.
+        self.mirrors[index] = (self.mirrors[index]-90*direction)%360
         self.message = ""
+        goal = self.layout["stations"]["projector"]
+        if (goal[0],goal[2]) in self.beam()[1]:
+            self.show_mirrors()
+            self.stage += 1
+            self.message = "The light reaches the projector."
         return True
 
     def interact(self,position,choice=None):
@@ -196,15 +227,8 @@ class Observatory(World):
         elif key=="chart" and self.stars!=BIRD:
             self.message = "The chart must match all four bright stars, with no extras."
             return False
-        elif key in MIRRORS:
-            index = self.locked_mirrors
-            if self.mirrors[index]!=MIRROR_TARGETS[index]:
-                self.message = "The beam misses its receiver."
-                return False
-            self.show_mirror(index)
-            self.locked_mirrors += 1
-            self.stage += self.locked_mirrors==2
-            return True
+        elif key=="mirror":
+            return False
         elif key=="projector":
             if not self.has_crystal:
                 self.message = "Power the Water Temple generator to release the blue crystal."

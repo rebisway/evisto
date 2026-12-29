@@ -1,13 +1,14 @@
 """Archive playback, prototype assembly and portal calibration."""
 
 from .i18n import tr
+from .puzzles import Tune
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 
 DECK = 29
 CAPSULES = ("Water","Sky","Mine","City","Departure")
 ORDER = (3,2,0,1,4)
-CHANNELS = [True,False,True]
+SIGNAL = (0,2,1,2,0)         # notes of the return signal, from low to high
 PARTS = ("Ring","Emitter A","Emitter B","Receiver")
 RECORDS = (
     "Water: reservoirs fed the builders' city and its growing districts.",
@@ -24,7 +25,7 @@ GOALS = (
     "Read the recovered builders' register",
     "Recover three portal plans in the laboratory",
     "Assemble the ring, the two emitters and the receiver",
-    "Calibrate two active channels on the prototype",
+    "Play the return signal again on the prototype",
     "Set the portal to the correct return mode",
     "Wake the keeper and recover the central key",
     "Central key recovered | Sanctuary plans recorded",
@@ -42,7 +43,7 @@ class Archives(World):
         self.order = list(state.get("order",[]))
         self.plans = set(state.get("plans",[]))
         self.parts = state.get("parts",0)
-        self.channels = list(state.get("channels",[False]*3))
+        self.melody = Tune(3)
         self.mode = state.get("mode",0)
         self.has_module = False
         self.message = ""
@@ -77,7 +78,7 @@ class Archives(World):
 
     def save(self):
         return dict(stage=self.stage,capsules=sorted(self.capsules),optics=self.optics,order=self.order[:],
-                    plans=sorted(self.plans),parts=self.parts,channels=self.channels[:],mode=self.mode)
+                    plans=sorted(self.plans),parts=self.parts,mode=self.mode)
 
     def put(self,cell,material):
         x,y,z = cell
@@ -168,14 +169,24 @@ class Archives(World):
 
     def set_control(self,position,index):
         panel = self.panel(position)
-        if panel=="calibration" and 0<=index<3:
-            self.channels[index] = not self.channels[index]
+        if panel=="calibration" and 0<=index<3 and not self.melody.playing:
+            self.message = ""
+            result = self.melody.strike(SIGNAL,index)
+            if result is False:
+                self.message = "Wrong note. Listen to the signal again."
+            elif result:
+                self.light_portal()
+                self.stage += 1
+            return bool(result)
         elif panel=="return_mode" and index in (0,1):
             self.mode = index
         else:
             return False
         self.message = ""
         return True
+
+    def tick(self,dt):
+        self.melody.tick(dt)
 
     def interact(self,position,choice=None):
         target = self.next_action(position)
@@ -216,10 +227,9 @@ class Archives(World):
             self.stage += self.parts==4
             return True
         elif key=="calibration":
-            if self.channels!=CHANNELS:
-                self.message = "The return signal fails. Compare the lamps with the engraved row."
-                return False
-            self.light_portal()
+            if not self.melody.playing:
+                self.melody.play(SIGNAL)
+            return False
         elif key=="return_mode" and self.mode!=1:
             self.message = "Observe returns images only."
             return False

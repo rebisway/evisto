@@ -1,6 +1,7 @@
 import math
 
 from .i18n import LANGUAGES, LOCALE, LocalizedUI, short_code, translate, tr
+from .atlas import Journey
 from .archives import CAPSULES, RECORDS, Archives
 from .awakening import Awakening, PARCHMENT_CELL
 from .campaign import ARCHIVES, AWAKENING, DEPTHS, FORGE, GRID, ISLANDS, OBSERVATORY, SANCTUARY, SAVE_KEY, TEMPLE, VILLAGE, Campaign
@@ -169,6 +170,7 @@ class Session:
         self.talking = None
         self.parchment_open = False
         self.parchment_page = 0
+        self.journey = Journey(self,saved.get("journey")) if self.campaign else None
 
     def snapshot(self):
         snapshot = {"spans":self.world.spans,"cleared":self.world.cleared,"step":self.world.step,
@@ -178,6 +180,7 @@ class Session:
             if isinstance(self.world,SkyIslands) and self.world.travel:
                 snapshot["position"] = self.campaign.districts[ISLANDS].position(self.world.travel[0])
             snapshot["campaign"] = self.campaign.save()
+            snapshot["journey"] = self.journey.save()
         return snapshot
 
 
@@ -251,6 +254,11 @@ class Session:
     def interact(self,choice=None):
         position = self.local_position()
         before = completed_closure(self)
+        secret = self.journey and self.journey.take(self.position)
+        if secret:
+            self.world.message = secret
+            self.hotbar.animate(self,"hand")
+            return True
         if self.building():
             aimed = self.controls.trace(self)[0]
             if aimed and self.world.shelter.remove(
@@ -338,12 +346,11 @@ def draw_observatory_panel(ui, session, panel, active):
                 symbol = "*" if cell in world.stars else "."
                 if ui.button(f"{symbol} {column+1},{row+1}") and active:
                     changed = world.toggle_star(position,cell) or changed
-    elif panel in ("mirror_a","mirror_b"):
-        index = world.locked_mirrors
-        ui.text(tr('Mirror {0}',index+1))
-        left = ui.button("1 Turn -90") or ui.key("1")
+    elif panel=="mirror":
+        ui.text(tr('Mirror {0}',world.mirror(position)+1))
+        left = ui.button("1 "+translate("Turn left")) or ui.key("1")
         ui.same_line()
-        right = ui.button("2 Turn +90") or ui.key("2")
+        right = ui.button("2 "+translate("Turn right")) or ui.key("2")
         if active and (left or right):
             changed = world.rotate(position,-1 if left else 1)
     elif panel=="map":
@@ -377,12 +384,12 @@ def draw_archive_panel(ui, session, panel, active):
         for index in world.order:
             ui.text(RECORDS[index])
     elif panel=="calibration":
-        for index,on in enumerate(world.channels):
+        for index,name in enumerate(("Low note","Middle note","High note")):
             if index:
                 ui.same_line()
-            if (ui.button(tr('{0} {1}', index+1, 'ON' if on else 'OFF')) or ui.key(str(index+1))) and active:
+            if (ui.button(tr('{0} {1}', index+1, name)) or ui.key(str(index+1))) and active:
                 changed = world.set_control(position,index) or changed
-        ui.text("Press E to test the combined signal.")
+        ui.text("Press E to listen to the signal.")
     else:
         for index,mode in enumerate(("Observe","Welcome")):
             if index:
@@ -525,6 +532,8 @@ def draw_localized(ui, session):
             session.workshop.toggle("inventory",session)
         elif ui.key("k"):
             session.workshop.toggle("recipes",session)
+        elif ui.key("o") and session.journey:
+            session.workshop.toggle("map",session)
         elif session.workshop.mode and ui.key("escape"):
             session.workshop.mode = None
         elif ui.key("l"):
@@ -564,6 +573,8 @@ def draw_localized(ui, session):
             controls.jump(ui.key("space") or "a" in press,dt)
             session.move(dx,dz)
         controls.animate(math.hypot(session.position[0]-start[0],session.position[2]-start[2]),dt)
+        if session.journey:
+            session.journey.walk(session.position)
         world = session.world
         if isinstance(world,Awakening):
             for index in range(3):
@@ -597,6 +608,8 @@ def draw_localized(ui, session):
     islands = isinstance(world,SkyIslands)
     ring = world.panel(session.local_position()) if islands else None
     archives = isinstance(world,Archives)
+    if archives:
+        world.tick(dt)
     memory_panel = world.panel(session.local_position()) if archives else None
     sanctuary = isinstance(world,Sanctuary)
     if sanctuary:
@@ -674,6 +687,7 @@ def draw_localized(ui, session):
         draws.extend(glyphs.draws(ui,session))
     if session.campaign:
         draws.extend(glyphs.mission_draws(ui,session))
+        draws.extend(glyphs.journey_draws(ui,session))
     if advice and advice[1]:
         draws.append(beam(ui,session,advice[1]))
     # The stars of the Bird are observed at night.
@@ -759,9 +773,9 @@ def draw_localized(ui, session):
         dx,dz = cell[0]+.5-local_x,cell[2]+.5-local_z
         distance = math.hypot(dx,dz)
         angle = math.remainder(math.atan2(dx,dz)-session.yaw,math.tau)
-        turning = dial or ring is not None or basin is not None or sanctuary_panel and sanctuary_panel[0]=="rings"
+        turning = dial or ring is not None or basin is not None or sanctuary_panel and sanctuary_panel[0]=="rings" or optics=="mirror"
         hint = ("Choose a way" if key=="junction" and distance<=2 else
-                "Set it below, then press E / Y" if dial and forge or optics in ("mirror_a","mirror_b") else
+                "Set it below, then press E / Y" if dial and forge else
                 "Use the keys shown below" if turning else "Press E / Y") if distance<=2 else (
             tr('Target ahead: {0:.0f} m', distance) if abs(angle)<.35 else
             tr('Turn {0}: {1:.0f} m', 'right' if angle>0 else 'left', distance))

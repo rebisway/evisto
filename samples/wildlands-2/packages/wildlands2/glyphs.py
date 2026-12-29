@@ -4,16 +4,17 @@ from array import array
 import math
 
 from .awakening import MARKS
-from .archives import CHANNELS, ORDER, Archives
+from .archives import ORDER, SIGNAL, Archives
 from .campaign import (ARCHIVES, AWAKENING, DEPTHS, FORGE, GRID, ISLANDS, OBSERVATORY, SANCTUARY,
                        TEMPLE, VILLAGE)
 from .depths import ROUTE, Depths
 from .finale import CLOAK, CLOTH, cuboid
 from .forge import ALLOY, GEAR_TEETH, AncientForge
 from .islands import RING_TARGETS, SkyIslands
-from .observatory import BIRD, FAINT, MIRROR_TARGETS, MIRRORS, Observatory
+from .observatory import BIRD, FAINT, LAMP, MIRRORS, Observatory
 from .power_grid import CIRCUIT, FREQUENCIES, PowerGrid
 from .sanctuary import ANGLES, Sanctuary
+from .secrets import shrine
 from .temple import TARGET_LEVELS, WaterTemple
 from .village import HEADINGS, ForgottenVillage
 from .world import COPPER, IRON, LIT, PLANK, STONE, WATER
@@ -228,6 +229,21 @@ def aircraft(parts):
         yield from group
 
 
+def journey_draws(ui, session):
+    """Secrets in sight and markers placed on the map."""
+    meshes, position = session.finale_meshes, session.position
+    result = []
+    for x, y, z in session.journey.visible(position):
+        result.append({"mesh": upload(ui, meshes, "secret", lambda: shrine(True)), "at": (x+.5, y+.5, z+.5),
+                       "turn": (ui.time()*.12 % 1., 0, 0)})
+        result.append(meshes.glow(ui, (x+.5, y+.6, z+.5), .5))
+    for x, z in session.journey.marks:
+        if 3 < math.hypot(x-position[0], z-position[2]) < 60:
+            ground = session.campaign.top(x, z) if not session.campaign.district_at(x, z) else position[1]-1
+            result.append(meshes.instance(ui, "water", (x+.5, ground+9, z+.5), (.14, 16., .14)))
+    return result
+
+
 def mission_draws(ui, session):
     """Targets of the later puzzles: the carved answer beside the current setting."""
     world, meshes = session.world, session.finale_meshes
@@ -319,10 +335,15 @@ def mission_draws(ui, session):
                 board(OBSERVATORY, places["chart"], 1.9, upload(
                     ui, meshes, ("chart", plotted), lambda: stars(plotted, rest, .28, .18, .07)))
         elif world.stage == 7:
-            index = world.locked_mirrors
-            cell = places[MIRRORS[index]]
-            show(OBSERVATORY, cell, 1.15, arrow(ui, meshes, LIT), heading(QUARTERS[MIRROR_TARGETS[index]//90]))
-            show(OBSERVATORY, cell, 1.7, arrow(ui, meshes, STONE), heading(QUARTERS[world.mirrors[index]//90]))
+            for name, angle in zip(MIRRORS, world.mirrors):
+                show(OBSERVATORY, places[name], 1.3, arrow(ui, meshes, STONE), heading(QUARTERS[angle//90]))
+            for (a, b), (c, d) in world.beam()[0]:
+                length = abs(c-a)+abs(d-b)
+                size = (length if c != a else .07, .07, length if d != b else .07)
+                show(OBSERVATORY, ((a+c)/2, LAMP[1], (b+d)/2), 1.3, meshes.mesh(ui, "pulse", size))
+                for index in range(0, length, 3):
+                    share = ((ui.time()*5+index) % length)/length
+                    show(OBSERVATORY, (a+(c-a)*share, LAMP[1], b+(d-b)*share), 1.3, meshes.mesh(ui, "pulse", (.17,)*3))
     elif isinstance(world, Depths) and 5 <= world.stage <= 7:
         for index, cell in enumerate(world.layout["plaques"]):
             board(DEPTHS, cell, 1.8, mesh(ui, meshes, WAYS+ROUTE[index], index+1))
@@ -339,8 +360,9 @@ def mission_draws(ui, session):
                       mesh(ui, meshes, CAPSULE_SIGNS[index], 0), (place-2)*.8)
         elif world.stage == 7:
             cell = world.layout["calibration"]
-            plate(cell, 1.9, pattern(ui, meshes, tuple(CHANNELS)), ARCHIVES)
-            plate(cell, 1.4, pattern(ui, meshes, tuple(world.channels)), ARCHIVES)
+            entered = len(world.melody.entered)
+            plate(cell, 1.9, pattern(ui, meshes, tuple(step < entered for step in range(len(SIGNAL)))), ARCHIVES)
+            plate(cell, 1.4, pattern(ui, meshes, tuple(value > 0 for value in world.melody.lit)), ARCHIVES)
         elif world.stage == 8:
             board(ARCHIVES, world.layout["return_mode"], 1.9, mesh(ui, meshes, MODE_SIGNS[world.mode], 0))
     return result

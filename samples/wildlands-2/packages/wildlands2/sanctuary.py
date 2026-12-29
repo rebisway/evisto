@@ -23,7 +23,7 @@ class Sanctuary(World):
         self.tiers = state.get("tiers",0)
         self.feeds = set(state.get("feeds",[]))
         self.replicas = set(state.get("replicas",[]))
-        self.rings = list(state.get("rings",[0,90,270]))
+        self.rings = list(state.get("rings",[270,90,0]))
         self.cleared_landing = set(state.get("cleared",[]))
         self.marker = state.get("marker",False)
         self.stable = 0.
@@ -145,7 +145,8 @@ class Sanctuary(World):
             key = {3:"feeds",4:"replicas",5:"rings"}[stage]
             done = (self.feeds if stage==3 else self.replicas if stage==4 else
                     {i for i,angle in enumerate(self.rings) if angle==ANGLES[i]})
-            return [(cell,key,i) for i,cell in enumerate(layout[key]) if i not in done]
+            left = [(cell,key,i) for i,cell in enumerate(layout[key]) if i not in done]
+            return left[:1] if stage==5 else left
         if stage==8:
             return [(cell,"clear",i) for i,cell in enumerate(layout["rubble"]) if i not in self.cleared_landing]+(
                 [] if self.marker else [(layout["beacon"],"beacon",0)])
@@ -178,8 +179,10 @@ class Sanctuary(World):
         if not panel or panel[0]!="rings" or direction not in (-1,1):
             return False
         index = panel[1]
-        self.rings[index] = (self.rings[index]+90*direction)%360
-        self.paint_ring(index)
+        # Each ring drives the following one.
+        for moved in range(index,min(index+2,3)):
+            self.rings[moved] = (self.rings[moved]+90*direction)%360
+            self.paint_ring(moved)
         if tuple(self.rings)==ANGLES:
             self.stage = 6
         return True
@@ -196,7 +199,7 @@ class Sanctuary(World):
             tr('Build the three tower tiers: {0}/3', self.tiers),
             tr('Connect tower feeds: {0}/5', len(self.feeds)),
             tr('Fit replica crystals: {0}/3', len(self.replicas)),
-            "Align the three rings to the engraved angles",
+            "Align the three linked rings to the engraved angles",
             tr('Keep all five signals stable: {0:.1f}/{1} s', self.stable, HOLD_SECONDS),
             "Insert the central key",
             tr('Clear the 8 x 8 arrival zone: {0}/6 obstructions', len(self.cleared_landing)),

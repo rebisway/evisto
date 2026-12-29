@@ -5,16 +5,15 @@ from .i18n import tr
 from .item_models import draw_icon
 
 SLOT_X = (1122, 1186, 1250)
-BUTTONS = (("inventory", 1350, "Inventory  |  I"), ("recipes", 1420, "Workshop  |  K"),
-           ("hint", 1490, "Help  |  L"),
-           ("help", 1560, "Commands  |  H"))
+BUTTONS = (("inventory", 1318, "Inventory  |  I"), ("recipes", 1380, "Workshop  |  K"), ("map", 1442, "Map  |  O"),
+           ("hint", 1504, "Help  |  L"), ("help", 1566, "Commands  |  H"))
 ICONS_LEFT = 1088            # clicks right of this never capture the mouse
 COMMANDS = (
     ("WASD / ZQSD / Wheel", "Move"), ("Arrows / Mouse", "Look"),
     ("Click the bottom line", "Capture the mouse"), ("Esc", "Release the mouse"),
     ("Shift", "Run"), ("Space", "Jump"), ("C", "Descend in flight"), ("B", "First / third person"),
     ("F / E / Left click", "Interact"), ("G / Right click", "Place a torch"),
-    ("7 8 9", "Quick slots"), ("0", "Stow"), ("I", "Inventory"), ("K", "Workshop"),
+    ("7 8 9", "Quick slots"), ("0", "Stow"), ("I", "Inventory"), ("K", "Workshop"), ("O", "Map"),
     ("P", "Overlook"), ("J", "Parchment"), ("L", "Help: clue, place, solution"), ("R", "Replay a mission ending"), ("M", "Menu"),
 )
 
@@ -48,6 +47,12 @@ def draw_button(ui,name,x):
     elif name == "recipes":          # hammer
         ui.segment((x-13,13),(x+6,36),"#b98a55",6)
         ui.polygon(((x-5,42),(x+7,52),(x+19,37),(x+7,27)),fill="#aebcc2",color=ink)
+    elif name == "map":              # folded sheet with a cross
+        ui.polygon(((x-17,16),(x-6,21),(x+6,16),(x+17,21),(x+17,49),(x+6,44),(x-6,49),(x-17,44)),fill="#ddbd83",color=ink)
+        ui.segment((x-6,21),(x-6,49),"#a67b48",2)
+        ui.segment((x+6,16),(x+6,44),"#a67b48",2)
+        for side in (-1,1):
+            ui.segment((x+8,31-4*side),(x+15,31+4*side),"#c8402c",3)
     elif name == "hint":             # light bulb
         ui.circle((x,36),12,fill="#f2c14e")
         ui.polygon(((x-6,14),(x+6,14),(x+6,26),(x-6,26)),fill="#aebcc2",color=ink)
