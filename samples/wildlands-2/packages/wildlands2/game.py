@@ -25,6 +25,7 @@ from .sanctuary import ANGLES, Sanctuary
 from .shelter import PLANK_RESERVE, SIDE
 from .sky import DAY, NIGHT, sky_draw
 from .surroundings import surroundings
+from .motion import Motion, valley_motion
 from .sounds import Sounds
 from .sandbox import FREE, FREE_SAVE, TUTORIAL, Sandbox
 from .temple import STABLE_SECONDS, WaterTemple
@@ -149,6 +150,7 @@ class Session:
         self.controls = Controls(saved.get("pitch",-.06), saved.get("third_person",False))
         self.mesh = TerrainMesh()
         self.finale_meshes = FinaleMeshes()
+        self.motion = Motion()
         self.workshop = Workshop()
         self.hotbar = Hotbar(saved.get("quick_slot"))
         self.show_help = False
@@ -643,8 +645,6 @@ def draw_localized(ui, session):
              if session.campaign else session.mesh.sync(ui,world))
     if sanctuary and world.stage==10:
         district = session.campaign.districts[SANCTUARY]
-        gate = district.position(world.layout["portal"])
-        draws.extend(session.finale_meshes.people(ui,gate,60.,after=True))
         for index,project in enumerate(PROJECTS):
             base = district.position(project[4])
             draws.extend(session.finale_meshes.person(ui,base,variation=index))
@@ -680,6 +680,8 @@ def draw_localized(ui, session):
         draws.append(sky_draw(ui,session.finale_meshes,eye,light,108. if session.overlook else 58.))
         if session.campaign:
             draws.extend(surroundings(ui,session.finale_meshes,session.campaign,stream_position,light))
+    if session.campaign:
+        draws.extend(valley_motion(ui,session,stream_position,light,underground))
     if islands and world.flight:
         x,y,z = session.position
         craft = glyphs.upload(ui,session.finale_meshes,("aircraft",4),lambda: glyphs.aircraft(4))

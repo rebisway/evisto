@@ -10,6 +10,7 @@ from .hotbar import SLOT_KEYS, Hotbar
 from .hud import COMMANDS, draw_help, draw_strip
 from .i18n import translate, tr
 from .models import GOLD, Brush, Models
+from .motion import Motion
 from .sky import sky_draw
 from .tasks import Route, near
 from .voxels import CONSOLE, GROUND, Terrain
@@ -236,6 +237,7 @@ class Expedition:
         self.campaign.climate, self.campaign.grown = self.climate, self.climate
         self.controls = Controls(saved.get("pitch", -.02), saved.get("third_person", False))
         self.mesh, self.finale_meshes, self.scenery = Terrain(), Models(), plot.scenery()
+        self.motion = Motion()
         self.workshop, self.hotbar = Stores(), Belt(saved.get("quick_slot"))
         self.help = Guide()
         self.show_help = self.overlook = self.journal = self.previous_y = False
@@ -354,6 +356,7 @@ class Expedition:
         if story.over:
             story.extension.draw(story, brush, self.position, False)
         self.plot.extras(brush, self)
+        draws.extend(self.motion.draws(ui, self))
         return draws
 
     def brush(self, ui, params, position=None):

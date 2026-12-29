@@ -75,8 +75,15 @@ def extras(brush, session):
     if story.over and close(PLAIN, 110):
         a, b, c = field_center(story)
         brush.model("ship", (a, b, c), 1.35)
-        for index in range(12):
-            colonist(brush, story, index, 60.)
+        if session.scene is None:
+            homes = [(a+.5+math.sin(index*.9-2.8)*(6+index % 3*2), b, c+.5+math.cos(index*.9-2.8)*(6+index % 3*2))
+                     for index in range(12)]
+            for person in session.motion.crowd(brush.ui, "colony", session, homes, 7.).near(brush.position, 90):
+                brush.person(person.at, person.gait, person.yaw, person.index % 3,
+                             .68 if person.index in (3, 8) else 1.)
+        else:
+            for index in range(12):
+                colonist(brush, story, index, 60.)
 
 
 def colonist(brush, story, index, t):

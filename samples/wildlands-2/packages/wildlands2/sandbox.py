@@ -10,6 +10,7 @@ from .hud import box, draw_button, draw_help
 from .render import TerrainMesh
 from .sky import sky_draw
 from .surroundings import surroundings
+from .motion import Motion
 from .valley_decor import LEAVES, MASONRY
 from .world import CHUNK, COPPER, FACES, GRASS, LIT, PLANK, STONE, WATER
 
@@ -153,6 +154,7 @@ class Sandbox:
         self.speed_up = 0.
         self.mesh, self.finale_meshes = TerrainMesh(), FinaleMeshes()
         self.hotbar = TorchBelt(None)
+        self.motion = Motion()
         self.step, self.turned = 0, 0.
         self.has_torch = False
         self.torch = None
@@ -368,7 +370,12 @@ class Sandbox:
         if shown:
             draws.extend(self.controls.avatar(ui, self))
         draws.append(sky_draw(ui, self.finale_meshes, eye))
+        draws.extend(self.motion.draws(ui, self))
         if self.mode == FREE:
+            spawn = self.world.spawn
+            homes = [(spawn[0]+x, spawn[1], spawn[2]+z) for x, z in ((3, 4), (-4, 7), (5, 10), (0, 14))]
+            for person in self.motion.crowd(ui, "free", self, homes, 10.).near(self.position, 48):
+                draws.extend(self.finale_meshes.person(ui, person.at, person.gait, 0., person.index % 3, person.yaw))
             draws.extend(surroundings(ui, self.finale_meshes, self.world, self.position))
         if self.show_help:
             draw_help(ui, .502, FREE_COMMANDS if self.mode == FREE else TUTORIAL_COMMANDS)
