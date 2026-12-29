@@ -557,6 +557,8 @@ namespace model
 		slide.locked = s.flag("locked", false);
 		slide.still = s.flag("still", false);
 		slide.center = s.flag("center", false);
+		slide.gravity = std::clamp((float)s.num("gravity", slide.gravity), -100.0f, 100.0f);
+		slide.closed = s.flag("closed", true);
 		slide.level = std::clamp((int)s.num("level", 1.0), 1, 20);
 		slide.angle = (float)s.num("angle", 0.0);
 		slide.scale = std::clamp((float)s.num("scale", 1.0), min_scale, max_scale);
@@ -612,6 +614,10 @@ namespace model
 			slide.set("still", true);
 		if (center)
 			slide.set("center", true);
+		if (gravity != Slide().gravity)
+			slide.set("gravity", gravity);
+		if (!closed)
+			slide.set("closed", false);
 		if (!opens.empty())
 			slide.set("opens", opens);
 		if (id)

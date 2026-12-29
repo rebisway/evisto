@@ -76,6 +76,32 @@ namespace model
 		return appear_names[(int)a];
 	}
 
+	static constexpr const char* body_names[] = { "none", "fixed", "free" };
+
+	const char* body_name(Body b) { return body_names[(int)b]; }
+
+	Body body_from_name(const std::string& name)
+	{
+		for (int i = 0; i < (int)std::size(body_names); i++)
+			if (name == body_names[i])
+				return (Body)i;
+		return Body::None;
+	}
+
+	bool Widget::can_be_body() const
+	{
+		switch (type())
+		{
+		case WidgetType::Text: case WidgetType::Image: case WidgetType::Code: case WidgetType::Drawing: case WidgetType::Qr:
+		case WidgetType::Clock: case WidgetType::Generative:
+			return true;
+		case WidgetType::Shape:
+			return !is_connector(*this);
+		default:
+			return false;
+		}
+	}
+
 	Appear appear_from_name(const std::string& name, Appear fallback)
 	{
 		for (int i = 0; i < (int)std::size(appear_names); i++)
@@ -197,6 +223,9 @@ namespace model
 			widget->appear = appear_from_name(value.str("appear"), Appear::None);
 			widget->appear_delay = std::clamp((float)value.num("appear_delay"), 0.0f, 30.0f);
 			widget->appear_duration = std::clamp((float)value.num("appear_duration", 0.6), 0.05f, 10.0f);
+			widget->body = body_from_name(value.str("body"));
+			widget->friction = std::clamp((float)value.num("friction", widget->friction), 0.0f, 1.0f);
+			widget->bounce = std::clamp((float)value.num("bounce", widget->bounce), 0.0f, 1.0f);
 			if (!value.flag("visible", true))
 				widget->set_visibility(false);
 			widget->visible = widget->visible_if != "off" && widget->visible_if != "false";
@@ -295,6 +324,8 @@ namespace model
 			value.set("appear", appear_name(appear)).set("appear_duration", appear_duration);
 			if (appear_delay > 0.0f)
 				value.set("appear_delay", appear_delay);
+		if (body != Body::None)
+			value.set("body", body_name(body)).set("friction", friction).set("bounce", bounce);
 		if (mirror_ports) value.set("mirror_ports", true);
 		json::Value wires = json::Value::object();
 		for (const auto& [slot, points] : wire_points)

@@ -82,6 +82,7 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\script\python_runtime.cpp" />
     <ClCompile Include="src\devices\core_services.cpp" />
     <ClCompile Include="src\app\runtime\core_simulation.cpp" />
+    <ClCompile Include="src\app\runtime\slide_bodies.cpp" />
     <ClCompile Include="src\app\document_manager.cpp" />
     <ClCompile Include="src\app\history_manager.cpp" />
     <ClCompile Include="src\editor\editor.cpp" />

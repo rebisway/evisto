@@ -49,6 +49,11 @@ namespace model
 	const char* appear_name(Appear a);
 	Appear appear_from_name(const std::string& name, Appear fallback);
 
+	// What the physics of its slide makes of a widget during the talk: nothing, an obstacle, or a body which falls and bounces
+	enum class Body { None, Fixed, Free };
+	const char* body_name(Body b);
+	Body body_from_name(const std::string& name);
+
 	// How the whole talk comes on screen when the presentation starts: the one that suits the layout, the view goes back
 	// from a close-up, a point grows, the slides turn and slow down, come in from the left, appear one after another, are
 	// dealt from a pile in the middle, follow their path in a line, unfold from the centre, fall from the top, gather from
@@ -125,6 +130,9 @@ namespace model
 		Appear appear = Appear::None;
 		float appear_duration = 0.6f;				// seconds
 		float appear_delay = 0.0f;					// seconds between the step and the start of the appearance
+		Body body = Body::None;
+		float friction = 0.5f, bounce = 0.4f;		// of its body, 0..1
+		bool can_be_body() const;					// drawn whole by the view, unlike a script or a form, and not held by its ends
 		bool unbuilt = false;						// not saved: kept out of view by `appear` until the talk reaches it; still a step
 		double appear_start = -1.0;					// not saved: when it came into view; < 0 = shown at once
 		float appear_progress = 1.0f;				// not saved: 0..1, how far its appearance has gone

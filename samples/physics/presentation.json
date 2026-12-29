@@ -653,6 +653,208 @@
           }
         }
       ]
+    },
+    {
+      "title": "Falling widgets",
+      "notes": "",
+      "still": true,
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Falling widgets",
+          "frame": {
+            "x": 250,
+            "y": 100,
+            "w": 700,
+            "h": 95
+          },
+          "align": "center",
+          "size": 48,
+          "focus": false
+        },
+        {
+          "type": "text",
+          "markdown": "Texts, shapes and pictures fall: **Behaviour > Physics**",
+          "frame": {
+            "x": 170,
+            "y": 195,
+            "w": 860,
+            "h": 90
+          },
+          "align": "center",
+          "size": 30,
+          "focus": false
+        },
+        {
+          "type": "shape",
+          "shape": "rectangle",
+          "frame": {
+            "x": 170,
+            "y": 600,
+            "w": 380,
+            "h": 22
+          },
+          "fill": "#5AA0FF",
+          "stroke": "#00000000",
+          "focus": false,
+          "angle": 16,
+          "body": "fixed",
+          "friction": 0.0,
+          "bounce": 0.3
+        },
+        {
+          "type": "shape",
+          "shape": "rectangle",
+          "frame": {
+            "x": 760,
+            "y": 700,
+            "w": 300,
+            "h": 22
+          },
+          "fill": "#5AA0FF",
+          "stroke": "#00000000",
+          "focus": false,
+          "angle": -16,
+          "body": "fixed",
+          "friction": 0.0,
+          "bounce": 0.3
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "frame": {
+            "x": 200,
+            "y": 430,
+            "w": 80,
+            "h": 80
+          },
+          "fill": "#FFC857",
+          "stroke": "#00000000",
+          "focus": false,
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.7
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "frame": {
+            "x": 330,
+            "y": 400,
+            "w": 120,
+            "h": 70
+          },
+          "fill": "#FF7A90",
+          "stroke": "#00000000",
+          "focus": false,
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.4
+        },
+        {
+          "type": "shape",
+          "shape": "rectangle",
+          "frame": {
+            "x": 880,
+            "y": 420,
+            "w": 90,
+            "h": 90
+          },
+          "fill": "#7EE0A1",
+          "stroke": "#00000000",
+          "focus": false,
+          "angle": 20,
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.4
+        },
+        {
+          "type": "shape",
+          "shape": "rectangle",
+          "frame": {
+            "x": 660,
+            "y": 380,
+            "w": 170,
+            "h": 70
+          },
+          "fill": "#B58CFF",
+          "stroke": "#00000000",
+          "focus": false,
+          "angle": -10,
+          "text": "Free",
+          "text_size": 30,
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.4
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "frame": {
+            "x": 300,
+            "y": 520,
+            "w": 50,
+            "h": 50
+          },
+          "fill": "#FFC857",
+          "stroke": "#00000000",
+          "focus": false,
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.7
+        },
+        {
+          "type": "text",
+          "markdown": "**Gravity**",
+          "size": 48,
+          "align": "center",
+          "focus": false,
+          "frame": {
+            "x": 490,
+            "y": 310,
+            "w": 220,
+            "h": 70
+          },
+          "angle": -6,
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.4
+        },
+        {
+          "type": "shape",
+          "shape": "rectangle",
+          "frame": {
+            "x": 780,
+            "y": 320,
+            "w": 80,
+            "h": 80
+          },
+          "fill": "#7EE0A1",
+          "stroke": "#00000000",
+          "focus": true,
+          "appear": "pop",
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.4
+        },
+        {
+          "type": "shape",
+          "shape": "ellipse",
+          "frame": {
+            "x": 250,
+            "y": 340,
+            "w": 100,
+            "h": 100
+          },
+          "fill": "#FFC857",
+          "stroke": "#00000000",
+          "focus": true,
+          "appear": "pop",
+          "body": "free",
+          "friction": 0.3,
+          "bounce": 0.7
+        }
+      ]
     }
   ]
 }

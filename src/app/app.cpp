@@ -58,6 +58,7 @@
 #include "devices/connection_manager.h"
 #include "app/runtime/channel_manager.h"
 #include "app/runtime/core_simulation.h"
+#include "app/runtime/slide_bodies.h"
 #include "devices/core_services.h"
 #include "app/fields.h"
 #include "editor/curve_edit.h"
@@ -135,7 +136,7 @@ namespace ui
 		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
 		  _data_manager(std::make_unique<DataManager>()), _script_manager(std::make_unique<ScriptManager>()), _recording_manager(std::make_unique<RecordingManager>()), _export_manager(std::make_unique<ExportManager>()),
 		  _camera_controller(std::make_unique<CameraController>()), _link_manager(std::make_unique<LinkManager>()), _preferences_editor(std::make_unique<PreferencesEditor>()),
-		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(std::make_unique<view::Renderer>(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })), _editor(std::make_unique<Editor>(_presentation, _slide, _widget)),
+		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _slide_bodies(std::make_unique<SlideBodies>()), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(std::make_unique<view::Renderer>(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })), _editor(std::make_unique<Editor>(_presentation, _slide, _widget)),
 		  _placement(std::make_unique<WindowPlacement>()), _checker(std::make_unique<analysis::Checker>()), _vote_server(std::make_unique<net::VoteServer>()), _remote(std::make_unique<remote::Server>()),
 		  _update(std::make_unique<update::Check>()), _channel_infos(std::make_unique<core::ChannelInfos>()),
 		  _log_view(std::make_unique<LogView>()), _recorder(std::make_unique<ChannelRecorder>()), _recovery(std::make_unique<Recovery>(imgui_app::platform::parent_path(prefs_path))), _palette(std::make_unique<CommandPalette>()),
@@ -151,6 +152,12 @@ namespace ui
 		_renderer->control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
 		_renderer->connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
 		_renderer->gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
+		_renderer->widget_place = [this](const model::Widget& w, model::Rect& frame, float& angle) {
+			const auto place = _slide_bodies->place(w);
+			if (place)
+				frame = place->frame, angle = place->angle;
+			return place.has_value();
+		};
 		_renderer->body_places = [this](const std::string& world, const std::string& body) { return _simulation->bodies(world, body); };
 		_renderer->physics_error = [this](const model::PhysicsWidget& w) { return _simulation->physics_error(w); };
 		_renderer->block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
@@ -1989,6 +1996,7 @@ namespace ui
 		pyscript::set_packages(!packages.empty() && std::filesystem::is_directory(portable::utf8_path(packages), missing) ? packages : std::string());
 		_simulation->run(_presentation, steps, core::Clock::step, _clock.time(), _script_manager->scripts_allowed);
 		_simulation->run_programs(_presentation, _clock.time());
+		step_slide_bodies(steps);
 		if (!_editing)
 			start_controls();						// their first values, during the talk
 		// paused, the curves stand still
@@ -2043,6 +2051,17 @@ namespace ui
 				}
 	}
 
+	// Pages and pictures show the frames as they were placed; a movie, the bodies
+	void App::step_slide_bodies(int steps)
+	{
+		const bool shown = !_editing && !_app_slide && !_export_manager->job && _slide >= 0 && _slide < (int)_presentation.slides.size() && _slide < (int)_layout.centers.size();
+		if (_editing || _export_manager->job)
+			_slide_bodies->clear();
+		const ImVec2 size = shown ? _layout.size(_slide) : ImVec2();
+		_slide_bodies->run(shown ? &_presentation.slides[_slide] : nullptr, size.x, size.y, shown && _layout.shape_of(_slide) == model::SlideShape::Disc,
+			!_camera.animating(), steps, core::Clock::step);
+	}
+
 	// The buttons of a device move the talk: each time one of these channels rises above 0
 	void App::talk_buttons()
 	{
@@ -2062,6 +2081,7 @@ namespace ui
 		_connection_manager->reset();
 		_files.clear();
 		_simulation->reset();
+		_slide_bodies->clear();
 		_channels->reset();
 		_devices->reset();
 		_pianos.clear();

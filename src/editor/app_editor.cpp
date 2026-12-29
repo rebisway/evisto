@@ -941,6 +941,8 @@ namespace ui
 			give(&Widget::enabled_if);
 			give(&Widget::anchors);
 			give(&Widget::mirror_ports);
+			if (other.can_be_body())
+				give(&Widget::body), give(&Widget::friction), give(&Widget::bounce);
 			give(&Widget::link);
 			give(&Widget::target);
 			give(&Widget::tooltip);
@@ -1073,6 +1075,21 @@ namespace ui
 				double duration = widget->appear_duration;
 				if (w::number("##appear_duration", duration, 0.01f, 0.05, 10.0, "%.2f s"))
 					widget->appear_duration = (float)duration, widget->appear_start = opening_clock(), touch();
+			}
+			if (widget->can_be_body())
+			{
+				label_row("PROP_BODY");
+				int body = (int)widget->body;
+				if (w::combo("##body", 3, [](int i) { return TR(i == 0 ? "PROP_BODY_NONE" : i == 1 ? "PHYS_STATIC" : "PHYS_DYNAMIC"); }, body))
+					widget->body = (model::Body)body, touch();
+				ImGui::SetItemTooltip("%s", TR("PROP_BODY_TIP"));
+				if (widget->body != model::Body::None)
+				{
+					label_row("PHYS_FRICTION");
+					if (number("##friction", widget->friction, 0.01f, 0.0, 1.0, "%.2f")) touch();
+					label_row("PHYS_BOUNCE");
+					if (number("##bounce", widget->bounce, 0.01f, 0.0, 1.0, "%.2f")) touch();
+				}
 			}
 			label_row("PROP_FOCUSABLE");
 			if (ImGui::Checkbox("##focusable", &widget->focusable))

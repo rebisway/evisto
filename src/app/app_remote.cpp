@@ -164,7 +164,7 @@ namespace ui
 		// written only when they differ from their default
 		static const char* const optional[] = { "angle", "transition", "highlight", "link", "target", "tooltip", "focus", "visible_if", "visible", "enabled", "enabled_if", "shown", "locked", "layer", "hidden_layers", "locked_layers", "join", "computed", "filter", "anchors", "apps", "app_mode", "languages", "translations", "icon", "file_mode", "trigger", "flowchart", "chrome", "commands", "center", "loop", "level", "scale", "opens", "tree_across",
 			"id", "group", "style", "text", "text_size", "text_color", "background", "tint", "points", "breaks", "closed", "smooth", "head_start",
-			"head_end", "head_size", "route", "from", "to", "x", "y", "separator", "decimal", "title", "x_title", "y_title", "range", "widgets", "script_data", "device", "meta", "still" };
+			"head_end", "head_size", "route", "from", "to", "x", "y", "separator", "decimal", "title", "x_title", "y_title", "range", "widgets", "script_data", "device", "meta", "still", "gravity", "closed" };
 		for (const auto& [key, value] : given.members)
 		{
 			const Value& k = kept.get(key.c_str());

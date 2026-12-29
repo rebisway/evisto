@@ -84,6 +84,7 @@ namespace ui
 	class InlineEditor;
 	class ChannelManager;
 	class CoreSimulation;
+	class SlideBodies;
 	class CoreDevices;
 	class ConnectionManager;
 	class DataManager;
@@ -489,6 +490,7 @@ namespace ui
 		bool _talk_held[2] = {};
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
+		void step_slide_bodies(int steps);
 		core::Clock _clock;				// time of the simulation
 		bool _restart_simulation = false;	// asked by the panel, done before the next step
 		bool _initial_pending = false;	// the initial values are to be written, before the next step
@@ -547,6 +549,7 @@ namespace ui
 		std::unique_ptr<ChannelManager> _channels;
 		std::unique_ptr<CoreDevices> _devices;	// before the simulation, whose widgets use them
 		std::unique_ptr<CoreSimulation> _simulation;
+		std::unique_ptr<SlideBodies> _slide_bodies;
 		std::unique_ptr<ConnectionManager> _connection_manager;
 		bool _modified = false;
 

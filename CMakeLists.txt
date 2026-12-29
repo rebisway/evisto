@@ -226,6 +226,7 @@ add_executable(evisto
 	src/app/runtime/channel_store.cpp
 	src/devices/core_services.cpp
 	src/app/runtime/core_simulation.cpp
+	src/app/runtime/slide_bodies.cpp
 	src/script/python_runtime.cpp
 	src/view/instruments.cpp
 	src/view/controls.cpp

@@ -608,6 +608,14 @@ namespace view
 			IM_COL32(150, 155, 170, 160), number, false, 1);
 	}
 
+	Renderer::Place Renderer::place_of(const model::Widget& w) const
+	{
+		Place place{ w.frame, w.angle };
+		if (widget_place)
+			widget_place(w, place.frame, place.angle);
+		return place;
+	}
+
 	void Renderer::draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n,
 		Textures& textures)
 	{
@@ -619,7 +627,7 @@ namespace view
 			// drawn as at rest, then its new vertices faded, moved and scaled
 			const int first = dl->VtxBuffer.Size;
 			draw_resting(dl, cam, layout, p, index, n, textures);
-			appear(dl, first, cam.to_screen(layout.widget_center(index, w->frame)),
+			appear(dl, first, cam.to_screen(layout.widget_center(index, place_of(*w).frame)),
 				ImVec2(w->frame.w * cam.scale(), w->frame.h * cam.scale()), w->appear, w->appear_progress);
 			return;
 		}
@@ -657,8 +665,9 @@ namespace view
 		Textures& textures)
 	{
 		const auto& w = p.slides[index].widgets[n];
-		const ImVec2 lo = layout.widget_min(index, w->frame), hi = layout.widget_max(index, w->frame);
-		if (w->angle == 0.0f)
+		const auto [frame, angle] = place_of(*w);
+		const ImVec2 lo = layout.widget_min(index, frame), hi = layout.widget_max(index, frame);
+		if (angle == 0.0f)
 		{
 			if (outside(cam.to_screen(lo), cam.to_screen(hi), cam.viewport_pos(), cam.viewport_size()) && w->type() != model::WidgetType::Image)
 				return;											// an image may be rotated or distorted beyond its frame
@@ -667,7 +676,7 @@ namespace view
 		}
 		// turned widget: drawn upright around its centre, then turned; clipped by the box of its turned frame
 		ImVec2 corners[4];
-		layout.widget_corners(index, *w, corners);
+		layout.widget_corners(index, frame, angle, corners);
 		ImVec2 bmin(FLT_MAX, FLT_MAX), bmax(-FLT_MAX, -FLT_MAX);
 		for (const ImVec2& q : corners)
 		{
@@ -678,7 +687,7 @@ namespace view
 			return;
 		const ImVec2 cmin = dl->GetClipRectMin(), cmax = dl->GetClipRectMax();
 		const ImVec4 clip(std::max(bmin.x, cmin.x), std::max(bmin.y, cmin.y), std::min(bmax.x, cmax.x), std::min(bmax.y, cmax.y));
-		turned(dl, cam.to_screen(layout.widget_center(index, w->frame)), w->angle * pi / 180.0f,
+		turned(dl, cam.to_screen(layout.widget_center(index, frame)), angle * pi / 180.0f,
 			w->type() == model::WidgetType::Image ? ImVec4(cmin.x, cmin.y, cmax.x, cmax.y) : clip,
 			[&] { draw_widget(dl, cam, *w, lo, hi, p, textures); });
 	}
@@ -752,7 +761,7 @@ namespace view
 		Camera close = layout.seen_from(_hl_slide, base);
 		if (h.zoom > 0.0f)
 		{
-			const ImVec2 at = layout.widget_center(_hl_slide, w.frame);
+			const ImVec2 at = layout.widget_center(_hl_slide, place_of(w).frame);
 			const float f = 1.0f + h.zoom * k;
 			View v = close.view();
 			v.center = ImVec2(at.x + (v.center.x - at.x) / f, at.y + (v.center.y - at.y) / f);
@@ -769,8 +778,9 @@ namespace view
 		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
 		// the turned frame, a margin around it (the card), in screen space
 		ImVec2 q[4];
-		layout.widget_corners(_hl_slide, w, q);
-		const ImVec2 c = cam.to_screen(layout.widget_center(_hl_slide, w.frame));
+		const Place place = place_of(w);
+		layout.widget_corners(_hl_slide, place.frame, place.angle, q);
+		const ImVec2 c = cam.to_screen(layout.widget_center(_hl_slide, place.frame));
 		const float margin = std::min(w.frame.w, w.frame.h) * 0.04f * cam.scale();
 		auto grown = [&](const ImVec2 src[4], float by, ImVec2 out[4], const ImVec2& offset) {
 			// the same distance beyond the four sides

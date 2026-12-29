@@ -746,11 +746,11 @@ namespace view
 	}
 
 	// Corners of a widget with its rotation, from the top left one, clockwise
-	void Layout::widget_corners(int slide, const model::Widget& w, ImVec2 out[4]) const
+	void Layout::widget_corners(int slide, const model::Rect& frame, float degrees, ImVec2 out[4]) const
 	{
-		const ImVec2 c = widget_center(slide, w.frame);
-		const float a = w.angle * pi / 180.0f, cs = std::cos(a), sn = std::sin(a);
-		const float hw = w.frame.w * 0.5f, hh = w.frame.h * 0.5f;
+		const ImVec2 c = widget_center(slide, frame);
+		const float a = degrees * pi / 180.0f, cs = std::cos(a), sn = std::sin(a);
+		const float hw = frame.w * 0.5f, hh = frame.h * 0.5f;
 		const ImVec2 local[4] = { ImVec2(-hw, -hh), ImVec2(hw, -hh), ImVec2(hw, hh), ImVec2(-hw, hh) };
 		for (int k = 0; k < 4; k++)
 			out[k] = ImVec2(c.x + local[k].x * cs - local[k].y * sn, c.y + local[k].x * sn + local[k].y * cs);

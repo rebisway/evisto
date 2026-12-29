@@ -125,6 +125,9 @@ namespace model
 		// Creation mode: lines placed by hand, which the widgets snap to; vertical ones (x), then horizontal ones (y)
 		std::vector<float> guides[2];
 		bool still = false;							// its steps keep the whole slide in view instead of going to each widget
+		// For its widgets which are bodies: metres per second squared, 100 slide units being one metre; whether its edge holds them
+		float gravity = 9.81f;
+		bool closed = true;
 		bool hidden = false;						// not saved: not shown now
 		Transition transition = Transition::Default;	// to reach the slide, and its widgets that have none
 		std::vector<std::unique_ptr<Widget>> widgets;	// in navigation order

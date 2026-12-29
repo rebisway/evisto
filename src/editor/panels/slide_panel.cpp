@@ -90,6 +90,14 @@ namespace ui
 			label_row("PROP_TRANSITION");
 			if (transition_combo("##transition", slide.transition, true))
 				_panels.touch();
+			if (std::any_of(slide.widgets.begin(), slide.widgets.end(), [](const auto& w) { return w->body != model::Body::None; }))
+			{
+				label_row("PHYS_GRAVITY");
+				if (number("##gravity", slide.gravity, 0.1f, -100.0, 100.0, "%.2f")) _panels.touch();
+				label_row("PROP_CLOSED");
+				if (ImGui::Checkbox("##closed", &slide.closed)) _panels.touch();
+				ImGui::SetItemTooltip("%s", TR("PROP_CLOSED_TIP"));
+			}
 			// the wires which reach this slide; the first choice follows the preferences
 			auto wire_combo = [&](const char* row, const char* id, int& value, std::initializer_list<const char*> keys) {
 				label_row(row);
