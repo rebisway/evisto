@@ -41,7 +41,8 @@ namespace ui
 		if (widget < 0 || widget >= (int)presentation.slides[slide].widgets.size())
 			return layout.real_view(slide, camera.fit(layout.slide_min(slide), layout.slide_max(slide), margin, 0.0f));
 		const model::Widget& w = *presentation.slides[slide].widgets[widget];
-		view::View v = camera.fit(layout.widget_min(slide, w.frame), layout.widget_max(slide, w.frame), margin, w.angle);
+		const model::Widget::Place at = w.place();
+		view::View v = camera.fit(layout.widget_min(slide, at.frame), layout.widget_max(slide, at.frame), margin, at.angle);
 		if (!editing)
 			v.scale /= 1.0f + presentation.highlight_of(w).zoom;	// room for the widget to grow
 		return layout.real_view(slide, v);
@@ -50,7 +51,8 @@ namespace ui
 	view::View CameraController::full_framing(const model::Presentation& presentation, int slide, int widget) const
 	{
 		const model::Widget& w = *presentation.slides[slide].widgets[widget];
-		return layout.real_view(slide, camera.fit(layout.widget_min(slide, w.frame), layout.widget_max(slide, w.frame), 0.0f, w.angle));
+		const model::Widget::Place at = w.place();
+		return layout.real_view(slide, camera.fit(layout.widget_min(slide, at.frame), layout.widget_max(slide, at.frame), 0.0f, at.angle));
 	}
 
 	void CameraController::zoom(const ImVec2& point, float factor)

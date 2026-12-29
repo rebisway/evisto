@@ -798,6 +798,38 @@ The camera is that of the [3D solid](#3d-solid), with the same moves during the 
 
 It is the first slide of the example *Physics*. Scripts can act on the same bodies: see [Physics](PYTHON-API.en.md#physics) in the Python reference.
 
+### Making widgets fall
+
+A text, a picture or a shape can become a body of its slide: during the talk, it falls, bounces and gets pushed around.
+
+![Texts and shapes fall on two tilted planks](images/physics-widgets.png)
+
+1. Select the widget, then choose **Free** in **Behaviour > Physics**.
+2. Choose **Fixed** for those which hold the others: a plank, a floor.
+3. Leave the creation mode (**Ctrl+E**) and go to the slide: the fall starts when you get there.
+
+| Widget setting | Effect |
+|---|---|
+| **Physics** | *None*, *Fixed* or *Free* |
+| **Friction** | 0: it slides; 1: it grips |
+| **Bounce** | 0: it stays down; 1: it goes back up almost as high |
+
+| Slide setting | Effect |
+|---|---|
+| **Gravity** | 9.81 as on Earth; negative, the widgets rise; 100 slide units are 1 m |
+| **Closed edge** | the edge of the slide holds the widgets |
+
+An ellipse rolls; the other widgets collide by their frame. These can fall: texts, pictures, code, shapes, drawings, QR codes, clocks and generative pictures.
+
+**During the talk**
+
+- A widget with an appearance effect falls when its step comes.
+- Clicks, links, tooltips and connectors follow the widget.
+- A step shows the whole slide while its widget falls, then zooms in on it where it came to rest, set upright.
+- Everything goes back in place when you leave the slide. Exported pages show the widgets where you placed them, and a video shows them falling.
+
+Example: the last slide of `samples/physics`.
+
 ### Connecting real devices
 
 Reference of every link, with examples: [Connectors](CONNECTORS.en.md).

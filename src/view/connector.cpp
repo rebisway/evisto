@@ -18,6 +18,7 @@ namespace view
 	// Outline of a widget around its centre, before its rotation
 	static std::vector<ImVec2> outline(const model::Widget& w)
 	{
+		const model::Widget::Place place = w.place();
 		const float hw = w.frame.w * 0.5f, hh = w.frame.h * 0.5f;
 		std::vector<ImVec2> p;
 		if (w.type() == model::WidgetType::Shape)
@@ -38,15 +39,16 @@ namespace view
 			p = { { -hw, -hh }, { hw, -hh }, { hw, hh }, { -hw, hh } };
 		for (ImVec2& q : p)
 		{
-			const ImVec2 t = turned(q, w.angle);
-			q = ImVec2(w.frame.x + hw + t.x, w.frame.y + hh + t.y);
+			const ImVec2 t = turned(q, place.angle);
+			q = ImVec2(place.frame.x + hw + t.x, place.frame.y + hh + t.y);
 		}
 		return p;
 	}
 
 	ImVec2 border_point(const model::Widget& w, const ImVec2& d)
 	{
-		const ImVec2 c(w.frame.x + w.frame.w * 0.5f, w.frame.y + w.frame.h * 0.5f);
+		const model::Rect f = w.place().frame;
+		const ImVec2 c(f.x + f.w * 0.5f, f.y + f.h * 0.5f);
 		const std::vector<ImVec2> p = outline(w);
 		float best = 0.0f;
 		for (size_t i = 0; i < p.size(); i++)
@@ -89,7 +91,7 @@ namespace view
 	{
 		if (!is_symbol(w))
 		{
-			point = border_point(w, side_direction(side, w.angle));
+			point = border_point(w, side_direction(side, w.place().angle));
 			return true;
 		}
 		// the ends of the strokes drawn by shape_outlines(), in fractions of the frame
@@ -104,8 +106,9 @@ namespace view
 			at = ImVec2(1.0f, y);
 		else
 			return false;
-		const ImVec2 t = turned(ImVec2((at.x - 0.5f) * w.frame.w, (at.y - 0.5f) * w.frame.h), w.angle);
-		point = ImVec2(w.frame.x + w.frame.w * 0.5f + t.x, w.frame.y + w.frame.h * 0.5f + t.y);
+		const ImVec2 t = turned(ImVec2((at.x - 0.5f) * w.frame.w, (at.y - 0.5f) * w.frame.h), w.place().angle);
+		const model::Rect f = w.place().frame;
+		point = ImVec2(f.x + f.w * 0.5f + t.x, f.y + f.h * 0.5f + t.y);
 		return true;
 	}
 
@@ -187,7 +190,7 @@ namespace view
 					widget[i] = w.get();
 			if (!widget[i])
 				end.id = 0;
-			const model::Rect f = widget[i] ? widget[i]->frame : model::Rect{ end.at.x, end.at.y, 0.0f, 0.0f };
+			const model::Rect f = widget[i] ? widget[i]->place().frame : model::Rect{ end.at.x, end.at.y, 0.0f, 0.0f };
 			half[i] = ImVec2(f.w * 0.5f, f.h * 0.5f);
 			at[i] = ImVec2(f.x + half[i].x, f.y + half[i].y);
 		}
@@ -209,7 +212,7 @@ namespace view
 		{
 			const float sign = i == 0 ? 1.0f : -1.0f;
 			const bool fixed = widget[i] && sides[i] != Side::Auto;
-			direction[i] = fixed ? side_direction(sides[i], widget[i]->angle) : ImVec2(axis.x * sign, axis.y * sign);
+			direction[i] = fixed ? side_direction(sides[i], widget[i]->place().angle) : ImVec2(axis.x * sign, axis.y * sign);
 			// a bent connector leaves along an axis: the nearest one to the side of a turned widget
 			if (fixed && s.route == Shape::Route::Elbow)
 			{

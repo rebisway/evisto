@@ -94,9 +94,9 @@ namespace ui
 			{
 				label_row("PHYS_GRAVITY");
 				if (number("##gravity", slide.gravity, 0.1f, -100.0, 100.0, "%.2f")) _panels.touch();
-				label_row("PROP_CLOSED");
+				label_row("PROP_SLIDE_CLOSED");
 				if (ImGui::Checkbox("##closed", &slide.closed)) _panels.touch();
-				ImGui::SetItemTooltip("%s", TR("PROP_CLOSED_TIP"));
+				ImGui::SetItemTooltip("%s", TR("PROP_SLIDE_CLOSED_TIP"));
 			}
 			// the wires which reach this slide; the first choice follows the preferences
 			auto wire_combo = [&](const char* row, const char* id, int& value, std::initializer_list<const char*> keys) {

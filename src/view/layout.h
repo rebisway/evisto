@@ -87,7 +87,7 @@ namespace view
 		// Centre of a widget frame, and its corners turned by the angle of the widget (top left, top right, bottom right,
 		// bottom left), in world units
 		ImVec2 widget_center(int slide, const model::Rect& r) const { const ImVec2 o = slide_min(slide); return ImVec2(o.x + r.x + r.w * 0.5f, o.y + r.y + r.h * 0.5f); }
-		void widget_corners(int slide, const model::Widget& w, ImVec2 out[4]) const { widget_corners(slide, w.frame, w.angle, out); }
+		void widget_corners(int slide, const model::Widget& w, ImVec2 out[4]) const { const auto place = w.place(); widget_corners(slide, place.frame, place.angle, out); }
 		void widget_corners(int slide, const model::Rect& frame, float degrees, ImVec2 out[4]) const;
 		// Slide holding a world point (its disc, or its square for the other shapes), the last one first; -1 if none
 		int slide_at(const ImVec2& world) const;

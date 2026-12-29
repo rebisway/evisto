@@ -798,6 +798,38 @@ La caméra est celle du [solide 3D](#solide-3d), avec les mêmes gestes en prés
 
 C’est la première diapo de l’exemple *Physics*. Les scripts peuvent agir sur les mêmes corps : voir [Physique](PYTHON-API.fr.md#physique) dans la référence Python.
 
+### Faire tomber des widgets
+
+Un texte, une image ou une forme peut devenir un corps de sa diapo : pendant l’exposé, il tombe, rebondit et se fait pousser.
+
+![Des textes et des formes tombent sur deux planches inclinées](images/physics-widgets.png)
+
+1. Sélectionnez le widget, puis choisissez **Libre** dans **Comportement > Physique**.
+2. Choisissez **Fixe** pour ceux qui doivent retenir les autres : une planche, un sol.
+3. Quittez le mode création (**Ctrl+E**) et allez sur la diapo : la chute commence à l’arrivée.
+
+| Réglage du widget | Effet |
+|---|---|
+| **Physique** | *Aucune*, *Fixe* ou *Libre* |
+| **Frottement** | 0 : il glisse ; 1 : il accroche |
+| **Rebond** | 0 : il reste au sol ; 1 : il repart presque aussi haut |
+
+| Réglage de la diapo | Effet |
+|---|---|
+| **Gravité** | 9,81 comme sur Terre ; négative, les widgets montent ; 100 unités de diapo valent 1 m |
+| **Bord fermé** | le bord de la diapo retient les widgets |
+
+Une ellipse roule ; les autres widgets se heurtent par leur cadre. Peuvent tomber : textes, images, code, formes, dessins, QR codes, horloges et images génératives.
+
+**Pendant l’exposé**
+
+- Un widget qui a une **Apparition** tombe au moment où son étape arrive.
+- Clics, liens, infobulles et connecteurs suivent le widget.
+- Une étape montre toute la diapo tant que son widget tombe, puis zoome sur lui là où il s’est posé, redressé.
+- Tout reprend sa place quand vous quittez la diapo. Les pages exportées montrent les widgets où vous les avez placés, et une vidéo montre leur chute.
+
+Exemple : la dernière diapo de `samples/physics`.
+
 ### Liaisons avec des appareils réels
 
 Référence de chaque liaison, avec exemples : [Connecteurs](CONNECTORS.fr.md).

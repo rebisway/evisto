@@ -490,7 +490,9 @@ namespace ui
 		bool _talk_held[2] = {};
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
-		void step_slide_bodies(int steps);
+		void step_slide_bodies();
+		int _steps = 0;					// of the simulation in this frame
+		view::View _step_view;			// the last one which framed the current step
 		core::Clock _clock;				// time of the simulation
 		bool _restart_simulation = false;	// asked by the panel, done before the next step
 		bool _initial_pending = false;	// the initial values are to be written, before the next step

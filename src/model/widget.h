@@ -13,6 +13,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <map>
 #include <string>
 #include <vector>
@@ -98,6 +99,10 @@ namespace model
 
 		Rect frame{ 0.0f, 0.0f, 400.0f, 300.0f };
 		float angle = 0.0f;							// degrees, clockwise, around the centre of the frame
+		// Where it is seen: at its frame, unless the physics of its slide has moved it
+		struct Place { Rect frame; float angle = 0.0f; bool resting = true; };
+		std::optional<Place> moved;					// not saved
+		Place place() const { return moved ? *moved : Place{ frame, angle }; }
 		Transition transition = Transition::Default;	// to reach this widget
 		bool own_highlight = false;					// true: `highlight`, false: the one of the presentation
 		Highlight highlight;

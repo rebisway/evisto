@@ -608,14 +608,6 @@ namespace view
 			IM_COL32(150, 155, 170, 160), number, false, 1);
 	}
 
-	Renderer::Place Renderer::place_of(const model::Widget& w) const
-	{
-		Place place{ w.frame, w.angle };
-		if (widget_place)
-			widget_place(w, place.frame, place.angle);
-		return place;
-	}
-
 	void Renderer::draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n,
 		Textures& textures)
 	{
@@ -627,7 +619,7 @@ namespace view
 			// drawn as at rest, then its new vertices faded, moved and scaled
 			const int first = dl->VtxBuffer.Size;
 			draw_resting(dl, cam, layout, p, index, n, textures);
-			appear(dl, first, cam.to_screen(layout.widget_center(index, place_of(*w).frame)),
+			appear(dl, first, cam.to_screen(layout.widget_center(index, w->place().frame)),
 				ImVec2(w->frame.w * cam.scale(), w->frame.h * cam.scale()), w->appear, w->appear_progress);
 			return;
 		}
@@ -665,7 +657,7 @@ namespace view
 		Textures& textures)
 	{
 		const auto& w = p.slides[index].widgets[n];
-		const auto [frame, angle] = place_of(*w);
+		const auto [frame, angle, resting] = w->place();
 		const ImVec2 lo = layout.widget_min(index, frame), hi = layout.widget_max(index, frame);
 		if (angle == 0.0f)
 		{
@@ -761,7 +753,7 @@ namespace view
 		Camera close = layout.seen_from(_hl_slide, base);
 		if (h.zoom > 0.0f)
 		{
-			const ImVec2 at = layout.widget_center(_hl_slide, place_of(w).frame);
+			const ImVec2 at = layout.widget_center(_hl_slide, w.place().frame);
 			const float f = 1.0f + h.zoom * k;
 			View v = close.view();
 			v.center = ImVec2(at.x + (v.center.x - at.x) / f, at.y + (v.center.y - at.y) / f);
@@ -778,7 +770,7 @@ namespace view
 		const ImVec2 vp = cam.viewport_pos(), vs = cam.viewport_size();
 		// the turned frame, a margin around it (the card), in screen space
 		ImVec2 q[4];
-		const Place place = place_of(w);
+		const model::Widget::Place place = w.place();
 		layout.widget_corners(_hl_slide, place.frame, place.angle, q);
 		const ImVec2 c = cam.to_screen(layout.widget_center(_hl_slide, place.frame));
 		const float margin = std::min(w.frame.w, w.frame.h) * 0.04f * cam.scale();
@@ -872,8 +864,8 @@ namespace view
 		for (int i = 0; i < _hl_widget; i++)
 		{
 			const model::Widget& under = *frames[i];
-			const auto& u = under.frame;
-			if (!under.hidden && u.x <= w.frame.x && u.y <= w.frame.y && u.x + u.w >= w.frame.x + w.frame.w && u.y + u.h >= w.frame.y + w.frame.h)
+			const model::Rect u = under.place().frame, &f = place.frame;
+			if (!under.hidden && u.x <= f.x && u.y <= f.y && u.x + u.w >= f.x + f.w && u.y + u.h >= f.y + f.h)
 				draw_placed(dl, cam, layout, p, _hl_slide, i, textures);
 		}
 		draw_placed(dl, cam, layout, p, _hl_slide, _hl_widget, textures);

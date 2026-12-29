@@ -152,12 +152,6 @@ namespace ui
 		_renderer->control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
 		_renderer->connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
 		_renderer->gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
-		_renderer->widget_place = [this](const model::Widget& w, model::Rect& frame, float& angle) {
-			const auto place = _slide_bodies->place(w);
-			if (place)
-				frame = place->frame, angle = place->angle;
-			return place.has_value();
-		};
 		_renderer->body_places = [this](const std::string& world, const std::string& body) { return _simulation->bodies(world, body); };
 		_renderer->physics_error = [this](const model::PhysicsWidget& w) { return _simulation->physics_error(w); };
 		_renderer->block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
@@ -261,6 +255,8 @@ namespace ui
 		shortcuts();
 		version_tick();
 		_recovery->tick(_modified, document(), _presentation);
+		if (_export_manager->job)
+			_slide_bodies->clear(_presentation);
 		export_step();
 		plugin_capture_step();
 		_channels->set_time(ImGui::GetTime());
@@ -270,6 +266,7 @@ namespace ui
 		talk_buttons();
 		apps_frame();
 		update_hidden(!_editing && !_app_slide);	// an application has all its widgets at once
+		step_slide_bodies();
 		media_frame();
 		camera_frame();
 		_renderer->show_blocks = _editing;
@@ -1310,6 +1307,10 @@ namespace ui
 	{
 		if (full_widget() && slide == _slide && _full_widget < (int)_presentation.slides[slide].widgets.size())
 			return _camera_controller->full_framing(_presentation, slide, _full_widget);
+		// a widget which falls would leave the view: the whole slide until it rests, see step_slide_bodies()
+		if (!_editing && widget >= 0 && widget < (int)_presentation.slides[slide].widgets.size())
+			if (const model::Widget& w = *_presentation.slides[slide].widgets[widget]; w.body == model::Body::Free && w.can_be_body() && !(w.moved && w.moved->resting))
+				widget = -1;
 		return _camera_controller->framing(_presentation, slide, widget, (float)_prefs.frame_margin, _editing);
 	}
 
@@ -1344,7 +1345,8 @@ namespace ui
 			_full_slide = _slide = slide, _widget = _full_widget = target;
 			_overview_shown = false;			// from the whole talk as well
 		}
-		_camera.move_to(framing(_slide, _whole ? -1 : _widget), _prefs.animation_duration, talk_curve());
+		_step_view = framing(_slide, _whole ? -1 : _widget);
+		_camera.move_to(_step_view, _prefs.animation_duration, talk_curve());
 	}
 
 	void App::draw_full_mask()
@@ -1391,7 +1393,7 @@ namespace ui
 		_widget = widget;
 		_editor->slide_list_reveal = _editor->widget_list_reveal = true;
 		_editor->clear_secondary();
-		const view::View target = framing(slide, _whole ? -1 : widget);
+		const view::View target = _step_view = framing(slide, _whole ? -1 : widget);
 		if (kind == model::Transition::Fly || _editing || same)
 		{
 			_camera.move_to(target, _prefs.animation_duration, talk_curve());
@@ -1983,7 +1985,7 @@ namespace ui
 		if (std::exchange(_initial_pending, false))
 			for (const auto& [name, value] : _presentation.initial_values)
 				write_initial(name, value);
-		const int steps = _clock.advance(ImGui::GetIO().DeltaTime, _export_manager->movie ? 0.0 : _simulation->cost());	// a movie misses no step
+		const int steps = _steps = _clock.advance(ImGui::GetIO().DeltaTime, _export_manager->movie ? 0.0 : _simulation->cost());	// a movie misses no step
 		// paused, what is typed or received still reaches the channels
 		if (_clock.paused())
 			_channels->exchange();
@@ -1996,7 +1998,6 @@ namespace ui
 		pyscript::set_packages(!packages.empty() && std::filesystem::is_directory(portable::utf8_path(packages), missing) ? packages : std::string());
 		_simulation->run(_presentation, steps, core::Clock::step, _clock.time(), _script_manager->scripts_allowed);
 		_simulation->run_programs(_presentation, _clock.time());
-		step_slide_bodies(steps);
 		if (!_editing)
 			start_controls();						// their first values, during the talk
 		// paused, the curves stand still
@@ -2052,14 +2053,36 @@ namespace ui
 	}
 
 	// Pages and pictures show the frames as they were placed; a movie, the bodies
-	void App::step_slide_bodies(int steps)
+	void App::step_slide_bodies()
 	{
-		const bool shown = !_editing && !_app_slide && !_export_manager->job && _slide >= 0 && _slide < (int)_presentation.slides.size() && _slide < (int)_layout.centers.size();
+		auto far = [](const view::View& a, const view::View& b) {
+			return std::hypot(a.center.x - b.center.x, a.center.y - b.center.y) > 1.0f || std::fabs(std::remainder(a.angle - b.angle, 2.0f * pi)) > 0.005f
+				|| std::fabs(a.scale / b.scale - 1.0f) > 0.005f;
+		};
+		const bool framed = _slide >= 0 && _slide < (int)_presentation.slides.size() && _widget >= 0 && _widget < (int)_presentation.slides[_slide].widgets.size()
+			&& !_whole && !_overview_shown;
+		const bool away = framed && _presentation.slides[_slide].widgets[_widget]->moved;
 		if (_editing || _export_manager->job)
-			_slide_bodies->clear();
+		{
+			_slide_bodies->clear(_presentation);
+			if (_editing && away && !far(_camera.target(), _step_view))		// back at its frame, with the view
+				_step_view = framing(_slide, _widget), _camera.move_to(_step_view, _prefs.animation_duration, talk_curve());
+			return;
+		}
+		const bool shown = !_app_slide && _slide >= 0 && _slide < (int)_presentation.slides.size() && _slide < (int)_layout.centers.size();
 		const ImVec2 size = shown ? _layout.size(_slide) : ImVec2();
-		_slide_bodies->run(shown ? &_presentation.slides[_slide] : nullptr, size.x, size.y, shown && _layout.shape_of(_slide) == model::SlideShape::Disc,
-			!_camera.animating(), steps, core::Clock::step);
+		const bool settled = !_camera.animating() && _player->transition().kind == model::Transition::Fly;
+		_slide_bodies->run(_presentation, shown ? _slide : -1, size.x, size.y, shown && _layout.shape_of(_slide) == model::SlideShape::Disc,
+			settled, _steps, core::Clock::step);
+
+		// the view joins the widget of the step where it has come to rest, unless it was moved by hand
+		if (!shown || !settled || !framed)
+			return;
+		const auto& moved = _presentation.slides[_slide].widgets[_widget]->moved;
+		if (!moved || !moved->resting || far(_camera.view(), _step_view))
+			return;
+		if (const view::View target = framing(_slide, _widget); far(target, _step_view))
+			_step_view = target, _camera.move_to(target, _prefs.animation_duration, talk_curve());
 	}
 
 	// The buttons of a device move the talk: each time one of these channels rises above 0
@@ -2081,7 +2104,7 @@ namespace ui
 		_connection_manager->reset();
 		_files.clear();
 		_simulation->reset();
-		_slide_bodies->clear();
+		_slide_bodies->clear(_presentation);
 		_channels->reset();
 		_devices->reset();
 		_pianos.clear();

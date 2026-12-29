@@ -124,8 +124,6 @@ namespace view
 		std::map<const void*, double>* timings = nullptr;	// when set, the time to draw each slide and widget, smoothed, in ms
 		// The angle of a gear now, in radians
 		std::function<double(const model::GearWidget&)> gear_angle;
-		// Where the physics of its slide has moved a widget; false: it is where its frame says
-		std::function<bool(const model::Widget&, model::Rect& frame, float& angle)> widget_place;
 		// Places of the copies of a body in a simulated world, and why the world of a widget is not whole
 		std::function<std::span<const Transform>(const std::string& world, const std::string& body)> body_places;
 		std::function<std::string(const model::PhysicsWidget&)> physics_error;
@@ -227,8 +225,6 @@ namespace view
 		// Widget `n` of a slide where the layout puts it, turned if it is
 		void draw_placed(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n, Textures& textures);
 		void draw_resting(ImDrawList* dl, const Camera& cam, const Layout& layout, const model::Presentation& p, int index, int n, Textures& textures);
-		struct Place { model::Rect frame; float angle; };
-		Place place_of(const model::Widget& w) const;
 		// Fades, moves and scales the vertices drawn since `first`, around the centre of the widget on the screen
 		static void appear(ImDrawList* dl, int first, const ImVec2& center, const ImVec2& size, model::Appear kind, float progress);
 		// Veil, card, shadow and frame of the highlighted widget, and the widget over them

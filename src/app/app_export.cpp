@@ -180,7 +180,8 @@ namespace ui
 		else
 		{
 			const model::Widget& w = *_presentation.slides[slide].widgets[widget];
-			view::View v = cam.fit(_layout.widget_min(slide, w.frame), _layout.widget_max(slide, w.frame), margin, w.angle);
+			const model::Widget::Place at = w.place();
+			view::View v = cam.fit(_layout.widget_min(slide, at.frame), _layout.widget_max(slide, at.frame), margin, at.angle);
 			v.scale /= 1.0f + _presentation.highlight_of(w).zoom;
 			cam.set(_layout.real_view(slide, v));
 		}

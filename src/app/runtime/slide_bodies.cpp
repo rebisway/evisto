@@ -25,11 +25,16 @@ namespace ui
 			return { { x / units, -y / units, 0.0f }, 1.0f, { 0.0f, 0.0f, std::sin(half), std::cos(half) } };
 		}
 
+		bool is_ellipse(const model::Widget& w)
+		{
+			return w.type() == model::WidgetType::Shape && static_cast<const model::ShapeWidget&>(w).kind == model::ShapeWidget::Kind::Ellipse;
+		}
+
 		physics::Shape shape_of(const model::Widget& w)
 		{
 			physics::Shape shape;
 			shape.size = { w.frame.w / units, w.frame.h / units, depth };
-			if (w.type() != model::WidgetType::Shape || static_cast<const model::ShapeWidget&>(w).kind != model::ShapeWidget::Kind::Ellipse)
+			if (!is_ellipse(w))
 				return shape;
 			if (std::abs(w.frame.w - w.frame.h) < 0.01f * w.frame.w)
 			{
@@ -54,7 +59,10 @@ namespace ui
 		{
 			Source source{ { width, height, (float)disc, slide.gravity, (float)slide.closed } };
 			for (const auto& w : slide.widgets)
-				source.push_back({ w->frame.x, w->frame.y, w->frame.w, w->frame.h, w->angle, (float)w->body, w->friction, w->bounce });
+				if (w->body == model::Body::None)
+					source.emplace_back();			// a connector changes its frame to follow the bodies
+				else
+					source.push_back({ w->frame.x, w->frame.y, w->frame.w, w->frame.h, w->angle, (float)w->body + 10.0f * is_ellipse(*w), w->friction, w->bounce });
 			return source;
 		}
 	}
@@ -63,7 +71,7 @@ namespace ui
 	{
 		Source source;
 		physics::World world;
-		std::map<const model::Widget*, std::string> groups;	// those in the world now
+		std::map<size_t, std::string> groups;		// those in the world now, by widget
 
 		Scene(const model::Slide& slide, Source made_from, float width, float height, bool disc)
 			: source(std::move(made_from)), world({ .gravity = { 0.0f, -slide.gravity, 0.0f }, .bodies = (int)slide.widgets.size() + sides + 8, .plane = true })
@@ -97,20 +105,39 @@ namespace ui
 			for (size_t i = 0; i < slide.widgets.size(); i++)
 			{
 				const model::Widget& w = *slide.widgets[i];
-				const bool wanted = w.body != model::Body::None && w.can_be_body() && !w.hidden && !w.unbuilt, there = groups.contains(&w);
+				const bool wanted = w.body != model::Body::None && w.can_be_body() && !w.hidden && !w.unbuilt, there = groups.contains(i);
 				if (wanted == there)
 					continue;
 				const std::string name = "widget " + std::to_string(i);
 				if (!wanted)
 				{
 					world.remove(name);
-					groups.erase(&w);
+					groups.erase(i);
 					continue;
 				}
 				const Transform place = at(w.frame.x + w.frame.w * 0.5f, w.frame.y + w.frame.h * 0.5f, w.angle);
 				const physics::Material material{ .mass = std::max(w.frame.w * w.frame.h / (units * units), 0.01f), .friction = w.friction, .bounce = w.bounce };
 				if (world.spawn(name, shape_of(w), { &place, 1 }, w.body == model::Body::Free ? physics::Motion::Dynamic : physics::Motion::Static, material).empty())
-					groups.emplace(&w, name);
+					groups.emplace(i, name);
+			}
+		}
+
+		void place(const model::Slide& slide) const
+		{
+			for (size_t i = 0; i < slide.widgets.size(); i++)
+			{
+				model::Widget& w = *slide.widgets[i];
+				const auto it = groups.find(i);
+				if (it == groups.end() || w.body != model::Body::Free)
+				{
+					w.moved.reset();
+					continue;
+				}
+				const physics::BodyState state = *world.body({ it->second });
+				model::Rect frame = w.frame;
+				frame.x = state.at[0] * units - frame.w * 0.5f, frame.y = -state.at[1] * units - frame.h * 0.5f;
+				const float degrees = -2.0f * std::atan2(state.turn[2], state.turn[3]) * 180.0f / std::numbers::pi_v<float>;
+				w.moved = { frame, std::remainder(degrees, 360.0f), !state.active };
 			}
 		}
 	};
@@ -118,38 +145,41 @@ namespace ui
 	SlideBodies::SlideBodies() = default;
 	SlideBodies::~SlideBodies() = default;
 
-	void SlideBodies::clear() { _scenes.clear(), _slide = nullptr; }
-
-	void SlideBodies::run(const model::Slide* slide, float width, float height, bool disc, bool settled, int steps, double dt)
+	void SlideBodies::release(model::Presentation& presentation, int slide)
 	{
-		_slide = slide;
-		if (settled)
-			std::erase_if(_scenes, [slide](const auto& scene) { return scene.first != slide; });
-		if (!slide || steps <= 0 || std::none_of(slide->widgets.begin(), slide->widgets.end(), [](const auto& w) { return w->body != model::Body::None; }))
-			return;
-		auto it = _scenes.find(slide);
-		if (it == _scenes.end() && !settled)
-			return;
-		Source source = source_of(*slide, width, height, disc);
-		if (it == _scenes.end() || it->second->source != source)
-			it = _scenes.insert_or_assign(slide, std::make_unique<Scene>(*slide, std::move(source), width, height, disc)).first;
-		it->second->follow(*slide);
-		for (int i = 0; i < steps; i++)
-			it->second->world.step(dt);
+		if (slide < (int)presentation.slides.size())
+			for (const auto& w : presentation.slides[slide].widgets)
+				w->moved.reset();
 	}
 
-	std::optional<SlideBodies::Place> SlideBodies::place(const model::Widget& widget) const
+	void SlideBodies::clear(model::Presentation& presentation)
 	{
-		if (widget.body != model::Body::Free)
-			return std::nullopt;
 		for (const auto& [slide, scene] : _scenes)
-			if (const auto it = scene->groups.find(&widget); it != scene->groups.end())
-			{
-				const Transform& t = scene->world.transforms(it->second)[0];
-				model::Rect frame = widget.frame;
-				frame.x = t.at[0] * units - frame.w * 0.5f, frame.y = -t.at[1] * units - frame.h * 0.5f;
-				return Place{ frame, -2.0f * std::atan2(t.turn[2], t.turn[3]) * 180.0f / std::numbers::pi_v<float> };
-			}
-		return std::nullopt;
+			release(presentation, slide);
+		_scenes.clear();
+	}
+
+	void SlideBodies::run(model::Presentation& presentation, int slide, float width, float height, bool disc, bool settled, int steps, double dt)
+	{
+		if (settled)
+			std::erase_if(_scenes, [&](const auto& scene) {
+				if (scene.first == slide)
+					return false;
+				release(presentation, scene.first);
+				return true;
+			});
+		if (slide < 0 || steps <= 0)
+			return;
+		const model::Slide& shown = presentation.slides[slide];
+		auto it = _scenes.find(slide);
+		if (std::none_of(shown.widgets.begin(), shown.widgets.end(), [](const auto& w) { return w->body != model::Body::None; }) || (it == _scenes.end() && !settled))
+			return;
+		Source source = source_of(shown, width, height, disc);
+		if (it == _scenes.end() || it->second->source != source)
+			it = _scenes.insert_or_assign(slide, std::make_unique<Scene>(shown, std::move(source), width, height, disc)).first;
+		it->second->follow(shown);
+		for (int i = 0; i < steps; i++)
+			it->second->world.step(dt);
+		it->second->place(shown);
 	}
 }

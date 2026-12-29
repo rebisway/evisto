@@ -766,7 +766,8 @@ namespace view
 			const model::Widget& w = *widgets[i];
 			if (w.hidden || w.unbuilt)
 				continue;
-			const ImVec2 c = widget_center(slide, w.frame);
+			const model::Widget::Place place = w.place();
+			const ImVec2 c = widget_center(slide, place.frame);
 			if (model::is_connector(w))
 			{
 				// its frame holds what it goes around: only its line counts
@@ -784,7 +785,7 @@ namespace view
 				}
 				continue;
 			}
-			const float a = -w.angle * pi / 180.0f, cs = std::cos(a), sn = std::sin(a);
+			const float a = -place.angle * pi / 180.0f, cs = std::cos(a), sn = std::sin(a);
 			const float dx = world.x - c.x, dy = world.y - c.y;
 			const float lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
 			if (std::fabs(lx) <= w.frame.w * 0.5f && std::fabs(ly) <= w.frame.h * 0.5f)

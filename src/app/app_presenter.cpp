@@ -274,8 +274,10 @@ namespace ui
 		const auto* widgets = valid ? &_presentation.slides[slide].widgets : nullptr;
 		const bool has_widget = widgets && widget >= 0 && widget < (int)widgets->size();
 		if (has_widget && !highlight)
-			cam.set(_layout.real_view(slide, cam.fit(_layout.widget_min(slide, (*widgets)[widget]->frame), _layout.widget_max(slide, (*widgets)[widget]->frame), 0.05f,
-				(*widgets)[widget]->angle)));
+		{
+			const model::Widget::Place at = (*widgets)[widget]->place();
+			cam.set(_layout.real_view(slide, cam.fit(_layout.widget_min(slide, at.frame), _layout.widget_max(slide, at.frame), 0.05f, at.angle)));
+		}
 
 		dl->PushClipRect(a, b, true);
 		_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
@@ -283,9 +285,12 @@ namespace ui
 		// the current widget, outlined on its whole slide
 		if (has_widget && highlight)
 		{
-			const model::Rect& f = (*widgets)[widget]->frame;
 			const view::Camera seen = _layout.seen_from(slide, cam);
-			dl->AddRect(seen.to_screen(_layout.widget_min(slide, f)), seen.to_screen(_layout.widget_max(slide, f)), highlight_color, 0.0f, 0, 2.0f);
+			ImVec2 corners[4];
+			_layout.widget_corners(slide, *(*widgets)[widget], corners);
+			for (ImVec2& corner : corners)
+				corner = seen.to_screen(corner);
+			dl->AddPolyline(corners, 4, highlight_color, ImDrawFlags_Closed, 2.0f);
 		}
 		dl->PopClipRect();
 	}
