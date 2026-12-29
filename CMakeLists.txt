@@ -107,6 +107,7 @@ add_library(evisto_physics STATIC
 	src/physics/joints.cpp
 	src/physics/characters.cpp
 	src/physics/queries.cpp
+	src/physics/soft.cpp
 	src/physics/vehicles.cpp
 	src/physics/world.cpp
 	src/physics/worlds.cpp
@@ -174,7 +175,7 @@ endif()
 # step() of the scripts run by the core, with the embedded Python
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
 	add_executable(evisto_python_tests EXCLUDE_FROM_ALL tests/core/python.cpp
-		src/script/python_runtime.cpp src/script/python_values.cpp src/script/pyui_physics.cpp src/script/pyhost.cpp src/common/logger.cpp src/common/portable.cpp)
+		src/script/python_runtime.cpp src/script/python_values.cpp src/script/pyui_physics.cpp src/script/pyui_saves.cpp src/script/saves.cpp src/common/sha256.cpp src/script/pyhost.cpp src/common/logger.cpp src/common/portable.cpp)
 	target_include_directories(evisto_python_tests PRIVATE third/python/include)
 	target_link_libraries(evisto_python_tests PRIVATE evisto_core evisto_physics imgui_app ${CMAKE_CURRENT_SOURCE_DIR}/third/python/lib/python3.lib delayimp)
 	target_link_options(evisto_python_tests PRIVATE /DELAYLOAD:python3.dll)
@@ -351,6 +352,8 @@ add_executable(evisto
 	src/script/pyui_canvas.cpp
 	src/script/pyui_gpu.cpp
 	src/script/pyui_physics.cpp
+	src/script/pyui_saves.cpp
+	src/script/saves.cpp
 	src/script/python_values.cpp
 	src/script/pyui_forms.cpp
 	src/script/pyui_play.cpp

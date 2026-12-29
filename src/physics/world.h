@@ -1,10 +1,11 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A world of rigid bodies: groups of bodies of the same shape, joints between them, contacts and searches.
+// A world of rigid bodies, in groups of the same shape, and of soft ones: joints, contacts and searches.
 // Metres, seconds, kilograms, newtons and radians; y goes up. The engine behind (Jolt) stays in src/physics/.
 // A world belongs to one thread, which step() blocks while the workers compute.
 
 #pragma once
+#include "common/skin.h"
 #include "common/transform.h"
 #include <array>
 #include <cstdint>
@@ -153,6 +154,26 @@ namespace physics
 		int grounded = 0;							// wheels which touch something
 	};
 
+	// A surface of points held together by threads: it bends, folds and hangs. The compliances are lengths given per newton
+	struct Soft
+	{
+		std::vector<Vec> points;					// in the world
+		std::vector<uint32_t> triangles;			// counter-clockwise seen from the front, the outside when it is closed
+		std::vector<std::array<float, 2>> uvs;		// one per corner of the triangles, or none
+		std::vector<int> pins;						// the points which hold in place
+		float mass = 1.0f;							// of the whole
+		float stretch = 0.0f;						// compliance of the threads
+		std::optional<float> bend;					// of the folds, in radians per newton metre; none: nothing holds them
+		float pressure = 0.0f;						// inside a closed surface, in pascals above the air around, at its first volume
+		float friction = 0.5f, bounce = 0.0f;
+		float thickness = 0.02f;					// 0 when it is closed
+	};
+	// `columns` by `rows` points around `at`, row after row from the top left, seen from its front. Before `turn` it hangs along x and
+	// y, and its front looks towards -z. `stretch`: how much its weight lengthens it, 0.1 for a tenth; `stiffness`: from 0, silk, to 1, card
+	Soft cloth(float width, float height, int columns, int rows, float mass, const Vec& at, const Quat& turn, float stretch, float stiffness, float gravity);
+	// `hardness`: how well it keeps its shape under weights near its own; `detail`: from 1 to 5, four times more triangles each
+	Soft balloon(float radius, int detail, float mass, const Vec& at, float hardness, float gravity);
+
 	struct Stats
 	{
 		int bodies = 0, active = 0, contacts = 0;
@@ -193,6 +214,16 @@ namespace physics
 		bool walk(std::string_view name, const Vec& velocity, float jump = 0.0f);
 		// False in the air and on a slope too steep
 		bool on_ground(std::string_view name) const;
+
+		// A group of one body, which body(), set(), push(), the contacts and the searches know; the joints and the vehicles do not.
+		// Two soft bodies go through each other. Returns why it could not; empty: done
+		std::string add_soft(std::string_view name, const Soft& soft);
+		std::optional<Skin> skin(std::string_view name) const;		// valid until the next step or change
+		// Holds a point; it goes to `at` during the next step, or stays where it is
+		bool pin(std::string_view name, int point, const std::optional<Vec>& at = std::nullopt);
+		bool unpin(std::string_view name, int point = -1);			// -1: all of them
+		// Velocity of the air around the soft bodies, which it slows down and carries
+		bool wind(const Vec& velocity);
 
 		// Returns why it could not; empty: done. The body gets its centre of mass at the height of the wheels
 		std::string add_vehicle(std::string_view name, const Vehicle& vehicle);

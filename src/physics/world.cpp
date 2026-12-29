@@ -36,6 +36,7 @@ namespace physics
 		system.Init(bodies, 0, pairs, contacts, layers, layers, layers);
 		system.SetGravity(to_jolt(settings.gravity));
 		system.SetContactListener(&touches);
+		system.SetSoftBodyContactListener(&touches);
 	}
 
 	const World::Impl::Group* World::Impl::find(std::string_view group) const
@@ -205,6 +206,8 @@ namespace physics
 		bodies.DestroyBodies(it->second.bodies.data(), (int)it->second.bodies.size());
 		if (const auto walker = w.walkers.find(name); walker != w.walkers.end())
 			w.walkers.erase(walker);
+		if (const auto sheet = w.sheets.find(name); sheet != w.sheets.end())
+			w.sheets.erase(sheet);
 		w.by_serial.erase(serial);
 		w.groups.erase(it);
 		return true;
@@ -249,6 +252,8 @@ namespace physics
 		JPH::BodyInterface& bodies = w.system.GetBodyInterface();
 		const auto walker = w.walkers.find(body.group);
 		const bool walks = walker != w.walkers.end();
+		const auto sheet = w.sheets.find(body.group);
+		const bool soft = sheet != w.sheets.end();
 		if (change.at || unit)
 		{
 			JPH::RVec3 at;
@@ -270,12 +275,28 @@ namespace physics
 				turn.StoreFloat4((JPH::Float4*)place.turn);
 				if (walks)
 					walker->second.character->SetPosition(at), walker->second.depth = JPH::Vec3(at).GetZ();
+				if (soft)
+				{
+					w.read_points(group, sheet->second);
+					for (auto& [point, goal] : sheet->second.pins)
+						goal = to_jolt(sheet->second.points[point]);
+				}
 			}
 		}
 		if (walks)
 		{
 			if (change.velocity)
 				walker->second.character->SetLinearVelocity(to_jolt(*change.velocity));
+		}
+		else if (soft)
+		{
+			if (change.velocity)
+			{
+				const JPH::Vec3 velocity = bodies.GetRotation(*id).Conjugated() * to_jolt(*change.velocity);
+				for (JPH::SoftBodyVertex& point : w.motion_of(group).GetVertices())
+					point.mVelocity = velocity;
+				bodies.ActivateBody(*id);
+			}
 		}
 		else if (group.motion != Motion::Static)
 		{
@@ -295,8 +316,19 @@ namespace physics
 			return false;
 		const JPH::Vec3 force = to_jolt(push.force), torque = to_jolt(push.torque), impulse = to_jolt(push.impulse);
 		// nothing to do must not wake the bodies up
-		const bool lasting = !(force.IsNearZero(0.0f) && torque.IsNearZero(0.0f)), sudden = !impulse.IsNearZero(0.0f);
+		const bool lasting = !(force.IsNearZero(0.0f) && torque.IsNearZero(0.0f));
+		bool sudden = !impulse.IsNearZero(0.0f);
 		JPH::BodyInterface& bodies = _impl->system.GetBodyInterface();
+		if (const auto sheet = _impl->sheets.find(name); sudden && sheet != _impl->sheets.end())
+		{
+			// shared between the points, which all have the same mass
+			const JPH::BodyID id = group->bodies.front();
+			const JPH::Vec3 change = bodies.GetRotation(id).Conjugated() * impulse * (sheet->second.inverse_mass / (float)sheet->second.points.size());
+			for (JPH::SoftBodyVertex& point : _impl->motion_of(*group).GetVertices())
+				point.mVelocity += change;
+			bodies.ActivateBody(id);
+			sudden = false;
+		}
 		const size_t first = index < 0 ? 0 : (size_t)index, last = index < 0 ? group->bodies.size() : first + 1;
 		for (size_t i = first; i < last; i++)
 		{
@@ -328,7 +360,7 @@ namespace physics
 	Stats World::stats() const
 	{
 		const Impl& w = *_impl;
-		return { (int)w.system.GetNumBodies(), (int)w.system.GetNumActiveBodies(JPH::EBodyType::RigidBody), (int)w.contacts.size(), w.milliseconds, w.full };
+		return { (int)w.system.GetNumBodies(), (int)(w.system.GetNumActiveBodies(JPH::EBodyType::RigidBody) + w.system.GetNumActiveBodies(JPH::EBodyType::SoftBody)), (int)w.contacts.size(), w.milliseconds, w.full };
 	}
 
 	void World::step(double dt)
@@ -342,6 +374,7 @@ namespace physics
 			bodies.MoveKinematic(w.id_of(key), JPH::RVec3(move.at), move.turn, (float)dt);
 		w.move_characters((float)dt);				// after the moves: they follow what carries them
 		w.drive_vehicles((float)dt);
+		w.move_soft((float)dt);
 		const int steps = std::clamp((int)std::ceil(dt * 60.0 * w.settings.precision - 1e-3), 1, 64);
 		w.full = w.system.Update((float)dt, steps, &w.runtime->memory(), &w.runtime->jobs()) != JPH::EPhysicsUpdateError::None;
 		for (const auto& [key, move] : w.moves)		// arrived: it stays there
@@ -353,6 +386,8 @@ namespace physics
 				w.read_places(group);
 		for (auto& [name, car] : w.cars)
 			w.read_wheels(car);
+		for (auto& [name, sheet] : w.sheets)
+			w.read_points(w.groups.find(name)->second, sheet);
 		w.touches.finish([&](const Touch& t) { return !bodies.IsActive(w.id_of(t.a)) && !bodies.IsActive(w.id_of(t.b)); });
 		w.contacts.clear();
 		for (const Touch& t : w.touches.touches())

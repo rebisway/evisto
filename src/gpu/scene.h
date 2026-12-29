@@ -3,6 +3,7 @@
 // Kept meshes in one view, hiding each other
 
 #pragma once
+#include "common/skin.h"
 #include "common/transform.h"
 #include "gpu/passes.h"
 #include "imgui.h"
@@ -28,6 +29,8 @@ namespace gpu
 		std::optional<std::span<const Transform>> instances;
 		// Copies placed by a computation: a buffer of open_buffer(), drawn where it is. Empty: none
 		std::string buffer;
+		// Drawn in place of the mesh, as it is now; only read by draw_scene()
+		std::optional<Skin> skin;
 	};
 	struct SceneView
 	{

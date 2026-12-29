@@ -43,6 +43,24 @@ namespace gpu
 		size_t _capacity = 0;
 	};
 
+	// A mesh made for one picture
+	class PassingMesh
+	{
+	public:
+		explicit PassingMesh(const std::vector<imgui_app::render::Vertex>& vertices) : _mesh(imgui_app::render::create_mesh(vertices.data(), (int)vertices.size())) {}
+		PassingMesh(PassingMesh&& other) noexcept : _mesh(std::exchange(other._mesh, 0)) {}
+		PassingMesh& operator=(PassingMesh&&) = delete;
+		~PassingMesh()
+		{
+			if (_mesh)
+				imgui_app::render::destroy_mesh(_mesh);		// the backend frees it once the picture is drawn
+		}
+		operator imgui_app::render::Mesh() const { return _mesh; }
+
+	private:
+		imgui_app::render::Mesh _mesh = 0;
+	};
+
 	struct Picture
 	{
 		std::unique_ptr<imgui_app::render::Target> target[2];	// the second one only when passes are read

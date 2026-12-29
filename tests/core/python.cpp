@@ -9,8 +9,10 @@
 #include "script/pyhost.h"
 #include "script/python_runtime.h"
 #include "script/pyui_physics.h"
+#include "script/saves.h"
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <thread>
 
 using namespace core;
@@ -114,6 +116,9 @@ int main()
 		// the physics of step(): every function, then the world goes with the script
 		physics::Worlds worlds;
 		pyscript::set_worlds(&worlds);
+		const std::filesystem::path kept = std::filesystem::temp_directory_path() / "evisto-tests-saves";
+		std::filesystem::remove_all(kept);
+		saves::set_folder(kept.string());
 		{
 			pyscript::CoreRuntime runtime(false);
 			Loaded loaded;
@@ -222,6 +227,40 @@ def step(io):
         assert state['speed'] > 1 and state['gear'] == 1 and state['ground'] == 4 and state['rpm'] > 1000
         assert len(io.physics_transforms('yard', 'wheels')) == 32
         assert io.physics_remove('yard', 'wheels') and io.physics_body('yard', 'car')
+        io.physics_cloth('yard', 'flag', 2, 1, (0, 9, 9), pins='left', grid=(11, 6), mass=0.2)
+        refused(io.physics_cloth, 'yard', 'other', 2, 1, (0, 9, 9), pins='middle')
+        refused(io.physics_cloth, 'yard', 'other', 2, 1, (0, 9, 9), pins=[625])
+        refused(io.physics_cloth, 'yard', 'other', 2, 1, (0, 9, 9), grid=(1, 5))
+        io.physics_balloon('yard', 'balloon', 0.5, (4, 9, 9), mass=0.1, detail=2)
+        io.physics_wind('yard', (0, 0, 8))
+        for i in range(60):
+            io.physics_step('yard', 1 / 60)
+        points = io.physics_points('yard', 'flag')
+        assert len(points) == 11 * 6 * 3 and abs(points[0] + 1) < 1e-4 and points[10 * 3 + 2] > 9.2
+        assert io.physics_body('yard', 'balloon')['at'][2] > 9.5 and io.physics_points('yard', 'car') is None
+        io.physics_pin('yard', 'flag', 10, (1, 9.5, 9))
+        io.physics_step('yard', 1 / 60)
+        assert abs(io.physics_points('yard', 'flag')[10 * 3 + 2] - 9) < 1e-3
+        refused(io.physics_pin, 'yard', 'flag', 66)
+        assert io.physics_unpin('yard', 'flag', 10) and io.physics_unpin('yard', 'flag') and not io.physics_unpin('yard', 'flag')
+        assert io.physics_remove('yard', 'flag') and io.physics_points('yard', 'flag') is None
+    if count == 1:
+        game = {'level': 3, 'name': 'Zoé', 'map': [[0, 1], [1, 0]]}
+        assert io.load('Partie 1') is None and io.load('Partie 1', default=5) == 5 and io.saves() == [] and io.saves('Partie 1') == []
+        assert io.save('Partie 1', game, label='début') == 1 and io.save('Partie 1', {'level': 4}) == 2
+        assert io.load('Partie 1') == {'level': 4} and io.load('Partie 1', 1) == game and io.load('Partie 1', 9) is None
+        assert io.save('Partie 1', [1], version=1, label='refait') == 1 and io.load('Partie 1', version=1) == [1]
+        listed = io.saves('Partie 1')
+        assert [(s['version'], s['label']) for s in listed] == [(1, 'refait'), (2, '')] and listed[0]['time'] > 1.7e9
+        for i in range(5):
+            io.save('auto/../x', i, keep=3)
+        assert [s['version'] for s in io.saves('auto/../x')] == [3, 4, 5] and io.saves() == ['Partie 1', 'auto/../x']
+        assert io.delete_save('Partie 1', 2) and not io.delete_save('Partie 1', 2) and io.load('Partie 1') == [1]
+        assert io.delete_save('auto/../x') and io.saves() == ['Partie 1']
+        refused(io.save, '', 1)
+        refused(io.save, 'x', 1, version=0)
+        refused(io.save, 'x', {1, 2})
+        assert io.saves('x') == []
     io.write('done', count)
 )";
 			std::string escaped;
@@ -262,6 +301,7 @@ def step(io):
 		}
 		CHECK(worlds.empty());
 		pyscript::set_worlds(nullptr);
+		std::filesystem::remove_all(kept);
 	}
 	std::printf("%s\n", failures ? "Python checks failed" : "Python checks passed");
 	return failures ? 1 : 0;

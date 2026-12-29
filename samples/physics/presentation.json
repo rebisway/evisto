@@ -694,6 +694,45 @@
       ]
     },
     {
+      "title": "Soft bodies",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Soft bodies",
+          "frame": {
+            "x": 250,
+            "y": 100,
+            "w": 700,
+            "h": 95
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "text",
+          "markdown": "A flag, a sheet held by its corners, a balloon in each lane.",
+          "frame": {
+            "x": 170,
+            "y": 195,
+            "w": 860,
+            "h": 90
+          },
+          "align": "center",
+          "size": 30
+        },
+        {
+          "type": "script",
+          "code": "import math\nmeshes = {}\nwind = 4.0\nballs = 0\nFLAT = (0.7071, 0, 0, 0.7071)                                   # a quarter turn: the cloth lies flat\nPOSTS = [(x, 1.25, z) for x in (-1.6, 1.6) for z in (-1.6, 1.6)]\nPEN = [(4.2, 0.35, 1.3 * i - 1.95) for i in range(4)]             # a lane for each balloon\nENDS = [(2.3, 0.35, 0), (6.1, 0.35, 0)]\nBALLOONS = {\"red\": (3, 0.7, -1.3), \"yellow\": (3, 0.7, 0), \"green\": (3, 0.7, 1.3)}\nCOLORS = {\"red\": \"#E05A5A\", \"yellow\": \"#F2C14E\", \"green\": \"#5FAE6B\"}\n\n\ndef step(io):\n    if io.physics_world(\"wind\"):\n        io.physics_spawn(\"wind\", \"ground\", (\"box\", 40, 1, 40), [(0, -0.5, 0)], motion=\"static\", friction=0.9)\n        io.physics_spawn(\"wind\", \"pole\", (\"cylinder\", 0.06, 4.4), [(-5, 2.2, 0)], motion=\"static\")\n        io.physics_spawn(\"wind\", \"posts\", (\"cylinder\", 0.05, 2.5), POSTS, motion=\"static\")\n        io.physics_spawn(\"wind\", \"pen\", (\"box\", 3.9, 0.7, 0.1), PEN, motion=\"static\")\n        io.physics_spawn(\"wind\", \"ends\", (\"box\", 0.1, 0.7, 4), ENDS, motion=\"static\")\n        io.physics_cloth(\"wind\", \"flag\", 2.4, 1.5, (-3.72, 3.5, 0), pins=\"left\", mass=0.3, grid=(33, 21))\n        io.physics_cloth(\"wind\", \"sheet\", 3.2, 3.2, (0, 2.5, 0), pins=\"corners\", turn=FLAT, mass=0.8, grid=(41, 41))\n        for name, at in BALLOONS.items():\n            io.physics_balloon(\"wind\", name, 0.55, at, mass=1)\n\n\ndef draw(ui):\n    global wind, balls\n    if not meshes:\n        meshes[\"ground\"] = ui.mesh_shape(\"box\", 40, 1, 40)\n        meshes[\"pole\"] = ui.mesh_shape(\"cylinder\", 0.06, 4.4)\n        meshes[\"posts\"] = ui.mesh_shape(\"cylinder\", 0.05, 2.5)\n        meshes[\"pen\"] = ui.mesh_shape(\"box\", 3.9, 0.7, 0.1)\n        meshes[\"ends\"] = ui.mesh_shape(\"box\", 0.1, 0.7, 4)\n        meshes[\"ball\"] = ui.mesh_shape(\"sphere\", 0.3)\n    if ui.button(\"Drop a ball\"):\n        balls += 1\n        ui.physics_spawn(\"wind\", f\"ball{balls}\", (\"sphere\", 0.3), [(0.3 * (balls % 3 - 1), 4.5, 0)], mass=1)\n    ui.same_line()\n    if ui.button(\"Let the sheet go\"):\n        ui.physics_unpin(\"wind\", \"sheet\")\n    ui.same_line()\n    if ui.button(\"Start again\"):\n        balls = 0\n        ui.physics_remove(\"wind\")\n    wind = ui.slider(\"Wind\", wind, 0, 12)\n    if not ui.physics_body(\"wind\", \"flag\"):\n        return\n    gust = 1 + 0.3 * math.sin(2.1 * ui.time()) + 0.2 * math.sin(5.3 * ui.time())\n    ui.physics_wind(\"wind\", (wind * gust, 0, 0.25 * wind * math.sin(1.3 * ui.time())))\n    still = {\"ground\": \"#4E7A45\", \"pole\": \"#8D99AE\", \"posts\": \"#8A5A33\", \"pen\": \"#C08552\", \"ends\": \"#C08552\"}\n    draws = [{\"mesh\": meshes[name], \"bodies\": f\"wind/{name}\", \"color\": color} for name, color in still.items()]\n    draws += [{\"soft\": \"wind/flag\", \"color\": \"#C83E4D\"}, {\"soft\": \"wind/sheet\", \"color\": \"#6FA8DC\"}]\n    draws += [{\"soft\": f\"wind/{name}\", \"color\": color} for name, color in COLORS.items()]\n    draws += [{\"mesh\": meshes[\"ball\"], \"bodies\": f\"wind/ball{i + 1}\", \"color\": \"#F2EFE9\"} for i in range(balls)]\n    ui.scene3d(draws, eye=(0.8, 5, -9.5), target=(0.6, 1.6, 0), height=380, background=\"#8FB8DE\")\n",
+          "frame": {
+            "x": 170,
+            "y": 290,
+            "w": 860,
+            "h": 720
+          }
+        }
+      ]
+    },
+    {
       "title": "Swarm",
       "widgets": [
         {

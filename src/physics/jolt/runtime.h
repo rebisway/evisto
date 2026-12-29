@@ -29,21 +29,21 @@ namespace physics
 		std::unique_ptr<JPH::JobSystemThreadPool> _jobs;
 	};
 
-	// Which bodies meet: the still ones only the moving ones, and so do the sensors
+	// Which bodies meet: the still ones and the sensors only what moves, the soft ones everything else
 	namespace layer
 	{
-		constexpr JPH::ObjectLayer still = 0, moving = 1, sensor = 2;
+		constexpr JPH::ObjectLayer still = 0, moving = 1, sensor = 2, soft = 3;
 	}
 
 	class Layers final : public JPH::BroadPhaseLayerInterface, public JPH::ObjectVsBroadPhaseLayerFilter, public JPH::ObjectLayerPairFilter
 	{
 	public:
-		JPH::uint GetNumBroadPhaseLayers() const override { return 3; }
+		JPH::uint GetNumBroadPhaseLayers() const override { return 4; }
 		JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer l) const override { return JPH::BroadPhaseLayer((JPH::BroadPhaseLayer::Type)l); }
 		bool ShouldCollide(JPH::ObjectLayer a, JPH::BroadPhaseLayer b) const override { return meet(a, (JPH::BroadPhaseLayer::Type)b); }
 		bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override { return meet(a, b); }
 
 	private:
-		static bool meet(int a, int b) { return a == layer::moving || b == layer::moving; }
+		static bool meet(int a, int b) { return a == layer::moving || b == layer::moving || (a == layer::soft) != (b == layer::soft); }
 	};
 }

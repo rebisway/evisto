@@ -403,6 +403,139 @@ namespace pyscript
 			return Py_BuildValue("{sdsdsisi}", "speed", (double)state.speed, "rpm", (double)state.rpm, "gear", state.gear, "ground", state.grounded);
 		}
 
+		// "top", "bottom", "left", "right", "corners", or the numbers of the points
+		bool read_pins(PyObject* o, int columns, int rows, std::vector<int>& out)
+		{
+			if (!given(o))
+				return true;
+			const char* const name = text_of(o);
+			if (!name)
+			{
+				std::vector<double> numbers;
+				if (!read_numbers(o, numbers))
+					return false;
+				out.assign(numbers.begin(), numbers.end());
+				return true;
+			}
+			const std::string side = name;
+			const int last = columns * (rows - 1);
+			if (side == "corners")
+				out = { 0, columns - 1, last, last + columns - 1 };
+			else if (side == "top" || side == "bottom")
+				for (int i = 0; i < columns; i++)
+					out.push_back(side == "top" ? i : last + i);
+			else if (side == "left" || side == "right")
+				for (int i = 0; i < rows; i++)
+					out.push_back(i * columns + (side == "left" ? 0 : columns - 1));
+			else
+				return value_error("pins is \"top\", \"bottom\", \"left\", \"right\", \"corners\" or a list of points") != nullptr;
+			return true;
+		}
+
+		PyObject* physics_cloth(PyObject*, PyObject* args, PyObject* kwargs)
+		{
+			static const char* keywords[] = { "world", "name", "width", "height", "at", "pins", "turn", "mass", "grid", "stretch", "stiffness", "friction", "thickness", nullptr };
+			const char *name, *cloth;
+			float width, height, mass = 1.0f, stretch = 0.0f, stiffness = 0.1f, friction = 0.5f, thickness = 0.02f, grid[2] = { 25, 25 };
+			PyObject *at_obj, *pins = nullptr, *turn_obj = nullptr, *grid_obj = nullptr;
+			Vec at{};
+			physics::Quat turn{ 0.0f, 0.0f, 0.0f, 1.0f };
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ssffO|OOfOffff", (char**)keywords, &name, &cloth, &width, &height, &at_obj, &pins, &turn_obj, &mass,
+				&grid_obj, &stretch, &stiffness, &friction, &thickness) || !read_floats_into(at_obj, at.data(), 3, 3)
+				|| (given(turn_obj) && !read_floats_into(turn_obj, turn.data(), 4, 4)) || (given(grid_obj) && !read_floats_into(grid_obj, grid, 2, 2)))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			const float length = std::sqrt(turn[0] * turn[0] + turn[1] * turn[1] + turn[2] * turn[2] + turn[3] * turn[3]);
+			if (!(width > 0.0f && height > 0.0f && mass > 0.0f && stretch >= 0.0f && stiffness >= 0.0f && stiffness <= 1.0f && thickness > 0.0f && length > 1e-6f))
+				return value_error("width, height, mass and thickness are above 0, stretch is 0 or more, stiffness goes from 0 to 1, turn is a quaternion x, y, z, w");
+			if (!(grid[0] >= 2.0f && grid[0] <= 256.0f && grid[1] >= 2.0f && grid[1] <= 256.0f))
+				return value_error("grid is (columns, rows), points from 2 to 256 each way");
+			for (float& v : turn)
+				v /= length;
+			std::vector<int> held;
+			if (!read_pins(pins, (int)grid[0], (int)grid[1], held))
+				return nullptr;
+			physics::Soft soft = physics::cloth(width, height, (int)grid[0], (int)grid[1], mass, at, turn, stretch, stiffness, world->settings().gravity[1]);
+			soft.pins = std::move(held), soft.friction = friction, soft.thickness = thickness;
+			const std::string error = world->add_soft(cloth, soft);
+			return error.empty() ? none() : fail(error);
+		}
+
+		PyObject* physics_balloon(PyObject*, PyObject* args, PyObject* kwargs)
+		{
+			static const char* keywords[] = { "world", "name", "radius", "at", "mass", "hardness", "bounce", "friction", "detail", nullptr };
+			const char *name, *balloon;
+			float radius, mass = 1.0f, hardness = 1.0f, bounce = 0.3f, friction = 0.5f;
+			int detail = 3;
+			PyObject* at_obj;
+			Vec at{};
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ssfO|ffffi", (char**)keywords, &name, &balloon, &radius, &at_obj, &mass, &hardness, &bounce, &friction, &detail)
+				|| !read_floats_into(at_obj, at.data(), 3, 3))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			if (!(radius > 0.0f && mass > 0.0f && hardness >= 0.0f && detail >= 1 && detail <= 5))
+				return value_error("radius and mass are above 0, hardness is 0 or more, detail goes from 1 to 5");
+			physics::Soft soft = physics::balloon(radius, detail, mass, at, hardness, world->settings().gravity[1]);
+			soft.bounce = bounce, soft.friction = friction;
+			const std::string error = world->add_soft(balloon, soft);
+			return error.empty() ? none() : fail(error);
+		}
+
+		PyObject* physics_pin(PyObject*, PyObject* args, PyObject* kwargs)
+		{
+			static const char* keywords[] = { "world", "name", "point", "at", nullptr };
+			const char *name, *soft;
+			int point;
+			PyObject* at_obj = nullptr;
+			std::optional<Vec> at;
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ssi|O", (char**)keywords, &name, &soft, &point, &at_obj) || !read_vec(at_obj, at))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			return world->pin(soft, point, at) ? none() : fail("physics_pin: " + std::string(soft) + " has no point " + std::to_string(point));
+		}
+
+		PyObject* physics_unpin(PyObject*, PyObject* args)
+		{
+			const char *name, *soft;
+			PyObject* point = nullptr;
+			if (!PyArg_ParseTuple(args, "ss|O", &name, &soft, &point))
+				return nullptr;
+			const int number = given(point) ? (int)PyLong_AsLong(point) : -1;
+			if (PyErr_Occurred())
+				return nullptr;
+			World* world = find_world(name);
+			return PyBool_FromLong(world && (number >= 0 || !given(point)) && world->unpin(soft, number));
+		}
+
+		PyObject* physics_wind(PyObject*, PyObject* args)
+		{
+			const char* name;
+			PyObject* velocity;
+			Vec air{};
+			if (!PyArg_ParseTuple(args, "sO", &name, &velocity) || !read_floats_into(velocity, air.data(), 3, 3))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			return world->wind(air) ? none() : value_error("the velocity of the wind is three numbers");
+		}
+
+		PyObject* physics_points(PyObject*, PyObject* args)
+		{
+			const char *name, *soft;
+			if (!PyArg_ParseTuple(args, "ss", &name, &soft))
+				return nullptr;
+			const World* world = find_world(name);
+			const auto skin = world ? world->skin(soft) : std::nullopt;
+			return skin ? float_array(skin->points.data()->data(), skin->points.size() * 3) : none();
+		}
+
 		PyObject* physics_joint(PyObject*, PyObject* args, PyObject* kwargs)
 		{
 			static const char* keywords[] = { "world", "name", "kind", "a", "b", "at", "to", "axis", "limits", "spring", "damping", "collide", nullptr };
@@ -602,6 +735,13 @@ namespace pyscript
 		return world ? world->transforms(slash + 1) : std::span<const Transform>();
 	}
 
+	Skin skin_of(const char* name)
+	{
+		const char* slash = std::strchr(name, '/');
+		const World* world = slash ? find_world(std::string(name, slash).c_str()) : nullptr;
+		return world ? world->skin(slash + 1).value_or(Skin()) : Skin();
+	}
+
 	PyMethodDef* physics_methods()
 	{
 		static PyMethodDef methods[] = {
@@ -615,6 +755,12 @@ namespace pyscript
 			{ "physics_walk", KEYWORDS(physics_walk), "physics_walk(world, name, velocity=(0, 0, 0), jump=0) -> True when it is on the ground; jump: height in metres" },
 			{ "physics_vehicle", KEYWORDS(physics_vehicle), "physics_vehicle(world, name, body, wheels, radius=0.35, width=0.2, drive=\"all\", steer=35, torque=0, travel=0.3, suspension=1.5, grip=1): wheels under a dynamic body which goes towards its z; wheels: their (x, y, z) from the body; steer in degrees; torque 0: from the mass" },
 			{ "physics_drive", KEYWORDS(physics_drive), "physics_drive(world, name, gas=0, turn=0, brake=0, handbrake=0) -> {\"speed\", \"rpm\", \"gear\", \"ground\"}; gas and turn from -1 to 1" },
+			{ "physics_cloth", KEYWORDS(physics_cloth), "physics_cloth(world, name, width, height, at, pins=None, turn=(0, 0, 0, 1), mass=1, grid=(25, 25), stretch=0, stiffness=0.1, friction=0.5, thickness=0.02): hangs along x and y around `at`; pins: \"top\", \"bottom\", \"left\", \"right\", \"corners\" or a list of points, numbered row after row from the top left; stiffness from 0, silk, to 1, card" },
+			{ "physics_balloon", KEYWORDS(physics_balloon), "physics_balloon(world, name, radius, at, mass=1, hardness=1, bounce=0.3, friction=0.5, detail=3): a ball of air in a skin which gives way" },
+			{ "physics_pin", KEYWORDS(physics_pin), "physics_pin(world, name, point, at=None): holds a point of a cloth or a balloon, where it is or at `at`" },
+			{ "physics_unpin", physics_unpin, METH_VARARGS, "physics_unpin(world, name, point=None) -> bool: lets a point go, or all of them" },
+			{ "physics_wind", physics_wind, METH_VARARGS, "physics_wind(world, velocity): of the air around the cloths and the balloons, until the next call" },
+			{ "physics_points", physics_points, METH_VARARGS, "physics_points(world, name) -> array of floats, x, y, z of each point of a cloth or a balloon, or None" },
 			{ "physics_joint", KEYWORDS(physics_joint), "physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)" },
 			{ "physics_unjoin", physics_unjoin, METH_VARARGS, "physics_unjoin(world, name) -> bool" },
 			{ "physics_motor", KEYWORDS(physics_motor), "physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1): of a hinge or a slider; neither speed nor target: off" },

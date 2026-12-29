@@ -86,7 +86,7 @@ namespace physics
 				}
 				walker.jump = 0.0f;
 				character.SetLinearVelocity(velocity + gravity * part);
-				character.ExtendedUpdate(part, gravity, way, {}, NoSensor(), others, {}, runtime->memory());
+				character.ExtendedUpdate(part, gravity, way, {}, OnlySolid(), others, {}, runtime->memory());
 				if (settings.plane)
 				{
 					JPH::RVec3 at = character.GetPosition();

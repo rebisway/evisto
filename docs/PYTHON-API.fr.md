@@ -171,6 +171,8 @@ Deux dictionnaires sont communs à tous les scripts d'une présentation :
 | `ui.data` | enregistré avec la présentation | réponses, devis, meilleurs scores |
 | `ui.shared` | jusqu'à la fermeture de la présentation | résultats transmis à d'autres diapos |
 
+Pour une partie de jeu, voir [`ui.save`](#sauver-une-partie-en-plusieurs-versions).
+
 `ui.data` contient tout ce qui s'écrit en JSON : textes, nombres, booléens, listes et dictionnaires.
 
 Un canal tableau (bloc **Tableau**) se lit comme une liste de nombres dans `ui.shared` et `ui.data`, et une liste de nombres qu'on y écrit peut être lue par le bloc **Lecture de tableau** et l'instrument **Barres d'un tableau** : `ui.shared["doubled"] = [2 * v for v in ui.shared.get("history", [])]`.
@@ -190,6 +192,42 @@ def draw(ui):
     ui.shared["participants"] = len(reponses)
     ui.text(", ".join(reponses))
 ```
+
+### Sauver une partie, en plusieurs versions
+
+`ui.data` garde une seule valeur, dans la présentation. `ui.save` garde plusieurs versions numérotées sous un même nom, à part : la présentation n’est pas modifiée.
+
+```python
+game = {"level": 1, "gold": 0}
+
+def draw(ui):
+    global game
+    if ui.button("Explorer"):
+        game["gold"] += 5
+    if ui.button("Sauver"):
+        ui.save("adventure", game, label=f"{game['gold']} pièces", keep=10)
+    for saved in ui.saves("adventure"):
+        if ui.button(f"{saved['version']}: {saved['label']}"):
+            game = ui.load("adventure", saved["version"])
+    ui.text(str(game))
+```
+
+![Une liste de parties sauvées, à charger ou à supprimer](images/saves.png)
+
+| Fonction | Effet |
+|---|---|
+| `ui.save(name, value, version=None, label="", keep=0)` | sauve et renvoie le numéro de la version |
+| `ui.load(name, version=None, default=None)` | relit une version, la plus récente par défaut ; `default` s’il n’y en a pas |
+| `ui.saves(name)` | liste des versions : `{"version", "label", "time"}`, `time` en secondes comme `time.time()` |
+| `ui.saves()` | liste des noms |
+| `ui.delete_save(name, version=None)` | supprime une version, ou toutes |
+
+- Sans `version`, chaque `save` crée la suivante ; `version=1` remplace la première. `keep=10` ne garde que les dix plus récentes.
+- `value` contient ce qui s’écrit en JSON : textes, nombres, booléens, listes, dictionnaires. Un tuple revient en liste, et les clés d’un dictionnaire en textes.
+- Les mêmes fonctions existent dans `io`, pour sauver depuis `step(io)`.
+- Chaque présentation a ses propres sauvegardes, retrouvées d’après l’emplacement de son fichier ; elle doit donc avoir été enregistrée. Elles sont rangées dans le dossier `saves` des données d’Evisto.
+
+Exemple : la diapo « Saved games » de `samples/python-examples`.
 
 ### Remplir d'autres diapos
 
@@ -304,6 +342,7 @@ Une fonction `step(io)`, définie en début de ligne, est appelée environ 60 fo
 | `io.emit(canal, valeur)` | envoie un événement |
 | `io.log(*valeurs)` | écrit une ligne dans le journal, comme `print` et `ui.log` |
 | `io.dt` | temps écoulé, en secondes |
+| `io.save(nom, valeur)`, `io.load(nom)`, `io.saves(nom)`, `io.delete_save(nom)` | [sauver et relire](#sauver-une-partie-en-plusieurs-versions), comme dans `ui` |
 | `io.physics_world(nom, ...)` et les autres | les fonctions de la [physique](#physique), les mêmes que dans `ui` |
 
 | Valeur d'un canal | En Python |
@@ -821,6 +860,7 @@ Chaque élément de `draws` est le numéro d’un maillage, ou un dictionnaire :
 | `params` | quatre nombres pour le shader |
 | `transforms` | de nombreuses copies d’un coup |
 | `bodies` | `"monde/groupe"` : une copie par corps de la [physique](#physique) |
+| `soft` | `"monde/nom"`, à la place de `mesh` : un [corps mou](#corps-mous) |
 | `buffer` | nom d’un tampon : une copie par élément [calculé](#dessiner-les-éléments-calculés) |
 
 `transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement.
@@ -985,6 +1025,60 @@ def draw(ui):
 - `"monde/nom"` dessine les roues avec un `ui.mesh_shape("cylinder", rayon, largeur)`. `physics_remove` les retire et laisse le corps.
 
 Exemple : la diapo « Drive a car » de `samples/physics`, avec une rampe, des caisses et un frein à main.
+
+### Corps mous
+
+Un tissu pend, se plie et se drape sur ce qu’il rencontre. Un ballon s’écrase un peu et rebondit. Tous deux se dessinent avec la clé `"soft"` de `scene3d`, sans maillage à préparer.
+
+```python
+meshes = {}
+
+def step(io):
+    if io.physics_world("yard"):
+        io.physics_spawn("yard", "ground", ("box", 20, 1, 20), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("yard", "crate", ("box", 1, 1, 1), [(2, 0.5, 0)], motion="static")
+        io.physics_cloth("yard", "flag", 2.4, 1.5, (-2, 2.5, 0), pins="left", mass=0.3)
+        io.physics_cloth("yard", "sheet", 2, 2, (2, 1.6, 0), turn=(0.7071, 0, 0, 0.7071), mass=0.5)   # à plat
+        io.physics_balloon("yard", "balloon", 0.5, (0, 1.5, -1), mass=2)
+    io.physics_wind("yard", (3, 0, 1))
+
+def draw(ui):
+    if not meshes:
+        meshes["ground"] = ui.mesh_shape("box", 20, 1, 20)
+        meshes["crate"] = ui.mesh_shape("box", 1, 1, 1)
+    draws = [{"mesh": meshes["ground"], "bodies": "yard/ground", "color": "#4E7A45"},
+             {"mesh": meshes["crate"], "bodies": "yard/crate", "color": "#C08552"}]
+    for name, color in {"flag": "#C83E4D", "sheet": "#6FA8DC", "balloon": "#F2C14E"}.items():
+        draws.append({"soft": f"yard/{name}", "color": color})
+    ui.scene3d(draws, eye=(0, 4, -8), target=(0, 1.2, 0))
+```
+
+![Un drapeau, un drap tendu et des ballons dans le vent](images/physics-soft.png)
+
+| Fonction | Effet |
+|---|---|
+| `physics_cloth(world, name, width, height, at, pins=None, turn=(0, 0, 0, 1), mass=1, grid=(25, 25), stretch=0, stiffness=0.1, friction=0.5, thickness=0.02)` | un tissu autour de `at`, pendu selon x et y |
+| `physics_balloon(world, name, radius, at, mass=1, hardness=1, bounce=0.3, friction=0.5, detail=3)` | un ballon plein d’air |
+| `physics_wind(world, velocity)` | vitesse de l’air, jusqu’au prochain appel |
+| `physics_pin(world, name, point, at=None)` | tient un point, là où il est ou en `at` |
+| `physics_unpin(world, name, point=None)` | le lâche ; sans numéro, tous |
+| `physics_points(world, name)` | les `x, y, z` de tous les points, en `array("f")` |
+
+| Réglage | Sens |
+|---|---|
+| `pins` | points tenus : `"top"`, `"bottom"`, `"left"`, `"right"`, `"corners"`, ou leurs numéros |
+| `grid` | points en largeur et en hauteur, numérotés ligne par ligne depuis le coin en haut à gauche |
+| `stretch` | allongement sous son propre poids : 0,1 pour un dixième |
+| `stiffness` | raideur des plis : 0 pour de la soie, 1 pour du carton |
+| `hardness` | fermeté du ballon : 0,3 mou, 5 dur |
+| `detail` | finesse du ballon, de 1 à 5 |
+
+- `turn=(0.7071, 0, 0, 0.7071)` pose le tissu à plat, sa face vers le haut.
+- `physics_body`, `physics_set`, `physics_push`, `physics_remove`, les contacts et les recherches s’emploient comme pour un groupe d’un seul corps.
+- Une image donnée à `scene3d(images=...)` s’étale sur tout le tissu.
+- Un objet lourd qui tombe sur un tissu est mieux retenu avec un tissu plus lourd, ou avec `precision=2` dans `physics_world`.
+
+Exemple : la diapo « Soft bodies » de `samples/physics`, avec un vent réglable et des balles à lâcher sur le drap.
 
 ## Calculer sur la carte graphique
 

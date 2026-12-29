@@ -473,5 +473,37 @@
    "code": "transpose = ui.property(\"transpose\", 0)\n\nui.register(\"notes_played\", \"out\")\nui.register(\"last_note\", \"out\")\n\ncount = 0\n\ndef step(io):\n    global count\n    message = io.take(\"midi:keys\")\n    if message is not None and message[0] == 0x90 and message[2] > 0:\n        count += 1\n        io.write(\"last_note\", message[1] + transpose)\n    io.write(\"notes_played\", count)\n\ndef draw(ui):\n    ui.text(\"Notes played: \" + str(ui.shared.get(\"notes_played\", 0)))\n    ui.text(\"Last note: \" + str(ui.shared.get(\"last_note\", \"-\")))\n"
   }
  ]
-}]
+},
+		{
+			"title": "Saved games",
+			"notes": "Several versions of a game are kept, listed and loaded again, even after the program is closed.",
+			"widgets": [
+				{
+					"type": "text",
+					"frame": {
+						"x": 200,
+						"y": 150,
+						"w": 800,
+						"h": 120
+					},
+					"focus": false,
+					"markdown": "Saved games",
+					"font": "DejaVuSans-Bold.ttf",
+					"size": 84,
+					"color": "#FFFFFFFF",
+					"align": "center"
+				},
+				{
+					"type": "script",
+					"frame": {
+						"x": 150,
+						"y": 290,
+						"w": 900,
+						"h": 640
+					},
+					"code": "import random\nimport time\n\ngame = {\"level\": 1, \"gold\": 0, \"bag\": []}\nFINDS = [\"a key\", \"a map\", \"a lamp\", \"a rope\", \"a coin\"]\n\n\ndef draw(ui):\n    global game\n    ui.text(f\"Level {game['level']}, {game['gold']} gold\")\n    ui.text(\"In the bag: \" + (\", \".join(game[\"bag\"]) or \"nothing\"))\n    if ui.button(\"Explore\"):\n        game[\"gold\"] += random.randint(1, 9)\n        game[\"bag\"] = (game[\"bag\"] + [random.choice(FINDS)])[-5:]\n        if game[\"gold\"] >= 20 * game[\"level\"]:\n            game[\"level\"] += 1\n    ui.same_line()\n    if ui.button(\"Save\"):\n        ui.save(\"adventure\", game, label=f\"level {game['level']}, {game['gold']} gold\", keep=6)\n    ui.same_line()\n    if ui.button(\"New game\"):\n        game = {\"level\": 1, \"gold\": 0, \"bag\": []}\n    ui.separator()\n    for saved in reversed(ui.saves(\"adventure\")):\n        number = saved[\"version\"]\n        if ui.button(f\"Load##{number}\"):\n            game = ui.load(\"adventure\", number)\n        ui.same_line()\n        if ui.button(f\"Delete##{number}\"):\n            ui.delete_save(\"adventure\", number)\n        ui.same_line()\n        ui.text(f\"{number}: {saved['label']}, {time.strftime('%d/%m %H:%M', time.localtime(saved['time']))}\")\n",
+					"size": 30
+				}
+			]
+		}]
 }

@@ -5,9 +5,15 @@
 #pragma once
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
+#include <Jolt/Physics/SoftBody/SoftBodyContactListener.h>
 #include <cstdint>
 #include <mutex>
 #include <vector>
+
+namespace JPH
+{
+	class BodyInterface;
+}
 
 namespace physics
 {
@@ -22,9 +28,11 @@ namespace physics
 		bool before(const Touch& other) const { return a != other.a ? a < other.a : b < other.b; }
 	};
 
-	class Contacts final : public JPH::ContactListener
+	class Contacts final : public JPH::ContactListener, public JPH::SoftBodyContactListener
 	{
 	public:
+		// `bodies` takes no lock: it is read during the steps
+		explicit Contacts(const JPH::BodyInterface& bodies) : _bodies(bodies) {}
 		// The pairs which touch after a step, sorted, then marks those which began or ended. `rests` tells that a pair which
 		// was not reported is only asleep
 		template<class Rests> void finish(Rests&& rests);
@@ -35,8 +43,11 @@ namespace physics
 	private:
 		void OnContactAdded(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) override;
 		void OnContactPersisted(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings) override;
+		void OnSoftBodyContactAdded(const JPH::Body& soft, const JPH::SoftBodyManifold& manifold) override;
+		void report(Touch touch);
 		void sort();
 
+		const JPH::BodyInterface& _bodies;
 		std::mutex _lock;
 		std::vector<Touch> _reported, _touches, _merged;
 	};

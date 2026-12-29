@@ -4,6 +4,7 @@
 #include "gpu/compute.h"
 #include "gpu/meshes.h"
 #include "gpu/pictures.h"
+#include "gpu/shapes.h"
 #include "gpu/solid.h"
 #include <algorithm>
 #include <cmath>
@@ -116,11 +117,14 @@ namespace gpu
 			return out;
 		};
 		size_t buffers = 0;
+		std::vector<PassingMesh> skins;
 		for (const SceneDraw& d : view.draws)
 		{
-			const imgui_app::render::Mesh mesh = find_mesh(owner, d.mesh);
+			if (d.skin && d.skin->triangles.empty())
+				continue;
+			const imgui_app::render::Mesh mesh = d.skin ? (imgui_app::render::Mesh)skins.emplace_back(skin_vertices(*d.skin)) : find_mesh(owner, d.mesh);
 			if (!mesh)
-				return "scene3d: unknown mesh " + std::to_string(d.mesh);
+				return d.skin ? "scene3d: not enough memory for a soft body" : "scene3d: unknown mesh " + std::to_string(d.mesh);
 			const Matrix m = turned_by(d.turn);
 			if (!d.buffer.empty())
 			{

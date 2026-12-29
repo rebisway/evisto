@@ -25,5 +25,7 @@ namespace pyscript
 	bool read_float_buffer(PyObject* buffer, std::vector<float>& out, size_t group, const char* why);
 	// An array("f") of these numbers
 	PyObject* float_array(const float* values, size_t count);
+	// "dumps" or "loads" of the module json; null with a Python exception
+	PyObject* json_call(const char* function, PyObject* argument);
 }
 #endif

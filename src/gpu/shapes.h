@@ -3,6 +3,7 @@
 // Internal to gpu/: the triangles of the solids, three vertices each
 
 #pragma once
+#include "common/skin.h"
 #include "imgui_app_render.h"
 #include <vector>
 
@@ -17,4 +18,6 @@ namespace gpu
 	std::vector<imgui_app::render::Vertex> sphere_vertices(float radius);
 	std::vector<imgui_app::render::Vertex> capsule_vertices(float radius, float height);
 	std::vector<imgui_app::render::Vertex> cylinder_vertices(float radius, float height);
+	// Smooth; both sides of an open one, its thickness apart
+	std::vector<imgui_app::render::Vertex> skin_vertices(const Skin& skin);
 }

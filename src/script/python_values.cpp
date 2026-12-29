@@ -92,5 +92,13 @@ namespace pyscript
 			value_error(why);
 		return ok;
 	}
+
+	PyObject* json_call(const char* function, PyObject* argument)
+	{
+		PyObject* module = PyImport_ImportModule("json");
+		PyObject* r = module && argument ? PyObject_CallMethod(module, function, "O", argument) : nullptr;
+		Py_XDECREF(module);
+		return r;
+	}
 }
 #endif

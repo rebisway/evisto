@@ -44,6 +44,8 @@ namespace physics
 		const JPH::BodyID* b = w.find(joint.b, &made.b);
 		if (!a || (!b && !joint.b.group.empty()))
 			return "a joint holds two bodies, or a body and the world";
+		if (w.sheets.contains(joint.a.group) || w.sheets.contains(joint.b.group))
+			return "a joint holds rigid bodies";
 		if (made.a == made.b)
 			return "a joint holds two different bodies";
 		const JPH::Vec3 axis = to_jolt(joint.axis).NormalizedOr(JPH::Vec3::sZero());

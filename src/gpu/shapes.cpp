@@ -153,4 +153,47 @@ namespace gpu
 		return lathe({ { 0.0f, top, 0.0f, 1.0f }, { radius, top, 0.0f, 1.0f }, { radius, top, 1.0f, 0.0f },
 			{ radius, -top, 1.0f, 0.0f }, { radius, -top, 0.0f, -1.0f }, { 0.0f, -top, 0.0f, -1.0f } });
 	}
+
+	std::vector<Vertex> skin_vertices(const Skin& skin)
+	{
+		// the normal of a point is the mean of those of its triangles, weighted by their areas
+		std::vector<std::array<float, 3>> normals(skin.points.size());
+		for (size_t t = 0; t + 2 < skin.triangles.size(); t += 3)
+		{
+			const auto &a = skin.points[skin.triangles[t]], &b = skin.points[skin.triangles[t + 1]], &c = skin.points[skin.triangles[t + 2]];
+			float u[3], v[3];
+			for (int k = 0; k < 3; k++)
+				u[k] = b[k] - a[k], v[k] = c[k] - a[k];
+			for (int i = 0; i < 3; i++)
+			{
+				auto& normal = normals[skin.triangles[t + i]];
+				normal[0] += u[1] * v[2] - u[2] * v[1], normal[1] += u[2] * v[0] - u[0] * v[2], normal[2] += u[0] * v[1] - u[1] * v[0];
+			}
+		}
+		for (auto& n : normals)
+		{
+			const float length = std::max(std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]), 1e-20f);
+			for (float& v : n)
+				v /= length;
+		}
+		std::vector<Vertex> out;
+		out.reserve(skin.triangles.size() * (skin.thickness > 0.0f ? 2 : 1));
+		auto side = [&](float way) {
+			for (size_t i = 0; i < skin.triangles.size(); i++)
+			{
+				const size_t corner = way < 0.0f ? i / 3 * 3 + 2 - i % 3 : i;		// the back turns the other way
+				const auto &at = skin.points[skin.triangles[corner]], &normal = normals[skin.triangles[corner]];
+				Vertex& v = out.emplace_back();
+				for (int k = 0; k < 3; k++)
+					v.position[k] = at[k] + 0.5f * way * skin.thickness * normal[k], v.normal[k] = way * normal[k];
+				v.uv[0] = v.uv[1] = 0.0f;
+				if (!skin.uvs.empty())
+					v.uv[0] = skin.uvs[corner][0], v.uv[1] = skin.uvs[corner][1];
+			}
+		};
+		side(1.0f);
+		if (skin.thickness > 0.0f)
+			side(-1.0f);
+		return out;
+	}
 }

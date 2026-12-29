@@ -3,6 +3,7 @@
 #include "script/python_runtime.h"
 #include "script/python_values.h"
 #include "script/pyui_physics.h"
+#include "script/pyui_saves.h"
 #include "script/register_scan.h"
 #include "common/logger.h"
 #include <chrono>
@@ -180,7 +181,7 @@ namespace pyscript
 			PyObject* types = PyImport_ImportModule("types");
 			PyObject* io = types ? PyObject_CallMethod(types, "SimpleNamespace", nullptr) : nullptr;
 			PyObject* capsule = io ? PyCapsule_New(slot, capsule_name, nullptr) : nullptr;
-			for (PyMethodDef* methods : { io_methods, physics_methods(), gpu_link() ? gpu_link()->methods : nullptr })
+			for (PyMethodDef* methods : { io_methods, physics_methods(), saves_methods(), gpu_link() ? gpu_link()->methods : nullptr })
 				for (PyMethodDef* method = methods; io && method && method->ml_name; method++)
 				{
 					PyObject* function = capsule ? PyCFunction_NewEx(method, capsule, nullptr) : nullptr;

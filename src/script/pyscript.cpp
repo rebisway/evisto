@@ -13,6 +13,7 @@
 #include "gpu/meshes.h"
 #include "script/pyui_gpu.h"
 #include "script/pyui_physics.h"
+#include "script/pyui_saves.h"
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
@@ -1183,15 +1184,6 @@ def record(fn, arg, limit):
 		return out;
 	}
 
-	// A function of the module json called on one object; null with a Python exception
-	static PyObject* json_call(const char* function, PyObject* argument)
-	{
-		PyObject* module = PyImport_ImportModule("json");
-		PyObject* r = module && argument ? PyObject_CallMethod(module, function, "O", argument) : nullptr;
-		Py_XDECREF(module);
-		return r;
-	}
-
 	static std::string json_text(PyObject* value)
 	{
 		PyObject* text = value ? json_call("dumps", value) : nullptr;
@@ -1411,6 +1403,7 @@ def record(fn, arg, limit):
 			PyModule_AddFunctions(g_ui, play_methods());
 			PyModule_AddFunctions(g_ui, physics_methods());
 			PyModule_AddFunctions(g_ui, gpu_methods());
+			PyModule_AddFunctions(g_ui, saves_methods());
 			PyDict_SetItemString(PyImport_GetModuleDict(), "evisto_ui", g_ui);
 			PyDict_SetItemString(PyImport_GetModuleDict(), "rondo_ui", g_ui);		// name used by the scripts written for version 1.0
 		}

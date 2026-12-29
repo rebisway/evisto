@@ -171,6 +171,8 @@ Two dictionaries are common to all the scripts of a presentation:
 | `ui.data` | saved with the presentation | answers, quotes, high scores |
 | `ui.shared` | until the presentation is closed | results passed to other slides |
 
+For a game, see [`ui.save`](#saving-a-game-in-several-versions).
+
 `ui.data` holds anything that can be written as JSON: text, numbers, booleans, lists and dictionaries.
 
 An array channel (the **Array** block) reads as a list of numbers in `ui.shared` and `ui.data`, and a list of numbers written there can be read by the **Array reading** block and the **Array bars** instrument: `ui.shared["doubled"] = [2 * v for v in ui.shared.get("history", [])]`.
@@ -190,6 +192,42 @@ def draw(ui):
     ui.shared["people"] = len(answers)
     ui.text(", ".join(answers))
 ```
+
+### Saving a game, in several versions
+
+`ui.data` keeps one value, inside the presentation. `ui.save` keeps several numbered versions under one name, apart from it: the presentation is not modified.
+
+```python
+game = {"level": 1, "gold": 0}
+
+def draw(ui):
+    global game
+    if ui.button("Explore"):
+        game["gold"] += 5
+    if ui.button("Save"):
+        ui.save("adventure", game, label=f"{game['gold']} gold", keep=10)
+    for saved in ui.saves("adventure"):
+        if ui.button(f"{saved['version']}: {saved['label']}"):
+            game = ui.load("adventure", saved["version"])
+    ui.text(str(game))
+```
+
+![A list of saved games, to load or delete](images/saves.png)
+
+| Function | Effect |
+|---|---|
+| `ui.save(name, value, version=None, label="", keep=0)` | saves, and returns the number of the version |
+| `ui.load(name, version=None, default=None)` | reads a version, the newest one by default; `default` when there is none |
+| `ui.saves(name)` | list of the versions: `{"version", "label", "time"}`, `time` in seconds like `time.time()` |
+| `ui.saves()` | list of the names |
+| `ui.delete_save(name, version=None)` | deletes a version, or all of them |
+
+- Without `version`, each `save` makes the next one; `version=1` replaces the first. `keep=10` only keeps the ten newest ones.
+- `value` holds what JSON can write: texts, numbers, booleans, lists, dictionaries. A tuple comes back as a list, and the keys of a dictionary as texts.
+- The same functions are in `io`, to save from `step(io)`.
+- Each presentation has its own saves, found by the location of its file, so it must have been saved once. They are kept in the `saves` folder of the data of Evisto.
+
+Example: the "Saved games" slide of `samples/python-examples`.
 
 ### Filling in other slides
 
@@ -304,6 +342,7 @@ A `step(io)` function, defined at the start of a line, is called about 60 times 
 | `io.emit(channel, value)` | sends an event |
 | `io.log(*values)` | writes a line in the log, like `print` and `ui.log` |
 | `io.dt` | time elapsed, in seconds |
+| `io.save(name, value)`, `io.load(name)`, `io.saves(name)`, `io.delete_save(name)` | [save and load](#saving-a-game-in-several-versions), as in `ui` |
 | `io.physics_world(name, ...)` and the others | the functions of the [physics](#physics), the same as in `ui` |
 
 | Value of a channel | In Python |
@@ -821,6 +860,7 @@ Each element of `draws` is the number of a mesh, or a dict:
 | `params` | four numbers for the shader |
 | `transforms` | many copies at once |
 | `bodies` | `"world/group"`: one copy per body of the [physics](#physics) |
+| `soft` | `"world/name"`, in place of `mesh`: a [soft body](#soft-bodies) |
 | `buffer` | name of a buffer: one copy per [computed](#drawing-the-computed-elements) element |
 
 `transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly.
@@ -985,6 +1025,60 @@ def draw(ui):
 - `"world/name"` draws the wheels with a `ui.mesh_shape("cylinder", radius, width)`. `physics_remove` removes them and leaves the body.
 
 Example: the "Drive a car" slide of `samples/physics`, with a ramp, crates and a handbrake.
+
+### Soft bodies
+
+A cloth hangs, folds and drapes over what it meets. A balloon gives way a little, then bounces. Both are drawn with the `"soft"` key of `scene3d`: there is no mesh to prepare.
+
+```python
+meshes = {}
+
+def step(io):
+    if io.physics_world("yard"):
+        io.physics_spawn("yard", "ground", ("box", 20, 1, 20), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("yard", "crate", ("box", 1, 1, 1), [(2, 0.5, 0)], motion="static")
+        io.physics_cloth("yard", "flag", 2.4, 1.5, (-2, 2.5, 0), pins="left", mass=0.3)
+        io.physics_cloth("yard", "sheet", 2, 2, (2, 1.6, 0), turn=(0.7071, 0, 0, 0.7071), mass=0.5)   # lies flat
+        io.physics_balloon("yard", "balloon", 0.5, (0, 1.5, -1), mass=2)
+    io.physics_wind("yard", (3, 0, 1))
+
+def draw(ui):
+    if not meshes:
+        meshes["ground"] = ui.mesh_shape("box", 20, 1, 20)
+        meshes["crate"] = ui.mesh_shape("box", 1, 1, 1)
+    draws = [{"mesh": meshes["ground"], "bodies": "yard/ground", "color": "#4E7A45"},
+             {"mesh": meshes["crate"], "bodies": "yard/crate", "color": "#C08552"}]
+    for name, color in {"flag": "#C83E4D", "sheet": "#6FA8DC", "balloon": "#F2C14E"}.items():
+        draws.append({"soft": f"yard/{name}", "color": color})
+    ui.scene3d(draws, eye=(0, 4, -8), target=(0, 1.2, 0))
+```
+
+![A flag, a stretched sheet and balloons in the wind](images/physics-soft.png)
+
+| Function | Effect |
+|---|---|
+| `physics_cloth(world, name, width, height, at, pins=None, turn=(0, 0, 0, 1), mass=1, grid=(25, 25), stretch=0, stiffness=0.1, friction=0.5, thickness=0.02)` | a cloth around `at`, hanging along x and y |
+| `physics_balloon(world, name, radius, at, mass=1, hardness=1, bounce=0.3, friction=0.5, detail=3)` | a balloon full of air |
+| `physics_wind(world, velocity)` | velocity of the air, until the next call |
+| `physics_pin(world, name, point, at=None)` | holds a point, where it is or at `at` |
+| `physics_unpin(world, name, point=None)` | lets it go; without a number, all of them |
+| `physics_points(world, name)` | the `x, y, z` of every point, as an `array("f")` |
+
+| Setting | Meaning |
+|---|---|
+| `pins` | points which are held: `"top"`, `"bottom"`, `"left"`, `"right"`, `"corners"`, or their numbers |
+| `grid` | points across and down, numbered row after row from the top left corner |
+| `stretch` | how much its own weight lengthens it: 0.1 for a tenth |
+| `stiffness` | of the folds: 0 for silk, 1 for card |
+| `hardness` | of the balloon: 0.3 soft, 5 hard |
+| `detail` | how fine the balloon is, from 1 to 5 |
+
+- `turn=(0.7071, 0, 0, 0.7071)` lays the cloth flat, its front facing up.
+- `physics_body`, `physics_set`, `physics_push`, `physics_remove`, the contacts and the searches work as they do for a group of one body.
+- An image given to `scene3d(images=...)` covers the whole cloth.
+- To hold a heavy object which falls on it, make the cloth heavier, or open the world with `precision=2`.
+
+Example: the "Soft bodies" slide of `samples/physics`, with a wind to set and balls to drop on the sheet.
 
 ## Computing on the graphics card
 

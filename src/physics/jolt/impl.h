@@ -10,6 +10,7 @@
 #include <Jolt/Physics/Collision/GroupFilter.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/SoftBody/SoftBodyMotionProperties.h>
 #include <Jolt/Physics/Vehicle/VehicleConstraint.h>
 #include <functional>
 #include <map>
@@ -42,6 +43,13 @@ namespace physics
 	{
 	public:
 		bool ShouldCollide(JPH::ObjectLayer l) const override { return l != layer::sensor; }
+	};
+
+	// What characters and wheels stand on: they go through sensors, and push the soft bodies aside
+	class OnlySolid final : public JPH::ObjectLayerFilter
+	{
+	public:
+		bool ShouldCollide(JPH::ObjectLayer l) const override { return l != layer::sensor && l != layer::soft; }
 	};
 
 	struct World::Impl
@@ -77,6 +85,15 @@ namespace physics
 			Pedals pedals;
 			std::vector<Transform> wheels;
 		};
+		// Beside the body of its group
+		struct Sheet
+		{
+			std::vector<Vec> points;				// in the world, as the last step left them
+			std::vector<uint32_t> triangles;
+			std::vector<std::array<float, 2>> uvs;
+			float thickness = 0.0f, inverse_mass = 0.0f;		// of a point
+			std::map<int, JPH::Vec3> pins;			// and where they go
+		};
 		struct Move { JPH::Vec3 at; JPH::Quat turn; };
 
 		explicit Impl(const Settings& s);
@@ -90,20 +107,28 @@ namespace physics
 		void move_characters(float dt);
 		void drive_vehicles(float dt);
 		static void read_wheels(Car& car);
+		// The pins and the wind, before a step
+		void move_soft(float dt);
+		// `flow`: velocity of the air, seen by the body
+		static void blow(const Sheet& sheet, JPH::SoftBodyMotionProperties& motion, JPH::Vec3Arg flow, float dt);
+		void read_points(const Group& group, Sheet& sheet) const;
+		JPH::SoftBodyMotionProperties& motion_of(const Group& group) const;		// of a soft body
 		void drop(std::map<std::string, Car, std::less<>>::iterator car);
 		void drop(std::map<std::string, Join, std::less<>>::iterator join);
 
 		Settings settings;
 		std::shared_ptr<Runtime> runtime = Runtime::get();		// goes last
 		Layers layers;
-		Contacts touches;
 		JPH::Ref<JointFilter> filter = new JointFilter;
 		JPH::PhysicsSystem system;
+		Contacts touches{ system.GetBodyInterfaceNoLock() };
 		std::map<std::string, Group, std::less<>> groups;
 		std::unordered_map<uint32_t, std::pair<const std::string, Group>*> by_serial;
 		std::map<std::string, Join, std::less<>> joints;
 		std::map<std::string, Walker, std::less<>> walkers;		// by the name of their group
 		std::map<std::string, Car, std::less<>> cars;
+		std::map<std::string, Sheet, std::less<>> sheets;		// by the name of their group
+		JPH::Vec3 air = JPH::Vec3::sZero();			// velocity of the wind
 		std::map<uint64_t, Move> moves;				// of kinematic bodies, for the next step
 		std::vector<Contact> contacts;
 		uint32_t last_serial = 0;

@@ -196,6 +196,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\script\pyui_canvas.cpp" />
     <ClCompile Include="src\script\pyui_gpu.cpp" />
     <ClCompile Include="src\script\pyui_physics.cpp" />
+    <ClCompile Include="src\script\pyui_saves.cpp" />
+    <ClCompile Include="src\script\saves.cpp" />
     <ClCompile Include="src\script\python_values.cpp" />
     <ClCompile Include="src\script\pyui_forms.cpp" />
     <ClCompile Include="third\implot\implot.cpp" />

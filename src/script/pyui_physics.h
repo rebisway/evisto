@@ -5,6 +5,7 @@
 #pragma once
 
 #ifdef EVISTO_PYTHON
+#include "common/skin.h"
 #include "common/transform.h"
 #include "script/python_api.h"
 #include <span>
@@ -50,5 +51,7 @@ namespace pyscript
 
 	// Places of the bodies of "world/group", valid until the next step or change; empty when there is no such group
 	std::span<const Transform> bodies_of(const char* name);
+	// The same for a soft body
+	Skin skin_of(const char* name);
 }
 #endif

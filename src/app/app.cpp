@@ -37,6 +37,7 @@
 #include "model/recording.h"
 #include "remote/channel.h"
 #include "script/pyscript.h"
+#include "script/saves.h"
 #include "settings/preferences.h"
 #include "view/polygon.h"
 #include "view/physics_view.h"
@@ -1996,6 +1997,7 @@ namespace ui
 		const std::string packages = _script_manager->scripts_allowed && !_presentation.folder().empty() ? _presentation.path_of("packages") : std::string();
 		std::error_code missing;
 		pyscript::set_packages(!packages.empty() && std::filesystem::is_directory(portable::utf8_path(packages), missing) ? packages : std::string());
+		saves::open(_document_manager->path());
 		_simulation->run(_presentation, steps, core::Clock::step, _clock.time(), _script_manager->scripts_allowed);
 		_simulation->run_programs(_presentation, _clock.time());
 		if (!_editing)

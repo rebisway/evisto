@@ -566,6 +566,152 @@ static void test_many()
 	CHECK(std::all_of(now.begin(), now.end(), [](const Transform& t) { return t.at[1] > 0.3f; }));
 }
 
+// The box around a soft body: lowest then highest corner
+static std::array<Vec, 2> bounds(const World& world, const char* name)
+{
+	const Skin skin = *world.skin(name);
+	std::array<Vec, 2> out{ skin.points[0], skin.points[0] };
+	for (const Vec& p : skin.points)
+		for (int k = 0; k < 3; k++)
+			out[0][k] = std::min(out[0][k], p[k]), out[1][k] = std::max(out[1][k], p[k]);
+	return out;
+}
+
+static Soft hung(const Vec& at_center, float stretch = 0.0f, float stiffness = 0.0f, const Quat& turn = { 0, 0, 0, 1 })
+{
+	return cloth(2, 1, 21, 11, 0.4f, at_center, turn, stretch, stiffness, 9.81f);
+}
+
+static void test_cloth()
+{
+	const Quat flat{ std::sqrt(0.5f), 0, 0, std::sqrt(0.5f) };
+	World world;
+	ground(world);
+	Soft curtain = hung({ 0, 3, 0 });
+	for (int i = 0; i < 21; i++)
+		curtain.pins.push_back(i);
+	CHECK(curtain.points.size() == 231 && near(curtain.points[0][0], -1, 1e-4f) && near(curtain.points[0][1], 3.5f, 1e-4f));
+	CHECK(world.add_soft("curtain", curtain).empty() && !world.add_soft("curtain", curtain).empty());
+	run(world, 3.0);
+	auto box_of = [&](const char* name) { return bounds(world, name); };
+	std::printf("curtain of 1 m: %.3f m\n", box_of("curtain")[1][1] - box_of("curtain")[0][1]);
+	CHECK(near(box_of("curtain")[1][1], 3.5f, 1e-3f) && near(box_of("curtain")[0][1], 2.5f, 0.03f));
+
+	// the wind pushes it, seen from both sides, and it hangs again after
+	CHECK(world.wind({ 0, 0, 6 }));
+	run(world, 2.0);
+	CHECK(box_of("curtain")[1][2] > 0.2f && near(box_of("curtain")[0][2], 0, 0.1f));
+	world.wind({ 0, 0, -6 });
+	run(world, 2.0);
+	CHECK(box_of("curtain")[0][2] < -0.2f);
+	world.wind({});
+	run(world, 20.0);
+	CHECK(near(box_of("curtain")[0][1], 2.5f, 0.03f) && !world.body({ "curtain" })->active);
+	const auto hit = world.ray({ 0.33f, 3.02f, -5 }, { 0, 0, 1 }, 20);
+	CHECK(hit && hit->body.group == "curtain" && world.ray({ 0.33f, 3.02f, 5 }, { 0, 0, -1 }, 20) && world.around({ 0, 3, 0 }, 0.3f).size() == 1);
+
+	// a pin leads its point
+	CHECK(world.pin("curtain", 0, Vec{ -1, 3.5f, 0.5f }) && !world.pin("curtain", 231));
+	world.step(tick);
+	CHECK(near(world.skin("curtain")->points[0][2], 0.5f, 1e-3f));
+	run(world, 1.0);
+	CHECK(near(world.skin("curtain")->points[0][2], 0.5f, 1e-3f) && near(world.skin("curtain")->points[20][2], 0, 1e-3f));
+	CHECK(world.set({ "curtain" }, { Vec{ 5, 3, 0 } }));
+	run(world, 1.0);
+	CHECK(near(world.body({ "curtain" })->at[0], 5, 0.1f));
+
+	// it falls, and lies on the ground
+	CHECK(world.unpin("curtain") && !world.unpin("curtain"));
+	run(world, 5.0);
+	CHECK(box_of("curtain")[0][1] > -0.02f && box_of("curtain")[1][1] < 0.6f);
+
+	// a more elastic one is longer
+	Soft elastic = hung({ 0, 3, 5 }, 0.2f);
+	elastic.pins = curtain.pins;
+	CHECK(world.add_soft("elastic", elastic).empty());
+	run(world, 5.0);
+	std::printf("elastic of 1 m: %.3f m\n", box_of("elastic")[1][1] - box_of("elastic")[0][1]);
+	CHECK(near(box_of("elastic")[0][1], 2.3f, 0.12f));
+
+	// over a crate it hangs around, card stays flatter than silk
+	float ends[2];
+	for (const float stiffness : { 0.0f, 1.0f })
+	{
+		const float x = 20.0f + 10.0f * stiffness;
+		const std::string crate = "crate" + std::to_string(stiffness), sheet = "sheet" + std::to_string(stiffness);
+		CHECK(world.spawn(crate, box(0.8f, 1, 0.8f), std::vector{ at(x, 0.5f, 0) }, Motion::Static).empty());
+		CHECK(world.add_soft(sheet, hung({ x, 1.3f, 0 }, 0.0f, stiffness, flat)).empty());
+		run(world, 3.0);
+		CHECK(box_of(sheet.c_str())[1][1] > 1.0f);
+		ends[(int)stiffness] = box_of(sheet.c_str())[0][1];
+		bool touched = false;
+		for (const Contact& c : world.contacts())
+			touched |= (c.a.group == sheet && c.b.group == crate) || (c.b.group == sheet && c.a.group == crate);
+		CHECK(touched);
+	}
+	std::printf("ends of a sheet over a crate: silk %.2f, card %.2f\n", ends[0], ends[1]);
+	CHECK(ends[0] < 0.7f && ends[1] > ends[0] + 0.1f);
+
+	// a net held by its corners stops a ball, and a sensor sees the net
+	Soft net = hung({ 50, 2, 0 }, 0.0f, 0.0f, flat);
+	net.pins = { 0, 20, 210, 230 };
+	CHECK(world.spawn("eye", box(4, 1, 4), std::vector{ at(50, 2, 0) }, Motion::Sensor).empty());
+	CHECK(world.add_soft("net", net).empty() && world.spawn("ball", ball(0.3f), std::vector{ at(50, 3, 0) }, Motion::Dynamic, { 0.5f }).empty());
+	run(world, 2.0);
+	CHECK(world.body({ "ball" })->at[1] > 1.2f && near(world.body({ "ball" })->at[0], 50, 0.3f));
+	bool seen = false;
+	for (const Contact& c : world.contacts())
+		seen |= c.sensor && (c.a.group == "net" || c.b.group == "net");
+	CHECK(seen);
+
+	// a character goes through a curtain, and pushes it
+	Soft door = hung({ -30, 1, 0 });
+	door.pins = curtain.pins;
+	CHECK(world.add_soft("door", door).empty() && world.add_character("hero", {}, { -30, 0.9f, -2 }).empty());
+	world.walk("hero", { 0, 0, 2 });
+	float pushed = 0.0f;
+	for (int i = 0; i < 120; i++)
+		world.step(tick), pushed = std::max(pushed, box_of("door")[1][2]);
+	CHECK(world.body({ "hero" })->at[2] > 1.7f && pushed > 0.15f);
+
+	Joint joint;
+	joint.a = { "ball" }, joint.b = { "net" };
+	CHECK(!world.join("no", joint).empty());
+	CHECK(world.remove("net") && !world.skin("net") && !world.pin("net", 0));
+	run(world, 1.0);
+	CHECK(world.body({ "ball" })->at[1] < 0.35f);
+	Soft bad = hung({ 0, 9, 9 });
+	bad.triangles[0] = 231;
+	CHECK(!world.add_soft("bad", bad).empty());
+	Settings plane;
+	plane.plane = true;
+	CHECK(!World(plane).add_soft("curtain", curtain).empty());
+}
+
+static void test_balloon()
+{
+	for (const float mass : { 0.05f, 5.0f })
+	{
+		World world;
+		ground(world);
+		CHECK(world.add_soft("balloon", balloon(0.5f, 3, mass, { 0, 2, 0 }, 1.0f, 9.81f)).empty());
+		CHECK(near(bounds(world, "balloon")[0][1], 1.5f, 0.01f) && world.skin("balloon")->uvs.size() == world.skin("balloon")->triangles.size());
+		float bounced = 0.0f;
+		for (int i = 0; i < 600; i++)
+		{
+			world.step(tick);
+			if (i > 50)
+				bounced = std::max(bounced, world.body({ "balloon" })->velocity[1]);
+		}
+		const auto [low, high] = bounds(world, "balloon");
+		std::printf("balloon of %.2f kg: %.2f m high, %.2f m wide, goes up again at %.2f m/s\n", mass, high[1] - low[1], high[0] - low[0], bounced);
+		CHECK(low[1] > -0.02f && high[1] - low[1] > 0.8f && high[1] - low[1] < 1.02f && near(high[0] - low[0], 1, 0.12f));
+		CHECK(world.push("balloon", { {}, {}, { mass * 2.0f, 0, 0 } }));
+		world.step(tick);
+		CHECK(world.body({ "balloon" })->velocity[0] > 1.0f);
+	}
+}
+
 int main()
 {
 	test_fall();
@@ -584,6 +730,8 @@ int main()
 	test_character();
 	test_character_around();
 	test_vehicle();
+	test_cloth();
+	test_balloon();
 	test_many();
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
 	return failures;

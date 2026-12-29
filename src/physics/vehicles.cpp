@@ -34,7 +34,7 @@ namespace physics
 			return "a vehicle has a name of its own";
 		Impl::Car car;
 		const JPH::BodyID* id = w.find(v.body, &car.body);
-		if (!id || w.by_serial[(uint32_t)(car.body >> 32)]->second.motion != Motion::Dynamic || w.settings.plane)
+		if (!id || w.by_serial[(uint32_t)(car.body >> 32)]->second.motion != Motion::Dynamic || w.sheets.contains(v.body.group) || w.settings.plane)
 			return "a vehicle has a dynamic body, in a world which is not a plane";
 		if (std::any_of(w.cars.begin(), w.cars.end(), [&](const auto& other) { return other.second.body == car.body; }))
 			return "this body has wheels already";
@@ -123,9 +123,9 @@ namespace physics
 			const JPH::BodyLockWrite lock(w.system.GetBodyLockInterface(), *id);
 			car.constraint = new JPH::VehicleConstraint(lock.GetBody(), settings);
 		}
-		static const NoSensor no_sensor;
+		static const OnlySolid only_solid;
 		JPH::Ref<JPH::VehicleCollisionTester> tester = new JPH::VehicleCollisionTesterCastCylinder(layer::moving);
-		tester->SetObjectLayerFilter(&no_sensor);
+		tester->SetObjectLayerFilter(&only_solid);
 		car.constraint->SetVehicleCollisionTester(tester);
 		w.system.AddConstraint(car.constraint);
 		w.system.AddStepListener(car.constraint);
