@@ -96,6 +96,7 @@ Tous dans **Aide > Exemples**, par thème ; sources dans [`samples`](samples).
 | [Tutoriel des scripts](docs/SCRIPT-TUTORIAL.fr.md) | Python pas à pas |
 | [API Python](docs/PYTHON-API.fr.md) | toutes les fonctions des scripts |
 | [MCP](docs/MCP.fr.md) | piloter Evisto de l’extérieur |
+| [Bridge](docs/BRIDGE.fr.md) | tester une présentation par script, avec captures |
 | [Format de fichier](docs/FORMAT.fr.md) | le fichier de présentation |
 | [Langues](docs/LANGUAGES.md) | traduire l’interface |
 

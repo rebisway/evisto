@@ -56,6 +56,7 @@ $stdout = Join-Path $run 'stdout.txt'
 $stderr = Join-Path $run 'stderr.txt'
 $argv = @('--renderer',$Renderer,'--width',$Width,'--height',$Height,'--script',('"'+$commands+'"'))
 $process = Start-Process -FilePath $portableExe -ArgumentList $argv -WorkingDirectory $run -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+$null = $process.Handle    # without it PowerShell 5.1 leaves ExitCode empty
 if (-not $process.WaitForExit($Timeout*1000)) {
     Stop-Process -Id $process.Id -Force
     throw "Bridge timed out after $Timeout s. Run: $run"

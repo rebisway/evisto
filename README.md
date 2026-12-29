@@ -96,6 +96,7 @@ All in **Help > Examples**, by theme; sources in [`samples`](samples).
 | [Script tutorial](docs/SCRIPT-TUTORIAL.en.md) | Python step by step |
 | [Python API](docs/PYTHON-API.en.md) | every function of the scripts |
 | [MCP](docs/MCP.en.md) | driving Evisto from outside |
+| [Bridge](docs/BRIDGE.en.md) | test a presentation from a script, with screenshots |
 | [File format](docs/FORMAT.en.md) | the presentation file |
 | [Languages](docs/LANGUAGES.md) | translating the interface |
 
