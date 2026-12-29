@@ -13,8 +13,12 @@ MATERIAL_BASE = 32
 DURATION = .45
 palette = ",".join("vec3("+",".join(f"{int(c[i:i+2],16)/255:.4f}" for i in (1,3,5))+")"
                    for c in PALETTE)
-TOOL_SHADER = SHADER.replace("    vec3 n=normalize(normal);",f"""    vec3 n=normalize(normal);
-    if(item>={MATERIAL_BASE}) {{
+
+
+def tool_shader(source):
+    """Add the materials of the tools and items to a scene shader."""
+    return source.replace("    vec3 n=normalize(normal);",f"""    vec3 n=normalize(normal);
+    if(item>={MATERIAL_BASE} && item<{MATERIAL_BASE+len(PALETTE)}) {{
         vec3 tools[{len(PALETTE)}] = vec3[]({palette});
         float light=.60+.46*max(0.,dot(n,normalize(vec3(.4,.8,.5))));
         vec3 material=tools[clamp(item-{MATERIAL_BASE},0,{len(PALETTE)-1})];
@@ -23,7 +27,12 @@ TOOL_SHADER = SHADER.replace("    vec3 n=normalize(normal);",f"""    vec3 n=norm
     }}""")
 
 
+TOOL_SHADER = tool_shader(SHADER)
+
+
 class Hotbar:
+    slots = SLOTS
+
     def __init__(self, selection):
         self.selection = selection if selection in SLOT_KEYS.values() else None
         self.meshes = {}

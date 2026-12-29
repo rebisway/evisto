@@ -2,18 +2,19 @@
 
 from .campaign import ARCHIVES, AWAKENING, DEPTHS, FORGE, GRID, ISLANDS, OBSERVATORY, TEMPLE, VILLAGE
 from .finale import ease, mix, offset
+from .sky import sky_draw
 from .render import SHADER
 
 CLOSURES = {
-    AWAKENING:("The valley gate opens","La porte de la vallée s’ouvre",(28,1,29),(-8,4,-10),(3,7,-5),"step",10),
-    VILLAGE:("Water and light return to the village","L’eau et la lumière reviennent au village",(15,2,26),(-10,6,-18),(7,6,-7),"stage",10),
-    FORGE:("The ancient forge burns again","La forge ancienne se rallume",(20,3,24),(-12,7,-9),(6,5,-12),"stage",9),
-    TEMPLE:("The wheel feeds the observatory","La roue alimente l’observatoire",(14,3,20),(-9,7,-12),(11,6,-8),"stage",11),
-    OBSERVATORY:("The star map reveals the mine","La carte des étoiles révèle la mine",(16,6,26),(-10,7,-10),(7,7,-10),"stage",10),
-    DEPTHS:("The underground city wakes","La cité souterraine se rallume",(19,-11,57),(-6,2,-7),(3,1,-9),"stage",9),
-    GRID:("The five relays power the island lift","Les cinq relais alimentent l’ascenseur des îles",(15,3,17),(-18,17,-16),(13,14,-13),"online",True),
-    ISLANDS:("The sky bridge reaches the archives","Le pont aérien rejoint les archives",(19,30,81),(-15,13,-13),(8,15,2),"stage",10),
-    ARCHIVES:("The keeper entrusts you with the central key","Le gardien vous confie la clé centrale",(21,31,40),(-6,3,-7),(4,2,-4),"stage",10),
+    AWAKENING:("The valley gate opens",(28,1,29),(-8,4,-10),(3,7,-5),"step",10),
+    VILLAGE:("Water and light return to the village",(15,2,26),(-10,6,-18),(7,6,-7),"stage",10),
+    FORGE:("The ancient forge burns again",(20,3,24),(-12,7,-9),(6,5,-12),"stage",9),
+    TEMPLE:("The wheel feeds the observatory",(14,3,20),(-9,7,-12),(11,6,-8),"stage",11),
+    OBSERVATORY:("The star map reveals the mine",(16,6,26),(-10,7,-10),(7,7,-10),"stage",10),
+    DEPTHS:("The underground city wakes",(19,-11,57),(-6,2,-7),(3,1,-9),"stage",9),
+    GRID:("The five relays power the island lift",(15,3,17),(-18,17,-16),(13,14,-13),"online",True),
+    ISLANDS:("The sky bridge reaches the archives",(19,30,81),(-15,13,-13),(8,15,2),"stage",10),
+    ARCHIVES:("The keeper entrusts you with the central key",(21,31,40),(-6,3,-7),(4,2,-4),"stage",10),
 }
 CLOSURE_LENGTH = 8.
 
@@ -28,7 +29,7 @@ def completed_closure(session):
 
 def draw_closure(ui,session,name,t):
     district = session.campaign.districts[name]
-    english,french,point,start,end,_,_ = CLOSURES[name]
+    english,point,start,end,_,_ = CLOSURES[name]
     center = district.position(point)
     eye = offset(center,mix(start,end,ease(t/CLOSURE_LENGTH)))
     draws = session.mesh.sync_campaign(ui,session.campaign,center,name==DEPTHS)
@@ -69,10 +70,11 @@ def draw_closure(ui,session,name,t):
             part["params"] = (*center,80.)
         draws.extend(projection)
         draws.append(mesh.instance(ui,"key",district.position((21.5,32.4,37.5)),.72,(t*.15,0,0)))
+    if name!=DEPTHS:
+        draws.append(sky_draw(ui,mesh,eye,radius=98.))
     ui.scene3d(draws,eye=eye,target=center,fov=57,near=.07,far=105,height=750,
                background="#0a1120" if name==DEPTHS else "#879fac",shader=SHADER)
-    localized = str(ui.lang).lower().startswith("fr")
     ui.begin_canvas((0,1600),(0,92),height=.089,equal=False,background="#101a22")
-    ui.label(french if localized else english,(34,52),"#f3d9a1",1.24,"right")
-    ui.label("E  Passer" if localized else "E  Skip",(1380,36),"#b7c9cb",.88,"right")
+    ui.label(english,(34,52),"#f3d9a1",1.24,"right")
+    ui.label("E  Skip",(1380,36),"#b7c9cb",.88,"right")
     ui.end_canvas()

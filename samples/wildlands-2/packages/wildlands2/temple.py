@@ -177,7 +177,7 @@ class WaterTemple(World):
             return self.adjust(position,choice)
         elif key=="valve":
             if self.stable<STABLE_SECONDS:
-                self.message = "Keep the levels stable: first = twice second; last = first + 2; total 17."
+                self.message = "The three lamps above the valve must stay lit."
                 return False
             self.put((22,1,31),None)
             self.put((23,1,31),None)

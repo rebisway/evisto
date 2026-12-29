@@ -4,6 +4,8 @@ from pathlib import Path
 
 CHUNK = 8
 AIR, GRASS, STONE, PLANK, WATER, COPPER, IRON, STATION, ACTIVE, LIT = range(10)
+# Plants drawn over the grass; they are not blocks.
+TUFT, FLOWER = 20, 21
 STATION_MATERIALS = {"copper": COPPER, "iron": IRON, "station": STATION}
 FACES = (
     ((1,0,0), ((1,0,0),(1,1,0),(1,1,1),(1,0,1))),
@@ -80,6 +82,14 @@ class World:
             return False
         x, _, z = station["cell"]
         return math.hypot(position[0]-x-.5, position[2]-z-.5) <= 2
+
+    def dial(self, position):
+        """Controls of the mechanism in reach, as (title, button labels), or None."""
+        return None
+
+    def turn_dial(self, position, index):
+        """Use one control of the mechanism in reach."""
+        return False
 
     def advance_station(self, position, choice):
         station = self.current_station()

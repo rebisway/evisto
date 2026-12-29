@@ -7,10 +7,11 @@ from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 BIRD = {(0,1),(1,0),(2,1),(1,3)}
 FAINT = ((0,0),(3,0),(3,2),(0,3),(2,3))
 MIRRORS = ("mirror_a","mirror_b")
+MIRROR_TARGETS = (90,0)
 GOALS = (
     "Build the four-step access ramp","Assemble the spyglass at the workbench",
     "Find the three marked lenses","Restore the dome with eight copper panels",
-    "Install the lenses in holders A, B and C","Observe the Bird through the telescope",
+    "Fit each lens in the holder of its size","Observe the Bird through the telescope",
     "Plot the four bright stars on the chart","Align the two projector mirrors",
     "Insert the blue crystal and project the network map","Read the underground city coordinates",
     "Coordinates recorded | Celestial seal secured",
@@ -25,6 +26,7 @@ class Observatory(World):
         self.stage = state.get("stage",0)
         self.ramp = state.get("ramp",0)
         self.lenses = set(state.get("lenses",[]))
+        self.holders = list(state.get("holders",[2,0,1]))
         self.panels = state.get("panels",0)
         self.stars = set(map(tuple,state.get("stars",[])))
         self.mirrors = list(state.get("mirrors",[0,270]))
@@ -57,6 +59,7 @@ class Observatory(World):
 
     def save(self):
         return dict(stage=self.stage,ramp=self.ramp,lenses=sorted(self.lenses),panels=self.panels,
+                    holders=self.holders[:],
                     stars=sorted(self.stars),mirrors=self.mirrors[:],locked_mirrors=self.locked_mirrors)
 
     @staticmethod
@@ -111,7 +114,7 @@ class Observatory(World):
         if self.stage==3:
             return tr('Restore the dome with copper panels: {0}/8', self.panels)
         if self.stage==7:
-            return tr('Align mirror {0}: {1} degrees', self.locked_mirrors+1, self.mirrors[self.locked_mirrors])
+            return tr('Align mirror {0}', self.locked_mirrors+1)
         return GOALS[self.stage]
 
     def available(self):
@@ -136,6 +139,19 @@ class Observatory(World):
         if self.stage==6 and self.distance_sq(position,self.layout["stations"]["telescope"])<=4:
             return "telescope"
         return None
+
+    def dial(self,position):
+        if self.stage!=4 or self.distance_sq(position,self.layout["stations"]["mounts"])>4:
+            return None
+        return "Lens holders",("Swap the first two","Swap the last two")
+
+    def turn_dial(self,position,index):
+        if self.dial(position) is None or index not in (0,1):
+            return False
+        lenses = self.holders
+        lenses[index],lenses[index+1] = lenses[index+1],lenses[index]
+        self.stage += lenses==[0,1,2]
+        return True
 
     def toggle_star(self,position,cell):
         if self.panel(position)!="chart" or not all(0<=axis<4 for axis in cell):
@@ -173,6 +189,8 @@ class Observatory(World):
             self.panels += 1
             self.stage += self.panels==8
             return True
+        if key=="mounts":
+            return False
         if key=="telescope":
             self.message = "Observe the four bright stars. Return to this eyepiece to check the pattern."
         elif key=="chart" and self.stars!=BIRD:
@@ -180,7 +198,7 @@ class Observatory(World):
             return False
         elif key in MIRRORS:
             index = self.locked_mirrors
-            if self.mirrors[index]!=(90,0)[index]:
+            if self.mirrors[index]!=MIRROR_TARGETS[index]:
                 self.message = "The beam misses its receiver."
                 return False
             self.show_mirror(index)

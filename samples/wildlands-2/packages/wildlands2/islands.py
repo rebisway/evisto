@@ -7,6 +7,7 @@ from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, COPPER, LIT, PLANK, STONE, World
 
 RING_TARGETS = (0,90,180)
+AIRCRAFT_PARTS = ("Frame","Sail","Cores","Rudder")
 GOALS = (
     "Gather six pieces of lightstone from the two outcrops",
     "Assemble the grappling hook at the bench",
@@ -14,7 +15,7 @@ GOALS = (
     "Install three cores and ride the powered lift",
     "Activate the return beacon on the first island",
     "Recover three navigation modules. Use E at a grapple post to cross.",
-    "Assemble and launch the aircraft on the third island",
+    "Launch the aircraft",
     "Fly through the three wind beacons, then land at the sanctuary",
     "Turn the three sanctuary rings to their floor marks",
     "Recover the archive access module",
@@ -32,6 +33,7 @@ class SkyIslands(World):
         self.anchors = set(state.get("anchors",[]))
         self.cores = state.get("cores",0)
         self.modules = set(state.get("modules",[]))
+        self.aircraft = state.get("aircraft",4 if self.stage>6 else 0)
         self.flight = state.get("flight",False)
         self.beacons = state.get("beacons",0)
         self.rings = list(state.get("rings",[90,180,270]))
@@ -68,7 +70,7 @@ class SkyIslands(World):
 
     def save(self):
         return dict(stage=self.stage,stone=sorted(self.stone),anchors=sorted(self.anchors),cores=self.cores,
-                    modules=sorted(self.modules),flight=self.flight,beacons=self.beacons,rings=self.rings[:])
+                    modules=sorted(self.modules),flight=self.flight,aircraft=self.aircraft,beacons=self.beacons,rings=self.rings[:])
 
     def put(self,cell,material):
         x,y,z = cell
@@ -103,6 +105,8 @@ class SkyIslands(World):
             return tr('Anchor the lift platform: {0}/4', len(self.anchors))
         if self.stage==3:
             return tr('Fit lift cores: {0}/3', self.cores) if self.cores<3 else "Ride the lift to the first island"
+        if self.stage==6 and self.aircraft<4:
+            return tr('Fit the aircraft parts: {0}/4',self.aircraft)
         if self.stage==7:
             return tr('Wind corridor: {0}/3 beacons | Land at the sanctuary', self.beacons)
         return GOALS[self.stage]
@@ -235,6 +239,10 @@ class SkyIslands(World):
             self.travel = (position[:],self.layout["landing"][index],0.,1.35,"grapple")
             return True
         if key=="launcher":
+            if self.aircraft<len(AIRCRAFT_PARTS):
+                self.message = tr('{0} installed.',AIRCRAFT_PARTS[self.aircraft])
+                self.aircraft += 1
+                return True
             self.flight = True
         if key=="land":
             self.flight = False

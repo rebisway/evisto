@@ -81,7 +81,7 @@
     },
     {
       "id": "station-4",
-      "objective": "Build a shelter with a floor, posts, roof and bed",
+      "objective": "Build a shelter with a roof, an entrance and a bed",
       "cell": [
         16,
         1,
@@ -122,28 +122,13 @@
     {
       "id": "station-8",
       "objective": "Set the altar disks",
-      "cell": [
-        25,
-        1,
-        28
-      ],
-      "material": "station",
-      "hint": "Growth, river, dawn",
-      "choices": [
-        "Leaf / Sun / Water",
-        "Leaf / Water / Sun",
-        "Water / Leaf / Sun"
-      ],
-      "answer": 2
+      "cell": [29, 1, 26],
+      "material": "station"
     },
     {
       "id": "station-9",
       "objective": "Retrieve the travel tablet",
-      "cell": [
-        26,
-        1,
-        28
-      ],
+      "cell": [30, 1, 26],
       "material": "copper"
     },
     {
@@ -368,11 +353,7 @@
         1,
         26
       ],
-      [
-        24,
-        1,
-        27
-      ]
+      [26, 1, 25]
     ]
   }
 }

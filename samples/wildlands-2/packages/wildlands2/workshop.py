@@ -185,23 +185,12 @@ class Workshop:
             ui.text("Approach the indicated crafting station.")
         elif any(resources.get(name,0)<amount for name,amount in recipe.costs):
             ui.text("Missing materials.")
-        else:
-            station = world.current_station()
-            choices = station.get("choices") if station else None
-            if choices:
-                ui.text(station["hint"])
-                for number,label in enumerate(choices,1):
-                    if number>1:
-                        ui.same_line()
-                    if ui.button(tr('{0} {1}', number, label)) or ui.key(str(number)):
-                        self.craft(ui,session,recipe,number)
-                        break
-            elif ui.button("Craft") or ui.key("enter"):
-                self.craft(ui,session,recipe,None)
+        elif ui.button("Craft") or ui.key("enter"):
+            self.craft(ui,session,recipe)
 
-    def craft(self,ui,session,recipe,choice):
-        if session.interact(choice):
+    def craft(self,ui,session,recipe):
+        if session.interact():
             self.notice = tr('Crafted {0} x {1}', recipe.count, item_name(recipe.item))
             ui.data[session.save_key] = session.snapshot()
         else:
-            self.notice = "The station rejected that setting." if choice else "The recipe is unavailable."
+            self.notice = session.world.message or "The recipe is unavailable."

@@ -20,7 +20,7 @@ GOALS = (
     "Unlock the archive entrance with the island module",
     "Collect five memory capsules in the marked rooms",
     "Restore the projector with a lens and crystal",
-    "Put the five memories in chronological order and project them",
+    "Project the five memories in the order of their notches",
     "Read the recovered builders' register",
     "Recover three portal plans in the laboratory",
     "Assemble the ring, the two emitters and the receiver",
@@ -203,7 +203,7 @@ class Archives(World):
                 self.stage += self.optics==2
                 return True
             if tuple(self.order)!=ORDER:
-                self.message = "Playback order is incomplete or inconsistent. Reset the tray and review the timeline."
+                self.message = "The memories do not follow each other. Look at the notches in the capsule rooms."
                 return False
             self.light_projection()
             self.message = "Playback recovered. The builders prepared their departure."
@@ -217,7 +217,7 @@ class Archives(World):
             return True
         elif key=="calibration":
             if self.channels!=CHANNELS:
-                self.message = "The return signal fails. Channel 2 interferes; use both clear channels."
+                self.message = "The return signal fails. Compare the lamps with the engraved row."
                 return False
             self.light_portal()
         elif key=="return_mode" and self.mode!=1:

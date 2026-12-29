@@ -7,15 +7,18 @@ from .world import ACTIVE, COPPER, IRON, LIT, PLANK, STONE, World
 
 
 ORE = {"copper":COPPER,"iron":IRON,"clay":MOSS,"wood":PLANK}
+ALLOY = ("copper","copper","iron")
+GEAR_TEETH = 12
+TEETH_RANGE = 8,14
 GOALS = (
     "Survey the copper vein and iron deposits",
     "Break a surface copper sample, then reinforce the pickaxe at the bench",
     "Mine eight copper ore and eight iron ore",
     "Collect wood and make six charcoal at the hearth",
     "Dig clay and restore the kiln with twelve refractory bricks",
-    "Choose the alloy ratio at the kiln",
+    "Fill the crucible like the engraved mold",
     "Fire a clay mold and cast the temple key",
-    "Cast a replacement gear with the right tooth count",
+    "Cast a gear which matches its neighbour",
     "Fit the gear and start the forge with the temple key",
     "Forge online | Temple key and forge seal recovered",
 )
@@ -30,6 +33,9 @@ class AncientForge(World):
         self.mined = {key:set(value) for key,value in progress.get("mined",{}).items()}
         self.stations = data["forge"]["stations"]
         self.deposits = data["forge"]["deposits"]
+        self.surveyed = set(progress.get("surveyed",[]))
+        self.crucible = list(progress.get("crucible",[]))
+        self.teeth = progress.get("teeth",TEETH_RANGE[0])
         self.message = ""
         for key,cell in self.stations.items():
             self.put(cell,LIT if self.stage>=9 and key in ("kiln","console") else ACTIVE)
@@ -47,7 +53,8 @@ class AncientForge(World):
                 self.put((x,2,30),PLANK)
 
     def save(self):
-        return dict(stage=self.stage,inventory=self.inventory.copy(),
+        return dict(stage=self.stage,inventory=self.inventory.copy(),surveyed=sorted(self.surveyed),
+                    crucible=self.crucible[:],teeth=self.teeth,
                     mined={name:sorted(indices) for name,indices in self.mined.items()})
 
     def put(self, cell, material):
@@ -65,7 +72,14 @@ class AncientForge(World):
         for x in range(17,21):
             self.put((x,0,28),LIT)
 
+    def outcrops(self):
+        """Points to survey: the copper vein and three iron deposits."""
+        iron = self.deposits["iron"]
+        return [self.deposits["copper"][0],iron[0],iron[len(iron)//2],iron[-1]]
+
     def status(self):
+        if self.stage==0:
+            return tr('Survey the copper vein and the iron deposits: {0}/4',len(self.surveyed))
         if self.stage==2:
             return tr('Mine copper {0}/8 and iron {1}/8', self.inventory.get('copper',0), self.inventory.get('iron',0))
         return GOALS[self.stage]
@@ -79,7 +93,8 @@ class AncientForge(World):
         keys = ()
         station = None
         if stage==0:
-            station = "survey"
+            return [(cell,"outcrop",index) for index,cell in enumerate(self.outcrops())
+                    if index not in self.surveyed]
         elif stage==1:
             if self.inventory.get("copper",0):
                 station = "bench"
@@ -117,17 +132,30 @@ class AncientForge(World):
         return min(self.available(),key=lambda entry:self.distance_sq(position,entry[0]),default=None)
 
     def current_station(self):
-        if self.stage==5:
-            return dict(cell=self.stations["kiln"],hint="The mold shows two green circles and one gray circle.",
-                        choices=["1 copper + 2 iron","2 copper + 1 iron","3 copper"],answer=2)
-        if self.stage==7:
-            return dict(cell=self.stations["anvil"],hint="The matching gear has twelve teeth.",
-                        choices=["8 teeth","10 teeth","12 teeth"],answer=3)
         return None
 
-    def station_in_reach(self, position):
-        station = self.current_station()
-        return station is not None and self.distance_sq(position,station["cell"])<=4
+    def dial(self, position):
+        key = {5:"kiln",7:"anvil"}.get(self.stage)
+        if key is None or self.distance_sq(position,self.stations[key])>4:
+            return None
+        if self.stage==5:
+            return "Crucible",("Copper","Iron","Empty it")
+        return "Gear blank",("Smaller","Larger")
+
+    def turn_dial(self, position, index):
+        controls = self.dial(position)
+        if controls is None or not 0<=index<len(controls[1]):
+            return False
+        self.message = ""
+        if self.stage==5:
+            if index==2:
+                self.crucible.clear()
+            elif len(self.crucible)<len(ALLOY):
+                self.crucible.append(("copper","iron")[index])
+        else:
+            low,high = TEETH_RANGE
+            self.teeth = max(low,min(high,self.teeth+(2 if index else -2)))
+        return True
 
     def craft(self, costs, item, count=1):
         if any(self.inventory.get(key,0)<amount for key,amount in costs.items()):
@@ -148,10 +176,17 @@ class AncientForge(World):
         target = self.next_action(position)
         if target is None or self.distance_sq(position,target[0])>4:
             return False
-        station = self.current_station()
-        if station and choice!=station["answer"]:
-            return False
         cell,key,index = target
+        if key=="outcrop":
+            self.surveyed.add(index)
+            self.stage += len(self.surveyed)==4
+            return True
+        if self.stage==5 and sorted(self.crucible)!=sorted(ALLOY):
+            self.message = "The crucible does not match the engraved mold."
+            return False
+        if self.stage==7 and self.teeth!=GEAR_TEETH:
+            self.message = "This gear does not mesh with its neighbour."
+            return False
         if index is not None:
             self.mined.setdefault(key,set()).add(index)
             self.put(cell,None)

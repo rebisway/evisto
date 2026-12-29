@@ -9,27 +9,27 @@ PARCHMENT = "Founders’ Parchment"
 VALLEY_NOTES = (
     (0,"The spring is west of the camp. Follow the glow until you find the stone spring, then fill your canteen with E or Y."),
     (1,"Collect fallen wood and flint along the bank before going to the workbench."),
-    (3,"After crafting an axe, follow the shelter markers. Build the floor first, then the posts, roof and bed."),
-    (4,"Light the campfire and take a torch into the cave. Three engraved stones farther along the path point to the altar."),
-    (6,"The carvings show a growing leaf, a river and the dawn. Read the waystones before setting the disks."),
+    (3,"A shelter needs a roof of four by four, an entrance and a bed. Its shape is up to you."),
+    (4,"Light the campfire and take a torch into the cave. Three engraved stones wait farther along the path."),
+    (6,"The builders carved their answers in stone and counted them in notches."),
     (8,"The tablet from the altar fits the valley gate."),
 )
 # The requirements are existing mission progress, so previously unlocked notes
 # remain available in later districts and in old checkpoints.
 MISSION_NOTES = {
     "forgotten-village": ((2,"Repair the well and draw water"),
-        (6,"Attic: the river enters from the east; match the west edge of the map."),
-        (7,"The old dial reads north, east, south.")),
-    "ancient-forge": ((5,"The mold shows two green circles and one gray circle."),
-                      (7,"The matching gear has twelve teeth.")),
-    "water-temple": ((8,"Keep the levels stable: first = twice second; last = first + 2; total 17."),),
-    "observatory": ((6,"Observe the four bright stars. Return to this eyepiece to check the pattern."),
-                    (7,"First mirror: a quarter turn. Second mirror: zero.")),
-    "depths": ((7,"Plaques: left, right, straight"),),
-    "power-grid": ((1,"Circuit: A and C closed; B open."),),
+        (6,"A river never stops in the middle of a map."),
+        (7,"The golden shadow of the statue shows where each arm pointed.")),
+    "ancient-forge": ((5,"The founders engraved their recipe above the kiln."),
+                      (7,"A gear only turns with a neighbour of the same size.")),
+    "water-temple": ((8,"Gold marks above each basin show the level the builders kept."),),
+    "observatory": ((4,"Each holder takes the lens of its own size."),
+                    (6,"The Bird shines above the terrace, north of the chart."),
+                    (7,"Turn each mirror towards its golden arrow.")),
+    "depths": ((5,"Each plaque has notches. A junction bears the notches of its plaque."),),
     "floating-islands": ((8,"Match the three ring angles to their floor marks."),),
-    "ancient-memory": ((3,"Timeline: settle the city, mine its power, supply water, chart the sky, then depart."),
-                       (7,"Two channels must stay active at once. Channel 2 interferes with the return.")),
+    "ancient-memory": ((3,"The notches in the capsule rooms count the ages of the city."),
+                       (7,"The engraved row shows which channels the builders kept lit.")),
     "great-return": ((5,"Align the three rings to the engraved angles"),),
 }
 

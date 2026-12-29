@@ -2,6 +2,7 @@
 
 from .i18n import tr
 from .recipes import awakening_recipe
+from .shelter import Shelter
 from .world import ACTIVE, COPPER, IRON, LIT, PLANK, STATION, World
 
 
@@ -10,7 +11,10 @@ CORNER_POSTS = tuple((x, z) for x in (0, 3) for z in (0, 3))
 FLOOR = tuple((x, z) for z in range(4) for x in range(4))
 PLAN = (FLOOR, CORNER_POSTS, FLOOR, ((1, 2),))
 PARCHMENT_CELL = (15,1,7)
-BUILD_NAMES = ("Floor", "Posts", "Roof", "Bed")
+# Altar puzzle: (symbol, notches) carved on each waystone. The disks must show the
+# symbols in the order of the notches.
+MARKS = ((1, 2), (0, 1), (2, 3))
+SOLUTION = [symbol for symbol, _ in sorted(MARKS, key=lambda mark: mark[1])]
 
 
 class Awakening(World):
@@ -25,15 +29,19 @@ class Awakening(World):
         self.markers = data["survival"]["markers"]
         self.read_markers = set(progress.get("markers", []))
         self.message = ""
+        self.disks = list(progress.get("disks", [2, 0, 1]))
         self.parchment = progress.get("parchment", self.step>0)
         for index, supply in enumerate(self.supplies):
             if index not in self.collected:
                 self.set_block(tuple(supply["cell"]), SUPPLY_MATERIAL[supply["item"]])
         for index, cell in enumerate(self.markers):
             self.set_block(tuple(cell), LIT if index in self.read_markers else STATION)
+        pieces = progress.get("shelter", [])
+        # Checkpoints older than the free-form shelter list the pieces of a fixed plan.
         for layer, cells in enumerate(self.built):
             for coordinate in cells:
-                self.install_piece(layer, coordinate)
+                pieces = pieces+self.install_piece(layer, coordinate)
+        self.shelter = Shelter(self, pieces)
         if self.step >= 5:
             self.set_block(tuple(self.steps[4]["cell"]), LIT)
         if self.step >= 6:
@@ -43,8 +51,8 @@ class Awakening(World):
 
     def save(self):
         return dict(step=self.step, inventory=self.inventory.copy(), collected=sorted(self.collected),
-                    built=[sorted(cells) for cells in self.built], markers=sorted(self.read_markers),
-                    parchment=self.parchment)
+                    markers=sorted(self.read_markers),
+                    parchment=self.parchment, shelter=self.shelter.save(), disks=self.disks[:])
 
     def set_block(self, cell, material):
         self.blocks[cell] = material
@@ -109,44 +117,43 @@ class Awakening(World):
                             (position[0]-pair[1]["cell"][0]-.5)**2 +
                             (position[2]-pair[1]["cell"][2]-.5)**2)
         self.collected.add(index)
-        self.add(supply["item"])
+        if self.step == 3:
+            self.add("planks", 4)
+        else:
+            self.add(supply["item"])
         self.remove_block(tuple(supply["cell"]))
         self.harvest_action = "axe" if supply["item"]=="wood" else "hand"
-        self.message = tr("Gathered {0}",supply["item"])
+        self.message = "Four planks sawn." if self.step == 3 else tr("Gathered {0}",supply["item"])
         if self.step == 1 and self.inventory.get("wood", 0) >= 12 and self.inventory.get("flint", 0) >= 2:
             super().advance_station(self.steps[1]["cell"], None)
         return True
 
-    def build_layer(self):
-        return next((layer for layer, cells in enumerate(PLAN)
-                     if len(self.built[layer]) < len(cells)), None)
-
     def install_piece(self, layer, coordinate):
+        """Pieces of the former fixed plan: floor, posts, roof, bed."""
         x, z = (base + offset for base, offset in zip(self.site, coordinate))
-        heights = ((0,), (1, 2), (3,), (1,))[layer]
-        for y in heights:
-            self.set_block((x,y,z), PLANK)
+        if layer == 0:
+            self.set_block((x, 0, z), PLANK)
+            return []
+        return [[x, y, z, "bed" if layer == 3 else "plank"] for y in ((1, 2), (3,), (1,))[layer-1]]
 
-    def build(self, position, coordinate):
-        if self.step != 3 or not self.station_in_reach(position):
-            return False
-        layer = self.build_layer()
-        if layer is None or coordinate not in PLAN[layer] or coordinate in self.built[layer]:
-            return False
-        if not self.pay(planks=1):
-            self.message = "Out of planks"
-            return False
-        self.built[layer].add(coordinate)
-        self.install_piece(layer, coordinate)
-        if self.build_layer() is None:
-            super().advance_station(position, None)
-        return True
+    def complete_shelter(self):
+        self.message = ""
+        super().advance_station(self.steps[3]["cell"], None)
 
     def current_recipe(self):
         return awakening_recipe(self.step,self.inventory)
 
     def recipe_in_reach(self,position):
         return self.station_in_reach(position)
+
+    def turn_disk(self, position, index):
+        """Show the next symbol on one altar disk; the altar opens on the right order."""
+        if self.step != 7 or not self.station_in_reach(position):
+            return False
+        self.disks[index] = (self.disks[index]+1) % 3
+        if self.disks == SOLUTION:
+            World.advance_station(self, position, None)
+        return True
 
     def interact(self, position, choice=None):
         self.message = ""
@@ -160,12 +167,11 @@ class Awakening(World):
                 if index not in self.read_markers and self.in_reach(position, cell):
                     self.read_markers.add(index)
                     self.set_block(tuple(cell), LIT)
-                    self.message = ("Leaf", "Water", "Sun")[index]
                     if len(self.read_markers) == len(self.markers):
                         super().advance_station(self.steps[6]["cell"], None)
                     return True
             return False
-        if self.step in (1, 3) or not self.station_in_reach(position):
+        if self.step in (1, 3, 7) or not self.station_in_reach(position):
             return False
         recipe = self.current_recipe()
         if self.step == 2:

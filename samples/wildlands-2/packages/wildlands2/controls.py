@@ -90,6 +90,19 @@ class Controls:
         flat = math.cos(self.pitch)
         return math.sin(yaw)*flat, math.sin(self.pitch), math.cos(yaw)*flat
 
+    def trace(self, session, reach=6.):
+        """Return (block aimed at, free cell before it, point hit), or three None."""
+        x, y, z = session.position
+        eyes, forward = (x, y+EYE+self.lift, z), self.facing(session.yaw)
+        previous = None
+        for i in range(1, int(reach*25)):
+            point = tuple(a+b*i*.04 for a, b in zip(eyes, forward))
+            cell = tuple(math.floor(v) for v in point)
+            if session.campaign.block(*cell) not in (None, WATER):
+                return cell, previous, point
+            previous = cell
+        return None, None, None
+
     def view(self, session):
         """Return eye, aim point and whether there is room to draw the player."""
         campaign = session.campaign

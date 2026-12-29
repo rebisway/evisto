@@ -136,7 +136,7 @@ class Depths(World):
         if self.stage==5:
             return tr('Read plaques: {0}/3', len(self.plaques))
         if self.stage==7:
-            return tr('Junction {0}/3 | Plaques: left, right, straight', self.junction+1)
+            return tr('Junction {0}/3 | Its notches match one of the plaques', self.junction+1)
         return GOALS[self.stage]
 
     def available(self):
@@ -149,10 +149,14 @@ class Depths(World):
             key = "crystals" if stage==4 else "plaques"
             return [(cell,key,index) for index,cell in enumerate(layout[key]) if index not in getattr(self,key)]
         if stage==7:
-            x,z = layout["exits"][self.junction][ROUTE[self.junction]]
-            return [([x,SILL,z],"junction",self.junction)]
+            return [(self.crossing(self.junction),"junction",self.junction)]
         key = {0:"equipment",1:"hoist",6:"guide",8:"generator"}.get(stage)
         return [(layout[key],key,0)] if key else []
+
+    def crossing(self,index):
+        """Middle of a junction: the target must not give the way out."""
+        left,_,ahead = self.layout["exits"][index]
+        return [ahead[0],SILL,left[1]]
 
     def next_action(self,position):
         return min(self.available(),key=lambda entry:self.distance_sq(position,entry[0]),default=None)
@@ -180,14 +184,17 @@ class Depths(World):
     def interact(self,position,choice=None):
         landing = self.layout["landing"]
         surface = self.layout["surface"]
+        action = self.next_action(position)
+        # On the landing, an objective in reach comes before the ride up.
+        busy = (action is not None and position[1]<0 and action[0][1]<0
+                and self.distance_sq(position,action[0])<=4)
         if self.stage>=2:
-            if position[1]<0 and (position[0]-landing[0])**2+(position[2]-landing[2])**2<.64:
+            if not busy and position[1]<0 and (position[0]-landing[0])**2+(position[2]-landing[2])**2<.64:
                 self.lift_destination = surface
                 return True
             if position[1]>=0 and self.distance_sq(position,self.layout["hoist"])<=4:
                 self.lift_destination = landing
                 return True
-        action = self.next_action(position)
         if not action:
             return False
         cell,key,index = action
@@ -222,7 +229,6 @@ class Depths(World):
         elif key=="plaques":
             self.plaques.add(index)
             self.put(cell,LIT)
-            self.message = DIRECTIONS[index]
             self.stage += len(self.plaques)==3
             return True
         elif key=="guide":

@@ -6,6 +6,7 @@ import math
 from .campaign import FORGE, GRID, OBSERVATORY, SANCTUARY, TEMPLE, VILLAGE
 from .render import SHADER, quad
 from .sanctuary import Sanctuary
+from .sky import sky_draw
 from .world import COPPER, FACES, LIT, PLANK, WATER
 
 DURATION = 60.
@@ -18,12 +19,18 @@ FLYOVER = (
     (OBSERVATORY,(16,4,22),(17,31,-18),(-17,25,-12)),
 )
 TITLES = {
-    VILLAGE:("The Forgotten Village","Le Village oublié"),
-    FORGE:("The Ancient Forge","La Forge ancienne"),
-    TEMPLE:("The Water Temple","Le Temple des eaux"),
-    GRID:("The Power Grid","Le Réseau énergétique"),
-    OBSERVATORY:("The Observatory","L’Observatoire"),
+    VILLAGE:"The Forgotten Village",
+    FORGE:"The Ancient Forge",
+    TEMPLE:"The Water Temple",
+    GRID:"The Power Grid",
+    OBSERVATORY:"The Observatory",
 }
+# Caption shown until each time, in seconds.
+CAPTIONS = (
+    (8,"The central key"),(33,"The sanctuary awakens"),(45,"The return passage"),
+    (51,"The builders have returned"),
+    (DURATION,"You found the way without knowing the destination. Welcome among the builders."),
+)
 
 
 def mix(a,b,t):
@@ -195,30 +202,25 @@ class FinaleMeshes:
         return models
 
 
+def finale_title(t,region):
+    if region:
+        return TITLES[region]
+    for end,title in CAPTIONS:
+        if t<end:
+            return title
+    return CAPTIONS[-1][1]
+
+
 def draw_finale(ui,session):
     world = session.world
     t = world.finale
     eye,focus,center,next_center,region,fov = shot(session.campaign,t)
     draws = session.mesh.sync_campaign(ui,session.campaign,center,preview=next_center,phase=t)
     draws.extend(session.finale_meshes.effects(ui,session.campaign,t,region))
+    draws.append(sky_draw(ui,session.finale_meshes,eye,radius=108.))
     ui.scene3d(draws,eye=eye,target=focus,fov=fov,near=.08,far=115,height=755,
                background="#849aa9" if t<33 else "#77798f",shader=SHADER)
-    french = str(ui.lang).lower().startswith("fr")
-    language = int(french)
-    if region:
-        title = TITLES[region][language]
-    elif t<8:
-        title = ("The central key","La clé centrale")[language]
-    elif t<33:
-        title = ("The sanctuary awakens","Le sanctuaire s’éveille")[language]
-    elif t<45:
-        title = ("The return passage","Le passage du retour")[language]
-    elif t<51:
-        title = ("The builders have returned","Les bâtisseurs sont de retour")[language]
-    else:
-        title = ("You found the way without knowing the destination. Welcome among the builders.",
-                 "Vous avez retrouvé le chemin sans connaître la destination. Bienvenue parmi les bâtisseurs.")[language]
     ui.begin_canvas((0,1600),(0,100),height=.084,equal=False,background="#101a22")
-    ui.label(title,(30,56),"#f3d9a1",1.14,"right")
-    ui.label(("E   Skip","E   Passer")[language],(1380,36),"#b7c9cb",.87,"right")
+    ui.label(finale_title(t,region),(30,56),"#f3d9a1",1.14,"right")
+    ui.label("E  Skip",(1380,36),"#b7c9cb",.87,"right")
     ui.end_canvas()

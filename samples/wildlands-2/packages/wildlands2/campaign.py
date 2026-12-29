@@ -14,7 +14,7 @@ from .sanctuary import Sanctuary, sanctuary_architecture
 from .temple import WaterTemple, temple_architecture
 from .valley_decor import LEAVES, MASONRY, valley_landmarks
 from .village import ForgottenVillage, village_architecture
-from .world import CHUNK, COPPER, FACES, GRASS, LIT, PLANK, STONE, WATER, World
+from .world import CHUNK, COPPER, FACES, FLOWER, GRASS, LIT, PLANK, STONE, TUFT, WATER, World
 
 SIZE = 2048
 HEIGHT = 256
@@ -394,6 +394,18 @@ class Campaign:
             district.quest.dirty.clear()
         return visible,upcoming,preview_center
 
+    @staticmethod
+    def plants(x,y,z):
+        """Two crossed cards of grass or flowers on some of the grass blocks."""
+        seed = (x*73856093 ^ z*19349663) & 0x7fffffff
+        if seed%5:
+            return
+        material = FLOWER if seed%7 == 0 else TUFT
+        for (a,b),(c,d) in (((.1,.15),(.9,.85)),((.15,.9),(.85,.1))):
+            corners = ((x+a,y,z+b),(x+c,y,z+d),(x+c,y+.6,z+d),(x+a,y+.6,z+b))
+            yield corners,(0,1,0),material
+            yield corners[::-1],(0,1,0),material
+
     def faces(self, chunk):
         cx,cz = chunk
         for x in range(cx*CHUNK,(cx+1)*CHUNK):
@@ -435,6 +447,8 @@ class Campaign:
                     for normal,corners in FACES:
                         a,b,c = normal
                         if self.block(x+a,y+b,z+c) is None:
+                            if b == 1 and material == GRASS and district is not self.districts[DEPTHS]:
+                                yield from self.plants(x,y+1,z)
                             yield tuple((x+i,y+j,z+k) for i,j,k in corners),normal,material
                 if district is self.districts[VILLAGE] and 15 <= z-district.z <= 17:
                     if district.quest.blocks.get((x-district.x,0,z-district.z)) is None:

@@ -4,6 +4,12 @@ from .i18n import tr
 from .valley_decor import CASCADE, LEAVES, MASONRY, MOSS
 from .world import ACTIVE, LIT, PLANK, STONE, World
 
+# Quarter turns clockwise which separate each map fragment from its right place.
+MAP_TURNS = (1,2,3)
+# Statue arms, clockwise from north. The first arm must point north, then east, then south.
+HEADINGS = ((0,1),(1,0),(0,-1),(-1,0))
+ARM_STARTS = (2,3,0)
+
 
 class ForgottenVillage(World):
     def __init__(self, data, saved):
@@ -19,6 +25,8 @@ class ForgottenVillage(World):
         self.fragments = set(progress.get("fragments",[]))
         self.map_parts = progress.get("map_parts",0)
         self.arms = progress.get("arms",0)
+        self.map_turn = progress.get("map_turn",MAP_TURNS[min(self.map_parts,2)])
+        self.arm_heading = progress.get("arm_heading",ARM_STARTS[min(self.arms,2)])
         self.message = ""
         for key in ("square","well","rope","map_table","statue","lever","ledger"):
             self.put(self.objects[key],MASONRY)
@@ -52,7 +60,8 @@ class ForgottenVillage(World):
     def save(self):
         return dict(stage=self.stage,bucket=self.bucket,water=self.water,stones=self.stones,
                     flax=sorted(self.flax),fragments=sorted(self.fragments),
-                    map_parts=self.map_parts,arms=self.arms,spans=self.spans,cleared=self.cleared)
+                    map_parts=self.map_parts,arms=self.arms,
+                    map_turn=self.map_turn,arm_heading=self.arm_heading,spans=self.spans,cleared=self.cleared)
 
     def put(self, cell, material):
         x,y,z = cell
@@ -63,7 +72,7 @@ class ForgottenVillage(World):
         self.mark_dirty(x,z)
 
     def show_statue(self):
-        for index, cell in enumerate(((18,3,22),(19,3,23),(18,3,24))):
+        for index, cell in enumerate(((18,3,24),(19,3,23),(18,3,22))):
             if index < self.arms:
                 self.put(cell,LIT)
 
@@ -103,37 +112,42 @@ class ForgottenVillage(World):
         return min(self.available(),key=lambda entry:self.distance_sq(position,entry[0]),default=None)
 
     def current_station(self):
-        if self.stage == 6:
-            hints = ("House: the arrow starts north and must still point north.",
-                     "Attic: the river enters from the east; match the west edge of the map.",
-                     "Mill: the path points east; turn it clockwise to exit south.")
-            return dict(cell=self.objects["map_table"], hint=hints[self.map_parts],
-                        choices=["Keep orientation","90 degrees clockwise","Turn around"],answer=(1,3,2)[self.map_parts])
-        if self.stage == 7:
-            return dict(cell=self.objects["statue"],
-                        hint=tr('Arm {0}: the old dial reads north, east, south.', self.arms+1),
-                        choices=["North","East","South"],answer=self.arms+1)
         return None
 
-    def station_in_reach(self, position):
-        station = self.current_station()
-        return station is not None and self.distance_sq(position,station["cell"]) <= 4
+    def dial(self, position):
+        key = {6:"map_table",7:"statue"}.get(self.stage)
+        if key is None or self.distance_sq(position,self.objects[key]) > 4:
+            return None
+        title = (tr('Fragment {0}',self.map_parts+1) if self.stage == 6 else tr('Arm {0}',self.arms+1))
+        return title,("Turn left","Turn right")
 
-    def interact(self, position, choice=None):
-        station = self.current_station()
-        if station:
-            if not self.station_in_reach(position) or station["answer"] != choice:
-                return False
-            if self.stage == 6:
+    def turn_dial(self, position, index):
+        if self.dial(position) is None or index not in (0,1):
+            return False
+        step = 1 if index else -1
+        if self.stage == 6:
+            self.map_turn = (self.map_turn+step)%4
+            if self.map_turn == 0:
                 self.map_parts += 1
                 if self.map_parts == 3:
                     self.put(self.objects["map_table"],LIT)
                     self.stage += 1
-            else:
+                else:
+                    self.map_turn = MAP_TURNS[self.map_parts]
+        else:
+            self.arm_heading = (self.arm_heading+step)%4
+            if self.arm_heading == self.arms:
                 self.arms += 1
                 self.show_statue()
-                self.stage += self.arms == 3
-            return True
+                if self.arms == 3:
+                    self.stage += 1
+                else:
+                    self.arm_heading = ARM_STARTS[self.arms]
+        return True
+
+    def interact(self, position, choice=None):
+        if self.stage in (6,7):
+            return False
         action = self.next_action(position)
         if action is None or self.distance_sq(position,action[0]) > (9 if self.stage == 4 else 4):
             return False
