@@ -7,6 +7,7 @@ from .atlas import Journey
 from .building import LABELS, Build
 from .controls import Controls
 from .dust import Dust
+from .fabrics import Fabrics
 from .flags import Flags
 from .hints import DEFAULT, Help
 from .hotbar import SLOT_KEYS, Hotbar
@@ -17,6 +18,7 @@ from .motion import Motion
 from .secrets import shrine
 from .rigs import Loads
 from .sky import sky_draw
+from .staging import Stage
 from .tasks import Route, near
 from .vehicles import Vehicles
 from .voxels import CONSOLE, GREEN, GROUND, Terrain
@@ -224,6 +226,7 @@ class Expedition:
         self.controls = Controls(saved.get("pitch", -.02), saved.get("third_person", False))
         self.mesh, self.finale_meshes, self.scenery = Terrain(), Models(), plot.scenery()
         self.motion, self.vehicles, self.dust, self.flags = Motion(), Vehicles(), Dust(), Flags()
+        self.fabrics, self.stage = Fabrics(), Stage()
         self.workshop, self.hotbar = Stores(), Belt(saved.get("quick_slot"))
         self.help = Guide()
         self.show_help = self.overlook = self.journal = self.previous_y = False
@@ -243,6 +246,7 @@ class Expedition:
     def release(self, ui):
         self.vehicles.stop(ui)
         self.flags.release(ui)
+        self.fabrics.release(ui)
         for owner in (self.mesh, self.finale_meshes, self.scenery, self.hotbar):
             owner.release(ui)
 
@@ -577,6 +581,7 @@ class Expedition:
                              (a+.5, self.campaign.height(a, c)+9, c+.5))
         draws.extend(self.dust.draws(ui, self, params, dt))
         draws.extend(self.flags.draws(ui, self, center))
+        draws.extend(self.fabrics.draws(ui, story, center))
         self.plot.air(brush, self)
         self.render(ui, draws+brush.draws, eye, focus, params, height)
 
