@@ -242,10 +242,10 @@ namespace gpu
 		if (!s.target[back] || !s.target[back]->valid())
 			return "3D is not available";
 		// a still picture is drawn once
-		if (chained || s.shader != shader || s.drawn != params || s.mesh != id || s.images != textures)
+		if (chained || s.shader != shader || s.drawn != params || s.mesh != id || s.samples != view.samples || s.images != textures)
 		{
-			s.target[back]->draw_mesh(shader, mesh, params.data(), clear, textures.data(), (int)textures.size());
-			s.front = back, s.shader = shader, s.drawn = params, s.mesh = id, s.images = textures;
+			s.target[back]->draw_mesh(shader, mesh, params.data(), clear, textures.data(), (int)textures.size(), view.samples);
+			s.front = back, s.shader = shader, s.drawn = params, s.mesh = id, s.samples = view.samples, s.images = textures;
 		}
 		const auto& shown = s.target[s.front];
 		if (!view.name.empty())

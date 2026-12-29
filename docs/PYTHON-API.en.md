@@ -904,6 +904,21 @@ def draw(ui):
 
 `"pick": False` leaves an element out: the pointer goes through it, as here through the mark. The copies of a `buffer` are always left out: their places are only on the graphics card.
 
+### Smooth edges
+
+`samples` smooths the edges, in `ui.mesh` as in `ui.scene3d`: 1 (as it is), 2, 4 or 8. The more there are, the smoother the edges, and the more the graphics card works.
+
+```python
+def draw(ui):
+    ui.mesh("cube", width=0.5, turn=0.1, tilt=0.6, distance=9)
+    ui.same_line()
+    ui.mesh("cube", turn=0.1, tilt=0.6, distance=9, samples=8)
+```
+
+![The same cube, enlarged: jagged edges, then smooth ones](images/smooth-edges.png)
+
+A graphics card which has fewer takes the nearest number below.
+
 ## Physics
 
 A *world* holds *groups* of bodies of the same shape. Both are designated by a name, the same everywhere in the presentation: the `step(io)` of a script can move what the `draw(ui)` of another one shows. The functions are the same in `ui` and in `io`.

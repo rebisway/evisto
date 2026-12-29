@@ -304,13 +304,15 @@ namespace pyscript
 		return none();
 	}
 
+	static bool known_samples(int n) { return n == 1 || n == 2 || n == 4 || n == 8; }
+
 	// mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, color=, accent=, background=, detail=5, seed=1,
 	// image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None): a solid in space
 	static gpu::SolidPick* view_pick = nullptr;		// the pick asked by the call going on
 
 	static PyObject* ui_mesh(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", "images", "name", "hover", nullptr };
+		static const char* keywords[] = { "shape", "width", "height", "turn", "tilt", "color", "accent", "background", "detail", "seed", "image", "shader", "params", "distance", "eye", "target", "fov", "instances", "camera", "path", "at", "smooth", "images", "name", "hover", "samples", nullptr };
 		PyObject* shape = nullptr;
 		PyObject* h_obj = nullptr;
 		double width = 1.0, height = 0.0, turn = 0.0, tilt = 0.5;
@@ -332,9 +334,11 @@ namespace pyscript
 		const char* pass_name = "";
 		int hover = 0;
 		Image image;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOsOddOsp", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
-				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind, &path_obj, &progress, &smooth, &i_obj, &pass_name, &hover))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OdOddzzziizzOdOOdOsOddOspi", (char**)keywords, &shape, &width, &h_obj, &turn, &tilt,
+				&colors[0], &colors[1], &colors[2], &view.detail, &view.seed, &file, &code, &p_obj, &distance, &e_obj, &t_obj, &fov, &n_obj, &kind, &path_obj, &progress, &smooth, &i_obj, &pass_name, &hover, &view.samples))
 			return nullptr;
+		if (!known_samples(view.samples))
+			return value_error("samples is 1, 2, 4 or 8");
 		if (h_obj && !is_none(h_obj))
 		{
 			height = PyFloat_AsDouble(h_obj);
@@ -1370,7 +1374,7 @@ namespace pyscript
 
 	static PyObject* ui_scene3d(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", nullptr };
+		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", "samples", nullptr };
 		PyObject* list = nullptr;
 		PyObject* e_obj = nullptr;
 		PyObject* t_obj = nullptr;
@@ -1381,8 +1385,11 @@ namespace pyscript
 		const char* code = nullptr;
 		const char* name = "";
 		int hover = 0;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOsp", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover))
+		gpu::SceneView view;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOspi", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover, &view.samples))
 			return nullptr;
+		if (!known_samples(view.samples))
+			return value_error("samples is 1, 2, 4 or 8");
 		if (h_obj && !is_none(h_obj))
 		{
 			height = PyFloat_AsDouble(h_obj);
@@ -1393,7 +1400,6 @@ namespace pyscript
 			return value_error("width is a part of the room left, above 0 and up to 1");
 		if (!(near_at > 0.0 && far_at > near_at))
 			return value_error("near is above 0 and far above near");
-		gpu::SceneView view;
 		view.fov = (float)fov, view.near_at = (float)near_at, view.far_at = (float)far_at, view.name = name;
 		if (e_obj && !is_none(e_obj) && !read_floats_into(e_obj, view.eye.data(), 3, 3))
 			return nullptr;
@@ -1452,12 +1458,12 @@ namespace pyscript
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
 			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
-			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\", hover=False): a solid in space" },
+			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\", hover=False, samples=1): a solid in space" },
 			{ "mesh_upload", KEYWORDS(ui_mesh_upload), "mesh_upload(vertices, indices=None) -> handle: triangles kept on the graphics card, 8 floats per vertex (position, normal, uv)" },
 			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False, samples=1): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; samples: 2, 4 or 8 per pixel smooth the edges; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

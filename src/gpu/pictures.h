@@ -70,6 +70,7 @@ namespace gpu
 		imgui_app::render::Shader shader = 0;
 		std::array<ImTextureID, imgui_app::render::shader_images> images{};
 		uint64_t mesh = 0;				// of a solid
+		int samples = 1;				// of a solid
 		std::vector<InstanceBuffer> instances;	// of a scene, one by draw which has some
 		int used = 0;
 	};

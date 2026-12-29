@@ -39,6 +39,7 @@ namespace gpu
 		std::string code;							// its own shader; empty: lit, coloured or textured
 		std::array<float, 4> params{};				// param[3] of `code`
 		double time = 0.0;							// param[0].w of `code`
+		int samples = 1;							// per pixel: 2, 4 or 8 smooth the edges, at most what the card has
 		uint32_t color = 0x6FC3F7FF, accent = 0xFFC857FF, background = 0x10151FFF;		// RGBA; color at the bottom, accent at the top
 	};
 	// GLSL of the shader of Evisto for the solids and the scenes
