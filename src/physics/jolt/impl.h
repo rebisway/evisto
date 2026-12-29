@@ -10,6 +10,7 @@
 #include <Jolt/Physics/Collision/GroupFilter.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/Vehicle/VehicleConstraint.h>
 #include <functional>
 #include <map>
 #include <set>
@@ -67,6 +68,15 @@ namespace physics
 			JPH::Vec3 wanted = JPH::Vec3::sZero();	// horizontal velocity
 			float jump = 0.0f;						// height; 0: none
 		};
+		struct Car
+		{
+			JPH::Ref<JPH::VehicleConstraint> constraint;
+			uint64_t body = 0;						// key
+			float steer = 0.0f, grip = 0.0f, length = 0.0f;		// greatest angle; from the front wheels to the rear ones
+			float turn = 0.0f;						// present place of the steering wheel
+			Pedals pedals;
+			std::vector<Transform> wheels;
+		};
 		struct Move { JPH::Vec3 at; JPH::Quat turn; };
 
 		explicit Impl(const Settings& s);
@@ -78,6 +88,9 @@ namespace physics
 		BodyRef name_of(uint64_t key) const;
 		void read_places(Group& group);
 		void move_characters(float dt);
+		void drive_vehicles(float dt);
+		static void read_wheels(Car& car);
+		void drop(std::map<std::string, Car, std::less<>>::iterator car);
 		void drop(std::map<std::string, Join, std::less<>>::iterator join);
 
 		Settings settings;
@@ -90,6 +103,7 @@ namespace physics
 		std::unordered_map<uint32_t, std::pair<const std::string, Group>*> by_serial;
 		std::map<std::string, Join, std::less<>> joints;
 		std::map<std::string, Walker, std::less<>> walkers;		// by the name of their group
+		std::map<std::string, Car, std::less<>> cars;
 		std::map<uint64_t, Move> moves;				// of kinematic bodies, for the next step
 		std::vector<Contact> contacts;
 		uint32_t last_serial = 0;

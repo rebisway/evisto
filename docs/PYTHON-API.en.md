@@ -930,6 +930,62 @@ def draw(ui):
 
 Example: the "Walk and jump" slide of `samples/physics`, with coins to pick up, crates and a lift.
 
+### Vehicles
+
+A vehicle is a `"dynamic"` body with wheels hung under it: suspension, engine, automatic gearbox, steering and brakes. It goes towards the z of its body.
+
+```python
+meshes = {}
+WHEELS = [(-0.9, -0.35, 1.3), (0.9, -0.35, 1.3), (-0.9, -0.35, -1.3), (0.9, -0.35, -1.3)]
+
+def step(io):
+    if io.physics_world("track"):
+        io.physics_spawn("track", "ground", ("box", 200, 1, 200), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("track", "car", ("box", 1.6, 0.7, 4), [(0, 0.8, 0)], mass=1200)
+        io.physics_vehicle("track", "wheels", "car", WHEELS)
+
+def draw(ui):
+    if not meshes:
+        meshes["ground"] = ui.mesh_shape("box", 200, 1, 200)
+        meshes["car"] = ui.mesh_shape("box", 1.6, 0.7, 4)
+        meshes["wheels"] = ui.mesh_shape("cylinder", 0.35, 0.2)
+    ui.capture_keys(keys=["left", "right", "up", "down"])
+    car = ui.physics_body("track", "car")
+    if not car:
+        return
+    gas = ui.key_down("up") - ui.key_down("down")
+    turn = ui.key_down("right") - ui.key_down("left")
+    state = ui.physics_drive("track", "wheels", gas, turn)
+    ui.text(f"{state['speed'] * 3.6:.0f} km/h")
+    colors = {"ground": "#4E7A45", "car": "#C83E4D", "wheels": "#20242C"}
+    x, y, z = car["at"]
+    ui.scene3d([{"mesh": meshes[k], "bodies": f"track/{k}", "color": c} for k, c in colors.items()], eye=(x, y + 5, z - 12), target=(x, y, z))
+```
+
+![A car in front of a ramp and a wall of crates](images/physics-vehicle.png)
+
+| Function | Effect |
+|---|---|
+| `physics_vehicle(world, name, body, wheels, radius=0.35, width=0.2, drive="all", steer=35, torque=0, travel=0.3, suspension=1.5, grip=1)` | hangs wheels under a body; `wheels`: their centres `(x, y, z)` at rest, seen from the body, three or more |
+| `physics_drive(world, name, gas=0, turn=0, brake=0, handbrake=0)` | drives until the next call, and returns `{"speed", "rpm", "gear", "ground"}` |
+
+| Setting | Meaning |
+|---|---|
+| `radius`, `width` | size of the wheels, in metres |
+| `drive` | driven wheels: `"all"`, `"front"` or `"rear"` |
+| `steer` | how far the front wheels turn, in degrees |
+| `torque` | of the engine, in newton metres; 0: from the mass |
+| `travel` | of the suspension, in metres |
+| `suspension` | how hard it is: 1 soft, 3 firm |
+| `grip` | of the tyres: 0.3 on ice |
+
+- `gas` and `turn` go from -1 to 1, `brake` and `handbrake` from 0 to 1. Gas against the movement brakes first, then goes the other way. The handbrake locks the rear wheels.
+- `speed` is in metres per second, negative backwards; `gear` is -1 in reverse; `ground` counts the wheels which touch the ground.
+- The faster the car, the less its wheels turn: it keeps its grip.
+- `"world/name"` draws the wheels with a `ui.mesh_shape("cylinder", radius, width)`. `physics_remove` removes them and leaves the body.
+
+Example: the "Drive a car" slide of `samples/physics`, with a ramp, crates and a handbrake.
+
 ## Computing on the graphics card
 
 A compute shader draws nothing: it reads and writes lists of numbers, for thousands of elements at once. It needs Vulkan. The functions are the same in `ui` and in `io`; called from `step(io)`, the computation goes on when the slide is not shown.

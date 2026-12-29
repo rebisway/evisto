@@ -88,7 +88,7 @@ namespace physics
 		Impl& w = *_impl;
 		if (name.empty())
 			return "a group has a name";
-		if (w.find(name))
+		if (has(name))
 			return "the group " + std::string(name) + " exists already";
 		if (places.empty())
 			return "a group has one body or more";
@@ -171,7 +171,13 @@ namespace physics
 		Impl& w = *_impl;
 		const auto it = w.groups.find(name);
 		if (it == w.groups.end())
-			return false;
+		{
+			const auto car = w.cars.find(name);
+			if (car == w.cars.end())
+				return false;
+			w.drop(car);
+			return true;
+		}
 		const uint32_t serial = it->second.serial;
 		auto mine = [serial](uint64_t key) { return (uint32_t)(key >> 32) == serial; };
 		for (auto join = w.joints.begin(); join != w.joints.end();)
@@ -180,6 +186,13 @@ namespace physics
 			if (mine(join->second.a) || mine(join->second.b))
 				w.drop(join);
 			join = next;
+		}
+		for (auto car = w.cars.begin(); car != w.cars.end();)
+		{
+			const auto next = std::next(car);
+			if (mine(car->second.body))
+				w.drop(car);
+			car = next;
 		}
 		std::erase_if(w.moves, [&](const auto& move) { return mine(move.first); });
 		std::erase_if(w.contacts, [&](const Contact& c) { return c.a.group == it->first || c.b.group == it->first; });
@@ -197,11 +210,13 @@ namespace physics
 		return true;
 	}
 
-	bool World::has(std::string_view group) const { return _impl->find(group) != nullptr; }
+	bool World::has(std::string_view group) const { return _impl->find(group) || _impl->cars.contains(group); }
 
 	std::span<const Transform> World::transforms(std::string_view group) const
 	{
 		const Impl::Group* found = _impl->find(group);
+		if (const auto car = _impl->cars.find(group); car != _impl->cars.end())
+			return car->second.wheels;
 		return found ? std::span<const Transform>(found->places) : std::span<const Transform>();
 	}
 
@@ -326,6 +341,7 @@ namespace physics
 		for (const auto& [key, move] : w.moves)
 			bodies.MoveKinematic(w.id_of(key), JPH::RVec3(move.at), move.turn, (float)dt);
 		w.move_characters((float)dt);				// after the moves: they follow what carries them
+		w.drive_vehicles((float)dt);
 		const int steps = std::clamp((int)std::ceil(dt * 60.0 * w.settings.precision - 1e-3), 1, 64);
 		w.full = w.system.Update((float)dt, steps, &w.runtime->memory(), &w.runtime->jobs()) != JPH::EPhysicsUpdateError::None;
 		for (const auto& [key, move] : w.moves)		// arrived: it stays there
@@ -335,6 +351,8 @@ namespace physics
 		for (auto& [name, group] : w.groups)
 			if (group.motion != Motion::Static)
 				w.read_places(group);
+		for (auto& [name, car] : w.cars)
+			w.read_wheels(car);
 		w.touches.finish([&](const Touch& t) { return !bodies.IsActive(w.id_of(t.a)) && !bodies.IsActive(w.id_of(t.b)); });
 		w.contacts.clear();
 		for (const Touch& t : w.touches.touches())

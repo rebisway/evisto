@@ -127,6 +127,32 @@ namespace physics
 		float slope = 0.87f;						// the steepest one it stands on, in radians
 	};
 
+	// Wheels hung under a dynamic body, which goes towards its z
+	struct Vehicle
+	{
+		enum class Drive { All, Front, Rear };
+		BodyRef body;
+		std::vector<Vec> wheels;					// centres, from the origin of the body, when it stands still; three or more
+		float radius = 0.35f, width = 0.2f;			// of a wheel
+		Drive drive = Drive::All;
+		float steer = 0.6f;							// greatest angle of the wheels in front of the middle, in radians
+		float torque = 0.0f;						// of the engine, in newton metres; 0: from the mass
+		float travel = 0.3f;						// of the suspension, in metres
+		float suspension = 1.5f;					// its frequency, in hertz: higher is harder
+		float grip = 1.0f;							// of the tyres
+	};
+
+	// From -1 to 1 for the first two; a turn above 0 goes towards the x of the body
+	struct Pedals { float gas = 0.0f, turn = 0.0f, brake = 0.0f, handbrake = 0.0f; };
+
+	struct VehicleState
+	{
+		float speed = 0.0f;							// metres per second, below 0 backwards
+		float rpm = 0.0f;							// of the engine
+		int gear = 0;								// -1: reverse, 0: neutral
+		int grounded = 0;							// wheels which touch something
+	};
+
 	struct Stats
 	{
 		int bodies = 0, active = 0, contacts = 0;
@@ -146,11 +172,12 @@ namespace physics
 		// One body per place, with its scale. Returns why it could not, and then makes nothing; empty: done
 		std::string spawn(std::string_view group, const Shape& shape, std::span<const Transform> places,
 			Motion motion = Motion::Dynamic, const Material& material = {});
-		// With the joints of its bodies. The names given by contacts and searches no longer hold
+		// A group, with the joints and the vehicles of its bodies, or a vehicle, which leaves its body. The names given by contacts and
+		// searches no longer hold
 		bool remove(std::string_view group);
 		bool has(std::string_view group) const;
 
-		// Places of the bodies, in the order of spawn(); valid until the next step or change
+		// Places of the bodies, in the order of spawn(), or of the wheels of a vehicle, whose axis is their y; valid until the next step or change
 		std::span<const Transform> transforms(std::string_view group) const;
 		std::optional<BodyState> body(BodyRef body) const;
 		bool set(BodyRef body, const BodyChange& change);
@@ -166,6 +193,12 @@ namespace physics
 		bool walk(std::string_view name, const Vec& velocity, float jump = 0.0f);
 		// False in the air and on a slope too steep
 		bool on_ground(std::string_view name) const;
+
+		// Returns why it could not; empty: done. The body gets its centre of mass at the height of the wheels
+		std::string add_vehicle(std::string_view name, const Vehicle& vehicle);
+		// Until the next call. Gas against the present way brakes first
+		bool pilot(std::string_view name, const Pedals& pedals);
+		std::optional<VehicleState> vehicle(std::string_view name) const;
 
 		// Returns why it could not; empty: done
 		std::string join(std::string_view name, const Joint& joint);

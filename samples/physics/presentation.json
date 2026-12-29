@@ -655,6 +655,45 @@
       ]
     },
     {
+      "title": "Drive a car",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Drive a car",
+          "frame": {
+            "x": 250,
+            "y": 100,
+            "w": 700,
+            "h": 95
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "text",
+          "markdown": "Four wheels, a suspension, an engine: a ramp and a wall ahead.",
+          "frame": {
+            "x": 170,
+            "y": 195,
+            "w": 860,
+            "h": 90
+          },
+          "align": "center",
+          "size": 30
+        },
+        {
+          "type": "script",
+          "code": "from array import array\nimport math\nmeshes = {}\nplay = False\nWHEELS = [(-0.9, -0.35, 1.3), (0.9, -0.35, 1.3), (-0.9, -0.35, -1.3), (0.9, -0.35, -1.3)]\nRAMP = (0, -0.1, 24, 1, -math.sin(0.1), 0, 0, math.cos(0.1))             # tilted by 0.2 radian\nWALL = [(-1.5 + i, 0.4 + 0.8 * j, 60) for j in range(4) for i in range(4)]\nTREES = [(24 * math.sin(i) + (30 if i % 2 else -30), 1.5, 14 * i - 60) for i in range(16)]\n\n\ndef step(io):\n    if io.physics_world(\"road\"):\n        io.physics_spawn(\"road\", \"ground\", (\"box\", 160, 1, 240), [(0, -0.5, 0)], motion=\"static\")\n        io.physics_spawn(\"road\", \"ramp\", (\"box\", 5, 0.4, 12), [RAMP], motion=\"static\")\n        io.physics_spawn(\"road\", \"trees\", (\"cylinder\", 0.4, 3), TREES, motion=\"static\")\n        io.physics_spawn(\"road\", \"crates\", (\"box\", 0.8, 0.8, 0.8), WALL, mass=20)\n        io.physics_spawn(\"road\", \"car\", (\"box\", 1.6, 0.7, 4), [(0, 0.8, 0)], mass=1200)\n        io.physics_vehicle(\"road\", \"wheels\", \"car\", WHEELS)\n\n\ndef draw(ui):\n    global play\n    if not meshes:\n        meshes[\"ground\"] = ui.mesh_shape(\"box\", 160, 1, 240)\n        meshes[\"ramp\"] = ui.mesh_shape(\"box\", 5, 0.4, 12)\n        meshes[\"trees\"] = ui.mesh_shape(\"cylinder\", 0.4, 3)\n        meshes[\"crates\"] = ui.mesh_shape(\"box\", 0.8, 0.8, 0.8)\n        meshes[\"car\"] = ui.mesh_shape(\"box\", 1.6, 0.7, 4)\n        meshes[\"wheels\"] = ui.mesh_shape(\"cylinder\", 0.35, 0.2)\n        meshes[\"cabin\"] = ui.mesh_shape(\"box\", 1.4, 0.5, 1.8)\n    play = ui.checkbox(\"Play: arrows to drive, Space for the handbrake\", play)\n    ui.same_line()\n    if ui.button(\"Start again\"):\n        ui.physics_remove(\"road\")\n    car = ui.physics_body(\"road\", \"car\")\n    if not car:\n        return\n    ui.capture_keys(play, keys=[\"left\", \"right\", \"up\", \"down\", \"space\"])\n    gas = play * (ui.key_down(\"up\") - ui.key_down(\"down\"))\n    turn = play * (ui.key_down(\"right\") - ui.key_down(\"left\"))\n    state = ui.physics_drive(\"road\", \"wheels\", gas, turn, handbrake=play and ui.key_down(\"space\"))\n    ui.text(f\"{abs(state['speed']) * 3.6:.0f} km/h, gear {state['gear']}, {state['rpm']:.0f} rpm\")\n    x, y, z, w = car[\"turn\"]\n    ahead = (2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y))       # the z of the car, in the world\n    up = (2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x))          # its y\n    at = car[\"at\"]\n    cabin = [at[k] + 0.6 * up[k] - 0.3 * ahead[k] for k in range(3)]\n    colors = {\"ground\": \"#4E7A45\", \"ramp\": \"#8D99AE\", \"trees\": \"#8A5A33\", \"crates\": \"#C08552\", \"car\": \"#C83E4D\", \"wheels\": \"#20242C\"}\n    draws = [{\"mesh\": meshes[name], \"bodies\": f\"road/{name}\", \"color\": color} for name, color in colors.items()]\n    draws.append({\"mesh\": meshes[\"cabin\"], \"transforms\": array(\"f\", [*cabin, 1, x, y, z, w]), \"color\": \"#BFD7EA\"})\n    far = 9 / max(math.hypot(ahead[0], ahead[2]), 0.1)\n    eye = (at[0] - far * ahead[0], at[1] + 4, at[2] - far * ahead[2])\n    ui.scene3d(draws, eye=eye, target=(at[0], at[1] + 1, at[2]), height=400, background=\"#8FB8DE\")\n",
+          "frame": {
+            "x": 170,
+            "y": 290,
+            "w": 860,
+            "h": 720
+          }
+        }
+      ]
+    },
+    {
       "title": "Swarm",
       "widgets": [
         {

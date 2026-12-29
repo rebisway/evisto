@@ -361,6 +361,48 @@ namespace pyscript
 			return PyBool_FromLong(world->on_ground(character));
 		}
 
+		PyObject* physics_vehicle(PyObject*, PyObject* args, PyObject* kwargs)
+		{
+			static const char* keywords[] = { "world", "name", "body", "wheels", "radius", "width", "drive", "steer", "torque", "travel", "suspension", "grip", nullptr };
+			const char *name, *vehicle_name, *drive = "all";
+			PyObject *body, *wheels;
+			float steer = 35.0f;
+			physics::Vehicle vehicle;
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ssOO|ffsfffff", (char**)keywords, &name, &vehicle_name, &body, &wheels, &vehicle.radius, &vehicle.width,
+				&drive, &steer, &vehicle.torque, &vehicle.travel, &vehicle.suspension, &vehicle.grip))
+				return nullptr;
+			World* world = need_world(name);
+			std::vector<float> points;
+			if (!world || !read_body(body, vehicle.body) || !read_points(wheels, points))
+				return nullptr;
+			const char* const drives[] = { "all", "front", "rear" };		// in the order of physics::Vehicle::Drive
+			const auto found = std::find_if(std::begin(drives), std::end(drives), [drive](const char* d) { return std::strcmp(d, drive) == 0; });
+			if (found == std::end(drives))
+				return value_error("drive is \"all\", \"front\" or \"rear\"");
+			vehicle.drive = (physics::Vehicle::Drive)(found - std::begin(drives));
+			vehicle.steer = steer * 3.14159265f / 180.0f;
+			for (size_t i = 0; i + 2 < points.size(); i += 3)
+				vehicle.wheels.push_back({ points[i], points[i + 1], points[i + 2] });
+			const std::string error = world->add_vehicle(vehicle_name, vehicle);
+			return error.empty() ? none() : fail(error);
+		}
+
+		PyObject* physics_drive(PyObject*, PyObject* args, PyObject* kwargs)
+		{
+			static const char* keywords[] = { "world", "name", "gas", "turn", "brake", "handbrake", nullptr };
+			const char *name, *vehicle;
+			physics::Pedals pedals;
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|ffff", (char**)keywords, &name, &vehicle, &pedals.gas, &pedals.turn, &pedals.brake, &pedals.handbrake))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			if (!world->pilot(vehicle, pedals))
+				return fail("physics_drive: " + std::string(vehicle) + " is not a vehicle, or its pedals are not numbers");
+			const physics::VehicleState state = *world->vehicle(vehicle);
+			return Py_BuildValue("{sdsdsisi}", "speed", (double)state.speed, "rpm", (double)state.rpm, "gear", state.gear, "ground", state.grounded);
+		}
+
 		PyObject* physics_joint(PyObject*, PyObject* args, PyObject* kwargs)
 		{
 			static const char* keywords[] = { "world", "name", "kind", "a", "b", "at", "to", "axis", "limits", "spring", "damping", "collide", nullptr };
@@ -571,6 +613,8 @@ namespace pyscript
 			{ "physics_push", KEYWORDS(physics_push), "physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None): a body, or the whole group; forces: a buffer, 8 floats per body, or the name of one of the graphics card" },
 			{ "physics_character", KEYWORDS(physics_character), "physics_character(world, name, at, radius=0.3, height=1.8, mass=70, strength=100, step=0.4, slope=50): a capsule which walks, a group of one body; slope in degrees" },
 			{ "physics_walk", KEYWORDS(physics_walk), "physics_walk(world, name, velocity=(0, 0, 0), jump=0) -> True when it is on the ground; jump: height in metres" },
+			{ "physics_vehicle", KEYWORDS(physics_vehicle), "physics_vehicle(world, name, body, wheels, radius=0.35, width=0.2, drive=\"all\", steer=35, torque=0, travel=0.3, suspension=1.5, grip=1): wheels under a dynamic body which goes towards its z; wheels: their (x, y, z) from the body; steer in degrees; torque 0: from the mass" },
+			{ "physics_drive", KEYWORDS(physics_drive), "physics_drive(world, name, gas=0, turn=0, brake=0, handbrake=0) -> {\"speed\", \"rpm\", \"gear\", \"ground\"}; gas and turn from -1 to 1" },
 			{ "physics_joint", KEYWORDS(physics_joint), "physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)" },
 			{ "physics_unjoin", physics_unjoin, METH_VARARGS, "physics_unjoin(world, name) -> bool" },
 			{ "physics_motor", KEYWORDS(physics_motor), "physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1): of a hinge or a slider; neither speed nor target: off" },

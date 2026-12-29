@@ -930,6 +930,62 @@ def draw(ui):
 
 Exemple : la diapo « Walk and jump » de `samples/physics`, avec des pièces à ramasser, des caisses et un ascenseur.
 
+### Véhicules
+
+Un véhicule est un corps `"dynamic"` auquel on accroche des roues, avec suspension, moteur, boîte automatique, direction et freins. Il avance vers le z de son corps.
+
+```python
+meshes = {}
+WHEELS = [(-0.9, -0.35, 1.3), (0.9, -0.35, 1.3), (-0.9, -0.35, -1.3), (0.9, -0.35, -1.3)]
+
+def step(io):
+    if io.physics_world("track"):
+        io.physics_spawn("track", "ground", ("box", 200, 1, 200), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("track", "car", ("box", 1.6, 0.7, 4), [(0, 0.8, 0)], mass=1200)
+        io.physics_vehicle("track", "wheels", "car", WHEELS)
+
+def draw(ui):
+    if not meshes:
+        meshes["ground"] = ui.mesh_shape("box", 200, 1, 200)
+        meshes["car"] = ui.mesh_shape("box", 1.6, 0.7, 4)
+        meshes["wheels"] = ui.mesh_shape("cylinder", 0.35, 0.2)
+    ui.capture_keys(keys=["left", "right", "up", "down"])
+    car = ui.physics_body("track", "car")
+    if not car:
+        return
+    gas = ui.key_down("up") - ui.key_down("down")
+    turn = ui.key_down("right") - ui.key_down("left")
+    state = ui.physics_drive("track", "wheels", gas, turn)
+    ui.text(f"{state['speed'] * 3.6:.0f} km/h")
+    colors = {"ground": "#4E7A45", "car": "#C83E4D", "wheels": "#20242C"}
+    x, y, z = car["at"]
+    ui.scene3d([{"mesh": meshes[k], "bodies": f"track/{k}", "color": c} for k, c in colors.items()], eye=(x, y + 5, z - 12), target=(x, y, z))
+```
+
+![Une voiture devant une rampe et un mur de caisses](images/physics-vehicle.png)
+
+| Fonction | Effet |
+|---|---|
+| `physics_vehicle(world, name, body, wheels, radius=0.35, width=0.2, drive="all", steer=35, torque=0, travel=0.3, suspension=1.5, grip=1)` | accroche des roues à un corps ; `wheels` : leurs centres `(x, y, z)` à l’arrêt, vus du corps, trois au moins |
+| `physics_drive(world, name, gas=0, turn=0, brake=0, handbrake=0)` | conduit jusqu’au prochain appel, et renvoie `{"speed", "rpm", "gear", "ground"}` |
+
+| Réglage | Sens |
+|---|---|
+| `radius`, `width` | taille des roues, en mètres |
+| `drive` | roues motrices : `"all"`, `"front"` ou `"rear"` |
+| `steer` | braquage des roues avant, en degrés |
+| `torque` | couple du moteur, en newtons-mètres ; 0 : selon la masse |
+| `travel` | course de la suspension, en mètres |
+| `suspension` | sa dureté : 1 souple, 3 ferme |
+| `grip` | adhérence des pneus : 0,3 sur la glace |
+
+- `gas` et `turn` vont de -1 à 1, `brake` et `handbrake` de 0 à 1. Un `gas` contraire au mouvement freine d’abord, puis repart dans l’autre sens. Le frein à main bloque les roues arrière.
+- `speed` est en mètres par seconde, négative en marche arrière ; `gear` vaut -1 en marche arrière ; `ground` compte les roues qui touchent le sol.
+- Plus la voiture va vite, moins les roues braquent : elle garde son adhérence.
+- `"monde/nom"` dessine les roues avec un `ui.mesh_shape("cylinder", rayon, largeur)`. `physics_remove` les retire et laisse le corps.
+
+Exemple : la diapo « Drive a car » de `samples/physics`, avec une rampe, des caisses et un frein à main.
+
 ## Calculer sur la carte graphique
 
 Un shader de calcul ne dessine rien : il lit et écrit des listes de nombres, pour des milliers d’éléments à la fois. Il lui faut Vulkan. Les fonctions sont les mêmes dans `ui` et dans `io` ; appelé depuis `step(io)`, le calcul continue quand la diapo n’est pas affichée.

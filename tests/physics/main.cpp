@@ -458,6 +458,90 @@ static void test_character_around()
 	CHECK(flat.body({ "hero" })->at[2] == 2.0f && near(flat.body({ "hero" })->at[0], 1, 0.1f));
 }
 
+static std::vector<Vec> four_wheels(float x, float y, float z) { return { { -x, y, z }, { x, y, z }, { -x, y, -z }, { x, y, -z } }; }
+
+static void test_vehicle()
+{
+	// a car, a truck, a toy
+	struct Model { float w, h, l, mass, radius; };
+	for (const Model m : { Model{ 1.8f, 0.8f, 4.0f, 1500, 0.35f }, Model{ 2.4f, 2.0f, 7.0f, 9000, 0.5f }, Model{ 1.8f, 0.6f, 3.6f, 1, 0.35f } })
+	{
+		World world;
+		CHECK(world.spawn("ground", box(1000, 1, 1000), std::vector{ at(0, -0.5f, 0) }, Motion::Static).empty());
+		const float low = -0.5f * m.h, rest = m.radius - low;		// height of the body when it stands on its wheels
+		CHECK(world.spawn("car", box(m.w, m.h, m.l), std::vector{ at(0, rest, 0) }, Motion::Dynamic, { m.mass }).empty());
+		Vehicle vehicle;
+		vehicle.body = { "car" }, vehicle.radius = m.radius, vehicle.wheels = four_wheels(0.5f * m.w, low, 0.35f * m.l);
+		CHECK(world.add_vehicle("wheels", vehicle).empty());
+		CHECK(!world.add_vehicle("other", vehicle).empty() && !world.spawn("wheels", ball(1), std::vector{ at(9, 9, 9) }).empty());
+		auto car = [&] { return *world.body({ "car" }); };
+		auto state = [&] { return *world.vehicle("wheels"); };
+		run(world, 3.0);
+		CHECK(near(car().at[1], rest, 0.08f) && near(car().at[0], 0, 0.02f) && near(car().at[2], 0, 0.02f) && state().grounded == 4);
+		CHECK(world.transforms("wheels").size() == 4 && near(world.transforms("wheels")[1].at[1], m.radius, 0.02f));
+		CHECK(near(world.transforms("wheels")[1].at[0], 0.5f * m.w, 0.03f));
+		run(world, 3.0);
+		CHECK(!car().active);
+
+		// straight ahead, then a stop
+		CHECK(world.pilot("wheels", { 1.0f }));
+		run(world, 5.0);
+		std::printf("vehicle of %.0f kg: %.1f m/s after 5 s, gear %d, %.0f rpm, %.2f m aside\n", m.mass, state().speed, state().gear, state().rpm, car().at[0]);
+		CHECK(state().speed > 12.0f && car().at[2] > 25.0f && near(car().at[0], 0, 0.5f) && state().gear >= 1);
+		world.pilot("wheels", { 0, 0, 1 });
+		run(world, 6.0);
+		CHECK(near(state().speed, 0, 0.2f));
+
+		// a bend at full speed towards x, on its wheels
+		world.pilot("wheels", { 1.0f });
+		run(world, 4.0);
+		const float x = car().at[0];
+		world.pilot("wheels", { 1.0f, 1.0f });
+		run(world, 1.5);
+		CHECK(car().at[0] > x + 1.0f);
+		float up = 1.0f;
+		for (int i = 0; i < 300; i++)
+		{
+			world.step(tick);
+			const Quat q = car().turn;
+			up = std::min(up, 1.0f - 2.0f * (q[0] * q[0] + q[2] * q[2]));
+		}
+		CHECK(up > 0.9f);
+
+		// backwards: brakes first
+		world.pilot("wheels", { -1.0f });
+		run(world, 12.0);
+		CHECK(state().speed < -2.0f && state().gear == -1);
+		CHECK(world.remove("wheels") && world.has("car") && !world.pilot("wheels", {}));
+		run(world, 0.5);
+		CHECK(world.add_vehicle("wheels", vehicle).empty() && world.remove("car") && !world.has("wheels"));
+		world.step(tick);
+	}
+
+	World world;
+	ground(world);
+	CHECK(world.spawn("car", box(2, 1, 4), std::vector{ at(0, 1, 0) }, Motion::Dynamic, { 1000 }).empty());
+	Vehicle vehicle;
+	vehicle.body = { "ground" }, vehicle.wheels = four_wheels(1, -0.5f, 1.4f);
+	CHECK(!world.add_vehicle("wheels", vehicle).empty());
+	vehicle.body = { "car" }, vehicle.wheels.resize(2);
+	CHECK(!world.add_vehicle("wheels", vehicle).empty());
+	vehicle.wheels = four_wheels(1, -0.5f, 0);
+	CHECK(!world.add_vehicle("wheels", vehicle).empty());
+	// up a ramp, on the rear wheels, through a sensor
+	Transform ramp = at(0, 0, 20);
+	ramp.turn[0] = -std::sin(0.125f), ramp.turn[3] = std::cos(0.125f);
+	CHECK(world.spawn("ramp", box(6, 0.4f, 20), std::vector{ ramp }, Motion::Static).empty());
+	CHECK(world.spawn("gate", box(6, 3, 0.2f), std::vector{ at(0, 1.5f, 5) }, Motion::Sensor).empty());
+	vehicle.wheels = four_wheels(1, -0.5f, 1.4f), vehicle.drive = Vehicle::Drive::Rear;
+	CHECK(world.add_vehicle("wheels", vehicle).empty());
+	world.pilot("wheels", { 0.7f });
+	float top = 0.0f;
+	for (int i = 0; i < 300; i++)
+		world.step(tick), top = std::max(top, world.body({ "car" })->at[1]);
+	CHECK(top > 3.0f);
+}
+
 static void test_many()
 {
 	World world(Settings{ .bodies = 10001 });
@@ -499,6 +583,7 @@ int main()
 	test_worlds();
 	test_character();
 	test_character_around();
+	test_vehicle();
 	test_many();
 	std::printf(failures ? "%d failed\n" : "all passed\n", failures);
 	return failures;

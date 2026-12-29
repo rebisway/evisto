@@ -212,6 +212,16 @@ def step(io):
         near(io.physics_body('yard', 'hero')['at'][2], 2)
         io.physics_step('yard', 0.2)
         assert not io.physics_walk('yard', 'hero')
+        io.physics_spawn('yard', 'car', ('box', 1.6, 0.7, 4), [(5, 0.8, 0)], mass=1200)
+        refused(io.physics_vehicle, 'yard', 'wheels', 'ground', [(-1, 0, 1), (1, 0, 1), (-1, 0, -1), (1, 0, -1)])
+        io.physics_vehicle('yard', 'wheels', 'car', [(-0.9, -0.35, 1.3), (0.9, -0.35, 1.3), (-0.9, -0.35, -1.3), (0.9, -0.35, -1.3)], drive='rear')
+        refused(io.physics_drive, 'yard', 'car')
+        for i in range(120):
+            state = io.physics_drive('yard', 'wheels', gas=i >= 60)
+            io.physics_step('yard', 1 / 60)
+        assert state['speed'] > 1 and state['gear'] == 1 and state['ground'] == 4 and state['rpm'] > 1000
+        assert len(io.physics_transforms('yard', 'wheels')) == 32
+        assert io.physics_remove('yard', 'wheels') and io.physics_body('yard', 'car')
     io.write('done', count)
 )";
 			std::string escaped;

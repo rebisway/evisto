@@ -107,6 +107,7 @@ add_library(evisto_physics STATIC
 	src/physics/joints.cpp
 	src/physics/characters.cpp
 	src/physics/queries.cpp
+	src/physics/vehicles.cpp
 	src/physics/world.cpp
 	src/physics/worlds.cpp
 )
