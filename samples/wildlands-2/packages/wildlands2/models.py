@@ -86,16 +86,26 @@ def boxes(*parts):
     return build
 
 
-def rover(vertices):
-    for center, extent, material in (((0, .72, 0), (1.5, .3, 2.7), HULL), ((0, .98, -.75), (1.3, .3, .9), SOLAR),
-                                     ((0, 1.15, .45), (.8, .12, .9), FRAME), ((0, 1.45, .0), (.8, .7, .14), FRAME),
-                                     ((0, .78, 1.42), (1.1, .16, .1), GOLD), ((.6, 1.5, -1.1), (.06, 1.1, .06), FRAME)):
-        cuboid(vertices, center, extent, material)
-    for x in (-.88, .88):
-        for z in (-.95, .95):
-            cuboid(vertices, (x, .42, z), (.32, .84, .6), FRAME)
-            cuboid(vertices, (x, .42, z), (.34, .5, .84), FRAME)
-            cuboid(vertices, (x*1.12, .42, z), (.12, .3, .3), BRONZE)
+def chassis(vertices):
+    """Rover without its wheels, around the middle of its body."""
+    for (x, y, z), extent, material in (((0, .72, 0), (1.5, .3, 2.7), HULL), ((0, .98, -.75), (1.3, .3, .9), SOLAR),
+                                        ((0, 1.15, .45), (.8, .12, .9), FRAME), ((0, 1.45, .0), (.8, .7, .14), FRAME),
+                                        ((0, .78, 1.42), (1.1, .16, .1), GOLD), ((.6, 1.5, -1.1), (.06, 1.1, .06), FRAME),
+                                        ((0, .5, .95), (1.4, .1, .12), FRAME), ((0, .5, -.95), (1.4, .1, .12), FRAME)):
+        cuboid(vertices, (x, y-.9, z), extent, material)
+
+
+def tyre(vertices):
+    """Wheel of the rover, its axle along y."""
+    tube(vertices, (0, -.16, 0), .38, .32, FRAME, 1., 14)
+    for piece in range(14):          # the other side
+        a, b = math.tau*piece/14, math.tau*(piece+1)/14
+        quad(vertices, ((math.sin(b)*.38, -.16, math.cos(b)*.38), (math.sin(a)*.38, -.16, math.cos(a)*.38),
+                        (0, -.16, 0), (0, -.16, 0)), (0, -1, 0), FRAME)
+    for piece in range(4):
+        x, z = math.sin(math.tau*piece/4), math.cos(math.tau*piece/4)
+        cuboid(vertices, (x*.37, 0, z*.37), (.12 if x*x > .5 else .2, .34, .12 if z*z > .5 else .2), FRAME)
+        cuboid(vertices, (x*.14, 0, z*.14), (.2 if x*x > .5 else .08, .36, .2 if z*z > .5 else .08), BRONZE)
 
 
 def drone(vertices):
@@ -216,7 +226,7 @@ def helmet(vertices):
 
 
 CATALOG = {
-    "rover": rover, "drone": drone, "tower": tower, "dish": dish, "solar": panel, "ship": ship,
+    "drone": drone, "tower": tower, "dish": dish, "solar": panel, "ship": ship,
     "fern": fern, "palm": palm, "bulb": bulb, "sprout": sprout, "crystals": crystal, "helmet": helmet, "visor": visor,
     "leaf": boxes(((0, 1., 0), (.5, 2., .14), HULL), ((.17, 1., 0), (.05, 1.7, .17), GREEN)),
     "arch": boxes(((-.52, 1.5, 0), (.08, 3., 1.04), FRAME), ((.52, 1.5, 0), (.08, 3., 1.04), FRAME)),
@@ -486,8 +496,10 @@ class Brush:
     def solid(self, x, y, z):
         return False
 
-    def person(self, base, gait=0., yaw=0., variation=0, scale=1., helmet=False, raised=0.):
-        for piece in self.models.person(self.ui, base, gait, raised, variation, yaw):
+    def person(self, base, gait=0., yaw=0., variation=0, scale=1., helmet=False, raised=0., step=0.,
+               seated=False):
+        """`step`: pace of the legs, from -1 to 1, which bends the knees."""
+        for piece in self.models.person(self.ui, base, gait, raised, variation, yaw, step, seated):
             piece["params"] = self.params
             if scale != 1.:
                 piece["at"] = tuple(b+(a-b)*scale for a, b in zip(piece["at"], base))

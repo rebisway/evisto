@@ -122,6 +122,8 @@ class Motion:
         clock, meshes = ui.time(), session.finale_meshes
         self.compare(session, clock)
         self.bodies.changed(ui, self.touched)
+        if hasattr(session, "vehicles"):
+            session.vehicles.changed(ui, self.touched)
         self.touched.clear()
         result = []
         x, y, z = session.position
@@ -187,7 +189,7 @@ def valley_motion(ui, session, center, light, underground=False):
             session.campaign.districts[SANCTUARY].quest.layout["portal"])
         homes += [(gate[0]+x, gate[1], gate[2]-4) for x in (-3, -1, 1, 3)]
         for person in session.motion.crowd(ui, "valley", session, homes).near(center, 48):
-            draws.extend(meshes.person(ui, person.at, person.gait, 0., person.index % 3, person.yaw))
+            draws.extend(meshes.person(ui, person.at, person.gait, 0., person.index % 3, person.yaw, person.step))
     for draw in draws:
         if not draw.get("glow"):
             draw.setdefault("params", params(draw["at"]))

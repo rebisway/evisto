@@ -80,7 +80,7 @@ def extras(brush, session):
                      for index in range(12)]
             for person in session.motion.crowd(brush.ui, "colony", session, homes, 7.).near(brush.position, 90):
                 brush.person(person.at, person.gait, person.yaw, person.index % 3,
-                             .68 if person.index in (3, 8) else 1.)
+                             .68 if person.index in (3, 8) else 1., step=person.step)
         else:
             for index in range(12):
                 colonist(brush, story, index, 60.)
@@ -99,7 +99,8 @@ def colonist(brush, story, index, t):
     distance = 3.2+(reach-3.2)*walk
     gait = math.sin((t-start)*8)*.08 if moving else 0.
     place = (a+.5+math.sin(angle)*distance, b, c+.5+math.cos(angle)*distance)
-    brush.person(place, gait, angle+math.pi, index % 3, .68 if index in (3, 8) else 1.)
+    brush.person(place, gait, angle+math.pi, index % 3, .68 if index in (3, 8) else 1.,
+                 step=math.cos((t-start)*8)*.7 if moving else 0.)
 
 
 def closing(session, brush, index, t):

@@ -1056,6 +1056,7 @@ Range {0:.0f} % => Autonomia {0:.0f} %
 Air {0:.0f} % => Aria {0:.0f} %
 N  Plan => N  Progetto
 Space up / C down => Spazio su / C giù
+Space  Handbrake => Spazio  Freno a mano
 Graphics => Grafica
 Low => Bassa
 Medium => Media

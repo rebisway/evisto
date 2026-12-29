@@ -105,11 +105,15 @@ class FinaleMeshes:
             for x in (-.093,.093):
                 cuboid(vertices,(x,1.78,-.206),(.060,.050,.025),PLANK)
         elif name=="leg":
-            cuboid(vertices,(0,-.27,0),(.22,.55,.24),CLOTH)
-            cuboid(vertices,(0,-.49,-.06),(.24,.17,.39),PLANK)
+            cuboid(vertices,(0,-.13,0),(.22,.30,.24),CLOTH)
+        elif name=="shin":
+            cuboid(vertices,(0,-.13,0),(.205,.30,.22),CLOTH)
+            cuboid(vertices,(0,-.21,-.06),(.24,.17,.39),PLANK)
         elif name=="arm":
-            cuboid(vertices,(0,-.19,0),(.17,.39,.2),CLOAK)
-            cuboid(vertices,(0,-.41,-.015),(.15,.16,.18),FACE)
+            cuboid(vertices,(0,-.10,0),(.17,.24,.2),CLOAK)
+        elif name=="forearm":
+            cuboid(vertices,(0,-.09,0),(.155,.20,.18),CLOAK)
+            cuboid(vertices,(0,-.21,-.015),(.15,.16,.17),FACE)
         elif name=="key":
             cuboid(vertices,(0,.04,0),(.12,.76,.10),COPPER)
             cuboid(vertices,(0,.41,0),(.37,.27,.11),LIT)
@@ -136,16 +140,28 @@ class FinaleMeshes:
         """Ball of light without a clear edge. The interface turns it to the camera."""
         return {"mesh":self.mesh(ui,"glow"),"at":at,"scale":radius,"glow":True}
 
-    def person(self,ui,base,gait=0.,raised=0.,variation=0,yaw=0.):
+    def person(self,ui,base,gait=0.,raised=0.,variation=0,yaw=0.,step=0.,seated=False):
+        """A person. `gait`: swing of the legs, in turns; `step`: its pace, from -1 to 1, which bends the knees."""
         turn = yaw/math.tau
-        def side_offset(x,y):
-            return offset(base,(x*math.cos(yaw),y,-x*math.sin(yaw)))
-        pieces = [self.instance(ui,"body",base,1,(turn,0,0))]
+        pieces = []
+
+        def limb(names,x,y,length,swing,bend):
+            """Two parts: the second one bends at the end of the first."""
+            angle = swing*math.tau
+            for name,share,part in ((names[0],0,swing),(names[1],1,swing+bend)):
+                up, ahead = y-share*length*math.cos(angle), -share*length*math.sin(angle)
+                place = (x*math.cos(yaw)+ahead*math.sin(yaw),up,ahead*math.cos(yaw)-x*math.sin(yaw))
+                pieces.append(self.instance(ui,name,offset(base,place),1,(turn,part,0)))
+
+        # The hips go down when the legs part.
+        hips = .58 if seated else .58-.56*(1-math.cos(gait*math.tau))
+        pieces.append(self.instance(ui,"body",offset(base,(0,hips-.58,0)),1,(turn,0,0)))
         for side in (-1,1):
-            pieces.append(self.instance(ui,"leg",side_offset(side*.16,.58),1,
-                                        (turn,side*gait,0)))
-            pieces.append(self.instance(ui,"arm",side_offset(side*.40,1.37),1,
-                                        (turn,-side*gait+(raised if side==1 else 0.),0)))
+            swing = side*gait
+            bend = -.22 if seated else -.17*max(0.,side*step)-.25*max(0.,-swing)
+            limb(("leg","shin"),side*.16,hips,.29,.22 if seated else swing,bend)
+            limb(("arm","forearm"),side*.40,hips+.79,.22,
+                 .1 if seated else -swing+(raised if side==1 else 0.),.09 if seated else .03+abs(gait)*.6)
         if variation:
             tint = "#8aac8f" if variation==1 else "#9a84b5"
             for piece in pieces:

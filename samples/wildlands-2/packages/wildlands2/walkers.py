@@ -13,7 +13,7 @@ class Walker:
         self.at = self.floor = home
         self.random = random.Random(index*7+1)
         self.heading = self.goal = self.random.uniform(0, math.tau)
-        self.wait, self.gait = self.random.uniform(0, 3), 0.
+        self.wait, self.gait, self.step = self.random.uniform(0, 3), 0., 0.
         self.walked = 0.
 
     @property
@@ -23,7 +23,7 @@ class Walker:
     def update(self, campaign, radius, dt):
         self.heading += max(-4*dt, min(4*dt, math.remainder(self.goal-self.heading, math.tau)))
         self.wait -= dt
-        self.gait = 0.
+        self.gait = self.step = 0.
         if self.wait > 0:
             return
         x, y, z = self.floor
@@ -42,6 +42,7 @@ class Walker:
         self.at = a, self.at[1]+max(-5*dt, min(5*dt, rise)), b
         self.walked += dt
         self.gait = math.sin(self.walked*7.5)*.075
+        self.step = math.cos(self.walked*7.5)*.7
 
 
 class Walkers:

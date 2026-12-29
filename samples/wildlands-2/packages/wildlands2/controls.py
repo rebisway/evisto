@@ -39,14 +39,20 @@ class Controls:
         session.yaw = (session.yaw+dx) % math.tau
         self.pitch = max(-PITCH_LIMIT, min(PITCH_LIMIT, self.pitch+dy))
 
-    def move(self, ui, session, dt, flying):
-        """Read keys, wheel and sticks. Return the world displacement of this frame."""
+    def read(self, ui, session, dt):
+        """Look around. Return the sideways and forward commands, from -1 to 1."""
         held = ui.key_down
         self.look(session,
                   ((held("right")-held("left"))*1.65+self.axis(ui, "right_x")*2.25)*dt,
                   ((held("up")-held("down"))*1.35+self.axis(ui, "right_y")*1.65)*dt)
         side = held("d")-(held("a") or held("q"))+self.axis(ui, "left_x")
         forward = (held("w") or held("z"))-held("s")+self.axis(ui, "left_y")
+        return side, forward
+
+    def move(self, ui, session, dt, flying):
+        """Read keys, wheel and sticks. Return the world displacement of this frame."""
+        held = ui.key_down
+        side, forward = self.read(ui, session, dt)
         speed = RUN if held("shift") else WALK
         journey = getattr(session, "journey", None)
         if journey and journey.complete:
@@ -146,7 +152,8 @@ class Controls:
         x, y, z = session.position
         base = (x, y+self.lift, z)
         gait = math.sin(self.stride)*self.activity*.1 if not self.lift else 0.
-        draws = session.finale_meshes.person(ui, base, gait, yaw=yaw)
+        step = math.cos(self.stride)*self.activity if not self.lift else 0.
+        draws = session.finale_meshes.person(ui, base, gait, yaw=yaw, step=step)
         item = session.hotbar.held_item(session)
         if item and item != "hand":
             sn, cs = math.sin(yaw), math.cos(yaw)

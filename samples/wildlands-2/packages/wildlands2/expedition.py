@@ -6,6 +6,7 @@ from textwrap import wrap
 from .atlas import Journey
 from .building import LABELS, Build
 from .controls import Controls
+from .dust import Dust
 from .hints import DEFAULT, Help
 from .hotbar import SLOT_KEYS, Hotbar
 from .hud import COMMANDS, draw_help, draw_strip
@@ -16,6 +17,7 @@ from .secrets import shrine
 from .rigs import Loads
 from .sky import sky_draw
 from .tasks import Route, near
+from .vehicles import Vehicles
 from .voxels import CONSOLE, GREEN, GROUND, Terrain
 from .workshop import Card, Workshop, inventory
 
@@ -220,7 +222,7 @@ class Expedition:
         self.campaign.climate, self.campaign.grown = self.climate, self.climate
         self.controls = Controls(saved.get("pitch", -.02), saved.get("third_person", False))
         self.mesh, self.finale_meshes, self.scenery = Terrain(), Models(), plot.scenery()
-        self.motion = Motion()
+        self.motion, self.vehicles, self.dust = Motion(), Vehicles(), Dust()
         self.workshop, self.hotbar = Stores(), Belt(saved.get("quick_slot"))
         self.help = Guide()
         self.show_help = self.overlook = self.journal = self.previous_y = False
@@ -238,6 +240,7 @@ class Expedition:
         ui.data[self.save_key] = self.snapshot()
 
     def release(self, ui):
+        self.vehicles.stop(ui)
         for owner in (self.mesh, self.finale_meshes, self.scenery, self.hotbar):
             owner.release(ui)
 
@@ -259,6 +262,15 @@ class Expedition:
         x, z = max(3., min(limit, x)), max(3., min(limit, z))
         floor = self.campaign.height(math.floor(x), math.floor(z))+2.
         self.world.drone = [x, max(floor, min(floor+40., drone[1]+dy)), z]
+
+    def drive(self, ui, dt):
+        """Drive the rover with the physics. Return False without it."""
+        view = self.yaw, self.controls.pitch
+        side, forward = self.controls.read(ui, self, dt)
+        if self.vehicles.rover(ui, self, side, forward, dt):
+            return True
+        self.yaw, self.controls.pitch = view
+        return False
 
     def progressed(self):
         """Take the objectives reached into account."""
@@ -287,7 +299,9 @@ class Expedition:
             return True
         if story.driving:
             story.driving = False
-            story.rover = [*self.position, self.yaw]
+            if self.vehicles.kind != "rover":            # else it keeps the place given by the physics
+                story.rover = [*self.position, self.yaw]
+            self.controls.lift = 0.
             return True
         if story.rover and not story.drone and math.dist(self.position, story.rover[:3]) < 3:
             story.driving, story.message = True, ""
@@ -461,27 +475,34 @@ class Expedition:
         press = controls.pressed(ui)
         if ui.key("b") or "right_thumb" in press:
             controls.third_person = not controls.third_person
-        # Blocks may have changed around the player since the last frame.
-        self.position = self.campaign.settle(self.position)
+        wheels = story.driving and story.drone is None
+        if not wheels:
+            # Blocks may have changed around the player since the last frame.
+            self.position = self.campaign.settle(self.position)
         start = self.position[:]
-        dx, dz = controls.move(ui, self, dt, story.drone is not None)
-        if story.drone is not None:
-            rise = (ui.key_down("space") or ui.key("space"))-(ui.key_down("c") or ui.key("c"))
-            self.fly(dx*2.2, rise*5.*dt, dz*2.2)
-        elif story.driving:
-            speed = 2.6 if story.charge > 0 else .8
-            for _ in range(3):
-                self.move(dx*speed/3, dz*speed/3)
+        if not (wheels and self.drive(ui, dt)):
+            dx, dz = controls.move(ui, self, dt, story.drone is not None)
+            if story.drone is not None:
+                rise = (ui.key_down("space") or ui.key("space"))-(ui.key_down("c") or ui.key("c"))
+                if not (dt and self.vehicles.drone(ui, self, dx*2.2/dt, rise*5., dz*2.2/dt, dt)):
+                    self.fly(dx*2.2, rise*5.*dt, dz*2.2)
+            elif story.driving:                          # without the physics
+                speed = 2.6 if story.charge > 0 else .8
+                for _ in range(3):
+                    self.move(dx*speed/3, dz*speed/3)
+                story.rover = [*self.position, self.yaw]
+            else:
+                controls.jump(ui.key("space") or "a" in press, dt)
+                self.move(dx, dz)
+                if self.vehicles.kind:
+                    self.vehicles.stop(ui)
+            self.position = self.campaign.settle(self.position)
+        if wheels:
             away = math.hypot(self.position[0]-start[0], self.position[2]-start[2])
             if isinstance(story.current, Route) and story.current.vehicle == "rover":
                 story.charge = max(0., story.charge-away*.9)
             else:
                 story.charge = 100.
-            story.rover = [*self.position, self.yaw]
-        else:
-            controls.jump(ui.key("space") or "a" in press, dt)
-            self.move(dx, dz)
-        self.position = self.campaign.settle(self.position)
         controls.animate(math.hypot(self.position[0]-start[0], self.position[2]-start[2]), dt)
         self.journey.walk(story.drone or self.position)
         changed = story.current.tick(story, self.position, dt)
@@ -523,17 +544,15 @@ class Expedition:
             focus = tuple(a+b*8 for a, b in zip(story.drone, ahead))
             shown = True
         draws = self.landscape(ui, center, params, brush)
-        turn = (self.yaw/math.tau, 0, 0)
         if story.drone is not None:
-            brush.add("drone", (story.drone[0], story.drone[1]+math.sin(ui.time()*3)*.06, story.drone[2]), 1., turn)
+            brush.models.heard.add("drone")
+            draws.append(self.vehicles.show_drone(ui, self, brush.models.mesh(ui, "drone"), params))
         if story.rover:
-            place = story.rover
-            brush.add("rover", tuple(place[:3]), 1., (place[3]/math.tau, 0, 0))
+            draws.extend(self.vehicles.show_rover(ui, self, params, story.driving))
         if story.drone is None:
             draws.extend(self.hotbar.scene(ui, self, eye, dt) if not story.driving else [])
         if shown and story.driving:
-            brush.person((x-math.sin(self.yaw)*.1, y+.55, z-math.cos(self.yaw)*.1), 0., self.yaw+math.pi,
-                         helmet=self.plot.masked(story))
+            brush.person(self.vehicles.seat(), 0., story.rover[3]+math.pi, helmet=self.plot.masked(story), seated=True)
         elif shown:
             draws.extend(controls.avatar(ui, self))
             if self.plot.masked(story):
@@ -552,6 +571,7 @@ class Expedition:
             if math.hypot(a-center[0], c-center[2]) > 4:
                 brush.shapes(("marker",), lambda: (((0, 0, 0), (.16, 18, .16), GREEN),),
                              (a+.5, self.campaign.height(a, c)+9, c+.5))
+        draws.extend(self.dust.draws(ui, self, params, dt))
         self.plot.air(brush, self)
         self.render(ui, draws+brush.draws, eye, focus, params, height)
 
@@ -609,6 +629,7 @@ class Expedition:
             parts.append(translate("Press E / Y"))
         if story.driving:
             parts.append(tr('Range {0:.0f} %', story.charge))
+            parts.append(translate("Space  Handbrake"))
         if self.air < 99:
             parts.append(tr('Air {0:.0f} %', self.air))
         return "  |  ".join(parts)

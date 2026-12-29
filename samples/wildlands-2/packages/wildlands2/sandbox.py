@@ -377,7 +377,7 @@ class Sandbox:
             spawn = self.world.spawn
             homes = [(spawn[0]+x, spawn[1], spawn[2]+z) for x, z in ((3, 4), (-4, 7), (5, 10), (0, 14))]
             for person in self.motion.crowd(ui, "free", self, homes, 10.).near(self.position, 48):
-                draws.extend(self.finale_meshes.person(ui, person.at, person.gait, 0., person.index % 3, person.yaw))
+                draws.extend(self.finale_meshes.person(ui, person.at, person.gait, 0., person.index % 3, person.yaw, person.step))
             draws.extend(surroundings(ui, self.finale_meshes, self.world, self.position))
         if self.show_help:
             draw_help(ui, .502, FREE_COMMANDS if self.mode == FREE else TUTORIAL_COMMANDS)
