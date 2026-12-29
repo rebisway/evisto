@@ -855,7 +855,7 @@ Les unités sont le mètre, la seconde, le kilogramme et le newton ; Y va vers l
 | `physics_remove(world, group=None)` | retire un groupe, ou le monde entier ; `False` s'il n'y en a pas |
 | `physics_body(world, group, index=0)` | `{"at", "turn", "velocity", "spin", "active"}`, ou `None` |
 | `physics_set(world, group, index=0, at=None, turn=None, velocity=None, spin=None)` | impose ce qui est donné |
-| `physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None)` | pousse un corps, ou tout le groupe sans `index` ; une force dure un pas, une impulsion est un choc ; `forces` : un tampon de flottants 32 bits, 8 par corps (force x, y, z, 0, couple x, y, z, 0) |
+| `physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None)` | pousse un corps, ou tout le groupe sans `index` ; une force dure un pas, une impulsion est un choc ; `forces` : un tampon de flottants 32 bits, 8 par corps (force x, y, z, 0, couple x, y, z, 0), ou le nom d’un [tampon de la carte graphique](#des-forces-pour-la-physique) |
 | `physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)` | attache `a` à `b`, ou au monde |
 | `physics_unjoin(world, name)` | retire une liaison |
 | `physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1)` | mène un pivot ou une glissière à une vitesse ou à une position ; sans l'une ni l'autre : arrêté |
@@ -882,6 +882,98 @@ def draw(ui):
     if balle and ui.button("Lancer"):
         ui.physics_push("cubes and ball", "ball", impulse=(0, 200, 0))
 ```
+
+## Calculer sur la carte graphique
+
+Un shader de calcul ne dessine rien : il lit et écrit des listes de nombres, pour des milliers d’éléments à la fois. Il lui faut Vulkan. Les fonctions sont les mêmes dans `ui` et dans `io` ; appelé depuis `step(io)`, le calcul continue quand la diapo n’est pas affichée.
+
+| Fonction | Effet |
+|---|---|
+| `gpu_buffer(name, count, vectors=2, data=None)` | garde sur la carte graphique une liste de `count` éléments de `vectors` vec4 ; `True` si elle vient d’être créée. Elle est remplie de zéros, ou de `data`, un tampon de flottants 32 bits |
+| `gpu_compute(code, buffers, count, params=())` | lance le shader pour `count` éléments, sur 4 tampons au plus, donnés par leur nom |
+| `gpu_read(name)` | tableau des valeurs d’un tampon, ou `None` tant qu’elles ne sont pas arrivées |
+
+Appeler `gpu_buffer` à chaque pas ne coûte rien : la liste est créée la première fois, puis garde ses valeurs.
+
+### Le shader
+
+C’est du GLSL qui définit `void compute(uint i)`, appelée une fois par élément.
+
+| Dans le shader | Contenu |
+|---|---|
+| `i` | numéro de l’élément, de 0 à `count` - 1 |
+| `buffer0` à `buffer3` | les `buffers`, dans l’ordre : des tableaux de `vec4`, lus et écrits |
+| `param[0].x`, `param[0].y` | le temps, et `count` |
+| `param[0].w` à `param[7].w` | les nombres de `params` |
+
+La chaleur se répand dans une barre. Chaque étape lit une liste et écrit l’autre, puis elles échangent leurs rôles :
+
+```python
+from array import array
+
+HEAT = """
+void compute(uint i)
+{
+    float left = buffer0[max(i, 1u) - 1u].x, right = buffer0[min(i + 1u, uint(param[0].y) - 1u)].x;
+    buffer1[i] = vec4(mix(buffer0[i].x, 0.5 * (left + right), param[0].w));   // la moyenne de ses voisins
+}
+"""
+turn = 0
+
+def draw(ui):
+    global turn
+    ui.gpu_buffer("bar0", 200, vectors=1, data=None if turn else array("f", [100.0 if 80 <= i < 120 else 0.0 for i in range(200) for k in range(4)]))
+    ui.gpu_buffer("bar1", 200, vectors=1)
+    ui.gpu_compute(HEAT, [f"bar{turn % 2}", f"bar{(turn + 1) % 2}"], 200, params=(0.9,))   # de l’une à l’autre
+    turn += 1
+    values = ui.gpu_read("bar1")
+    if values:
+        if ui.begin_chart("Température", y_range=(0, 100)):
+            ui.line("barre", list(values[0::4]))
+            ui.end_chart()
+```
+
+Le calcul ne retarde pas la diapo : `gpu_read` donne les dernières valeurs revenues, avec une ou deux images de retard.
+
+### Des forces pour la physique
+
+Deux noms relient un calcul à la [physique](#physique) :
+
+- `"monde/groupe"` parmi les `buffers` donne les places d’un groupe : `buffer0[2 * i]` contient x, y, z et l’échelle, `buffer0[2 * i + 1]` le quaternion.
+- `physics_push(..., forces="nom")` applique à un groupe les forces d’un tampon : deux vec4 par corps, la force puis le couple.
+
+Un tourbillon soulève 2 000 cubes :
+
+```python
+WHIRL = """
+void compute(uint i)
+{
+    vec3 at = buffer0[2 * i].xyz;                                             // place du cube
+    vec3 around = vec3(-at.z, 0.0, at.x) / (1.0 + length(at.xz));
+    buffer1[2 * i] = vec4(around * param[0].w * sin(param[0].x) + vec3(0.0, 20.0, 0.0) - 1.5 * at, 0.0);
+    buffer1[2 * i + 1] = vec4(0.0);                                           // pas de couple
+}
+"""
+cube = None
+
+def step(io):
+    if io.physics_world("whirl"):
+        io.physics_spawn("whirl", "ground", ("box", 60, 1, 60), [(0, -0.5, 0)], motion="static")
+        io.physics_spawn("whirl", "cubes", ("box", 1, 1, 1), [(i % 20 - 10, 1 + i // 400, i // 20 % 20 - 10) for i in range(2000)])
+    io.gpu_buffer("whirl.forces", 2000)
+    io.gpu_compute(WHIRL, ["whirl/cubes", "whirl.forces"], 2000, params=(12,))
+    io.physics_push("whirl", "cubes", forces="whirl.forces")
+
+def draw(ui):
+    global cube
+    if cube is None:
+        cube = ui.mesh_shape("box", 1, 1, 1)
+    ui.scene3d([{"mesh": cube, "bodies": "whirl/cubes", "color": "#6FC3F7"}], eye=(0, 25, -45), target=(0, 6, 0))
+```
+
+![2 000 billes s’attirent](images/gpu-swarm.png)
+
+Dans la dernière diapo de l’exemple `physics`, chacune des 2 000 billes est attirée par toutes les autres : quatre millions de forces, 60 fois par seconde.
 
 ## Lire une passe
 

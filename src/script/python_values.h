@@ -23,5 +23,7 @@ namespace pyscript
 	// A contiguous buffer of 32-bit floats (array("f"), bytes, NumPy); false with a Python exception, which `why` explains.
 	// Its size is a multiple of `group` floats
 	bool read_float_buffer(PyObject* buffer, std::vector<float>& out, size_t group, const char* why);
+	// An array("f") of these numbers
+	PyObject* float_array(const float* values, size_t count);
 }
 #endif

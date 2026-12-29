@@ -614,6 +614,45 @@
           }
         }
       ]
+    },
+    {
+      "title": "Swarm",
+      "widgets": [
+        {
+          "type": "text",
+          "markdown": "# Swarm",
+          "frame": {
+            "x": 250,
+            "y": 100,
+            "w": 700,
+            "h": 95
+          },
+          "align": "center",
+          "size": 48
+        },
+        {
+          "type": "text",
+          "markdown": "2,000 balls attract each other: the **graphics card** computes the forces, the physics applies them.",
+          "frame": {
+            "x": 170,
+            "y": 195,
+            "w": 860,
+            "h": 90
+          },
+          "align": "center",
+          "size": 30
+        },
+        {
+          "type": "script",
+          "code": "import math\nimport random\n\nCOUNT = 2000\nmeshes = {}\ndone = 0\n\n# Called once per ball, on the graphics card: each ball is drawn by all the others\nATTRACTION = \"\"\"\nvoid compute(uint i)\n{\n    vec3 at = buffer0[2 * i].xyz, pull = vec3(0.0);\n    for (int k = 0; k < int(param[0].y); k++)       // param[0].y: how many balls\n    {\n        vec3 way = buffer0[2 * k].xyz - at;\n        float far = dot(way, way) + 1.0;\n        pull += way / (far * sqrt(far));\n    }\n    buffer1[2 * i] = vec4(pull * param[0].w, 0.0);  // the force\n    buffer1[2 * i + 1] = vec4(0.0);                 // the torque\n}\n\"\"\"\n\n# A flat cloud which turns around the vertical\ndef cloud():\n    draw = random.Random(4)\n    places = []\n    for _ in range(COUNT):\n        angle, far = draw.uniform(0, 2 * math.pi), 6 + 16 * math.sqrt(draw.random())\n        places.append((far * math.cos(angle), draw.uniform(-2, 2), far * math.sin(angle)))\n    return places\n\ndef step(io):\n    global done\n    asked = io.read(\"swarm.round\") or 0\n    if asked != done:\n        done = asked\n        io.physics_remove(\"swarm\")\n    if io.physics_world(\"swarm\", gravity=(0, 0, 0)):\n        places = cloud()\n        io.physics_spawn(\"swarm\", \"balls\", (\"sphere\", 0.3), places, bounce=0.4)\n        for i, (x, y, z) in enumerate(places):\n            far = math.hypot(x, z)\n            io.physics_set(\"swarm\", \"balls\", i, velocity=(-z / far * 7, 0, x / far * 7))\n    pull = io.read(\"swarm.pull\")\n    io.gpu_buffer(\"swarm.forces\", COUNT)\n    io.gpu_compute(ATTRACTION, [\"swarm/balls\", \"swarm.forces\"], COUNT, params=(0.6 if pull is None else pull,))\n    io.physics_push(\"swarm\", \"balls\", forces=\"swarm.forces\")\n\ndef draw(ui):\n    if not meshes:\n        meshes[\"ball\"] = ui.mesh_shape(\"sphere\", 0.3)\n    ui.data[\"swarm.pull\"] = ui.slider(\"Attraction\", ui.data.get(\"swarm.pull\", 0.6), -1.0, 2.0)\n    if ui.button(\"Start again\"):\n        ui.data[\"swarm.round\"] = (ui.data.get(\"swarm.round\") or 0) + 1\n    ui.scene3d([{\"mesh\": meshes[\"ball\"], \"bodies\": \"swarm/balls\", \"color\": \"#FFC857\"}],\n               eye=(0, 24, -40), target=(0, 0, 0), height=420, background=\"#1B2430\")\n",
+          "frame": {
+            "x": 170,
+            "y": 290,
+            "w": 860,
+            "h": 720
+          }
+        }
+      ]
     }
   ]
 }

@@ -11,6 +11,7 @@
 #include "common/logger.h"
 #include "model/widgets/script.h"
 #include "gpu/meshes.h"
+#include "script/pyui_gpu.h"
 #include "script/pyui_physics.h"
 #include <algorithm>
 #include <cfloat>
@@ -1409,6 +1410,7 @@ def record(fn, arg, limit):
 			PyModule_AddFunctions(g_ui, canvas_methods());
 			PyModule_AddFunctions(g_ui, play_methods());
 			PyModule_AddFunctions(g_ui, physics_methods());
+			PyModule_AddFunctions(g_ui, gpu_methods());
 			PyDict_SetItemString(PyImport_GetModuleDict(), "evisto_ui", g_ui);
 			PyDict_SetItemString(PyImport_GetModuleDict(), "rondo_ui", g_ui);		// name used by the scripts written for version 1.0
 		}

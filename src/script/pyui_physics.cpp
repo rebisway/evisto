@@ -23,6 +23,7 @@ namespace pyscript
 	{
 		physics::Worlds* g_worlds = nullptr;
 		const void* g_owner = nullptr;
+		const GpuLink* g_gpu = nullptr;
 
 		#define KEYWORDS(f) (PyCFunction)(void (*)(void))f, METH_VARARGS | METH_KEYWORDS
 
@@ -295,7 +296,18 @@ namespace pyscript
 			if (given(forces))
 			{
 				std::vector<float> floats;
-				if (!read_float_buffer(forces, floats, 8, "forces is a buffer of 32-bit floats, 8 per body: force x, y, z, 0, then torque x, y, z, 0"))
+				if (const char* const buffer = text_of(forces))
+				{
+					const std::vector<float>* const values = g_gpu ? g_gpu->read(buffer) : nullptr;
+					if (!values)
+						return fail("unknown buffer: " + std::string(buffer));
+					if (values->empty())
+						return none();								// computed for the first time, not back yet
+					if (values->size() % 8 != 0)
+						return value_error("forces: a buffer of 2 vec4 per body, the force then the torque");
+					floats = *values;
+				}
+				else if (!read_float_buffer(forces, floats, 8, "forces is a buffer of 32-bit floats, 8 per body: force x, y, z, 0, then torque x, y, z, 0"))
 					return nullptr;
 				std::vector<physics::Force> each(floats.size() / 8);
 				if (!each.empty())
@@ -449,10 +461,7 @@ namespace pyscript
 			const auto places = world ? world->transforms(group) : std::span<const Transform>();
 			if (places.empty())
 				return none();
-			PyObject* module = PyImport_ImportModule("array");
-			PyObject* made = module ? PyObject_CallMethod(module, "array", "sy#", "f", (const char*)places.data(), (Py_ssize_t)places.size_bytes()) : nullptr;
-			Py_XDECREF(module);
-			return made;
+			return float_array(reinterpret_cast<const float*>(places.data()), places.size_bytes() / sizeof(float));
 		}
 
 		PyObject* physics_step(PyObject*, PyObject* args)
@@ -487,6 +496,9 @@ namespace pyscript
 	}
 
 	void set_worlds(physics::Worlds* worlds) { g_worlds = worlds; }
+	void set_gpu(const GpuLink* link) { g_gpu = link; }
+	const GpuLink* gpu_link() { return g_gpu; }
+	const void* script_owner() { return g_owner; }
 
 	PhysicsOwner::PhysicsOwner(const void* owner) : _previous(g_owner) { g_owner = owner; }
 	PhysicsOwner::~PhysicsOwner() { g_owner = _previous; }
@@ -495,6 +507,8 @@ namespace pyscript
 	{
 		if (g_worlds)
 			g_worlds->release(owner);
+		if (g_gpu)
+			g_gpu->release(owner);
 	}
 
 	void freeze_worlds(const void* owner, bool frozen)
@@ -518,7 +532,7 @@ namespace pyscript
 			{ "physics_remove", physics_remove, METH_VARARGS, "physics_remove(world, group=None) -> bool: a group, or the world" },
 			{ "physics_body", physics_body, METH_VARARGS, "physics_body(world, group, index=0) -> {\"at\", \"turn\", \"velocity\", \"spin\", \"active\"}, or None" },
 			{ "physics_set", KEYWORDS(physics_set), "physics_set(world, group, index=0, at=None, turn=None, velocity=None, spin=None)" },
-			{ "physics_push", KEYWORDS(physics_push), "physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None): a body, or the whole group; forces: a buffer, 8 floats per body" },
+			{ "physics_push", KEYWORDS(physics_push), "physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None): a body, or the whole group; forces: a buffer, 8 floats per body, or the name of one of the graphics card" },
 			{ "physics_joint", KEYWORDS(physics_joint), "physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)" },
 			{ "physics_unjoin", physics_unjoin, METH_VARARGS, "physics_unjoin(world, name) -> bool" },
 			{ "physics_motor", KEYWORDS(physics_motor), "physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1): of a hinge or a slider; neither speed nor target: off" },

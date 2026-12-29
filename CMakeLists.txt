@@ -66,6 +66,7 @@ endif()
 # Graphics card for every widget: shaders, passes, meshes, scenes and cameras, over the drawing layer of imgui-app
 add_library(evisto_gpu STATIC
 	src/gpu/camera.cpp
+	src/gpu/compute.cpp
 	src/gpu/meshes.cpp
 	src/gpu/passes.cpp
 	src/gpu/pictures.cpp
@@ -345,6 +346,7 @@ add_executable(evisto
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	src/script/pyui_canvas.cpp
+	src/script/pyui_gpu.cpp
 	src/script/pyui_physics.cpp
 	src/script/python_values.cpp
 	src/script/pyui_forms.cpp

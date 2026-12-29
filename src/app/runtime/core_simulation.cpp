@@ -9,6 +9,7 @@
 #include "script/pyhost.h"
 #include "script/python_runtime.h"
 #include "script/pyscript.h"
+#include "script/pyui_gpu.h"
 #include "script/pyui_physics.h"
 #include "model/widgets/script.h"
 #include "model/widgets/algorithm.h"
@@ -23,12 +24,14 @@ namespace ui
 	CoreSimulation::CoreSimulation(ChannelManager& channels, CoreDevices& devices) : _app(channels), _devices(devices), _worlds(std::make_unique<physics::Worlds>())
 	{
 		pyscript::set_worlds(_worlds.get());
+		pyscript::share_gpu();
 	}
 
 	CoreSimulation::~CoreSimulation()
 	{
 		_thread.reset();							// its scripts release their worlds
 		pyscript::set_worlds(nullptr);
+		pyscript::set_gpu(nullptr);
 	}
 
 	void CoreSimulation::reset()

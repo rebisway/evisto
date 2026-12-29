@@ -64,6 +64,14 @@ namespace pyscript
 		return true;
 	}
 
+	PyObject* float_array(const float* values, size_t count)
+	{
+		PyObject* module = PyImport_ImportModule("array");
+		PyObject* made = module ? PyObject_CallMethod(module, "array", "sy#", "f", (const char*)values, (Py_ssize_t)(count * sizeof(float))) : nullptr;
+		Py_XDECREF(module);
+		return made;
+	}
+
 	bool read_float_buffer(PyObject* buffer, std::vector<float>& out, size_t group, const char* why)
 	{
 		Py_buffer data{};
