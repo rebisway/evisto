@@ -4,8 +4,11 @@
 
 #include "core/load.h"
 #include "core/thread.h"
+#include "physics/world.h"
+#include "physics/worlds.h"
 #include "script/pyhost.h"
 #include "script/python_runtime.h"
+#include "script/pyui_physics.h"
 #include <chrono>
 #include <cstdio>
 #include <thread>
@@ -106,6 +109,137 @@ int main()
 		thread.tick(0.04);									// the event is taken once
 		channels.apply();
 		CHECK(runtime.error().empty() && channels.snapshot()->get("got") == Value(6.0) && channels.snapshot()->get("events") == Value(1.0));
+	}
+	{
+		// the physics of step(): every function, then the world goes with the script
+		physics::Worlds worlds;
+		pyscript::set_worlds(&worlds);
+		{
+			pyscript::CoreRuntime runtime(false);
+			Loaded loaded;
+			loaded.scripts = &runtime;
+			loaded.single_group = true;
+			const char* text = R"({ "slides": [ { "widgets": [ { "type": "script", "enabled_if": "running", "code": "CODE" } ] } ] })";
+			std::string code = R"(
+from array import array
+count = 0
+def refused(function, *args, **kwargs):
+    try:
+        function(*args, **kwargs)
+    except (ValueError, TypeError):
+        return
+    raise AssertionError((args, kwargs))
+def near(a, b):
+    assert abs(a - b) < 0.05, (a, b)
+def step(io):
+    global count
+    count += 1
+    if io.physics_world('demo', bodies=100):
+        assert count == 1 and not io.physics_world('demo')
+        io.physics_spawn('demo', 'ground', ('box', 40, 1, 40), [(0, -0.5, 0)], motion='static')
+        io.physics_spawn('demo', 'cubes', ('box', 1, 1, 1), [(i * 2, 2, 0) for i in range(5)], mass=2)
+        io.physics_spawn('demo', 'balls', ('sphere', 0.5), array('f', (0, 5, 8, 1, 0, 0, 0, 1)), bounce=0.5, fast=True)
+        io.physics_spawn('demo', 'hull', ('hull', [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]), [(0, 1, -8, 2)])
+        io.physics_spawn('demo', 'mesh', ('mesh', [(0, 0, 0), (0, 0, 1), (1, 0, 0)], [0, 1, 2]), [(0, 3, 30)], motion='static')
+        io.physics_spawn('demo', 'relief', ('relief', 4, 1, 4, 2, [0, 0, 1, 1]), [(0, 3, 40)], motion='static')
+        io.physics_spawn('demo', 'gate', ('cylinder', 1, 9), [(-15, 0, 0)], motion='sensor')
+        io.physics_spawn('demo', 'lift', ('capsule', 0.5, 2), [(-15, 0, 0)], motion='kinematic')
+        io.physics_spawn('demo', 'wheel', ('sphere', 1), [(0, 20, 0)])
+        io.physics_joint('demo', 'axle', 'hinge', 'wheel', at=(0, 20, 0), axis=(0, 0, 1))
+        io.physics_joint('demo', 'link', 'distance', ('cubes', 0), ('cubes', 1), at=(0, 2, 0), to=(2, 2, 0), limits=(1, 3), spring=2, damping=0.5)
+        io.physics_motor('demo', 'axle', speed=3)
+        refused(io.physics_world, 'a/b')
+        refused(io.physics_spawn, 'demo', 'x', ('box', 1, 1), [(0, 0, 0)])
+        refused(io.physics_spawn, 'demo', 'x', ('cone', 1), [(0, 0, 0)])
+        refused(io.physics_spawn, 'demo', 'x', 'box', [(0, 0, 0)])
+        refused(io.physics_spawn, 'demo', 'x', ('sphere', 1), [(0, 0)])
+        refused(io.physics_spawn, 'demo', 'x', ('sphere', 1), array('f', (1, 2, 3)))
+        refused(io.physics_spawn, 'demo', 'x', ('sphere', 1), [(0, 0, 0)] * 100)
+        refused(io.physics_spawn, 'demo', 'x', ('sphere', 1), [(0, 0, 0)], motion='slow')
+        refused(io.physics_spawn, 'none', 'x', ('sphere', 1), [(0, 0, 0)])
+        refused(io.physics_push, 'demo', 'cubes', force=(1, 0, 0), index=-1)
+        refused(io.physics_push, 'demo', 'cubes', force=(1, 0, 0), index=5)
+        refused(io.physics_push, 'demo', 'ground', force=(1, 0, 0))
+        refused(io.physics_push, 'demo', 'cubes', forces=array('f', [0] * 8))
+        refused(io.physics_motor, 'demo', 'link', speed=1)
+        refused(io.physics_motor, 'demo', 'axle', speed=1, target=1)
+        refused(io.physics_joint, 'demo', 'y', 'rope', 'cubes')
+        refused(io.physics_joint, 'demo', 'y', 'point', 3)
+        refused(io.physics_step, 'demo', 0.1)
+        refused(io.physics_set, 'demo', 'cubes', at=(1, 2))
+    if count == 2:
+        assert io.physics_body('demo', 'cubes', 9) is None and io.physics_body('none', 'x') is None and io.physics_transforms('demo', 'x') is None
+    if count <= 60:
+        io.physics_push('demo', 'cubes', force=(0, 0, 40), index=4)
+        io.physics_push('demo', 'cubes', forces=array('f', [0] * 40))
+        io.physics_set('demo', 'lift', at=(-15 - count / 60, 0, 0))
+    if count == 61:
+        near(io.physics_body('demo', 'lift')['at'][0], -16)
+        assert io.physics_body('demo', 'cubes', 4)['velocity'][2] > 5 > io.physics_body('demo', 'cubes', 3)['at'][2] + 4.9
+        near(io.physics_body('demo', 'wheel')['spin'][2], 3)
+        near(io.physics_joint_value('demo', 'axle'), 3)
+    if count == 200:
+        places = io.physics_transforms('demo', 'cubes')
+        assert len(places) == 40 and places[3] == 1
+        near(places[1], 0.5)
+        hit = io.physics_ray('demo', (-0.2, 9, 0), (0, -1, 0))
+        assert hit['body'] == ('cubes', 0) and hit['normal'][1] > 0.99
+        near(hit['distance'], 8)
+        hits = io.physics_ray('demo', [(-0.2, 9, 0), (0, 9, 90)], (0, -1, 0), 50)
+        assert hits[0]['body'] == ('cubes', 0) and hits[1] is None
+        assert ('cubes', 0) in io.physics_around('demo', (-0.2, 1, 0), 1)
+        touching = io.physics_contacts('demo', 'cubes')
+        assert touching and all(c['a'] == ('ground', 0) and c['state'] == 'stays' and not c['sensor'] for c in touching)
+        assert [c['b'] for c in io.physics_contacts('demo', group='gate')] == [('lift', 0)]
+        stats = io.physics_stats('demo')
+        assert stats['bodies'] == 13 and not stats['full'] and stats['ms'] > 0
+        assert io.physics_unjoin('demo', 'link') and not io.physics_unjoin('demo', 'link')
+        assert io.physics_remove('demo', 'balls') and not io.physics_remove('demo', 'balls') and not io.physics_remove('none')
+        assert io.physics_world('own', manual=True, gravity=(0, 0, -1), plane=False, precision=2)
+        io.physics_spawn('own', 'ball', ('sphere', 1), [(0, 0, 0)])
+        for i in range(60):
+            io.physics_step('own', 1 / 60)
+        near(io.physics_body('own', 'ball')['at'][2], -0.5)
+    io.write('done', count)
+)";
+			std::string escaped;
+			for (const char c : code)
+				escaped += c == '\n' ? std::string("\\n") : std::string(1, c);
+			std::string source = text;
+			source.replace(source.find("CODE"), 4, escaped);
+			CHECK(load(source, loaded) && loaded.groups.size() == 1);
+			Channels channels;
+			channels.post({ { "running", true } });
+			channels.apply();
+			Thread thread(*loaded.groups[0].sequence, channels);
+			auto run = [&](int steps) {
+				for (int i = 0; i < steps; i++)
+				{
+					thread.tick(0.0);
+					channels.apply();
+					worlds.step(1.0 / 60.0);
+				}
+			};
+			run(202);
+			if (!runtime.error().empty())
+				std::printf("%s\n", runtime.error().c_str());
+			CHECK(runtime.error().empty() && channels.snapshot()->get("done") == Value(202.0));
+			CHECK(!pyscript::bodies_of("demo/cubes").empty() && pyscript::bodies_of("demo/none").empty() && pyscript::bodies_of("demo").empty());
+			// not enabled, its worlds stand still
+			auto angle = [&] { return *worlds.find("demo")->joint_value("axle"); };
+			channels.post({ { "running", false } });
+			channels.apply();
+			run(1);
+			const float still = angle();
+			run(5);
+			CHECK(angle() == still);
+			channels.post({ { "running", true } });
+			channels.apply();
+			run(5);
+			CHECK(angle() != still);
+		}
+		CHECK(worlds.empty());
+		pyscript::set_worlds(nullptr);
 	}
 	std::printf("%s\n", failures ? "Python checks failed" : "Python checks passed");
 	return failures ? 1 : 0;

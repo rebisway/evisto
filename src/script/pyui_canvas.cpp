@@ -4,6 +4,7 @@
 
 #include "script/pyui.h"
 #include "script/pyscript.h"
+#include "script/pyui_physics.h"
 #include "model/widgets/content.h"
 
 #ifdef EVISTO_PYTHON
@@ -1269,22 +1270,6 @@ namespace pyscript
 		return gpu::release_mesh(current_script(), mesh) ? none() : value_error("unknown mesh");
 	}
 
-	// Up to `most` numbers of a sequence; false with a Python exception
-	static bool read_floats_into(PyObject* sequence, float* out, size_t least, size_t most)
-	{
-		std::vector<double> values;
-		if (!read_numbers(sequence, values))
-			return false;
-		if (values.size() < least || values.size() > most)
-		{
-			value_error("wrong number of values");
-			return false;
-		}
-		for (size_t i = 0; i < values.size(); i++)
-			out[i] = (float)values[i];
-		return true;
-	}
-
 	static bool read_color(const char* text, uint32_t& out)
 	{
 		ImVec4 c;
@@ -1302,25 +1287,19 @@ namespace pyscript
 	static bool read_transforms(PyObject* buffer, std::vector<Transform>& out)
 	{
 		constexpr size_t most = 1000000;			// copies
-		Py_buffer data{};
-		if (PyObject_GetBuffer(buffer, &data, PyBUF_CONTIG_RO | PyBUF_FORMAT) < 0)
+		std::vector<float> floats;
+		if (!read_float_buffer(buffer, floats, 8, "transforms is a buffer of 32-bit floats, 8 per copy: x, y, z, scale, then a quaternion x, y, z, w"))
 			return false;
-		const char format = data.format && *data.format ? data.format[std::strlen(data.format) - 1] : 'B';
-		const size_t count = (size_t)data.len / sizeof(Transform);
-		const bool ok = (format == 'f' || data.itemsize == 1) && data.len % sizeof(Transform) == 0 && count <= most;
-		if (ok && count > 0)
-		{
-			out.resize(count);
-			std::memcpy(out.data(), data.buf, count * sizeof(Transform));
-		}
-		PyBuffer_Release(&data);
-		if (!ok)
-			value_error("transforms is a buffer of 32-bit floats, 8 per copy: x, y, z, scale, then a quaternion x, y, z, w");
-		return ok;
+		if (floats.size() / 8 > most)
+			return value_error("1000000 copies at most") != nullptr;
+		out.resize(floats.size() / 8);
+		if (!out.empty())
+			std::memcpy(out.data(), floats.data(), floats.size() * sizeof(float));
+		return true;
 	}
 
-	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms"}; `copies` keeps the
-	// transforms until the scene is drawn
+	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies"}; `copies` keeps
+	// the transforms until the scene is drawn
 	static bool read_draw(PyObject* item, gpu::SceneDraw& draw, std::deque<std::vector<Transform>>& copies)
 	{
 		if (PyLong_Check(item))
@@ -1362,6 +1341,13 @@ namespace pyscript
 			if (!read_transforms(transforms, copies.emplace_back()))
 				return false;
 			draw.instances = copies.back();
+		}
+		if (PyObject* bodies = PyDict_GetItemString(item, "bodies"); bodies && !is_none(bodies))
+		{
+			const char* name = PyUnicode_Check(bodies) ? PyUnicode_AsUTF8AndSize(bodies, nullptr) : nullptr;
+			if (!name || !std::strchr(name, '/') || draw.instances)
+				return value_error("bodies is \"world/group\", in place of transforms") != nullptr;
+			draw.instances = bodies_of(name);		// nothing is drawn while there is no such group
 		}
 		return !PyErr_Occurred();
 	}
@@ -1438,7 +1424,7 @@ namespace pyscript
 			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\"}; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w)" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\"}; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

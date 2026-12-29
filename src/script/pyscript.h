@@ -27,6 +27,8 @@ namespace pyscript
 	int error_line(const void* key, std::string& message);
 	// The script of a widget no longer shown or deleted: its state goes
 	void forget(const void* key);
+	// Before the simulation advances: the physics of the scripts which are not drawn any more stands still
+	void freeze_hidden();
 	// Every script (another presentation, scripts disabled)
 	void forget_all();
 	// Every script and the module, before Python goes

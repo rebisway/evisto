@@ -1,7 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Runs step(io) of the scripts for the core. io.read(channel), io.write, io.add and io.emit(channel, value) reach the
-// channels; io.dt is the time since the previous step, in seconds. The globals of a script are its state.
+// channels; io.dt is the time since the previous step, in seconds; io.physics_... are in pyui_physics.h. The globals of a script are its state.
 
 #pragma once
 #include "core/widgets/script.h"
@@ -22,6 +22,7 @@ namespace pyscript
 		~CoreRuntime() override;
 		void channels(const std::string& code, std::vector<std::string>& inputs, std::vector<std::string>& outputs) override;
 		bool step(const std::string& code, const std::string& properties, std::any& state, core::Context& context, double dt) override;
+		void pause(std::any& state) override;	// the physics of the script stands still
 		std::string error() const;				// of the last script which failed
 		// Time of the last step() of this code, smoothed, in milliseconds; negative when it never ran
 		double time(const std::string& code) const;

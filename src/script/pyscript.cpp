@@ -11,6 +11,7 @@
 #include "common/logger.h"
 #include "model/widgets/script.h"
 #include "gpu/meshes.h"
+#include "script/pyui_physics.h"
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
@@ -76,19 +77,6 @@ namespace pyscript
 	static double g_start = -1.0;				// time() counts from the first script drawn
 	static double g_held = 0.0;					// seconds the scripts are behind the frames, see hold_time()
 	static double script_clock() { return ImGui::GetTime() - g_held; }
-
-	PyObject* none()
-	{
-		return Py_BuildValue("");
-	}
-
-	bool is_none(PyObject* o)
-	{
-		PyObject* n = none();
-		const bool same = o == n;
-		Py_XDECREF(n);
-		return same;
-	}
 
 	void control_width(const char* label)
 	{
@@ -206,20 +194,6 @@ namespace pyscript
 			return nullptr;
 		ImGui::ProgressBar((float)f, ImVec2(-FLT_MIN, 0.0f), text);
 		return none();
-	}
-
-	bool read_numbers(PyObject* seq, std::vector<double>& out)
-	{
-		PyObject* it = PyObject_GetIter(seq);
-		if (!it)
-			return false;
-		while (PyObject* item = PyIter_Next(it))
-		{
-			out.push_back(PyFloat_AsDouble(item));
-			Py_DECREF(item);
-		}
-		Py_DECREF(it);
-		return !PyErr_Occurred();
 	}
 
 	bool read_texts(PyObject* seq, std::vector<std::string>& out)
@@ -522,21 +496,6 @@ namespace pyscript
 		return none();
 	}
 
-	// Raises ValueError (PyExc_ValueError is data of the delay-loaded library: out of reach)
-	PyObject* value_error(const char* message)
-	{
-		if (PyObject* builtins = PyImport_ImportModule("builtins"))
-		{
-			if (PyObject* type = PyObject_GetAttrString(builtins, "ValueError"))
-			{
-				PyErr_SetString(type, message);
-				Py_DECREF(type);
-			}
-			Py_DECREF(builtins);
-		}
-		return nullptr;
-	}
-
 	// A printf format given by a script reads one double and nothing else: at most one %f, %e or %g, of a small width
 	bool is_number_format(const char* f)
 	{
@@ -828,6 +787,7 @@ namespace pyscript
 		double shift = 0.0;					// time spent paused
 		double paused_since = -1.0;
 		double last_time = -1.0, step = 0.0;	// script_time() of the last draw, and since the one before
+		int frame = 0;						// of the last draw
 		int record_limit = 0;				// > 0: the next draw is recorded
 		double draw_ms = -1.0;				// see draw_time
 		std::vector<Step> steps;
@@ -1448,6 +1408,7 @@ def record(fn, arg, limit):
 			PyModule_AddFunctions(g_ui, form_methods());
 			PyModule_AddFunctions(g_ui, canvas_methods());
 			PyModule_AddFunctions(g_ui, play_methods());
+			PyModule_AddFunctions(g_ui, physics_methods());
 			PyDict_SetItemString(PyImport_GetModuleDict(), "evisto_ui", g_ui);
 			PyDict_SetItemString(PyImport_GetModuleDict(), "rondo_ui", g_ui);		// name used by the scripts written for version 1.0
 		}
@@ -1535,15 +1496,18 @@ def record(fn, arg, limit):
 			random_enter(s, name);
 		registered_channels(key, code);
 		g_current = &s;
+		const PhysicsOwner owner(key);
 		if (!s.globals || s.code != code)
 		{
 			gpu::release_meshes(key);		// those of the code which goes
+			release_worlds(key);
 			load(s, name, code);
 		}
 		g_name = name;
 		const double time = script_time();
 		s.step = s.last_time < 0.0 ? 0.0 : std::clamp(time - s.last_time, 0.0, 0.1);
 		s.last_time = time;
+		s.frame = ImGui::GetFrameCount();
 		bool ok = s.error.empty();
 		const auto start = std::chrono::steady_clock::now();
 		const bool timed = ok && s.record_limit <= 0;		// a recorded frame is slowed by its tracer
@@ -1610,6 +1574,7 @@ def record(fn, arg, limit):
 	void forget(const void* key)
 	{
 		gpu::release_meshes(key);
+		release_worlds(key);
 		g_declarations.erase(key);
 		auto it = g_scripts.find(key);
 		if (it == g_scripts.end())
@@ -1619,9 +1584,17 @@ def record(fn, arg, limit):
 		g_scripts.erase(it);
 	}
 
+	void freeze_hidden()
+	{
+		for (const auto& [key, script] : g_scripts)
+			freeze_worlds(key, ImGui::GetFrameCount() > script.frame + 1);
+	}
+
 	void forget_all()
 	{
 		gpu::release_meshes(nullptr);
+		for (const auto& script : g_scripts)
+			release_worlds(script.first);
 		g_declarations.clear();
 		g_start = -1.0;								// time() starts again: a replay shows what was recorded
 		if (!pyhost::initialized())

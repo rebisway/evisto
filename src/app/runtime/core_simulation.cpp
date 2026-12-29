@@ -4,9 +4,11 @@
 #include "app/runtime/channel_manager.h"
 #include "devices/core_services.h"
 #include "common/json.h"
+#include "physics/worlds.h"
 #include "script/pyhost.h"
 #include "script/python_runtime.h"
 #include "script/pyscript.h"
+#include "script/pyui_physics.h"
 #include "model/widgets/script.h"
 #include "model/widgets/algorithm.h"
 #include "model/widgets/control.h"
@@ -15,14 +17,23 @@
 
 namespace ui
 {
-	CoreSimulation::CoreSimulation(ChannelManager& channels, CoreDevices& devices) : _app(channels), _devices(devices) {}
-	CoreSimulation::~CoreSimulation() = default;
+	CoreSimulation::CoreSimulation(ChannelManager& channels, CoreDevices& devices) : _app(channels), _devices(devices), _worlds(std::make_unique<physics::Worlds>())
+	{
+		pyscript::set_worlds(_worlds.get());
+	}
+
+	CoreSimulation::~CoreSimulation()
+	{
+		_thread.reset();							// its scripts release their worlds
+		pyscript::set_worlds(nullptr);
+	}
 
 	void CoreSimulation::reset()
 	{
 		_thread.reset();
 		_loaded.reset();
 		_source.clear();
+		_worlds->clear();
 		_running.clear();
 		_algorithms.reset();
 		_algorithm_source.clear();
@@ -100,15 +111,23 @@ namespace ui
 		const std::string before = _source;
 		build(presentation, scripts);
 		// made again: one tick at once, so that no sound is missing
-		if (steps <= 0 && before != _source)
+		const bool forced = steps <= 0 && before != _source;
+		if (forced)
 			steps = 1;
-		if (!_thread || steps <= 0)
+		if ((!_thread && _worlds->empty()) || steps <= 0)
 			return;
+		pyscript::freeze_hidden();
 		_app.exchange();
 		for (int i = steps - 1; i >= 0; i--)
 		{
-			_thread->tick(now - i * dt);
-			_app.store().apply();
+			if (_thread)
+			{
+				_thread->tick(now - i * dt);
+				_app.store().apply();
+			}
+			// the widgets read the result at the next step; an edit does not move the bodies of a paused simulation
+			if (!forced)
+				_worlds->step(dt);
 		}
 		_app.exchange();
 	}

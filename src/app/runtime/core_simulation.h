@@ -15,6 +15,11 @@ namespace model
 #include <map>
 #include <memory>
 
+namespace physics
+{
+	class Worlds;
+}
+
 namespace pyscript
 {
 	class CoreRuntime;
@@ -77,6 +82,7 @@ namespace ui
 
 		ChannelManager& _app;
 		CoreDevices& _devices;
+		std::unique_ptr<physics::Worlds> _worlds;			// outlives the scripts which own some
 		std::unique_ptr<pyscript::CoreRuntime> _runtime;	// outlives the widgets and the thread which use it
 		std::unique_ptr<core::Loaded> _loaded;
 		std::unique_ptr<core::Thread> _thread;

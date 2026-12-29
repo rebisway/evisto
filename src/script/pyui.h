@@ -1,27 +1,20 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Parts of the module evisto_ui shared by its source files: charts and basic controls (pyscript.cpp), fields of the
-// forms (pyui_forms.cpp), canvas (pyui_canvas.cpp)
+// forms (pyui_forms.cpp), canvas (pyui_canvas.cpp). The physics, also given to step(io), is in pyui_physics.h
 
 #pragma once
 
 #ifdef EVISTO_PYTHON
-#include "script/python_api.h"
+#include "script/python_values.h"
 #include "imgui.h"
 #include <string>
 #include <vector>
 
 namespace pyscript
 {
-	// None without Py_None: python3.dll is delay loaded, which allows functions only, not data
-	PyObject* none();
-	bool is_none(PyObject* o);
-	// Raises ValueError; always null
-	PyObject* value_error(const char* message);
 	// "#RRGGBB" or "#RRGGBBAA"; false for none or another text
 	bool parse_color(const char* text, ImVec4& out);
-	// The numbers of any iterable; false with a Python exception
-	bool read_numbers(PyObject* seq, std::vector<double>& out);
 	// The items of any iterable as texts; false with a Python exception
 	bool read_texts(PyObject* seq, std::vector<std::string>& out);
 	bool read_range(PyObject* o, double& lo, double& hi);

@@ -30,6 +30,12 @@ namespace core
 				if (!run.failed)
 					run.failed = !runtime.step(code, properties, run.state, context, dt);
 			}
+
+			void idle(Context&, std::any& state) const override
+			{
+				if (state.has_value())
+					runtime.pause(std::any_cast<Run&>(state).state);
+			}
 		};
 	}
 

@@ -193,6 +193,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ClCompile Include="src\common\update_check.cpp" />
     <ClCompile Include="src\script\pyscript.cpp" />
     <ClCompile Include="src\script\pyui_canvas.cpp" />
+    <ClCompile Include="src\script\pyui_physics.cpp" />
+    <ClCompile Include="src\script\python_values.cpp" />
     <ClCompile Include="src\script\pyui_forms.cpp" />
     <ClCompile Include="third\implot\implot.cpp" />
     <ClCompile Include="third\implot\implot_items.cpp" />
@@ -392,6 +394,8 @@ if exist "$(GrammarEngineDir)\grammar_engine" xcopy /E /I /Y /Q /D "$(GrammarEng
     <ProjectReference Include="evisto_glslang.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C03}</Project></ProjectReference>
     <ProjectReference Include="evisto_core.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C01}</Project></ProjectReference>
     <ProjectReference Include="evisto_gpu.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C05}</Project></ProjectReference>
+    <ProjectReference Include="evisto_jolt.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C06}</Project></ProjectReference>
+    <ProjectReference Include="evisto_physics.vcxproj"><Project>{7C0A1D52-3E5B-4B7A-9C1E-2F6D8A4B1C07}</Project></ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="evisto.rc" />
