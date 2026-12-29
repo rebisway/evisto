@@ -12,6 +12,9 @@
 #	ifndef Py_LIMITED_API
 #		define Py_LIMITED_API 0x030C0000
 #	endif
+#	ifndef PY_SSIZE_T_CLEAN
+#		define PY_SSIZE_T_CLEAN			// the "#" of the formats take a Py_ssize_t; refused at run time without it
+#	endif
 #	include <Python.h>
 #	ifdef EVISTO_RESTORE_DEBUG
 #		define _DEBUG
