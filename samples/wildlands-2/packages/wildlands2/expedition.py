@@ -13,6 +13,7 @@ from .i18n import translate, tr
 from .models import GOLD, Brush, Models
 from .motion import Motion
 from .secrets import shrine
+from .rigs import Loads
 from .sky import sky_draw
 from .tasks import Route, near
 from .voxels import CONSOLE, GREEN, GROUND, Terrain
@@ -323,6 +324,11 @@ class Expedition:
         self.world.message = "Out of air: you wake up at the last shelter."
         return True
 
+    def rigs(self):
+        """Mechanisms reached so far, as (rig, whether it is the current objective)."""
+        story = self.world
+        return [(task.rig, task is story.current) for task in story.past() if isinstance(task, Loads)]
+
     # Screen.
     def light(self, eye=None, clouds=None):
         """Shader parameters: position of the player, climate and clouds."""
@@ -588,7 +594,9 @@ class Expedition:
             dx, dz = target[0]+.5-place[0], target[2]+.5-place[2]
             distance = math.hypot(dx, dz)
             angle = math.remainder(math.atan2(dx, dz)-self.yaw, math.tau)
-            if distance <= 2.4:
+            if task.advice and distance <= 6:
+                parts.append(translate(task.advice))
+            elif distance <= 2.4:
                 parts.append(translate("Press E / Y" if task.dial(story, self.position) is None else
                                        "Use the keys shown below"))
             elif abs(angle) < .35:

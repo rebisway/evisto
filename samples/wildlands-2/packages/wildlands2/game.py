@@ -184,6 +184,12 @@ class Session:
         return snapshot
 
 
+    def rigs(self):
+        """Mechanisms reached so far, as (rig, whether it is the current objective)."""
+        quests = [district.quest for district in self.campaign.districts.values()] if self.campaign else ()
+        return [(quest.rig, quest.stage==quest.RIG) for quest in quests
+                if hasattr(quest,"rig") and quest.stage>=quest.RIG]
+
     def local_position(self):
         if self.campaign:
             return self.campaign.district_for_play(self.position).local(self.position)
@@ -607,6 +613,8 @@ def draw_localized(ui, session):
     relay = world.panel(session.local_position()) if grid else None
     islands = isinstance(world,SkyIslands)
     ring = world.panel(session.local_position()) if islands else None
+    if (depths or islands) and world.tick(dt):
+        ui.data[session.save_key] = session.snapshot()
     archives = isinstance(world,Archives)
     if archives:
         world.tick(dt)
@@ -774,7 +782,9 @@ def draw_localized(ui, session):
         distance = math.hypot(dx,dz)
         angle = math.remainder(math.atan2(dx,dz)-session.yaw,math.tau)
         turning = dial or ring is not None or basin is not None or sanctuary_panel and sanctuary_panel[0]=="rings" or optics=="mirror"
-        hint = ("Choose a way" if key=="junction" and distance<=2 else
+        pushing = key in ("drawbridge","counterweight")
+        hint = ("Push the crates onto the plates" if pushing and distance<=6 else
+                "Choose a way" if key=="junction" and distance<=2 else
                 "Set it below, then press E / Y" if dial and forge else
                 "Use the keys shown below" if turning else "Press E / Y") if distance<=2 else (
             tr('Target ahead: {0:.0f} m', distance) if abs(angle)<.35 else

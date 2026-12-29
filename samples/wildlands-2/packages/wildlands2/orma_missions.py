@@ -5,6 +5,7 @@ from .building import (AROUND, FLOOR, Build, forest_rules, greenhouse_rules, hal
 from .orma import (BREACHES, CAMP, CANYON, CRASH, GREENHOUSE, LAUNCH, MINE, PLAIN, RELICS, RESERVE, SOLAR_RIDGE,
                    STATION, SUMMITS, elevation)
 from .puzzles import Beam, Gears, Melody
+from .rigs import Loads, Rig
 from .tasks import Choose, Dial, Dials, Hold, Locate, Order, Route, Spots, Switches, Tend
 from .voxels import BRONZE, FRAME, GLASS, GREEN, GROUND, HULL
 
@@ -20,6 +21,16 @@ def places(site):
         a, b = site[0]+x, site[1]+z
         return a, elevation(a, b)+level, b
     return at
+
+
+def center(site):
+    """Middle of the floor of a cell at an offset from a site."""
+    at = places(site)
+
+    def middle(x, z):
+        a, b, c = at(x, z)
+        return a+.5, b, c+.5
+    return middle
 
 
 def area(site, x0, z0, x1, z1):
@@ -256,7 +267,7 @@ def signal():
 
 
 def industry():
-    at = places(MINE)
+    at, middle = places(MINE), center(MINE)
     veins = (at(-14, -8), at(-14, 0), at(-13, 9))
 
     def extractor(step):
@@ -267,7 +278,7 @@ def industry():
         for shift in range(5):
             yield (x, y+5, z+shift), HULL
 
-    def arm(hit):
+    def arm():
         x, y, z = at(14, 5)
         return [((x, y+level, z), BRONZE if level == 3 else FRAME) for level in range(4)]+[((x+1, y+3, z), BRONZE)]
 
@@ -295,10 +306,11 @@ def industry():
               [Dial(at(-6, 4), 1, 0, 3, style="symbol", signs=("stock", "heat", "sun"), name="Sensor"),
                Dial(at(-2, 4), 0, 1, 2, style="symbol", signs=("up", "down"), name="Condition"),
                Dial(at(2, 4), 2, 1, 3, style="symbol", signs=("lamp", "motor", "drop"), name="Action")]),
-        Spots("Build a loading arm", "The clamp must reach the last bin.",
-              "Pick up the three parts, then press E / Y at the base of the arm.",
-              cells=(at(-8, 14), at(2, 15), at(9, 12)), item=("strut", "motor", "clamp"), station=at(13, 7),
-              cost={"strut": 1, "motor": 1, "clamp": 1}, station_results=arm),
+        Loads("Balance the loading arm with the four crates", "The arm only locks when it is level and fully loaded.",
+              "Put one and five studs on one side, two and four on the other.",
+              Rig("arm", "balance", middle(10, 13),
+                  ((at(8, 19), 4), (at(12, 19), 1), (at(8, 8), 5), (at(12, 8), 2)),
+                  ((at(7, 12), -1), (at(7, 15), -1), (at(13, 12), 1), (at(13, 15), 1)), 0, 4), arm),
         Dials("Deliver ten ingots without a jam", "The slowest machine holds back the others.",
               "Set the three machines to 4 and wait ten seconds.",
               [Dial(at(-7, 9), 4, 4, 6, name="Output"), Dial(at(-1, 9), 2, 4, 6, name="Output"),
@@ -431,7 +443,7 @@ def life():
 
 
 def orbital():
-    at = places(LAUNCH)
+    at, middle = places(LAUNCH), center(LAUNCH)
     yard = area(LAUNCH, -13, -2, 8, 17)
 
     def plan(build):
@@ -447,7 +459,7 @@ def orbital():
         x, y, z = pad(story)
         return [(x, y, z+3)]
 
-    def post(hit):
+    def post():
         x, y, z = at(-9, -11)
         for a in range(3):
             for level in range(3):
@@ -474,10 +486,10 @@ def orbital():
               station=at(-15, 1), cost={"strut": 1, "dish": 1, "battery": 1, "sensor": 1}, product="satellite"),
         Spots("Load the satellite in the nose", "The loading rail comes from the edge of the pad.",
               cells=loading, look="fit", takes={"satellite": 1}),
-        Spots("Raise the control post", "One lamp confirms the link with the satellite.",
-              "Pick up the desk and the cable, then press E / Y at the control post.",
-              cells=(at(13, -6), at(12, 0)), item=("desk", "cable"), station=at(-8, -9),
-              cost={"desk": 1, "cable": 1}, station_results=post),
+        Loads("Raise the mast of the control post", "The further from the mast, the stronger a crate pulls.",
+              "Put three studs on the far plate, two in the middle and one near the mast.",
+              Rig("mast", "mast", middle(-8, -11), ((at(-14, -15), 1), (at(-12, -15), 3), (at(-10, -15), 2)),
+                  ((at(-10, -11), 1), (at(-12, -11), 2), (at(-14, -11), 3)), 14, 3), post),
         Order("Rebuild the launch sequence", "Each step waits for the previous one.",
               "Touch the check mark, the link, the key, then the arrow.",
               ((at(-2, -17), "key"), (at(2, -17), "check"), (at(6, -17), "up"), (at(10, -17), "link")), (1, 3, 0, 2),

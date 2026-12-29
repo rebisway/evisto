@@ -1,6 +1,7 @@
 """Mine hoist, lake crossing and physical maze in the Depths district."""
 
 from .i18n import tr
+from .rigs import SENT_BACK, Rig
 from .valley_decor import MASONRY, MOSS
 from .world import ACTIVE, LIT, PLANK, STONE, World
 
@@ -12,7 +13,7 @@ GOALS = (
     "Assemble the headlamp and metal pick",
     "Fit the hoist cable and crank, then descend",
     "Brace the gallery with four supports",
-    "Build a two-lane bridge across the underground lake",
+    "Lower the drawbridge across the underground lake",
     "Mine four conducting crystals",
     "Read the three chevron plaques",
     "Repair the guide with two crystals and its spare axle",
@@ -23,6 +24,8 @@ GOALS = (
 
 
 class Depths(World):
+    RIG = 3                  # stage of the drawbridge
+
     def __init__(self,data,saved):
         super().__init__(data)
         state = saved.get("depths",{})
@@ -35,6 +38,11 @@ class Depths(World):
         self.charge = state.get("charge",0)
         self.plaques = set(state.get("plaques",[]))
         self.junction = state.get("junction",0)
+        # The crates look alike: the deck shows their weight. It only comes down under the two heaviest.
+        self.rig = Rig("deck","bridge",(16,SILL+1,17),
+                       (((17,SILL+1,12),2),((19,SILL+1,12),3),((20,SILL+1,10),1),((22,SILL+1,12),4)),
+                       (((18,SILL+1,15),1),((21,SILL+1,15),1)),7,2,False)
+        self.rig.load(state.get("crates"))
         self.has_coordinates = False
         self.lift_destination = None
         self.message = ""
@@ -68,7 +76,7 @@ class Depths(World):
     def save(self):
         return dict(stage=self.stage,hoist=self.hoist,supports=self.supports,spans=self.spans,
                     crystals=sorted(self.crystals),charge=self.charge,plaques=sorted(self.plaques),
-                    junction=self.junction)
+                    junction=self.junction,crates=self.rig.save())
 
     @staticmethod
     def surface(x,z):
@@ -130,7 +138,7 @@ class Depths(World):
         if self.stage==2:
             return tr('Install gallery supports: {0}/4', self.supports)
         if self.stage==3:
-            return tr('Bridge across the lake: {0}/{1}', self.spans, len(self.data['bridge']))
+            return "Load the counterweight to lower the drawbridge"
         if self.stage==4:
             return tr('Mine conducting crystals: {0}/4', len(self.crystals))
         if self.stage==5:
@@ -139,12 +147,12 @@ class Depths(World):
             return tr('Junction {0}/3 | Its notches match one of the plaques', self.junction+1)
         return GOALS[self.stage]
 
-    def available(self):
+    def available(self,position=None):
         layout,stage = self.layout,self.stage
         if stage==2:
             return [(layout["supports"][self.supports],"support",self.supports)]
         if stage==3:
-            return [(self.data["bridge"][self.spans],"span",self.spans)]
+            return [(self.rig.target(position or self.layout["landing"]),"drawbridge",0)]
         if stage in (4,5):
             key = "crystals" if stage==4 else "plaques"
             return [(cell,key,index) for index,cell in enumerate(layout[key]) if index not in getattr(self,key)]
@@ -159,7 +167,19 @@ class Depths(World):
         return [ahead[0],SILL,left[1]]
 
     def next_action(self,position):
-        return min(self.available(),key=lambda entry:self.distance_sq(position,entry[0]),default=None)
+        return min(self.available(position),key=lambda entry:self.distance_sq(position,entry[0]),default=None)
+
+    def tick(self,dt):
+        """Run the drawbridge. Return True when the state must be saved."""
+        if self.stage!=self.RIG or not self.rig.tick(dt):
+            return False
+        self.message = SENT_BACK if max(self.rig.loads)>=0 and not self.rig.matched() else ""
+        if self.rig.locked:
+            for cell in self.data["bridge"]:
+                self.put(cell,PLANK)
+            self.spans = len(self.data["bridge"])
+            self.stage += 1
+        return True
 
     def walk_event(self,position):
         if self.stage!=7 or position[1]>=0:
@@ -188,6 +208,9 @@ class Depths(World):
         # On the landing, an objective in reach comes before the ride up.
         busy = (action is not None and position[1]<0 and action[0][1]<0
                 and self.distance_sq(position,action[0])<=4)
+        if self.stage==self.RIG and self.rig.take(position):
+            self.message = ""
+            return True
         if self.stage>=2:
             if not busy and position[1]<0 and (position[0]-landing[0])**2+(position[2]-landing[2])**2<.64:
                 self.lift_destination = surface
@@ -198,7 +221,7 @@ class Depths(World):
         if not action:
             return False
         cell,key,index = action
-        if (position[1]<0)!=(cell[1]<0) or self.distance_sq(position,cell)>(9 if key=="span" else 4):
+        if (position[1]<0)!=(cell[1]<0) or self.distance_sq(position,cell)>4:
             return False
         self.message = ""
         if key=="hoist":
@@ -213,11 +236,6 @@ class Depths(World):
             self.brace(cell)
             self.supports += 1
             self.stage += self.supports==4
-            return True
-        elif key=="span":
-            if not self.place_span(position):
-                return False
-            self.stage += self.spans==len(self.data["bridge"])
             return True
         elif key=="crystals":
             self.crystals.add(index)
