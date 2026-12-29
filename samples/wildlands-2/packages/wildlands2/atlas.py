@@ -46,6 +46,7 @@ class Journey:
         self.found = {index for index in saved.get("found", []) if index < len(self.secrets)}
         self.marks = [tuple(mark) for mark in saved.get("marks", [])][:MARKS]
         self.seen = {tuple(tile) for tile in saved.get("seen", [])}
+        self.opened = set()      # hidden secrets which the crates have revealed
         self.last = None
         if not self.seen:
             for x, z in (place[:2] for place in places(session) if place[3] == "done"):
@@ -74,17 +75,21 @@ class Journey:
     def complete(self):
         return bool(self.secrets) and len(self.found) == len(self.secrets)
 
+    def there(self, index):
+        """Whether a secret can be seen and taken."""
+        return index not in self.found and (not self.secrets[index].plates or index in self.opened)
+
     def distance(self, position):
         """Distance to the closest secret left to find."""
         return min((math.dist(position, (x+.5, y, z+.5)) for index, (x, y, z) in
-                    ((index, secret.cell) for index, secret in enumerate(self.secrets)) if index not in self.found),
+                    ((index, secret.cell) for index, secret in enumerate(self.secrets)) if self.there(index)),
                    default=math.inf)
 
     def take(self, position):
         """Pick up the secret in reach. Return the message to show, or None."""
         for index, secret in enumerate(self.secrets):
             x, y, z = secret.cell
-            if index not in self.found and math.dist(position, (x+.5, y, z+.5)) < REACH:
+            if self.there(index) and math.dist(position, (x+.5, y, z+.5)) < REACH:
                 self.found.add(index)
                 if self.complete:
                     return "Every secret is found: your step grows lighter, you walk faster."
@@ -104,7 +109,7 @@ class Journey:
 
     def visible(self, position, reach=40.):
         """Cells of the secrets to draw around a point."""
-        return [secret.cell for index, secret in enumerate(self.secrets) if index not in self.found
+        return [secret.cell for index, secret in enumerate(self.secrets) if self.there(index)
                 and math.hypot(secret.cell[0]-position[0], secret.cell[2]-position[2]) < reach]
 
 
@@ -397,6 +402,7 @@ class Atlas:
         if self.selected is not None:
             secret = journey.secrets[self.selected]
             text = secret.note if self.selected in journey.found else tr(
+                "On the {0} side of the site, push a crate onto each plate." if secret.plates else
                 "At the edge of the area, {0} side. A chime tells when you are close." if journey.valley else
                 "In the heights, {0} side of the site. A chime tells when you are close.", secret.side)
         for index, line in enumerate(wrap(translate(text), 46)):

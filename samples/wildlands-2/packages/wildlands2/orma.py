@@ -111,6 +111,7 @@ class Orma(VoxelWorld):
         self.climate = 0.
         self.grown = 0.          # climate for which the trunks are solid
         self.groves = {}
+        self.grouped = {}
         for cells in structures():
             self.structure(cells)
 
@@ -153,6 +154,20 @@ class Orma(VoxelWorld):
                         found.append(((x+.5, elevation(x, z)+1, z+.5), kind, 1.+.35*lattice(x, z), lattice(z, x), need))
             self.groves[chunk] = found
         return self.groves[chunk]
+
+    def copies(self, chunk, climate):
+        """Plants of a chunk grown in a climate: kind -> 8 numbers each, from the corner of the chunk."""
+        climate = round(climate, 3)
+        former = self.grouped.get(chunk)
+        if former is None or former[0] != climate:
+            x0, z0, found = chunk[0]*self.CHUNK, chunk[1]*self.CHUNK, {}
+            for (x, y, z), kind, scale, turn, need in self.trees(chunk):
+                if climate > need:
+                    found.setdefault(kind, array("f")).extend((
+                        x-x0, y-GROUND, z-z0, scale*min(1., (climate-need)*9), 0., math.sin(math.pi*turn), 0.,
+                        math.cos(math.pi*turn)))
+            former = self.grouped[chunk] = climate, found
+        return former[1]
 
     def tufts(self, vertices, chunk):
         """Grass revealed by the shader as the climate improves."""
@@ -229,10 +244,9 @@ class Forest:
         cx, cz = world.chunk(math.floor(x), math.floor(z))
         for a in range(cx-world.NEAR, cx+world.NEAR+1):
             for b in range(cz-world.NEAR, cz+world.NEAR+1):
-                for at, kind, scale, turn, need in world.trees((a, b)):
-                    if climate > need and max(abs(at[0]-x), abs(at[2]-z)) < world.NEAR*world.CHUNK-1:
-                        result.append({"mesh": models.mesh(ui, kind), "at": at, "turn": (turn, 0, 0),
-                                       "scale": scale*min(1., (climate-need)*9), "params": params})
+                for kind, copies in world.copies((a, b), climate).items():
+                    result.append({"mesh": models.mesh(ui, kind), "at": (a*world.CHUNK, GROUND, b*world.CHUNK),
+                                   "transforms": copies, "params": params})
         return result
 
 

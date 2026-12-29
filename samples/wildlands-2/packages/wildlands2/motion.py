@@ -3,18 +3,16 @@
 import math
 
 from .awakening import Awakening
+from .bodies import FLUIDS, Bodies
 from .campaign import DEPTHS, FORGE, GRID, ARCHIVES, OBSERVATORY, SANCTUARY, VILLAGE
 from .finale import cuboid, ease
 from .glyphs import gear
 from .surroundings import upload
-from .valley_decor import CASCADE, FOAM
-from .voxels import DOOR, FLUID
 from .walkers import Walkers
 from .workshop import inventory
-from .world import ACTIVE, COPPER, FACES, IRON, LIT, PLANK, WATER
+from .world import ACTIVE, COPPER, FACES, IRON, LIT, PLANK
 
-FLUIDS = {None, WATER, CASCADE, FOAM, FLUID, DOOR}
-GATHER, SINK, BURST = .5, 1.6, .7       # seconds of each effect
+GATHER, SINK = .5, 1.6       # seconds of each effect
 MOST = 14                               # blocks of one change which are animated
 REACH = 6.
 INHABITANTS = ((VILLAGE, (16, 1, 12)), (VILLAGE, (14, 1, 20)), (VILLAGE, (20, 1, 17)), (FORGE, (16, 1, 9)),
@@ -43,6 +41,8 @@ class Motion:
         self.effects = []        # (kind, start, data)
         self.last = None
         self.crowds = {}
+        self.bodies = Bodies()
+        self.touched = []        # cells changed since the previous frame
 
     def look(self, session):
         """Owner of the blocks, the blocks which can change, and the place of their origin."""
@@ -95,6 +95,7 @@ class Motion:
             if cell not in former and new is None and session.world is session.campaign:
                 old = super(type(self.owner), self.owner).block(*cell)     # terrain dug in free mode
             place = tuple(a+b for a, b in zip(cell, origin))
+            self.touched.append(place)
             if new is None:
                 if old not in FLUIDS and cell != gate:
                     removed[place] = old
@@ -120,6 +121,8 @@ class Motion:
         """Draws of the running effects. `params` gives the shader parameters of a place."""
         clock, meshes = ui.time(), session.finale_meshes
         self.compare(session, clock)
+        self.bodies.changed(ui, self.touched)
+        self.touched.clear()
         result = []
         x, y, z = session.position
         chest = x+math.sin(session.yaw)*.35, y+.95, z+math.cos(session.yaw)*.35
@@ -136,7 +139,11 @@ class Motion:
             age = clock-start
             if age < 0:
                 continue
-            if age > {"sink": SINK, "burst": BURST}.get(kind, GATHER):
+            if kind == "burst":
+                self.bodies.burst(ui, *data, clock)
+                self.effects.remove(effect)
+                continue
+            if age > (SINK if kind == "sink" else GATHER):
                 self.effects.remove(effect)
             elif kind in ("block", "item"):
                 share = (age/GATHER)**1.6
@@ -150,14 +157,7 @@ class Motion:
                 for (a, b, c), material in data:
                     # A little smaller than the cell: no flicker against the frame of the door.
                     show(block(material), (a+.5, b+.5-down, c+.5), .998)
-            else:
-                (a, b, c), material = data
-                for index in range(7):
-                    angle, speed = index*math.tau/7+a+c, 1.1+index*37 % 5*.22
-                    show(block(material), (a+.5+math.cos(angle)*(.5+speed*age),
-                                           b+.75+(1.5+index % 3*.5)*age-4.6*age*age,
-                                           c+.5+math.sin(angle)*(.5+speed*age)),
-                         .13*(1-age/BURST)+.01, (age+index*.1, age*.7, 0))
+        result.extend(self.bodies.draws(ui, session, clock))
         if params:
             for draw in result:
                 draw["params"] = params(draw["at"])
