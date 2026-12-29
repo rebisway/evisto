@@ -527,7 +527,7 @@ Trends, the XY oscilloscope, the alarm log and visual programs keep running whil
 | Tank | a vessel whose liquid rises with the value |
 | Recorder | the last 30 seconds as a curve |
 | Compass | a direction over a full turn, north at the top (0 to 360 by default) |
-| VU meter | a row of segments, green, then orange and red in the zones |
+| VU meter | a row of segments, green, then orange and red in the zones; with an **Audio bus**, the peak of the sound, from -60 to 0 dB |
 | Seven segments | the figures of a seven-segment display, its unlit segments faint behind them |
 | XY oscilloscope | a spot at the place given by **Channel X** across and **Channel Y** up, its trail fading behind it: Lissajous figures, trajectories |
 | Traffic light | red in the alarm zone, orange in the warning zone, else green; without zones, 0 green, 1 orange, 2 red |

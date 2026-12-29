@@ -1,0 +1,2448 @@
+{
+ "format": 1,
+ "title": "Table de mixage",
+ "sample_type": "audio",
+ "slide_shape": "square",
+ "app_mode": true,
+ "apps": [
+  {
+   "name": "Table de mixage",
+   "slide": 1,
+   "at_start": true,
+   "fixed": false
+  }
+ ],
+ "slides": [
+  {
+   "id": 1,
+   "title": "Table de mixage",
+   "width": 1590,
+   "height": 1270,
+   "notes": "Chaque colonne est une piste : source, gain, égaliseur, départs delay et écho, balance, casque, puis le fader avec Mute et Solo. Les deux haut-parleurs cachés portent la sortie générale et le casque : choisissez leurs périphériques.",
+   "widgets": [
+    {
+     "type": "text",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 1580,
+      "h": 48
+     },
+     "markdown": "Table de mixage 8 pistes",
+     "size": 28,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 18,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 1",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1348,
+      "y": 66,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 1",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1348,
+      "y": 100,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 0,
+     "audio_out": "t1_src",
+     "gain": 50,
+     "file": "assets/chime.wav",
+     "loop": true,
+     "speed": 1,
+     "gate": "src1_on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1348,
+      "y": 224,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "src1_on",
+     "label": "Marche",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain1",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high1",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid1",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low1",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay1",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo1",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P1_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 18,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl1",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t1_src",
+     "audio_out": "t1_amp",
+     "gain_channel": "gain1",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t1_amp",
+     "audio_out": "t1",
+     "low_channel": "low1",
+     "mid_channel": "mid1",
+     "high_channel": "high1"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay1",
+      "P1_mute"
+     ],
+     "output": "ds1"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo1",
+      "P1_mute"
+     ],
+     "output": "es1"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 138,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 2",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1468,
+      "y": 66,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 2",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1468,
+      "y": 100,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 0,
+     "audio_out": "t2_src",
+     "gain": 50,
+     "file": "assets/chime.wav",
+     "loop": true,
+     "speed": 0.5,
+     "gate": "src2_on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1468,
+      "y": 224,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "src2_on",
+     "label": "Marche",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain2",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high2",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid2",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low2",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay2",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo2",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P2_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 138,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl2",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t2_src",
+     "audio_out": "t2_amp",
+     "gain_channel": "gain2",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t2_amp",
+     "audio_out": "t2",
+     "low_channel": "low2",
+     "mid_channel": "mid2",
+     "high_channel": "high2"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay2",
+      "P2_mute"
+     ],
+     "output": "ds2"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo2",
+      "P2_mute"
+     ],
+     "output": "es2"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 258,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 3",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1348,
+      "y": 286,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 3",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1348,
+      "y": 320,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 11,
+     "audio_out": "t3_src",
+     "gain": 50,
+     "channels": 1,
+     "gate": "src3_on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1348,
+      "y": 444,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "src3_on",
+     "label": "Marche",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain3",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high3",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid3",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low3",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay3",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo3",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P3_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 258,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl3",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t3_src",
+     "audio_out": "t3_amp",
+     "gain_channel": "gain3",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t3_amp",
+     "audio_out": "t3",
+     "low_channel": "low3",
+     "mid_channel": "mid3",
+     "high_channel": "high3"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay3",
+      "P3_mute"
+     ],
+     "output": "ds3"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo3",
+      "P3_mute"
+     ],
+     "output": "es3"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 378,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 4",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1468,
+      "y": 286,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 4",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1468,
+      "y": 320,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 11,
+     "audio_out": "t4_src",
+     "gain": 50,
+     "channels": 2,
+     "gate": "src4_on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1468,
+      "y": 444,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "src4_on",
+     "label": "Marche",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain4",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high4",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid4",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low4",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay4",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo4",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P4_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 378,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl4",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t4_src",
+     "audio_out": "t4_amp",
+     "gain_channel": "gain4",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t4_amp",
+     "audio_out": "t4",
+     "low_channel": "low4",
+     "mid_channel": "mid4",
+     "high_channel": "high4"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay4",
+      "P4_mute"
+     ],
+     "output": "ds4"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo4",
+      "P4_mute"
+     ],
+     "output": "es4"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 498,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 5",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1348,
+      "y": 506,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 5",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1348,
+      "y": 540,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 11,
+     "audio_out": "t5_src",
+     "gain": 50,
+     "channels": 1,
+     "gate": "src5_on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1348,
+      "y": 664,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "src5_on",
+     "label": "Marche",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain5",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high5",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid5",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low5",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay5",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo5",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P5_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 498,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl5",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t5_src",
+     "audio_out": "t5_amp",
+     "gain_channel": "gain5",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t5_amp",
+     "audio_out": "t5",
+     "low_channel": "low5",
+     "mid_channel": "mid5",
+     "high_channel": "high5"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay5",
+      "P5_mute"
+     ],
+     "output": "ds5"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo5",
+      "P5_mute"
+     ],
+     "output": "es5"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 618,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 6",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1468,
+      "y": 506,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 6",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1468,
+      "y": 540,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 11,
+     "audio_out": "t6_src",
+     "gain": 50,
+     "channels": 2,
+     "gate": "src6_on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1468,
+      "y": 664,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "src6_on",
+     "label": "Marche",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain6",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high6",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid6",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low6",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay6",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo6",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P6_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 618,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl6",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t6_src",
+     "audio_out": "t6_amp",
+     "gain_channel": "gain6",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t6_amp",
+     "audio_out": "t6",
+     "low_channel": "low6",
+     "mid_channel": "mid6",
+     "high_channel": "high6"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay6",
+      "P6_mute"
+     ],
+     "output": "ds6"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo6",
+      "P6_mute"
+     ],
+     "output": "es6"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 738,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 7",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1348,
+      "y": 726,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 7",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1348,
+      "y": 760,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 2,
+     "audio_out": "t7_src",
+     "gain": 50,
+     "frequency": 392,
+     "gate": "src7_on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1348,
+      "y": 884,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "src7_on",
+     "label": "Marche",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain7",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high7",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid7",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low7",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay7",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo7",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P7_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 738,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl7",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t7_src",
+     "audio_out": "t7_amp",
+     "gain_channel": "gain7",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t7_amp",
+     "audio_out": "t7",
+     "low_channel": "low7",
+     "mid_channel": "mid7",
+     "high_channel": "high7"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay7",
+      "P7_mute"
+     ],
+     "output": "ds7"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo7",
+      "P7_mute"
+     ],
+     "output": "es7"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 858,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Piste 8",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1468,
+      "y": 726,
+      "w": 104,
+      "h": 36
+     },
+     "markdown": "Piste 8",
+     "size": 16,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 1468,
+      "y": 760,
+      "w": 104,
+      "h": 120
+     },
+     "kind": 1,
+     "audio_out": "t8_src",
+     "gain": 50,
+     "midi_in": "keys",
+     "wave": 2,
+     "gate": "on"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 100,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "gain8",
+     "label": "Gain dB",
+     "min": -30,
+     "max": 30,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#E65550FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 190,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "high8",
+     "label": "Aigus",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 280,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "mid8",
+     "label": "Médiums",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 370,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "low8",
+     "label": "Basses",
+     "min": -12,
+     "max": 12,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#3CB878FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay8",
+     "label": "Delay",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo8",
+     "label": "Écho",
+     "min": 0,
+     "max": 1,
+     "value": 0,
+     "decimals": 2,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 640,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "P8_pan",
+     "label": "Balance",
+     "min": -100,
+     "max": 100,
+     "value": 0,
+     "decimals": 0,
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 858,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "pfl8",
+     "label": "Casque",
+     "value": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 3,
+     "audio_in": "t8_src",
+     "audio_out": "t8_amp",
+     "gain_channel": "gain8",
+     "gain": 0
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 9,
+     "audio_in": "t8_amp",
+     "audio_out": "t8",
+     "low_channel": "low8",
+     "mid_channel": "mid8",
+     "high_channel": "high8"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "delay8",
+      "P8_mute"
+     ],
+     "output": "ds8"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "a*(1-b)",
+     "inputs": [
+      "echo8",
+      "P8_mute"
+     ],
+     "output": "es8"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 978,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Delay",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 978,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "delay_time",
+     "label": "Temps ms",
+     "min": 20,
+     "max": 1000,
+     "value": 250,
+     "decimals": 0,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1098,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Écho",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1098,
+      "y": 460,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo_time",
+     "label": "Temps ms",
+     "min": 20,
+     "max": 1000,
+     "value": 400,
+     "decimals": 0,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1098,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "echo_fb",
+     "label": "Reprise",
+     "min": 0,
+     "max": 90,
+     "value": 35,
+     "decimals": 0,
+     "accent": "#4A90E2FF"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1218,
+      "y": 56,
+      "w": 104,
+      "h": 38
+     },
+     "markdown": "Sortie",
+     "size": 18,
+     "align": "center",
+     "color": "#EBEBF0FF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1218,
+      "y": 646,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "help",
+     "label": "Manuel",
+     "value": 0
+    },
+    {
+     "type": "instrument",
+     "frame": {
+      "x": 1218,
+      "y": 100,
+      "w": 104,
+      "h": 360
+     },
+     "kind": "vu",
+     "bus": "mix",
+     "label": "Niveau",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "warn": 75,
+     "alarm": 95
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1218,
+      "y": 550,
+      "w": 104,
+      "h": 88
+     },
+     "kind": "knob",
+     "channel": "phones",
+     "label": "Casque",
+     "min": 0,
+     "max": 100,
+     "value": 50,
+     "decimals": 0,
+     "accent": "#E8A93CFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1218,
+      "y": 730,
+      "w": 104,
+      "h": 56
+     },
+     "kind": "switch",
+     "channel": "out_mute",
+     "label": "Mute",
+     "value": 0
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 10,
+      "y": 800,
+      "w": 1320,
+      "h": 460
+     },
+     "kind": "mixer",
+     "channel": "master",
+     "label": "",
+     "audio_inputs": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+      "delay_ret",
+      "echo_ret"
+     ],
+     "options": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8",
+      "Delay",
+      "Echo"
+     ],
+     "min": 0,
+     "max": 100,
+     "value": 75,
+     "audio_out": "mix",
+     "accent": "#A0A4ACFF"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 1340,
+      "y": 980,
+      "w": 240,
+      "h": 140
+     },
+     "kind": "piano",
+     "channel": "key",
+     "label": "Clavier (piste 8)",
+     "min": 48,
+     "max": 59,
+     "value": 0,
+     "midi_out_bus": "keys"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "mixer",
+     "channel": "ds_master",
+     "audio_inputs": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8"
+     ],
+     "options": [
+      "ds1",
+      "ds2",
+      "ds3",
+      "ds4",
+      "ds5",
+      "ds6",
+      "ds7",
+      "ds8"
+     ],
+     "min": 0,
+     "max": 1,
+     "value": 1,
+     "audio_out": "ds_sum"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 6,
+     "audio_in": "ds_sum",
+     "audio_out": "delay_ret",
+     "mix": 100,
+     "time_channel": "delay_time"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "mixer",
+     "channel": "es_master",
+     "audio_inputs": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8"
+     ],
+     "options": [
+      "es1",
+      "es2",
+      "es3",
+      "es4",
+      "es5",
+      "es6",
+      "es7",
+      "es8"
+     ],
+     "min": 0,
+     "max": 1,
+     "value": 1,
+     "audio_out": "es_sum"
+    },
+    {
+     "type": "audio",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": 5,
+     "audio_in": "es_sum",
+     "audio_out": "echo_ret",
+     "mix": 100,
+     "time_channel": "echo_time",
+     "feedback_channel": "echo_fb"
+    },
+    {
+     "type": "control",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "mixer",
+     "channel": "pfl_master",
+     "audio_inputs": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8"
+     ],
+     "options": [
+      "pfl1",
+      "pfl2",
+      "pfl3",
+      "pfl4",
+      "pfl5",
+      "pfl6",
+      "pfl7",
+      "pfl8"
+     ],
+     "min": 0,
+     "max": 1,
+     "value": 1,
+     "audio_out": "pfl"
+    },
+    {
+     "type": "block",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "kind": "formula",
+     "formula": "100*(1-a)",
+     "inputs": [
+      "out_mute"
+     ],
+     "output": "out_volume"
+    },
+    {
+     "type": "speaker",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "source": "bus",
+     "audio_in": "mix",
+     "volume_channel": "out_volume"
+    },
+    {
+     "type": "speaker",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 60
+     },
+     "visible": false,
+     "source": "bus",
+     "audio_in": "pfl",
+     "volume_channel": "phones"
+    },
+    {
+     "type": "shape",
+     "frame": {
+      "x": 1335,
+      "y": 56,
+      "w": 250,
+      "h": 1190
+     },
+     "shape": "rectangle",
+     "fill": "#1C2230FF",
+     "stroke": "#5AA0FFFF",
+     "stroke_width": 2,
+     "radius": 12,
+     "visible_if": "help"
+    },
+    {
+     "type": "text",
+     "frame": {
+      "x": 1350,
+      "y": 70,
+      "w": 220,
+      "h": 1160
+     },
+     "markdown": "## Régler la table\n\n**1. Partir de zéro** : faders et départs au minimum, gains à 0, balances au centre.\n\n**2. Choisir les sources** : activez **Marche** à droite, ou jouez au clavier pour la piste 8. Pour les entrées 3 à 6, quittez le mode application, sélectionnez chaque **Entrée audio**, choisissez la carte dans ses propriétés, puis activez **Marche**. Gare au larsen : portez un casque avec un micro.\n\n**3. Gain** : montez le fader d’une seule piste à 75, puis réglez le **Gain** pour que le vumètre reste vert, avec de brèves pointes orange.\n\n**4. Tonalité** : **Aigus**, **Médiums**, **Basses**. Retirez ce qui gêne avant d’ajouter.\n\n**5. Placement** : **Balance** répartit la piste entre gauche et droite.\n\n**6. Effets** : dosez **Delay** et **Écho** par piste, puis réglez le temps, la reprise et le niveau de retour.\n\n**7. Équilibre** : montez les autres pistes une à une. **M** coupe une piste, **S** l’écoute seule.\n\n**8. Casque** : **Casque** sur une piste la fait entendre avant le fader ; réglez le volume à droite.\n\n**9. Général** : le dernier fader règle la sortie. Du rouge au vumètre signale un niveau trop fort : baissez.\n",
+     "size": 17,
+     "color": "#EBEBF0FF",
+     "align": "left",
+     "visible_if": "help"
+    }
+   ]
+  }
+ ]
+}

@@ -527,7 +527,7 @@ Les courbes, l'oscilloscope XY, le journal d'alarmes et les programmes visuels c
 | Cuve | un récipient dont le liquide monte avec la valeur |
 | Enregistreur | les 30 dernières secondes en courbe |
 | Boussole | une direction sur un tour complet, le nord en haut (de 0 à 360 par défaut) |
-| Vumètre | une rangée de segments, verts, puis orange et rouges dans les zones |
+| Vumètre | une rangée de segments, verts, puis orange et rouges dans les zones ; avec un **Bus audio**, la crête du son, de -60 à 0 dB |
 | 7 segments | les chiffres d'un afficheur sept segments, les segments éteints visibles en transparence |
 | Oscilloscope XY | un spot à l'endroit donné par le **Canal X** en largeur et le **Canal Y** en hauteur, sa traînée s'effaçant derrière lui : figures de Lissajous, trajectoires |
 | Feu tricolore | rouge dans la zone d'alarme, orange dans celle d'avertissement, sinon vert ; sans zones, 0 vert, 1 orange, 2 rouge |

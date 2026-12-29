@@ -210,7 +210,7 @@ namespace ui
 		else if (m.kind == Kind::Positions) read = { Expected::Index };
 		else if (m.kind == Kind::Compass || m.kind == Kind::Pendulum) read.quantity = TR("QTY_ANGLE");
 		else if (m.scale == 1.0 && m.offset == 0.0) read.unit = m.unit;
-		if (m.listens())
+		if (m.listens() || m.kind == Kind::Vu)
 		{
 			label_row("PROP_ANALYZER_BUS");
 			if (w::input("##bus", m.bus, "")) _host.touch();

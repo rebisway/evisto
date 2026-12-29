@@ -265,7 +265,18 @@ namespace view
 		// the value: the one of the channel, else the fixed one; the needle and the bars move towards it
 		double raw = 0.0;
 		const bool present = !w.channel.empty() && channel_value && channel_value(w.channel, raw);
-		const double target = w.shown(raw, present);
+		double target = w.shown(raw, present);
+		if (w.kind == Kind::Vu && !w.bus.empty())
+		{
+			// the peak of the bus, -60 to 0 dBFS over the scale
+			std::vector<float> wave;
+			float peak = 0.0f;
+			if (audio_samples && audio_samples(w.bus, wave))
+				for (const float s : wave)
+					peak = std::max(peak, std::fabs(s));
+			const double db = peak > 1e-3f ? 20.0 * std::log10((double)peak) : -60.0;
+			target = w.min + (w.max - w.min) * std::clamp((db + 60.0) / 60.0, 0.0, 1.0);
+		}
 		const auto found = _instrument_eased.find(&w);
 		double& eased = found != _instrument_eased.end() ? found->second : (_instrument_eased[&w] = target);
 		if (!std::isfinite(eased))

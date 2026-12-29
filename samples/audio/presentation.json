@@ -1760,6 +1760,203 @@
           ]
         }
       ]
+    },
+    {
+      "title": "SoundFont and MIDI learn",
+      "notes": "Each piano plays one instrument of the bank assets/evisto.sf2. Below, choose your MIDI keyboard in the connection, then turn a knob: the block learns it and the gauge follows.",
+      "widgets": [
+        {
+          "type": "text",
+          "frame": {
+            "x": 100,
+            "y": 40,
+            "w": 1000,
+            "h": 90
+          },
+          "markdown": "# SoundFont",
+          "align": "center"
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 100,
+            "y": 175,
+            "w": 520,
+            "h": 150
+          },
+          "kind": "piano",
+          "channel": "sf_organ_key",
+          "label": "Organ",
+          "min": 48,
+          "max": 72,
+          "value": 0,
+          "midi_out_bus": "sf_organ"
+        },
+        {
+          "type": "audio",
+          "frame": {
+            "x": 650,
+            "y": 160,
+            "w": 210,
+            "h": 190
+          },
+          "kind": 25,
+          "file": "assets/evisto.sf2",
+          "instrument": 0,
+          "midi_in": "sf_organ",
+          "audio_out": "sf_organ_out",
+          "gate": "on",
+          "gain": 70
+        },
+        {
+          "type": "speaker",
+          "frame": {
+            "x": 890,
+            "y": 180,
+            "w": 200,
+            "h": 150
+          },
+          "source": "bus",
+          "audio_in": "sf_organ_out",
+          "volume": 35
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 100,
+            "y": 385,
+            "w": 520,
+            "h": 150
+          },
+          "kind": "piano",
+          "channel": "sf_bell_key",
+          "label": "Bell",
+          "min": 48,
+          "max": 72,
+          "value": 0,
+          "midi_out_bus": "sf_bell"
+        },
+        {
+          "type": "audio",
+          "frame": {
+            "x": 650,
+            "y": 370,
+            "w": 210,
+            "h": 190
+          },
+          "kind": 25,
+          "file": "assets/evisto.sf2",
+          "instrument": 1,
+          "midi_in": "sf_bell",
+          "audio_out": "sf_bell_out",
+          "gate": "on",
+          "gain": 70
+        },
+        {
+          "type": "speaker",
+          "frame": {
+            "x": 890,
+            "y": 390,
+            "w": 200,
+            "h": 150
+          },
+          "source": "bus",
+          "audio_in": "sf_bell_out",
+          "volume": 35
+        },
+        {
+          "type": "control",
+          "frame": {
+            "x": 100,
+            "y": 595,
+            "w": 520,
+            "h": 150
+          },
+          "kind": "piano",
+          "channel": "sf_pluck_key",
+          "label": "Plucked string",
+          "min": 48,
+          "max": 72,
+          "value": 0,
+          "midi_out_bus": "sf_pluck"
+        },
+        {
+          "type": "audio",
+          "frame": {
+            "x": 650,
+            "y": 580,
+            "w": 210,
+            "h": 190
+          },
+          "kind": 25,
+          "file": "assets/evisto.sf2",
+          "instrument": 2,
+          "midi_in": "sf_pluck",
+          "audio_out": "sf_pluck_out",
+          "gate": "on",
+          "gain": 70
+        },
+        {
+          "type": "speaker",
+          "frame": {
+            "x": 890,
+            "y": 600,
+            "w": 200,
+            "h": 150
+          },
+          "source": "bus",
+          "audio_in": "sf_pluck_out",
+          "volume": 35
+        },
+        {
+          "type": "connection",
+          "frame": {
+            "x": 100,
+            "y": 840,
+            "w": 320,
+            "h": 140
+          },
+          "protocol": "midi",
+          "midi_out_bus": "controller",
+          "midi_in_bus": "",
+          "midi_in": "",
+          "midi_out": "",
+          "rows": [],
+          "label": "Controller", "shown": true
+        },
+        {
+          "type": "block",
+          "frame": {
+            "x": 460,
+            "y": 840,
+            "w": 200,
+            "h": 140
+          },
+          "kind": "midi_learn",
+          "params": "in=controller min=0 max=100",
+          "inputs": [
+            ""
+          ],
+          "output": "learnt_level",
+          "bit_outputs": [
+            "learnt_cc"
+          ]
+        },
+        {
+          "type": "instrument",
+          "frame": {
+            "x": 720,
+            "y": 800,
+            "w": 340,
+            "h": 300
+          },
+          "kind": "gauge",
+          "channel": "learnt_level",
+          "label": "Learnt knob",
+          "min": 0,
+          "max": 100
+        }
+      ]
     }
   ]
 }

@@ -30,8 +30,8 @@ namespace model
 		enum class FileMode { Text, Log, JsonRead, JsonWrite };
 		FileMode file_mode = FileMode::Text;
 		std::string file;							// File: relative to the folder of the presentation
-		// The kinds that listen to the sound bus `bus` rather than to a channel
-		bool listens() const { return kind == Kind::Analyzer || kind == Kind::Scope || kind == Kind::Spectrogram; }
+		// The kinds that listen to the sound bus `bus` rather than to a channel; a VU meter does when a bus is named
+		bool listens() const { return kind == Kind::Analyzer || kind == Kind::Scope || kind == Kind::Spectrogram || (kind == Kind::Vu && !bus.empty()); }
 		WidgetType type() const override { return WidgetType::Instrument; }
 		std::unique_ptr<Widget> clone() const override { return std::make_unique<InstrumentWidget>(*this); }
 

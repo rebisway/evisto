@@ -100,7 +100,7 @@ namespace view
 		std::string votes_format = "%d";			// "%d votes", in the language of the interface
 		// Value of a channel of the instruments (a number, or a boolean as 0 and 1); false when it has none
 		std::function<bool(const std::string& name, double& value)> channel_value;
-		std::function<bool(const std::string& bus, std::vector<float>& samples)> audio_samples;	// analyzers, scopes, spectrograms
+		std::function<bool(const std::string& bus, std::vector<float>& samples)> audio_samples;	// analyzers, scopes, spectrograms, VU meters
 		std::function<bool(const std::string& name, std::vector<double>& items)> channel_vector;	// array channels
 		std::function<std::string(const model::ConnectionWidget&)> file_text;	// connections to a file: its content
 		std::map<const model::InstrumentWidget*, double> _analyzer_clip;	// ImGui time of their last clipping
