@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "editor/panels/basic_panel.h"
+#include "editor/prose_field.h"
 #include "view/generative.h"
 #include "editor/panels/rows.h"
 #include "common/i18n.h"

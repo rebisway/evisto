@@ -5,6 +5,40 @@
 #include "common/secret.h"
 #include "view/generative.h"
 #include "app/app.h"
+#include "app/channel_recorder.h"
+#include "app/annotations.h"
+#include "app/command_palette.h"
+#include "app/comments.h"
+#include "app/history_window.h"
+#include "app/modules_window.h"
+#include "app/object_library.h"
+#include "app/rehearsal.h"
+#include "app/slide_model.h"
+#include "app/widget_export.h"
+#include "app/widget_files.h"
+#include "editor/widgets_window.h"
+#include "editor/canvas_editor.h"
+#include "editor/inline_editor.h"
+#include "editor/wires.h"
+#include "app/find_window.h"
+#include "app/log_view.h"
+#include "app/new_window.h"
+#include "app/recovery.h"
+#include "app/timeline_window.h"
+#include "analysis/checker.h"
+#include "common/update_check.h"
+#include "core/sequence.h"
+#include "devices/media/camera.h"
+#include "devices/media/sound.h"
+#include "devices/net/vote_server.h"
+#include "editor/editor_panels.h"
+#include "imgui_app_render.h"
+#include "model/recording.h"
+#include "remote/channel.h"
+#include "script/pyscript.h"
+#include "settings/preferences.h"
+#include "view/polygon.h"
+#include "view/renderer.h"
 #include "app/offscreen.h"
 #include "devices/media/audio_io.h"
 #include "common/portable.h"
@@ -36,6 +70,7 @@
 #include "imgui_md.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <array>
 #include "common/json.h"
 #include "model/widgets/content.h"
 #include "model/widgets/script.h"
@@ -55,12 +90,16 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cctype>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
 
 namespace ui
 {
+	using Ink = Annotations::Ink;
+	using Tool = CanvasEditor::Tool;
+
 	static std::string upper(std::string s)
 	{
 		for (char& c : s)
@@ -93,27 +132,33 @@ namespace ui
 		  _document_manager(std::make_unique<DocumentManager>()), _history(std::make_unique<HistoryManager>()), _player(std::make_unique<PresentationPlayer>()), _presentation(_document_manager->presentation()),
 		  _data_manager(std::make_unique<DataManager>()), _script_manager(std::make_unique<ScriptManager>()), _recording_manager(std::make_unique<RecordingManager>()), _export_manager(std::make_unique<ExportManager>()),
 		  _camera_controller(std::make_unique<CameraController>()), _link_manager(std::make_unique<LinkManager>()), _preferences_editor(std::make_unique<PreferencesEditor>()),
-		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _connection_panel(std::make_unique<ConnectionPanel>(*this, *_connection_manager, _prefs)), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache }), _editor(std::make_unique<Editor>(_presentation, _slide, _widget))
+		  _channels(std::make_unique<ChannelManager>()), _devices(std::make_unique<CoreDevices>(*_channels)), _simulation(std::make_unique<CoreSimulation>(*_channels, *_devices)), _connection_manager(std::make_unique<ConnectionManager>()), _camera(_camera_controller->camera), _layout(_camera_controller->layout), _renderer(std::make_unique<view::Renderer>(view::Fonts{ window.font("text"), window.font("mono"), &_font_cache })), _editor(std::make_unique<Editor>(_presentation, _slide, _widget)),
+		  _placement(std::make_unique<WindowPlacement>()), _checker(std::make_unique<analysis::Checker>()), _vote_server(std::make_unique<net::VoteServer>()), _remote(std::make_unique<remote::Server>()),
+		  _update(std::make_unique<update::Check>()), _channel_infos(std::make_unique<core::ChannelInfos>()),
+		  _log_view(std::make_unique<LogView>()), _recorder(std::make_unique<ChannelRecorder>()), _recovery(std::make_unique<Recovery>(imgui_app::platform::parent_path(prefs_path))), _palette(std::make_unique<CommandPalette>()),
+		  _find_window(std::make_unique<FindWindow>()), _timeline(std::make_unique<TimelineWindow>()), _new_window(std::make_unique<NewWindow>()),
+		  _panels(std::make_unique<EditorPanels>(*this, *this, *_connection_manager, *_vote_server, _prefs, *_checker, _markdown_field, _code_field, _camera_names, _camera_preview))
 	{
+		make_windows();
 		set_icon(_window.handle());
 		i18n::set_texts(&_presentation.translations);
 		accept_drops();
 		hook_inputs();
-		_renderer.fill_text = [this](const std::string& text, std::string& out) { return _channels->fields().fill(text, out); };
-		_renderer.control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
-		_renderer.connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
-		_renderer.gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
-		_renderer.block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
-		_renderer.channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
-		_renderer.channel_vector = [this](const std::string& name, std::vector<double>& out) {
+		_renderer->fill_text = [this](const std::string& text, std::string& out) { return _channels->fields().fill(text, out); };
+		_renderer->control_entry = [this](const model::ControlWidget& c) { const auto it = _keypad_entry.find(&c); return it == _keypad_entry.end() ? std::string() : it->second; };
+		_renderer->connection_state = [this](const model::ConnectionWidget& c) { return _connection_manager->status(c); };
+		_renderer->gear_angle = [this](const model::GearWidget& g) { return _simulation->gear_angle(g); };
+		_renderer->block_value = [this](const model::BlockWidget& b) { return _simulation->block_output(b); };
+		_renderer->channel_value = [this](const std::string& name, double& out) { return _channels->number(name, out); };
+		_renderer->channel_vector = [this](const std::string& name, std::vector<double>& out) {
 			return core::numbers_of(_channels->store().snapshot()->get(name), out);
 		};
-		_renderer.file_text = [this](const model::ConnectionWidget& w) {
+		_renderer->file_text = [this](const model::ConnectionWidget& w) {
 			const auto found = _files.find(&w);
 			return found == _files.end() ? std::string() : found->second.text;
 		};
-		_renderer.audio_samples = [](const std::string& bus, std::vector<float>& out) { return media::audio_io::samples(bus, out); };
-		_renderer.vote_address = [this] { return _vote_server.running() ? _vote_server.address() : std::string(); };
+		_renderer->audio_samples = [](const std::string& bus, std::vector<float>& out) { return media::audio_io::samples(bus, out); };
+		_renderer->vote_address = [this] { return _vote_server->running() ? _vote_server->address() : std::string(); };
 		pyscript::set_files([this](const std::string& file) { return _presentation.path_of(file); });
 		pyscript::set_images([this](const std::string& file, uint64_t& texture, int& width, int& height) {
 			view::Texture t;
@@ -127,17 +172,17 @@ namespace ui
 			texture = t.id, width = t.width, height = t.height;
 			return t.valid();
 		});
-		_renderer.blur = [this](const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out) {
+		_renderer->blur = [this](const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::BlurredPicture& out) {
 			return blurred(size, radius, scene, out);
 		};
 		_offscreen = std::make_unique<Offscreen>([this](imgui_app::render::Target& target, int width, int height, const Offscreen::Fill& fill) { draw_offscreen(target, width, height, fill); });
-		_renderer.generated = [this](const std::string& file, view::Texture& out) { return generated_picture(file, out); };
-		_renderer.camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
-		_renderer.shaders_allowed = [this] { return _script_manager->scripts_allowed; };
-		_renderer.media_view = [this](const model::MediaWidget& m) { return media_view(m); };
+		_renderer->generated = [this](const std::string& file, view::Texture& out) { return generated_picture(file, out); };
+		_renderer->camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
+		_renderer->shaders_allowed = [this] { return _script_manager->scripts_allowed; };
+		_renderer->media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
 		remove_work_folders(false);						// left by a crash
-		find_recovery();
+		_recovery->find();
 		// the document given, else the last presentation when the preferences ask for it
 		std::string start = folder;
 		if (start.empty() && _prefs.reopen_last && !_prefs.last_document.empty()
@@ -168,9 +213,11 @@ namespace ui
 		_recording_manager->microphone.stop();
 		media::sound::close();
 		remove_work_folders(true);
-		forget_recovery();								// this session ended: saved or given up
+		_recovery->forget();								// this session ended: saved or given up
 		save_window();
 	}
+
+	float App::zoom_boost() const { return ImGui::GetIO().KeyShift ? (float)_prefs.zoom_boost : 1.0f; }
 
 	// One frame: keyboard, background work, drawing of the slides, then the windows of the interface
 	void App::frame()
@@ -201,7 +248,7 @@ namespace ui
 		pyscript::lock_captured_keys();
 		shortcuts();
 		version_tick();
-		recovery_tick();
+		_recovery->tick(_modified, document(), _presentation);
 		export_step();
 		plugin_capture_step();
 		_channels->set_time(ImGui::GetTime());
@@ -213,7 +260,7 @@ namespace ui
 		update_hidden(!_editing && !_app_slide);	// an application has all its widgets at once
 		media_frame();
 		camera_frame();
-		_renderer.show_blocks = _editing;
+		_renderer->show_blocks = _editing;
 		canvas();
 		camera_buttons();
 		rest_layout();									// the thumbnails and the presenter screen do not follow the opening
@@ -228,15 +275,17 @@ namespace ui
 		}
 		if (_editing)
 		{
-			_checker.configure(_presentation.language, _prefs.spell_check, _prefs.grammar_check, _prefs.grammar_ignored, i18n::current());
+			_checker->configure(_presentation.language, _prefs.spell_check, _prefs.grammar_check, _prefs.grammar_ignored, i18n::current());
 			editor_panel();
 			widget_window();
-			inline_editor();
+			if (_presenting)
+				_inline_editor->close();
+			_inline_editor->draw(_window.font("text"), _window.font("mono"), _font_cache, *_checker);
 			context_menu();
 			// a grammar rule ignored from a menu of a field
-			if (_checker.ignored_rules() != _prefs.grammar_ignored)
+			if (_checker->ignored_rules() != _prefs.grammar_ignored)
 			{
-				_prefs.grammar_ignored = _checker.ignored_rules();
+				_prefs.grammar_ignored = _checker->ignored_rules();
 				save_preferences();
 			}
 		}
@@ -255,7 +304,8 @@ namespace ui
 			save_preferences();
 		}
 		unsaved_popup();
-		recovery_popup();
+		if (const std::string file = _recovery->draw(); !file.empty())
+			restore_recovery(file);
 		bottom_panel();
 		profile_window();
 		connections_window();
@@ -281,22 +331,22 @@ namespace ui
 		media_library_window();
 		new_window();
 		about_window();
-		modules_window();
+		_modules->draw(_script_manager->open_scripts_dialog);
 		passphrase_window(_presentation);
-		rehearse_tick();
+		_rehearsal->tick(_slide, _presenting);
 		vote_update();
 		presenter();
 		rehearsal_window();
 		timeline_window();
-		comment_window();
-		comments_window();
+		_comments->draw_open(_editing && !_presenting);
+		_comments->draw_list(_slide, _editing);
 		information_window();
 		objects_window();
 		widgets_window();
 		plugin_export_window();
 		splash_screen();
 		if (_editing)
-			_talk_wire_override.reset();
+			_wires->forget_talk_mode();
 		if (_editing && !_was_editing && !_back_from_talk)
 			_show_widget = true;
 		_back_from_talk = false;
@@ -306,10 +356,10 @@ namespace ui
 			_script_manager->used_in_creation = _script_manager->scripts_used = false;
 		}
 		_was_editing = _editing;
-		annotate_ui();
+		_annotations->draw_bar(_piano_keyboard != nullptr);
 		hide_pointer();
 		// a change is recorded once it is finished: no field being edited, no widget being dragged
-		if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && _grab == 0)
+		if (_history->changed() && !ImGui::IsAnyItemActive() && !text_editing() && !_canvas->grabbing())
 		{
 			route_connectors();
 			commit();
@@ -342,7 +392,7 @@ namespace ui
 			return;
 		}
 		if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_W))
-			toggle_wires();
+			_wires->toggle();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F11))
 			toggle_full_widget();
 		if (_presenting)
@@ -350,14 +400,14 @@ namespace ui
 			// Escape first closes a dialog or leaves a field of a script; the shortcuts of the interface hidden here do nothing
 			const bool taken = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) || ImGui::GetIO().WantTextInput;
 			// Escape puts the pen away, and is otherwise left to the widgets; F5 ends the talk
-			if (!taken && _ink != Ink::Off && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
-				set_ink(Ink::Off), _ink_escape_frame = ImGui::GetFrameCount();
+			if (!taken && _annotations->ink() != Ink::Off && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+				_annotations->put_away();
 			else if (_stop_presenting || ImGui::IsKeyPressed(ImGuiKey_F5, false))
 				stop_presenting();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_P))
 				toggle_presenter();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_K))
-				open_palette();
+				_palette->open();
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_L))
 				toggle_panel(Panel::Log);
 			else if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_I))
@@ -370,13 +420,13 @@ namespace ui
 			return;
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_K))
-			open_palette();
+			_palette->open();
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F))
-			_show_find = !_show_find;
+			_find_window->show = !_find_window->show;
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F4) && !_presenting)
 			toggle_properties();
 		if (_editing && !ImGui::GetIO().WantTextInput && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_M))
-			add_comment();
+			_comments->add(_slide);
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_F5))
 			start_rehearsal();
 		if (ImGui::IsKeyChordPressed(ImGuiKey_F5))
@@ -444,7 +494,7 @@ namespace ui
 			}
 		}
 		if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_H))
-			_show_history = !_show_history, _scroll_steps = true;
+			_history_window->toggle();
 	}
 
 	std::vector<std::string> folders_in(const std::string& root)
@@ -602,11 +652,11 @@ namespace ui
 			if (ImGui::MenuItem((redo_text + "###redo").c_str(), "Ctrl+Y", false, _history->redo_count() != 0))
 				redo();
 			if (ImGui::MenuItem(TR("MENU_PALETTE"), "Ctrl+K"))
-				open_palette();
-			if (ImGui::MenuItem(TR("MENU_FIND"), "Ctrl+F", _show_find))
-				_show_find = !_show_find;
-			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _show_history))
-				_show_history = !_show_history, _scroll_steps = true;
+				_palette->open();
+			if (ImGui::MenuItem(TR("MENU_FIND"), "Ctrl+F", _find_window->show))
+				_find_window->show = !_find_window->show;
+			if (ImGui::MenuItem(TR("MENU_HISTORY"), "Ctrl+H", _history_window->show))
+				_history_window->toggle();
 			ImGui::Separator();
 			const bool selection = _editing && _slide >= 0;
 			if (ImGui::MenuItem(TR("MENU_CUT"), "Ctrl+X", false, selection))
@@ -664,15 +714,15 @@ namespace ui
 				start_presenting(false);
 			if (ImGui::MenuItem(TR("MENU_REHEARSE"), "Ctrl+F5"))
 				start_rehearsal();
-			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _show_rehearsal))
-				_show_rehearsal = !_show_rehearsal;
-			if (ImGui::MenuItem(TR("MENU_TIMELINE"), nullptr, _show_timeline))
-				_show_timeline = !_show_timeline;
+			if (ImGui::MenuItem(TR("MENU_REHEARSAL_TIMES"), nullptr, _rehearsal->show))
+				_rehearsal->show = !_rehearsal->show;
+			if (ImGui::MenuItem(TR("MENU_TIMELINE"), nullptr, _timeline->show))
+				_timeline->show = !_timeline->show;
 			ImGui::Separator();
-			if (ImGui::MenuItem(TR("DLG_COMMENTS"), nullptr, _show_comments_list))
-				_show_comments_list = !_show_comments_list;
+			if (ImGui::MenuItem(TR("DLG_COMMENTS"), nullptr, _comments->show_list))
+				_comments->show_list = !_comments->show_list;
 			if (ImGui::MenuItem(TR("MENU_ADD_COMMENT"), "Ctrl+Alt+M", false, _editing && _slide >= 0))
-				add_comment();
+				_comments->add(_slide);
 			if (ImGui::MenuItem(TR("MENU_PRESENTER"), "Ctrl+P", _presenter.is_open()))
 				toggle_presenter();
 			if (!_link_manager->callers.empty() && ImGui::MenuItem((std::string(TR("MENU_COME_BACK")) + " : " + platform::file_name(_link_manager->callers.back().path) + "###come_back").c_str(), "Alt+Left"))
@@ -695,8 +745,8 @@ namespace ui
 				for (int i = 0; i < 3; i++)
 				{
 					const auto mode = (model::WireMode)i;
-					if (ImGui::MenuItem(wire_mode_label(mode), nullptr, wire_display() == mode))
-						set_wire_mode(mode);
+					if (ImGui::MenuItem(Wires::mode_label(mode), nullptr, _wires->mode() == mode))
+						_wires->set_mode(mode);
 				}
 				ImGui::EndMenu();
 			}
@@ -734,7 +784,7 @@ namespace ui
 				ImGui::EndMenu();
 			}
 			if (ImGui::MenuItem(TR("MENU_MODULES")))
-				_open_modules = true;
+				_modules->open();
 			ImGui::Separator();
 			if (ImGui::MenuItem(TR("MENU_DOCUMENTATION")))
 				platform::open_with_system("https://github.com/rebisway/evisto/tree/main/docs");
@@ -790,7 +840,7 @@ namespace ui
 				begin_opening();
 			_link_manager->following_talk = false;
 		}
-		_renderer.bare = _app_slide != 0;
+		_renderer->bare = _app_slide != 0;
 		if (_app_slide)
 		{
 			app_view();
@@ -808,10 +858,10 @@ namespace ui
 		_camera.update(ImGui::GetTime());
 
 		dl->PushClipRect(vp->WorkPos, ImVec2(vp->WorkPos.x + vp->WorkSize.x, vp->WorkPos.y + height));
-		_renderer.draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
+		_renderer->draw_background(dl, _presentation, _textures, _camera.viewport_pos(),
 			ImVec2(_camera.viewport_pos().x + _camera.viewport_size().x, _camera.viewport_pos().y + _camera.viewport_size().y));
-		_renderer.set_light(_prefs.light());
-		_renderer.set_focus(_app_slide ? -1 : _slide, _app_slide ? -1 : _widget, !_editing && !_overview_shown && !_whole && !full_widget());
+		_renderer->set_light(_prefs.light());
+		_renderer->set_focus(_app_slide ? -1 : _slide, _app_slide ? -1 : _widget, !_editing && !_overview_shown && !_whole && !full_widget());
 		// Run the visible producers before drawing the channel consumers of this frame.
 		script_windows();
 		audio_frame();
@@ -819,20 +869,20 @@ namespace ui
 		{
 			// a widget which fills the tab has nothing to draw under it
 			if (app_filling_widget() < 0)
-				_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background, false);
+				_renderer->draw(dl, _camera, _layout, _presentation, _textures, _prefs.background, false);
 		}
 		else
 		{
 			if (!draw_transition(dl))
 			{
-				_renderer.draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
-				draw_annotations(dl, _camera);							// a transition draws them in each of its views
+				_renderer->draw(dl, _camera, _layout, _presentation, _textures, _prefs.background);
+				_annotations->draw(dl, _camera);							// a transition draws them in each of its views
 			}
-			if (_editing || _grab)
-				draw_selection(dl);
+			if (_editing || _canvas->grabbing())
+				_canvas->draw(dl);
 			else
-				draw_wires(dl);
-			draw_comments(dl);
+				_wires->draw(dl, false);
+			_comments->draw(dl, _editing && !_presenting);
 		}
 		dl->PopClipRect();
 		app_restore_frames();
@@ -922,7 +972,7 @@ namespace ui
 			return;
 		}
 		const ImGuiIO& io = ImGui::GetIO();
-		const bool inking = annotate_input();
+		const bool inking = _annotations->input();
 		if (_recording_manager->playback.playing)
 		{
 			// the view follows the recording; a click beside the controls takes it up again after a pause
@@ -931,7 +981,7 @@ namespace ui
 			_camera_controller->pressed = _camera_controller->panning = false;
 			return;
 		}
-		const bool grabbing = edit_input();
+		const bool grabbing = _canvas->input();
 		const bool over_solid = solid_input();			// its wheel and right button are not those of the view
 		if (io.MouseWheel != 0.0f && !over_solid && !pyscript::key_claimed(ImGuiKey_MouseWheelY) && wheel_zooms())
 			_camera_controller->zoom(io.MousePos, std::pow((float)_prefs.zoom_step, io.MouseWheel * zoom_boost()));
@@ -961,7 +1011,7 @@ namespace ui
 				_camera_controller->panning = false;
 				// a right click without a move: the menu of what is under the mouse
 				const float still = io.MouseDragThreshold;
-				if (_editing && _tool == Tool::None && io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < still * still)
+				if (_editing && _canvas->tool() == Tool::None && io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < still * still)
 					context_click(io.MousePos);
 			}
 		}
@@ -1036,7 +1086,7 @@ namespace ui
 		const bool select_only = _editing && ImGui::GetIO().MouseClickedLastCount[ImGuiMouseButton_Left] < 2;
 		if (slide < 0)
 		{
-			if (select_only && select_join(screen))
+			if (select_only && _canvas->select_join(screen))
 				return;
 			// outside the slides: no more focus, back to the whole view
 			select(-1, {});
@@ -1118,9 +1168,9 @@ namespace ui
 			cam.set_viewport(ImVec2(vp.x + dx, vp.y), vs);
 			const int vtx0 = dl->VtxBuffer.Size;
 			dl->AddRectFilled(ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y), to_imgui(_prefs.background));
-			_renderer.draw_background(dl, _presentation, _textures, ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y));
-			_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
-			draw_annotations(dl, cam);							// the strokes belong to the world: each view shows them its own way
+			_renderer->draw_background(dl, _presentation, _textures, ImVec2(vp.x + dx, vp.y), ImVec2(vp.x + dx + vs.x, vp.y + vs.y));
+			_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+			_annotations->draw(dl, cam);							// the strokes belong to the world: each view shows them its own way
 			if (alpha < 1.0f)
 				for (int i = vtx0; i < dl->VtxBuffer.Size; i++)
 				{
@@ -1147,9 +1197,9 @@ namespace ui
 			cam.set_viewport(ImVec2(0.0f, 0.0f), vs);
 			draw_offscreen(*_player->transition().picture, width, height, [&](ImDrawList* list) {
 				list->AddRectFilled(ImVec2(0.0f, 0.0f), vs, to_imgui(_prefs.background));
-				_renderer.draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
-				_renderer.draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
-				draw_annotations(list, cam);
+				_renderer->draw_background(list, _presentation, _textures, ImVec2(0.0f, 0.0f), vs);
+				_renderer->draw(list, cam, _layout, _presentation, _textures, _prefs.background, highlight);
+				_annotations->draw(list, cam);
 			});
 			return true;
 		};
@@ -1244,10 +1294,15 @@ namespace ui
 		}
 		else
 		{
-			if (_slide < 0 || _slide >= (int)_presentation.slides.size())
+			// no slide is current in the overview of a talk just opened or started: the first one shown
+			const auto& slides = _presentation.slides;
+			int slide = _slide;
+			if (slide < 0)
+				slide = (int)(std::find_if(slides.begin(), slides.end(), [](const auto& s) { return !s.hidden; }) - slides.begin());
+			if (slide >= (int)slides.size())
 				return;
 			// the current widget, else the largest one shown
-			const auto& widgets = _presentation.slides[_slide].widgets;
+			const auto& widgets = slides[slide].widgets;
 			int target = _widget < (int)widgets.size() ? _widget : -1;
 			const bool from_slide = target < 0;
 			float area = 0.0f;
@@ -1257,7 +1312,7 @@ namespace ui
 			if (target < 0)
 				return;
 			_full_from_slide = from_slide;
-			_full_slide = _slide, _widget = _full_widget = target;
+			_full_slide = _slide = slide, _widget = _full_widget = target;
 			_overview_shown = false;			// from the whole talk as well
 		}
 		_camera.move_to(framing(_slide, _whole ? -1 : _widget), _prefs.animation_duration, talk_curve());
@@ -1580,7 +1635,7 @@ namespace ui
 		if (property_section(TR("PROP_SECTION_BEHAVIOR###presentation_behavior"), _prefs.presentation_sections.behavior) && w::begin_form("##presentation_behavior", width))
 		{
 			label_row("PROP_TALK_WIRES");
-			const char* wire_modes[] = { wire_mode_label(model::WireMode::Hidden), wire_mode_label(model::WireMode::Permanent), wire_mode_label(model::WireMode::Activity) };
+			const char* wire_modes[] = { Wires::mode_label(model::WireMode::Hidden), Wires::mode_label(model::WireMode::Permanent), Wires::mode_label(model::WireMode::Activity) };
 			int wire_mode = (int)_presentation.talk_wires;
 			ImGui::SetNextItemWidth(-FLT_MIN);
 			if (ImGui::Combo("##talk_wires", &wire_mode, wire_modes, IM_ARRAYSIZE(wire_modes)))
@@ -1834,7 +1889,7 @@ namespace ui
 		switch (action)
 		{
 		case Pending::New: new_presentation(); break;
-		case Pending::Choose: _open_new = true; break;
+		case Pending::Choose: _new_window->open(); break;
 		case Pending::Template: new_from_template(_pending_folder); break;
 		case Pending::Open: open(_pending_folder); break;
 		case Pending::Import: import_office(_pending_folder); break;
@@ -1854,14 +1909,14 @@ namespace ui
 		media_clear();
 		camera_clear();
 		_document_manager->reset();
-		_talk_wire_override.reset();
+		_wires->forget_talk_mode();
 		_link_manager->callers.clear();
 		_script_manager->talk_states.clear();
 		_link_manager->arrive_slide = _link_manager->arrive_widget = -1;
 		_link_manager->then_slide = _link_manager->then_widget = -1;
 		_editing = true;
 		_textures.clear();
-		_renderer.clear_drawings();
+		_renderer->clear_drawings();
 		_camera_controller->fit_pending = true;
 		_slide = _widget = -1;
 		_link_manager->links_trusted = _link_manager->trust_choice = false;
@@ -1916,7 +1971,7 @@ namespace ui
 			start_controls();						// their first values, during the talk
 		// paused, the curves stand still
 		if (!_clock.paused() || steps > 0)
-			_renderer.sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
+			_renderer->sample_instruments(_presentation, [this](const model::Widget& w) { return _channels->active(w); });
 		// the measure of each generative picture, taken when it was last drawn
 		for (const auto& slide : _presentation.slides)
 			for (const auto& widget : slide.widgets)
@@ -2163,11 +2218,11 @@ namespace ui
 			duplicate_with_channels();
 		else if (name == "find")
 		{
-			_show_find = true, _find_text = arg;
-			_replace_text = args.size() > 2 ? args[2] : std::string();
+			_find_window->show = true, _find_window->text = arg;
+			_find_window->replacement = args.size() > 2 ? args[2] : std::string();
 		}
 		else if (name == "palette")
-			open_palette(arg);
+			_palette->open(arg);
 		else if (name == "rename" && args.size() > 2)
 		{
 			if (!rename_channel(arg, args[2]))
@@ -2182,9 +2237,10 @@ namespace ui
 		else if (name == "newwindow")
 		{
 			// newwindow [MODEL LAYOUT SHAPE THEME]: opens the window of a new presentation with these choices
-			_open_new = true;
+			std::array<int, 4> choice;
 			for (int i = 0; i < 4; i++)
-				_new_start[i] = i + 1 < (int)args.size() ? std::atoi(args[i + 1].c_str()) : -1;
+				choice[i] = i + 1 < (int)args.size() ? std::atoi(args[i + 1].c_str()) : -1;
+			_new_window->open(choice);
 		}
 		else if (name == "removemodule" && !arg.empty())
 		{
@@ -2195,7 +2251,7 @@ namespace ui
 		else if (name == "passphrase" && !arg.empty())
 			secret::set_passphrase(arg);
 		else if (name == "modules")
-			_open_modules = true;
+			_modules->open();
 		else if (name == "installmodule" && !arg.empty())
 		{
 			std::string error;
@@ -2266,7 +2322,10 @@ namespace ui
 		else if (name == "widgetexport")						// opens the window of the export for the selection
 			open_plugin_export();
 		else if (name == "widgetsave" && !arg.empty())			// FILE: writes the selection with the texts and the picture of that window
-			std::printf("widget file: %d\n", (int)export_plugin(arg, &_plugin_draft.info, _plugin_draft.thumbnail)), _plugin_draft.open = false;
+		{
+			const model::PluginInfo info = _widget_export->info();
+			std::printf("widget file: %d\n", (int)export_plugin(arg, &info, _widget_export->picture())), _widget_export->close();
+		}
 		else if (name == "importdoc" && !arg.empty())			// a PowerPoint or Impress file
 			import_office(arg);
 		else if (name == "thumbnail" && !arg.empty())			// FILE: adds the thumbnail of a presentation
@@ -2359,7 +2418,7 @@ namespace ui
 		else if (name == "renamechannel" && args.size() >= 3)
 			std::printf("rename: %d\n", (int)rename_channel(args[1], args[2]));
 		else if (name == "timeline")
-			_show_timeline = true;
+			_timeline->show = true;
 		else if (name == "talkroute")
 			_talk_route = args.size() > 1 ? args[1] : std::string();
 		else if (name == "channelspanel")
@@ -2485,7 +2544,7 @@ namespace ui
 		else if (name == "profilewindow")
 			_show_profile = !_show_profile;
 		else if (name == "historywindow")
-			_show_history = !_show_history, _scroll_steps = true;
+			_history_window->toggle();
 		else if (name == "copy" || name == "cut")
 			copy_selection(name == "cut");
 		else if (name == "paste")
@@ -2500,9 +2559,9 @@ namespace ui
 		else if (name == "scriptstep" && !arg.empty())
 			_script_manager->step = std::atoi(arg.c_str()) - 1;
 		else if (name == "points")
-			edit_points(!_edit_points);
+			_canvas->toggle_points();
 		else if (name == "pen")
-			set_tool(arg == "polygon" ? Tool::Polygon : arg == "curve" ? Tool::Curve : _tool == Tool::Pen ? Tool::None : Tool::Pen);
+			_canvas->set_tool(arg == "polygon" ? Tool::Polygon : arg == "curve" ? Tool::Curve : _canvas->tool() == Tool::Pen ? Tool::None : Tool::Pen);
 		else if (name == "columns" && !arg.empty())
 			_presentation.layout_columns = std::atoi(arg.c_str()), touch();
 		else if (name == "benchmark")
@@ -2513,61 +2572,57 @@ namespace ui
 			start_presenting(false);
 		else if (name == "comment")
 		{
-			add_comment();
-			if (!arg.empty() && _comment_slide >= 0)
+			_comments->add(_slide);
+			if (!arg.empty())
 			{
 				std::string text = arg;
 				for (size_t i = 2; i < args.size(); i++)
 					text += " " + args[i];
-				_presentation.slides[_comment_slide].comments[_comment].messages.push_back({ "Test", "2026-12-17 10:00", text });
-				touch();
+				if (_comments->reply({ "Test", "2026-12-17 10:00", text }))
+					touch();
 			}
 		}
 		else if (name == "widgets")								// [FILE | CATEGORY [ID]]: shows the library, with that widget file or that category picked
 		{
-			_show_widgets = arg.empty() ? !_show_widgets : true;
+			_widgets_window->show = arg.empty() ? !_widgets_window->show : true;
 			if (args.size() > 1 && platform::exists(args[1]))
-				_widgets_pick = "f" + args[1], _widgets_origin = 1, _widgets_category = 8;	// among the examples
+				_widgets_window->pick(8, "f" + args[1]);	// among the examples
 			else if (args.size() > 1 && std::isdigit((unsigned char)args[1][0]))
-			{
-				_widgets_origin = 1, _widgets_category = std::atoi(args[1].c_str());
-				if (args.size() > 2)
-					_widgets_pick = "b" + args[2];
-			}
+				_widgets_window->pick(std::atoi(args[1].c_str()), args.size() > 2 ? "b" + args[2] : std::string());
 			if (args.size() > 2 && args[2] == "guide")
-				show_plugin_guide(plugin_meta(args[1]).info);
+				show_plugin_guide(_widget_files->meta(args[1]).info);
 		}
 		else if (name == "objects")
 		{
 			if (arg.empty())
-				_show_objects = !_show_objects;
+				_object_library->show = !_object_library->show;
 			else
-				_show_objects = true, _object_category = std::atoi(arg.c_str()) - 1;
+				_object_library->show = true, _object_library->current = std::atoi(arg.c_str()) - 1;
 		}
 		else if (name == "objectlib" && args.size() > 2)		// import FOLDER | rename PATH NAME | delete PATH | add FILE CATEGORY
 		{
 			if (args[1] == "import")
-				std::printf("objects taken: %d\n", import_object_folder(args[2]));
+				std::printf("objects taken: %d\n", _object_library->import_folder(args[2]));
 			else if (args[1] == "rename" && args.size() > 3)
-				std::printf("renamed: %d\n", (int)rename_object_item(args[2], args[3]));
+				std::printf("renamed: %d\n", (int)_object_library->rename(args[2], args[3]));
 			else if (args[1] == "delete")
-				std::printf("deleted: %d\n", (int)delete_object_item(args[2]));
+				std::printf("deleted: %d\n", (int)_object_library->remove(args[2]));
 			else if (args[1] == "add" && args.size() > 3)
-				std::printf("added: %d\n", (int)add_own_objects({ args[2] }, args[3]));
-			load_objects();
-			for (const auto& c : _objects)
+				std::printf("added: %d\n", (int)_object_library->add_files({ args[2] }, args[3]));
+			_object_library->load();
+			for (const auto& c : _object_library->categories())
 				std::printf("%s%s (%d)\n", c.own ? "* " : "", c.label.c_str(), (int)c.objects.size());
 		}
 		else if (name == "object" && !arg.empty())
 		{
-			load_objects();
-			for (const auto& c : _objects)
+			_object_library->load();
+			for (const auto& c : _object_library->categories())
 				for (const auto& o : c.objects)
 					if (platform::file_name(o.path) == arg + ".svg")
 						add_object(o.path);
 		}
 		else if (name == "comments")
-			_show_comments_list = !_show_comments_list;
+			_comments->show_list = !_comments->show_list;
 		else if (name == "rehearse")
 			start_rehearsal();
 		else if (name == "duration" && !arg.empty())
@@ -2601,11 +2656,11 @@ namespace ui
 			io.AddMouseButtonEvent(ImGuiMouseButton_Right, arg == "right");
 		}
 		else if (name == "combine")
-			combine_selection((view::Boolean)std::clamp(std::atoi(arg.c_str()), 0, 3));
-		else if (name == "grow" && selected_shapes().size() == 1)
-			grow_shape(static_cast<model::ShapeWidget&>(*selected_widget()), (float)std::atof(arg.c_str()));
+			_canvas->combine_selection((view::Boolean)std::clamp(std::atoi(arg.c_str()), 0, 3));
+		else if (name == "grow" && _canvas->selected_shapes().size() == 1)
+			_canvas->grow_shape(static_cast<model::ShapeWidget&>(*selected_widget()), (float)std::atof(arg.c_str()));
 		else if (name == "connect" && !selection().empty())
-			connect_selection();
+			_canvas->connect_selection();
 		else if ((name == "route" || name == "heads") && selected_widget() && selected_widget()->type() == model::WidgetType::Shape)
 		{
 			for (int i : selection())
@@ -2620,9 +2675,9 @@ namespace ui
 			touch();
 		}
 		else if (name == "connector")
-			set_tool(Tool::Connector);
+			_canvas->set_tool(Tool::Connector);
 		else if (name == "join")
-			args.size() > 2 ? join_slides(std::atoi(arg.c_str()) - 1, std::atoi(args[2].c_str()) - 1) : start_join();
+			args.size() > 2 ? _canvas->join_slides(std::atoi(arg.c_str()) - 1, std::atoi(args[2].c_str()) - 1) : _canvas->start_join();
 		else if (name == "align")
 			align_selection((Align)std::clamp(std::atoi(arg.c_str()), 0, 7));
 		else if (name == "order")
@@ -2638,9 +2693,9 @@ namespace ui
 		else if (name == "mouse" && args.size() > 2)
 			ImGui::GetIO().AddMousePosEvent((float)std::atof(arg.c_str()), (float)std::atof(args[2].c_str()));
 		else if (name == "ink")
-			set_ink(arg == "pen" ? Ink::Pen : arg == "highlighter" ? Ink::Highlighter : arg == "eraser" ? Ink::Eraser : Ink::Off);
+			_annotations->set(arg == "pen" ? Ink::Pen : arg == "highlighter" ? Ink::Highlighter : arg == "eraser" ? Ink::Eraser : Ink::Off);
 		else if (name == "editgrab")
-			_script_grab = !_script_grab;
+			_canvas->toggle_script_grab();
 		else if (name == "set" && args.size() > 2)
 		{
 			// Temporary write of a number, as a control does

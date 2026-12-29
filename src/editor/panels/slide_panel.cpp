@@ -1,6 +1,8 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "editor/panels/slide_panel.h"
+#include "editor/panels/panel_host.h"
+#include "editor/panels/slide_host.h"
 #include "editor/panels/rows.h"
 #include "settings/preferences.h"
 #include "view/layout.h"

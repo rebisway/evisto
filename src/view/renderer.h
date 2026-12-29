@@ -80,6 +80,9 @@ namespace view
 		bool flipped = false;						// the rows of the texture are from the bottom
 	};
 
+	// A view drawn off screen and blurred, see Renderer::blur
+	struct BlurredPicture { ImTextureID texture = 0; ImVec2 uv0, uv1; };
+
 	// One line of text at `px` pixels from `pos`, sharp at any size, clipped to `frame` (screen)
 	void draw_text(ImDrawList* dl, ImFont* font, float px, const ImVec2& pos, ImU32 col, const char* b, const char* e, const ImVec4& frame);
 
@@ -140,7 +143,7 @@ namespace view
 		double control_value(const model::ControlWidget& w) const;
 		// Draws `scene` (a draw list, and the pixels per pixel of the view in it) as a blurred picture of a view of `size` pixels;
 		// false when it cannot. Without it, the highlight does not blur.
-		struct Picture { ImTextureID texture = 0; ImVec2 uv0, uv1; };
+		using Picture = BlurredPicture;
 		using Scene = std::function<void(ImDrawList*, float)>;
 		std::function<bool(const ImVec2& size, float radius, const Scene& scene, Picture& out)> blur;
 		// An image file named "gen:<name>": the picture of the generative widget of this name; false for another file

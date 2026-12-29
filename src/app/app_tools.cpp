@@ -3,7 +3,13 @@
 // Bar of icons under the menu bar, and the window of the log
 
 #include "app/app.h"
-#include "common/portable.h"
+#include "editor/wires.h"
+#include "app/channel_recorder.h"
+#include "app/log_view.h"
+#include "app/runtime/channel_manager.h"
+#include "common/update_check.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
 #include "app/preferences_editor.h"
 #include "app/recording_manager.h"
 #include "app/script_manager.h"
@@ -16,7 +22,6 @@
 #include "imgui_internal.h"
 #include "script/pyhost.h"
 #include <algorithm>
-#include <filesystem>
 
 namespace platform = imgui_app::platform;
 
@@ -74,10 +79,10 @@ namespace ui
 			if (icon_button("\xE2\x9C\x8E", TR("TIP_CREATION_MODE"), _editing))				// pencil
 				_editing = !_editing;
 			ImGui::SameLine();
-			const model::WireMode wires = wire_display();
-			const std::string wire_tip = std::string(TR("TIP_CHANNEL_WIRES")) + " - " + wire_mode_label(wires);
+			const model::WireMode wires = _wires->mode();
+			const std::string wire_tip = std::string(TR("TIP_CHANNEL_WIRES")) + " - " + Wires::mode_label(wires);
 			if (icon_button(wires == model::WireMode::Activity ? "\xE2\x9A\xA1" : "\xE2\x86\x9D", wire_tip.c_str(), wires != model::WireMode::Hidden))
-				toggle_wires();
+				_wires->toggle();
 			separator();
 			if (icon_button("\xE2\x97\x8E", TR("TIP_OVERVIEW")))								// bullseye
 				overview(true);
@@ -162,30 +167,9 @@ namespace ui
 
 	void App::bottom_panel()
 	{
-		sample_recorder();
+		_recorder->sample(_channels->store());
 		if (_show_log)
-		{
-			// the file is read again when it changed, at most once per second
-			const double now = ImGui::GetTime();
-			if (now - _log_checked > 1.0)
-			{
-				_log_checked = now;
-				Logger::flush();
-				std::error_code ec;
-				const auto time = std::filesystem::last_write_time(portable::utf8_path(Logger::path()), ec);
-				const long long stamp = ec ? 0 : (long long)time.time_since_epoch().count();
-				if (stamp != _log_stamp)
-				{
-					_log_stamp = stamp;
-					std::string text;
-					platform::read_text(Logger::path(), text);
-					_log_lines = platform::split_lines(text);
-					if (_log_lines.size() > 3000)
-						_log_lines.erase(_log_lines.begin(), _log_lines.end() - 3000);
-					_log_scroll = true;
-				}
-			}
-		}
+			_log_view->update();
 
 		// smaller than the interface by default: more lines and rows to debug with
 		ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * (float)_prefs.panel_text / 100.0f);
@@ -285,90 +269,9 @@ namespace ui
 		}
 	}
 
-	// Buttons, filter and lines of the log, in the free window or the docked panel
 	void App::log_contents(bool docked)
 	{
-		if (ImGui::Button(TR("LOG_CLEAR")))
-		{
-			Logger::clear();
-			_log_lines.clear();
-			_log_from = _log_to = -1;
-			_log_stamp = -1;
-			_log_checked = 0.0;
-		}
-		ImGui::SameLine();
-		_log_filter.Draw(TR("LOG_FILTER"), ImGui::GetFontSize() * 16.0f);
-		ImGui::SameLine();
-		ImGui::Checkbox(TR("LOG_ERRORS_ONLY"), &_log_errors_only);
-		ImGui::SameLine();
-		if (ImGui::Button(TR("LOG_OPEN")))
-		{
-			Logger::flush();
-			platform::open_with_system(Logger::path());
-		}
-		panel_buttons(docked, _prefs.log_docked, _show_log);
-		ImGui::Separator();
-
-		ImGui::BeginChild("##log_text", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
-		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 1.0f));
-		ImGui::PushFont(_window.font("mono"), ImGui::GetFontSize());
-		const bool light = _prefs.light();
-		const ImVec4 error_col = light ? ImVec4(0.75f, 0.12f, 0.10f, 1.0f) : ImVec4(0.95f, 0.45f, 0.40f, 1.0f);
-		const ImVec4 warning_col = light ? ImVec4(0.65f, 0.42f, 0.0f, 1.0f) : ImVec4(0.95f, 0.75f, 0.35f, 1.0f);
-		const ImVec4 success_col = light ? ImVec4(0.10f, 0.50f, 0.20f, 1.0f) : ImVec4(0.50f, 0.85f, 0.55f, 1.0f);
-		// click selects a line, drag or Shift+click a range; Ctrl+C copies the lines shown in it
-		const auto shown = [&](const std::string& line) {
-			const bool marked = line.find("[ERROR]") != std::string::npos || line.find("[WARNING]") != std::string::npos;
-			return (!_log_errors_only || marked) && _log_filter.PassFilter(line.c_str());
-		};
-		const int count = (int)_log_lines.size();
-		for (int i = 0; i < count; i++)
-		{
-			const std::string& line = _log_lines[i];
-			const bool error = line.find("[ERROR]") != std::string::npos, warning = line.find("[WARNING]") != std::string::npos;
-			if (!shown(line))
-				continue;
-			ImGui::PushID(i);
-			const bool selected = i >= std::min(_log_from, _log_to) && i <= std::max(_log_from, _log_to);
-			ImGui::Selectable("##line", selected);
-			if (ImGui::IsItemClicked())
-			{
-				_log_to = i;
-				if (!ImGui::GetIO().KeyShift || _log_from < 0)
-					_log_from = i;
-			}
-			else if (ImGui::IsMouseDragging(ImGuiMouseButton_Left) && ImGui::IsWindowFocused()
-				&& ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
-				_log_to = i;
-			ImGui::PopID();
-			ImGui::SameLine(0.0f, 0.0f);
-			if (error || warning || line.find("[SUCCESS]") != std::string::npos)
-				ImGui::TextColored(error ? error_col : warning ? warning_col : success_col, "%s", line.c_str());
-			else
-				ImGui::TextUnformatted(line.c_str());
-		}
-		bool copy = ImGui::IsWindowFocused() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C);
-		if (ImGui::IsWindowFocused() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A))
-			_log_from = 0, _log_to = count - 1;
-		if (ImGui::BeginPopupContextWindow("##log_menu"))
-		{
-			copy |= ImGui::MenuItem(TR("LOG_COPY"), "Ctrl+C", false, _log_from >= 0);
-			ImGui::EndPopup();
-		}
-		if (copy && _log_from >= 0)
-		{
-			std::string text;
-			for (int i = std::min(_log_from, _log_to); i <= std::max(_log_from, _log_to) && i < count; i++)
-				if (shown(_log_lines[i]))
-					text += _log_lines[i] + "\n";
-			ImGui::SetClipboardText(text.c_str());
-		}
-		if (_log_scroll && _log_from < 0)		// a selection stays in place while lines arrive
-			ImGui::SetScrollHereY(1.0f);
-		_log_scroll = false;
-		ImGui::PopFont();
-		ImGui::PopStyleVar();
-		ImGui::EndChild();
+		_log_view->draw(_window.font("mono"), _prefs.light(), [&] { panel_buttons(docked, _prefs.log_docked, _show_log); });
 	}
 
 	void App::welcome_window()
@@ -454,14 +357,14 @@ namespace ui
 	{
 		_updates_allowed = true;
 		if (_prefs.check_updates && _prefs.welcome_done)	// at the first start the preference is chosen in the welcome window
-			_update.start();
+			_update->start();
 	}
 
 	// Answer of the update check that runs in the background
 	void App::update_tick()
 	{
 		std::string version, error;
-		if (!_update.finished(version, error))
+		if (!_update->finished(version, error))
 			return;
 		// without a network nothing is shown: the log tells why
 		if (version.empty())

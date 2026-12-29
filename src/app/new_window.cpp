@@ -1,26 +1,25 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The window of a new presentation: a model (blank or delivered), then its layout, the shape of its slides and its
-// colours, each choice shown as a picture, and the result drawn whole before it is made.
-
-#include "app/app.h"
+#include "app/new_window.h"
+#include "model/presentation.h"
+#include "view/camera.h"
+#include "view/textures.h"
+#include "view/renderer.h"
 #include "common/i18n.h"
-#include "common/json.h"
 #include "imgui_app_platform.h"
 #include "imgui_internal.h"
-#include "imgui_widgets.h"
 #include "model/theme.h"
-#include "script/pyscript.h"
 #include <algorithm>
+#include <cctype>
 #include <cfloat>
 
 namespace ui
 {
 	namespace platform = imgui_app::platform;
-	namespace w = imgui_widgets;
 
 	const std::vector<std::string>& template_folders();	// app.cpp
 	std::string template_label(const std::string& folder);	// app.cpp
+	std::string translated(const std::string& text);			// app.cpp
 
 	namespace
 	{
@@ -37,12 +36,15 @@ namespace ui
 		ImU32 rgb(uint32_t c) { return IM_COL32(c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF, 255); }
 	}
 
+	NewWindow::NewWindow() = default;
+	NewWindow::~NewWindow() = default;
+
 	// The presentation a choice gives: the model read again, then the layout, the shape and the theme chosen
-	void App::build_new_choice(model::Presentation& p, int model, int layout, int shape, int theme) const
+	void NewWindow::build(model::Presentation& p, int model, int layout, int shape, int theme) const
 	{
 		p = model::Presentation();
-		if (model >= 0 && model < (int)_new_models.size())
-			p.read(_new_models[model]);
+		if (model >= 0 && model < (int)_models.size())
+			p.read(_models[model]);
 		else
 		{
 			// blank: a title slide and a few empty ones, so that the layout shows
@@ -59,43 +61,54 @@ namespace ui
 	}
 
 	// A presentation drawn whole in a box, as the overview shows it
-	void App::draw_overview(const model::Presentation& p, const view::Layout& layout, const ImVec2& a, const ImVec2& b)
+	static void draw_overview(view::Renderer& renderer, view::Textures& textures, uint32_t behind, const model::Presentation& p, const view::Layout& layout, const ImVec2& a, const ImVec2& b)
 	{
 		view::Camera cam;
 		cam.set_viewport(a, ImVec2(b.x - a.x, b.y - a.y));
 		cam.set(cam.fit(layout.bounds_min, layout.bounds_max, 0.05f));
-		const uint32_t behind = _prefs.background;
 		ImDrawList* dl = ImGui::GetWindowDrawList();
 		dl->PushClipRect(a, b, true);
 		dl->AddRectFilled(a, b, IM_COL32(behind >> 24 & 0xFF, behind >> 16 & 0xFF, behind >> 8 & 0xFF, 255));
-		auto media = std::move(_renderer.media_view);
-		auto camera = std::move(_renderer.camera_view);
-		_renderer.media_view = nullptr, _renderer.camera_view = nullptr;
-		const view::Renderer::FocusState focus = _renderer.focus_state();
-		_renderer.show_focus(-1, -1, false);
-		_renderer.draw(dl, cam, layout, p, _textures, behind, false);
-		_renderer.restore_focus(focus);
-		_renderer.media_view = std::move(media), _renderer.camera_view = std::move(camera);
+		auto media = std::move(renderer.media_view);
+		auto camera = std::move(renderer.camera_view);
+		renderer.media_view = nullptr, renderer.camera_view = nullptr;
+		const view::Renderer::FocusState focus = renderer.focus_state();
+		renderer.show_focus(-1, -1, false);
+		renderer.draw(dl, cam, layout, p, textures, behind, false);
+		renderer.restore_focus(focus);
+		renderer.media_view = std::move(media), renderer.camera_view = std::move(camera);
 		dl->PopClipRect();
 	}
 
-	void App::new_window()
+	void NewWindow::open(const std::array<int, 4>& choice)
 	{
-		if (_open_new)
+		_start = choice;
+		_requested = true;
+	}
+
+	void NewWindow::make(model::Presentation& p) const
+	{
+		const auto& [model, layout, shape, theme] = _choice;
+		build(p, model, layout, shape, theme);
+	}
+
+	bool NewWindow::draw(view::Renderer& renderer, view::Textures& textures, uint32_t background)
+	{
+		if (_requested)
 		{
-			_open_new = false;
+			_requested = false;
 			// the delivered models, read once per opening
-			_new_models.clear(), _new_names.clear();
+			_models.clear(), _names.clear();
 			for (const std::string& folder : template_folders())
 			{
 				std::string text;
 				json::Value root;
 				if (platform::read_text(platform::combine(folder, model::Presentation::file_name), text) && json::parse(translated(text), root) && root.type == json::Value::Object)
-					_new_models.push_back(std::move(root)), _new_names.push_back(template_label(folder));
+					_models.push_back(std::move(root)), _names.push_back(template_label(folder));
 			}
-			_new_choice = _new_start;
-			_new_start = { -1, -1, -1, -1 };
-			_new_preview_key.clear();
+			_choice = _start;
+			_start = { -1, -1, -1, -1 };
+			_preview_key.clear();
 			ImGui::OpenPopup("###new_presentation");
 		}
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -106,9 +119,9 @@ namespace ui
 		bool open = true;
 		const std::string title = std::string(TR("DLG_NEW_PRESENTATION")) + "###new_presentation";
 		if (!ImGui::BeginPopupModal(title.c_str(), &open, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize))
-			return;
+			return false;
 
-		auto& [model, layout, shape, theme] = _new_choice;
+		auto& [model, layout, shape, theme] = _choice;
 		bool create = false;
 		// a row of pictures; `draw` fills the box of item i; returns true on a double click
 		auto tiles = [&](const char* id, int count, int& chosen, bool can_unset, float side, const std::function<void(int, ImVec2, ImVec2)>& draw, const std::function<std::string(int)>& name) {
@@ -158,20 +171,20 @@ namespace ui
 
 		ImGui::SeparatorText(TR("NEW_MODEL"));
 		// the models: their own look, without the choices below
-		create |= tiles("models", (int)_new_models.size(), model, true, side, [&](int i, ImVec2 a, ImVec2 b) {
-			auto& cached = _new_model_previews[i];
+		create |= tiles("models", (int)_models.size(), model, true, side, [&](int i, ImVec2 a, ImVec2 b) {
+			auto& cached = _model_previews[i];
 			if (!cached.first)
 			{
 				cached.first = std::make_unique<model::Presentation>();
-				build_new_choice(*cached.first, i, -1, -1, -1);
+				build(*cached.first, i, -1, -1, -1);
 				cached.second = view::Layout::compute(*cached.first);
 			}
-			draw_overview(*cached.first, cached.second, a, b);
-		}, [&](int i) { return i < 0 ? std::string(TR("MODEL_BLANK")) : _new_names[i]; });
+			draw_overview(renderer, textures, background, *cached.first, cached.second, a, b);
+		}, [&](int i) { return i < 0 ? std::string(TR("MODEL_BLANK")) : _names[i]; });
 
 		ImGui::SeparatorText(TR("PROP_LAYOUT"));
 		tiles("layouts", layout_count, layout, true, side * 0.8f, [&](int i, ImVec2 a, ImVec2 b) {
-			auto& cached = _new_layout_previews[i];
+			auto& cached = _layout_previews[i];
 			if (!cached.first)
 			{
 				// seven plain slides in this layout; the current one keeps the layout of the model
@@ -191,7 +204,7 @@ namespace ui
 				as_model(a, b);
 				return;
 			}
-			draw_overview(*cached.first, cached.second, a, b);
+			draw_overview(renderer, textures, background, *cached.first, cached.second, a, b);
 		}, [&](int i) { return std::string(TR(i < 0 ? "NEW_AS_MODEL" : layout_keys[i])); });
 
 		ImGui::SeparatorText(TR("PROP_SLIDE_SHAPE"));
@@ -240,18 +253,18 @@ namespace ui
 		ImGui::SameLine();
 		ImGui::BeginChild("##result", ImVec2(preview_w, -ImGui::GetFrameHeightWithSpacing()));
 		const std::string key = std::to_string(model) + "/" + std::to_string(layout) + "/" + std::to_string(shape) + "/" + std::to_string(theme);
-		if (key != _new_preview_key)
+		if (key != _preview_key)
 		{
-			_new_preview_key = key;
-			_new_preview = std::make_unique<model::Presentation>();
-			build_new_choice(*_new_preview, model, layout, shape, theme);
-			_new_preview_layout = view::Layout::compute(*_new_preview);
+			_preview_key = key;
+			_preview = std::make_unique<model::Presentation>();
+			build(*_preview, model, layout, shape, theme);
+			_preview_layout = view::Layout::compute(*_preview);
 		}
 		ImGui::SeparatorText(TR("NEW_RESULT"));
 		const ImVec2 a = ImGui::GetCursorScreenPos(), room = ImGui::GetContentRegionAvail();
 		const float h = std::min(room.y, room.x * 1.1f);
 		ImGui::Dummy(ImVec2(room.x, h));
-		draw_overview(*_new_preview, _new_preview_layout, a, ImVec2(a.x + room.x, a.y + h));
+		draw_overview(renderer, textures, background, *_preview, _preview_layout, a, ImVec2(a.x + room.x, a.y + h));
 		ImGui::EndChild();
 
 		create |= ImGui::Button(TR("BTN_CREATE"));
@@ -260,22 +273,9 @@ namespace ui
 		if (create || leave)
 		{
 			ImGui::CloseCurrentPopup();
-			_new_model_previews.clear(), _new_layout_previews.clear();
+			_model_previews.clear(), _layout_previews.clear();
 		}
 		ImGui::EndPopup();
-		if (create)
-		{
-			// a new document, without a folder: a blank one starts with a single empty slide
-			new_presentation();
-			build_new_choice(_presentation, model, layout, shape, theme);
-			if (model < 0)
-				_presentation.slides.clear(), _presentation.title.clear();
-			else
-				pyscript::set_data(_presentation.script_data);
-			if (_presentation.styles.empty())
-				default_styles();
-			_presentation.meta.created = model::Meta::today(), _presentation.meta.modified.clear();
-			reset_history();
-		}
+		return create;
 	}
 }

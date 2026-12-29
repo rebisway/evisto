@@ -2,8 +2,10 @@
 
 // Links between any two slides, chosen by the user: the tool that makes them and their properties
 
-#include "app/app.h"
-#include "app/history_manager.h"
+#include "editor/canvas_editor.h"
+#include "model/presentation.h"
+#include "view/camera.h"
+#include "view/layout.h"
 #include "app/fields.h"
 #include "common/i18n.h"
 #include "imgui_widgets.h"
@@ -23,17 +25,17 @@ namespace ui
 		return std::to_string(i + 1) + "  " + p.slides[i].title;
 	}
 
-	void App::start_join()
+	void CanvasEditor::start_join()
 	{
 		if (_slide < 0 || _slide >= (int)_presentation.slides.size() || refuse_locked(_slide))
 			return;
 		_join_from = _slide;
 		set_tool(Tool::Join);
-		overview(true);										// the other slide has to be in sight
+		_actions.overview();										// the other slide has to be in sight
 		status(TR("JOIN_HELP"));
 	}
 
-	void App::join_slides(int from, int to)
+	void CanvasEditor::join_slides(int from, int to)
 	{
 		if (from < 0 || from >= (int)_presentation.slides.size() || refuse_locked(from))
 			return;
@@ -43,11 +45,11 @@ namespace ui
 		select(from, {});
 		_join = link, _join_slide = from;
 		_show_widget = true;
-		_history->name_next(i18n::fmt(TR("HIST_JOINED"), std::to_string(from + 1).c_str(), std::to_string(to + 1).c_str()));
+		_actions.name_step(i18n::fmt(TR("HIST_JOINED"), std::to_string(from + 1).c_str(), std::to_string(to + 1).c_str()));
 		touch();
 	}
 
-	bool App::join_input()
+	bool CanvasEditor::join_input()
 	{
 		if (_join_from < 0 || _join_from >= (int)_presentation.slides.size() || (!text_editing() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
 		{
@@ -68,7 +70,7 @@ namespace ui
 		return true;
 	}
 
-	bool App::select_join(const ImVec2& screen)
+	bool CanvasEditor::select_join(const ImVec2& screen)
 	{
 		const float reach = std::max(8.0f / _camera.scale(), _presentation.slide_diameter * 0.01f);
 		const int k = _layout.join_at(_camera.to_world(screen), reach);
@@ -82,7 +84,7 @@ namespace ui
 	}
 
 	// While the other slide is being chosen: a line to the mouse, and the slide under it. Otherwise the link of the properties
-	void App::draw_join_tool(ImDrawList* dl) const
+	void CanvasEditor::draw_join_tool(ImDrawList* dl) const
 	{
 		if (_tool == Tool::Join && _join_from >= 0 && _join_from < (int)_layout.centers.size())
 		{
@@ -107,7 +109,7 @@ namespace ui
 				}
 	}
 
-	bool App::join_rows(model::Slide& slide)
+	bool CanvasEditor::join_rows(model::Slide& slide)
 	{
 		using Shape = model::ShapeWidget;
 		if (_join_slide != _slide)

@@ -4,6 +4,14 @@
 // remote/tools.cpp. Every change of the slides goes through the JSON of the presentation and is one step of the history.
 
 #include "app/app.h"
+#include "editor/canvas_editor.h"
+#include "editor/inline_editor.h"
+#include "app/slide_model.h"
+#include "model/recording.h"
+#include "remote/channel.h"
+#include "script/pyscript.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
 #include "app/export_manager.h"
@@ -26,6 +34,7 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_STATIC
 #include "stb/stb_image_write.h"
+#include <cctype>
 
 namespace platform = imgui_app::platform;
 
@@ -225,18 +234,18 @@ namespace ui
 	void App::remote_frame()
 	{
 		const double now = ImGui::GetTime();
-		if (_prefs.remote_control != _remote.running() && now >= _remote_retry)
+		if (_prefs.remote_control != _remote->running() && now >= _remote_retry)
 		{
 			_remote_retry = now + retry_period;
 			if (!_prefs.remote_control)
-				_remote.stop();
-			else if (_remote.start())
+				_remote->stop();
+			else if (_remote->start())
 				Logger::log("Remote control: listening");
 		}
 		if (remote_shot())
 			return;
 		std::string text;
-		if (!_remote.take(text))
+		if (!_remote->take(text))
 			return;
 		Value request;
 		if (!json::parse_all(text, request) || request.type != Value::Object)
@@ -264,7 +273,7 @@ namespace ui
 		Value answer = Value::object().set("text", text).set("error", error);
 		if (!image.empty())
 			answer.set("image", image);
-		_remote.answer(json::dump(answer, false));
+		_remote->answer(json::dump(answer, false));
 	}
 
 	// The picture asked: taken when the view has stopped, at the end of the drawing of a frame, sent at the next one.
@@ -362,7 +371,7 @@ namespace ui
 		if (media)
 			media_clear();
 		_script_manager->step_key = nullptr;
-		_grab = _pending_grab = 0;
+		_canvas->release();
 		_editor->clear_secondary();
 		if (_slide >= (int)_presentation.slides.size())
 			_slide = _widget = -1;
@@ -394,7 +403,7 @@ namespace ui
 				throw Refusal{ "a talk is being recorded or played: wait for its end" };
 			if (_export_manager->job)
 				throw Refusal{ "a PDF is being written: try again in a moment" };
-			if (_inline_slide >= 0 || _grab != 0)
+			if ((_editing && _inline_editor->is_open()) || _canvas->grabbing())
 				throw Refusal{ "the user is changing a slide right now: try again in a moment" };
 			root = _presentation.to_json();
 		};
@@ -836,7 +845,7 @@ namespace ui
 				throw Refusal{ result + " exists already: use replace, or another name" };
 			if (!platform::write_text(_presentation.path_of(result), a.str("text")))
 				throw Refusal{ "cannot write " + result };
-			_renderer.clear_drawings();							// read again at the next frame
+			_renderer->clear_drawings();							// read again at the next frame
 			_textures.clear();
 		}
 		_modified = true;

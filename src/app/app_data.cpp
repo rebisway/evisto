@@ -4,6 +4,9 @@
 
 #include "data/live.h"
 #include "app/app.h"
+#include "data/table.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include <filesystem>
 #include "app/data_manager.h"
 #include "editor/panels/data_panel.h"
@@ -26,6 +29,7 @@
 #include <cfloat>
 #include <cmath>
 #include <fstream>
+#include <cctype>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
@@ -180,7 +184,7 @@ namespace ui
 
 	void App::export_data_csv(const DataWidget& d)
 	{
-		const data::Table* t = _renderer.table_of(d, _presentation);
+		const data::Table* t = _renderer->table_of(d, _presentation);
 		if (!t)
 			return;
 		const std::string filter = std::string("CSV") + '\0' + "*.csv" + '\0' + '\0';
@@ -211,7 +215,7 @@ namespace ui
 		if (target && target->valid())
 			draw_offscreen(*target, width, height, [&](ImDrawList* dl) {
 				dl->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2((float)width, (float)height), IM_COL32(_prefs.background >> 24 & 0xFF, _prefs.background >> 16 & 0xFF, _prefs.background >> 8 & 0xFF, 255));
-				_renderer.data_picture(dl, d, _presentation, scale, (float)margin);
+				_renderer->data_picture(dl, d, _presentation, scale, (float)margin);
 			});
 		std::string png;
 		if (target && target->valid() && target->read(rgba))
@@ -227,7 +231,7 @@ namespace ui
 		// the tables of the database connections are drawn again when their content changes
 		static int live = 0;
 		if (live != data::live::version())
-			live = data::live::version(), _renderer.clear_drawings();
+			live = data::live::version(), _renderer->clear_drawings();
 		if (ImGui::GetTime() < _follow_check)
 			return;
 		_follow_check = ImGui::GetTime() + 1.0;
@@ -257,7 +261,7 @@ namespace ui
 				// the first look brings the copy up to date too
 				if (source != copy)
 					std::filesystem::copy_file(path(source), path(copy), std::filesystem::copy_options::overwrite_existing, error);
-				_renderer.clear_drawings();
+				_renderer->clear_drawings();
 			}
 	}
 
@@ -835,7 +839,7 @@ namespace ui
 			add_widget(model::WidgetType::Drawing, model::ShapeWidget::Kind::Rectangle, path);
 	}
 
-	const data::Table* App::table_of(const model::DataWidget& d) { return _renderer.table_of(d, _presentation); }
+	const data::Table* App::table_of(const model::DataWidget& d) { return _renderer->table_of(d, _presentation); }
 	void App::request_data_editor() { _data_manager->edit_data = true; }
 
 }

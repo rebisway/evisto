@@ -2,15 +2,18 @@
 
 // Creation mode: operations on closed shapes, connectors between widgets
 
-#include "app/app.h"
+#include "editor/canvas_editor.h"
+#include "editor/shape_edit.h"
+#include "model/presentation.h"
+#include "view/layout.h"
+#include "view/polygon.h"
 #include "app/camera_controller.h"
 #include "common/i18n.h"
 #include "view/connector.h"
-#include "view/path.h"
-#include "view/shapes.h"
 #include "model/widgets/content.h"
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 namespace ui
 {
@@ -27,58 +30,7 @@ namespace ui
 
 	// ---- Operations on shapes ----
 
-	// Contours of a closed shape along the middle of its stroke, in slide units
-	static view::Contours contours_of(const Shape& s)
-	{
-		static constexpr float fine = 8.0f;				// the arcs are cut for a drawing that much larger
-		const float w = s.frame.w * 0.5f, h = s.frame.h * 0.5f, cx = s.frame.x + w, cy = s.frame.y + h;
-		view::Contours out;
-		if (s.kind == Shape::Kind::Freehand)
-		{
-			std::vector<ImVec2> points;
-			for (const model::Point& p : s.points)
-				points.push_back(ImVec2((p.x * 2.0f - 1.0f) * w, (p.y * 2.0f - 1.0f) * h));
-			out = view::split_contours(points, s.breaks, s.smooth);
-		}
-		else
-		{
-			const float inset = std::min(s.stroke_width * 0.5f, std::min(w, h) * 0.9f), x = (w - inset) * fine, y = (h - inset) * fine;
-			for (auto& outline : view::shape_outlines(s, ImVec2(-x, -y), ImVec2(x, y), fine))
-				if (outline.closed)
-				{
-					for (ImVec2& p : outline.points)
-						p = ImVec2(p.x / fine, p.y / fine);
-					out.push_back(std::move(outline.points));
-				}
-		}
-		for (auto& contour : out)
-			for (ImVec2& p : contour)
-			{
-				const ImVec2 t = view::turned(p, s.angle);
-				p = ImVec2(cx + t.x, cy + t.y);
-			}
-		return out;
-	}
-
-	void App::set_contours(Shape& shape, const view::Contours& contours)
-	{
-		std::vector<ImVec2> points;
-		shape.breaks.clear();
-		for (const auto& contour : contours)
-		{
-			if (!points.empty())
-				shape.breaks.push_back((int)points.size());
-			points.insert(points.end(), contour.begin(), contour.end());
-		}
-		shape.kind = Shape::Kind::Freehand;
-		shape.closed = true;
-		shape.smooth = false;
-		shape.radius = 0.0f;
-		shape.angle = 0.0f;
-		fit_points(shape, ImVec2(0.0f, 0.0f), points);
-	}
-
-	std::vector<int> App::selected_shapes() const
+	std::vector<int> CanvasEditor::selected_shapes() const
 	{
 		std::vector<int> out;
 		for (int i : selection())
@@ -90,7 +42,7 @@ namespace ui
 		return out;
 	}
 
-	void App::combine_selection(view::Boolean operation)
+	void CanvasEditor::combine_selection(view::Boolean operation)
 	{
 		const std::vector<int> s = selected_shapes();
 		if (s.size() < 2 || refuse_locked(_slide))
@@ -115,7 +67,7 @@ namespace ui
 		touch();
 	}
 
-	void App::grow_shape(Shape& shape, float by)
+	void CanvasEditor::grow_shape(Shape& shape, float by)
 	{
 		const view::Contours result = view::grown(contours_of(shape), by);
 		if (result.empty())
@@ -129,7 +81,7 @@ namespace ui
 
 	// ---- Connectors ----
 
-	int App::widget_id(int slide, int widget)
+	int CanvasEditor::widget_id(int slide, int widget)
 	{
 		const auto& widgets = _presentation.slides[slide].widgets;
 		if (!widgets[widget]->id)
@@ -147,7 +99,7 @@ namespace ui
 		return c;
 	}
 
-	void App::connect_selection()
+	void CanvasEditor::connect_selection()
 	{
 		if (refuse_locked(_slide))
 			return;
@@ -169,7 +121,7 @@ namespace ui
 	}
 
 	// What an end dropped at a point of the world would be attached to
-	Shape::End App::end_at(int slide, const ImVec2& world)
+	Shape::End CanvasEditor::end_at(int slide, const ImVec2& world)
 	{
 		const ImVec2 o = _layout.slide_min(slide), at = _layout.to_slide(slide, world), p(at.x - o.x, at.y - o.y);
 		Shape::End end;
@@ -190,7 +142,7 @@ namespace ui
 		return end;
 	}
 
-	bool App::connector_input()
+	bool CanvasEditor::connector_input()
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		if (!text_editing() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
@@ -219,13 +171,13 @@ namespace ui
 		_grab_mouse = io.MousePos;
 		_connector_end = 1;
 		_connector_new = true;
-		_camera_controller->pressed = _camera_controller->dragged = false;
+		_camera_controller.pressed = _camera_controller.dragged = false;
 		touch();
 		return true;
 	}
 
 	// Moves an end of a connector: it sticks to the widget under the mouse, otherwise it stays free
-	void App::drag_end()
+	void CanvasEditor::drag_end()
 	{
 		model::Widget* widget = selected_widget();
 		if (!widget || !model::is_connector(*widget))
@@ -247,13 +199,13 @@ namespace ui
 		_grab = 0;
 		// a click without a move makes nothing
 		if (_connector_new && distance(mouse, _grab_mouse) < 6.0f)
-			delete_selection();
+			_actions.delete_selection();
 		else if (_connector_new)
 			_show_widget = true;							// not before: the panel moves the view
 		_connector_new = false;
 	}
 
-	int App::end_handle(const Shape& c, const ImVec2& screen) const
+	int CanvasEditor::end_handle(const Shape& c, const ImVec2& screen) const
 	{
 		const ImVec2 o = _layout.slide_min(_slide);
 		for (int i = 1; i >= 0; i--)
@@ -263,7 +215,7 @@ namespace ui
 	}
 
 	// Handles of the two ends, filled when attached to a widget
-	void App::draw_connector(ImDrawList* dl, const Shape& c) const
+	void CanvasEditor::draw_connector(ImDrawList* dl, const Shape& c) const
 	{
 		const ImVec2 o = _layout.slide_min(_slide);
 		for (const Shape::End& end : c.ends)
@@ -274,7 +226,7 @@ namespace ui
 		}
 	}
 
-	void App::draw_targets(ImDrawList* dl) const
+	void CanvasEditor::draw_targets(ImDrawList* dl) const
 	{
 		if (_tool != Tool::Connector && _grab != EndGrab)
 			return;
@@ -299,13 +251,5 @@ namespace ui
 			dl->AddCircleFilled(q, 4.0f, IM_COL32_WHITE);
 			dl->AddCircle(q, 4.0f, handle_color, 0, 1.5f);
 		}
-	}
-
-	void App::shift_widget(model::Widget& w, float dx, float dy)
-	{
-		w.frame.x += dx, w.frame.y += dy;
-		if (model::is_connector(w))
-			for (Shape::End& end : static_cast<Shape&>(w).ends)
-				end.at.x += dx, end.at.y += dy;
 	}
 }

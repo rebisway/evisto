@@ -1,13 +1,22 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Creation mode: panel of the slides and widgets, widget window, drags of widgets on the wheel, undo history
+// Creation mode: panel of the slides and widgets, widget window, undo history
 
 #include "app/app.h"
+#include "app/object_library.h"
+#include "editor/widgets_window.h"
+#include "model/plugin_info.h"
+#include "editor/editor_panels.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "editor/panels/algorithm_panel.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
 #include "app/script_manager.h"
 #include "editor/editor.h"
+#include "editor/canvas_editor.h"
+#include "editor/inline_editor.h"
+#include "editor/wires.h"
 #include "app/history_manager.h"
 #include "devices/connection_manager.h"
 #include "app/runtime/channel_manager.h"
@@ -38,31 +47,19 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cfloat>
 
 namespace platform = imgui_app::platform;
 namespace w = imgui_widgets;
 
 namespace ui
 {
-	static constexpr float handle_tolerance = 6.0f;		// pixels around an edge of the selected widget that grab it
-	static constexpr float min_widget_size = 10.0f;		// slide units
 	static const ImU32 selection_color = IM_COL32(90, 160, 255, 255);
-	static constexpr float knob_distance = 28.0f;		// pixels from the top edge of the selected widget to its rotation knob
-	static constexpr float knob_radius = 5.0f;
-	static constexpr float pi = 3.14159265358979f;
-
-	using view::turned;
+	using Tool = CanvasEditor::Tool;
 
 	static ImU32 to_imgui(uint32_t rgba)
 	{
 		return IM_COL32(rgba >> 24 & 0xFF, rgba >> 16 & 0xFF, rgba >> 8 & 0xFF, rgba & 0xFF);
-	}
-
-	// Angle in (-180, 180]
-	static float wrapped_degrees(float a)
-	{
-		a = std::fmod(a + 180.0f, 360.0f);
-		return (a <= 0.0f ? a + 360.0f : a) - 180.0f;
 	}
 
 	// "SHAPE_" and the name of the kind in capitals
@@ -257,7 +254,7 @@ namespace ui
 
 	bool App::text_editing() const
 	{
-		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _slide_panel.notes.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || (_in_place && _inline_field.focused());
+		return ImGui::GetIO().WantTextInput || _markdown_field.focused() || _panels->slide.notes.focused() || _code_field.focused() || _script_field.focused() || _link_manager->doc_field.focused() || _inline_editor->focused();
 	}
 
 	// ---- Visible, locked ----
@@ -453,7 +450,7 @@ namespace ui
 			add_widget(model::WidgetType::Text);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_IMAGE")))
-			_show_objects = true, _objects_once = 1;
+			_object_library->open_once();
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_CODE")))
 			add_widget(model::WidgetType::Code);
@@ -470,41 +467,41 @@ namespace ui
 			ImGui::Separator();
 			// the free shapes are drawn on the slide
 			if (ImGui::MenuItem(TR("SHAPE_POLYGON")))
-				set_tool(Tool::Polygon);
+				_canvas->set_tool(Tool::Polygon);
 			if (ImGui::MenuItem(TR("SHAPE_CURVE")))
-				set_tool(Tool::Curve);
+				_canvas->set_tool(Tool::Curve);
 			if (ImGui::MenuItem(TR("SHAPE_PEN")))
-				set_tool(Tool::Pen);
+				_canvas->set_tool(Tool::Pen);
 			if (ImGui::MenuItem(TR("SHAPE_CONNECTOR")))
-				set_tool(Tool::Connector);
+				_canvas->set_tool(Tool::Connector);
 			ImGui::EndPopup();
 		}
 		// every other widget is in the library
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_ADD_WIDGET")))
-			_show_widgets = true;
+			_widgets_window->show = true;
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_ADD_WIDGET_TIP"));
 		// the pen: on, a drag on a slide draws
 		ImGui::SameLine();
-		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_tool == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
+		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(_canvas->tool() == Tool::Pen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
 		if (ImGui::Button(TR("BTN_PEN")))
-			set_tool(_tool == Tool::Pen ? Tool::None : Tool::Pen);
+			_canvas->set_tool(_canvas->tool() == Tool::Pen ? Tool::None : Tool::Pen);
 		ImGui::PopStyleColor();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("%s", TR("BTN_PEN_TIP"));
-		if (_tool == Tool::Connector)
+		if (_canvas->tool() == Tool::Connector)
 			ImGui::TextWrapped("%s", TR("CONNECTOR_HELP"));
-		else if (_tool == Tool::Join)
+		else if (_canvas->tool() == Tool::Join)
 			ImGui::TextWrapped("%s", TR("JOIN_HELP"));
-		else if (_tool != Tool::None)
+		else if (_canvas->tool() != Tool::None)
 		{
 			ImGui::SameLine();
-			color_edit("##pen_color", _pen_color, ImGuiColorEditFlags_NoInputs);
+			color_edit("##pen_color", _canvas->pen_color, ImGuiColorEditFlags_NoInputs);
 			ImGui::SameLine();
 			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 4.0f);
-			ImGui::DragFloat("##pen_width", &_pen_width, 0.2f, 1.0f, 200.0f, "%.0f");
-			ImGui::TextWrapped("%s", TR(_tool == Tool::Pen ? "BTN_PEN_TIP" : "PATH_HELP"));
+			ImGui::DragFloat("##pen_width", &_canvas->pen_width, 0.2f, 1.0f, 200.0f, "%.0f");
+			ImGui::TextWrapped("%s", TR(_canvas->tool() == Tool::Pen ? "BTN_PEN_TIP" : "PATH_HELP"));
 		}
 		auto& widgets = slide.widgets;
 		ImGui::EndDisabled();
@@ -665,7 +662,7 @@ namespace ui
 					// without the pieces of the links that pass by
 					std::vector<view::Join> joins;
 					joins.swap(_layout.joins);
-					_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
+					_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
 					joins.swap(_layout.joins);
 					dl->PopClipRect();
 					x = b.x + ImGui::GetStyle().ItemSpacing.x;
@@ -731,7 +728,7 @@ namespace ui
 				if (widget)
 					shared_properties(*widget);
 				else if (slide)
-					_slide_panel.draw(*slide, _layout);
+					_panels->slide.draw(*slide, _layout);
 				else
 					presentation_properties();
 			}
@@ -748,7 +745,7 @@ namespace ui
 			if (widget)
 				shared_properties(*widget);
 			else if (slide)
-				_slide_panel.draw(*slide, _layout);
+				_panels->slide.draw(*slide, _layout);
 			else
 				presentation_properties();
 		}
@@ -764,13 +761,8 @@ namespace ui
 
 	std::string App::properties_title()
 	{
-		if (wire_selected())
-		{
-			int slot = 0;
-			for (const ChannelPort& port : channel_ports())
-				if (!port.output && port.slide == _slide && port.widget == _widget && slot++ == _wire_selected.slot)
-					return std::string(TR("PROP_WIRE")) + " - " + port.name;
-		}
+		if (_wires->selected())
+			return std::string(TR("PROP_WIRE")) + " - " + _wires->selected_channel();
 		if (const model::Widget* widget = selected_widget())
 			return std::string(TR("DLG_WIDGET")) + " - " + TR(type_key(widget->type()));
 		return _slide < 0 ? std::string(TR("DLG_PROPERTIES")) : std::string(TR("DLG_SLIDE")) + " " + std::to_string(_slide + 1);
@@ -889,42 +881,10 @@ namespace ui
 		return changed;
 	}
 
-	bool App::wire_selected()
-	{
-		// the wire clicked, as long as the widget which it reaches stays selected alone
-		if (_wire_selected && (_wire_selected.slide != _slide || _wire_selected.widget != _widget || selection().size() != 1))
-			_wire_selected = {};
-		return (bool)_wire_selected;
-	}
-
-	void App::wire_properties(model::Widget& widget)
-	{
-		if (!w::begin_form("##wire", label_column()))
-			return;
-		w::row(TR("PROP_WIRE_SHOWN"));
-		// as the presentation, then the three modes
-		static const char* const keys[] = { "WIRE_DEFAULT", "WIRE_ALWAYS", "WIRE_ACTIVITY", "WIRE_HIDDEN" };
-		static const model::WireMode modes[] = { model::WireMode::Permanent, model::WireMode::Activity, model::WireMode::Hidden };
-		const auto own = widget.wire_modes.find(_wire_selected.slot);
-		int choice = 0;
-		for (int i = 0; own != widget.wire_modes.end() && i < 3; i++)
-			if (modes[i] == own->second)
-				choice = i + 1;
-		if (w::combo("##wire_mode", 4, [](int i) { return TR(keys[i]); }, choice))
-		{
-			if (choice == 0)
-				widget.wire_modes.erase(_wire_selected.slot);
-			else
-				widget.wire_modes[_wire_selected.slot] = modes[choice - 1];
-			touch();
-		}
-		w::end_form();
-	}
-
 	void App::shared_properties(model::Widget& widget)
 	{
-		if (wire_selected())
-			return wire_properties(widget);
+		if (_wires->selected())
+			return _wires->draw_properties(widget);
 		if (selection().size() < 2)
 			return widget_properties(widget);
 		const std::unique_ptr<model::Widget> before = widget.clone();
@@ -1006,9 +966,9 @@ namespace ui
 			w::row("Y");
 			if (number("##y", f.y, 1.0f, -1e5, 1e5)) touch();
 			label_row("PROP_WIDTH");
-			if (number("##w", f.w, 1.0f, min_widget_size, 1e5)) touch();
+			if (number("##w", f.w, 1.0f, CanvasEditor::min_widget_size, 1e5)) touch();
 			label_row("PROP_HEIGHT");
-			if (number("##h", f.h, 1.0f, min_widget_size, 1e5)) touch();
+			if (number("##h", f.h, 1.0f, CanvasEditor::min_widget_size, 1e5)) touch();
 			label_row("PROP_ANGLE");
 			if (number("##angle", widget->angle, 0.5f, -180.0, 180.0, "%.1f", "°"))
 				touch();
@@ -1164,38 +1124,38 @@ namespace ui
 			switch (widget->type())
 			{
 			case model::WidgetType::Text:
-				_content_panel.text(static_cast<model::TextWidget&>(*widget));
+				_panels->content.text(static_cast<model::TextWidget&>(*widget));
 				break;
 			case model::WidgetType::Image:
-				_content_panel.image(static_cast<model::ImageWidget&>(*widget));
+				_panels->content.image(static_cast<model::ImageWidget&>(*widget));
 				break;
 			case model::WidgetType::Shape:
-				_content_panel.shape(static_cast<model::ShapeWidget&>(*widget));
+				_panels->content.shape(static_cast<model::ShapeWidget&>(*widget));
 				break;
 			case model::WidgetType::Script:
-				_content_panel.script(static_cast<model::ScriptWidget&>(*widget));
+				_panels->content.script(static_cast<model::ScriptWidget&>(*widget));
 				break;
 			case model::WidgetType::Gantt:
 			case model::WidgetType::Kanban:
-				_project_panel.draw(static_cast<model::ProjectWidget&>(*widget));
+				_panels->project.draw(static_cast<model::ProjectWidget&>(*widget));
 				break;
 			case model::WidgetType::Algorithm:
 				algorithm_properties(*this, static_cast<model::AlgorithmWidget&>(*widget));
 				break;
 			case model::WidgetType::Audio:
-				_sound_panel.audio(static_cast<model::AudioWidget&>(*widget));
+				_panels->sound.audio(static_cast<model::AudioWidget&>(*widget));
 				break;
 			case model::WidgetType::Speaker:
-				_sound_panel.speaker(static_cast<model::SpeakerWidget&>(*widget));
+				_panels->sound.speaker(static_cast<model::SpeakerWidget&>(*widget));
 				break;
 			case model::WidgetType::Media:
-				_media_panel.draw(static_cast<model::MediaWidget&>(*widget));
+				_panels->media.draw(static_cast<model::MediaWidget&>(*widget));
 				break;
 			case model::WidgetType::Data:
-				_data_panel.draw(static_cast<model::DataWidget&>(*widget));
+				_panels->data.draw(static_cast<model::DataWidget&>(*widget));
 				break;
 			case model::WidgetType::Form:
-				_form_panel.draw(static_cast<model::FormWidget&>(*widget));
+				_panels->form.draw(static_cast<model::FormWidget&>(*widget));
 				break;
 			case model::WidgetType::Camera:
 			{
@@ -1213,7 +1173,7 @@ namespace ui
 				if (w::combo("##view_slide", sources, source) && source >= 0)
 					c.slide = source == 0 ? "" : sources[source], touch();
 				if (c.slide.empty())
-					_camera_panel.draw(c);
+					_panels->camera.draw(c);
 				if (c.border > 0.0f)
 				{
 					label_row("PROP_COLOR");
@@ -1222,40 +1182,40 @@ namespace ui
 				break;
 			}
 			case model::WidgetType::Generative:
-				_basic_panel.generative(static_cast<model::GenerativeWidget&>(*widget));
+				_panels->basic.generative(static_cast<model::GenerativeWidget&>(*widget));
 				break;
 			case model::WidgetType::Clock:
-				_basic_panel.clock(static_cast<model::ClockWidget&>(*widget));
+				_panels->basic.clock(static_cast<model::ClockWidget&>(*widget));
 				break;
 			case model::WidgetType::Poll:
-				_poll_panel.draw(static_cast<model::PollWidget&>(*widget));
+				_panels->poll.draw(static_cast<model::PollWidget&>(*widget));
 				break;
 			case model::WidgetType::Connection:
-				_connection_panel->draw(static_cast<model::ConnectionWidget&>(*widget));
+				_panels->connection.draw(static_cast<model::ConnectionWidget&>(*widget));
 				break;
 			case model::WidgetType::Gear:
-				_gear_panel.draw(static_cast<model::GearWidget&>(*widget));
+				_panels->gear.draw(static_cast<model::GearWidget&>(*widget));
 				break;
 			case model::WidgetType::TruthTable:
-				_logic_panel.truth_table(static_cast<model::TruthTableWidget&>(*widget));
+				_panels->logic.truth_table(static_cast<model::TruthTableWidget&>(*widget));
 				break;
 			case model::WidgetType::Block:
-				_logic_panel.block(static_cast<model::BlockWidget&>(*widget));
+				_panels->logic.block(static_cast<model::BlockWidget&>(*widget));
 				break;
 			case model::WidgetType::Control:
-				_instrument_panel.control(static_cast<model::ControlWidget&>(*widget));
+				_panels->instrument.control(static_cast<model::ControlWidget&>(*widget));
 				break;
 			case model::WidgetType::Instrument:
-				_instrument_panel.instrument(static_cast<model::InstrumentWidget&>(*widget));
+				_panels->instrument.instrument(static_cast<model::InstrumentWidget&>(*widget));
 				break;
 			case model::WidgetType::Qr:
-				_basic_panel.qr(static_cast<model::QrWidget&>(*widget));
+				_panels->basic.qr(static_cast<model::QrWidget&>(*widget));
 				break;
 			case model::WidgetType::Drawing:
-				split = _basic_panel.drawing(static_cast<model::DrawingWidget&>(*widget));
+				split = _panels->basic.drawing(static_cast<model::DrawingWidget&>(*widget));
 				break;
 			case model::WidgetType::Code:
-				_basic_panel.code(static_cast<model::CodeWidget&>(*widget));
+				_panels->basic.code(static_cast<model::CodeWidget&>(*widget));
 				break;
 			}
 
@@ -1538,7 +1498,7 @@ namespace ui
 			break;
 		case model::WidgetType::Audio:
 			static_cast<model::AudioWidget&>(*widget).file = file;
-			static_cast<model::AudioWidget&>(*widget).audio_out = new_typed_channel(model::PortType::Audio, "audio");
+			static_cast<model::AudioWidget&>(*widget).audio_out = new_typed_channel(_presentation, model::PortType::Audio, "audio");
 			widget->focusable = false;
 			f.w = d * 0.30f, f.h = d * 0.22f;
 			break;
@@ -1631,410 +1591,6 @@ namespace ui
 		return relative;
 	}
 
-	// ---- Drags on the wheel ----
-
-	bool App::edit_input()
-	{
-		const ImGuiIO& io = ImGui::GetIO();
-		// Delete removes the selected point while the points are edited
-		if (_tool == Tool::None && points_input())
-			return true;
-		if (_stroke.empty() && !edited_points() && _editing && !text_editing() && ImGui::IsKeyPressed(ImGuiKey_Delete, false))
-			delete_selection();
-		_editor->drag().guides.clear();
-
-		if (_tool != Tool::None)
-			return tool_input();
-		if (comments_input())
-			return true;
-		if (wires_input())
-			return true;
-		if (guide_input())
-			return true;
-
-		auto set_cursor = [](int edges) {
-			if (edges == Move || edges == SlideMove)
-				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
-			else if (edges == SlideResize)
-				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNWSE);
-			else if (edges == Rotate || edges == EndGrab)
-				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-			else if (edges == (Left | Top) || edges == (Right | Bottom))
-				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNWSE);
-			else if (edges == (Right | Top) || edges == (Left | Bottom))
-				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNESW);
-			else if (edges & (Left | Right))
-				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-			else if (edges)
-				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
-		};
-
-		// creation mode: a press on a widget becomes a grab once the mouse moves; a press without move stays a click
-		if (_pending_grab)
-		{
-			if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
-			{
-				_pending_grab = 0;
-				return false;
-			}
-			if (!ImGui::IsMouseDragging(ImGuiMouseButton_Left))
-				return false;
-			if (_pending_grab != Marquee && !(_pending_widget >= 0 && is_selected(_pending_slide, _pending_widget)))
-				select(_pending_slide, _pending_widget >= 0 ? std::vector<int>{ _pending_widget } : std::vector<int>());
-			_grab = _pending_grab;
-			_pending_grab = 0;
-			const bool several = selection().size() > 1 && !edited_points();
-			const bool slide_grab = _grab == SlideMove || _grab == SlideResize;
-			if (_grab != Marquee && (_grab == Move || (several && !slide_grab) ? free_selection().empty() : is_locked(_pending_slide, slide_grab ? -1 : _widget)))
-				return _grab = 0, false;
-			_grab_mouse = io.MouseClickedPos[ImGuiMouseButton_Left];
-			_camera_controller->pressed = _camera_controller->dragged = false;				// not a click on the view
-			if (_grab == Marquee)
-			{
-				if (_pending_slide != _slide)
-					select(_pending_slide, {});
-			}
-			else if (slide_grab)
-			{
-				if (_slide < 0 || _slide >= (int)_presentation.slides.size())
-					return _grab = 0, false;
-				_grab_slide = _layout.centers[_slide];
-				_grab_slide_scale = _presentation.slides[_slide].scale;
-			}
-			else if (!selected_widget())
-				return _grab = 0, false;
-			else
-				begin_widget_grab();
-		}
-
-		if (_grab == Marquee)
-		{
-			if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
-				end_marquee(), _grab = 0;
-			return true;
-		}
-
-		if (_grab == SlideMove || _grab == SlideResize)
-		{
-			if (_slide < 0 || _slide >= (int)_presentation.slides.size() || !ImGui::IsMouseDown(ImGuiMouseButton_Left))
-			{
-				_grab = 0;
-				return true;
-			}
-			model::Slide& s = _presentation.slides[_slide];
-			const ImVec2 w0 = _camera.to_world(_grab_mouse), w1 = _camera.to_world(io.MousePos);
-			if (_grab == SlideResize)
-			{
-				const float before = std::hypot(w0.x - _grab_slide.x, w0.y - _grab_slide.y);
-				const float after = std::hypot(w1.x - _grab_slide.x, w1.y - _grab_slide.y);
-				const float scale = std::clamp(_grab_slide_scale * after / std::max(before, 1e-3f), model::Slide::min_scale, model::Slide::max_scale);
-				if (scale != s.scale)
-					s.scale = scale, touch();
-			}
-			else
-			{
-				const float x = _grab_slide.x + w1.x - w0.x, y = _grab_slide.y + w1.y - w0.y;
-				if (!s.placed || x != s.x || y != s.y)
-					s.x = x, s.y = y, s.placed = true, touch();
-			}
-			set_cursor(_grab);
-			return true;
-		}
-
-		if (_grab == EndGrab)
-		{
-			drag_end();
-			return true;
-		}
-
-		if (_grab)
-		{
-			model::Widget* widget = selected_widget();
-			if (!widget || !ImGui::IsMouseDown(ImGuiMouseButton_Left))
-			{
-				_grab = 0;
-				return true;
-			}
-			if (_editor->drag().group)
-			{
-				drag_group(io.MousePos);
-				set_cursor(_grab);
-				return true;
-			}
-			const view::Camera cam = slide_camera(_slide);
-			const ImVec2 w0 = cam.to_world(_grab_mouse), w1 = cam.to_world(io.MousePos);
-			const float dx = w1.x - w0.x, dy = w1.y - w0.y;			// world units, which are slide units
-			model::Rect f = _grab_frame;
-			float angle = _grab_angle;
-			if (_grab == Rotate)
-			{
-				// the knob points from the centre to the mouse; Shift snaps to 15 degrees
-				const ImVec2 c = _layout.widget_center(_slide, f);
-				angle = std::atan2(w1.y - c.y, w1.x - c.x) * 180.0f / pi + 90.0f;
-				if (io.KeyShift)
-					angle = std::round(angle / 15.0f) * 15.0f;
-				angle = wrapped_degrees(angle);
-			}
-			else if (_grab == Move)
-			{
-				move_grabbed(dx, dy);
-				set_cursor(_grab);
-				return true;
-			}
-			else
-			{
-				// in the axes of the widget, from its centre; the opposite edge stays in place, also at the minimum size
-				const ImVec2 d = turned(ImVec2(dx, dy), -_grab_angle);
-				float l = -f.w * 0.5f, r = f.w * 0.5f, t = -f.h * 0.5f, b = f.h * 0.5f;
-				if (_grab & Left)
-					l = std::min(l + d.x, r - min_widget_size);
-				if (_grab & Right)
-					r = std::max(r + d.x, l + min_widget_size);
-				if (_grab & Top)
-					t = std::min(t + d.y, b - min_widget_size);
-				if (_grab & Bottom)
-					b = std::max(b + d.y, t + min_widget_size);
-				// the centre moves by the shift of the middle of the edges, turned back to the slide
-				const ImVec2 shift = turned(ImVec2((l + r) * 0.5f, (t + b) * 0.5f), _grab_angle);
-				const float cx = f.x + f.w * 0.5f + shift.x, cy = f.y + f.h * 0.5f + shift.y;
-				f.w = r - l, f.h = b - t;
-				f.x = cx - f.w * 0.5f, f.y = cy - f.h * 0.5f;
-				// upright: the edge that moves snaps to the lines of the other widgets
-				if (_grab_angle == 0.0f)
-					for (int axis = 0; axis < 2; axis++)
-					{
-						const int low = axis == 0 ? Left : Top, high = axis == 0 ? Right : Bottom;
-						if (!(_grab & (low | high)))
-							continue;
-						float& pos = axis == 0 ? f.x : f.y;
-						float& len = axis == 0 ? f.w : f.h;
-						float edge = _grab & low ? pos : pos + len;
-						const float by = snap(axis, &edge, 1);
-						if (len + (_grab & low ? -by : by) < min_widget_size)
-							continue;
-						edge += by;
-						if (_grab & low)
-							pos += by, len -= by;
-						else
-							len += by;
-						add_guides(axis, &edge, 1, Box{ { f.x, f.y }, { f.x + f.w, f.y + f.h } });
-					}
-			}
-			model::Rect& current = widget->frame;
-			if (f.x != current.x || f.y != current.y || f.w != current.w || f.h != current.h || angle != widget->angle)
-				current = f, widget->angle = angle, touch();
-			set_cursor(_grab);
-			return true;
-		}
-
-		const bool modifiers = (io.KeyCtrl && io.KeyShift) || _script_grab;
-		if ((!modifiers && !_editing) || io.WantCaptureMouse)
-			return false;
-
-		// over the selected widget: its knob turns it, its edges resize it, its inside moves it
-		int edges = 0, over = _widget;
-		const std::vector<int> selected = selection();
-		if (selected.size() > 1 && !edited_points())
-		{
-			// several: the box around them resizes and turns them, any of them moves them all
-			edges = group_handle(io.MousePos);
-			const ImVec2 world = slide_camera(_slide).to_world(io.MousePos);
-			for (int i : edges ? std::vector<int>() : selected)
-			{
-				ImVec2 k[4];
-				_layout.widget_corners(_slide, *_presentation.slides[_slide].widgets[i], k);
-				const ImVec2 u(k[1].x - k[0].x, k[1].y - k[0].y), v(k[3].x - k[0].x, k[3].y - k[0].y), m(world.x - k[0].x, world.y - k[0].y);
-				const float a = m.x * u.x + m.y * u.y, b = m.x * v.x + m.y * v.y;
-				if (a >= 0.0f && b >= 0.0f && a <= u.x * u.x + u.y * u.y && b <= v.x * v.x + v.y * v.y)
-					edges = Move, over = i;
-			}
-		}
-		else if (model::Widget* widget = selected_widget(); widget && model::is_connector(*widget))
-		{
-			const int end = end_handle(static_cast<model::ShapeWidget&>(*widget), io.MousePos);
-			if (end >= 0 && !is_locked(_slide, _widget))
-				_connector_end = end, edges = EndGrab;
-			else if (_layout.widget_at(_presentation, _slide, _camera.to_world(io.MousePos)) == _widget)
-				edges = Move;
-		}
-		else if (widget && !is_locked(_slide, _widget))
-		{
-			const ImVec2 m = io.MousePos;
-			const ImVec2 knob = knob_position(*widget);
-			const bool points = edited_points() != nullptr;		// in place of the knob and of the edges
-			if (!points && (m.x - knob.x) * (m.x - knob.x) + (m.y - knob.y) * (m.y - knob.y) <= (knob_radius + 3.0f) * (knob_radius + 3.0f))
-				edges = Rotate;
-			else
-			{
-				// the mouse in the axes of the widget, in pixels from its centre
-				const view::Camera cam = slide_camera(_slide);
-				const float s = cam.scale();
-				const ImVec2 c = _layout.widget_center(_slide, widget->frame), w = cam.to_world(m);
-				const ImVec2 local = turned(ImVec2((w.x - c.x) * s, (w.y - c.y) * s), -widget->angle);
-				const float hw = widget->frame.w * 0.5f * s, hh = widget->frame.h * 0.5f * s, t = points ? 0.0f : handle_tolerance;
-				if (std::fabs(local.x) <= hw + t && std::fabs(local.y) <= hh + t)
-				{
-					if (!points)
-						edges |= std::fabs(local.x + hw) <= t ? Left : std::fabs(local.x - hw) <= t ? Right : 0;
-					if (!points)
-						edges |= std::fabs(local.y + hh) <= t ? Top : std::fabs(local.y - hh) <= t ? Bottom : 0;
-					if (!edges)
-						edges = Move;
-				}
-			}
-		}
-		if (!modifiers)
-		{
-			// Drag the edge of a selected free slide to resize it around its centre.
-			if (!edges && _widget < 0 && _slide >= 0 && _slide < (int)_layout.centers.size() &&
-				_presentation.slides[_slide].is_free(_presentation.layout) && !is_locked(_slide, -1) && !io.KeyShift)
-			{
-				const view::Camera cam = slide_camera(_slide);
-				const ImVec2 q = cam.to_world(io.MousePos), c = _layout.centers[_slide];
-				const float dx = q.x - c.x, dy = q.y - c.y;
-				const ImVec2 size = _layout.size(_slide);
-				// distance to the edge of the slide
-				const float away = _layout.shape_of(_slide) == model::SlideShape::Disc ? std::hypot(dx, dy) - size.x * 0.5f
-					: std::max(std::fabs(dx) - size.x * 0.5f, std::fabs(dy) - size.y * 0.5f);
-				if (std::fabs(away) * cam.scale() <= handle_tolerance)
-					edges = SlideResize;
-			}
-			set_cursor(edges);
-			if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-				return false;
-			int slide = _slide, widget = over;
-			if (!edges)
-			{
-				const ImVec2 world = _camera.to_world(io.MousePos);
-				slide = _layout.slide_at(world);
-				widget = slide >= 0 ? _layout.widget_at(_presentation, slide, world) : -1;
-				if (widget < 0 && io.KeyShift && (slide >= 0 || _slide >= 0))
-				{
-					edges = Marquee;
-					slide = slide >= 0 ? slide : _slide;
-				}
-				else if (widget < 0)
-				{
-					// A free slide can move independently of the layout.
-					if (slide < 0 || !_presentation.slides[slide].is_free(_presentation.layout))
-						return false;
-					edges = SlideMove;
-				}
-				else
-					edges = Move;
-			}
-			_pending_grab = edges, _pending_slide = slide, _pending_widget = widget;
-			return false;
-		}
-		set_cursor(edges ? edges : Move);
-		if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-		{
-			if (!edges)
-			{
-				// another widget: it becomes the selection and moves
-				const ImVec2 world = _camera.to_world(io.MousePos);
-				const int slide = _layout.slide_at(world);
-				const int widget = slide >= 0 ? _layout.widget_at(_presentation, slide, world) : -1;
-				if (widget < 0)
-					return true;
-				select(slide, { widget });
-				edges = Move;
-			}
-			if (edges == Move || (selection().size() > 1 && !edited_points()) ? free_selection().empty() : is_locked(_slide, _widget))
-				return true;
-			_grab = edges;
-			_grab_mouse = io.MousePos;
-			begin_widget_grab();
-		}
-		return true;
-	}
-
-	ImVec2 App::knob_position(const model::Widget& widget) const
-	{
-		ImVec2 k[4];
-		_layout.widget_corners(_slide, widget, k);
-		const view::Camera cam = slide_camera(_slide);
-		const ImVec2 a = cam.to_screen(k[0]), b = cam.to_screen(k[1]), d = cam.to_screen(k[3]);
-		// beyond the middle of the top edge, away from the bottom one
-		const ImVec2 up(a.x - d.x, a.y - d.y);
-		const float len = std::max(std::sqrt(up.x * up.x + up.y * up.y), 1e-3f);
-		return ImVec2((a.x + b.x) * 0.5f + up.x / len * knob_distance, (a.y + b.y) * 0.5f + up.y / len * knob_distance);
-	}
-
-	void App::draw_selection(ImDrawList* dl)
-	{
-		draw_stroke(dl);
-		draw_guides(dl);
-		draw_join_tool(dl);
-		draw_targets(dl);
-		draw_wires(dl);
-		const view::Camera cam = slide_camera(_slide);
-		model::Widget* widget = selected_widget();
-		// the slide: an outline just outside its edge, fainter when the selection is one of its widgets
-		if (_editing && _slide >= 0 && _slide < (int)_layout.centers.size())
-		{
-			const float gap = 4.0f, thickness = 3.0f;			// pixels
-			const ImU32 color = widget ? (selection_color & ~IM_COL32_A_MASK) | (ImU32)110 << IM_COL32_A_SHIFT : selection_color;
-			const ImVec2 size = _layout.size(_slide);
-			const ImVec2 half(size.x * 0.5f * cam.scale() + gap, size.y * 0.5f * cam.scale() + gap);
-			const ImVec2 c = cam.to_screen(_layout.centers[_slide]);
-			if (_layout.shape_of(_slide) == model::SlideShape::Disc)
-				dl->AddCircle(c, half.x, color, 0, thickness);
-			else
-			{
-				// the corners follow the angle of the view
-				ImVec2 q[4];
-				const ImVec2 signs[4] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
-				for (int i = 0; i < 4; i++)
-				{
-					const ImVec2 d = turned(ImVec2(signs[i].x * half.x, signs[i].y * half.y), cam.angle() * 180.0f / pi);
-					q[i] = ImVec2(c.x + d.x, c.y + d.y);
-				}
-				dl->AddPolyline(q, 4, color, ImDrawFlags_Closed, thickness);
-			}
-		}
-		if (!widget)
-			return;
-		if (edited_points())
-		{
-			draw_points(dl);
-			return;
-		}
-		ImVec2 k[4];
-		const std::vector<int> selected = selection();
-		if (selected.size() > 1)
-		{
-			for (int i : selected)
-			{
-				_layout.widget_corners(_slide, *_presentation.slides[_slide].widgets[i], k);
-				for (ImVec2& p : k)
-					p = cam.to_screen(p);
-				dl->AddPolyline(k, 4, (selection_color & ~IM_COL32_A_MASK) | (ImU32)130 << IM_COL32_A_SHIFT, ImDrawFlags_Closed, 1.0f);
-			}
-			draw_group(dl, selection_color);
-			return;
-		}
-		if (model::is_connector(*widget))
-		{
-			draw_connector(dl, static_cast<const model::ShapeWidget&>(*widget));
-			return;
-		}
-		_layout.widget_corners(_slide, *widget, k);
-		for (ImVec2& p : k)
-			p = cam.to_screen(p);
-		dl->AddPolyline(k, 4, selection_color, ImDrawFlags_Closed, 1.5f);
-		if (is_locked(_slide, _widget))
-			return;											// no handle
-		const float h = 3.5f;
-		auto mid = [](const ImVec2& p, const ImVec2& q) { return ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f); };
-		const ImVec2 points[8] = { k[0], mid(k[0], k[1]), k[1], mid(k[1], k[2]), k[2], mid(k[2], k[3]), k[3], mid(k[3], k[0]) };
-		for (const ImVec2& p : points)
-			dl->AddRectFilled(ImVec2(p.x - h, p.y - h), ImVec2(p.x + h, p.y + h), selection_color);
-		const ImVec2 knob = knob_position(*widget);
-		dl->AddLine(points[1], knob, selection_color, 1.5f);
-		dl->AddCircleFilled(knob, knob_radius, selection_color);
-	}
-
 	// ---- History ----
 
 	// Puts back a state of the history; the selection is kept when it still exists
@@ -2049,7 +1605,7 @@ namespace ui
 		_presentation.script_data = data;				// what was typed in the forms is not undone
 		_modified = true;
 		_history->set_changed(false);
-		_grab = _pending_grab = 0;
+		_canvas->release();
 		_editor->clear_secondary();
 		if (_slide >= (int)_presentation.slides.size())
 			_slide = _widget = -1;

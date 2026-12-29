@@ -15,6 +15,7 @@
 #include "imgui_app_platform.h"
 #include "remote/mcp.h"
 #include "app/app.h"
+#include "settings/preferences.h"
 
 namespace platform = imgui_app::platform;
 

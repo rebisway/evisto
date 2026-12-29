@@ -6,49 +6,43 @@
 #ifndef _APP_H
 #define _APP_H
 
-#include "imgui_app_render.h"
 #include "core/clock.h"
-#include "core/sequence.h"
-#include "editor/panels/basic_panel.h"
-#include "editor/panels/camera_panel.h"
-#include "editor/panels/connection_panel.h"
-#include "editor/panels/content_panel.h"
-#include "editor/panels/data_panel.h"
-#include "editor/panels/form_panel.h"
-#include "editor/panels/gear_panel.h"
-#include "editor/panels/instrument_panel.h"
-#include "editor/panels/logic_panel.h"
-#include "editor/panels/media_panel.h"
-#include "editor/panels/poll_panel.h"
-#include "editor/panels/project_panel.h"
-#include "editor/panels/slide_panel.h"
-#include "editor/panels/sound_panel.h"
-#include "analysis/checker.h"
+#include "editor/panels/content_host.h"
+#include "editor/panels/slide_host.h"
 #include "editor/editor_types.h"
 #include "imgui_app.h"
-#include "devices/media/camera.h"
-#include "devices/media/player.h"
-#include "common/update_check.h"
 #include "model/presentation.h"
-#include "model/recording.h"
-#include "model/plugin_info.h"
-#include "devices/net/vote_server.h"
-#include "remote/channel.h"
-#include "devices/media/sound.h"
-#include "settings/preferences.h"
-#include "script/pyscript.h"
 #include "editor/prose_field.h"
-#include "app/window_zoom.h"
 #include "view/camera.h"
-#include "view/renderer.h"
+#include "view/fonts.h"
 #include "view/textures.h"
 #include "view/layout.h"
-#include "view/polygon.h"
 #include "model/widgets/content.h"
-#include "data/table.h"
 
+namespace analysis { class Checker; }
+namespace core { struct ChannelInfo; }
+namespace data { struct Table; }
+namespace imgui_app::render { class Target; }
+namespace media
+{
+	class Camera;
+	class Player;
+}
+namespace net { class VoteServer; }
+namespace pyscript { struct Finding; }
+namespace remote { class Server; }
+namespace update { class Check; }
+namespace view
+{
+	class Renderer;
+	struct BlurredPicture;
+	struct CameraView;
+	struct MediaView;
+}
 namespace model
 {
+	struct PluginInfo;
+	struct RecordedEvent;
 	class ScriptWidget;
 	class AlgorithmWidget;
 	class ProjectWidget;
@@ -59,13 +53,15 @@ namespace model
 	class ControlWidget;
 	class BlockWidget;
 	class GearWidget;
+	class GenerativeWidget;
 	class ConnectionWidget;
 	class DataWidget;
 }
-#include <array>
+#include <climits>
+#include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
-#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -78,11 +74,13 @@ namespace ui
 	// What the buttons of a slide ask a project widget to open
 	struct ProjectCommands { bool editor = false, settings = false; int remove = 0; };
 
+	class Annotations;
+	class CanvasEditor;
 	class DocumentManager;
 	class PresentationPlayer;
 	class Editor;
 	class HistoryManager;
-	struct HistoryChange;
+	class InlineEditor;
 	class ChannelManager;
 	class CoreSimulation;
 	class CoreDevices;
@@ -94,8 +92,29 @@ namespace ui
 	class CameraController;
 	class LinkManager;
 	class PreferencesEditor;
+	class ChannelRecorder;
+	class CommandPalette;
+	class Comments;
+	class FindWindow;
+	class HistoryWindow;
+	class LogView;
+	class ModulesWindow;
+	class NewWindow;
+	class ObjectLibrary;
+	class Recovery;
+	class Rehearsal;
+	class TimelineWindow;
+	class WidgetExportWindow;
+	class WidgetFiles;
+	class WidgetsWindow;
+	class Wires;
+	struct EditorPanels;
+	struct PaletteEntry;
+	struct Preferences;
+	struct SlideModel;
+	struct WindowPlacement;
 	// Puts the main window where it was the last time, if a monitor still shows its title bar
-	void restore_window(GLFWwindow* window, const Preferences::Placement& placement);
+	void restore_window(GLFWwindow* window, const WindowPlacement& placement);
 
 	// The folders of `root` that hold a presentation, sorted by name
 	std::vector<std::string> folders_in(const std::string& root);
@@ -115,8 +134,6 @@ namespace ui
 	class App : public imgui_app::Application, public ContentHost, public SlideHost
 	{
 	public:
-		// Box in slide units, x then y
-		using Box = EditorBox;
 		// `folder`: presentation to open at the start, may be empty
 		App(imgui_app::Window& window, Preferences& prefs, const std::string& prefs_path, const std::string& folder);
 		~App();
@@ -245,9 +262,7 @@ namespace ui
 		// The log file, read again when it changes; filter, errors only, clear
 		void log_contents(bool docked);
 
-		// ---- Inspector of the channels (app_channels.cpp, app_wires.cpp) ----
-		struct ChannelPort { int slide, widget; std::string name; model::PortType type; bool output; };
-		std::vector<ChannelPort> channel_ports() const;
+		// ---- Inspector of the channels (app_channels.cpp) ----
 		struct ChannelRow
 		{
 			std::string writers, readers;			// labels of the widgets
@@ -280,22 +295,8 @@ namespace ui
 		bool _covers_screen = false;				// the window has the size of the monitor
 		void stop_presenting();							// back to the window, in creation mode
 		void start_rehearsal();							// a talk from the start, timed slide by slide
-		void rehearse_tick();
-		void finish_rehearsal();						// keeps the times with the slides and shows them
 		void rehearsal_window();
 		void timeline_window();									// appearances of the slide, by step
-		void presenter_pace();
-		// review comments (app_comments)
-		bool comments_shown() const;
-		ImVec2 comment_screen(int slide, const model::Comment& c) const;
-		ImVec2 comment_point(int slide, const ImVec2& screen) const;
-		void add_comment();
-		void draw_comments(ImDrawList* dl) const;
-		bool comments_input();
-		void open_comment(int slide, int k);
-		void close_comment();
-		void comment_window();
-		void comments_window();
 		void information_window();
 		// live votes of the audience (app_poll)
 		static std::string new_poll_id();
@@ -308,11 +309,11 @@ namespace ui
 		void request_data_editor() override;
 		model::Presentation& presentation() override { return _presentation; }
 		ImFont* mono_font() override { return _window.font("mono"); }
-		float& grow_by() override { return _grow_by; }
+		float& grow_by() override;
 		bool pick_shape(model::ShapeWidget::Kind& picked) override { return shape_grid(picked); }
-		bool convertible(const model::ShapeWidget& shape) override { return can_convert(shape); }
-		std::vector<ImVec2> points_of(const model::ShapeWidget& shape) override { return local_points(shape); }
-		void refit(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points) override { fit_points(shape, center, points); }
+		bool convertible(const model::ShapeWidget& shape) override;
+		std::vector<ImVec2> points_of(const model::ShapeWidget& shape) override;
+		void refit(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points) override;
 		void algorithm_test(model::AlgorithmWidget& node) override { algorithm_controls(node, _slide, true); }
 		const model::Slide& slide() const override { return _presentation.slides[_slide]; }
 		double block_output(const model::BlockWidget& b) override;
@@ -320,87 +321,17 @@ namespace ui
 		void channel_tip(const std::string& channel, const Expected& expected) override;
 		// A channel name not used yet by a control of the presentation: switch1, switch2...
 		std::string new_channel_name(const std::string& stem) const override;
-		// wires between controls and instruments (app_wires)
-		struct WirePort
-		{
-			int slide = -1, widget = -1, slot = 0;
-			explicit operator bool() const { return slide >= 0; }
-			bool same_widget(const WirePort& other) const { return slide == other.slide && widget == other.widget; }
-		};
-		ImVec2 port_position(WirePort port, bool output) const;
-		WirePort port_at(ImVec2 screen, bool output) const;
-		bool wire_slide_shown(int slide) const;
-		model::WireMode wire_display() const;
-		static const char* wire_mode_label(model::WireMode mode);
-		void set_wire_mode(model::WireMode mode);
-		void toggle_wires();
-		bool wires_shown() const;
-		bool wires_input();
-		// Adds, moves and removes the waypoints of the wires under the mouse
-		bool wire_points_input();
-		WirePort _wire_selected;				// the input of the wire clicked, whose properties are shown
-		bool wire_selected();					// the properties show this wire alone
-		void wire_properties(model::Widget& widget);
-		struct WirePath
-		{
-			WirePort to;						// the input reached
-			std::vector<ImVec2> line;			// as drawn, screen
-			std::vector<int> segment;			// for each point of the line, the waypoint which follows it
-		};
-		std::vector<WirePath> _wire_paths;		// of the last frame
-		WirePort _wire_point_of;				// input whose waypoint is being dragged
-		int _wire_point = -1;
-		std::string _wire_filter;				// only the wires of this channel stand out; empty: all
-		bool algorithm_wires_input();
-		void draw_algorithm_ports(ImDrawList* dl);
-		WirePort algorithm_port_at(ImVec2 screen, bool output) const;
-		ImVec2 algorithm_port_position(WirePort port, bool output) const;
-		void draw_wires(ImDrawList* dl);
-		std::string new_typed_channel(model::PortType type, const std::string& stem) const;
 		bool typed_port_row(const std::string& label, std::string& name, model::PortType type) override;
-		// Block and gear properties (app_instrument)
-
-
 		// Puts a gear against the one it meshes with, at the same module and the distance of their pitch circles
 		void place_gear(model::GearWidget& g) override;
 		// The mouse on a control during the talk (`live`), in its window between the screen points lo and hi
 		void start_controls();		// writes the first values of the forms and controls, shown or not
 		void use_control(const model::ControlWidget& c, ImVec2 lo, ImVec2 hi, bool live);
-		// libraries of drawn objects (app_objects)
-		struct ObjectEntry { std::string path, label; };
-		struct ObjectCategory { std::string order, label, folder; bool own = false; std::vector<ObjectEntry> objects; };
-		void load_objects();
-		// Objects of the user, in <data>/objects/<category>/<name>.svg: a folder of SVG files becomes a category
-		static std::string own_objects_root();
-		int import_object_folder(const std::string& folder);	// number of files taken; 0 = none
-		bool add_own_objects(const std::vector<std::string>& files, const std::string& category);
-		bool rename_object_item(const std::string& path_or_folder, const std::string& name);
-		bool delete_object_item(const std::string& path_or_folder);
-		struct ObjectAsk { int kind = 0; std::string target, text; };	// 1 rename, 2 delete: the question being asked
-		ObjectAsk _object_ask;
-		void object_question();
-		// Library of widgets (app_widgets.cpp): the widgets of Evisto and the .evw files of the user
-		struct WidgetPreview { std::string file; std::vector<std::string> items; bool script = false; };
-		static std::string own_widgets_root();
+		void add_builtin_widget(int id);		// of the library of widgets (app_widgets.cpp)
 		void widgets_window();
-		void load_own_widgets();
-		bool keep_widget_file(const std::string& file);
-		std::string own_widget(const std::string& id);	// the file of the library with this system name, or empty
-		void forget_widget_file(const std::string& file);
-		void read_widget_preview(const std::string& file);
-		void add_builtin_widget(int id);
-		bool _show_widgets = false, _widgets_loaded = false;
-		std::vector<std::string> _own_widgets, _delivered_widgets;	// widget files: the user's, and the ones delivered
-		WidgetPreview _widgets_preview;
-		WindowZoom _widgets_zoom;
-		float _widgets_side = 0.0f, _widgets_list = 0.0f;	// widths of the first two panes in pixels, 0 = not set yet; the third takes the rest
-		int _widgets_origin = 0, _widgets_category = -1;	// 0 all, 1 delivered (with a category), 2 the user's, 3 favourites, 4 recent
-		void used_widget(const std::string& key);		// first of the recent ones
-		std::string _widgets_find, _widgets_pick, _widgets_delete;	// pick: "b<id>" or "f<file>"
 		bool add_media(const std::string& path);				// a file of the computer, as an image or a drawing
 		bool add_object(const std::string& path);
 		void objects_window();
-		static std::string duration_text(double seconds);	// m:ss, or h:mm:ss
 		void refit(const ImVec2& previous_size);		// frames the current step again after the window changed for the presentation
 		int window_monitor() const;						// index of the monitor holding the centre of the main window
 		// Contents of the second window: timer, current and next positions, notes
@@ -431,16 +362,10 @@ namespace ui
 		// Takes the colours and the styles of the presentation of a folder
 		bool import_look(const std::string& folder);
 		char _style_name[128] = {};					// name typed in the rename box
-		// Left drag on the wheel in creation mode (Ctrl+Shift+left drag elsewhere): moves the widget under the mouse, or resizes the
-		// selected one by its edges.
-		// Returns true when it took the mouse this frame.
-		bool edit_input();
-		// Outline and handles of the selected widget
-		void draw_selection(ImDrawList* dl);
 		// Pictures of the kinds of shapes; true when one is picked
 		static bool shape_grid(model::ShapeWidget::Kind& picked);
 
-		// ---- Selection, guides, menu and text on the view (app_select.cpp) ----
+		// ---- Selection, slides and menu (app_select.cpp); the mouse on the view: see canvas_editor.h ----
 		// Widgets selected on the current slide, in their order: _widget, the ones added to it, and their groups whole
 		std::vector<int> selection() const;
 		bool is_selected(int slide, int widget) const;
@@ -457,10 +382,6 @@ namespace ui
 		void order_selection(Order order);
 		using Align = EditorAlign;
 		void align_selection(Align align);
-		// The looks of a widget, given to others: effects for any, colours and sizes for those of its type
-		// Creation mode: the guide of the slide under the mouse is dragged; let go outside the slide, it goes
-		bool guide_input();
-		int _guide_axis = -1, _guide_index = -1;	// of the guide held; -1: none
 		// In the names of the channels which the selection uses, `find` becomes `replace`; an empty `find` prefixes them
 		bool rename_selected_channels(const std::string& find, const std::string& replace);
 		char _rename_find[64] = "", _rename_replace[64] = "";
@@ -475,23 +396,9 @@ namespace ui
 		void add_slide();
 		void duplicate_slide();
 		// Library of slides (app_library.cpp)
-		struct SlideModel
-		{
-			std::string name;
-			bool own = false;						// made by the user, else delivered
-			model::Presentation look;				// its slide, with the look of this presentation
-			view::Layout layout;
-		};
 		std::vector<std::unique_ptr<SlideModel>> _library;	// while its window is open
 		bool _open_library = false, _open_save_model = false;
 		std::string _model_name;					// typed in the window that saves a model
-		// Picture of the widget picked in the library of widgets: a slide of its own, and the working folder of its files
-		std::unique_ptr<SlideModel> _widgets_model;
-		std::string _widgets_model_key, _widgets_work;
-		void clear_widgets_picture();
-		void sample_widgets_picture(int id);
-		std::unique_ptr<SlideModel> widgets_picture(int id);
-		std::map<int, std::unique_ptr<SlideModel>> _widgets_icons;	// the small pictures of the list, by entry
 		void load_library();
 		void adopt(SlideModel& m) const;
 		void add_from_model(const SlideModel& m);
@@ -499,19 +406,8 @@ namespace ui
 		void delete_model(const SlideModel& m);
 		void ask_save_model();
 		void library_window();
-		// The window of a new presentation (app_new): a model, a layout, a shape of slide and a theme, as pictures
+		// The window of a new presentation (see new_window.h): a model, a layout, a shape of slide and a theme, as pictures
 		void new_window();
-		void build_new_choice(model::Presentation& p, int model, int layout, int shape, int theme) const;
-		void draw_overview(const model::Presentation& p, const view::Layout& layout, const ImVec2& a, const ImVec2& b);
-		bool _open_new = false;
-		std::vector<json::Value> _new_models;			// the delivered models, read when the window opens
-		std::vector<std::string> _new_names;
-		std::array<int, 4> _new_choice{ -1, -1, -1, -1 };
-		std::array<int, 4> _new_start{ -1, -1, -1, -1 };	// the choices the window opens with (test command)	// model, layout, shape, theme; -1: blank, or as the model has it
-		std::map<int, std::pair<std::unique_ptr<model::Presentation>, view::Layout>> _new_model_previews, _new_layout_previews;
-		std::unique_ptr<model::Presentation> _new_preview;
-		view::Layout _new_preview_layout;
-		std::string _new_preview_key;
 		void choose_model();
 		void name_model();
 		// tight: framed on its widgets rather than on the whole slide, for the small pictures of a list
@@ -524,154 +420,29 @@ namespace ui
 		void slide_list();
 		// Drag of a row of a list: the row it starts from and the one it is dropped on, when it is
 		bool reorder_row(const char* type, int index, int& from, int& to);
-		// Widgets that follow the mouse, and their frames at the press
-		void begin_widget_grab();
-		void move_grabbed(float dx, float dy);
-		static Box box_of(const model::Widget& w);	// slide units, its angle included
-		static Box box_of(const std::vector<std::unique_ptr<model::Widget>>& widgets, const std::vector<int>& indices);
-		// ---- Several widgets resized and turned together (app_group.cpp) ----
-		// Box around the selected widgets that are not locked; false when there is nothing to resize
-		bool group_box(Box& box) const;
-		// Its corners on screen, from the top left one, clockwise, and its rotation knob
-		bool group_corners(ImVec2 out[4], ImVec2& knob) const;
-		int group_handle(const ImVec2& screen) const;	// edges or Rotate, 0 = none
-		void begin_group_grab();
-		void drag_group(const ImVec2& mouse);
-		void draw_group(ImDrawList* dl, unsigned int color) const;
-		// Line shown while a moved edge is on it: axis 0 = vertical, at x = `at`
-		struct Guide { int axis; float at, from, to; };
-		std::vector<Box> snap_targets() const;
-		// Shift which puts the nearest of some edges on a line of the other widgets or of the slide; 0 when none is close
-		float snap(int axis, const float* edges, int count) const;
-		void add_guides(int axis, const float* edges, int count, const Box& moved);
-		void draw_guides(ImDrawList* dl) const;
-		void end_marquee();
 		void context_click(const ImVec2& screen);
 		void context_menu();
 		void arrange_items();						// group, order, alignment
 		bool _open_context = false;
 		ImVec2 _context_world{ 0.0f, 0.0f };
-		// Text of a widget that can be edited in place, null when it has none
-		static std::string* inline_text(model::Widget& w, float* size = nullptr);
-		bool edit_inline();
-		void inline_editor();
-		ProseField _inline_field;
-		bool _in_place = false;
-		int _inline_focus = 0;						// frames left to give it the focus
-		int _inline_frame = -1;						// frame of the request: the field comes in the next one, the Enter key is not typed in it
-		int _inline_slide = -1, _inline_widget = -1;
-		// Screen position of the rotation knob of a widget of the selected slide
-		ImVec2 knob_position(const model::Widget& widget) const;
+		bool edit_inline();							// opens the editor of the selected widget: over it for a text, in a window for a script
 		model::Widget* selected_widget();
 		static std::string widget_label(const model::Widget& widget);	// its type and the start of its content
 		// New widget of a type on the selected slide, centred; images ask for a file
 		// `shape`: the kind of a new shape widget
 		void add_widget(model::WidgetType type, model::ShapeWidget::Kind shape = model::ShapeWidget::Kind::Rectangle,
 			const std::string& file = "");
-		// Tools of the creation mode which draw a free shape on a slide: a drag of the pen, or a click for each point
-		enum class Tool { None, Pen, Polygon, Curve, Connector, Join };
-		Tool _tool = Tool::None;
-		uint32_t _pen_color = 0xFFC84AFF;
-		float _pen_width = 10.0f;					// slide units
-		std::vector<ImVec2> _stroke;				// world points of the stroke being drawn
-		int _stroke_slide = -1;
-		void set_tool(Tool tool);
-		// Handle the tool; true when it took the mouse
-		bool tool_input();
-		bool pen_input();
-		bool path_input();
-		// A click there would close the path being drawn
-		bool closes_path(const ImVec2& screen) const;
-		// Ends the stroke: a free shape widget on its slide
-		void finish_stroke(bool smooth, bool closed);
-		void draw_stroke(ImDrawList* dl) const;
-		// Annotations of a talk (app_annotate.cpp): pen, highlighter and eraser on the plane of the slides; not saved
-		enum class Ink { Off, Pen, Highlighter, Eraser };
-		struct Stroke
-		{
-			std::vector<ImVec2> points;				// world
-			uint32_t color = 0xFF3B30FF;
-			float width = 4.0f;						// world units
-			bool highlighter = false;
-		};
-		Ink _ink = Ink::Off;
-		uint32_t _ink_color = 0xFF3B30FF;
-		float _ink_width = 4.0f;					// pixels of the pen at the time of the stroke
-		std::vector<Stroke> _strokes;
-		Stroke _live;								// the stroke being drawn
-		bool _inking = false;						// the button is down on a stroke
-		ImVec2 _ink_last{ 0.0f, 0.0f };				// mouse at the last frame of the eraser
-		int _ink_escape_frame = -1;					// frame in which Escape put the tool away
-		bool can_annotate() const;
-		// Recording and playback of the annotations (app_annotate.cpp)
-		void record_ink(int op, int b = 0, const ImVec2& at = {}, float size = 0.0f, const std::string& color = {});
-		void play_ink(const model::RecordedEvent& e);
-		void set_ink(Ink ink);
-		bool annotate_input();
-		void annotate_ui();
-		void draw_annotations(ImDrawList* dl, const view::Camera& cam) const;
-		void keep_annotations();
-		void clear_annotations();
-		// Edition of the points of the selected free shape, in place of its frame
-		bool _edit_points = false;
-		int _points_slide = -1, _points_widget = -1;	// the shape edited: another selection ends the edition
-		int _point = -1;								// selected point
-		ImVec2 _point_offset{ 0.0f, 0.0f };				// from the mouse to the grabbed point, in the axes of the shape
-		static constexpr int PointGrab = 64;			// value of _grab while a point follows the mouse
-		// The shape whose points are edited, null when none
 		model::ShapeWidget* edited_points() override;
 		void edit_points(bool on) override;
-		// Where the points, and the places that would take a new one between two of them, are on the screen
-		void point_handles(const model::ShapeWidget& shape, std::vector<ImVec2>& points, std::vector<ImVec2>& middles) const;
-		// Handles the points; true when it took the mouse
-		bool points_input();
-		void draw_points(ImDrawList* dl);
-		// Points of a free shape in slide units, in its axes and from its centre
-		static std::vector<ImVec2> local_points(const model::ShapeWidget& shape);
-		// Shapes made of few points: the polygons and the ellipse
-		static bool can_convert(const model::ShapeWidget& shape);
-		// Makes it a free shape of the same look, whose points are then edited
 		void convert_to_points(model::ShapeWidget& shape) override;
-		// Gives a free shape its points, in its axes and from `center` (slide), and the frame that holds them
-		static void fit_points(model::ShapeWidget& shape, const ImVec2& center, const std::vector<ImVec2>& points);
-
-		// ---- Operations on shapes, connectors (app_shapes.cpp) ----
-		std::vector<int> selected_shapes() const;		// the closed ones of the selection
-		// The selected shapes become one, in place of the lowest
-		void combine_selection(view::Boolean operation);
-		void grow_shape(model::ShapeWidget& shape, float by) override;	// shrinks when negative
-		// Makes it a free shape of these contours (slide units)
-		static void set_contours(model::ShapeWidget& shape, const view::Contours& contours);
-		float _grow_by = 20.0f;
-		// Number naming a widget, given when it has none
-		int widget_id(int slide, int widget);
-		void connect_selection();						// each selected widget to the next one
-		model::ShapeWidget::End end_at(int slide, const ImVec2& world);
-		// Links between slides (app_joins.cpp): the tool waits for a click on the other slide
-		void start_join();
-		bool join_input();
-		void join_slides(int from, int to);
-		bool select_join(const ImVec2& screen);			// click on the line of a link: shows its properties
-		void draw_join_tool(ImDrawList* dl) const;
-		int _join_from = -1;
-		WirePort _wire_from, _algorithm_wire_from;
-		std::optional<model::WireMode> _talk_wire_override;
+		void grow_shape(model::ShapeWidget& shape, float by) override;
 		struct PianoState { std::vector<int> notes; std::string bus; int frame = -1; };
 		std::map<const model::ControlWidget*, PianoState> _pianos;
 		const model::ControlWidget* _piano_keyboard = nullptr;
 		std::map<const void*, int> _mixer_strip;				// the strip of each mixer held by the mouse
 		std::map<const void*, int> _mixer_part;
-		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written						// which output of that widget
-		int _join = -1, _join_slide = -1;				// the link unfolded in the properties, and its slide
-		bool connector_input();							// the tool: a press starts a connector
-		void drag_end();
-		int end_handle(const model::ShapeWidget& connector, const ImVec2& screen) const;	// 0, 1, or -1
-		void draw_connector(ImDrawList* dl, const model::ShapeWidget& connector) const;
-		void draw_targets(ImDrawList* dl) const;		// where the widget under the mouse can be attached
-		static void shift_widget(model::Widget& w, float dx, float dy);
+		std::map<const void*, std::string> _keypad_entry;	// the figures typed on each keypad, not yet written
 		void route_connectors();						// after any change of the widgets they follow (app.cpp)
-		int _connector_end = 0;							// end that follows the mouse
-		bool _connector_new = false;
 
 		// Asks for an image file and copies it into the assets; empty if cancelled or failed
 		std::string import_image() override;
@@ -692,27 +463,12 @@ namespace ui
 		// Widgets as plugin files, .evw (app_plugin.cpp)
 		// the selected widgets, with a manifest and a thumbnail (a PNG file) when given; asks for the file when none is given
 		bool export_plugin(const std::string& path = "", const model::PluginInfo* info = nullptr, const std::string& thumbnail = "");
-		struct PluginMeta { model::PluginInfo info; std::string thumbnail; };	// thumbnail: extracted PNG, empty = none
-		const PluginMeta& plugin_meta(const std::string& file);
 		void show_plugin_guide(const model::PluginInfo& info);	// in the reader, in the language of the interface
 		// window that names the selected widgets, in each language, before they are written to a file
 		void open_plugin_export();
 		void plugin_export_window();
 		void capture_plugin_thumbnail();
 		void plugin_capture_step();					// at the time of the export of the pages, before the windows of the slides
-		void choose_plugin_thumbnail();
-		struct PluginDraft
-		{
-			bool open = false;
-			model::PluginInfo info;
-			std::string language;					// of the texts being written
-			std::string thumbnail, folder;			// PNG file, in a working folder
-			int capture_until = -1;					// frame up to which the thumbnail is taken again; -1 = kept as it is
-		};
-		PluginDraft _plugin_draft;
-		std::map<std::string, PluginMeta> _plugin_meta;	// by widget file; cleared when the library is read again
-		std::string _plugin_cache;					// working folder of the extracted manifests and thumbnails
-		int _plugin_serial = 0;
 		bool import_plugin(const std::string& path = "");
 		// A page of a PDF in an image widget (app_pdf.cpp)
 		bool add_pdf(const std::string& path = "", int page = 1);
@@ -726,8 +482,6 @@ namespace ui
 		void reset_channels();
 		void talk_buttons();
 		void example_menu(const std::vector<std::string>& folders);
-		void modules_window();
-		void check_modules();
 		bool _talk_held[2] = {};
 		// Advances the simulation by fixed steps up to the time of the frame, whatever the rate of the display
 		void step_simulation();
@@ -739,16 +493,11 @@ namespace ui
 		bool taken(const std::string& channel) const;
 		bool rename_channel(const std::string& from, const std::string& to);	// in the whole presentation
 		std::string _channel_rename;	// name typed in the inspector
-		// ---- Command palette (app_palette.cpp) ----
-		void open_palette(const std::string& query = {});
+		// ---- Windows with a class of their own (app_windows.cpp) ----
+		void make_windows();
 		void command_palette();
-		std::string _palette_query;
-		int _palette_index = 0;
-		bool _palette_requested = false;
-		// ---- Find and replace (app_replace.cpp) ----
+		std::vector<PaletteEntry> palette_entries();
 		void find_window();
-		std::string _find_text, _replace_text;
-		bool _show_find = false, _find_case = false;
 		void simulation_row();			// pause, step, speed and restart, in the channel inspector
 		// A new presentation filled from a folder of "templates", its {{KEY}} tokens translated
 		void new_from_template(const std::string& folder);
@@ -795,21 +544,12 @@ namespace ui
 		std::unique_ptr<CoreDevices> _devices;	// before the simulation, whose widgets use them
 		std::unique_ptr<CoreSimulation> _simulation;
 		std::unique_ptr<ConnectionManager> _connection_manager;
-		std::unique_ptr<ConnectionPanel> _connection_panel;	// after what it uses
-		FormPanel _form_panel{ *this };
-		InstrumentPanel _instrument_panel{ *this };
-		SoundPanel _sound_panel{ *this };
-		GearPanel _gear_panel{ *this };
-		ProjectPanel _project_panel{ *this };
-		MediaPanel _media_panel{ *this };
-		DataPanel _data_panel{ *this };
-		LogicPanel _logic_panel{ *this };
 		bool _modified = false;
 
 		view::Camera& _camera;
 		view::Layout& _layout;
 		view::Textures _textures;
-		view::Renderer _renderer;
+		std::unique_ptr<view::Renderer> _renderer;
 		int _slide = -1, _widget = -1;				// current position: -1 slide = none yet, -1 widget = the whole slide
 		std::unique_ptr<Editor> _editor;
 		int _level_slide = -1, _level_widget = -1;	// widget left by going back, see change_level
@@ -840,17 +580,13 @@ namespace ui
 		void follow_window();						// notes where the window is, except while it covers the screen
 		void save_window() const;					// in the preferences, when the window is left
 		bool _keep_window = false;
-		Preferences::Placement _placement;
+		std::unique_ptr<WindowPlacement> _placement;
 		bool _window_maximized = false;				// the window as it was before the presentation
 		int _window_x = 0, _window_y = 0, _window_w = 0, _window_h = 0;
 		float _panel_width = 340.0f;
 		bool _show_widget = false;
 		bool _was_editing = false, _back_from_talk = false;	// creation mode opens the properties, except when the talk ends
 		view::FontCache _font_cache;
-		// grab of a widget (plain drag in creation mode, Ctrl+Shift drag elsewhere): bits of the edges that follow the mouse,
-		// all four = a move
-		enum Edge { Left = 1, Right = 2, Top = 4, Bottom = 8, Move = 15 };
-		int _grab = 0;
 		// Blurred pictures of the highlight; one per use in a frame: the draw lists keep their textures until its end
 		struct Blur
 		{
@@ -858,7 +594,7 @@ namespace ui
 			int width = 0, height = 0, used = 0;	// `used`: frame
 		};
 		std::vector<Blur> _blurs;
-		bool blurred(const ImVec2& size, float radius, const view::Renderer::Scene& scene, view::Renderer::Picture& out);
+		bool blurred(const ImVec2& size, float radius, const std::function<void(ImDrawList*, float)>& scene, view::BlurredPicture& out);
 		// The rows of a highlight, inside a form; true when something has changed
 		static bool highlight_rows(model::Highlight& h);
 		// Pace of the moves of the view during the talk
@@ -877,56 +613,18 @@ namespace ui
 		void opening_layout();						// the slides of this frame
 		void opening_view();						// and the view, after the moves of the user
 		void rest_layout();							// puts the slides back to their places
-		// creation mode: button pressed on a widget, which is grabbed once the mouse moves past the drag threshold
-		int _pending_grab = 0, _pending_slide = -1, _pending_widget = -1;
-		// free layout, creation mode: a drag on a slide outside its widgets moves the slide
-		static constexpr int SlideMove = 16;
-		static constexpr int SlideResize = 512;
-		// the knob above the selected widget turns it
-		static constexpr int Rotate = 32;
-		// Shift+drag from an empty place: a box that selects the widgets inside
-		static constexpr int Marquee = 128;
-		static constexpr int EndGrab = 256;			// an end of a connector follows the mouse
-		float _grab_slide_scale = 1.0f;
-		ImVec2 _grab_slide{ 0.0f, 0.0f };			// centre of the slide when its grab began
-		ImVec2 _grab_mouse{ 0.0f, 0.0f };
-		model::Rect _grab_frame;
-		float _grab_angle = 0.0f;					// degrees, angle of the widget when its grab began
-		bool _script_grab = false;
-		void show_changes(const std::vector<HistoryChange>& changes) const;
-		// Changes tab: the step whose details are shown, and what it was compared for
-		int _step_shown = 0, _step_compared = -1, _step_present = -1, _step_count = 0;
-		std::string _step_time;
-		std::vector<HistoryChange> _step_changes;
 		// Versions on disk, in the data folder: history/<hash of the folder of the presentation>/<date>_<kind>.json
 		std::string versions_folder() const;
 		void add_version(const char* kind);
 		void version_tick();
 		// Recovery of unsaved work and missing files, see app_recovery.cpp
-		std::string recovery_path() const;
-		void recovery_tick();
-		void forget_recovery();
-		void find_recovery();
 		void restore_recovery(const std::string& file);
-		void recovery_popup();
 		void check_files();
-		std::string _recovery_found;			// copy left by another session, offered to be restored
-		double _recovery_due = 0.0;
-		bool _recovery_written = false;
 		void restore_version(const std::string& file);
 		// Window of the history: steps and versions
 		void history_window();
 		// First start: language of the interface, Python found or not, reopening of the last presentation
 		void welcome_window();
-		void history_steps();
-		void history_versions();
-		bool _show_history = false;
-		bool _scroll_steps = true;
-		std::vector<std::string> _versions;			// files, newest first
-		std::string _versions_folder;
-		bool _versions_dirty = true;
-		int _version_selected = -1;
-		std::vector<HistoryChange> _version_changes;
 		// Clipboard of slides and widgets, through the one of the system (other instances included)
 		void copy_selection(bool cut);
 		// For the other programs: a picture of the widget or of the slide, the text held by a widget (app_copy.cpp)
@@ -949,13 +647,10 @@ namespace ui
 		imgui_app::SecondWindow _presenter;
 		double _talk_start = 0.0;					// glfwGetTime() when the timer of the presenter screen started
 		bool _presenter_failed = false;				// the second window could not be created: not retried
-		analysis::Checker _checker;
-		SlidePanel _slide_panel{ *this, *this, _prefs, _checker };
-		BasicPanel _basic_panel{ *this, _code_field };
-		ContentPanel _content_panel{ *this, _markdown_field, _code_field, _checker };
+		std::unique_ptr<analysis::Checker> _checker;
 		ProseField _markdown_field, _code_field, _script_field;
 		// Notches counted for one while Shift is held (1 otherwise): the wheel and the +/- keys zoom faster, then back to normal
-		float zoom_boost() const { return ImGui::GetIO().KeyShift ? (float)_prefs.zoom_boost : 1.0f; }
+		float zoom_boost() const;
 		bool text_editing() const;					// typing in a field: the shortcuts of the wheel and of the history are off
 
 		Pending _pending = Pending::None;
@@ -964,8 +659,6 @@ namespace ui
 		bool _show_properties = false;
 		bool _show_information = false;
 		bool _open_about = false;
-		bool _open_modules = false;
-		std::set<std::string> _missing_modules;		// used by the presentation, not installed
 		// Media widgets (app_media.cpp): a player per widget, the one of the active step playing during the talk
 		struct MediaEntry
 		{
@@ -1007,7 +700,6 @@ namespace ui
 		std::vector<std::string> _camera_names;
 		bool _camera_on = false;					// during the talk
 		bool _camera_preview = false;				// in creation mode
-		CameraPanel _camera_panel{ *this, _camera_names, _camera_preview };
 		std::string camera_name(const model::CameraWidget& w) const;
 
 		std::unique_ptr<class Offscreen> _offscreen;
@@ -1057,25 +749,9 @@ namespace ui
 		int recorded_slide(int slide) const;		// where a slide of the recording is now
 		void recorder_overlay();
 		void recorder_window();
-		bool _rehearsing = false, _show_rehearsal = false;
-		bool _show_timeline = false;
-		float _timeline_span = 0.0f, _timeline_grab = 0.0f;		// seconds shown; value of the bar when it was taken
-		net::VoteServer _vote_server;
-		PollPanel _poll_panel{ *this, _vote_server };
+		std::unique_ptr<net::VoteServer> _vote_server;
 		int _vote_port = 0;							// the preference the server was started with
 		bool _vote_failed = false;					// the port could not be opened: not tried again until the next start
-		std::vector<ObjectCategory> _objects;		// loaded when the window first opens
-		bool _show_objects = false, _objects_keep = false;		// keep: the browsed file joins the elements of the user
-		int _objects_once = 0;									// opened to insert one element: 1 asked, 2 shown
-		int _object_category = 0;
-		std::string _object_filter;
-		int _comment_slide = -1, _comment = -1;		// the comment open; -1 = none
-		std::string _comment_draft;
-		bool _comment_drag = false, _comment_window_placed = false, _editing_author = false, _show_comments_list = false;
-		std::vector<double> _rehearse_times;		// seconds per slide of the rehearsal under way
-		int _rehearse_slide = -1;					// slide shown at the last frame
-		double _rehearse_since = 0.0, _rehearse_start = 0.0, _rehearse_total = 0.0;
-		double _slide_shown_since = 0.0;			// glfwGetTime() when the current slide of the talk was reached
 		// The narration: the microphone recorded with the talk, or while it plays again
 		void start_voice();
 		void finish_voice();
@@ -1099,7 +775,7 @@ namespace ui
 		void movie_window();
 
 		// Remote control (app_remote.cpp): requests of an assistant or of another program, one at a frame
-		remote::Server _remote;
+		std::unique_ptr<remote::Server> _remote;
 		double _remote_retry = 0.0;
 		struct RemoteShot
 		{
@@ -1173,7 +849,7 @@ namespace ui
 		void splash_screen();
 		float _splash = -1.0f;						// seconds since its start, negative: none
 		bool _splash_held = false;					// stopped at a time by a test script
-		update::Check _update;
+		std::unique_ptr<update::Check> _update;
 		bool _updates_allowed = false;				// false while a test script runs
 		std::string _new_version;					// a newer release, until the window is closed
 		void update_tick();
@@ -1269,7 +945,7 @@ namespace ui
 		bool _log_before_talk = false, _channels_before_talk = false;	// restored when the presentation ends
 		Panel _panel_tab = Panel::None, _panel_select = Panel::None;	// tab shown; tab to show
 		std::vector<std::pair<std::string, ChannelRow>> _channel_rows;
-		core::ChannelInfos _channel_infos;
+		std::unique_ptr<std::map<std::string, core::ChannelInfo>> _channel_infos;	// by channel
 		std::string _channels_source;				// widgets the declarations were read from
 		ImGuiTextFilter _channels_filter;
 		double _channels_checked = -1.0;
@@ -1277,38 +953,33 @@ namespace ui
 		std::string _channel_selected, _channel_forced_text;
 		std::string writer_label(const std::string& author) const;
 
-		// ---- Recorder of the inspector (app_recorder.cpp) ----
-		void plot_channel(const std::string& name, bool plot);
-		void sample_recorder();
-		void clear_recorder();
-		void export_recorder();
-		void recorder_contents();
-		std::vector<std::string> _plot_names;
-		std::vector<double> _plot_times;
-		std::vector<std::vector<double>> _plot_values;	// by channel, one per time
-		bool _channels_curves = false, _plot_paused = false, _plot_cursors = false;
-		float _plot_window = 20.0f;					// seconds shown while running
-		struct PlotScale { float gain = 1.0f, offset = 0.0f; };	// a value is drawn at value * gain + offset
-		std::map<std::string, PlotScale> _plot_scales;	// by channel
-		// Trigger, as on an oscilloscope: the view stays on the last time the channel crossed the level
-		int _trigger_edge = 0;						// 0 off, 1 rising, 2 falling
-		std::string _trigger_channel;
-		double _trigger_level = 0.0;				// in the unit of the channel
-		bool _trigger_single = false;				// pause on the first capture
-		double _trigger_armed = 0.0;				// time the single capture was asked at
-		double _plot_cursor[2] = { 0.0, 0.0 };
-		std::vector<std::string> _log_lines;
-		ImGuiTextFilter _log_filter;
-		double _log_checked = 0.0;					// ImGui time the file was looked at last
-		long long _log_stamp = -1;					// write time of the file when it was read
-		int _log_from = -1, _log_to = -1;			// selected lines of the log, in either order
-		bool _log_scroll = false, _log_errors_only = false;
+		bool _channels_curves = false;				// the recorder is shown in place of the table
 		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit
 
 		std::string _status;
 		bool _status_error = false;
 		double _status_time = 0.0;
 		std::string _shown_title;					// title last given to the window
+		std::unique_ptr<Annotations> _annotations;
+		std::unique_ptr<Wires> _wires;
+		std::unique_ptr<CanvasEditor> _canvas;		// refers to the wires
+		std::unique_ptr<InlineEditor> _inline_editor;
+		std::unique_ptr<LogView> _log_view;
+		std::unique_ptr<ChannelRecorder> _recorder;
+		std::unique_ptr<Recovery> _recovery;
+		std::unique_ptr<CommandPalette> _palette;
+		std::unique_ptr<FindWindow> _find_window;
+		std::unique_ptr<TimelineWindow> _timeline;
+		std::unique_ptr<NewWindow> _new_window;
+		std::unique_ptr<ObjectLibrary> _object_library;
+		std::unique_ptr<Comments> _comments;
+		std::unique_ptr<Rehearsal> _rehearsal;
+		std::unique_ptr<HistoryWindow> _history_window;
+		std::unique_ptr<ModulesWindow> _modules;
+		std::unique_ptr<WidgetFiles> _widget_files;
+		std::unique_ptr<WidgetExportWindow> _widget_export;
+		std::unique_ptr<WidgetsWindow> _widgets_window;		// refers to the library of objects and to the widget files
+		std::unique_ptr<EditorPanels> _panels;		// last: they refer to the members above
 	};
 }
 

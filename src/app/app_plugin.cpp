@@ -15,33 +15,27 @@
 #include "app/link_manager.h"
 #include "app/export_manager.h"
 #include "app/script_manager.h"
+#include "app/widget_export.h"
+#include "app/widget_files.h"
 #include "devices/connection_manager.h"
+#include "editor/widgets_window.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "common/zip.h"
 #include "imgui_app_platform.h"
 #include "imgui_md.h"
-#include "imgui_widgets.h"
-#include "app/fields.h"
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#define STB_IMAGE_WRITE_STATIC
-#include "stb/stb_image_write.h"
-#include "stb/stb_image.h"
 #include "model/widgets/script.h"
 #include <cfloat>
-#include <cstring>
 #include <filesystem>
+#include <cctype>
 
 namespace platform = imgui_app::platform;
 namespace fs = std::filesystem;
-namespace w = imgui_widgets;
 
 namespace ui
 {
 	static constexpr const char* plugin_file = "widgets.json";
-	static constexpr const char* manifest_file = "manifest.json";
-	static constexpr const char* thumbnail_file = "thumbnail.png";
-	static constexpr const char* plugin_extension = ".evw";
+	static constexpr const char* plugin_extension = WidgetFiles::extension;
 	static constexpr int thumbnail_side = 768;		// sharp in the large picture of the library
 
 	static bool has_extension(const std::string& path)
@@ -52,11 +46,6 @@ namespace ui
 		std::string end = path.substr(path.size() - n);
 		std::transform(end.begin(), end.end(), end.begin(), [](unsigned char c) { return (char)std::tolower(c); });
 		return end == plugin_extension;
-	}
-
-	static bool write_png(const std::string& path, const uint8_t* rgba, int width, int height)
-	{
-		return stbi_write_png(path.c_str(), width, height, 4, rgba, width * 4) != 0;
 	}
 
 	// The comment at the top of a script, without its # signs: the first draft of a guide
@@ -135,19 +124,19 @@ namespace ui
 				std::snprintf(id, sizeof id, "%08x%08x", random(), random());
 				kept.id = id;
 			}
-			ok = platform::write_text(platform::combine(folder, manifest_file), json::dump(kept.to_json()) + "\n");
+			ok = platform::write_text(platform::combine(folder, WidgetFiles::manifest_name), json::dump(kept.to_json()) + "\n");
 		}
 		if (ok && !thumbnail.empty())
 		{
 			std::error_code copied;
-			fs::copy_file(portable::utf8_path(thumbnail), portable::utf8_path(platform::combine(folder, thumbnail_file)), fs::copy_options::overwrite_existing, copied);
+			fs::copy_file(portable::utf8_path(thumbnail), portable::utf8_path(platform::combine(folder, WidgetFiles::thumbnail_name)), fs::copy_options::overwrite_existing, copied);
 			ok = !copied;
 		}
 		if (ok)
 			ok = zip::pack(folder, file, error);
 		std::error_code ignored;
 		fs::remove_all(portable::utf8_path(folder), ignored);
-		_plugin_meta.erase(file);
+		_widget_files->forget(file);
 		if (!ok)
 		{
 			Logger::error("Widget file: " + error);
@@ -196,7 +185,7 @@ namespace ui
 		// each widget keeps the manifest, so that its guide is at hand once the file is gone
 		json::Value manifest;
 		std::string manifest_text;
-		if (!platform::read_text(platform::combine(folder, manifest_file), manifest_text) || !json::parse(manifest_text, manifest) || manifest.type != json::Value::Object)
+		if (!platform::read_text(platform::combine(folder, WidgetFiles::manifest_name), manifest_text) || !json::parse(manifest_text, manifest) || manifest.type != json::Value::Object)
 			manifest = json::Value();
 		std::vector<std::unique_ptr<model::Widget>> added;
 		for (json::Value w : root.get("widgets").items)
@@ -242,26 +231,6 @@ namespace ui
 		return true;
 	}
 
-	// The manifest and the thumbnail of a widget file, read once: the thumbnail is extracted into a working folder of the session
-	const App::PluginMeta& App::plugin_meta(const std::string& file)
-	{
-		if (const auto it = _plugin_meta.find(file); it != _plugin_meta.end())
-			return it->second;
-		PluginMeta& meta = _plugin_meta[file];
-		if (_plugin_cache.empty())
-			_plugin_cache = new_work_folder();
-		const std::string stem = std::to_string(_plugin_meta.size()) + "-" + std::to_string(_plugin_serial++);
-		std::string error, text;
-		json::Value value;
-		const std::string manifest = platform::combine(_plugin_cache, stem + ".json");
-		if (zip::extract_file(file, manifest_file, manifest, error) && platform::read_text(manifest, text) && json::parse(text, value))
-			meta.info = model::PluginInfo::from_json(value);
-		const std::string picture = platform::combine(_plugin_cache, stem + ".png");
-		if (zip::extract_file(file, thumbnail_file, picture, error))
-			meta.thumbnail = picture;
-		return meta;
-	}
-
 	void App::show_plugin_guide(const model::PluginInfo& info)
 	{
 		const std::string language = i18n::current();
@@ -288,27 +257,26 @@ namespace ui
 			status(TR("MSG_PLUGIN_SELECT"), true);
 			return;
 		}
-		_plugin_draft = PluginDraft();
-		_plugin_draft.open = true;
-		_plugin_draft.language = i18n::current();
+		model::PluginInfo info;
+		const std::string language = i18n::current();
 		const auto& widgets = _presentation.slides[_slide].widgets;
 		// a widget that came from a file gives back its manifest; otherwise the comment at the top of a script starts the guide
 		for (int i : selected)
 			if (widgets[i]->plugin.type == json::Value::Object)
 			{
-				_plugin_draft.info = model::PluginInfo::from_json(widgets[i]->plugin);
+				info = model::PluginInfo::from_json(widgets[i]->plugin);
 				break;
 			}
-		if (_plugin_draft.info.empty())
+		if (info.empty())
 			for (int i : selected)
 				if (widgets[i]->type() == model::WidgetType::Script)
 				{
 					const std::string guide = leading_comment(static_cast<const model::ScriptWidget&>(*widgets[i]).code);
 					if (!guide.empty())
-						_plugin_draft.info.guide[_plugin_draft.language] = guide;
+						info.guide[language] = guide;
 					break;
 				}
-		_plugin_draft.capture_until = ImGui::GetFrameCount() + page_settle + 1;
+		_widget_export->open(info, language);
 	}
 
 	// The picture of the first selected widget, drawn as in the talk; the scripts need a few frames to show their controls
@@ -335,25 +303,19 @@ namespace ui
 			return;
 		for (size_t i = 3; i < rgba.size(); i += 4)
 			rgba[i] = 255;
-		if (_plugin_draft.folder.empty())
-			_plugin_draft.folder = new_work_folder();
-		// a new name each time: the textures are kept by path
-		const std::string file = platform::combine(_plugin_draft.folder, "thumbnail-" + std::to_string(_plugin_serial++) + ".png");
-		if (write_png(file, rgba.data(), width, height))
-			_plugin_draft.thumbnail = file;
+		_widget_export->set_picture(rgba, width, height);
 	}
 
 	// The scripts draw their controls in windows of their own: they are laid out at the size of the picture for a few frames
 	// (page_windows), and the picture is taken once they have settled
 	void App::plugin_capture_step()
 	{
-		PluginDraft& d = _plugin_draft;
-		if (!d.open || d.capture_until < 0 || _export_manager->job)
+		if (!_widget_export->capturing() || _export_manager->job)
 			return;
 		const std::vector<int> selected = selection();
 		if (selected.empty())
 			return;
-		if (ImGui::GetFrameCount() < d.capture_until)
+		if (!_widget_export->capture_due())
 		{
 			_export_manager->page_tight = true;
 			page_windows(_slide, -1, thumbnail_side, thumbnail_side);
@@ -361,161 +323,31 @@ namespace ui
 			return;
 		}
 		capture_plugin_thumbnail();
-		d.capture_until = -1;
-	}
-
-	// A picture of the user as the thumbnail, written again as a PNG
-	void App::choose_plugin_thumbnail()
-	{
-		const std::string filter = std::string(TR("FILTER_IMAGES")) + '\0' + "*.png;*.jpg;*.jpeg;*.bmp" + '\0' + '\0';
-		const std::string file = platform::open_file_dialog(filter.c_str());
-		if (file.empty())
-			return;
-		int width = 0, height = 0, channels = 0;
-		unsigned char* pixels = stbi_load(file.c_str(), &width, &height, &channels, 4);
-		if (!pixels)
-		{
-			status(i18n::fmt(TR("MSG_LINK_FAILED"), file.c_str()), true);
-			return;
-		}
-		if (_plugin_draft.folder.empty())
-			_plugin_draft.folder = new_work_folder();
-		const std::string target = platform::combine(_plugin_draft.folder, "thumbnail-" + std::to_string(_plugin_serial++) + ".png");
-		if (write_png(target, pixels, width, height))
-			_plugin_draft.thumbnail = target, _plugin_draft.capture_until = -1;
-		stbi_image_free(pixels);
+		_widget_export->end_capture();
 	}
 
 	void App::plugin_export_window()
 	{
-		PluginDraft& d = _plugin_draft;
-		if (!d.open)
+		if (!_widget_export->is_open())
 			return;
 		if (selection().empty() || _presenting)
 		{
-			d.open = false;
+			_widget_export->close();
 			return;
 		}
-		const float em = ImGui::GetFontSize();
-		ImGui::SetNextWindowSize(ImVec2(em * 44.0f, em * 36.0f), ImGuiCond_FirstUseEver);
-		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-		if (!ImGui::Begin((std::string(TR("DLG_PLUGIN_EXPORT")) + "###plugin_export").c_str(), &d.open, ImGuiWindowFlags_NoSavedSettings))
-		{
-			ImGui::End();
+		const WidgetExportWindow::Choice choice = _widget_export->draw(_textures, [this](const std::string& text) { status(text, true); });
+		if (choice == WidgetExportWindow::Choice::None)
 			return;
-		}
-		// the thumbnail on the left, the texts on the right
-		const float side = em * 10.0f;
-		ImGui::BeginGroup();
-		const ImVec2 at = ImGui::GetCursorScreenPos();
-		const view::Texture& tex = d.thumbnail.empty() ? view::Texture() : _textures.get(d.thumbnail);
-		ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + side, at.y + side), ImGui::GetColorU32(ImGuiCol_FrameBg));
-		if (tex.valid())
+		const bool keep = choice == WidgetExportWindow::Choice::Keep;
+		const model::PluginInfo info = _widget_export->info();
+		const std::string target = keep ? _widget_files->place_for(info, _widget_export->language()) : std::string();
+		if (export_plugin(target, &info, _widget_export->picture()))
 		{
-			const float k = std::min(side / tex.width, side / tex.height), tw = tex.width * k, th = tex.height * k;
-			const ImVec2 o(at.x + (side - tw) * 0.5f, at.y + (side - th) * 0.5f);
-			ImGui::GetWindowDrawList()->AddImage(tex.ref(), o, ImVec2(o.x + tw, o.y + th));
-		}
-		ImGui::Dummy(ImVec2(side, side));
-		if (ImGui::Button(TR("BTN_PLUGIN_RECAPTURE"), ImVec2(side, 0.0f)))
-			d.capture_until = ImGui::GetFrameCount() + page_settle + 1;
-		ImGui::SetItemTooltip("%s", TR("BTN_PLUGIN_RECAPTURE_TIP"));
-		if (ImGui::Button(TR("BTN_PLUGIN_PICTURE"), ImVec2(side, 0.0f)))
-			choose_plugin_thumbnail();
-		ImGui::EndGroup();
-		ImGui::SameLine();
-
-		ImGui::BeginGroup();
-		if (ImGui::BeginTable("##plugin_fields", 2, ImGuiTableFlags_SizingFixedFit))
-		{
-			ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed);
-			ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch);
-			// the texts are written for one language at a time; the file keeps every language filled in
-			label_row("PROP_PLUGIN_LANGUAGE");
-			const auto languages = i18n::languages();
-			std::vector<std::string> names;
-			int current = 0;
-			for (int i = 0; i < (int)languages.size(); i++)
-			{
-				const bool filled = d.info.name.count(languages[i].first) || d.info.description.count(languages[i].first) || d.info.guide.count(languages[i].first);
-				names.push_back(languages[i].second + (filled ? "  \xE2\x9C\x93" : ""));
-				if (languages[i].first == d.language)
-					current = i;
-			}
-			ImGui::SetNextItemWidth(-FLT_MIN);
-			if (w::combo("##plugin_language", names, current))
-				d.language = languages[current].first;
-			ImGui::SetItemTooltip("%s", TR("PROP_PLUGIN_LANGUAGE_TIP"));
-			label_row("PROP_PLUGIN_NAME");
-			ImGui::SetNextItemWidth(-FLT_MIN);
-			w::input("##plugin_name", d.info.name[d.language], TR("PROP_PLUGIN_NAME"));
-			label_row("PROP_PLUGIN_DESCRIPTION");
-			multiline_field("##plugin_description", d.info.description[d.language], ImVec2(-FLT_MIN, em * 3.5f));
-			label_row("PROP_PLUGIN_GUIDE");
-			multiline_field("##plugin_guide", d.info.guide[d.language], ImVec2(-FLT_MIN, em * 11.0f));
-			ImGui::SetItemTooltip("%s", TR("PROP_PLUGIN_GUIDE_TIP"));
-			label_row("PROP_PLUGIN_AUTHOR");
-			ImGui::SetNextItemWidth(-FLT_MIN);
-			w::input("##plugin_author", d.info.author, "");
-			label_row("PROP_PLUGIN_VERSION");
-			ImGui::SetNextItemWidth(em * 6.0f);
-			w::input("##plugin_version", d.info.version, "1.0");
-			ImGui::EndTable();
-		}
-		ImGui::EndGroup();
-
-		// the empty texts are not kept
-		for (auto* texts : { &d.info.name, &d.info.description, &d.info.guide })
-			for (auto it = texts->begin(); it != texts->end();)
-				it = it->second.empty() && it->first != d.language ? texts->erase(it) : std::next(it);
-
-		ImGui::Separator();
-		const bool named = !model::PluginInfo::pick(d.info.name, d.language).empty();
-		if (!named)
-			ImGui::TextDisabled("%s", TR("MSG_PLUGIN_NAME_FIRST"));
-		ImGui::BeginDisabled(!named);
-		const bool keep = ImGui::Button(TR("BTN_PLUGIN_KEEP"));
-		ImGui::SetItemTooltip("%s", TR("BTN_PLUGIN_KEEP_TIP"));
-		ImGui::SameLine();
-		const bool save_as = ImGui::Button(TR("BTN_PLUGIN_SAVE_AS"));
-		ImGui::EndDisabled();
-		ImGui::SameLine();
-		if (ImGui::Button(TR("BTN_CANCEL")))
-			d.open = false;
-		ImGui::End();
-
-		if (keep || save_as)
-		{
-			model::PluginInfo info = d.info;
-			for (auto* texts : { &info.name, &info.description, &info.guide })
-				for (auto it = texts->begin(); it != texts->end();)
-					it = it->second.empty() ? texts->erase(it) : std::next(it);
-			std::string target;
+			_widget_export->close();
+			_widget_files->load();
+			_widgets_window->reread();
 			if (keep)
-			{
-				// in the library, under the name of the widget
-				std::string stem;
-				for (char c : model::PluginInfo::pick(info.name, d.language))
-					stem += std::strchr("<>:\"/\\|?*", c) || (unsigned char)c < 32 ? '-' : c;
-				std::error_code ignored;
-				fs::create_directories(portable::utf8_path(own_widgets_root()), ignored);
-				// a new version takes the place of the previous one
-				target = own_widget(info.id);
-				if (target.empty())
-				{
-					target = platform::combine(own_widgets_root(), stem + plugin_extension);
-					for (int n = 2; platform::exists(target); n++)
-						target = platform::combine(own_widgets_root(), stem + "-" + std::to_string(n) + plugin_extension);
-				}
-			}
-			if (export_plugin(target, &info, d.thumbnail))
-			{
-				forget_widget_file(target);
-				d.open = false;
-				load_own_widgets();
-				if (keep)
-					_widgets_origin = 2;
-			}
+				_widgets_window->show_own();
 		}
 	}
 }

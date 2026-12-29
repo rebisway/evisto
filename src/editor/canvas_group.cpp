@@ -3,7 +3,10 @@
 // Creation mode: the box around several selected widgets, whose edges and corners resize them together and whose knob
 // turns them around its centre
 
-#include "app/app.h"
+#include "editor/canvas_editor.h"
+#include "model/presentation.h"
+#include "view/camera.h"
+#include "view/layout.h"
 #include "editor/editor.h"
 #include "view/path.h"
 #include "model/widgets/content.h"
@@ -31,12 +34,12 @@ namespace ui
 	}
 
 	// A connector counts by its free ends only: the others follow their widgets
-	bool App::group_box(Box& box) const
+	bool CanvasEditor::group_box(EditorBox& box) const
 	{
 		if (selection().size() < 2)
 			return false;
 		box = { { FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX } };
-		auto add = [&](const Box& b) {
+		auto add = [&](const EditorBox& b) {
 			for (int a = 0; a < 2; a++)
 				box.lo[a] = std::min(box.lo[a], b.lo[a]), box.hi[a] = std::max(box.hi[a], b.hi[a]);
 		};
@@ -44,7 +47,7 @@ namespace ui
 		{
 			const model::Widget& w = *_presentation.slides[_slide].widgets[i];
 			if (!model::is_connector(w))
-				add(box_of(w));
+				add(Editor::box_of(w));
 			else
 				for (const Shape::End& e : static_cast<const Shape&>(w).ends)
 					if (!e.id)
@@ -53,12 +56,12 @@ namespace ui
 		return box.hi[0] - box.lo[0] >= 1.0f && box.hi[1] - box.lo[1] >= 1.0f;
 	}
 
-	bool App::group_corners(ImVec2 out[4], ImVec2& knob) const
+	bool CanvasEditor::group_corners(ImVec2 out[4], ImVec2& knob) const
 	{
-		const bool turning = _editor->drag().group && _grab == Rotate;
-		Box b;
+		const bool turning = _editor.drag().group && _grab == Rotate;
+		EditorBox b;
 		if (turning)
-			b = _editor->drag().box;
+			b = _editor.drag().box;
 		else if (!group_box(b))
 			return false;
 		const ImVec2 o = _layout.slide_min(_slide), c((b.lo[0] + b.hi[0]) * 0.5f, (b.lo[1] + b.hi[1]) * 0.5f);
@@ -66,7 +69,7 @@ namespace ui
 		const ImVec2 local[4] = { { -hw, -hh }, { hw, -hh }, { hw, hh }, { -hw, hh } };
 		for (int k = 0; k < 4; k++)
 		{
-			const ImVec2 d = view::turned(local[k], turning ? _editor->drag().turn : 0.0f);
+			const ImVec2 d = view::turned(local[k], turning ? _editor.drag().turn : 0.0f);
 			out[k] = slide_camera(_slide).to_screen(ImVec2(o.x + c.x + d.x, o.y + c.y + d.y));
 		}
 		const ImVec2 up(out[0].x - out[3].x, out[0].y - out[3].y);
@@ -75,10 +78,10 @@ namespace ui
 		return true;
 	}
 
-	int App::group_handle(const ImVec2& screen) const
+	int CanvasEditor::group_handle(const ImVec2& screen) const
 	{
 		ImVec2 k[4], knob;
-		Box b;
+		EditorBox b;
 		if (!group_box(b) || !group_corners(k, knob))
 			return 0;
 		if (std::hypot(screen.x - knob.x, screen.y - knob.y) <= knob_radius + 3.0f)
@@ -92,30 +95,30 @@ namespace ui
 			| (std::fabs(y - b.lo[1]) <= t ? Top : std::fabs(y - b.hi[1]) <= t ? Bottom : 0);
 	}
 
-	void App::begin_group_grab()
+	void CanvasEditor::begin_group_grab()
 	{
-		group_box(_editor->drag().box);
-		_editor->drag().turn = 0.0f;
-		_editor->drag().angles.clear();
-		_editor->drag().lengths.clear();
-		for (int i : _editor->drag().list)
+		group_box(_editor.drag().box);
+		_editor.drag().turn = 0.0f;
+		_editor.drag().angles.clear();
+		_editor.drag().lengths.clear();
+		for (int i : _editor.drag().list)
 		{
 			model::Widget& w = *_presentation.slides[_slide].widgets[i];
-			_editor->drag().angles.push_back(w.angle);
-			_editor->drag().lengths.emplace_back();
+			_editor.drag().angles.push_back(w.angle);
+			_editor.drag().lengths.emplace_back();
 			for (const float* v : w.lengths())
-				_editor->drag().lengths.back().push_back(*v);
+				_editor.drag().lengths.back().push_back(*v);
 		}
 	}
 
 	// Everything is computed from the state at the press, so that nothing adds up from one frame to the next
-	void App::drag_group(const ImVec2& mouse)
+	void CanvasEditor::drag_group(const ImVec2& mouse)
 	{
 		auto& widgets = _presentation.slides[_slide].widgets;
-		for (int i : _editor->drag().list)
+		for (int i : _editor.drag().list)
 			if (i >= (int)widgets.size())
 				return;
-		const Box& b = _editor->drag().box;
+		const EditorBox& b = _editor.drag().box;
 		const float size[2] = { b.hi[0] - b.lo[0], b.hi[1] - b.lo[1] };
 		const view::Camera cam = slide_camera(_slide);
 		const ImVec2 o = _layout.slide_min(_slide), w0 = cam.to_world(_grab_mouse), w1 = cam.to_world(mouse);
@@ -126,9 +129,9 @@ namespace ui
 		bool uniform = false;
 		if (turning)
 		{
-			_editor->drag().turn = std::atan2(w1.y - o.y - fixed[1], w1.x - o.x - fixed[0]) * 180.0f / pi + 90.0f;
+			_editor.drag().turn = std::atan2(w1.y - o.y - fixed[1], w1.x - o.x - fixed[0]) * 180.0f / pi + 90.0f;
 			if (ImGui::GetIO().KeyShift)
-				_editor->drag().turn = std::round(_editor->drag().turn / 15.0f) * 15.0f;
+				_editor.drag().turn = std::round(_editor.drag().turn / 15.0f) * 15.0f;
 		}
 		else
 		{
@@ -145,13 +148,13 @@ namespace ui
 			}
 			uniform = moves[0] && moves[1];
 			// no widget gets smaller than the minimum, unless it already was
-			for (size_t k = 0; k < _editor->drag().list.size(); k++)
+			for (size_t k = 0; k < _editor.drag().list.size(); k++)
 			{
-				const model::Widget& w = *widgets[_editor->drag().list[k]];
+				const model::Widget& w = *widgets[_editor.drag().list[k]];
 				if (model::is_connector(w))
 					continue;
-				const model::Rect& f = _editor->drag().frames[k];
-				const float cs = std::fabs(std::cos(_editor->drag().angles[k] * pi / 180.0f)), sn = std::fabs(std::sin(_editor->drag().angles[k] * pi / 180.0f));
+				const model::Rect& f = _editor.drag().frames[k];
+				const float cs = std::fabs(std::cos(_editor.drag().angles[k] * pi / 180.0f)), sn = std::fabs(std::sin(_editor.drag().angles[k] * pi / 180.0f));
 				const float extent[2] = { f.w * cs + f.h * sn, f.w * sn + f.h * cs };
 				for (int a = 0; a < 2; a++)
 					least[a] = std::max(least[a], std::min(1.0f, min_size / std::max(uniform ? std::min(f.w, f.h) : extent[a], 1e-3f)));
@@ -183,7 +186,7 @@ namespace ui
 					break;
 				}
 			}
-			Box now;
+			EditorBox now;
 			for (int a = 0; a < 2; a++)
 			{
 				const float p = fixed[a] + (b.lo[a] - fixed[a]) * scale[a], q = fixed[a] + (b.hi[a] - fixed[a]) * scale[a];
@@ -199,21 +202,21 @@ namespace ui
 		auto placed = [&](float x, float y) {
 			ImVec2 d((x - fixed[0]) * scale[0], (y - fixed[1]) * scale[1]);
 			if (turning)
-				d = view::turned(d, _editor->drag().turn);
+				d = view::turned(d, _editor.drag().turn);
 			return model::Point{ fixed[0] + d.x, fixed[1] + d.y };
 		};
 
 		bool changed = false;
 		auto set = [&](float& value, float to) { changed |= value != to, value = to; };
-		for (size_t k = 0; k < _editor->drag().list.size(); k++)
+		for (size_t k = 0; k < _editor.drag().list.size(); k++)
 		{
-			model::Widget& w = *widgets[_editor->drag().list[k]];
+			model::Widget& w = *widgets[_editor.drag().list[k]];
 			// the texts, strokes and other lengths follow a corner only: an edge stretches the frames
 			if (!turning)
 			{
 				const std::vector<float*> lengths = w.lengths();
-				for (size_t i = 0; i < lengths.size() && i < _editor->drag().lengths[k].size(); i++)
-					set(*lengths[i], uniform ? _editor->drag().lengths[k][i] * scale[0] : _editor->drag().lengths[k][i]);
+				for (size_t i = 0; i < lengths.size() && i < _editor.drag().lengths[k].size(); i++)
+					set(*lengths[i], uniform ? _editor.drag().lengths[k][i] * scale[0] : _editor.drag().lengths[k][i]);
 				// a style would give its own size back
 				if (uniform && scale[0] != 1.0f && w.type() == model::WidgetType::Text)
 					static_cast<model::TextWidget&>(w).style.clear();
@@ -224,16 +227,16 @@ namespace ui
 				for (int i = 0; i < 2; i++)
 					if (!ends[i].id)
 					{
-						const model::Point p = placed(_editor->drag().ends[k][i].x, _editor->drag().ends[k][i].y);
+						const model::Point p = placed(_editor.drag().ends[k][i].x, _editor.drag().ends[k][i].y);
 						set(ends[i].at.x, p.x), set(ends[i].at.y, p.y);
 					}
 				continue;
 			}
-			const model::Rect& f = _editor->drag().frames[k];
+			const model::Rect& f = _editor.drag().frames[k];
 			const model::Point c = placed(f.x + f.w * 0.5f, f.y + f.h * 0.5f);
-			float fw = f.w, fh = f.h, angle = _editor->drag().angles[k];
+			float fw = f.w, fh = f.h, angle = _editor.drag().angles[k];
 			if (turning)
-				angle = std::remainder(angle + _editor->drag().turn, 360.0f);
+				angle = std::remainder(angle + _editor.drag().turn, 360.0f);
 			else if (uniform)
 				fw *= scale[0], fh *= scale[0];
 			else
@@ -255,7 +258,7 @@ namespace ui
 			touch();
 	}
 
-	void App::draw_group(ImDrawList* dl, unsigned int color) const
+	void CanvasEditor::draw_group(ImDrawList* dl, unsigned int color) const
 	{
 		ImVec2 k[4], knob;
 		if (!group_corners(k, knob))

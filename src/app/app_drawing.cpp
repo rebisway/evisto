@@ -3,6 +3,8 @@
 // Drawing widgets: import of a SVG or DXF file, and its separation into shapes and texts of their own
 
 #include "app/app.h"
+#include "editor/shape_edit.h"
+#include "view/renderer.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "drawing/drawing.h"
@@ -13,6 +15,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <iterator>
 
 namespace platform = imgui_app::platform;
 
@@ -89,7 +92,7 @@ namespace ui
 		if (!selected || selected->type() != model::WidgetType::Drawing)
 			return;
 		const auto& w = static_cast<const model::DrawingWidget&>(*selected);
-		const drawing::Drawing* d = w.file.empty() ? nullptr : _renderer.drawing(_presentation.path_of(w.file));
+		const drawing::Drawing* d = w.file.empty() ? nullptr : _renderer->drawing(_presentation.path_of(w.file));
 		if (!d)
 			return;
 

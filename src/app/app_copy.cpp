@@ -4,6 +4,10 @@
 // form) as text.
 
 #include "app/app.h"
+#include "imgui_app_render.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "app/recording_manager.h"
 #include "app/export_manager.h"
 #include "app/presentation_player.h"
@@ -101,11 +105,11 @@ namespace ui
 			const ImVec2 size((float)width, (float)height);
 			dl->AddRectFilled(ImVec2(0.0f, 0.0f), size, ImGui::ColorConvertFloat4ToU32(ImVec4((_prefs.background >> 24) / 255.0f,
 				(_prefs.background >> 16 & 0xFF) / 255.0f, (_prefs.background >> 8 & 0xFF) / 255.0f, 1.0f)));
-			_renderer.draw_background(dl, _presentation, _textures, ImVec2(0.0f, 0.0f), size);
-			const view::Renderer::FocusState focus = _renderer.focus_state();
-			_renderer.show_focus(-1, -1, false);
-			_renderer.draw(dl, cam, alone, _presentation, _textures, _prefs.background, false);
-			_renderer.restore_focus(focus);
+			_renderer->draw_background(dl, _presentation, _textures, ImVec2(0.0f, 0.0f), size);
+			const view::Renderer::FocusState focus = _renderer->focus_state();
+			_renderer->show_focus(-1, -1, false);
+			_renderer->draw(dl, cam, alone, _presentation, _textures, _prefs.background, false);
+			_renderer->restore_focus(focus);
 
 			const view::Camera flat = _layout.seen_from(slide, cam);
 			for (const LiveControls* c : live)
@@ -194,7 +198,7 @@ namespace ui
 		case model::WidgetType::Data:
 		{
 			const model::DataWidget& d = static_cast<const model::DataWidget&>(w);
-			const data::Table* table = _renderer.table_of(d, _presentation);
+			const data::Table* table = _renderer->table_of(d, _presentation);
 			if (!table)
 				return out;
 			for (size_t c = 0; c < table->columns.size(); c++)

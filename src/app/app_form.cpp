@@ -4,6 +4,7 @@
 // writing their values to ui.data. Also the panel of properties that edits the fields.
 
 #include "app/app.h"
+#include "model/recording.h"
 #include "app/recording_manager.h"
 #include "app/script_manager.h"
 #include "app/presentation_player.h"

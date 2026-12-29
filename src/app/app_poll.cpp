@@ -4,6 +4,9 @@
 // presented, and their answers are counted into its widget
 
 #include "app/app.h"
+#include "devices/net/vote_server.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include "app/fields.h"
@@ -43,21 +46,21 @@ namespace ui
 					if (_presenting && i == _slide && !asked && !w->hidden)
 						asked = &p;
 				}
-		if (_vote_server.running() && _vote_port != _prefs.vote_port)
-			_vote_server.stop();						// the preference changed: started again on the new port
+		if (_vote_server->running() && _vote_port != _prefs.vote_port)
+			_vote_server->stop();						// the preference changed: started again on the new port
 		if (_vote_port != _prefs.vote_port)
 			_vote_port = _prefs.vote_port, _vote_failed = false;
 		if (!any)
 		{
-			if (_vote_server.running())
-				_vote_server.stop();
+			if (_vote_server->running())
+				_vote_server->stop();
 			return;
 		}
-		if (!_vote_server.running() && !_vote_failed)
+		if (!_vote_server->running() && !_vote_failed)
 		{
 			std::string error;
-			if (_vote_server.start(_prefs.vote_port, error))
-				Logger::log("votes: " + _vote_server.address());
+			if (_vote_server->start(_prefs.vote_port, error))
+				Logger::log("votes: " + _vote_server->address());
 			else
 			{
 				_vote_failed = true;
@@ -66,13 +69,13 @@ namespace ui
 				return;
 			}
 		}
-		_vote_server.set_texts(TR("VOTE_WAITING"), TR("VOTE_THANKS"), TR("VOTE_CLOSED"));
-		_renderer.votes_format = TR("POLL_VOTES");
+		_vote_server->set_texts(TR("VOTE_WAITING"), TR("VOTE_THANKS"), TR("VOTE_CLOSED"));
+		_renderer->votes_format = TR("POLL_VOTES");
 		if (asked)
-			_vote_server.set_poll(asked->id, asked->question, asked->options);
+			_vote_server->set_poll(asked->id, asked->question, asked->options);
 		else
-			_vote_server.set_poll("", "", {});
-		for (const auto& [id, choice] : _vote_server.take_votes())
+			_vote_server->set_poll("", "", {});
+		for (const auto& [id, choice] : _vote_server->take_votes())
 			for (auto& s : _presentation.slides)
 				for (auto& w : s.widgets)
 					if (w->type() == model::WidgetType::Poll && w->active && static_cast<model::PollWidget&>(*w).id == id)

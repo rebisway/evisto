@@ -4,6 +4,10 @@
 // and the notes of the slide. Its keys move along the presentation as those of the main window do.
 
 #include "app/app.h"
+#include "app/annotations.h"
+#include "app/rehearsal.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "common/i18n.h"
 #include "common/logger.h"
 #include <GLFW/glfw3.h>
@@ -12,6 +16,8 @@
 
 namespace ui
 {
+	using Ink = Annotations::Ink;
+
 	static const ImU32 highlight_color = IM_COL32(90, 160, 255, 255);
 
 	static ImU32 to_imgui(uint32_t rgba)
@@ -85,11 +91,11 @@ namespace ui
 				change_level(-1);
 			if (!_overview_shown && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) && !activate(_slide, _widget))
 				activate(_slide, -1);
-			if (can_annotate() && !ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
+			if (_annotations->available() && !ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
 				for (const auto& [key, ink] : { std::pair(ImGuiKey_P, Ink::Pen), std::pair(ImGuiKey_H, Ink::Highlighter), std::pair(ImGuiKey_E, Ink::Eraser) })
 					if (ImGui::IsKeyPressed(key, false))
-						set_ink(_ink == ink ? Ink::Off : ink);
-			if (_presenting && _ink_escape_frame != ImGui::GetFrameCount() && ImGui::IsKeyPressed(ImGuiKey_F5, false))
+						_annotations->toggle(ink);
+			if (_presenting && !_annotations->just_put_away() && ImGui::IsKeyPressed(ImGuiKey_F5, false))
 				_stop_presenting = true;
 		}
 
@@ -124,7 +130,7 @@ namespace ui
 			ImGui::TextDisabled("%s", clock);
 			ImGui::PopFont();
 			ImGui::SameLine(0.0f, base * 2.0f);
-			presenter_pace();
+			_rehearsal->draw_pace(_presentation, _slide, _talk_start);
 			ImGui::SameLine(0.0f, base * 2.0f);
 		}
 		ImGui::BeginGroup();
@@ -153,7 +159,7 @@ namespace ui
 			_talk_start = glfwGetTime();
 		ImGui::SameLine();
 		if (ImGui::Button(TR("INK_PEN")))
-			set_ink(_ink == Ink::Off ? Ink::Pen : Ink::Off);
+			_annotations->set(_annotations->ink() == Ink::Off ? Ink::Pen : Ink::Off);
 		ImGui::SameLine();
 		if (ImGui::Button(TR("BTN_PRESENTER_KEYS")))
 			_prefs.presenter_keys = !_prefs.presenter_keys, save_preferences();
@@ -255,7 +261,7 @@ namespace ui
 		if (b.x - a.x < 10.0f || b.y - a.y < 10.0f)
 			return;
 		dl->AddRectFilled(a, b, to_imgui(_prefs.background));
-		_renderer.draw_background(dl, _presentation, _textures, a, b);
+		_renderer->draw_background(dl, _presentation, _textures, a, b);
 
 		// a camera of its own, framed at once on the slide (whole) or on the wheel when there is no position yet
 		view::Camera cam;
@@ -272,8 +278,8 @@ namespace ui
 				(*widgets)[widget]->angle)));
 
 		dl->PushClipRect(a, b, true);
-		_renderer.draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
-		draw_annotations(dl, cam);
+		_renderer->draw(dl, cam, _layout, _presentation, _textures, _prefs.background, false);
+		_annotations->draw(dl, cam);
 		// the current widget, outlined on its whole slide
 		if (has_widget && highlight)
 		{

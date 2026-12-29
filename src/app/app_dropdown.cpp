@@ -3,8 +3,10 @@
 // Radio controls shown as a drop-down list or as a button which opens a selection window.
 
 #include "app/app.h"
+#include "view/renderer.h"
 #include "common/i18n.h"
 #include "model/widgets/control.h"
+#include <cfloat>
 
 namespace ui
 {
@@ -24,7 +26,7 @@ namespace ui
 		if (!open)
 			return;
 		ImGui::PushFont(nullptr, (hi.y - lo.y) * 0.42f);
-		const int chosen = (int)_renderer.control_value(c);
+		const int chosen = (int)_renderer->control_value(c);
 		if (window && !c.label.empty())
 			ImGui::SeparatorText(i18n::local(c.label));
 		for (int i = 0; i < (int)c.options.size(); i++)

@@ -5,6 +5,7 @@
 
 #include "model/formula.h"
 #include "app/app.h"
+#include "view/renderer.h"
 #include "app/runtime/channel_manager.h"
 #include "core/widgets/initial.h"
 #include "app/runtime/core_simulation.h"
@@ -157,7 +158,7 @@ namespace ui
 			return;
 		if (ImGui::IsItemHovered())
 			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-		const double current = _renderer.control_value(c);
+		const double current = _renderer->control_value(c);
 		double next = current;
 		if (c.kind == Kind::Radio && !c.style.empty())
 		{

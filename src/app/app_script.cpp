@@ -6,6 +6,10 @@
 
 #include "model/widgets/generative.h"
 #include "app/app.h"
+#include "devices/media/sound.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "common/portable.h"
 #include "app/camera_controller.h"
 #include "app/recording_manager.h"
@@ -32,6 +36,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
+#include <cctype>
+#include <cfloat>
 
 namespace ui
 {
@@ -160,7 +166,7 @@ namespace ui
 					continue;
 				// slide that appears: its controls grow with it
 				const float shown = i < (int)_layout.shown.size() ? _layout.shown[i] : 1.0f;
-				const float grown = scale * shown * _renderer.highlight_zoom(_presentation, i, k);
+				const float grown = scale * shown * _renderer->highlight_zoom(_presentation, i, k);
 				float px = text_size * grown;
 				ImVec2 size(w.frame.w * grown, w.frame.h * grown);
 				// application with one widget: it takes the whole tab, at the size of the text of the interface

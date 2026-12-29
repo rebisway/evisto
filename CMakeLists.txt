@@ -142,14 +142,19 @@ add_executable(evisto
 	src/app/app.cpp
 	src/editor/app_editor.cpp
 	src/app/app_presenter.cpp
-	src/app/app_rehearse.cpp
-	src/app/app_timeline.cpp
-	src/app/app_comments.cpp
+	src/app/rehearsal.cpp
+	src/app/timeline_window.cpp
+	src/app/comments.cpp
 	src/app/app_objects.cpp
 	src/editor/app_widgets.cpp
 	src/app/app_poll.cpp
 	src/app/app_instrument.cpp
-	src/editor/app_wires.cpp
+	src/editor/wires.cpp
+	src/editor/edit_part.cpp
+	src/editor/shape_edit.cpp
+	src/editor/inline_editor.cpp
+	src/editor/canvas_editor.cpp
+	src/editor/canvas_snap.cpp
 	src/app/runtime/channel_manager.cpp
 	src/app/document_manager.cpp
 	src/app/history_manager.cpp
@@ -182,7 +187,7 @@ add_executable(evisto
 	src/devices/net/hid.cpp
 	src/devices/net/ble.cpp
 	src/devices/net/mqtt_client.cpp
-	src/editor/app_path.cpp
+	src/editor/canvas_path.cpp
 	src/app/app_present.cpp
 	src/app/app_record.cpp
 	src/app/app_inspector.cpp
@@ -205,19 +210,22 @@ add_executable(evisto
 	src/remote/mcp.cpp
 	src/remote/tools.cpp
 	src/app/app_about.cpp
-	src/app/app_modules.cpp
+	src/app/modules_window.cpp
 	src/app/passphrase_window.cpp
 	src/app/app_splash.cpp
 	src/app/app_copy.cpp
-	src/editor/app_joins.cpp
+	src/editor/canvas_joins.cpp
 	src/app/app_library.cpp
-	src/app/app_new.cpp
+	src/app/new_window.cpp
 	src/app/app_links.cpp
 	src/app/app_tools.cpp
 	src/app/app_channels.cpp
-	src/app/app_recorder.cpp
-	src/app/app_palette.cpp
-	src/app/app_replace.cpp
+	src/app/channel_recorder.cpp
+	src/app/app_windows.cpp
+	src/app/log_view.cpp
+	src/app/recovery.cpp
+	src/app/command_palette.cpp
+	src/app/find_window.cpp
 	src/app/app_export.cpp
 	src/editor/curve_edit.cpp
 	src/app/app_file.cpp
@@ -251,6 +259,10 @@ add_executable(evisto
 	src/model/theme.cpp
 	src/model/plugin_info.cpp
 	src/app/app_history.cpp
+	src/app/history_window.cpp
+	src/app/object_library.cpp
+	src/app/widget_export.cpp
+	src/app/widget_files.cpp
 	src/script/pyhost.cpp
 	src/common/sha256.cpp
 	src/common/secret.cpp
@@ -263,16 +275,16 @@ add_executable(evisto
 	src/drawing/drawing.cpp
 	src/drawing/dxf.cpp
 	src/drawing/svg.cpp
-	src/app/app_annotate.cpp
+	src/app/annotations.cpp
 	src/app/app_data.cpp
 	src/app/app_files.cpp
 	src/app/app_form.cpp
-	src/editor/app_group.cpp
+	src/editor/canvas_group.cpp
 	src/app/app_drawing.cpp
 	src/view/data_view.cpp
 	src/view/data_charts.cpp
 	src/editor/app_select.cpp
-	src/editor/app_shapes.cpp
+	src/editor/canvas_shapes.cpp
 	src/common/update_check.cpp
 	src/script/pyscript.cpp
 	src/script/pyui_canvas.cpp

@@ -4,6 +4,11 @@
 // working folder of the system's temporary folder, where the rest of the application finds it as any other one.
 
 #include "app/app.h"
+#include "editor/wires.h"
+#include "app/modules_window.h"
+#include "model/recording.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "app/link_manager.h"
 #include "app/camera_controller.h"
 #include "app/recording_manager.h"
@@ -169,11 +174,11 @@ namespace ui
 		}
 		_app_data = false;
 		_recording_manager->before_cut = model::Recording();		// of the presentation just left
-		_talk_wire_override.reset();
+		_wires->forget_talk_mode();
 		media_clear();
 		camera_clear();
 		_textures.clear();
-		_renderer.clear_drawings();
+		_renderer->clear_drawings();
 		_camera_controller->fit_pending = true;
 		_slide = _widget = -1;
 		_link_manager->arrive_slide = _link_manager->arrive_widget = -1;
@@ -198,7 +203,7 @@ namespace ui
 		_script_manager->scripts_allowed = _script_manager->scripts_trusted;
 		_script_manager->open_scripts_dialog = !_script_manager->scripts_allowed;
 		_script_manager->trust_scripts_choice = false;
-		check_modules();
+		_modules->check(_presentation);
 		if (script_count() > 0 && _script_manager->scripts_trusted)
 			Logger::log("Scripts trusted: " + scripts_hash());
 		reset_history();

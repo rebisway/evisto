@@ -3,6 +3,9 @@
 // Camera widgets: the live picture of a camera in a slide. The camera is closed as soon as its slide is left.
 
 #include "app/app.h"
+#include "devices/media/camera.h"
+#include "settings/preferences.h"
+#include "view/renderer.h"
 #include "app/export_manager.h"
 #include "app/fields.h"
 #include "common/i18n.h"
@@ -137,7 +140,7 @@ namespace ui
 			if ((disc ? std::min(width, height) * 0.7f : width) < size.x || height < size.y * 3.0f)
 				continue;								// too small: a click on the widget starts it
 			// the place turns with the widget, the button stays level
-			const float down = (disc ? std::min(width, height) * 0.35f : height * 0.5f - size.y) * _renderer.highlight_zoom(_presentation, _slide, (int)i), angle = widget.angle * 3.14159265f / 180.0f + cam.angle();
+			const float down = (disc ? std::min(width, height) * 0.35f : height * 0.5f - size.y) * _renderer->highlight_zoom(_presentation, _slide, (int)i), angle = widget.angle * 3.14159265f / 180.0f + cam.angle();
 			const ImVec2 c = cam.to_screen(_layout.widget_center(_slide, widget.frame));
 			const ImVec2 p(c.x - std::sin(angle) * down - bar.x * 0.5f, c.y + std::cos(angle) * down - size.y * 0.5f);
 			if (p.x < view.x || p.y < view.y || p.x + bar.x > view.x + room.x || p.y + size.y > view.y + room.y)
