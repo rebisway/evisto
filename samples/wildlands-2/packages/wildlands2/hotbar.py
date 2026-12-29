@@ -18,6 +18,20 @@ palette = ",".join("vec3("+",".join(f"{int(c[i:i+2],16)/255:.4f}" for i in (1,3,
 def tool_shader(source):
     """Add the materials of the tools and items to a scene shader."""
     return source.replace("    vec3 n=normalize(normal);",f"""    vec3 n=normalize(normal);
+    if(param[3].w<-.5) {{
+        // Cloth of a flag, or skin of a ball: see flags.py. The last digit tells the planet.
+        int kind=int(.5-param[3].w);
+        vec3 tint=param[1].rgb;
+        if(kind<3) {{
+            vec2 middle=(uv-.5)*vec2(1.6,1.);
+            float ray=length(middle);
+            if(uv.x<.07) tint*=.7;
+            if(ray<.2 || ray<.36 && ray>.25 && fract(atan(middle.y,middle.x)*1.2732+.5)<.45) tint=vec3(.97,.86,.52);
+        }} else if(fract(uv.x*3.)<.5) tint=vec3(.95,.92,.84);
+        float light=.62+.42*max(0.,dot(n,normalize(vec3(-.55,.86,-.42))));
+        float veil=kind%2==1?smoothstep(20.,54.,distance(p,param[3].xyz))*.86:0.;
+        return vec4(mix(tint*light,vec3(.72,.82,.82),veil),1.);
+    }}
     if(item>={MATERIAL_BASE} && item<{MATERIAL_BASE+len(PALETTE)}) {{
         vec3 tools[{len(PALETTE)}] = vec3[]({palette});
         float light=.60+.46*max(0.,dot(n,normalize(vec3(.4,.8,.5))));

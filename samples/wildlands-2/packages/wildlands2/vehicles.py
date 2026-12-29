@@ -118,6 +118,10 @@ class Vehicles:
         self.anchor = 0., 0.         # where it started to push
         self.tracks = []             # last good places of the rover, with its angle
         self.ground = 0              # wheels which touch the ground
+        self.rev = self.gas = 0.     # of the engine, from 0 to 1
+        self.held = False            # the handbrake
+        self.quiet = 0.              # seconds before the next shock is heard
+        self.heard = []              # sounds to play: (name, loudness)
 
     def stop(self, ui):
         if self.kind:
@@ -168,9 +172,9 @@ class Vehicles:
             self.last, self.over, self.pushed, self.anchor = list(session.position), 0., 0., (x, z)
         limit = (WEAK if story.charge <= 0 else FAST if ui.key_down("shift") else SPEED) if forward >= 0 else BACK
         gas = max(-1., min(1., forward))*max(0., min(1., (limit-abs(self.speed))/1.5))
-        idle = abs(forward) < .05
+        idle, hold = abs(forward) < .05, bool(ui.key_down("space"))
         state = ui.physics_drive(WORLD, "wheels", gas, max(-1., min(1., side)),
-                                 (1. if abs(self.speed) < 1 else .25) if idle else 0., float(bool(ui.key_down("space"))))
+                                 (1. if abs(self.speed) < 1 else .25) if idle else 0., float(hold))
         if not state:
             self.kind = None
             return False
@@ -188,6 +192,12 @@ class Vehicles:
         body = ui.physics_body(WORLD, "rover")
         (x, y, z), turn = body["at"], body["turn"]
         self.speed, self.ground = state["speed"], state["ground"]
+        self.rev += (max(0., min(1., (state["rpm"]-1000)/3000))-self.rev)*min(1., 6*dt)
+        self.gas = abs(gas)
+        if hold and not self.held and abs(self.speed) > 3:
+            self.heard.append(("brake", min(.8, abs(self.speed)/14)))
+        self.held = hold
+        self.shock(before["velocity"], body["velocity"], dt)
         self.over = self.over+dt if turned(turn, (0, 1, 0))[1] < .35 else 0.
         height = campaign.walk(x, self.last[1], z)
         if height is None:
@@ -213,6 +223,14 @@ class Vehicles:
         story.rover = [*session.position, yaw % math.tau]
         self.pose = array("f", (x, y, z, 1, *turn))+(ui.physics_transforms(WORLD, "wheels") or array("f"))
         return True
+
+    def shock(self, before, after, dt):
+        """Sound of a blow, from the change of speed during a frame."""
+        self.quiet -= dt
+        force = math.dist(before, after)-25*dt       # what the engine and the weight can do
+        if force > 1.1 and self.quiet <= 0:
+            self.quiet = .35
+            self.heard.append(("bump", min(1., force/6)))
 
     def recover(self, session):
         """Set the rover upright, a few metres back on its tracks."""
@@ -316,7 +334,9 @@ class Vehicles:
                        velocity=tuple(a+b*dt for a, b in zip(speed, push)))
         ui.physics_push(WORLD, "drone", force=(0, GRAVITY*DRONE_MASS, 0))
         ui.physics_step(WORLD, dt)
-        x, y, z = ui.physics_body(WORLD, "drone")["at"]
+        after = ui.physics_body(WORLD, "drone")
+        x, y, z = after["at"]
+        self.shock(speed, after["velocity"], dt)
         limit = campaign.size-3
         story.drone = [max(3., min(limit, x)), y, max(3., min(limit, z))]
         self.last, self.turn = list(story.drone), turn

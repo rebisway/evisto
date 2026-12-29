@@ -14,6 +14,7 @@ from .world import GRASS, PLANK, WATER
 FOLDER = "assets/sounds/"
 GAINS = (0., .4, 1.)         # by position of the setting
 FADE = 1.2                   # seconds for an ambience to come or go
+QUICK = {"rover_low": .25, "rover_mid": .25, "rover_high": .25, "gravel": .2, "chain": .2, "slide": .12}
 STRIDE = 1.9                 # blocks between two footsteps
 BIRDS, OWL, DROPS = ("bird_1", "bird_2", "bird_3"), ("owl",), ("drop_1", "drop_2", "drop_3")
 TOOLS = {"axe": "chop", "reinforced pickaxe": "mine", "metal pick": "mine", "torches": "place",
@@ -55,7 +56,7 @@ class Sounds:
         self.session = self.last = None
         self.levels = {}     # loops being played: name -> loudness
         self.walked = self.water = 0.
-        self.next_call = self.next_shore = self.stored = self.next_chime = 0.
+        self.next_call = self.next_shore = self.stored = self.next_chime = self.next_creak = 0.
 
     def effect(self, ui, name, volume=1.):
         ui.sound(FOLDER+name+".wav", volume=volume*self.gain)
@@ -111,7 +112,7 @@ class Sounds:
             "secrets": len(journey.found) if journey else 0,
             "ended": ended or getattr(world, "finale", None) is not None,
             "swing": session.hotbar.swing, "pieces": pieces(session), "position": tuple(session.position),
-            "lift": session.controls.lift, "fall": getattr(session, "speed_up", 0.)}
+            "driving": bool(getattr(world, "driving", False)), "lift": session.controls.lift, "fall": getattr(session, "speed_up", 0.)}
 
     def events(self, ui, session, now, last):
         clock = ui.time()
@@ -133,6 +134,8 @@ class Sounds:
             if away < reach:
                 self.next_chime = clock+1.4+2.2*away/reach
                 self.effect(ui, "chime", .15+.5*(1-away/reach))
+        if now["driving"] != last["driving"]:
+            self.effect(ui, "rover_start" if now["driving"] else "rover_stop", .6)
         self.action(ui, session, now, last)
         self.steps(ui, session, now, last)
         goal, former = now["goal"], last["goal"]
@@ -155,6 +158,34 @@ class Sounds:
         elif ui.stored and not ui.pressed and (any(session.controls.buttons)
                                                or any(ui.key(key) for key in ACTION_KEYS)):
             self.effect(ui, "touch", .7)
+
+    @staticmethod
+    def engine(vehicles, now, last, dt):
+        """Three loops of the engine, mixed by its speed, and the ground under the wheels."""
+        if vehicles.kind == "rover":
+            speed, rev, gas, ground = abs(vehicles.speed), vehicles.rev, vehicles.gas, vehicles.ground/4
+        else:                                    # without the physics
+            speed = math.dist(now["position"], last["position"])/dt if last and dt else 0.
+            rev = gas = min(1., speed/11)
+            ground = 1.
+        loud = .17+.12*gas+.08*rev
+        return {"rover_low": loud*max(0., 1-2*rev), "rover_mid": loud*(1-abs(2*rev-1)),
+                "rover_high": loud*max(0., 2*rev-1), "gravel": .3*min(1., speed/11)*ground}
+
+    def machines(self, ui, session):
+        """Loops of the mechanisms, of the crates and of the flags; their shorter sounds are played."""
+        bodies, vehicles = session.motion.bodies, getattr(session, "vehicles", None)
+        for owner in (bodies, vehicles) if vehicles else (bodies,):
+            for name, volume in owner.heard[-3:]:
+                self.effect(ui, name, volume)
+            owner.heard.clear()
+        moving = min(1., bodies.moving*1.6)
+        if moving > .06 and ui.time() >= self.next_creak:
+            self.next_creak = ui.time()+random.uniform(.8, 1.7)
+            self.effect(ui, f"creak_{random.randint(1, 3)}", .25+.45*moving)
+        flags = getattr(session, "flags", None)
+        return {"chain": .5*moving if moving > .06 else 0., "slide": .5*min(1., bodies.sliding/2.5),
+                "flap": .35*max(0., flags.loudness(session)) if flags else 0.}
 
     def steps(self, ui, session, now, last):
         world = session.world
@@ -188,8 +219,7 @@ class Sounds:
                           rocket=.8*("flame" in heard), drone=.25*(world.drone is not None))
             heard.clear()
             if world.driving:
-                moved = math.dist(now["position"], last["position"]) if last and dt else 0.
-                wanted["rover"] = .14+.24*min(1., moved/max(dt, .001)/9)
+                wanted.update(self.engine(session.vehicles, now, last, dt))
             if climate < .4:
                 callers = ()
         elif isinstance(world, Depths) and session.local_position()[1] < 0:
@@ -203,11 +233,13 @@ class Sounds:
                 gate = session.campaign.district_for_play(session.position).position(world.layout["portal"])
                 near = max(0., 1-math.dist(gate, session.position)/16)
                 wanted["hum"] = .4 if world.finale is not None else .35*near
+        wanted.update(self.machines(ui, session))
         for name in wanted.keys() | self.levels.keys():
             level, goal = self.levels.get(name, 0.), wanted.get(name, 0.)
             if not level and goal < .01:
                 continue
-            level += max(-dt/FADE, min(dt/FADE, goal-level))
+            step = dt/QUICK.get(name, FADE)
+            level += max(-step, min(step, goal-level))
             if level < .005 and goal < .01:
                 level = 0.
                 self.levels.pop(name, None)

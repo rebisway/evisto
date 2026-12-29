@@ -25,6 +25,7 @@ CATCH = .45                  # distance at which a plate holds a crate
 SUNK = 1.5                   # a crate which falls lower goes back too
 PACE = {"hinge": 1.1, "slider": 2.5}      # radians or metres per second
 LINK = .3                    # length between two links of a chain
+BALL, ROLL = .45, .8         # radius of the ball, and how fast it slows down
 DEBRIS, LASTING, FADING = 7, 5., .8
 SIDES = (
     ((1, 0, 0), ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1))),
@@ -68,6 +69,8 @@ def rest(cell):
 class Bodies:
     def __init__(self):
         self.ready = False
+        self.home = None                     # place of the ball, see flags.py
+        self.heard = []                      # sounds to play: (name, loudness)
         self.clear()
 
     def clear(self):
@@ -77,6 +80,9 @@ class Bodies:
         self.player = None
         self.caches = {}         # index of the secret -> number of crates
         self.rig, self.aim = None, 0.        # mechanism in the world, place asked to its motor
+        self.value = None                    # place of its joint at the previous frame
+        self.moving = self.sliding = 0.      # speed of the mechanism, and of the fastest crate
+        self.ball, self.rolling = False, (0., 0., 0.)
 
     def open(self, ui):
         """The world, made again after a change of session or of script."""
@@ -190,6 +196,7 @@ class Bodies:
                 still(number, plates[plate])
             elif body["active"]:             # it slides without turning, and stops with the player
                 vx, vy, vz = body["velocity"]
+                self.sliding = max(self.sliding, math.hypot(vx, vz))
                 ui.physics_set(WORLD, group, number, turn=(0, 0, 0, 1), velocity=(vx*.4, vy, vz*.4), spin=(0, 0, 0))
             yield number, plate, at
 
@@ -210,7 +217,7 @@ class Bodies:
         if self.rig != rig.name:
             self.drop(ui)
             self.open(ui)
-            self.rig, self.aim = rig.name, 0.
+            self.rig, self.aim, self.value = rig.name, 0., None
             foot = world(rig.foot)
             ui.physics_spawn(WORLD, "rig", ("box", *part.size), [tuple(map(sum, zip(foot, part.center)))],
                              mass=40, friction=.2)
@@ -220,7 +227,7 @@ class Bodies:
                         [plates[plate] if plate >= 0 else home for home, plate in zip(homes, rig.loads)])
         for number, plate, at in self.push(ui, session, "rig crates", homes, plates, rig.recalled):
             if plate >= 0 and rig.loads[number] != plate:
-                session.event = "place"
+                self.heard.append(("load", .8))
             rig.put(number, plate)
             rig.spots[number] = at[0]-i, at[1]-j, at[2]-k
         rig.recalled.clear()
@@ -230,19 +237,58 @@ class Bodies:
             self.aim += max(-step, min(step, pose-self.aim))
             ui.physics_motor(WORLD, "rig joint", target=self.aim, limit=200000, spring=1.6, damping=.4)
             ui.physics_push(WORLD, "rig", impulse=(0, .01, 0))       # a motor does not wake its body
-        return ui.physics_joint_value(WORLD, "rig joint") or 0.
+        value, dt = ui.physics_joint_value(WORLD, "rig joint") or 0., ui.dt()
+        if self.value is not None and dt > 0:
+            self.moving = abs(value-self.value)/dt
+        self.value = value
+        return value
+
+    def play(self, ui, session):
+        """The ball at the foot of the first flag: it rolls when pushed, and comes back when lost."""
+        away = math.dist(self.home, session.position) if self.home else FAR
+        if away > (FAR if self.ball else NEAR):
+            if self.ball:
+                ui.physics_remove(WORLD, "ball")
+                self.ball = False
+            return
+        self.open(ui)
+        if not self.ball:
+            self.ground(ui, session, *self.home)
+            ui.physics_balloon(WORLD, "ball", BALL, self.home, mass=.6, hardness=3, bounce=.6, detail=3)
+            self.ball, self.rolling = True, (0., 0., 0.)
+        body = ui.physics_body(WORLD, "ball")
+        if not body:
+            return
+        at, speed = body["at"], body["velocity"]
+        if math.dist(at, self.home) > STRAY*2 or at[1] < self.home[1]-6:
+            ui.physics_remove(WORLD, "ball")
+            self.ball = False
+            return
+        self.ground(ui, session, *at)
+        shock = math.dist(speed, self.rolling)
+        if shock > 1.4:
+            self.heard.append(("ball", min(.8, shock/7)))
+        self.rolling = speed
+        if body["active"] and math.hypot(speed[0], speed[2]) > .05:
+            slow = math.exp(-ROLL*min(.1, max(0., ui.dt())))
+            self.rolling = speed[0]*slow, speed[1], speed[2]*slow
+            ui.physics_set(WORLD, "ball", velocity=self.rolling)
 
     def draws(self, ui, session, clock):
         """Move the bodies with the player and show them."""
         journey, meshes, result = getattr(session, "journey", None), session.finale_meshes, []
+        self.moving = self.sliding = 0.
+        self.play(ui, session)
         caches = [(index, secret, self.cache(ui, session, index, secret, clock)) for index, secret in
                   enumerate(journey.secrets if journey else ()) if secret.plates]
         rigs = [(rig, current) for rig, current in (session.rigs() if hasattr(session, "rigs") else ())
                 if math.hypot(rig.foot[0]+rig.shift[0]-session.position[0],
                               rig.foot[2]+rig.shift[2]-session.position[2]) < FAR]
         if self.rig and self.rig not in [rig.name for rig, current in rigs if current]:
+            if any(rig.name == self.rig and rig.locked for rig, _ in rigs):
+                self.heard.append(("lock", .9))
             self.drop(ui)
-        if not self.debris and not self.caches and not any(current for _, current in rigs):
+        if not self.debris and not self.caches and not self.ball and not any(current for _, current in rigs):
             if self.ready:
                 ui.physics_remove(WORLD)
                 self.ready = False

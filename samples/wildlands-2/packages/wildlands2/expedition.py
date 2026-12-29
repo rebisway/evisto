@@ -7,6 +7,7 @@ from .atlas import Journey
 from .building import LABELS, Build
 from .controls import Controls
 from .dust import Dust
+from .flags import Flags
 from .hints import DEFAULT, Help
 from .hotbar import SLOT_KEYS, Hotbar
 from .hud import COMMANDS, draw_help, draw_strip
@@ -222,7 +223,7 @@ class Expedition:
         self.campaign.climate, self.campaign.grown = self.climate, self.climate
         self.controls = Controls(saved.get("pitch", -.02), saved.get("third_person", False))
         self.mesh, self.finale_meshes, self.scenery = Terrain(), Models(), plot.scenery()
-        self.motion, self.vehicles, self.dust = Motion(), Vehicles(), Dust()
+        self.motion, self.vehicles, self.dust, self.flags = Motion(), Vehicles(), Dust(), Flags()
         self.workshop, self.hotbar = Stores(), Belt(saved.get("quick_slot"))
         self.help = Guide()
         self.show_help = self.overlook = self.journal = self.previous_y = False
@@ -241,6 +242,7 @@ class Expedition:
 
     def release(self, ui):
         self.vehicles.stop(ui)
+        self.flags.release(ui)
         for owner in (self.mesh, self.finale_meshes, self.scenery, self.hotbar):
             owner.release(ui)
 
@@ -378,6 +380,8 @@ class Expedition:
         params = (*params[:3], params[3]+10*max(0, self.mesh.reach))
         for draw in draws:
             # The shader reads the place of the player from the origin of each model.
+            if "soft" in draw:
+                continue
             at = draw.get("at")
             draw["params"] = (params[0]-at[0], params[1]-at[1], params[2]-at[2], params[3]) if at else params
         ui.scene3d(draws, eye=eye, target=focus, fov=fov, near=.1, far=VIEW, height=height,
@@ -572,6 +576,7 @@ class Expedition:
                 brush.shapes(("marker",), lambda: (((0, 0, 0), (.16, 18, .16), GREEN),),
                              (a+.5, self.campaign.height(a, c)+9, c+.5))
         draws.extend(self.dust.draws(ui, self, params, dt))
+        draws.extend(self.flags.draws(ui, self, center))
         self.plot.air(brush, self)
         self.render(ui, draws+brush.draws, eye, focus, params, height)
 

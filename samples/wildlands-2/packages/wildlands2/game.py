@@ -27,6 +27,7 @@ from .sanctuary import ANGLES, Sanctuary
 from .shelter import PLANK_RESERVE, SIDE
 from .sky import DAY, NIGHT, sky_draw
 from .surroundings import surroundings
+from .flags import Flags
 from .motion import Motion, valley_motion
 from .sounds import Sounds
 from .sandbox import FREE, FREE_SAVE, TUTORIAL, Sandbox
@@ -158,7 +159,7 @@ class Session:
         self.controls = Controls(saved.get("pitch",-.06), saved.get("third_person",False))
         self.mesh = TerrainMesh()
         self.finale_meshes = FinaleMeshes()
-        self.motion = Motion()
+        self.motion, self.flags = Motion(), Flags()
         self.workshop = Workshop()
         self.hotbar = Hotbar(saved.get("quick_slot"))
         self.show_help = False
@@ -710,6 +711,8 @@ def draw_localized(ui, session):
             draws.extend(surroundings(ui,session.finale_meshes,session.campaign,stream_position,light))
     if session.campaign:
         draws.extend(valley_motion(ui,session,stream_position,light,underground))
+        if not underground:
+            draws.extend(session.flags.draws(ui,session,stream_position))
     if islands and world.flight:
         x,y,z = session.position
         craft = glyphs.upload(ui,session.finale_meshes,("aircraft",4),lambda: glyphs.aircraft(4))
