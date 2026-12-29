@@ -2,13 +2,14 @@
 
 import math
 
-from .tasks import TURNS, Task, closest, distance, near
-from .voxels import BRONZE, FRAME
+from .tasks import TURNS, Dials, Task, closest, distance, near
+from .voxels import BRONZE, FRAME, HULL, PIPE
 from .world import LIT, STONE
 
 # Directions by quarter turn, in the order of the headings of the scene.
 WAYS = ((0, 1), (1, 0), (0, -1), (-1, 0))
 BEAM_HEIGHT = 1.3
+GOLD, GREY = LIT, STONE
 RANGE = 30
 
 
@@ -155,7 +156,7 @@ class Beam(Task):
     def load(self, values):
         turns = values[0] if values else ()
         # Older saves hold another objective at this place.
-        if len(turns) == len(self.mirrors) and all(turn in range(4) for turn in turns):
+        if isinstance(turns, list) and len(turns) == len(self.mirrors) and all(turn in range(4) for turn in turns):
             self.turns = list(turns)
 
     def consoles(self):
@@ -299,6 +300,149 @@ class Gears(Task):
         if self.aligned():
             brush.row(self.crank, 1.7, [step < self.wound for step in range(self.FULL)])
             brush.row(self.lever, 1.7, [self.wound >= self.NEEDED])
+
+
+class Pipes(Task):
+    """Pieces to turn until what flows from the source reaches every outlet. Sides are quarter turns."""
+
+    fields = ("turns",)
+    LOOK = {"water": (.3, HULL, PIPE), "power": (.14, FRAME, GOLD)}     # thickness, empty, full
+
+    def __init__(self, goal, clue, solution, cells, links, source, outlets, start, kind="water", **options):
+        """`cells` maps places of a grid to cells of the world, `links` joins places of the solution.
+
+        `source` and `outlets` are (place, side); `start` holds the first turn of each piece.
+        """
+        super().__init__(goal, clue, solution, **options)
+        self.cells, self.source, self.outlets, self.kind = cells, source, outlets, kind
+        openings = {place: set() for place in cells}
+        for place, side in (source, *outlets):
+            openings[place].add(side)
+        for a, b in links:
+            side = WAYS.index((b[0]-a[0], b[1]-a[1]))
+            openings[a].add(side)
+            openings[b].add((side+2) % 4)
+        self.openings = openings
+        self.turns = list(start)
+
+    def load(self, values):
+        turns = values[0] if values else ()
+        # Older saves hold another objective at this place.
+        if isinstance(turns, list) and len(turns) == len(self.cells) and all(turn in range(4) for turn in turns):
+            self.turns = list(turns)
+
+    def sides(self, index, turn):
+        return {(side+turn) % 4 for side in self.openings[list(self.cells)[index]]}
+
+    def flow(self):
+        """Places reached from the source."""
+        pieces = {place: self.sides(index, turn) for index, (place, turn) in enumerate(zip(self.cells, self.turns))}
+        place, side = self.source
+        if side not in pieces[place]:
+            return set()
+        reached, waiting = {place}, [place]
+        while waiting:
+            a, b = waiting.pop()
+            for side in pieces[a, b]:
+                following = a+WAYS[side][0], b+WAYS[side][1]
+                if following in pieces and following not in reached and (side+2) % 4 in pieces[following]:
+                    reached.add(following)
+                    waiting.append(following)
+        return reached
+
+    def served(self):
+        reached, places = self.flow(), list(self.cells)
+        return [place in reached and side in self.sides(places.index(place), self.turns[places.index(place)])
+                for place, side in self.outlets]
+
+    def done(self, story):
+        return all(self.served())
+
+    def target(self, story, position):
+        wrong = [cell for index, cell in enumerate(self.cells.values())
+                 if self.sides(index, self.turns[index]) != self.sides(index, 0)]
+        return closest(position, wrong or list(self.cells.values()))
+
+    def index(self, position):
+        cells = list(self.cells.values())
+        found = [index for index, cell in enumerate(cells) if near(position, cell)]
+        return min(found, key=lambda index: distance(position, cells[index])) if found else None
+
+    def dial(self, story, position):
+        return None if self.index(position) is None else ("Pipe" if self.kind == "water" else "Cable", TURNS)
+
+    def turn(self, story, position, choice):
+        index = self.index(position)
+        if index is None:
+            return False
+        self.turns[index] = (self.turns[index]+(1 if choice else -1)) % 4
+        return True
+
+    def draw(self, story, brush, position, current):
+        thick, empty, full = self.LOOK[self.kind]
+        reached, nearby = self.flow() if current else set(self.cells), self.index(position) if current else None
+
+        def ends(place, side):
+            """Fixed half pipe outside the grid."""
+            (x, y, z), way = self.cells[place], WAYS[side]
+            return x+.5+3*way[0], y, z+.5+3*way[1]
+
+        def arm(sides, material):
+            yield (0, .3, 0), (thick*1.5, thick*1.5, thick*1.5), material
+            for side in sides:
+                a, b = WAYS[side]
+                yield (a*.75, .3, b*.75), (thick+abs(a)*(1.46-thick), thick, thick+abs(b)*(1.46-thick)), material
+
+        for index, (place, cell) in enumerate(self.cells.items()):
+            sides = tuple(sorted(self.sides(index, self.turns[index] if current else 0)))
+            material = full if place in reached else empty
+            brush.shapes(("pipe piece", sides, self.kind, material), lambda: arm(sides, material),
+                         (cell[0]+.5, cell[1], cell[2]+.5))
+            if index == nearby:
+                brush.frame(cell)
+        served = self.served() if current else [True]*len(self.outlets)
+        for (place, side), on in zip((self.source, *self.outlets), (True, *served)):
+            material, back = full if on else empty, ((side+2) % 4,)
+            brush.shapes(("pipe piece", back, self.kind, material), lambda: arm(back, material), ends(place, side))
+        if current:
+            for (place, side), on in zip(self.outlets, served):
+                x, y, z = ends(place, side)
+                brush.shapes(("outlet", on), lambda: (((0, .5, 0), (.12, 1., .12), FRAME),
+                                                      ((0, 1.15, 0), (.34, .34, .34), GOLD if on else GREY)), (x, y, z))
+
+
+class Web(Dials):
+    """Living populations: releasing one also moves the ones it feeds or eats."""
+
+    def __init__(self, goal, clue, solution, dials, effects, **options):
+        """`effects[i][j]` is what one step of station `i` adds to population `j`."""
+        super().__init__(goal, clue, solution, dials, **options)
+        self.effects = effects
+
+    def load(self, values):
+        # Older saves hold another objective at this place.
+        if values and isinstance(values[0], list) and len(values[0]) == len(self.dials):
+            super().load(values)
+
+    def turn(self, story, position, choice):
+        index = self.index(position)
+        if index is None:
+            return False
+        way = 1 if choice else -1
+        values = [value+way*effect for value, effect in zip(self.values, self.effects[index])]
+        if any(not dial.low <= value <= dial.high for dial, value in zip(self.dials, values)):
+            story.message = "One population would vanish or overrun the others."
+            return False
+        self.values, self.held = values, 0.
+        return True
+
+    def draw(self, story, brush, position, current):
+        super().draw(story, brush, position, current)
+        index = self.index(position) if current else None
+        if index is not None:
+            for dial, effect in zip(self.dials, self.effects[index]):
+                if effect:
+                    brush.symbol(dial.cell, 2.6, "up" if effect > 0 else "down", gold=effect > 0)
 
 
 def bell_boxes(size, lit):

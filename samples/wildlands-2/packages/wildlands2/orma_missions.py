@@ -4,7 +4,8 @@ from .building import (AROUND, FLOOR, Build, forest_rules, greenhouse_rules, hal
                        housing_rules, pad_center, pad_rules, shelter_rules, soil_rules, wetland_rules)
 from .orma import (BREACHES, CAMP, CANYON, CRASH, GREENHOUSE, LAUNCH, MINE, PLAIN, RELICS, RESERVE, SOLAR_RIDGE,
                    STATION, SUMMITS, elevation)
-from .puzzles import Beam, Gears, Melody
+from .fabrics import Sail, Tarp
+from .puzzles import Beam, Gears, Melody, Pipes, Web
 from .rigs import Loads, Rig
 from .tasks import Choose, Dial, Dials, Hold, Locate, Order, Route, Spots, Switches, Tend
 from .voxels import BRONZE, FRAME, GLASS, GREEN, GROUND, HULL
@@ -37,13 +38,18 @@ def area(site, x0, z0, x1, z1):
     return site[0]+x0, site[1]+z0, site[0]+x1, site[1]+z1
 
 
+def grid(at, xs, zs):
+    """Cells of a grid of pipes, by place: columns towards +x, rows towards +z."""
+    return {(column, row): at(x, z) for column, x in enumerate(xs) for row, z in enumerate(zs)}
+
+
 def drawn(name):
     """Model shown at each place once it is used."""
     return {"look": "fit", "model": name}
 
 
 def crash():
-    at = places(CRASH)
+    at, middle = places(CRASH), center(CRASH)
     yard = area(CRASH, -12, 4, 6, 18)
 
     def plan(build):
@@ -54,7 +60,7 @@ def crash():
         x, y, z = BREACHES[index]
         yield (CRASH[0]+x, GROUND+y, CRASH[1]+z), GREEN
 
-    def mast(hit):
+    def mast():
         x, y, z = at(9, 2)
         return [((x, y+level, z), FRAME) for level in range(5)]+[((x+a, y+5, z), BRONZE) for a in (-1, 0, 1)]
 
@@ -74,10 +80,11 @@ def crash():
               ("wall", "glass", "door", "roof", "recycler", "battery"), shelter_rules, plan, batch=2),
         Spots("Seal the three breaches of the rescue module", "Vapour escapes from each breach.",
               cells=(at(12, 6), at(17, 9), at(20, 5)), results=patch, look="fit"),
-        Spots("Repair the antenna mast", "The dish is intact: only the mast is broken.",
-              "Pick up the strut and the cable, then press E / Y at the mast.",
-              cells=(at(14, -6), at(18, -4)), item=("strut", "cable"), station=at(8, 2),
-              cost={"strut": 1, "cable": 1}, station_results=mast),
+        Loads("Hoist the new antenna mast", "The hoist rises with the load. Too heavy, it overshoots its golden marks.",
+              "Load two crates with five studs in all.",
+              Rig("hoist", "lift", middle(9, -2),
+                  ((at(5, -1), 1), (at(7, -5), 4), (at(15, -4), 3), (at(16, -1), 2)),
+                  ((at(12, -4), 1), (at(12, 0), 1)), 5, 2), mast),
         Spots("Analyse light, dark and rocky soil samples", "Sand, scorched ground and rock do not look alike.",
               "Take the three samples, then press E / Y at the analyser.",
               cells=(at(-15, 16), at(10, -15), at(16, 14)), item="soil sample", station=at(-15, 1),
@@ -114,8 +121,9 @@ def energy():
               cells=(at(0, -6), at(-3, -5), at(-6, -4), at(-8, -2), at(-10, -1)), ordered=True, takes={"cable": 5}, **drawn("lamp")),
         Switches("Set the breakers of the main line", "One breaker sends the power astray. Copy the engraved row.",
                  "Close A and C, leave B open.", at(-10, 5), (True, False, True)),
-        Dials("Set the regulator of the airlock", "The airlock plate shows what it needs.", "Raise the regulator to 8.",
-              [Dial(at(10, 5), 3, 8, 10)]),
+        Sail("Store the energy of the wind", "Dust and pennant show where the wind goes. It never blows straight for long.",
+             "Turn the sail until its yard lies across the wind and its lamp shines. Do it again when the wind turns.",
+             at(10, 5), (1, 4, 7), 3),
         Hold("Keep light and air running", "The storage covers the dips of the sun.",
              "Press E / Y at the switch, then wait twenty seconds.", at(5, 8), 20.),
         Spots("Start the auxiliary reactor", "The starter waits for the power of the line.",
@@ -127,7 +135,6 @@ def water():
     at = places(CANYON)
     source = at(4, 5)
     measures = (at(-9, 2), at(5, -6), at(15, 3), at(-2, 15))
-    pipes = (at(1, 7), at(-2, 9), at(-5, 10), at(-8, 11))
 
     def rig(hit):
         x, y, z = source
@@ -159,8 +166,12 @@ def water():
         Spots("Drill down to the water", "The gauge climbs towards the golden mark.",
               "Press E / Y eight times at the drill.", cells=(at(4, 5),), per=8, look="fit",
               gauges=(at(7, 5), (0, 2, 4, 6, 8, 10, 12, 14, 16), 16, 20)),
-        Spots("Lay the pipes from the pump to the filter", "The engraved arrow shows which way water flows.",
-              cells=pipes, ordered=True, **drawn("pipe")),
+        Pipes("Join the pipes from the pump to the filter", "Water turns blue the pieces it reaches.",
+              "Start from the pump: turn each piece until the next one turns blue.",
+              grid(at, (-8, -5, -2, 1), (7, 10, 13)),
+              (((3, 0), (2, 0)), ((2, 0), (2, 1)), ((2, 1), (3, 1)), ((3, 1), (3, 2)), ((3, 2), (2, 2)), ((2, 2), (1, 2)),
+               ((1, 2), (1, 1)), ((1, 1), (1, 0)), ((1, 0), (0, 0)), ((0, 0), (0, 1)), ((0, 1), (0, 2))),
+              ((3, 0), 1), (((0, 2), 3),), (1, 1, 3, 2, 1, 1, 3, 2, 1, 1, 1, 2)),
         Order("Load the three layers of the filter", "From the coarsest grain to the finest.",
               "Load the coarse sand, then the charcoal, then the membrane.",
               ((at(-14, 4), "medium"), (at(-17, 4), "sheet"), (at(-15, 8), "coarse")), (2, 0, 1), at(-11, 13)),
@@ -208,9 +219,9 @@ def garden():
         Build("Build an airtight greenhouse with sixteen crop beds", "Plants need light from above and still air.",
               "Press N until the greenhouse is complete.", site,
               ("tray", "glass", "wall", "door", "skylight", "roof"), greenhouse_rules, plan, batch=2),
-        Dials("Set the humidity of the greenhouse", "The dial moves in steps of five.",
-              "Raise the humidity to the golden mark, at 60.",
-              [Dial(at(11, 2), 30, 60, 100, step=5, style="gauge", name="Humidity")]),
+        Tarp("Fill the three tanks with the tarp", "Water runs to the lowest corner. Each winch pulls its corner and the next one.",
+             "Lower the winch of a tank, then raise the next corner so that a single one stays low.",
+             (at(14, 2), at(20, 2), at(20, 8), at(14, 8)), (1, 2, 3), (1, 1, 2, 2)),
         Dials("Set the heating", "The seed terminal shows the right warmth.", "Raise the heating to the golden mark, at 22.",
               [Dial(at(11, 6), 14, 22, 30, step=2, style="gauge", name="Heating")]),
         Dials("Set the lamps to half a day", "Plants also need darkness.", "Set the lamps to 12 hours out of 24.",
@@ -431,11 +442,11 @@ def life():
               "Press N until the meadow is complete.", meadow, ("hive", "flower"), hive_rules, meadow_plan),
         Spots("Release the pollinators", "Open each shelter and let them reach the flowers.",
               cells=hives, look="fit", model="swarm", wait=6.),
-        Dials("Bring both sectors to life", "The shortest column holds back its sector.",
-              "Raise the four gauges to their golden marks.",
-              [Dial(at(x, z), start, goal, 100, step=5, style="gauge", rule="least", name=name)
-               for x, z, start, goal, name in ((-2, 9, 40, 65, "Diversity"), (2, 9, 55, 50, "Humidity"),
-                                               (-2, 14, 70, 65, "Diversity"), (2, 14, 25, 50, "Humidity"))]),
+        Web("Balance plants, grazers and hunters", "Each species feeds the next one, which eats it in return.",
+            "Release plants twice, grazers three times and hunters once.",
+            [Dial(at(-2, 9), 12, 13, 20, style="gauge", name="Plants"), Dial(at(2, 9), 5, 12, 20, style="gauge", name="Grazers"),
+             Dial(at(0, 14), 5, 10, 20, style="gauge", name="Hunters")],
+            ((2, 1, 0), (-1, 2, 1), (0, -1, 2))),
         Tend("Keep the forest stable", "Water, food and diversity hold together.",
              "Press E / Y at each machine whose grey column falls under the golden mark.",
              ((at(20, -4), "drop", 3.), (at(20, 0), "leaf", 2.4), (at(16, 1), "circle", 3.6)), 30.),
@@ -546,18 +557,23 @@ def colony():
               cells=(at(-27, 0), at(-25, 4), at(-22, 0), at(-27, 14), at(-24, 17), at(-21, 13)),
               item=("water", "water", "water", "food", "food", "food"), amount=10, station=at(-26, -7),
               cost={"water": 30, "food": 30}),
-        Dials("Secure power for the colony", "One more source, one more battery.",
-              "Raise production to 25 and reserve to 30.",
-              [Dial(at(-10, 5), 10, 25, 40, step=5, style="gauge", rule="least", name="Production"),
-               Dial(at(-6, 5), 15, 30, 40, step=5, style="gauge", rule="least", name="Reserve")]),
+        Pipes("Bring the power of the reactor to the three districts", "Current lights up the cables it reaches.",
+              "Start from the reactor, on the western side: turn each cable until the next one shines.",
+              grid(at, (-17, -14, -11, -8), (-3, 0, 3, 6)),
+              (((0, 2), (1, 2)), ((1, 2), (1, 1)), ((1, 1), (0, 1)), ((0, 1), (0, 0)), ((1, 1), (1, 0)), ((1, 0), (2, 0)),
+               ((1, 2), (1, 3)), ((1, 3), (0, 3)), ((1, 2), (2, 2)), ((2, 2), (2, 1)), ((2, 1), (3, 1)), ((3, 1), (3, 0)),
+               ((2, 2), (2, 3)), ((2, 3), (3, 3)), ((3, 3), (3, 2))),
+              ((0, 2), 3), (((0, 0), 2), ((3, 0), 2), ((3, 2), 1)), (1, 2, 1, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1), "power"),
         Spots("Light the three climate beacons", "Water, air, warmth and plants add up.",
               cells=(at(-14, 20), at(-2, 30), at(30, 0)), look="fit", model="tower",
               gauges=(at(-2, 9), (35, 50, 65, 85), 80, 100)),
         Build("Clear and pave the landing field", "Four beacons mark the corners. Nothing in the middle.",
               "Press N until the landing field is complete.", field, ("track", "beacon"), pad_rules(15, True),
               field_plan, rocks=rocks, batch=2),
-        Hold("Check the link with the landing field", "A pulse travels from the post to the field.",
-             "Press E / Y at the orbital post, then wait for the lamps.", at(2, 12), 6.),
+        Beam("Send the guiding light to the landing field", "Follow the beam: each mirror throws it where its arrow points.",
+             "Turn the mirrors along the path west, south, east, north, then east.", at(2, 12), 0,
+             ((at(2, 18), 1), (at(-6, 18), 2), (at(-6, 26), 0), (at(4, 26), 3), (at(4, 22), 0)),
+             (at(-2, 18), at(-6, 22), at(-1, 26), at(7, 22))),
         Spots("Step out without a helmet", "The monitor tells when the air is safe.",
               "Press E / Y at the monitor, then at the airlock.",
               cells=(at(-6, 14), at(-10, 14)), ordered=True, desk=True, look="fit", model="lamp"),
