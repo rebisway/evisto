@@ -248,7 +248,7 @@ namespace ui
 					label_row("PREF_WIRE_STYLE");
 					{
 						std::string styles;
-						for (const char* key : { "PREF_WIRE_CURVED", "PREF_WIRE_STRAIGHT", "PREF_WIRE_SQUARE" })
+						for (const char* key : { "PREF_WIRE_CURVED", "PREF_WIRE_STRAIGHT", "PREF_WIRE_SQUARE", "PREF_WIRE_AROUND" })
 							styles += std::string(TR(key)) + '\0';
 						changed |= ImGui::Combo("##wire_style", &prefs.wire_style, styles.c_str());
 					}

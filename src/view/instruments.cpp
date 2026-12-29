@@ -294,9 +294,11 @@ namespace view
 		double& eased = found != _instrument_eased.end() ? found->second : (_instrument_eased[&w] = target);
 		if (!std::isfinite(eased))
 			eased = target;
+		else if (w.kind == Kind::Belt)
+			eased += std::remainder(target - eased, 360.0);		// the turns add up, the driven pulley does not jump
 		else
 			eased += (target - eased) * std::min(1.0, (double)ImGui::GetIO().DeltaTime * 8.0);
-		if (std::fabs(target - eased) < std::fabs(w.max - w.min) * 1e-4)
+		if (w.kind != Kind::Belt && std::fabs(target - eased) < std::fabs(w.max - w.min) * 1e-4)
 			eased = target;
 		// an angle may jump from 180 to -180: no easing for the mechanisms it turns
 		const double v = w.kind == Kind::Crank || w.kind == Kind::Cam ? target : eased;
@@ -1456,6 +1458,72 @@ namespace view
 			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - W * 0.04f, a.y + H * 0.1f), H * 0.08f, W * 0.3f, ink, 1.0f, 0.5f);
 			if (!w.label.empty())
 				instrument_text(dl, i18n::local(w.label), ImVec2(axis.x, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Belt:
+		{
+			// two pulleys on one line, the belt tangent to both
+			const float label = w.label.empty() ? 0.0f : H * 0.12f;
+			const double d1 = std::max(parameter(w.format, "d1", 40.0), 1e-6), d2 = std::max(parameter(w.format, "d2", 80.0), 1e-6);
+			const float unit = (float)std::min(W * 0.8 / (1.25 * (d1 + d2)), (H - label) * 0.7 / std::max(d1, d2));
+			const float r1 = (float)d1 * unit * 0.5f, r2 = (float)d2 * unit * 0.5f, apart = (r1 + r2) * 1.5f;
+			const float y = a.y + (H - label) * 0.5f, x1 = a.x + (W - (r1 + apart + r2)) * 0.5f + r1, x2 = x1 + apart;
+			const float line = std::max(1.5f, H * 0.008f);
+			const float tilt = std::asin(std::clamp((r2 - r1) / apart, -1.0f, 1.0f)), up = -1.5707963f - tilt;
+			dl->PathArcTo(ImVec2(x1, y), r1, 1.5707963f + tilt, 2.0f * 3.14159265f + up, 32);
+			dl->PathArcTo(ImVec2(x2, y), r2, up, 1.5707963f + tilt, 32);
+			dl->PathStroke(accent, ImDrawFlags_Closed, line * 2.0f);
+			auto wheel = [&](float x, float r, double degrees) {
+				dl->AddCircleFilled(ImVec2(x, y), r - line, col(w.color, 0.3f), 48);
+				for (int k = 0; k < 3; k++)
+				{
+					const float at = (float)(-degrees * 3.14159265 / 180.0) + 2.0943951f * k;
+					dl->AddLine(ImVec2(x, y), ImVec2(x + std::cos(at) * (r - line), y + std::sin(at) * (r - line)), col(w.color), line);
+				}
+				dl->AddCircleFilled(ImVec2(x, y), line * 2.0f, col(w.color), 16);
+			};
+			wheel(x1, r1, v);
+			wheel(x2, r2, v * d1 / d2);
+			instrument_text(dl, number(d1 / d2, 2), ImVec2(b.x - W * 0.04f, a.y + H * 0.1f), H * 0.08f, W * 0.3f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Screw:
+		{
+			// the threads slide by one pitch at each turn, the nut travels along the screw
+			const float label = w.label.empty() ? 0.0f : H * 0.12f;
+			const double pitch = std::max(parameter(w.format, "pitch", 5.0), 1e-6);
+			const float y = a.y + (H - label) * 0.55f, x0 = a.x + W * 0.08f, x1 = b.x - W * 0.08f;
+			const float r = std::min((H - label) * 0.12f, W * 0.06f), nut = r * 2.4f, step = r * 0.7f;
+			const float line = std::max(1.5f, H * 0.008f);
+			dl->AddRectFilled(ImVec2(x0, y - r), ImVec2(x1, y + r), col(w.color, 0.3f), r * 0.2f);
+			for (float x = x0 + (float)std::fmod(std::fabs(v) / pitch, 1.0) * step; x + r * 0.5f < x1; x += step)
+				dl->AddLine(ImVec2(x, y + r), ImVec2(x + r * 0.5f, y - r), col(w.color, 0.7f), line);
+			for (const float x : { x0, x1 })
+				dl->AddRectFilled(ImVec2(x - line * 2.0f, y - r * 2.0f), ImVec2(x + line * 2.0f, y + r * 2.0f), col(w.color), line);
+			const float at = x0 + nut * 0.7f + (x1 - x0 - nut * 1.4f) * t;
+			dl->AddRectFilled(ImVec2(at - nut * 0.5f, y - r * 1.8f), ImVec2(at + nut * 0.5f, y + r * 1.8f), accent, r * 0.3f);
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - W * 0.04f, a.y + H * 0.1f), H * 0.08f, W * 0.3f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
+			break;
+		}
+		case Kind::Cylinder:
+		{
+			// the barrel on the left, the rod out by the value
+			const float label = w.label.empty() ? 0.0f : H * 0.12f;
+			const float y = a.y + (H - label) * 0.55f, x0 = a.x + W * 0.06f, barrel = W * 0.46f, r = std::min((H - label) * 0.2f, W * 0.09f);
+			const float line = std::max(1.5f, H * 0.008f);
+			const float head = x0 + line * 3.0f + (barrel - line * 9.0f) * t, tip = head + barrel;
+			dl->AddRectFilled(ImVec2(x0, y - r), ImVec2(head, y + r), (accent & ~IM_COL32_A_MASK) | IM_COL32(0, 0, 0, 90));
+			dl->AddRect(ImVec2(x0, y - r), ImVec2(x0 + barrel, y + r), col(w.color), line, 0, line);
+			dl->AddRectFilled(ImVec2(head, y - r * 0.3f), ImVec2(tip, y + r * 0.3f), col(w.color, 0.75f));
+			dl->AddRectFilled(ImVec2(head - line * 3.0f, y - r + line), ImVec2(head + line * 3.0f, y + r - line), accent);
+			dl->AddCircleFilled(ImVec2(tip, y), r * 0.45f, accent, 24);
+			instrument_text(dl, figure + (w.unit.empty() ? "" : " " + w.unit), ImVec2(b.x - W * 0.04f, a.y + H * 0.1f), H * 0.08f, W * 0.3f, ink, 1.0f, 0.5f);
+			if (!w.label.empty())
+				instrument_text(dl, i18n::local(w.label), ImVec2(a.x + W * 0.5f, b.y - label * 0.5f), label * 0.6f, W * 0.95f, dim, 0.5f, 0.5f);
 			break;
 		}
 		case Kind::Vu:

@@ -464,7 +464,7 @@ namespace core
 		// The turns are counted from the moves of the angle, which may come back to 0 after 360
 		struct Turning : Lab
 		{
-			bool belt = false;
+			bool belt = false, screw = false;		// screw: the nut moves by `pitch` at each turn
 			struct Memory { double last = 0.0, total = 0.0; bool started = false; };
 			void update(Context& context, std::any& state, double) const override
 			{
@@ -481,7 +481,21 @@ namespace core
 					publish(context, 1, ratio);
 				}
 				else
-					publish(context, 0, std::clamp(m.total * pi / 180.0 * number("radius", 10.0), number("min", -1e12), std::max(number("min", -1e12), number("max", 1e12))));
+					publish(context, 0, std::clamp(m.total * (screw ? number("pitch", 5.0) / 360.0 : pi / 180.0 * number("radius", 10.0)), number("min", -1e12), std::max(number("min", -1e12), number("max", 1e12))));
+			}
+		};
+
+		// The rod goes out while the command is on and back in otherwise; S0 and S1 are its end switches
+		struct Cylinder : Lab
+		{
+			void update(Context& context, std::any& state, double dt) const override
+			{
+				double& position = memory_of<double>(state);
+				const double stroke = std::max(number("stroke", 100.0), 0.0), move = number("speed", 50.0) * dt;
+				position = std::clamp(position + (read(context, 0) != 0.0 ? move : -move), 0.0, stroke);
+				publish(context, 0, position);
+				publish(context, 1, position <= 0.0 ? 1.0 : 0.0);
+				publish(context, 2, position >= stroke ? 1.0 : 0.0);
 			}
 		};
 
@@ -1003,6 +1017,8 @@ namespace core
 		else if (kind == "sensor") block = std::make_unique<Sensor>();
 		else if (kind == "grafcet") block = std::make_unique<Grafcet>();
 		else if (kind == "crank") block = std::make_unique<Crank>();
+		else if (kind == "screw") { auto t = std::make_unique<Turning>(); t->screw = true; block = std::move(t); }
+		else if (kind == "cylinder") block = std::make_unique<Cylinder>();
 		else if (kind == "cam") block = std::make_unique<Cam>();
 		else if (kind == "rack" || kind == "belt") { auto t = std::make_unique<Turning>(); t->belt = kind == "belt"; block = std::move(t); }
 		else if (kind == "tristate" || kind == "bus_resolve") { auto t = std::make_unique<TriState>(); t->bus = kind == "bus_resolve"; block = std::move(t); }

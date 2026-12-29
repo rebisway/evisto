@@ -2,6 +2,7 @@
 
 // Console tests of the core; the exit code is the number of failed checks
 
+#include "common/route.h"
 #include "core/clock.h"
 #include "core/dsp.h"
 #include "core/synth.h"
@@ -1178,6 +1179,32 @@ static void test_wavetable()
 }
 
 // A note waits for the next step of the beat and keeps its length; the first controller moved is learnt
+// The mechanisms move as their blocks say, and a route goes around what stands in its way
+static void test_mechanisms()
+{
+	core::Loaded loaded;
+	CHECK(core::load(R"J({"slides":[{"widgets":[
+		{"type":"block","kind":"crank","inputs":[180],"output":"slider","params":"radius=20 length=60","bit_outputs":["rod"]},
+		{"type":"block","kind":"screw","inputs":["turn"],"output":"nut","params":"pitch=5"},
+		{"type":"block","kind":"cylinder","inputs":[1],"output":"out","params":"stroke=10 speed=50","bit_outputs":["s0","s1"]}
+	]}]})J", loaded));
+	Channels channels;
+	Thread thread(*loaded.groups[0].sequence, channels);
+	channels.post({ { "turn", 90.0 } });
+	channels.apply();
+	for (int i = 1; i <= 5; i++)
+		run(thread, channels, i * 0.1);
+	CHECK(std::abs(value(channels, "slider")) < 1e-6);
+	CHECK(std::abs(value(channels, "nut") - 1.25) < 1e-6);
+	CHECK(value(channels, "out") == 10.0 && value(channels, "s1") == 1.0 && value(channels, "s0") == 0.0);
+
+	const std::vector<route::Point> line = route::around({ 0, 0 }, { 10, 0 }, true, false, { { 4, -2, 6, 2 } }, 1.0f);
+	CHECK(line.size() > 2);
+	for (size_t i = 0; i + 1 < line.size(); i++)
+		CHECK(!(std::max(line[i].x, line[i + 1].x) > 4 && std::min(line[i].x, line[i + 1].x) < 6
+			&& std::max(line[i].y, line[i + 1].y) > -2 && std::min(line[i].y, line[i + 1].y) < 2));
+}
+
 static void test_midi_quantize_learn()
 {
 	core::Loaded loaded;
@@ -1456,6 +1483,7 @@ int main()
 	test_join();
 	test_saturation();
 	test_wavetable();
+	test_mechanisms();
 	test_midi_quantize_learn();
 	test_response_effects();
 	test_synth();

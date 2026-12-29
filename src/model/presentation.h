@@ -120,7 +120,7 @@ namespace model
 			return names;
 		}
 		// Wires reaching its widgets: -1 = as in the preferences
-		int wire_style = -1;						// curved, straight, right angles
+		int wire_style = -1;						// curved, straight, right angles, around the widgets
 		int wire_labels = -1;						// the name of the channel: 0 hidden, 1 shown
 		// Creation mode: lines placed by hand, which the widgets snap to; vertical ones (x), then horizontal ones (y)
 		std::vector<float> guides[2];

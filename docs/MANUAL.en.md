@@ -623,7 +623,7 @@ In creation mode, each control shows an output dot on its right edge, each instr
 - The channel name appears beside each output, beside inputs without a drawn source, and beside script inputs.
 - **View > Channel wires** offers **Hidden**, **Permanent** and **Activity**. The toolbar button and `Ctrl+W` cycle through the three modes. Each channel keeps its colour, including across slides. In Activity mode, a change in value lights its wires, which fade over 500 ms by default (adjustable in the editing preferences). Use Permanent mode to connect ports. In creation mode the setting is remembered in preferences. The presentation's **Wires during the talk** option sets the initial mode. During the talk, the command changes the mode immediately for the current session.
 
-In creation mode, double-click a wire to add a waypoint, drag it to route the wire, and double-click it to remove it. The preferences give the shape of the wires (curved, straight, right angles) and show the channel names on them, and each slide may choose otherwise in its properties; **Isolate its wires** in the channel inspector fades all the others.
+In creation mode, double-click a wire to add a waypoint, drag it to route the wire, and double-click it to remove it. The preferences give the shape of the wires (curved, straight, right angles, around the widgets) and show the channel names on them, and each slide may choose otherwise in its properties; **Isolate its wires** in the channel inspector fades all the others. **Around the widgets** draws a right-angle wire which avoids the widgets of the slide; a wire with waypoints follows them.
 
 **Click a wire** to see its properties in the properties window; its display: as the presentation, always shown, on activity or hidden. A wire always shown stays visible when the presentation hides the others; a hidden wire stays faint in creation mode. **Wire animation** (Preferences) makes dots run from the source to the input while the channel changes.
 
@@ -694,13 +694,16 @@ Use the **Logic** category for the gates, truth table, relays, flip-flops, shift
 
 Three instruments in the *Simulation* category go with them: **Pendulum** and **Spring and mass** draw the output of these blocks, and **Function plot** draws `y = f(x, a, b)` from the formula typed in **y =**, with a and b read from two channels. A slider wired to a or b reshapes the curve live.
 
-Three more instruments of the same category draw mechanisms. Their dimensions are typed in **Dimensions**, as `key=value`.
+Other instruments of the same category draw mechanisms. Their dimensions are typed in **Dimensions**, as `key=value`.
 
 | Instrument | Value read | Dimensions | Matching block |
 |---|---|---|---|
 | **Slider-crank** | angle of the crank, in degrees | `radius` (crank), `length` (rod) | **Slider-crank**: stroke X, from 0 to twice `radius`, and angle ROD of the rod |
 | **Cam and follower** | angle of the cam, in degrees | `base` (base radius), `lift`, `rise`, `dwell`, `fall` | **Cam**: lift H |
 | **Rack and pinion** | position of the rack, between min and max | `radius` (pinion) | **Rack**: position from the turns of the pinion |
+| **Belt and pulleys** | angle of the driving pulley, in degrees | `d1`, `d2` (diameters) | **Belt**: angle of the driven pulley and ratio |
+| **Screw and nut** | position of the nut, between min and max | `pitch` | **Screw and nut**: travel from the turns of the screw |
+| **Cylinder** | how far the rod is out, between min and max | none | **Cylinder**: the rod goes out while CMD is 1; stroke X, end switches S0 and S1 |
 
 The block and the instrument each take their dimensions: type the same ones. The angle may come from a gear, which writes its own in a channel.
 

@@ -533,7 +533,7 @@ namespace model
 		slide.opens = s.str("opens");
 		slide.transition = transition_from_name(s.str("transition"), Transition::Default);
 		slide.id = std::max((int)s.num("id", 0.0), 0);
-		slide.wire_style = std::clamp((int)s.num("wire_style", -1.0), -1, 2);
+		slide.wire_style = std::clamp((int)s.num("wire_style", -1.0), -1, 3);
 		slide.wire_labels = std::clamp((int)s.num("wire_labels", -1.0), -1, 1);
 		for (int axis = 0; axis < 2; axis++)
 			for (const json::Value& v : s.get(axis == 0 ? "guides_x" : "guides_y").items)

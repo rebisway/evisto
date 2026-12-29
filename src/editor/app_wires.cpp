@@ -5,6 +5,7 @@
 // gives the input the channel of the output. The wires are only a picture of the channels: two widgets that share a
 // name are connected, whoever gave it.
 
+#include "common/route.h"
 #include "app/app.h"
 #include "app/camera_controller.h"
 #include "app/runtime/channel_manager.h"
@@ -273,7 +274,7 @@ namespace ui
 			for (int i = 0; i < last; i++)
 			{
 				const ImVec2 a = through[i], b = through[i + 1];
-				if (style == 2)
+				if (style >= 2)			// around the widgets with waypoints of its own: right angles
 				{
 					if (last == 1)
 					{
@@ -304,6 +305,32 @@ namespace ui
 					}
 				}
 			}
+		}
+
+		// The wire of `style` 3 between two ports of the slide `s`, around its widgets. It is computed relative to the
+		// slide, so that it is kept while the view moves
+		std::vector<ImVec2> routed(const std::vector<route::Rect>& rects, ImVec2 origin, float size, ImVec2 a, ImVec2 b, bool a_right, bool b_right)
+		{
+			static std::map<std::vector<float>, std::vector<route::Point>> known;
+			auto local = [&](ImVec2 p) { return route::Point{ std::round((p.x - origin.x) / size * 2000.0f) / 2000.0f, std::round((p.y - origin.y) / size * 2000.0f) / 2000.0f }; };
+			const route::Point from = local(a), to = local(b);
+			std::vector<float> key{ from.x, from.y, to.x, to.y, a_right ? 1.0f : 0.0f, b_right ? 1.0f : 0.0f };
+			for (const route::Rect& r : rects)
+				key.insert(key.end(), { r.x0, r.y0, r.x1, r.y1 });
+			auto found = known.find(key);
+			if (found == known.end())
+			{
+				if (known.size() > 512)
+					known.clear();
+				found = known.emplace(key, route::around(from, to, a_right, b_right, rects, 0.012f)).first;
+			}
+			std::vector<ImVec2> line;
+			for (const route::Point& p : found->second)
+				line.push_back({ origin.x + p.x * size, origin.y + p.y * size });
+			// the ends exactly on the ports
+			if (!line.empty())
+				line.front() = a, line.back() = b;
+			return line;
 		}
 
 		void bezier(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float thickness, bool from_right, bool to_right)
@@ -933,7 +960,34 @@ namespace ui
 					WirePath path{ in.at, {}, {} };
 					// the slide which the wire reaches may override the preferences
 					const model::Slide& reached = _presentation.slides[in.at.slide];
-					trace(through, reached.wire_style >= 0 ? reached.wire_style : _prefs.wire_style, out.right, in.right, path.line, path.segment);
+					const int shape = reached.wire_style >= 0 ? reached.wire_style : _prefs.wire_style;
+					if (shape == 3 && through.size() == 2 && out.at.slide == in.at.slide)
+					{
+						// the widgets of the slide, relative to its centre as the waypoints
+						const view::Camera cam = slide_camera(in.at.slide);
+						const ImVec2 origin = cam.to_screen(_layout.centers[in.at.slide]);
+						const float size = _layout.diameter * cam.scale();
+						std::vector<route::Rect> rects;
+						for (const auto& w : reached.widgets)
+						{
+							if (w->hidden)
+								continue;
+							ImVec2 corners[4];
+							_layout.widget_corners(in.at.slide, *w, corners);
+							route::Rect r{ FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX };
+							for (const ImVec2& corner : corners)
+							{
+								const ImVec2 q = cam.to_screen(corner);
+								const float x = std::round((q.x - origin.x) / size * 2000.0f) / 2000.0f, y = std::round((q.y - origin.y) / size * 2000.0f) / 2000.0f;
+								r = { std::min(r.x0, x), std::min(r.y0, y), std::max(r.x1, x), std::max(r.y1, y) };
+							}
+							rects.push_back(r);
+						}
+						path.line = routed(rects, origin, size, out.screen, in.screen, out.right, in.right);
+						path.segment.assign(path.line.size(), 0);
+					}
+					if (path.line.empty())
+						trace(through, shape, out.right, in.right, path.line, path.segment);
 					dl->AddPolyline(path.line.data(), (int)path.line.size(), shadow, ImDrawFlags_None, 4.0f * scale);
 					// the selected wire glows: wide faint strokes, narrower and stronger towards the line
 					if (_editing && _wire_selected.same_widget(in.at) && _wire_selected.slot == in.at.slot && _slide == in.at.slide && _widget == in.at.widget)

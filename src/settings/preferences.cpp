@@ -70,7 +70,7 @@ namespace ui
 		log_docked = root.flag("log_docked", log_docked);
 		log_height = (float)root.num("log_height", log_height);
 		channels_docked = root.flag("channels_docked", channels_docked);
-		wire_style = std::clamp((int)root.num("wire_style", wire_style), 0, 2);
+		wire_style = std::clamp((int)root.num("wire_style", wire_style), 0, 3);
 		wire_labels = root.flag("wire_labels", wire_labels);
 		panel_text = std::clamp(root.num("panel_text", panel_text), 50.0, 150.0);
 		widget_docked = root.flag("widget_docked", widget_docked);

@@ -480,6 +480,96 @@
 					"max": 40,
 					"value": 20,
 					"decimals": 1
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 60,
+						"y": 800,
+						"w": 340,
+						"h": 250
+					},
+					"kind": "belt",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_angle",
+					"label": "Belt",
+					"format": "d1=40 d2=80",
+					"value": 30
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 430,
+						"y": 800,
+						"w": 340,
+						"h": 250
+					},
+					"kind": "screw",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_stroke",
+					"label": "Screw and nut",
+					"format": "pitch=5",
+					"min": 0,
+					"max": 40,
+					"value": 20,
+					"decimals": 1
+				},
+				{
+					"type": "instrument",
+					"frame": {
+						"x": 800,
+						"y": 800,
+						"w": 340,
+						"h": 250
+					},
+					"kind": "cylinder",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_rod_out",
+					"label": "Cylinder",
+					"min": 0,
+					"max": 100,
+					"value": 60
+				},
+				{
+					"type": "control",
+					"frame": {
+						"x": 1000,
+						"y": 1070,
+						"w": 140,
+						"h": 90
+					},
+					"kind": "switch",
+					"accent": "#5AA0FFFF",
+					"color": "#EBEBF0FF",
+					"background": "#1C2230FF",
+					"channel": "mech_cmd",
+					"min": 0,
+					"max": 1,
+					"value": 1,
+					"label": "Extend"
+				},
+				{
+					"type": "block",
+					"frame": {
+						"x": 0,
+						"y": 0,
+						"w": 100,
+						"h": 80
+					},
+					"kind": "cylinder",
+					"inputs": [
+						"mech_cmd"
+					],
+					"output": "mech_rod_out",
+					"params": "stroke=100 speed=40",
+					"bit_outputs": [
+						"mech_s0",
+						"mech_s1"
+					],
+					"visible": false
 				}
 			]
 		}

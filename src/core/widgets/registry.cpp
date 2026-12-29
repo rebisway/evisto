@@ -82,6 +82,8 @@ namespace core
 			{ "block/midi_quantize", create_lab },
 			{ "block/midi_learn", create_lab },
 			{ "block/crank", create_lab },
+			{ "block/screw", create_lab },
+			{ "block/cylinder", create_lab },
 			{ "block/midi_monitor", create_lab },
 			{ "block/midi_transpose", create_lab },
 			{ "block/midi_filter", create_lab },

@@ -623,7 +623,7 @@ En mode création, chaque commande affiche un point de sortie sur son bord droit
 - Le nom du canal s'affiche à côté de chaque sortie et des entrées qui n'ont pas de source dessinée, ainsi que des entrées des scripts.
 - Le menu **Affichage > Fils de canaux** propose **Masqués**, **Permanents** et **Activité**. Le bouton de la barre d'icônes et `Ctrl+W` parcourent ces trois modes. Chaque canal garde sa couleur, y compris entre diapos. En mode Activité, un changement de valeur illumine ses fils, qui s'éteignent progressivement en 500 ms par défaut (réglable dans les préférences de création). Utilisez le mode Permanent pour raccorder des ports. En création, le mode est mémorisé dans les préférences. L'option **Fils pendant l'exposé** du projet détermine le mode initial. Pendant l'exposé, la commande change immédiatement le mode pour la session en cours.
 
-En mode création, un double-clic sur un fil ajoute un point de passage, que l'on fait glisser pour guider le fil ; un double-clic sur ce point le retire. Les préférences choisissent la forme des fils (courbes, droits, à angles droits) et affichent le nom des canaux dessus, et chaque diapo peut choisir autrement dans ses propriétés ; **Isoler ses fils**, dans l'inspecteur des canaux, estompe tous les autres.
+En mode création, un double-clic sur un fil ajoute un point de passage, que l'on fait glisser pour guider le fil ; un double-clic sur ce point le retire. Les préférences choisissent la forme des fils (courbes, droits, à angles droits, autour des widgets) et affichent le nom des canaux dessus, et chaque diapo peut choisir autrement dans ses propriétés. **Autour des widgets** trace à angles droits un fil qui évite les widgets de la diapo ; un fil qui a des points de passage les suit. **Isoler ses fils**, dans l'inspecteur des canaux, estompe tous les autres.
 
 Un **clic sur un fil** montre dans la fenêtre des propriétés celles de ce fil ; son affichage : comme la présentation, toujours affiché, à l'activité ou masqué. Un fil toujours affiché reste visible quand la présentation masque les autres ; un fil masqué reste en filigrane en mode création. **Animation des fils** (Préférences) fait courir des points de la source vers l'entrée tant que le canal change.
 
@@ -694,13 +694,16 @@ La catégorie **Logique** regroupe les portes, la table de vérité, le relais, 
 
 Trois instruments de la catégorie *Simulation* les accompagnent : **Pendule** et **Ressort et masse** représentent la sortie de ces blocs, et **Traceur de fonction** trace `y = f(x, a, b)` à partir de la formule saisie dans **y =**, avec a et b lus dans deux canaux. Un curseur relié à a ou b modifie la courbe en direct.
 
-Trois autres instruments de la même catégorie dessinent des mécanismes. Leurs dimensions se saisissent dans **Dimensions**, sous la forme `clé=valeur`.
+D’autres instruments de la même catégorie dessinent des mécanismes. Leurs dimensions se saisissent dans **Dimensions**, sous la forme `clé=valeur`.
 
 | Instrument | Valeur lue | Dimensions | Bloc associé |
 |---|---|---|---|
 | **Bielle-manivelle** | angle de la manivelle, en degrés | `radius` (manivelle), `length` (bielle) | **Bielle-manivelle** : course X, de 0 à deux fois `radius`, et angle ROD de la bielle |
 | **Came et poussoir** | angle de la came, en degrés | `base` (rayon de base), `lift`, `rise`, `dwell`, `fall` | **Came** : levée H |
 | **Pignon-crémaillère** | position de la crémaillère, entre min et max | `radius` (pignon) | **Crémaillère** : position d’après les tours du pignon |
+| **Poulies et courroie** | angle de la poulie menante, en degrés | `d1`, `d2` (diamètres) | **Courroie** : angle de la poulie menée et rapport |
+| **Vis-écrou** | position de l’écrou, entre min et max | `pitch` (pas) | **Vis-écrou** : course d’après les tours de la vis |
+| **Vérin** | sortie de la tige, entre min et max | aucune | **Vérin** : la tige sort tant que CMD est à 1 ; course X, fins de course S0 et S1 |
 
 Le bloc et l’instrument reçoivent chacun leurs dimensions : saisissez les mêmes. L’angle peut venir d’un engrenage, qui écrit le sien dans un canal.
 

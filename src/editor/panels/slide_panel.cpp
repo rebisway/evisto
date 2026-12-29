@@ -99,7 +99,7 @@ namespace ui
 				if (ImGui::Combo(id, &item, items.c_str()))
 					value = item - 1, _panels.touch();
 			};
-			wire_combo("PREF_WIRE_STYLE", "##slide_wire_style", slide.wire_style, { "PREF_WIRE_CURVED", "PREF_WIRE_STRAIGHT", "PREF_WIRE_SQUARE" });
+			wire_combo("PREF_WIRE_STYLE", "##slide_wire_style", slide.wire_style, { "PREF_WIRE_CURVED", "PREF_WIRE_STRAIGHT", "PREF_WIRE_SQUARE", "PREF_WIRE_AROUND" });
 			wire_combo("PREF_WIRE_LABELS", "##slide_wire_labels", slide.wire_labels, { "WIRE_LABELS_HIDDEN", "WIRE_LABELS_SHOWN" });
 			label_row("PROP_OPENS");
 			if (_slides.opens_row(slide.opens))

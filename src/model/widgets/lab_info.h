@@ -42,6 +42,8 @@ namespace model
 			{ "MIDI_QUANTIZE", "QUANT", { "BEAT" }, { "NOTE", "VEL", "GATE" }, "in=keys out=synth division=4 tempo=120" },
 			{ "MIDI_LEARN", "LEARN", { "R" }, { "VALUE", "CC" }, "in=keys cc=0 min=0 max=100" },
 			{ "CRANK", "CRANK", { "ANG" }, { "X", "ROD" }, "radius=20 length=60" },
+			{ "SCREW", "SCREW", { "ANG" }, { "X" }, "pitch=5 min=0 max=100" },
+			{ "CYLINDER", "CYL", { "CMD" }, { "X", "S0", "S1" }, "stroke=100 speed=50" },
 		};
 		return blocks;
 	}
