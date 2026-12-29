@@ -3,10 +3,13 @@
 // Kept meshes in one view, hiding each other
 
 #pragma once
+#include "common/transform.h"
 #include "gpu/passes.h"
 #include "imgui.h"
 #include <array>
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -20,6 +23,9 @@ namespace gpu
 		float scale = 1.0f;
 		uint32_t color = 0x6FC3F7FF;				// RGBA
 		std::array<float, 4> params{};				// param[3] of the own shader
+		// Copies of the mesh, drawn at once, in place of the single one; at, turn and scale then place them all. The data
+		// is only read by draw_scene(). Without the buffers of the graphics card (OpenGL), they are drawn one by one.
+		std::optional<std::span<const Transform>> instances;
 	};
 	struct SceneView
 	{

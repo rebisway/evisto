@@ -9,7 +9,38 @@
 
 namespace gpu
 {
-	static constexpr float pi = 3.14159265f;
+	namespace
+	{
+		constexpr float pi = 3.14159265f;
+		using Matrix = std::array<std::array<float, 3>, 3>;			// rows
+
+		// Roll, then pitch, then yaw, in turns
+		Matrix turned_by(const std::array<float, 3>& turn)
+		{
+			const float y = turn[0] * 2.0f * pi, p = turn[1] * 2.0f * pi, q = turn[2] * 2.0f * pi;
+			const float cy = std::cos(y), sy = std::sin(y), cp = std::cos(p), sp = std::sin(p), cq = std::cos(q), sq = std::sin(q);
+			return { { { cy * cq + sy * sp * sq, -cy * sq + sy * sp * cq, sy * cp },
+				{ cp * sq, cp * cq, -sp },
+				{ -sy * cq + cy * sp * sq, sy * sq + cy * sp * cq, cy * cp } } };
+		}
+
+		Matrix turned_by(const Transform& transform)
+		{
+			const auto& [x, y, z, w] = transform.turn;
+			return { { { 1.0f - 2.0f * (y * y + z * z), 2.0f * (x * y - w * z), 2.0f * (x * z + w * y) },
+				{ 2.0f * (x * y + w * z), 1.0f - 2.0f * (x * x + z * z), 2.0f * (y * z - w * x) },
+				{ 2.0f * (x * z - w * y), 2.0f * (y * z + w * x), 1.0f - 2.0f * (x * x + y * y) } } };
+		}
+
+		Matrix product(const Matrix& a, const Matrix& b)
+		{
+			Matrix out{};
+			for (int i = 0; i < 3; i++)
+				for (int j = 0; j < 3; j++)
+					out[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
+			return out;
+		}
+	}
 
 	std::string draw_scene(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SceneView& view, const void* owner, const void* key)
 	{
@@ -50,25 +81,15 @@ namespace gpu
 
 		std::vector<imgui_app::render::MeshDraw> draws;
 		draws.reserve(view.draws.size());
-		for (const SceneDraw& d : view.draws)
-		{
-			const imgui_app::render::Mesh mesh = find_mesh(owner, d.mesh);
-			if (!mesh)
-				return "scene3d: unknown mesh " + std::to_string(d.mesh);
-			// turn of the mesh: roll, then pitch, then yaw
-			const float y = d.turn[0] * 2.0f * pi, p = d.turn[1] * 2.0f * pi, q = d.turn[2] * 2.0f * pi;
-			const float cy = std::cos(y), sy = std::sin(y), cp = std::cos(p), sp = std::sin(p), cq = std::cos(q), sq = std::sin(q);
-			const float m[3][3] = {
-				{ cy * cq + sy * sp * sq, -cy * sq + sy * sp * cq, sy * cp },
-				{ cp * sq, cp * cq, -sp },
-				{ -sy * cq + cy * sp * sq, sy * sq + cy * sp * cq, cy * cp } };
+		// adds a mesh turned by `m`, scaled, then moved to `place`
+		auto add = [&](const SceneDraw& d, imgui_app::render::Mesh mesh, const Matrix& m, float scale, const float* place) -> imgui_app::render::MeshDraw& {
 			// from the mesh to the camera: `turned` then `at`
 			float turned[3][3], at[3];
 			for (int i = 0; i < 3; i++)
 			{
 				for (int j = 0; j < 3; j++)
-					turned[i][j] = d.scale * (r[i][0] * m[0][j] + r[i][1] * m[1][j] + r[i][2] * m[2][j]);
-				at[i] = r[i][0] * d.at[0] + r[i][1] * d.at[1] + r[i][2] * d.at[2] + move[i];
+					turned[i][j] = scale * (r[i][0] * m[0][j] + r[i][1] * m[1][j] + r[i][2] * m[2][j]);
+				at[i] = r[i][0] * place[0] + r[i][1] * place[1] + r[i][2] * place[2] + move[i];
 			}
 			imgui_app::render::MeshDraw& out = draws.emplace_back();
 			out.mesh = mesh;
@@ -91,6 +112,37 @@ namespace gpu
 				params[3] = (float)view.time;
 				std::copy(d.params.begin(), d.params.end(), params + 12);
 			}
+			return out;
+		};
+		size_t buffers = 0;
+		for (const SceneDraw& d : view.draws)
+		{
+			const imgui_app::render::Mesh mesh = find_mesh(owner, d.mesh);
+			if (!mesh)
+				return "scene3d: unknown mesh " + std::to_string(d.mesh);
+			const Matrix m = turned_by(d.turn);
+			if (!d.instances)
+				add(d, mesh, m, d.scale, d.at.data());
+			else if (d.instances->empty())
+				continue;
+			else if (imgui_app::render::has_instances())
+			{
+				if (s.instances.size() <= buffers)
+					s.instances.emplace_back();
+				const imgui_app::render::Instances copies = s.instances[buffers++].fill(*d.instances);
+				if (!copies)
+					return "scene3d: not enough memory for the instances";
+				imgui_app::render::MeshDraw& out = add(d, mesh, m, d.scale, d.at.data());
+				out.instances = copies, out.instance_count = (int)d.instances->size();
+			}
+			else
+				for (const Transform& copy : *d.instances)
+				{
+					float place[3];
+					for (int i = 0; i < 3; i++)
+						place[i] = d.at[i] + d.scale * (m[i][0] * copy.at[0] + m[i][1] * copy.at[1] + m[i][2] * copy.at[2]);
+					add(d, mesh, product(m, turned_by(copy)), d.scale * copy.scale, place);
+				}
 		}
 		float clear[4];
 		for (int i = 0; i < 4; i++)

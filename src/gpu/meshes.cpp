@@ -1,6 +1,7 @@
 // Evisto - Copyright (C) 2026 Thomas Gourgnier - SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "gpu/meshes.h"
+#include "gpu/shapes.h"
 #include "imgui_app_render.h"
 #include <algorithm>
 #include <map>
@@ -18,15 +19,23 @@ namespace gpu
 			static_assert(sizeof(imgui_app::render::Vertex) == 8 * sizeof(float));
 			return imgui_app::render::create_mesh(reinterpret_cast<const imgui_app::render::Vertex*>(corners.data()), (int)(corners.size() / 8));
 		}
+
+		int keep(const void* owner, imgui_app::render::Mesh mesh)
+		{
+			if (!mesh)
+				return 0;
+			kept[++last_kept] = { owner, mesh };
+			return last_kept;
+		}
 	}
 
-	int upload_mesh(const void* owner, const std::vector<float>& corners)
+	int upload_mesh(const void* owner, const std::vector<float>& corners) { return keep(owner, make_mesh(corners)); }
+
+	int upload_shape(const void* owner, Shape shape, float a, float b, float c)
 	{
-		const imgui_app::render::Mesh mesh = make_mesh(corners);
-		if (!mesh)
-			return 0;
-		kept[++last_kept] = { owner, mesh };
-		return last_kept;
+		const std::vector<imgui_app::render::Vertex> vertices = shape == Shape::Box ? box_vertices(a, b, c)
+			: shape == Shape::Sphere ? sphere_vertices(a) : shape == Shape::Capsule ? capsule_vertices(a, b) : cylinder_vertices(a, b);
+		return keep(owner, imgui_app::render::create_mesh(vertices.data(), (int)vertices.size()));
 	}
 
 	bool update_mesh(const void* owner, int number, const std::vector<float>& corners)

@@ -7,6 +7,7 @@
 #include "model/widgets/content.h"
 
 #ifdef EVISTO_PYTHON
+#include "common/transform.h"
 #include "view/shapes.h"
 #include "gpu/camera.h"
 #include "gpu/meshes.h"
@@ -21,6 +22,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
+#include <iterator>
 
 namespace pyscript
 {
@@ -1227,6 +1230,25 @@ namespace pyscript
 		return mesh ? PyLong_FromLong(mesh) : value_error("3D is not available");
 	}
 
+	static PyObject* ui_mesh_shape(PyObject*, PyObject* args)
+	{
+		const char* name = nullptr;
+		float size[3]{};
+		if (!PyArg_ParseTuple(args, "s|fff", &name, &size[0], &size[1], &size[2]))
+			return nullptr;
+		const struct { const char* name; gpu::Shape shape; int sizes; } shapes[] = { { "box", gpu::Shape::Box, 3 }, { "sphere", gpu::Shape::Sphere, 1 },
+			{ "capsule", gpu::Shape::Capsule, 2 }, { "cylinder", gpu::Shape::Cylinder, 2 } };
+		const auto found = std::find_if(std::begin(shapes), std::end(shapes), [name](const auto& s) { return std::strcmp(s.name, name) == 0; });
+		if (found == std::end(shapes))
+			return value_error("shape is \"box\", \"sphere\", \"capsule\" or \"cylinder\"");
+		if (PyTuple_Size(args) != 1 + found->sizes || !std::all_of(size, size + found->sizes, [](float v) { return v > 0.0f && std::isfinite(v); }))
+			return value_error("box: width, height, depth; sphere: radius; capsule and cylinder: radius, height; all above 0");
+		if (gpu::owned_meshes(current_script()) >= 8192)
+			return value_error("8192 meshes at most: release those which are far");
+		const int mesh = gpu::upload_shape(current_script(), found->shape, size[0], size[1], size[2]);
+		return mesh ? PyLong_FromLong(mesh) : value_error("3D is not available");
+	}
+
 	static PyObject* ui_mesh_update(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "handle", "vertices", "indices", nullptr };
@@ -1276,8 +1298,30 @@ namespace pyscript
 		return true;
 	}
 
-	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params"}
-	static bool read_draw(PyObject* item, gpu::SceneDraw& draw)
+	// The copies of a mesh out of a buffer: floats, eight per copy (position, scale, quaternion)
+	static bool read_transforms(PyObject* buffer, std::vector<Transform>& out)
+	{
+		constexpr size_t most = 1000000;			// copies
+		Py_buffer data{};
+		if (PyObject_GetBuffer(buffer, &data, PyBUF_CONTIG_RO | PyBUF_FORMAT) < 0)
+			return false;
+		const char format = data.format && *data.format ? data.format[std::strlen(data.format) - 1] : 'B';
+		const size_t count = (size_t)data.len / sizeof(Transform);
+		const bool ok = (format == 'f' || data.itemsize == 1) && data.len % sizeof(Transform) == 0 && count <= most;
+		if (ok && count > 0)
+		{
+			out.resize(count);
+			std::memcpy(out.data(), data.buf, count * sizeof(Transform));
+		}
+		PyBuffer_Release(&data);
+		if (!ok)
+			value_error("transforms is a buffer of 32-bit floats, 8 per copy: x, y, z, scale, then a quaternion x, y, z, w");
+		return ok;
+	}
+
+	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms"}; `copies` keeps the
+	// transforms until the scene is drawn
+	static bool read_draw(PyObject* item, gpu::SceneDraw& draw, std::deque<std::vector<Transform>>& copies)
 	{
 		if (PyLong_Check(item))
 		{
@@ -1313,6 +1357,12 @@ namespace pyscript
 		}
 		if (PyObject* params = PyDict_GetItemString(item, "params"); params && !read_floats_into(params, draw.params.data(), 0, 4))
 			return false;
+		if (PyObject* transforms = PyDict_GetItemString(item, "transforms"); transforms && !is_none(transforms))
+		{
+			if (!read_transforms(transforms, copies.emplace_back()))
+				return false;
+			draw.instances = copies.back();
+		}
 		return !PyErr_Occurred();
 	}
 
@@ -1356,10 +1406,11 @@ namespace pyscript
 		if (n < 0 || n > 8192)
 			return value_error("draws is a list of 8192 entries at most");
 		view.draws.resize((size_t)n);
+		std::deque<std::vector<Transform>> copies;
 		for (Py_ssize_t i = 0; i < n; i++)
 		{
 			PyObject* item = PySequence_GetItem(list, i);
-			const bool ok = item && read_draw(item, view.draws[i]);
+			const bool ok = item && read_draw(item, view.draws[i], copies);
 			Py_XDECREF(item);
 			if (!ok)
 				return nullptr;
@@ -1384,9 +1435,10 @@ namespace pyscript
 			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
 			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\", hover=False): a solid in space" },
 			{ "mesh_upload", KEYWORDS(ui_mesh_upload), "mesh_upload(vertices, indices=None) -> handle: triangles kept on the graphics card, 8 floats per vertex (position, normal, uv)" },
+			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\"}" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\"): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\"}; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w)" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

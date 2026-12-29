@@ -54,7 +54,7 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
 | `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | une image calculée par la carte graphique ; voir plus bas |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | un solide en 3D ; voir plus bas |
-| `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | géométrie gardée sur la carte graphique |
+| `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_shape(shape, *size)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | géométrie gardée sur la carte graphique |
 | `ui.scene3d(draws, eye=..., target=..., fov=45, near=0.1, far=500, ...)` | maillages gardés dans une même vue ; voir plus bas |
 | `ui.read(name, places)` | les valeurs d’une passe ; voir plus bas |
 | `ui.image(file, width=1, opacity=1, button=False)` | affiche une image de la présentation ; voir plus bas |
@@ -655,8 +655,10 @@ def draw(ui):
 `ui.scene3d` dessine plusieurs maillages dans une même vue, avec un tampon de profondeur commun. La géométrie est envoyée une fois par `ui.mesh_upload` ; à chaque image, seuls les identifiants et les places sont donnés.
 
 - `vertices` est un tampon contigu de flottants 32 bits (`array("f")`, `memoryview`), 8 par sommet : position, normale, uv ; trois sommets par triangle, ou `indices` (entiers non signés de 16 ou 32 bits).
+- `ui.mesh_shape` garde une forme simple autour de son centre : `("box", largeur, hauteur, profondeur)`, `("sphere", rayon)`, `("capsule", rayon, hauteur)`, `("cylinder", rayon, hauteur)` ; l’axe est vertical, et la hauteur d’une capsule comprend ses bouts arrondis.
 - `ui.mesh_update` remplace la géométrie sous le même identifiant. `ui.mesh_release` la libère. Evisto libère tous les maillages d’un script quand son code change ou que la présentation est fermée. Au plus 8192 maillages par script.
 - Une entrée est un identifiant, ou un dictionnaire : `mesh`, `at` (x, y, z), `turn` (lacet, ou (lacet, tangage, roulis), en tours), `scale`, `color`, `params` (4 nombres lus par votre shader).
+- `transforms`, dans le dictionnaire, dessine d’un coup de nombreuses copies du maillage (1 000 000 au plus) : un tampon contigu de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation). `at`, `turn` et `scale` placent alors tout le groupe ; la couleur est commune. Un tampon vide ne dessine rien. Avec OpenGL, les copies sont dessinées une par une, plus lentement.
 - `shader`, `images` et `name` s’emploient comme pour `ui.mesh` ; le shader et les textures sont communs à toute la vue (un atlas pour plusieurs textures). La lumière reste fixe dans le monde.
 
 ## Lire une passe

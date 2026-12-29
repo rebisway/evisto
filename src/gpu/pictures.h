@@ -4,14 +4,18 @@
 // pictures of shaders
 
 #pragma once
+#include "common/transform.h"
 #include "gpu/passes.h"
 #include "imgui_app_render.h"
 #include <array>
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 namespace gpu
 {
@@ -20,6 +24,24 @@ namespace gpu
 	extern std::map<std::string, Compiled> picture_shaders, mesh_shaders;
 	// The shader of meshes of this source, compiled the first time
 	const Compiled& mesh_shader(const std::string& code);
+
+	// The copies of a mesh on the graphics card; the buffer is kept while it is large enough
+	class InstanceBuffer
+	{
+	public:
+		InstanceBuffer() = default;
+		InstanceBuffer(InstanceBuffer&& other) noexcept { swap(other); }
+		InstanceBuffer& operator=(InstanceBuffer&& other) noexcept { swap(other); return *this; }
+		~InstanceBuffer() { imgui_app::render::destroy_instances(_buffer); }
+		// 0 when the buffer cannot be made
+		imgui_app::render::Instances fill(std::span<const Transform> transforms);
+
+	private:
+		void swap(InstanceBuffer& other) { std::swap(_buffer, other._buffer), std::swap(_capacity, other._capacity); }
+
+		imgui_app::render::Instances _buffer = 0;
+		size_t _capacity = 0;
+	};
 
 	struct Picture
 	{
@@ -30,6 +52,7 @@ namespace gpu
 		imgui_app::render::Shader shader = 0;
 		std::array<ImTextureID, imgui_app::render::shader_images> images{};
 		uint64_t mesh = 0;				// of a solid
+		std::vector<InstanceBuffer> instances;	// of a scene, one by draw which has some
 		int used = 0;
 	};
 	// One picture per widget and size

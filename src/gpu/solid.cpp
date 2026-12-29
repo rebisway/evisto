@@ -118,11 +118,15 @@ namespace gpu
 			made.low = FLT_MAX, made.high = -FLT_MAX;
 			for (const Vertex& v : vertices)
 				made.low = std::min(made.low, v.position[1]), made.high = std::max(made.high, v.position[1]);
-			// x, y, z, scale, turn: the layout of render::Instance
 			const int copies = view.instances ? (int)(view.instances->size() / 5) : 0;
-			const auto* instances = copies ? reinterpret_cast<const imgui_app::render::Instance*>(view.instances->data()) : nullptr;
 			if (vertices.size() * (size_t)std::max(copies, 1) > 5000000)
 				return "too many instances for this shape: lower the detail";
+			std::vector<imgui_app::render::Instance> instances((size_t)copies);
+			for (int i = 0; i < copies; i++)
+			{
+				const float* from = &(*view.instances)[(size_t)i * 5];		// x, y, z, scale, turn around the vertical
+				instances[i] = { { from[0], from[1], from[2] }, from[3], { 0.0f, std::sin(pi * from[4]), 0.0f, std::cos(pi * from[4]) } };
+			}
 			if (copies)
 			{
 				// the colour goes over the heights of all the copies
@@ -134,7 +138,7 @@ namespace gpu
 				}
 				made.low = low, made.high = high;
 			}
-			made.mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size(), instances, copies);
+			made.mesh = imgui_app::render::create_mesh(vertices.data(), (int)vertices.size(), instances.data(), copies);
 			made.vertices = std::move(vertices);
 		}
 		const imgui_app::render::Mesh mesh = made.mesh;

@@ -24,6 +24,41 @@ namespace gpu
 					out.insert(out.end(), { at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v0), at(u1, v1), at(u0, v1) });
 				}
 		}
+
+		// A point of the outline of a round shape: its distance to the axis, its height and its normal
+		struct Outline { float radius, y, across, up; };
+
+		std::vector<Vertex> lathe(const std::vector<Outline>& outline)
+		{
+			std::vector<Vertex> out;
+			for (size_t k = 0; k + 1 < outline.size(); k++)
+			{
+				const Outline ends[] = { outline[k], outline[k + 1] };
+				if (ends[0].radius == ends[1].radius && ends[0].y == ends[1].y)
+					continue;						// an edge: only the normal changes
+				const float rows = (float)(outline.size() - 1);
+				grid(out, 24, 1, [&](float u, float v) {
+					const Outline& p = ends[v > 0.5f];
+					const float c = std::cos(2.0f * pi * u), s = std::sin(2.0f * pi * u);
+					return Vertex{ { p.radius * c, p.y, p.radius * s }, { p.across * c, p.up, p.across * s }, { u, ((float)k + v) / rows } };
+				});
+			}
+			return out;
+		}
+
+		// Two half spheres, `apart` from each other
+		std::vector<Vertex> rounded(float radius, float apart)
+		{
+			constexpr int rows = 6;					// of a half
+			std::vector<Outline> outline;
+			for (int half = 0; half < 2; half++)
+				for (int i = 0; i <= rows; i++)
+				{
+					const float angle = pi * 0.5f * ((float)i / rows + (float)half), across = std::sin(angle), up = std::cos(angle);
+					outline.push_back({ radius * across, radius * up + (half ? -0.5f : 0.5f) * apart, across, up });
+				}
+			return lathe(outline);
+		}
 	}
 
 	std::vector<Vertex> solid_vertices(int shape, int detail, int seed, float relief)
@@ -96,5 +131,26 @@ namespace gpu
 			}
 		}
 		return out;
+	}
+
+	std::vector<Vertex> box_vertices(float width, float height, float depth)
+	{
+		std::vector<Vertex> out = solid_vertices(0, 1, 0, 0.0f);		// the cube, 1.5 wide
+		const float size[] = { width, height, depth };
+		for (Vertex& v : out)
+			for (int k = 0; k < 3; k++)
+				v.position[k] *= size[k] / 1.5f;
+		return out;
+	}
+
+	std::vector<Vertex> sphere_vertices(float radius) { return rounded(radius, 0.0f); }
+
+	std::vector<Vertex> capsule_vertices(float radius, float height) { return rounded(radius, std::max(height - 2.0f * radius, 0.0f)); }
+
+	std::vector<Vertex> cylinder_vertices(float radius, float height)
+	{
+		const float top = 0.5f * height;
+		return lathe({ { 0.0f, top, 0.0f, 1.0f }, { radius, top, 0.0f, 1.0f }, { radius, top, 1.0f, 0.0f },
+			{ radius, -top, 1.0f, 0.0f }, { radius, -top, 0.0f, -1.0f }, { 0.0f, -top, 0.0f, -1.0f } });
 	}
 }
