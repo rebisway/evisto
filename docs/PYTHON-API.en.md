@@ -644,25 +644,187 @@ def draw(ui):
 
 ## 3D solids
 
-`ui.mesh` draws a solid with perspective: `shape` is `"cube"`, `"sphere"`, `"torus"`, `"relief"` (set by `detail` from 1 to 10 and `seed`), or a list of points `(x, y, z)`, three per triangle (60,000 at most), in a visible space of about -1.3 to 1.3. `turn` turns around the vertical (1 = a full turn), `tilt` leans the view (0.5 level, 1 from above). `color` paints the bottom, `accent` the top, `background` what is behind. `image` lays an image file on the solid. `shader` replaces the standard lighting: GLSL defining `vec4 shade(vec3 position, vec3 normal, vec2 uv)`; it reads `param[0].xyz` (direction of the light), `param[0].w` (time), `param[1]` and `param[2]` (colours), `param[3]` (the 4 numbers of `params`) and `image0`. A point may be `(x, y, z, u, v)` to place the image. The camera: `distance` moves it away (4 by default), `target` is the point looked at, `eye` places it freely (replaces `turn`, `tilt` and `distance`), `fov` sets its field of view in degrees. Once the solid is clicked, the mouse and the keys drive its camera (unless `eye` places it), as `camera` says: `"orbit"` (drag turns, right button pans, wheel zooms), `"iso"` (isometric, no perspective: drag pans, wheel zooms, left and right arrows turn by a quarter), `"fps"` (drag looks, arrows, WASD or ZQSD move). `path` is a camera path: a list of places `(x, y, z)`, or of pairs `(place, target)`, followed along a curve by `at` from 0 to 1 (a channel, a slider, the time). `smooth`, in seconds, makes `target` and `eye` follow without jumps: `ui.mesh("cube", instances=[car], target=car[:3], smooth=0.4)` chases an object. `images` gives up to four images to the shader (`image0` to `image3`) and `image` is the first; `"@name"` reads a pass. `ui.mesh` returns `(i, x, y, z)` on the frame of a click on the solid (the copy hit, 0 without `instances`, and the point in its space), else `None`. With `hover=True` it returns `(i, x, y, z, pressed)` while the pointer is over the solid, `pressed` being `True` while the left button is down: that button is left to the script and the right one moves the camera. With `name`, the solid is itself a pass, which a `ui.shader` can process: `ui.mesh("torus", name="ring")` then `ui.shader(BLUR, images=["@ring"])`. `instances` copies the solid: a list of `(x, y, z)`, followed if wanted by a scale and a turn (20,000 at most, drawn by the graphics card); for example `ui.mesh("cube", distance=12, instances=[(x * 2, 0, 0, 0.5) for x in range(-2, 3)])`.
+Two functions draw in space: `ui.mesh` for one solid, given at each frame, and `ui.scene3d` for a scene of several meshes kept on the graphics card.
+
+### A solid
+
+```python
+def draw(ui):
+    for i, shape in enumerate(("cube", "sphere", "torus", "relief")):
+        if i:
+            ui.same_line()
+        ui.mesh(shape, width=1 / (4 - i), turn=0.1, tilt=0.65, color="#2E7D6B", accent="#FFC857")
+```
+
+![Cube, sphere, torus and relief](images/solids.png)
+
+| Parameter | Effect |
+|---|---|
+| `shape` | `"cube"`, `"sphere"`, `"torus"`, `"relief"`, or a list of points |
+| `turn`, `tilt` | the view: `turn` goes around the vertical (1 = a full turn); `tilt` is 0.5 level, 1 from above |
+| `color`, `accent`, `background` | colours of the bottom, of the top and behind |
+| `detail`, `seed` | of the relief: finesse from 1 to 10, and which one |
+| `image` | an image file laid on the solid |
+
+A solid of your own is a list of points, three per triangle (60,000 at most), between about -1.3 and 1.3. With `(x, y, z, u, v)`, a point also places the image.
 
 ```python
 PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.7, -0.75), (0.75, -0.7, 0.75), (0, 0.75, 0),
            (0.75, -0.7, 0.75), (-0.75, -0.7, 0.75), (0, 0.75, 0),     (-0.75, -0.7, 0.75), (-0.75, -0.7, -0.75), (0, 0.75, 0)]
 
 def draw(ui):
-    ui.mesh(PYRAMID, turn=ui.slider("turn", 0.1, 0.0, 1.0), tilt=0.65)
+    ui.mesh(PYRAMID, turn=0.1, tilt=0.65)
 ```
 
-`ui.scene3d` draws many meshes in one view, with a common depth buffer. Send the geometry once with `ui.mesh_upload`, then give only handles and places at each frame.
+### Copies
 
-- `vertices` is a contiguous buffer of 32-bit floats (`array("f")`, `memoryview`), 8 per vertex: position, normal, uv; three vertices per triangle, or `indices` (16 or 32-bit unsigned integers).
-- `ui.mesh_shape` keeps a basic shape around its centre: `("box", width, height, depth)`, `("sphere", radius)`, `("capsule", radius, height)`, `("cylinder", radius, height)`; the axis is vertical, and the height of a capsule includes its round ends.
-- `ui.mesh_update` replaces the geometry under the same handle. `ui.mesh_release` frees it. Evisto frees all the meshes of a script when its code changes or the presentation is closed. At most 8192 meshes per script.
-- A draw is a handle, or a dict: `mesh`, `at` (x, y, z), `turn` (yaw, or (yaw, pitch, roll), in turns), `scale`, `color`, `params` (4 numbers read by your shader).
-- `transforms`, in the dict, draws many copies of the mesh at once (1,000,000 at most): a contiguous buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned). `at`, `turn` and `scale` then place the whole group; its colour is common. An empty buffer draws nothing. With OpenGL the copies are drawn one by one, more slowly.
-- `bodies`, in place of `transforms`, draws a mesh for each body of a group of the [physics](#physics): `"world/group"`. Nothing is drawn while the group does not exist.
-- `shader`, `images` and `name` work as for `ui.mesh`; the shader and the textures are common to the whole view (use an atlas for several textures). The light stays fixed in the world.
+`instances` draws the solid many times: a list of `(x, y, z)`, followed if wanted by a scale and a turn (20,000 copies at most).
+
+```python
+import math
+
+def draw(ui):
+    ring = [(3 * math.cos(a), 0, 3 * math.sin(a), 0.5, a / math.tau)   # x, y, z, scale, turn
+            for a in (i * math.tau / 12 for i in range(12))]
+    ui.mesh("cube", instances=ring, distance=11, tilt=0.7)
+```
+
+![Twelve cubes in a circle and a striped sphere](images/solids-copies.png)
+
+### Camera
+
+| Parameter | Effect |
+|---|---|
+| `distance` | from the solid, 4 by default |
+| `target` | the point looked at |
+| `fov` | field of view, in degrees |
+| `eye` | places the camera freely; replaces `turn`, `tilt` and `distance` |
+| `smooth` | seconds the camera takes to follow `target` and `eye` |
+| `path`, `at` | a path of the camera, and where it is on it, from 0 to 1 |
+
+Once the solid is clicked, the mouse and the keys move the camera, unless `eye` places it:
+
+| `camera` | Drag | Right button | Wheel | Keys |
+|---|---|---|---|---|
+| `"orbit"` | turns | pans | zooms | |
+| `"iso"`, without perspective | pans | pans | zooms | left and right arrows: a quarter turn |
+| `"fps"` | looks around | looks around | | arrows, WASD or ZQSD: move |
+
+Following an object:
+
+```python
+import math
+
+def draw(ui):
+    car = (6 * math.cos(ui.time()), 0, 6 * math.sin(ui.time()))
+    ui.mesh("cube", instances=[car, (0, 0, 0)], target=car, distance=10, tilt=0.7, smooth=0.4)
+```
+
+Along a path, a list of places or of pairs `(place, target)`:
+
+```python
+PATH = [((0, 1, -6), (0, 0, 0)),
+        ((6, 2, 0), (0, 0, 0)),
+        ((0, 4, 6), (0, 0, 0))]
+
+def draw(ui):
+    at = ui.slider("Along the path", ui.data.get("at", 0.0), 0.0, 1.0)
+    ui.data["at"] = at
+    ui.mesh("torus", path=PATH, at=at)
+```
+
+### Its own shader
+
+`shader` replaces the lighting: GLSL code which defines `shade` and returns a colour.
+
+```python
+STRIPES = """
+vec4 shade(vec3 position, vec3 normal, vec2 uv)
+{
+    float light = 0.3 + 0.7 * max(dot(normal, param[0].xyz), 0.0);
+    float stripe = step(0.5, fract(position.y * param[3].x + param[0].w));
+    return vec4(mix(param[1].rgb, param[2].rgb, stripe) * light, 1.0);
+}
+"""
+
+def draw(ui):
+    ui.mesh("sphere", shader=STRIPES, params=[4], color="#1B4965", accent="#FFC857")
+```
+
+| Read by the shader | Content |
+|---|---|
+| `position`, `normal`, `uv` | the point drawn |
+| `param[0]` | `xyz`: direction of the light, `w`: time in seconds |
+| `param[1]`, `param[2]` | `color` and `accent` |
+| `param[3]` | the four numbers of `params` |
+| `image0` to `image3` | the files of `images`; `image` is the first, and `"@name"` reads a pass |
+
+With `name`, the picture of the solid becomes a pass, which a `ui.shader` can process: `ui.mesh("torus", name="ring")`, then `ui.shader(BLUR, images=["@ring"])`.
+
+### Clicks
+
+`ui.mesh` returns `(i, x, y, z)` when the solid is clicked: the number of the copy, then the point in its space. Otherwise it returns `None`.
+
+```python
+BOXES = [(-2, 0, 0), (0, 0, 0), (2, 0, 0)]
+hit = None
+
+def draw(ui):
+    global hit
+    click = ui.mesh("cube", instances=BOXES, distance=9)
+    if click:
+        hit = click[0]
+    ui.text("Click on a cube" if hit is None else f"Cube {hit}")
+```
+
+With `hover=True`, it returns `(i, x, y, z, pressed)` as long as the pointer is over the solid. The left button then belongs to the script, and the right one moves the camera.
+
+### A scene of several meshes
+
+Keep the meshes once, then give their numbers and their places at each frame.
+
+```python
+meshes = {}
+
+def draw(ui):
+    if not meshes:   # sent once, then kept on the graphics card
+        meshes["ground"] = ui.mesh_shape("box", 12, 0.2, 12)
+        meshes["trunk"] = ui.mesh_shape("cylinder", 0.2, 1.5)
+        meshes["leaves"] = ui.mesh_shape("sphere", 0.9)
+    draws = [{"mesh": meshes["ground"], "at": (0, -0.1, 0), "color": "#4E7A45"}]
+    for x in (-3, 0, 3):
+        draws.append({"mesh": meshes["trunk"], "at": (x, 0.75, 0), "color": "#8A5A33"})
+        draws.append({"mesh": meshes["leaves"], "at": (x, 2.1, 0), "color": "#7FB069"})
+    ui.scene3d(draws, eye=(5, 5, -9), target=(0, 1, 0), background="#1B2430")
+```
+
+![Three trees on a lawn](images/scene3d.png)
+
+| Function | Effect |
+|---|---|
+| `ui.mesh_shape(shape, *size)` | keeps a basic shape: `("box", width, height, depth)`, `("sphere", radius)`, `("capsule", radius, height)`, `("cylinder", radius, height)` |
+| `ui.mesh_upload(vertices, indices=None)` | keeps your own triangles |
+| `ui.mesh_update(handle, vertices, indices=None)` | replaces them under the same number |
+| `ui.mesh_release(handle)` | frees them |
+| `ui.scene3d(draws, eye, target, fov, near, far, ...)` | draws the scene |
+
+A shape is around its centre, its axis vertical; the height of a capsule includes its round ends. `vertices` is a buffer of 32-bit floats (`array("f")`, `memoryview`), 8 per vertex: position, normal, uv. `indices` holds unsigned integers of 16 or 32 bits. A script keeps 8192 meshes at most, freed when its code changes or the presentation is closed.
+
+Each element of `draws` is the number of a mesh, or a dict:
+
+| Key | Content |
+|---|---|
+| `mesh` | its number |
+| `at` | `(x, y, z)` |
+| `turn` | in turns: yaw, or `(yaw, pitch, roll)` |
+| `scale`, `color` | size and colour |
+| `params` | four numbers for the shader |
+| `transforms` | many copies at once |
+| `bodies` | `"world/group"`: one copy per body of the [physics](#physics) |
+
+`transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly.
+
+`shader`, `images` and `name` work as for `ui.mesh`, for the whole scene.
 
 ## Physics
 
@@ -711,6 +873,15 @@ Units are metres, seconds, kilograms and newtons; Y goes up. The worlds follow t
 - **Joints**: `"fixed"`, `"point"` (ball joint), `"hinge"`, `"slider"`, `"distance"`. A body is `"group"` (its first one) or `("group", index)`; `at`, `to` and `axis` are places and a direction of the world, when the joint is made. `limits` are `(low, high)`, in radians or metres.
 - **Turns**: a quaternion of the physics and `turn` of `ui.scene3d` go the same way: about an axis pointing at you, a positive angle turns clockwise.
 - For a whole group, `bodies` and `physics_push` do the work without a Python loop.
+
+A script also reaches the bodies of a **Physics** widget, by the name of its world and the names of its bodies. Here, a button throws the ball of the example *Physics* into the air:
+
+```python
+def draw(ui):
+    ball = ui.physics_body("cubes and ball", "ball")
+    if ball and ui.button("Throw"):
+        ui.physics_push("cubes and ball", "ball", impulse=(0, 200, 0))
+```
 
 ## Reading a pass
 

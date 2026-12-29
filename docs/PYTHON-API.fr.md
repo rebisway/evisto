@@ -644,25 +644,187 @@ def draw(ui):
 
 ## Solides 3D
 
-`ui.mesh` dessine un solide en perspective : `shape` vaut `"cube"`, `"sphere"`, `"torus"`, `"relief"` (réglé par `detail` de 1 à 10 et `seed`), ou une liste de points `(x, y, z)`, trois par triangle (60 000 au plus), dans un espace visible d’environ -1,3 à 1,3. `turn` tourne autour de la verticale (1 = un tour), `tilt` incline la vue (0,5 de face, 1 de dessus). `color` colore le bas, `accent` le haut, `background` le fond. `image` pose un fichier image sur le solide. `shader` remplace l’éclairage standard : du GLSL qui définit `vec4 shade(vec3 position, vec3 normal, vec2 uv)` ; il lit `param[0].xyz` (direction de la lumière), `param[0].w` (temps), `param[1]` et `param[2]` (couleurs), `param[3]` (les 4 nombres de `params`) et `image0`. Un point peut s’écrire `(x, y, z, u, v)` pour placer l’image. La caméra : `distance` l’éloigne (4 par défaut), `target` est le point regardé, `eye` la place librement (remplace `turn`, `tilt` et `distance`), `fov` règle son ouverture en degrés. Après un clic sur le solide, la souris et le clavier pilotent sa caméra (sauf quand `eye` la place), au choix de `camera` : `"orbit"` (glisser tourne, bouton droit déplace, molette zoome), `"iso"` (isométrique sans perspective : glisser déplace, molette zoome, flèches gauche et droite tournent d’un quart), `"fps"` (glisser regarde, flèches, ZQSD ou WASD avancent). `path` est un parcours de caméra : une liste de positions `(x, y, z)`, ou de couples `(position, cible)`, suivie en courbe par `at` de 0 à 1 (un canal, un curseur, le temps). `smooth`, en secondes, fait suivre `target` et `eye` sans à-coups : `ui.mesh("cube", instances=[car], target=car[:3], smooth=0.4)` poursuit un objet. `images` donne jusqu’à quatre images au shader (`image0` à `image3`) et `image` est la première ; `"@nom"` lit une passe. `ui.mesh` renvoie `(i, x, y, z)` à l’image d’un clic sur le solide (copie touchée, 0 sans `instances`, et point dans son espace), sinon `None`. Avec `hover=True`, il renvoie `(i, x, y, z, appuyé)` tant que le pointeur est sur le solide, `appuyé` valant `True` tant que le bouton gauche est enfoncé : ce bouton revient au script et le droit déplace la caméra. Avec `name`, le solide est lui-même une passe, qu’un `ui.shader` peut retraiter : `ui.mesh("torus", name="tore")` puis `ui.shader(FLOU, images=["@tore"])`. `instances` recopie le solide : une liste de `(x, y, z)`, suivis au choix d’une échelle et d’une rotation en tours (20 000 au plus, dessinées par la carte graphique) ; par exemple `ui.mesh("cube", distance=12, instances=[(x * 2, 0, 0, 0.5) for x in range(-2, 3)])`.
+Deux fonctions dessinent dans l’espace : `ui.mesh` pour un solide, décrit à chaque image, et `ui.scene3d` pour une scène de plusieurs maillages gardés sur la carte graphique.
+
+### Un solide
+
+```python
+def draw(ui):
+    for i, shape in enumerate(("cube", "sphere", "torus", "relief")):
+        if i:
+            ui.same_line()
+        ui.mesh(shape, width=1 / (4 - i), turn=0.1, tilt=0.65, color="#2E7D6B", accent="#FFC857")
+```
+
+![Cube, sphère, tore et relief](images/solids.png)
+
+| Paramètre | Effet |
+|---|---|
+| `shape` | `"cube"`, `"sphere"`, `"torus"`, `"relief"`, ou une liste de points |
+| `turn`, `tilt` | la vue : `turn` tourne autour de la verticale (1 = un tour) ; `tilt` vaut 0,5 de face, 1 de dessus |
+| `color`, `accent`, `background` | couleurs du bas, du haut et du fond |
+| `detail`, `seed` | pour le relief : finesse de 1 à 10, et tirage |
+| `image` | un fichier image posé sur le solide |
+
+Pour votre propre solide, donnez une liste de points, trois par triangle (60 000 au plus), entre -1,3 et 1,3 environ. Écrit `(x, y, z, u, v)`, un point place aussi l’image.
 
 ```python
 PYRAMID = [(-0.75, -0.7, -0.75), (0.75, -0.7, -0.75), (0, 0.75, 0),   (0.75, -0.7, -0.75), (0.75, -0.7, 0.75), (0, 0.75, 0),
            (0.75, -0.7, 0.75), (-0.75, -0.7, 0.75), (0, 0.75, 0),     (-0.75, -0.7, 0.75), (-0.75, -0.7, -0.75), (0, 0.75, 0)]
 
 def draw(ui):
-    ui.mesh(PYRAMID, turn=ui.slider("turn", 0.1, 0.0, 1.0), tilt=0.65)
+    ui.mesh(PYRAMID, turn=0.1, tilt=0.65)
 ```
 
-`ui.scene3d` dessine plusieurs maillages dans une même vue, avec un tampon de profondeur commun. La géométrie est envoyée une fois par `ui.mesh_upload` ; à chaque image, seuls les identifiants et les places sont donnés.
+### Des copies
 
-- `vertices` est un tampon contigu de flottants 32 bits (`array("f")`, `memoryview`), 8 par sommet : position, normale, uv ; trois sommets par triangle, ou `indices` (entiers non signés de 16 ou 32 bits).
-- `ui.mesh_shape` garde une forme simple autour de son centre : `("box", largeur, hauteur, profondeur)`, `("sphere", rayon)`, `("capsule", rayon, hauteur)`, `("cylinder", rayon, hauteur)` ; l’axe est vertical, et la hauteur d’une capsule comprend ses bouts arrondis.
-- `ui.mesh_update` remplace la géométrie sous le même identifiant. `ui.mesh_release` la libère. Evisto libère tous les maillages d’un script quand son code change ou que la présentation est fermée. Au plus 8192 maillages par script.
-- Une entrée est un identifiant, ou un dictionnaire : `mesh`, `at` (x, y, z), `turn` (lacet, ou (lacet, tangage, roulis), en tours), `scale`, `color`, `params` (4 nombres lus par votre shader).
-- `transforms`, dans le dictionnaire, dessine d’un coup de nombreuses copies du maillage (1 000 000 au plus) : un tampon contigu de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation). `at`, `turn` et `scale` placent alors tout le groupe ; la couleur est commune. Un tampon vide ne dessine rien. Avec OpenGL, les copies sont dessinées une par une, plus lentement.
-- `bodies`, à la place de `transforms`, dessine un maillage pour chaque corps d’un groupe de la [physique](#physique) : `"monde/groupe"`. Rien n’est dessiné tant que le groupe n’existe pas.
-- `shader`, `images` et `name` s’emploient comme pour `ui.mesh` ; le shader et les textures sont communs à toute la vue (un atlas pour plusieurs textures). La lumière reste fixe dans le monde.
+`instances` répète le solide : une liste de `(x, y, z)`, suivis au choix d’une échelle et d’une rotation en tours (20 000 copies au plus).
+
+```python
+import math
+
+def draw(ui):
+    cercle = [(3 * math.cos(a), 0, 3 * math.sin(a), 0.5, a / math.tau)   # x, y, z, échelle, rotation
+            for a in (i * math.tau / 12 for i in range(12))]
+    ui.mesh("cube", instances=cercle, distance=11, tilt=0.7)
+```
+
+![Douze cubes en cercle et une sphère rayée](images/solids-copies.png)
+
+### La caméra
+
+| Paramètre | Effet |
+|---|---|
+| `distance` | éloignement, 4 par défaut |
+| `target` | le point regardé |
+| `fov` | ouverture, en degrés |
+| `eye` | place la caméra librement ; remplace `turn`, `tilt` et `distance` |
+| `smooth` | temps, en secondes, que met la caméra à suivre `target` et `eye` |
+| `path`, `at` | un parcours de caméra, et l’avancement, de 0 à 1 |
+
+Après un clic sur le solide, la souris et le clavier déplacent la caméra, sauf quand `eye` la place :
+
+| `camera` | Glisser | Bouton droit | Molette | Touches |
+|---|---|---|---|---|
+| `"orbit"` | tourne | déplace | zoome | |
+| `"iso"`, sans perspective | déplace | déplace | zoome | flèches gauche et droite : un quart de tour |
+| `"fps"` | regarde autour | regarde autour | | flèches, ZQSD ou WASD : avancer |
+
+Suivre un objet :
+
+```python
+import math
+
+def draw(ui):
+    auto = (6 * math.cos(ui.time()), 0, 6 * math.sin(ui.time()))
+    ui.mesh("cube", instances=[auto, (0, 0, 0)], target=auto, distance=10, tilt=0.7, smooth=0.4)
+```
+
+Le long d’un parcours, une liste de positions ou de couples `(position, cible)` :
+
+```python
+PARCOURS = [((0, 1, -6), (0, 0, 0)),
+        ((6, 2, 0), (0, 0, 0)),
+        ((0, 4, 6), (0, 0, 0))]
+
+def draw(ui):
+    at = ui.slider("Avancement", ui.data.get("at", 0.0), 0.0, 1.0)
+    ui.data["at"] = at
+    ui.mesh("torus", path=PARCOURS, at=at)
+```
+
+### Son propre shader
+
+`shader` remplace l’éclairage : du code GLSL qui définit `shade` et renvoie une couleur.
+
+```python
+BANDES = """
+vec4 shade(vec3 position, vec3 normal, vec2 uv)
+{
+    float lumiere = 0.3 + 0.7 * max(dot(normal, param[0].xyz), 0.0);
+    float bande = step(0.5, fract(position.y * param[3].x + param[0].w));
+    return vec4(mix(param[1].rgb, param[2].rgb, bande) * lumiere, 1.0);
+}
+"""
+
+def draw(ui):
+    ui.mesh("sphere", shader=BANDES, params=[4], color="#1B4965", accent="#FFC857")
+```
+
+| Lu par le shader | Contenu |
+|---|---|
+| `position`, `normal`, `uv` | le point dessiné |
+| `param[0]` | `xyz` : direction de la lumière, `w` : temps en secondes |
+| `param[1]`, `param[2]` | `color` et `accent` |
+| `param[3]` | les quatre nombres de `params` |
+| `image0` à `image3` | les fichiers de `images` ; `image` est le premier, et `"@nom"` lit une passe |
+
+Avec `name`, l’image du solide devient une passe, qu’un `ui.shader` peut retraiter : `ui.mesh("torus", name="tore")`, puis `ui.shader(FLOU, images=["@tore"])`.
+
+### Les clics
+
+`ui.mesh` renvoie `(i, x, y, z)` quand on clique sur le solide : le numéro de la copie, puis le point dans son espace. Sinon, il renvoie `None`.
+
+```python
+CUBES = [(-2, 0, 0), (0, 0, 0), (2, 0, 0)]
+touche = None
+
+def draw(ui):
+    global touche
+    clic = ui.mesh("cube", instances=CUBES, distance=9)
+    if clic:
+        touche = clic[0]
+    ui.text("Cliquez sur un cube" if touche is None else f"Cube {touche}")
+```
+
+Avec `hover=True`, il renvoie `(i, x, y, z, appuyé)` tant que le pointeur est sur le solide. Le bouton gauche revient alors au script, et le droit déplace la caméra.
+
+### Une scène de plusieurs maillages
+
+Gardez les maillages une fois, puis donnez leurs numéros et leurs places à chaque image.
+
+```python
+maillages = {}
+
+def draw(ui):
+    if not maillages:   # envoyés une fois, puis gardés sur la carte graphique
+        maillages["sol"] = ui.mesh_shape("box", 12, 0.2, 12)
+        maillages["tronc"] = ui.mesh_shape("cylinder", 0.2, 1.5)
+        maillages["feuilles"] = ui.mesh_shape("sphere", 0.9)
+    objets = [{"mesh": maillages["sol"], "at": (0, -0.1, 0), "color": "#4E7A45"}]
+    for x in (-3, 0, 3):
+        objets.append({"mesh": maillages["tronc"], "at": (x, 0.75, 0), "color": "#8A5A33"})
+        objets.append({"mesh": maillages["feuilles"], "at": (x, 2.1, 0), "color": "#7FB069"})
+    ui.scene3d(objets, eye=(5, 5, -9), target=(0, 1, 0), background="#1B2430")
+```
+
+![Trois arbres sur une pelouse](images/scene3d.png)
+
+| Fonction | Effet |
+|---|---|
+| `ui.mesh_shape(forme, *taille)` | garde une forme simple : `("box", largeur, hauteur, profondeur)`, `("sphere", rayon)`, `("capsule", rayon, hauteur)`, `("cylinder", rayon, hauteur)` |
+| `ui.mesh_upload(vertices, indices=None)` | garde vos propres triangles |
+| `ui.mesh_update(numéro, vertices, indices=None)` | les remplace sous le même numéro |
+| `ui.mesh_release(numéro)` | les libère |
+| `ui.scene3d(draws, eye, target, fov, near, far, ...)` | dessine la scène |
+
+Une forme est placée autour de son centre, l’axe vertical ; la hauteur d’une capsule comprend ses bouts arrondis. `vertices` est un tampon de flottants 32 bits (`array("f")`, `memoryview`), 8 par sommet : position, normale, uv. `indices` contient des entiers non signés de 16 ou 32 bits. Un script garde au plus 8192 maillages, libérés quand son code change ou que la présentation est fermée.
+
+Chaque élément de `draws` est le numéro d’un maillage, ou un dictionnaire :
+
+| Clé | Contenu |
+|---|---|
+| `mesh` | son numéro |
+| `at` | `(x, y, z)` |
+| `turn` | en tours : lacet, ou `(lacet, tangage, roulis)` |
+| `scale`, `color` | taille et couleur |
+| `params` | quatre nombres pour le shader |
+| `transforms` | de nombreuses copies d’un coup |
+| `bodies` | `"monde/groupe"` : une copie par corps de la [physique](#physique) |
+
+`transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement.
+
+`shader`, `images` et `name` s’emploient comme pour `ui.mesh`, pour toute la scène.
 
 ## Physique
 
@@ -711,6 +873,15 @@ Les unités sont le mètre, la seconde, le kilogramme et le newton ; Y va vers l
 - **Liaisons** : `"fixed"` (encastrement), `"point"` (rotule), `"hinge"` (pivot), `"slider"` (glissière), `"distance"`. Un corps s’écrit `"groupe"` (le premier) ou `("groupe", indice)` ; `at`, `to` et `axis` sont des places et une direction du monde, au moment de la création. `limits` vaut `(bas, haut)`, en radians ou en mètres.
 - **Rotations** : un quaternion de la physique et `turn` de `ui.scene3d` vont dans le même sens : autour d’un axe pointé vers vous, un angle positif tourne dans le sens des aiguilles d’une montre.
 - Pour un groupe entier, `bodies` et `physics_push` font le travail sans boucle Python.
+
+Un script atteint aussi les corps d’un widget **Physique**, par le nom de son monde et ceux de ses corps. Ici, un bouton lance en l’air la balle de l’exemple *Physics* :
+
+```python
+def draw(ui):
+    balle = ui.physics_body("cubes and ball", "ball")
+    if balle and ui.button("Lancer"):
+        ui.physics_push("cubes and ball", "ball", impulse=(0, 200, 0))
+```
 
 ## Lire une passe
 

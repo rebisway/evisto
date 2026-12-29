@@ -420,7 +420,7 @@ Réglez sa durée (un survol de nombreuses diapos mérite 8 à 10 secondes), et 
 
 L'étoile sous l'aperçu range un widget dans **Favoris** ; **Récents** garde les derniers ajoutés.
 
-- **Evisto** : les widgets intégrés, rangés en *Contenu*, *Médias*, *Interactif* et *Données*, puis par type pour bâtir un tableau de bord ou une simulation pièce par pièce : *Instruments* (chaque type à part : cadran, afficheur, thermomètre...), *Commandes* (interrupteur, bouton poussoir, curseur, bouton rotatif, sélecteur), *Simulation* (chaque bloc de calcul, roues dentées) et *Entrées / sorties* (connexions à de vrais appareils). Chacun montre sa petite image dans la liste.
+- **Evisto** : les widgets intégrés, rangés en *Contenu*, *Médias*, *Interactif* et *Données*, puis par type pour bâtir un tableau de bord ou une simulation pièce par pièce : *Instruments* (chaque type à part : cadran, afficheur, thermomètre...), *Commandes* (interrupteur, bouton poussoir, curseur, bouton rotatif, sélecteur), *Simulation* (chaque bloc de calcul, roues dentées, physique) et *Entrées / sorties* (connexions à de vrais appareils). Chacun montre sa petite image dans la liste.
 - **Exemples** : des widgets livrés sous forme de fichiers `.evw`, à utiliser tels quels ou comme point de départ :
   - *Quiz*, *Traceur de fonctions*, *Tirage au sort*, et *Roue et boutons*, une roue pilotée par trois formes de la diapo ;
   - *Débit SNMP d'un port*, *Occupation des disques* et *Ping de machines*, pour les réseaux. Ils démarrent en **simulation**, pour montrer quelque chose sans réseau : décochez **Simulate** (les scripts sont en anglais), puis saisissez l'adresse, la communauté SNMP ou les machines à tester.
@@ -614,7 +614,7 @@ La dernière diapo de l'exemple *Instruments* est un pupitre de commande constru
 
 ### Fils
 
-En mode création, chaque commande affiche un point de sortie sur son bord droit, chaque instrument un point d'entrée sur son bord gauche, et un fil relie une commande à tous les instruments qui lisent son canal. Un formulaire offre une sortie par champ (sauf le bouton de copie). Un engrenage offre une sortie pour son angle et, s'il tourne seul, une entrée pour sa vitesse.
+En mode création, chaque commande affiche un point de sortie sur son bord droit, chaque instrument un point d'entrée sur son bord gauche, et un fil relie une commande à tous les instruments qui lisent son canal. Un formulaire offre une sortie par champ (sauf le bouton de copie). Un engrenage offre une sortie pour son angle et, s'il tourne seul, une entrée pour sa vitesse. Un widget Physique a un point pour chacun de ses canaux, et un pour sa remise à zéro.
 
 ![Des fils entre commandes et instruments](images/wires.png)
 
@@ -728,6 +728,75 @@ La **roue dentée** (catégorie *Simulation*) est une roue à denture droite au 
 ![Un train d'engrenages](images/gears.png)
 
 La bibliothèque la propose prête à l'emploi : **Train d'engrenages**, à côté de **Pupitre de commande** et de **Cuve régulée par PID**.
+
+### Physique
+
+Le widget **Physique** (catégorie *Simulation*) est une scène de corps qui tombent, se heurtent et se tiennent. Il se règle dans ses propriétés, sans code, et se relie aux autres widgets par des canaux.
+
+![Une balle traverse un portique et tombe sur des cubes](images/physics-ball.png)
+
+La bibliothèque l’ajoute avec des cubes, une balle et le sol. Les mesures sont en mètres, kilogrammes, secondes et degrés ; y va vers le haut.
+
+**Le monde**
+
+| Propriété | Effet |
+|---|---|
+| **Nom du monde** | par lui, les scripts retrouvent les corps ; deux widgets de même nom montrent le même monde |
+| **Gravité** | selon x, y et z |
+| **Dans un plan** | les corps ne bougent que selon x et y |
+| **Précision** | plus d’étapes de calcul, pour les hautes piles et les longues chaînes |
+| **Remise à zéro** | un canal, celui d’un bouton par exemple, qui remet tout à sa place de départ |
+
+**Les corps**
+
+Choisissez un corps dans la liste pour régler sa forme, sa place, sa masse, son frottement et son rebond. **Nombre** le répète selon x, y et z, à l’**Écart** voulu. **Mouvement** dit comment il se comporte :
+
+| Mouvement | Comportement |
+|---|---|
+| Fixe | ne bouge jamais : sol, murs |
+| Libre | tombe et se fait pousser |
+| Guidé | suit ses canaux et pousse les autres : un ascenseur, un convoyeur |
+| Capteur | n’arrête rien, signale ce qui le traverse |
+
+**Les liaisons**
+
+Une liaison attache le **Corps A** au **Corps B**, ou au monde.
+
+| Liaison | Permet |
+|---|---|
+| Fixe | rien : les deux corps ne font qu’un |
+| Rotule | toute rotation autour d’un point |
+| Pivot | une rotation autour d’un axe |
+| Glissière | un déplacement le long d’un axe |
+| Distance | ce que laisse libre l’écart entre deux points |
+
+Des **Limites** arrêtent un pivot, une glissière ou une distance ; **Ressort** les assouplit. Un pivot et une glissière peuvent avoir un **Moteur**, qui tient une vitesse ou une position sans dépasser sa **Force maximale**.
+
+**Les canaux**
+
+| Entrées | Sorties |
+|---|---|
+| force, couple | position, vitesse |
+| vitesse ou position imposée | angle, vitesse de rotation |
+| consigne d’un moteur | position d’une liaison |
+| | contact (un événement), touche (vrai ou faux) |
+
+Une force pousse toutes les copies d’un corps ; les autres grandeurs sont celles de sa première copie.
+
+**La vue**
+
+La caméra est celle du [solide 3D](#solide-3d), avec les mêmes gestes en présentation, et **Code** contient un shader propre au widget. Un corps de couleur transparente n’est pas dessiné : pratique pour un capteur.
+
+**Exemple : un pendule inversé**
+
+![Une tige tenue debout sur son chariot par un PID](images/physics-pendulum.png)
+
+1. Le chariot glisse sur un rail (liaison **Glissière**, dont le moteur tient une vitesse). La tige tourne sur le chariot (liaison **Pivot**).
+2. Deux sorties donnent l’angle de la tige et la place du chariot.
+3. Un bloc PID lit l’angle et écrit la vitesse que le moteur doit tenir.
+4. Une formule penche un peu la consigne, pour que le chariot aille où le demande le curseur.
+
+C’est la première diapo de l’exemple *Physics*. Les scripts peuvent agir sur les mêmes corps : voir [Physique](PYTHON-API.fr.md#physique) dans la référence Python.
 
 ### Liaisons avec des appareils réels
 
@@ -1297,6 +1366,42 @@ Un widget **Caméra** peut aussi montrer une autre diapo : choisissez-la comme *
 
 Le type **Shader (GPU)** du widget génératif exécute un shader de fragment : une fonction GLSL `vec4 shade(vec2 uv)`, modifiable dans les propriétés. Elle lit `param[0]` (temps, largeur, hauteur, graine), `param[1]` (paramètre A, paramètre B, détail) et `param[2]` à `param[4]` (les trois couleurs). Le shader d’une présentation ne s’exécute qu’une fois ses scripts autorisés. Voir l’exemple **Shaders**.
 
-Le type **Solide 3D** du widget génératif dessine un cube, une sphère, un tore ou un relief en perspective : **Rotation**, **Inclinaison** et **Distance** déplacent la caméra autour de lui et peuvent suivre des canaux ; **Vitesse** le fait tourner. La **Caméra** est en orbite, isométrique ou à la première personne. En présentation, après un clic sur le solide : glisser tourne (ou déplace en isométrique), le bouton droit déplace, la molette zoome, les flèches tournent d’un quart en isométrique, les flèches ou ZQSD avancent à la première personne. Un **Parcours** (une position `x y z`, suivie au besoin de la cible, par ligne) remplace la caméra : **Avancement**, pilotable par canal, la déplace en courbe et **Lissage** adoucit ses mouvements. Il peut porter une **Image** en texture et son propre **Shader**.
+### Solide 3D
+
+Le type **Solide 3D** dessine un cube, une sphère, un tore ou un relief en perspective.
+
+![Cube, sphère, tore et relief](images/solids.png)
+
+| Propriété | Effet |
+|---|---|
+| **Forme** | le solide |
+| **Rotation**, **Inclinaison**, **Distance** | placent la caméra autour de lui ; chacune peut suivre un canal |
+| **Vitesse** | fait tourner le solide ; 0 l’arrête |
+| **Caméra** | en orbite, isométrique ou à la première personne |
+| **Parcours** | remplace la caméra ; une étape par ligne |
+| **Avancement** | de 0 à 1, à la main ou par un canal |
+| **Lissage** | adoucit les mouvements le long du parcours |
+| **Image** | posée sur le solide |
+| **Code** | son propre shader ; voir [le shader d’un solide](PYTHON-API.fr.md#son-propre-shader) |
+
+En présentation, cliquez sur le solide, puis :
+
+| Caméra | Glisser | Bouton droit | Molette | Touches |
+|---|---|---|---|---|
+| Orbite | tourne | déplace | zoome | |
+| Isométrique | déplace | déplace | zoome | flèches gauche et droite : un quart de tour |
+| Première personne | regarde autour | regarde autour | | flèches ou ZQSD : avancer |
+
+Une étape du parcours est une position `x y z`, suivie au besoin du point regardé. Celui-ci passe de la face au-dessus, en regardant le centre :
+
+```
+0 1 -6   0 0 0
+6 2 0    0 0 0
+0 4 6    0 0 0
+```
+
+Les scripts dessinent des solides avec [`ui.mesh` et `ui.scene3d`](PYTHON-API.fr.md#solides-3d).
+
+### Carte graphique
 
 Sur un ordinateur à deux cartes graphiques, **Préférences > Général > Carte graphique** choisit celle qu’Evisto utilise sous Vulkan (la plus puissante par défaut), à partir du prochain démarrage. Avec plusieurs cartes, **Tester** mesure les images par seconde de chacune.

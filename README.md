@@ -24,7 +24,7 @@ Markdown written on the slide, shapes and connectors, freehand drawing, SVG and 
 
 ### Simulate and measure
 
-Instruments, controls and calculation blocks are linked by channels: drag a wire and the dial follows the slider. Signals, logic, filters, PID, gears, pendulums, visual programs, flowcharts and grafcets that run. The channel inspector shows, records, forces and arbitrates the values.
+Instruments, controls and calculation blocks are linked by channels: drag a wire and the dial follows the slider. Signals, logic, filters, PID, gears, pendulums, bodies which fall and collide, visual programs, flowcharts and grafcets that run. The channel inspector shows, records, forces and arbitrates the values.
 
 | Studio | Pumping station |
 | --- | --- |

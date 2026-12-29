@@ -420,7 +420,7 @@ Set its duration (a flight over many slides deserves 8 to 10 seconds), and click
 
 The star under the preview puts a widget in **Favourites**; **Recent** keeps the last ones added.
 
-- **Evisto**: the built-in widgets, sorted into *Content*, *Media*, *Interactive* and *Data*, then by type to build a dashboard or a simulation piece by piece: *Instruments* (each kind on its own: dial, display, thermometer...), *Controls* (switch, push button, slider, knob, selector), *Simulation* (each calculation block, gears) and *Inputs / outputs* (connections to real devices). Each one shows its small picture in the list.
+- **Evisto**: the built-in widgets, sorted into *Content*, *Media*, *Interactive* and *Data*, then by type to build a dashboard or a simulation piece by piece: *Instruments* (each kind on its own: dial, display, thermometer...), *Controls* (switch, push button, slider, knob, selector), *Simulation* (each calculation block, gears, physics) and *Inputs / outputs* (connections to real devices). Each one shows its small picture in the list.
 - **Examples**: widgets delivered as `.evw` files, to use as they are or as a starting point:
   - *Quiz*, *Function plotter*, *Random draw*, and *Wheel and buttons*, a wheel driven by three shapes of the slide;
   - *SNMP port traffic*, *Disk usage* and *Machine ping*, for networks. They start in **simulation**, to show something without a network: untick **Simulate**, then type the address, the SNMP community or the machines to test.
@@ -614,7 +614,7 @@ The last slide of the example *Instruments* is a control panel built this way.
 
 ### Wires
 
-In creation mode, each control shows an output dot on its right edge, each instrument an input dot on its left edge, and a wire links a control to every instrument that reads its channel. A form has an output for each field (except the copy button). A gear has an output for its angle and, when it turns by itself, an input for its speed.
+In creation mode, each control shows an output dot on its right edge, each instrument an input dot on its left edge, and a wire links a control to every instrument that reads its channel. A form has an output for each field (except the copy button). A gear has an output for its angle and, when it turns by itself, an input for its speed. A physics widget has a dot for each of its channels, and one to reset it.
 
 ![Wires between controls and instruments](images/wires.png)
 
@@ -728,6 +728,75 @@ The **gear** (*Simulation* category) is a spur gear with a true involute tooth p
 ![A gear train](images/gears.png)
 
 The library offers it ready to use: **Gear train**, beside **Control panel** and **Tank under PID control**.
+
+### Physics
+
+The **Physics** widget (*Simulation* category) is a scene of bodies which fall, collide and hold together. It is set in its properties, without code, and joins the other widgets through channels.
+
+![A ball falls through a gate onto cubes](images/physics-ball.png)
+
+The library adds it with cubes, a ball and the ground. Measures are in metres, kilograms, seconds and degrees; y goes up.
+
+**The world**
+
+| Property | Effect |
+|---|---|
+| **World name** | how scripts reach the bodies; two widgets with the same name show the same world |
+| **Gravity** | along x, y and z |
+| **In a plane** | the bodies only move along x and y |
+| **Precision** | more steps of calculation, for tall piles and long chains |
+| **Reset** | a channel, a button for example, which puts everything back where it started |
+
+**Bodies**
+
+Choose a body in the list to set its shape, its place, its mass, its friction and its bounce. **Copies** repeats it along x, y and z, **Spacing** apart. **Motion** says how it behaves:
+
+| Motion | Behaviour |
+|---|---|
+| Fixed | never moves: ground, walls |
+| Free | falls and is pushed |
+| Guided | follows its channels and pushes the others: a lift, a conveyor |
+| Sensor | stops nothing, reports what crosses it |
+
+**Joints**
+
+A joint holds **Body A** to **Body B**, or to the world.
+
+| Joint | Allows |
+|---|---|
+| Fixed | nothing: the two bodies are one |
+| Ball joint | every turn around a point |
+| Hinge | a turn around an axis |
+| Slider | a slide along an axis |
+| Distance | what the distance between two points leaves free |
+
+**Limits** stop a hinge, a slider or a distance; **Spring** makes them soft. A hinge and a slider can have a **Motor**, which holds a speed or a position without going over its **Greatest force**.
+
+**Channels**
+
+| Inputs | Outputs |
+|---|---|
+| force, torque | position, speed |
+| speed or position, imposed | angle, turning speed |
+| target of a motor | position of a joint |
+| | contact (an event), touches (true or false) |
+
+A force pushes every copy of a body; the other quantities are those of its first copy.
+
+**View**
+
+The camera is that of the [3D solid](#3d-solid), with the same moves during the talk, and **Code** holds a shader of its own. A body whose colour is transparent is not drawn: handy for a sensor.
+
+**Example: an inverted pendulum**
+
+![A pole held upright on its cart by a PID](images/physics-pendulum.png)
+
+1. The *cart* slides on a rail (**Slider** joint, whose motor holds a speed). The *pole* turns on the cart (**Hinge** joint).
+2. Two outputs give the angle of the pole and the place of the cart.
+3. A PID block reads the angle and writes the speed the motor must hold.
+4. A formula tilts the setpoint a little, so that the cart goes where the slider asks.
+
+It is the first slide of the example *Physics*. Scripts can act on the same bodies: see [Physics](PYTHON-API.en.md#physics) in the Python reference.
 
 ### Connecting real devices
 
@@ -1299,6 +1368,42 @@ A **Camera** widget can show another slide instead: choose it as **Source**. The
 
 The **Shader (GPU)** kind of the generative widget runs a fragment shader: a GLSL function `vec4 shade(vec2 uv)`, edited in the properties. It reads `param[0]` (time, width, height, seed), `param[1]` (parameter A, parameter B, detail) and `param[2]` to `param[4]` (the three colors). A shader saved in a presentation runs only once its scripts are trusted. See *Examples*, *Shaders*.
 
-The **3D solid** kind of the generative widget draws a cube, a sphere, a torus or a relief with perspective: **Turn**, **Tilt** and **Distance** move the camera around it and can follow channels; **Speed** keeps it turning. The **Camera** orbits, is isometric or in first person. During the talk, once the solid is clicked: drag turns (or pans when isometric), the right button pans, the wheel zooms, arrows turn by a quarter when isometric, arrows or WASD move in first person. A **Camera path** (a place `x y z`, followed if wanted by the target, per line) takes the place of the camera: **Along the path**, which a channel can drive, moves it along a curve and **Smoothing** softens its moves. It can carry an **Image** as a texture and its own **Shader**.
+### 3D solid
+
+The **3D solid** kind draws a cube, a sphere, a torus or a relief in perspective.
+
+![Cube, sphere, torus and relief](images/solids.png)
+
+| Property | Effect |
+|---|---|
+| **Shape** | the solid |
+| **Turn**, **Tilt**, **Distance** | place the camera around it; each can follow a channel |
+| **Speed** | keeps the solid turning; 0 stops it |
+| **Camera** | orbit, isometric or first person |
+| **Camera path** | takes the place of the camera; one step per line |
+| **Along the path** | from 0 to 1, by hand or by a channel |
+| **Smoothing** | softens the moves along the path |
+| **Image** | laid on the solid |
+| **Code** | its own shader; see [the shader of a solid](PYTHON-API.en.md#its-own-shader) |
+
+During the talk, click on the solid, then:
+
+| Camera | Drag | Right button | Wheel | Keys |
+|---|---|---|---|---|
+| Orbit | turns | pans | zooms | |
+| Isometric | pans | pans | zooms | left and right arrows: a quarter turn |
+| First person | looks around | looks around | | arrows or WASD: move |
+
+A step of a camera path is a place `x y z`, followed if wanted by the point looked at. This one goes from the front to above, looking at the centre:
+
+```
+0 1 -6   0 0 0
+6 2 0    0 0 0
+0 4 6    0 0 0
+```
+
+Scripts draw solids with [`ui.mesh` and `ui.scene3d`](PYTHON-API.en.md#3d-solids).
+
+### Graphics card
 
 On a computer with two graphics cards, **Preferences > General > Graphics card** picks the one Evisto uses with Vulkan (the most capable by default), from the next start. With several cards, **Test** measures the pictures per second of each.
