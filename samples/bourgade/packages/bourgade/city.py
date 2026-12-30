@@ -1,0 +1,132 @@
+"""Persistent city state and deterministic monthly simulation."""
+
+from collections import deque
+from .terrain import GOALS,SIZES,Terrain
+
+COSTS = {"road":10,"home":50,"shop":80,"park":30,"bulldoze":5}
+CAPACITY = 40
+SHOP_JOBS = 80
+CASH = 3500
+
+
+class City:
+    def __init__(self,size=512,goal=400,saved=None):
+        saved = saved or {}
+        size = saved.get("size",size)
+        goal = saved.get("goal",goal)
+        self.terrain = Terrain(size if size in SIZES else 512)
+        self.goal = goal if goal in GOALS else 400
+        self.tiles = {tuple(cell):kind for *cell,kind in saved.get("tiles",[])}
+        self.people = {tuple(cell):count for *cell,count in saved.get("people",[])}
+        self.cash = saved.get("cash",CASH)
+        self.month = saved.get("month",0)
+        self.last_income = saved.get("income",0)
+        self.tax = saved.get("tax",9)
+        self.tiles[self.terrain.start] = "road"
+        self.dirty = {self.terrain.chunk(cell) for cell in self.tiles}
+        self.connected = set()
+        self.reconnect()
+
+    def save(self):
+        return dict(size=self.terrain.size,goal=self.goal,cash=self.cash,month=self.month,
+                    tax=self.tax,income=self.last_income,
+                    tiles=[[x,z,kind] for (x,z),kind in sorted(self.tiles.items())],
+                    people=[[x,z,count] for (x,z),count in sorted(self.people.items())])
+
+    def reconnect(self):
+        previous = self.connected
+        self.connected = {self.terrain.start}
+        queue = deque(self.connected)
+        while queue:
+            for cell in self.terrain.neighbors(queue.popleft()):
+                if cell not in self.connected and self.tiles.get(cell)=="road":
+                    self.connected.add(cell)
+                    queue.append(cell)
+        for cell in previous^self.connected:
+            self.invalidate(cell)
+
+    def invalidate(self,cell):
+        self.dirty.add(self.terrain.chunk(cell))
+        self.dirty.update(self.terrain.chunk(neighbor) for neighbor in self.terrain.neighbors(cell)
+                          if self.terrain.contains(neighbor))
+
+    def connected_to_road(self,cell):
+        return any(neighbor in self.connected and not self.terrain.water(neighbor)
+                   for neighbor in self.terrain.neighbors(cell))
+
+    @property
+    def population(self):
+        return sum(self.people.values())
+
+    @property
+    def jobs(self):
+        return SHOP_JOBS*sum(kind=="shop" and self.connected_to_road(cell)
+                             for cell,kind in self.tiles.items())
+
+    @property
+    def crossed(self):
+        return any(not self.terrain.water(cell) and self.terrain.bank(cell)>0 for cell in self.connected)
+
+    @property
+    def won(self):
+        return self.population>=self.goal and self.crossed and all(
+            any(count and self.terrain.bank(cell)==bank and self.connected_to_road(cell)
+                for cell,count in self.people.items()) for bank in (-1,1))
+
+    def check(self,cell,kind):
+        if not self.terrain.contains(cell):
+            return "outside"
+        occupied = self.tiles.get(cell)
+        if kind=="bulldoze":
+            if cell==self.terrain.start:
+                return "protected"
+            if occupied is None:
+                return "empty"
+        elif occupied:
+            return "occupied"
+        elif kind=="road":
+            if not any(self.tiles.get(n)=="road" for n in self.terrain.neighbors(cell)):
+                return "extend"
+        elif self.terrain.water(cell):
+            return "water"
+        elif not self.connected_to_road(cell):
+            return "access"
+        price = 28 if kind=="road" and self.terrain.water(cell) else COSTS[kind]
+        return price if self.cash>=price else "funds"
+
+    def build(self,cell,kind):
+        cost = self.check(cell,kind)
+        if not isinstance(cost,int):
+            return cost
+        old = self.tiles.get(cell)
+        self.cash -= cost
+        if kind=="bulldoze":
+            self.tiles.pop(cell)
+            self.people.pop(cell,None)
+        else:
+            self.tiles[cell] = kind
+        self.invalidate(cell)
+        if kind=="road" or old=="road":
+            self.reconnect()
+        return cost
+
+    def advance(self):
+        self.month += 1
+        jobs = self.jobs
+        for cell,kind in sorted(self.tiles.items()):
+            if kind!="home":
+                continue
+            current = self.people.get(cell,0)
+            if self.connected_to_road(cell):
+                park = any(self.tiles.get(n)=="park" for n in self.terrain.neighbors(cell))
+                growth = max(1,8-self.tax//3)+2*park
+                current = min(CAPACITY,current+growth,max(0,jobs))
+                jobs -= current
+            else:
+                current = max(0,current-5)
+            if self.people.get(cell,0)!=current:
+                self.people[cell] = current
+                self.invalidate(cell)
+        maintenance = sum(1 if kind=="road" else 2 for kind in self.tiles.values())
+        self.last_income = self.population*self.tax//55-maintenance
+        self.cash += self.last_income
