@@ -48,3 +48,13 @@ Depuis PowerShell à la racine d’Evisto :
     & .\application\tools\bridge.ps1 -Script $scriptPath -Presentation .\application\samples\bourgade -Renderer vulkan
 
 Le bridge ouvre une copie jetable. Le chemin affiché contient la capture et le journal.
+
+## Deuxième jalon — Trajets, bouchons et vue trafic
+
+Construisez des logements sur une rive et des commerces sur l’autre. Appuyez sur **T** ou cliquez sur **Vue trafic**. Le vert indique un passage fluide, l’orange une route chargée et le rouge une saturation. Survolez une case de route pour lire sa demande et le nombre de véhicules qui y attendent. Retirer un tronçon coupe les trajets qui l’empruntent. Le calcul choisit à nouveau des commerces accessibles et tient compte de leurs places disponibles.
+
+Traffic.routes dans traffic.py parcourt les routes depuis chaque logement occupé et réserve des places dans les commerces. La demande additionne les navetteurs de tous les trajets qui empruntent un tronçon. Les ponts ont une capacité inférieure. Les voitures visibles représentent des groupes de navetteurs : elles ralentissent avec la charge, gardent leurs distances sur une voie et attendent lorsqu’un carrefour est bloqué.
+
+Renderer.traffic_draws conserve un maillage de voiture avec mesh_upload. Chaque image, il transmet à scene3d un buffer transforms : X, Y, Z, échelle, puis un quaternion XYZW par instance. Les véhicules et les indicateurs de trafic utilisent pick=False pour que la sélection atteigne la chaussée. Les routes et garde-corps restent dans les maillages de zone. Leur géométrie change seulement lorsqu’une construction modifie les raccordements.
+
+Pour éprouver la vue sous Vulkan avec bridge.ps1, préparez une ville avec quelques maisons et commerces sur des rives opposées, puis faites ouvrir la copie par open {project}. Dans le script de vérification ci-dessus, ajoutez key t après le premier temps d’attente en mode Présentation, puis wait 120 et shot {out}/trafic.png. Le pont unique doit passer au rouge dès que sa demande dépasse sa capacité.

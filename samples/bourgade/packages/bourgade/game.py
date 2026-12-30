@@ -4,6 +4,7 @@ import math
 from .city import City, COSTS
 from .renderer import Camera, Renderer
 from .terrain import GOALS,SIZES
+from .traffic import Traffic
 
 SAVE = "bourgade_city_v2"
 TOOLS = tuple(COSTS)
@@ -25,6 +26,9 @@ TEXT = {
     "empty":"Cette case est vide", "occupied":"Cette case est occupée", "extend":"Prolongez une route existante",
     "water":"Construisez sur la terre ferme", "access":"Il faut une route reliée sur terre ferme",
     "funds":"Fonds insuffisants", "Out of bounds":"Hors limites",
+    "Traffic view (T)":"Vue trafic (T)", "Hide traffic (T)":"Masquer le trafic (T)",
+    "Commuters":"Navetteurs", "Queued vehicles":"Véhicules en attente", "Demand":"Demande",
+    "Green: free | Amber: busy | Red: congested":"Vert : fluide | Orange : chargé | Rouge : saturé",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -48,6 +52,8 @@ class Game:
     def __init__(self):
         self.city = None
         self.renderer = Renderer()
+        self.traffic = Traffic()
+        self.traffic_view = False
         self.camera = None
         self.aim = None
         self.stroke = None
@@ -63,6 +69,8 @@ class Game:
     def start(self,ui,city,saved=None):
         self.renderer.close(ui)
         self.city = city
+        self.traffic = Traffic()
+        self.traffic_view = bool(saved and saved.get("traffic_view"))
         self.camera = Camera(city.terrain.start)
         if saved and saved.get("camera"):
             x,z,distance = saved["camera"]
@@ -79,6 +87,7 @@ class Game:
         # are session resources and must be rebuilt after opening a save.
         snapshot = self.city.save()
         snapshot["camera"] = [self.camera.x,self.camera.z,self.camera.distance]
+        snapshot["traffic_view"] = self.traffic_view
         ui.data[SAVE] = snapshot
 
     def options(self,ui,t):
@@ -134,8 +143,19 @@ class Game:
         ui.same_line()
         if ui.button(t("New city")) and active:
             self.setup = True
+        ui.same_line()
+        toggle = ui.button(t("Hide traffic (T)" if self.traffic_view else "Traffic view (T)"))
+        if active and (toggle or ui.key("t")):
+            self.traffic_view = not self.traffic_view
+            changed = True
+        self.traffic.sync(city)
+        if active and not self.paused:
+            self.traffic.advance(city,dt)
+        if self.traffic_view:
+            ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
+                    +t("Green: free | Amber: busy | Red: congested"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
-        hit = self.renderer.draw(ui,city,self.camera,self.aim)
+        hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.traffic_view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
         down = bool(hit and hit[5] and active)
         kind = TOOLS[self.tool]
@@ -160,6 +180,9 @@ class Game:
                 changed = True
         if changed:
             self.persist(ui)
+        if self.traffic_view and city.tiles.get(self.aim)=="road":
+            ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
+                    f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
             cost = city.check(self.aim,kind)
             label = t("Bridge" if kind=="road" and city.terrain.water(self.aim) else kind.title())

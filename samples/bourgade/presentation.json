@@ -20,7 +20,7 @@
       "width": 1920,
       "height": 1080,
       "placement": "free",
-      "notes": "Bourgade: choose a map size and population goal. Connect the two banks, add housing and shops, and meet the population goal. See assets/tutorial.en.md or assets/tutorial.fr.md."
+      "notes": "Bourgade: choose a map size and population goal. Connect the two banks, add housing and shops, and meet the population goal. See assets/tutorial.en.md or assets/tutorial.fr.md. Press T to inspect traffic and hover over roads to read demand and queues."
     }
   ]
 }

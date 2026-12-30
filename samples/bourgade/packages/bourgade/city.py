@@ -24,6 +24,7 @@ class City:
         self.tax = saved.get("tax",9)
         self.tiles[self.terrain.start] = "road"
         self.dirty = {self.terrain.chunk(cell) for cell in self.tiles}
+        self.revision = 0
         self.connected = set()
         self.reconnect()
 
@@ -100,6 +101,7 @@ class City:
             return cost
         old = self.tiles.get(cell)
         self.cash -= cost
+        self.revision += 1
         if kind=="bulldoze":
             self.tiles.pop(cell)
             self.people.pop(cell,None)

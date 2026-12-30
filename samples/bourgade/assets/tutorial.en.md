@@ -48,3 +48,13 @@ From PowerShell at the Evisto workspace root:
     & .\application\tools\bridge.ps1 -Script $scriptPath -Presentation .\application\samples\bourgade -Renderer vulkan
 
 The bridge opens a disposable copy. The reported folder contains the screenshot and the runtime log.
+
+## Milestone two — Commutes, queues and the traffic view
+
+Build homes on one bank and shops on the other. Press **T** or click **Traffic view**. Green indicates free flow, amber indicates a busy road, and red indicates congestion. Hover over a road tile to read its demand and queued vehicles. Removing a road segment invalidates the routes that use it. The game finds reachable shops again and respects their available jobs.
+
+Traffic.routes in traffic.py searches the road network from each occupied home and reserves jobs in shops. Demand sums the commuters whose routes use each tile. Bridges have lower capacity. The visible cars represent groups of commuters. They slow down under load, follow the car ahead and wait when the next lane is blocked.
+
+Renderer.traffic_draws uploads one car mesh with mesh_upload. Each frame, it gives scene3d a transforms buffer containing X, Y, Z, scale and an XYZW quaternion per instance. Vehicles and traffic indicators use pick=False so the pointer can still pick the road. Roads and bridge railings stay in their chunk meshes, updated only when construction changes the connections.
+
+To try the traffic view in Vulkan with bridge.ps1, prepare a city with homes and shops on opposite banks and have the bridge open a copy with open {project}. In the earlier verification script add key t after the first wait in presentation mode, then wait 120 and shot {out}/traffic.png. The only bridge should turn red once its demand exceeds capacity.

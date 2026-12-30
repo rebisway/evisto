@@ -13,12 +13,14 @@ FACES = (
 )
 SHADER = """
 vec4 shade(vec3 p, vec3 n, vec2 uv) {
-    vec3 palette[13]=vec3[](
+    vec3 palette[19]=vec3[](
         vec3(.32,.44,.28),vec3(.09,.36,.43),vec3(.24,.27,.29),
         vec3(.87,.75,.55),vec3(.56,.23,.16),vec3(.46,.61,.63),
         vec3(.96,.77,.39),vec3(.29,.44,.27),vec3(.46,.33,.23),
-        vec3(.72,.67,.53),vec3(.51,.60,.28),vec3(.90,.91,.69),vec3(.52,.63,.40));
-    int m=clamp(int(uv.x+.5),0,12);
+        vec3(.72,.67,.53),vec3(.51,.60,.28),vec3(.90,.91,.69),vec3(.52,.63,.40),
+        vec3(.20,.75,.39),vec3(.98,.67,.15),vec3(.89,.22,.15),
+        vec3(.81,.30,.13),vec3(.12,.22,.29),vec3(.69,.75,.75));
+    int m=clamp(int(uv.x+.5),0,18);
     vec3 color=palette[m];
     float ground_tone=sin(p.x*.62+sin(p.z*.41))*sin(p.z*.61-p.x*.17);
     float fleck=fract(sin(dot(floor(p.xz*15.),vec2(12.9898,78.233)))*43758.55);
@@ -28,6 +30,7 @@ vec4 shade(vec3 p, vec3 n, vec2 uv) {
         float ripples=sin(p.z*14.-t*2.+3.*sin(p.x*3.1+t*.9));
         color=mix(color,vec3(.20,.56,.58),.16+.19*smoothstep(.15,.94,ripples));
     }
+    if(m==2) color*=.85+.11*fleck;
     if(m==9) {
         vec2 face=abs(n.x)>.5?p.zy:p.xy;
         color*=.81+.19*smoothstep(.03,.07,fract(face.y*8.));
@@ -70,6 +73,36 @@ def roof(vertices,x,y,z):
         quad(vertices,tuple((x+a*.77,y+b,z+c*.77) for a,b,c in points),n,4)
 
 
+def road_geometry(vertices,city,cell,water):
+    x,z = cell
+    links = [(a-x,b-z) for a,b in city.terrain.neighbors(cell)
+             if city.tiles.get((a,b))=="road"]
+    y = .09 if water else .018
+    box(vertices,x+.23,y-.013,z+.23,.54,.026,.54,2)
+    if water:
+        box(vertices,x+.19,-.10,z+.19,.62,.18,.62,9)
+        box(vertices,x+.34,-.23,z+.34,.32,.17,.32,9)
+    for dx,dz in links:
+        if dx:
+            a = x+(.5 if dx>0 else 0)
+            box(vertices,a,y-.012,z+.20,.5,.026,.60,18)
+            box(vertices,a,y+.002,z+.245,.5,.020,.51,2)
+            box(vertices,a+.10,y+.024,z+.485,.27,.005,.03,11)
+            if water:
+                for edge in (.19,.78):
+                    box(vertices,a,y+.04,z+edge,.5,.038,.03,18)
+                    box(vertices,a+.18,y,z+edge,.04,.12,.04,9)
+        else:
+            b = z+(.5 if dz>0 else 0)
+            box(vertices,x+.20,y-.012,b,.60,.026,.5,18)
+            box(vertices,x+.245,y+.002,b,.51,.020,.5,2)
+            box(vertices,x+.485,y+.024,b+.10,.03,.005,.27,11)
+            if water:
+                for edge in (.19,.78):
+                    box(vertices,x+edge,y+.04,b,.03,.038,.5,18)
+                    box(vertices,x+edge,y,b+.18,.04,.12,.04,9)
+
+
 def chunk_vertices(city,chunk):
     vertices = array("f")
     cx,cz = chunk
@@ -85,20 +118,7 @@ def chunk_vertices(city,chunk):
                 1 if water else 9 if shore else 0)
             kind = city.tiles.get(cell)
             if kind=="road":
-                if water:
-                    box(vertices,x,.02,z,1,.12,1,9)
-                    box(vertices,x+.12,-.17,z+.12,.14,.24,.14,9)
-                    box(vertices,x+.74,-.17,z+.74,.14,.24,.14,9)
-                road_y = .145 if water else .012
-                box(vertices,x+.04,road_y,z+.04,.92,.022,.92,2)
-                for a,b in terrain.neighbors(cell):
-                    if city.tiles.get((a,b))!="road":
-                        continue
-                    vx,vz = a-x,b-z
-                    box(vertices,x+.5+min(0,vx)*.43-(.035 if not vx else 0),road_y+.025,
-                        z+.5+min(0,vz)*.43-(.035 if not vz else 0),
-                        .43 if vx else .07,.008,.43 if vz else .07,
-                        11 if cell in city.connected else 8)
+                road_geometry(vertices,city,cell,water)
             elif kind in ("home","shop"):
                 height = (.57+.007*city.people.get(cell,0)) if kind=="home" else .85
                 box(vertices,x+.11,0,z+.11,.78,height,.78,3 if kind=="home" else 5)
@@ -124,16 +144,57 @@ class Renderer:
     def __init__(self):
         self.handles = {}
         self.cursor = None
+        self.traffic_meshes = {}
 
     def close(self,ui):
         for handle in self.handles.values():
             ui.mesh_release(handle)
         self.handles.clear()
+        for handle in self.traffic_meshes.values():
+            ui.mesh_release(handle)
+        self.traffic_meshes.clear()
         if self.cursor is not None:
             ui.mesh_release(self.cursor)
             self.cursor = None
 
-    def draw(self,ui,city,camera,aim):
+    def traffic_draws(self,ui,city,traffic,overlay,visible):
+        poses = array("f")
+        for x,y,z,yaw in traffic.poses(city):
+            if city.terrain.chunk((math.floor(x),math.floor(z))) in visible:
+                poses.extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        draws = []
+        if poses:
+            if "car" not in self.traffic_meshes:
+                v = array("f")
+                box(v,-.086,0,-.16,.172,.074,.32,16)
+                box(v,-.063,.073,-.067,.126,.055,.14,17)
+                for x in (-.091,.066):
+                    for z in (-.102,.067):
+                        box(v,x,-.013,z,.028,.045,.063,2)
+                box(v,-.067,.026,.148,.135,.021,.015,11)
+                self.traffic_meshes["car"] = ui.mesh_upload(v)
+            # Send one compact buffer of XYZ, scale and quaternion per car.
+            # The geometry handle is reused; animated transforms change each frame.
+            draws.append({"mesh":self.traffic_meshes["car"],"transforms":poses,"pick":False})
+        if overlay:
+            layers = [array("f") for _ in range(3)]
+            for tile in traffic.demand.keys() | traffic.waiting.keys():
+                if city.terrain.chunk(tile) not in visible:
+                    continue
+                x,z = tile
+                height = .118 if city.terrain.water(tile) else .044
+                layers[traffic.band(city,tile)].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+            for band,transforms in enumerate(layers):
+                if not transforms:
+                    continue
+                if band not in self.traffic_meshes:
+                    v = array("f")
+                    box(v,-.225,0,-.225,.45,.004,.45,13+band)
+                    self.traffic_meshes[band] = ui.mesh_upload(v)
+                draws.append({"mesh":self.traffic_meshes[band],"transforms":transforms,"pick":False})
+        return draws
+
+    def draw(self,ui,city,camera,aim,traffic,overlay):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
         radius = 3 if camera.distance>35 else 2
@@ -159,6 +220,7 @@ class Renderer:
                     box(marker,x,.027,z,w,.012,d,11)
                 self.cursor = ui.mesh_upload(marker)
             draws.append({"mesh":self.cursor,"at":(aim[0],.17 if city.terrain.water(aim) else 0,aim[1]),"pick":False})
+        draws.extend(self.traffic_draws(ui,city,traffic,overlay,self.handles.keys()))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.
