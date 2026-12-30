@@ -65,6 +65,8 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$bin\evisto.exe", 'LICENSE' $stage
 Copy-Item 'third\tsf\LICENSE' "$stage\LICENSE-TinySoundFont.txt"
 Copy-Item 'third\miniaudio\LICENSE' "$stage\LICENSE-miniaudio.txt"
+Copy-Item 'third\JoltPhysics\LICENSE' "$stage\LICENSE-JoltPhysics.txt"
+Copy-Item 'third\glslang\LICENSE.txt' "$stage\LICENSE-glslang.txt"
 $runtimeFiles | ForEach-Object { Copy-Item "$runtime\$_" $stage }
 foreach ($dir in $dirs) {
 	Copy-Item -Recurse "$bin\$dir" "$stage\$dir"

@@ -64,6 +64,8 @@ Type: filesandordirs; Name: "{app}\grammar-engine"
 Source: "..\bin\Release\evisto.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\third\tsf\LICENSE"; DestDir: "{app}"; DestName: "LICENSE-TinySoundFont.txt"; Flags: ignoreversion
 Source: "..\third\miniaudio\LICENSE"; DestDir: "{app}"; DestName: "LICENSE-miniaudio.txt"; Flags: ignoreversion
+Source: "..\third\JoltPhysics\LICENSE"; DestDir: "{app}"; DestName: "LICENSE-JoltPhysics.txt"; Flags: ignoreversion
+Source: "..\third\glslang\LICENSE.txt"; DestDir: "{app}"; DestName: "LICENSE-glslang.txt"; Flags: ignoreversion
 #ifdef RuntimeDir
 Source: "{#RuntimeDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion

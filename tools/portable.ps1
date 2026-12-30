@@ -50,7 +50,10 @@ $stage = "dist\$name"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$bin\evisto.exe", 'LICENSE' $stage
+Copy-Item 'third\tsf\LICENSE' "$stage\LICENSE-TinySoundFont.txt"
 Copy-Item 'third\miniaudio\LICENSE' "$stage\LICENSE-miniaudio.txt"
+Copy-Item 'third\JoltPhysics\LICENSE' "$stage\LICENSE-JoltPhysics.txt"
+Copy-Item 'third\glslang\LICENSE.txt' "$stage\LICENSE-glslang.txt"
 foreach ($file in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$runtime\$file" $stage }
 foreach ($dir in $dirs) { Copy-Item -Recurse "$bin\$dir" "$stage\$dir" }
 foreach ($dir in 'samples', 'templates', 'objects', 'applications') { Copy-Item -Recurse $dir "$stage\$dir" }	# from the sources: a build folder may hold edited copies
