@@ -5,6 +5,7 @@
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
 #include <Jolt/Physics/Constraints/PointConstraint.h>
+#include <Jolt/Physics/Constraints/PulleyConstraint.h>
 #include <Jolt/Physics/Constraints/SliderConstraint.h>
 #include <cfloat>
 #include <cmath>
@@ -57,9 +58,12 @@ namespace physics
 		if (joint.limits)
 		{
 			const auto [low, high] = *joint.limits;
-			if (!is_finite(*joint.limits) || low > high || (around_zero && (low > 0.0f || high < 0.0f)) || (joint.kind == Joint::Kind::Distance && low < 0.0f))
+			if (!is_finite(*joint.limits) || low > high || (around_zero && (low > 0.0f || high < 0.0f)) || (!around_zero && low < 0.0f))
 				return "the limits go from the lowest to the highest, around 0 for a hinge or a slider";
 		}
+
+		if (joint.kind == Joint::Kind::Pulley && !(is_finite(joint.over[0]) && is_finite(joint.over[1]) && joint.ratio > 0.0f && std::isfinite(joint.ratio)))
+			return "a pulley has two points above the bodies, and a ratio above 0";
 
 		// the first body of Jolt is b: angles and positions are those of a, seen from b
 		const JPH::RVec3 at(to_jolt(joint.at));
@@ -112,6 +116,17 @@ namespace physics
 			if (joint.limits)
 				s->mMinDistance = (*joint.limits)[0], s->mMaxDistance = (*joint.limits)[1];
 			s->mLimitsSpringSettings = spring;
+			settings = s;
+			break;
+		}
+		case Joint::Kind::Pulley:
+		{
+			auto* s = new JPH::PulleyConstraintSettings;
+			s->mBodyPoint1 = JPH::RVec3(to_jolt(joint.to)), s->mBodyPoint2 = at;
+			s->mFixedPoint1 = JPH::RVec3(to_jolt(joint.over[1])), s->mFixedPoint2 = JPH::RVec3(to_jolt(joint.over[0]));
+			s->mRatio = joint.ratio;
+			s->mMinLength = joint.limits ? (*joint.limits)[0] : 0.0f;		// a rope pulls, and never pushes
+			s->mMaxLength = joint.limits ? (*joint.limits)[1] : -1.0f;
 			settings = s;
 			break;
 		}
@@ -180,6 +195,22 @@ namespace physics
 		return true;
 	}
 
+	bool World::reel(std::string_view name, float length)
+	{
+		const auto it = _impl->joints.find(name);
+		if (it == _impl->joints.end() || !(length >= 0.0f && std::isfinite(length)))
+			return false;
+		JPH::TwoBodyConstraint* constraint = it->second.constraint;
+		if (it->second.kind == Joint::Kind::Distance)
+			static_cast<JPH::DistanceConstraint*>(constraint)->SetDistance(0.0f, length);
+		else if (it->second.kind == Joint::Kind::Pulley)
+			static_cast<JPH::PulleyConstraint*>(constraint)->SetLength(0.0f, length);
+		else
+			return false;
+		_impl->system.GetBodyInterface().ActivateConstraint(constraint);
+		return true;
+	}
+
 	std::optional<float> World::joint_value(std::string_view name) const
 	{
 		const auto it = _impl->joints.find(name);
@@ -190,6 +221,14 @@ namespace physics
 			return static_cast<const JPH::HingeConstraint*>(constraint)->GetCurrentAngle();
 		if (it->second.kind == Joint::Kind::Slider)
 			return static_cast<const JPH::SliderConstraint*>(constraint)->GetCurrentPosition();
+		if (it->second.kind == Joint::Kind::Pulley)
+			return static_cast<const JPH::PulleyConstraint*>(constraint)->GetCurrentLength();
+		if (it->second.kind == Joint::Kind::Distance)
+		{
+			const JPH::RVec3 a = constraint->GetBody1()->GetCenterOfMassTransform() * constraint->GetConstraintToBody1Matrix().GetTranslation();
+			const JPH::RVec3 b = constraint->GetBody2()->GetCenterOfMassTransform() * constraint->GetConstraintToBody2Matrix().GetTranslation();
+			return (float)(b - a).Length();
+		}
 		return std::nullopt;
 	}
 }

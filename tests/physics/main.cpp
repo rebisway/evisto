@@ -712,6 +712,35 @@ static void test_balloon()
 	}
 }
 
+// A rope over two wheels: the heavy side goes down and lifts the other; reeled in, it lifts both. A tackle doubles the pull
+static void test_pulley()
+{
+	World world;
+	CHECK(world.spawn("light", box(1, 1, 1), std::vector{ at(-2, 3, 0) }, Motion::Dynamic, { .mass = 10.0f }).empty());
+	CHECK(world.spawn("heavy", box(1, 1, 1), std::vector{ at(2, 3, 0) }, Motion::Dynamic, { .mass = 15.0f }).empty());
+	const Joint rope{ .kind = Joint::Kind::Pulley, .a = { "light" }, .b = { "heavy" }, .at = { -2, 3, 0 }, .to = { 2, 3, 0 },
+		.over = { { { -2, 10, 0 }, { 2, 10, 0 } } } };
+	Joint wrong = rope;
+	wrong.ratio = 0.0f;
+	CHECK(!world.join("rope", wrong).empty());
+	CHECK(world.join("rope", rope).empty() && near(*world.joint_value("rope"), 14.0f, 0.01f));
+	run(world, 1.0);
+	const float up = world.body({ "light" })->at[1] - 3.0f, down = 3.0f - world.body({ "heavy" })->at[1];
+	// half of (15 - 10) / (15 + 10) g
+	CHECK(near(up, 0.98f, 0.06f) && near(up, down, 0.03f));
+	CHECK(!world.reel("rope", -1.0f) && !world.reel("none", 1.0f));
+
+	World winch;
+	CHECK(winch.spawn("load", box(1, 1, 1), std::vector{ at(0, 0, 0) }, Motion::Dynamic, { .mass = 100.0f }).empty());
+	CHECK(winch.join("cable", { .kind = Joint::Kind::Distance, .a = { "load" }, .at = { 0, 0, 0 }, .to = { 0, 8, 0 } }).empty());
+	for (int i = 0; i < 240; i++)
+	{
+		CHECK(winch.reel("cable", 8.0f - 4.0f * (float)(i + 1) / 240.0f));
+		winch.step(tick);
+	}
+	CHECK(near(winch.body({ "load" })->at[1], 4.0f, 0.05f) && near(*winch.joint_value("cable"), 4.0f, 0.05f));
+}
+
 int main()
 {
 	test_fall();
@@ -723,6 +752,7 @@ int main()
 	test_fast();
 	test_pendulum();
 	test_joints();
+	test_pulley();
 	test_plane();
 	test_contacts();
 	test_searches();

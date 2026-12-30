@@ -24,15 +24,23 @@ Markdown written on the slide, shapes and connectors, freehand drawing, SVG and 
 
 ### Simulate and measure
 
-Instruments, controls and calculation blocks are linked by channels: drag a wire and the dial follows the slider. Signals, logic, filters, PID, gears, pendulums, bodies which fall and collide, visual programs, flowcharts and grafcets that run. The channel inspector shows, records, forces and arbitrates the values.
+Instruments, controls and calculation blocks are linked by channels: drag a wire and the dial follows the slider. Signals, logic, filters, PID, gears, mechanisms (cam, slider-crank, rack, belt, cylinder), pendulums, visual programs, flowcharts and grafcets that run. The channel inspector shows, records, forces and arbitrates the values.
 
 | Studio | Pumping station |
 | --- | --- |
 | ![Studio](docs/images/studio.png) | ![Plant](docs/images/plant.png) |
 
+### Let things fall
+
+The Physics widget holds bodies which fall, collide and hold together, with joints, springs and motors, set without code and driven by channels. The texts, pictures and shapes of a slide can fall and bounce too. Scripts add characters, vehicles, cloths and balloons ([manual](docs/MANUAL.en.md#physics)).
+
+| Inverted pendulum, held by a PID | Falling widgets |
+| --- | --- |
+| ![A pole held upright on its cart](docs/images/physics-pendulum.png) | ![Texts and shapes fall on two tilted planks](docs/images/physics-widgets.png) |
+
 ### Control real devices
 
-MQTT, HTTP and HTTPS, WebSocket, UDP and OSC, Modbus TCP and RTU, serial, Bluetooth LE, HID, MIDI, gamepads. A presentation only goes on the network once you have allowed it. Text, log and JSON files are linked the same way ([connectors](docs/CONNECTORS.en.md)).
+MQTT, HTTP and HTTPS, WebSocket, UDP and OSC, Modbus TCP and RTU, serial, Bluetooth LE, HID, MIDI, gamepads. A presentation only goes on the network once you have allowed it. Text, log and JSON files are linked the same way, and so are SQLite, PostgreSQL and SQL Server databases, through [modules](https://github.com/rebisway/evisto-modules) installed on request ([connectors](docs/CONNECTORS.en.md)).
 
 ![A Zigbee sensor, a Shelly plug and an Arduino board](docs/images/tutorial-4.png)
 
@@ -54,7 +62,7 @@ When blocks are not enough: interactive figures, physics, games, with a debugger
 
 ### Use the graphics card
 
-Shaders, 3D solids, cameras and computed pictures (fractals, noise, landscapes) in widgets and scripts, under Vulkan or OpenGL. For games and simulations, scripts keep their meshes on the card (`ui.scene3d`).
+Shaders, 3D solids, cameras and computed pictures (fractals, noise, landscapes) in widgets and scripts, under Vulkan or OpenGL. For games and simulations, scripts keep their meshes on the card (`ui.scene3d`) and, under Vulkan, compute on it.
 
 ### Work with an assistant
 
@@ -81,10 +89,12 @@ All in **Help > Examples**, by theme; sources in [`samples`](samples).
 | Data and forms | [`data`](samples/data), [`files`](samples/files), [`forms`](samples/forms), [`survey`](samples/survey), [`generative`](samples/generative) |
 | Scripts | [`python-examples`](samples/python-examples), [`algorithms`](samples/algorithms), [`cheatsheet`](samples/cheatsheet) |
 | Graphics card | [`gpu-tutorial`](samples/gpu-tutorial), [`physics`](samples/physics), [`shader`](samples/shader), [`bourgade`](samples/bourgade), [`tidewatch-3d`](samples/tidewatch-3d) |
-| Audio | [`audio`](samples/audio), [`studio`](samples/studio), [`orchestra`](samples/orchestra) |
-| Games | [`gamepad`](samples/gamepad), [`falling-blocks`](samples/falling-blocks), [`brick-breaker`](samples/brick-breaker), [`maze-chase`](samples/maze-chase), [`ion-patrol`](samples/ion-patrol), [`glasshouse-leap`](samples/glasshouse-leap), [`canyon-rally`](samples/canyon-rally), [`rivage-grand-prix`](samples/rivage-grand-prix), [`last-parcel`](samples/last-parcel), [`tide-lighthouse`](samples/tide-lighthouse), [`port-of-bad-deals`](samples/port-of-bad-deals) |
+| Audio | [`audio`](samples/audio), [`studio`](samples/studio), [`mixer`](samples/mixer), [`orchestra`](samples/orchestra) |
+| Games | [`gamepad`](samples/gamepad), [`falling-blocks`](samples/falling-blocks), [`brick-breaker`](samples/brick-breaker), [`maze-chase`](samples/maze-chase), [`ion-patrol`](samples/ion-patrol), [`glasshouse-leap`](samples/glasshouse-leap), [`canyon-rally`](samples/canyon-rally), [`rivage-grand-prix`](samples/rivage-grand-prix), [`last-parcel`](samples/last-parcel), [`tide-lighthouse`](samples/tide-lighthouse), [`port-of-bad-deals`](samples/port-of-bad-deals), [`wildlands`](samples/wildlands) |
 | Work | [`project`](samples/project), [`project-management`](samples/project-management), [`roadmap`](samples/roadmap), [`trip`](samples/trip), [`cybersecurity`](samples/cybersecurity) |
 | Culture | [`planets`](samples/planets), [`timeline`](samples/timeline), [`japanese`](samples/japanese) |
+
+Larger games made with Evisto, such as Wildlands 2, have their own repository: [evisto-games](https://github.com/rebisway/evisto-games).
 
 ## Documentation
 

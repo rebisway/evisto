@@ -29,6 +29,9 @@ namespace gpu
 		std::optional<std::span<const Transform>> instances;
 		// Copies placed by a computation: a buffer of open_buffer(), drawn where it is. Empty: none
 		std::string buffer;
+		int kept = 0;								// copies of upload_copies(), in place of `instances`; 0: none
+		bool blend = false;							// see-through: mixed with what is behind, drawn after the rest
+		bool shadow = true;							// casts one, when the scene has a light
 		// Drawn in place of the mesh, as it is now; only read by draw_scene()
 		std::optional<Skin> skin;
 		bool pick = true;							// may be found under the pointer; never the copies of `buffer`
@@ -47,7 +50,13 @@ namespace gpu
 		float fov = 45.0f, near_at = 0.1f, far_at = 500.0f;
 		std::array<ShaderInput, 4> images{};
 		std::string code;							// its own shader; empty: lit, coloured or textured
+		std::string move;							// moves the vertices, see create_mesh_shader(); empty: none
+		std::array<float, 3> light{ 0.40f, 0.82f, -0.41f };	// towards the sun, of length 1
+		// Where the sun casts shadows: in a ball around `center`, with a picture of `size` pixels a side. Vulkan
+		struct Shadow { std::array<float, 3> center{}; float radius = 0.0f; int size = 2048; };
+		std::optional<Shadow> shadow;
 		std::string name;							// of the pass the picture makes; empty: none
+		bool shown = true;							// false: only a pass, `a` and `b` give its size
 		int samples = 1;							// per pixel: 2, 4 or 8 smooth the edges, at most what the card has
 		double time = 0.0;
 		uint32_t background = 0x10151FFF;			// RGBA

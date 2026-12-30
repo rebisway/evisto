@@ -24,15 +24,23 @@ Markdown écrit sur la diapo, formes et connecteurs, dessin libre, SVG et DXF, i
 
 ### Simuler et mesurer
 
-Instruments, commandes et blocs de calcul sont reliés par des canaux : tirez un fil, le cadran suit le curseur. Signaux, logique, filtres, PID, engrenages, pendules, programmes visuels, logigrammes et grafcets qui s’exécutent. L’inspecteur des canaux montre, enregistre, force et arbitre les valeurs.
+Instruments, commandes et blocs de calcul sont reliés par des canaux : tirez un fil, le cadran suit le curseur. Signaux, logique, filtres, PID, engrenages, mécanismes (came, bielle-manivelle, crémaillère, courroie, vérin), pendules, programmes visuels, logigrammes et grafcets qui s’exécutent. L’inspecteur des canaux montre, enregistre, force et arbitre les valeurs.
 
 | Studio | Station de pompage |
 | --- | --- |
 | ![Studio](docs/images/studio.png) | ![Station](docs/images/plant.png) |
 
+### Laisser tomber
+
+Le widget Physique réunit des corps qui tombent, se heurtent et tiennent ensemble, avec liaisons, ressorts et moteurs, réglés sans code et pilotés par des canaux. Les textes, images et formes d’une diapo peuvent aussi tomber et rebondir. Les scripts y ajoutent personnages, véhicules, tissus et ballons ([manuel](docs/MANUAL.fr.md#physique)).
+
+| Pendule inversé, tenu par un PID | Widgets qui tombent |
+| --- | --- |
+| ![Une tige tenue droite sur son chariot](docs/images/physics-pendulum.png) | ![Des textes et des formes tombent sur deux planches inclinées](docs/images/physics-widgets.png) |
+
 ### Piloter de vrais appareils
 
-MQTT, HTTP et HTTPS, WebSocket, UDP et OSC, Modbus TCP et RTU, série, Bluetooth LE, HID, MIDI, manettes. Une présentation ne va sur le réseau qu’avec votre accord. Des fichiers texte, journal ou JSON se lient de la même façon ([connecteurs](docs/CONNECTORS.fr.md)).
+MQTT, HTTP et HTTPS, WebSocket, UDP et OSC, Modbus TCP et RTU, série, Bluetooth LE, HID, MIDI, manettes. Une présentation ne va sur le réseau qu’avec votre accord. Des fichiers texte, journal ou JSON se lient de la même façon, tout comme les bases SQLite, PostgreSQL et SQL Server, grâce à des [modules](https://github.com/rebisway/evisto-modules) installés à la demande ([connecteurs](docs/CONNECTORS.fr.md)).
 
 ![Un capteur Zigbee, une prise Shelly et une carte Arduino](docs/images/tutorial-4.png)
 
@@ -54,7 +62,7 @@ Evisto ne sert pas qu’à présenter : il peut être utilisé comme un véritab
 
 ### Exploiter la carte graphique
 
-Shaders, solides 3D, caméras et images calculées (fractales, bruit, paysages) dans les widgets et les scripts, sous Vulkan ou OpenGL. Pour les jeux et les simulations, les scripts gardent leurs maillages sur la carte (`ui.scene3d`).
+Shaders, solides 3D, caméras et images calculées (fractales, bruit, paysages) dans les widgets et les scripts, sous Vulkan ou OpenGL. Pour les jeux et les simulations, les scripts gardent leurs maillages sur la carte (`ui.scene3d`) et, sous Vulkan, y font leurs calculs.
 
 ### Travailler avec un assistant
 
@@ -81,10 +89,12 @@ Tous dans **Aide > Exemples**, par thème ; sources dans [`samples`](samples).
 | Données et formulaires | [`data`](samples/data), [`files`](samples/files), [`forms`](samples/forms), [`survey`](samples/survey), [`generative`](samples/generative) |
 | Scripts | [`python-examples`](samples/python-examples), [`algorithms`](samples/algorithms), [`cheatsheet`](samples/cheatsheet) |
 | Carte graphique | [`gpu-tutorial`](samples/gpu-tutorial), [`physics`](samples/physics), [`shader`](samples/shader), [`bourgade`](samples/bourgade), [`tidewatch-3d`](samples/tidewatch-3d) |
-| Audio | [`audio`](samples/audio), [`studio`](samples/studio), [`orchestra`](samples/orchestra) |
-| Jeux | [`gamepad`](samples/gamepad), [`falling-blocks`](samples/falling-blocks), [`brick-breaker`](samples/brick-breaker), [`maze-chase`](samples/maze-chase), [`ion-patrol`](samples/ion-patrol), [`glasshouse-leap`](samples/glasshouse-leap), [`canyon-rally`](samples/canyon-rally), [`rivage-grand-prix`](samples/rivage-grand-prix), [`last-parcel`](samples/last-parcel), [`tide-lighthouse`](samples/tide-lighthouse), [`port-of-bad-deals`](samples/port-of-bad-deals) |
+| Audio | [`audio`](samples/audio), [`studio`](samples/studio), [`mixer`](samples/mixer), [`orchestra`](samples/orchestra) |
+| Jeux | [`gamepad`](samples/gamepad), [`falling-blocks`](samples/falling-blocks), [`brick-breaker`](samples/brick-breaker), [`maze-chase`](samples/maze-chase), [`ion-patrol`](samples/ion-patrol), [`glasshouse-leap`](samples/glasshouse-leap), [`canyon-rally`](samples/canyon-rally), [`rivage-grand-prix`](samples/rivage-grand-prix), [`last-parcel`](samples/last-parcel), [`tide-lighthouse`](samples/tide-lighthouse), [`port-of-bad-deals`](samples/port-of-bad-deals), [`wildlands`](samples/wildlands) |
 | Travail | [`project`](samples/project), [`project-management`](samples/project-management), [`roadmap`](samples/roadmap), [`trip`](samples/trip), [`cybersecurity`](samples/cybersecurity) |
 | Culture | [`planets`](samples/planets), [`timeline`](samples/timeline), [`japanese`](samples/japanese) |
+
+Les jeux plus ambitieux créés avec Evisto, comme Wildlands 2, ont leur propre dépôt : [evisto-games](https://github.com/rebisway/evisto-games).
 
 ## Documentation
 
@@ -147,6 +157,6 @@ sudo apt install ./build-linux/evisto_*.deb
 
 ## Licence
 
-Logiciel libre sous **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur licence : Dear ImGui, ImPlot, GLFW, md4c, stb, miniaudio, imgui-md, imgui-prose, grammar-engine, glslang, Jolt Physics (MIT, BSD, zlib, domaine public), Hunspell (MPL/GPL/LGPL), en-têtes CPython (PSF), lexique de Grammalecte (MPL 2.0), polices DejaVu et Roboto.
+Logiciel libre sous **GNU Affero General Public License 3.0 ou ultérieure** (voir [LICENSE](LICENSE)). Les composants tiers gardent leur licence : Dear ImGui, ImPlot, GLFW, md4c, stb, miniaudio, TinySoundFont, imgui-md, imgui-prose, grammar-engine, glslang, Jolt Physics (MIT, BSD, zlib, domaine public), Hunspell (MPL/GPL/LGPL), en-têtes CPython (PSF), lexique de Grammalecte (MPL 2.0), polices DejaVu et Roboto.
 
 © 2026 Thomas Gourgnier - [www.rebisway.com](https://www.rebisway.com)

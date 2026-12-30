@@ -10,11 +10,11 @@ namespace gpu
 	std::map<std::tuple<const void*, int, int>, Picture> pictures;
 	std::map<std::string, Pass> passes;
 
-	const Compiled& mesh_shader(const std::string& code)
+	const Compiled& mesh_shader(const std::string& code, const std::string& move)
 	{
-		auto [entry, added] = mesh_shaders.try_emplace(code);
+		auto [entry, added] = mesh_shaders.try_emplace(move.empty() ? code : code + '\0' + move);
 		if (added)
-			entry->second.shader = imgui_app::render::create_mesh_shader(code, &entry->second.error);
+			entry->second.shader = imgui_app::render::create_mesh_shader(code, &entry->second.error, move);
 		return entry->second;
 	}
 

@@ -6,7 +6,7 @@
 
 #define AppName "Evisto"
 #ifndef AppVersion
-  #define AppVersion "2.7.1"
+  #define AppVersion "2.8.0"
 #endif
 #define AppPublisher "Thomas Gourgnier"
 #define AppURL "https://www.rebisway.com"
@@ -55,6 +55,8 @@ Type: files; Name: "{app}\icons\rondo*"
 Type: files; Name: "{app}\samples\welcome\assets\rondo.png"
 Type: files; Name: "{autodesktop}\Rondo.lnk"
 Type: filesandordirs; Name: "{autoprograms}\Rondo"
+; the licenses, now in the licenses folder
+Type: files; Name: "{app}\LICENSE-*.txt"
 #ifndef WithGrammar
 ; the grammar engine of an edition that had it
 Type: filesandordirs; Name: "{app}\grammar-engine"
@@ -62,8 +64,7 @@ Type: filesandordirs; Name: "{app}\grammar-engine"
 
 [Files]
 Source: "..\bin\Release\evisto.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\third\tsf\LICENSE"; DestDir: "{app}"; DestName: "LICENSE-TinySoundFont.txt"; Flags: ignoreversion
-Source: "..\third\miniaudio\LICENSE"; DestDir: "{app}"; DestName: "LICENSE-miniaudio.txt"; Flags: ignoreversion
+Source: "..\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
 #ifdef RuntimeDir
 Source: "{#RuntimeDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion

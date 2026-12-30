@@ -20,11 +20,11 @@ namespace gpu
 
 		constexpr const char* solid_shader = R"(vec4 shade(vec3 position, vec3 normal, vec2 uv)
 {
-    float light = max(dot(normalize(normal), param[0].xyz), 0.0);
+    float light = max(dot(normalize(normal), param[0].xyz), 0.0) * sunlight();
     // param[3].x: an image; else a colour by the height, from param[1].w over 1 / param[2].w
     vec3 c = param[3].x > 0.5 ? texture(image0, uv).rgb
         : mix(param[1].rgb, param[2].rgb, clamp((position.y - param[1].w) * param[2].w, 0.0, 1.0));
-    return vec4(c * (0.25 + 0.75 * light), 1.0);
+    return vec4(c * (0.25 + 0.75 * light), 1.0 - param[3].y);
 }
 )";
 

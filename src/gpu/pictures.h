@@ -22,8 +22,8 @@ namespace gpu
 	struct Compiled { imgui_app::render::Shader shader = 0; std::string error; };
 	// One compiled shader per source
 	extern std::map<std::string, Compiled> picture_shaders, mesh_shaders;
-	// The shader of meshes of this source, compiled the first time
-	const Compiled& mesh_shader(const std::string& code);
+	// The shader of meshes of this source, compiled the first time; `move` displaces their vertices, see create_mesh_shader()
+	const Compiled& mesh_shader(const std::string& code, const std::string& move = std::string());
 
 	// The copies of a mesh on the graphics card; the buffer is kept while it is large enough
 	class InstanceBuffer

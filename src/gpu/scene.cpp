@@ -8,6 +8,7 @@
 #include "gpu/solid.h"
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 
 namespace gpu
 {
@@ -40,6 +41,59 @@ namespace gpu
 			for (int i = 0; i < 3; i++)
 				for (int j = 0; j < 3; j++)
 					out[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
+			return out;
+		}
+
+		// From the scene to the picture of the light: x and y from 0 to 1, y going down, then the depth from 0 to 1
+		struct Light
+		{
+			Matrix rows{};
+			std::array<float, 3> center{};
+
+			float length(int i) const { return std::sqrt(rows[i][0] * rows[i][0] + rows[i][1] * rows[i][1] + rows[i][2] * rows[i][2]); }
+			// Where a point goes, on the axis `i`
+			float start(int i, const std::array<float, 3>& p) const
+			{
+				return 0.5f + rows[i][0] * (p[0] - center[0]) + rows[i][1] * (p[1] - center[1]) + rows[i][2] * (p[2] - center[2]);
+			}
+			// Columns from a mesh to clip space, where x and y go from -1 to 1
+			std::array<float, 16> matrix(const Matrix& m, float scale, const float* place) const
+			{
+				std::array<float, 16> out{};
+				for (int i = 0; i < 3; i++)
+				{
+					const float wide = i < 2 ? 2.0f : 1.0f;
+					for (int j = 0; j < 3; j++)
+						out[4 * j + i] = wide * scale * (rows[i][0] * m[0][j] + rows[i][1] * m[1][j] + rows[i][2] * m[2][j]);
+					out[12 + i] = wide * start(i, { place[0], place[1], place[2] }) - (i < 2 ? 1.0f : 0.0f);
+				}
+				out[15] = 1.0f;
+				return out;
+			}
+		};
+
+		Light light_of(const SceneView& view)
+		{
+			const auto& [center, radius, size] = *view.shadow;
+			const std::array<float, 3>& l = view.light;
+			// two axes across the light; any will do when it falls straight down
+			const float flat = std::sqrt(l[0] * l[0] + l[2] * l[2]);
+			const std::array<float, 3> right = flat > 1e-4f ? std::array<float, 3>{ l[2] / flat, 0.0f, -l[0] / flat } : std::array<float, 3>{ 1.0f, 0.0f, 0.0f };
+			const std::array<float, 3> up{ l[1] * right[2] - l[2] * right[1], l[2] * right[0] - l[0] * right[2], l[0] * right[1] - l[1] * right[0] };
+			Light out;
+			for (int k = 0; k < 3; k++)
+			{
+				out.rows[0][k] = right[k] / (2.0f * radius), out.rows[1][k] = up[k] / (2.0f * radius);
+				out.rows[2][k] = -l[k] / (6.0f * radius);			// what stands beside the ball still casts its shadow on it
+			}
+			// by whole pixels, or the edges of the shadows would tremble when the center moves
+			const float pixel = 2.0f * radius / (float)size;
+			float x = 0.0f, y = 0.0f;
+			for (int k = 0; k < 3; k++)
+				x += center[k] * right[k], y += center[k] * up[k];
+			const float dx = std::round(x / pixel) * pixel - x, dy = std::round(y / pixel) * pixel - y;
+			for (int k = 0; k < 3; k++)
+				out.center[k] = center[k] + dx * right[k] + dy * up[k];
 			return out;
 		}
 
@@ -125,14 +179,18 @@ namespace gpu
 					if (crossed(ray, turned, scale, place, mesh->corners.size(), [mesh](size_t i) -> const auto& { return mesh->corners[i]; }))
 						pick.draw = (int)n, pick.copy = copy;
 				};
-				if (!d.instances)
+				std::span<const Transform> copies;
+				std::uintptr_t unused = 0;
+				if (d.kept ? !find_copies(owner, d.kept, copies, unused) : d.instances && (copies = *d.instances, false))
+					continue;
+				if (!d.instances && !d.kept)
 				{
 					test(m, d.scale, d.at.data(), 0);
 					continue;
 				}
-				for (size_t c = 0; c < d.instances->size(); c++)
+				for (size_t c = 0; c < copies.size(); c++)
 				{
-					const Transform& copy = (*d.instances)[c];
+					const Transform& copy = copies[c];
 					float place[3];
 					for (int i = 0; i < 3; i++)
 						place[i] = d.at[i] + d.scale * (m[i][0] * copy.at[0] + m[i][1] * copy.at[1] + m[i][2] * copy.at[2]);
@@ -146,7 +204,7 @@ namespace gpu
 
 	std::string draw_scene(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const SceneView& view, const void* owner, const void* key)
 	{
-		const Compiled& compiled = mesh_shader(view.code.empty() ? default_solid_shader() : view.code);
+		const Compiled& compiled = mesh_shader(view.code.empty() ? default_solid_shader() : view.code, view.move);
 		if (!compiled.shader)
 			return compiled.error.empty() ? "3D is not available" : compiled.error;
 		auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 2048); };
@@ -176,13 +234,19 @@ namespace gpu
 			move[i] = -(r[i][0] * view.eye[0] + r[i][1] * view.eye[1] + r[i][2] * view.eye[2]);
 		const float focal = 1.0f / std::tan(std::clamp(view.fov, 10.0f, 120.0f) * pi / 360.0f);
 		const float depth = view.far_at / (view.far_at - view.near_at), aspect = (b.x - a.x) / (b.y - a.y);
-		const float light[3] = { 0.40f, 0.82f, -0.41f };		// stays in the world
+		const std::array<float, 3>& light = view.light;			// stays in the world
 
 		std::array<ImTextureID, imgui_app::render::shader_images> textures{};
 		read_images(view.images, textures);
 
 		std::vector<imgui_app::render::MeshDraw> draws;
 		draws.reserve(view.draws.size());
+		std::vector<float> depths;								// of the middle of each one, to sort those which blend
+		// what casts shadows: its place in `draws`, and its matrix to the picture of the light
+		struct Caster { size_t draw; std::array<float, 16> matrix; };
+		std::vector<Caster> casters;
+		const bool shaded = view.shadow && imgui_app::render::has_shadows();
+		const Light sun = shaded ? light_of(view) : Light();
 		// adds a mesh turned by `m`, scaled, then moved to `place`
 		auto add = [&](const SceneDraw& d, imgui_app::render::Mesh mesh, const Matrix& m, float scale, const float* place) -> imgui_app::render::MeshDraw& {
 			// from the mesh to the camera: `turned` then `at`
@@ -206,14 +270,21 @@ namespace gpu
 			// one colour from bottom to top: the accent is the colour too
 			for (int i = 0; i < 8; i++)
 				params[4 + i] = (float)((d.color >> (24 - i % 4 * 8)) & 0xFF) / 255.0f;
-			params[7] = 0.0f, params[11] = 1.0f;
+			const float alpha = d.blend ? (float)(d.color & 0xFF) / 255.0f : 1.0f;
+			params[3] = (float)view.time;
+			params[7] = alpha, params[11] = 1.0f;
 			if (view.code.empty())
-				params[12] = textures[0] ? 1.0f : 0.0f;
+				params[12] = textures[0] ? 1.0f : 0.0f, params[13] = 1.0f - alpha;
 			else
-			{
-				params[3] = (float)view.time;
 				std::copy(d.params.begin(), d.params.end(), params + 12);
-			}
+			out.blend = d.blend;
+			float far_away = at[2];
+			if (const MeshPoints* points = d.blend && !d.skin ? find_points(owner, d.mesh) : nullptr)
+				for (int j = 0; j < 3; j++)
+					far_away += turned[2][j] * points->center[j];
+			depths.push_back(far_away);
+			if (shaded && d.shadow && !d.blend)
+				casters.push_back({ draws.size() - 1, sun.matrix(m, scale, place) });
 			return out;
 		};
 		size_t buffers = 0;
@@ -226,6 +297,7 @@ namespace gpu
 			if (!mesh)
 				return d.skin ? "scene3d: not enough memory for a soft body" : "scene3d: unknown mesh " + std::to_string(d.mesh);
 			const Matrix m = turned_by(d.turn);
+			std::span<const Transform> kept;
 			if (!d.buffer.empty())
 			{
 				int copies = 0;
@@ -236,22 +308,29 @@ namespace gpu
 				imgui_app::render::MeshDraw& out = add(d, mesh, m, d.scale, d.at.data());
 				out.places = places, out.instance_count = copies;
 			}
-			else if (!d.instances)
+			else if (!d.instances && !d.kept)
 				add(d, mesh, m, d.scale, d.at.data());
-			else if (d.instances->empty())
+			else if (std::uintptr_t buffer = 0; d.kept && !find_copies(owner, d.kept, kept, buffer))
+				return "scene3d: unknown copies " + std::to_string(d.kept);
+			else if (buffer)
+			{
+				imgui_app::render::MeshDraw& out = add(d, mesh, m, d.scale, d.at.data());
+				out.instances = buffer, out.instance_count = (int)kept.size();
+			}
+			else if (const std::span<const Transform> places = d.kept ? kept : *d.instances; places.empty())
 				continue;
 			else if (imgui_app::render::has_instances())
 			{
 				if (s.instances.size() <= buffers)
 					s.instances.emplace_back();
-				const imgui_app::render::Instances copies = s.instances[buffers++].fill(*d.instances);
+				const imgui_app::render::Instances copies = s.instances[buffers++].fill(places);
 				if (!copies)
 					return "scene3d: not enough memory for the instances";
 				imgui_app::render::MeshDraw& out = add(d, mesh, m, d.scale, d.at.data());
-				out.instances = copies, out.instance_count = (int)d.instances->size();
+				out.instances = copies, out.instance_count = (int)places.size();
 			}
 			else
-				for (const Transform& copy : *d.instances)
+				for (const Transform& copy : places)
 				{
 					float place[3];
 					for (int i = 0; i < 3; i++)
@@ -262,7 +341,34 @@ namespace gpu
 		float clear[4];
 		for (int i = 0; i < 4; i++)
 			clear[i] = (float)((view.background >> (24 - i * 8)) & 0xFF) / 255.0f;
-		s.target[0]->draw_meshes(compiled.shader, draws.data(), (int)draws.size(), clear, textures.data(), (int)textures.size(), view.samples);
+		std::vector<imgui_app::render::MeshDraw> dark;
+		imgui_app::render::Shadow shadow;
+		if (shaded)
+		{
+			for (const Caster& caster : casters)
+				std::copy(caster.matrix.begin(), caster.matrix.end(), dark.emplace_back(draws[caster.draw]).params + 16);
+			shadow.draws = dark.data(), shadow.count = (int)dark.size(), shadow.size = view.shadow->size;
+			// a point of clip space goes back to the scene, then to the picture of the light
+			const float back[3] = { aspect / focal, -1.0f / focal, 1.0f };
+			for (int i = 0; i < 3; i++)
+			{
+				shadow.rows[i][3] = sun.start(i, view.eye);
+				for (int j = 0; j < 3; j++)
+					shadow.rows[i][j] = back[j] * (sun.rows[i][0] * r[j][0] + sun.rows[i][1] * r[j][1] + sun.rows[i][2] * r[j][2]);
+			}
+			shadow.bias = 1.5f * std::fabs(sun.length(2) / sun.length(0)) / (float)shadow.size;
+		}
+		// what blends comes last, the furthest first
+		std::vector<size_t> order(draws.size());
+		std::iota(order.begin(), order.end(), size_t(0));
+		std::stable_sort(order.begin(), order.end(), [&](size_t i, size_t j) {
+			return draws[i].blend != draws[j].blend ? draws[j].blend : draws[i].blend && depths[i] > depths[j];
+		});
+		std::vector<imgui_app::render::MeshDraw> sorted;
+		sorted.reserve(draws.size());
+		for (const size_t i : order)
+			sorted.push_back(draws[i]);
+		s.target[0]->draw_meshes(compiled.shader, sorted.data(), (int)sorted.size(), clear, textures.data(), (int)textures.size(), view.samples, shaded ? &shadow : nullptr);
 		if (view.pick)
 		{
 			const float x = ((view.pick->at.x - a.x) / (b.x - a.x) * 2.0f - 1.0f) * aspect / focal, y = (1.0f - (view.pick->at.y - a.y) / (b.y - a.y) * 2.0f) / focal;
@@ -273,7 +379,8 @@ namespace gpu
 		}
 		if (!view.name.empty())
 			passes[view.name] = { s.target[0].get(), width, height };
-		dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
+		if (view.shown)
+			dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
 		return std::string();
 	}
 }

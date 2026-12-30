@@ -525,6 +525,8 @@ def draw(ui):
 
 Appelez `ui.capture_mouse()` à chaque image pour garder la capture. Passez `False` pour la rendre explicitement. Échap ou la perte du focus rendent aussi la souris.
 
+Sans canevas ouvert, `ui.capture_mouse()` s’applique à la vue `ui.scene3d(..., hover=True)` dessinée juste avant : le clic se fait dans la vue, et les déplacements sont des parts de sa largeur (1 = toute la largeur).
+
 ```python
 trace = []
 
@@ -845,6 +847,9 @@ def draw(ui):
 | `ui.mesh_upload(vertices, indices=None)` | garde vos propres triangles |
 | `ui.mesh_update(numéro, vertices, indices=None)` | les remplace sous le même numéro |
 | `ui.mesh_release(numéro)` | les libère |
+| `ui.copies_upload(transforms)` | garde des copies, voir `transforms` plus bas |
+| `ui.copies_update(numéro, transforms)` | les remplace sous le même numéro |
+| `ui.copies_release(numéro)` | les libère |
 | `ui.scene3d(draws, eye, target, fov, near, far, ...)` | dessine la scène |
 
 Une forme est placée autour de son centre, l’axe vertical ; la hauteur d’une capsule comprend ses bouts arrondis. `vertices` est un tampon de flottants 32 bits (`array("f")`, `memoryview`), 8 par sommet : position, normale, uv. `indices` contient des entiers non signés de 16 ou 32 bits. Un script garde au plus 8192 maillages, libérés quand son code change ou que la présentation est fermée.
@@ -858,15 +863,46 @@ Chaque élément de `draws` est le numéro d’un maillage, ou un dictionnaire :
 | `turn` | en tours : lacet, ou `(lacet, tangage, roulis)` |
 | `scale`, `color` | taille et couleur |
 | `params` | quatre nombres pour le shader |
-| `transforms` | de nombreuses copies d’un coup |
+| `transforms` | de nombreuses copies d’un coup : un tampon, ou le numéro de copies gardées |
 | `bodies` | `"monde/groupe"` : une copie par corps de la [physique](#physique) |
 | `soft` | `"monde/nom"`, à la place de `mesh` : un [corps mou](#corps-mous) |
 | `buffer` | nom d’un tampon : une copie par élément [calculé](#dessiner-les-éléments-calculés) |
+| `blend` | `True` : [transparent](#éléments-transparents) |
+| `shadow` | `False` : ne porte pas d’[ombre](#lumière-et-ombres) |
 | `pick` | `False` : ignoré par [le pointeur](#pointer-dans-une-scène) |
 
-`transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement.
+`transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement. Des copies qui ne changent pas d’une image à l’autre gagnent à être gardées par `ui.copies_upload` : elles ne sont envoyées qu’une fois.
 
-`shader`, `images` et `name` s’emploient comme pour `ui.mesh`, pour toute la scène.
+`shader`, `images` et `name` s’emploient comme pour `ui.mesh`, pour toute la scène. Avec `name` et `shown=False`, la scène n’est qu’une passe : elle ne prend pas de place, `width` et `height` donnent la taille de son image, et une autre scène dessinée ensuite peut la lire (miroir, écran, reflet sur l’eau).
+
+### Déplacer les sommets
+
+`vertex` est du GLSL qui définit `vec3 move(vec3 position, vec3 normal, vec2 uv, vec3 at)`, appelé pour chaque sommet : il renvoie sa nouvelle place. `position` est dans la scène, `at` est la place de sa copie, et `param[]` est celui du shader. Le vent dans les feuilles, des vagues ou un drapeau ne coûtent alors rien au script. Le pointeur et les normales ne suivent pas ce déplacement. S’emploie avec ou sans `shader`.
+
+```python
+WIND = """
+vec3 move(vec3 position, vec3 normal, vec2 uv, vec3 at)
+{
+    float high = position.y - at.y;
+    return position + vec3(0.2 * high * high * sin(2.0 * param[0].w + at.x), 0.0, 0.0);
+}
+"""
+ui.scene3d([{"mesh": herbe, "transforms": champ}], vertex=WIND)
+```
+
+### Éléments transparents
+
+Avec `"blend": True`, l’alpha de la couleur (`"#66CCFF66"`) laisse voir ce qui est derrière : vitre, eau, fumée. Un `shader` le trouve dans `param[1].a`, qui vaut 1 sinon, et décide par l’alpha qu’il renvoie. Ces éléments sont dessinés après les autres, du plus lointain au plus proche ; les copies d’un même élément ne sont pas triées.
+
+### Lumière et ombres
+
+`light=(x, y, z)` est la direction du soleil, vue de la scène. `shadow=(x, y, z, rayon)` lui fait porter des ombres dans cette boule, à placer autour de ce qu’on regarde : plus elle est petite, plus elles sont nettes. Un cinquième nombre règle les pixels de l’image où elles sont lues, de 64 à 8192 (2048 par défaut). Tout est dessiné une fois de plus pour elle.
+
+```python
+ui.scene3d(objets, light=(0.5, 0.7, -0.4), shadow=(0, 0, 0, 14))
+```
+
+Un `shader` appelle `float sunlight()` : 0 à l’ombre, 1 à la lumière. Vulkan seulement : ailleurs, elle vaut toujours 1. Les éléments transparents ne portent pas d’ombre.
 
 ### Pointer dans une scène
 
@@ -949,10 +985,11 @@ Les unités sont le mètre, la seconde, le kilogramme et le newton ; Y va vers l
 | `physics_body(world, group, index=0)` | `{"at", "turn", "velocity", "spin", "active"}`, ou `None` |
 | `physics_set(world, group, index=0, at=None, turn=None, velocity=None, spin=None)` | impose ce qui est donné |
 | `physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None)` | pousse un corps, ou tout le groupe sans `index` ; une force dure un pas, une impulsion est un choc ; `forces` : un tampon de flottants 32 bits, 8 par corps (force x, y, z, 0, couple x, y, z, 0), ou le nom d’un [tampon de la carte graphique](#des-forces-pour-la-physique) |
-| `physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)` | attache `a` à `b`, ou au monde |
+| `physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False, over=None, ratio=1)` | attache `a` à `b`, ou au monde |
 | `physics_unjoin(world, name)` | retire une liaison |
 | `physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1)` | mène un pivot ou une glissière à une vitesse ou à une position ; sans l'une ni l'autre : arrêté |
-| `physics_joint_value(world, joint)` | angle d'un pivot (radians) ou position d'une glissière, ou `None` |
+| `physics_reel(world, joint, length)` | fixe la plus grande longueur d'une `"distance"` ou d'une `"pulley"` : un treuil, à appeler à chaque pas |
+| `physics_joint_value(world, joint)` | angle d'un pivot (radians), position d'une glissière, longueur d'une distance ou d'une poulie, ou `None` |
 | `physics_ray(world, origin, direction, distance=1000)` | premier corps rencontré : `{"body", "distance", "at", "normal"}`, ou `None` ; une liste d'origines donne une liste |
 | `physics_around(world, center, radius)` | les corps dans une sphère, `[(groupe, indice), ...]` |
 | `physics_contacts(world, group=None, state=None)` | contacts du dernier pas : `{"a", "b", "at", "normal", "state", "sensor"}` ; `state` vaut `"began"` (début), `"stays"` (continue) ou `"ended"` (fin) |
@@ -963,7 +1000,7 @@ Les unités sont le mètre, la seconde, le kilogramme et le newton ; Y va vers l
 - **Formes** : `("box", largeur, hauteur, profondeur)`, `("sphere", rayon)`, `("capsule", rayon, hauteur)`, `("cylinder", rayon, hauteur)`, `("hull", points)` (enveloppe), `("mesh", points, indices)` (triangles), `("relief", largeur, hauteur, profondeur, colonnes, hauteurs)`. Les quatre premières sont celles de `ui.mesh_shape`, avec les mêmes mesures. Maillages et reliefs sont immobiles.
 - **Places** : une liste de `(x, y, z)`, `(x, y, z, échelle)` ou `(x, y, z, échelle, qx, qy, qz, qw)`, ou un tampon de flottants 32 bits, 8 par corps.
 - **Mouvement** : `"dynamic"` tombe et se pousse, `"static"` ne bouge jamais, `"kinematic"` va où `physics_set` l’envoie et pousse les autres, `"sensor"` n’arrête rien et signale seulement ses contacts.
-- **Liaisons** : `"fixed"` (encastrement), `"point"` (rotule), `"hinge"` (pivot), `"slider"` (glissière), `"distance"`. Un corps s’écrit `"groupe"` (le premier) ou `("groupe", indice)` ; `at`, `to` et `axis` sont des places et une direction du monde, au moment de la création. `limits` vaut `(bas, haut)`, en radians ou en mètres.
+- **Liaisons** : `"fixed"` (encastrement), `"point"` (rotule), `"hinge"` (pivot), `"slider"` (glissière), `"distance"`, `"pulley"` (poulie). Un corps s’écrit `"groupe"` (le premier) ou `("groupe", indice)` ; `at`, `to` et `axis` sont des places et une direction du monde, au moment de la création. `limits` vaut `(bas, haut)`, en radians ou en mètres. Une poulie est une corde de `at` sur `a` à `to` sur `b`, qui passe par les deux points de `over`, `((x, y, z), (x, y, z))`, du côté de `a` puis de `b` ; sa longueur est celle de `b` à son point, plus `ratio` fois celle de `a` : avec un rapport de 2, `a` bouge deux fois moins et est tiré deux fois plus fort. La corde peut se détendre.
 - **Rotations** : un quaternion de la physique et `turn` de `ui.scene3d` vont dans le même sens : autour d’un axe pointé vers vous, un angle positif tourne dans le sens des aiguilles d’une montre.
 - Pour un groupe entier, `bodies` et `physics_push` font le travail sans boucle Python.
 
