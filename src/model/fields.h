@@ -7,6 +7,7 @@
 #include "common/json.h"
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,10 @@ namespace model
 		// Apply channel writes immediately, with saved writes superseding temporary values.
 		void write(const json::Value& values, bool saved);
 		std::string shared_json() const { return json::dump(_shared, false); }
+		// Drops the simple values of `values` which the channels now hold: only the lists and the objects stay here
+		void release(const json::Value& values, bool saved);
+		const std::set<std::string>& released(bool saved) const { return _released[saved]; }
+		void forget_released() { _released[0].clear(), _released[1].clear(); }
 
 	private:
 		const json::Value* find(const std::string& path) const;
@@ -56,5 +61,6 @@ namespace model
 		json::Value _data, _shared, _defaults, _live = json::Value::object();
 		std::string _data_text, _shared_text;
 		std::vector<std::string> _declared;
+		std::set<std::string> _released[2];						// names read in the channels only: ui.shared, ui.data
 	};
 }

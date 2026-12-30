@@ -89,6 +89,7 @@ namespace ui
 
 		std::set<std::string> _changed_data, _changed_shared;	// not yet given to the mirror
 		std::string _whole_data, _whole_shared;
+		bool _running = false;						// the scripts hold the values: Fields may let the simple ones go
 
 		struct Signals;
 		std::unique_ptr<core::Channels> _store;

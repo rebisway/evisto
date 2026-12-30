@@ -105,18 +105,25 @@ namespace ui
 			for (const std::string& name : _changed_data)
 			{
 				const json::Value& kept = _fields.data().get(name.c_str());
+				if (kept.type == json::Value::Null && _fields.released(true).count(name))
+					continue;
 				out.set(name, kept.type != json::Value::Null ? kept : _fields.defaults().get(name.c_str()));
 			}
 			data = json::dump(out, false);
 			_changed_data.clear();
+			if (_running)
+				_fields.release(out, true);
 		}
 		if (!_changed_shared.empty())
 		{
 			json::Value out = json::Value::object();
 			for (const std::string& name : _changed_shared)
-				out.set(name, _fields.shared().get(name.c_str()));
+				if (!_fields.released(false).count(name))
+					out.set(name, _fields.shared().get(name.c_str()));
 			shared = json::dump(out, false);
 			_changed_shared.clear();
+			if (_running)
+				_fields.release(out, false);
 		}
 		return false;
 	}
@@ -148,6 +155,12 @@ namespace ui
 		_fields.set(data, shared);
 		differences(old_data, _fields.data(), _changed_data);
 		differences(old_shared, _fields.shared(), _changed_shared);
+		// the values held by the channels only which have gone
+		for (const bool saved : { true, false })
+			for (const std::string& name : _fields.released(saved))
+				if ((saved ? _fields.data() : _fields.shared()).get(name.c_str()).type == json::Value::Null)
+					(saved ? _changed_data : _changed_shared).insert(name);
+		_fields.forget_released();
 	}
 
 	void ChannelStore::take_values(const std::string* data, const std::string* shared)
@@ -160,6 +173,7 @@ namespace ui
 				take_whole(*data, *shared);
 			return;
 		}
+		_running = true;
 		if (whole)
 		{
 			take_whole(changed_data, changed_shared);
@@ -197,6 +211,7 @@ namespace ui
 	{
 		set_shared_start("");
 		_fields = model::Fields();
+		_running = false;
 		_changed_data.clear(), _changed_shared.clear();
 		_whole_data.clear(), _whole_shared.clear();
 		_bridge.resync();
@@ -224,6 +239,8 @@ namespace ui
 	{
 		const bool running = store_values(values, saved);
 		_mirror->put(json::dump(values, false), saved);
+		if (running)
+			_fields.release(values, saved);
 		return running;
 	}
 

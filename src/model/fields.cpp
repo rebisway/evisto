@@ -89,6 +89,8 @@ namespace model
 			for (const auto& m : v->members)
 				out.push_back(m.first);
 		out.insert(out.end(), _declared.begin(), _declared.end());
+		for (const std::set<std::string>& names : _released)
+			out.insert(out.end(), names.begin(), names.end());
 		std::sort(out.begin(), out.end());
 		out.erase(std::unique(out.begin(), out.end()), out.end());
 		return out;
@@ -108,6 +110,9 @@ namespace model
 			if (constant(name))
 				continue;
 			erase(target, name);
+			_released[saved].erase(name);
+			if (saved)
+				_released[0].erase(name);
 			if (value.type != json::Value::Null)
 				target.set(name, value);
 			if (saved)
@@ -116,6 +121,19 @@ namespace model
 		// The next complete snapshot may differ even if its JSON matches the previous snapshot.
 		_data_text.assign(1, '\0');
 		_shared_text.assign(1, '\0');
+	}
+
+	void Fields::release(const json::Value& values, bool saved)
+	{
+		json::Value& target = saved ? _data : _shared;
+		for (const auto& [name, value] : values.members)
+		{
+			if (value.type == json::Value::Null || value.type == json::Value::Array || value.type == json::Value::Object || constant(name))
+				continue;
+			target.members.erase(std::remove_if(target.members.begin(), target.members.end(),
+				[&](const auto& member) { return member.first == name; }), target.members.end());
+			_released[saved].insert(name);
+		}
 	}
 
 	void Fields::set_live(const std::string& name, double value)
@@ -135,6 +153,10 @@ namespace model
 	{
 		if (const json::Value* v = constant(path))
 			return v;
+		// a simple value of the dictionaries is in its channel only
+		json::Value held;
+		if ((_released[0].count(path) || _released[1].count(path)) && _channels && _channels(path, held))
+			return &(_read[path] = std::move(held));
 		const json::Value* stored = kept(path);
 		// a list or an object keeps its shape: its channel only holds it as a text
 		if (stored && (stored->type == json::Value::Array || stored->type == json::Value::Object))
