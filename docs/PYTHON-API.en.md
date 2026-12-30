@@ -847,6 +847,9 @@ def draw(ui):
 | `ui.mesh_upload(vertices, indices=None)` | keeps your own triangles |
 | `ui.mesh_update(handle, vertices, indices=None)` | replaces them under the same number |
 | `ui.mesh_release(handle)` | frees them |
+| `ui.copies_upload(transforms)` | keeps copies, see `transforms` below |
+| `ui.copies_update(handle, transforms)` | replaces them under the same number |
+| `ui.copies_release(handle)` | frees them |
 | `ui.scene3d(draws, eye, target, fov, near, far, ...)` | draws the scene |
 
 A shape is around its centre, its axis vertical; the height of a capsule includes its round ends. `vertices` is a buffer of 32-bit floats (`array("f")`, `memoryview`), 8 per vertex: position, normal, uv. `indices` holds unsigned integers of 16 or 32 bits. A script keeps 8192 meshes at most, freed when its code changes or the presentation is closed.
@@ -860,15 +863,46 @@ Each element of `draws` is the number of a mesh, or a dict:
 | `turn` | in turns: yaw, or `(yaw, pitch, roll)` |
 | `scale`, `color` | size and colour |
 | `params` | four numbers for the shader |
-| `transforms` | many copies at once |
+| `transforms` | many copies at once: a buffer, or the number of kept ones |
 | `bodies` | `"world/group"`: one copy per body of the [physics](#physics) |
 | `soft` | `"world/name"`, in place of `mesh`: a [soft body](#soft-bodies) |
 | `buffer` | name of a buffer: one copy per [computed](#drawing-the-computed-elements) element |
+| `blend` | `True`: [see-through](#see-through-elements) |
+| `shadow` | `False`: casts no [shadow](#light-and-shadows) |
 | `pick` | `False`: not found by [the pointer](#pointing-at-a-scene) |
 
-`transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly.
+`transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly. Copies which do not change from a frame to the next are better kept by `ui.copies_upload`: they are sent only once.
 
 `shader`, `images` and `name` work as for `ui.mesh`, for the whole scene. With `name` and `shown=False`, the scene is only a pass: it takes no room, `width` and `height` give the size of its picture, and another scene drawn afterwards can read it (mirror, screen, reflection on water).
+
+### Moving the vertices
+
+`vertex` is GLSL defining `vec3 move(vec3 position, vec3 normal, vec2 uv, vec3 at)`, called for each vertex: it returns its new place. `position` is in the scene, `at` is the place of its copy, and `param[]` is the one of the shader. Wind in the leaves, waves or a flag then cost nothing to the script. The pointer and the normals do not follow the move. It works with or without `shader`.
+
+```python
+WIND = """
+vec3 move(vec3 position, vec3 normal, vec2 uv, vec3 at)
+{
+    float high = position.y - at.y;
+    return position + vec3(0.2 * high * high * sin(2.0 * param[0].w + at.x), 0.0, 0.0);
+}
+"""
+ui.scene3d([{"mesh": grass, "transforms": field}], vertex=WIND)
+```
+
+### See-through elements
+
+With `"blend": True`, the alpha of the colour (`"#66CCFF66"`) lets what is behind be seen: glass, water, smoke. A `shader` finds it in `param[1].a`, which is 1 otherwise, and decides by the alpha it returns. These elements are drawn after the others, the furthest first; the copies of a same element are not sorted.
+
+### Light and shadows
+
+`light=(x, y, z)` is the direction of the sun, from the scene. `shadow=(x, y, z, radius)` has it cast shadows inside this ball, best placed around what is looked at: the smaller it is, the sharper they are. A fifth number sets the pixels of the picture they are read in, from 64 to 8192 (2048 by default). Everything is drawn once more for it.
+
+```python
+ui.scene3d(draws, light=(0.5, 0.7, -0.4), shadow=(0, 0, 0, 14))
+```
+
+A `shader` calls `float sunlight()`: 0 in the shadow, 1 in the light. Vulkan only: elsewhere it is always 1. See-through elements cast no shadow.
 
 ### Pointing at a scene
 
@@ -951,10 +985,11 @@ Units are metres, seconds, kilograms and newtons; Y goes up. The worlds follow t
 | `physics_body(world, group, index=0)` | `{"at", "turn", "velocity", "spin", "active"}`, or `None` |
 | `physics_set(world, group, index=0, at=None, turn=None, velocity=None, spin=None)` | sets what is given |
 | `physics_push(world, group, force=None, torque=None, impulse=None, index=None, forces=None)` | pushes a body, or the whole group without `index`; a force lasts one step, an impulse is a blow; `forces`: a buffer of 32-bit floats, 8 per body (force x, y, z, 0, torque x, y, z, 0), or the name of a [buffer of the graphics card](#forces-of-the-physics) |
-| `physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)` | holds `a` to `b`, or to the world |
+| `physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False, over=None, ratio=1)` | holds `a` to `b`, or to the world |
 | `physics_unjoin(world, name)` | removes a joint |
 | `physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1)` | drives a hinge or a slider to a speed or to a place; neither: off |
-| `physics_joint_value(world, joint)` | angle of a hinge (radians) or place of a slider, or `None` |
+| `physics_reel(world, joint, length)` | sets the greatest length of a `"distance"` or a `"pulley"`: a winch, called at each step |
+| `physics_joint_value(world, joint)` | angle of a hinge (radians), place of a slider, length of a distance or a pulley, or `None` |
 | `physics_ray(world, origin, direction, distance=1000)` | first body met: `{"body", "distance", "at", "normal"}`, or `None`; a list of origins gives a list |
 | `physics_around(world, center, radius)` | the bodies in a sphere, `[(group, index), ...]` |
 | `physics_contacts(world, group=None, state=None)` | contacts of the last step: `{"a", "b", "at", "normal", "state", "sensor"}`; `state` is `"began"`, `"stays"` or `"ended"` |
@@ -965,7 +1000,7 @@ Units are metres, seconds, kilograms and newtons; Y goes up. The worlds follow t
 - **Shapes**: `("box", width, height, depth)`, `("sphere", radius)`, `("capsule", radius, height)`, `("cylinder", radius, height)`, `("hull", points)`, `("mesh", points, indices)`, `("relief", width, height, depth, columns, heights)`. The first four are those of `ui.mesh_shape`, with the same measures. Meshes and reliefs are static.
 - **Places**: a list of `(x, y, z)`, `(x, y, z, scale)` or `(x, y, z, scale, qx, qy, qz, qw)`, or a buffer of 32-bit floats, 8 per body.
 - **Motion**: `"dynamic"` falls and is pushed, `"static"` never moves, `"kinematic"` goes where `physics_set` sends it and pushes the others, `"sensor"` stops nothing and only reports its contacts.
-- **Joints**: `"fixed"`, `"point"` (ball joint), `"hinge"`, `"slider"`, `"distance"`. A body is `"group"` (its first one) or `("group", index)`; `at`, `to` and `axis` are places and a direction of the world, when the joint is made. `limits` are `(low, high)`, in radians or metres.
+- **Joints**: `"fixed"`, `"point"` (ball joint), `"hinge"`, `"slider"`, `"distance"`, `"pulley"`. A body is `"group"` (its first one) or `("group", index)`; `at`, `to` and `axis` are places and a direction of the world, when the joint is made. `limits` are `(low, high)`, in radians or metres. A pulley is a rope from `at` on `a` to `to` on `b`, over the two points of `over`, `((x, y, z), (x, y, z))`, on the side of `a` then of `b`; its length is that of `b` to its point, plus `ratio` times that of `a`: with a ratio of 2, `a` moves half as much and is pulled twice as hard. The rope may go slack.
 - **Turns**: a quaternion of the physics and `turn` of `ui.scene3d` go the same way: about an axis pointing at you, a positive angle turns clockwise.
 - For a whole group, `bodies` and `physics_push` do the work without a Python loop.
 

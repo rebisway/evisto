@@ -80,13 +80,15 @@ namespace physics
 
 	struct Joint
 	{
-		enum class Kind { Fixed, Point, Hinge, Slider, Distance };
+		enum class Kind { Fixed, Point, Hinge, Slider, Distance, Pulley };
 		Kind kind = Kind::Point;
 		BodyRef a, b;								// b moves nothing when it is the world
 		Vec at{};									// in the world, as the bodies are now
-		Vec to{};									// distance: the point of b, `at` being that of a
+		Vec to{};									// distance and pulley: the point of b, `at` being that of a
+		std::array<Vec, 2> over{};					// pulley: where the rope turns, on the side of a, then of b
+		float ratio = 1.0f;							// pulley: a moves that many times less than b, and pulls as many times more
 		Vec axis{ 0.0f, 0.0f, 1.0f };				// hinge and slider
-		// Hinge: angles from -pi to pi; slider: positions; both hold 0, the present place. Distance: lengths, by default the present one
+		// Hinge: angles from -pi to pi; slider: positions; both hold 0, the present place. Distance and pulley: lengths, by default the present one
 		std::optional<std::array<float, 2>> limits;
 		float spring = 0.0f, damping = 0.0f;		// of the limits: frequency in hertz, 0: rigid; 1: no oscillation
 		bool collide = false;						// between a and b
@@ -236,7 +238,9 @@ namespace physics
 		bool unjoin(std::string_view name);
 		// Hinges and sliders
 		bool drive(std::string_view name, const Motor& motor);
-		// Angle or position of a from b, since join(); hinges and sliders
+		// The greatest length of a distance or of a pulley, whose rope may then go slack
+		bool reel(std::string_view name, float length);
+		// Angle or position of a from b, since join(), of a hinge or a slider; length of a distance or a pulley
 		std::optional<float> joint_value(std::string_view name) const;
 
 		// Sensors are not seen by the searches

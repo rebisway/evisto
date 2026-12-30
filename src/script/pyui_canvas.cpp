@@ -1182,13 +1182,13 @@ namespace pyscript
 		g_mouse_requested = true;
 		// over a scene, the moves are parts of its width
 		const double kx = scene ? g_scene_width : g.kx, ky = scene ? g_scene_width : g.ky;
-		return Py_BuildValue("(ddNN)", g_mouse_dx / kx, -g_mouse_dy / ky,
-			PyBool_FromLong(glfwGetMouseButton(g_mouse_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS),
-			PyBool_FromLong(glfwGetMouseButton(g_mouse_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS));
+		// the clicks of the bridge are only known to ImGui
+		auto held = [](int button) { return PyBool_FromLong(glfwGetMouseButton(g_mouse_window, button) == GLFW_PRESS || ImGui::GetIO().MouseDown[button]); };
+		return Py_BuildValue("(ddNN)", g_mouse_dx / kx, -g_mouse_dy / ky, held(GLFW_MOUSE_BUTTON_LEFT), held(GLFW_MOUSE_BUTTON_RIGHT));
 	}
 
 	// The corners of a mesh out of buffers: floats, eight per vertex (position, normal, uv), and indices of 2 or 4 bytes
-	static bool read_corners(PyObject* vertices, PyObject* indices, std::vector<float>& out)
+	static bool read_corners(PyObject* vertices, PyObject* indices, std::vector<float>& all, std::vector<uint32_t>& order)
 	{
 		constexpr size_t most = 3000000;			// corners
 		auto refuse = [](const char* why) { value_error(why); return false; };
@@ -1202,30 +1202,30 @@ namespace pyscript
 			PyBuffer_Release(&data);
 			return refuse("vertices is a buffer of 32-bit floats, 8 per vertex: position, normal, uv");
 		}
-		std::vector<float> all(floats);
+		all.resize(floats);
 		std::memcpy(all.data(), data.buf, floats * sizeof(float));
 		PyBuffer_Release(&data);
-		if (!indices || is_none(indices))
-			out = std::move(all);
-		else
+		size_t corners = floats / 8;
+		if (indices && !is_none(indices))
 		{
 			if (PyObject_GetBuffer(indices, &data, PyBUF_CONTIG_RO | PyBUF_FORMAT) < 0)
 				return false;
 			const Py_ssize_t size = data.itemsize;
 			const size_t count = size > 0 ? (size_t)(data.len / size) : 0;
 			bool ok = (size == 2 || size == 4) && count > 0 && count <= most;
+			order.reserve(ok ? count : 0);
 			for (size_t i = 0; ok && i < count; i++)
 			{
 				const size_t k = size == 2 ? ((const uint16_t*)data.buf)[i] : ((const uint32_t*)data.buf)[i];
 				ok = k < floats / 8;
-				if (ok)
-					out.insert(out.end(), all.begin() + k * 8, all.begin() + k * 8 + 8);
+				order.push_back((uint32_t)k);
 			}
 			PyBuffer_Release(&data);
 			if (!ok)
 				return refuse("indices is a buffer of 16 or 32-bit unsigned integers, each below the number of vertices");
+			corners = count;
 		}
-		return out.size() / 8 % 3 == 0 ? true : refuse("points come in threes, one triangle each");
+		return corners % 3 == 0 ? true : refuse("points come in threes, one triangle each");
 	}
 
 	static PyObject* ui_mesh_upload(PyObject*, PyObject* args, PyObject* kwargs)
@@ -1234,11 +1234,12 @@ namespace pyscript
 		PyObject* vertices = nullptr;
 		PyObject* indices = nullptr;
 		std::vector<float> corners;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|O", (char**)keywords, &vertices, &indices) || !read_corners(vertices, indices, corners))
+		std::vector<uint32_t> order;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|O", (char**)keywords, &vertices, &indices) || !read_corners(vertices, indices, corners, order))
 			return nullptr;
 		if (gpu::owned_meshes(current_script()) >= 8192)
 			return value_error("8192 meshes at most: release those which are far");
-		const int mesh = gpu::upload_mesh(current_script(), corners);
+		const int mesh = gpu::upload_mesh(current_script(), corners, order);
 		return mesh ? PyLong_FromLong(mesh) : value_error("3D is not available");
 	}
 
@@ -1268,9 +1269,10 @@ namespace pyscript
 		PyObject* vertices = nullptr;
 		PyObject* indices = nullptr;
 		std::vector<float> corners;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "iO|O", (char**)keywords, &mesh, &vertices, &indices) || !read_corners(vertices, indices, corners))
+		std::vector<uint32_t> order;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "iO|O", (char**)keywords, &mesh, &vertices, &indices) || !read_corners(vertices, indices, corners, order))
 			return nullptr;
-		return gpu::update_mesh(current_script(), mesh, corners) ? none() : value_error("unknown mesh");
+		return gpu::update_mesh(current_script(), mesh, corners, order) ? none() : value_error("unknown mesh");
 	}
 
 	static PyObject* ui_mesh_release(PyObject*, PyObject* args)
@@ -1309,7 +1311,31 @@ namespace pyscript
 		return true;
 	}
 
-	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies", "buffer", "pick"}, or {"soft", "color", "params", "pick"}; `copies`
+	static PyObject* ui_copies_upload(PyObject*, PyObject* transforms)
+	{
+		std::vector<Transform> copies;
+		return read_transforms(transforms, copies) ? PyLong_FromLong(gpu::upload_copies(current_script(), std::move(copies))) : nullptr;
+	}
+
+	static PyObject* ui_copies_update(PyObject*, PyObject* args)
+	{
+		int handle = 0;
+		PyObject* transforms = nullptr;
+		std::vector<Transform> copies;
+		if (!PyArg_ParseTuple(args, "iO", &handle, &transforms) || !read_transforms(transforms, copies))
+			return nullptr;
+		return gpu::update_copies(current_script(), handle, std::move(copies)) ? none() : value_error("unknown copies");
+	}
+
+	static PyObject* ui_copies_release(PyObject*, PyObject* args)
+	{
+		int handle = 0;
+		if (!PyArg_ParseTuple(args, "i", &handle))
+			return nullptr;
+		return gpu::release_copies(current_script(), handle) ? none() : value_error("unknown copies");
+	}
+
+	// A draw: the number of a mesh, or {"mesh", "at", "turn", "scale", "color", "params", "transforms", "bodies", "buffer", "blend", "shadow", "pick"}, or {"soft", "color", "params", "pick"}; `copies`
 	// keeps the transforms until the scene is drawn
 	static bool read_draw(PyObject* item, gpu::SceneDraw& draw, std::deque<std::vector<Transform>>& copies)
 	{
@@ -1349,39 +1375,50 @@ namespace pyscript
 			return false;
 		if (PyObject* transforms = PyDict_GetItemString(item, "transforms"); transforms && !is_none(transforms))
 		{
-			if (!read_transforms(transforms, copies.emplace_back()))
+			if (PyLong_Check(transforms))
+			{
+				draw.kept = (int)PyLong_AsLong(transforms);
+				if (draw.kept <= 0)
+					return value_error("transforms is a buffer, or a handle of copies_upload()") != nullptr;
+			}
+			else if (!read_transforms(transforms, copies.emplace_back()))
 				return false;
-			draw.instances = copies.back();
+			else
+				draw.instances = copies.back();
 		}
 		if (PyObject* bodies = PyDict_GetItemString(item, "bodies"); bodies && !is_none(bodies))
 		{
 			const char* name = PyUnicode_Check(bodies) ? PyUnicode_AsUTF8AndSize(bodies, nullptr) : nullptr;
-			if (!name || !std::strchr(name, '/') || draw.instances)
+			if (!name || !std::strchr(name, '/') || draw.instances || draw.kept)
 				return value_error("bodies is \"world/group\", in place of transforms") != nullptr;
 			draw.instances = bodies_of(name);		// nothing is drawn while there is no such group
 		}
 		if (PyObject* soft = PyDict_GetItemString(item, "soft"); soft && !is_none(soft))
 		{
 			const char* name = PyUnicode_Check(soft) ? PyUnicode_AsUTF8AndSize(soft, nullptr) : nullptr;
-			if (!name || !std::strchr(name, '/') || mesh || draw.instances)
+			if (!name || !std::strchr(name, '/') || mesh || draw.instances || draw.kept)
 				return value_error("soft is \"world/name\", in place of mesh") != nullptr;
 			draw.skin = skin_of(name);				// nothing is drawn while there is no such body
 		}
 		if (PyObject* buffer = PyDict_GetItemString(item, "buffer"); buffer && !is_none(buffer))
 		{
 			const char* name = PyUnicode_Check(buffer) ? PyUnicode_AsUTF8AndSize(buffer, nullptr) : nullptr;
-			if (!name || !*name || draw.instances)
+			if (!name || !*name || draw.instances || draw.kept)
 				return value_error("buffer is the name of a gpu_buffer(), in place of transforms and bodies") != nullptr;
 			draw.buffer = name;
 		}
 		if (PyObject* pick = PyDict_GetItemString(item, "pick"))
 			draw.pick = PyObject_IsTrue(pick) == 1;
+		if (PyObject* blend = PyDict_GetItemString(item, "blend"))
+			draw.blend = PyObject_IsTrue(blend) == 1;
+		if (PyObject* shadow = PyDict_GetItemString(item, "shadow"))
+			draw.shadow = PyObject_IsTrue(shadow) == 1;
 		return !PyErr_Occurred();
 	}
 
 	static PyObject* ui_scene3d(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", "samples", "shown", nullptr };
+		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", "samples", "shown", "vertex", "light", "shadow", nullptr };
 		PyObject* list = nullptr;
 		PyObject* e_obj = nullptr;
 		PyObject* t_obj = nullptr;
@@ -1392,8 +1429,12 @@ namespace pyscript
 		const char* code = nullptr;
 		const char* name = "";
 		int hover = 0, shown = 1;
+		const char* vertex = nullptr;
+		PyObject* light = nullptr;
+		PyObject* shadow = nullptr;
 		gpu::SceneView view;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOspip", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover, &view.samples, &shown))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOspip" "zOO", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover, &view.samples, &shown,
+			&vertex, &light, &shadow))
 			return nullptr;
 		if (!shown && (!*name || hover))
 			return value_error("a scene which is not shown needs a name, and no hover");
@@ -1418,6 +1459,27 @@ namespace pyscript
 			return nullptr;
 		if (code)
 			view.code = code, view.time = ImGui::GetTime();
+		if (vertex)
+			view.move = vertex, view.time = ImGui::GetTime();
+		if (light && !is_none(light))
+		{
+			if (!read_floats_into(light, view.light.data(), 3, 3))
+				return nullptr;
+			const float length = std::hypot(view.light[0], view.light[1], view.light[2]);
+			if (!(length > 0.0f && std::isfinite(length)))
+				return value_error("light is a direction, towards the sun");
+			for (float& v : view.light)
+				v /= length;
+		}
+		if (shadow && !is_none(shadow))
+		{
+			float values[5] = { 0.0f, 0.0f, 0.0f, 0.0f, 2048.0f };
+			if (!read_floats_into(shadow, values, 4, 5))
+				return nullptr;
+			if (!(values[3] > 0.0f && std::isfinite(values[3]) && values[4] >= 64.0f && values[4] <= 8192.0f))
+				return value_error("shadow is (x, y, z, radius) or (x, y, z, radius, size), size being from 64 to 8192 pixels");
+			view.shadow = gpu::SceneView::Shadow{ { values[0], values[1], values[2] }, values[3], (int)values[4] };
+		}
 		if (i_obj && !is_none(i_obj) && !read_inputs(i_obj, view.images))
 			return nullptr;
 		const Py_ssize_t n = PySequence_Size(list);
@@ -1474,7 +1536,10 @@ namespace pyscript
 			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False, samples=1, shown=True): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; samples: 2, 4 or 8 per pixel smooth the edges; shown=False, with a name: only a pass, which takes no room; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan" },
+			{ "copies_upload", ui_copies_upload, METH_O, "copies_upload(transforms) -> handle: copies kept on the graphics card, given as \"transforms\" to the draws of scene3d" },
+			{ "copies_update", ui_copies_update, METH_VARARGS, "copies_update(handle, transforms): other copies under the same handle" },
+			{ "copies_release", ui_copies_release, METH_VARARGS, "copies_release(handle)" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False, samples=1, shown=True, vertex=None, light=None, shadow=None): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"blend\", \"shadow\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; samples: 2, 4 or 8 per pixel smooth the edges; shown=False, with a name: only a pass, which takes no room; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan; blend: see-through by its alpha; vertex: GLSL with vec3 move(vec3 position, vec3 normal, vec2 uv, vec3 at); light: towards the sun; shadow: (x, y, z, radius[, size]) where it casts shadows, Vulkan, read by float sunlight()" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

@@ -538,22 +538,34 @@ namespace pyscript
 
 		PyObject* physics_joint(PyObject*, PyObject* args, PyObject* kwargs)
 		{
-			static const char* keywords[] = { "world", "name", "kind", "a", "b", "at", "to", "axis", "limits", "spring", "damping", "collide", nullptr };
+			static const char* keywords[] = { "world", "name", "kind", "a", "b", "at", "to", "axis", "limits", "spring", "damping", "collide", "over", "ratio", nullptr };
 			const char *name, *joint_name, *kind;
-			PyObject *a, *b = nullptr, *at = nullptr, *to = nullptr, *axis = nullptr, *limits = nullptr;
+			PyObject *a, *b = nullptr, *at = nullptr, *to = nullptr, *axis = nullptr, *limits = nullptr, *over = nullptr;
 			physics::Joint joint;
 			int collide = 0;
-			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sssO|OOOOOffp", (char**)keywords, &name, &joint_name, &kind, &a, &b, &at, &to, &axis, &limits,
-				&joint.spring, &joint.damping, &collide))
+			if (!PyArg_ParseTupleAndKeywords(args, kwargs, "sssO|OOOOOffpOf", (char**)keywords, &name, &joint_name, &kind, &a, &b, &at, &to, &axis, &limits,
+				&joint.spring, &joint.damping, &collide, &over, &joint.ratio))
 				return nullptr;
 			World* world = need_world(name);
 			if (!world || !read_body(a, joint.a) || !read_body(b, joint.b) || !read_vec(at, joint.at) || !read_vec(to, joint.to) || !read_vec(axis, joint.axis)
 				|| (given(limits) && !read_floats_into(limits, joint.limits.emplace().data(), 2, 2)))
 				return nullptr;
-			const char* const kinds[] = { "fixed", "point", "hinge", "slider", "distance" };		// in the order of physics::Joint::Kind
+			if (given(over))
+			{
+				std::vector<float> points;
+				if (!read_points(over, points))
+					return nullptr;
+				if (points.size() != 6)
+					return value_error("over is two points: ((x, y, z), (x, y, z))");
+				for (int i = 0; i < 6; i++)
+					joint.over[i / 3][i % 3] = points[i];
+			}
+			const char* const kinds[] = { "fixed", "point", "hinge", "slider", "distance", "pulley" };		// in the order of physics::Joint::Kind
 			const auto found = std::find_if(std::begin(kinds), std::end(kinds), [kind](const char* k) { return std::strcmp(k, kind) == 0; });
 			if (found == std::end(kinds))
-				return value_error("kind is \"fixed\", \"point\", \"hinge\", \"slider\" or \"distance\"");
+				return value_error("kind is \"fixed\", \"point\", \"hinge\", \"slider\", \"distance\" or \"pulley\"");
+			if (std::strcmp(kind, "pulley") == 0 && !given(over))
+				return value_error("a pulley needs over: the two points where its rope turns");
 			joint.kind = (physics::Joint::Kind)(found - std::begin(kinds));
 			joint.collide = collide != 0;
 			const std::string error = world->join(joint_name, joint);
@@ -589,6 +601,18 @@ namespace pyscript
 			if (!world)
 				return nullptr;
 			return world->drive(joint, motor) ? none() : value_error("a motor drives a hinge or a slider; limit and damping are 0 or more, spring above 0");
+		}
+
+		PyObject* physics_reel(PyObject*, PyObject* args)
+		{
+			const char *name, *joint;
+			float length;
+			if (!PyArg_ParseTuple(args, "ssf", &name, &joint, &length))
+				return nullptr;
+			World* world = need_world(name);
+			if (!world)
+				return nullptr;
+			return world->reel(joint, length) ? none() : value_error("only a distance or a pulley is reeled, to a length of 0 or more");
 		}
 
 		PyObject* physics_joint_value(PyObject*, PyObject* args)
@@ -761,10 +785,11 @@ namespace pyscript
 			{ "physics_unpin", physics_unpin, METH_VARARGS, "physics_unpin(world, name, point=None) -> bool: lets a point go, or all of them" },
 			{ "physics_wind", physics_wind, METH_VARARGS, "physics_wind(world, velocity): of the air around the cloths and the balloons, until the next call" },
 			{ "physics_points", physics_points, METH_VARARGS, "physics_points(world, name) -> array of floats, x, y, z of each point of a cloth or a balloon, or None" },
-			{ "physics_joint", KEYWORDS(physics_joint), "physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False)" },
+			{ "physics_joint", KEYWORDS(physics_joint), "physics_joint(world, name, kind, a, b=None, at=(0, 0, 0), to=None, axis=(0, 0, 1), limits=None, spring=0, damping=0, collide=False, over=None, ratio=1): over: the two points where the rope of a pulley turns" },
 			{ "physics_unjoin", physics_unjoin, METH_VARARGS, "physics_unjoin(world, name) -> bool" },
 			{ "physics_motor", KEYWORDS(physics_motor), "physics_motor(world, joint, speed=None, target=None, limit=0, spring=2, damping=1): of a hinge or a slider; neither speed nor target: off" },
-			{ "physics_joint_value", physics_joint_value, METH_VARARGS, "physics_joint_value(world, joint) -> angle or position, or None" },
+			{ "physics_reel", physics_reel, METH_VARARGS, "physics_reel(world, joint, length): the greatest length of a distance or a pulley, as a winch does" },
+			{ "physics_joint_value", physics_joint_value, METH_VARARGS, "physics_joint_value(world, joint) -> angle, position or length, or None" },
 			{ "physics_ray", KEYWORDS(physics_ray), "physics_ray(world, origin, direction, distance=1000) -> {\"body\", \"distance\", \"at\", \"normal\"} or None; a list for a list of origins" },
 			{ "physics_around", physics_around, METH_VARARGS, "physics_around(world, center, radius) -> [(group, index), ...]" },
 			{ "physics_contacts", KEYWORDS(physics_contacts), "physics_contacts(world, group=None, state=None) -> [{\"a\", \"b\", \"at\", \"normal\", \"state\", \"sensor\"}, ...]; state: \"began\", \"stays\" or \"ended\"" },
