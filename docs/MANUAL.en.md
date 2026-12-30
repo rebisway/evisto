@@ -1048,7 +1048,11 @@ This is how a single slide can congratulate one person and encourage another. In
 
 ### Allowing scripts
 
-A script is a real program and runs with your rights, so Evisto asks before running the ones you receive. It shows the code of each script and points out anything that deserves attention, such as access to files or to the network. Allow the scripts of people you trust, and tick **Always allow these scripts while they do not change** to be asked only once. Your own scripts run straight away.
+A script is a real program and runs with your rights, so Evisto asks before running the ones you receive. It shows the code of each script and points out anything that deserves attention, such as access to files or to the network. Allow the scripts of people you trust, and tick **Always allow these scripts while they do not change** to be asked only once. Your own scripts run straight away. The light at the right of the menu bar shows the mode, and a click changes it (**Scripts** preference):
+
+- red: no script and no shader runs, including your own and the trusted ones;
+- orange, at first: you allow the scripts presentation by presentation;
+- green: all scripts run without asking, those of the presentations you receive too.
 
 ### Writing and testing a script
 
@@ -1184,6 +1188,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 | **Reopen the last presentation at start** | picks up where you left off |
 | **Presenter screen** | opens it with every presentation |
 | **Spelling check, Grammar check** | turns them on or off, and restores the rules you ignored |
+| **Scripts** | forbidden, allowed presentation by presentation, or all run |
 | **Trusted scripts** | the scripts you always allow, which you can revoke |
 
 You can also add your own material next to `evisto.exe`: fonts in `fonts`, templates in `templates` and slide models in `templates/slides`, interface languages in `lang` ([how to](LANGUAGES.md)). Your preferences, versions and own slide models are kept in `data`.

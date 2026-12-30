@@ -70,6 +70,7 @@ namespace ui
 		bool welcome_done = false;					// the window of the first start was answered
 		bool reopen_last = true;					// the last presentation opens at start, when none is given
 		bool remote_control = false;				// an assistant or another program of the user may drive the window (remote/)
+		int script_mode = 1;					// 0: no script runs, 1: allowed presentation by presentation, 2: all run
 		bool splash = true;							// the animation shown at the start
 		bool check_updates = true;					// at start, the latest release is asked to the page of the project
 		bool log_docked = true;					// the log: a panel along the bottom of the window, or a free window

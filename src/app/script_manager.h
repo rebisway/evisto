@@ -11,6 +11,17 @@ namespace ui
 {
 	struct Preferences;
 
+	// Whether the scripts may run. The mode of the preferences wins over the permission given to a presentation.
+	struct ScriptPermission
+	{
+		bool given = true;
+		const int* mode = nullptr;				// Preferences::script_mode
+		bool refused() const { return mode && *mode == 0; }
+		bool always() const { return mode && *mode == 2; }
+		operator bool() const { return !refused() && (given || always()); }
+		ScriptPermission& operator=(bool value) { given = value; return *this; }
+	};
+
 	// Script permissions, code analysis and the data kept between presentations.
 	class ScriptManager
 	{
@@ -27,7 +38,8 @@ namespace ui
 		std::map<std::string, TalkState> talk_states;	// by file: found again when a link leads back to it
 		bool script_hover = false;					// last frame: the mouse over a script window but none of its controls
 		// Scripts run only once allowed: a presentation opened has them disabled until its scripts are reviewed
-		bool scripts_allowed = true;
+		ScriptPermission scripts_allowed;
+		bool scripts_ran = true;					// scripts were allowed at the last frame
 		bool open_scripts_dialog = false;
 		bool close_scripts_dialog = false;			// answered by a test script
 		// The scripts are the user's or known by their hash: a save records the hash of their new version

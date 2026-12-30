@@ -100,7 +100,7 @@ namespace ui
 
 	void ScriptManager::hold_unreviewed_scripts(const model::Presentation& presentation, const Preferences& prefs)
 	{
-		if (unreviewed.empty() || !scripts_allowed)
+		if (unreviewed.empty() || !scripts_allowed || scripts_allowed.always())
 			return;
 		const std::vector<std::string> codes = script_codes(presentation);
 		if (std::none_of(codes.begin(), codes.end(), [&](const std::string& c) { return unreviewed.count(c) > 0; }) || prefs.trusts(scripts_hash(presentation)))

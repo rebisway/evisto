@@ -185,6 +185,7 @@ namespace ui
 		_offscreen = std::make_unique<Offscreen>([this](imgui_app::render::Target& target, int width, int height, const Offscreen::Fill& fill) { draw_offscreen(target, width, height, fill); });
 		_renderer->generated = [this](const std::string& file, view::Texture& out) { return generated_picture(file, out); };
 		_renderer->camera_view = [this](const model::CameraWidget& c) { return camera_view(c); };
+		_script_manager->scripts_allowed.mode = &_prefs.script_mode;
 		_renderer->shaders_allowed = [this] { return _script_manager->scripts_allowed; };
 		_renderer->media_view = [this](const model::MediaWidget& m) { return media_view(m); };
 		set_theme(_prefs.theme);						// also brings a default background of an earlier version up to date
@@ -261,6 +262,13 @@ namespace ui
 		export_step();
 		plugin_capture_step();
 		_channels->set_time(ImGui::GetTime());
+		// no longer allowed while some were running: they are stopped
+		const bool may_run = _script_manager->scripts_allowed;
+		if (!may_run && _script_manager->scripts_ran)
+			pyscript::forget_all();
+		_script_manager->scripts_ran = may_run;
+		if (_script_manager->scripts_allowed.refused())
+			_script_manager->open_scripts_dialog = false;
 		update_fields();
 		step_simulation();
 		_devices->connect(_presentation, *_connection_manager, _prefs);
@@ -805,7 +813,30 @@ namespace ui
 				_open_about = true;
 			ImGui::EndMenu();
 		}
+		script_light();
 		ImGui::EndMainMenuBar();
+	}
+
+	// Red, orange or green: the mode of the scripts, which a click changes
+	void App::script_light()
+	{
+		static const char* modes[] = { "SCRIPT_MODE_NONE", "SCRIPT_MODE_ASK", "SCRIPT_MODE_ALL" };
+		static const ImU32 colors[] = { IM_COL32(224, 80, 70, 255), IM_COL32(240, 160, 40, 255), IM_COL32(80, 190, 100, 255) };
+		const float size = ImGui::GetFrameHeight();
+		ImGui::SetCursorPosX(ImGui::GetWindowWidth() - size - ImGui::GetStyle().ItemSpacing.x);
+		const ImVec2 at = ImGui::GetCursorScreenPos();
+		if (ImGui::InvisibleButton("##script_mode", ImVec2(size, size)))
+			ImGui::OpenPopup("##script_modes");
+		ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(at.x + size * 0.5f, at.y + size * 0.5f), size * 0.28f, colors[_prefs.script_mode]);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", TR(modes[_prefs.script_mode]));
+		if (ImGui::BeginPopup("##script_modes"))
+		{
+			for (int m = 0; m < 3; m++)
+				if (ImGui::MenuItem(TR(modes[m]), nullptr, _prefs.script_mode == m))
+					_prefs.script_mode = m, save_preferences();
+			ImGui::EndPopup();
+		}
 	}
 
 	// The wheel of slides, under every window

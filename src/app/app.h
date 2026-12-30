@@ -172,6 +172,7 @@ namespace ui
 		// Application mode (app_apps.cpp)
 		void apps_frame();
 		void apps_menu();
+		void script_light();
 		void apps_tabs();
 		void apps_window();
 		bool save_data_file();

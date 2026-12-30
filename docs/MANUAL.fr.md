@@ -1048,7 +1048,11 @@ Une même diapo peut ainsi féliciter l'un et encourager l'autre. En mode créat
 
 ### Autoriser les scripts
 
-Un script est un vrai programme, qui s'exécute avec vos droits : Evisto vous demande donc votre accord avant de lancer ceux que vous recevez. Il montre le code de chaque script et signale ce qui mérite votre attention, comme l'accès aux fichiers ou au réseau. Autorisez les scripts des personnes en qui vous avez confiance, et cochez **Toujours autoriser ces scripts tant qu'ils ne changent pas** pour que la question ne soit posée qu'une fois. Vos propres scripts démarrent tout de suite.
+Un script est un vrai programme, qui s'exécute avec vos droits : Evisto vous demande donc votre accord avant de lancer ceux que vous recevez. Il montre le code de chaque script et signale ce qui mérite votre attention, comme l'accès aux fichiers ou au réseau. Autorisez les scripts des personnes en qui vous avez confiance, et cochez **Toujours autoriser ces scripts tant qu'ils ne changent pas** pour que la question ne soit posée qu'une fois. Vos propres scripts démarrent tout de suite. La pastille à droite de la barre de menus indique le mode, et un clic le change (préférence **Scripts**) :
+
+- rouge : aucun script ni shader ne s’exécute, y compris les vôtres et ceux de confiance ;
+- orange, au départ : vous autorisez les scripts présentation par présentation ;
+- vert : tous les scripts s’exécutent sans demander, ceux des présentations reçues aussi.
 
 ### Écrire et tester un script
 
@@ -1184,6 +1188,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 | **Rouvrir la dernière présentation au démarrage** | reprend là où vous en étiez |
 | **Écran présentateur** | l'ouvre avec chaque présentation |
 | **Correction orthographique, Correction grammaticale** | les active ou les désactive, et rétablit les règles ignorées |
+| **Scripts** | interdits, autorisés présentation par présentation, ou tous exécutés |
 | **Scripts de confiance** | les scripts que vous autorisez toujours, et que vous pouvez retirer |
 
 Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des polices dans `fonts`, des modèles dans `templates` et des modèles de diapo dans `templates/slides`, des langues d'interface dans `lang` ([mode d'emploi](LANGUAGES.md)). Vos préférences, vos versions et vos modèles de diapo sont rangés dans `data`.

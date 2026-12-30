@@ -239,8 +239,8 @@ namespace ui
 					else if (!_script_manager->scripts_allowed)
 					{
 						if (!page)
-						ImGui::TextWrapped("%s", TR("SCRIPT_LOCKED"));
-						if (talk && !page && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
+						ImGui::TextWrapped("%s", TR(_script_manager->scripts_allowed.refused() ? "SCRIPT_FORBIDDEN" : "SCRIPT_LOCKED"));
+						if (talk && !page && !_script_manager->scripts_allowed.refused() && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
 							_script_manager->open_scripts_dialog = true;
 					}
 					else if (json::Value kept = json::Value::object(); [&] {
@@ -585,7 +585,7 @@ namespace ui
 		}
 		else
 		{
-			if (ImGui::Button(TR("BTN_DISABLE_SCRIPTS")))
+			if (!_script_manager->scripts_allowed.always() && ImGui::Button(TR("BTN_DISABLE_SCRIPTS")))
 			{
 				_script_manager->scripts_allowed = false;
 				pyscript::forget_all();
@@ -604,8 +604,9 @@ namespace ui
 		findings_list(script_findings(script.code));
 		if (!_script_manager->scripts_allowed)
 		{
-			ImGui::TextDisabled("%s", TR("SCRIPT_LOCKED"));
-			if (ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
+			const bool forbidden = _script_manager->scripts_allowed.refused();
+			ImGui::TextDisabled("%s", TR(forbidden ? "SCRIPT_FORBIDDEN" : "SCRIPT_LOCKED"));
+			if (!forbidden && ImGui::Button(TR("BTN_REVIEW_SCRIPTS")))
 				_script_manager->open_scripts_dialog = true;
 			return;
 		}

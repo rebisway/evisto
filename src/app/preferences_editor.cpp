@@ -374,6 +374,10 @@ namespace ui
 						changed = true;
 					}
 					tip("PREF_VOTE_PORT_TIP");
+					label_row("PREF_SCRIPT_MODE");
+					const char* modes[] = { TR("SCRIPT_MODE_NONE"), TR("SCRIPT_MODE_ASK"), TR("SCRIPT_MODE_ALL") };
+					changed |= ImGui::Combo("##script_mode", &prefs.script_mode, modes, 3);
+					tip("PREF_SCRIPT_MODE_TIP");
 					// scripts allowed for good, each one revoked by its button
 					label_row("PREF_TRUSTED_SCRIPTS");
 					if (prefs.trusted_scripts.empty())
