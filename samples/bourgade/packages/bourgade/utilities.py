@@ -12,7 +12,7 @@ class UtilityGrid:
         self.bands = {}
         self.capacity = self.demand = self.supplied = 0
 
-    def rebuild(self,tiles,neighbors,sources):
+    def rebuild(self,tiles,neighbors,sources,has_load=None):
         # Walk built conductors only, and allocate each circuit independently.
         circuits = {}
         capacity = []
@@ -36,7 +36,8 @@ class UtilityGrid:
         demand = 0
         bands = {}
         # Serve housing first. Each building draws its full load from one circuit.
-        consumers = sorted((self.loads[kind],cell) for cell,kind in tiles.items() if kind in self.loads)
+        consumers = sorted((self.loads[kind],cell) for cell,kind in tiles.items()
+                           if kind in self.loads and (has_load is None or has_load(cell)))
         for load,cell in consumers:
             demand += load
             candidates = {circuits[n] for n in neighbors(cell) if n in circuits}

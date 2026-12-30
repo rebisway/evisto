@@ -5,6 +5,7 @@ import math
 from .power import CONDUCTORS
 from .terrain import CHUNK
 from .water import PIPE, PUMP
+from .sewage import SEWER, TREATMENT
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -156,9 +157,17 @@ def chunk_vertices(city,chunk):
                         dx,dz = a-x,b-z
                         box(vertices,x+.45+min(0,dx)*.64,.055,z+.45+min(0,dz)*.64,
                             .10+abs(dx)*.64,.11,.10+abs(dz)*.64,22)
-            elif kind==PIPE:
+            elif kind==TREATMENT:
+                box(vertices,x+.07,0,z+.07,.86,.06,.86,9)
+                for offset in (.13,.52):
+                    box(vertices,x+offset,.06,z+.15,.35,.13,.61,18)
+                    box(vertices,x+offset+.04,.19,z+.19,.27,.012,.53,1)
+                    box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
+                box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
+                box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind in (PIPE,SEWER):
                 box(vertices,x+.28,0,z+.28,.44,.05,.44,18)
-                box(vertices,x+.37,.05,z+.37,.26,.038,.26,22)
+                box(vertices,x+.37,.05,z+.37,.26,.038,.26,22 if kind==PIPE else 21)
             elif kind=="power line":
                 box(vertices,x+.47,0,z+.47,.06,.47,.06,8)
                 box(vertices,x+.35,.41,z+.35,.30,.04,.30,18)
@@ -248,6 +257,8 @@ class Renderer:
                 height = .84
             elif kind==PIPE:
                 height = .10
+            elif kind==TREATMENT:
+                height = .48
             elif kind!="road":
                 height = 1.07 if kind=="thermal plant" else .50
             layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
@@ -258,6 +269,32 @@ class Renderer:
             if key not in self.detail_meshes:
                 vertices = array("f")
                 box(vertices,-.21,0,-.21,.42,.018,.42,materials[band])
+                self.detail_meshes[key] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
+
+    def pollution_draws(self,ui,city):
+        layers = [array("f") for _ in range(4)]
+        sewage = city.sewage
+        # Instance a small tile marker over affected surfaces and plant roofs.
+        for cell in sewage.pollution.keys() | sewage.active_plants.keys():
+            if city.terrain.chunk(cell) not in self.handles:
+                continue
+            x,z = cell
+            kind = city.tiles.get(cell)
+            height = .135 if city.terrain.water(cell) else .055
+            if kind in ("home","shop"):
+                height = 1.24 if kind=="home" else 1.02
+            elif kind==TREATMENT:
+                height = .48
+            band = sewage.level(cell)
+            layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for band,transforms in enumerate(layers):
+            if not transforms:
+                continue
+            key = ("pollution",band)
+            if key not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.25,0,-.25,.50,.012,.50,(13,11,14,15)[band])
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
@@ -290,6 +327,8 @@ class Renderer:
         draws.extend(self.traffic_draws(ui,city,traffic,view=="traffic",self.handles.keys()))
         if view in ("power","water"):
             draws.extend(self.utility_draws(ui,city,view))
+        elif view=="pollution":
+            draws.extend(self.pollution_draws(ui,city))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.

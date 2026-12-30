@@ -7,14 +7,16 @@ from .renderer import Camera, Renderer
 from .terrain import GOALS,SIZES
 from .traffic import Traffic
 from .water import LOAD as WATER_LOAD, PIPE, PUMP
+from .sewage import LOAD as SEWAGE_LOAD, SEWER, TREATMENT
 
 SAVE = "bourgade_city_v2"
 TOOLS = tuple(COSTS)
-TOOL_KEYS = "1234567890"
+TOOL_KEYS = "1234567890se"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
     ("water","w","Water view (W)","Hide water (W)"),
+    ("pollution","o","Pollution view (O)","Hide pollution (O)"),
 )
 
 TEXT = {
@@ -26,8 +28,8 @@ TEXT = {
     "Paused":"En pause", "Pause":"Pause", "Resume":"Reprendre", "Tax %":"Impôts %",
     "Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus":
         "Flèches : déplacer | Molette : zoom | Clic : construire, glisser pour tracer | Entrée : construire au centre",
-    "Connect both banks. Supply homes and shops with power and water.":
-        "Reliez les deux rives. Desservez les logements et les commerces en électricité et en eau.",
+    "Connect both banks. Supply power and water, and treat wastewater.":
+        "Reliez les deux rives. Fournissez l’électricité et l’eau, et traitez les eaux usées.",
     "Objective reached":"Objectif atteint", "Banks linked":"Rives reliées", "Banks separate":"Rives séparées",
     "Residents":"Habitants", "Jobs":"Emplois", "Treasury":"Trésorerie", "Month":"Mois", "Cash flow":"Solde",
     "Bridge":"Pont", "Cost":"Coût", "outside":"Hors du terrain", "protected":"Place de départ protégée",
@@ -49,6 +51,14 @@ TEXT = {
     "Blue: supplied | Amber: shortage | Red: no water":
         "Bleu : desservi | Orange : capacité insuffisante | Rouge : pas d’eau",
     "Water supplied":"Desservi en eau", "No water":"Pas d’eau", "Pump needs power":"La pompe manque de courant",
+    "Pollution view (O)":"Vue pollution (O)", "Hide pollution (O)":"Masquer la pollution (O)",
+    "Sewer":"Égout", "Treatment Plant":"Station d’épuration", "Wastewater":"Eaux usées",
+    "Treated":"Traitées", "Discharged":"Rejetées", "Treatment capacity":"Capacité de traitement",
+    "Yellow: low | Amber: moderate | Red: high | Green: working plant":
+        "Jaune : faible | Orange : modérée | Rouge : forte | Vert : station en service",
+    "Pollution":"Pollution", "Growth penalty":"Pénalité de croissance",
+    "Plant needs power":"La station manque de courant", "Wastewater treated":"Eaux usées traitées",
+    "Untreated discharge":"Rejet sans traitement",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -117,7 +127,7 @@ class Game:
         ui.text(t("Bourgade"))
         self.size_index = ui.combo(t("Map size"),self.size_index,[f"{n} × {n}" for n in SIZES])
         self.goal_index = ui.combo(t("Population goal"),self.goal_index,[str(n) for n in GOALS])
-        ui.text(t("Connect both banks. Supply homes and shops with power and water."))
+        ui.text(t("Connect both banks. Supply power and water, and treat wastewater."))
         if self.city is not None:
             ui.text(t("Start a new city? This replaces the current city after confirmation."))
         if (ui.button(t("Found city")) or ui.key("enter")) and ui.active():
@@ -157,7 +167,7 @@ class Game:
         ui.text(f"{t('Residents')} {city.population}/{city.goal}    |    {t('Jobs')} {city.jobs}    |    "
                 f"{t('Treasury')} {city.cash}    |    {t('Cash flow')} {city.last_income:+d}    |    {t('Month')} {city.month}")
         ui.text(t("Objective reached" if city.won else "Banks linked" if city.crossed else "Banks separate"))
-        self.tool = ui.combo(" ",self.tool,[f"{key}  {t(kind.title())}" for key,kind in zip(TOOL_KEYS,TOOLS)])
+        self.tool = ui.combo(" ",self.tool,[f"{key.upper()}  {t(kind.title())}" for key,kind in zip(TOOL_KEYS,TOOLS)])
         prior_tax = city.tax
         city.tax = ui.slider(t("Tax %"),city.tax,0,20)
         changed = changed or prior_tax!=city.tax
@@ -185,6 +195,12 @@ class Game:
                     f"{t('Served')}: {grid.supplied}/{grid.demand}  |  "+
                     t("Blue: supplied | Amber: shortage | Red: no water" if water_view else
                       "Cyan: powered | Amber: shortage | Red: no supply"))
+        sewage = city.sewage
+        if self.view=="pollution":
+            ui.text(f"{t('Wastewater')}  |  {t('Treated')}: {sewage.supplied}/{sewage.demand}  |  "
+                    f"{t('Discharged')}: {sewage.demand-sewage.supplied}  |  "
+                    f"{t('Treatment capacity')}: {sewage.capacity}")
+            ui.text(t("Yellow: low | Amber: moderate | Red: high | Green: working plant"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
@@ -194,7 +210,7 @@ class Game:
         if active and ui.key("enter"):
             self.notice = city.build(focus,kind)
             changed = changed or isinstance(self.notice,int)
-        if down and (not self.was_down or kind in ("road","power line",PIPE) and self.aim!=self.stroke):
+        if down and (not self.was_down or kind in ("road","power line",PIPE,SEWER) and self.aim!=self.stroke):
             path = line(self.stroke,self.aim) if self.was_down and self.stroke else (self.aim,)
             for cell in path:
                 self.notice = city.build(cell,kind)
@@ -215,6 +231,18 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="pollution":
+                tile_kind = city.tiles.get(self.aim)
+                status = f"{t('Pollution')}: {sewage.pollution.get(self.aim,0)}"
+                if tile_kind=="home":
+                    status += f"  |  {t('Growth penalty')}: −{sewage.growth_penalty(self.aim)}"
+                if tile_kind==TREATMENT:
+                    output = sewage.active_plants.get(self.aim,0)
+                    status += f"  |  {t('Output')}: {output}" if output else f"  |  {t('Plant needs power')}"
+                elif tile_kind in SEWAGE_LOAD and city.water.served(self.aim):
+                    label = "Wastewater treated" if sewage.served(self.aim) else "Untreated discharge"
+                    status += f"  |  {t(label)}: {SEWAGE_LOAD[tile_kind]}"
+                ui.text(status)
             if self.view in ("power","water") and self.aim in grid.bands:
                 tile_kind = city.tiles[self.aim]
                 labels = ("No water","Capacity shortage","Water supplied") if water_view else (

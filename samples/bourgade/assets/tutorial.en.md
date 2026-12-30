@@ -80,3 +80,15 @@ Press **W** for distribution. Blue means supplied, amber means insufficient capa
 WaterGrid in water.py passes powered river intakes to UtilityGrid in utilities.py. Each circuit allocates its own output. City.update_utilities recalculates electricity first, then water, when a tile changes. Stations and pipes are ordinary saved tiles. Both overlays use the same scene3d instance format. pick=False keeps markers from intercepting construction.
 
 For a Vulkan check, open a powered city with the bridge script above. Use key w to inspect the dry network. Focus the camera on a free riverbank tile next to a road, then use key 0 and key enter to build a station. Confirm the blue network and the return of jobs and growth. Remove the station with key 5 and key enter and verify that supply drops to zero. To see amber, increase demand beyond 24 units before adding a second station.
+
+## Milestone five — Sewers, treatment and pollution
+
+Use **E** to place a **Treatment Plant** on dry ground. It costs 210 to build and 7 per month, draws 4 units of electricity, and treats up to 32 units of wastewater. Roads and bridge decks include a sewer. Drag **S** to lay standalone sewer segments over dry land. A segment costs 10 to build and 1 per month.
+
+Homes supplied with water generate 2 units of wastewater, and shops generate 3. Treatment circuits serve homes first. Untreated buildings discharge onto their own tile and within two tiles by street-grid distance. Overlapping discharges add together. Low, moderate and high pollution subtract 2, 4 and 8 from monthly housing growth respectively. High pollution can reduce the population even when jobs and utilities are available. The map reflects current discharges and clears immediately when treatment takes over.
+
+Press **O** for the pollution view. The header shows treated and discharged volumes and installed working capacity. Yellow, amber and red show increasing pollution. A green marker identifies a working plant on a clean tile. Hover over homes to inspect the growth penalty or over a plant to see its output and whether it needs power.
+
+SewageGrid in sewage.py reuses UtilityGrid with water service as the load filter. City.update_utilities resolves electricity, then drinking water, then wastewater. SewageGrid accumulates pollution only around untreated buildings. Both the allocation and pollution map are rebuilt from saved tiles. Renderer.pollution_draws uses mesh_upload and scene3d GPU instances for the visible markers. pick=False keeps markers from intercepting construction.
+
+For a Vulkan check, open a powered and watered city in the bridge. Use key o and capture the untreated district. Focus the camera on a free dry tile next to a road, then use key e and key enter to build a plant. Verify that discharges fall, pollution clears, and housing growth recovers on the next month.
