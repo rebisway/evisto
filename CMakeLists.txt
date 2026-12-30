@@ -466,10 +466,7 @@ if(UNIX AND NOT APPLE)
 		install(FILES icons/evisto-${size}.png DESTINATION share/icons/hicolor/${size}x${size}/apps RENAME evisto.png)
 	endforeach()
 	install(FILES LICENSE DESTINATION share/doc/evisto RENAME copyright)
-	install(FILES third/miniaudio/LICENSE DESTINATION share/doc/evisto RENAME miniaudio-license)
-	install(FILES third/tsf/LICENSE DESTINATION share/doc/evisto RENAME tinysoundfont-license)
-	install(FILES third/JoltPhysics/LICENSE DESTINATION share/doc/evisto RENAME joltphysics-license)
-	install(FILES third/glslang/LICENSE.txt DESTINATION share/doc/evisto RENAME glslang-license)
+	install(DIRECTORY licenses DESTINATION share/doc/evisto)
 
 	# the version comes from src/common/version.h
 	file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/src/common/version.h version_line REGEX "^#define EVISTO_VERSION ")
