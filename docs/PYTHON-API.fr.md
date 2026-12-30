@@ -525,6 +525,8 @@ def draw(ui):
 
 Appelez `ui.capture_mouse()` à chaque image pour garder la capture. Passez `False` pour la rendre explicitement. Échap ou la perte du focus rendent aussi la souris.
 
+Sans canevas ouvert, `ui.capture_mouse()` s’applique à la vue `ui.scene3d(..., hover=True)` dessinée juste avant : le clic se fait dans la vue, et les déplacements sont des parts de sa largeur (1 = toute la largeur).
+
 ```python
 trace = []
 

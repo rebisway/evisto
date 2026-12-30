@@ -58,6 +58,9 @@ namespace pyscript
 	static bool g_restore_imgui_mouse = false;
 	static double g_mouse_x = 0, g_mouse_y = 0;
 	static double g_mouse_dx = 0, g_mouse_dy = 0;
+	static const void* g_scene_owner = nullptr;		// script of the last scene3d(hover=True) of the frame
+	static float g_scene_width = 0.0f;
+	static bool g_scene_held = false;
 
 	static void release_mouse()
 	{
@@ -76,6 +79,7 @@ namespace pyscript
 	{
 		g_mouse_window = window;
 		g_mouse_requested = false;
+		g_scene_owner = nullptr;
 		g_mouse_dx = g_mouse_dy = 0;
 		if (!glfwGetWindowAttrib(window, GLFW_FOCUSED) || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
 		{
@@ -1142,7 +1146,7 @@ namespace pyscript
 		return Py_BuildValue("(ddN)", p.x, p.y, held);
 	}
 
-	// Starts with a click on the canvas and stays active while its script requests it.
+	// Starts with a click on the open canvas, or on the scene3d(hover=True) just drawn, and stays active while its script requests it.
 	static PyObject* ui_capture_mouse(PyObject*, PyObject* args, PyObject* kwargs)
 	{
 		static const char* keywords[] = { "enabled", nullptr };
@@ -1158,11 +1162,12 @@ namespace pyscript
 		}
 		if (!owner || !g_mouse_window || !input_active())
 			return none();
-		if (!ready())
+		const bool scene = !g.open && g_scene_owner == owner;
+		if (!scene && !ready())
 			return nullptr;
 		if (!g_mouse_owner)
 		{
-			if (!g.held || !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+			if (!(scene ? g_scene_held : g.held) || !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 				return none();
 			glfwSetInputMode(g_mouse_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			glfwGetCursorPos(g_mouse_window, &g_mouse_x, &g_mouse_y);
@@ -1175,7 +1180,9 @@ namespace pyscript
 		if (g_mouse_owner != owner)
 			return none();
 		g_mouse_requested = true;
-		return Py_BuildValue("(ddNN)", g_mouse_dx / g.kx, -g_mouse_dy / g.ky,
+		// over a scene, the moves are parts of its width
+		const double kx = scene ? g_scene_width : g.kx, ky = scene ? g_scene_width : g.ky;
+		return Py_BuildValue("(ddNN)", g_mouse_dx / kx, -g_mouse_dy / ky,
 			PyBool_FromLong(glfwGetMouseButton(g_mouse_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS),
 			PyBool_FromLong(glfwGetMouseButton(g_mouse_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS));
 	}
@@ -1436,6 +1443,7 @@ namespace pyscript
 			ImGui::PushID(key);
 			ImGui::InvisibleButton("##scene", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
 			const bool held = ImGui::IsItemActive();
+			g_scene_owner = current_script(), g_scene_width = size.x, g_scene_held = held;
 			left = held && ImGui::IsMouseDown(ImGuiMouseButton_Left), right = held && ImGui::IsMouseDown(ImGuiMouseButton_Right);
 			if (held || ImGui::IsItemHovered())
 				pick.at = ImGui::GetIO().MousePos, view.pick = &pick;

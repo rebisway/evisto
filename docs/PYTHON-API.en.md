@@ -525,6 +525,8 @@ def draw(ui):
 
 Call `ui.capture_mouse()` every frame to keep the capture. Pass `False` to release it explicitly. Escape and loss of focus also release the mouse.
 
+Without an open canvas, `ui.capture_mouse()` applies to the `ui.scene3d(..., hover=True)` view drawn just before: the click is made in the view, and the moves are parts of its width (1 = the whole width).
+
 ```python
 trail = []
 
