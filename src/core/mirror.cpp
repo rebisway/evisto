@@ -4,6 +4,7 @@
 #include "common/json.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace core
 {
@@ -82,25 +83,36 @@ namespace core
 	}
 
 	// A name which is, or belongs to, a list or an object of a script
-	void Mirror::put(const std::string& text)
+	void Mirror::put(const std::string& text, bool saved)
 	{
 		json::Value root;
 		if (!json::parse(text, root))
 			return;
-		std::map<std::string, Value> values;
-		for (const auto& [name, value] : root.members)
-			if (value.type == json::Value::Null)
-				values[name] = {};
-			else
-				flatten(name, value, values, _containers, _arrays);
 		std::vector<Write> writes;
-		for (const auto& [name, value] : values)
+		for (const auto& [name, value] : root.members)
 		{
-			writes.push_back({ name, value, Write::Operation::Set, "application" });
-			if (std::holds_alternative<std::monostate>(value))
+			Member member;
+			if (value.type != json::Value::Null)
+				flatten(name, value, member.values, member.containers, _arrays);
+			if (member.values.empty())
+			{
+				writes.push_back({ name, {}, Write::Operation::Set, "application" });
 				_scripts.erase(name), _seen.erase(name);
+			}
+			for (const auto& [channel, v] : member.values)
+			{
+				writes.push_back({ channel, v, Write::Operation::Set, "application" });
+				_scripts[channel] = _seen[channel] = v;
+				_named[name].insert(channel);
+			}
+			_containers.insert(member.containers.begin(), member.containers.end());
+			if (value.type == json::Value::Null)
+				_sides[saved ? 0 : 1].members.erase(name);
 			else
-				_scripts[name] = _seen[name] = value;
+				_sides[saved ? 0 : 1].members[name] = std::move(member);
+			if (saved)
+				_sides[1].members.erase(name);
+			_sides[0].text.clear(), _sides[1].text.clear();
 		}
 		_channels.apply();					// the writes of the widgets first
 		_channels.post(std::move(writes));
@@ -115,34 +127,72 @@ namespace core
 		return _containers.count(name) > 0;
 	}
 
+	void Mirror::take(Side& side, const std::string& text, bool whole, std::set<std::string>& changed)
+	{
+		if (whole && !text.empty() && text == side.text)
+			return;
+		side.text = whole ? text : std::string();
+		json::Value root;
+		const bool parsed = !text.empty() && json::parse(text, root);
+		std::set<std::string> given;
+		if (parsed)
+			for (const auto& [name, value] : root.members)
+			{
+				given.insert(name);
+				Member member;
+				if (value.type != json::Value::Null)
+					flatten(name, value, member.values, member.containers, _arrays);
+				const auto it = side.members.find(name);
+				if (value.type == json::Value::Null)
+				{
+					if (it != side.members.end())
+						side.members.erase(it);
+					changed.insert(name);
+				}
+				else if (it == side.members.end() || it->second.values != member.values)
+					side.members[name] = std::move(member), changed.insert(name);
+			}
+		if (whole)
+			for (auto it = side.members.begin(); it != side.members.end();)
+				if (given.count(it->first))
+					++it;
+				else
+					changed.insert(it->first), it = side.members.erase(it);
+	}
+
 	void Mirror::sync()
 	{
 		std::string data, shared;
-		_dictionaries.read(data, shared);
-		std::map<std::string, Value> values;
-		_containers.clear();
-		_data_names.clear();
-		// ui.shared wins over ui.data
-		for (const std::string* text : { &data, &shared })
-		{
-			json::Value root;
-			if (text->empty() || !json::parse(*text, root))
-				continue;
-			for (const auto& [name, value] : root.members)
-			{
-				flatten(name, value, values, _containers, _arrays);
-				if (text == &data)
-					_data_names.insert(name);
-			}
-		}
+		const bool whole = _dictionaries.changes(data, shared);
+		std::set<std::string> changed;
+		take(_sides[0], data, whole, changed);
+		take(_sides[1], shared, whole, changed);
+
 		std::vector<Write> writes;
-		for (const auto& [name, value] : values)
-			if (const auto it = _scripts.find(name); it == _scripts.end() || !same(it->second, value))
-				writes.push_back({ name, value, Write::Operation::Set, "script" }), _seen[name] = value;
-		for (const auto& [name, value] : _scripts)
-			if (!values.count(name))
-				writes.push_back({ name, {}, Write::Operation::Set, "script" }), _seen.erase(name);
-		_scripts = std::move(values);
+		for (const std::string& key : changed)
+		{
+			// ui.shared wins over ui.data
+			std::map<std::string, Value> values;
+			std::set<std::string>& named = _named[key];
+			for (const std::string& name : named)
+				_containers.erase(name);
+			for (const Side* side : { &_sides[0], &_sides[1] })
+				if (const auto it = side->members.find(key); it != side->members.end())
+				{
+					for (const auto& [name, value] : it->second.values)
+						values.insert_or_assign(name, value);
+					_containers.insert(it->second.containers.begin(), it->second.containers.end());
+				}
+			for (const auto& [name, value] : values)
+				if (const auto it = _scripts.find(name); it == _scripts.end() || !same(it->second, value))
+					writes.push_back({ name, value, Write::Operation::Set, "script" }), _scripts[name] = _seen[name] = value;
+			for (const std::string& name : named)
+				if (!values.count(name) && _scripts.erase(name))
+					writes.push_back({ name, {}, Write::Operation::Set, "script" }), _seen.erase(name);
+			named.clear();
+			for (const auto& [name, value] : values)
+				named.insert(name);
+		}
 		_channels.apply();					// the widgets first, so that the scripts come after them
 		if (!writes.empty())
 			_channels.post(std::move(writes)), _channels.apply();
@@ -150,9 +200,21 @@ namespace core
 		// the other way: what the widgets have written since both sides agreed. The threads ("@...") and the variables of the
 		// programs ("program/name") stay in the core: taken as sent, they would be erased as removed by a script
 		const auto snapshot = _channels.snapshot();
+		if (snapshot == _done)
+			return;
+		const std::shared_ptr<const Snapshot> before = std::exchange(_done, snapshot);
+		auto previous = before ? before->values.begin() : snapshot->values.end();
 		json::Value kept = json::Value::object(), live = json::Value::object();
 		for (const auto& [name, value] : snapshot->values)
 		{
+			// only what differs from the last time: both snapshots are sorted by name
+			if (before)
+			{
+				while (previous != before->values.end() && previous->first < name)
+					++previous;
+				if (previous != before->values.end() && previous->first == name && previous->second == value)
+					continue;
+			}
 			const bool array = std::holds_alternative<std::vector<double>>(value);
 			// a list made by a script is its own; a vector of the widgets is not one of them
 			if (name.empty() || name.front() == '@' || name.find('/') != std::string::npos || (contained(name) && !_arrays.count(name)))
@@ -166,10 +228,16 @@ namespace core
 			const auto it = _seen.find(name);
 			if (it == _seen.end() ? std::holds_alternative<std::monostate>(value) : same(it->second, value))
 				continue;
-			const bool saved = _saved.count(name) || _data_names.count(name);
+			const bool saved = _saved.count(name) || _sides[0].members.count(name);
 			(saved ? kept : live).set(name, to_json(value));
 			_seen[name] = value;
 			_scripts[name] = value;
+			// the dictionary takes it without reporting it as a change
+			if (std::holds_alternative<std::monostate>(value))
+				_sides[saved ? 0 : 1].members.erase(name);
+			else
+				_sides[saved ? 0 : 1].members[name] = { { { name, value } }, {} };
+			_named[name].insert(name);
 		}
 		if (!kept.members.empty())
 			_dictionaries.write(json::dump(kept, false), true);

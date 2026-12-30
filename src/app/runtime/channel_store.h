@@ -9,6 +9,7 @@
 #include "model/fields.h"
 #include "devices/media/audio_graph.h"
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,11 @@ namespace ui
 		virtual ~ScriptBridge() = default;
 		// ui.data and ui.shared as JSON; false before the first script runs
 		virtual bool values(std::string& data, std::string& shared) = 0;
+		// The members changed since the last call, null for a removed one; `whole` when they are the whole dictionaries.
+		// False before the first script runs
+		virtual bool changes(std::string& data, std::string& shared, bool& whole) = 0;
+		// The next changes() gives the whole dictionaries
+		virtual void resync() = 0;
 		// Writes into ui.data (`saved`) or ui.shared; false before the first script runs
 		virtual bool set_values(const std::string& json, bool saved) = 0;
 		// ui.shared when the first script runs
@@ -71,12 +77,18 @@ namespace ui
 		void set_shared_start(const std::string& value);
 
 	private:
-		void read(std::string& data, std::string& shared) override;
+		bool changes(std::string& data, std::string& shared) override;
 		void write(const std::string& json, bool saved) override;
 
 		bool store_values(const json::Value& values, bool saved);	// into the dictionaries only
 
 		void read_channels();
+		// The values of the scripts, or those kept in the presentation before any script runs
+		void take_values(const std::string* data, const std::string* shared);
+		void take_whole(const std::string& data, const std::string& shared);
+
+		std::set<std::string> _changed_data, _changed_shared;	// not yet given to the mirror
+		std::string _whole_data, _whole_shared;
 
 		struct Signals;
 		std::unique_ptr<core::Channels> _store;

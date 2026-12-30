@@ -470,7 +470,10 @@ namespace pyscript
 			{
 				// a copy: each row is edited on its own
 				PyObject* copy = PySequence_List(new_row);
-				ok = copy && PyList_Append(rows, copy) == 0;
+				// through its method, so that a list of ui.data notes it
+				PyObject* added = copy ? PyObject_CallMethod(rows, "append", "O", copy) : nullptr;
+				ok = added != nullptr;
+				Py_XDECREF(added);
 				Py_XDECREF(copy);
 				changed = true;
 			}

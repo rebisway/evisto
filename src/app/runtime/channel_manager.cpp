@@ -13,6 +13,8 @@ namespace ui
 		class PythonBridge : public ScriptBridge
 		{
 			bool values(std::string& data, std::string& shared) override { return pyscript::values(data, shared); }
+			bool changes(std::string& data, std::string& shared, bool& whole) override { return pyscript::changes(data, shared, whole); }
+			void resync() override { pyscript::resync(); }
 			bool set_values(const std::string& json, bool saved) override { return pyscript::set_values(json, saved); }
 			void set_shared(const std::string& json) override { pyscript::set_shared(json); }
 			void registered_channels(const void* owner, const std::string& code, std::vector<std::string>& names) override

@@ -175,6 +175,8 @@ For a game, see [`ui.save`](#saving-a-game-in-several-versions).
 
 `ui.data` holds anything that can be written as JSON: text, numbers, booleans, lists and dictionaries.
 
+A list or a dictionary kept in `ui.data` or `ui.shared` is stored as a copy which notes its writes (`append`, `rows[i] = …`, `sort`, `ui.table` with `edit=True`). Change it through the value read in `ui.data`, not through the object you assigned.
+
 An array channel (the **Array** block) reads as a list of numbers in `ui.shared` and `ui.data`, and a list of numbers written there can be read by the **Array reading** block and the **Array bars** instrument: `ui.shared["doubled"] = [2 * v for v in ui.shared.get("history", [])]`.
 
 ```python

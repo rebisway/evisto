@@ -95,16 +95,92 @@ namespace ui
 	}
 
 	// The values of the application; the first values of the forms count while nothing else is written
-	void ChannelStore::read(std::string& data, std::string& shared)
+	bool ChannelStore::changes(std::string& data, std::string& shared)
 	{
-		json::Value values = _fields.data();
-		if (values.type != json::Value::Object)
-			values = json::Value::object();
-		for (const auto& [name, value] : _fields.defaults().members)
-			if (values.get(name.c_str()).type == json::Value::Null)
-				values.set(name, value);
-		data = json::dump(values, false);
-		shared = json::dump(_fields.shared(), false);
+		data.clear(), shared.clear();
+		if (!_changed_data.empty())
+		{
+			// a name which no dictionary has keeps the first value of its form
+			json::Value out = json::Value::object();
+			for (const std::string& name : _changed_data)
+			{
+				const json::Value& kept = _fields.data().get(name.c_str());
+				out.set(name, kept.type != json::Value::Null ? kept : _fields.defaults().get(name.c_str()));
+			}
+			data = json::dump(out, false);
+			_changed_data.clear();
+		}
+		if (!_changed_shared.empty())
+		{
+			json::Value out = json::Value::object();
+			for (const std::string& name : _changed_shared)
+				out.set(name, _fields.shared().get(name.c_str()));
+			shared = json::dump(out, false);
+			_changed_shared.clear();
+		}
+		return false;
+	}
+
+	// Adds to `changed` the members which differ between two objects
+	static void differences(const json::Value& before, const json::Value& after, std::set<std::string>& changed)
+	{
+		std::map<std::string, std::string> old;
+		for (const auto& [name, value] : before.members)
+			old[name] = json::dump(value, false);
+		for (const auto& [name, value] : after.members)
+		{
+			const auto it = old.find(name);
+			if (it == old.end() || it->second != json::dump(value, false))
+				changed.insert(name);
+			if (it != old.end())
+				old.erase(it);
+		}
+		for (const auto& [name, text] : old)
+			changed.insert(name);
+	}
+
+	void ChannelStore::take_whole(const std::string& data, const std::string& shared)
+	{
+		if (data == _whole_data && shared == _whole_shared)
+			return;
+		_whole_data = data, _whole_shared = shared;
+		const json::Value old_data = _fields.data(), old_shared = _fields.shared();
+		_fields.set(data, shared);
+		differences(old_data, _fields.data(), _changed_data);
+		differences(old_shared, _fields.shared(), _changed_shared);
+	}
+
+	void ChannelStore::take_values(const std::string* data, const std::string* shared)
+	{
+		std::string changed_data, changed_shared;
+		bool whole = false;
+		if (!_bridge.changes(changed_data, changed_shared, whole))
+		{
+			if (data && shared)
+				take_whole(*data, *shared);
+			return;
+		}
+		if (whole)
+		{
+			take_whole(changed_data, changed_shared);
+			return;
+		}
+		// ui.data first: a value saved takes the place of the one for the session, which may come back with ui.shared
+		for (const bool saved : { true, false })
+		{
+			json::Value values;
+			const std::string& text = saved ? changed_data : changed_shared;
+			if (text.empty() || !json::parse(text, values) || values.members.empty())
+				continue;
+			_fields.write(values, saved);
+			for (const auto& [name, value] : values.members)
+			{
+				(saved ? _changed_data : _changed_shared).insert(name);
+				if (saved)
+					_changed_shared.insert(name);
+			}
+			_whole_data.assign(1, '\0');
+		}
 	}
 
 	// What the widgets of the core write is never saved
@@ -121,6 +197,9 @@ namespace ui
 	{
 		set_shared_start("");
 		_fields = model::Fields();
+		_changed_data.clear(), _changed_shared.clear();
+		_whole_data.clear(), _whole_shared.clear();
+		_bridge.resync();
 		read_channels();
 		_mirror.reset();
 		_store = std::make_unique<core::Channels>();
@@ -144,7 +223,7 @@ namespace ui
 	bool ChannelStore::write(const json::Value& values, bool saved)
 	{
 		const bool running = store_values(values, saved);
-		_mirror->put(json::dump(values, false));
+		_mirror->put(json::dump(values, false), saved);
 		return running;
 	}
 
@@ -166,9 +245,7 @@ namespace ui
 
 	void ChannelStore::sync()
 	{
-		std::string data, shared;
-		if (_bridge.values(data, shared))
-			_fields.set(data, shared);
+		take_values(nullptr, nullptr);
 		exchange();
 	}
 
@@ -315,11 +392,8 @@ namespace ui
 
 	void ChannelStore::refresh(const model::Presentation& presentation, const std::string& fallback_data)
 	{
-		std::string data, shared;
 		// before any script runs: the values saved with the presentation
-		if (!_bridge.values(data, shared))
-			data = fallback_data, shared = _shared_start;
-		_fields.set(data, shared);
+		take_values(&fallback_data, &_shared_start);
 		json::Value defaults = json::Value::object();
 		std::vector<std::string> declared;
 		auto add = [&](const std::string& name) {
@@ -479,6 +553,7 @@ namespace ui
 				default: break;
 				}
 			}
+		differences(_fields.defaults(), defaults, _changed_data);
 		_fields.set_defaults(std::move(defaults));
 		_fields.set_declared(std::move(declared));
 		exchange();

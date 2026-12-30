@@ -45,6 +45,8 @@ namespace pyscript
 	bool data_changed(std::string&, bool) { return false; }
 	bool take_move(Move&) { return false; }
 	bool values(std::string&, std::string&) { return false; }
+	bool changes(std::string&, std::string&, bool&) { return false; }
+	void resync() {}
 	void set_active(bool) {}
 	void begin_mouse_frame(GLFWwindow*) {}
 	void lock_captured_keys() {}
@@ -774,6 +776,8 @@ namespace pyscript
 	static std::string g_data;					// ui.data as it was read last
 	static std::string g_shared;				// ui.shared at the start
 	static bool g_data_new = true;				// the dictionaries are made again before the next script
+	static bool g_whole = true;					// the next changes() gives the whole dictionaries
+	static bool g_saved_changed = true;			// ui.data has changed since it was last kept in the presentation
 	static double g_data_time = 0.0;
 
 	// ---- Scripts ----
@@ -925,7 +929,116 @@ def dump(d):
 # Direct channel lookups in either dictionary resolve the newest write; JSON keeps the stores separate.
 CONSTANT_CHANNELS = {'on': 1, 'off': 0, 'true': 1, 'false': 0, 'pi': math.pi, 'tau': math.tau, 'e': math.e, 'g': 9.80665}
 
+# A list or an object kept in ui.data or ui.shared is stored as a copy which notes its own writes: its key then counts as
+# written. Nothing is compared.
+def writes(base, name):
+    method = getattr(base, name)
+    def write(self, *args, **kwargs):
+        result = method(self, *args, **kwargs)
+        self.owner[0].dirty.add(self.owner[1])
+        return result
+    return write
+
+class TrackedList(list):
+    def __init__(self, items, owner):
+        super().__init__(tracked(v, *owner) for v in items)
+        self.owner = owner
+
+    def __setitem__(self, at, value):
+        d, key = self.owner
+        list.__setitem__(self, at, [tracked(v, d, key) for v in value] if isinstance(at, slice) else tracked(value, d, key))
+        d.dirty.add(key)
+
+    def append(self, value):
+        list.append(self, tracked(value, *self.owner))
+        self.owner[0].dirty.add(self.owner[1])
+
+    def insert(self, at, value):
+        list.insert(self, at, tracked(value, *self.owner))
+        self.owner[0].dirty.add(self.owner[1])
+
+    def extend(self, values):
+        list.extend(self, [tracked(v, *self.owner) for v in values])
+        self.owner[0].dirty.add(self.owner[1])
+
+    def __iadd__(self, values):
+        self.extend(values)
+        return self
+
+    # a copy is an ordinary list
+    def __reduce__(self):
+        return list, (list(self),)
+
+class TrackedDict(dict):
+    def __init__(self, items, owner):
+        super().__init__((k, tracked(v, *owner)) for k, v in items.items())
+        self.owner = owner
+
+    def __setitem__(self, key, value):
+        dict.__setitem__(self, key, tracked(value, *self.owner))
+        self.owner[0].dirty.add(self.owner[1])
+
+    def update(self, *args, **kwargs):
+        for key, value in dict(*args, **kwargs).items():
+            self[key] = value
+
+    def setdefault(self, key, default=None):
+        if key not in self:
+            self[key] = default
+        return self[key]
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
+
+    def __reduce__(self):
+        return dict, (dict(self),)
+
+for name in ('__delitem__', '__imul__', 'pop', 'remove', 'clear', 'sort', 'reverse'):
+    setattr(TrackedList, name, writes(list, name))
+for name in ('__delitem__', 'pop', 'popitem', 'clear'):
+    setattr(TrackedDict, name, writes(dict, name))
+
+# `value` as kept under the key `key` of the dictionary `d`
+def tracked(value, d, key):
+    if isinstance(value, (TrackedList, TrackedDict)) and value.owner[0] is d and value.owner[1] == key:
+        return value
+    if isinstance(value, list):
+        return TrackedList(value, (d, key))
+    if isinstance(value, dict):
+        return TrackedDict(value, (d, key))
+    return value
+
+# A value the application writes: it knows it, so it is not noted
+def stored(d, key, value):
+    dict.__setitem__(d, key, tracked(value, d, key))
+
+# The dictionaries note the keys written or removed
 class ChannelDictionary(dict):
+    def __init__(self, *args):
+        super().__init__(*args)
+        for key, value in list(dict.items(self)):
+            dict.__setitem__(self, key, tracked(value, self, key))
+        self.dirty = set(dict.keys(self))
+
+    def __delitem__(self, key):
+        super().__delitem__(key)
+        self.dirty.add(key)
+
+    def pop(self, key, *default):
+        if dict.__contains__(self, key):
+            self.dirty.add(key)
+        return super().pop(key, *default)
+
+    def popitem(self):
+        key, value = super().popitem()
+        self.dirty.add(key)
+        return key, value
+
+    def clear(self):
+        self.dirty.update(dict.keys(self))
+        super().clear()
+
     def __getitem__(self, key):
         if key in CONSTANT_CHANNELS:
             return CONSTANT_CHANNELS[key]
@@ -942,7 +1055,8 @@ class ChannelDictionary(dict):
 
     def __setitem__(self, key, value):
         if key not in CONSTANT_CHANNELS:
-            super().__setitem__(key, value)
+            super().__setitem__(key, tracked(value, self, key))
+            self.dirty.add(key)
 
     def update(self, *args, **kwargs):
         for key, value in dict(*args, **kwargs).items():
@@ -973,26 +1087,31 @@ class SavedChannels(ChannelDictionary):
 
     def __setitem__(self, key, value):
         if key not in CONSTANT_CHANNELS:
-            super().__setitem__(key, value)
-            dict.pop(self.shared, key, None)
+            super().__setitem__(key, tracked(value, self, key))
+            self.drop_shared(key)
+
+    def drop_shared(self, key):
+        if dict.__contains__(self.shared, key):
+            dict.pop(self.shared, key)
+            self.shared.dirty.add(key)
 
     def __delitem__(self, key):
         super().__delitem__(key)
-        dict.pop(self.shared, key, None)
+        self.drop_shared(key)
 
     def pop(self, key, *default):
         if dict.__contains__(self, key):
-            dict.pop(self.shared, key, None)
+            self.drop_shared(key)
         return super().pop(key, *default)
 
     def popitem(self):
         key, value = super().popitem()
-        dict.pop(self.shared, key, None)
+        self.drop_shared(key)
         return key, value
 
     def clear(self):
-        for key in self:
-            dict.pop(self.shared, key, None)
+        for key in list(dict.keys(self)):
+            self.drop_shared(key)
         super().clear()
 
 class SharedChannels(ChannelDictionary):
@@ -1001,6 +1120,14 @@ class SharedChannels(ChannelDictionary):
 
     def __contains__(self, key):
         return super().__contains__(key) or dict.__contains__(self.saved, key)
+
+# The members written since the last call, as JSON; '' when there is none
+def changes(d):
+    out = {}
+    for key in d.dirty:
+        out[key] = dict.__getitem__(d, key) if dict.__contains__(d, key) else None
+    d.dirty.clear()
+    return dump(out) if out else ''
 
 def channel_dicts(data, shared):
     shared = SharedChannels(shared)
@@ -1291,6 +1418,7 @@ def record(fn, arg, limit):
 		PyObject_SetAttrString(g_ui, "shared", PyTuple_GetItem(pair, 1));
 		Py_DECREF(pair);
 		g_data_new = false;
+		g_whole = true;
 		return true;
 	}
 
@@ -1315,10 +1443,19 @@ def record(fn, arg, limit):
 		PyObject* const nothing = none();				// Py_None itself cannot be imported from a library loaded on first use
 		PyObject *key, *value;
 		Py_ssize_t at = 0;
+		// written straight into the dictionary: the application knows these values and they are not reported back
+		g_saved_changed |= saved;
+		std::string error;
+		PyObject* store = tools(error) ? PyDict_GetItemString(g_tools, "stored") : nullptr;	// borrowed
 		while (d && PyDict_Check(d) && PyDict_Next(given, &at, &key, &value))
 		{
 			if (value != nothing)
-				PyDict_SetItem(d, key, value);
+			{
+				PyObject* done = store ? PyObject_CallFunctionObjArgs(store, d, key, value, nullptr) : nullptr;
+				if (!done)
+					PyErr_Clear(), PyDict_SetItem(d, key, value);
+				Py_XDECREF(done);
+			}
 			else if (PyDict_GetItem(d, key))
 				PyDict_DelItem(d, key);
 			// the texts look in ui.shared first: an older value there would hide this one
@@ -1336,9 +1473,10 @@ def record(fn, arg, limit):
 	bool data_changed(std::string& json, bool now)
 	{
 		static std::string failure;
-		if (!g_ui || g_data_new || (!now && ImGui::GetTime() - g_data_time < 0.5))
+		if (!g_ui || g_data_new || (!now && (!g_saved_changed || ImGui::GetTime() - g_data_time < 0.5)))
 			return false;
 		g_data_time = ImGui::GetTime();
+		g_saved_changed = false;
 		PyObject* data = PyObject_GetAttrString(g_ui, "data");
 		PyObject* text = data && PyDict_Check(data) ? json_call("dumps", data) : nullptr;
 		Py_XDECREF(data);
@@ -1377,6 +1515,37 @@ def record(fn, arg, limit):
 			PyErr_Clear();
 		}
 		return true;
+	}
+
+	void resync()
+	{
+		g_whole = true;
+	}
+
+	bool changes(std::string& data, std::string& shared, bool& whole)
+	{
+		std::string error;
+		if (!g_ui || g_data_new || !tools(error))
+			return false;
+		PyObject* d[] = { PyObject_GetAttrString(g_ui, "data"), PyObject_GetAttrString(g_ui, "shared") };
+		// a script may have put a plain dictionary in the place of one: it is then read whole each time
+		const bool followed = d[0] && d[1] && PyObject_HasAttrString(d[0], "dirty") && PyObject_HasAttrString(d[1], "dirty");
+		whole = g_whole || !followed;
+		PyObject* report = PyDict_GetItemString(g_tools, "changes");				// borrowed
+		std::string* out[] = { &data, &shared };
+		for (int i = 0; i < 2; i++)
+		{
+			PyObject* text = followed && report ? PyObject_CallFunctionObjArgs(report, d[i], nullptr) : nullptr;
+			*out[i] = to_string(text);
+			Py_XDECREF(text);
+			PyErr_Clear();
+		}
+		for (PyObject* o : d)
+			Py_XDECREF(o);
+		PyErr_Clear();
+		g_saved_changed |= whole || !data.empty();
+		g_whole = false;
+		return !whole || values(data, shared);
 	}
 
 	bool take_move(Move& move)

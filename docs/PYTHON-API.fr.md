@@ -175,6 +175,8 @@ Pour une partie de jeu, voir [`ui.save`](#sauver-une-partie-en-plusieurs-version
 
 `ui.data` contient tout ce qui s'écrit en JSON : textes, nombres, booléens, listes et dictionnaires.
 
+Une liste ou un dictionnaire rangé dans `ui.data` ou `ui.shared` y est gardé en copie, qui note ses écritures (`append`, `lignes[i] = …`, `sort`, `ui.table` avec `edit=True`). Modifiez-le par la valeur lue dans `ui.data`, pas par l’objet que vous y avez rangé.
+
 Un canal tableau (bloc **Tableau**) se lit comme une liste de nombres dans `ui.shared` et `ui.data`, et une liste de nombres qu'on y écrit peut être lue par le bloc **Lecture de tableau** et l'instrument **Barres d'un tableau** : `ui.shared["doubled"] = [2 * v for v in ui.shared.get("history", [])]`.
 
 ```python

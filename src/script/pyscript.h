@@ -67,6 +67,10 @@ namespace pyscript
 
 	// ui.data and ui.shared as they are now, as JSON; false before the first script runs
 	bool values(std::string& data, std::string& shared);
+	// Only the members of ui.data and ui.shared written or removed since the last call, as JSON objects (empty: none; null:
+	// removed). `whole` when they are the whole dictionaries: the first time, after resync() or when a script has replaced one
+	bool changes(std::string& data, std::string& shared, bool& whole);
+	void resync();
 
 	// ---- Place of the next script drawn ----
 
