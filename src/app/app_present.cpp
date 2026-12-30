@@ -3,6 +3,7 @@
 // Presentation mode: the slides alone on the whole monitor, without title bar, menus or panels
 
 #include "app/app.h"
+#include "script_manager.h"
 #include "editor/canvas_editor.h"
 #include "editor/wires.h"
 #include "app/rehearsal.h"
@@ -113,6 +114,8 @@ namespace ui
 		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
 		if (from_start)
 			_slide = _widget = -1;
+		if (from_start && _presentation.full_script && !_export_manager->movie && start_on_script())
+			return;
 		if (from_start || _slide < 0)
 		{
 			overview(false);
@@ -120,6 +123,35 @@ namespace ui
 		}
 		else
 			_overview_shown = false;
+	}
+
+	void App::autostart()
+	{
+		// the review of the scripts and the other dialogs come first
+		if (!_autostart || _script_manager->open_scripts_dialog || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
+			return;
+		_autostart = false;
+		if (_presentation.autostart)
+			start_presenting(true);
+	}
+
+	bool App::start_on_script()
+	{
+		int slide = -1, widget = -1, count = 0;
+		for (int s = 0; s < (int)_presentation.slides.size(); s++)
+		{
+			const auto& shown = _presentation.slides[s];
+			for (int i = 0; !shown.hidden && i < (int)shown.widgets.size(); i++)
+				if (shown.widgets[i]->type() == model::WidgetType::Script && !shown.widgets[i]->hidden)
+					slide = s, widget = i, count++;
+		}
+		if (count != 1)
+			return false;
+		_slide = slide;
+		_widget = widget;
+		_overview_shown = false;
+		toggle_full_widget();
+		return true;
 	}
 
 	// A window without frame over the monitor where it is

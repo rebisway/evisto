@@ -4,6 +4,8 @@
 	"title": "Brick Orbit",
 	"language": "en_US",
 	"layout": "free",
+	"autostart": true,
+	"full_script": true,
 	"slide_shape": "square",
 	"slide_diameter": 1200,
 	"slide_color": "#0A1325FF",

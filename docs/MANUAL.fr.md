@@ -163,6 +163,8 @@ Cochez **Tracer** sur des canaux puis passez à **Courbes** (dix dernières minu
 
 Appuyez sur **F5** pour présenter en plein écran depuis le début, ou sur **Maj+F5** pour partir de l'endroit où vous êtes. **F5** vous ramène à la fenêtre ; **Échap** reste aux widgets. **F11** montre le widget en cours seul, aussi grand que l'écran le permet, et F11 à nouveau rend la diapo.
 
+Deux réglages des propriétés de la présentation agissent au lancement. Avec **Démarrage automatique**, l'exposé commence dès que la présentation est ouverte, après la demande d'autorisation des scripts s'il y en a une. Avec **Script en plein écran**, un exposé qui ne contient qu'un seul widget script commence sur ce widget, comme avec **F11**. Dans les deux cas, **F5** revient à la fenêtre.
+
 Les flèches font l'essentiel du travail. **→** passe à l'étape suivante : une diapo, puis chacun de ses widgets, puis la diapo d'après. **←** revient en arrière. Une télécommande fonctionne de la même façon. **Alt+→** passe aussi à l'étape suivante, mais sans zoomer : les widgets apparaissent l'un après l'autre et toute la diapo reste en vue ; **←** les retire de la même façon. Pour obtenir cela avec **→** ou une télécommande, cochez **Étapes sans zoom** dans les propriétés de la diapo ; **↑** zoome alors sur le widget en cours. Le PDF et les images PNG montrent eux aussi la diapo entière.
 
 Vous êtes pressé ? **Espace** passe directement à la diapo suivante, et **Ctrl+Espace** à la précédente.

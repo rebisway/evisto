@@ -202,6 +202,8 @@ namespace model
 		bool tree_across = false;					// tree layout: grows to the right instead of down
 		float duration = 0.0f;						// planned length of the talk, minutes; 0 = none
 		bool loop = false;							// the talk starts again after its last step, and goes back before its first one
+		bool autostart = false;						// the talk starts when the presentation is opened
+		bool full_script = false;					// a talk with one script widget alone starts on it, full screen as with F11
 		// Presentations opened after the last step and before the first one, as the targets of the links ("other.evo#3");
 		// empty = none; the loop comes first
 		std::string after, before;

@@ -208,6 +208,7 @@ namespace ui
 			Logger::log("Scripts trusted: " + scripts_hash());
 		reset_history();
 		_modified = false;
+		_autostart = _presentation.autostart && !_link_manager->following;	// a followed link keeps the current mode
 		update_thumbnails();								// not a change of the presentation: it is done again at the next opening if not saved
 		_prefs.add_recent(target);
 		save_preferences();

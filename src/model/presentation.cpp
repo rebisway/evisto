@@ -435,6 +435,8 @@ namespace model
 		for (const json::Value& name : root.get("locked_layers").items)
 			p.locked_layers.insert(name.string);
 		p.loop = root.flag("loop", p.loop);
+		p.autostart = root.flag("autostart", p.autostart);
+		p.full_script = root.flag("full_script", p.full_script);
 		p.duration = (float)root.num("duration", 0.0);
 		p.after = root.str("after");
 		p.theme = root.str("theme");
@@ -697,6 +699,10 @@ namespace model
 			root.set("tree_across", true);
 		if (loop)
 			root.set("loop", true);
+		if (autostart)
+			root.set("autostart", true);
+		if (full_script)
+			root.set("full_script", true);
 		if (duration > 0.0f)
 			root.set("duration", duration);
 		if (!after.empty())

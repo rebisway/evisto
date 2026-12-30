@@ -163,6 +163,8 @@ Tick **Plot** on channels, then switch to **Curves** (last ten minutes).
 
 Press **F5** to present full screen from the beginning, or **Shift+F5** to start where you are. **F5** brings you back to the window; **Escape** is left to the widgets. **F11** shows the current widget alone, as large as the screen allows, and F11 again brings the slide back.
 
+Two settings of the presentation properties act at launch. With **Start automatically**, the talk begins as soon as the presentation is opened, after the permission request of the scripts if there is one. With **Full-screen script**, a talk holding a single script widget begins on that widget, as with **F11**. In both cases **F5** goes back to the window.
+
 The arrow keys do most of the work. **→** moves to the next step: a slide, then each of its widgets in turn, then the next slide. **←** goes back. A remote control works the same way. **Alt+→** also moves to the next step, but without zooming: the widgets appear one after another and the whole slide stays in view; **←** takes them away the same way. To get this with **→** or a remote control, tick **Steps without zoom** in the properties of the slide; **↑** then zooms on the current widget. The PDF and the PNG pictures show the whole slide too.
 
 In a hurry? **Space** goes straight to the next slide, and **Ctrl+Space** to the previous one.

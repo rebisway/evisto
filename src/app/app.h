@@ -299,6 +299,9 @@ namespace ui
 		void cover_screen();
 		bool _covers_screen = false;				// the window has the size of the monitor
 		void stop_presenting();							// back to the window, in creation mode
+		void autostart();								// starts the talk of a presentation just opened, once no dialog waits
+		bool start_on_script();							// the only script widget, full screen; false if there is not just one
+		bool _autostart = false;						// asked by the presentation just opened
 		void start_rehearsal();							// a talk from the start, timed slide by slide
 		void rehearsal_window();
 		void timeline_window();									// appearances of the slide, by step

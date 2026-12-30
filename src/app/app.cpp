@@ -269,6 +269,7 @@ namespace ui
 		_script_manager->scripts_ran = may_run;
 		if (_script_manager->scripts_allowed.refused())
 			_script_manager->open_scripts_dialog = false;
+		autostart();
 		update_fields();
 		step_simulation();
 		_devices->connect(_presentation, *_connection_manager, _prefs);
@@ -1722,6 +1723,14 @@ namespace ui
 			if (ImGui::Checkbox("##loop", &_presentation.loop))
 				touch();
 			ImGui::SetItemTooltip("%s", TR("PROP_LOOP_TALK_TIP"));
+			label_row("PROP_AUTOSTART");
+			if (ImGui::Checkbox("##autostart", &_presentation.autostart))
+				touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_AUTOSTART_TIP"));
+			label_row("PROP_FULL_SCRIPT");
+			if (ImGui::Checkbox("##full_script", &_presentation.full_script))
+				touch();
+			ImGui::SetItemTooltip("%s", TR("PROP_FULL_SCRIPT_TIP"));
 			double minutes = _presentation.duration;
 			label_row("PROP_DURATION_TALK");
 			if (w::number("##talk_duration", minutes, 0.2f, 0.0, 600.0, minutes > 0.0 ? TR("PROP_MINUTES") : TR("PROP_NONE")))
