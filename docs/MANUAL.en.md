@@ -1188,7 +1188,7 @@ Choose between the dark, medium and light themes with the icon in the toolbar.
 
 You can also add your own material next to `evisto.exe`: fonts in `fonts`, templates in `templates` and slide models in `templates/slides`, interface languages in `lang` ([how to](LANGUAGES.md)). Your preferences, versions and own slide models are kept in `data`.
 
-**Graphics.** Evisto draws with Vulkan when your system has it, and with OpenGL otherwise; the About window shows which one and the graphics card. If Vulkan does not start, Evisto goes on with OpenGL by itself. To force one, start Evisto with `--renderer opengl` or `--renderer vulkan`, or set the environment variable `IMGUI_APP_RENDERER` to `opengl` or `vulkan`. To compare their speed, run `tools\benchmark.ps1` from the folder of Evisto: the camera flies over the slides of a presentation while the frames are timed, once with each API (`-Presentation`, `-Frames` and `-Runs` change the test).
+**Graphics.** Evisto draws with Vulkan when your system has it, and with OpenGL otherwise; the About window shows which one and the graphics card. If Vulkan does not start, Evisto goes on with OpenGL by itself. To force one, start Evisto with `--renderer opengl` or `--renderer vulkan`, or set the environment variable `IMGUI_APP_RENDERER` to `opengl` or `vulkan`. With Vulkan, `evisto --gpus` gives the numbered list of the graphics cards, and `evisto --gpu radeon` starts on one of them: its number or a part of its name, which wins over the preference. On Windows, type `evisto --gpus | more` in a terminal to wait for the list. To compare their speed, run `tools\benchmark.ps1` from the folder of Evisto: the camera flies over the slides of a presentation while the frames are timed, once with each API (`-Presentation`, `-Frames` and `-Runs` change the test).
 
 ## 14. Keyboard and mouse
 
@@ -1210,6 +1210,7 @@ You can also add your own material next to `evisto.exe`: fonts in `fonts`, templ
 | **F5** / **Shift+F5** | present from the start / from here |
 | **F5** | leave the full screen |
 | **F11** | current widget in full screen |
+| **F12** | frames per second and graphics card, at the top right |
 | **Ctrl+P** | presenter screen |
 | **P** / **H** / **E** | pen / highlighter / eraser on the slides |
 | **F6** / **Shift+F6** | play the recording / recording window |

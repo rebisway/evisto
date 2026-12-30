@@ -1188,7 +1188,7 @@ Choisissez entre les thèmes sombre, intermédiaire et clair avec l'icône de la
 
 Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des polices dans `fonts`, des modèles dans `templates` et des modèles de diapo dans `templates/slides`, des langues d'interface dans `lang` ([mode d'emploi](LANGUAGES.md)). Vos préférences, vos versions et vos modèles de diapo sont rangés dans `data`.
 
-**Graphismes.** Evisto dessine avec Vulkan quand votre système l'a, et avec OpenGL sinon ; la fenêtre À propos indique lequel, avec la carte graphique. Si Vulkan ne démarre pas, Evisto continue de lui-même avec OpenGL. Pour en imposer un, lancez Evisto avec `--renderer opengl` ou `--renderer vulkan`, ou donnez `opengl` ou `vulkan` à la variable d'environnement `IMGUI_APP_RENDERER`. Pour comparer leur vitesse, lancez `tools\benchmark.ps1` depuis le dossier d'Evisto : la caméra survole les diapos d'une présentation pendant que les images sont chronométrées, une fois avec chaque API (`-Presentation`, `-Frames` et `-Runs` modifient le test).
+**Graphismes.** Evisto dessine avec Vulkan quand votre système l'a, et avec OpenGL sinon ; la fenêtre À propos indique lequel, avec la carte graphique. Si Vulkan ne démarre pas, Evisto continue de lui-même avec OpenGL. Pour en imposer un, lancez Evisto avec `--renderer opengl` ou `--renderer vulkan`, ou donnez `opengl` ou `vulkan` à la variable d'environnement `IMGUI_APP_RENDERER`. Avec Vulkan, `evisto --gpus` donne la liste numérotée des cartes graphiques, et `evisto --gpu radeon` démarre sur l'une d'elles : son numéro ou une partie de son nom, prioritaire sur le réglage des préférences. Sous Windows, écrivez `evisto --gpus | more` dans un terminal pour attendre la liste. Pour comparer leur vitesse, lancez `tools\benchmark.ps1` depuis le dossier d'Evisto : la caméra survole les diapos d'une présentation pendant que les images sont chronométrées, une fois avec chaque API (`-Presentation`, `-Frames` et `-Runs` modifient le test).
 
 ## 14. Clavier et souris
 
@@ -1210,6 +1210,7 @@ Vous pouvez aussi ajouter vos propres éléments à côté de `evisto.exe` : des
 | **F5** / **Maj+F5** | présenter depuis le début / d'ici |
 | **F5** | quitter le plein écran |
 | **F11** | widget en cours en plein écran |
+| **F12** | images par seconde et carte graphique, en haut à droite |
 | **Ctrl+P** | écran présentateur |
 | **P** / **H** / **E** | stylo / surligneur / gomme sur les diapos |
 | **F6** / **Maj+F6** | rejouer l'enregistrement / fenêtre d'enregistrement |

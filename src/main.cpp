@@ -2,7 +2,9 @@
 
 // Start: log, preferences, language, window. Usage: evisto [--script FILE] [FILE.evo | FOLDER]
 // Without a window: evisto --mcp (server for an assistant), evisto --set NAME=VALUE... (values for the open presentation)
+// Graphics card: evisto --gpus (their list), evisto --gpu CARD ... (starts on this one)
 
+#include "app/gpu_choice.h"
 #include "app/gpu_test.h"
 #include "analysis/pygrammar.h"
 #include "common/portable.h"
@@ -66,6 +68,13 @@ int main(int argc, char** argv)
 		return remote::set_values(std::vector<std::string>(argv + 2, argv + argc));
 	if (argc > 3 && std::string(argv[1]) == "--gpu-test")
 		return gpu_test::run(argv[2], argv[3]);
+	if (argc > 1 && std::string(argv[1]) == "--gpus")
+		return gpu_choice::print_cards();
+	std::string card;
+	std::vector<char*> kept(argv, argv + argc);
+	if (!gpu_choice::take(kept, card))
+		return 2;
+	argc = (int)kept.size(), argv = kept.data();
 	const std::string data = portable::data_folder();
 	Logger::start(platform::combine(data, "log.txt"));
 	imgui_app::render::set_shader_cache(platform::combine(data, "shaders"));
@@ -77,7 +86,7 @@ int main(int argc, char** argv)
 
 	imgui_app::Config config;
 	config.title = "Evisto";
-	config.graphics_card = prefs.graphics_card;
+	config.graphics_card = card.empty() ? prefs.graphics_card : card;
 	config.ini_file = platform::combine(data, "imgui.ini");
 	const std::string fonts = platform::combine(platform::executable_folder(), "fonts");
 	// "ui" for the interface; "text" and "mono" are drawn on the slides at any size (dynamic font sizes of ImGui 1.92)
