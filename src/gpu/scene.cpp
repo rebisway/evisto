@@ -273,7 +273,8 @@ namespace gpu
 		}
 		if (!view.name.empty())
 			passes[view.name] = { s.target[0].get(), width, height };
-		dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
+		if (view.shown)
+			dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
 		return std::string();
 	}
 }

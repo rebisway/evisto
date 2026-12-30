@@ -1381,7 +1381,7 @@ namespace pyscript
 
 	static PyObject* ui_scene3d(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", "samples", nullptr };
+		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", "samples", "shown", nullptr };
 		PyObject* list = nullptr;
 		PyObject* e_obj = nullptr;
 		PyObject* t_obj = nullptr;
@@ -1391,10 +1391,12 @@ namespace pyscript
 		const char* background = nullptr;
 		const char* code = nullptr;
 		const char* name = "";
-		int hover = 0;
+		int hover = 0, shown = 1;
 		gpu::SceneView view;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOspi", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover, &view.samples))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOspip", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover, &view.samples, &shown))
 			return nullptr;
+		if (!shown && (!*name || hover))
+			return value_error("a scene which is not shown needs a name, and no hover");
 		if (!known_samples(view.samples))
 			return value_error("samples is 1, 2, 4 or 8");
 		if (h_obj && !is_none(h_obj))
@@ -1407,7 +1409,7 @@ namespace pyscript
 			return value_error("width is a part of the room left, above 0 and up to 1");
 		if (!(near_at > 0.0 && far_at > near_at))
 			return value_error("near is above 0 and far above near");
-		view.fov = (float)fov, view.near_at = (float)near_at, view.far_at = (float)far_at, view.name = name;
+		view.fov = (float)fov, view.near_at = (float)near_at, view.far_at = (float)far_at, view.name = name, view.shown = shown != 0;
 		if (e_obj && !is_none(e_obj) && !read_floats_into(e_obj, view.eye.data(), 3, 3))
 			return nullptr;
 		if (t_obj && !is_none(t_obj) && !read_floats_into(t_obj, view.target.data(), 3, 3))
@@ -1434,7 +1436,8 @@ namespace pyscript
 		const float w = std::max(ImGui::GetContentRegionAvail().x * (float)width, 1.0f);
 		const ImVec2 size(w, height > 0.0 ? std::max(pixels(height), 1.0f) : w), a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
 		const ImVec2 at = ImGui::GetCursorPos();
-		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
+		// a hidden scene has no place of its own: its name tells it from the others
+		const void* key = reinterpret_cast<const void*>((uintptr_t)(shown ? ImGui::GetID((int)(at.x * 8192.0f + at.y)) : ImGui::GetID(name)));
 		// with `hover`, both buttons are the script's; one held inside keeps the pointer followed outside
 		gpu::ScenePick pick;
 		bool left = false, right = false;
@@ -1449,7 +1452,7 @@ namespace pyscript
 				pick.at = ImGui::GetIO().MousePos, view.pick = &pick;
 			ImGui::PopID();
 		}
-		else
+		else if (shown)
 			ImGui::Dummy(size);
 		const std::string error = gpu::draw_scene(ImGui::GetWindowDrawList(), a, b, view, current_script(), key);
 		if (!error.empty())
@@ -1471,7 +1474,7 @@ namespace pyscript
 			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
 			{ "mesh_update", KEYWORDS(ui_mesh_update), "mesh_update(handle, vertices, indices=None): new geometry under the same handle" },
 			{ "mesh_release", ui_mesh_release, METH_VARARGS, "mesh_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False, samples=1): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; samples: 2, 4 or 8 per pixel smooth the edges; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False, samples=1, shown=True): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; samples: 2, 4 or 8 per pixel smooth the edges; shown=False, with a name: only a pass, which takes no room; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan" },
 			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },

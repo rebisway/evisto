@@ -868,7 +868,7 @@ Each element of `draws` is the number of a mesh, or a dict:
 
 `transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly.
 
-`shader`, `images` and `name` work as for `ui.mesh`, for the whole scene.
+`shader`, `images` and `name` work as for `ui.mesh`, for the whole scene. With `name` and `shown=False`, the scene is only a pass: it takes no room, `width` and `height` give the size of its picture, and another scene drawn afterwards can read it (mirror, screen, reflection on water).
 
 ### Pointing at a scene
 

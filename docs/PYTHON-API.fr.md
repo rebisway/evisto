@@ -868,7 +868,7 @@ Chaque élément de `draws` est le numéro d’un maillage, ou un dictionnaire :
 
 `transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement.
 
-`shader`, `images` et `name` s’emploient comme pour `ui.mesh`, pour toute la scène.
+`shader`, `images` et `name` s’emploient comme pour `ui.mesh`, pour toute la scène. Avec `name` et `shown=False`, la scène n’est qu’une passe : elle ne prend pas de place, `width` et `height` donnent la taille de son image, et une autre scène dessinée ensuite peut la lire (miroir, écran, reflet sur l’eau).
 
 ### Pointer dans une scène
 
