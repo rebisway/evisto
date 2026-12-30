@@ -3,10 +3,11 @@
 from collections import deque
 from .power import OUTPUT, PowerGrid
 from .terrain import GOALS,SIZES,Terrain
+from .water import PIPE, PUMP, WaterGrid
 
 COSTS = {"road":10,"home":50,"shop":80,"park":30,"bulldoze":5,
-         "power line":8,"solar plant":140,"thermal plant":280}
-MAINTENANCE = {"road":1,"power line":1,"solar plant":4,"thermal plant":9}
+         "power line":8,"solar plant":140,"thermal plant":280,PIPE:8,PUMP:160}
+MAINTENANCE = {"road":1,"power line":1,"solar plant":4,"thermal plant":9,PIPE:1,PUMP:5}
 CAPACITY = 40
 SHOP_JOBS = 80
 CASH = 3500
@@ -31,7 +32,8 @@ class City:
         self.connected = set()
         self.reconnect()
         self.power = PowerGrid()
-        self.repower()
+        self.water = WaterGrid()
+        self.update_utilities()
 
     def save(self):
         return dict(size=self.terrain.size,goal=self.goal,cash=self.cash,month=self.month,
@@ -56,9 +58,10 @@ class City:
         self.dirty.update(self.terrain.chunk(neighbor) for neighbor in self.terrain.neighbors(cell)
                           if self.terrain.contains(neighbor))
 
-    def repower(self):
+    def update_utilities(self):
         previous = self.power.bands
         self.power.rebuild(self.tiles,self.terrain.neighbors)
+        self.water.rebuild(self.tiles,self.terrain,self.power)
         for cell in previous.keys() | self.power.bands.keys():
             if previous.get(cell)!=self.power.bands.get(cell):
                 self.dirty.add(self.terrain.chunk(cell))
@@ -73,9 +76,12 @@ class City:
 
     @property
     def jobs(self):
-        return SHOP_JOBS*sum(kind=="shop" and self.connected_to_road(cell)
-                             and self.power.powered(cell)
+        return SHOP_JOBS*sum(kind=="shop" and self.service_ready(cell)
                              for cell,kind in self.tiles.items())
+
+    def service_ready(self,cell):
+        return (self.connected_to_road(cell) and self.power.powered(cell)
+                and self.water.served(cell))
 
     @property
     def crossed(self):
@@ -103,7 +109,10 @@ class City:
                 return "extend"
         elif self.terrain.water(cell):
             return "water"
-        elif kind not in OUTPUT and kind!="power line" and not self.connected_to_road(cell):
+        elif kind==PUMP:
+            if not any(self.terrain.water(n) for n in self.terrain.neighbors(cell)):
+                return "river access"
+        elif kind not in OUTPUT and kind not in ("power line",PIPE) and not self.connected_to_road(cell):
             return "access"
         price = 28 if kind=="road" and self.terrain.water(cell) else COSTS[kind]
         return price if self.cash>=price else "funds"
@@ -123,7 +132,7 @@ class City:
         self.invalidate(cell)
         if kind=="road" or old=="road":
             self.reconnect()
-        self.repower()
+        self.update_utilities()
         return cost
 
     def advance(self):
@@ -133,7 +142,7 @@ class City:
             if kind!="home":
                 continue
             current = self.people.get(cell,0)
-            if self.connected_to_road(cell) and self.power.powered(cell):
+            if self.service_ready(cell):
                 park = any(self.tiles.get(n)=="park" for n in self.terrain.neighbors(cell))
                 growth = max(1,8-self.tax//3)+2*park
                 employed = min(CAPACITY,current+growth,jobs)

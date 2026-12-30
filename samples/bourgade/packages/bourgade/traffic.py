@@ -36,7 +36,7 @@ class Traffic:
         # One breadth-first walk per populated home finds nearby workplaces.
         # Reserve jobs as commuters are assigned so a shop cannot overfill.
         jobs = {cell:SHOP_JOBS for cell,kind in city.tiles.items()
-                if kind=="shop" and city.power.powered(cell)}
+                if kind=="shop" and city.service_ready(cell)}
         shops = defaultdict(list)
         for cell in sorted(jobs):
             for road in self.portals(city,cell):

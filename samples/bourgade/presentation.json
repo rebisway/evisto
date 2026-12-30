@@ -20,7 +20,7 @@
       "width": 1920,
       "height": 1080,
       "placement": "free",
-      "notes": "Bourgade: choose a map size and population goal. Connect the two banks and power homes and shops to grow the city. Press T for traffic or P for electricity. See assets/tutorial.en.md or assets/tutorial.fr.md."
+      "notes": "Bourgade: connect the two banks and supply homes and shops with power and water. Build a powered pumping station beside the river. Press T for traffic, P for electricity or W for water. See assets/tutorial.en.md or assets/tutorial.fr.md."
     }
   ]
 }

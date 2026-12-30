@@ -2,8 +2,9 @@
 
 from array import array
 import math
-from .power import CONDUCTORS, LOAD
+from .power import CONDUCTORS
 from .terrain import CHUNK
+from .water import PIPE, PUMP
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -14,15 +15,15 @@ FACES = (
 )
 SHADER = """
 vec4 shade(vec3 p, vec3 n, vec2 uv) {
-    vec3 palette[22]=vec3[](
+    vec3 palette[23]=vec3[](
         vec3(.32,.44,.28),vec3(.09,.36,.43),vec3(.24,.27,.29),
         vec3(.87,.75,.55),vec3(.56,.23,.16),vec3(.46,.61,.63),
         vec3(.96,.77,.39),vec3(.29,.44,.27),vec3(.46,.33,.23),
         vec3(.72,.67,.53),vec3(.51,.60,.28),vec3(.90,.91,.69),vec3(.52,.63,.40),
         vec3(.20,.75,.39),vec3(.98,.67,.15),vec3(.89,.22,.15),
         vec3(.81,.30,.13),vec3(.12,.22,.29),vec3(.69,.75,.75),
-        vec3(.15,.80,.95),vec3(.12,.24,.50),vec3(.65,.39,.19));
-    int m=clamp(int(uv.x+.5),0,21);
+        vec3(.15,.80,.95),vec3(.12,.24,.50),vec3(.65,.39,.19),vec3(.25,.55,1.));
+    int m=clamp(int(uv.x+.5),0,22);
     vec3 color=palette[m];
     float ground_tone=sin(p.x*.62+sin(p.z*.41))*sin(p.z*.61-p.x*.17);
     float fleck=fract(sin(dot(floor(p.xz*15.),vec2(12.9898,78.233)))*43758.55);
@@ -144,6 +145,20 @@ def chunk_vertices(city,chunk):
                 box(vertices,x+.12,.57,z+.10,.60,.09,.75,2)
                 box(vertices,x+.72,.08,z+.24,.14,.95,.18,18)
                 box(vertices,x+.70,.87,z+.22,.18,.10,.22,16)
+            elif kind==PUMP:
+                box(vertices,x+.09,0,z+.09,.82,.09,.82,9)
+                box(vertices,x+.18,.09,z+.16,.64,.41,.62,18)
+                box(vertices,x+.13,.50,z+.11,.74,.08,.72,20)
+                box(vertices,x+.30,.58,z+.29,.40,.19,.40,22)
+                box(vertices,x+.40,.77,z+.39,.20,.045,.20,18)
+                for a,b in terrain.neighbors(cell):
+                    if terrain.water((a,b)):
+                        dx,dz = a-x,b-z
+                        box(vertices,x+.45+min(0,dx)*.64,.055,z+.45+min(0,dz)*.64,
+                            .10+abs(dx)*.64,.11,.10+abs(dz)*.64,22)
+            elif kind==PIPE:
+                box(vertices,x+.28,0,z+.28,.44,.05,.44,18)
+                box(vertices,x+.37,.05,z+.37,.26,.038,.26,22)
             elif kind=="power line":
                 box(vertices,x+.47,0,z+.47,.06,.47,.06,8)
                 box(vertices,x+.35,.41,z+.35,.30,.04,.30,18)
@@ -216,31 +231,37 @@ class Renderer:
                 draws.append({"mesh":self.detail_meshes[band],"transforms":transforms,"pick":False})
         return draws
 
-    def power_draws(self,ui,city):
+    def utility_draws(self,ui,city,view):
+        grid = city.power if view=="power" else city.water
+        materials = (15,14,19 if view=="power" else 22)
         layers = [array("f") for _ in range(3)]
-        for cell,band in city.power.bands.items():
+        for cell,band in grid.bands.items():
             if city.terrain.chunk(cell) not in self.handles:
                 continue
             x,z = cell
             kind = city.tiles[cell]
             height = .13 if city.terrain.water(cell) else .045
             # Raise building indicators above the roof so they remain visible.
-            if kind in LOAD:
+            if kind in ("home","shop"):
                 height = 1.24 if kind=="home" else 1.02
+            elif kind==PUMP:
+                height = .84
+            elif kind==PIPE:
+                height = .10
             elif kind!="road":
                 height = 1.07 if kind=="thermal plant" else .50
             layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
         for band,transforms in enumerate(layers):
             if not transforms:
                 continue
-            key = ("power",band)
+            key = (view,band)
             if key not in self.detail_meshes:
                 vertices = array("f")
-                box(vertices,-.21,0,-.21,.42,.018,.42,(15,14,19)[band])
+                box(vertices,-.21,0,-.21,.42,.018,.42,materials[band])
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
-    def draw(self,ui,city,camera,aim,traffic,overlay,power_view):
+    def draw(self,ui,city,camera,aim,traffic,view):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
         radius = 3 if camera.distance>35 else 2
@@ -266,9 +287,9 @@ class Renderer:
                     box(marker,x,.027,z,w,.012,d,11)
                 self.cursor = ui.mesh_upload(marker)
             draws.append({"mesh":self.cursor,"at":(aim[0],.17 if city.terrain.water(aim) else 0,aim[1]),"pick":False})
-        draws.extend(self.traffic_draws(ui,city,traffic,overlay,self.handles.keys()))
-        if power_view:
-            draws.extend(self.power_draws(ui,city))
+        draws.extend(self.traffic_draws(ui,city,traffic,view=="traffic",self.handles.keys()))
+        if view in ("power","water"):
+            draws.extend(self.utility_draws(ui,city,view))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.

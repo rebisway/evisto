@@ -65,8 +65,18 @@ Build a **Solar Plant (7)** for 12 units (140 to build, 4 per month) or a **Ther
 
 Press **P** to see distribution. Cyan means powered, amber means insufficient capacity, and red means no connected source. Hover for tile status, building demand or plant output. The header shows production and demand served. **T** switches to traffic. Homes draw 1 unit and have priority over shops, which draw 3. Shops need power to provide jobs, and homes grow with power, road access and available jobs. Population falls gradually during outages. Older saves retain their population and buildings on load. Add power to resume growth.
 
-PowerGrid.rebuild in power.py walks built conductors by connected component. Each circuit allocates its own production and each building uses one circuit. City.repower runs after placement or demolition and marks affected chunks. City.advance and Traffic.routes use the resulting service state. ui.data saves lines and plants as ordinary tiles. The game regenerates the grid when opening a save.
+PowerGrid.rebuild in power.py walks built conductors by connected component. Each circuit allocates its own production and each building uses one circuit. City.update_utilities runs after placement or demolition and marks affected chunks. City.advance and Traffic.routes use the resulting service state. ui.data saves lines and plants as ordinary tiles. The game regenerates the grid when opening a save.
 
-Renderer.power_draws uploads one marker mesh per status with ui.mesh_upload. It submits visible instances to scene3d with packed float32 XYZ, scale and XYZW quaternion. pick=False keeps markers from intercepting construction. Renderer.close releases the handles with ui.mesh_release.
+Renderer.utility_draws uploads one marker mesh per status with ui.mesh_upload. It submits visible instances to scene3d with packed float32 XYZ, scale and XYZW quaternion. pick=False keeps markers from intercepting construction. Renderer.close releases the handles with ui.mesh_release.
 
 For a Vulkan check, open a disposable copy with the bridge script above. Build a home and shop beside a road and use key p to show distribution. Capture red markers before adding a solar plant and cyan after connection. Add load until a building turns amber. Add thermal capacity and check that all loads are served and the city grows on the next month.
+
+## Milestone four — Water distribution
+
+Build a **Pumping Station (0)** on dry land sharing an edge with the river. It costs 160 to build and 5 per month. A station draws 2 units of electricity and produces 24 units of water. Roads and bridge decks carry water. Drag **Water Pipe (9)** over dry ground to connect separated sections. A pipe costs 8 to build and 1 per month.
+
+Press **W** for distribution. Blue means supplied, amber means insufficient capacity, and red means no working source. Hover to inspect a tile or check whether a pump needs electricity. Homes draw 2 units of water and shops draw 3. Homes have priority. Housing growth and shop jobs require road access, electricity and water. Existing cities keep their residents on load. Add pumps before advancing the simulation to avoid a decline.
+
+WaterGrid in water.py passes powered river intakes to UtilityGrid in utilities.py. Each circuit allocates its own output. City.update_utilities recalculates electricity first, then water, when a tile changes. Stations and pipes are ordinary saved tiles. Both overlays use the same scene3d instance format. pick=False keeps markers from intercepting construction.
+
+For a Vulkan check, open a powered city with the bridge script above. Use key w to inspect the dry network. Focus the camera on a free riverbank tile next to a road, then use key 0 and key enter to build a station. Confirm the blue network and the return of jobs and growth. Remove the station with key 5 and key enter and verify that supply drops to zero. To see amber, increase demand beyond 24 units before adding a second station.
