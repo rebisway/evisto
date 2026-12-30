@@ -4,7 +4,7 @@ Ouvrez Bourgade dans les exemples GPU et autorisez le script. Choisissez un terr
 
 Les flèches déplacent la caméra et la molette règle le zoom. Les touches 1 à 5 sélectionnent route, maison, commerce, parc et démolition. Cliquez pour construire ou glissez pour prolonger une route. Entrée construit au centre de la caméra.
 
-Prolongez la route de départ jusqu’à l’autre rive. Une route posée sur l’eau crée une travée de pont. Construisez des maisons le long du réseau sur les deux rives et des commerces pour fournir des emplois. Une maison pleine héberge 40 habitants, un commerce relié fournit 80 emplois. La ville croît chaque mois et l’objectif exige des habitants desservis sur chaque rive.
+Prolongez la route de départ jusqu’à l’autre rive. Une route posée sur l’eau crée une travée de pont. Construisez des maisons le long du réseau sur les deux rives et des commerces pour fournir des emplois. Une maison pleine héberge 40 habitants, un commerce relié et alimenté fournit 80 emplois. La ville croît chaque mois et l’objectif exige des habitants desservis sur chaque rive.
 
 ## Organisation du code
 
@@ -57,4 +57,16 @@ Traffic.routes dans traffic.py parcourt les routes depuis chaque logement occup�
 
 Renderer.traffic_draws conserve un maillage de voiture avec mesh_upload. Chaque image, il transmet à scene3d un buffer transforms : X, Y, Z, échelle, puis un quaternion XYZW par instance. Les véhicules et les indicateurs de trafic utilisent pick=False pour que la sélection atteigne la chaussée. Les routes et garde-corps restent dans les maillages de zone. Leur géométrie change seulement lorsqu’une construction modifie les raccordements.
 
-Pour éprouver la vue sous Vulkan avec bridge.ps1, préparez une ville avec quelques maisons et commerces sur des rives opposées, puis faites ouvrir la copie par open {project}. Dans le script de vérification ci-dessus, ajoutez key t après le premier temps d’attente en mode Présentation, puis wait 120 et shot {out}/trafic.png. Le pont unique doit passer au rouge dès que sa demande dépasse sa capacité.
+Pour éprouver la vue sous Vulkan avec bridge.ps1, préparez une ville avec quelques maisons et commerces alimentés sur des rives opposées, puis faites ouvrir la copie par open {project}. Dans le script de vérification ci-dessus, ajoutez key t après le premier temps d’attente en mode Présentation, puis wait 120 et shot {out}/trafic.png. Le pont unique doit passer au rouge dès que sa demande dépasse sa capacité.
+
+## Troisième jalon — Centrales et desserte
+
+Construisez sur la terre ferme une **Centrale solaire (7)** de 12 unités (140 à la pose, 4 par mois) ou une **Centrale thermique (8)** de 36 unités (280 à la pose, 9 par mois). Les routes et ponts intègrent un conduit. Glissez avec la **Ligne électrique (6)** pour raccorder une centrale ou traverser un terrain sec sans créer de route. Les maisons et commerces se raccordent à une case voisine et ont toujours besoin d’un accès routier.
+
+Appuyez sur **P** pour afficher la desserte. Cyan signifie alimenté, orange capacité insuffisante et rouge absence de source raccordée. Survolez une case pour lire son état, la demande du bâtiment ou la puissance de la centrale. Le bandeau indique la production et la demande couverte. **T** bascule vers le trafic. Les maisons consomment 1 unité et sont prioritaires sur les commerces, qui en consomment 3. Les commerces alimentés fournissent des emplois. Les logements se développent avec du courant, un accès routier et des emplois disponibles. Une coupure fait baisser progressivement la population. Les anciennes sauvegardes conservent leurs bâtiments et habitants au chargement. Raccordez la ville pour relancer la croissance.
+
+PowerGrid.rebuild dans power.py parcourt les conducteurs construits par composante connexe. Chaque circuit répartit sa production et un bâtiment utilise un seul circuit. City.repower recalcule la desserte après une construction ou une démolition et signale les zones affectées. City.advance et Traffic.routes utilisent cet état. ui.data sauvegarde les centrales et les lignes comme les autres cases. Les circuits sont reconstruits au chargement.
+
+Renderer.power_draws charge un maillage par état avec ui.mesh_upload. Le module envoie à scene3d les instances visibles sous forme de float32 avec XYZ, échelle et quaternion XYZW. pick=False empêche les marqueurs d’intercepter la sélection. Renderer.close libère les maillages avec ui.mesh_release.
+
+Pour vérifier sous Vulkan, ouvrez une copie jetable avec le bridge ci-dessus. Construisez une maison et un commerce au bord d’une route puis utilisez key p pour afficher la desserte. Capturez le rouge avant la pose d’une centrale solaire et le cyan après raccordement. Ajoutez de la demande jusqu’à voir de l’orange. Augmentez la production avec la thermique, puis vérifiez que la demande est couverte et que la ville grandit le mois suivant.

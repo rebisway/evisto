@@ -2,6 +2,7 @@
 
 import math
 from .city import City, COSTS
+from .power import LOAD, OUTPUT
 from .renderer import Camera, Renderer
 from .terrain import GOALS,SIZES
 from .traffic import Traffic
@@ -18,8 +19,8 @@ TEXT = {
     "Paused":"En pause", "Pause":"Pause", "Resume":"Reprendre", "Tax %":"Impôts %",
     "Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus":
         "Flèches : déplacer | Molette : zoom | Clic : construire, glisser pour tracer | Entrée : construire au centre",
-    "Connect both banks and house residents on each. Shops provide jobs.":
-        "Reliez les deux rives et construisez des logements sur chacune. Les commerces créent des emplois.",
+    "Connect both banks. Power homes and shops to grow your city.":
+        "Reliez les deux rives. Alimentez les logements et les commerces pour faire grandir la ville.",
     "Objective reached":"Objectif atteint", "Banks linked":"Rives reliées", "Banks separate":"Rives séparées",
     "Residents":"Habitants", "Jobs":"Emplois", "Treasury":"Trésorerie", "Month":"Mois", "Cash flow":"Solde",
     "Bridge":"Pont", "Cost":"Coût", "outside":"Hors du terrain", "protected":"Place de départ protégée",
@@ -29,6 +30,12 @@ TEXT = {
     "Traffic view (T)":"Vue trafic (T)", "Hide traffic (T)":"Masquer le trafic (T)",
     "Commuters":"Navetteurs", "Queued vehicles":"Véhicules en attente", "Demand":"Demande",
     "Green: free | Amber: busy | Red: congested":"Vert : fluide | Orange : chargé | Rouge : saturé",
+    "Power view (P)":"Vue électrique (P)", "Hide power (P)":"Masquer l’électricité (P)",
+    "Power Line":"Ligne électrique", "Solar Plant":"Centrale solaire", "Thermal Plant":"Centrale thermique",
+    "Electricity":"Électricité", "Supply":"Production", "Served":"Charge alimentée", "Output":"Puissance",
+    "No supply":"Hors tension", "Capacity shortage":"Capacité insuffisante", "Powered":"Alimenté",
+    "Cyan: powered | Amber: shortage | Red: no supply":
+        "Cyan : alimenté | Orange : capacité insuffisante | Rouge : hors tension",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -54,6 +61,7 @@ class Game:
         self.renderer = Renderer()
         self.traffic = Traffic()
         self.traffic_view = False
+        self.power_view = False
         self.camera = None
         self.aim = None
         self.stroke = None
@@ -70,7 +78,8 @@ class Game:
         self.renderer.close(ui)
         self.city = city
         self.traffic = Traffic()
-        self.traffic_view = bool(saved and saved.get("traffic_view"))
+        self.power_view = bool(saved and saved.get("power_view"))
+        self.traffic_view = bool(saved and saved.get("traffic_view")) and not self.power_view
         self.camera = Camera(city.terrain.start)
         if saved and saved.get("camera"):
             x,z,distance = saved["camera"]
@@ -88,13 +97,14 @@ class Game:
         snapshot = self.city.save()
         snapshot["camera"] = [self.camera.x,self.camera.z,self.camera.distance]
         snapshot["traffic_view"] = self.traffic_view
+        snapshot["power_view"] = self.power_view
         ui.data[SAVE] = snapshot
 
     def options(self,ui,t):
         ui.text(t("Bourgade"))
         self.size_index = ui.combo(t("Map size"),self.size_index,[f"{n} × {n}" for n in SIZES])
         self.goal_index = ui.combo(t("Population goal"),self.goal_index,[str(n) for n in GOALS])
-        ui.text(t("Connect both banks and house residents on each. Shops provide jobs."))
+        ui.text(t("Connect both banks. Power homes and shops to grow your city."))
         if self.city is not None:
             ui.text(t("Start a new city? This replaces the current city after confirmation."))
         if (ui.button(t("Found city")) or ui.key("enter")) and ui.active():
@@ -147,6 +157,15 @@ class Game:
         toggle = ui.button(t("Hide traffic (T)" if self.traffic_view else "Traffic view (T)"))
         if active and (toggle or ui.key("t")):
             self.traffic_view = not self.traffic_view
+            if self.traffic_view:
+                self.power_view = False
+            changed = True
+        ui.same_line()
+        toggle = ui.button(t("Hide power (P)" if self.power_view else "Power view (P)"))
+        if active and (toggle or ui.key("p")):
+            self.power_view = not self.power_view
+            if self.power_view:
+                self.traffic_view = False
             changed = True
         self.traffic.sync(city)
         if active and not self.paused:
@@ -154,8 +173,13 @@ class Game:
         if self.traffic_view:
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
+        power = city.power
+        if self.power_view:
+            ui.text(f"{t('Electricity')}  |  {t('Supply')}: {power.capacity}  |  "
+                    f"{t('Served')}: {power.supplied}/{power.demand}  |  "
+                    +t("Cyan: powered | Amber: shortage | Red: no supply"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
-        hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.traffic_view)
+        hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.traffic_view,self.power_view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
         down = bool(hit and hit[5] and active)
         kind = TOOLS[self.tool]
@@ -163,7 +187,7 @@ class Game:
         if active and ui.key("enter"):
             self.notice = city.build(focus,kind)
             changed = changed or isinstance(self.notice,int)
-        if down and (not self.was_down or kind=="road" and self.aim!=self.stroke):
+        if down and (not self.was_down or kind in ("road","power line") and self.aim!=self.stroke):
             path = line(self.stroke,self.aim) if self.was_down and self.stroke else (self.aim,)
             for cell in path:
                 self.notice = city.build(cell,kind)
@@ -184,6 +208,14 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.power_view and self.aim in power.bands:
+                status = t(("No supply","Capacity shortage","Powered")[power.bands[self.aim]])
+                tile_kind = city.tiles[self.aim]
+                if tile_kind in OUTPUT:
+                    status += f"  |  {t('Output')}: {OUTPUT[tile_kind]}"
+                elif tile_kind in LOAD:
+                    status += f"  |  {t('Demand')}: {LOAD[tile_kind]}"
+                ui.text(status)
             cost = city.check(self.aim,kind)
             label = t("Bridge" if kind=="road" and city.terrain.water(self.aim) else kind.title())
             ui.text(f"{label}  [{self.aim[0]}, {self.aim[1]}]  |  " +

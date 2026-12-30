@@ -1,9 +1,12 @@
 """Persistent city state and deterministic monthly simulation."""
 
 from collections import deque
+from .power import OUTPUT, PowerGrid
 from .terrain import GOALS,SIZES,Terrain
 
-COSTS = {"road":10,"home":50,"shop":80,"park":30,"bulldoze":5}
+COSTS = {"road":10,"home":50,"shop":80,"park":30,"bulldoze":5,
+         "power line":8,"solar plant":140,"thermal plant":280}
+MAINTENANCE = {"road":1,"power line":1,"solar plant":4,"thermal plant":9}
 CAPACITY = 40
 SHOP_JOBS = 80
 CASH = 3500
@@ -27,6 +30,8 @@ class City:
         self.revision = 0
         self.connected = set()
         self.reconnect()
+        self.power = PowerGrid()
+        self.repower()
 
     def save(self):
         return dict(size=self.terrain.size,goal=self.goal,cash=self.cash,month=self.month,
@@ -51,6 +56,13 @@ class City:
         self.dirty.update(self.terrain.chunk(neighbor) for neighbor in self.terrain.neighbors(cell)
                           if self.terrain.contains(neighbor))
 
+    def repower(self):
+        previous = self.power.bands
+        self.power.rebuild(self.tiles,self.terrain.neighbors)
+        for cell in previous.keys() | self.power.bands.keys():
+            if previous.get(cell)!=self.power.bands.get(cell):
+                self.dirty.add(self.terrain.chunk(cell))
+
     def connected_to_road(self,cell):
         return any(neighbor in self.connected and not self.terrain.water(neighbor)
                    for neighbor in self.terrain.neighbors(cell))
@@ -62,6 +74,7 @@ class City:
     @property
     def jobs(self):
         return SHOP_JOBS*sum(kind=="shop" and self.connected_to_road(cell)
+                             and self.power.powered(cell)
                              for cell,kind in self.tiles.items())
 
     @property
@@ -90,7 +103,7 @@ class City:
                 return "extend"
         elif self.terrain.water(cell):
             return "water"
-        elif not self.connected_to_road(cell):
+        elif kind not in OUTPUT and kind!="power line" and not self.connected_to_road(cell):
             return "access"
         price = 28 if kind=="road" and self.terrain.water(cell) else COSTS[kind]
         return price if self.cash>=price else "funds"
@@ -110,6 +123,7 @@ class City:
         self.invalidate(cell)
         if kind=="road" or old=="road":
             self.reconnect()
+        self.repower()
         return cost
 
     def advance(self):
@@ -119,16 +133,17 @@ class City:
             if kind!="home":
                 continue
             current = self.people.get(cell,0)
-            if self.connected_to_road(cell):
+            if self.connected_to_road(cell) and self.power.powered(cell):
                 park = any(self.tiles.get(n)=="park" for n in self.terrain.neighbors(cell))
                 growth = max(1,8-self.tax//3)+2*park
-                current = min(CAPACITY,current+growth,max(0,jobs))
-                jobs -= current
+                employed = min(CAPACITY,current+growth,jobs)
+                jobs -= employed
+                current = max(current-5,employed)
             else:
                 current = max(0,current-5)
             if self.people.get(cell,0)!=current:
                 self.people[cell] = current
                 self.invalidate(cell)
-        maintenance = sum(1 if kind=="road" else 2 for kind in self.tiles.values())
+        maintenance = sum(MAINTENANCE.get(kind,2) for kind in self.tiles.values())
         self.last_income = self.population*self.tax//55-maintenance
         self.cash += self.last_income

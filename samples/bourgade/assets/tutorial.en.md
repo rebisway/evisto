@@ -4,7 +4,7 @@ Open Bourgade from the GPU examples menu and allow scripts. Choose 128, 512 or 2
 
 Pan with the arrow keys and zoom with the wheel. Keys 1 through 5 choose roads, houses, shops, parks and demolition. Click to build, or drag to extend a road. Enter builds at the camera focus.
 
-Extend the starting road to the other bank. A road tile on water becomes a bridge span. Place houses beside connected roads on both banks and build shops to provide jobs. A full house has 40 residents and a connected shop provides 80 jobs. The city grows each month. The objective requires residents served by the road network on both banks.
+Extend the starting road to the other bank. A road tile on water becomes a bridge span. Place houses beside connected roads on both banks and build shops to provide jobs. A full house has 40 residents and a connected and powered shop provides 80 jobs. The city grows each month. The objective requires residents served by the road network on both banks.
 
 ## Code layout
 
@@ -57,4 +57,16 @@ Traffic.routes in traffic.py searches the road network from each occupied home a
 
 Renderer.traffic_draws uploads one car mesh with mesh_upload. Each frame, it gives scene3d a transforms buffer containing X, Y, Z, scale and an XYZW quaternion per instance. Vehicles and traffic indicators use pick=False so the pointer can still pick the road. Roads and bridge railings stay in their chunk meshes, updated only when construction changes the connections.
 
-To try the traffic view in Vulkan with bridge.ps1, prepare a city with homes and shops on opposite banks and have the bridge open a copy with open {project}. In the earlier verification script add key t after the first wait in presentation mode, then wait 120 and shot {out}/traffic.png. The only bridge should turn red once its demand exceeds capacity.
+To try the traffic view in Vulkan with bridge.ps1, prepare a city with powered homes and shops on opposite banks and have the bridge open a copy with open {project}. In the earlier verification script add key t after the first wait in presentation mode, then wait 120 and shot {out}/traffic.png. The only bridge should turn red once its demand exceeds capacity.
+
+## Milestone three — Power and distribution
+
+Build a **Solar Plant (7)** for 12 units (140 to build, 4 per month) or a **Thermal Plant (8)** for 36 units (280 to build, 9 per month). Place plants on dry land. Roads and bridge spans include a conduit. Drag with **Power Line (6)** to connect a plant or cross dry land without building a road. Homes and shops draw power from an adjacent tile and still need road access.
+
+Press **P** to see distribution. Cyan means powered, amber means insufficient capacity, and red means no connected source. Hover for tile status, building demand or plant output. The header shows production and demand served. **T** switches to traffic. Homes draw 1 unit and have priority over shops, which draw 3. Shops need power to provide jobs, and homes grow with power, road access and available jobs. Population falls gradually during outages. Older saves retain their population and buildings on load. Add power to resume growth.
+
+PowerGrid.rebuild in power.py walks built conductors by connected component. Each circuit allocates its own production and each building uses one circuit. City.repower runs after placement or demolition and marks affected chunks. City.advance and Traffic.routes use the resulting service state. ui.data saves lines and plants as ordinary tiles. The game regenerates the grid when opening a save.
+
+Renderer.power_draws uploads one marker mesh per status with ui.mesh_upload. It submits visible instances to scene3d with packed float32 XYZ, scale and XYZW quaternion. pick=False keeps markers from intercepting construction. Renderer.close releases the handles with ui.mesh_release.
+
+For a Vulkan check, open a disposable copy with the bridge script above. Build a home and shop beside a road and use key p to show distribution. Capture red markers before adding a solar plant and cyan after connection. Add load until a building turns amber. Add thermal capacity and check that all loads are served and the city grows on the next month.
