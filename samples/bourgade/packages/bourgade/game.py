@@ -11,10 +11,11 @@ from .sewage import LOAD as SEWAGE_LOAD, SEWER, TREATMENT
 from .waste import CENTER, LOAD as WASTE_LOAD, TRUCKS_PER_CENTER
 from .fire import FLAMMABLE, STATION
 from .police import POLICE_STATION, SERVICED
+from .health import BEDS, HOSPITAL
 
 SAVE = "bourgade_city_v2"
 TOOLS = tuple(COSTS)
-TOOL_KEYS = "1234567890sebci"
+TOOL_KEYS = "1234567890sebcih"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
@@ -23,6 +24,7 @@ VIEWS = (
     ("waste","g","Collection view (G)","Hide collection (G)"),
     ("fire","f","Fire coverage (F)","Hide fire coverage (F)"),
     ("security","l","Security view (L)","Hide security (L)"),
+    ("health","m","Medical coverage (M)","Hide medical coverage (M)"),
 )
 
 TEXT = {
@@ -90,6 +92,16 @@ TEXT = {
     "Call reported":"Signalement en cours", "Patrol responding":"Patrouille en intervention",
     "Patrol available":"Patrouille disponible", "Police station needs road and power":
         "Le commissariat a besoin d’une route et de courant",
+    "Hospital":"Hôpital", "Medical coverage (M)":"Couverture médicale (M)",
+    "Hide medical coverage (M)":"Masquer la couverture médicale (M)",
+    "Awaiting pickup":"En attente d’ambulance", "Ambulances out":"Ambulances en mission",
+    "Patients in care":"Patients hospitalisés", "Treated patients":"Patients soignés",
+    "Missed pickups":"Prises en charge manquées", "Health strain":"Fragilité sanitaire",
+    "Gray: uncovered | Green: covered | Amber: high strain | Red: open call | Blue: hospital":
+        "Gris : non couvert | Vert : couvert | Orange : fragilité élevée | Rouge : appel en cours | Bleu : hôpital",
+    "Ambulance on the way":"Ambulance en route", "Patient in transit":"Patient en cours de transport",
+    "Patient hospitalized":"Patient hospitalisé", "Beds occupied":"Lits occupés",
+    "Hospital needs road, power and water":"L’hôpital a besoin d’une route, de courant et d’eau",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -220,6 +232,7 @@ class Game:
             changed = city.waste.advance(city,self.traffic,dt) or changed
             changed = city.fire.advance(city,self.traffic,dt) or changed
             changed = city.police.advance(city,self.traffic,dt) or changed
+            changed = city.health.advance(city,self.traffic,dt) or changed
         if self.view=="traffic":
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
@@ -253,6 +266,15 @@ class Game:
             ui.text(f"{t('Open calls')}: {len(police.calls)}  |  {t('Patrols')}: {len(police.patrols)}  |  "
                     f"{t('Resolved calls')}: {police.closed}  |  {t('Missed calls')}: {police.missed}")
             ui.text(t("Gray: uncovered | Green: low risk with patrol coverage | Amber: moderate | Red: high or call | Blue: station"))
+        health = city.health
+        if self.view=="health":
+            in_transit = sum(ambulance.loaded for ambulance in health.ambulances.values())
+            in_care = sum(len(patients) for patients in health.wards.values())
+            ui.text(f"{t('Awaiting pickup')}: {len(health.calls)-in_transit}  |  "
+                    f"{t('Ambulances out')}: {len(health.ambulances)}  |  "
+                    f"{t('Patients in care')}: {in_care}  |  {t('Treated patients')}: {health.treated}  |  "
+                    f"{t('Missed pickups')}: {health.missed}")
+            ui.text(t("Gray: uncovered | Green: covered | Amber: high strain | Red: open call | Blue: hospital"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
@@ -283,6 +305,24 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="health":
+                tile_kind = city.tiles.get(self.aim)
+                if tile_kind=="home":
+                    distance = health.coverage.get(self.aim)
+                    status = t("Out of coverage") if distance is None else f"{t('Road distance')}: {distance}"
+                    ui.text(f"{t('Health strain')}: {health.strain.get(self.aim,0)}/10  |  {status}")
+                    if self.aim in health.calls:
+                        ambulance = next((unit for unit in health.ambulances.values() if unit.target==self.aim),None)
+                        label = "Awaiting pickup" if ambulance is None else (
+                            "Patient in transit" if ambulance.loaded else "Ambulance on the way")
+                        ui.text(t(label))
+                    elif any(self.aim in patients for patients in health.wards.values()):
+                        ui.text(t("Patient hospitalized"))
+                elif tile_kind==HOSPITAL:
+                    if self.aim in health.hospitals:
+                        ui.text(f"{t('Beds occupied')}: {len(health.wards.get(self.aim,{}))}/{BEDS}")
+                    else:
+                        ui.text(t("Hospital needs road, power and water"))
             if self.view=="security":
                 tile_kind = city.tiles.get(self.aim)
                 if tile_kind in SERVICED:

@@ -20,7 +20,7 @@
       "width": 1920,
       "height": 1080,
       "placement": "free",
-      "notes": "Bourgade: connect the two banks, supply utilities and protect neighborhoods. Build a police station with I and inspect security with L. Other views: T traffic, P power, W water, O pollution, G collection, F fire coverage. See assets/tutorial.en.md or assets/tutorial.fr.md."
+      "notes": "Bourgade: connect the two banks, supply utilities and protect neighborhoods. Build a hospital with H and inspect medical coverage with M. Other views: T traffic, P power, W water, O pollution, G collection, F fire coverage, L security. See assets/tutorial.en.md or assets/tutorial.fr.md."
     }
   ]
 }
