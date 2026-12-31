@@ -114,3 +114,15 @@ Incidents can start when a month advances in an occupied home or an open shop. A
 FireService in fire.py shares the road search in routing.py with waste collection. service_tree limits the search to 18 road steps. Dispatch chooses an available station by road distance, prioritizing older incidents. Renderer.fire_draws uses mesh_upload and scene3d with instance transforms for the engine, animated flames, smoke and spray. The coverage markers use pick=False. ui.data preserves incident ages and totals, and the game dispatches engines again on reload.
 
 For a reproducible bridge check, prepare a copy of a powered and watered city and build a station with key c, then key enter at an empty roadside tile. Enable key f. In the harness for that copy, call game.city.fire.ignite(game.city, cell) on an existing covered home, then on one outside the 18-step range. Wait for the first engine to arrive and extinguish the fire. Leave the uncovered fire burning for at least 17 active seconds and verify that the building is lost.
+
+## Milestone eight — Crime and police patrols
+
+Press **I** to build a **Police Station** beside a road connected to the starting square. It costs 200 to build and 7 per month, and requires 3 units of electricity. An operational station runs one patrol car with a range of 16 road steps. The car rotates through reachable addresses, prioritizes open calls when leaving the station and slows down on congested roads. It can also resolve a call encountered at a routine stop.
+
+Press **L** for the security view. Gray indicates low risk outside patrol coverage, green low risk with coverage, amber moderate risk, red high risk or an open call, and blue an operational station. Hover over a building to see its risk from 0 to 10 and road distance. Hover over a station for its status.
+
+Each month, occupied homes and open shops outside patrol coverage gain 2 risk points. Covered or inactive buildings lose 2. A monthly check can open a call at a building with at least 5 risk points. A resolved call removes 4 points. If a call is still open after 14 active seconds, it counts as missed and adds 2 points. Routine visits reduce risk by 1. Housing loses one point of monthly growth for every 3 risk points. Pause stops the clocks and the patrols.
+
+PoliceService in police.py shares service_tree and road_pose in routing.py with other city fleets. City.change_tile recalculates coverage after construction or demolition. The save keeps risk, open calls with their ages, and both totals. On reload, patrols start from the station. Renderer.police_draws uploads one car mesh with mesh_upload, then sends its transforms and coverage markers to scene3d. pick=False keeps markers from intercepting construction.
+
+For a reproducible bridge check, prepare a copy of a city on both banks with risk 4 at an occupied address and no station. Open security with key l, let a month pass, and verify that a call appears. Use key i and key enter on a powered roadside tile within 16 steps. Verify that a patrol travels, closes the call, and lowers risk. Remove the only bridge and confirm the isolated address loses coverage.

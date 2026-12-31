@@ -8,6 +8,7 @@ from .water import PIPE, PUMP
 from .sewage import SEWER, TREATMENT
 from .waste import CENTER, LOAD as WASTE_LOAD, TRUCK_CAPACITY
 from .fire import FLAMMABLE, RANGE, STATION
+from .police import POLICE_STATION, SERVICED
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -169,6 +170,15 @@ def chunk_vertices(city,chunk):
                     box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
                 box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
                 box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind==POLICE_STATION:
+                box(vertices,x+.07,0,z+.07,.86,.06,.86,9)
+                box(vertices,x+.13,.06,z+.13,.74,.62,.68,18)
+                box(vertices,x+.10,.68,z+.10,.80,.08,.74,20)
+                box(vertices,x+.42,.06,z+.79,.16,.34,.035,17)
+                for dx in (.21,.62):
+                    box(vertices,x+dx,.35,z+.80,.17,.13,.025,22)
+                box(vertices,x+.34,.53,z+.81,.32,.11,.028,20)
+                box(vertices,x+.48,.55,z+.839,.04,.06,.015,11)
             elif kind==STATION:
                 box(vertices,x+.07,0,z+.07,.86,.06,.86,9)
                 box(vertices,x+.12,.06,z+.11,.76,.62,.70,16)
@@ -281,6 +291,8 @@ class Renderer:
                 height = .48
             elif kind==STATION:
                 height = 1.14
+            elif kind==POLICE_STATION:
+                height = .79
             elif kind==CENTER:
                 height = .79
             elif kind!="road":
@@ -433,6 +445,48 @@ class Renderer:
                 self.detail_meshes[mesh_key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[mesh_key],"transforms":transforms,"pick":False}
 
+    def police_draws(self,ui,city,overlay):
+        police = city.police
+        poses = array("f")
+        for x,y,z,yaw in police.poses(city):
+            if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                poses.extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        if poses:
+            if "patrol" not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.094,.018,-.177,.188,.076,.354,20)
+                box(vertices,-.096,.061,-.088,.192,.025,.171,18)
+                box(vertices,-.073,.093,-.061,.146,.060,.128,17)
+                box(vertices,-.071,.153,-.014,.142,.023,.032,22)
+                for x in (-.106,.075):
+                    for z in (-.115,.067):
+                        box(vertices,x,0,z,.031,.064,.058,2)
+                self.detail_meshes["patrol"] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes["patrol"],"transforms":poses,"pick":False}
+        if not overlay:
+            return
+        layers = [array("f") for _ in range(5)]
+        for cell,kind in city.tiles.items():
+            if (kind not in SERVICED and kind!=POLICE_STATION) or city.terrain.chunk(cell) not in self.handles:
+                continue
+            x,z = cell
+            if kind==POLICE_STATION:
+                band,height = (4 if cell in police.stations else 0),.80
+            else:
+                risk = police.risk.get(cell,0)
+                band = 3 if risk>=6 or cell in police.calls else 2 if risk>=3 else int(cell in police.coverage)
+                height = 1.24 if kind=="home" else 1.02
+            layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for band,transforms in enumerate(layers):
+            if not transforms:
+                continue
+            key = ("police",band)
+            if key not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.21,0,-.21,.42,.018,.42,(18,13,14,15,22)[band])
+                self.detail_meshes[key] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
+
     def draw(self,ui,city,camera,aim,traffic,view):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
@@ -466,6 +520,7 @@ class Renderer:
             draws.extend(self.pollution_draws(ui,city))
         draws.extend(self.waste_draws(ui,city,view=="waste"))
         draws.extend(self.fire_draws(ui,city,view=="fire"))
+        draws.extend(self.police_draws(ui,city,view=="security"))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.

@@ -10,10 +10,11 @@ from .water import LOAD as WATER_LOAD, PIPE, PUMP
 from .sewage import LOAD as SEWAGE_LOAD, SEWER, TREATMENT
 from .waste import CENTER, LOAD as WASTE_LOAD, TRUCKS_PER_CENTER
 from .fire import FLAMMABLE, STATION
+from .police import POLICE_STATION, SERVICED
 
 SAVE = "bourgade_city_v2"
 TOOLS = tuple(COSTS)
-TOOL_KEYS = "1234567890sebc"
+TOOL_KEYS = "1234567890sebci"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
@@ -21,6 +22,7 @@ VIEWS = (
     ("pollution","o","Pollution view (O)","Hide pollution (O)"),
     ("waste","g","Collection view (G)","Hide collection (G)"),
     ("fire","f","Fire coverage (F)","Hide fire coverage (F)"),
+    ("security","l","Security view (L)","Hide security (L)"),
 )
 
 TEXT = {
@@ -79,6 +81,15 @@ TEXT = {
     "On fire":"En feu", "Road distance":"Distance routière", "Out of coverage":"Hors couverture",
     "Station ready":"Caserne disponible", "Engine dispatched":"Engin en intervention",
     "Station needs road, power and water":"La caserne a besoin d’une route, de courant et d’eau",
+    "Police Station":"Commissariat", "Security view (L)":"Vue sécurité (L)",
+    "Hide security (L)":"Masquer la sécurité (L)", "Open calls":"Signalements en cours",
+    "Resolved calls":"Interventions réussies", "Missed calls":"Signalements sans intervention",
+    "Patrols":"Patrouilles", "Crime risk":"Risque de délinquance",
+    "Gray: uncovered | Green: low risk with patrol coverage | Amber: moderate | Red: high or call | Blue: station":
+        "Gris : non couvert | Vert : couvert, risque faible | Orange : modéré | Rouge : élevé ou signalé | Bleu : commissariat",
+    "Call reported":"Signalement en cours", "Patrol responding":"Patrouille en intervention",
+    "Patrol available":"Patrouille disponible", "Police station needs road and power":
+        "Le commissariat a besoin d’une route et de courant",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -196,8 +207,9 @@ class Game:
         ui.same_line()
         if ui.button(t("New city")) and active:
             self.setup = True
-        for view,key,show,hide in VIEWS:
-            ui.same_line()
+        for index,(view,key,show,hide) in enumerate(VIEWS):
+            if index!=4:
+                ui.same_line()
             toggle = ui.button(t(hide if self.view==view else show))
             if active and (toggle or ui.key(key)):
                 self.view = None if self.view==view else view
@@ -207,6 +219,7 @@ class Game:
             self.traffic.advance(city,dt)
             changed = city.waste.advance(city,self.traffic,dt) or changed
             changed = city.fire.advance(city,self.traffic,dt) or changed
+            changed = city.police.advance(city,self.traffic,dt) or changed
         if self.view=="traffic":
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
@@ -235,6 +248,11 @@ class Game:
                     f"{t('Buildings saved')}: {fire.saved}  |  {t('Buildings lost')}: {fire.lost}")
             if self.view=="fire":
                 ui.text(t("Green: near | Amber: farther | Red: uncovered"))
+        police = city.police
+        if self.view=="security":
+            ui.text(f"{t('Open calls')}: {len(police.calls)}  |  {t('Patrols')}: {len(police.patrols)}  |  "
+                    f"{t('Resolved calls')}: {police.closed}  |  {t('Missed calls')}: {police.missed}")
+            ui.text(t("Gray: uncovered | Green: low risk with patrol coverage | Amber: moderate | Red: high or call | Blue: station"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
@@ -265,6 +283,20 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="security":
+                tile_kind = city.tiles.get(self.aim)
+                if tile_kind in SERVICED:
+                    distance = police.coverage.get(self.aim)
+                    status = t("Out of coverage") if distance is None else f"{t('Road distance')}: {distance}"
+                    ui.text(f"{t('Crime risk')}: {police.risk.get(self.aim,0)}/10  |  {status}")
+                    if self.aim in police.calls:
+                        ui.text(t("Call reported"))
+                elif tile_kind==POLICE_STATION:
+                    patrol = police.patrols.get(self.aim)
+                    label = "Police station needs road and power"
+                    if self.aim in police.stations:
+                        label = "Patrol responding" if patrol and patrol.responding and not patrol.returning else "Patrol available"
+                    ui.text(t(label))
             if self.view=="fire":
                 tile_kind = city.tiles.get(self.aim)
                 if tile_kind in FLAMMABLE:
