@@ -13,10 +13,12 @@ from .fire import FLAMMABLE, STATION
 from .police import POLICE_STATION, SERVICED
 from .health import BEDS, HOSPITAL
 from .education import SCHOOL, SEATS
+from .toolbar import Toolbar
+from .transit import CAPACITY as LINE_CAPACITY, LINE_COST, STOP
 
 SAVE = "bourgade_city_v2"
-TOOLS = tuple(COSTS)
-TOOL_KEYS = "1234567890sebcihk"
+TOOLS = (*COSTS,"line")
+TOOL_KEYS = "1234567890sebcihkdn"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
@@ -27,6 +29,7 @@ VIEWS = (
     ("security","l","Security view (L)","Hide security (L)"),
     ("health","m","Medical coverage (M)","Hide medical coverage (M)"),
     ("education","u","School coverage (U)","Hide school coverage (U)"),
+    ("transit","j","Bus network (J)","Hide bus network (J)"),
 )
 
 TEXT = {
@@ -111,12 +114,25 @@ TEXT = {
     "Green: all enrolled | Amber: seats missing | Red: uncovered | Blue: school":
         "Vert : tous inscrits | Orange : places manquantes | Rouge : non couvert | Bleu : école",
     "School needs road, power and water":"L’école a besoin d’une route, de courant et d’eau",
+    "Bus Stop":"Arrêt de bus", "Line":"Ligne de bus",
+    "Bus network (J)":"Réseau de bus (J)", "Hide bus network (J)":"Masquer le réseau de bus (J)",
+    "Line selector":"Ligne sélectionnée", "Remove selected bus line":"Supprimer la ligne de bus sélectionnée",
+    "Choose the first terminus":"Choisissez le premier terminus", "Choose the other terminus":"Choisissez l’autre terminus",
+    "different terminus":"Choisissez deux arrêts différents", "needs stops":"Choisissez un arrêt de bus",
+    "line exists":"Cette ligne existe déjà", "no bus road":"Les arrêts doivent être reliés par une route",
+    "Bus riders":"Navetteurs en bus", "Car commuters":"Navetteurs en voiture", "Active lines":"Lignes actives",
+    "Stops served":"Arrêts desservis", "Passengers":"Voyageurs", "Suspended":"Suspendue",
+    "Transit":"Transports en commun", "No bus line":"Aucune ligne de bus",
+    "Green: bus route | Blue: served stop | Red: unserved stop":
+        "Vert : ligne de bus | Bleu : arrêt desservi | Rouge : arrêt non desservi",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
              "extend":"Extend an existing road","water":"Build on dry land",
              "access":"Needs a connected dry road beside it","funds":"Not enough funds",
-             "river access":"Build on the bank beside a water tile"}
+             "river access":"Build on the bank beside a water tile",
+             "different terminus":"Choose two different stops","needs stops":"Choose a bus stop",
+             "line exists":"This line already exists","no bus road":"The stops need a connecting road"}
 
 
 def line(a,b):
@@ -135,6 +151,7 @@ class Game:
     def __init__(self):
         self.city = None
         self.renderer = Renderer()
+        self.toolbar = Toolbar()
         self.traffic = Traffic()
         self.view = None
         self.camera = None
@@ -148,6 +165,8 @@ class Game:
         self.paused = False
         self.elapsed = 0.
         self.notice = None
+        self.line_start = None
+        self.line_choice = 0
 
     def start(self,ui,city,saved=None):
         self.renderer.close(ui)
@@ -162,6 +181,8 @@ class Game:
             self.camera.move(x-self.camera.x,z-self.camera.z,city.terrain.size)
             self.camera.distance = max(15,min(48,distance))
         self.aim = self.stroke = self.notice = None
+        self.line_start = None
+        self.line_choice = 0
         self.was_down = self.paused = False
         self.elapsed = 0.
         self.setup = False
@@ -182,11 +203,37 @@ class Game:
         ui.text(t("Connect both banks. Supply power and water, and treat wastewater."))
         if self.city is not None:
             ui.text(t("Start a new city? This replaces the current city after confirmation."))
-        if (ui.button(t("Found city")) or ui.key("enter")) and ui.active():
+        actions = [("found","found",t("Found city"),False)]
+        if self.city is not None:
+            actions.append(("cancel","cancel",t("Cancel"),False))
+        click = self.toolbar.draw(ui,[actions],t("Found city"),ui.active())
+        if (click=="found" or ui.key("enter")) and ui.active():
             self.start(ui,City(SIZES[self.size_index],GOALS[self.goal_index]))
             self.persist(ui)
-        elif self.city is not None and ui.button(t("Cancel")):
+        elif click=="cancel":
             self.setup = False
+
+    def select_tool(self,index):
+        if self.tool!=index:
+            self.line_start = None
+            self.notice = None
+            self.tool = index
+            if TOOLS[index]=="line":
+                self.view = "transit"
+
+    def build(self,cell,kind):
+        if kind!="line":
+            return self.city.build(cell,kind)
+        if self.city.tiles.get(cell)!=STOP:
+            return "needs stops"
+        if self.city.tiles.get(self.line_start)!=STOP:
+            self.line_start = cell
+            return None
+        result = self.city.transit.connect(self.city,self.line_start,cell)
+        if isinstance(result,int):
+            self.line_start = None
+            self.line_choice = len(self.city.transit.lines)-1
+        return result
 
     def draw(self,ui):
         french = str(ui.lang).lower().startswith("fr")
@@ -215,24 +262,34 @@ class Game:
                 changed = True
             for index,key in enumerate(TOOL_KEYS):
                 if ui.key(key):
-                    self.tool = index
+                    self.select_tool(index)
         ui.text(f"{t('Residents')} {city.population}/{city.goal}    |    {t('Jobs')} {city.jobs}    |    "
                 f"{t('Treasury')} {city.cash}    |    {t('Cash flow')} {city.last_income:+d}    |    {t('Month')} {city.month}")
         ui.text(t("Objective reached" if city.won else "Banks linked" if city.crossed else "Banks separate"))
-        self.tool = ui.combo(" ",self.tool,[f"{key.upper()}  {t(kind.title())}" for key,kind in zip(TOOL_KEYS,TOOLS)])
         prior_tax = city.tax
         city.tax = ui.slider(t("Tax %"),city.tax,0,20)
         changed = changed or prior_tax!=city.tax
-        if ui.button(t("Resume" if self.paused else "Pause")) and active:
+        tools = [(i,kind,f"{t(kind.title())} [{key.upper()}]",self.tool==i)
+                 for i,(key,kind) in enumerate(zip(TOOL_KEYS,TOOLS))]
+        controls = [("pause","resume" if self.paused else "pause",t("Resume" if self.paused else "Pause"),self.paused),
+                    ("new","new",t("New city"),False)]
+        controls.extend((view,view,t(hide if self.view==view else show),self.view==view)
+                        for view,key,show,hide in VIEWS)
+        if self.view=="transit" and city.transit.lines:
+            controls.append(("remove","remove",t("Remove selected bus line"),False))
+        click = self.toolbar.draw(ui,[tools,controls],tools[self.tool][2],active)
+        if isinstance(click,int):
+            self.select_tool(click)
+        if click=="pause":
             self.paused = not self.paused
-        ui.same_line()
-        if ui.button(t("New city")) and active:
+        elif click=="new":
             self.setup = True
-        for index,(view,key,show,hide) in enumerate(VIEWS):
-            if index!=4:
-                ui.same_line()
-            toggle = ui.button(t(hide if self.view==view else show))
-            if active and (toggle or ui.key(key)):
+        elif click=="remove":
+            self.line_choice = min(self.line_choice,len(city.transit.lines)-1)
+            city.transit.remove(city,city.transit.lines[self.line_choice])
+            changed = True
+        for view,key,_,_ in VIEWS:
+            if active and (click==view or ui.key(key)):
                 self.view = None if self.view==view else view
                 changed = True
         self.traffic.sync(city)
@@ -243,9 +300,25 @@ class Game:
             changed = city.police.advance(city,self.traffic,dt) or changed
             changed = city.health.advance(city,self.traffic,dt) or changed
             changed = city.education.advance(city,self.traffic,dt) or changed
+            city.transit.advance(city,self.traffic,dt)
         if self.view=="traffic":
-            ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
+            ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Bus riders')}: {self.traffic.bus_commuters}  |  "
+                    f"{t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
+        transit = city.transit
+        if self.view=="transit":
+            ui.text(f"{t('Active lines')}: {len(transit.corridors)}/{len(transit.lines)}  |  "
+                    f"{t('Stops served')}: {len(transit.stop_options)}  |  "
+                    f"{t('Bus riders')}: {self.traffic.bus_commuters}  |  "
+                    f"{t('Car commuters')}: {self.traffic.commuters-self.traffic.bus_commuters}")
+            if transit.lines:
+                options = [f"{i+1}   ({a[0]}, {a[1]}) ↔ ({b[0]}, {b[1]})   ·   "
+                           +(f"{transit.riders[key]}/{LINE_CAPACITY}" if key in transit.corridors else t("Suspended"))
+                           for i,key in enumerate(transit.lines) for a,b in (key,)]
+                self.line_choice = ui.combo(t("Line selector"),min(self.line_choice,len(options)-1),options)
+            else:
+                ui.text(t("No bus line"))
+            ui.text(t("Green: bus route | Blue: served stop | Red: unserved stop"))
         water_view = self.view=="water"
         grid = city.water if water_view else city.power
         if self.view in ("water","power"):
@@ -300,12 +373,12 @@ class Game:
         kind = TOOLS[self.tool]
         focus = (int(self.camera.x),int(self.camera.z))
         if active and ui.key("enter"):
-            self.notice = city.build(focus,kind)
+            self.notice = self.build(focus,kind)
             changed = changed or isinstance(self.notice,int)
         if down and (not self.was_down or kind in ("road","power line",PIPE,SEWER) and self.aim!=self.stroke):
             path = line(self.stroke,self.aim) if self.was_down and self.stroke else (self.aim,)
             for cell in path:
-                self.notice = city.build(cell,kind)
+                self.notice = self.build(cell,kind)
                 changed = changed or isinstance(self.notice,int)
                 if self.notice not in ("occupied",) and not isinstance(self.notice,int):
                     break
@@ -323,6 +396,9 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="transit" and city.tiles.get(self.aim)==STOP:
+                lines = transit.stop_options.get(self.aim,())
+                ui.text(f"{t('Bus Stop')}  |  {t('Active lines')}: {len(lines)}")
             if self.view=="education":
                 tile_kind = city.tiles.get(self.aim)
                 if tile_kind=="home":
@@ -421,9 +497,14 @@ class Game:
                 elif tile_kind in loads:
                     status += f"  |  {t('Demand')}: {loads[tile_kind]}"
                 ui.text(status)
-            cost = city.check(self.aim,kind)
-            label = t("Bridge" if kind=="road" and city.terrain.water(self.aim) else kind.title())
-            ui.text(f"{label}  [{self.aim[0]}, {self.aim[1]}]  |  " +
-                    (f"{t('Cost')} {cost}" if isinstance(cost,int) else t(cost)))
+            if kind!="line":
+                cost = city.check(self.aim,kind)
+                label = t("Bridge" if kind=="road" and city.terrain.water(self.aim) else kind.title())
+                ui.text(f"{label}  [{self.aim[0]}, {self.aim[1]}]  |  " +
+                        (f"{t('Cost')} {cost}" if isinstance(cost,int) else t(cost)))
         elif isinstance(self.notice,str):
             ui.text(t(self.notice))
+        if kind=="line":
+            step = "Choose the first terminus" if self.line_start is None else "Choose the other terminus"
+            status = t(self.notice) if isinstance(self.notice,str) else t(step)
+            ui.text(f"{t('Line')}  |  {status}  |  {t('Cost')} {LINE_COST}")

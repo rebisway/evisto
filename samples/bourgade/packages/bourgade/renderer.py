@@ -11,6 +11,7 @@ from .fire import FLAMMABLE, RANGE, STATION
 from .police import POLICE_STATION, SERVICED
 from .health import HOSPITAL
 from .education import SCHOOL
+from .transit import STOP
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -172,6 +173,14 @@ def chunk_vertices(city,chunk):
                     box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
                 box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
                 box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind==STOP:
+                box(vertices,x+.15,0,z+.19,.70,.065,.63,18)
+                for dx in (.22,.73):
+                    box(vertices,x+dx,.065,z+.29,.045,.36,.065,17)
+                box(vertices,x+.18,.42,z+.25,.65,.062,.36,19)
+                box(vertices,x+.23,.09,z+.28,.52,.25,.033,22)
+                box(vertices,x+.81,.06,z+.66,.035,.43,.042,17)
+                box(vertices,x+.765,.39,z+.64,.12,.11,.06,19)
             elif kind==SCHOOL:
                 box(vertices,x+.055,0,z+.065,.89,.06,.87,9)
                 box(vertices,x+.12,.06,z+.13,.76,.53,.58,21)
@@ -604,6 +613,51 @@ class Renderer:
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
+    def transit_draws(self,ui,city,overlay):
+        transit = city.transit
+        poses = array("f")
+        for x,y,z,yaw in transit.poses(city):
+            if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                poses.extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        if poses:
+            if "transit bus" not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.12,.025,-.278,.24,.135,.556,19)
+                box(vertices,-.12,.15,-.272,.24,.108,.54,18)
+                box(vertices,-.10,.176,.269,.20,.061,.012,20)
+                for x in (-.122,.116):
+                    for z in (-.23,-.145,-.06,.025,.11,.195):
+                        box(vertices,x,.174,z,.006,.062,.067,17)
+                box(vertices,-.082,.082,.277,.164,.028,.012,11)
+                for x in (-.132,.093):
+                    for z in (-.19,.176):
+                        box(vertices,x,0,z,.039,.079,.081,2)
+                self.detail_meshes["transit bus"] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes["transit bus"],"transforms":poses,"pick":False}
+        if not overlay:
+            return
+        layers = [array("f") for _ in range(3)]
+        roads = {road for corridor in transit.corridors.values() for road in corridor.path}
+        for x,z in roads:
+            if city.terrain.chunk((x,z)) in self.handles:
+                height = .127 if city.terrain.water((x,z)) else .052
+                layers[0].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for cell,kind in city.tiles.items():
+            if kind==STOP and city.terrain.chunk(cell) in self.handles:
+                x,z = cell
+                band = 1 if cell in transit.stop_options else 2
+                layers[band].extend((x+.5,.52,z+.5,1.,0.,0.,0.,1.))
+        for band,transforms in enumerate(layers):
+            if not transforms:
+                continue
+            key = ("transit",band)
+            if key not in self.detail_meshes:
+                vertices = array("f")
+                half = .17 if band==0 else .22
+                box(vertices,-half,0,-half,half*2,.011,half*2,(13,22,15)[band])
+                self.detail_meshes[key] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
+
     def draw(self,ui,city,camera,aim,traffic,view):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
@@ -640,9 +694,11 @@ class Renderer:
         draws.extend(self.police_draws(ui,city,view=="security"))
         draws.extend(self.health_draws(ui,city,view=="health"))
         draws.extend(self.education_draws(ui,city,view=="education"))
+        draws.extend(self.transit_draws(ui,city,view=="transit"))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.
         return ui.scene3d(draws,eye=eye,target=target,fov=44,near=.2,far=115,
-                          height=650,background="#88a9aa",shader=SHADER,hover=True)
+                          height=305 if view=="transit" else 350,
+                          background="#88a9aa",shader=SHADER,hover=True)
 

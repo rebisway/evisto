@@ -148,3 +148,15 @@ The bus takes turns visiting homes with enrolled pupils. It stops for boarding, 
 Education in education.py shares service_tree and road_pose in routing.py. City.advance uses growth_bonus and recalculates enrollment after the population changes. Renderer.education_draws submits the school buses and coverage markers to scene3d with packed instance transforms. pick=False keeps markers from intercepting construction.
 
 For a reproducible bridge check, start on a city with occupied homes on both banks, spare water and power, and room to grow. Use key u to inspect school coverage. Use key k and key enter focused on a powered roadside tile within 20 steps of the homes. Confirm enrollment, wait for a completed bus trip, and compare the next month’s growth against the same snapshot with the school removed. Remove the only bridge to verify that the isolated homes lose coverage.
+
+## Milestone eleven — Public transit and bitmap toolbar
+
+The first bitmap row contains construction tools. The second contains pause, new city and the map views. Hover to reveal the localized label and shortcut. The highlighted tile shows the current tool or view. The keyboard shortcuts and Enter to build at the camera focus still work.
+
+Build bus stops beside connected roads with **D**. Select **N** and choose two different stops as termini. The line follows the shortest connected road and serves the intermediate stops it passes. A stop costs 22 to build and 1 per month. A line costs 65 to open and 6 per month, runs two buses and can carry 120 commuters. Buses pause at stops and slow down with traffic. A road cut suspends the line until a route is available again. Removing a terminus removes its lines.
+
+Press **J** to see green corridors, blue served stops and red unserved stops. The line selector shows termini and ridership. Use the trash icon in this view to remove the selected line. Press **T** to compare traffic and queue counts. A commuter can switch to a bus when the home and shop are within three road steps of different stops on the same line, provided seats remain. Each corridor adds a small road load for the buses themselves.
+
+Transit in transit.py uses the shared road search to find the corridor and walking catchments. Traffic.sync assigns bus seats before generating private traffic and adds the bus load to the road demand. ui.data stores only line endpoints. Bus schedules and ridership are rebuilt from the road graph on load. Renderer.transit_draws instances one bus mesh with scene3d. Toolbar.draw uses ui.sprite with part to select a tile in the PNG atlas, and uses ui.mouse on the canvas to detect clicks. It looks up almost all labels through the same language table as the rest of the interface.
+
+To verify in Vulkan with the bridge, open a city that has homes and shops on opposite banks and one congested bridge. Capture the traffic view, build stops near both sets of buildings and connect them, then compare the bridge in the traffic view. Cut and repair the bridge to verify suspension and automatic recovery.

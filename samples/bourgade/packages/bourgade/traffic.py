@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import math
 
 from .city import SHOP_JOBS
+from .transit import BUS_LOAD
 
 VEHICLE_LIMIT = 140
 BRIDGE_CAPACITY = 70
@@ -26,6 +27,7 @@ class Traffic:
         self.waiting = Counter()
         self.signature = None
         self.commuters = 0
+        self.bus_commuters = 0
 
     @staticmethod
     def portals(city,cell):
@@ -58,7 +60,7 @@ class Traffic:
                     path = [road]
                     while previous[path[-1]] is not None:
                         path.append(previous[path[-1]])
-                    yield tuple(reversed(path)),passengers
+                    yield home,shop,tuple(reversed(path)),passengers
                     if not count:
                         break
                 for next_road in city.terrain.neighbors(road):
@@ -73,6 +75,8 @@ class Traffic:
         self.demand.clear()
         self.waiting.clear()
         self.commuters = 0
+        self.bus_commuters = 0
+        city.transit.reset_ridership()
         # Keep phases of routes that survived a city update. Roads removed or
         # disconnected immediately remove the affected vehicle routes.
         previous = defaultdict(deque)
@@ -80,11 +84,17 @@ class Traffic:
             previous[min(vehicle.path,vehicle.path[::-1])].append(vehicle)
         self.vehicles = []
         totals = Counter()
-        for path,passengers in self.routes(city):
+        for home,shop,path,passengers in self.routes(city):
             self.commuters += passengers
-            self.demand.update({tile:passengers for tile in path})
-            if len(path)>1:
-                totals[min(path,path[::-1])] += passengers
+            bus_riders = city.transit.board(home,shop,passengers)
+            self.bus_commuters += bus_riders
+            drivers = passengers-bus_riders
+            if drivers:
+                self.demand.update({tile:drivers for tile in path})
+                if len(path)>1:
+                    totals[min(path,path[::-1])] += drivers
+        for corridor in city.transit.corridors.values():
+            self.demand.update({tile:BUS_LOAD for tile in corridor.path})
         for path,passengers in sorted(totals.items(),key=lambda item:(-item[1],item[0])):
             count = min(VEHICLE_LIMIT-len(self.vehicles),max(1,math.ceil(passengers/10)))
             for index in range(count):
