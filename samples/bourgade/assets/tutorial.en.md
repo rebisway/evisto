@@ -104,3 +104,13 @@ WasteCollection in waste.py builds a breadth-first tree over connected roads for
 Renderer.waste_draws uploads one truck mesh and uses float32 instance transforms with scene3d for animated positions and headings. Waste markers use the same instance format. Both use pick=False to keep construction targets selectable.
 
 For a Vulkan check, open a city that spans the river using the bridge script above. Enable the collection view with key g, focus an empty tile beside a powered road, then use key b and key enter to build a center. Check that trucks travel and the sorted counter increases. Demolish the only bridge with the bulldozer and verify that disconnected buildings turn red. Rebuild the span to restore their service.
+
+## Milestone seven — Fires and emergency response
+
+Press **C** to build a **Fire Station** beside a road connected to the starting square. It costs 220 to build and 7 per month, and requires 3 units of electricity and 2 units of water. Each operational station has one engine. Press **F** to see road coverage. Green is within 9 road steps, amber is 10–18 steps, and red is outside coverage. Hover over a building to see its distance or over a station to check its readiness. Coverage shows reachability. A busy engine or traffic congestion can delay an intervention.
+
+Incidents can start when a month advances in an occupied home or an open shop. A burning home stops growing and a burning shop temporarily closes. An engine drives to the incident, fights the fire on arrival and returns to its station. A fire still burning after 9 active seconds can spread to one neighboring building. After 17 active seconds it destroys its building. Pausing stops the response and fire timers. The view tracks active fires, engines out, buildings saved and buildings lost.
+
+FireService in fire.py shares the road search in routing.py with waste collection. service_tree limits the search to 18 road steps. Dispatch chooses an available station by road distance, prioritizing older incidents. Renderer.fire_draws uses mesh_upload and scene3d with instance transforms for the engine, animated flames, smoke and spray. The coverage markers use pick=False. ui.data preserves incident ages and totals, and the game dispatches engines again on reload.
+
+For a reproducible bridge check, prepare a copy of a powered and watered city and build a station with key c, then key enter at an empty roadside tile. Enable key f. In the harness for that copy, call game.city.fire.ignite(game.city, cell) on an existing covered home, then on one outside the 18-step range. Wait for the first engine to arrive and extinguish the fire. Leave the uncovered fire burning for at least 17 active seconds and verify that the building is lost.

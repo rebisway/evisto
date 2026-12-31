@@ -7,6 +7,7 @@ from .terrain import CHUNK
 from .water import PIPE, PUMP
 from .sewage import SEWER, TREATMENT
 from .waste import CENTER, LOAD as WASTE_LOAD, TRUCK_CAPACITY
+from .fire import FLAMMABLE, RANGE, STATION
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -17,15 +18,16 @@ FACES = (
 )
 SHADER = """
 vec4 shade(vec3 p, vec3 n, vec2 uv) {
-    vec3 palette[23]=vec3[](
+    vec3 palette[25]=vec3[](
         vec3(.32,.44,.28),vec3(.09,.36,.43),vec3(.24,.27,.29),
         vec3(.87,.75,.55),vec3(.56,.23,.16),vec3(.46,.61,.63),
         vec3(.96,.77,.39),vec3(.29,.44,.27),vec3(.46,.33,.23),
         vec3(.72,.67,.53),vec3(.51,.60,.28),vec3(.90,.91,.69),vec3(.52,.63,.40),
         vec3(.20,.75,.39),vec3(.98,.67,.15),vec3(.89,.22,.15),
         vec3(.81,.30,.13),vec3(.12,.22,.29),vec3(.69,.75,.75),
-        vec3(.15,.80,.95),vec3(.12,.24,.50),vec3(.65,.39,.19),vec3(.25,.55,1.));
-    int m=clamp(int(uv.x+.5),0,22);
+        vec3(.15,.80,.95),vec3(.12,.24,.50),vec3(.65,.39,.19),vec3(.25,.55,1.),
+        vec3(1.,.31,.055),vec3(1.,.81,.26));
+    int m=clamp(int(uv.x+.5),0,24);
     vec3 color=palette[m];
     float ground_tone=sin(p.x*.62+sin(p.z*.41))*sin(p.z*.61-p.x*.17);
     float fleck=fract(sin(dot(floor(p.xz*15.),vec2(12.9898,78.233)))*43758.55);
@@ -40,6 +42,7 @@ vec4 shade(vec3 p, vec3 n, vec2 uv) {
         vec2 face=abs(n.x)>.5?p.zy:p.xy;
         color*=.81+.19*smoothstep(.03,.07,fract(face.y*8.));
     }
+    if(m>=23) return vec4(color,1.);
     return vec4(color*(.68+.46*max(0.,dot(n,normalize(vec3(-.5,.9,-.35))))),1.);
 }
 """
@@ -166,6 +169,15 @@ def chunk_vertices(city,chunk):
                     box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
                 box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
                 box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind==STATION:
+                box(vertices,x+.07,0,z+.07,.86,.06,.86,9)
+                box(vertices,x+.12,.06,z+.11,.76,.62,.70,16)
+                box(vertices,x+.09,.68,z+.08,.82,.08,.76,18)
+                for dx in (.18,.53):
+                    box(vertices,x+dx,.09,z+.79,.27,.39,.025,17)
+                    box(vertices,x+dx,.44,z+.80,.27,.055,.03,11)
+                box(vertices,x+.66,.73,z+.23,.16,.32,.20,9)
+                box(vertices,x+.63,1.04,z+.20,.22,.07,.26,16)
             elif kind==CENTER:
                 box(vertices,x+.06,0,z+.06,.88,.07,.88,9)
                 box(vertices,x+.13,.07,z+.13,.74,.62,.56,18)
@@ -267,6 +279,8 @@ class Renderer:
                 height = .10
             elif kind==TREATMENT:
                 height = .48
+            elif kind==STATION:
+                height = 1.14
             elif kind==CENTER:
                 height = .79
             elif kind!="road":
@@ -352,6 +366,73 @@ class Renderer:
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
+    def fire_draws(self,ui,city,overlay):
+        service = city.fire
+        layers = {key:array("f") for key in ("engine","flame","smoke","spray")}
+        for x,y,z,yaw in service.poses(city):
+            if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                layers["engine"].extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        for cell,incident in service.fires.items():
+            if city.terrain.chunk(cell) not in self.handles:
+                continue
+            x,z = cell
+            phase = service.clock*7+x*.9+z*.8
+            scale = min(1.35,.86+incident.age*.025)
+            layers["flame"].extend((x+.48,1.,z+.51,scale*(.89+.12*math.sin(phase)),0.,0.,0.,1.))
+            for puff in range(3):
+                drift = (service.clock*1.35+puff/3)%1.
+                layers["smoke"].extend((x+.51+drift*.51,1.32+drift*1.05,z+.48-drift*.28,
+                                        .45+drift*.8,0.,0.,0.,1.))
+        for engine in service.engines.values():
+            if not engine.returning and engine.spraying and city.terrain.chunk(engine.target) in self.handles:
+                x,z = engine.target
+                phase = (service.clock*4)%1.
+                layers["spray"].extend((x+.5,1.12+phase*.28,z+.5,1.-phase*.5,0.,0.,0.,1.))
+        if overlay:
+            for band in range(3):
+                layers[("coverage",band)] = array("f")
+            for cell,kind in city.tiles.items():
+                if (kind not in FLAMMABLE and kind!=STATION) or city.terrain.chunk(cell) not in self.handles:
+                    continue
+                x,z = cell
+                distance = service.coverage.get(cell)
+                if kind==STATION:
+                    band,height = (0 if cell in service.stations else 2),1.14
+                else:
+                    band = 2 if distance is None else int(distance>RANGE//2)
+                    height = 1.24 if kind=="home" else 1.02
+                layers[("coverage",band)].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for key,transforms in layers.items():
+            if not transforms:
+                continue
+            mesh_key = ("fire",key)
+            if mesh_key not in self.detail_meshes:
+                vertices = array("f")
+                if key=="engine":
+                    box(vertices,-.11,.03,-.23,.22,.10,.46,16)
+                    box(vertices,-.104,.13,-.22,.208,.13,.27,16)
+                    box(vertices,-.099,.13,.06,.198,.14,.164,16)
+                    box(vertices,-.084,.18,.223,.168,.061,.012,20)
+                    box(vertices,-.073,.272,.10,.146,.025,.039,22)
+                    for x in (-.123,.087):
+                        for z in (-.145,.128):
+                            box(vertices,x,0,z,.036,.08,.079,2)
+                        box(vertices,x+.01,.185,-.203,.024,.024,.21,18)
+                elif key=="flame":
+                    box(vertices,-.19,-.04,-.15,.38,.28,.30,23)
+                    box(vertices,-.12,.15,-.11,.24,.31,.22,23)
+                    box(vertices,-.064,.04,-.082,.13,.29,.17,24)
+                elif key=="smoke":
+                    box(vertices,-.19,0,-.16,.38,.21,.32,2)
+                    box(vertices,-.12,.18,-.12,.25,.12,.24,17)
+                elif key=="spray":
+                    for x,z in ((-.09,-.07),(.02,.05),(.11,-.04),(-.04,.13)):
+                        box(vertices,x,abs(x),z,.035,.075,.035,19)
+                else:
+                    box(vertices,-.21,0,-.21,.42,.018,.42,13+key[1])
+                self.detail_meshes[mesh_key] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes[mesh_key],"transforms":transforms,"pick":False}
+
     def draw(self,ui,city,camera,aim,traffic,view):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
@@ -384,6 +465,7 @@ class Renderer:
         elif view=="pollution":
             draws.extend(self.pollution_draws(ui,city))
         draws.extend(self.waste_draws(ui,city,view=="waste"))
+        draws.extend(self.fire_draws(ui,city,view=="fire"))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.

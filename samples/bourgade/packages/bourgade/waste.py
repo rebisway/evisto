@@ -1,8 +1,7 @@
 """Persistent waste stock and road-based sorting center fleets."""
 
-from collections import defaultdict, deque
 from dataclasses import dataclass
-import math
+from .routing import access, path_to, road_pose, service_tree, stops_for
 
 CENTER = "sorting center"
 TRUCKS_PER_CENTER = 2
@@ -47,44 +46,25 @@ class WasteCollection:
         for cell,kind in city.tiles.items():
             if kind=="home" and city.people.get(cell,0):
                 amount = (city.people[cell]+19)//20
-            elif kind=="shop" and city.service_ready(cell):
+            elif kind=="shop" and city.open_shop(cell):
                 amount = LOAD[kind]
             else:
                 continue
             self.pending[cell] = self.pending.get(cell,0)+amount
-
-    def access(self,city,cell):
-        return (road for road in city.terrain.neighbors(cell)
-                if road in city.connected and not city.terrain.water(road))
 
     def reroute(self,city):
         # A breadth-first tree per center shares paths to all customers.
         self.centers.clear()
         self.routes.clear()
         self.reachable.clear()
-        stops = defaultdict(list)
-        for cell,kind in sorted(city.tiles.items()):
-            if kind in LOAD:
-                for road in self.access(city,cell):
-                    stops[road].append(cell)
+        stops = stops_for(city,LOAD)
         for center,kind in sorted(city.tiles.items()):
             if kind!=CENTER or not city.power.powered(center):
                 continue
-            roots = dict.fromkeys(self.access(city,center))
+            roots = tuple(access(city,center))
             if not roots:
                 continue
-            previous = {road:(None,0) for road in roots}
-            queue = deque(roots)
-            targets = {}
-            while queue:
-                road = queue.popleft()
-                depth = previous[road][1]
-                for target in stops[road]:
-                    targets.setdefault(target,(road,depth))
-                for other in city.terrain.neighbors(road):
-                    if other in city.connected and other not in previous:
-                        previous[other] = road,depth+1
-                        queue.append(other)
+            previous,targets = service_tree(city,roots,stops)
             self.centers[center] = previous
             self.routes[center] = targets
             self.reachable.update(targets)
@@ -107,11 +87,7 @@ class WasteCollection:
         if target is None:
             return
         road,_ = targets[target]
-        previous = self.centers[center]
-        path = [road]
-        while previous[path[-1]][0] is not None:
-            path.append(previous[path[-1]][0])
-        self.trucks.append(Truck(center,target,tuple(reversed(path))))
+        self.trucks.append(Truck(center,target,path_to(self.centers[center],road)))
         assigned.add(target)
 
     def advance(self,city,traffic,dt):
@@ -148,15 +124,4 @@ class WasteCollection:
 
     def poses(self,city):
         for truck in self.trucks:
-            if len(truck.path)==1:
-                x,z = truck.path[0]
-                yield x+.64,.047,z+.50,0.
-                continue
-            index = min(int(truck.distance),len(truck.path)-2)
-            progress = min(1.,truck.distance-index)
-            a,b = truck.path[index:index+2]
-            dx,dz = b[0]-a[0],b[1]-a[1]
-            y0 = .116 if city.terrain.water(a) else .045
-            y1 = .116 if city.terrain.water(b) else .045
-            yield (a[0]+.5+dx*progress+dz*.15,y0+(y1-y0)*progress,
-                   a[1]+.5+dz*progress-dx*.15,math.atan2(dx,dz))
+            yield road_pose(city,truck.path,truck.distance)

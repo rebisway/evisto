@@ -6,12 +6,13 @@ from .terrain import GOALS,SIZES,Terrain
 from .water import PIPE, PUMP, WaterGrid
 from .sewage import SEWER, TREATMENT, SewageGrid
 from .waste import CENTER, WasteCollection
+from .fire import STATION, FireService
 
 COSTS = {"road":10,"home":50,"shop":80,"park":30,"bulldoze":5,
          "power line":8,"solar plant":140,"thermal plant":280,PIPE:8,PUMP:160,
-         SEWER:10,TREATMENT:210,CENTER:190}
+         SEWER:10,TREATMENT:210,CENTER:190,STATION:220}
 MAINTENANCE = {"road":1,"power line":1,"solar plant":4,"thermal plant":9,PIPE:1,PUMP:5,
-               SEWER:1,TREATMENT:7,CENTER:6}
+               SEWER:1,TREATMENT:7,CENTER:6,STATION:7}
 CAPACITY = 40
 SHOP_JOBS = 80
 CASH = 3500
@@ -39,11 +40,12 @@ class City:
         self.water = WaterGrid()
         self.sewage = SewageGrid()
         self.update_utilities()
+        self.fire = FireService(self,saved.get("fire",{}))
         self.waste = WasteCollection(self,saved.get("waste",{}))
 
     def save(self):
         return dict(size=self.terrain.size,goal=self.goal,cash=self.cash,month=self.month,
-                    tax=self.tax,income=self.last_income,waste=self.waste.save(),
+                    tax=self.tax,income=self.last_income,waste=self.waste.save(),fire=self.fire.save(),
                     tiles=[[x,z,kind] for (x,z),kind in sorted(self.tiles.items())],
                     people=[[x,z,count] for (x,z),count in sorted(self.people.items())])
 
@@ -83,8 +85,11 @@ class City:
 
     @property
     def jobs(self):
-        return SHOP_JOBS*sum(kind=="shop" and self.service_ready(cell)
+        return SHOP_JOBS*sum(kind=="shop" and self.open_shop(cell)
                              for cell,kind in self.tiles.items())
+
+    def open_shop(self,cell):
+        return cell not in self.fire.fires and self.service_ready(cell)
 
     def service_ready(self,cell):
         return (self.connected_to_road(cell) and self.power.powered(cell)
@@ -128,8 +133,15 @@ class City:
         cost = self.check(cell,kind)
         if not isinstance(cost,int):
             return cost
-        old = self.tiles.get(cell)
         self.cash -= cost
+        self.change_tile(cell,kind)
+        return cost
+
+    def burn_down(self,cell):
+        self.change_tile(cell,"bulldoze")
+
+    def change_tile(self,cell,kind):
+        old = self.tiles.get(cell)
         self.revision += 1
         if kind=="bulldoze":
             self.tiles.pop(cell)
@@ -140,8 +152,8 @@ class City:
         if kind=="road" or old=="road":
             self.reconnect()
         self.update_utilities()
+        self.fire.reroute(self)
         self.waste.reroute(self)
-        return cost
 
     def advance(self):
         self.month += 1
@@ -153,6 +165,8 @@ class City:
             if self.service_ready(cell):
                 park = any(self.tiles.get(n)=="park" for n in self.terrain.neighbors(cell))
                 growth = max(1,8-self.tax//3)+2*park-self.sewage.growth_penalty(cell)
+                if cell in self.fire.fires:
+                    growth = min(0,growth)
                 employed = min(CAPACITY,max(0,current+growth),jobs)
                 jobs -= employed
                 current = max(current-5,employed)
@@ -162,6 +176,7 @@ class City:
                 self.people[cell] = current
                 self.invalidate(cell)
         self.waste.generate(self)
+        self.fire.monthly(self)
         maintenance = sum(MAINTENANCE.get(kind,2) for kind in self.tiles.values())
         self.last_income = self.population*self.tax//55-maintenance
         self.cash += self.last_income

@@ -9,16 +9,18 @@ from .traffic import Traffic
 from .water import LOAD as WATER_LOAD, PIPE, PUMP
 from .sewage import LOAD as SEWAGE_LOAD, SEWER, TREATMENT
 from .waste import CENTER, LOAD as WASTE_LOAD, TRUCKS_PER_CENTER
+from .fire import FLAMMABLE, STATION
 
 SAVE = "bourgade_city_v2"
 TOOLS = tuple(COSTS)
-TOOL_KEYS = "1234567890seb"
+TOOL_KEYS = "1234567890sebc"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
     ("water","w","Water view (W)","Hide water (W)"),
     ("pollution","o","Pollution view (O)","Hide pollution (O)"),
     ("waste","g","Collection view (G)","Hide collection (G)"),
+    ("fire","f","Fire coverage (F)","Hide fire coverage (F)"),
 )
 
 TEXT = {
@@ -68,6 +70,15 @@ TEXT = {
         "Vert : desservi | Orange : déchets accumulés | Rouge : hors service",
     "Collection available":"Collecte disponible", "No collection route":"Aucune tournée possible",
     "Trucks":"Camions", "Center needs power":"Le centre manque de courant",
+    "Fire Station":"Caserne de pompiers", "Fire coverage (F)":"Couverture incendie (F)",
+    "Hide fire coverage (F)":"Masquer la couverture incendie (F)",
+    "Active fires":"Incendies en cours", "Engines out":"Engins en intervention",
+    "Buildings saved":"Bâtiments sauvés", "Buildings lost":"Bâtiments détruits",
+    "Green: near | Amber: farther | Red: uncovered":
+        "Vert : proche | Orange : plus éloigné | Rouge : non couvert",
+    "On fire":"En feu", "Road distance":"Distance routière", "Out of coverage":"Hors couverture",
+    "Station ready":"Caserne disponible", "Engine dispatched":"Engin en intervention",
+    "Station needs road, power and water":"La caserne a besoin d’une route, de courant et d’eau",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -195,6 +206,7 @@ class Game:
         if active and not self.paused:
             self.traffic.advance(city,dt)
             changed = city.waste.advance(city,self.traffic,dt) or changed
+            changed = city.fire.advance(city,self.traffic,dt) or changed
         if self.view=="traffic":
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
@@ -217,6 +229,12 @@ class Game:
                     f"{t('In transit')}: {sum(truck.cargo for truck in waste.trucks)}  |  "
                     f"{t('Sorted total')}: {waste.sorted}  |  {t('Trucks on route')}: {len(waste.trucks)}")
             ui.text(t("Green: covered | Amber: backlog | Red: out of service"))
+        fire = city.fire
+        if self.view=="fire" or fire.fires:
+            ui.text(f"{t('Active fires')}: {len(fire.fires)}  |  {t('Engines out')}: {len(fire.engines)}  |  "
+                    f"{t('Buildings saved')}: {fire.saved}  |  {t('Buildings lost')}: {fire.lost}")
+            if self.view=="fire":
+                ui.text(t("Green: near | Amber: farther | Red: uncovered"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
@@ -247,6 +265,19 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="fire":
+                tile_kind = city.tiles.get(self.aim)
+                if tile_kind in FLAMMABLE:
+                    distance = fire.coverage.get(self.aim)
+                    status = t("Out of coverage") if distance is None else f"{t('Road distance')}: {distance}"
+                    if self.aim in fire.fires:
+                        status = f"{t('On fire')}  |  {status}"
+                    ui.text(status)
+                elif tile_kind==STATION:
+                    label = "Station needs road, power and water"
+                    if self.aim in fire.stations:
+                        label = "Engine dispatched" if self.aim in fire.engines else "Station ready"
+                    ui.text(t(label))
             if self.view=="waste":
                 tile_kind = city.tiles.get(self.aim)
                 if tile_kind in WASTE_LOAD:

@@ -3,7 +3,7 @@
 from .utilities import UtilityGrid
 
 OUTPUT = {"solar plant":12,"thermal plant":36}
-LOAD = {"home":1,"pumping station":2,"shop":3,"treatment plant":4,"sorting center":3}
+LOAD = {"home":1,"pumping station":2,"shop":3,"treatment plant":4,"sorting center":3,"fire station":3}
 CONDUCTORS = {"road","power line",*OUTPUT}
 
 
