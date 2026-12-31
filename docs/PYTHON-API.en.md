@@ -598,6 +598,9 @@ def draw(ui):
 | `ui.goto(slide, element=None)` | to a slide, given by its number or its title, and to one of its elements if you give its number |
 | `ui.next()`, `ui.previous()` | to the next or previous step |
 | `ui.overview()` | to the whole talk |
+| `ui.quit(always=False)` | out of the talk |
+
+`ui.quit` leaves the talk the way it was entered: a talk which started by itself on opening closes Evisto, one started by hand goes back to creation mode. With `always=True`, it closes Evisto in both cases. What is kept in `ui.data` is saved as when the window is closed, and Evisto still asks about unsaved changes.
 
 `ui.goto` also opens a slide whose **Visible** box is unticked: a simple way to keep answers or extra details up your sleeve.
 

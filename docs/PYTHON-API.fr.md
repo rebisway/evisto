@@ -598,6 +598,9 @@ def draw(ui):
 | `ui.goto(slide, element=None)` | à une diapo, désignée par son numéro ou son titre, et à l'un de ses éléments si vous donnez son numéro |
 | `ui.next()`, `ui.previous()` | à l'étape suivante ou précédente |
 | `ui.overview()` | à la vue d'ensemble |
+| `ui.quit(always=False)` | hors de l'exposé |
+
+`ui.quit` quitte l'exposé comme on y est entré : s'il a démarré seul à l'ouverture, Evisto se ferme ; si vous l'avez lancé, vous revenez en mode création. Avec `always=True`, Evisto se ferme dans les deux cas. Ce que contient `ui.data` est gardé comme à la fermeture de la fenêtre, et Evisto demande toujours quoi faire des modifications non enregistrées.
 
 `ui.goto` ouvre aussi une diapo dont la case **Visible** est décochée : un moyen simple de garder une solution ou des détails en réserve.
 

@@ -967,6 +967,7 @@ namespace ui
 		std::string writer_label(const std::string& author) const;
 
 		bool _channels_curves = false;				// the recorder is shown in place of the table
+		bool _began_on_opening = false;			// the talk shown was started by its presentation: ui.quit() closes Evisto
 		bool _quit_confirmed = false;				// the user answered the unsaved changes popup of a quit
 
 		std::string _status;

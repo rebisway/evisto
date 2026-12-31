@@ -98,10 +98,11 @@ namespace pyscript
 	// Move of the view asked by a script since the last call
 	struct Move
 	{
-		enum Kind { None, Slide, Next, Previous, Overview } kind = None;
+		enum Kind { None, Slide, Next, Previous, Overview, Quit } kind = None;
 		int slide = 0;					// from 1; 0 = by its title
 		std::string title;
 		int element = 0;				// from 1; 0 = the whole slide
+		bool always = false;			// Quit: closes Evisto even when the talk was started by hand
 	};
 	bool take_move(Move& move);
 

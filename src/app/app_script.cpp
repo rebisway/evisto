@@ -31,6 +31,7 @@
 #include "model/widgets/form.h"
 #include "model/widgets/clock.h"
 #include "model/widgets/control.h"
+#include <GLFW/glfw3.h>
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
@@ -418,6 +419,14 @@ namespace ui
 		case pyscript::Move::Next: step(1); break;
 		case pyscript::Move::Previous: step(-1); break;
 		case pyscript::Move::Overview: overview(true); break;
+		case pyscript::Move::Quit:
+			if (_export_manager->movie || _recording_manager->playback.playing)
+				break;												// asked by a script which is only shown again
+			if (_presenting && !_began_on_opening && !move.always)
+				stop_presenting();
+			else
+				glfwSetWindowShouldClose(_window.handle(), GLFW_TRUE);		// as the cross of the window: see frame()
+			break;
 		default:
 			if (move.slide <= 0)
 			{

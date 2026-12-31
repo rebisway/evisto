@@ -134,7 +134,10 @@ namespace ui
 			return;
 		_autostart = false;
 		if (_presentation.autostart)
+		{
 			start_presenting(true);
+			_began_on_opening = _presenting;
+		}
 	}
 
 	bool App::start_on_script()
@@ -205,7 +208,7 @@ namespace ui
 				glfwMaximizeWindow(window);
 		}
 		_covers_screen = false;
-		_presenting = false;
+		_presenting = _began_on_opening = false;
 		_editing = true;
 		_back_from_talk = true;
 		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
