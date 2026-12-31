@@ -3,7 +3,7 @@
 // evisto_ui: columns and the fields of the forms (number, date, long text, choice, table)
 
 #include "script/pyui.h"
-#include "script/message_box.h"
+#include "script/popups.h"
 #include <imgui.h>
 
 namespace pyscript
@@ -11,6 +11,27 @@ namespace pyscript
 	static int g_message_frame = -2;			// last frame a message box was shown
 
 	bool message_box_open() { return ImGui::GetFrameCount() - g_message_frame <= 1; }
+
+	static std::string g_toast;
+	static double g_toast_end = 0.0;
+
+	void draw_toast()
+	{
+		const double left = g_toast_end - ImGui::GetTime();
+		if (g_toast.empty() || left <= 0.0)
+			return;
+		const ImGuiViewport* view = ImGui::GetMainViewport();
+		ImDrawList* dl = ImGui::GetForegroundDrawList();
+		ImFont* font = ImGui::GetFont();
+		// sized on the view, to be read whatever the zoom of the script
+		const float size = view->Size.y / 36.0f, wrap = view->Size.x * 0.6f;
+		const float alpha = left < 0.3 ? (float)(left / 0.3) : 1.0f;		// fades out
+		const ImVec2 text = font->CalcTextSizeA(size, FLT_MAX, wrap, g_toast.c_str());
+		const ImVec2 at(view->Pos.x + (view->Size.x - text.x) * 0.5f, view->Pos.y + view->Size.y - text.y - size * 2.5f);
+		dl->AddRectFilled(ImVec2(at.x - size * 0.8f, at.y - size * 0.5f), ImVec2(at.x + text.x + size * 0.8f, at.y + text.y + size * 0.5f),
+			IM_COL32(20, 24, 32, (int)(230 * alpha)), size * 0.4f);
+		dl->AddText(font, size, at, IM_COL32(255, 255, 255, (int)(255 * alpha)), g_toast.c_str(), nullptr, wrap);
+	}
 }
 
 #ifdef EVISTO_PYTHON
@@ -174,29 +195,22 @@ namespace pyscript
 		return none();
 	}
 
-	// ---- Message box ----
+	// ---- Dialogs and messages ----
 
-	// message_box(title, text, buttons=("OK",)) -> the button chosen, else None: called at each frame while wanted
-	static PyObject* ui_message_box(PyObject*, PyObject* args, PyObject* kwargs)
+	static std::string g_answer;				// the field of the input box open
+
+	// A modal box shown while it is called; the index of the button chosen, -1 until then. With `value`, a text field
+	static int dialog(const char* title, const char* text, const std::vector<std::string>& buttons, bool value, const char* initial)
 	{
-		static const char* keywords[] = { "title", "text", "buttons", nullptr };
-		const char* title;
-		const char* text;
-		PyObject* items = nullptr;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|O", (char**)keywords, &title, &text, &items))
-			return nullptr;
-		std::vector<std::string> buttons;
-		if (items && !read_texts(items, buttons))
-			return nullptr;
-		if (buttons.empty())
-			buttons.push_back("OK");
 		const std::string id = std::string(title) + "##message_box";
 		if (!ImGui::IsPopupOpen(id.c_str()))
 		{
 			// not over another dialog, nor where the script takes no input (creation mode, export)
 			if (!input_active() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
-				return none();
+				return -1;
 			ImGui::OpenPopup(id.c_str());
+			if (value)
+				g_answer = initial;
 		}
 		// centred at each frame: the size of its text changes with the zoom
 		const float size = ImGui::GetFontSize();
@@ -205,15 +219,26 @@ namespace pyscript
 		const bool shown = ImGui::BeginPopupModal(id.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
 		ImGui::PopStyleVar();
 		if (!shown)
-			return none();
+			return -1;
 		g_message_frame = ImGui::GetFrameCount();
 		ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24.0f);
 		ImGui::TextUnformatted(text);
 		ImGui::PopTextWrapPos();
 		ImGui::Spacing();
+		bool validated = false;
+		if (value)
+		{
+			if (ImGui::IsWindowAppearing())
+				ImGui::SetKeyboardFocusHere();
+			ImGui::SetNextItemWidth(size * 22.0f);
+			validated = input_string("##answer", g_answer, ImGuiInputTextFlags_EnterReturnsTrue);
+			ImGui::Spacing();
+		}
 		// Enter takes the first button, Escape the last one
 		const bool ready = !ImGui::IsWindowAppearing();
 		int chosen = -1;
+		if (validated)
+			chosen = 0;
 		if (ready && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)))
 			chosen = 0;
 		if (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
@@ -239,7 +264,120 @@ namespace pyscript
 		if (chosen >= 0)
 			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
+		return chosen;
+	}
+
+	// message_box(title, text, buttons=("OK",)) -> the button chosen, else None
+	static PyObject* ui_message_box(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "title", "text", "buttons", nullptr };
+		const char* title;
+		const char* text;
+		PyObject* items = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|O", (char**)keywords, &title, &text, &items))
+			return nullptr;
+		std::vector<std::string> buttons;
+		if (items && !read_texts(items, buttons))
+			return nullptr;
+		if (buttons.empty())
+			buttons.push_back("OK");
+		const int chosen = dialog(title, text, buttons, false, nullptr);
 		return chosen < 0 ? none() : PyUnicode_FromString(buttons[chosen].c_str());
+	}
+
+	// input_box(title, question, value="", buttons=("OK", "Cancel")) -> (accepted, text), else None
+	static PyObject* ui_input_box(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "title", "question", "value", "buttons", nullptr };
+		const char* title;
+		const char* question;
+		const char* value = "";
+		PyObject* items = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|sO", (char**)keywords, &title, &question, &value, &items))
+			return nullptr;
+		std::vector<std::string> buttons;
+		if (items && !read_texts(items, buttons))
+			return nullptr;
+		if (buttons.empty())
+			buttons = { "OK", "Cancel" };
+		const int chosen = dialog(title, question, buttons, true, value);
+		if (chosen < 0)
+			return none();
+		// the first button accepts, the others give up
+		return Py_BuildValue("(Ns)", PyBool_FromLong(chosen == 0), chosen == 0 ? g_answer.c_str() : "");
+	}
+
+	// toast(text, seconds=3): a short message which goes away by itself
+	static PyObject* ui_toast(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "text", "seconds", nullptr };
+		const char* text;
+		double seconds = 3.0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|d", (char**)keywords, &text, &seconds))
+			return nullptr;
+		// the frame of the answer of a box gives no input to the script, but its message counts
+		if ((input_active() || message_box_open()) && std::isfinite(seconds))
+		{
+			g_toast = text;
+			g_toast_end = ImGui::GetTime() + seconds;
+		}
+		return none();
+	}
+
+	// tooltip(text): shown while the mouse rests on the preceding item
+	static PyObject* ui_tooltip(PyObject*, PyObject* args)
+	{
+		const char* text;
+		if (!PyArg_ParseTuple(args, "s", &text))
+			return nullptr;
+		if (!input_active() || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip))
+			return none();
+		const float size = ImGui::GetFontSize();
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(size * 0.5f, size * 0.35f));
+		if (ImGui::BeginTooltip())
+		{
+			ImGui::PushTextWrapPos(ImGui::GetFontSize() * 20.0f);
+			ImGui::TextUnformatted(text);
+			ImGui::PopTextWrapPos();
+			ImGui::EndTooltip();
+		}
+		ImGui::PopStyleVar();
+		return none();
+	}
+
+	// tabs(label, index, names) -> the index of the tab chosen
+	static PyObject* ui_tabs(PyObject*, PyObject* args)
+	{
+		const char* label;
+		int index;
+		PyObject* items;
+		std::vector<std::string> names;
+		if (!PyArg_ParseTuple(args, "siO", &label, &index, &items) || !read_texts(items, names))
+			return nullptr;
+		if (names.empty())
+			return value_error("tabs takes at least one name");
+		index = std::clamp(index, 0, (int)names.size() - 1);
+		if (!ImGui::BeginTabBar(label))
+			return PyLong_FromLong(index);
+		// the script holds the choice: it is given to the bar when it changes it
+		ImGuiStorage* storage = ImGui::GetStateStorage();
+		const ImGuiID key = ImGui::GetID("##chosen");
+		const bool forced = storage->GetInt(key, -1) != index;
+		int chosen = index;
+		for (int i = 0; i < (int)names.size(); i++)
+		{
+			ImGui::PushID(i);
+			if (ImGui::BeginTabItem(names[i].c_str(), nullptr, forced && i == index ? ImGuiTabItemFlags_SetSelected : 0))
+			{
+				if (!forced)
+					chosen = i;
+				ImGui::EndTabItem();
+			}
+			ImGui::PopID();
+		}
+		ImGui::EndTabBar();
+		storage->SetInt(key, chosen);
+		return PyLong_FromLong(chosen);
 	}
 
 	// ---- Fields ----
@@ -642,6 +780,10 @@ namespace pyscript
 			{ "begin_overlay", KEYWORDS(ui_begin_overlay), "begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False) -> (visible, expanded, hovered): a right panel over the preceding item" },
 			{ "end_overlay", ui_end_overlay, METH_NOARGS, "closes the panel and restores the layout cursor" },
 			{ "message_box", KEYWORDS(ui_message_box), "message_box(title, text, buttons=(\"OK\",)) -> the button chosen, else None" },
+			{ "input_box", KEYWORDS(ui_input_box), "input_box(title, question, value=\"\", buttons=(\"OK\", \"Cancel\")) -> (accepted, text), else None" },
+			{ "toast", KEYWORDS(ui_toast), "toast(text, seconds=3): a short message which goes away by itself" },
+			{ "tooltip", ui_tooltip, METH_VARARGS, "tooltip(text): shown while the mouse rests on the preceding item" },
+			{ "tabs", ui_tabs, METH_VARARGS, "tabs(label, index, names) -> the index of the tab chosen" },
 			{ "number", KEYWORDS(ui_number), "number(label, value, low=None, high=None, step=None, format=\"%.2f\") -> the value" },
 			{ "date", KEYWORDS(ui_date), "date(label, value, days=None) -> \"YYYY-MM-DD\"" },
 			{ "text_area", KEYWORDS(ui_text_area), "text_area(label, text, lines=4) -> the text" },

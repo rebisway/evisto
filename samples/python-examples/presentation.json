@@ -540,7 +540,7 @@
 		},
 		{
 			"title": "Asking before acting",
-			"notes": "ui.message_box opens a dialog and returns the button chosen. Enter takes the first one, Escape the last one.",
+			"notes": "Tabs, tooltip, message box, input box and toast. In a box, Enter takes the first button, Escape the last one.",
 			"widgets": [
 				{
 					"type": "text",
@@ -565,7 +565,7 @@
 						"w": 900,
 						"h": 640
 					},
-					"code": "asking = False\nmessage = \"The list holds three tasks.\"\n\ndef draw(ui):\n    global asking, message\n    ui.text(message)\n    if ui.button(\"Clear the list...\"):\n        asking = True\n    if asking:\n        answer = ui.message_box(\"Clear the list\", \"Remove the three tasks?\", (\"Remove\", \"Cancel\"))\n        if answer:\n            asking = False\n            message = \"The list is empty.\" if answer == \"Remove\" else \"Nothing was removed.\"\n",
+					"code": "tab = 0\nasking = None\nname = \"My list\"\nmessage = \"The list holds three tasks.\"\n\ndef draw(ui):\n    global tab, asking, name, message\n    tab = ui.tabs(\"pages\", tab, [\"Tasks\", \"Settings\"])\n    if tab == 0:\n        ui.text(name + \" - \" + message)\n        if ui.button(\"Clear the list...\"):\n            asking = \"clear\"\n        ui.tooltip(\"Asks before removing the tasks\")\n    else:\n        ui.text(\"Name of the list: \" + name)\n        if ui.button(\"Rename...\"):\n            asking = \"rename\"\n    if asking == \"clear\":\n        answer = ui.message_box(\"Clear the list\", \"Remove the three tasks?\", (\"Remove\", \"Cancel\"))\n        if answer:\n            asking = None\n            if answer == \"Remove\":\n                message = \"The list is empty.\"\n                ui.toast(\"Tasks removed\")\n    if asking == \"rename\":\n        answer = ui.input_box(\"Rename\", \"New name of the list\", name)\n        if answer:\n            asking = None\n            ok, text = answer\n            if ok and text:\n                name = text\n                ui.toast(\"List renamed\")\n",
 					"size": 30
 				}
 			]

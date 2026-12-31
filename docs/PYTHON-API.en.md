@@ -69,6 +69,10 @@ The size of the text and of every control comes from the **Size** property of th
 | `ui.begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False)` | opens a child panel over the right edge of the preceding item |
 | `ui.end_overlay()` | closes the panel and restores the layout cursor |
 | `ui.message_box(title, text, buttons=("OK",))` | opens a dialog; returns the button chosen, else `None` |
+| `ui.input_box(title, question, value="", buttons=("OK", "Cancel"))` | the same box with a text field; returns `(accepted, text)`, else `None` |
+| `ui.toast(text, seconds=3)` | short message at the bottom of the screen, gone by itself |
+| `ui.tooltip(text)` | help bubble on the preceding item |
+| `ui.tabs(label, index, names)` | row of tabs; returns the index of the tab chosen |
 
 `ui.message_box` does not block the script: call it at each frame while the question stands, and stop once it returns a button. **Enter** takes the first button, **Escape** the last one. It only opens in presentation or reading mode, when the script receives input.
 
@@ -83,6 +87,8 @@ def draw(ui):
             if answer == "Clear":
                 ui.data["best"] = 0
 ```
+
+`ui.input_box` is called like `ui.message_box`. `value` fills the field when it opens, the first button or **Enter** accepts. Call `ui.toast` once, when the event happens: called at each frame, it would stay. Like `ui.radio`, `ui.tabs` takes the current index and returns the chosen one; the script then draws the content of the tab.
 
 Use the overlay immediately after the item it covers, such as a `scene3d` view, outside a column layout, and after `end_canvas()` or `end_chart()` for a canvas or a chart. The item retains its size. `width` is a fraction of that item, and `edge` is the collapsed strip width in font sizes. The result is `(visible, expanded, hovered)`. Pass the last `expanded` result as `opened` to keep the panel open while the pointer is over it, or use `pinned=True` to hold it open. Only draw content when `visible` is true. Always call `end_overlay()`. When `hovered` is true, ignore any pointer action returned by the item beneath the panel.
 

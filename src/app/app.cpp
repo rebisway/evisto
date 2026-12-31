@@ -37,7 +37,7 @@
 #include "model/recording.h"
 #include "remote/channel.h"
 #include "script/pyscript.h"
-#include "script/message_box.h"
+#include "script/popups.h"
 #include "script/saves.h"
 #include "settings/preferences.h"
 #include "view/polygon.h"
@@ -931,6 +931,7 @@ namespace ui
 		app_restore_frames();
 		if (_full_widget >= 0)
 			draw_full_mask();
+		pyscript::draw_toast();
 	}
 
 	void App::route_connectors()
