@@ -6,7 +6,7 @@
 
 #define AppName "Evisto"
 #ifndef AppVersion
-  #define AppVersion "2.8.0"
+  #define AppVersion "2.8.1"
 #endif
 #define AppPublisher "Thomas Gourgnier"
 #define AppURL "https://www.rebisway.com"
