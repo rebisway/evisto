@@ -28,6 +28,7 @@ class Traffic:
         self.signature = None
         self.commuters = 0
         self.bus_commuters = 0
+        self.rail_commuters = 0
 
     @staticmethod
     def portals(city,cell):
@@ -76,7 +77,9 @@ class Traffic:
         self.waiting.clear()
         self.commuters = 0
         self.bus_commuters = 0
+        self.rail_commuters = 0
         city.transit.reset_ridership()
+        city.rail.reset_ridership()
         # Keep phases of routes that survived a city update. Roads removed or
         # disconnected immediately remove the affected vehicle routes.
         previous = defaultdict(deque)
@@ -86,9 +89,11 @@ class Traffic:
         totals = Counter()
         for home,shop,path,passengers in self.routes(city):
             self.commuters += passengers
-            bus_riders = city.transit.board(home,shop,passengers)
+            rail_riders = city.rail.board(home,shop,passengers)
+            bus_riders = city.transit.board(home,shop,passengers-rail_riders)
+            self.rail_commuters += rail_riders
             self.bus_commuters += bus_riders
-            drivers = passengers-bus_riders
+            drivers = passengers-bus_riders-rail_riders
             if drivers:
                 self.demand.update({tile:drivers for tile in path})
                 if len(path)>1:

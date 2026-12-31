@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass
 from .routing import access, path_to, road_pose, service_tree, stops_for
+from .rail import CARGO
 
 FACTORY = "factory"
 OUTPUT = 10
@@ -18,6 +19,7 @@ class Delivery:
     shop: tuple
     path: tuple
     cargo: int
+    rail_line: tuple | None = None
     distance: float = 0.
     unloading: float = 0.
 
@@ -27,6 +29,7 @@ class Freight:
         self.inventory = {(x,z):amount for x,z,amount in saved.get("inventory",[])
                           if city.tiles.get((x,z)) in (FACTORY,"shop")}
         self.delivered = saved.get("delivered",0)
+        self.rail_delivered = saved.get("rail_delivered",0)
         self.produced = saved.get("produced",0)
         self.sold = saved.get("sold",0)
         self.factories = {}
@@ -43,12 +46,14 @@ class Freight:
             if truck.cargo:
                 inventory[factory] = inventory.get(factory,0)+truck.cargo
         return dict(inventory=[[x,z,amount] for (x,z),amount in sorted(inventory.items()) if amount],
-                    delivered=self.delivered,produced=self.produced,sold=self.sold)
+                    delivered=self.delivered,rail_delivered=self.rail_delivered,
+                    produced=self.produced,sold=self.sold)
 
     def update_load(self):
         self.road_load.clear()
         for truck in self.trucks.values():
-            self.road_load.update({road:ROAD_LOAD for road in truck.path})
+            if truck.rail_line is None:
+                self.road_load.update({road:ROAD_LOAD for road in truck.path})
 
     def reroute(self,city):
         self.factories.clear()
@@ -62,8 +67,12 @@ class Freight:
         self.inventory = {cell:amount for cell,amount in self.inventory.items()
                           if city.tiles.get(cell) in (FACTORY,"shop")}
         for factory,truck in list(self.trucks.items()):
-            if (truck.shop in self.factories.get(factory,({},{}))[1]
-                    and all(road in city.connected for road in truck.path)):
+            if truck.rail_line is None:
+                valid_path = all(road in city.connected for road in truck.path)
+            else:
+                route = city.rail.routes.get(truck.rail_line)
+                valid_path = route and truck.path in (route.path,route.path[::-1])
+            if truck.shop in self.factories.get(factory,({},{}))[1] and valid_path:
                 continue
             if city.tiles.get(factory)==FACTORY and truck.cargo:
                 self.inventory[factory] = self.inventory.get(factory,0)+truck.cargo
@@ -89,8 +98,11 @@ class Freight:
 
     def dispatch(self,city):
         reserved = Counter()
+        in_use = set()
         for truck in self.trucks.values():
             reserved[truck.shop] += truck.cargo
+            if truck.rail_line is not None:
+                in_use.add(truck.rail_line)
         changed = False
         for factory,(previous,targets) in self.factories.items():
             stock = self.inventory.get(factory,0)
@@ -102,10 +114,15 @@ class Freight:
             if best is None or best[0]>=SHOP_STORAGE:
                 continue
             occupied,_,shop = best
-            cargo = min(stock,TRUCK_LOAD,SHOP_STORAGE-occupied)
+            rail_line,path = city.rail.cargo_route(factory,shop,in_use)
+            cargo = min(stock,CARGO if rail_line is not None else TRUCK_LOAD,SHOP_STORAGE-occupied)
+            if rail_line is not None:
+                in_use.add(rail_line)
+            else:
+                path = path_to(previous,targets[shop][0])
             self.inventory[factory] = stock-cargo
             reserved[shop] += cargo
-            self.trucks[factory] = Delivery(shop,path_to(previous,targets[shop][0]),cargo)
+            self.trucks[factory] = Delivery(shop,path,cargo,rail_line)
             changed = True
         return changed
 
@@ -118,13 +135,16 @@ class Freight:
             span = len(truck.path)-1
             road = truck.path[min(int(truck.distance),span)]
             if truck.distance<span:
-                truck.distance = min(span,truck.distance+dt*3.1/max(1.,traffic.load(city,road)))
+                speed = 4.0 if truck.rail_line is not None else 3.1/max(1.,traffic.load(city,road))
+                truck.distance = min(span,truck.distance+dt*speed)
             elif truck.cargo:
                 truck.unloading += dt
                 if truck.unloading>=.75:
                     if city.open_shop(truck.shop):
                         self.inventory[truck.shop] = self.inventory.get(truck.shop,0)+truck.cargo
                         self.delivered += truck.cargo
+                        if truck.rail_line is not None:
+                            self.rail_delivered += truck.cargo
                     else:
                         self.inventory[factory] = self.inventory.get(factory,0)+truck.cargo
                     truck.cargo = 0
@@ -139,4 +159,5 @@ class Freight:
 
     def poses(self,city):
         for truck in self.trucks.values():
-            yield road_pose(city,truck.path,truck.distance)
+            if truck.rail_line is None:
+                yield road_pose(city,truck.path,truck.distance)

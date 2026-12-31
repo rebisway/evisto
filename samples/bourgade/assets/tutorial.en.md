@@ -172,3 +172,29 @@ Press **R** to inspect freight. Orange marks truck routes, blue operational fact
 Freight in freight.py uses service_tree and road_pose in routing.py. It reserves space at the shop before dispatch, so two trucks cannot overfill it. The snapshot keeps inventories and cumulative deliveries, crediting any cargo in transit back to its factory for redispatch on reload. Renderer.freight_draws instances a shared truck mesh in scene3d. The interface uses begin_columns for the sidebar and map, and sprite for the bitmap atlas.
 
 For a reproducible bridge check, start in a powered, watered city with shops on one bank and build a factory on the other with key a and key enter. Select key r. Wait for one monthly production cycle, then watch a truck cross the bridge. Verify that delivered goods enter the shop and that sales appear on a following month. Cut and repair the only bridge to check that dispatch stops and resumes, and inspect the sidebar and map at presentation size.
+
+## Milestone thirteen — Passenger rail and freight rail
+
+Drag **Q** to lay track, including on road tiles and over water. A track tile costs 14 on land, 36 over water and 1 per month. At a road crossing the bulldozer removes the track first. Build stations with **Y** beside a road and one edge from the track. A station costs 145, uses 2 units of electricity and costs 5 per month. Select **Z** and choose two different stations to open a line for 95, with 8 per month in upkeep. Use **X** for the rail network and the trash icon to remove the selected line.
+
+Each active line assigns up to 220 commuters whose homes and workplaces are within five road steps of opposite stations. Rail riders are assigned before bus riders and car commuters. Factories and shops in the same catchments can send up to 12 items per freight trip. Only one freight train can reserve each line at a time. Road trucks take eligible loads when the rail corridor is busy. Freight cargo uses the same inventories and dispatch reservations as road freight. Cutting the track suspends both services. Repair restores the line. In the network view, green means active track, blue a served station and red an unserved station.
+
+Rail in rail.py searches the sparse track graph separately from the road graph. It uses shared road routing to build station catchments. City.rail stores the tracks and termini, and rebuilds routes on reload. Freight saves outstanding cargo back at its factory so it can be sent again. Renderer.rail_draws sends train cars and overlays to scene3d with packed instance transforms.
+
+For a reproducible bridge check, prepare two powered stations, a rail crossing and a factory across the river from shops. Use key z to select both stations and key x to show the network. Check that commuters switch to rail and a train delivers freight. Remove one rail span while leaving the road bridge intact. Verify that only the rail line suspends and that rebuilding the span restores it.
+
+## Milestones fourteen to sixteen — Budget, quality of life and scenarios
+
+Press **F4** for the municipal accounts. The last monthly statement breaks down taxes, retail revenue, operating costs and repayment. The history shows recent operating balances. In this view the loan icon provides 500 immediately and schedules ten monthly payments of 55. You can have one loan outstanding. Construction and line-opening costs are paid immediately from the treasury.
+
+Build a **Community Center (F3)** for 135 and open **Quality of life (F2)**. A center needs a connected road, 2 units of power and 1 of water. Its upkeep is 6 per month. It serves homes within eight road steps. Parks count within three grid steps. The household score also reflects utilities, education, medical and safety coverage, crime and pollution. A score of at least 78 adds one point to housing growth, and the city average is weighted by residents.
+
+Choose a scenario on the illustrated welcome screen. Every scenario requires the chosen population and inhabited banks. **Classic city** has the original objective. **Balanced budget** also asks for three nonnegative months and a treasury of 500. **Livable city** asks for a quality score of 72 and a school enrollment target. **Rail corridor** asks for passenger demand and 24 goods delivered by rail. Each has a starting budget. With no service view active, the sidebar shows the scenario checklist.
+
+## Save versions and automatic management
+
+The illustrated menu and the sidebar archive button open saved cities. **F9** makes a named version, and **F7** opens the version list. Select the version and choose the load icon or press Enter. The script uses ui.save, ui.saves and ui.load for versioned saves in Evisto’s data folder, keyed to the presentation path. ui.data keeps the current city separately with the presentation. Keep the presentation at the same path to retain access to its version list.
+
+Use the robot icon or **F8** to toggle automatic management. The mode adjusts taxes and makes at most one construction decision per simulated month: it can build a road connection, water and power utilities, essential services, shops, homes and some amenities. It keeps a cash reserve for construction and leaves demolition, loans and transit alignment to the player. You may build manually while it runs, and the pause button stops the simulation. The saved version includes this setting.
+
+For a bridge check from the welcome screen, found a city, toggle F8, and wait for the first automatic build. Save with F9, change the management mode, then use F7 and Enter to load the version. Verify that the earlier month, city budget and management mode are restored.

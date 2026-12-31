@@ -13,6 +13,8 @@ from .health import HOSPITAL
 from .education import SCHOOL
 from .transit import STOP
 from .freight import FACTORY
+from .rail import STATION as RAIL_STATION, elevation, train_pose
+from .quality import COMMUNITY
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -130,6 +132,8 @@ def chunk_vertices(city,chunk):
             box(vertices,x,-.18 if water else -.08,z,1,.01 if water else .08,1,
                 1 if water else 9 if shore else 0)
             kind = city.tiles.get(cell)
+            if cell in city.rail.tracks:
+                rail_geometry(vertices,city,cell,water)
             if kind=="road":
                 road_geometry(vertices,city,cell,water)
             elif kind in ("home","shop"):
@@ -174,6 +178,22 @@ def chunk_vertices(city,chunk):
                     box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
                 box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
                 box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind==COMMUNITY:
+                box(vertices,x+.055,0,z+.065,.89,.06,.87,12)
+                box(vertices,x+.12,.06,z+.13,.76,.53,.58,18)
+                box(vertices,x+.08,.59,z+.09,.84,.075,.66,7)
+                box(vertices,x+.41,.06,z+.69,.18,.31,.033,17)
+                for dx in (.19,.65):
+                    box(vertices,x+dx,.24,z+.70,.14,.15,.025,19)
+                box(vertices,x+.17,.061,z+.79,.66,.025,.10,9)
+            elif kind==RAIL_STATION:
+                box(vertices,x+.055,0,z+.065,.89,.06,.87,9)
+                box(vertices,x+.12,.06,z+.13,.76,.53,.58,18)
+                box(vertices,x+.09,.59,z+.09,.82,.08,.70,20)
+                box(vertices,x+.35,.06,z+.70,.27,.39,.035,17)
+                box(vertices,x+.20,.39,z+.71,.14,.12,.021,22)
+                box(vertices,x+.66,.39,z+.71,.14,.12,.021,22)
+                box(vertices,x+.13,.064,z+.78,.74,.075,.14,11)
             elif kind==FACTORY:
                 box(vertices,x+.055,0,z+.065,.89,.06,.87,9)
                 box(vertices,x+.12,.06,z+.13,.72,.56,.63,21)
@@ -262,6 +282,29 @@ def chunk_vertices(city,chunk):
     return vertices
 
 
+def rail_geometry(vertices,city,cell,water):
+    x,z = cell
+    y = elevation(city,cell)
+    if water:
+        box(vertices,x+.23,y-.10,z+.23,.54,.11,.54,9)
+        box(vertices,x+.38,-.20,z+.38,.24,.31,.24,18)
+    box(vertices,x+.28,y-.022,z+.28,.44,.026,.44,21)
+    for a,b in city.terrain.neighbors(cell):
+        if (a,b) not in city.rail.tracks:
+            continue
+        dx,dz = a-x,b-z
+        if dx:
+            start = x+.5+.5*min(dx,0)
+            box(vertices,start,y-.021,z+.29,.50,.024,.42,9 if water else 21)
+            for offset in (.35,.62):
+                box(vertices,start,y+.005,z+offset,.50,.013,.028,18)
+        else:
+            start = z+.5+.5*min(dz,0)
+            box(vertices,x+.29,y-.021,start,.42,.024,.50,9 if water else 21)
+            for offset in (.35,.62):
+                box(vertices,x+offset,y+.005,start,.028,.013,.50,18)
+
+
 class Renderer:
     def __init__(self):
         self.handles = {}
@@ -345,6 +388,10 @@ class Renderer:
                 height = .96
             elif kind==FACTORY:
                 height = 1.21
+            elif kind==RAIL_STATION:
+                height = .71
+            elif kind==COMMUNITY:
+                height = .70
             elif kind==CENTER:
                 height = .79
             elif kind!="road":
@@ -719,6 +766,83 @@ class Renderer:
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
+    def rail_draws(self,ui,city,overlay):
+        rail = city.rail
+        layers = {key:array("f") for key in ("passenger","coach","cargo","wagon")}
+        for line in rail.routes.values():
+            poses = [("passenger",train_pose(city,line.path,line.distance,line.direction))]
+            trailing = line.distance-.70*line.direction
+            if 0<=trailing<=len(line.path)-1:
+                poses.append(("coach",train_pose(city,line.path,trailing,line.direction)))
+            for key,(x,y,z,yaw) in poses:
+                if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                    layers[key].extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        for delivery in city.freight.trucks.values():
+            if delivery.rail_line is None:
+                continue
+            poses = [("cargo",train_pose(city,delivery.path,delivery.distance))]
+            if delivery.distance>=.70:
+                poses.append(("wagon",train_pose(city,delivery.path,delivery.distance-.70)))
+            for key,(x,y,z,yaw) in poses:
+                if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                    layers[key].extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        if overlay:
+            layers.update(active=array("f"),station=array("f"),offline=array("f"))
+            active_tracks = {cell for route in rail.routes.values() for cell in route.path}
+            stations = {cell for key in rail.routes for cell in key}
+            for x,z in active_tracks:
+                if city.terrain.chunk((x,z)) in self.handles:
+                    layers["active"].extend((x+.5,elevation(city,(x,z))+.028,z+.5,1.,0.,0.,0.,1.))
+            for cell,kind in city.tiles.items():
+                if kind==RAIL_STATION and city.terrain.chunk(cell) in self.handles:
+                    x,z = cell
+                    layers["station" if cell in stations else "offline"].extend((x+.5,.71,z+.5,1.,0.,0.,0.,1.))
+        for key,transforms in layers.items():
+            if not transforms:
+                continue
+            mesh_key = ("rail",key)
+            if mesh_key not in self.detail_meshes:
+                v = array("f")
+                if key in ("active","station","offline"):
+                    half = .16 if key=="active" else .23
+                    box(v,-half,0,-half,2*half,.013,2*half,{"active":13,"station":22,"offline":15}[key])
+                else:
+                    material = {"passenger":22,"coach":18,"cargo":14,"wagon":21}[key]
+                    box(v,-.125,.023,-.32,.25,.07,.64,17)
+                    box(v,-.125,.092,-.30,.25,.18,.60,material)
+                    box(v,-.115,.269,-.285,.23,.025,.57,18)
+                    for x in (-.135,.10):
+                        for z in (-.21,.17):
+                            box(v,x,.006,z,.035,.065,.074,2)
+                    for x in (-.127,.124):
+                        for z in (-.22,-.08,.06,.20):
+                            box(v,x,.176,z,.005,.073,.092,20 if key!="wagon" else 21)
+                    box(v,-.087,.195,.30,.174,.056,.008,20 if key!="wagon" else 21)
+                self.detail_meshes[mesh_key] = ui.mesh_upload(v)
+            yield {"mesh":self.detail_meshes[mesh_key],"transforms":transforms,"pick":False}
+
+    def quality_draws(self,ui,city):
+        layers = [array("f") for _ in range(4)]
+        for cell,kind in city.tiles.items():
+            if kind not in ("home",COMMUNITY) or city.terrain.chunk(cell) not in self.handles:
+                continue
+            x,z = cell
+            if kind==COMMUNITY:
+                band,height = (3 if cell in city.quality.centers else 2),.70
+            else:
+                score = city.quality.score(city,cell)
+                band = 0 if score>=72 else 1 if score>=55 else 2
+                height = 1.24
+            layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for band,transforms in enumerate(layers):
+            if transforms:
+                key = ("quality",band)
+                if key not in self.detail_meshes:
+                    vertices = array("f")
+                    box(vertices,-.21,0,-.21,.42,.018,.42,(13,14,15,22)[band])
+                    self.detail_meshes[key] = ui.mesh_upload(vertices)
+                yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
+
     def draw(self,ui,city,camera,aim,traffic,view):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
@@ -757,6 +881,9 @@ class Renderer:
         draws.extend(self.education_draws(ui,city,view=="education"))
         draws.extend(self.transit_draws(ui,city,view=="transit"))
         draws.extend(self.freight_draws(ui,city,view=="freight"))
+        draws.extend(self.rail_draws(ui,city,view=="rail"))
+        if view=="quality":
+            draws.extend(self.quality_draws(ui,city))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.

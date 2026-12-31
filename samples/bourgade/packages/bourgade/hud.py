@@ -34,3 +34,11 @@ def metrics(ui,entries):
         ui.label(label,(x,y-2.7),color="#A0C2DF",size=.86,align="right")
         ui.label(str(value),(x,y-7.5),color="#E7F5FF",size=1.05,align="right")
     ui.end_canvas()
+
+
+def welcome(ui,t,title,subtitle):
+    ui.begin_canvas((0,100),(0,25),height=.22,background="#172536",equal=False)
+    ui.sprite("assets/welcome.png",(50,12.5),width=100,height=25)
+    ui.label(t(title),(5,15),color="#EBF7FF",size=2.8,align="right")
+    ui.label(t(subtitle),(5,9),color="#A6D4EB",size=1.05,align="right")
+    ui.end_canvas()

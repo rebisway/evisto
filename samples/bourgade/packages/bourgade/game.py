@@ -14,13 +14,19 @@ from .police import POLICE_STATION, SERVICED
 from .health import BEDS, HOSPITAL
 from .education import SCHOOL, SEATS
 from .toolbar import Toolbar
-from .hud import metrics, overview, toolbar_rows
+from .hud import metrics, overview, toolbar_rows, welcome
 from .freight import FACTORY, FACTORY_STORAGE, SHOP_STORAGE
 from .transit import CAPACITY as LINE_CAPACITY, LINE_COST, STOP
+from .rail import LINE_COST as RAIL_COST, PASSENGERS, STATION as RAIL_STATION, TRACK
+from .finance import PRINCIPAL
+from .quality import COMMUNITY
+from .scenario import SCENARIOS, missions
+from .automatic import manage
 
 SAVE = "bourgade_city_v2"
-TOOLS = (*COSTS,"line")
-TOOL_KEYS = "1234567890sebcihkdan"
+ARCHIVE = "bourgade"
+TOOLS = (*COSTS,"line","rail line")
+TOOL_KEYS = (*"1234567890sebcihkdaqy","f3","n","z")
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
@@ -33,6 +39,9 @@ VIEWS = (
     ("education","u","School coverage (U)","Hide school coverage (U)"),
     ("transit","j","Bus network (J)","Hide bus network (J)"),
     ("freight","r","Freight view (R)","Hide freight (R)"),
+    ("rail","x","Rail network (X)","Hide rail network (X)"),
+    ("budget","f4","Budget (F4)","Hide budget (F4)"),
+    ("quality","f2","Quality of life (F2)","Hide quality of life"),
 )
 
 TEXT = {
@@ -135,6 +144,34 @@ TEXT = {
     "Reachable by freight":"Accessible au fret", "No factory route":"Aucune usine accessible",
     "Truck route":"Trajet de fret", "Factory in service":"Usine en service",
     "Shop stocked":"Commerce approvisionné", "Empty or offline":"Vide ou hors service",
+    "Rail Track":"Voie ferrée", "Rail Station":"Gare", "Rail Line":"Ligne ferroviaire",
+    "Rail network (X)":"Réseau ferroviaire (X)", "Hide rail network (X)":"Masquer le rail (X)",
+    "Rail passengers":"Voyageurs en train", "Goods by rail":"Marchandises livrées par rail",
+    "No rail line":"Aucune ligne ferroviaire", "Remove selected rail line":"Supprimer la ligne ferroviaire sélectionnée",
+    "needs stations":"Choisissez une gare", "no rail route":"Il faut deux gares alimentées et reliées par des rails",
+    "Green: active tracks | Blue: served station | Red: unserved station":
+        "Vert : voie active | Bleu : gare desservie | Rouge : gare non desservie",
+    "Community Center":"Centre de loisirs", "Quality of life (F2)":"Qualité de vie (F2)",
+    "Hide quality of life":"Masquer la qualité de vie", "Quality of life":"Qualité de vie",
+    "Green: good | Amber: average | Red: low | Blue: community center":
+        "Vert : bonne | Orange : moyenne | Rouge : faible | Bleu : centre de loisirs",
+    "Park nearby":"Parc à proximité", "Recreation within reach":"Loisirs accessibles",
+    "Budget (F4)":"Budget (F4)", "Hide budget (F4)":"Masquer le budget", "Borrow":"Emprunter",
+    "Debt remaining":"Dette restante", "Tax revenue":"Recettes fiscales",
+    "Retail revenue":"Recettes des commerces", "Services and buildings":"Services et bâtiments",
+    "Transport costs":"Coûts des transports", "Loan repayment":"Remboursement du prêt",
+    "Recent balances":"Derniers soldes", "Scenario":"Scénario", "Objectives":"Objectifs",
+    "Classic city":"Ville classique", "Balanced budget":"Budget équilibré", "Livable city":"Ville agréable",
+    "Rail corridor":"Corridor ferroviaire", "Populated banks":"Rives habitées",
+    "Balanced months in a row":"Mois équilibrés consécutifs",
+    "Build a town across the river":"Fondez une ville de part et d’autre du fleuve",
+    "New game":"Nouvelle partie", "Saved cities":"Villes sauvegardées",
+    "Choose a version to load or save your current city.":"Choisissez une version à charger ou sauvegardez votre ville.",
+    "Save version (F9)":"Sauvegarder une version (F9)", "Load selected version":"Charger la version sélectionnée",
+    "Saved games (F7)":"Sauvegardes (F7)", "No saved versions":"Aucune version sauvegardée",
+    "Version":"Version", "Version saved":"Version sauvegardée",
+    "Automatic management":"Gestion automatique", "Automatic management (F8)":"Gestion automatique (F8)",
+    "Manual management":"Gestion manuelle", "Last automatic build":"Dernière construction automatique",
     "Green: bus route | Blue: served stop | Red: unserved stop":
         "Vert : ligne de bus | Bleu : arrêt desservi | Rouge : arrêt non desservi",
 }
@@ -144,7 +181,8 @@ EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protect
              "access":"Needs a connected dry road beside it","funds":"Not enough funds",
              "river access":"Build on the bank beside a water tile",
              "different terminus":"Choose two different stops","needs stops":"Choose a bus stop",
-             "line exists":"This line already exists","no bus road":"The stops need a connecting road"}
+             "line exists":"This line already exists","no bus road":"The stops need a connecting road",
+             "needs stations":"Choose a rail station","no rail route":"Two powered stations need a connecting track"}
 
 
 def line(a,b):
@@ -171,14 +209,23 @@ class Game:
         self.stroke = None
         self.was_down = False
         self.setup = False
+        self.archive = False
+        self.versions = []
+        self.version_index = 0
+        self.archive_notice = False
+        self.saved_banner = 0.
         self.size_index = 1
         self.goal_index = 1
+        self.scenario_index = 0
+        self.auto_start = False
+        self.auto_build = None
         self.tool = 0
         self.paused = False
         self.elapsed = 0.
         self.notice = None
         self.line_start = None
         self.line_choice = 0
+        self.rail_choice = 0
 
     def start(self,ui,city,saved=None):
         self.renderer.close(ui)
@@ -195,33 +242,90 @@ class Game:
         self.aim = self.stroke = self.notice = None
         self.line_start = None
         self.line_choice = 0
+        self.rail_choice = 0
         self.was_down = self.paused = False
         self.elapsed = 0.
         self.setup = False
+        self.archive = False
+        self.auto_build = None
 
-    def persist(self,ui):
-        # ui.data is stored in the presentation. Keep only JSON values here:
-        # occupied tiles, residents, budget, options and camera. GPU handles
-        # are session resources and must be rebuilt after opening a save.
+    def snapshot(self):
         snapshot = self.city.save()
         snapshot["camera"] = [self.camera.x,self.camera.z,self.camera.distance]
         snapshot["view"] = self.view
-        ui.data[SAVE] = snapshot
+        return snapshot
+
+    def persist(self,ui):
+        # ui.data holds the current city. ui.save keeps independent versions.
+        ui.data[SAVE] = self.snapshot()
+
+    def open_archive(self,ui):
+        self.versions = sorted(ui.saves(ARCHIVE),key=lambda entry:entry["version"])
+        self.version_index = len(self.versions)-1 if self.versions else 0
+        self.archive_notice = False
+        self.archive = True
+
+    def save_version(self,ui,t):
+        city = self.city
+        label = f"{t(SCENARIOS[city.scenario][0])} · {t('Month')} {city.month} · {t('Residents')} {city.population}"
+        ui.save(ARCHIVE,self.snapshot(),label=label)
+        self.saved_banner = 2.
+
+    def archives(self,ui,t):
+        welcome(ui,t,"Saved cities","Choose a version to load or save your current city.")
+        if self.versions:
+            choices = [f"{t('Version')} {item['version']}  ·  {item['label']}" for item in self.versions]
+            self.version_index = ui.combo(t("Version"),self.version_index,choices)
+        else:
+            ui.text(t("No saved versions"))
+        actions = [("cancel","cancel",t("Cancel"),False)]
+        if self.city is not None:
+            actions.append(("save","save",t("Save version (F9)"),False))
+        if self.versions:
+            actions.append(("load","load",t("Load selected version"),False))
+        click = self.toolbar.draw(ui,[(None,[actions])],t("Version saved") if self.archive_notice else
+                                  t("Saved cities"),ui.active(),columns=22)
+        if click=="cancel" or ui.key("escape"):
+            self.archive = False
+        elif click=="save" or self.city is not None and ui.key("f9"):
+            self.save_version(ui,t)
+            self.open_archive(ui)
+            self.archive_notice = True
+        elif self.versions and (click=="load" or ui.key("enter")):
+            saved = ui.load(ARCHIVE,self.versions[self.version_index]["version"])
+            if isinstance(saved,dict):
+                self.start(ui,City(saved=saved),saved)
+                self.persist(ui)
 
     def options(self,ui,t):
-        ui.text(t("Bourgade"))
+        welcome(ui,t,"Bourgade","Build a town across the river")
+        ui.begin_columns((1,1))
+        ui.text(t("New game"),color="#A0C2DF")
+        names = [t(name) for name,_ in SCENARIOS.values()]
+        self.scenario_index = ui.combo(t("Scenario"),self.scenario_index,names)
         self.size_index = ui.combo(t("Map size"),self.size_index,[f"{n} × {n}" for n in SIZES])
         self.goal_index = ui.combo(t("Population goal"),self.goal_index,[str(n) for n in GOALS])
+        ui.next_column()
         ui.text(t("Connect both banks. Supply power and water, and treat wastewater."))
+        ui.text(t("Automatic management" if self.auto_start else "Manual management"),color="#A0C2DF")
         if self.city is not None:
             ui.text(t("Start a new city? This replaces the current city after confirmation."))
-        actions = [("found","found",t("Found city"),False)]
+        ui.end_columns()
+        actions = [("found","found",t("Found city"),False),("archive","archive",t("Saved games (F7)"),False),
+                   ("auto","auto",t("Automatic management"),self.auto_start)]
         if self.city is not None:
             actions.append(("cancel","cancel",t("Cancel"),False))
         click = self.toolbar.draw(ui,[(None,[actions])],t("Found city"),ui.active(),columns=22)
         if (click=="found" or ui.key("enter")) and ui.active():
-            self.start(ui,City(SIZES[self.size_index],GOALS[self.goal_index]))
+            scenario = tuple(SCENARIOS)[self.scenario_index]
+            city = City(SIZES[self.size_index],GOALS[self.goal_index],scenario=scenario)
+            city.automatic = self.auto_start
+            self.start(ui,city)
             self.persist(ui)
+        elif click=="archive" or ui.key("f7"):
+            self.open_archive(ui)
+        elif click=="auto":
+            self.auto_start = not self.auto_start
         elif click=="cancel":
             self.setup = False
 
@@ -232,22 +336,34 @@ class Game:
             self.tool = index
             if TOOLS[index]=="line":
                 self.view = "transit"
+            elif TOOLS[index]=="rail line":
+                self.view = "rail"
 
     def build(self,cell,kind):
-        if kind!="line":
+        if kind not in ("line","rail line"):
             return self.city.build(cell,kind)
-        if self.city.tiles.get(cell)!=STOP:
-            return "needs stops"
-        if self.city.tiles.get(self.line_start)!=STOP:
+        station = RAIL_STATION if kind=="rail line" else STOP
+        if self.city.tiles.get(cell)!=station:
+            return "needs stations" if kind=="rail line" else "needs stops"
+        if self.city.tiles.get(self.line_start)!=station:
             self.line_start = cell
             return None
-        result = self.city.transit.connect(self.city,self.line_start,cell)
+        network = self.city.rail if kind=="rail line" else self.city.transit
+        result = network.connect(self.city,self.line_start,cell)
         if isinstance(result,int):
             self.line_start = None
-            self.line_choice = len(self.city.transit.lines)-1
+            if kind=="rail line":
+                self.rail_choice = len(network.lines)-1
+            else:
+                self.line_choice = len(network.lines)-1
         return result
 
     def draw(self,ui):
+        if ui.active():
+            keys = ["f2","f3","f4","f7","f8","f9"]
+            if self.archive:
+                keys.append("escape")
+            ui.capture_keys(keys=keys)
         french = str(ui.lang).lower().startswith("fr")
         def t(text):
             return TEXT.get(text,text) if french else EN_ERRORS.get(text,text)
@@ -255,6 +371,9 @@ class Game:
             saved = ui.data.get(SAVE)
             if isinstance(saved,dict):
                 self.start(ui,City(saved=saved),saved)
+        if self.archive:
+            self.archives(ui,t)
+            return
         if self.city is None or self.setup:
             self.options(ui,t)
             return
@@ -277,31 +396,53 @@ class Game:
                     self.select_tool(index)
         overview(ui,city,t)
         ui.begin_columns((1,2.8))
-        tools = [(i,kind,f"{t(kind.title())} [{key.upper()}]",self.tool==i)
+        tools = [(i,"rail" if kind=="rail line" else kind,f"{t(kind.title())} [{key.upper()}]",self.tool==i)
                  for i,(key,kind) in enumerate(zip(TOOL_KEYS,TOOLS))]
         controls = [("pause","resume" if self.paused else "pause",t("Resume" if self.paused else "Pause"),self.paused),
-                    ("new","new",t("New city"),False)]
+                    ("new","new",t("New city"),False),
+                    ("archive","archive",t("Saved games (F7)"),False),
+                    ("auto","auto",t("Automatic management (F8)"),city.automatic)]
         controls.extend((view,view,t(hide if self.view==view else show),self.view==view)
                         for view,key,show,hide in VIEWS)
         if self.view=="transit" and city.transit.lines:
             controls.append(("remove","remove",t("Remove selected bus line"),False))
-        panels = [(t("Construction"),toolbar_rows(tools)),(t("Map and controls"),toolbar_rows(controls))]
-        click = self.toolbar.draw(ui,panels,tools[self.tool][2],active)
+        if self.view=="rail" and city.rail.lines:
+            controls.append(("remove rail","remove",t("Remove selected rail line"),False))
+        if self.view=="budget" and not city.finance.debt:
+            controls.append(("borrow","loan",f"{t('Borrow')} · {PRINCIPAL}",False))
+        panels = [(t("Construction"),toolbar_rows(tools,8)),(t("Map and controls"),toolbar_rows(controls,8))]
+        click = self.toolbar.draw(ui,panels,tools[self.tool][2],active,columns=8)
         if isinstance(click,int):
             self.select_tool(click)
         if click=="pause":
             self.paused = not self.paused
         elif click=="new":
             self.setup = True
+        elif click=="borrow":
+            changed = city.finance.borrow(city) or changed
         elif click=="remove":
             self.line_choice = min(self.line_choice,len(city.transit.lines)-1)
             city.transit.remove(city,city.transit.lines[self.line_choice])
+            changed = True
+        elif click=="remove rail":
+            self.rail_choice = min(self.rail_choice,len(city.rail.lines)-1)
+            city.rail.remove(city,city.rail.lines[self.rail_choice])
+            changed = True
+        if click=="archive" or active and ui.key("f7"):
+            self.open_archive(ui)
+        if active and ui.key("f9"):
+            self.save_version(ui,t)
+        if click=="auto" or active and ui.key("f8"):
+            city.automatic = not city.automatic
             changed = True
         for view,key,_,_ in VIEWS:
             if active and (click==view or ui.key(key)):
                 self.view = None if self.view==view else view
                 changed = True
         ui.spacing()
+        if self.saved_banner>0.:
+            ui.text(t("Version saved"),color="#94DBB3")
+            self.saved_banner = max(0.,self.saved_banner-dt)
         prior_tax = city.tax
         city.tax = ui.slider(t("Tax %"),city.tax,0,20)
         changed = changed or prior_tax!=city.tax
@@ -317,6 +458,7 @@ class Game:
             changed = city.health.advance(city,self.traffic,dt) or changed
             changed = city.education.advance(city,self.traffic,dt) or changed
             city.transit.advance(city,self.traffic,dt)
+            city.rail.advance(dt)
             changed = city.freight.advance(city,self.traffic,dt) or changed
         freight = city.freight
         if self.view=="freight":
@@ -331,6 +473,7 @@ class Game:
             ui.text("■ "+t("Empty or offline"),color="#FF9D96")
         if self.view=="traffic":
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Bus riders')}: {self.traffic.bus_commuters}  |  "
+                    f"{t('Rail passengers')}: {self.traffic.rail_commuters}  |  "
                     f"{t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
         transit = city.transit
@@ -338,15 +481,50 @@ class Game:
             ui.text(f"{t('Active lines')}: {len(transit.corridors)}/{len(transit.lines)}  |  "
                     f"{t('Stops served')}: {len(transit.stop_options)}  |  "
                     f"{t('Bus riders')}: {self.traffic.bus_commuters}  |  "
-                    f"{t('Car commuters')}: {self.traffic.commuters-self.traffic.bus_commuters}")
+                    f"{t('Car commuters')}: {self.traffic.commuters-self.traffic.bus_commuters-self.traffic.rail_commuters}")
             if transit.lines:
-                options = [f"{i+1}   ({a[0]}, {a[1]}) ↔ ({b[0]}, {b[1]})   ·   "
+                options = [f"{i+1}   ·   "
                            +(f"{transit.riders[key]}/{LINE_CAPACITY}" if key in transit.corridors else t("Suspended"))
-                           for i,key in enumerate(transit.lines) for a,b in (key,)]
+                           for i,key in enumerate(transit.lines)]
                 self.line_choice = ui.combo(t("Line selector"),min(self.line_choice,len(options)-1),options)
+                a,b = transit.lines[self.line_choice]
+                ui.text(f"{a} ↔ {b}",color="#A0C2DF")
             else:
                 ui.text(t("No bus line"))
             ui.text(t("Green: bus route | Blue: served stop | Red: unserved stop"))
+        rail = city.rail
+        if self.view=="rail":
+            metrics(ui,[(t("Active lines"),f"{len(rail.routes)}/{len(rail.lines)}"),
+                        (t("Rail passengers"),self.traffic.rail_commuters),
+                        (t("Goods by rail"),freight.rail_delivered)])
+            if rail.lines:
+                options = [f"{i+1}   ·   "+
+                           (f"{rail.riders[key]}/{PASSENGERS}" if key in rail.routes else t("Suspended"))
+                           for i,key in enumerate(rail.lines)]
+                self.rail_choice = ui.combo(t("Line selector"),min(self.rail_choice,len(options)-1),options)
+                a,b = rail.lines[self.rail_choice]
+                ui.text(f"{a} ↔ {b}",color="#A0C2DF")
+            else:
+                ui.text(t("No rail line"))
+            ui.text(t("Green: active tracks | Blue: served station | Red: unserved station"))
+        if self.view=="budget":
+            finance = city.finance
+            ledger = finance.ledger[-1] if finance.ledger else {}
+            metrics(ui,[(t("Tax revenue"),ledger.get("tax",0)),(t("Retail revenue"),ledger.get("sales",0)),
+                        (t("Services and buildings"),ledger.get("services",0)),
+                        (t("Transport costs"),ledger.get("transport",0)),
+                        (t("Loan repayment"),ledger.get("repayment",0)),(t("Debt remaining"),finance.debt)])
+            if finance.ledger:
+                ui.text(t("Recent balances")+"  "+ "  ·  ".join(f"{row['balance']:+d}" for row in finance.ledger[-4:]))
+        if self.view=="quality":
+            metrics(ui,[(t("Quality of life"),f"{city.quality.average(city)}/100")])
+            ui.text(t("Green: good | Amber: average | Red: low | Blue: community center"))
+        if self.view is None:
+            ui.text(t(SCENARIOS[city.scenario][0])+" · "+t("Objectives"),color="#A0C2DF")
+            for label,value,target in missions(city):
+                ui.text(f"{t(label)}  {value}/{target}")
+        if city.automatic and self.auto_build:
+            ui.text(f"{t('Last automatic build')} · {t(self.auto_build.title())}",color="#A0C2DF")
         water_view = self.view=="water"
         grid = city.water if water_view else city.power
         if self.view in ("water","power"):
@@ -395,12 +573,18 @@ class Game:
                     f"{t('Pupil trips')}: {education.rides}")
             ui.text(t("Green: all enrolled | Amber: seats missing | Red: uncovered | Blue: school"))
         kind = TOOLS[self.tool]
-        if self.aim is not None or kind=="line" or isinstance(self.notice,str):
+        if self.aim is not None or kind in ("line","rail line") or isinstance(self.notice,str):
             ui.separator()
         if self.view=="traffic" and city.tiles.get(self.aim)=="road":
             ui.text(f"{t('Demand')}: {self.traffic.road_demand(city,self.aim)}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="quality" and city.tiles.get(self.aim)=="home":
+                ui.text(f"{t('Quality of life')}: {city.quality.score(city,self.aim)}/100")
+                if self.aim in city.quality.parks:
+                    ui.text(t("Park nearby"))
+                if self.aim in city.quality.recreation:
+                    ui.text(t("Recreation within reach"))
             if self.view=="freight":
                 tile_kind = city.tiles.get(self.aim)
                 if tile_kind in (FACTORY,"shop"):
@@ -512,17 +696,18 @@ class Game:
                 elif tile_kind in loads:
                     status += f"  |  {t('Demand')}: {loads[tile_kind]}"
                 ui.text(status)
-            if kind!="line":
+            if kind not in ("line","rail line"):
                 cost = city.check(self.aim,kind)
                 label = t("Bridge" if kind=="road" and city.terrain.water(self.aim) else kind.title())
                 ui.text(f"{label}  [{self.aim[0]}, {self.aim[1]}]  |  " +
                         (f"{t('Cost')} {cost}" if isinstance(cost,int) else t(cost)))
         elif isinstance(self.notice,str):
             ui.text(t(self.notice))
-        if kind=="line":
+        if kind in ("line","rail line"):
             step = "Choose the first terminus" if self.line_start is None else "Choose the other terminus"
             status = t(self.notice) if isinstance(self.notice,str) else t(step)
-            ui.text(f"{t('Line')}  |  {status}  |  {t('Cost')} {LINE_COST}")
+            name,price = ("Rail Line",RAIL_COST) if kind=="rail line" else ("Line",LINE_COST)
+            ui.text(f"{t(name)}  |  {status}  |  {t('Cost')} {price}")
         ui.next_column()
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
@@ -533,7 +718,8 @@ class Game:
         if active and ui.key("enter"):
             self.notice = self.build(focus,kind)
             changed = changed or isinstance(self.notice,int)
-        if down and (not self.was_down or kind in ("road","power line",PIPE,SEWER,FACTORY) and self.aim!=self.stroke):
+        if down and (not self.was_down or kind in ("road","power line",PIPE,SEWER,FACTORY,TRACK)
+                     and self.aim!=self.stroke):
             path = line(self.stroke,self.aim) if self.was_down and self.stroke else (self.aim,)
             for cell in path:
                 self.notice = self.build(cell,kind)
@@ -547,6 +733,8 @@ class Game:
             if self.elapsed>=3:
                 self.elapsed -= 3
                 city.advance()
+                if city.automatic:
+                    self.auto_build = manage(city)
                 changed = True
         if changed:
             self.persist(ui)

@@ -20,7 +20,7 @@
       "width": 1920,
       "height": 1080,
       "placement": "free",
-      "notes": "Bourgade: use the sidebar to build and inspect the city. Drag the factory tool (A) to create an industrial district beside a road, and press R to follow deliveries to shops. See assets/tutorial.en.md or assets/tutorial.fr.md."
+      "notes": "Bourgade: choose a scenario and build a city across the river. Use Q for track, Y for stations, Z for rail lines and X for the rail network. F9 saves a version, F7 opens saved cities, and F8 toggles automatic management. See assets/tutorial.en.md or assets/tutorial.fr.md."
     }
   ]
 }

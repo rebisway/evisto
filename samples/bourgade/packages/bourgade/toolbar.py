@@ -5,7 +5,8 @@ ICONS = (
     "water pipe","pumping station","sewer","treatment plant","sorting center","fire station",
     "police station","hospital","school","bus stop","line","traffic","power","water",
     "pollution","waste","fire","security","health","education","transit","pause","resume",
-    "new","found","cancel","remove","factory","freight",
+    "new","found","cancel","remove","factory","freight","rail track","rail station","rail",
+    "community center","quality","budget","loan","archive","save","load","auto",
 )
 PARTS = {icon:(index%8,index//8) for index,icon in enumerate(ICONS)}
 ATLAS = "assets/toolbar.png"
@@ -40,7 +41,7 @@ class Toolbar:
                     u,v = PARTS[icon]
                     # The bottom half of the atlas contains the selected state.
                     ui.sprite(ATLAS,(x,y),width=.92,height=.88,
-                              part=(u,v+5*int(bool(selected or hovered)),8,10))
+                              part=(u,v+6*int(bool(selected or hovered)),8,12))
                 y -= .98
         # "right" places the label to the right of its anchor.
         ui.label(caption,(.16,.31),color="#D2E5F5",size=.88,align="right")

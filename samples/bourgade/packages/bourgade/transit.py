@@ -111,6 +111,8 @@ class Transit:
         self.riders = dict.fromkeys(self.corridors,0)
 
     def board(self,home,work,count):
+        if not count:
+            return 0
         choices = []
         for key,corridor in self.corridors.items():
             origin = corridor.walking.get(home,())
