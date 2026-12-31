@@ -641,15 +641,28 @@ Le script peut appliquer une zone morte aux axes et comparer l’état d’un bo
 
 | Fonction | Son |
 |---|---|
-| `ui.sound(file, volume=1, loop=False)` | un fichier son de la présentation, par exemple `"assets/cloche.wav"` |
+| `ui.sound(file, volume=1, loop=False, pan=0, pitch=1)` | un fichier son de la présentation, par exemple `"assets/cloche.wav"` |
 | `ui.beep(frequency=440, duration=0.15, volume=0.3, wave="sine")` | une seule note |
 | `ui.tune(notes, tempo=120, volume=0.3, wave="square", loop=False)` | une mélodie |
-| `ui.stop_sound()` | arrête les sons du script |
+| `ui.stop_sound(file=None)` | arrête les sons du script, ou seulement ceux de ce fichier |
 | `ui.sounding()` | rien : renvoie `True` pendant qu'un son est joué |
 
 Une mélodie est un texte : `"C4 E4:0.5 -:1 G4:2"`. Les notes suivent la notation anglaise (C = do, D = ré, E = mi, F = fa, G = sol, A = la, B = si), suivies de l'octave et de la durée en temps ; `-` est un silence, `#` et `b` sont le dièse et le bémol, et `|` peut séparer les mesures. Les ondes disponibles sont `sine` (sinus), `square` (carré), `triangle` et `noise` (bruit).
 
 Les sons en boucle s'arrêtent quand vous quittez la diapo, et les scripts restent silencieux en mode création.
+
+`pan` place un son entre le haut-parleur gauche (-1) et le droit (1). `pitch` est sa vitesse, de 0,25 à 4 : à 2, il est une octave plus haut et deux fois plus court. Pour déplacer un son en boucle, rappelez `ui.sound` avec `loop=True` et le même fichier : il continue avec le nouveau volume, la nouvelle place et la nouvelle vitesse.
+
+```python
+import math
+
+def draw(ui):
+    side = math.sin(ui.time())
+    ui.begin_canvas((-10, 10), (-5, 5))
+    ui.circle((9 * side, 0), 1, fill="#6FCF97")
+    ui.end_canvas()
+    ui.sound("assets/moteur.wav", volume=0.5, loop=True, pan=0.8 * side, pitch=1 + 0.1 * side)
+```
 
 ```python
 x = 0.0

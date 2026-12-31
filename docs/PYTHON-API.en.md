@@ -641,15 +641,28 @@ A script can apply a dead zone to axes and compare a button's state with the pre
 
 | Function | Sound |
 |---|---|
-| `ui.sound(file, volume=1, loop=False)` | a sound file of the presentation, for example `"assets/bell.wav"` |
+| `ui.sound(file, volume=1, loop=False, pan=0, pitch=1)` | a sound file of the presentation, for example `"assets/bell.wav"` |
 | `ui.beep(frequency=440, duration=0.15, volume=0.3, wave="sine")` | a single note |
 | `ui.tune(notes, tempo=120, volume=0.3, wave="square", loop=False)` | a melody |
-| `ui.stop_sound()` | stops the sounds of the script |
+| `ui.stop_sound(file=None)` | stops the sounds of the script, or only those of this file |
 | `ui.sounding()` | nothing: returns `True` while a sound is playing |
 
 A melody is a text: `"C4 E4:0.5 -:1 G4:2"`. Each note has a name, an octave and a length in beats; `-` is a rest, `#` and `b` raise or lower a note, and `|` may separate the bars. The available waves are `sine`, `square`, `triangle` and `noise`.
 
 Looped sounds stop when you leave the slide, and scripts stay silent in creation mode.
+
+`pan` places a sound between the left speaker (-1) and the right one (1). `pitch` is its speed, from 0.25 to 4: 2 is an octave higher and twice as short. Call `ui.sound` again with `loop=True` and the same file to move a looped sound: it goes on with the new volume, pan and pitch.
+
+```python
+import math
+
+def draw(ui):
+    side = math.sin(ui.time())
+    ui.begin_canvas((-10, 10), (-5, 5))
+    ui.circle((9 * side, 0), 1, fill="#6FCF97")
+    ui.end_canvas()
+    ui.sound("assets/engine.wav", volume=0.5, loop=True, pan=0.8 * side, pitch=1 + 0.1 * side)
+```
 
 ```python
 x = 0.0

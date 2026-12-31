@@ -17,13 +17,15 @@ namespace media::sound
 		double duration = 0.0;						// seconds
 	};
 
-	// `owner` is the script that plays. A looping sound already played by its owner only takes the new volume.
-	void play_file(const void* owner, const std::string& path, float volume, bool loop);
+	// `owner` is the script that plays. A looping sound already played by its owner only takes the new volume, pan and pitch.
+	// `pan` goes from -1 (left) to 1 (right); `pitch` is the speed of the sound: 2 is an octave higher.
+	void play_file(const void* owner, const std::string& path, float volume, bool loop, float pan = 0.0f, float pitch = 1.0f);
 	void play_notes(const void* owner, const std::vector<Note>& notes, Wave wave, float volume, bool loop);
 	void play_tone(const void* owner, double frequency, Wave wave, float volume);
 	void set_volume(const void* owner, float volume);
 	bool playing(const void* owner);
 	void stop(const void* owner);
+	void stop_file(const void* owner, const std::string& path);
 	void stop_all();
 	// The owner is in front of the audience at this frame: its loops go on
 	void keep(const void* owner);

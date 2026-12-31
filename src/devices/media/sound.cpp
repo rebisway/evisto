@@ -57,12 +57,12 @@ namespace media::sound
 		const void* owner = nullptr;
 		std::string key;							// of a loop
 		bool loop = false;
-		float volume = 1.0f;
+		float volume = 1.0f, pan = 0.0f, pitch = 1.0f;
 		PcmPtr pcm;									// read by the voice while it plays
 		std::shared_future<PcmPtr> decoding;		// not started while valid
 		std::unique_ptr<ma_audio_buffer> buffer;
 		std::unique_ptr<ma_sound> voice;
-		size_t next = 0;							// out of real time: sample to mix
+		double next = 0.0;							// out of real time: frame to mix
 	};
 
 	static ma_engine g_engine{};
@@ -230,7 +230,7 @@ namespace media::sound
 	static bool begin(Voice& v)
 	{
 		if (g_offline)
-			return v.next = 0, !v.pcm->samples.empty();
+			return v.next = 0.0, !v.pcm->samples.empty();
 		if (v.pcm->samples.empty()) return false;
 		auto buffer = std::make_unique<ma_audio_buffer>();
 		auto config = ma_audio_buffer_config_init(ma_format_s16, channels, v.pcm->samples.size() / channels, v.pcm->samples.data(), nullptr);
@@ -244,6 +244,8 @@ namespace media::sound
 		}
 		ma_sound_set_looping(voice.get(), v.loop);
 		ma_sound_set_volume(voice.get(), v.volume);
+		ma_sound_set_pan(voice.get(), v.pan);
+		ma_sound_set_pitch(voice.get(), v.pitch);
 		if (ma_sound_start(voice.get()) != MA_SUCCESS)
 		{
 			ma_sound_uninit(voice.get());
@@ -268,7 +270,7 @@ namespace media::sound
 	}
 
 	// True when the sound is to be added
-	static bool wanted(const void* owner, const std::string& key, float volume, bool loop)
+	static bool wanted(const void* owner, const std::string& key, float volume, bool loop, float pan = 0.0f, float pitch = 1.0f)
 	{
 		if (loop)
 		{
@@ -276,24 +278,28 @@ namespace media::sound
 			for (Voice& v : g_voices)
 				if (v.loop && v.owner == owner && v.key == key)
 				{
-					v.volume = volume;
+					v.volume = volume, v.pan = pan, v.pitch = pitch;
 					if (v.voice)
+					{
 						ma_sound_set_volume(v.voice.get(), volume);
+						ma_sound_set_pan(v.voice.get(), pan);
+						ma_sound_set_pitch(v.voice.get(), pitch);
+					}
 					return false;
 				}
 		}
 		return g_voices.size() < max_voices && start();
 	}
 
-	void play_file(const void* owner, const std::string& path, float volume, bool loop)
+	void play_file(const void* owner, const std::string& path, float volume, bool loop, float pan, float pitch)
 	{
-		if (!wanted(owner, path, volume, loop))
+		if (!wanted(owner, path, volume, loop, pan, pitch))
 			return;
 		auto it = g_files.find(path);
 		if (it == g_files.end())
 			it = g_files.emplace(path, std::async(std::launch::async, decode, path).share()).first;
 		Voice v;
-		v.owner = owner, v.key = path, v.loop = loop, v.volume = volume, v.decoding = it->second;
+		v.owner = owner, v.key = path, v.loop = loop, v.volume = volume, v.pan = pan, v.pitch = pitch, v.decoding = it->second;
 		g_voices.push_back(std::move(v));
 	}
 
@@ -395,6 +401,11 @@ namespace media::sound
 		drop([&](const Voice& v) { return v.owner == owner; });
 	}
 
+	void stop_file(const void* owner, const std::string& path)
+	{
+		drop([&](const Voice& v) { return v.owner == owner && v.key == path; });
+	}
+
 	void route(std::vector<audio::Node> nodes, std::vector<audio::MidiEvent> events)
 	{
 		const bool sink = std::any_of(nodes.begin(), nodes.end(), [](const audio::Node& n) {
@@ -460,7 +471,7 @@ namespace media::sound
 				return !begin(v);
 			}
 			if (g_offline)
-				return !v.loop && v.next >= v.pcm->samples.size();
+				return !v.loop && v.next >= (double)(v.pcm->samples.size() / channels);
 			return !v.voice || ma_sound_at_end(v.voice.get());
 		});
 	}
@@ -482,15 +493,21 @@ namespace media::sound
 			if (!v.pcm || v.pcm->samples.empty())
 				continue;
 			const std::vector<int16_t>& s = v.pcm->samples;
-			for (int i = 0; i < frames * channels; i++, v.next++)
+			const size_t count = s.size() / channels;
+			// the same balance as miniaudio: the side away from the sound goes down, the other one stays
+			const float sides[channels] = { v.volume * std::min(1.0f, 1.0f - v.pan), v.volume * std::min(1.0f, 1.0f + v.pan) };
+			for (int i = 0; i < frames; i++, v.next += v.pitch)
 			{
-				if (v.next >= s.size())
+				if (v.next >= (double)count)
 				{
 					if (!v.loop)
 						break;
-					v.next = 0;
+					v.next = std::fmod(v.next, (double)count);
 				}
-				out[i] += s[v.next] / 32768.0f * v.volume;
+				const size_t at = (size_t)v.next, after = at + 1 < count ? at + 1 : v.loop ? 0 : at;
+				const float part = (float)(v.next - (double)at);
+				for (int c = 0; c < channels; c++)
+					out[i * channels + c] += (s[at * channels + c] * (1.0f - part) + s[after * channels + c] * part) / 32768.0f * sides[c];
 			}
 		}
 		g_offline_now += std::chrono::microseconds((int64_t)frames * 1000000 / rate);

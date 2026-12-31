@@ -221,21 +221,23 @@ namespace pyscript
 		return std::isfinite(v) ? (float)std::clamp(v, 0.0, 1.0) : 0.0f;
 	}
 
-	// sound(file, volume=1, loop=False)
+	// sound(file, volume=1, loop=False, pan=0, pitch=1)
 	static PyObject* ui_sound(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "file", "volume", "loop", nullptr };
+		static const char* keywords[] = { "file", "volume", "loop", "pan", "pitch", nullptr };
 		const char* file;
-		double volume = 1.0;
+		double volume = 1.0, pan = 0.0, pitch = 1.0;
 		int loop = 0;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|dp", (char**)keywords, &file, &volume, &loop))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|dpdd", (char**)keywords, &file, &volume, &loop, &pan, &pitch))
 			return nullptr;
+		if (!std::isfinite(pan) || !(pitch >= 0.25 && pitch <= 4.0))
+			return value_error("pan goes from -1 to 1 and pitch from 0.25 to 4");
 		const std::string path = g_files ? g_files(file) : file;
 		std::error_code ec;
 		if (!std::filesystem::is_regular_file(portable::utf8_path(path), ec))
 			return value_error((std::string("no sound file ") + file).c_str());
 		if (!muted())
-			media::sound::play_file(current_script(), path, read_volume(volume), loop != 0);
+			media::sound::play_file(current_script(), path, read_volume(volume), loop != 0, (float)std::clamp(pan, -1.0, 1.0), (float)pitch);
 		return none();
 	}
 
@@ -319,9 +321,16 @@ namespace pyscript
 		return none();
 	}
 
-	static PyObject* ui_stop_sound(PyObject*, PyObject*)
+	// stop_sound(file=None)
+	static PyObject* ui_stop_sound(PyObject*, PyObject* args)
 	{
-		media::sound::stop(current_script());
+		const char* file = nullptr;
+		if (!PyArg_ParseTuple(args, "|z", &file))
+			return nullptr;
+		if (file)
+			media::sound::stop_file(current_script(), g_files ? g_files(file) : file);
+		else
+			media::sound::stop(current_script());
 		return none();
 	}
 
@@ -341,10 +350,10 @@ namespace pyscript
 			{ "capture_keys", KEYWORDS(ui_capture_keys), "capture_keys(enabled=True, keys=None) -> bool: the keys no longer act in Evisto, F5 and F6 apart" },
 			{ "wheel", ui_wheel, METH_NOARGS, "wheel() -> notches of the mouse wheel; it no longer acts on the view" },
 			{ "gamepad", KEYWORDS(ui_gamepad), "gamepad(name, device=0) -> input value or None" },
-			{ "sound", KEYWORDS(ui_sound), "sound(file, volume=1, loop=False): a sound file of the presentation" },
+			{ "sound", KEYWORDS(ui_sound), "sound(file, volume=1, loop=False, pan=0, pitch=1): a sound file of the presentation; pan: -1 left, 1 right; pitch: its speed, 2 an octave higher" },
 			{ "beep", KEYWORDS(ui_beep), "beep(frequency=440, duration=0.15, volume=0.3, wave=\"sine\")" },
 			{ "tune", KEYWORDS(ui_tune), "tune(notes, tempo=120, volume=0.3, wave=\"square\", loop=False): \"C4 E4:0.5 -:1 G4:2\"" },
-			{ "stop_sound", ui_stop_sound, METH_NOARGS, "stops the sounds of the script" },
+			{ "stop_sound", ui_stop_sound, METH_VARARGS, "stop_sound(file=None): stops the sounds of the script, or those of this file" },
 			{ "sounding", ui_sounding, METH_NOARGS, "sounding() -> True while a sound of the script plays" },
 			{ nullptr, nullptr, 0, nullptr }
 		};
