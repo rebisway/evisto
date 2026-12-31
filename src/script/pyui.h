@@ -36,5 +36,8 @@ namespace pyscript
 	void close_columns();
 	void close_canvas();
 	void close_overlay();
+	void close_chart();
+	bool canvas_open();
+	bool chart_open();
 }
 #endif

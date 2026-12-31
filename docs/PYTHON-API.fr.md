@@ -68,8 +68,23 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | `ui.end_columns()` | termine les colonnes |
 | `ui.begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False)` | superpose un panneau au bord droit de l’élément précédent |
 | `ui.end_overlay()` | ferme le panneau et rétablit le curseur de mise en page |
+| `ui.message_box(title, text, buttons=("OK",))` | ouvre une boîte de dialogue ; renvoie le bouton choisi, sinon `None` |
 
-Appelez la superposition immédiatement après l’élément à couvrir, par exemple une vue `scene3d`, hors d’une disposition en colonnes. L’élément conserve sa taille. `width` est une fraction de sa largeur et `edge` la largeur du bandeau replié en multiples de la taille de police. Le résultat est `(visible, expanded, hovered)`. Passez la dernière valeur de `expanded` dans `opened` pour garder le panneau ouvert au survol, ou utilisez `pinned=True` pour l’épingler. Dessinez le contenu uniquement si `visible` est vrai. Appelez toujours `end_overlay()`. Lorsque `hovered` est vrai, ignorez les actions de la souris renvoyées par l’élément sous le panneau.
+`ui.message_box` ne bloque pas le script : appelez-la à chaque image tant que la question se pose, et cessez dès qu’elle renvoie un bouton. **Entrée** choisit le premier bouton, **Échap** le dernier. Elle ne s’ouvre qu’en présentation ou lecture, quand le script reçoit les entrées.
+
+```python
+def draw(ui):
+    if ui.button("Effacer"):
+        ui.data["ask"] = True
+    if ui.data.get("ask"):
+        answer = ui.message_box("Effacer", "Effacer le meilleur score ?", ("Effacer", "Annuler"))
+        if answer:
+            ui.data["ask"] = False
+            if answer == "Effacer":
+                ui.data["best"] = 0
+```
+
+Appelez la superposition immédiatement après l’élément à couvrir, par exemple une vue `scene3d`, hors d’une disposition en colonnes, et après `end_canvas()` ou `end_chart()` pour un canevas ou un graphique. L’élément conserve sa taille. `width` est une fraction de sa largeur et `edge` la largeur du bandeau replié en multiples de la taille de police. Le résultat est `(visible, expanded, hovered)`. Passez la dernière valeur de `expanded` dans `opened` pour garder le panneau ouvert au survol, ou utilisez `pinned=True` pour l’épingler. Dessinez le contenu uniquement si `visible` est vrai. Appelez toujours `end_overlay()`. Lorsque `hovered` est vrai, ignorez les actions de la souris renvoyées par l’élément sous le panneau.
 
 ```python
 def draw(ui):

@@ -672,9 +672,12 @@ namespace pyscript
 			return;
 		ImGui::PopClipRect();
 		g.open = false;
-		ImGui::SetCursorScreenPos(g.cursor);
-		ImGui::Dummy(ImVec2(0.0f, 0.0f));
+		// the canvas is submitted again: it stays the last item, the one an overlay covers
+		ImGui::SetCursorScreenPos(g.a);
+		ImGui::Dummy(ImVec2(g.z.x - g.a.x, g.z.y - g.a.y));
 	}
+
+	bool canvas_open() { return g.open; }
 
 	// 1, 2 or 5 times a power of ten, at least `least`
 	static double round_step(double least)

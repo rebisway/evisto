@@ -3,6 +3,15 @@
 // evisto_ui: columns and the fields of the forms (number, date, long text, choice, table)
 
 #include "script/pyui.h"
+#include "script/message_box.h"
+#include <imgui.h>
+
+namespace pyscript
+{
+	static int g_message_frame = -2;			// last frame a message box was shown
+
+	bool message_box_open() { return ImGui::GetFrameCount() - g_message_frame <= 1; }
+}
 
 #ifdef EVISTO_PYTHON
 #include <algorithm>
@@ -94,16 +103,22 @@ namespace pyscript
 	// A child window anchored to the last item, with no change to the parent flow.
 	static bool g_overlay = false;
 	static ImVec2 g_after_overlay;
+	static ImVec2 g_covered_min, g_covered_max;	// the item under the overlay
 
 	void close_overlay()
 	{
 		if (!g_overlay)
 			return;
 		ImGui::EndChild();
-		ImGui::SetCursorScreenPos(g_after_overlay);
 		ImGui::PopStyleColor();
 		ImGui::PopStyleVar();
 		g_overlay = false;
+		// the covered item is submitted again: it stays the last one, and the cursor goes back under it by an item,
+		// which Dear ImGui requires to extend the window
+		const float height = std::max(g_covered_max.y - g_covered_min.y,
+			g_after_overlay.y - g_covered_min.y - ImGui::GetStyle().ItemSpacing.y);
+		ImGui::SetCursorScreenPos(g_covered_min);
+		ImGui::Dummy(ImVec2(g_covered_max.x - g_covered_min.x, height));
 	}
 
 	static PyObject* ui_begin_overlay(PyObject*, PyObject* args, PyObject* kwargs)
@@ -115,8 +130,8 @@ namespace pyscript
 		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|ddpp", (char**)keywords,
 			&name, &width, &edge, &opened, &pinned))
 			return nullptr;
-		if (g_overlay || g_columns)
-			return value_error("begin_overlay requires no open overlay or columns");
+		if (g_overlay || g_columns || canvas_open() || chart_open())
+			return value_error("begin_overlay requires no open overlay, columns, canvas or chart");
 		if (!(width > 0.0 && width <= 1.0 && edge > 0.0 && std::isfinite(edge)))
 			return value_error("overlay width is a fraction and edge is a positive font multiple");
 		const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
@@ -136,6 +151,8 @@ namespace pyscript
 		const bool expanded = pinned || (input_active() && ((over_parent && inside(opened ? wide : strip)) || popup));
 		const float size = expanded ? wide : strip;
 		g_after_overlay = ImGui::GetCursorScreenPos();
+		g_covered_min = a;
+		g_covered_max = b;
 		ImGui::SetCursorScreenPos(ImVec2(b.x - size, a.y));
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, expanded ? ImVec2(font * .55f, font * .45f) : ImVec2(0, 0));
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
@@ -143,7 +160,7 @@ namespace pyscript
 			expanded ? ImGuiWindowFlags_None : ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 		g_overlay = true;
 		return Py_BuildValue("(NNN)", PyBool_FromLong(visible), PyBool_FromLong(expanded),
-			PyBool_FromLong(inside(size)));
+			PyBool_FromLong(input_active() && inside(size)));
 	}
 
 	static PyObject* ui_end_overlay(PyObject*, PyObject*)
@@ -151,9 +168,78 @@ namespace pyscript
 		if (!g_overlay)
 			return value_error("end_overlay without begin_overlay");
 		close_canvas();
+		close_chart();
 		close_columns();
 		close_overlay();
 		return none();
+	}
+
+	// ---- Message box ----
+
+	// message_box(title, text, buttons=("OK",)) -> the button chosen, else None: called at each frame while wanted
+	static PyObject* ui_message_box(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "title", "text", "buttons", nullptr };
+		const char* title;
+		const char* text;
+		PyObject* items = nullptr;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|O", (char**)keywords, &title, &text, &items))
+			return nullptr;
+		std::vector<std::string> buttons;
+		if (items && !read_texts(items, buttons))
+			return nullptr;
+		if (buttons.empty())
+			buttons.push_back("OK");
+		const std::string id = std::string(title) + "##message_box";
+		if (!ImGui::IsPopupOpen(id.c_str()))
+		{
+			// not over another dialog, nor where the script takes no input (creation mode, export)
+			if (!input_active() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
+				return none();
+			ImGui::OpenPopup(id.c_str());
+		}
+		// centred at each frame: the size of its text changes with the zoom
+		const float size = ImGui::GetFontSize();
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(size * 0.8f, size * 0.6f));
+		const bool shown = ImGui::BeginPopupModal(id.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
+		ImGui::PopStyleVar();
+		if (!shown)
+			return none();
+		g_message_frame = ImGui::GetFrameCount();
+		ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24.0f);
+		ImGui::TextUnformatted(text);
+		ImGui::PopTextWrapPos();
+		ImGui::Spacing();
+		// Enter takes the first button, Escape the last one
+		const bool ready = !ImGui::IsWindowAppearing();
+		int chosen = -1;
+		if (ready && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)))
+			chosen = 0;
+		if (ready && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+			chosen = (int)buttons.size() - 1;
+		// the row of the buttons is centred under the text
+		std::vector<float> widths;
+		float row = ImGui::GetStyle().ItemSpacing.x * (float)(buttons.size() - 1);
+		for (const std::string& label : buttons)
+		{
+			widths.push_back(std::max(ImGui::CalcTextSize(label.c_str()).x + size * 1.5f, size * 6.0f));
+			row += widths.back();
+		}
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (ImGui::GetContentRegionAvail().x - row) * 0.5f));
+		for (int i = 0; i < (int)buttons.size(); i++)
+		{
+			if (i)
+				ImGui::SameLine();
+			ImGui::PushID(i);
+			if (ImGui::Button(buttons[i].c_str(), ImVec2(widths[i], 0.0f)))
+				chosen = i;
+			ImGui::PopID();
+		}
+		if (chosen >= 0)
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+		return chosen < 0 ? none() : PyUnicode_FromString(buttons[chosen].c_str());
 	}
 
 	// ---- Fields ----
@@ -555,6 +641,7 @@ namespace pyscript
 			{ "end_columns", ui_end_columns, METH_NOARGS, "closes the columns" },
 			{ "begin_overlay", KEYWORDS(ui_begin_overlay), "begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False) -> (visible, expanded, hovered): a right panel over the preceding item" },
 			{ "end_overlay", ui_end_overlay, METH_NOARGS, "closes the panel and restores the layout cursor" },
+			{ "message_box", KEYWORDS(ui_message_box), "message_box(title, text, buttons=(\"OK\",)) -> the button chosen, else None" },
 			{ "number", KEYWORDS(ui_number), "number(label, value, low=None, high=None, step=None, format=\"%.2f\") -> the value" },
 			{ "date", KEYWORDS(ui_date), "date(label, value, days=None) -> \"YYYY-MM-DD\"" },
 			{ "text_area", KEYWORDS(ui_text_area), "text_area(label, text, lines=4) -> the text" },

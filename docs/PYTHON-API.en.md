@@ -68,8 +68,23 @@ The size of the text and of every control comes from the **Size** property of th
 | `ui.end_columns()` | ends the columns |
 | `ui.begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False)` | opens a child panel over the right edge of the preceding item |
 | `ui.end_overlay()` | closes the panel and restores the layout cursor |
+| `ui.message_box(title, text, buttons=("OK",))` | opens a dialog; returns the button chosen, else `None` |
 
-Use the overlay immediately after the item it covers, such as a `scene3d` view, outside a column layout. The item retains its size. `width` is a fraction of that item, and `edge` is the collapsed strip width in font sizes. The result is `(visible, expanded, hovered)`. Pass the last `expanded` result as `opened` to keep the panel open while the pointer is over it, or use `pinned=True` to hold it open. Only draw content when `visible` is true. Always call `end_overlay()`. When `hovered` is true, ignore any pointer action returned by the item beneath the panel.
+`ui.message_box` does not block the script: call it at each frame while the question stands, and stop once it returns a button. **Enter** takes the first button, **Escape** the last one. It only opens in presentation or reading mode, when the script receives input.
+
+```python
+def draw(ui):
+    if ui.button("Clear"):
+        ui.data["ask"] = True
+    if ui.data.get("ask"):
+        answer = ui.message_box("Clear", "Clear the best score?", ("Clear", "Cancel"))
+        if answer:
+            ui.data["ask"] = False
+            if answer == "Clear":
+                ui.data["best"] = 0
+```
+
+Use the overlay immediately after the item it covers, such as a `scene3d` view, outside a column layout, and after `end_canvas()` or `end_chart()` for a canvas or a chart. The item retains its size. `width` is a fraction of that item, and `edge` is the collapsed strip width in font sizes. The result is `(visible, expanded, hovered)`. Pass the last `expanded` result as `opened` to keep the panel open while the pointer is over it, or use `pinned=True` to hold it open. Only draw content when `visible` is true. Always call `end_overlay()`. When `hovered` is true, ignore any pointer action returned by the item beneath the panel.
 
 ```python
 def draw(ui):

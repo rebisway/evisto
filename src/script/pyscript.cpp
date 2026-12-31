@@ -311,7 +311,9 @@ namespace pyscript
 		s.PlotBorderSize *= k;
 	}
 
-	static void close_chart()
+	bool chart_open() { return g_chart; }
+
+	void close_chart()
 	{
 		if (!g_chart)
 			return;
@@ -1704,11 +1706,11 @@ def record(fn, arg, limit):
 			s.draw_ms = s.draw_ms < 0.0 ? ms : s.draw_ms * 0.95 + ms * 0.05;
 		}
 		close_canvas();
+		close_chart();											// forgotten, or left open by an error
 		close_columns();
 		close_overlay();
 		if (repeatable)
 			random_leave(s);
-		close_chart();											// forgotten, or left open by an error
 		g_current = nullptr;
 		if (ok)
 			return true;

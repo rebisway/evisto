@@ -37,6 +37,7 @@
 #include "model/recording.h"
 #include "remote/channel.h"
 #include "script/pyscript.h"
+#include "script/message_box.h"
 #include "script/saves.h"
 #include "settings/preferences.h"
 #include "view/polygon.h"
@@ -1389,7 +1390,7 @@ namespace ui
 			_full_widget = -1;						// left by another step or selection
 			return;
 		}
-		if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup))
+		if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && !pyscript::message_box_open())
 			return;
 		const model::Rect& r = _presentation.slides[_slide].widgets[_widget]->frame;
 		const ImVec2 pos = _camera.viewport_pos(), size = _camera.viewport_size(), end(pos.x + size.x, pos.y + size.y);
