@@ -94,7 +94,14 @@ Tous dans **Aide > Exemples**, par thème ; sources dans [`samples`](samples).
 | Travail | [`project`](samples/project), [`project-management`](samples/project-management), [`roadmap`](samples/roadmap), [`trip`](samples/trip), [`cybersecurity`](samples/cybersecurity) |
 | Culture | [`planets`](samples/planets), [`timeline`](samples/timeline), [`japanese`](samples/japanese) |
 
-Les jeux plus ambitieux créés avec Evisto, comme Wildlands 2, ont leur propre dépôt : [evisto-games](https://github.com/rebisway/evisto-games).
+### Des jeux plus ambitieux
+
+Eux aussi créés avec Evisto, dans leur propre dépôt : [evisto-games](https://github.com/rebisway/evisto-games).
+
+| [Wildlands 2](https://github.com/rebisway/evisto-games/blob/main/README.fr.md#wildlands-2) | [Mendlands](https://github.com/rebisway/evisto-games/blob/main/README.fr.md#mendlands) |
+| --- | --- |
+| [![Une fusée sur une planète qui reverdit](docs/images/game-wildlands-2.jpg)](https://github.com/rebisway/evisto-games/blob/main/README.fr.md#wildlands-2) | [![Une carrière où reviennent les arbres et l’eau](docs/images/game-mendlands.jpg)](https://github.com/rebisway/evisto-games/blob/main/README.fr.md#mendlands) |
+| Six mondes de blocs à explorer et à réparer. **Disponible** | Faire revivre une terre dévastée. En cours |
 
 ## Documentation
 

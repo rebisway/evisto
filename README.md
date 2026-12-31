@@ -94,7 +94,14 @@ All in **Help > Examples**, by theme; sources in [`samples`](samples).
 | Work | [`project`](samples/project), [`project-management`](samples/project-management), [`roadmap`](samples/roadmap), [`trip`](samples/trip), [`cybersecurity`](samples/cybersecurity) |
 | Culture | [`planets`](samples/planets), [`timeline`](samples/timeline), [`japanese`](samples/japanese) |
 
-Larger games made with Evisto, such as Wildlands 2, have their own repository: [evisto-games](https://github.com/rebisway/evisto-games).
+### Larger games
+
+Made with Evisto too, in their own repository: [evisto-games](https://github.com/rebisway/evisto-games).
+
+| [Wildlands 2](https://github.com/rebisway/evisto-games#wildlands-2) | [Mendlands](https://github.com/rebisway/evisto-games#mendlands) |
+| --- | --- |
+| [![A rocket on a planet turning green again](docs/images/game-wildlands-2.jpg)](https://github.com/rebisway/evisto-games#wildlands-2) | [![A quarry where trees and water come back](docs/images/game-mendlands.jpg)](https://github.com/rebisway/evisto-games#mendlands) |
+| Six worlds of blocks to explore and repair. **Available** | Bring a ruined land back to life. In progress |
 
 ## Documentation
 
