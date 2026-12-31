@@ -105,7 +105,10 @@ class Traffic:
 
     def load(self,city,tile):
         capacity = BRIDGE_CAPACITY if city.terrain.water(tile) else ROAD_CAPACITY
-        return self.demand[tile]/capacity
+        return self.road_demand(city,tile)/capacity
+
+    def road_demand(self,city,tile):
+        return self.demand[tile]+city.freight.road_load[tile]
 
     def band(self,city,tile):
         load = self.load(city,tile)

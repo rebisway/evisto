@@ -20,7 +20,7 @@
       "width": 1920,
       "height": 1080,
       "placement": "free",
-      "notes": "Bourgade: use the bitmap toolbars to build and inspect the city. Place bus stops with D, connect two termini with N and view the bus network with J. Press T to compare traffic. See assets/tutorial.en.md or assets/tutorial.fr.md."
+      "notes": "Bourgade: use the sidebar to build and inspect the city. Drag the factory tool (A) to create an industrial district beside a road, and press R to follow deliveries to shops. See assets/tutorial.en.md or assets/tutorial.fr.md."
     }
   ]
 }

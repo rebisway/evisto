@@ -12,6 +12,7 @@ from .police import POLICE_STATION, SERVICED
 from .health import HOSPITAL
 from .education import SCHOOL
 from .transit import STOP
+from .freight import FACTORY
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -173,6 +174,18 @@ def chunk_vertices(city,chunk):
                     box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
                 box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
                 box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind==FACTORY:
+                box(vertices,x+.055,0,z+.065,.89,.06,.87,9)
+                box(vertices,x+.12,.06,z+.13,.72,.56,.63,21)
+                for dx in (.12,.36,.60):
+                    box(vertices,x+dx,.61,z+.13,.22,.07,.63,18)
+                    box(vertices,x+dx,.67,z+.13,.12,.08,.63,17)
+                box(vertices,x+.61,.63,z+.20,.14,.53,.17,18)
+                box(vertices,x+.59,1.10,z+.18,.18,.08,.21,16)
+                box(vertices,x+.26,.07,z+.74,.30,.34,.037,17)
+                box(vertices,x+.16,.065,z+.79,.57,.03,.13,14)
+                for dx in (.22,.61):
+                    box(vertices,x+dx,.10,z+.81,.12,.105,.10,21)
             elif kind==STOP:
                 box(vertices,x+.15,0,z+.19,.70,.065,.63,18)
                 for dx in (.22,.73):
@@ -287,7 +300,7 @@ class Renderer:
             draws.append({"mesh":self.detail_meshes["car"],"transforms":poses,"pick":False})
         if overlay:
             layers = [array("f") for _ in range(3)]
-            for tile in traffic.demand.keys() | traffic.waiting.keys():
+            for tile in traffic.demand.keys() | traffic.waiting.keys() | city.freight.road_load.keys():
                 if city.terrain.chunk(tile) not in visible:
                     continue
                 x,z = tile
@@ -330,6 +343,8 @@ class Renderer:
                 height = 1.04
             elif kind==SCHOOL:
                 height = .96
+            elif kind==FACTORY:
+                height = 1.21
             elif kind==CENTER:
                 height = .79
             elif kind!="road":
@@ -658,6 +673,52 @@ class Renderer:
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
+    def freight_draws(self,ui,city,overlay):
+        freight = city.freight
+        poses = array("f")
+        for x,y,z,yaw in freight.poses(city):
+            if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                poses.extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        if poses:
+            if "freight truck" not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.12,.025,-.278,.24,.084,.55,2)
+                box(vertices,-.116,.107,-.269,.232,.175,.365,21)
+                box(vertices,-.120,.28,-.270,.24,.020,.37,11)
+                box(vertices,-.103,.106,.108,.206,.151,.158,14)
+                box(vertices,-.086,.164,.265,.172,.07,.012,20)
+                for x in (-.131,.092):
+                    for z in (-.187,-.085,.173):
+                        box(vertices,x,0,z,.039,.079,.081,2)
+                self.detail_meshes["freight truck"] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes["freight truck"],"transforms":poses,"pick":False}
+        if not overlay:
+            return
+        layers = [array("f") for _ in range(4)]
+        for x,z in freight.road_load:
+            if city.terrain.chunk((x,z)) in self.handles:
+                height = .128 if city.terrain.water((x,z)) else .057
+                layers[0].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for cell,kind in city.tiles.items():
+            if kind not in (FACTORY,"shop") or city.terrain.chunk(cell) not in self.handles:
+                continue
+            x,z = cell
+            if kind==FACTORY:
+                band,height = (3 if cell in freight.factories else 2),1.21
+            else:
+                band,height = (1 if freight.inventory.get(cell,0)>0 else 2),1.02
+            layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for band,transforms in enumerate(layers):
+            if not transforms:
+                continue
+            key = ("freight",band)
+            if key not in self.detail_meshes:
+                vertices = array("f")
+                half = .17 if not band else .22
+                box(vertices,-half,0,-half,2*half,.011,2*half,(14,13,15,22)[band])
+                self.detail_meshes[key] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
+
     def draw(self,ui,city,camera,aim,traffic,view):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
@@ -695,10 +756,11 @@ class Renderer:
         draws.extend(self.health_draws(ui,city,view=="health"))
         draws.extend(self.education_draws(ui,city,view=="education"))
         draws.extend(self.transit_draws(ui,city,view=="transit"))
+        draws.extend(self.freight_draws(ui,city,view=="freight"))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.
         return ui.scene3d(draws,eye=eye,target=target,fov=44,near=.2,far=115,
-                          height=305 if view=="transit" else 350,
+                          height=563,
                           background="#88a9aa",shader=SHADER,hover=True)
 

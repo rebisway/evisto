@@ -5,7 +5,7 @@ ICONS = (
     "water pipe","pumping station","sewer","treatment plant","sorting center","fire station",
     "police station","hospital","school","bus stop","line","traffic","power","water",
     "pollution","waste","fire","security","health","education","transit","pause","resume",
-    "new","found","cancel","remove",
+    "new","found","cancel","remove","factory","freight",
 )
 PARTS = {icon:(index%8,index//8) for index,icon in enumerate(ICONS)}
 ATLAS = "assets/toolbar.png"
@@ -15,28 +15,34 @@ class Toolbar:
     def __init__(self):
         self.held = False
 
-    def draw(self,ui,rows,caption,active):
-        height = .57+.92*len(rows)
-        ui.begin_canvas((0,22),(0,height),height=height/22,background="#172536",equal=False,mouse=True)
+    def draw(self,ui,groups,caption,active,columns=7):
+        width = columns*1.04+.18
+        height = .62+sum(.98*len(rows)+(.52 if title else 0) for title,rows in groups)
+        ui.begin_canvas((0,width),(0,height),height=height/width,background="#172536",equal=False,mouse=True)
         pointer = ui.mouse()
         held = bool(pointer and pointer[2])
         pressed = active and held and not self.held
         self.held = held
         clicked = None
-        for row,buttons in enumerate(rows):
-            y = height-.50-row*.92
-            for col,(action,icon,label,selected) in enumerate(buttons):
-                x = .55+col*1.04
-                hovered = pointer and abs(pointer[0]-x)<.46 and abs(pointer[1]-y)<.44
-                if hovered:
-                    caption = label
-                    if pressed:
-                        clicked = action
-                u,v = PARTS[icon]
-                # Atlas rows 5–9 hold the brighter state for selected and hovered buttons.
-                ui.sprite(ATLAS,(x,y),width=.92,height=.88,
-                          part=(u,v+5*int(bool(selected or hovered)),8,10))
+        y = height-.50
+        for title,rows in groups:
+            if title:
+                ui.label(title,(.16,y+.14),color="#96B8D5",size=.86,align="right")
+                y -= .52
+            for buttons in rows:
+                for col,(action,icon,label,selected) in enumerate(buttons):
+                    x = .61+col*1.04
+                    hovered = pointer and abs(pointer[0]-x)<.46 and abs(pointer[1]-y)<.44
+                    if hovered:
+                        caption = label
+                        if pressed:
+                            clicked = action
+                    u,v = PARTS[icon]
+                    # The bottom half of the atlas contains the selected state.
+                    ui.sprite(ATLAS,(x,y),width=.92,height=.88,
+                              part=(u,v+5*int(bool(selected or hovered)),8,10))
+                y -= .98
         # "right" places the label to the right of its anchor.
-        ui.label(caption,(.22,.31),color="#D2E5F5",align="right")
+        ui.label(caption,(.16,.31),color="#D2E5F5",size=.88,align="right")
         ui.end_canvas()
         return clicked

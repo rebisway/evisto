@@ -14,11 +14,13 @@ from .police import POLICE_STATION, SERVICED
 from .health import BEDS, HOSPITAL
 from .education import SCHOOL, SEATS
 from .toolbar import Toolbar
+from .hud import metrics, overview, toolbar_rows
+from .freight import FACTORY, FACTORY_STORAGE, SHOP_STORAGE
 from .transit import CAPACITY as LINE_CAPACITY, LINE_COST, STOP
 
 SAVE = "bourgade_city_v2"
 TOOLS = (*COSTS,"line")
-TOOL_KEYS = "1234567890sebcihkdn"
+TOOL_KEYS = "1234567890sebcihkdan"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
@@ -30,6 +32,7 @@ VIEWS = (
     ("health","m","Medical coverage (M)","Hide medical coverage (M)"),
     ("education","u","School coverage (U)","Hide school coverage (U)"),
     ("transit","j","Bus network (J)","Hide bus network (J)"),
+    ("freight","r","Freight view (R)","Hide freight (R)"),
 )
 
 TEXT = {
@@ -123,6 +126,15 @@ TEXT = {
     "Bus riders":"Navetteurs en bus", "Car commuters":"Navetteurs en voiture", "Active lines":"Lignes actives",
     "Stops served":"Arrêts desservis", "Passengers":"Voyageurs", "Suspended":"Suspendue",
     "Transit":"Transports en commun", "No bus line":"Aucune ligne de bus",
+    "Construction":"Construction", "Map and controls":"Vues et commandes",
+    "Factory":"Usine", "Freight view (R)":"Vue fret (R)", "Hide freight (R)":"Masquer le fret (R)",
+    "Produced (month)":"Produites (mois)", "Freight trucks":"Camions de fret",
+    "Delivered (total)":"Livrées (cumul)", "Sold (month)":"Vendues (mois)",
+    "Freight in transit":"Fret en transit", "Inventory":"Stock", "Factory ready":"Usine en service",
+    "Factory needs road, power and water":"L’usine a besoin d’une route, de courant et d’eau",
+    "Reachable by freight":"Accessible au fret", "No factory route":"Aucune usine accessible",
+    "Truck route":"Trajet de fret", "Factory in service":"Usine en service",
+    "Shop stocked":"Commerce approvisionné", "Empty or offline":"Vide ou hors service",
     "Green: bus route | Blue: served stop | Red: unserved stop":
         "Vert : ligne de bus | Bleu : arrêt desservi | Rouge : arrêt non desservi",
 }
@@ -206,7 +218,7 @@ class Game:
         actions = [("found","found",t("Found city"),False)]
         if self.city is not None:
             actions.append(("cancel","cancel",t("Cancel"),False))
-        click = self.toolbar.draw(ui,[actions],t("Found city"),ui.active())
+        click = self.toolbar.draw(ui,[(None,[actions])],t("Found city"),ui.active(),columns=22)
         if (click=="found" or ui.key("enter")) and ui.active():
             self.start(ui,City(SIZES[self.size_index],GOALS[self.goal_index]))
             self.persist(ui)
@@ -263,12 +275,8 @@ class Game:
             for index,key in enumerate(TOOL_KEYS):
                 if ui.key(key):
                     self.select_tool(index)
-        ui.text(f"{t('Residents')} {city.population}/{city.goal}    |    {t('Jobs')} {city.jobs}    |    "
-                f"{t('Treasury')} {city.cash}    |    {t('Cash flow')} {city.last_income:+d}    |    {t('Month')} {city.month}")
-        ui.text(t("Objective reached" if city.won else "Banks linked" if city.crossed else "Banks separate"))
-        prior_tax = city.tax
-        city.tax = ui.slider(t("Tax %"),city.tax,0,20)
-        changed = changed or prior_tax!=city.tax
+        overview(ui,city,t)
+        ui.begin_columns((1,2.8))
         tools = [(i,kind,f"{t(kind.title())} [{key.upper()}]",self.tool==i)
                  for i,(key,kind) in enumerate(zip(TOOL_KEYS,TOOLS))]
         controls = [("pause","resume" if self.paused else "pause",t("Resume" if self.paused else "Pause"),self.paused),
@@ -277,7 +285,8 @@ class Game:
                         for view,key,show,hide in VIEWS)
         if self.view=="transit" and city.transit.lines:
             controls.append(("remove","remove",t("Remove selected bus line"),False))
-        click = self.toolbar.draw(ui,[tools,controls],tools[self.tool][2],active)
+        panels = [(t("Construction"),toolbar_rows(tools)),(t("Map and controls"),toolbar_rows(controls))]
+        click = self.toolbar.draw(ui,panels,tools[self.tool][2],active)
         if isinstance(click,int):
             self.select_tool(click)
         if click=="pause":
@@ -292,6 +301,13 @@ class Game:
             if active and (click==view or ui.key(key)):
                 self.view = None if self.view==view else view
                 changed = True
+        ui.spacing()
+        prior_tax = city.tax
+        city.tax = ui.slider(t("Tax %"),city.tax,0,20)
+        changed = changed or prior_tax!=city.tax
+        if self.view:
+            ui.separator()
+            ui.text(next(t(show) for view,_,show,_ in VIEWS if view==self.view),color="#A0C2DF")
         self.traffic.sync(city)
         if active and not self.paused:
             self.traffic.advance(city,dt)
@@ -301,6 +317,18 @@ class Game:
             changed = city.health.advance(city,self.traffic,dt) or changed
             changed = city.education.advance(city,self.traffic,dt) or changed
             city.transit.advance(city,self.traffic,dt)
+            changed = city.freight.advance(city,self.traffic,dt) or changed
+        freight = city.freight
+        if self.view=="freight":
+            metrics(ui,[(t("Produced (month)"),freight.produced),(t("Sold (month)"),freight.sold),
+                        (t("Delivered (total)"),freight.delivered),(t("Freight trucks"),len(freight.trucks)),
+                        (t("Freight in transit"),sum(truck.cargo for truck in freight.trucks.values()))])
+            ui.text("■ "+t("Truck route"),color="#FFC878")
+            ui.same_line()
+            ui.text("■ "+t("Factory in service"),color="#92CEFF")
+            ui.text("■ "+t("Shop stocked"),color="#94DBB3")
+            ui.same_line()
+            ui.text("■ "+t("Empty or offline"),color="#FF9D96")
         if self.view=="traffic":
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Bus riders')}: {self.traffic.bus_commuters}  |  "
                     f"{t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
@@ -366,36 +394,23 @@ class Game:
                     f"{t('School seats')}: {seats-enrolled}  |  {t('Buses out')}: {len(education.buses)}  |  "
                     f"{t('Pupil trips')}: {education.rides}")
             ui.text(t("Green: all enrolled | Amber: seats missing | Red: uncovered | Blue: school"))
-        ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
-        hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
-        self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
-        down = bool(hit and hit[5] and active)
         kind = TOOLS[self.tool]
-        focus = (int(self.camera.x),int(self.camera.z))
-        if active and ui.key("enter"):
-            self.notice = self.build(focus,kind)
-            changed = changed or isinstance(self.notice,int)
-        if down and (not self.was_down or kind in ("road","power line",PIPE,SEWER) and self.aim!=self.stroke):
-            path = line(self.stroke,self.aim) if self.was_down and self.stroke else (self.aim,)
-            for cell in path:
-                self.notice = self.build(cell,kind)
-                changed = changed or isinstance(self.notice,int)
-                if self.notice not in ("occupied",) and not isinstance(self.notice,int):
-                    break
-        self.stroke = self.aim if down else None
-        self.was_down = down
-        if active and not self.paused:
-            self.elapsed += dt
-            if self.elapsed>=3:
-                self.elapsed -= 3
-                city.advance()
-                changed = True
-        if changed:
-            self.persist(ui)
+        if self.aim is not None or kind=="line" or isinstance(self.notice,str):
+            ui.separator()
         if self.view=="traffic" and city.tiles.get(self.aim)=="road":
-            ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
+            ui.text(f"{t('Demand')}: {self.traffic.road_demand(city,self.aim)}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="freight":
+                tile_kind = city.tiles.get(self.aim)
+                if tile_kind in (FACTORY,"shop"):
+                    stock = freight.inventory.get(self.aim,0)
+                    capacity = FACTORY_STORAGE if tile_kind==FACTORY else SHOP_STORAGE
+                    if tile_kind==FACTORY:
+                        label = "Factory ready" if self.aim in freight.factories else "Factory needs road, power and water"
+                    else:
+                        label = "Reachable by freight" if self.aim in freight.covered else "No factory route"
+                    ui.text(f"{t(label)}  |  {t('Inventory')}: {stock}/{capacity}")
             if self.view=="transit" and city.tiles.get(self.aim)==STOP:
                 lines = transit.stop_options.get(self.aim,())
                 ui.text(f"{t('Bus Stop')}  |  {t('Active lines')}: {len(lines)}")
@@ -508,3 +523,30 @@ class Game:
             step = "Choose the first terminus" if self.line_start is None else "Choose the other terminus"
             status = t(self.notice) if isinstance(self.notice,str) else t(step)
             ui.text(f"{t('Line')}  |  {status}  |  {t('Cost')} {LINE_COST}")
+        ui.next_column()
+        hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
+        ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
+        ui.end_columns()
+        self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
+        down = bool(hit and hit[5] and active)
+        focus = (int(self.camera.x),int(self.camera.z))
+        if active and ui.key("enter"):
+            self.notice = self.build(focus,kind)
+            changed = changed or isinstance(self.notice,int)
+        if down and (not self.was_down or kind in ("road","power line",PIPE,SEWER,FACTORY) and self.aim!=self.stroke):
+            path = line(self.stroke,self.aim) if self.was_down and self.stroke else (self.aim,)
+            for cell in path:
+                self.notice = self.build(cell,kind)
+                changed = changed or isinstance(self.notice,int)
+                if self.notice not in ("occupied",) and not isinstance(self.notice,int):
+                    break
+        self.stroke = self.aim if down else None
+        self.was_down = down
+        if active and not self.paused:
+            self.elapsed += dt
+            if self.elapsed>=3:
+                self.elapsed -= 3
+                city.advance()
+                changed = True
+        if changed:
+            self.persist(ui)

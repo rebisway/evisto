@@ -5,7 +5,7 @@ from .utilities import OFFLINE, UtilityGrid
 PUMP = "pumping station"
 PIPE = "water pipe"
 OUTPUT = 24
-LOAD = {"home":2,"shop":3,"fire station":2,"hospital":3,"school":2}
+LOAD = {"home":2,"shop":3,"fire station":2,"hospital":3,"school":2,"factory":2}
 CONDUCTORS = {"road",PIPE,PUMP}
 
 

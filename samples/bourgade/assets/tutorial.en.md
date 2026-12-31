@@ -151,7 +151,7 @@ For a reproducible bridge check, start on a city with occupied homes on both ban
 
 ## Milestone eleven — Public transit and bitmap toolbar
 
-The first bitmap row contains construction tools. The second contains pause, new city and the map views. Hover to reveal the localized label and shortcut. The highlighted tile shows the current tool or view. The keyboard shortcuts and Enter to build at the camera focus still work.
+The bitmap sidebar groups construction tools separately from map views, pause and new city. Hover to reveal the localized label and shortcut. The highlighted tile shows the current tool or view. The keyboard shortcuts and Enter to build at the camera focus still work.
 
 Build bus stops beside connected roads with **D**. Select **N** and choose two different stops as termini. The line follows the shortest connected road and serves the intermediate stops it passes. A stop costs 22 to build and 1 per month. A line costs 65 to open and 6 per month, runs two buses and can carry 120 commuters. Buses pause at stops and slow down with traffic. A road cut suspends the line until a route is available again. Removing a terminus removes its lines.
 
@@ -160,3 +160,15 @@ Press **J** to see green corridors, blue served stops and red unserved stops. Th
 Transit in transit.py uses the shared road search to find the corridor and walking catchments. Traffic.sync assigns bus seats before generating private traffic and adds the bus load to the road demand. ui.data stores only line endpoints. Bus schedules and ridership are rebuilt from the road graph on load. Renderer.transit_draws instances one bus mesh with scene3d. Toolbar.draw uses ui.sprite with part to select a tile in the PNG atlas, and uses ui.mouse on the canvas to detect clicks. It looks up almost all labels through the same language table as the rest of the interface.
 
 To verify in Vulkan with the bridge, open a city that has homes and shops on opposite banks and one congested bridge. Capture the traffic view, build stops near both sets of buildings and connect them, then compare the bridge in the traffic view. Cut and repair the bridge to verify suspension and automatic recovery.
+
+## Milestone twelve — Industry and freight
+
+Select **A** to build a factory beside a road connected to the starting square. Drag along suitable roadside tiles to create an industrial district. Each factory costs 110 to build and 4 per month, and requires 3 units of electricity and 2 of water. An operational factory makes up to 10 units per month and holds up to 30. Each factory runs one truck carrying up to 6 units per trip.
+
+Trucks use the road network to supply shops. They favor the lowest projected inventory and use road distance to break ties. A shop stores up to 12 units and sells up to 4 per month while open, adding 2 to the city budget per unit sold. Trucks return to their factories after unloading. Congestion slows deliveries, and trucks themselves contribute to road load. If a road cut interrupts a trip, its cargo goes back into the factory stock if that factory still exists.
+
+Press **R** to inspect freight. Orange marks truck routes, blue operational factories, green stocked shops, and red empty shops or factories out of service. The sidebar shows production and sales for the last month, cumulative delivered goods and current cargo in transit. Hover on a factory or shop to check inventory. The header holds the city-wide metrics. Construction and view controls have their own labeled groups in the sidebar, leaving the full map height for the scene.
+
+Freight in freight.py uses service_tree and road_pose in routing.py. It reserves space at the shop before dispatch, so two trucks cannot overfill it. The snapshot keeps inventories and cumulative deliveries, crediting any cargo in transit back to its factory for redispatch on reload. Renderer.freight_draws instances a shared truck mesh in scene3d. The interface uses begin_columns for the sidebar and map, and sprite for the bitmap atlas.
+
+For a reproducible bridge check, start in a powered, watered city with shops on one bank and build a factory on the other with key a and key enter. Select key r. Wait for one monthly production cycle, then watch a truck cross the bridge. Verify that delivered goods enter the shop and that sales appear on a following month. Cut and repair the only bridge to check that dispatch stops and resumes, and inspect the sidebar and map at presentation size.
