@@ -15,8 +15,11 @@ namespace pyscript
 	static std::string g_toast;
 	static double g_toast_end = 0.0;
 
+	static float g_interface_size = 0.0f;		// text of the interface, before the scale of the screen
+
 	void draw_toast()
 	{
+		g_interface_size = ImGui::GetStyle().FontSizeBase;		// asked outside the scripts, whose text follows the zoom
 		const double left = g_toast_end - ImGui::GetTime();
 		if (g_toast.empty() || left <= 0.0)
 			return;
@@ -200,7 +203,7 @@ namespace pyscript
 	static std::string g_answer;				// the field of the input box open
 
 	// A modal box shown while it is called; the index of the button chosen, -1 until then. With `value`, a text field
-	static int dialog(const char* title, const char* text, const std::vector<std::string>& buttons, bool value, const char* initial)
+	static int dialog_content(const char* title, const char* text, const std::vector<std::string>& buttons, bool value, const char* initial)
 	{
 		const std::string id = std::string(title) + "##message_box";
 		if (!ImGui::IsPopupOpen(id.c_str()))
@@ -267,40 +270,70 @@ namespace pyscript
 		return chosen;
 	}
 
-	// message_box(title, text, buttons=("OK",)) -> the button chosen, else None
+	// The size of the text of a box: `scale` times the one of the script, or with `fixed` the one of the interface, whatever the zoom
+	struct BoxText
+	{
+		double scale = 1.0;
+		int fixed = 0;
+	};
+
+	static bool valid(const BoxText& box)
+	{
+		return (box.scale >= 0.25 && box.scale <= 4.0) || value_error("size goes from 0.25 to 4");
+	}
+
+	static int dialog(const char* title, const char* text, const std::vector<std::string>& buttons, const BoxText& box, bool value = false, const char* initial = nullptr)
+	{
+		const ImGuiStyle& style = ImGui::GetStyle();
+		const float before = style.FontSizeBase, after = (box.fixed && pyscript::g_interface_size > 0.0f ? pyscript::g_interface_size : before) * (float)box.scale;
+		const float f = after / before;
+		// what surrounds the text goes with it
+		ImGui::PushFont(nullptr, after);
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x * f, style.FramePadding.y * f));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(style.ItemSpacing.x * f, style.ItemSpacing.y * f));
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, style.FrameRounding * f);
+		const int chosen = dialog_content(title, text, buttons, value, initial);
+		ImGui::PopStyleVar(3);
+		ImGui::PopFont();
+		return chosen;
+	}
+
+	// message_box(title, text, buttons=("OK",), size=1, fixed=False) -> the button chosen, else None
 	static PyObject* ui_message_box(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "title", "text", "buttons", nullptr };
+		static const char* keywords[] = { "title", "text", "buttons", "size", "fixed", nullptr };
 		const char* title;
 		const char* text;
 		PyObject* items = nullptr;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|O", (char**)keywords, &title, &text, &items))
+		BoxText box;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|Odp", (char**)keywords, &title, &text, &items, &box.scale, &box.fixed) || !valid(box))
 			return nullptr;
 		std::vector<std::string> buttons;
 		if (items && !read_texts(items, buttons))
 			return nullptr;
 		if (buttons.empty())
 			buttons.push_back("OK");
-		const int chosen = dialog(title, text, buttons, false, nullptr);
+		const int chosen = dialog(title, text, buttons, box);
 		return chosen < 0 ? none() : PyUnicode_FromString(buttons[chosen].c_str());
 	}
 
-	// input_box(title, question, value="", buttons=("OK", "Cancel")) -> (accepted, text), else None
+	// input_box(title, question, value="", buttons=("OK", "Cancel"), size=1, fixed=False) -> (accepted, text), else None
 	static PyObject* ui_input_box(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "title", "question", "value", "buttons", nullptr };
+		static const char* keywords[] = { "title", "question", "value", "buttons", "size", "fixed", nullptr };
 		const char* title;
 		const char* question;
 		const char* value = "";
 		PyObject* items = nullptr;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|sO", (char**)keywords, &title, &question, &value, &items))
+		BoxText box;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "ss|sOdp", (char**)keywords, &title, &question, &value, &items, &box.scale, &box.fixed) || !valid(box))
 			return nullptr;
 		std::vector<std::string> buttons;
 		if (items && !read_texts(items, buttons))
 			return nullptr;
 		if (buttons.empty())
 			buttons = { "OK", "Cancel" };
-		const int chosen = dialog(title, question, buttons, true, value);
+		const int chosen = dialog(title, question, buttons, box, true, value);
 		if (chosen < 0)
 			return none();
 		// the first button accepts, the others give up
@@ -779,8 +812,8 @@ namespace pyscript
 			{ "end_columns", ui_end_columns, METH_NOARGS, "closes the columns" },
 			{ "begin_overlay", KEYWORDS(ui_begin_overlay), "begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False) -> (visible, expanded, hovered): a right panel over the preceding item" },
 			{ "end_overlay", ui_end_overlay, METH_NOARGS, "closes the panel and restores the layout cursor" },
-			{ "message_box", KEYWORDS(ui_message_box), "message_box(title, text, buttons=(\"OK\",)) -> the button chosen, else None" },
-			{ "input_box", KEYWORDS(ui_input_box), "input_box(title, question, value=\"\", buttons=(\"OK\", \"Cancel\")) -> (accepted, text), else None" },
+			{ "message_box", KEYWORDS(ui_message_box), "message_box(title, text, buttons=(\"OK\",), size=1, fixed=False) -> the button chosen, else None; size: times the text of the script; fixed: times the one of the interface, whatever the zoom" },
+			{ "input_box", KEYWORDS(ui_input_box), "input_box(title, question, value=\"\", buttons=(\"OK\", \"Cancel\"), size=1, fixed=False) -> (accepted, text), else None" },
 			{ "toast", KEYWORDS(ui_toast), "toast(text, seconds=3): a short message which goes away by itself" },
 			{ "tooltip", ui_tooltip, METH_VARARGS, "tooltip(text): shown while the mouse rests on the preceding item" },
 			{ "tabs", ui_tabs, METH_VARARGS, "tabs(label, index, names) -> the index of the tab chosen" },

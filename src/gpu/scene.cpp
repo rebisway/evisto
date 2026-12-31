@@ -208,7 +208,7 @@ namespace gpu
 		if (!compiled.shader)
 			return compiled.error.empty() ? "3D is not available" : compiled.error;
 		auto step = [](float v) { return std::clamp(((int)v + 63) / 64 * 64, 64, 2048); };
-		const int width = step(b.x - a.x), height = step(b.y - a.y);
+		const int width = step((b.x - a.x) * view.resolution), height = step((b.y - a.y) * view.resolution);
 		Picture& s = pictures[{ key, width, height }];
 		s.used = ImGui::GetFrameCount();
 		if (!s.target[0])

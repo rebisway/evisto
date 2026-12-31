@@ -68,8 +68,8 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | `ui.end_columns()` | termine les colonnes |
 | `ui.begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False)` | superpose un panneau au bord droit de l’élément précédent |
 | `ui.end_overlay()` | ferme le panneau et rétablit le curseur de mise en page |
-| `ui.message_box(title, text, buttons=("OK",))` | ouvre une boîte de dialogue ; renvoie le bouton choisi, sinon `None` |
-| `ui.input_box(title, question, value="", buttons=("OK", "Cancel"))` | la même boîte avec un champ de saisie ; renvoie `(accepté, texte)`, sinon `None` |
+| `ui.message_box(title, text, buttons=("OK",), size=1, fixed=False)` | ouvre une boîte de dialogue ; renvoie le bouton choisi, sinon `None` |
+| `ui.input_box(title, question, value="", buttons=("OK", "Cancel"), size=1, fixed=False)` | la même boîte avec un champ de saisie ; renvoie `(accepté, texte)`, sinon `None` |
 | `ui.toast(text, seconds=3)` | message bref en bas de l’écran, qui disparaît seul |
 | `ui.tooltip(text)` | bulle d’aide sur l’élément précédent |
 | `ui.tabs(label, index, names)` | rangée d’onglets ; renvoie l’indice de l’onglet choisi |
@@ -87,6 +87,8 @@ def draw(ui):
             if answer == "Effacer":
                 ui.data["best"] = 0
 ```
+
+`size` règle le texte des deux boîtes : 1 est celui du script, 0,7 un texte plus petit, de 0,25 à 4. Ce texte suit le zoom de la diapo ; avec `fixed=True`, il se mesure au texte de l’interface d’Evisto et garde la même taille à l’écran quel que soit le zoom : `ui.message_box("Effacer", "Effacer le meilleur score ?", ("Effacer", "Annuler"), size=1.1, fixed=True)`.
 
 `ui.input_box` s’appelle comme `ui.message_box`. `value` remplit le champ à l’ouverture, le premier bouton ou **Entrée** accepte. `ui.toast` s’appelle une fois, au moment de l’événement : appelée à chaque image, elle resterait affichée. Comme `ui.radio`, `ui.tabs` reçoit l’indice en cours et renvoie celui choisi ; le script dessine ensuite le contenu de l’onglet.
 
@@ -994,6 +996,22 @@ def draw(ui):
 ![Le même cube, agrandi : des bords en escalier, puis lissés](images/smooth-edges.png)
 
 Une carte graphique qui en propose moins prend le nombre le plus proche en dessous.
+
+### Une image plus légère
+
+`resolution`, de 0,1 à 1, fait calculer à `ui.scene3d` une image plus petite, puis l’étire à sa place. La scène garde sa taille sur la diapo, et le pointeur trouve toujours ce qui est dessous. À 0,7, la carte graphique calcule deux fois moins de pixels : l’image est un peu plus douce, et une scène lourde bien plus rapide. Avec `samples`, les bords restent nets.
+
+```python
+cube = None
+
+def draw(ui):
+    global cube
+    if cube is None:
+        cube = ui.mesh_shape("box", 1, 1, 1)
+    sharp = ui.slider("Résolution", ui.data.get("sharp", 1.0), 0.1, 1.0)
+    ui.data["sharp"] = sharp
+    ui.scene3d([{"mesh": cube, "turn": 0.1}], eye=(2, 2, -3), height=300, samples=4, resolution=sharp)
+```
 
 ## Physique
 

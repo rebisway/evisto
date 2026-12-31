@@ -58,6 +58,7 @@ namespace gpu
 		std::string name;							// of the pass the picture makes; empty: none
 		bool shown = true;							// false: only a pass, `a` and `b` give its size
 		int samples = 1;							// per pixel: 2, 4 or 8 smooth the edges, at most what the card has
+		float resolution = 1.0f;					// pixels worked out along a side, for one of the rectangle; the picture is then stretched
 		double time = 0.0;
 		uint32_t background = 0x10151FFF;			// RGBA
 		ScenePick* pick = nullptr;					// filled by draw_scene()

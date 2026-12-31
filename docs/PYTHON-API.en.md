@@ -68,8 +68,8 @@ The size of the text and of every control comes from the **Size** property of th
 | `ui.end_columns()` | ends the columns |
 | `ui.begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False)` | opens a child panel over the right edge of the preceding item |
 | `ui.end_overlay()` | closes the panel and restores the layout cursor |
-| `ui.message_box(title, text, buttons=("OK",))` | opens a dialog; returns the button chosen, else `None` |
-| `ui.input_box(title, question, value="", buttons=("OK", "Cancel"))` | the same box with a text field; returns `(accepted, text)`, else `None` |
+| `ui.message_box(title, text, buttons=("OK",), size=1, fixed=False)` | opens a dialog; returns the button chosen, else `None` |
+| `ui.input_box(title, question, value="", buttons=("OK", "Cancel"), size=1, fixed=False)` | the same box with a text field; returns `(accepted, text)`, else `None` |
 | `ui.toast(text, seconds=3)` | short message at the bottom of the screen, gone by itself |
 | `ui.tooltip(text)` | help bubble on the preceding item |
 | `ui.tabs(label, index, names)` | row of tabs; returns the index of the tab chosen |
@@ -87,6 +87,8 @@ def draw(ui):
             if answer == "Clear":
                 ui.data["best"] = 0
 ```
+
+`size` sets the text of both boxes: 1 is the text of the script, 0.7 a smaller one, from 0.25 to 4. This text follows the zoom of the slide; with `fixed=True`, it is measured against the text of the interface of Evisto instead, and stays as large on screen whatever the zoom: `ui.message_box("Clear", "Clear the best score?", ("Clear", "Cancel"), size=1.1, fixed=True)`.
 
 `ui.input_box` is called like `ui.message_box`. `value` fills the field when it opens, the first button or **Enter** accepts. Call `ui.toast` once, when the event happens: called at each frame, it would stay. Like `ui.radio`, `ui.tabs` takes the current index and returns the chosen one; the script then draws the content of the tab.
 
@@ -994,6 +996,22 @@ def draw(ui):
 ![The same cube, enlarged: jagged edges, then smooth ones](images/smooth-edges.png)
 
 A graphics card which has fewer takes the nearest number below.
+
+### A lighter picture
+
+`resolution`, from 0.1 to 1, has `ui.scene3d` work out a smaller picture, then stretch it to its place. The scene keeps its size on the slide, and the pointer still finds what is under it. At 0.7, the graphics card works out half of the pixels: the picture is a little softer, and a heavy scene much faster. Edges stay clean with `samples`.
+
+```python
+cube = None
+
+def draw(ui):
+    global cube
+    if cube is None:
+        cube = ui.mesh_shape("box", 1, 1, 1)
+    sharp = ui.slider("Resolution", ui.data.get("sharp", 1.0), 0.1, 1.0)
+    ui.data["sharp"] = sharp
+    ui.scene3d([{"mesh": cube, "turn": 0.1}], eye=(2, 2, -3), height=300, samples=4, resolution=sharp)
+```
 
 ## Physics
 
