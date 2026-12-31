@@ -270,7 +270,6 @@ namespace ui
 		_script_manager->scripts_ran = may_run;
 		if (_script_manager->scripts_allowed.refused())
 			_script_manager->open_scripts_dialog = false;
-		autostart();
 		update_fields();
 		step_simulation();
 		_devices->connect(_presentation, *_connection_manager, _prefs);
@@ -284,6 +283,7 @@ namespace ui
 		canvas();
 		camera_buttons();
 		rest_layout();									// the thumbnails and the presenter screen do not follow the opening
+		autostart();									// once the slides have their places and the view its size: not so at the first frame
 		script_requests();
 		if (!_presenting)
 		{

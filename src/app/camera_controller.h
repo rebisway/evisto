@@ -17,6 +17,7 @@ namespace ui
 		bool dragged = false;						// ... and moved beyond the drag threshold: not a click
 		bool panning = false;						// right button went down on the wheel: the view follows the mouse
 		double refit_until = -1.0;
+		int refit_frames = 0;						// and the last frame for it at least: loading a script can take all this time
 		float dock_width = 0.0f;					// of the docked properties in the last frame
 		void set_viewport(const ImVec2& pos, float width, float height, float panel, float dock, float left, float top, float right, float bottom);
 		ImVec2 view_center() const;

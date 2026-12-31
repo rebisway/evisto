@@ -21,6 +21,7 @@
 namespace ui
 {
 	static constexpr double refit_time = 1.0;			// seconds during which the new size of the window frames the step again
+	static constexpr int refit_least = 10;				// frames, the same when they are slow
 
 	void restore_window(GLFWwindow* window, const WindowPlacement& p)
 	{
@@ -112,6 +113,7 @@ namespace ui
 		_editing = false;
 		_canvas->set_tool(CanvasEditor::Tool::None);
 		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
+		_camera_controller->refit_frames = ImGui::GetFrameCount() + refit_least;
 		if (from_start)
 			_slide = _widget = -1;
 		if (from_start && _presentation.full_script && !_export_manager->movie && start_on_script())
@@ -207,12 +209,14 @@ namespace ui
 		_editing = true;
 		_back_from_talk = true;
 		_camera_controller->refit_until = ImGui::GetTime() + refit_time;
+		_camera_controller->refit_frames = ImGui::GetFrameCount() + refit_least;
 	}
 
 	void App::refit(const ImVec2& previous_size)
 	{
 		const ImVec2 size = _camera.viewport_size();
-		if (ImGui::GetTime() > _camera_controller->refit_until || (size.x == previous_size.x && size.y == previous_size.y))
+		const bool over = ImGui::GetTime() > _camera_controller->refit_until && ImGui::GetFrameCount() > _camera_controller->refit_frames;
+		if (over || (size.x == previous_size.x && size.y == previous_size.y))
 			return;
 		_recording_manager->view_set = true;									// not a move of the presenter
 		if (_player->opening().kind != model::Opening::None && _player->opening().holds_view)
