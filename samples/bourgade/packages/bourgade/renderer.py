@@ -10,6 +10,7 @@ from .waste import CENTER, LOAD as WASTE_LOAD, TRUCK_CAPACITY
 from .fire import FLAMMABLE, RANGE, STATION
 from .police import POLICE_STATION, SERVICED
 from .health import HOSPITAL
+from .education import SCHOOL
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -171,6 +172,18 @@ def chunk_vertices(city,chunk):
                     box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
                 box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
                 box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind==SCHOOL:
+                box(vertices,x+.055,0,z+.065,.89,.06,.87,9)
+                box(vertices,x+.12,.06,z+.13,.76,.53,.58,21)
+                box(vertices,x+.08,.59,z+.09,.84,.075,.66,16)
+                box(vertices,x+.39,.06,z+.69,.21,.30,.03,17)
+                for dx in (.19,.65):
+                    box(vertices,x+dx,.24,z+.70,.14,.15,.025,22)
+                box(vertices,x+.425,.665,z+.285,.15,.22,.15,18)
+                box(vertices,x+.405,.88,z+.265,.19,.06,.19,16)
+                box(vertices,x+.20,.06,z+.83,.60,.025,.085,14)
+                for dx in (.24,.45,.66):
+                    box(vertices,x+dx,.085,z+.84,.095,.006,.064,11)
             elif kind==HOSPITAL:
                 box(vertices,x+.055,0,z+.065,.89,.06,.87,9)
                 box(vertices,x+.12,.06,z+.12,.76,.76,.69,18)
@@ -306,6 +319,8 @@ class Renderer:
                 height = .79
             elif kind==HOSPITAL:
                 height = 1.04
+            elif kind==SCHOOL:
+                height = .96
             elif kind==CENTER:
                 height = .79
             elif kind!="road":
@@ -544,6 +559,51 @@ class Renderer:
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
+    def education_draws(self,ui,city,overlay):
+        education = city.education
+        poses = array("f")
+        for x,y,z,yaw in education.poses(city):
+            if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                poses.extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        if poses:
+            if "school bus" not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.11,.025,-.245,.22,.113,.49,14)
+                box(vertices,-.11,.135,-.24,.22,.11,.405,14)
+                box(vertices,-.088,.16,.164,.176,.07,.015,20)
+                for x in (-.114,.105):
+                    for z in (-.203,-.12,-.037,.046):
+                        box(vertices,x,.159,z,.009,.061,.061,17)
+                    box(vertices,x,.106,-.24,.009,.02,.405,17)
+                for x in (-.125,.089):
+                    for z in (-.17,.155):
+                        box(vertices,x,0,z,.036,.08,.074,2)
+                self.detail_meshes["school bus"] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes["school bus"],"transforms":poses,"pick":False}
+        if not overlay:
+            return
+        layers = [array("f") for _ in range(4)]
+        for cell,kind in city.tiles.items():
+            if kind not in ("home",SCHOOL) or city.terrain.chunk(cell) not in self.handles:
+                continue
+            x,z = cell
+            if kind==SCHOOL:
+                band,height = (3 if cell in education.schools else 2),.96
+            else:
+                waiting = education.students.get(cell,0)-education.enrolled.get(cell,0)
+                band = 2 if cell not in education.coverage else int(waiting>0)
+                height = 1.24
+            layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for band,transforms in enumerate(layers):
+            if not transforms:
+                continue
+            key = ("education",band)
+            if key not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.21,0,-.21,.42,.018,.42,(13,14,15,22)[band])
+                self.detail_meshes[key] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
+
     def draw(self,ui,city,camera,aim,traffic,view):
         cx,cz = city.terrain.chunk((int(camera.x),int(camera.z)))
         limit = city.terrain.size//CHUNK
@@ -579,6 +639,7 @@ class Renderer:
         draws.extend(self.fire_draws(ui,city,view=="fire"))
         draws.extend(self.police_draws(ui,city,view=="security"))
         draws.extend(self.health_draws(ui,city,view=="health"))
+        draws.extend(self.education_draws(ui,city,view=="education"))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.

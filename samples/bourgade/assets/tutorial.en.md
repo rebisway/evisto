@@ -136,3 +136,15 @@ Occupied homes gain health strain when they lack medical coverage or drinking wa
 HealthService in health.py shares service_tree and road_pose in routing.py. A hospital dispatches only if it can admit the patient. A route or utility outage cancels invalid trips and reopens the case. The save keeps strain, calls and admitted patients with their remaining treatment time. Trips restart after loading. Renderer.health_draws sends an ambulance mesh and map markers to scene3d with packed instance transforms. pick=False keeps markers from intercepting construction.
 
 For a reproducible bridge check, start with a copy of a city on both banks, with spare power and water and a home at 4 strain. Use key m and wait for a monthly call, then use key h and key enter at a roadside tile within 18 steps of the home. Observe the trip to the patient, the return, admission and treatment. Remove the only bridge with the bulldozer and verify that the isolated homes lose coverage.
+
+## Milestone ten — Schools and school buses
+
+Press **K** to build a **School** beside a road connected to the starting square. It costs 175 to build and 6 per month, and requires 2 units of electricity and 2 of water. Each operational school has 32 seats and one bus. It can enroll pupils from homes within 20 road steps. Each occupied home generates one pupil per five residents, rounded up. Nearby homes enroll first and a second reachable school can take pupils when the first is full.
+
+Press **U** for school coverage. Green indicates full enrollment or a covered home with no pupils, amber indicates missing seats, red indicates no operational school within range, and blue indicates an operational school. Hover over a home to see how many pupils are enrolled, its distance to the nearest school and the growth bonus. Full enrollment adds 2 to monthly housing growth, partial enrollment adds 1. Jobs, utilities and other city conditions still apply.
+
+The bus takes turns visiting homes with enrolled pupils. It stops for boarding, then returns to school. It slows under road congestion. The trip counter counts pupils delivered to school, including repeat journeys. A road cut or service outage removes affected assignments and bus trips. The save keeps the trip counter, and enrollment is rebuilt from the population and school network on reload.
+
+Education in education.py shares service_tree and road_pose in routing.py. City.advance uses growth_bonus and recalculates enrollment after the population changes. Renderer.education_draws submits the school buses and coverage markers to scene3d with packed instance transforms. pick=False keeps markers from intercepting construction.
+
+For a reproducible bridge check, start on a city with occupied homes on both banks, spare water and power, and room to grow. Use key u to inspect school coverage. Use key k and key enter focused on a powered roadside tile within 20 steps of the homes. Confirm enrollment, wait for a completed bus trip, and compare the next month’s growth against the same snapshot with the school removed. Remove the only bridge to verify that the isolated homes lose coverage.

@@ -12,10 +12,11 @@ from .waste import CENTER, LOAD as WASTE_LOAD, TRUCKS_PER_CENTER
 from .fire import FLAMMABLE, STATION
 from .police import POLICE_STATION, SERVICED
 from .health import BEDS, HOSPITAL
+from .education import SCHOOL, SEATS
 
 SAVE = "bourgade_city_v2"
 TOOLS = tuple(COSTS)
-TOOL_KEYS = "1234567890sebcih"
+TOOL_KEYS = "1234567890sebcihk"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
@@ -25,6 +26,7 @@ VIEWS = (
     ("fire","f","Fire coverage (F)","Hide fire coverage (F)"),
     ("security","l","Security view (L)","Hide security (L)"),
     ("health","m","Medical coverage (M)","Hide medical coverage (M)"),
+    ("education","u","School coverage (U)","Hide school coverage (U)"),
 )
 
 TEXT = {
@@ -102,6 +104,13 @@ TEXT = {
     "Ambulance on the way":"Ambulance en route", "Patient in transit":"Patient en cours de transport",
     "Patient hospitalized":"Patient hospitalisé", "Beds occupied":"Lits occupés",
     "Hospital needs road, power and water":"L’hôpital a besoin d’une route, de courant et d’eau",
+    "School":"École", "School coverage (U)":"Couverture scolaire (U)",
+    "Hide school coverage (U)":"Masquer la couverture scolaire (U)",
+    "Enrolled":"Élèves inscrits", "School seats":"Places disponibles", "Buses out":"Bus en tournée",
+    "Pupil trips":"Trajets d’élèves", "Pupils":"Élèves", "Growth bonus":"Bonus de croissance",
+    "Green: all enrolled | Amber: seats missing | Red: uncovered | Blue: school":
+        "Vert : tous inscrits | Orange : places manquantes | Rouge : non couvert | Bleu : école",
+    "School needs road, power and water":"L’école a besoin d’une route, de courant et d’eau",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -233,6 +242,7 @@ class Game:
             changed = city.fire.advance(city,self.traffic,dt) or changed
             changed = city.police.advance(city,self.traffic,dt) or changed
             changed = city.health.advance(city,self.traffic,dt) or changed
+            changed = city.education.advance(city,self.traffic,dt) or changed
         if self.view=="traffic":
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
@@ -275,6 +285,14 @@ class Game:
                     f"{t('Patients in care')}: {in_care}  |  {t('Treated patients')}: {health.treated}  |  "
                     f"{t('Missed pickups')}: {health.missed}")
             ui.text(t("Gray: uncovered | Green: covered | Amber: high strain | Red: open call | Blue: hospital"))
+        education = city.education
+        if self.view=="education":
+            enrolled = sum(education.enrolled.values())
+            seats = len(education.schools)*SEATS
+            ui.text(f"{t('Enrolled')}: {enrolled}/{sum(education.students.values())}  |  "
+                    f"{t('School seats')}: {seats-enrolled}  |  {t('Buses out')}: {len(education.buses)}  |  "
+                    f"{t('Pupil trips')}: {education.rides}")
+            ui.text(t("Green: all enrolled | Amber: seats missing | Red: uncovered | Blue: school"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
@@ -305,6 +323,21 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="education":
+                tile_kind = city.tiles.get(self.aim)
+                if tile_kind=="home":
+                    distance = education.coverage.get(self.aim)
+                    status = t("Out of coverage") if distance is None else f"{t('Road distance')}: {distance}"
+                    pupils = education.students.get(self.aim,0)
+                    enrolled = education.enrolled.get(self.aim,0)
+                    ui.text(f"{t('Pupils')}: {enrolled}/{pupils}  |  {status}  |  "
+                            f"{t('Growth bonus')}: +{education.growth_bonus(self.aim)}")
+                elif tile_kind==SCHOOL:
+                    if self.aim in education.schools:
+                        assigned = sum(education.assignments[self.aim].values())
+                        ui.text(f"{t('Enrolled')}: {assigned}/{SEATS}")
+                    else:
+                        ui.text(t("School needs road, power and water"))
             if self.view=="health":
                 tile_kind = city.tiles.get(self.aim)
                 if tile_kind=="home":

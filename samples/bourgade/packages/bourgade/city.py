@@ -9,12 +9,13 @@ from .waste import CENTER, WasteCollection
 from .fire import STATION, FireService
 from .police import POLICE_STATION, PoliceService
 from .health import HOSPITAL, HealthService
+from .education import SCHOOL, Education
 
 COSTS = {"road":10,"home":50,"shop":80,"park":30,"bulldoze":5,
          "power line":8,"solar plant":140,"thermal plant":280,PIPE:8,PUMP:160,
-         SEWER:10,TREATMENT:210,CENTER:190,STATION:220,POLICE_STATION:200,HOSPITAL:260}
+         SEWER:10,TREATMENT:210,CENTER:190,STATION:220,POLICE_STATION:200,HOSPITAL:260,SCHOOL:175}
 MAINTENANCE = {"road":1,"power line":1,"solar plant":4,"thermal plant":9,PIPE:1,PUMP:5,
-               SEWER:1,TREATMENT:7,CENTER:6,STATION:7,POLICE_STATION:7,HOSPITAL:9}
+               SEWER:1,TREATMENT:7,CENTER:6,STATION:7,POLICE_STATION:7,HOSPITAL:9,SCHOOL:6}
 CAPACITY = 40
 SHOP_JOBS = 80
 CASH = 3500
@@ -45,12 +46,13 @@ class City:
         self.fire = FireService(self,saved.get("fire",{}))
         self.police = PoliceService(self,saved.get("police",{}))
         self.health = HealthService(self,saved.get("health",{}))
+        self.education = Education(self,saved.get("education",{}))
         self.waste = WasteCollection(self,saved.get("waste",{}))
 
     def save(self):
         return dict(size=self.terrain.size,goal=self.goal,cash=self.cash,month=self.month,
                     tax=self.tax,income=self.last_income,waste=self.waste.save(),fire=self.fire.save(),
-                    police=self.police.save(),health=self.health.save(),
+                    police=self.police.save(),health=self.health.save(),education=self.education.save(),
                     tiles=[[x,z,kind] for (x,z),kind in sorted(self.tiles.items())],
                     people=[[x,z,count] for (x,z),count in sorted(self.people.items())])
 
@@ -160,6 +162,7 @@ class City:
         self.fire.reroute(self)
         self.police.reroute(self)
         self.health.reroute(self)
+        self.education.reroute(self)
         self.waste.reroute(self)
 
     def advance(self):
@@ -171,7 +174,8 @@ class City:
             current = self.people.get(cell,0)
             if self.service_ready(cell):
                 park = any(self.tiles.get(n)=="park" for n in self.terrain.neighbors(cell))
-                growth = (max(1,8-self.tax//3)+2*park-self.sewage.growth_penalty(cell)
+                growth = (max(1,8-self.tax//3)+2*park+self.education.growth_bonus(cell)
+                          -self.sewage.growth_penalty(cell)
                           -self.police.risk.get(cell,0)//3-self.health.strain.get(cell,0)//4)
                 if cell in self.fire.fires:
                     growth = min(0,growth)
@@ -187,6 +191,7 @@ class City:
         self.fire.monthly(self)
         self.police.monthly(self)
         self.health.monthly(self)
+        self.education.enroll(self)
         maintenance = sum(MAINTENANCE.get(kind,2) for kind in self.tiles.values())
         self.last_income = self.population*self.tax//55-maintenance
         self.cash += self.last_income
