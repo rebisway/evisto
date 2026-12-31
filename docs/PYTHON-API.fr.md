@@ -491,7 +491,7 @@ def draw(ui):
 
 ### Ouvrir une zone de dessin
 
-`ui.begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)`
+`ui.begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False, over=False)`
 
 | Argument | Rôle |
 |---|---|
@@ -501,6 +501,7 @@ def draw(ui):
 | `background` | une couleur de fond |
 | `equal` | garde les cercles bien ronds ; mettez `False` pour étirer le dessin sur toute la zone |
 | `mouse` | permet à `ui.mouse()` de suivre le pointeur |
+| `over` | dessine sur l’élément précédent, un `ui.scene3d` par exemple, au lieu de se placer dessous : textes, mini-carte, viseur. L’élément reste visible et garde la souris |
 
 Fermez-la avec `ui.end_canvas()`. Entre les deux, `ui.view()` renvoie la partie visible sous la forme `(x0, x1, y0, y1)`.
 
@@ -552,11 +553,11 @@ def draw(ui):
 
 - `ui.capture_keys(enabled=True, keys=None)` retire des touches à Evisto, qui n'y réagit plus : tout le clavier, ou les noms donnés dans `keys`. **F5** et **F6** restent toujours à Evisto. Appelez-la à chaque image ; elle agit quand la diapo du script est affichée. `ui.key` lit alors aussi `escape`, `home`, `end`, `pageup`, `pagedown` et `f1` à `f12`.
 
-- `ui.capture_mouse(enabled=True)` capture la souris à la suite d’un clic gauche dans une zone ouverte avec `mouse=True` sur la diapo active. Le pointeur est masqué et la fonction renvoie `(dx, dy, gauche, droite)` avec les déplacements relatifs dans le repère du dessin et l’état des deux boutons. Elle renvoie `None` sans capture.
+- `ui.capture_mouse(enabled=True, button="left")` capture la souris à la suite d’un clic gauche dans une zone ouverte avec `mouse=True` sur la diapo active. Le pointeur est masqué et la fonction renvoie `(dx, dy, gauche, droite)` avec les déplacements relatifs dans le repère du dessin et l’état des deux boutons. Elle renvoie `None` sans capture.
 
 Appelez `ui.capture_mouse()` à chaque image pour garder la capture. Passez `False` pour la rendre explicitement. Échap ou la perte du focus rendent aussi la souris.
 
-Sans canevas ouvert, `ui.capture_mouse()` s’applique à la vue `ui.scene3d(..., hover=True)` dessinée juste avant : le clic se fait dans la vue, et les déplacements sont des parts de sa largeur (1 = toute la largeur).
+Sans canevas ouvert, `ui.capture_mouse()` s’applique à la vue `ui.scene3d(..., hover=True)` dessinée juste avant : le clic se fait dans la vue, et les déplacements sont des parts de sa largeur (1 = toute la largeur). Avec `button="right"`, c’est un appui du bouton droit dans la vue qui commence la capture : pour tourner une caméra tant qu’il est tenu, passez `False` dès que la dernière valeur, le bouton droit, vaut `False`. Le pointeur revient où il était.
 
 ```python
 trace = []

@@ -770,14 +770,16 @@ namespace pyscript
 	// begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)
 	static PyObject* ui_begin_canvas(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "x_range", "y_range", "height", "grid", "axes", "background", "equal", "mouse", nullptr };
+		static const char* keywords[] = { "x_range", "y_range", "height", "grid", "axes", "background", "equal", "mouse", "over", nullptr };
 		PyObject* x_range = nullptr;
 		PyObject* y_range = nullptr;
 		PyObject* height_obj = nullptr;
 		const char* background = nullptr;
-		int grid = 0, axes = 0, equal = 1, mouse = 0;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OOOppzpp", (char**)keywords, &x_range, &y_range, &height_obj, &grid, &axes, &background, &equal, &mouse))
+		int grid = 0, axes = 0, equal = 1, mouse = 0, over = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OOOppzppp", (char**)keywords, &x_range, &y_range, &height_obj, &grid, &axes, &background, &equal, &mouse, &over))
 			return nullptr;
+		if (over && mouse)
+			return value_error("the item under a canvas drawn over it keeps the mouse");
 		close_canvas();									// a canvas left open by the script
 		double x0 = -10.0, x1 = 10.0, y0 = 0.0, y1 = 0.0;
 		read_range(x_range, x0, x1);
@@ -785,8 +787,8 @@ namespace pyscript
 		if (!(x1 > x0) || (has_y && !(y1 > y0)) || !std::isfinite(x1 - x0) || !std::isfinite(y1 - y0))
 			return value_error("a range is (low, high), with low < high");
 		const ImVec2 room = ImGui::GetContentRegionAvail();
-		const float w = std::max(room.x, 1.0f), line = ImGui::GetFontSize();
-		float h = room.y;								// down to the bottom of the widget
+		const float line = ImGui::GetFontSize();
+		float w = std::max(room.x, 1.0f), h = room.y;								// down to the bottom of the widget
 		if (height_obj && !is_none(height_obj))
 		{
 			h = w * (float)PyFloat_AsDouble(height_obj);
@@ -794,6 +796,12 @@ namespace pyscript
 				return nullptr;
 		}
 		h = std::max(h, line * 2.0f);
+		if (over)										// in the place of the preceding item, which stays seen
+		{
+			const ImVec2 covered = ImGui::GetItemRectSize();
+			ImGui::SetCursorScreenPos(ImGui::GetItemRectMin());
+			w = std::max(covered.x, 1.0f), h = std::max(covered.y, 1.0f);
+		}
 		g.a = ImGui::GetCursorScreenPos(), g.z = ImVec2(g.a.x + w, g.a.y + h);
 		g.kx = w / (x1 - x0);
 		g.ky = !equal && has_y ? h / (y1 - y0) : g.kx;
@@ -1199,10 +1207,14 @@ namespace pyscript
 	// Starts with a click on the open canvas, or on the scene3d(hover=True) just drawn, and stays active while its script requests it.
 	static PyObject* ui_capture_mouse(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "enabled", nullptr };
+		static const char* keywords[] = { "enabled", "button", nullptr };
 		int enabled = 1;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|p", (char**)keywords, &enabled))
+		const char* button = "left";
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|ps", (char**)keywords, &enabled, &button))
 			return nullptr;
+		const bool by_right = !std::strcmp(button, "right");
+		if (!by_right && std::strcmp(button, "left"))
+			return value_error("button is \"left\" or \"right\"");
 		const void* owner = current_script();
 		if (!enabled)
 		{
@@ -1217,7 +1229,7 @@ namespace pyscript
 			return nullptr;
 		if (!g_mouse_owner)
 		{
-			if (!(scene ? g_scene_held : g.held) || !ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+			if (!(scene ? g_scene_held : g.held) || !ImGui::IsMouseClicked(by_right ? ImGuiMouseButton_Right : ImGuiMouseButton_Left))
 				return none();
 			glfwSetInputMode(g_mouse_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			glfwGetCursorPos(g_mouse_window, &g_mouse_x, &g_mouse_y);
@@ -1583,7 +1595,7 @@ namespace pyscript
 	{
 		static PyMethodDef methods[] = {
 			{ "begin_canvas", KEYWORDS(ui_begin_canvas),
-				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
+				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False, over=False); over: on the preceding item, a scene for example, which keeps the mouse" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
 			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
 			{ "save_picture", ui_save_picture, METH_VARARGS, "save_picture(name, scene) -> True once done: the last picture of a named scene or shader, shown again by image() and sprite() as \"saved:name\"" },
@@ -1614,7 +1626,7 @@ namespace pyscript
 			{ "cells", KEYWORDS(ui_cells), "cells(values, columns, palette, low=None, high=None)" },
 			{ "point", KEYWORDS(ui_point), "point(label, p, color=None, size=7) -> (x, y), dragged with the mouse" },
 			{ "mouse", ui_mouse, METH_NOARGS, "mouse() -> (x, y, pressed), or None" },
-			{ "capture_mouse", KEYWORDS(ui_capture_mouse), "capture_mouse(enabled=True) -> (dx, dy, left, right), or None" },
+			{ "capture_mouse", KEYWORDS(ui_capture_mouse), "capture_mouse(enabled=True, button=\"left\") -> (dx, dy, left, right), or None; button: the one which begins it" },
 			{ nullptr, nullptr, 0, nullptr }
 		};
 		return methods;

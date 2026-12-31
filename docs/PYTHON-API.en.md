@@ -491,7 +491,7 @@ def draw(ui):
 
 ### Opening a canvas
 
-`ui.begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)`
+`ui.begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False, over=False)`
 
 | Argument | Meaning |
 |---|---|
@@ -501,6 +501,7 @@ def draw(ui):
 | `background` | a background colour |
 | `equal` | keeps circles round; set it to `False` to stretch the drawing over the whole canvas |
 | `mouse` | lets `ui.mouse()` follow the pointer |
+| `over` | draws on the preceding item, a `ui.scene3d` for example, instead of below it: texts, a mini-map, a target. The item stays visible and keeps the mouse |
 
 Close it with `ui.end_canvas()`. Between the two, `ui.view()` returns the visible area as `(x0, x1, y0, y1)`.
 
@@ -552,11 +553,11 @@ def draw(ui):
 
 - `ui.capture_keys(enabled=True, keys=None)` takes keys from Evisto, which no longer reacts to them: all of the keyboard, or the names listed in `keys`. **F5** and **F6** always stay with Evisto. Call it every frame; it works while the slide of the script is shown. `ui.key` then also reads `escape`, `home`, `end`, `pageup`, `pagedown` and `f1` to `f12`.
 
-- `ui.capture_mouse(enabled=True)` captures the mouse after a left click on a canvas opened with `mouse=True` on the active slide. It hides the pointer and returns `(dx, dy, left, right)` with relative movement in canvas units and the two button states. It returns `None` without capture.
+- `ui.capture_mouse(enabled=True, button="left")` captures the mouse after a left click on a canvas opened with `mouse=True` on the active slide. It hides the pointer and returns `(dx, dy, left, right)` with relative movement in canvas units and the two button states. It returns `None` without capture.
 
 Call `ui.capture_mouse()` every frame to keep the capture. Pass `False` to release it explicitly. Escape and loss of focus also release the mouse.
 
-Without an open canvas, `ui.capture_mouse()` applies to the `ui.scene3d(..., hover=True)` view drawn just before: the click is made in the view, and the moves are parts of its width (1 = the whole width).
+Without an open canvas, `ui.capture_mouse()` applies to the `ui.scene3d(..., hover=True)` view drawn just before: the click is made in the view, and the moves are parts of its width (1 = the whole width). With `button="right"`, a press of the right button in the view begins the capture: to turn a camera while it is held, pass `False` once the last value, the right button, is `False`. The pointer comes back where it was.
 
 ```python
 trail = []
