@@ -32,6 +32,7 @@ namespace gpu
 		int kept = 0;								// copies of upload_copies(), in place of `instances`; 0: none
 		bool blend = false;							// see-through: mixed with what is behind, drawn after the rest
 		bool shadow = true;							// casts one, when the scene has a light
+		bool seen = true;							// false: only its shadow is there
 		// Drawn in place of the mesh, as it is now; only read by draw_scene()
 		std::optional<Skin> skin;
 		bool pick = true;							// may be found under the pointer; never the copies of `buffer`
@@ -49,6 +50,7 @@ namespace gpu
 		std::array<float, 3> eye{ 0.0f, 2.0f, -5.0f }, target{};
 		float fov = 45.0f, near_at = 0.1f, far_at = 500.0f;
 		std::array<ShaderInput, 4> images{};
+		bool repeat = false;						// the image files go round past their edges
 		std::string code;							// its own shader; empty: lit, coloured or textured
 		std::string move;							// moves the vertices, see create_mesh_shader(); empty: none
 		std::array<float, 3> light{ 0.40f, 0.82f, -0.41f };	// towards the sun, of length 1

@@ -52,12 +52,14 @@ La taille du texte et de tous les contrôles vient de la propriété **Taille** 
 | Fonction | Effet |
 |---|---|
 | `ui.text(text, color=None)` | écrit un paragraphe, qui passe à la ligne selon la largeur du widget |
-| `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | une image calculée par la carte graphique ; voir plus bas |
+| `ui.shader(code, width=1, height=None, params=(), images=(), name="", repeat=False)` | une image calculée par la carte graphique ; voir plus bas |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | un solide en 3D ; voir plus bas |
 | `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_shape(shape, *size)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | géométrie gardée sur la carte graphique |
 | `ui.scene3d(draws, eye=..., target=..., fov=45, near=0.1, far=500, ...)` | maillages gardés dans une même vue ; voir plus bas |
 | `ui.physics_world(nom, ...)`, `ui.physics_spawn(...)` et les autres | corps qui tombent, se heurtent et se tiennent ; voir [Physique](#physique) |
 | `ui.read(name, places)` | les valeurs d’une passe ; voir plus bas |
+| `ui.save_picture(name, scene)` | garde l’image d’une passe ; voir [Afficher et garder une passe](#afficher-et-garder-une-passe) |
+| `ui.gpu_time(scene=None)` | le temps que prend la carte graphique ; voir [plus bas](#le-temps-de-la-carte-graphique) |
 | `ui.image(file, width=1, opacity=1, button=False)` | affiche une image de la présentation ; voir plus bas |
 | `ui.same_line()` | place l'élément suivant sur la même ligne |
 | `ui.copy(text)` | met un texte dans le presse-papiers, par exemple à l'appui d'un bouton |
@@ -914,6 +916,7 @@ Chaque élément de `draws` est le numéro d’un maillage, ou un dictionnaire :
 | `buffer` | nom d’un tampon : une copie par élément [calculé](#dessiner-les-éléments-calculés) |
 | `blend` | `True` : [transparent](#éléments-transparents) |
 | `shadow` | `False` : ne porte pas d’[ombre](#lumière-et-ombres) |
+| `shown` | `False` : seule son [ombre](#lumière-et-ombres) est là |
 | `pick` | `False` : ignoré par [le pointeur](#pointer-dans-une-scène) |
 
 `transforms` est un tampon de flottants 32 bits, 8 par copie : `x, y, z, échelle`, puis un quaternion unitaire `x, y, z, w` (`0, 0, 0, 1` : pas de rotation), pour 1 000 000 de copies au plus. `at`, `turn` et `scale` placent alors tout le groupe. OpenGL dessine les copies une par une, plus lentement. Des copies qui ne changent pas d’une image à l’autre gagnent à être gardées par `ui.copies_upload` : elles ne sont envoyées qu’une fois.
@@ -948,6 +951,17 @@ ui.scene3d(objets, light=(0.5, 0.7, -0.4), shadow=(0, 0, 0, 14))
 ```
 
 Un `shader` appelle `float sunlight()` : 0 à l’ombre, 1 à la lumière. Vulkan seulement : ailleurs, elle vaut toujours 1. Les éléments transparents ne portent pas d’ombre.
+
+Avec `"shown": False`, un élément porte son ombre sans être dessiné, ni trouvé par le pointeur. Un maillage simple peut ainsi porter l’ombre d’un maillage détaillé : dessinez l’arbre avec `"shadow": False`, et un arbre grossier à la même place avec `"shown": False`.
+
+### Répéter les images
+
+Une image lue par un shader s’arrête à ses bords : au-delà, ses derniers pixels se prolongent. Avec `repeat=True`, dans `ui.scene3d` et `ui.shader`, les fichiers image recommencent, sans raccord visible : une petite image d’herbe ou de pierre couvre tout un sol. Les passes (`"@nom"`) s’arrêtent toujours à leurs bords.
+
+```python
+SOL = "vec4 shade(vec3 position, vec3 normal, vec2 uv) { return texture(image0, position.xz * 0.5); }"
+ui.scene3d([sol], shader=SOL, images=["assets/herbe.png"], repeat=True)
+```
 
 ### Pointer dans une scène
 
@@ -1356,6 +1370,26 @@ def draw(ui):
 ![Une onde de 102 400 cubes](images/gpu-waves.png)
 
 Exemple : la dernière diapo de `samples/gpu-tutorial`.
+
+## Afficher et garder une passe
+
+`ui.image` et `ui.sprite` montrent la dernière image d’une passe quand le fichier est `"@nom"` : une petite carte, la vue d’une seconde caméra, un avant et un après.
+
+`ui.save_picture(nom, scène)` garde cette image à part de la présentation, avec les [sauvegardes](#sauver-une-partie-en-plusieurs-versions) : affichez-la de nouveau par `"saved:nom"`, y compris à la prochaine ouverture. La fonction renvoie `False` tant que la passe n’a pas été dessinée. Une autre image sous le même nom remplace la première ; `ui.delete_save(nom)` la supprime. Sous le nom d’une partie enregistrée, elle en fait la vignette.
+
+```python
+def draw(ui):
+    ui.scene3d(draws, eye=(5, 5, -9), name="vue")
+    if ui.button("Prendre une photo"):
+        ui.save_picture("photo", "vue")
+        ui.data["prise"] = True
+    if ui.data.get("prise"):
+        ui.image("saved:photo", width=0.4)
+```
+
+## Le temps de la carte graphique
+
+`ui.gpu_time("vue")` renvoie les millisecondes que la carte graphique a passées sur la dernière image d’une scène ou d’un shader nommé ; sans nom, sur celles de toutes les scènes et de tous les shaders affichés. La valeur arrive une ou deux images plus tard et dit ce qui ralentit une diapo : à 60 images par seconde, tout doit tenir en 16,7 ms. Vulkan seulement : ailleurs, elle vaut 0.
 
 ## Lire une passe
 

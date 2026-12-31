@@ -52,11 +52,13 @@ The size of the text and of every control comes from the **Size** property of th
 | Function | Effect |
 |---|---|
 | `ui.text(text, color=None)` | writes a paragraph that wraps to the width of the widget |
-| `ui.shader(code, width=1, height=None, params=(), images=(), name="")` | a picture computed on the graphics card; see below |
+| `ui.shader(code, width=1, height=None, params=(), images=(), name="", repeat=False)` | a picture computed on the graphics card; see below |
 | `ui.mesh(shape="cube", width=1, height=None, turn=0, tilt=0.5, ...)` | a solid in 3D; see below |
 | `ui.mesh_upload(vertices, indices=None)`, `ui.mesh_shape(shape, *size)`, `ui.mesh_update(handle, ...)`, `ui.mesh_release(handle)` | geometry kept on the graphics card |
 | `ui.scene3d(draws, eye=..., target=..., fov=45, near=0.1, far=500, ...)` | kept meshes in one view; see below |
 | `ui.read(name, places)` | the values of a pass; see below |
+| `ui.save_picture(name, scene)` | keeps the picture of a pass; see [Showing and keeping a pass](#showing-and-keeping-a-pass) |
+| `ui.gpu_time(scene=None)` | the time the graphics card takes; see [below](#the-time-of-the-graphics-card) |
 | `ui.physics_world(name, ...)`, `ui.physics_spawn(...)` and the others | bodies which fall, collide and hold together; see [Physics](#physics) |
 | `ui.image(file, width=1, opacity=1, button=False)` | shows an image of the presentation; see below |
 | `ui.same_line()` | puts the next item on the same line |
@@ -914,6 +916,7 @@ Each element of `draws` is the number of a mesh, or a dict:
 | `buffer` | name of a buffer: one copy per [computed](#drawing-the-computed-elements) element |
 | `blend` | `True`: [see-through](#see-through-elements) |
 | `shadow` | `False`: casts no [shadow](#light-and-shadows) |
+| `shown` | `False`: only its [shadow](#light-and-shadows) is there |
 | `pick` | `False`: not found by [the pointer](#pointing-at-a-scene) |
 
 `transforms` is a buffer of 32-bit floats, 8 per copy: `x, y, z, scale`, then a unit quaternion `x, y, z, w` (`0, 0, 0, 1`: not turned), for 1,000,000 copies at most. `at`, `turn` and `scale` then place the whole group. OpenGL draws the copies one by one, more slowly. Copies which do not change from a frame to the next are better kept by `ui.copies_upload`: they are sent only once.
@@ -948,6 +951,17 @@ ui.scene3d(draws, light=(0.5, 0.7, -0.4), shadow=(0, 0, 0, 14))
 ```
 
 A `shader` calls `float sunlight()`: 0 in the shadow, 1 in the light. Vulkan only: elsewhere it is always 1. See-through elements cast no shadow.
+
+With `"shown": False`, an element casts its shadow without being drawn, nor found by the pointer. A simple mesh can then cast the shadow of a detailed one: draw the tree with `"shadow": False`, and a rough tree at the same place with `"shown": False`.
+
+### Repeating images
+
+An image read by a shader ends at its edges: past them, its last pixels go on. With `repeat=True`, in `ui.scene3d` and `ui.shader`, the image files go round instead, without a seam: a small picture of grass or stone covers a whole ground. The passes (`"@name"`) always end at their edges.
+
+```python
+GROUND = "vec4 shade(vec3 position, vec3 normal, vec2 uv) { return texture(image0, position.xz * 0.5); }"
+ui.scene3d([ground], shader=GROUND, images=["assets/grass.png"], repeat=True)
+```
 
 ### Pointing at a scene
 
@@ -1356,6 +1370,26 @@ def draw(ui):
 ![A wave of 102,400 cubes](images/gpu-waves.png)
 
 Example: the last slide of `samples/gpu-tutorial`.
+
+## Showing and keeping a pass
+
+`ui.image` and `ui.sprite` show the last picture of a pass when the file is `"@name"`: a small map, the view of a second camera, a before and after.
+
+`ui.save_picture(name, scene)` keeps this picture apart from the presentation, with the [saves](#saving-a-game-in-several-versions): show it again as `"saved:name"`, also the next time the presentation is opened. It returns `False` while the pass has not been drawn. Another picture under the same name replaces the first one; `ui.delete_save(name)` deletes it. With the name of a saved game, it makes its thumbnail.
+
+```python
+def draw(ui):
+    ui.scene3d(draws, eye=(5, 5, -9), name="view")
+    if ui.button("Take a photograph"):
+        ui.save_picture("photograph", "view")
+        ui.data["taken"] = True
+    if ui.data.get("taken"):
+        ui.image("saved:photograph", width=0.4)
+```
+
+## The time of the graphics card
+
+`ui.gpu_time("view")` returns the milliseconds the graphics card spent on the last picture of a named scene or shader; without a name, on those of all the scenes and shaders shown. It is known one or two frames later, and tells what slows a slide down: at 60 frames per second, everything has to fit in 16.7 ms. Vulkan only: elsewhere it is 0.
 
 ## Reading a pass
 

@@ -82,10 +82,13 @@ namespace gpu
 	{
 		imgui_app::render::Target* target = nullptr;	// of one of the pictures
 		int width = 0, height = 0;
+		float aspect = 1.0f;			// of the place it is made for: the size of the picture goes by steps
 	};
 	extern std::map<std::string, Pass> passes;
 	// Before the targets of a picture go away
 	void forget_passes(const Picture& picture);
 	// The textures of the images and of the passes; true when a pass is read: it may change without its texture changing
 	bool read_images(const std::array<ShaderInput, 4>& images, std::array<ImTextureID, imgui_app::render::shader_images>& textures);
+	// Just before a picture is drawn: with `repeat`, its image files go round past their edges; the passes never do
+	void repeat_images(const std::array<ShaderInput, 4>& images, bool repeat);
 }

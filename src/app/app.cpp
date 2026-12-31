@@ -172,7 +172,8 @@ namespace ui
 			view::Texture t;
 			if (!generated_picture(file, t))
 			{
-				const std::string path = _presentation.path_of(file);
+				// "saved:name": a picture kept by ui.save_picture
+				const std::string path = file.rfind("saved:", 0) == 0 ? saves::picture(saves::folder(), file.substr(6)) : _presentation.path_of(file);
 				t = _textures.get(path);
 				if (!t.valid())
 					_textures.retry(path);					// the script stops; it runs again once the file or the code is right

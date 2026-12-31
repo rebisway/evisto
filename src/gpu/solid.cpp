@@ -249,7 +249,7 @@ namespace gpu
 		}
 		const auto& shown = s.target[s.front];
 		if (!view.name.empty())
-			passes[view.name] = { shown.get(), width, height };
+			passes[view.name] = { shown.get(), width, height, (b.x - a.x) / (b.y - a.y) };
 		dl->AddImage(shown->texture(), a, b, shown->uv0(), shown->uv1());
 		return std::string();
 	}

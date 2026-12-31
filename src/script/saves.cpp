@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <mutex>
 
 namespace fs = std::filesystem;
@@ -20,6 +21,7 @@ namespace saves
 	namespace
 	{
 		std::string g_folder;
+		std::map<std::string, std::string> g_pictures;	// paths already looked for, by the folder of the name; under g_mutex
 		std::mutex g_mutex;							// step(io) runs in another thread than the application
 
 		bool plain(unsigned char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_'; }
@@ -159,8 +161,54 @@ namespace saves
 		return true;
 	}
 
+	bool save_picture(const std::string& folder, const std::string& name, const std::vector<unsigned char>& png)
+	{
+		std::error_code error;
+		const fs::path here = place(folder, name);
+		fs::create_directories(here, error);
+		// another file each time: a texture is known by its path
+		const auto now = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+		const fs::path path = here / ("picture-" + std::to_string(now) + ".png");
+		std::ofstream out(path, std::ios::binary);
+		out.write(reinterpret_cast<const char*>(png.data()), (std::streamsize)png.size());
+		out.close();
+		if (!out)
+			return false;
+		std::vector<fs::path> old;
+		for (fs::directory_iterator it(here, error), end; !error && it != end; it.increment(error))
+			if (it->path().extension() == ".png" && it->path() != path)
+				old.push_back(it->path());
+		for (const fs::path& p : old)
+			fs::remove(p, error);
+		std::lock_guard lock(g_mutex);
+		g_pictures.clear();
+		return true;
+	}
+
+	std::string picture(const std::string& folder, const std::string& name)
+	{
+		const fs::path here = place(folder, name);
+		const std::u8string text = here.u8string();
+		const std::string key(text.begin(), text.end());
+		std::lock_guard lock(g_mutex);
+		const auto [entry, added] = g_pictures.try_emplace(key);
+		std::error_code error;
+		if (added)
+			for (fs::directory_iterator it(here, error), end; !error && it != end; it.increment(error))
+				if (it->path().extension() == ".png")
+				{
+					const std::u8string found = it->path().u8string();
+					entry->second.assign(found.begin(), found.end());
+				}
+		return entry->second;
+	}
+
 	bool remove(const std::string& folder, const std::string& name, int number)
 	{
+		{
+			std::lock_guard lock(g_mutex);
+			g_pictures.clear();
+		}
 		std::error_code error;
 		return number > 0 ? fs::remove(file(folder, name, number), error) : fs::remove_all(place(folder, name), error) > 0 && !error;
 	}

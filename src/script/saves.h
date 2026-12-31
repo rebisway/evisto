@@ -31,6 +31,10 @@ namespace saves
 	int save(const std::string& folder, const std::string& name, const std::string& value, int number, const std::string& label, int keep);
 	// `number` 0: the newest one. False when there is none
 	bool load(const std::string& folder, const std::string& name, int number, std::string& value);
-	// `number` 0: all of them
+	// One picture beside the versions of a name: writes the bytes of a PNG file in place of the one before; false on failure
+	bool save_picture(const std::string& folder, const std::string& name, const std::vector<unsigned char>& png);
+	// Its path, which changes with the picture; empty when there is none
+	std::string picture(const std::string& folder, const std::string& name);
+	// `number` 0: all of them, and the picture
 	bool remove(const std::string& folder, const std::string& name, int number);
 }

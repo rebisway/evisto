@@ -15,6 +15,10 @@
 #include "gpu/passes.h"
 #include "gpu/scene.h"
 #include "gpu/solid.h"
+#include "script/saves.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_STATIC
+#include "stb/stb_image_write.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <map>
@@ -174,12 +178,22 @@ namespace pyscript
 	{
 		uint64_t id = 0;
 		int width = 0, height = 0;
+		ImVec2 uv0{ 0.0f, 0.0f }, uv1{ 1.0f, 1.0f };
+		ImVec2 uv(float u, float v) const { return ImVec2(uv0.x + (uv1.x - uv0.x) * u, uv0.y + (uv1.y - uv0.y) * v); }
 		ImTextureRef ref() const { return ImTextureRef((ImTextureID)id); }
 	};
 
-	// False with ValueError
+	// A file of the presentation, "@name" for the last picture of a pass, or "saved:name"; false with ValueError
 	static bool read_image(const char* file, Image& image)
 	{
+		if (file[0] == '@')
+		{
+			gpu::PassTexture pass;
+			if (!gpu::find_pass(file + 1, pass))
+				return value_error((std::string("no pass is shown under the name ") + (file + 1)).c_str()), false;
+			image = { (uint64_t)pass.texture, pass.width, pass.height, pass.uv0, pass.uv1 };
+			return true;
+		}
 		if (g_images && g_images(file, image.id, image.width, image.height) && image.width > 0 && image.height > 0)
 			return true;
 		value_error((std::string("no image file ") + file).c_str());
@@ -221,7 +235,7 @@ namespace pyscript
 		else
 			ImGui::Dummy(size);
 		ImDrawList* dl = ImGui::GetWindowDrawList();
-		dl->AddImage(image.ref(), a, b, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), white(opacity));
+		dl->AddImage(image.ref(), a, b, image.uv0, image.uv1, white(opacity));
 		if (button && ImGui::IsItemHovered())
 		{
 			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -259,14 +273,15 @@ namespace pyscript
 	// shader(code, width=1, height=None, params=(), images=(), name=""): a picture computed on the graphics card, in the room of the layout
 	static PyObject* ui_shader(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "code", "width", "height", "params", "images", "name", nullptr };
+		static const char* keywords[] = { "code", "width", "height", "params", "images", "name", "repeat", nullptr };
 		const char* code;
 		double width = 1.0, height = 0.0;
 		PyObject* h_obj = nullptr;
 		PyObject* p_obj = nullptr;
 		PyObject* i_obj = nullptr;
 		const char* name = "";
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|dOOOs", (char**)keywords, &code, &width, &h_obj, &p_obj, &i_obj, &name))
+		int repeat = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|dOOOsp", (char**)keywords, &code, &width, &h_obj, &p_obj, &i_obj, &name, &repeat))
 			return nullptr;
 		if (h_obj && !is_none(h_obj))
 		{
@@ -302,7 +317,7 @@ namespace pyscript
 		const ImVec2 at = ImGui::GetCursorPos();
 		const void* key = reinterpret_cast<const void*>((uintptr_t)ImGui::GetID((int)(at.x * 8192.0f + at.y)));
 		ImGui::Dummy(size);
-		const std::string error = gpu::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key, inputs, name);
+		const std::string error = gpu::draw_shader(ImGui::GetWindowDrawList(), a, b, code, params, ImGui::GetTime(), key, inputs, name, repeat != 0);
 		if (!error.empty())
 			return value_error(error.c_str());
 		return none();
@@ -612,6 +627,38 @@ namespace pyscript
 		return list;
 	}
 
+	// save_picture(name, scene): the last picture of a pass, kept with what the scripts save
+	static PyObject* ui_save_picture(PyObject*, PyObject* args)
+	{
+		const char *name, *scene;
+		if (!PyArg_ParseTuple(args, "ss", &name, &scene))
+			return nullptr;
+		const std::string folder = saves::folder();
+		const std::string why = folder.empty() ? "save the presentation first: what its scripts save goes with it" : saves::refusal(name);
+		if (!why.empty())
+			return value_error(why.c_str());
+		std::vector<unsigned char> rgba, png;
+		int width = 0, height = 0;
+		if (!gpu::copy_pass(scene, rgba, width, height))
+			return PyBool_FromLong(false);				// not drawn yet
+		stbi_write_png_to_func([](void* to, void* data, int size) {
+			auto& out = *static_cast<std::vector<unsigned char>*>(to);
+			out.insert(out.end(), static_cast<unsigned char*>(data), static_cast<unsigned char*>(data) + size);
+		}, &png, width, height, 4, rgba.data(), width * 4);
+		if (png.empty() || !saves::save_picture(folder, name, png))
+			return value_error("the picture cannot be written: is the disk full or protected?");
+		return PyBool_FromLong(true);
+	}
+
+	// gpu_time(scene=None) -> milliseconds
+	static PyObject* ui_gpu_time(PyObject*, PyObject* args)
+	{
+		const char* scene = nullptr;
+		if (!PyArg_ParseTuple(args, "|z", &scene))
+			return nullptr;
+		return PyFloat_FromDouble(gpu::card_time(scene ? scene : ""));
+	}
+
 	// sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): on the canvas, in its units
 	static PyObject* ui_sprite(PyObject*, PyObject* args, PyObject* kwargs)
 	{
@@ -659,7 +706,7 @@ namespace pyscript
 		const double cs = std::cos(angle), sn = std::sin(angle), hw = width * 0.5, hh = height * 0.5;
 		auto corner = [&](double x, double y) { return g.at({ c.x + x * cs - y * sn, c.y + x * sn + y * cs }); };
 		ImGui::GetWindowDrawList()->AddImageQuad(image.ref(), corner(-hw, hh), corner(hw, hh), corner(hw, -hh), corner(-hw, -hh),
-			ImVec2(u0, v0), ImVec2(u1, v0), ImVec2(u1, v1), ImVec2(u0, v1), white(opacity));
+			image.uv(u0, v0), image.uv(u1, v0), image.uv(u1, v1), image.uv(u0, v1), white(opacity));
 		return none();
 	}
 
@@ -1416,12 +1463,14 @@ namespace pyscript
 			draw.blend = PyObject_IsTrue(blend) == 1;
 		if (PyObject* shadow = PyDict_GetItemString(item, "shadow"))
 			draw.shadow = PyObject_IsTrue(shadow) == 1;
+		if (PyObject* seen = PyDict_GetItemString(item, "shown"))
+			draw.seen = PyObject_IsTrue(seen) == 1;
 		return !PyErr_Occurred();
 	}
 
 	static PyObject* ui_scene3d(PyObject*, PyObject* args, PyObject* kwargs)
 	{
-		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", "samples", "shown", "vertex", "light", "shadow", "resolution", nullptr };
+		static const char* keywords[] = { "draws", "eye", "target", "fov", "near", "far", "width", "height", "background", "shader", "images", "name", "hover", "samples", "shown", "vertex", "light", "shadow", "resolution", "repeat", nullptr };
 		PyObject* list = nullptr;
 		PyObject* e_obj = nullptr;
 		PyObject* t_obj = nullptr;
@@ -1431,13 +1480,13 @@ namespace pyscript
 		const char* background = nullptr;
 		const char* code = nullptr;
 		const char* name = "";
-		int hover = 0, shown = 1;
+		int hover = 0, shown = 1, repeat = 0;
 		const char* vertex = nullptr;
 		PyObject* light = nullptr;
 		PyObject* shadow = nullptr;
 		gpu::SceneView view;
-		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOspip" "zOOd", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover, &view.samples, &shown,
-			&vertex, &light, &shadow, &resolution))
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOdddd" "OzzOspip" "zOOdp", (char**)keywords, &list, &e_obj, &t_obj, &fov, &near_at, &far_at, &width, &h_obj, &background, &code, &i_obj, &name, &hover, &view.samples, &shown,
+			&vertex, &light, &shadow, &resolution, &repeat))
 			return nullptr;
 		if (!shown && (!*name || hover))
 			return value_error("a scene which is not shown needs a name, and no hover");
@@ -1455,7 +1504,7 @@ namespace pyscript
 			return value_error("near is above 0 and far above near");
 		if (!(resolution >= 0.1 && resolution <= 1.0))
 			return value_error("resolution goes from 0.1 to 1");
-		view.resolution = (float)resolution;
+		view.resolution = (float)resolution, view.repeat = repeat != 0;
 		view.fov = (float)fov, view.near_at = (float)near_at, view.far_at = (float)far_at, view.name = name, view.shown = shown != 0;
 		if (e_obj && !is_none(e_obj) && !read_floats_into(e_obj, view.eye.data(), 3, 3))
 			return nullptr;
@@ -1537,6 +1586,8 @@ namespace pyscript
 				"begin_canvas(x_range=(-10, 10), y_range=None, height=None, grid=False, axes=False, background=None, equal=True, mouse=False)" },
 			{ "image", KEYWORDS(ui_image), "image(file, width=1, opacity=1, button=False) -> True when clicked: an image file of the presentation" },
 			{ "read", (PyCFunction)ui_read, METH_VARARGS, "read(name, places) -> [(r, g, b, a), ...]: the values of a pass at places (u, v), or None" },
+			{ "save_picture", ui_save_picture, METH_VARARGS, "save_picture(name, scene) -> True once done: the last picture of a named scene or shader, shown again by image() and sprite() as \"saved:name\"" },
+			{ "gpu_time", ui_gpu_time, METH_VARARGS, "gpu_time(scene=None) -> milliseconds the graphics card spent on the last picture of a named scene or shader, or on all of those shown; 0 when it does not tell" },
 			{ "mesh", KEYWORDS(ui_mesh), "mesh(shape=\"cube\", width=1, height=None, turn=0, tilt=0.5, color=None, accent=None, background=None, detail=5, seed=1, image=None, shader=None, params=(), distance=4, eye=None, target=(0, 0, 0), fov=45, instances=None, camera=\"orbit\", path=None, at=0, smooth=0, images=(), name=\"\", hover=False, samples=1): a solid in space" },
 			{ "mesh_upload", KEYWORDS(ui_mesh_upload), "mesh_upload(vertices, indices=None) -> handle: triangles kept on the graphics card, 8 floats per vertex (position, normal, uv)" },
 			{ "mesh_shape", ui_mesh_shape, METH_VARARGS, "mesh_shape(shape, *size) -> handle: a kept \"box\" (width, height, depth), \"sphere\" (radius), \"capsule\" or \"cylinder\" (radius, height), around its centre" },
@@ -1545,8 +1596,8 @@ namespace pyscript
 			{ "copies_upload", ui_copies_upload, METH_O, "copies_upload(transforms) -> handle: copies kept on the graphics card, given as \"transforms\" to the draws of scene3d" },
 			{ "copies_update", ui_copies_update, METH_VARARGS, "copies_update(handle, transforms): other copies under the same handle" },
 			{ "copies_release", ui_copies_release, METH_VARARGS, "copies_release(handle)" },
-			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False, samples=1, shown=True, vertex=None, light=None, shadow=None, resolution=1): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"blend\", \"shadow\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; samples: 2, 4 or 8 per pixel smooth the edges; shown=False, with a name: only a pass, which takes no room; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan; blend: see-through by its alpha; vertex: GLSL with vec3 move(vec3 position, vec3 normal, vec2 uv, vec3 at); light: towards the sun; shadow: (x, y, z, radius[, size]) where it casts shadows, Vulkan, read by float sunlight(); resolution: 0.7 works out a smaller picture, stretched to its place: faster, less sharp" },
-			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\"): a fragment shader drawn by the graphics card" },
+			{ "scene3d", KEYWORDS(ui_scene3d), "scene3d(draws, eye=(0, 2, -5), target=(0, 0, 0), fov=45, near=0.1, far=500, width=1, height=None, background=None, shader=None, images=(), name=\"\", hover=False, samples=1, shown=True, vertex=None, light=None, shadow=None, resolution=1, repeat=False): kept meshes in one view, hiding each other; a draw is a handle or {\"mesh\", \"at\", \"turn\", \"scale\", \"color\", \"params\", \"transforms\", \"bodies\", \"buffer\", \"blend\", \"shadow\", \"shown\", \"pick\"}, or {\"soft\", \"color\"}; with hover, (draw, copy, x, y, z, left, right) under the pointer, or None; samples: 2, 4 or 8 per pixel smooth the edges; shown=False, with a name: only a pass, which takes no room; transforms: copies drawn at once, 8 floats each (x, y, z, scale, quaternion x, y, z, w); bodies: \"world/group\" of the physics; soft: \"world/name\" of a cloth or a balloon; buffer: copies laid out the same by gpu_compute(), Vulkan; blend: see-through by its alpha; vertex: GLSL with vec3 move(vec3 position, vec3 normal, vec2 uv, vec3 at); light: towards the sun; shadow: (x, y, z, radius[, size]) where it casts shadows, Vulkan, read by float sunlight(); resolution: 0.7 works out a smaller picture, stretched to its place: faster, less sharp; repeat: the image files go round past their edges; \"shown\": False in a draw: only its shadow" },
+			{ "shader", KEYWORDS(ui_shader), "shader(code, width=1, height=None, params=(), images=(), name=\"\", repeat=False): a fragment shader drawn by the graphics card" },
 			{ "sprite", KEYWORDS(ui_sprite), "sprite(file, center, width=1, height=None, angle=0, flip=False, part=None, opacity=1): an image on the canvas" },
 			{ "end_canvas", ui_end_canvas, METH_NOARGS, "closes the canvas" },
 			{ "view", ui_view, METH_NOARGS, "view() -> (x0, x1, y0, y1), what the canvas shows" },

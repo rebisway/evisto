@@ -57,4 +57,13 @@ namespace gpu
 		}
 		return chained;
 	}
+
+	void repeat_images(const std::array<ShaderInput, 4>& images, bool repeat)
+	{
+		unsigned int mask = 0;
+		for (size_t i = 0; repeat && i < images.size(); i++)
+			if (images[i].texture && images[i].pass.empty())
+				mask |= 1u << i;
+		imgui_app::render::repeat_images(mask);
+	}
 }

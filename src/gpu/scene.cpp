@@ -148,7 +148,7 @@ namespace gpu
 			for (size_t n = 0; n < view.draws.size(); n++)
 			{
 				const SceneDraw& d = view.draws[n];
-				if (!d.pick || !d.buffer.empty())
+				if (!d.pick || !d.seen || !d.buffer.empty())
 					continue;
 				const Matrix m = turned_by(d.turn);
 				if (d.skin)
@@ -242,6 +242,7 @@ namespace gpu
 		std::vector<imgui_app::render::MeshDraw> draws;
 		draws.reserve(view.draws.size());
 		std::vector<float> depths;								// of the middle of each one, to sort those which blend
+		std::vector<bool> seen;									// the others only cast a shadow
 		// what casts shadows: its place in `draws`, and its matrix to the picture of the light
 		struct Caster { size_t draw; std::array<float, 16> matrix; };
 		std::vector<Caster> casters;
@@ -283,6 +284,7 @@ namespace gpu
 				for (int j = 0; j < 3; j++)
 					far_away += turned[2][j] * points->center[j];
 			depths.push_back(far_away);
+			seen.push_back(d.seen);
 			if (shaded && d.shadow && !d.blend)
 				casters.push_back({ draws.size() - 1, sun.matrix(m, scale, place) });
 			return out;
@@ -367,7 +369,9 @@ namespace gpu
 		std::vector<imgui_app::render::MeshDraw> sorted;
 		sorted.reserve(draws.size());
 		for (const size_t i : order)
-			sorted.push_back(draws[i]);
+			if (seen[i])
+				sorted.push_back(draws[i]);
+		repeat_images(view.images, view.repeat);
 		s.target[0]->draw_meshes(compiled.shader, sorted.data(), (int)sorted.size(), clear, textures.data(), (int)textures.size(), view.samples, shaded ? &shadow : nullptr);
 		if (view.pick)
 		{
@@ -378,7 +382,7 @@ namespace gpu
 			find_picked(view, owner, ray, *view.pick);
 		}
 		if (!view.name.empty())
-			passes[view.name] = { s.target[0].get(), width, height };
+			passes[view.name] = { s.target[0].get(), width, height, aspect };
 		if (view.shown)
 			dl->AddImage(s.target[0]->texture(), a, b, s.target[0]->uv0(), s.target[0]->uv1());
 		return std::string();

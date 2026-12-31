@@ -3,6 +3,7 @@
 #include "gpu/passes.h"
 #include "gpu/pictures.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <utility>
 
@@ -56,8 +57,61 @@ namespace gpu
 		return true;
 	}
 
+	bool find_pass(const std::string& name, PassTexture& out)
+	{
+		const auto it = passes.find(name);
+		if (it == passes.end())
+			return false;
+		const Pass& pass = it->second;
+		out = { pass.target->texture(), pass.target->uv0(), pass.target->uv1(), pass.width, std::max(1, (int)std::lround(pass.width / pass.aspect)) };
+		return true;
+	}
+
+	bool copy_pass(const std::string& name, std::vector<unsigned char>& rgba, int& width, int& height)
+	{
+		PassTexture shown;
+		if (!find_pass(name, shown))
+			return false;
+		const Pass& pass = passes.at(name);
+		std::vector<float> floats;
+		std::vector<uint8_t> bytes;
+		if (pass.target->read_floats(floats))
+			for (const float v : floats)
+				bytes.push_back((uint8_t)std::lround(std::clamp(std::isfinite(v) ? v : 0.0f, 0.0f, 1.0f) * 255.0f));
+		else if (!pass.target->read(bytes))
+			return false;
+		width = shown.width, height = shown.height;
+		rgba.resize((size_t)width * height * 4);
+		// back to the proportions of its place, between two rows
+		for (int y = 0; y < height; y++)
+		{
+			const float at = std::clamp((y + 0.5f) * pass.height / height - 0.5f, 0.0f, (float)(pass.height - 1));
+			const int above = (int)at, below = std::min(above + 1, pass.height - 1);
+			for (int x = 0; x < width * 4; x++)
+			{
+				const float a = bytes[(size_t)above * width * 4 + x], b = bytes[(size_t)below * width * 4 + x];
+				rgba[(size_t)y * width * 4 + x] = x % 4 == 3 ? 255 : (unsigned char)std::lround(a + (b - a) * (at - above));
+			}
+		}
+		return true;
+	}
+
+	float card_time(const std::string& name)
+	{
+		if (!name.empty())
+		{
+			const auto it = passes.find(name);
+			return it == passes.end() ? 0.0f : it->second.target->milliseconds();
+		}
+		float sum = 0.0f;
+		for (const auto& [key, picture] : pictures)
+			if (picture.used >= ImGui::GetFrameCount() - 1 && picture.target[picture.front])
+				sum += picture.target[picture.front]->milliseconds();
+		return sum;
+	}
+
 	std::string draw_shader(ImDrawList* dl, const ImVec2& a, const ImVec2& b, const std::string& code, std::array<float, 32> params, double time, const void* key,
-		const std::array<ShaderInput, 4>& inputs, const std::string& name)
+		const std::array<ShaderInput, 4>& inputs, const std::string& name, bool repeat)
 	{
 		auto [entry, added] = picture_shaders.try_emplace(code);
 		Compiled& c = entry->second;
@@ -93,6 +147,7 @@ namespace gpu
 		// a picture which does not change is drawn once
 		if (!done && (chained || s.shader != c.shader || s.drawn != params || s.images != textures))
 		{
+			repeat_images(inputs, repeat);
 			s.target[back]->shade(c.shader, params.data(), textures.data(), (int)textures.size());
 			s.front = back, s.shader = c.shader, s.drawn = params, s.images = textures;
 		}
@@ -100,7 +155,7 @@ namespace gpu
 		if (!shown)
 			return std::string();
 		if (!name.empty())
-			passes[name] = { shown.get(), width, height };
+			passes[name] = { shown.get(), width, height, (b.x - a.x) / (b.y - a.y) };
 		dl->AddImage(shown->texture(), a, b, shown->uv0(), shown->uv1());
 		return std::string();
 	}
