@@ -91,6 +91,71 @@ namespace pyscript
 		return none();
 	}
 
+	// A child window anchored to the last item, with no change to the parent flow.
+	static bool g_overlay = false;
+	static ImVec2 g_after_overlay;
+
+	void close_overlay()
+	{
+		if (!g_overlay)
+			return;
+		ImGui::EndChild();
+		ImGui::SetCursorScreenPos(g_after_overlay);
+		ImGui::PopStyleColor();
+		ImGui::PopStyleVar();
+		g_overlay = false;
+	}
+
+	static PyObject* ui_begin_overlay(PyObject*, PyObject* args, PyObject* kwargs)
+	{
+		static const char* keywords[] = { "name", "width", "edge", "opened", "pinned", nullptr };
+		const char* name;
+		double width = 0.27, edge = 2.5;
+		int opened = 0, pinned = 0;
+		if (!PyArg_ParseTupleAndKeywords(args, kwargs, "s|ddpp", (char**)keywords,
+			&name, &width, &edge, &opened, &pinned))
+			return nullptr;
+		if (g_overlay || g_columns)
+			return value_error("begin_overlay requires no open overlay or columns");
+		if (!(width > 0.0 && width <= 1.0 && edge > 0.0 && std::isfinite(edge)))
+			return value_error("overlay width is a fraction and edge is a positive font multiple");
+		const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+		const float w = b.x - a.x, h = b.y - a.y, font = ImGui::GetFontSize();
+		if (!(w > 0.0f && h > 0.0f))
+			return value_error("begin_overlay follows a visible item");
+		const float strip = (float)std::min((double)w, edge * font);
+		const float wide = std::max(strip, w * (float)width);
+		const ImVec2 mouse = ImGui::GetIO().MousePos;
+		const auto inside = [&](float size)
+		{
+			return mouse.x >= b.x - size && mouse.x < b.x && mouse.y >= a.y && mouse.y < b.y;
+		};
+		const bool over_parent = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows |
+			ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+		const bool popup = opened && ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup);
+		const bool expanded = pinned || (input_active() && ((over_parent && inside(opened ? wide : strip)) || popup));
+		const float size = expanded ? wide : strip;
+		g_after_overlay = ImGui::GetCursorScreenPos();
+		ImGui::SetCursorScreenPos(ImVec2(b.x - size, a.y));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, expanded ? ImVec2(font * .55f, font * .45f) : ImVec2(0, 0));
+		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
+		const bool visible = ImGui::BeginChild(name, ImVec2(size, h), ImGuiChildFlags_AlwaysUseWindowPadding,
+			expanded ? ImGuiWindowFlags_None : ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+		g_overlay = true;
+		return Py_BuildValue("(NNN)", PyBool_FromLong(visible), PyBool_FromLong(expanded),
+			PyBool_FromLong(inside(size)));
+	}
+
+	static PyObject* ui_end_overlay(PyObject*, PyObject*)
+	{
+		if (!g_overlay)
+			return value_error("end_overlay without begin_overlay");
+		close_canvas();
+		close_columns();
+		close_overlay();
+		return none();
+	}
+
 	// ---- Fields ----
 
 	// Lets ImGui grow the std::string it edits
@@ -488,6 +553,8 @@ namespace pyscript
 			{ "begin_columns", ui_begin_columns, METH_VARARGS, "begin_columns(widths): a number of columns, or their relative widths" },
 			{ "next_column", ui_next_column, METH_NOARGS, "the next items go in the next column" },
 			{ "end_columns", ui_end_columns, METH_NOARGS, "closes the columns" },
+			{ "begin_overlay", KEYWORDS(ui_begin_overlay), "begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False) -> (visible, expanded, hovered): a right panel over the preceding item" },
+			{ "end_overlay", ui_end_overlay, METH_NOARGS, "closes the panel and restores the layout cursor" },
 			{ "number", KEYWORDS(ui_number), "number(label, value, low=None, high=None, step=None, format=\"%.2f\") -> the value" },
 			{ "date", KEYWORDS(ui_date), "date(label, value, days=None) -> \"YYYY-MM-DD\"" },
 			{ "text_area", KEYWORDS(ui_text_area), "text_area(label, text, lines=4) -> the text" },

@@ -25,6 +25,19 @@ def toolbar_rows(buttons,columns=7):
     return [buttons[start:start+columns] for start in range(0,len(buttons),columns)]
 
 
+def dock_tab(ui,label,fill=False):
+    ui.begin_canvas((0,1),(0,16),height=None if fill else 16,
+                    background="#172536",equal=False,mouse=True)
+    pointer = ui.mouse()
+    ui.segment((.66,14.55),(.39,14),color="#A6D4EB",width=2)
+    ui.segment((.39,14),(.66,13.45),color="#A6D4EB",width=2)
+    for index,letter in enumerate(label):
+        ui.label(letter,(.53,12.25-index*.86),color="#D2E5F5",size=.84)
+    ui.label("Tab",(.53,1.05),color="#A6D4EB",size=.66)
+    ui.end_canvas()
+    return pointer
+
+
 def metrics(ui,entries):
     rows = (len(entries)+1)//2
     ui.begin_canvas((0,100),(0,rows*11),height=rows*.11,background="#172536",equal=False)

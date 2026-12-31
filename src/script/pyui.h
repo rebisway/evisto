@@ -35,5 +35,6 @@ namespace pyscript
 	// What a script left open, after an error or by mistake
 	void close_columns();
 	void close_canvas();
+	void close_overlay();
 }
 #endif

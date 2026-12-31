@@ -151,7 +151,7 @@ For a reproducible bridge check, start on a city with occupied homes on both ban
 
 ## Milestone eleven — Public transit and bitmap toolbar
 
-The bitmap sidebar groups construction tools separately from map views, pause and new city. Hover to reveal the localized label and shortcut. The highlighted tile shows the current tool or view. The keyboard shortcuts and Enter to build at the camera focus still work.
+Hover over the narrow Tools strip on the right to open the sidebar. The panel opens over the map at a fixed camera framing and folds away when the pointer leaves it. Press Tab to pin or unpin it. The bitmap sidebar groups construction tools separately from map views, pause and new city. Hover to reveal the localized label and shortcut. The highlighted tile shows the current tool or view. The keyboard shortcuts and Enter to build at the camera focus still work.
 
 Build bus stops beside connected roads with **D**. Select **N** and choose two different stops as termini. The line follows the shortest connected road and serves the intermediate stops it passes. A stop costs 22 to build and 1 per month. A line costs 65 to open and 6 per month, runs two buses and can carry 120 commuters. Buses pause at stops and slow down with traffic. A road cut suspends the line until a route is available again. Removing a terminus removes its lines.
 
@@ -169,7 +169,7 @@ Trucks use the road network to supply shops. They favor the lowest projected inv
 
 Press **R** to inspect freight. Orange marks truck routes, blue operational factories, green stocked shops, and red empty shops or factories out of service. The sidebar shows production and sales for the last month, cumulative delivered goods and current cargo in transit. Hover on a factory or shop to check inventory. The header holds the city-wide metrics. Construction and view controls have their own labeled groups in the sidebar, leaving the full map height for the scene.
 
-Freight in freight.py uses service_tree and road_pose in routing.py. It reserves space at the shop before dispatch, so two trucks cannot overfill it. The snapshot keeps inventories and cumulative deliveries, crediting any cargo in transit back to its factory for redispatch on reload. Renderer.freight_draws instances a shared truck mesh in scene3d. The interface uses begin_columns for the sidebar and map, and sprite for the bitmap atlas.
+Freight in freight.py uses service_tree and road_pose in routing.py. It reserves space at the shop before dispatch, so two trucks cannot overfill it. The snapshot keeps inventories and cumulative deliveries, crediting any cargo in transit back to its factory for redispatch on reload. Renderer.freight_draws instances a shared truck mesh in scene3d. The interface anchors begin_overlay to the scene and uses sprite for the bitmap atlas.
 
 For a reproducible bridge check, start in a powered, watered city with shops on one bank and build a factory on the other with key a and key enter. Select key r. Wait for one monthly production cycle, then watch a truck cross the bridge. Verify that delivered goods enter the shop and that sales appear on a following month. Cut and repair the only bridge to check that dispatch stops and resumes, and inspect the sidebar and map at presentation size.
 

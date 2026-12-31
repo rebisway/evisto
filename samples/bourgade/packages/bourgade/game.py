@@ -14,7 +14,7 @@ from .police import POLICE_STATION, SERVICED
 from .health import BEDS, HOSPITAL
 from .education import SCHOOL, SEATS
 from .toolbar import Toolbar
-from .hud import metrics, overview, toolbar_rows, welcome
+from .hud import dock_tab, metrics, overview, toolbar_rows, welcome
 from .freight import FACTORY, FACTORY_STORAGE, SHOP_STORAGE
 from .transit import CAPACITY as LINE_CAPACITY, LINE_COST, STOP
 from .rail import LINE_COST as RAIL_COST, PASSENGERS, STATION as RAIL_STATION, TRACK
@@ -45,6 +45,7 @@ VIEWS = (
 )
 
 TEXT = {
+    "TOOLS":"OUTILS",
     "Bourgade":"Bourgade", "Map size":"Taille du terrain", "Population goal":"Objectif de population",
     "Found city":"Fonder la ville", "New city":"Nouvelle ville", "Cancel":"Annuler",
     "Start a new city? This replaces the current city after confirmation.":
@@ -202,6 +203,7 @@ class Game:
         self.city = None
         self.renderer = Renderer()
         self.toolbar = Toolbar()
+        self.dock_open = self.dock_pinned = False
         self.traffic = Traffic()
         self.view = None
         self.camera = None
@@ -229,6 +231,7 @@ class Game:
 
     def start(self,ui,city,saved=None):
         self.renderer.close(ui)
+        self.dock_open = self.dock_pinned = False
         self.city = city
         self.traffic = Traffic()
         options = saved or {}
@@ -358,44 +361,7 @@ class Game:
                 self.line_choice = len(network.lines)-1
         return result
 
-    def draw(self,ui):
-        if ui.active():
-            keys = ["f2","f3","f4","f7","f8","f9"]
-            if self.archive:
-                keys.append("escape")
-            ui.capture_keys(keys=keys)
-        french = str(ui.lang).lower().startswith("fr")
-        def t(text):
-            return TEXT.get(text,text) if french else EN_ERRORS.get(text,text)
-        if self.city is None:
-            saved = ui.data.get(SAVE)
-            if isinstance(saved,dict):
-                self.start(ui,City(saved=saved),saved)
-        if self.archive:
-            self.archives(ui,t)
-            return
-        if self.city is None or self.setup:
-            self.options(ui,t)
-            return
-        city = self.city
-        active = ui.active()
-        dt = min(.1,max(0.,ui.dt()))
-        changed = False
-        if active:
-            # Frame time keeps camera motion independent of the refresh rate.
-            held = ui.key_down
-            dx = held("right")-held("left")
-            dz = held("up")-held("down")
-            self.camera.move(dx*dt*14,dz*dt*14,city.terrain.size)
-            zoom = ui.wheel()
-            self.camera.distance = min(48,max(15,self.camera.distance-zoom*2))
-            if ui.key("v"):
-                changed = True
-            for index,key in enumerate(TOOL_KEYS):
-                if ui.key(key):
-                    self.select_tool(index)
-        overview(ui,city,t)
-        ui.begin_columns((1,2.8))
+    def draw_dock(self,ui,city,t,active):
         tools = [(i,"rail" if kind=="rail line" else kind,f"{t(kind.title())} [{key.upper()}]",self.tool==i)
                  for i,(key,kind) in enumerate(zip(TOOL_KEYS,TOOLS))]
         controls = [("pause","resume" if self.paused else "pause",t("Resume" if self.paused else "Pause"),self.paused),
@@ -412,6 +378,7 @@ class Game:
             controls.append(("borrow","loan",f"{t('Borrow')} · {PRINCIPAL}",False))
         panels = [(t("Construction"),toolbar_rows(tools,8)),(t("Map and controls"),toolbar_rows(controls,8))]
         click = self.toolbar.draw(ui,panels,tools[self.tool][2],active,columns=8)
+        changed = False
         if isinstance(click,int):
             self.select_tool(click)
         if click=="pause":
@@ -428,38 +395,24 @@ class Game:
             self.rail_choice = min(self.rail_choice,len(city.rail.lines)-1)
             city.rail.remove(city,city.rail.lines[self.rail_choice])
             changed = True
-        if click=="archive" or active and ui.key("f7"):
-            self.open_archive(ui)
-        if active and ui.key("f9"):
-            self.save_version(ui,t)
-        if click=="auto" or active and ui.key("f8"):
-            city.automatic = not city.automatic
-            changed = True
-        for view,key,_,_ in VIEWS:
-            if active and (click==view or ui.key(key)):
-                self.view = None if self.view==view else view
-                changed = True
         ui.spacing()
         if self.saved_banner>0.:
             ui.text(t("Version saved"),color="#94DBB3")
-            self.saved_banner = max(0.,self.saved_banner-dt)
         prior_tax = city.tax
         city.tax = ui.slider(t("Tax %"),city.tax,0,20)
         changed = changed or prior_tax!=city.tax
         if self.view:
             ui.separator()
             ui.text(next(t(show) for view,_,show,_ in VIEWS if view==self.view),color="#A0C2DF")
-        self.traffic.sync(city)
-        if active and not self.paused:
-            self.traffic.advance(city,dt)
-            changed = city.waste.advance(city,self.traffic,dt) or changed
-            changed = city.fire.advance(city,self.traffic,dt) or changed
-            changed = city.police.advance(city,self.traffic,dt) or changed
-            changed = city.health.advance(city,self.traffic,dt) or changed
-            changed = city.education.advance(city,self.traffic,dt) or changed
-            city.transit.advance(city,self.traffic,dt)
-            city.rail.advance(dt)
-            changed = city.freight.advance(city,self.traffic,dt) or changed
+        if click=="archive":
+            self.open_archive(ui)
+        if click=="auto":
+            city.automatic = not city.automatic
+            changed = True
+        for view,_,_,_ in VIEWS:
+            if click==view:
+                self.view = None if self.view==view else view
+                changed = True
         freight = city.freight
         if self.view=="freight":
             metrics(ui,[(t("Produced (month)"),freight.produced),(t("Sold (month)"),freight.sold),
@@ -708,11 +661,113 @@ class Game:
             status = t(self.notice) if isinstance(self.notice,str) else t(step)
             name,price = ("Rail Line",RAIL_COST) if kind=="rail line" else ("Line",LINE_COST)
             ui.text(f"{t(name)}  |  {status}  |  {t('Cost')} {price}")
-        ui.next_column()
+        return changed
+
+    def draw(self,ui):
+        if ui.active():
+            keys = ["tab","f2","f3","f4","f7","f8","f9"]
+            if self.archive:
+                keys.append("escape")
+            ui.capture_keys(keys=keys)
+        french = str(ui.lang).lower().startswith("fr")
+        def t(text):
+            return TEXT.get(text,text) if french else EN_ERRORS.get(text,text)
+        if self.city is None:
+            saved = ui.data.get(SAVE)
+            if isinstance(saved,dict):
+                self.start(ui,City(saved=saved),saved)
+        if self.archive:
+            self.archives(ui,t)
+            return
+        if self.city is None or self.setup:
+            self.options(ui,t)
+            return
+        city = self.city
+        active = ui.active()
+        dt = min(.1,max(0.,ui.dt()))
+        changed = False
+        if active:
+            # Frame time keeps camera motion independent of the refresh rate.
+            held = ui.key_down
+            dx = held("right")-held("left")
+            dz = held("up")-held("down")
+            self.camera.move(dx*dt*14,dz*dt*14,city.terrain.size)
+            if ui.key("v"):
+                changed = True
+            for index,key in enumerate(TOOL_KEYS):
+                if ui.key(key):
+                    self.select_tool(index)
+        if active and ui.key("f7"):
+            self.open_archive(ui)
+        if active and ui.key("f9"):
+            self.save_version(ui,t)
+        if active and ui.key("f8"):
+            city.automatic = not city.automatic
+            changed = True
+        for view,key,_,_ in VIEWS:
+            if active and ui.key(key):
+                self.view = None if self.view==view else view
+                changed = True
+        self.traffic.sync(city)
+        if active and not self.paused:
+            self.traffic.advance(city,dt)
+            changed = city.waste.advance(city,self.traffic,dt) or changed
+            changed = city.fire.advance(city,self.traffic,dt) or changed
+            changed = city.police.advance(city,self.traffic,dt) or changed
+            changed = city.health.advance(city,self.traffic,dt) or changed
+            changed = city.education.advance(city,self.traffic,dt) or changed
+            city.transit.advance(city,self.traffic,dt)
+            city.rail.advance(dt)
+            changed = city.freight.advance(city,self.traffic,dt) or changed
+        if active and ui.key("tab"):
+            self.dock_pinned = not self.dock_pinned
+            self.dock_open = self.dock_pinned
+        expanded = self.dock_open or self.dock_pinned
+        overlay = getattr(ui,"begin_overlay",None)
+        overview(ui,city,t)
+        if overlay is None:
+            ui.begin_columns((2.8,1) if expanded else (1,.035))
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
-        ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
-        ui.end_columns()
+        if overlay is not None:
+            visible,expanded,covered = overlay("bourgade_tools",width=.28,edge=2.65,
+                                               opened=self.dock_open,pinned=self.dock_pinned)
+            self.dock_open = expanded
+            if covered:
+                # The scene may have picked before the overlaid child was opened.
+                hit = None
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
+        if overlay is not None:
+            if visible and expanded:
+                changed = self.draw_dock(ui,city,t,active) or changed
+            elif visible:
+                pointer = dock_tab(ui,t("TOOLS"),fill=True)
+                self.toolbar.held = bool(pointer and pointer[2])
+            ui.end_overlay()
+        kind = TOOLS[self.tool]
+        if not expanded and self.saved_banner>0.:
+            ui.text(t("Version saved"),color="#94DBB3")
+        elif not expanded and isinstance(self.notice,str):
+            ui.text(t(self.notice),color="#FFD098")
+        elif not expanded and kind in ("line","rail line"):
+            ui.text(t("Choose the first terminus" if self.line_start is None else "Choose the other terminus"))
+        else:
+            ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
+        if overlay is None:
+            ui.next_column()
+            if expanded:
+                changed = self.draw_dock(ui,city,t,active) or changed
+                if hit and not self.dock_pinned:
+                    self.dock_open = False
+            else:
+                pointer = dock_tab(ui,t("TOOLS"))
+                self.toolbar.held = bool(pointer and pointer[2])
+                self.dock_open = bool(active and pointer)
+            ui.end_columns()
+        if active:
+            zoom = ui.wheel()
+            if overlay is None or not covered:
+                self.camera.distance = min(48,max(15,self.camera.distance-zoom*2))
+        self.saved_banner = max(0.,self.saved_banner-dt)
         down = bool(hit and hit[5] and active)
         focus = (int(self.camera.x),int(self.camera.z))
         if active and ui.key("enter"):

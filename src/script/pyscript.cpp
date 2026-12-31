@@ -1705,6 +1705,7 @@ def record(fn, arg, limit):
 		}
 		close_canvas();
 		close_columns();
+		close_overlay();
 		if (repeatable)
 			random_leave(s);
 		close_chart();											// forgotten, or left open by an error

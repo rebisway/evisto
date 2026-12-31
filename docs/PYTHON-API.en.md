@@ -66,6 +66,10 @@ The size of the text and of every control comes from the **Size** property of th
 | `ui.begin_columns(widths)` | starts columns: a number, or relative widths such as `[3, 1]` |
 | `ui.next_column()` | moves on to the next column |
 | `ui.end_columns()` | ends the columns |
+| `ui.begin_overlay(name, width=0.27, edge=2.5, opened=False, pinned=False)` | opens a child panel over the right edge of the preceding item |
+| `ui.end_overlay()` | closes the panel and restores the layout cursor |
+
+Use the overlay immediately after the item it covers, such as a `scene3d` view, outside a column layout. The item retains its size. `width` is a fraction of that item, and `edge` is the collapsed strip width in font sizes. The result is `(visible, expanded, hovered)`. Pass the last `expanded` result as `opened` to keep the panel open while the pointer is over it, or use `pinned=True` to hold it open. Only draw content when `visible` is true. Always call `end_overlay()`. When `hovered` is true, ignore any pointer action returned by the item beneath the panel.
 
 ```python
 def draw(ui):
