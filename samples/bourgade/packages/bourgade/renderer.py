@@ -6,6 +6,7 @@ from .power import CONDUCTORS
 from .terrain import CHUNK
 from .water import PIPE, PUMP
 from .sewage import SEWER, TREATMENT
+from .waste import CENTER, LOAD as WASTE_LOAD, TRUCK_CAPACITY
 
 FACES = (
     ((0,1,0),((0,1,1),(1,1,1),(1,1,0),(0,1,0))),
@@ -165,6 +166,13 @@ def chunk_vertices(city,chunk):
                     box(vertices,x+offset+.05,.19,z+.44,.25,.025,.05,12)
                 box(vertices,x+.41,.06,z+.68,.18,.35,.22,7)
                 box(vertices,x+.38,.41,z+.65,.24,.055,.28,18)
+            elif kind==CENTER:
+                box(vertices,x+.06,0,z+.06,.88,.07,.88,9)
+                box(vertices,x+.13,.07,z+.13,.74,.62,.56,18)
+                box(vertices,x+.10,.69,z+.10,.80,.08,.64,7)
+                box(vertices,x+.23,.08,z+.68,.43,.38,.035,17)
+                for dx,material in ((.17,13),(.43,22),(.69,14)):
+                    box(vertices,x+dx,.07,z+.77,.17,.19,.15,material)
             elif kind in (PIPE,SEWER):
                 box(vertices,x+.28,0,z+.28,.44,.05,.44,18)
                 box(vertices,x+.37,.05,z+.37,.26,.038,.26,22 if kind==PIPE else 21)
@@ -259,6 +267,8 @@ class Renderer:
                 height = .10
             elif kind==TREATMENT:
                 height = .48
+            elif kind==CENTER:
+                height = .79
             elif kind!="road":
                 height = 1.07 if kind=="thermal plant" else .50
             layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
@@ -269,6 +279,50 @@ class Renderer:
             if key not in self.detail_meshes:
                 vertices = array("f")
                 box(vertices,-.21,0,-.21,.42,.018,.42,materials[band])
+                self.detail_meshes[key] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
+
+    def waste_draws(self,ui,city,overlay):
+        poses = array("f")
+        for x,y,z,yaw in city.waste.poses(city):
+            if city.terrain.chunk((math.floor(x),math.floor(z))) in self.handles:
+                poses.extend((x,y,z,1.,0.,math.sin(yaw/2),0.,math.cos(yaw/2)))
+        if poses:
+            if "truck" not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.11,.025,-.235,.22,.07,.47,17)
+                box(vertices,-.107,.09,-.22,.214,.18,.28,7)
+                box(vertices,-.098,.097,.07,.196,.15,.15,13)
+                box(vertices,-.086,.16,.218,.172,.07,.013,20)
+                box(vertices,-.105,.12,-.235,.21,.10,.018,18)
+                for x in (-.122,.086):
+                    for z in (-.16,-.075,.136):
+                        box(vertices,x,0,z,.036,.08,.065,2)
+                self.detail_meshes["truck"] = ui.mesh_upload(vertices)
+            yield {"mesh":self.detail_meshes["truck"],"transforms":poses,"pick":False}
+        if not overlay:
+            return
+        layers = [array("f") for _ in range(3)]
+        waste = city.waste
+        for cell,kind in city.tiles.items():
+            if kind not in WASTE_LOAD and kind!=CENTER or city.terrain.chunk(cell) not in self.handles:
+                continue
+            x,z = cell
+            if kind==CENTER:
+                band = 0 if cell in waste.centers else 2
+                height = .80
+            else:
+                band = (2 if cell not in waste.reachable else
+                        1 if waste.pending.get(cell,0)>=TRUCK_CAPACITY else 0)
+                height = 1.24 if kind=="home" else 1.02
+            layers[band].extend((x+.5,height,z+.5,1.,0.,0.,0.,1.))
+        for band,transforms in enumerate(layers):
+            if not transforms:
+                continue
+            key = ("waste",band)
+            if key not in self.detail_meshes:
+                vertices = array("f")
+                box(vertices,-.21,0,-.21,.42,.018,.42,13+band)
                 self.detail_meshes[key] = ui.mesh_upload(vertices)
             yield {"mesh":self.detail_meshes[key],"transforms":transforms,"pick":False}
 
@@ -329,6 +383,7 @@ class Renderer:
             draws.extend(self.utility_draws(ui,city,view))
         elif view=="pollution":
             draws.extend(self.pollution_draws(ui,city))
+        draws.extend(self.waste_draws(ui,city,view=="waste"))
         eye,target = camera.look()
         # With hover, scene3d returns a world point plus pointer buttons.
         # The game floors the world X/Z to select a tile, even atop a roof.

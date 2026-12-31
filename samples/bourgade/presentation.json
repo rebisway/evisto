@@ -20,7 +20,7 @@
       "width": 1920,
       "height": 1080,
       "placement": "free",
-      "notes": "Bourgade: connect the two banks, supply power and water, and treat wastewater. Press T for traffic, P for electricity, W for water or O for pollution. See assets/tutorial.en.md or assets/tutorial.fr.md."
+      "notes": "Bourgade: connect the two banks, supply utilities and organize waste collection. Build a sorting center with B. Press G for collection, T for traffic, P for electricity, W for water or O for pollution. See assets/tutorial.en.md or assets/tutorial.fr.md."
     }
   ]
 }

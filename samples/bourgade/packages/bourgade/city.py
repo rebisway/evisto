@@ -5,12 +5,13 @@ from .power import OUTPUT, PowerGrid
 from .terrain import GOALS,SIZES,Terrain
 from .water import PIPE, PUMP, WaterGrid
 from .sewage import SEWER, TREATMENT, SewageGrid
+from .waste import CENTER, WasteCollection
 
 COSTS = {"road":10,"home":50,"shop":80,"park":30,"bulldoze":5,
          "power line":8,"solar plant":140,"thermal plant":280,PIPE:8,PUMP:160,
-         SEWER:10,TREATMENT:210}
+         SEWER:10,TREATMENT:210,CENTER:190}
 MAINTENANCE = {"road":1,"power line":1,"solar plant":4,"thermal plant":9,PIPE:1,PUMP:5,
-               SEWER:1,TREATMENT:7}
+               SEWER:1,TREATMENT:7,CENTER:6}
 CAPACITY = 40
 SHOP_JOBS = 80
 CASH = 3500
@@ -38,10 +39,11 @@ class City:
         self.water = WaterGrid()
         self.sewage = SewageGrid()
         self.update_utilities()
+        self.waste = WasteCollection(self,saved.get("waste",{}))
 
     def save(self):
         return dict(size=self.terrain.size,goal=self.goal,cash=self.cash,month=self.month,
-                    tax=self.tax,income=self.last_income,
+                    tax=self.tax,income=self.last_income,waste=self.waste.save(),
                     tiles=[[x,z,kind] for (x,z),kind in sorted(self.tiles.items())],
                     people=[[x,z,count] for (x,z),count in sorted(self.people.items())])
 
@@ -138,6 +140,7 @@ class City:
         if kind=="road" or old=="road":
             self.reconnect()
         self.update_utilities()
+        self.waste.reroute(self)
         return cost
 
     def advance(self):
@@ -158,6 +161,7 @@ class City:
             if self.people.get(cell,0)!=current:
                 self.people[cell] = current
                 self.invalidate(cell)
+        self.waste.generate(self)
         maintenance = sum(MAINTENANCE.get(kind,2) for kind in self.tiles.values())
         self.last_income = self.population*self.tax//55-maintenance
         self.cash += self.last_income

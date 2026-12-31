@@ -8,15 +8,17 @@ from .terrain import GOALS,SIZES
 from .traffic import Traffic
 from .water import LOAD as WATER_LOAD, PIPE, PUMP
 from .sewage import LOAD as SEWAGE_LOAD, SEWER, TREATMENT
+from .waste import CENTER, LOAD as WASTE_LOAD, TRUCKS_PER_CENTER
 
 SAVE = "bourgade_city_v2"
 TOOLS = tuple(COSTS)
-TOOL_KEYS = "1234567890se"
+TOOL_KEYS = "1234567890seb"
 VIEWS = (
     ("traffic","t","Traffic view (T)","Hide traffic (T)"),
     ("power","p","Power view (P)","Hide power (P)"),
     ("water","w","Water view (W)","Hide water (W)"),
     ("pollution","o","Pollution view (O)","Hide pollution (O)"),
+    ("waste","g","Collection view (G)","Hide collection (G)"),
 )
 
 TEXT = {
@@ -59,6 +61,13 @@ TEXT = {
     "Pollution":"Pollution", "Growth penalty":"Pénalité de croissance",
     "Plant needs power":"La station manque de courant", "Wastewater treated":"Eaux usées traitées",
     "Untreated discharge":"Rejet sans traitement",
+    "Collection view (G)":"Vue collecte (G)", "Hide collection (G)":"Masquer la collecte (G)",
+    "Sorting Center":"Centre de tri", "Waste":"Déchets", "Waiting for pickup":"En attente de collecte",
+    "In transit":"En transit", "Sorted total":"Total trié", "Trucks on route":"Camions en tournée",
+    "Green: covered | Amber: backlog | Red: out of service":
+        "Vert : desservi | Orange : déchets accumulés | Rouge : hors service",
+    "Collection available":"Collecte disponible", "No collection route":"Aucune tournée possible",
+    "Trucks":"Camions", "Center needs power":"Le centre manque de courant",
 }
 EN_ERRORS = {"outside":"Outside the map","protected":"Starting square is protected",
              "empty":"This tile is empty","occupied":"This tile is occupied",
@@ -185,6 +194,7 @@ class Game:
         self.traffic.sync(city)
         if active and not self.paused:
             self.traffic.advance(city,dt)
+            changed = city.waste.advance(city,self.traffic,dt) or changed
         if self.view=="traffic":
             ui.text(f"{t('Commuters')}: {self.traffic.commuters}  |  {t('Queued vehicles')}: {sum(self.traffic.waiting.values())}  |  "
                     +t("Green: free | Amber: busy | Red: congested"))
@@ -201,6 +211,12 @@ class Game:
                     f"{t('Discharged')}: {sewage.demand-sewage.supplied}  |  "
                     f"{t('Treatment capacity')}: {sewage.capacity}")
             ui.text(t("Yellow: low | Amber: moderate | Red: high | Green: working plant"))
+        waste = city.waste
+        if self.view=="waste":
+            ui.text(f"{t('Waste')}  |  {t('Waiting for pickup')}: {sum(waste.pending.values())}  |  "
+                    f"{t('In transit')}: {sum(truck.cargo for truck in waste.trucks)}  |  "
+                    f"{t('Sorted total')}: {waste.sorted}  |  {t('Trucks on route')}: {len(waste.trucks)}")
+            ui.text(t("Green: covered | Amber: backlog | Red: out of service"))
         ui.text(t("Arrow keys: pan | Wheel: zoom | Click to build, drag roads | Enter: build at camera focus"))
         hit = self.renderer.draw(ui,city,self.camera,self.aim,self.traffic,self.view)
         self.aim = (math.floor(hit[2]),math.floor(hit[4])) if hit else None
@@ -231,6 +247,17 @@ class Game:
             ui.text(f"{t('Demand')}: {self.traffic.demand[self.aim]}  |  "
                     f"{t('Queued vehicles')}: {self.traffic.waiting[self.aim]}")
         if self.aim is not None:
+            if self.view=="waste":
+                tile_kind = city.tiles.get(self.aim)
+                if tile_kind in WASTE_LOAD:
+                    status = t("Collection available" if self.aim in waste.reachable else "No collection route")
+                    ui.text(f"{status}  |  {t('Waiting for pickup')}: {waste.pending.get(self.aim,0)}")
+                elif tile_kind==CENTER:
+                    if self.aim in waste.centers:
+                        trucks = sum(truck.center==self.aim for truck in waste.trucks)
+                        ui.text(f"{t('Trucks')}: {trucks}/{TRUCKS_PER_CENTER}")
+                    else:
+                        ui.text(t("No collection route" if city.power.powered(self.aim) else "Center needs power"))
             if self.view=="pollution":
                 tile_kind = city.tiles.get(self.aim)
                 status = f"{t('Pollution')}: {sewage.pollution.get(self.aim,0)}"

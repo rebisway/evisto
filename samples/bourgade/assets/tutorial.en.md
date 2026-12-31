@@ -92,3 +92,15 @@ Press **O** for the pollution view. The header shows treated and discharged volu
 SewageGrid in sewage.py reuses UtilityGrid with water service as the load filter. City.update_utilities resolves electricity, then drinking water, then wastewater. SewageGrid accumulates pollution only around untreated buildings. Both the allocation and pollution map are rebuilt from saved tiles. Renderer.pollution_draws uses mesh_upload and scene3d GPU instances for the visible markers. pick=False keeps markers from intercepting construction.
 
 For a Vulkan check, open a powered and watered city in the bridge. Use key o and capture the untreated district. Focus the camera on a free dry tile next to a road, then use key e and key enter to build a plant. Verify that discharges fall, pollution clears, and housing growth recovers on the next month.
+
+## Milestone six — Waste collection and sorting
+
+Press **B** to build a **Sorting Center** beside a road connected to the starting square. It costs 190 to build and 6 per month, needs 3 units of electricity, and operates up to two trucks. Each truck can collect up to 8 units per trip. Every month, occupied homes produce 1 unit per 20 residents, rounded up, and open shops produce 2. Waste accumulates until a truck collects it.
+
+Press **G** for the collection view. Green shows buildings on a collection route or an operating center. Amber shows a building with at least one truckload waiting. Red marks buildings without service or centers that cannot dispatch trucks. Hover over a building to read its stock and over a center to inspect its fleet. The header separates waiting waste, cargo in transit, cumulative sorted waste and trucks on route.
+
+WasteCollection in waste.py builds a breadth-first tree over connected roads for each powered center. Dispatch gives priority to the largest accessible stock and uses distance to break ties. Trucks move on routes, slow on congested roads, pick up at the stop and add their load to the sorted total on return. Road cuts and outages cancel invalid trips and return their loads to the waiting stock when the original building still stands. The save records waiting waste and sorting totals. Cargo in transit is returned to the origin in the snapshot so trucks can start fresh from their centers on reload.
+
+Renderer.waste_draws uploads one truck mesh and uses float32 instance transforms with scene3d for animated positions and headings. Waste markers use the same instance format. Both use pick=False to keep construction targets selectable.
+
+For a Vulkan check, open a city that spans the river using the bridge script above. Enable the collection view with key g, focus an empty tile beside a powered road, then use key b and key enter to build a center. Check that trucks travel and the sorted counter increases. Demolish the only bridge with the bulldozer and verify that disconnected buildings turn red. Rebuild the span to restore their service.
