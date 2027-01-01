@@ -2809,8 +2809,45 @@ namespace ui
 			_canvas->toggle_script_grab();
 		else if (name == "set" && args.size() > 2)
 		{
-			// Temporary write of a number, as a control does
-			_channels->write(json::Value::object().set(arg, json::Value::of(std::atof(args[2].c_str()))), false);
+			// Temporary write, as a control does: a number or a boolean when the whole word is one, else a text
+			char* end = nullptr;
+			const double number = std::strtod(args[2].c_str(), &end);
+			json::Value value = json::Value::of(args[2]);
+			if (args[2] == "true" || args[2] == "false")
+				value = json::Value::of(args[2] == "true");
+			else if (end != args[2].c_str() && *end == '\0')
+				value = json::Value::of(number);
+			_channels->write(json::Value::object().set(arg, std::move(value)), false);
+		}
+		else if ((name == "expect" || name == "waitfor") && args.size() > 2)
+		{
+			const std::string& wanted = args[2];
+			const json::Value* v = _channels->fields().value(arg);
+			// Numbers and booleans compare by value, anything else by its text
+			const std::string found = !v ? "missing" : v->type == json::Value::String ? v->string : json::dump(*v, false);
+			bool ok = v && found == wanted;
+			if (v && (v->type == json::Value::Number || v->type == json::Value::Bool))
+			{
+				char* end = nullptr;
+				double number = std::strtod(wanted.c_str(), &end);
+				bool parsed = end != wanted.c_str() && *end == '\0';
+				if (wanted == "true" || wanted == "false")
+					number = wanted == "true", parsed = true;
+				const double current = v->type == json::Value::Bool ? v->boolean : v->number;
+				ok = parsed && std::abs(current - number) <= 1e-9 * std::max(1.0, std::abs(number));
+			}
+			if (!ok && name == "waitfor")
+			{
+				if (_wait_frames == 0)								// first try: arm the time limit
+					_wait_frames = std::max(1, args.size() > 3 ? std::atoi(args[3].c_str()) : 600);
+				else
+					_wait_frames--;
+				if (_wait_frames > 0)
+					return true;
+			}
+			_wait_frames = 0;
+			if (!ok)
+				_command_error = "check failed: " + arg + " is " + found + ", expected " + wanted;
 		}
 		else if (name == "channels" && !arg.empty())
 		{

@@ -157,9 +157,12 @@ namespace ui
 		// | scriptrecord SLIDE WIDGET (records the next frame of a script) | scriptstep N
 		// | splash SECONDS|play (stopped at this time, or played) | welcome show|done | historywindow | copy | cut | paste | template NAME
 		// | style new|apply|size|rename|delete SLIDE WIDGET [VALUE] (style of a text widget)
-		// | set CHANNEL NUMBER | channels FILE [LABEL] (appends the channel values)
+		// | set CHANNEL VALUE | channels FILE [LABEL] (appends the channel values)
+		// | expect CHANNEL VALUE | waitfor CHANNEL VALUE [FRAMES] (a failed check is reported with its line)
 		// | algorithm SLIDE WIDGET reset|step|run (button of an algorithm widget)
 		bool command(const std::vector<std::string>& args) override;
+		bool command_pending() const override { return _wait_frames > 0; }
+		std::string command_error() override { return std::exchange(_command_error, std::string()); }
 
 	private:
 		// What waits for the answer to "save the changes?"
@@ -862,6 +865,8 @@ namespace ui
 		void splash_screen();
 		float _splash = -1.0f;						// seconds since its start, negative: none
 		bool _splash_held = false;					// stopped at a time by a test script
+		int _wait_frames = 0;						// frames left to the `waitfor` of a test script
+		std::string _command_error;					// failed check of a test script, not yet reported
 		std::unique_ptr<update::Check> _update;
 		bool _updates_allowed = false;				// false while a test script runs
 		std::string _new_version;					// a newer release, until the window is closed
