@@ -9,6 +9,7 @@
 #include "model/widgets/form.h"
 #include "model/widgets/connection.h"
 #include <algorithm>
+#include <utility>
 
 namespace ui
 {

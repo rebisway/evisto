@@ -17,6 +17,7 @@
 #include "view/opening.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <utility>
 
 namespace ui
 {
