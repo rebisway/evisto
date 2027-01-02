@@ -6,7 +6,7 @@
 #ifndef _VERSION_H
 #define _VERSION_H
 
-#define EVISTO_VERSION "2.8.1"
+#define EVISTO_VERSION "2.8.2"
 #define EVISTO_AUTHOR "Thomas Gourgnier"
 #define EVISTO_URL "www.rebisway.com"
 
